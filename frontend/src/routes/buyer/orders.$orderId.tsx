@@ -5,9 +5,11 @@ import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
+import { useCreateClaimMutation, useOrdersQuery, useUpdateOrderStatusMutation, type Order } from '@/api/orders';
 import { FormFieldInput, FormFieldNumber, FormFieldSelect } from '@/components/forms/common';
 import { MoneyDisplay, QuantityDisplay } from '@/components/money-display';
 import { PageHeader } from '@/components/page-header';
+import { QueryStateNotice } from '@/components/query-state-notice';
 import { OrderStatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -21,14 +23,8 @@ import {
 } from '@/components/ui/dialog';
 import { Form } from '@/components/ui/form';
 import { useLocale } from '@/hooks/useLocale';
-import {
-  INITIAL_ORDERS,
-  useCreateClaimMutation,
-  useOrdersQuery,
-  useUpdateOrderStatusMutation,
-} from '@/hooks/useScmQueries';
 import { type TranslationPath } from '@/types/generated-locale';
-import type { IncotermsCode, OrderStatus } from '@/types/scm-domain';
+import type { OrderStatus } from '@/types/scm-domain';
 
 export const Route = createFileRoute('/buyer/orders/$orderId')({
   component: OrderDetailPage,
@@ -73,38 +69,22 @@ type RmaFormData = {
 };
 
 function OrderDetailPage() {
-  const { t } = useLocale();
   const { orderId } = Route.useParams();
-  const { data: orders = INITIAL_ORDERS } = useOrdersQuery();
+  const ordersQuery = useOrdersQuery();
+  if (ordersQuery.isPending) return <QueryStateNotice state="loading" />;
+  if (ordersQuery.isError) return <QueryStateNotice state="error" error={ordersQuery.error} />;
+  const order = ordersQuery.data.find((o) => o.id === orderId || o.orderNumber === orderId);
+  if (!order) return <QueryStateNotice state="not-found" />;
+  return <OrderDetailView order={order} />;
+}
+
+function OrderDetailView({ order }: { order: Order }) {
+  const { t } = useLocale();
 
   const [currentSimulatedStatus, setCurrentSimulatedStatus] = useState<OrderStatus | null>(null);
   const [showRmaDialog, setShowRmaDialog] = useState(false);
 
-  const rawOrder = useMemo(() => {
-    return (
-      orders.find((o) => o.id === orderId || o.orderNumber === orderId) || {
-        id: orderId,
-        orderNumber: 'ORD-2026-0891',
-        customerName: 'Baltic Retail Group Sp. z o.o.',
-        status: 'SHIPPED' as OrderStatus,
-        totalAmount: 28450.0,
-        currency: 'PLN',
-        itemsCount: 140,
-        deliveryCity: 'Warszawa',
-        deliveryAddress: 'ul. Magazynowa 14, Rampa 4',
-        deliveryPostalCode: '05-090 Raszyn',
-        incoterms: 'DAP' as IncotermsCode,
-        slaTargetDate: '2026-09-26 14:00 CEST',
-        slaMaxTransitHours: 24,
-        guaranteedOtifPercent: 99.2,
-        createdAt: '2026-09-24 10:15',
-        items: [
-          { sku: 'SKU-PAL-01', name: 'EPAL Euro-Pallet Standard (Pine Wood)', quantity: 100, unitPrice: 120.0 },
-          { sku: 'SKU-STR-05', name: 'Industrial Stretch Film 23mic', quantity: 40, unitPrice: 411.25 },
-        ],
-      }
-    );
-  }, [orders, orderId]);
+  const rawOrder = order;
 
   const activeStatus: OrderStatus = currentSimulatedStatus || rawOrder.status;
 

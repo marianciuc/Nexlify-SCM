@@ -12,6 +12,7 @@ import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
+import { useEcmrQuery, useSignEcmrMutation, type EcmrDocument } from '@/api/logistics';
 import { FormFieldInput, FormFieldTextarea } from '@/components/forms/common';
 import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/status-badge';
@@ -27,7 +28,6 @@ import {
 } from '@/components/ui/dialog';
 import { Form } from '@/components/ui/form';
 import { useLocale } from '@/hooks/useLocale';
-import { useEcmrQuery, useSignEcmrMutation, type EcmrDocument } from '@/hooks/useScmQueries';
 import { type TranslationPath } from '@/types/generated-locale';
 
 export const Route = createFileRoute('/logistics/ecmr')({

@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, useNavigate, Link } from '@tanstack/react-router';
 import {
   ChevronLeft,
@@ -14,14 +13,13 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { useRfqDetailQuery, useSubmitBidMutation } from '@/api/rfq';
 import { FormFieldInput, FormFieldNumber } from '@/components/forms/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import rfqClient from '@/service/api/clients/rfq-client';
-import type { RfqItem } from '@/types/scm-domain';
 
 export const Route = createFileRoute('/supplier/bids/$rfqId/submit')({
   component: SubmitRfqBidPage,
@@ -65,38 +63,8 @@ type SubmitBidFormData = z.infer<typeof submitBidSchema>;
 export function SubmitRfqBidPage() {
   const { rfqId } = Route.useParams();
   const navigate = useNavigate();
-  const { data: rfq, isLoading, isError } = useQuery<RfqItem>({
-    queryKey: ['rfq', rfqId],
-    queryFn: async () => {
-      const data = await rfqClient.getRfqById(rfqId);
-      return {
-        id: data.id,
-        rfqNumber: data.rfqNumber || data.id,
-        title: data.title,
-        category: data.category || '',
-        description: data.description || '',
-        issuerName: data.issuerName || '',
-        deliveryLocation: [data.deliveryAddress, data.deliveryCity].filter(Boolean).join(', '),
-        deadline: data.deadline || '',
-        targetBudget: Number(data.budgetAmount || 0),
-        currency: data.currency || 'PLN',
-        status: data.status,
-        requiredQuantity: (data.items || []).reduce((sum: number, line: any) => sum + Number(line.quantity || 0), 0),
-        unitOfMeasure: data.items?.[0]?.unitOfMeasure || '',
-        createdAt: data.createdAt || '',
-        bids: data.bids || [],
-        items: (data.items || []).map((line: any) => ({
-          id: line.id,
-          sku: line.sku || '',
-          name: line.productName || line.name || '',
-          quantity: Number(line.quantity || 0),
-          unit: line.unitOfMeasure || 'pcs',
-          description: line.description || '',
-          allowSubstitute: Boolean(line.allowAlternatives),
-        })),
-      } as RfqItem;
-    },
-  });
+  const { data: rfq, isLoading, isError } = useRfqDetailQuery(rfqId);
+  const submitBidMutation = useSubmitBidMutation(rfqId);
 
   // Buyer requested items specification
   const requestedItems: BuyerRequestedItem[] = useMemo(() => (rfq?.items || []).map((item) => ({
@@ -157,7 +125,7 @@ export function SubmitRfqBidPage() {
 
   const onSubmit = async (data: SubmitBidFormData) => {
     try {
-      await rfqClient.submitBid(rfqId, {
+      await submitBidMutation.mutateAsync({
         totalPrice: totalOfferedAmount,
         currency: rfq?.currency || 'PLN',
         notes: [data.warrantyTerms, data.supplierNotes].filter(Boolean).join('\n'),

@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { Building2, ArrowRight, UserCheck, Plus, Search, X, ChevronDown } from 'lucide-react';
 import { useState, useMemo } from 'react';
 
+import { useTenantListQuery, useKycApplicationsQuery } from '@/api/users';
 import { KycSubmissionModal } from '@/components/kyc/KycSubmissionModal';
 import { MoneyDisplay } from '@/components/money-display';
 import { PageHeader } from '@/components/page-header';
@@ -11,7 +12,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useLocale } from '@/hooks/useLocale';
-import { useTenantListQuery, useKycApplicationsQuery } from '@/hooks/useScmQueries';
 import { type TranslationPath } from '@/types/generated-locale';
 
 export const Route = createFileRoute('/admin/users/')({

@@ -16,6 +16,7 @@ import {
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
+import { useKycApplicationsQuery, useReviewKycMutation, type KycApplication, type KycDocument } from '@/api/users';
 import { KycSubmissionModal } from '@/components/kyc/KycSubmissionModal';
 import { MoneyDisplay } from '@/components/money-display';
 import { PageHeader } from '@/components/page-header';
@@ -34,12 +35,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useLocale } from '@/hooks/useLocale';
-import {
-  useKycApplicationsQuery,
-  useReviewKycMutation,
-  type KycApplication,
-  type KycDocument,
-} from '@/hooks/useScmQueries';
 import { type TranslationPath } from '@/types/generated-locale';
 
 export const Route = createFileRoute('/admin/users/verification')({

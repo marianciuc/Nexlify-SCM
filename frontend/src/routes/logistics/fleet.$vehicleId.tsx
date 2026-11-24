@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
 
+import { useFleetQuery } from '@/api/logistics';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { useFleetQuery, INITIAL_FLEET } from '@/hooks/useScmQueries';
 
 export const Route = createFileRoute('/logistics/fleet/$vehicleId')({
   component: VehiclePassportPage,
@@ -12,7 +12,7 @@ export const Route = createFileRoute('/logistics/fleet/$vehicleId')({
 
 function VehiclePassportPage() {
   const { vehicleId } = Route.useParams();
-  const { data: vehicles = INITIAL_FLEET } = useFleetQuery();
+  const { data: vehicles = [] } = useFleetQuery();
   const vehicle = vehicles.find(({ id }) => id === vehicleId);
 
   if (!vehicle) {

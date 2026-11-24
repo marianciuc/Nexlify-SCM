@@ -2,13 +2,13 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { FileQuestion, Plus, ArrowRight, Layers } from 'lucide-react';
 import { useState } from 'react';
 
+import { useRfqsQuery } from '@/api/rfq';
 import { MoneyDisplay } from '@/components/money-display';
 import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useLocale } from '@/hooks/useLocale';
-import { useRfqsQuery } from '@/hooks/useScmQueries';
 import useEnvironmentStore from '@/service/env/environment-store';
 
 export const Route = createFileRoute('/buyer/requests/')({

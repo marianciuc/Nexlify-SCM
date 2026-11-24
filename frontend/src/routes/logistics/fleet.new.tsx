@@ -9,6 +9,7 @@ import { useForm } from 'react-hook-form';
 import 'sonner';
 import { z } from 'zod';
 
+import { useCreateVehicleMutation } from '@/api/logistics';
 import {
   FormFieldInput,
   FormFieldSelect,
@@ -18,7 +19,6 @@ import '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form } from '@/components/ui/form';
-import { useCreateVehicleMutation } from '@/hooks/useScmQueries';
 
 export const Route = createFileRoute('/logistics/fleet/new')({
   component: RegisterVehiclePage,

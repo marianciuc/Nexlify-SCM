@@ -2,11 +2,10 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowRight, Building2, Package, ShieldCheck, ShoppingCart, Truck } from 'lucide-react';
 
 import { NexlifyIcon } from '@/components/brand/NexlifyLogo';
-
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useLocale } from '@/hooks/useLocale';
-import { canAccessWorkspace } from '@/lib/workspace-routing';
+import { canOpenPath, useAccessSubject } from '@/lib/access';
 import useAuthStore from '@/service/auth/auth-store';
 
 export const Route = createFileRoute('/')({ component: WorkspaceHome });
@@ -27,11 +26,8 @@ const workspaces: WorkspaceLink[] = [
 function WorkspaceHome() {
     const { t } = useLocale();
     const { isAuthenticated, userData } = useAuthStore();
-    const availableWorkspaces = workspaces.filter(({ href }) => {
-        if (!isAuthenticated) return true;
-        const workspace = href.split('/')[1] as 'buyer' | 'supplier' | 'logistics' | 'admin';
-        return canAccessWorkspace(userData, workspace);
-    });
+    const subject = useAccessSubject();
+    const availableWorkspaces = workspaces.filter(({ href }) => !isAuthenticated || canOpenPath(subject, href));
 
     return (
         <div className="min-h-screen bg-background text-foreground">

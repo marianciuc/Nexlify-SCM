@@ -1,13 +1,13 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { Receipt } from 'lucide-react';
 
+import { useInvoicesQuery } from '@/api/billing';
 import { MoneyDisplay } from '@/components/money-display';
 import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useLocale } from '@/hooks/useLocale';
-import { useInvoicesQuery } from '@/hooks/useScmQueries';
 
 export const Route = createFileRoute('/buyer/invoices/')({
     component: BillingPage,

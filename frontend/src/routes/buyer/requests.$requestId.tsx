@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowLeft, Check, LoaderCircle, Trophy } from 'lucide-react';
 import { useState } from 'react';
 
+import { useAwardBidMutation, useRfqDetailQuery } from '@/api/rfq';
 import { MoneyDisplay } from '@/components/money-display';
 import { StatusBadge } from '@/components/status-badge';
 import {
@@ -16,7 +17,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/hooks/useLocale';
-import { useAwardBidMutation, useRfqDetailQuery } from '@/hooks/useScmQueries';
 
 const RFQ_STATUS_META = {
     DRAFT:      { tone: 'neutral' as const, labelKey: 'buyer.requests.status.DRAFT' },

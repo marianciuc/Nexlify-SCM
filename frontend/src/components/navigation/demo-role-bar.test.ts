@@ -1,58 +1,53 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 
+import { ROLES, canOpenPath, toAccessSubject } from '@/lib/access';
 import useAuthStore from '@/service/auth/auth-store';
 import useEnvironmentStore from '@/service/env/environment-store';
 
-import { DEMO_ROLES } from './DemoRoleBar';
+import { DEMO_ROLES, applyDemoPersona } from './DemoRoleBar';
 
-describe('DemoRoleBar configuration and role models', () => {
+function nipValid(nip: string): boolean {
+  const weights = [6, 5, 7, 2, 3, 4, 5, 6, 7];
+  const digits = nip.split('').map(Number);
+  return digits.length === 10 && weights.reduce((sum, w, i) => sum + w * digits[i]!, 0) % 11 === digits[9];
+}
+
+describe('DemoRoleBar personas', () => {
   beforeEach(() => {
     localStorage.clear();
     useAuthStore.getState().logout();
   });
 
-  it('should define exactly 4 key enterprise demo roles', () => {
-    expect(DEMO_ROLES).toHaveLength(4);
-    const roleIds = DEMO_ROLES.map((r) => r.id);
-    expect(roleIds).toEqual(['buyer', 'supplier', 'logistics', 'admin']);
+  it('defines one persona per role set with canonical roles only', () => {
+    expect(DEMO_ROLES.map((r) => r.id)).toEqual([
+      'buyer', 'owner', 'seller', 'warehouse', 'planner', 'driver', 'verifier', 'catalog', 'finance',
+    ]);
+    for (const persona of DEMO_ROLES) {
+      expect(persona.roles.length).toBeGreaterThan(0);
+      persona.roles.forEach((role) => expect(ROLES).toContain(role));
+      expect(nipValid(persona.company.nip)).toBe(true);
+    }
   });
 
-  it('should provide Polish enterprise company names and NIPs for all roles', () => {
-    DEMO_ROLES.forEach((role) => {
-      expect(role.companyName).toBeTruthy();
-      expect(role.nip).toMatch(/^\d{10}$/); // 10-digit NIP
-      expect(role.persona).toBeTruthy();
-      expect(role.roleCode).toMatch(/^ROLE_/);
-      expect(role.targetRoute).toMatch(/^\//);
-    });
+  it('every persona may open its own target route', () => {
+    for (const persona of DEMO_ROLES) {
+      const subject = toAccessSubject({
+        id: `usr-${persona.id}`,
+        roles: persona.roles,
+        companyCapabilities: persona.company.capabilities,
+      });
+      expect(canOpenPath(subject, persona.targetRoute), persona.id).toBe(true);
+    }
   });
 
-  it('should switch role and update simulated user and tenant', () => {
-    const buyerRole = DEMO_ROLES[0]!;
-    useEnvironmentStore.getState().setTenant({
-      id: `ten-${buyerRole.id}-01`,
-      name: buyerRole.companyName,
-      nip: buyerRole.nip,
-      country: 'PL',
-      warehouseCode: `WH-${buyerRole.id.toUpperCase()}-01`,
-      warehouseName: `${buyerRole.companyName} Central Hub`,
-    });
+  it('switching persona updates the signed-in user and tenant', () => {
+    const buyer = DEMO_ROLES[0]!;
+    applyDemoPersona(buyer);
 
-    useAuthStore.setState({
-      userData: {
-        id: `usr-${buyerRole.id}-01`,
-        email: `${buyerRole.id}@nexlify-scm.pl`,
-        firstName: 'Tomasz',
-        lastName: 'Kowalski',
-        companyName: buyerRole.companyName,
-        roles: [buyerRole.roleCode],
-      },
-      isAuthenticated: true,
-      accessToken: 'test-token',
-    });
-
-    expect(useEnvironmentStore.getState().currentTenant.name).toBe(buyerRole.companyName);
-    expect(useAuthStore.getState().userData?.roles).toContain('ROLE_BUYER');
+    expect(useEnvironmentStore.getState().currentTenant.name).toBe('Hurtownia Bracia Nowak Sp. j.');
+    const user = useAuthStore.getState().userData;
+    expect(user?.roles).toEqual(['PURCHASER']);
+    expect(user?.companyCapabilities).toEqual(['BUY']);
     expect(useAuthStore.getState().isAuthenticated).toBe(true);
   });
 });

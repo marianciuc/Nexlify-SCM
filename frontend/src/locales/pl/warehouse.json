@@ -1,0 +1,33 @@
+{
+  "warehouse": {
+    "title": "Zarządzanie magazynami",
+    "createWarehouse": "Dodaj magazyn",
+    "warehouseList": "Lista magazynów",
+    "warehouseSettings": "Ustawienia magazynu",
+    "locationManagement": "Zarządzanie lokalizacjami",
+    "staffAssignment": "Przypisanie personelu",
+    "performanceAnalytics": "Analiza wydajności",
+    "basicInfo": "Podstawowe informacje",
+    "locationDetails": "Szczegóły lokalizacji",
+    "capacityConfiguration": "Konfiguracja pojemności",
+    "equipmentSetup": "Konfiguracja wyposażenia",
+    "integrationSetup": "Konfiguracja integracji",
+    "operationalTesting": "Testy operacyjne",
+    "goLive": "Uruchom magazyn",
+    "types": {
+      "distributionCenter": "Centrum dystrybucyjne",
+      "regionalWarehouse": "Magazyn regionalny",
+      "localDepot": "Magazyn lokalny",
+      "specializedStorage": "Magazyn specjalistyczny",
+      "crossDockFacility": "Terminal cross-dock"
+    },
+    "warehouseName": "Nazwa magazynu",
+    "warehouseType": "Typ magazynu",
+    "address": "Adres",
+    "gpsCoordinates": "Współrzędne GPS",
+    "storageZones": "Strefy składowania",
+    "capacityLimits": "Limity pojemności",
+    "assignManager": "Przypisz kierownika",
+    "operationalStaff": "Personel operacyjny"
+  }
+}

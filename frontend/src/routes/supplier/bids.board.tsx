@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
+import { useOpenRfqsQuery } from '@/api/rfq';
 import { MoneyDisplay } from '@/components/money-display';
 import { PageHeader } from '@/components/page-header';
 import { StatusBadge, type StatusTone } from '@/components/status-badge';
@@ -17,7 +18,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useLocale } from '@/hooks/useLocale';
-import { useOpenRfqsQuery } from '@/hooks/useScmQueries';
 import { type TranslationPath } from '@/types/generated-locale';
 import type { RfqItem } from '@/types/scm-domain';
 

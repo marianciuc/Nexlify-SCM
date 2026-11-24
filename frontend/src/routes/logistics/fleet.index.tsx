@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { Truck, Plus, Calendar, Wrench, Fuel, ArrowRight, Search, X } from 'lucide-react';
 import { useState, useMemo } from 'react';
 
+import { useFleetQuery } from '@/api/logistics';
 import { QuantityDisplay } from '@/components/money-display';
 import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/status-badge';
@@ -9,7 +10,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useLocale } from '@/hooks/useLocale';
-import { useFleetQuery, INITIAL_FLEET } from '@/hooks/useScmQueries';
 import { type TranslationPath } from '@/types/generated-locale';
 
 export const Route = createFileRoute('/logistics/fleet/')({
@@ -39,7 +39,7 @@ const STATUS_LABEL_KEY: Record<VehicleStatus, TranslationPath> = {
 
 function LogisticsFleetPage() {
   const { t } = useLocale();
-  const { data: vehicles = INITIAL_FLEET } = useFleetQuery();
+  const { data: vehicles = [] } = useFleetQuery();
   const [filterType, setFilterType] = useState<TypeFilter>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
 

@@ -6,7 +6,10 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { useCreateEcmrMutation } from '@/api/logistics';
+import { useOrdersQuery, useUpdateOrderStatusMutation, type Order } from '@/api/orders';
 import { PageHeader } from '@/components/page-header';
+import { QueryStateNotice } from '@/components/query-state-notice';
 import { StatusBadge, type StatusTone } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -14,12 +17,6 @@ import { Form } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useLocale } from '@/hooks/useLocale';
-import {
-  useOrdersQuery,
-  INITIAL_ORDERS,
-  useUpdateOrderStatusMutation,
-  useCreateEcmrMutation,
-} from '@/hooks/useScmQueries';
 
 export const Route = createFileRoute('/supplier/orders/$orderId/fulfillment')({
   component: WarehouseFulfillmentWorkstation,
@@ -54,18 +51,21 @@ const LIFECYCLE_STEPS = [
 ] as const;
 
 function WarehouseFulfillmentWorkstation() {
-  return <WarehouseFulfillmentContent />;
+  const { orderId } = Route.useParams();
+  const ordersQuery = useOrdersQuery();
+  if (ordersQuery.isPending) return <QueryStateNotice state="loading" />;
+  if (ordersQuery.isError) return <QueryStateNotice state="error" error={ordersQuery.error} />;
+  const order = ordersQuery.data.find((o) => o.id === orderId);
+  if (!order) return <QueryStateNotice state="not-found" />;
+  return <WarehouseFulfillmentContent order={order} />;
 }
 
-function WarehouseFulfillmentContent() {
+function WarehouseFulfillmentContent({ order }: { order: Order }) {
   const { t } = useLocale();
-  const { orderId } = Route.useParams();
   const navigate = useNavigate();
-  const { data: orders = INITIAL_ORDERS } = useOrdersQuery();
   const updateStatusMutation = useUpdateOrderStatusMutation();
   const createEcmrMutation = useCreateEcmrMutation();
 
-  const order = orders.find((o) => o.id === orderId) || INITIAL_ORDERS[0]!;
 
   const [cargoWeightKg, setCargoWeightKg] = useState(2540);
   const [pickItems, setPickItems] = useState<PickItem[]>([
@@ -309,7 +309,7 @@ function WarehouseFulfillmentContent() {
           </h2>
           <Link
             to="/supplier/inventory/map"
-            search={{ sku: pickItems[0]?.sku, bin: pickItems[0]?.bin, orderId }}
+            search={{ sku: pickItems[0]?.sku, bin: pickItems[0]?.bin, orderId: order.id }}
             className="text-xs"
           >
             <Button size="sm" variant="outline" className="text-xs h-7 gap-1.5 border-primary/30">
@@ -352,7 +352,7 @@ function WarehouseFulfillmentContent() {
                       <div className="font-semibold text-foreground">{item.zone}</div>
                       <Link
                         to="/supplier/inventory/map"
-                        search={{ sku: item.sku, bin: item.bin, orderId }}
+                        search={{ sku: item.sku, bin: item.bin, orderId: order.id }}
                         className="font-mono text-[11px] text-primary font-bold inline-flex items-center gap-1 hover:underline"
                         aria-label={t('supplier.fulfillment.pickList.mapAria', { bin: item.bin })}
                       >

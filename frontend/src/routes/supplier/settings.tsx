@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { useTenantListQuery, useKycApplicationsQuery } from '@/api/users';
 import { FormFieldInput } from '@/components/forms/common';
 import { KycSubmissionModal } from '@/components/kyc/KycSubmissionModal';
 import { PageHeader } from '@/components/page-header';
@@ -15,7 +16,6 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Form } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useLocale } from '@/hooks/useLocale';
-import { useTenantListQuery, useKycApplicationsQuery } from '@/hooks/useScmQueries';
 
 export const Route = createFileRoute('/supplier/settings')({
   component: SupplierSettingsPage,

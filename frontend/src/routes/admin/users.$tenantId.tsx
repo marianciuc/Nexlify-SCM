@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { useTenantDetailQuery, useUpdateTenantCreditMutation, type KycApplication, type TenantRecord } from '@/api/users';
 import { MoneyDisplay } from '@/components/money-display';
 import { PageHeader } from '@/components/page-header';
 import { StatusBadge, type StatusTone } from '@/components/status-badge';
@@ -22,12 +23,6 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useLocale } from '@/hooks/useLocale';
-import {
-  useTenantDetailQuery,
-  useUpdateTenantCreditMutation,
-  type KycApplication,
-  type TenantRecord,
-} from '@/hooks/useScmQueries';
 import { type TranslationPath } from '@/types/generated-locale';
 
 export const Route = createFileRoute('/admin/users/$tenantId')({

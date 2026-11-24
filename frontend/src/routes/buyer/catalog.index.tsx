@@ -3,6 +3,7 @@ import { Search, LayoutGrid, List, ShoppingCart, Package, SlidersHorizontal, Fil
 import { useState, useMemo, useEffect } from 'react';
 import { toast } from 'sonner';
 
+import { useInventoryQuery, useInventoryDataSourceQuery, useCategoriesQuery, useBrandsQuery, useManufacturersQuery, ENHANCED_CATALOG, type EnhancedStockItem } from '@/api/catalog';
 import {
     CategoryHierarchyFilter,
     BrandAndManufacturerFilter,
@@ -13,17 +14,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useLocale } from '@/hooks/useLocale';
-import {
-    useInventoryQuery,
-    useInventoryDataSourceQuery,
-    useCategoriesQuery,
-    useBrandsQuery,
-    useManufacturersQuery,
-    INITIAL_CATEGORIES,
-    INITIAL_BRANDS,
-    INITIAL_MANUFACTURERS,
-} from '@/hooks/useScmQueries';
-import { ENHANCED_CATALOG, type EnhancedStockItem } from '@/lib/demo-catalog';
 import { useCartStore } from '@/service/cart/cart-store';
 
 export const Route = createFileRoute('/buyer/catalog/')({
@@ -54,9 +44,9 @@ function BuyerCatalogContent() {
     const inventoryQuery = useInventoryQuery();
     const { data: stockItems = [] } = inventoryQuery;
     const { data: inventorySource = 'demo' } = useInventoryDataSourceQuery();
-    const { data: categories = INITIAL_CATEGORIES } = useCategoriesQuery();
-    const { data: brands = INITIAL_BRANDS } = useBrandsQuery();
-    const { data: manufacturers = INITIAL_MANUFACTURERS } = useManufacturersQuery();
+    const { data: categories = [] } = useCategoriesQuery();
+    const { data: brands = [] } = useBrandsQuery();
+    const { data: manufacturers = [] } = useManufacturersQuery();
     const addItemToCart = useCartStore((s) => s.addItem);
 
     const { q: searchTerm, category, brand, manufacturer, stock } = routeSearch;
@@ -285,14 +275,6 @@ function BuyerCatalogContent() {
                     className="border-l-2 border-amber-500 pl-3 py-1 text-sm text-muted-foreground"
                 >
                     {t('buyer.catalog.demoNotice')}
-                </p>
-            )}
-            {inventorySource === 'cached' && (
-                <p
-                    role="status"
-                    className="border-l-2 border-amber-500 pl-3 py-1 text-sm text-muted-foreground"
-                >
-                    {t('buyer.catalog.cachedNotice')}
                 </p>
             )}
 

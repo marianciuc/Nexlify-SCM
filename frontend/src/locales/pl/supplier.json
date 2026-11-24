@@ -1,0 +1,818 @@
+{
+  "supplier": {
+    "products": {
+      "title": "Produkty i stany",
+      "subtitle": "Rejestr produktów ze stanami, cenami i parametrami logistycznymi",
+      "emptyDesc": "Żaden produkt nie pasuje do bieżących filtrów.",
+      "filters": {
+        "searchLabel": "Szukaj produktów",
+        "searchPlaceholder": "SKU lub nazwa…",
+        "searchChip": "Wyszukiwanie",
+        "categoryPlaceholder": "Kategoria",
+        "allCategories": "Wszystkie kategorie",
+        "categoryChip": "Kategoria",
+        "brandChip": "Marka",
+        "manufacturerChip": "Producent",
+        "allItems": "Wszystkie pozycje",
+        "activeLabel": "Tylko aktywne",
+        "clearAll": "Wyczyść filtry"
+      },
+      "actions": {
+        "addSku": "Dodaj produkt",
+        "manage": "Zarządzaj rejestrem",
+        "manageAria": "Otwórz zarządzanie rejestrem",
+        "reserve10": "Zarezerwuj 10 szt.",
+        "reserveAria": "Zarezerwuj 10 sztuk",
+        "addBrand": "Dodaj markę",
+        "addCategory": "Dodaj kategorię",
+        "addManufacturer": "Dodaj producenta"
+      },
+      "table": {
+        "skuBrand": "SKU / marka",
+        "nameClass": "Nazwa i klasa",
+        "logistics": "Logistyka",
+        "warehouse": "Magazyn",
+        "available": "Dostępne",
+        "reserved": "Zarezerwowane",
+        "price": "Cena",
+        "unit": "jedn."
+      },
+      "warehouse": {
+        "capacity": "Pojemność",
+        "filled": "Zapełnienie {{pct}}%",
+        "used": "{{used}} z {{total}} miejsc paletowych",
+        "pallets": "miejsca paletowe",
+        "coldChainLabel": "Łańcuch chłodniczy",
+        "tempLabel": "Temperatura"
+      }
+    },
+    "orders": {
+      "title": "Kompletacja zamówień",
+      "subtitle": "Kolejka realizacji według klienta i okna dostawy",
+      "filters": {
+        "ariaLabel": "Filtruj według statusu realizacji",
+        "all": "Wszystkie",
+        "pending": "Oczekuje na kompletację",
+        "readyForDispatch": "Gotowe do wydania"
+      },
+      "table": {
+        "orderNumber": "Zamówienie",
+        "customerDelivery": "Klient i dostawa",
+        "items": "Pozycje",
+        "total": "Wartość",
+        "status": "Status",
+        "action": "Akcja"
+      },
+      "itemsUnit": "poz.",
+      "fulfillAction": "Kompletuj zamówienie",
+      "actionAria": "Otwórz realizację zamówienia",
+      "empty": "Brak zamówień w tym statusie"
+    },
+    "dashboard": {
+      "welcome": "Witaj, {{name}}",
+      "verifiedSupplier": "Zweryfikowany dostawca",
+      "activeContext": "Aktywny kontekst",
+      "openOrdersQueue": "Kolejka otwartych zamówień",
+      "kpi": {
+        "gmv": "GMV w tym miesiącu",
+        "vsLastMonth": "względem poprzedniego miesiąca",
+        "activeOrders": "Aktywne zamówienia",
+        "warehouseFill": "Obłożenie magazynu",
+        "otif": "OTIF",
+        "aboveSla": "powyżej SLA",
+        "targetSla": "cel {{pct}}"
+      },
+      "pipeline": {
+        "title": "Lejek zamówień",
+        "subtitle": "Od potwierdzenia do dostawy",
+        "submitted": "Złożone",
+        "reserved": "Zarezerwowane",
+        "paid": "Opłacone",
+        "shipped": "Wysłane",
+        "completed": "Zrealizowane"
+      },
+      "recentOrders": {
+        "title": "Ostatnie zamówienia",
+        "subtitle": "Najnowsze potwierdzenia"
+      },
+      "allOrders": "Wszystkie zamówienia",
+      "fleet": {
+        "title": "Pojazdy w trasie",
+        "subtitle": "Dzisiejsze kursy",
+        "inTransit": "w drodze",
+        "planned": "zaplanowane"
+      },
+      "routeMap": "Mapa tras"
+    },
+    "scorecard": {
+      "title": "Karta jakości",
+      "subtitle": "Wynik łączny i czynniki oceny",
+      "tierGold": "Złoty",
+      "top5Percent": "Top 5% na platformie",
+      "compositeLabel": "Wynik łączny",
+      "basis": "Na podstawie {{count}} dostaw w okresie {{period}}",
+      "factorsTitle": "Czynniki oceny",
+      "factorCol": "Czynnik",
+      "weight": "Waga",
+      "score": "Wynik",
+      "detail": "Szczegóły",
+      "threshold": "próg",
+      "factor": {
+        "otif": "OTIF — na czas i w komplecie",
+        "quality": "Jakość (RMA)",
+        "price": "Konkurencyjność cen",
+        "leadTime": "Czas realizacji"
+      },
+      "helper": {
+        "avgDispatch": "średni czas wydania {{value}}",
+        "zeroCriticalRma": "krytyczne RMA: {{value}}",
+        "competitive": "{{value}} poniżej mediany",
+        "leadTimeDays": "czas realizacji: {{value}} dni"
+      }
+    },
+    "sku": {
+      "title": "Karta produktu",
+      "backToCatalog": "Wróć do produktów",
+      "activeInWms": "Aktywny w WMS",
+      "save": "Zapisz zmiany",
+      "saved": "Zapisano zmiany dla {{sku}}",
+      "tab": {
+        "bins": "Lokacje",
+        "batches": "Partie",
+        "specs": "Specyfikacja"
+      },
+      "binsTitle": "Rozmieszczenie w magazynach",
+      "bins": {
+        "warehouse": "Magazyn",
+        "aisleRack": "Alejka / regał",
+        "binCode": "Lokacja",
+        "available": "Dostępne",
+        "reserved": "Zarezerwowane"
+      },
+      "batchesTitle": "Partie i kontrola jakości",
+      "batches": {
+        "lot": "Partia",
+        "mfg": "Data produkcji",
+        "exp": "Termin ważności",
+        "qty": "Ilość",
+        "qc": "Kontrola jakości",
+        "approved": "Zatwierdzona"
+      },
+      "specsTitle": "Podstawowe parametry",
+      "specs": {
+        "name": "Nazwa",
+        "price": "Cena bazowa",
+        "priceHelper": "Aktualna cena:",
+        "moq": "MOQ"
+      }
+    },
+    "bids": {
+      "title": "Zapytania ofertowe",
+      "subtitle": "Zaproszenia do złożenia oferty w aukcji odwrotnej — pilność terminu i zgodność z ceną docelową",
+      "loading": "Wczytujemy zapytania…",
+      "error": "Nie udało się wczytać zapytań. Odśwież stronę lub spróbuj ponownie później.",
+      "empty": "Brak pasujących otwartych zapytań.",
+      "filters": {
+        "ariaLabel": "Filtruj według statusu zapytania",
+        "searchLabel": "Szukaj zapytań",
+        "searchPlaceholder": "Szukaj po SKU, kategorii, numerze zapytania…",
+        "all": "Wszystkie",
+        "open": "Otwarte",
+        "evaluation": "W ocenie",
+        "awarded": "Przydzielone",
+        "clearAll": "Wyczyść filtry"
+      },
+      "table": {
+        "caption": "Otwarte zapytania ofertowe",
+        "rfq": "Zapytanie",
+        "title": "Tytuł i kategoria",
+        "items": "Pozycje",
+        "deadline": "Termin",
+        "budget": "Cena docelowa",
+        "status": "Status",
+        "action": "Akcja"
+      },
+      "status": {
+        "DRAFT": "Szkic",
+        "OPEN": "Przyjmuje oferty",
+        "EVALUATION": "W ocenie",
+        "AWARDED": "Przydzielone",
+        "CLOSED": "Zamknięte"
+      },
+      "urgency": {
+        "overdue": "Po terminie",
+        "today": "Termin dziś",
+        "days": "{{count}} dn.",
+        "onTrack": "W terminie"
+      },
+      "budgetFit": {
+        "label": "Zgodność z ceną docelową",
+        "within": "W cenie docelowej",
+        "above": "+{{pct}}% powyżej"
+      },
+      "actions": {
+        "submitBid": "Złóż ofertę",
+        "submitBidAria": "Złóż ofertę w zapytaniu {{number}}",
+        "viewBids": "Zobacz oferty ({{count}})",
+        "viewBidsCount": "Konkurencyjne oferty w zapytaniu {{number}}: {{count}}"
+      },
+      "award": {
+        "winner": "Zwycięzca",
+        "winnerValue": "Zwycięzca: {{supplier}} za {{amount}} {{currency}}",
+        "slaVerified": "SLA zweryfikowane"
+      },
+      "modal": {
+        "title": "Konkurencyjne oferty w zapytaniu {{number}}",
+        "budgetLine": "Cena docelowa: {{amount}} {{currency}} | Wymagana ilość: {{qty}} {{unit}}",
+        "anonymousBidder": "Uczestnik zapytania",
+        "leadTime": "Czas realizacji: {{days}} dni robocze",
+        "warranty": "Gwarancja: {{terms}}",
+        "savings": "-{{pct}}% względem ceny docelowej",
+        "yourBid": "To twoja oferta",
+        "winnerBadge": "Zwycięzca"
+      }
+    },
+    "pricing": {
+      "title": "Umowy cenowe B2B",
+      "subtitle": "Indywidualne rabaty ilościowe i stałe ceny dla zweryfikowanych klientów B2B (wg NIP).",
+      "filters": {
+        "ariaLabel": "Filtruj według statusu",
+        "searchLabel": "Szukaj umów",
+        "searchPlaceholder": "Nr umowy, nabywca, NIP, SKU…",
+        "all": "Wszystkie",
+        "active": "Aktywne",
+        "expired": "Wygasłe",
+        "clearAll": "Wyczyść filtry"
+      },
+      "table": {
+        "caption": "Umowy cenowe",
+        "contractNo": "Umowa",
+        "buyer": "Nabywca / NIP",
+        "item": "SKU / produkt",
+        "listPrice": "Cena cennikowa",
+        "contractPrice": "Cena umowna",
+        "discount": "Rabat",
+        "validUntil": "Ważna do",
+        "status": "Status",
+        "action": "Akcja"
+      },
+      "status": {
+        "ACTIVE": "Aktywna",
+        "EXPIRED": "Wygasła"
+      },
+      "empty": "Żadna umowa nie pasuje do bieżących filtrów.",
+      "actions": {
+        "new": "Dodaj umowę",
+        "details": "Otwórz umowę",
+        "detailsAria": "Otwórz umowę {{number}}"
+      },
+      "modal": {
+        "title": "Ustal cenę umowną dla klienta B2B",
+        "fields": {
+          "buyerName": "Nabywca (podmiot prawny)",
+          "buyerNamePlaceholder": "np. Baltic Retail Group Sp. z o.o.",
+          "buyerNip": "NIP (10 cyfr)",
+          "buyerNipPlaceholder": "8522619472",
+          "sku": "Wybierz produkt objęty umową",
+          "discount": "Rabat ilościowy, %",
+          "validUntil": "Data obowiązywania"
+        },
+        "cancel": "Anuluj",
+        "submit": "Zawrzyj umowę",
+        "skuOption": "{{sku}} — {{name}} (cennik: {{price}} PLN)",
+        "success": "Aktywowano umowę cenową B2B {{number}} dla NIP {{nip}}.",
+        "validation": {
+          "buyerRequired": "Podaj nabywcę",
+          "nipRequired": "Podaj poprawny 10-cyfrowy NIP",
+          "skuRequired": "Wybierz produkt",
+          "validUntilRequired": "Podaj datę obowiązywania"
+        }
+      },
+      "detail": {
+        "backToList": "Wróć do umów cenowych",
+        "heading": "Warunki umowy: {{number}}",
+        "activeBadge": "Umowa aktywna",
+        "buyerCard": "Strona umowy",
+        "buyerName": "Nabywca (podmiot prawny)",
+        "buyerNip": "NIP",
+        "buyerNipValue": "NIP: {{nip}}",
+        "buyerVies": "Zweryfikowano w VIES · Limit kredytu kupieckiego aktywny",
+        "itemCard": "Produkt i cena umowna",
+        "sku": "Produkt objęty umową",
+        "listPrice": "Cena cennikowa",
+        "contractPrice": "Stała cena umowna (PLN netto)",
+        "moq": "Minimalne zamówienie (MOQ)",
+        "paymentTerms": "Termin płatności",
+        "save": "Zapisz zmiany umowy",
+        "saved": "Zaktualizowano umowę {{id}} i zsynchronizowano z usługą zamówień.",
+        "linesHeading": "Pozycje umowy",
+        "lines": {
+          "sku": "SKU",
+          "name": "Produkt",
+          "qty": "Ilość",
+          "unitPrice": "Cena jednostkowa",
+          "discount": "Rabat"
+        },
+        "linesEmpty": "Ta umowa nie ma pozycji."
+      }
+    },
+    "fulfillment": {
+      "backToQueue": "Wróć do kolejki kompletacji",
+      "title": "Stanowisko kompletacji i wydania WMS",
+      "orderLine": "Kompletacja zamówienia: {{number}} · Nabywca: {{customer}}",
+      "printLabels": "Drukuj etykiety GS1-128",
+      "printLabelsSuccess": "Wydrukowano etykietę paletową GS1-128.",
+      "statusBar": {
+        "title": "Status zamówienia",
+        "stepCounter": "Realizacja w WMS (krok {{current}} z {{total}}: kompletacja)"
+      },
+      "scanner": {
+        "label": "Skaner kodów kreskowych",
+        "placeholder": "Zeskanuj EAN-13 lub wpisz SKU (np. 5901234567890 lub SKU-PAL-01)…",
+        "verify": "Sprawdź kod",
+        "verifyAll": "Sprawdź wszystkie pozycje"
+      },
+      "pickList": {
+        "title": "Lista kompletacyjna",
+        "viewMap": "Trasa kompletacji na mapie 2D",
+        "mapAria": "Pokaż lokację {{bin}} na mapie magazynu",
+        "tableCaption": "Pozycje listy kompletacyjnej",
+        "zoneBin": "Strefa i lokacja",
+        "item": "SKU / nazwa",
+        "barcode": "Kod EAN",
+        "required": "Wymagane",
+        "picked": "Pobrane",
+        "verification": "Status",
+        "verifiedBadge": "Zeskanowano",
+        "pendingBadge": "Czeka na skan"
+      },
+      "weight": {
+        "label": "Waga kontrolna (brutto, kg)"
+      },
+      "dispatch": {
+        "button": "Potwierdź kompletację i wydaj",
+        "success": "Wydano zamówienie {{number}}. Wygenerowano list przewozowy e-CMR."
+      },
+      "verifySuccess": "Sprawdzono: {{name}} ({{qty}} szt.)",
+      "verifyError": "Kodu nie ma na liście kompletacyjnej lub został już sprawdzony",
+      "verifyAllSuccess": "Potwierdzono wszystkie pozycje na stanowisku pakowania",
+      "itemsUnit": "szt."
+    },
+    "settings": {
+      "title": "Ustawienia firmy dostawcy i WMS",
+      "subtitle": "Zarządzaj danymi producenta, magazynami w wielu hubach i rachunkami bankowymi do mechanizmu podzielonej płatności (MPP).",
+      "form": {
+        "sectionTitle": "Dane firmy i rachunek do podzielonej płatności",
+        "name": "Dostawca (podmiot prawny)",
+        "nip": "NIP",
+        "iban": "Rachunek bankowy do podzielonej płatności (MPP)",
+        "save": "Zapisz ustawienia",
+        "saved": "Zaktualizowano profil dostawcy, parametry magazynu i dane bankowe.",
+        "validation": {
+          "nameRequired": "Podaj nazwę dostawcy",
+          "nipRequired": "Podaj poprawny 10-cyfrowy NIP",
+          "ibanRequired": "Podaj poprawny numer rachunku (IBAN)"
+        }
+      },
+      "kyc": {
+        "verifiedBadge": "Zgodność B2B",
+        "verifiedTitle": "Zweryfikowany dostawca B2B",
+        "verifiedDescription": "Rachunek do podzielonej płatności (MPP) figuruje w wykazie Ministerstwa Finansów.",
+        "pendingTitle": "Firma czeka na weryfikację",
+        "pendingDescription": "KRS i rachunek rozliczeniowy są sprawdzane automatycznie w rejestrach MF i VIES.",
+        "pendingBadge": "Weryfikacja w toku",
+        "updateCta": "Zaktualizuj weryfikację firmy i certyfikaty"
+      },
+      "api": {
+        "title": "Klucz API webhooków do integracji z ERP",
+        "helper": "Użyj tego klucza bearer, aby połączyć SAP, Comarch ERP Optima lub Microsoft Dynamics przez webhooki REST."
+      }
+    },
+    "productNew": {
+      "backToCatalog": "Wróć do katalogu produktów",
+      "title": "Dodaj nowy produkt hurtowy w WMS",
+      "subtitle": "Ustaw parametry nomenklatury, kategorię, markę, producenta, wymiary i stan początkowy.",
+      "sections": {
+        "identification": "Identyfikacja i klasyfikacja",
+        "logistics": "Wymiary logistyczne i jednostki",
+        "pricing": "Ceny hurtowe i zasady zamawiania",
+        "stock": "Początkowe przyjęcie na magazyn"
+      },
+      "fields": {
+        "sku": "SKU",
+        "skuPlaceholder": "np. SKU-BOX-12",
+        "ean": "Kod EAN-13 / GTIN",
+        "eanPlaceholder": "5901234567890",
+        "name": "Pełna nazwa produktu",
+        "namePlaceholder": "np. Karton 5-warstwowy wzmocniony 600x400x400",
+        "category": "Kategoria / podkategoria",
+        "categoryPlaceholder": "Wybierz kategorię lub podkategorię…",
+        "brand": "Marka",
+        "brandPlaceholder": "Wybierz markę…",
+        "manufacturer": "Producent",
+        "manufacturerPlaceholder": "Wybierz producenta…",
+        "dimensionLength": "Długość / głębokość",
+        "dimensionWidth": "Szerokość",
+        "dimensionHeight": "Wysokość",
+        "dimensionUnit": "Jednostka wymiarów",
+        "weight": "Waga jednostkowa (kg)",
+        "unit": "Podstawowa jednostka miary",
+        "basePrice": "Hurtowa cena netto (PLN)",
+        "moq": "Minimalne zamówienie (MOQ)",
+        "warehouse": "Magazyn przyjmujący",
+        "initialStock": "Przyjęta ilość fizyczna"
+      },
+      "unitOption": {
+        "pcs": "Sztuki (szt.)",
+        "kg": "Kilogramy (kg)",
+        "g": "Gramy (g)",
+        "l": "Litry (l)",
+        "ml": "Mililitry (ml)",
+        "m": "Metry (m)",
+        "cm": "Centymetry (cm)",
+        "mm": "Milimetry (mm)",
+        "m2": "Metry kwadratowe (m²)",
+        "m3": "Metry sześcienne (m³)",
+        "box": "Karton",
+        "pallet": "Paleta",
+        "pack": "Opakowanie"
+      },
+      "dimensionUnitOption": {
+        "mm": "Milimetry (mm)",
+        "cm": "Centymetry (cm)",
+        "m": "Metry (m)",
+        "in": "Cale (in)"
+      },
+      "actions": {
+        "createCategory": "Utwórz kategorię",
+        "createBrand": "Utwórz markę",
+        "createManufacturer": "Utwórz producenta",
+        "cancel": "Anuluj",
+        "submit": "Zapisz produkt i przyjmij stan początkowy"
+      },
+      "validation": {
+        "skuRequired": "Podaj SKU",
+        "nameRequired": "Podaj nazwę produktu",
+        "categoryRequired": "Wybierz kategorię",
+        "weightPositive": "Waga musi być większa od zera",
+        "unitRequired": "Wybierz jednostkę miary",
+        "pricePositive": "Cena musi być większa od zera",
+        "moqPositive": "Minimalne zamówienie musi wynosić co najmniej 1",
+        "warehouseRequired": "Wybierz magazyn przyjmujący",
+        "stockNonNegative": "Stan początkowy nie może być ujemny"
+      }
+    },
+    "inventory": {
+      "map": {
+        "title": "Mapa magazynu (cyfrowy bliźniak WMS)",
+        "subtitle": "Układ regałów 2D, nawigacja kompletującego, wyszukiwanie lokacji i telemetria sprzętu na żywo.",
+        "facilityLabel": "Magazyn",
+        "units": {
+          "palletsShort": "pal."
+        },
+        "actions": {
+          "editLayout": "Edytuj układ",
+          "exitEditor": "Zamknij edytor",
+          "waveMode": "Trasa zamówienia (kompletacja falowa)",
+          "singleMode": "Wyszukiwanie pojedynczej pozycji"
+        },
+        "editor": {
+          "bannerTitle": "Edytor układu magazynu:",
+          "bannerHint": "Przeciągaj myszą regały oraz strefy przyjęć i wydań.",
+          "addRack": "Dodaj regał",
+          "addZone": "Dodaj strefę",
+          "resetLayout": "Przywróć układ domyślny",
+          "newZoneName": "Dok wydań 6 (nowa rampa)",
+          "newZoneStatus": "Gotowa do pracy"
+        },
+        "stats": {
+          "capacity": "Pojemność łączna",
+          "capacityUnit": "palet",
+          "occupancy": "Zapełnienie magazynu",
+          "occupancyPallets": "(palety: {{count}})",
+          "equipment": "Sprzęt i kompletujący",
+          "equipmentOnline": "jednostek na zmianie",
+          "docks": "Doki załadunkowe",
+          "docksSplit": "przyjęcia: {{in}} • wydania: {{out}}"
+        },
+        "search": {
+          "label": "Szukaj regałów, lokacji i produktów",
+          "placeholder": "Szukaj po SKU (SKU-PAL-01), nazwie produktu lub lokacji (A-04-108)…",
+          "clear": "Wyczyść wyszukiwanie",
+          "rackFallback": "Alejka {{aisle}} • Regał {{number}}"
+        },
+        "layers": {
+          "label": "Warstwa mapy:",
+          "occupancy": "Zapełnienie (% palet)",
+          "abc": "Rotacja ABC",
+          "cold": "Chłodnia (+2..+6°C)",
+          "hazardous": "Towary niebezpieczne ADR"
+        },
+        "zoom": {
+          "in": "Powiększ",
+          "out": "Pomniejsz",
+          "reset": "Przywróć powiększenie 100%"
+        },
+        "route": {
+          "bannerRack": "Wyznaczono trasę do regału {{rack}}",
+          "bannerBin": "(lokacja {{bin}})",
+          "meta": "Odległość: {{m}} m • ~{{s}} s",
+          "reset": "Wyczyść trasę"
+        },
+        "legend": {
+          "title": "Legenda mapy:",
+          "occFree": "<60% (wolne)",
+          "occOptimal": "60–85% (optymalne)",
+          "occOver": ">85% (przeciążenie)",
+          "abcA": "Kategoria A (szybka rotacja)",
+          "abcB": "Kategoria B (średnia)",
+          "abcC": "Kategoria C (bufor)",
+          "cold": "Strefa łańcucha chłodniczego (+2..+6°C)",
+          "hazardous": "Strefa towarów niebezpiecznych (ADR)",
+          "hintEdit": "Kliknij i przeciągnij regał lub strefę myszą",
+          "hintExplore": "Kliknij regał, aby zobaczyć jego poziomy"
+        },
+        "svg": {
+          "canvasLabel": "Interaktywny plan magazynu 2D",
+          "corridor": "Główny ciąg pieszy (alejki A–D)",
+          "aisle": "Alejka {{letter}}",
+          "aisleCold": "Alejka {{letter}} (chłodnia)",
+          "aisleAdr": "Alejka {{letter}} (ADR)",
+          "aisleBuffer": "Alejka {{letter}} (bufor)",
+          "target": "Lokacja docelowa",
+          "packStation": "Stanowisko pakowania (start / meta)",
+          "eqForklift": "FLT",
+          "eqReach": "RCH",
+          "eqAgv": "AGV"
+        },
+        "binStatus": {
+          "occupied": "Zajęta",
+          "free": "Wolna",
+          "reserved": "Zarezerwowana",
+          "maintenance": "Serwis"
+        },
+        "eqStatus": {
+          "active": "Kompletacja w toku",
+          "putaway": "Odkładanie",
+          "idle": "Bezczynny",
+          "charging": "Ładowanie"
+        },
+        "zoneType": {
+          "palletRacks": "Wysokie regały paletowe",
+          "mezzanine": "Antresola i kompletacja sztukowa",
+          "coldChain": "Strefa łańcucha chłodniczego (+2..+6°C)",
+          "hazardous": "Strefa towarów niebezpiecznych (ADR)"
+        },
+        "specialZoneType": {
+          "inboundDock": "Dok przyjęć",
+          "outboundDock": "Dok wydań",
+          "packStation": "Stanowisko kompletacji i pakowania",
+          "quarantine": "Strefa kwarantanny i reklamacji (RMA)",
+          "charging": "Stacja ładowania sprzętu"
+        },
+        "inspector": {
+          "title": "Regał {{code}}",
+          "editRack": "Edytuj ustawienia regału",
+          "deleteRack": "Usuń regał",
+          "occupancy": "Zapełnienie regału:",
+          "occupancyValue": "{{occupied}} / {{capacity}} pal. ({{pct}}%)",
+          "aisleSection": "Alejka / sekcja",
+          "aisleValue": "Alejka {{aisle}} • nr {{number}}",
+          "temperature": "Temperatura",
+          "elevationTitle": "Przekrój pionowy regału (poziomy):",
+          "elevationHint": "4 poziomy × 3 miejsca",
+          "tier1": "Poziom 1 (kompletacja ręczna)",
+          "tier2": "Poziom 2 (środkowy)",
+          "tier3": "Poziom 3 (rezerwa buforowa)",
+          "tier4": "Poziom 4 (najwyższy)",
+          "binFree": "Wolna",
+          "binFreeShort": "Wolna",
+          "binQty": "{{count}} szt.",
+          "binTitle": "Lokacja {{code}} (poziom {{tier}})",
+          "binSku": "SKU: {{sku}} • Ilość: {{count}} szt.",
+          "binBatch": "Partia: {{lot}}",
+          "relocate": "Przesuń zapas",
+          "clearBin": "Opróżnij lokację",
+          "placeProduct": "Umieść produkt",
+          "binFreeHint": "Lokacja jest wolna do odłożenia towaru",
+          "buildRoute": "Wyznacz trasę do lokacji",
+          "emptyTitle": "Nie wybrano regału",
+          "emptyHint": "Kliknij dowolny regał na mapie, aby zobaczyć jego poziomy i miejsca paletowe."
+        },
+        "equipment": {
+          "title": "Sprzęt magazynowy na zmianie ({{count}})",
+          "unit": "Jednostka",
+          "operator": "Operator",
+          "task": "Bieżące zadanie",
+          "battery": "Bateria",
+          "batteryAria": "Bateria {{pct}}%",
+          "status": "Status",
+          "emptyTitle": "Brak sprzętu na zmianie",
+          "emptyHint": "Wózki widłowe i pojazdy AGV pojawią się tutaj po uruchomieniu magazynu."
+        },
+        "wave": {
+          "panelTitle": "Lista kompletacji falowej",
+          "orderLabel": "Zamówienie do kompletacji falowej",
+          "routeHint": "Optymalna zamknięta trasa przez lokacje bez ruchu pod prąd (kompletacja falowa TSP).",
+          "totalMeta": "Cała trasa: {{m}} m • ~{{s}} s • Oszczędność: 38%",
+          "progress": "Postęp kompletacji: {{picked}} z {{total}} lokacji",
+          "corridorLength": "Długość trasy: ~{{m}} m",
+          "savingHint": "Oszczędność: ~38% czasu",
+          "finish": "Zakończ kompletację na stanowisku pakowania",
+          "tablePick": "Pobrano",
+          "tableStop": "Przystanek",
+          "tableBin": "Lokacja",
+          "tableProduct": "Produkt / SKU",
+          "tableRack": "Regał",
+          "tableQty": "Ilość",
+          "tableStatus": "Status",
+          "statusPicked": "Pobrano",
+          "statusPending": "Oczekuje",
+          "pickAria": "Oznacz przystanek {{stop}} jako pobrany",
+          "emptyTitle": "Brak przystanków na tej trasie",
+          "emptyHint": "Wybierz zamówienie, aby wyznaczyć trasę kompletacji.",
+          "order1": "ORD-2026-0891 (Baltic Retail — 3 pozycje)",
+          "order2": "ORD-2026-0892 (Pomerania Foods — 2 pozycje)"
+        },
+        "abcOption": {
+          "a": "Kategoria A (szybka)",
+          "b": "Kategoria B (średnia)",
+          "c": "Kategoria C (bufor)"
+        },
+        "field": {
+          "sku": "SKU:",
+          "skuPlaceholder": "np. SKU-PAL-01",
+          "product": "Nazwa produktu:",
+          "productPlaceholder": "np. Europaleta EPAL standard",
+          "category": "Kategoria:",
+          "qty": "Ilość (szt.):",
+          "batch": "Numer partii:",
+          "expiry": "Termin ważności / przeglądu:"
+        },
+        "binDialog": {
+          "title": "Przypisz produkt do lokacji {{code}}",
+          "desc": "Ustaw lub zmień zapas w lokacji (poziom {{tier}}, miejsce {{position}}).",
+          "defaultCategory": "Opakowania drewniane",
+          "save": "Zapisz w lokacji"
+        },
+        "relocateDialog": {
+          "title": "Przesuń zapas do innej lokacji",
+          "desc": "Lokacja źródłowa: {{bin}} • Produkt: {{product}}",
+          "targetLabel": "Wybierz lokację docelową:",
+          "targetPlaceholder": "-- Wybierz wolną lub zgodną lokację --",
+          "optionFree": "{{code}} [{{rack}}] — wolna",
+          "optionOccupied": "{{code}} [{{rack}}] — zajęta ({{sku}})",
+          "qtyLabel": "Ilość do przesunięcia (szt.):",
+          "availableHint": "Dostępne w lokacji źródłowej: {{count}} szt.",
+          "confirm": "Potwierdź przesunięcie"
+        },
+        "rackDialog": {
+          "title": "Ustawienia regału {{code}}",
+          "desc": "Skonfiguruj identyfikator, pojemność paletową i reżim temperaturowy.",
+          "code": "Kod regału:",
+          "aisle": "Alejka:",
+          "capacity": "Pojemność (palety):",
+          "abc": "Grupa ABC:",
+          "zoneType": "Typ strefy składowania:",
+          "temperature": "Reżim temperaturowy:",
+          "save": "Zapisz regał"
+        },
+        "zoneDialog": {
+          "editTitle": "Ustawienia strefy: {{name}}",
+          "addTitle": "Dodaj nową strefę magazynu",
+          "desc": "Ustaw parametry, rozmiar i status strefy funkcjonalnej.",
+          "name": "Nazwa strefy:",
+          "type": "Typ strefy funkcjonalnej:",
+          "width": "Szerokość (px):",
+          "height": "Wysokość (px):",
+          "status": "Status / zadanie operacyjne:",
+          "workers": "Pracownicy na stanowisku:",
+          "defaultName": "Rampa 7: towary łatwo psujące się",
+          "defaultStatus": "Gotowa do rozładunku",
+          "delete": "Usuń strefę",
+          "save": "Zapisz strefę"
+        },
+        "toast": {
+          "routeBuilt": "Wyznaczono trasę kompletacji do {{target}} ({{m}} m)",
+          "rackPosSaved": "Zapisano pozycję regału",
+          "zonePosSaved": "Zapisano pozycję strefy",
+          "zoneSaved": "Zapisano strefę magazynu „{{name}}”",
+          "zoneDeleted": "Usunięto strefę magazynu",
+          "zoneInfo": "{{name}}: {{status}}",
+          "rackAdded": "Dodano do mapy nowy regał {{code}}",
+          "rackSaved": "Zapisano ustawienia regału {{code}}",
+          "rackDeleted": "Usunięto regał z układu",
+          "layoutReset": "Przywrócono domyślny układ magazynu",
+          "binUpdated": "Zaktualizowano zapas w lokacji {{code}}",
+          "binCleared": "Opróżniono lokację",
+          "relocateTargetMissing": "Wybierz lokację docelową.",
+          "relocateNotFound": "Nie znaleziono lokacji docelowej.",
+          "relocated": "Przesunięto {{qty}} szt. ({{sku}}) z {{from}} do {{to}}",
+          "waveEnabled": "Włączono tryb kompletacji falowej",
+          "editEnabled": "Edytor układu: przeciągaj regały i strefy myszą.",
+          "stopPicked": "Pobrano {{sku}} na wózek",
+          "allPicked": "Wszystkie pozycje oznaczono jako pobrane",
+          "orderCompleted": "Skompletowano wszystkie pozycje zamówienia {{order}} na stanowisku pakowania",
+          "equipmentInfo": "{{name}}: {{task}}"
+        }
+      }
+    },
+    "transfers": {
+      "title": "Przesunięcia międzymagazynowe (MM)",
+      "subtitle": "Równoważ zapasy hurtowe między centrami realizacji w wielu hubach.",
+      "filters": {
+        "ariaLabel": "Filtruj przesunięcia według statusu",
+        "searchPlaceholder": "Szukaj po nr przesunięcia, SKU, hubie…",
+        "searchLabel": "Szukaj przesunięć"
+      },
+      "status": {
+        "DISPATCHED": "Wydane",
+        "IN_TRANSIT": "W drodze",
+        "RECEIVED": "Przyjęte"
+      },
+      "table": {
+        "caption": "Aktywne i ostatnie przesunięcia międzymagazynowe",
+        "transferNo": "Nr przesunięcia",
+        "item": "SKU / produkt",
+        "from": "Skąd",
+        "to": "Dokąd",
+        "qty": "Ilość",
+        "initiatedBy": "Zlecił",
+        "created": "Utworzono",
+        "eta": "Planowane przybycie"
+      },
+      "units": {
+        "pcs": "szt."
+      },
+      "eta": {
+        "today": "Dziś, {{time}}",
+        "tomorrow": "Jutro, {{time}}",
+        "delivered": "Dostarczono"
+      },
+      "empty": {
+        "title": "Żadne przesunięcie nie pasuje do bieżących filtrów.",
+        "subtitle": "Zmień filtr statusu lub zapytanie wyszukiwania."
+      },
+      "actions": {
+        "create": "Utwórz przesunięcie (MM)"
+      },
+      "modal": {
+        "title": "Zaplanuj przesunięcie międzymagazynowe",
+        "fields": {
+          "sourceHub": "Magazyn źródłowy",
+          "destHub": "Magazyn docelowy",
+          "sku": "Produkt do przesunięcia",
+          "qty": "Ilość do przesunięcia"
+        },
+        "skuOption": "{{sku}} — {{name}}",
+        "validation": {
+          "sourceRequired": "Wybierz magazyn źródłowy",
+          "destRequired": "Wybierz magazyn docelowy",
+          "skuRequired": "Wybierz produkt",
+          "qtyMin": "Ilość musi wynosić co najmniej 1"
+        },
+        "submit": "Wydaj przesunięcie (MM)",
+        "success": "Zaplanowano przesunięcie {{number}} z {{from}} do {{to}}."
+      }
+    },
+    "abcXyz": {
+      "title": "Analiza zapasów ABC/XYZ",
+      "subtitle": "Klasyfikacja dwuwymiarowa: udział w wartości (ABC) i współczynnik zmienności popytu (XYZ).",
+      "filters": {
+        "abcAria": "Filtruj według klasy wartości ABC",
+        "xyzAria": "Filtruj według klasy zmienności XYZ"
+      },
+      "table": {
+        "caption": "Macierz klasyfikacji produktów",
+        "item": "SKU / produkt",
+        "annualRevenue": "Przychód roczny",
+        "revenueShare": "Udział w przychodzie",
+        "variation": "Zmienność (V)",
+        "abcClass": "ABC",
+        "xyzClass": "XYZ",
+        "policy": "Polityka uzupełniania"
+      },
+      "empty": {
+        "title": "Brak produktów w wybranych klasach.",
+        "subtitle": "Połącz inne klasy ABC i XYZ, aby zobaczyć więcej pozycji."
+      },
+      "legend": {
+        "title": "Definicje klas",
+        "abcLabel": "Udział w wartości (ABC):",
+        "abcA": "największy udział w przychodzie",
+        "abcB": "stabilne, drugorzędne",
+        "abcC": "sporadyczne, długi ogon",
+        "xyzLabel": "Zmienność popytu (XYZ):",
+        "xyzX": "V < 10% — przewidywalny",
+        "xyzY": "V 10–25% — sezonowy",
+        "xyzZ": "V > 25% — nieregularny"
+      },
+      "policy": {
+        "JIT_BUFFER": "Wysoka rotacja, ściśle przewidywalny popyt — uzupełnianie JIT z 3-dniowym buforem.",
+        "WEEKLY_REORDER": "Średnia wartość, ciągły popyt — cotygodniowy automatyczny punkt ponownego zamówienia.",
+        "SEASONAL_SAFETY_STOCK": "Wahania sezonowe — zwiększ zapas bezpieczeństwa w II i III kwartale.",
+        "ON_DEMAND": "Sporadyczne zamówienia — kompletuj lub zamawiaj na żądanie, ograniczaj zajmowaną powierzchnię magazynu."
+      }
+    }
+  }
+}

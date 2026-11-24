@@ -1,6 +1,7 @@
 import { FolderTree, Plus } from 'lucide-react';
 import { useState } from 'react';
 
+import { useCategoriesQuery, useCreateCategoryMutation } from '@/api/catalog';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -21,7 +22,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { useCategoriesQuery, useCreateCategoryMutation } from '@/hooks/useScmQueries';
 
 interface CreateCategoryModalProps {
   open?: boolean;

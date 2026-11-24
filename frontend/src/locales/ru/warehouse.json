@@ -1,0 +1,33 @@
+{
+  "warehouse": {
+    "title": "Управление складами",
+    "createWarehouse": "Создать склад",
+    "warehouseList": "Каталог складов",
+    "warehouseSettings": "Настройки склада",
+    "locationManagement": "Управление локациями",
+    "staffAssignment": "Назначение персонала",
+    "performanceAnalytics": "Аналитика производительности",
+    "basicInfo": "Базовая информация",
+    "locationDetails": "Детали локации",
+    "capacityConfiguration": "Конфигурация мощности",
+    "equipmentSetup": "Настройка оборудования",
+    "integrationSetup": "Настройка интеграции",
+    "operationalTesting": "Операционное тестирование",
+    "goLive": "Запуск",
+    "types": {
+      "distributionCenter": "Распределительный центр",
+      "regionalWarehouse": "Региональный склад",
+      "localDepot": "Местное депо",
+      "specializedStorage": "Специальное хранение",
+      "crossDockFacility": "Кросс-док терминал"
+    },
+    "warehouseName": "Название склада",
+    "warehouseType": "Тип склада",
+    "address": "Адрес",
+    "gpsCoordinates": "GPS координаты",
+    "storageZones": "Зоны хранения",
+    "capacityLimits": "Лимиты мощности",
+    "assignManager": "Назначить менеджера",
+    "operationalStaff": "Операционный персонал"
+  }
+}

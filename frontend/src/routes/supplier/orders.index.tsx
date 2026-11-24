@@ -2,13 +2,13 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { Boxes, ArrowRight, MapPin, Barcode } from 'lucide-react';
 import { useState } from 'react';
 
+import { useOrdersQuery } from '@/api/orders';
 import { QuantityDisplay } from '@/components/money-display';
 import { PageHeader } from '@/components/page-header';
 import { OrderStatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useLocale } from '@/hooks/useLocale';
-import { useOrdersQuery, INITIAL_ORDERS } from '@/hooks/useScmQueries';
 
 export const Route = createFileRoute('/supplier/orders/')({
   component: SupplierOrdersQueuePage,
@@ -24,7 +24,7 @@ function SupplierOrdersQueuePage() {
 
 function SupplierOrdersQueueContent() {
   const { t } = useLocale();
-  const { data: orders = INITIAL_ORDERS } = useOrdersQuery();
+  const { data: orders = [] } = useOrdersQuery();
   const [selectedFilter, setSelectedFilter] = useState<FilterId>('ALL');
 
   const filteredOrders = orders.filter((o) => {

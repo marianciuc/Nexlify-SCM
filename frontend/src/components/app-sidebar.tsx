@@ -18,15 +18,20 @@ import {
   SidebarRail,
 } from '@/components/ui/sidebar';
 import { useLocale } from '@/hooks/useLocale';
-import { MenuItemType, type Item } from '@/types/menu/types';
+import { WORKSPACES, useAccessSubject, type WorkspaceId } from '@/lib/access';
+import { WORKSPACE_MENUS, filterMenu, findActiveItemKey, menuItemKey, MenuItemType } from '@/workspaces';
 
 export function AppSidebar({
-  menu,
+  workspace,
   ...props
-}: React.ComponentProps<typeof Sidebar> & { menu: Item[] }) {
+}: React.ComponentProps<typeof Sidebar> & { workspace: WorkspaceId }) {
   const { t } = useLocale();
-  const router = useRouterState();
-  const currentPath = router.location.pathname;
+  const location = useRouterState({ select: (state) => state.location });
+  const currentPath = location.pathname;
+  const subject = useAccessSubject();
+  const definition = WORKSPACES[workspace];
+  const menu = React.useMemo(() => filterMenu(WORKSPACE_MENUS[workspace], subject), [workspace, subject]);
+  const activeKey = findActiveItemKey(menu, currentPath, location.search as Record<string, unknown>);
 
   const renderLabel = (raw: string) => t(raw as Parameters<typeof t>[0]);
 
@@ -40,8 +45,12 @@ export function AppSidebar({
             <span className="font-bold text-sm tracking-tight text-sidebar-foreground">
               Nexlify-SCM
             </span>
-            <span className="text-[10px] text-muted-foreground font-medium truncate max-w-[150px]">
-              {t('workspace.buyer.subtitle')}
+            <span
+              className="text-[10px] text-muted-foreground font-medium truncate max-w-[150px] border-l-[3px] pl-1.5"
+              style={{ borderColor: `var(--${definition.marker})` }}
+              data-workspace={workspace}
+            >
+              {renderLabel(`${definition.i18nKey}.subtitle`)}
             </span>
           </div>
         </Link>
@@ -59,9 +68,9 @@ export function AppSidebar({
             <SidebarMenu>
               {menu.map((item) => {
                 if (item.type === MenuItemType.ITEM) {
-                  const isActive = currentPath === item.url || (item.url !== '/' && currentPath.startsWith(item.url));
+                  const isActive = activeKey === menuItemKey(item);
                   return (
-                    <SidebarMenuItem key={item.url}>
+                    <SidebarMenuItem key={menuItemKey(item)}>
                       <SidebarMenuButton
                         asChild
                         isActive={isActive}
@@ -71,7 +80,12 @@ export function AppSidebar({
                             : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
                         }`}
                       >
-                        <Link to={item.url} className="flex items-center gap-2.5 px-3 py-2">
+                        <Link
+                          to={item.url}
+                          search={item.search}
+                          aria-current={isActive ? 'page' : undefined}
+                          className="flex items-center gap-2.5 px-3 py-2"
+                        >
                           {item.icon}
                           <span>{renderLabel(item.title)}</span>
                         </Link>
@@ -85,9 +99,7 @@ export function AppSidebar({
                     <Collapsible
                       key={item.title}
                       title={renderLabel(item.title)}
-                      defaultOpen={item.children?.some(
-                        (child) => currentPath === child.url || currentPath.startsWith(`${child.url}/`)
-                      ) ?? false}
+                      defaultOpen={item.children?.some((child) => activeKey === menuItemKey(child)) ?? false}
                       className="group/collapsible"
                     >
                       <SidebarGroup className="p-0">
@@ -106,16 +118,15 @@ export function AppSidebar({
                           <SidebarGroupContent>
                             <SidebarMenu className="pl-3">
                               {item.children?.map((_child) => {
-                                const isChildActive =
-                                  currentPath === _child.url || currentPath.startsWith(`${_child.url}/`);
+                                const isChildActive = activeKey === menuItemKey(_child);
                                 return (
-                                  <SidebarMenuItem key={_child.url}>
+                                  <SidebarMenuItem key={menuItemKey(_child)}>
                                     <SidebarMenuButton
                                       asChild
                                       isActive={isChildActive}
                                       className="text-xs py-1.5 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                                     >
-                                      <Link to={_child.url} aria-current={isChildActive ? 'page' : undefined}>
+                                      <Link to={_child.url} search={_child.search} aria-current={isChildActive ? 'page' : undefined}>
                                         {_child.icon}
                                         <span>{renderLabel(_child.title)}</span>
                                       </Link>

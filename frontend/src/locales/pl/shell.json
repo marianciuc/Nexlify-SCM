@@ -1,0 +1,201 @@
+{
+  "menu": {
+    "settingsMenu": {
+      "profile": "Ustawienia profilu",
+      "account": "Ustawienia konta",
+      "security": "Ustawienia bezpieczeństwa",
+      "system": "Ustawienia systemu",
+      "integration": "Ustawienia integracji",
+      "backup": "Kopia zapasowa i odzyskiwanie"
+    },
+    "dashboard": "Pulpit",
+    "settings": "Ustawienia",
+    "profile": "Profil",
+    "back": "Wróć",
+    "reports": "Raporty",
+    "analytics": "Analityka",
+    "orders": {
+      "root": "Zamówienia",
+      "all": "Wszystkie zamówienia",
+      "create": "Utwórz zamówienie",
+      "tracking": "Śledzenie zamówień",
+      "approval": "Zatwierdzanie zamówień"
+    },
+    "warehouse": {
+      "root": "Magazyn",
+      "create": "Dodaj magazyn",
+      "directory": "Lista magazynów",
+      "inventory": "Stany magazynowe",
+      "receiving": "Przyjęcia",
+      "shipping": "Wydania"
+    },
+    "logistics": {
+      "root": "Logistyka",
+      "carriers": "Przewoźnicy",
+      "delivery": "Opcje dostawy",
+      "tracking": "Śledzenie przesyłek",
+      "calculator": "Kalkulator kosztów",
+      "performance": "Wydajność"
+    },
+    "suppliers": {
+      "root": "Dostawcy",
+      "directory": "Lista dostawców",
+      "catalog": "Katalog produktów",
+      "ratings": "Oceny dostawców",
+      "contracts": "Zarządzanie umowami"
+    },
+    "finance": {
+      "root": "Finanse",
+      "invoicing": "Fakturowanie",
+      "payments": "Płatności",
+      "reports": "Raporty finansowe",
+      "credit": "Zarządzanie kredytem kupieckim",
+      "history": "Historia płatności"
+    },
+    "communication": {
+      "root": "Komunikacja",
+      "messages": "Wiadomości",
+      "notifications": "Powiadomienia"
+    },
+    "users": {
+      "root": "Użytkownicy",
+      "employees": "Zarządzanie pracownikami",
+      "roles": "Przypisywanie ról",
+      "verification": "Weryfikacja firmy"
+    },
+    "admin": {
+      "root": "Platforma",
+      "system": "Konfiguracja systemu",
+      "users": "Zarządzanie użytkownikami",
+      "analytics": "Analityka systemu",
+      "security": "Ustawienia bezpieczeństwa"
+    },
+    "about": "O aplikacji"
+  },
+  "nav": {
+    "sections": "Sekcje przestrzeni roboczej",
+    "buyer": {
+      "catalog": "Katalog",
+      "cart": "Koszyk",
+      "orders": "Zamówienia",
+      "orderDetail": "Szczegóły zamówienia",
+      "invoices": "Faktury",
+      "rfq": "Zapytania ofertowe",
+      "contracts": "Umowy i SLA",
+      "claims": "Zwroty i spory",
+      "settings": "Ustawienia"
+    },
+    "supplier": {
+      "dashboard": "Pulpit",
+      "products": "Produkty i stany",
+      "warehouseMap": "Mapa magazynu",
+      "transfers": "Przesunięcia (MM)",
+      "abcXyz": "Macierz ABC/XYZ",
+      "fulfillment": "Kompletacja zamówień",
+      "pricing": "Ceny i umowy",
+      "rfq": "Otwarte zapytania",
+      "scorecard": "Ocena jakości",
+      "settings": "Ustawienia",
+      "skuDetail": "Karta produktu",
+      "orders": "Zamówienia sprzedaży"
+    },
+    "logistics": {
+      "map": "Mapa floty",
+      "routes": "Kursy",
+      "planner": "Planer tras",
+      "fleet": "Flota",
+      "drivers": "Kierowcy",
+      "ecmr": "Listy przewozowe e-CMR",
+      "settings": "Ustawienia",
+      "routeDetail": "Kurs"
+    },
+    "admin": {
+      "analytics": "Analityka",
+      "tenants": "Firmy",
+      "kyc": "Weryfikacja firm",
+      "audit": "Audyt systemu",
+      "settings": "Ustawienia",
+      "tenantDetail": "Profil firmy",
+      "dashboard": "Pulpit platformy"
+    },
+    "driver": {
+      "today": "Mój kurs dziś"
+    },
+    "company": {
+      "onboarding": "Pierwsze kroki"
+    }
+  },
+  "header": {
+    "skipToContent": "Przejdź do treści",
+    "toggleSidebar": "Pokaż lub ukryj panel boczny",
+    "cart": "Koszyk",
+    "cartWithCount": "Koszyk · {{count}}",
+    "cartAria": "Koszyk, liczba sztuk: {{count}}",
+    "openCartAria": "Otwórz koszyk, liczba pozycji: {{count}}",
+    "theme": "Motyw",
+    "themeLight": "Jasny",
+    "themeDark": "Ciemny",
+    "themeSystem": "Systemowy",
+    "language": "Język interfejsu",
+    "languageCurrent": "Bieżący język: {{name}}",
+    "notifications": "Powiadomienia",
+    "unreadCount": "Nieprzeczytane: {{count}}",
+    "noNotifications": "Brak nowych powiadomień",
+    "markAllRead": "Oznacz wszystkie jako przeczytane",
+    "clearAll": "Wyczyść",
+    "connected": "Połączono",
+    "disconnected": "Brak połączenia",
+    "userMenu": "Profil użytkownika: {{name}}",
+    "settingsAndCompany": "Ustawienia profilu i firmy",
+    "activeOrg": "Aktywna firma",
+    "logout": "Wyloguj się",
+    "login": "Zaloguj się"
+  },
+  "workspace": {
+    "switcher": {
+      "label": "Zmień przestrzeń roboczą",
+      "current": "Bieżąca: {{title}}",
+      "clickToChange": "Kliknij, aby zmienić widok",
+      "quickLinks": "Szybkie linki"
+    },
+    "buyer": {
+      "title": "Zakupy",
+      "shortTitle": "Zakupy",
+      "subtitle": "Katalog, koszyk, zamówienia, faktury i zapytania ofertowe",
+      "role": "Kupujący"
+    },
+    "supplier": {
+      "title": "Sprzedaż",
+      "shortTitle": "Sprzedaż",
+      "subtitle": "Magazyn, kompletacja, ceny i zapytania ofertowe",
+      "role": "Sprzedawca"
+    },
+    "logistics": {
+      "title": "Logistyka",
+      "shortTitle": "Logistyka",
+      "subtitle": "Mapa floty, kursy, pojazdy i e-CMR",
+      "role": "Dyspozytor"
+    },
+    "admin": {
+      "title": "Platforma",
+      "shortTitle": "Platforma",
+      "subtitle": "Analityka, weryfikacja firm i audyt zdarzeń",
+      "role": "Administrator"
+    },
+    "warehouse": {
+      "title": "Magazyn",
+      "shortTitle": "Magazyn",
+      "subtitle": "Stany, dokumenty, kompletacja i załadunki"
+    },
+    "driver": {
+      "title": "Kierowca",
+      "shortTitle": "Kierowca",
+      "subtitle": "Kurs dnia, odbiory i doręczenia"
+    },
+    "company": {
+      "title": "Firma",
+      "shortTitle": "Firma",
+      "subtitle": "Profil, weryfikacja, pracownicy i integracje"
+    }
+  }
+}

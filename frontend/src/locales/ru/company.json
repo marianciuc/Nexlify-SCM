@@ -1,0 +1,26 @@
+{
+  "employee": {
+    "title": "Управление сотрудниками",
+    "createEmployee": "Создать сотрудника",
+    "teamOverview": "Обзор команды",
+    "roleAssignment": "Назначение ролей",
+    "accessControl": "Контроль доступа",
+    "invite": "Пригласить сотрудника",
+    "invitationSent": "Приглашение успешно отправлено",
+    "employeeCreated": "Аккаунт сотрудника создан",
+    "selectRole": "Выберите роль сотрудника",
+    "assignToWarehouse": "Назначить на склад",
+    "permissions": "Разрешения",
+    "status": {
+      "active": "Активен",
+      "inactive": "Неактивен",
+      "pending": "Ожидание",
+      "invited": "Приглашен"
+    }
+  },
+  "company": {
+    "onboarding": {
+      "title": "Getting started"
+    }
+  }
+}

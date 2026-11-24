@@ -17,6 +17,8 @@ import { useForm, useFieldArray } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { useCategoriesQuery, useBrandsQuery, useManufacturersQuery } from '@/api/catalog';
+import { useCreateRfqMutation } from '@/api/rfq';
 import {
   FormFieldInput,
   FormFieldNumber,
@@ -30,15 +32,6 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Form } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useLocale } from '@/hooks/useLocale';
-import {
-  useCreateRfqMutation,
-  useCategoriesQuery,
-  useBrandsQuery,
-  useManufacturersQuery,
-  INITIAL_CATEGORIES,
-  INITIAL_BRANDS,
-  INITIAL_MANUFACTURERS,
-} from '@/hooks/useScmQueries';
 import type { CategoryNode, Brand, Manufacturer } from '@/types/scm-domain';
 
 export const Route = createFileRoute('/buyer/requests/new')({
@@ -265,9 +258,9 @@ export function CreateRfqPage() {
   const { t } = useLocale();
   const navigate = useNavigate();
 
-  const { data: categories = INITIAL_CATEGORIES } = useCategoriesQuery();
-  const { data: brands = INITIAL_BRANDS } = useBrandsQuery();
-  const { data: manufacturers = INITIAL_MANUFACTURERS } = useManufacturersQuery();
+  const { data: categories = [] } = useCategoriesQuery();
+  const { data: brands = [] } = useBrandsQuery();
+  const { data: manufacturers = [] } = useManufacturersQuery();
 
   // Validation messages are user-visible — rebuild the schema per active locale.
   const rfqSchema = useMemo(

@@ -14,6 +14,8 @@ import {
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
+import { INITIAL_DLT, type DltMessage } from '@/api/audit';
+import { useClaimsQuery, useResolveClaimMutation } from '@/api/orders';
 import { MoneyDisplay } from '@/components/money-display';
 import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/status-badge';
@@ -31,7 +33,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLocale } from '@/hooks/useLocale';
-import { useClaimsQuery, useResolveClaimMutation } from '@/hooks/useScmQueries';
 import type { TranslationPath } from '@/types/generated-locale';
 
 export const Route = createFileRoute('/admin/system-audit')({
@@ -42,85 +43,6 @@ export const Route = createFileRoute('/admin/system-audit')({
     },
   },
 });
-
-interface DltMessage {
-  id: string;
-  topic: string;
-  partition: number;
-  offset: number;
-  errorException: string;
-  payloadJson: string;
-  failedAt: string;
-  isRedriven: boolean;
-}
-
-const INITIAL_DLT: DltMessage[] = [
-  {
-    id: 'dlt-01',
-    topic: 'scm.orders.order.events.v1.DLT',
-    partition: 1,
-    offset: 4091,
-    errorException:
-      'OptimisticLockingFailureException: Concurrent stock reservation lock timeout on SKU-PAL-01 in Warszawa DC-01',
-    payloadJson: JSON.stringify(
-      {
-        eventType: 'OrderCreatedEvent',
-        orderId: 'ORD-2026-0891',
-        clientId: '8522619472',
-        totalAmount: 28450.0,
-        currency: 'PLN',
-        sku: 'SKU-PAL-01',
-        quantity: 100,
-        warehouseCode: 'WAW-DC-01',
-      },
-      null,
-      2
-    ),
-    failedAt: '2026-09-24 16:15 CEST',
-    isRedriven: false,
-  },
-  {
-    id: 'dlt-02',
-    topic: 'scm.billing.invoice.events.v1.DLT',
-    partition: 0,
-    offset: 1822,
-    errorException: 'KsefTransmissionException: Gateway timeout from National e-Invoicing System API endpoint',
-    payloadJson: JSON.stringify(
-      {
-        eventType: 'InvoiceGenerationEvent',
-        invoiceNumber: 'INV/2026/09/0081',
-        nip: '7822910483',
-        grossAmountPln: 14760.0,
-        vatAmountPln: 2760.0,
-        splitPayment: true,
-      },
-      null,
-      2
-    ),
-    failedAt: '2026-09-25 09:42 CEST',
-    isRedriven: true,
-  },
-  {
-    id: 'dlt-03',
-    topic: 'scm.logistic.dispatch.events.v1.DLT',
-    partition: 2,
-    offset: 893,
-    errorException: 'VrpAxialOverloadException: Total axle load exceeds 11.5t limit for route corridor S7',
-    payloadJson: JSON.stringify(
-      {
-        eventType: 'WaybillDispatchedEvent',
-        waybillNumber: 'CMR-2026-0044',
-        vehiclePlate: 'WI 49102',
-        grossWeightKg: 24800,
-        assignedAxleWeightKg: 12100,
-      },
-      null,
-      2
-    ),
-    failedAt: '2026-09-26 11:20 CEST',
-    isRedriven: false,
-  },
-];
 
 type DisputeStatus = 'PENDING_SUPPLIER' | 'APPROVED_CREDIT_NOTE' | 'REPLACEMENT_DISPATCHED';
 

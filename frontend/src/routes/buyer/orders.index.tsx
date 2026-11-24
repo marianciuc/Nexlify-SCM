@@ -5,6 +5,7 @@ import { useState, useMemo } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { z } from 'zod';
 
+import { useOrdersQuery, useCreateOrderMutation, useUpdateOrderStatusMutation } from '@/api/orders';
 import { FormFieldInput } from '@/components/forms/common';
 import { MoneyDisplay } from '@/components/money-display';
 import { PageHeader } from '@/components/page-header';
@@ -22,12 +23,6 @@ import { Form } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useLocale } from '@/hooks/useLocale';
-import {
-    useOrdersQuery,
-    useCreateOrderMutation,
-    useUpdateOrderStatusMutation,
-    INITIAL_ORDERS,
-} from '@/hooks/useScmQueries';
 import useEnvironmentStore from '@/service/env/environment-store';
 import type { OrderStatus } from '@/types/scm-domain';
 
@@ -76,7 +71,7 @@ const FILTER_STATUSES: OrderStatus[] = [
 
 function OrdersPage() {
     const { t } = useLocale();
-    const { data: orders = INITIAL_ORDERS } = useOrdersQuery();
+    const { data: orders = [] } = useOrdersQuery();
     const createOrderMutation = useCreateOrderMutation();
     const updateStatusMutation = useUpdateOrderStatusMutation();
     const { currentTenant } = useEnvironmentStore();

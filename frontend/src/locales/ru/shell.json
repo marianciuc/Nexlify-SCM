@@ -1,0 +1,201 @@
+{
+  "menu": {
+    "settingsMenu": {
+      "profile": "Настройки профиля",
+      "account": "Настройки аккаунта",
+      "security": "Настройки безопасности",
+      "system": "Системные настройки",
+      "integration": "Настройки интеграции",
+      "backup": "Резервное копирование и восстановление"
+    },
+    "dashboard": "Панель управления",
+    "settings": "Настройки",
+    "profile": "Профиль",
+    "back": "Назад",
+    "reports": "Отчеты",
+    "analytics": "Аналитика",
+    "orders": {
+      "root": "Заказы",
+      "all": "Все заказы",
+      "create": "Создать заказ",
+      "tracking": "Отслеживание заказов",
+      "approval": "Подтверждение заказов"
+    },
+    "warehouse": {
+      "root": "Склад",
+      "create": "Создать склад",
+      "directory": "Каталог складов",
+      "inventory": "Запасы",
+      "receiving": "Прием",
+      "shipping": "Отгрузка"
+    },
+    "logistics": {
+      "root": "Логистика",
+      "carriers": "Перевозчики",
+      "delivery": "Варианты доставки",
+      "tracking": "Отслеживание отгрузок",
+      "calculator": "Калькулятор стоимости",
+      "performance": "Производительность"
+    },
+    "suppliers": {
+      "root": "Поставщики",
+      "directory": "Каталог поставщиков",
+      "catalog": "Каталог продуктов",
+      "ratings": "Рейтинги поставщиков",
+      "contracts": "Управление контрактами"
+    },
+    "finance": {
+      "root": "Финансы",
+      "invoicing": "Выставление счетов",
+      "payments": "Платежи",
+      "reports": "Финансовые отчеты",
+      "credit": "Управление кредитами",
+      "history": "История платежей"
+    },
+    "communication": {
+      "root": "Коммуникация",
+      "messages": "Сообщения",
+      "notifications": "Уведомления"
+    },
+    "users": {
+      "root": "Пользователи",
+      "employees": "Управление сотрудниками",
+      "roles": "Назначение ролей",
+      "verification": "Верификация компаний"
+    },
+    "admin": {
+      "root": "Администрирование",
+      "system": "Конфигурация системы",
+      "users": "Управление пользователями",
+      "analytics": "Системная аналитика",
+      "security": "Настройки безопасности"
+    },
+    "about": "О нас"
+  },
+  "nav": {
+    "sections": "Разделы рабочего пространства",
+    "buyer": {
+      "catalog": "Каталог",
+      "cart": "Корзина",
+      "orders": "Заказы",
+      "orderDetail": "Карточка заказа",
+      "invoices": "Счета-фактуры",
+      "rfq": "Запросы цен (RFQ)",
+      "contracts": "Контракты и SLA",
+      "claims": "Возвраты и рекламации",
+      "settings": "Настройки"
+    },
+    "supplier": {
+      "dashboard": "Сводка",
+      "products": "Товары и остатки",
+      "warehouseMap": "Карта склада",
+      "transfers": "Перемещения",
+      "abcXyz": "Матрица ABC/XYZ",
+      "fulfillment": "Сборка заказов",
+      "pricing": "Цены и контракты",
+      "rfq": "Открытые RFQ",
+      "scorecard": "Качество",
+      "settings": "Настройки",
+      "skuDetail": "Карточка SKU",
+      "orders": "Sales orders"
+    },
+    "logistics": {
+      "map": "Карта транспорта",
+      "routes": "Маршруты",
+      "planner": "Планирование",
+      "fleet": "Автопарк",
+      "drivers": "Водители",
+      "ecmr": "Электронные накладные",
+      "settings": "Настройки",
+      "routeDetail": "Маршрут"
+    },
+    "admin": {
+      "analytics": "Аналитика",
+      "tenants": "Организации",
+      "kyc": "Верификация (KYC)",
+      "audit": "Системный аудит",
+      "settings": "Настройки",
+      "tenantDetail": "Профиль организации",
+      "dashboard": "Platform dashboard"
+    },
+    "driver": {
+      "today": "My trip today"
+    },
+    "company": {
+      "onboarding": "Getting started"
+    }
+  },
+  "header": {
+    "skipToContent": "Перейти к основному содержимому",
+    "toggleSidebar": "Переключить боковое меню",
+    "cart": "Корзина",
+    "cartWithCount": "Корзина · {{count}}",
+    "cartAria": "Корзина покупок: {{count}} ед.",
+    "openCartAria": "Открыть корзину, {{count}} позиций",
+    "theme": "Тема оформления",
+    "themeLight": "Светлая",
+    "themeDark": "Тёмная",
+    "themeSystem": "Системная",
+    "language": "Выбор языка интерфейса",
+    "languageCurrent": "Текущий язык: {{name}}",
+    "notifications": "Уведомления",
+    "unreadCount": "{{count}} непрочтённых",
+    "noNotifications": "Нет новых уведомлений",
+    "markAllRead": "Отметить все как прочитанные",
+    "clearAll": "Очистить",
+    "connected": "Подключено",
+    "disconnected": "Нет соединения",
+    "userMenu": "Профиль пользователя: {{name}}",
+    "settingsAndCompany": "Настройки профиля и компании",
+    "activeOrg": "Активная организация",
+    "logout": "Выйти из системы",
+    "login": "Вход в систему"
+  },
+  "workspace": {
+    "switcher": {
+      "label": "Сменить рабочее пространство",
+      "current": "Текущий: {{title}}",
+      "clickToChange": "Нажмите для смены вида",
+      "quickLinks": "Быстрый переход"
+    },
+    "buyer": {
+      "title": "Закупки",
+      "shortTitle": "Закупки",
+      "subtitle": "Каталог, корзина, заказы, счета и тендеры",
+      "role": "Покупатель"
+    },
+    "supplier": {
+      "title": "Поставщик",
+      "shortTitle": "Поставщик",
+      "subtitle": "Склад, комплектация, цены и тендерная биржа",
+      "role": "Поставщик"
+    },
+    "logistics": {
+      "title": "Логистика",
+      "shortTitle": "Логистика",
+      "subtitle": "Карта, маршруты, автопарк и накладные",
+      "role": "Диспетчер"
+    },
+    "admin": {
+      "title": "Администрирование",
+      "shortTitle": "Админ",
+      "subtitle": "Аналитика, верификация и аудит",
+      "role": "Администратор"
+    },
+    "warehouse": {
+      "title": "Warehouse",
+      "shortTitle": "Warehouse",
+      "subtitle": "Stock, documents, picking and loading"
+    },
+    "driver": {
+      "title": "Driver",
+      "shortTitle": "Driver",
+      "subtitle": "Today's trip, pickups and deliveries"
+    },
+    "company": {
+      "title": "Company",
+      "shortTitle": "Company",
+      "subtitle": "Profile, verification, users and integrations"
+    }
+  }
+}

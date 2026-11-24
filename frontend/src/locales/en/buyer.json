@@ -1,0 +1,713 @@
+{
+  "buyer": {
+    "home": {
+      "chooseWorkspace": "Choose a workspace",
+      "platformName": "Supply chain management platform",
+      "platformDesc": "Open the area that matches your role. Available features depend on your account permissions.",
+      "footerNote": "After signing in, you will see only the areas available for your account."
+    },
+    "pageTitle": {
+      "catalog": "Catalog",
+      "catalogSubtitle": "Search items and add the right quantity to your order",
+      "cart": "Cart",
+      "cartSubtitle": "Verify quantities, MOQ and pricing before checkout",
+      "orders": "Orders",
+      "ordersSubtitle": "Purchase order lifecycle, stock reservation and shipment tracking for {{tenant}}",
+      "invoices": "Invoices",
+      "invoicesSubtitle": "Invoice amounts and statuses from billing",
+      "rfq": "RFQ tenders",
+      "rfqSubtitle": "Procurement tenders and offer management",
+      "contracts": "Contracts & SLA",
+      "contractsSubtitle": "Long-term volume commitments, fixed discount ladders and automatic SLA penalty control",
+      "claims": "Returns & RMA",
+      "claimsSubtitle": "Official discrepancy claims, return of defective goods and corrective invoices",
+      "settings": "Buyer settings",
+      "settingsSubtitle": "Your buyer account preferences",
+      "checkout": "Checkout",
+      "productDetail": "Product detail"
+    },
+    "catalog": {
+      "demoNotice": "Demo data: stock and prices are shown for illustration.",
+      "cachedNotice": "Showing cached catalog data. Stock may be out of date.",
+      "searchPlaceholder": "SKU, name, brand, manufacturer or category",
+      "searchLabel": "Search items",
+      "clearSearch": "Clear search",
+      "categoriesToggle": "Categories",
+      "categoriesHide": "Hide categories",
+      "moreFilters": "Filters",
+      "viewTable": "Table",
+      "viewTableTitle": "Table view (B2B comparison)",
+      "viewGrid": "Grid",
+      "viewGridTitle": "Product cards",
+      "found": "Found",
+      "items": "items",
+      "empty": {
+        "title": "No items found",
+        "description": "No matches for your search. Try adjusting the wording or a cached result.",
+        "reset": "Reset filters"
+      },
+      "category": {
+        "title": "Product categories",
+        "searchPlaceholder": "Search category...",
+        "all": "All categories"
+      },
+      "filters": {
+        "activeFilters": "Active filters:",
+        "category": "Category",
+        "brand": "Brand",
+        "manufacturer": "Manufacturer",
+        "stock": "Stock",
+        "search": "Search",
+        "removeCategory": "Remove category filter",
+        "removeBrand": "Remove brand filter",
+        "removeManufacturer": "Remove manufacturer filter",
+        "removeStock": "Remove stock filter",
+        "clearSearch": "Clear search query",
+        "stockAll": "Any stock",
+        "stockIn": "In stock",
+        "stockLow": "Low stock",
+        "stockOut": "Out of stock",
+        "stockGroupLabel": "Stock status"
+      },
+      "table": {
+        "caption": "Catalog items and procurement terms",
+        "sku": "SKU",
+        "item": "Item & category",
+        "brandMfr": "Brand / Manufacturer",
+        "stock": "Stock",
+        "price": "Net price",
+        "moq": "MOQ",
+        "qty": "Batch",
+        "action": "Action",
+        "leadTime": "Lead: {{days}} d.",
+        "qtyLabel": "Quantity {{name}}, minimum {{min}} {{unit}}"
+      },
+      "card": {
+        "specLink": "Specification & volume discounts →"
+      },
+      "stock": {
+        "in": "In stock",
+        "low": "Low",
+        "out": "Out of stock"
+      },
+      "errors": {
+        "noSupplier": "No supplier is set for this item. Adding to order is not available.",
+        "moqBelow": "Minimum quantity for {{sku}}: {{min}} {{unit}}"
+      },
+      "actions": {
+        "addToCart": "Add",
+        "addToCartAria": "Add {{name}} to cart",
+        "cannotAdd": "Cannot add {{name}}: supplier missing",
+        "cannotAddTitle": "No supplier assigned to this item, cannot add to order",
+        "noSupplierNote": "No supplier",
+        "addedSuccess": "Added to cart: {{qty}} {{unit}} ({{name}})"
+      }
+    },
+    "cart": {
+      "title": "Wholesale procurement cart",
+      "subtitle": "Verify quantities, MOQ and pricing before checkout.",
+      "clearAll": "Clear entire cart",
+      "empty": {
+        "title": "Your wholesale cart is empty",
+        "description": "Browse the catalog, review volume discounts and add items to your procurement order.",
+        "goToCatalog": "Go to catalog"
+      },
+      "vendor": {
+        "title": "Supplier",
+        "remove": "Remove delivery from {{name}}",
+        "removeVendorConfirmTitle": "Remove entire delivery?",
+        "removeVendorConfirmDesc": "Are you sure you want to remove all items from supplier {{name}} from the current order?",
+        "removeVendorConfirmAction": "Remove delivery",
+        "removeVendorConfirmCancel": "Cancel",
+        "removedSuccess": "Items from supplier \"{{name}}\" removed"
+      },
+      "item": {
+        "priceLabel": "Price",
+        "batchWeight": "Batch weight",
+        "moq": "MOQ",
+        "removeAria": "Remove {{name}} from cart",
+        "removeTitle": "Remove item",
+        "decreaseAria": "Decrease quantity of {{name}}",
+        "decreaseTitle": "Decrease by 1",
+        "decreaseMinTitle": "Minimum: {{min}} {{unit}}",
+        "increaseAria": "Increase quantity of {{name}}",
+        "increaseTitle": "Increase by 1",
+        "qtyLabel": "Quantity {{name}}, minimum {{min}} {{unit}}",
+        "subtotal": "Net subtotal"
+      },
+      "vendorFooter": {
+        "shipmentWeight": "Shipment weight",
+        "net": "Net",
+        "vat": "VAT (23%)",
+        "gross": "Gross"
+      },
+      "summary": {
+        "title": "Order summary",
+        "lines": "Total lines:",
+        "linesValue": "{{count}} lines",
+        "totalUnits": "Total units:",
+        "units": "{{count}} units",
+        "unitsShort": "u",
+        "cargoWeight": "Cargo weight:",
+        "weightValue": "{{tons}} t ({{kg}} kg)",
+        "shipments": "Shipments in order:",
+        "shipmentsValue": "{{count}} separate orders",
+        "net": "Net amount:",
+        "vat": "VAT (23% PL):",
+        "total": "Total to pay:",
+        "credit": "Net-30 trade credit is available for verified organizations on order confirmation.",
+        "checkout": "Proceed to checkout",
+        "backToCatalog": "Back to catalog"
+      },
+      "confirmClear": {
+        "title": "Clear entire wholesale cart?",
+        "description": "All items from all suppliers will be removed from your current order. This action cannot be undone.",
+        "confirm": "Clear cart",
+        "cancel": "Cancel",
+        "success": "Wholesale cart cleared"
+      }
+    },
+    "orders": {
+      "title": "Orders",
+      "subtitle": "Purchase order lifecycle, stock reservation and shipment tracking for {{tenant}}",
+      "createOrder": "Create PO",
+      "filters": {
+        "all": "All orders",
+        "submitted": "Submitted",
+        "reserved": "Stock reserved",
+        "paid": "Paid",
+        "shipped": "Shipped",
+        "completed": "Delivered"
+      },
+      "status": {
+        "DRAFT": "Draft",
+        "SUBMITTED": "Submitted",
+        "RESERVED": "Reserved",
+        "AWAITING_PAYMENT": "Awaiting payment",
+        "PAID": "Paid",
+        "IN_PROCESSING": "In processing",
+        "SHIPPED": "Shipped",
+        "DELIVERED": "Delivered",
+        "COMPLETED": "Completed",
+        "CANCELLED_OUT_OF_STOCK": "Cancelled (no stock)",
+        "PAYMENT_FAILED": "Payment failed",
+        "DISPUTED": "Disputed",
+        "CANCELLED": "Cancelled"
+      },
+      "table": {
+        "number": "Order #",
+        "customer": "Customer",
+        "destination": "Destination",
+        "amount": "Gross amount",
+        "status": "Status",
+        "actions": "Actions",
+        "advance": "Next",
+        "advanceTitle": "Advance status",
+        "details": "Details"
+      },
+      "create": {
+        "title": "Create order",
+        "subtitle": "Set the delivery destination, customer and line items",
+        "customerLabel": "Customer / Ordering party",
+        "customerPlaceholder": "Silesia Distribution Sp. z o.o.",
+        "destinationLabel": "Delivery destination",
+        "destinationPlaceholder": "Logistics center (Ramp 4)",
+        "itemsTitle": "Order line items ({{count}})",
+        "addItem": "Add item",
+        "itemName": "Item name",
+        "itemSku": "SKU",
+        "qty": "Quantity",
+        "unitPrice": "Unit price",
+        "lineTotal": "Line total",
+        "removeItem": "Remove item",
+        "totalLabel": "Calculated gross total:",
+        "cancel": "Cancel",
+        "submit": "Create order ({{count}})",
+        "submitShort": "Create order",
+        "errors": {
+          "skuRequired": "SKU is required",
+          "nameRequired": "Item name is required",
+          "qtyMin": "Minimum 1",
+          "priceMin": "Price must be positive",
+          "customerRequired": "Customer is required",
+          "destinationRequired": "Delivery destination is required",
+          "minOneItem": "At least one item is required"
+        }
+      }
+    },
+    "orderDetail": {
+      "backToOrders": "Back to orders",
+      "advance": "Advance status",
+      "lifecycle": {
+        "title": "Order lifecycle",
+        "stepsAria": "Order lifecycle steps",
+        "exceptionNote": "Order is in an exceptional state — happy-path progress does not apply."
+      },
+      "items": {
+        "title": "Line items",
+        "caption": "Order line items",
+        "unit": "pcs",
+        "item": "Item & SKU",
+        "brand": "Brand / Manufacturer",
+        "qty": "Quantity",
+        "unitPrice": "Net unit price",
+        "vat": "VAT (23%)",
+        "gross": "Gross total",
+        "orderTotal": "Order gross total"
+      },
+      "delivery": {
+        "title": "Delivery & SLA",
+        "customer": "Customer",
+        "destination": "Delivery address",
+        "incoterms": "Incoterms 2020",
+        "slaTarget": "Planned delivery",
+        "transitLimit": "Max transit time",
+        "transitHours": "{{hours}} h",
+        "otif": "Guaranteed OTIF",
+        "otifPercent": "{{percent}}%",
+        "createdAt": "Created"
+      },
+      "rma": {
+        "open": "File RMA claim",
+        "title": "File an RMA claim / discrepancy report",
+        "description": "Describe the discrepancy to submit the claim to arbitration.",
+        "reasonLabel": "Claim reason",
+        "reasonDamaged": "Cargo damaged / broken in transit",
+        "reasonShortage": "Shortage (less than in e-CMR)",
+        "reasonWrongSku": "Wrong item / SKU mismatch",
+        "skuLabel": "Discrepant SKU",
+        "skuPlaceholder": "Select an item from the order...",
+        "qtyLabel": "Discrepant quantity",
+        "notesLabel": "Discrepancy description and photo links",
+        "notesPlaceholder": "Describe the packaging or seal damage...",
+        "submit": "Submit claim to arbitration",
+        "reasonRequired": "Select a claim reason",
+        "skuRequired": "Select a SKU",
+        "qtyMin": "Quantity must be at least 1"
+      }
+    },
+    "invoices": {
+      "netAmount": "Net total",
+      "netHint": "VAT exclusive",
+      "vatAmount": "VAT 23% (MPP)",
+      "vatHint": "Per issued invoices",
+      "grossDebt": "Total debt (Gross)",
+      "grossHint": "Final settlement amount",
+      "issuedInvoices": "Issued invoices (Faktury VAT)",
+      "empty": "No invoices yet",
+      "paid": "Paid",
+      "unpaid": "Unpaid",
+      "overdue": "Overdue",
+      "unknown": "Unknown",
+      "table": {
+        "number": "Invoice #",
+        "buyer": "Buyer & NIP",
+        "net": "Net",
+        "vat": "VAT (23%)",
+        "gross": "Gross",
+        "dueDate": "Due date",
+        "status": "Status"
+      }
+    },
+    "invoiceDetail": {
+      "backToInvoices": "Back to invoices",
+      "orderRef": "Order {{number}}",
+      "loading": "Loading invoice...",
+      "error": "Failed to load invoice. Try refreshing the page.",
+      "notFound": "Invoice not found. Go back to the register and select an available invoice.",
+      "print": "Print / save PDF",
+      "unpaidNotice": "Online payment is not available yet. The invoice status will change after confirmation by the payment system.",
+      "detailsTitle": "Invoice data",
+      "buyer": "Buyer",
+      "buyerNip": "Buyer NIP",
+      "issueDate": "Issued",
+      "dueDate": "Due date",
+      "amountsTitle": "Amounts",
+      "amount": "Amount",
+      "net": "Net amount",
+      "vat": "VAT (23%)",
+      "gross": "Gross total"
+    },
+    "productDetail": {
+      "backToCatalog": "Back to catalog",
+      "loading": "Loading item...",
+      "error": "Failed to load item. Try refreshing the page.",
+      "notFound": "Item with SKU {{sku}} was not found in the catalog.",
+      "category": "Category",
+      "brand": "Brand",
+      "manufacturer": "Manufacturer",
+      "dimensions": "Dimensions",
+      "unitWeight": "Unit weight",
+      "warehouse": "Warehouse",
+      "available": "Available",
+      "moq": "Minimum order (MOQ)",
+      "supplier": "Supplier",
+      "purchase": "Purchase",
+      "perUnit": "per {{unit}}",
+      "qtyLabel": "Quantity",
+      "qtyAriaLabel": "Quantity {{name}}, minimum {{min}} {{unit}}",
+      "moqHint": "Minimum order: {{min}} {{unit}}",
+      "addToCart": "Add to cart",
+      "noSupplier": "No supplier assigned — this item cannot be added to an order.",
+      "unavailable": "Item is temporarily unavailable.",
+      "moqError": "Minimum quantity: {{min}} {{unit}}",
+      "addedSuccess": "Added to cart: {{qty}} {{unit}}",
+      "specs": "Specification"
+    },
+    "settings": {
+      "title": "Organization profile",
+      "subtitle": "Legal entity data (NIP), trade credit and delivery notifications.",
+      "identityTitle": "Legal identity & tax data",
+      "companyName": "Legal company name",
+      "nip": "Tax ID (NIP)",
+      "krs": "Court register number (KRS)",
+      "city": "City of registration",
+      "notificationsTitle": "Shipment & logistics notifications",
+      "wsLabel": "Real-time tracking notifications (WebSockets)",
+      "wsDesc": "Alert when the truck approaches the unloading terminal (<10 km).",
+      "emailLabel": "Automatic VAT invoices and e-CMR delivery",
+      "emailDesc": "Invoices and waybills are emailed to accounting right after dispatch.",
+      "save": "Save settings",
+      "savedToast": "Organization profile and delivery settings saved.",
+      "validation": {
+        "companyName": "Company name is required",
+        "nip": "Enter a valid 10-digit NIP",
+        "krs": "KRS number is required",
+        "city": "City is required"
+      },
+      "kyc": {
+        "verified": "Verified",
+        "pending": "Pending audit",
+        "rejected": "Rejected",
+        "verifiedDesc": "NIP {{nip}} is verified in the MF register (GUS / REGON).",
+        "pendingTitle": "KYC application under compliance audit",
+        "pendingDesc": "Registration data submitted and awaiting the platform compliance officer's decision.",
+        "rejectedTitle": "KYC verification requires clarification",
+        "rejectedReason": "Reason: {{reason}}",
+        "rejectedDefault": "Bank account does not match the Ministry of Finance white list.",
+        "creditLimit": "Active credit limit:",
+        "requestIncrease": "Request limit increase",
+        "resubmit": "Submit corrected dossier"
+      }
+    },
+    "contracts": {
+      "demoNotice": "Demo contract data. Create and download actions are not yet available.",
+      "print": "Print",
+      "volumeProgress": "Volume commitment progress (target: {{target}} {{unit}})",
+      "units": "u",
+      "discount": "Agreed discount",
+      "discountOf": "off list",
+      "slaLeadTime": "SLA lead time",
+      "leadTimeMax": "Up to {{days}} business days",
+      "slaPenalty": "SLA penalty",
+      "penaltyPerDay": "{{percent}}% auto-credit/day of delay",
+      "validity": "Validity",
+      "status": {
+        "active": "Active",
+        "pendingRenewal": "Pending renewal",
+        "completed": "Completed"
+      }
+    },
+    "claims": {
+      "reportCta": "Report discrepancy (RMA)",
+      "modalTitle": "File an RMA claim",
+      "modalDesc": "File an official quality or quantity discrepancy. The supplier will be notified and the order moved to arbitration.",
+      "settlementUnderReview": "Under review (awaiting corrective invoice)",
+      "submitSuccess": "RMA claim submitted",
+      "submit": "Submit RMA claim",
+      "reasons": {
+        "DAMAGED_CARGO": "Damaged cargo / broken packaging at unloading",
+        "MISSING_QUANTITY": "Missing quantity per delivery note",
+        "QUALITY_DEFECT": "Manufacturing defect / specification mismatch",
+        "WRONG_ITEM": "Wrong SKU / mixed lot"
+      },
+      "form": {
+        "orderLabel": "Purchase order (PO)",
+        "reasonLabel": "Discrepancy category",
+        "amountLabel": "Compensation requested (PLN)",
+        "notesLabel": "Detailed description and evidence",
+        "notesPlaceholder": "Describe packaging damage, broken seals, missing pallets or photographic evidence captured at unloading..."
+      },
+      "table": {
+        "claimNumber": "RMA #",
+        "orderNumber": "PO",
+        "supplier": "Supplier",
+        "reason": "Reason",
+        "amount": "Compensation",
+        "date": "Filed",
+        "status": "Status",
+        "settlement": "Resolution"
+      },
+      "status": {
+        "approved": "Credit note approved",
+        "underReview": "Under review"
+      }
+    },
+    "requests": {
+      "createCta": "Create RFQ",
+      "createCtaFirst": "Create your first RFQ",
+      "mockNotice": "Demo data. Switch to live mode to view your organization data.",
+      "errorTitle": "Failed to load tenders",
+      "errorDesc": "Check your connection and try again.",
+      "retry": "Retry",
+      "loading": "Loading tenders…",
+      "filterAll": "All tenders",
+      "evaluateBids": "Review bids ({{count}})",
+      "targetBudget": "Target budget",
+      "itemsCount": "Items required",
+      "itemsCountValue": "{{count}} items",
+      "deadline": "Deadline",
+      "deadlineNotSet": "No deadline",
+      "bidsReceived": "bids received",
+      "kpi": {
+        "open": "Open tenders",
+        "openHint": "Awaiting supplier bids",
+        "review": "Under review / bids received",
+        "reviewHint": "Ready for comparative analysis",
+        "awarded": "Successfully awarded",
+        "awardedHint": "Converted into live POs"
+      },
+      "empty": {
+        "none": "No tenders yet",
+        "filtered": "No tenders with selected status",
+        "desc": "Create a request for quotation to invite suppliers."
+      },
+      "status": {
+        "DRAFT": "Draft",
+        "OPEN": "Open",
+        "EVALUATION": "Bids received",
+        "AWARDED": "Awarded",
+        "CLOSED": "Closed"
+      },
+      "bidStatus": {
+        "PENDING": "Pending decision",
+        "ACCEPTED": "Accepted",
+        "REJECTED": "Rejected"
+      },
+      "detail": {
+        "crumb": "Tender analysis",
+        "backToList": "All RFQs",
+        "supplierFallback": "Supplier",
+        "notFound": "Tender not found",
+        "summaryHeading": "Request parameters",
+        "budget": "Budget",
+        "deliveryAddress": "Delivery address",
+        "deadline": "Deadline",
+        "notSpecified": "Not specified",
+        "bidsCount": "{{count}} bids",
+        "itemsHeading": "Requested items ({{count}})",
+        "noSpec": "No specification in this request.",
+        "itemCol": "Item",
+        "qtyCol": "Quantity",
+        "substitutesCol": "Substitutes",
+        "substitutesAllowed": "Allowed",
+        "substitutesNotAllowed": "Not allowed",
+        "bidsHeading": "Bids ({{count}})",
+        "noBidsYet": "Suppliers have not submitted any bids yet.",
+        "supplierCol": "Supplier",
+        "amountCol": "Amount",
+        "leadTimeCol": "Delivery",
+        "leadTimeDays": "{{days}} d",
+        "paymentTermsCol": "Payment terms",
+        "statusCol": "Status",
+        "award": "Award",
+        "awarded": "Awarded",
+        "pricesByItem": "Prices by line item",
+        "alternative": "alternative",
+        "itemFallback": "Item",
+        "noLineBreakdown": "Supplier did not provide a per-item breakdown.",
+        "noCategory": "No category",
+        "awardConfirmTitle": "Award this bid?",
+        "awardConfirmDesc": "The tender will be marked as awarded to {{supplier}} for {{amount}} {{currency}}. The order is created separately.",
+        "awardConfirm": "Confirm award",
+        "awardError": "Failed to award the bid."
+      },
+      "create": {
+        "crumb": "New RFQ",
+        "backToRequests": "Back to RFQ register",
+        "title": "Publish RFQ tender",
+        "subtitle": "Specify the required goods, planned volumes, price limits and the substitutes policy.",
+        "itemCountBadge": "Line items: {{count}}",
+        "sections": {
+          "scope": "Tender parameters & logistics",
+          "category": "Category & subcategory",
+          "brands": "Brand & manufacturer preferences",
+          "items": "Procurement specification"
+        },
+        "fields": {
+          "title": "Tender title:",
+          "titlePlaceholder": "e.g. Wholesale purchase of EPAL pallets and stretch film, Q4/2026",
+          "deliveryLocation": "Destination logistics hub:",
+          "deadline": "Bid submission deadline:",
+          "description": "Technical requirements & delivery terms:",
+          "descriptionPlaceholder": "Contract terms, required certificates (ISPM-15, ISO, CE), unloading ramp requirements…",
+          "brands": "Preferred brands",
+          "brandsOptional": "(optional — leave empty for an open tender)",
+          "manufacturer": "Preferred manufacturer",
+          "manufacturerOptional": "(optional)"
+        },
+        "brands": {
+          "any": "Any brands (open tender)",
+          "selectedCount": "Brands selected: {{count}}",
+          "removeAria": "Remove brand {{name}}",
+          "searchPlaceholder": "Search brand…",
+          "notFound": "No brands found",
+          "resetAll": "Reset all",
+          "done": "Done",
+          "substitutesHint": "Suppliers of other brands may still submit bids as substitutes."
+        },
+        "category": {
+          "label": "Product category:",
+          "subcategoryLabel": "Subcategory:",
+          "all": "All"
+        },
+        "manufacturer": {
+          "any": "Any manufacturer (open tender)"
+        },
+        "items": {
+          "hint": "Specify each item, the required volume, target price and the substitutes flag.",
+          "add": "Add line item",
+          "col": {
+            "item": "Item & SKU",
+            "qty": "Qty",
+            "price": "Target price",
+            "total": "Line total",
+            "substitute": "Substitute?"
+          },
+          "namePlaceholder": "Product name",
+          "skuPlaceholder": "SKU code",
+          "specPlaceholder": "Technical requirements & tolerances",
+          "yes": "Yes",
+          "no": "No",
+          "countLabel": "Line items:",
+          "budgetLabel": "Calculated budget limit:",
+          "aria": {
+            "name": "Item name {{index}}",
+            "sku": "SKU code, item {{index}}",
+            "spec": "Specifications, item {{index}}",
+            "qty": "Quantity, item {{index}}",
+            "unit": "Unit of measure, item {{index}}",
+            "price": "Target price, item {{index}}",
+            "substitute": "Allow substitutes, item {{index}}",
+            "remove": "Remove item {{index}}"
+          }
+        },
+        "substitutes": {
+          "title": "Substitutes policy in this B2B tender",
+          "description": "When enabled, suppliers may offer alternative items for lines marked \"Substitute\". Technical parameters and certificates must be confirmed.",
+          "ariaLabel": "Allow substitutes for the whole tender"
+        },
+        "actions": {
+          "cancel": "Cancel",
+          "submit": "Publish tender ({{count}} items)",
+          "submitting": "Publishing…"
+        },
+        "validation": {
+          "titleRequired": "Tender title is required",
+          "categoryRequired": "Category is required",
+          "deliveryRequired": "Destination is required",
+          "deadlineRequired": "Bid submission deadline is required",
+          "skuRequired": "SKU is required",
+          "nameRequired": "Item name is required",
+          "qtyMin": "Quantity must be at least 1",
+          "unitRequired": "Unit of measure is required",
+          "pricePositive": "Target price must be positive",
+          "minItems": "The tender must contain at least one line item",
+          "minItemsToast": "Tender must contain at least 1 line item",
+          "submitFailed": "Could not publish the tender. Check the data and try again."
+        },
+        "unit": {
+          "pcs": "pcs",
+          "kg": "kg",
+          "rolls": "roll",
+          "pallets": "pallet",
+          "m3": "m³",
+          "boxes": "box",
+          "units": "units"
+        }
+      }
+    },
+    "checkout": {
+      "crumb": "Checkout",
+      "title": "Checkout",
+      "subtitle": "Delivery address, shipping conditions and payment preference — all on one page.",
+      "backToCart": "Back to cart",
+      "totalAria": "Order total",
+      "draftNotice": "Confirming will create an order draft. Delivery conditions will be passed to the supplier together with the order.",
+      "placeOrder": "Place order",
+      "submitting": "Creating…",
+      "error": "Could not create the order draft. Your cart has been preserved — please try again.",
+      "address": {
+        "title": "Delivery address",
+        "streetLabel": "Warehouse or receiving point address",
+        "streetPlaceholder": "Street, building number, postal code",
+        "cityLabel": "City",
+        "cityPlaceholder": "e.g. Warszawa",
+        "hint": "Enter the actual receiving address — it will be passed on with the order."
+      },
+      "logistics": {
+        "title": "Delivery conditions",
+        "incotermsLabel": "Delivery terms (Incoterms):",
+        "incotermsAria": "Delivery terms",
+        "windowLabel": "Preferred receiving time:",
+        "windowAria": "Delivery time"
+      },
+      "incoterms": {
+        "dap": {
+          "title": "DAP — delivered to the named place",
+          "desc": "The supplier organizes carriage to the delivery address. Passed along as a preference."
+        },
+        "exw": {
+          "title": "EXW — pickup from the supplier's warehouse",
+          "desc": "The buyer organizes carriage from the supplier's warehouse. Passed along as a preference."
+        }
+      },
+      "window": {
+        "standard": {
+          "title": "During the day · 08:00–18:00",
+          "desc": "Standard receiving"
+        },
+        "morning": {
+          "title": "Morning · 07:00–12:00",
+          "desc": "Morning slot"
+        },
+        "afternoon": {
+          "title": "Afternoon · 12:00–17:00",
+          "desc": "Afternoon slot"
+        }
+      },
+      "tailgate": {
+        "label": "Tailgate lift required",
+        "hint": "Check if the site has no high loading ramp"
+      },
+      "payment": {
+        "title": "Payment preference",
+        "ariaLabel": "Payment method",
+        "net30": {
+          "title": "Invoice payment · 30 days",
+          "desc": "Recorded as a preference for the supplier. The order does not reserve a credit line."
+        },
+        "split": {
+          "title": "Partial payment · 30% advance / 70% after delivery",
+          "desc": "The condition is passed to the supplier. No advance is charged at this step."
+        },
+        "card": {
+          "title": "Card or bank transfer",
+          "desc": "The choice is passed to the supplier as a preference. No payment is taken at this step."
+        }
+      },
+      "notes": {
+        "label": "Note for the driver or warehouse (optional):",
+        "placeholder": "e.g. give the gate code to security on arrival"
+      },
+      "summary": {
+        "title": "Order summary",
+        "shipmentsHeading": "Shipments by supplier"
+      },
+      "group": {
+        "itemsCount": "{{count}} items",
+        "weight": "{{tons}} t"
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 import {useTranslation} from 'react-i18next';
 
-import {type Locale, type TranslationPath} from '../types/generated-locale';
+import {DEFAULT_LOCALE, SUPPORTED_LOCALES, type Locale, type TranslationPath} from '../types/generated-locale';
 
 // Типизированный хук для переводов
 export const useLocale = () => {
@@ -16,8 +16,9 @@ export const useLocale = () => {
         i18n.changeLanguage(locale);
     };
 
-    // Текущая локаль
-    const locale = i18n.language as Locale;
+    // Текущая локаль (resolved: 'pl-PL' -> 'pl'; неизвестная -> pl)
+    const resolved = (i18n.resolvedLanguage ?? i18n.language ?? DEFAULT_LOCALE).split('-')[0] as Locale;
+    const locale: Locale = SUPPORTED_LOCALES.includes(resolved) ? resolved : DEFAULT_LOCALE;
 
     // Состояние загрузки
     const isLoading = !i18n.isInitialized;

@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
 
+import { useTripsQuery } from '@/api/logistics';
 import { PageHeader } from '@/components/page-header';
+import { QueryStateNotice } from '@/components/query-state-notice';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/hooks/useLocale';
-import { INITIAL_ROUTES } from '@/service/logistics/route-data';
 import { type TranslationPath } from '@/types/generated-locale';
 
 export const Route = createFileRoute('/logistics/routes/$routeId')({
@@ -31,7 +32,10 @@ function RouteDetailPage() {
     const { routeId } = Route.useParams();
     const { t } = useLocale();
 
-    const trip = INITIAL_ROUTES.find(({ id }) => id === routeId);
+    const tripsQuery = useTripsQuery();
+    if (tripsQuery.isPending) return <QueryStateNotice state="loading" />;
+    if (tripsQuery.isError) return <QueryStateNotice state="error" error={tripsQuery.error} />;
+    const trip = tripsQuery.data.find(({ id }) => id === routeId);
 
     if (!trip) {
         return (

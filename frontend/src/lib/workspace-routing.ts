@@ -1,43 +1,55 @@
 import { redirect } from '@tanstack/react-router';
 
-import type { User } from '@/service/auth/auth-store';
+import {
+  canAccessWorkspace as canAccessWorkspaceFor,
+  canOpenPath,
+  getDefaultLandingPath,
+  getWorkspaceLanding,
+  toAccessSubject,
+  type SubjectSource,
+  type WorkspaceId,
+} from '@/lib/access';
 import useAuthStore from '@/service/auth/auth-store';
 
-export type WorkspaceId = 'buyer' | 'supplier' | 'logistics' | 'admin';
+export type { WorkspaceId } from '@/lib/access';
 
-const WORKSPACE_ROLES: Record<WorkspaceId, string[]> = {
-  buyer: ['BUYER', 'PURCHASER', 'CUSTOMER'],
-  supplier: ['SUPPLIER', 'VENDOR', 'WAREHOUSE_MANAGER'],
-  logistics: ['CARRIER', 'LOGISTICS', 'DISPATCHER', 'TRANSPORT_MANAGER'],
-  admin: ['ADMIN', 'SUPER_ADMIN'],
-};
-
-export function canAccessWorkspace(user: Pick<User, 'roles'> | null | undefined, workspace: WorkspaceId): boolean {
-  const roles = new Set((user?.roles ?? []).map((role) => role.toUpperCase().replace(/^ROLE_/, '')));
-  return WORKSPACE_ROLES[workspace].some((role) => roles.has(role));
+interface GuardLocation {
+  pathname: string;
+  search?: Record<string, unknown> | string;
 }
 
-export async function requireWorkspaceAccess(workspace: WorkspaceId): Promise<void> {
-  const auth = useAuthStore.getState();
-  await auth.init();
+export function canAccessWorkspace(user: SubjectSource | null | undefined, workspace: WorkspaceId): boolean {
+  return canAccessWorkspaceFor(toAccessSubject(user), workspace);
+}
+
+/**
+ * `beforeLoad` guard of a workspace layout route. Convenience only — the server enforces every action (14 §4).
+ * Unauthenticated → /auth/login. Without access to the workspace (or to the specific screen, per 82) →
+ * the user's own landing route.
+ */
+export async function requireWorkspaceAccess(workspace: WorkspaceId, location?: GuardLocation): Promise<void> {
+  await useAuthStore.getState().init();
   const { isAuthenticated, userData } = useAuthStore.getState();
   if (!isAuthenticated) throw redirect({ to: '/auth/login' });
-  if (!canAccessWorkspace(userData, workspace)) {
-    throw redirect({ to: getDefaultWorkspacePath(userData) });
+
+  const subject = toAccessSubject(userData);
+  const allowed = location
+    ? canOpenPath(subject, location.pathname, location.search)
+    : canAccessWorkspaceFor(subject, workspace);
+  if (!allowed) {
+    const target = getDefaultLandingPath(subject);
+    if (location && target === location.pathname) return;
+    throw redirect({ to: target });
   }
 }
 
-/** Pick the first workspace that matches the account's actual role. */
-export function getDefaultWorkspacePath(user: Pick<User, 'roles'> | null | undefined):
-  '/admin/analytics' | '/buyer/catalog' | '/logistics/map' | '/supplier/dashboard' {
-  const roles = new Set((user?.roles ?? []).map((role) => role.toUpperCase().replace(/^ROLE_/, '')));
+/** Redirect from a workspace root (`/driver`, `/company`) to the landing route the user may open. */
+export function redirectToWorkspaceLanding(workspace: WorkspaceId): never {
+  const subject = toAccessSubject(useAuthStore.getState().userData);
+  throw redirect({ to: getWorkspaceLanding(subject, workspace) ?? getDefaultLandingPath(subject) });
+}
 
-  if (roles.has('ADMIN') || roles.has('SUPER_ADMIN')) return '/admin/analytics';
-  if (['CARRIER', 'LOGISTICS', 'DISPATCHER', 'TRANSPORT_MANAGER'].some((role) => roles.has(role))) {
-    return '/logistics/map';
-  }
-  if (['SUPPLIER', 'VENDOR', 'WAREHOUSE_MANAGER'].some((role) => roles.has(role))) {
-    return '/supplier/dashboard';
-  }
-  return '/buyer/catalog';
+/** Default route after sign-in, derived from the user's roles and company capabilities. */
+export function getDefaultWorkspacePath(user: SubjectSource | null | undefined): string {
+  return getDefaultLandingPath(toAccessSubject(user));
 }

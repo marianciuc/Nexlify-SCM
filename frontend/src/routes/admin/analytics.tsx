@@ -13,13 +13,14 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { useAnalyticsKpiQuery, type ScmAnalyticsKpi } from '@/api/analytics';
 import { PageHeader } from '@/components/page-header';
+import { QueryStateNotice } from '@/components/query-state-notice';
 import { StatusBadge } from '@/components/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useLocale } from '@/hooks/useLocale';
-import { INITIAL_KPIS, useAnalyticsKpiQuery } from '@/hooks/useScmQueries';
 import useEnvironmentStore from '@/service/env/environment-store';
 
 export const Route = createFileRoute('/admin/analytics')({
@@ -58,8 +59,22 @@ const CORRIDOR_TONE: Record<'OPTIMAL' | 'ATTENTION', 'success' | 'warning'> = {
 };
 
 function AnalyticsDashboardPage() {
+    const kpiQuery = useAnalyticsKpiQuery();
+    if (kpiQuery.isPending) return <QueryStateNotice state="loading" />;
+    if (kpiQuery.isError) return <QueryStateNotice state="error" error={kpiQuery.error} />;
+    return <AnalyticsDashboardView kpis={kpiQuery.data} loading={kpiQuery.isFetching} refetch={kpiQuery.refetch} />;
+}
+
+function AnalyticsDashboardView({
+    kpis,
+    loading,
+    refetch,
+}: {
+    kpis: ScmAnalyticsKpi;
+    loading: boolean;
+    refetch: () => Promise<unknown>;
+}) {
     const { currentTenant } = useEnvironmentStore();
-    const { data: kpis = INITIAL_KPIS, isFetching: loading, refetch } = useAnalyticsKpiQuery();
     const { t } = useLocale();
 
     const handleRefresh = async () => {

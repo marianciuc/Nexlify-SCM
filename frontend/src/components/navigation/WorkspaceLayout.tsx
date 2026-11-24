@@ -1,4 +1,4 @@
-import { Outlet, Link, useRouterState } from '@tanstack/react-router';
+import { Outlet, Link } from '@tanstack/react-router';
 import { ShoppingCart } from 'lucide-react';
 
 import { AppSidebar } from '@/components/app-sidebar';
@@ -11,19 +11,19 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { useLocale } from '@/hooks/useLocale';
+import type { WorkspaceId } from '@/lib/access';
 import { useCartStore } from '@/service/cart/cart-store';
-import type { Item } from '@/types/menu/types';
 
 interface WorkspaceLayoutProps {
-  menu: Item[];
+  /** Workspace whose sidebar (menu, subtitle, marker) is shown. */
+  workspace: WorkspaceId;
   bannerAriaLabel: string;
 }
 
-export function WorkspaceLayout({ menu, bannerAriaLabel }: WorkspaceLayoutProps) {
+export function WorkspaceLayout({ workspace, bannerAriaLabel }: WorkspaceLayoutProps) {
   const { t } = useLocale();
   const cartItemsCount = useCartStore((s) => s.getTotalItemsCount());
-  const currentPath = useRouterState({ select: (state) => state.location.pathname });
-  const isBuyerWorkspace = currentPath.startsWith('/buyer');
+  const isBuyerWorkspace = workspace === 'buyer';
 
   return (
     <SidebarProvider>
@@ -32,7 +32,7 @@ export function WorkspaceLayout({ menu, bannerAriaLabel }: WorkspaceLayoutProps)
         {t('header.skipToContent')}
       </a>
 
-      <AppSidebar menu={menu} />
+      <AppSidebar workspace={workspace} />
 
       <SidebarInset className="min-w-0 flex flex-col flex-1">
         <header

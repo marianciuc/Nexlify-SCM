@@ -20,7 +20,11 @@ export interface User {
     firstName: string;
     lastName: string;
     companyName?: string;
+    companyId?: string;
+    /** Canonical roles (03 §5.1), e.g. PURCHASER, SALES_MANAGER. Never defaulted on the client. */
     roles?: string[];
+    /** Company capabilities BUY / SELL / PLATFORM / CARRY from /auth/me. */
+    companyCapabilities?: string[];
     securityScopes?: string[];
 }
 
@@ -99,7 +103,8 @@ const useAuthStore = create<AuthState>((set, get) => ({
                 email: 'user@nexlify.com',
                 given_name: 'Authorized',
                 family_name: 'User',
-                realm_access: { roles: ['ADMIN', 'MOD_001_001', 'MOD_001_002'] },
+                // Opaque token carries no claims: roles come only from /auth/me, never defaulted here.
+                realm_access: { roles: [] },
                 exp: Math.floor(expirationDate.getTime() / 1000),
                 iat: Math.floor(Date.now() / 1000),
             };
@@ -132,31 +137,32 @@ const useAuthStore = create<AuthState>((set, get) => ({
         if (response.user) {
             userData = {
                 id: response.user.id || 'usr-' + Math.random().toString(36).substring(7),
-                email: response.user.email || 'admin@nexlify.com',
-                firstName: response.user.firstName || 'System',
-                lastName: response.user.lastName || 'Administrator',
-                companyName: response.user.companyName || 'Nexlify Logistics Polska Sp. z o.o.',
-                roles: response.user.roles || ['ADMIN', 'MOD_001_001'],
+                email: response.user.email || '',
+                firstName: response.user.firstName || '',
+                lastName: response.user.lastName || '',
+                companyName: response.user.companyName,
+                companyId: response.user.companyId,
+                roles: response.user.roles || [],
+                companyCapabilities: response.user.companyCapabilities ?? response.user.companyCaps,
                 securityScopes: response.user.securityScopes || ['MOD_001_001', 'MOD_001_002'],
             };
         } else if (payload) {
             userData = {
                 id: payload.sub,
                 email: payload.email,
-                firstName: payload.given_name || 'Admin',
-                lastName: payload.family_name || 'User',
-                companyName: 'Nexlify Logistics Polska Sp. z o.o.',
-                roles: payload.realm_access?.roles || ['ADMIN'],
+                firstName: payload.given_name || '',
+                lastName: payload.family_name || '',
+                roles: payload.realm_access?.roles || [],
                 securityScopes: DEFAULT_SCOPES,
             };
         } else {
+            // No user data and no parsable token: an account without roles (guards send it to "/").
             userData = {
-                id: 'usr-default',
-                email: 'admin@nexlify.com',
-                firstName: 'System',
-                lastName: 'Administrator',
-                companyName: 'Nexlify Logistics Polska Sp. z o.o.',
-                roles: ['ADMIN'],
+                id: 'usr-unknown',
+                email: '',
+                firstName: '',
+                lastName: '',
+                roles: [],
                 securityScopes: DEFAULT_SCOPES,
             };
         }
@@ -207,7 +213,8 @@ const useAuthStore = create<AuthState>((set, get) => ({
                     firstName: isManager ? 'Warehouse' : isSupplier ? 'Apex' : 'System',
                     lastName: isManager ? 'Manager' : isSupplier ? 'Supplier' : 'Administrator',
                     companyName: isManager ? 'Baltic Freight S.A.' : isSupplier ? 'Silesia Distribution Center' : 'Nexlify Logistics Polska Sp. z o.o.',
-                    roles: isManager ? ['WAREHOUSE_MANAGER'] : isSupplier ? ['SUPPLIER'] : ['ADMIN', 'ROLE_ADMIN'],
+                    roles: isManager ? ['WAREHOUSE_OPERATOR'] : isSupplier ? ['SALES_MANAGER'] : ['PLATFORM_ADMIN'],
+                    companyCapabilities: isManager || isSupplier ? ['BUY', 'SELL'] : ['PLATFORM', 'CARRY'],
                     securityScopes: DEFAULT_SCOPES,
                 };
 

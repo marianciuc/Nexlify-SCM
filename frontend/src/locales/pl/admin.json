@@ -1,0 +1,381 @@
+{
+  "admin": {
+    "users": {
+      "title": "Organizacje",
+      "subtitle": "Kontrahenci, role i limity kredytu kupieckiego",
+      "actions": {
+        "newEntity": "Dodaj organizację",
+        "kycQueue": "Kolejka weryfikacji firm",
+        "configure": "Konfiguruj organizację",
+        "configureAria": "Konfiguruj organizację",
+        "moreAria": "Więcej działań"
+      },
+      "bulk": {
+        "exportKyc": "Eksportuj dane weryfikacji",
+        "adjustCredit": "Zmień limit kredytu",
+        "clear": "Wyczyść zaznaczenie",
+        "selectAll": "Zaznacz wszystkie",
+        "selectOne": "Zaznacz organizację"
+      },
+      "bulkActionsLabel": "Działania dla zaznaczonych",
+      "selectedCount": "Zaznaczono: {{count}}",
+      "cashOnly": "Bez kredytu kupieckiego",
+      "clearAll": "Wyczyść filtry",
+      "searchLabel": "Szukaj organizacji",
+      "searchPlaceholder": "Nazwa lub NIP…",
+      "searchClear": "Wyczyść wyszukiwanie",
+      "filter": {
+        "ariaLabel": "Filtruj według roli",
+        "all": "Wszystkie",
+        "buyer": "Kupujący",
+        "supplier": "Dostawcy",
+        "carrier": "Przewoźnicy"
+      },
+      "table": {
+        "name": "Organizacja",
+        "nip": "NIP",
+        "role": "Rola",
+        "kyc": "Weryfikacja firmy",
+        "creditLimit": "Limit kredytu",
+        "exposure": "Zaangażowanie",
+        "joined": "Dołączono"
+      },
+      "kyc": {
+        "verified": "Zweryfikowana",
+        "pending": "Oczekuje na audyt",
+        "rejected": "Odrzucona",
+        "notSubmitted": "Nie złożono wniosku"
+      },
+      "role": {
+        "buyer": "Kupujący",
+        "supplier": "Dostawca",
+        "carrier": "Przewoźnik"
+      },
+      "utilizationAria": "{{name}}: wykorzystanie kredytu {{pct}}%",
+      "empty": {
+        "title": "Nie znaleziono organizacji",
+        "subtitle": "Zmień filtry lub wyczyść wyszukiwanie"
+      },
+      "verification": {
+        "title": "Kolejka weryfikacji firm",
+        "subtitle": "Kontrola zgodności rejestracji: biała lista podatników VAT (MF), rejestry KRS/GUS, licencje transportowe i warunki kredytu kupieckiego.",
+        "backToDirectory": "Wróć do organizacji",
+        "newApplication": "Dodaj wniosek",
+        "searchLabel": "Szukaj wniosków",
+        "searchPlaceholder": "Nazwa, NIP lub KRS…",
+        "searchClear": "Wyczyść wyszukiwanie",
+        "copiedToast": "Skopiowano {{label}}: {{value}}",
+        "copyNip": "Kopiuj NIP",
+        "copyIban": "Kopiuj numer rachunku",
+        "ageDays": "{{count}} d.",
+        "review": "Sprawdź wniosek",
+        "reviewAria": "Sprawdź wniosek firmy {{name}}",
+        "filter": {
+          "ariaLabel": "Filtruj według statusu",
+          "all": "Wszystkie",
+          "pending": "Oczekuje na audyt",
+          "approved": "Zatwierdzone",
+          "rejected": "Odrzucone"
+        },
+        "status": {
+          "pendingAudit": "Oczekuje na audyt",
+          "approved": "Zatwierdzony",
+          "rejected": "Odrzucony"
+        },
+        "table": {
+          "caption": "Wnioski o weryfikację firmy do kontroli zgodności",
+          "organization": "Organizacja",
+          "role": "Rola",
+          "status": "Status",
+          "submitted": "Złożono",
+          "age": "Wiek",
+          "checks": "Kontrole rejestrów",
+          "documents": "Dokumenty",
+          "requestedLimit": "Wnioskowany kredyt"
+        },
+        "checks": {
+          "regon": "Rejestr GUS / REGON",
+          "vatWhiteList": "Biała lista VAT (MF)",
+          "accountMatch": "Rachunek bankowy na białej liście (MPP)",
+          "vies": "VIES (VAT UE)",
+          "sanctions": "Kontrola sankcji i PEP",
+          "summary": "Zaliczono {{passed}} z {{total}} kontroli rejestrów",
+          "pass": "zaliczona",
+          "fail": "niezaliczona"
+        },
+        "documents": {
+          "title": "Dokumenty rejestrowe i licencje",
+          "none": "Brak załączonych dokumentów",
+          "incomplete": "Brak wymaganych dokumentów: {{types}}",
+          "inspectAria": "Podgląd dokumentu {{name}}"
+        },
+        "docType": {
+          "krsExtract": "Odpis z KRS",
+          "vatWhiteList": "Potwierdzenie z białej listy VAT",
+          "transportLicense": "Licencja transportowa (GITD)",
+          "bankConfirmation": "Potwierdzenie rachunku bankowego",
+          "isoCertificate": "Certyfikat ISO"
+        },
+        "paymentTerms": {
+          "net15": "15 dni (krótki termin)",
+          "net30": "30 dni (standard B2B)",
+          "net60": "60 dni (wydłużony termin)",
+          "prepayment": "Przedpłata"
+        },
+        "bulk": {
+          "approve": "Zatwierdź zaznaczone ({{count}})",
+          "reject": "Odrzuć zaznaczone ({{count}})"
+        },
+        "empty": {
+          "title": "Brak wniosków pasujących do filtrów",
+          "subtitle": "Wszystkie wnioski o weryfikację firmy zostały rozpatrzone lub nie ma nowych rejestracji."
+        },
+        "reviewDialog": {
+          "title": "Weryfikacja firmy",
+          "submittedOn": "Złożono",
+          "field": {
+            "nip": "NIP",
+            "krs": "KRS / REGON",
+            "iban": "Rachunek rozliczeniowy (podzielona płatność)",
+            "email": "E-mail",
+            "phone": "Telefon",
+            "address": "Adres"
+          },
+          "whiteList": {
+            "match": "Biała lista: rachunek zgodny",
+            "mismatch": "Biała lista: rachunek niezgodny"
+          },
+          "requestedLimit": "Wnioskowany limit kredytu",
+          "checksTitle": "Automatyczne kontrole rejestrów",
+          "outcome": {
+            "approved": "Zatwierdzono w kontroli zgodności",
+            "rejected": "Odrzucono w kontroli zgodności"
+          },
+          "rejectionReason": "Powód",
+          "noNotes": "Brak notatek z audytu",
+          "approve": "Zatwierdź i ustaw kredyt",
+          "reject": "Odrzuć wniosek"
+        },
+        "approveDialog": {
+          "title": "Zatwierdź organizację i ustaw kredyt",
+          "org": "{{name}} (NIP {{nip}})",
+          "limitLabel": "Przyznany limit kredytu kupieckiego (PLN)",
+          "requestedHint": "Wnioskowano: {{amount}} PLN",
+          "termsLabel": "Termin płatności",
+          "notesLabel": "Notatka z audytu zgodności",
+          "notesPlaceholder": "np. Sprawdzono na białej liście MF; dane w KRS aktualne.",
+          "confirm": "Zatwierdź i aktywuj organizację"
+        },
+        "rejectDialog": {
+          "title": "Odrzuć wniosek rejestracyjny",
+          "org": "{{name}}",
+          "reasonLabel": "Powód odrzucenia",
+          "notesLabel": "Zalecenia dla wnioskodawcy",
+          "notesPlaceholder": "np. Zaktualizuj numer rachunku w urzędzie skarbowym i złóż wniosek ponownie.",
+          "confirm": "Odrzuć wniosek"
+        },
+        "rejectReasons": {
+          "whiteList": "Rachunek bankowy nie figuruje na białej liście podatników VAT (brak MPP)",
+          "krsMismatch": "Dane reprezentantów niezgodne z KRS / CEIDG",
+          "transportLicense": "Brak wymaganej licencji transportowej GITD",
+          "vatRemoved": "Podmiot wykreślony z rejestru czynnych podatników VAT",
+          "creditRisk": "Negatywna ocena ryzyka kredytowego i historii płatności"
+        },
+        "docPreview": {
+          "title": "Podgląd dokumentu zgodności",
+          "org": "{{name}} (NIP: {{nip}})",
+          "signature": "Kwalifikowany podpis eIDAS",
+          "reportRegistry": "Rejestr państwowy RP (biała lista MF)",
+          "reportDate": "Data raportu: 2026-09-28",
+          "entity": "Podmiot gospodarczy:",
+          "nipLabel": "Numer identyfikacji podatkowej (NIP):",
+          "vatStatus": "Status podatnika:",
+          "vatActive": "Czynny podatnik VAT",
+          "mpp": "Mechanizm podzielonej płatności (MPP):",
+          "mppRegistered": "Tak — zarejestrowany",
+          "checksum": "Suma kontrolna SHA-256: 4e9f7a812b03c94d8ef51...d8a2bc",
+          "close": "Zamknij podgląd",
+          "download": "Pobierz oryginalny PDF",
+          "downloadStarted": "Rozpoczęto pobieranie: {{file}}"
+        }
+      },
+      "detail": {
+        "backToDirectory": "Wróć do organizacji",
+        "joined": "Zarejestrowano",
+        "openKycQueue": "Otwórz kolejkę weryfikacji firm",
+        "saveCredit": "Zapisz parametry kredytu",
+        "notFound": {
+          "title": "Nie znaleziono organizacji",
+          "description": "Organizacja {{id}} nie istnieje w katalogu.",
+          "back": "Wróć do katalogu"
+        },
+        "credit": {
+          "caption": "Limit kredytu i zaangażowanie: {{name}}",
+          "used": "Zaangażowanie (wykorzystane)",
+          "available": "Dostępny kredyt",
+          "utilization": "Wykorzystanie",
+          "terms": "Termin płatności"
+        },
+        "form": {
+          "title": "Zarządzanie limitem kredytu",
+          "limitLabel": "Limit kredytu kupieckiego (PLN)",
+          "limitHelper": "Obecne zaangażowanie: {{used}} PLN · Dostępne: {{available}} PLN",
+          "termsLabel": "Zatwierdzony termin płatności",
+          "termsHelper": "Odroczenie rozliczenia faktur stosowane przez usługę rozliczeń."
+        },
+        "registry": {
+          "title": "Rejestry podatkowe i dokumentacja weryfikacji",
+          "iban": "Rachunek rozliczeniowy (IBAN)",
+          "krs": "KRS",
+          "regon": "REGON",
+          "submitted": "Złożono wniosek o weryfikację firmy",
+          "noApplication": "Brak wniosku o weryfikację firmy — automatyczne kontrole rejestrów są niedostępne."
+        }
+      }
+    },
+    "settings": {
+      "title": "Ustawienia platformy",
+      "subtitle": "Wybór środowiska, adresy połączeń API i tryby działania platformy.",
+      "envTitle": "Aktywne środowisko",
+      "envDescription": "Określa, z którą bramą API i dostawcą tożsamości łączy się przestrzeń robocza.",
+      "envGroupAria": "Wybierz środowisko platformy",
+      "env": {
+        "development": "Deweloperskie (lokalne)",
+        "staging": "Testowe (przedprodukcyjne)",
+        "production": "Produkcyjne (chmura)",
+        "custom": "Własne (ręczny URL)"
+      },
+      "endpointsTitle": "Adresy połączeń",
+      "gatewayLabel": "Bazowy URL bramy API",
+      "keycloakLabel": "URL dostawcy tożsamości (SSO)",
+      "presetHint": "Aktywny jest predefiniowany adres — ręczny URL działa tylko w trybie „Własne”.",
+      "modesTitle": "Tryby działania",
+      "mockLabel": "Tryb demonstracyjny offline",
+      "mockDescription": "Używaj generatorów danych demonstracyjnych katalogu i zamówień, gdy backend jest niedostępny.",
+      "save": "Zapisz ustawienia",
+      "savedToast": "Zapisano ustawienia połączeń.",
+      "gatewayRequired": "Podaj URL bramy API",
+      "keycloakRequired": "Podaj URL dostawcy SSO"
+    },
+    "analytics": {
+      "title": "Analityka",
+      "subtitle": "Wskaźniki KPI platformy dla: {{tenant}}",
+      "refresh": "Odśwież wskaźniki",
+      "refreshed": "Odświeżono wskaźniki",
+      "otif": "OTIF",
+      "leadTime": "Średni czas realizacji",
+      "throughput": "Przepustowość",
+      "savings": "Oszczędności kosztów",
+      "toSlaTarget": "do celu SLA",
+      "fasterThan": " szybciej",
+      "activeCorridors": "aktywne korytarze",
+      "vrpReverseAuctions": "VRP + aukcje odwrócone",
+      "otifTrendTitle": "Trend OTIF",
+      "trendPeriod": "Okres",
+      "trendOnTime": "Na czas",
+      "trendInFull": "W komplecie",
+      "trendDelayed": "Opóźnione",
+      "trendOtif": "OTIF",
+      "corridorsTitle": "Korytarze",
+      "corridor": "Korytarz",
+      "distance": "Odległość",
+      "actual": "Rzeczywisty",
+      "target": "Cel",
+      "load": "Obciążenie",
+      "statusOptimal": "Optymalny",
+      "statusAttention": "Wymaga uwagi",
+      "abcTitle": "Klasyfikacja ABC",
+      "abcClass": "Klasa",
+      "abcProfile": "Profil",
+      "abcShare": "Udział w przychodach",
+      "abcExamples": "Przykładowe produkty",
+      "abcA": "A",
+      "abcADesc": "Wysoka wartość, ścisła kontrola, przegląd codzienny",
+      "abcB": "B",
+      "abcBDesc": "Średnia wartość, przegląd cotygodniowy",
+      "abcC": "C",
+      "abcCDesc": "Długi ogon, przegląd okresowy",
+      "warehouseTurnover": "Rotacja magazynowa",
+      "warehouse": "Magazyn",
+      "turnover": "Rotacja",
+      "daysOnHand": "Dni zapasu"
+    },
+    "systemAudit": {
+      "title": "Audyt systemu",
+      "subtitle": "Arbitraż sporów w całej platformie i stan infrastruktury strumienia zdarzeń.",
+      "tab": {
+        "disputes": "Spory",
+        "dlt": "Błędy zdarzeń / DLT"
+      },
+      "disputes": {
+        "title": "Kolejka arbitrażu zwrotów (RMA)",
+        "subtitle": "Wiążące rozstrzygnięcie sporów B2B, gdy dostawca i kupujący nie mogą dojść do porozumienia.",
+        "emptyTitle": "Brak sporów w kolejce arbitrażu",
+        "emptySubtitle": "Wszystkie rozbieżności zostały rozstrzygnięte przez platformę.",
+        "tableCaption": "Spory oczekujące na arbitraż platformy",
+        "table": {
+          "claim": "Roszczenie",
+          "order": "Zamówienie / dostawca",
+          "amount": "Kwota",
+          "status": "Status",
+          "reason": "Powód",
+          "reported": "Zgłoszono",
+          "settlement": "Rozliczenie"
+        },
+        "status": {
+          "approved": "Wystawiono korektę",
+          "pending": "Oczekuje na odpowiedź dostawcy"
+        },
+        "actions": {
+          "reject": "Odrzuć rozbieżność",
+          "enforce": "Wymuś fakturę korygującą dla kupującego"
+        }
+      },
+      "dlt": {
+        "title": "Błędy zdarzeń i kolejka DLT",
+        "subtitle": "Analizuj nieodwracalne wyjątki Kafka, przeglądaj surowe dane i ponownie wysyłaj nieudane komunikaty do potoku.",
+        "tableCaption": "Nieudane zdarzenia przechwycone w tematach DLT",
+        "filterAria": "Filtruj zdarzenia DLT według statusu",
+        "filter": {
+          "all": "Wszystkie zdarzenia",
+          "unresolved": "Tylko nierozwiązane",
+          "recovered": "Wysłane ponownie"
+        },
+        "metrics": {
+          "total": "Wszystkie komunikaty w DLT",
+          "totalHelper": "Przechwycone w tematach DLT",
+          "unresolved": "Nierozwiązane wyjątki",
+          "unresolvedHelper": "Czekają na decyzję lub ponowne wysłanie",
+          "recovered": "Wysłane ponownie z powodzeniem",
+          "recoveredHelper": "Ponownie skierowane do strumienia zdarzeń"
+        },
+        "message": {
+          "exception": "Wyjątek",
+          "payload": "Surowe dane zdarzenia (JSON)",
+          "copy": "Kopiuj dane JSON",
+          "copied": "Skopiowano",
+          "copySuccess": "Skopiowano dane JSON do schowka",
+          "redrive": "Wyślij komunikat ponownie do potoku",
+          "redriveSuccess": "Zdarzenie {{id}} wysłano ponownie do potoku przetwarzania."
+        },
+        "badge": {
+          "redriven": "Wysłane ponownie / odzyskane",
+          "unresolved": "Nierozwiązany wyjątek"
+        },
+        "redriveDialog": {
+          "title": "Wysłać zdarzenie ponownie?",
+          "body": "Zdarzenie zostanie ponownie skierowane do potoku przetwarzania Kafka.",
+          "eventId": "ID zdarzenia",
+          "topic": "Temat",
+          "partitionOffset": "Partycja / offset",
+          "warning": "Przed ponownym wysłaniem upewnij się, że przyczyna błędu (np. blokada optymistyczna lub przekroczony czas odpowiedzi bramki KSeF) została usunięta.",
+          "cancel": "Nie wysyłaj",
+          "confirm": "Wyślij zdarzenie ponownie"
+        }
+      }
+    },
+    "dashboard": {
+      "title": "Pulpit platformy"
+    }
+  }
+}

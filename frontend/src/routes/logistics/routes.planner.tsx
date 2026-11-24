@@ -5,11 +5,11 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
+import { useOptimizeRouteMutation } from '@/api/logistics';
 import { FormFieldInput } from '@/components/forms/common';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form } from '@/components/ui/form';
-import { useOptimizeRouteMutation } from '@/hooks/useScmQueries';
 import type { RouteOptimizationResult } from '@/types/scm-domain';
 
 const routeSchema = z.object({

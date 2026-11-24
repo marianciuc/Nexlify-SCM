@@ -1,0 +1,201 @@
+{
+  "menu": {
+    "settingsMenu": {
+      "profile": "Profile Settings",
+      "account": "Account Settings",
+      "security": "Security Settings",
+      "system": "System Settings",
+      "integration": "Integration Settings",
+      "backup": "Backup & Recovery"
+    },
+    "dashboard": "Dashboard",
+    "settings": "Settings",
+    "profile": "Profile",
+    "back": "Back",
+    "reports": "Reports",
+    "analytics": "Analytics",
+    "orders": {
+      "root": "Orders",
+      "all": "All Orders",
+      "create": "Create Order",
+      "tracking": "Order Tracking",
+      "approval": "Order Approval"
+    },
+    "warehouse": {
+      "root": "Warehouse",
+      "create": "Create Warehouse",
+      "directory": "Warehouse Directory",
+      "inventory": "Inventory",
+      "receiving": "Receiving",
+      "shipping": "Shipping"
+    },
+    "logistics": {
+      "root": "Logistics",
+      "carriers": "Carriers",
+      "delivery": "Delivery Options",
+      "tracking": "Shipment Tracking",
+      "calculator": "Cost Calculator",
+      "performance": "Performance"
+    },
+    "suppliers": {
+      "root": "Suppliers",
+      "directory": "Supplier Directory",
+      "catalog": "Product Catalog",
+      "ratings": "Supplier Ratings",
+      "contracts": "Contract Management"
+    },
+    "finance": {
+      "root": "Finance",
+      "invoicing": "Invoicing",
+      "payments": "Payments",
+      "reports": "Financial Reports",
+      "credit": "Credit Management",
+      "history": "Payment History"
+    },
+    "communication": {
+      "root": "Communication",
+      "messages": "Messages",
+      "notifications": "Notifications"
+    },
+    "users": {
+      "root": "Users",
+      "employees": "Employee Management",
+      "roles": "Role Assignment",
+      "verification": "Company Verification"
+    },
+    "admin": {
+      "root": "Administration",
+      "system": "System Configuration",
+      "users": "User Management",
+      "analytics": "System Analytics",
+      "security": "Security Settings"
+    },
+    "about": "About"
+  },
+  "nav": {
+    "sections": "Workspace sections",
+    "buyer": {
+      "catalog": "Catalog",
+      "cart": "Cart",
+      "orders": "Orders",
+      "orderDetail": "Order details",
+      "invoices": "Invoices",
+      "rfq": "RFQ tenders",
+      "contracts": "Contracts & SLA",
+      "claims": "Returns & claims",
+      "settings": "Settings"
+    },
+    "supplier": {
+      "dashboard": "Dashboard",
+      "products": "Products & stock",
+      "warehouseMap": "Warehouse map",
+      "transfers": "Stock transfers",
+      "abcXyz": "ABC/XYZ matrix",
+      "fulfillment": "Order picking",
+      "pricing": "Pricing & contracts",
+      "rfq": "Open RFQs",
+      "scorecard": "Quality scorecard",
+      "settings": "Settings",
+      "skuDetail": "SKU card",
+      "orders": "Sales orders"
+    },
+    "logistics": {
+      "map": "Fleet map",
+      "routes": "Routes",
+      "planner": "Route planner",
+      "fleet": "Fleet",
+      "drivers": "Drivers",
+      "ecmr": "e-CMR waybills",
+      "settings": "Settings",
+      "routeDetail": "Route"
+    },
+    "admin": {
+      "analytics": "Analytics",
+      "tenants": "Tenants",
+      "kyc": "KYC verification",
+      "audit": "System audit",
+      "settings": "Settings",
+      "tenantDetail": "Organization profile",
+      "dashboard": "Platform dashboard"
+    },
+    "driver": {
+      "today": "My trip today"
+    },
+    "company": {
+      "onboarding": "Getting started"
+    }
+  },
+  "header": {
+    "skipToContent": "Skip to main content",
+    "toggleSidebar": "Toggle sidebar",
+    "cart": "Cart",
+    "cartWithCount": "Cart · {{count}}",
+    "cartAria": "Shopping cart: {{count}} units",
+    "openCartAria": "Open cart, {{count}} items",
+    "theme": "Theme",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeSystem": "System",
+    "language": "Interface language",
+    "languageCurrent": "Current language: {{name}}",
+    "notifications": "Notifications",
+    "unreadCount": "{{count}} unread",
+    "noNotifications": "No new notifications",
+    "markAllRead": "Mark all as read",
+    "clearAll": "Clear",
+    "connected": "Connected",
+    "disconnected": "Disconnected",
+    "userMenu": "User profile: {{name}}",
+    "settingsAndCompany": "Profile & company settings",
+    "activeOrg": "Active organization",
+    "logout": "Sign out",
+    "login": "Sign in"
+  },
+  "workspace": {
+    "switcher": {
+      "label": "Switch workspace",
+      "current": "Current: {{title}}",
+      "clickToChange": "Click to switch view",
+      "quickLinks": "Quick links"
+    },
+    "buyer": {
+      "title": "Procurement",
+      "shortTitle": "Procurement",
+      "subtitle": "Catalog, cart, orders, invoices and RFQ tenders",
+      "role": "Buyer"
+    },
+    "supplier": {
+      "title": "Supplier",
+      "shortTitle": "Supplier",
+      "subtitle": "Warehouse, fulfillment, pricing and tender board",
+      "role": "Supplier"
+    },
+    "logistics": {
+      "title": "Logistics",
+      "shortTitle": "Logistics",
+      "subtitle": "Fleet map, routes, vehicles and e-CMR",
+      "role": "Dispatcher"
+    },
+    "admin": {
+      "title": "Administration",
+      "shortTitle": "Admin",
+      "subtitle": "Analytics, KYC verification and event audit",
+      "role": "Administrator"
+    },
+    "warehouse": {
+      "title": "Warehouse",
+      "shortTitle": "Warehouse",
+      "subtitle": "Stock, documents, picking and loading"
+    },
+    "driver": {
+      "title": "Driver",
+      "shortTitle": "Driver",
+      "subtitle": "Today's trip, pickups and deliveries"
+    },
+    "company": {
+      "title": "Company",
+      "shortTitle": "Company",
+      "subtitle": "Profile, verification, users and integrations"
+    }
+  }
+}

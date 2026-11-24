@@ -1,0 +1,26 @@
+{
+  "employee": {
+    "title": "Zarządzanie pracownikami",
+    "createEmployee": "Dodaj pracownika",
+    "teamOverview": "Przegląd zespołu",
+    "roleAssignment": "Przypisywanie ról",
+    "accessControl": "Kontrola dostępu",
+    "invite": "Zaproś pracownika",
+    "invitationSent": "Wysłano zaproszenie",
+    "employeeCreated": "Utworzono konto pracownika",
+    "selectRole": "Wybierz rolę pracownika",
+    "assignToWarehouse": "Przypisz do magazynu",
+    "permissions": "Uprawnienia",
+    "status": {
+      "active": "Aktywny",
+      "inactive": "Nieaktywny",
+      "pending": "Oczekuje",
+      "invited": "Zaproszony"
+    }
+  },
+  "company": {
+    "onboarding": {
+      "title": "Pierwsze kroki"
+    }
+  }
+}

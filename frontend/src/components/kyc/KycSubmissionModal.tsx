@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { useSubmitKycMutation } from '@/api/users';
 import {
   FormFieldInput,
   FormFieldSelect,
@@ -22,7 +23,6 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Form } from '@/components/ui/form';
-import { useSubmitKycMutation } from '@/hooks/useScmQueries';
 
 const kycSchema = z.object({
   companyName: z.string().min(3, 'Nazwa firmy musi zawierać minimum 3 znaki'),

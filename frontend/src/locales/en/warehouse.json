@@ -1,0 +1,33 @@
+{
+  "warehouse": {
+    "title": "Warehouse management",
+    "createWarehouse": "Create warehouse",
+    "warehouseList": "Warehouse directory",
+    "warehouseSettings": "Warehouse settings",
+    "locationManagement": "Location management",
+    "staffAssignment": "Staff assignment",
+    "performanceAnalytics": "Performance analytics",
+    "basicInfo": "Basic information",
+    "locationDetails": "Location details",
+    "capacityConfiguration": "Capacity configuration",
+    "equipmentSetup": "Equipment setup",
+    "integrationSetup": "Integration setup",
+    "operationalTesting": "Operational testing",
+    "goLive": "Go live",
+    "types": {
+      "distributionCenter": "Distribution center",
+      "regionalWarehouse": "Regional warehouse",
+      "localDepot": "Local depot",
+      "specializedStorage": "Specialized storage",
+      "crossDockFacility": "Cross-dock facility"
+    },
+    "warehouseName": "Warehouse name",
+    "warehouseType": "Warehouse type",
+    "address": "Address",
+    "gpsCoordinates": "GPS coordinates",
+    "storageZones": "Storage zones",
+    "capacityLimits": "Capacity limits",
+    "assignManager": "Assign manager",
+    "operationalStaff": "Operational staff"
+  }
+}

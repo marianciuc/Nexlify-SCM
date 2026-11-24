@@ -1,19 +1,11 @@
 import * as React from 'react';
+
+import { formatAmount, formatMoney, formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-const currencyFormat = new Intl.NumberFormat('pl-PL', {
-    style: 'currency',
-    currency: 'PLN',
-});
-
-const decimalFormat = new Intl.NumberFormat('pl-PL', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-});
-
 export interface MoneyDisplayProps {
-    /** Amount in PLN */
-    amount: number;
+    /** Amount in PLN — prefer the API decimal string (formatted exactly, no float math). */
+    amount: number | string;
     /** Render as `PLN 1 234,56` if 'inline', or `1234.56 PLN` style for tables. Default: currency-styled. */
     variant?: 'currency' | 'inline';
     /** Bold weight */
@@ -25,13 +17,8 @@ export interface MoneyDisplayProps {
 
 /** Locale-aware PLN amount with tabular-nums so columns align. */
 export function MoneyDisplay({ amount, variant = 'currency', emphasize = false, trimZeros = false, className }: MoneyDisplayProps) {
-    const formatted = (() => {
-        if (variant === 'inline') {
-            const n = trimZeros ? Math.round(amount * 100) / 100 : amount;
-            return `${decimalFormat.format(n)} PLN`;
-        }
-        return currencyFormat.format(amount);
-    })();
+    const formatted =
+        variant === 'inline' ? `${formatAmount(amount)} PLN` : formatMoney(amount, { trimZeros });
 
     return (
         <span
@@ -47,8 +34,8 @@ export function MoneyDisplay({ amount, variant = 'currency', emphasize = false, 
 }
 
 export interface QuantityDisplayProps {
-    /** Numeric amount (integer) */
-    amount: number;
+    /** Numeric amount (API decimal string or number) */
+    amount: number | string;
     /** Optional unit, e.g. "kg", "PLN", "pal" */
     unit?: string;
     /** Show as bold (price totals) */
@@ -65,7 +52,7 @@ export function QuantityDisplay({ amount, unit, emphasize = false, className }: 
                 className
             )}
         >
-            {decimalFormat.format(amount)}
+            {formatNumber(amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             {unit ? <span className="ml-0.5 text-xs text-muted-foreground font-sans">{unit}</span> : null}
         </span>
     );

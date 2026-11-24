@@ -6,6 +6,7 @@ import {useForm} from 'react-hook-form';
 import {toast} from 'sonner';
 import {z} from 'zod';
 
+import { useShipmentsQuery, useOptimizeRouteMutation } from '@/api/logistics';
 import {FormFieldInput} from '@/components/forms/common';
 import {InteractiveLogisticsMap} from '@/components/logistics/InteractiveLogisticsMap';
 import {PageHeader} from '@/components/page-header';
@@ -14,11 +15,6 @@ import {Button} from '@/components/ui/button';
 import {Card, CardContent} from '@/components/ui/card';
 import {Form} from '@/components/ui/form';
 import {useLocale} from '@/hooks/useLocale';
-import {
-    useShipmentsQuery,
-    useOptimizeRouteMutation,
-    INITIAL_SHIPMENTS,
-} from '@/hooks/useScmQueries';
 import { type TranslationPath } from '@/types/generated-locale';
 import type {Shipment, RouteOptimizationResult} from '@/types/scm-domain';
 
@@ -55,7 +51,7 @@ function LogisticsMapPage() {
 
 function LogisticsMapContent() {
     const {t} = useLocale();
-    const {data: shipmentsData = INITIAL_SHIPMENTS} = useShipmentsQuery();
+    const {data: shipmentsData = []} = useShipmentsQuery();
     const optimizeMutation = useOptimizeRouteMutation();
     const [shipments, setShipments] = useState<Shipment[]>(shipmentsData);
     const [routeResult, setRouteResult] = useState<RouteOptimizationResult | null>(null);

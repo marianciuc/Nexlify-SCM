@@ -1,6 +1,7 @@
 import { Factory, Globe, Mail, MapPin, Plus } from 'lucide-react';
 import { useState } from 'react';
 
+import { useCreateManufacturerMutation } from '@/api/catalog';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -13,7 +14,6 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useCreateManufacturerMutation } from '@/hooks/useScmQueries';
 
 interface CreateManufacturerModalProps {
   open?: boolean;

@@ -1,0 +1,53 @@
+{
+  "common": {
+    "loading": "Loading...",
+    "error": "Error",
+    "success": "Success",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "add": "Add",
+    "search": "Search",
+    "filter": "Filter",
+    "filters": "Filters",
+    "clear": "Clear",
+    "clearAll": "Clear all",
+    "apply": "Apply",
+    "close": "Close",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Back",
+    "yes": "Yes",
+    "no": "No",
+    "all": "All",
+    "more": "More",
+    "showMore": "Show more",
+    "showLess": "Show less",
+    "actions": "Actions",
+    "details": "Details",
+    "open": "Open",
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "sort": "Sort",
+    "select": "Select",
+    "name": "Name",
+    "date": "Date",
+    "status": "Status",
+    "quantity": "Quantity",
+    "price": "Price",
+    "total": "Total",
+    "saveDraft": "Save draft",
+    "days": "d",
+    "tons": "t",
+    "administrator": "administrator",
+    "notFound": "Not found"
+  },
+  "forms": {
+    "validation": {
+      "required": "This field is required",
+      "email": "Enter a valid email",
+      "minLength": "Minimum {{count}} characters"
+    }
+  }
+}

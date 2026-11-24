@@ -1,6 +1,16 @@
 import { expect, test } from '@playwright/test';
 
-type Role = 'BUYER' | 'SUPPLIER' | 'CARRIER' | 'ADMIN' | null;
+/** Canonical roles (vault 03 §5.1) with the company capabilities they need (03 §2). */
+const PERSONAS = {
+  buyer: { roles: ['PURCHASER'], companyCapabilities: ['BUY'] },
+  seller: { roles: ['SALES_MANAGER'], companyCapabilities: ['BUY', 'SELL'] },
+  warehouse: { roles: ['WAREHOUSE_OPERATOR', 'WAREHOUSE_SUPERVISOR'], companyCapabilities: ['BUY', 'SELL'] },
+  logistics: { roles: ['LOGISTICS_PLANNER', 'LOGISTICS_OPERATOR'], companyCapabilities: ['PLATFORM', 'CARRY'] },
+  driver: { roles: ['DRIVER'], companyCapabilities: ['PLATFORM', 'CARRY'] },
+  platform: { roles: ['PLATFORM_ADMIN'], companyCapabilities: ['PLATFORM'] },
+  owner: { roles: ['COMPANY_ADMIN'], companyCapabilities: ['BUY'] },
+} as const;
+type Role = keyof typeof PERSONAS | null;
 const routes: Array<{ path: string; role: Role }> = [
   { path: '/', role: null },
   { path: '/auth/login', role: null },
@@ -11,24 +21,29 @@ const routes: Array<{ path: string; role: Role }> = [
     '/buyer/claims', '/buyer/contracts', '/buyer/invoices', '/buyer/invoices/1', '/buyer/orders',
     '/buyer/orders/11111111-1111-1111-1111-111111111111', '/buyer/requests',
     '/buyer/requests/10000000-0000-0000-0000-000000000001', '/buyer/requests/new', '/buyer/settings',
-  ].map((path) => ({ path, role: 'BUYER' as const })),
+  ].map((path) => ({ path, role: 'buyer' as const })),
   ...[
     '/supplier', '/supplier/dashboard', '/supplier/bids/board',
     '/supplier/bids/10000000-0000-0000-0000-000000000001/submit', '/supplier/edi',
-    '/supplier/inventory/abc-xyz', '/supplier/inventory/map', '/supplier/inventory/transfers',
-    '/supplier/orders', '/supplier/orders/11111111-1111-1111-1111-111111111111/fulfillment',
+    '/supplier/inventory/abc-xyz', '/supplier/orders',
     '/supplier/pricing', '/supplier/pricing/contract-demo', '/supplier/products',
     '/supplier/products/SKU-PAL-01', '/supplier/products/new', '/supplier/scorecard', '/supplier/settings',
-  ].map((path) => ({ path, role: 'SUPPLIER' as const })),
+  ].map((path) => ({ path, role: 'seller' as const })),
+  ...[
+    '/supplier/inventory/map', '/supplier/inventory/transfers', '/supplier/orders?view=fulfillment',
+    '/supplier/orders/11111111-1111-1111-1111-111111111111/fulfillment',
+  ].map((path) => ({ path, role: 'warehouse' as const })),
   ...[
     '/logistics', '/logistics/drivers', '/logistics/ecmr', '/logistics/fleet', '/logistics/fleet/veh-01',
     '/logistics/fleet/new', '/logistics/map', '/logistics/routes', '/logistics/routes/rot-01',
     '/logistics/routes/planner', '/logistics/settings',
-  ].map((path) => ({ path, role: 'CARRIER' as const })),
+  ].map((path) => ({ path, role: 'logistics' as const })),
+  ...['/driver', '/driver/today'].map((path) => ({ path, role: 'driver' as const })),
+  ...['/company', '/company/onboarding'].map((path) => ({ path, role: 'owner' as const })),
   ...[
     '/admin', '/admin/analytics', '/admin/settings', '/admin/system-audit',
     '/admin/users', '/admin/users/tenant-demo', '/admin/users/verification',
-  ].map((path) => ({ path, role: 'ADMIN' as const })),
+  ].map((path) => ({ path, role: 'platform' as const })),
 ];
 
 for (const { path, role } of routes) {
@@ -36,12 +51,12 @@ for (const { path, role } of routes) {
     const pageErrors: string[] = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
     if (role) {
-      await page.addInitScript((roles) => {
+      await page.addInitScript((persona) => {
         localStorage.setItem('access_token', 'e2e-local-token');
         localStorage.setItem('user_data', JSON.stringify({
-          id: 'e2e-user', email: 'e2e@example.test', firstName: 'Test', lastName: 'User', roles,
+          id: 'e2e-user', email: 'e2e@example.test', firstName: 'Test', lastName: 'User', companyId: 'e2e-company', ...persona,
         }));
-      }, [role]);
+      }, PERSONAS[role]);
     }
 
     await page.goto(path);
@@ -63,9 +78,33 @@ test('a buyer cannot enter the admin workspace', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('access_token', 'e2e-local-token');
     localStorage.setItem('user_data', JSON.stringify({
-      id: 'buyer', email: 'buyer@example.test', firstName: 'Buyer', lastName: 'Test', roles: ['BUYER'],
+      id: 'buyer', email: 'buyer@example.test', firstName: 'Buyer', lastName: 'Test',
+      roles: ['PURCHASER'], companyCapabilities: ['BUY'],
     }));
   });
   await page.goto('/admin/analytics');
   await expect(page).toHaveURL(/\/buyer\/catalog/);
+});
+
+test('a warehouse operator is sent from a seller-only screen to the warehouse landing', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('access_token', 'e2e-local-token');
+    localStorage.setItem('user_data', JSON.stringify({
+      id: 'wop', email: 'wop@example.test', firstName: 'Marta', lastName: 'Test',
+      roles: ['WAREHOUSE_OPERATOR'], companyCapabilities: ['SELL'],
+    }));
+  });
+  await page.goto('/supplier/dashboard');
+  await expect(page).toHaveURL(/\/supplier\/inventory\/map/);
+});
+
+test('legacy roles no longer open any workspace', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('access_token', 'e2e-local-token');
+    localStorage.setItem('user_data', JSON.stringify({
+      id: 'legacy', email: 'legacy@example.test', firstName: 'Legacy', lastName: 'Admin', roles: ['ADMIN'],
+    }));
+  });
+  await page.goto('/admin/analytics');
+  await expect(page).toHaveURL(/\/$/);
 });

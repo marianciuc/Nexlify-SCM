@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { useTenantListQuery } from '@/api/users';
 import { FormFieldSelect, FormFieldNumber } from '@/components/forms/common';
 import { KycSubmissionModal } from '@/components/kyc/KycSubmissionModal';
 import { PageHeader } from '@/components/page-header';
@@ -14,7 +15,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Form } from '@/components/ui/form';
 import { useLocale } from '@/hooks/useLocale';
-import { useTenantListQuery } from '@/hooks/useScmQueries';
 import { type TranslationPath } from '@/types/generated-locale';
 
 export const Route = createFileRoute('/logistics/settings')({

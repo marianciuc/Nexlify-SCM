@@ -11,9 +11,14 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SupplierRouteRouteImport } from './routes/supplier/route'
 import { Route as LogisticsRouteRouteImport } from './routes/logistics/route'
+import { Route as DriverRouteRouteImport } from './routes/driver/route'
+import { Route as CompanyRouteRouteImport } from './routes/company/route'
 import { Route as BuyerRouteRouteImport } from './routes/buyer/route'
 import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DriverIndexRouteImport } from './routes/driver/index'
+import { Route as CompanyIndexRouteImport } from './routes/company/index'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as SupplierSettingsRouteImport } from './routes/supplier/settings'
 import { Route as SupplierScorecardRouteImport } from './routes/supplier/scorecard'
 import { Route as SupplierProductsRouteImport } from './routes/supplier/products'
@@ -26,6 +31,8 @@ import { Route as LogisticsMapRouteImport } from './routes/logistics/map'
 import { Route as LogisticsFleetRouteImport } from './routes/logistics/fleet'
 import { Route as LogisticsEcmrRouteImport } from './routes/logistics/ecmr'
 import { Route as LogisticsDriversRouteImport } from './routes/logistics/drivers'
+import { Route as DriverTodayRouteImport } from './routes/driver/today'
+import { Route as CompanyOnboardingRouteImport } from './routes/company/onboarding'
 import { Route as BuyerSettingsRouteImport } from './routes/buyer/settings'
 import { Route as BuyerRequestsRouteImport } from './routes/buyer/requests'
 import { Route as BuyerOrdersRouteImport } from './routes/buyer/orders'
@@ -83,6 +90,16 @@ const LogisticsRouteRoute = LogisticsRouteRouteImport.update({
   path: '/logistics',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DriverRouteRoute = DriverRouteRouteImport.update({
+  id: '/driver',
+  path: '/driver',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompanyRouteRoute = CompanyRouteRouteImport.update({
+  id: '/company',
+  path: '/company',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BuyerRouteRoute = BuyerRouteRouteImport.update({
   id: '/buyer',
   path: '/buyer',
@@ -97,6 +114,21 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const DriverIndexRoute = DriverIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DriverRouteRoute,
+} as any)
+const CompanyIndexRoute = CompanyIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => CompanyRouteRoute,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRouteRoute,
 } as any)
 const SupplierSettingsRoute = SupplierSettingsRouteImport.update({
   id: '/settings',
@@ -157,6 +189,16 @@ const LogisticsDriversRoute = LogisticsDriversRouteImport.update({
   id: '/drivers',
   path: '/drivers',
   getParentRoute: () => LogisticsRouteRoute,
+} as any)
+const DriverTodayRoute = DriverTodayRouteImport.update({
+  id: '/today',
+  path: '/today',
+  getParentRoute: () => DriverRouteRoute,
+} as any)
+const CompanyOnboardingRoute = CompanyOnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => CompanyRouteRoute,
 } as any)
 const BuyerSettingsRoute = BuyerSettingsRouteImport.update({
   id: '/settings',
@@ -396,6 +438,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteRouteWithChildren
   '/buyer': typeof BuyerRouteRouteWithChildren
+  '/company': typeof CompanyRouteRouteWithChildren
+  '/driver': typeof DriverRouteRouteWithChildren
   '/logistics': typeof LogisticsRouteRouteWithChildren
   '/supplier': typeof SupplierRouteRouteWithChildren
   '/admin/analytics': typeof AdminAnalyticsRoute
@@ -414,6 +458,8 @@ export interface FileRoutesByFullPath {
   '/buyer/orders': typeof BuyerOrdersRouteWithChildren
   '/buyer/requests': typeof BuyerRequestsRouteWithChildren
   '/buyer/settings': typeof BuyerSettingsRoute
+  '/company/onboarding': typeof CompanyOnboardingRoute
+  '/driver/today': typeof DriverTodayRoute
   '/logistics/drivers': typeof LogisticsDriversRoute
   '/logistics/ecmr': typeof LogisticsEcmrRoute
   '/logistics/fleet': typeof LogisticsFleetRouteWithChildren
@@ -426,6 +472,9 @@ export interface FileRoutesByFullPath {
   '/supplier/products': typeof SupplierProductsRouteWithChildren
   '/supplier/scorecard': typeof SupplierScorecardRoute
   '/supplier/settings': typeof SupplierSettingsRoute
+  '/admin/': typeof AdminIndexRoute
+  '/company/': typeof CompanyIndexRoute
+  '/driver/': typeof DriverIndexRoute
   '/admin/users/$tenantId': typeof AdminUsersTenantIdRoute
   '/admin/users/verification': typeof AdminUsersVerificationRoute
   '/buyer/catalog/$sku': typeof BuyerCatalogSkuRoute
@@ -459,7 +508,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRouteRouteWithChildren
   '/buyer': typeof BuyerRouteRouteWithChildren
   '/logistics': typeof LogisticsRouteRouteWithChildren
   '/supplier': typeof SupplierRouteRouteWithChildren
@@ -474,6 +522,8 @@ export interface FileRoutesByTo {
   '/buyer/claims': typeof BuyerClaimsRoute
   '/buyer/contracts': typeof BuyerContractsRoute
   '/buyer/settings': typeof BuyerSettingsRoute
+  '/company/onboarding': typeof CompanyOnboardingRoute
+  '/driver/today': typeof DriverTodayRoute
   '/logistics/drivers': typeof LogisticsDriversRoute
   '/logistics/ecmr': typeof LogisticsEcmrRoute
   '/logistics/map': typeof LogisticsMapRoute
@@ -481,6 +531,9 @@ export interface FileRoutesByTo {
   '/supplier/dashboard': typeof SupplierDashboardRoute
   '/supplier/scorecard': typeof SupplierScorecardRoute
   '/supplier/settings': typeof SupplierSettingsRoute
+  '/admin': typeof AdminIndexRoute
+  '/company': typeof CompanyIndexRoute
+  '/driver': typeof DriverIndexRoute
   '/admin/users/$tenantId': typeof AdminUsersTenantIdRoute
   '/admin/users/verification': typeof AdminUsersVerificationRoute
   '/buyer/catalog/$sku': typeof BuyerCatalogSkuRoute
@@ -517,6 +570,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteRouteWithChildren
   '/buyer': typeof BuyerRouteRouteWithChildren
+  '/company': typeof CompanyRouteRouteWithChildren
+  '/driver': typeof DriverRouteRouteWithChildren
   '/logistics': typeof LogisticsRouteRouteWithChildren
   '/supplier': typeof SupplierRouteRouteWithChildren
   '/admin/analytics': typeof AdminAnalyticsRoute
@@ -535,6 +590,8 @@ export interface FileRoutesById {
   '/buyer/orders': typeof BuyerOrdersRouteWithChildren
   '/buyer/requests': typeof BuyerRequestsRouteWithChildren
   '/buyer/settings': typeof BuyerSettingsRoute
+  '/company/onboarding': typeof CompanyOnboardingRoute
+  '/driver/today': typeof DriverTodayRoute
   '/logistics/drivers': typeof LogisticsDriversRoute
   '/logistics/ecmr': typeof LogisticsEcmrRoute
   '/logistics/fleet': typeof LogisticsFleetRouteWithChildren
@@ -547,6 +604,9 @@ export interface FileRoutesById {
   '/supplier/products': typeof SupplierProductsRouteWithChildren
   '/supplier/scorecard': typeof SupplierScorecardRoute
   '/supplier/settings': typeof SupplierSettingsRoute
+  '/admin/': typeof AdminIndexRoute
+  '/company/': typeof CompanyIndexRoute
+  '/driver/': typeof DriverIndexRoute
   '/admin/users/$tenantId': typeof AdminUsersTenantIdRoute
   '/admin/users/verification': typeof AdminUsersVerificationRoute
   '/buyer/catalog/$sku': typeof BuyerCatalogSkuRoute
@@ -584,6 +644,8 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/buyer'
+    | '/company'
+    | '/driver'
     | '/logistics'
     | '/supplier'
     | '/admin/analytics'
@@ -602,6 +664,8 @@ export interface FileRouteTypes {
     | '/buyer/orders'
     | '/buyer/requests'
     | '/buyer/settings'
+    | '/company/onboarding'
+    | '/driver/today'
     | '/logistics/drivers'
     | '/logistics/ecmr'
     | '/logistics/fleet'
@@ -614,6 +678,9 @@ export interface FileRouteTypes {
     | '/supplier/products'
     | '/supplier/scorecard'
     | '/supplier/settings'
+    | '/admin/'
+    | '/company/'
+    | '/driver/'
     | '/admin/users/$tenantId'
     | '/admin/users/verification'
     | '/buyer/catalog/$sku'
@@ -647,7 +714,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/admin'
     | '/buyer'
     | '/logistics'
     | '/supplier'
@@ -662,6 +728,8 @@ export interface FileRouteTypes {
     | '/buyer/claims'
     | '/buyer/contracts'
     | '/buyer/settings'
+    | '/company/onboarding'
+    | '/driver/today'
     | '/logistics/drivers'
     | '/logistics/ecmr'
     | '/logistics/map'
@@ -669,6 +737,9 @@ export interface FileRouteTypes {
     | '/supplier/dashboard'
     | '/supplier/scorecard'
     | '/supplier/settings'
+    | '/admin'
+    | '/company'
+    | '/driver'
     | '/admin/users/$tenantId'
     | '/admin/users/verification'
     | '/buyer/catalog/$sku'
@@ -704,6 +775,8 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/buyer'
+    | '/company'
+    | '/driver'
     | '/logistics'
     | '/supplier'
     | '/admin/analytics'
@@ -722,6 +795,8 @@ export interface FileRouteTypes {
     | '/buyer/orders'
     | '/buyer/requests'
     | '/buyer/settings'
+    | '/company/onboarding'
+    | '/driver/today'
     | '/logistics/drivers'
     | '/logistics/ecmr'
     | '/logistics/fleet'
@@ -734,6 +809,9 @@ export interface FileRouteTypes {
     | '/supplier/products'
     | '/supplier/scorecard'
     | '/supplier/settings'
+    | '/admin/'
+    | '/company/'
+    | '/driver/'
     | '/admin/users/$tenantId'
     | '/admin/users/verification'
     | '/buyer/catalog/$sku'
@@ -770,6 +848,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRouteRoute: typeof AdminRouteRouteWithChildren
   BuyerRouteRoute: typeof BuyerRouteRouteWithChildren
+  CompanyRouteRoute: typeof CompanyRouteRouteWithChildren
+  DriverRouteRoute: typeof DriverRouteRouteWithChildren
   LogisticsRouteRoute: typeof LogisticsRouteRouteWithChildren
   SupplierRouteRoute: typeof SupplierRouteRouteWithChildren
   AuthCallbackRoute: typeof AuthCallbackRoute
@@ -793,6 +873,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LogisticsRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/driver': {
+      id: '/driver'
+      path: '/driver'
+      fullPath: '/driver'
+      preLoaderRoute: typeof DriverRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/company': {
+      id: '/company'
+      path: '/company'
+      fullPath: '/company'
+      preLoaderRoute: typeof CompanyRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/buyer': {
       id: '/buyer'
       path: '/buyer'
@@ -813,6 +907,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/driver/': {
+      id: '/driver/'
+      path: '/'
+      fullPath: '/driver/'
+      preLoaderRoute: typeof DriverIndexRouteImport
+      parentRoute: typeof DriverRouteRoute
+    }
+    '/company/': {
+      id: '/company/'
+      path: '/'
+      fullPath: '/company/'
+      preLoaderRoute: typeof CompanyIndexRouteImport
+      parentRoute: typeof CompanyRouteRoute
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
     }
     '/supplier/settings': {
       id: '/supplier/settings'
@@ -897,6 +1012,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/logistics/drivers'
       preLoaderRoute: typeof LogisticsDriversRouteImport
       parentRoute: typeof LogisticsRouteRoute
+    }
+    '/driver/today': {
+      id: '/driver/today'
+      path: '/today'
+      fullPath: '/driver/today'
+      preLoaderRoute: typeof DriverTodayRouteImport
+      parentRoute: typeof DriverRouteRoute
+    }
+    '/company/onboarding': {
+      id: '/company/onboarding'
+      path: '/onboarding'
+      fullPath: '/company/onboarding'
+      preLoaderRoute: typeof CompanyOnboardingRouteImport
+      parentRoute: typeof CompanyRouteRoute
     }
     '/buyer/settings': {
       id: '/buyer/settings'
@@ -1244,6 +1373,7 @@ interface AdminRouteRouteChildren {
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminSystemAuditRoute: typeof AdminSystemAuditRoute
   AdminUsersRoute: typeof AdminUsersRouteWithChildren
+  AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
@@ -1251,6 +1381,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminSettingsRoute: AdminSettingsRoute,
   AdminSystemAuditRoute: AdminSystemAuditRoute,
   AdminUsersRoute: AdminUsersRouteWithChildren,
+  AdminIndexRoute: AdminIndexRoute,
 }
 
 const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
@@ -1341,6 +1472,34 @@ const BuyerRouteRouteChildren: BuyerRouteRouteChildren = {
 
 const BuyerRouteRouteWithChildren = BuyerRouteRoute._addFileChildren(
   BuyerRouteRouteChildren,
+)
+
+interface CompanyRouteRouteChildren {
+  CompanyOnboardingRoute: typeof CompanyOnboardingRoute
+  CompanyIndexRoute: typeof CompanyIndexRoute
+}
+
+const CompanyRouteRouteChildren: CompanyRouteRouteChildren = {
+  CompanyOnboardingRoute: CompanyOnboardingRoute,
+  CompanyIndexRoute: CompanyIndexRoute,
+}
+
+const CompanyRouteRouteWithChildren = CompanyRouteRoute._addFileChildren(
+  CompanyRouteRouteChildren,
+)
+
+interface DriverRouteRouteChildren {
+  DriverTodayRoute: typeof DriverTodayRoute
+  DriverIndexRoute: typeof DriverIndexRoute
+}
+
+const DriverRouteRouteChildren: DriverRouteRouteChildren = {
+  DriverTodayRoute: DriverTodayRoute,
+  DriverIndexRoute: DriverIndexRoute,
+}
+
+const DriverRouteRouteWithChildren = DriverRouteRoute._addFileChildren(
+  DriverRouteRouteChildren,
 )
 
 interface LogisticsFleetRouteChildren {
@@ -1476,6 +1635,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRouteRoute: AdminRouteRouteWithChildren,
   BuyerRouteRoute: BuyerRouteRouteWithChildren,
+  CompanyRouteRoute: CompanyRouteRouteWithChildren,
+  DriverRouteRoute: DriverRouteRouteWithChildren,
   LogisticsRouteRoute: LogisticsRouteRouteWithChildren,
   SupplierRouteRoute: SupplierRouteRouteWithChildren,
   AuthCallbackRoute: AuthCallbackRoute,

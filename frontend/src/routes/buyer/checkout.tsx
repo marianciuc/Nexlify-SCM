@@ -12,6 +12,7 @@ import {
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
+import { useCreateOrderMutation } from '@/api/orders';
 import { MoneyDisplay } from '@/components/money-display';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -19,7 +20,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useLocale } from '@/hooks/useLocale';
-import { useCreateOrderMutation } from '@/hooks/useScmQueries';
 import { useCartStore } from '@/service/cart/cart-store';
 import useEnvironmentStore from '@/service/env/environment-store';
 

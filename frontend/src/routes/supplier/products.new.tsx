@@ -5,6 +5,7 @@ import { useState, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
+import { useCreateProductMutation, useCategoriesQuery, useBrandsQuery, useManufacturersQuery } from '@/api/catalog';
 import {
   FormFieldInput,
   FormFieldSelect,
@@ -20,12 +21,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Form } from '@/components/ui/form';
 import { useLocale } from '@/hooks/useLocale';
-import {
-  useCreateProductMutation,
-  useCategoriesQuery,
-  useBrandsQuery,
-  useManufacturersQuery,
-} from '@/hooks/useScmQueries';
 
 export const Route = createFileRoute('/supplier/products/new')({
   component: CreateSkuPage,

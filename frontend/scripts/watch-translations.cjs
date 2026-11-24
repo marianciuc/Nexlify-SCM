@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const {spawn} = require('child_process');
 
-const LOCALES_DIR = path.join(__dirname, '../public/locales');
+const {LOCALES_DIR} = require('./locales-lib.cjs');
 
 console.log('🔍 Запуск watcher для файлов переводов...');
 console.log(`📁 Отслеживаемая директория: ${LOCALES_DIR}`);

@@ -1,0 +1,22 @@
+import type { ReactNode } from 'react';
+
+import type { Permission } from '@/lib/access';
+import type { TranslationPath } from '@/types/generated-locale';
+
+export enum MenuItemType {
+  GROUP = 'group',
+  ITEM = 'item',
+}
+
+export type Item = {
+  title: TranslationPath | string;
+  /** Path only, no query string. */
+  url: string;
+  /** Search params the link carries and the active-state match requires (e.g. `{ view: 'fulfillment' }`). */
+  search?: Record<string, string>;
+  /** Permission checked with `can`; defaults to `route:<url>` (screen registry 82, then workspace membership). */
+  permission?: Permission;
+  icon: ReactNode;
+  type: MenuItemType;
+  children?: Item[];
+};

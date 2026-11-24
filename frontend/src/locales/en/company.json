@@ -1,0 +1,26 @@
+{
+  "employee": {
+    "title": "Employee management",
+    "createEmployee": "Create employee",
+    "teamOverview": "Team overview",
+    "roleAssignment": "Role assignment",
+    "accessControl": "Access control",
+    "invite": "Invite employee",
+    "invitationSent": "Invitation sent successfully",
+    "employeeCreated": "Employee account created",
+    "selectRole": "Select employee role",
+    "assignToWarehouse": "Assign to warehouse",
+    "permissions": "Permissions",
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "pending": "Pending",
+      "invited": "Invited"
+    }
+  },
+  "company": {
+    "onboarding": {
+      "title": "Getting started"
+    }
+  }
+}

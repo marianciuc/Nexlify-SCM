@@ -19,7 +19,7 @@ export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className }
         setLocale(newLocale);
     };
 
-    const shortCode = locale ? locale.toUpperCase() : 'EN';
+    const shortCode = locale ? locale.toUpperCase() : 'PL';
 
     return (
         <DropdownMenu>

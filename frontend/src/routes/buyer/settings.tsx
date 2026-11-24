@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { useKycApplicationsQuery, useTenantListQuery } from '@/api/users';
 import { FormFieldCheckbox, FormFieldInput } from '@/components/forms/common';
 import { KycSubmissionModal } from '@/components/kyc/KycSubmissionModal';
 import { MoneyDisplay } from '@/components/money-display';
@@ -15,7 +16,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Form } from '@/components/ui/form';
 import { useLocale } from '@/hooks/useLocale';
-import { useKycApplicationsQuery, useTenantListQuery } from '@/hooks/useScmQueries';
 
 export const Route = createFileRoute('/buyer/settings')({
   component: BuyerSettingsPage,

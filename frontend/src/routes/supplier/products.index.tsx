@@ -2,6 +2,8 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { Package, Search, Warehouse, Lock, Plus, Filter, X, Building2, Factory, FolderTree } from 'lucide-react';
 import { useState, useMemo } from 'react';
 
+import { useInventoryQuery, useCategoriesQuery, useBrandsQuery, useManufacturersQuery } from '@/api/catalog';
+import { useReserveStockMutation } from '@/api/warehouse';
 import {
     CreateBrandModal,
     CreateManufacturerModal,
@@ -23,14 +25,6 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { useLocale } from '@/hooks/useLocale';
-import {
-    useInventoryQuery,
-    useReserveStockMutation,
-    useCategoriesQuery,
-    useBrandsQuery,
-    useManufacturersQuery,
-    INITIAL_STOCK,
-} from '@/hooks/useScmQueries';
 
 export const Route = createFileRoute('/supplier/products/')({
     component: InventoryPage,
@@ -45,7 +39,7 @@ function InventoryPageContent() {
     // supplier.products.* keys are not yet in the generated locale types;
     // cast once at the boundary so the rest of the file can stay typed.
     const t = tStrict as unknown as (key: string, opts?: Record<string, unknown>) => string;
-    const { data: stock = INITIAL_STOCK } = useInventoryQuery();
+    const { data: stock = [] } = useInventoryQuery();
     const { data: categories = [] } = useCategoriesQuery();
     const { data: brands = [] } = useBrandsQuery();
     const { data: manufacturers = [] } = useManufacturersQuery();

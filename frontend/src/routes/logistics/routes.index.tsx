@@ -2,12 +2,12 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { Route as RouteIcon, Plus, ArrowRight } from 'lucide-react';
 import 'sonner';
 
+import { useTripsQuery } from '@/api/logistics';
 import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useLocale } from '@/hooks/useLocale';
-import { INITIAL_ROUTES } from '@/service/logistics/route-data';
 import { type TranslationPath } from '@/types/generated-locale';
 
 export const Route = createFileRoute('/logistics/routes/')({
@@ -30,7 +30,7 @@ const STATUS_LABEL_KEY: Record<TripStatus, TranslationPath> = {
 
 function LogisticsRoutesPage() {
     const { t } = useLocale();
-    const routes = INITIAL_ROUTES;
+    const { data: routes = [] } = useTripsQuery();
 
     return (
         <div className="space-y-6 max-w-7xl mx-auto min-w-0">

@@ -2,18 +2,14 @@ import { Link } from '@tanstack/react-router';
 import React from 'react';
 
 import { NexlifyIcon } from '@/components/brand/NexlifyLogo';
-
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { useLocale } from '@/hooks/useLocale';
 
 interface AuthLayoutProps {
   children: React.ReactNode;
 }
 
 export function AuthLayout({ children }: AuthLayoutProps) {
-  const { t } = useLocale();
-
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
       {/* Top Header - exactly matching WorkspaceHome and project header */}

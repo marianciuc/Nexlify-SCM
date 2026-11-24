@@ -1,0 +1,64 @@
+/**
+ * Operation matrix from vault 10-Requirements/03 §5.1 (edition 2, ADR-031).
+ * The UI uses it to hide what the server would reject; the server still enforces every rule.
+ *
+ * Rules: 'all' ✅ · 'own' 🔒own (own company) · 'side' 🔒side (party to the deal) ·
+ * 'assigned' 🔒assigned (assigned driver) · 'read' 👁 (read-only).
+ * `can('x')` requires a write rule; `can('x:read')` accepts read-only access too.
+ */
+import type { RoleCode } from './roles';
+
+export type AccessRule = 'all' | 'own' | 'side' | 'assigned' | 'read';
+
+const OWN_COMPANY_SIDE = { OWN: 'side', BUY: 'side', SAL: 'side', WOP: 'side', WSV: 'side', CFN: 'side' } as const;
+
+export const PERMISSION_MATRIX = {
+  'catalog.view': {
+    OWN: 'all', BUY: 'all', SAL: 'all', WOP: 'all', WSV: 'all', CFN: 'all',
+    ADM: 'all', VER: 'all', CAT: 'all', PLN: 'all', DSP: 'all', FIN: 'all', MOD: 'all',
+  },
+  'product.propose': { SAL: 'own' },
+  'catalog.moderate': { CAT: 'all', ADM: 'read', MOD: 'read' },
+  'offer.manage': { OWN: 'own', SAL: 'own', CFN: 'read', MOD: 'read' },
+  'price.belowMargin': { OWN: 'own' },
+  'commission.rate': { ADM: 'all', FIN: 'all' },
+  'warehouse.manage': { OWN: 'own', WOP: 'own', WSV: 'own', PLN: 'read', DSP: 'read', MOD: 'read' },
+  'stock.view': { OWN: 'own', SAL: 'own', WOP: 'own', WSV: 'own', CFN: 'own', MOD: 'read' },
+  'stock.viewCost': { OWN: 'own', SAL: 'own', WSV: 'own', CFN: 'own' },
+  'warehouseDocs.manage': { WOP: 'own', WSV: 'own' },
+  'warehouseDocs.approve': { WSV: 'own', CFN: 'own' },
+  'rebalance.approve': { OWN: 'own', WSV: 'own', PLN: 'read' },
+  'checkout': { OWN: 'own', BUY: 'own', CFN: 'own' },
+  'rfq.manage': { OWN: 'own', BUY: 'own', MOD: 'read' },
+  'rfq.bid': { OWN: 'own', SAL: 'own', MOD: 'read' },
+  'order.view': { ...OWN_COMPANY_SIDE, PLN: 'all', DSP: 'all', FIN: 'all', MOD: 'all' },
+  'fulfillment.manage': { WOP: 'side', WSV: 'side', DSP: 'read' },
+  'riskReview.decide': { FIN: 'all', MOD: 'all' },
+  'planning.run': { PLN: 'all', DSP: 'all', MOD: 'read' },
+  'planning.settings': { PLN: 'all', ADM: 'read', DSP: 'read' },
+  'fleet.manage': { PLN: 'all', DSP: 'all', ADM: 'read', MOD: 'read' },
+  'trip.execute': { DSP: 'all', DRV: 'assigned' },
+  'hub.operate': { HUB: 'all', PLN: 'read', DSP: 'read' },
+  'transportDocs.view': { ...OWN_COMPANY_SIDE, PLN: 'all', DSP: 'all', HUB: 'all', DRV: 'assigned', MOD: 'all' },
+  'invoice.view': { OWN: 'side', BUY: 'side', SAL: 'side', CFN: 'side', FIN: 'all', MOD: 'all' },
+  'transfer.goods': { OWN: 'own', SAL: 'own', CFN: 'own' },
+  'transfer.platform': { FIN: 'all' },
+  'dispute.resolve': { MOD: 'all', FIN: 'read' },
+  'profit.view': { OWN: 'own', SAL: 'own', WSV: 'own', CFN: 'own' },
+  'platformRevenue.view': { ADM: 'all', PLN: 'all', FIN: 'all' },
+  'risk.viewOwn': { OWN: 'own', BUY: 'own', CFN: 'own' },
+  'risk.viewAny': { VER: 'all', FIN: 'all', MOD: 'all' },
+  'kyb.submit': { OWN: 'own' },
+  'kyb.review': { VER: 'all', ADM: 'read', MOD: 'read' },
+  'company.block': { MOD: 'all' },
+  'company.users': { OWN: 'own', MOD: 'read' },
+  'platform.users': { ADM: 'all' },
+  'integrations.manage': { OWN: 'own' },
+  'audit.view': { ADM: 'all', MOD: 'all' },
+  'notifications.view': {
+    OWN: 'all', BUY: 'all', SAL: 'all', WOP: 'all', WSV: 'all', CFN: 'all', ADM: 'all', VER: 'all',
+    CAT: 'all', PLN: 'all', DSP: 'all', HUB: 'all', DRV: 'all', FIN: 'all', MOD: 'all',
+  },
+} as const satisfies Record<string, Partial<Record<RoleCode, AccessRule>>>;
+
+export type MatrixPermission = keyof typeof PERMISSION_MATRIX;

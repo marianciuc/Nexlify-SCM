@@ -2,16 +2,17 @@ import type {InitOptions} from 'i18next';
 
 // Конфигурация для i18next
 export const i18nConfig: InitOptions = {
-    // Основной язык (fallback)
-    fallbackLng: 'ru',
+    // Основной язык (fallback) — польский (vault 85)
+    fallbackLng: 'pl',
 
-    // Поддерживаемые языки
-    supportedLngs: ['en', 'ru', 'cn'],
+    // Поддерживаемые языки: pl (основной), en (второй), ru (для разработчиков)
+    supportedLngs: ['pl', 'en', 'ru'],
+    nonExplicitSupportedLngs: true,
 
     // Настройки определения языка
     detection: {
         // Порядок определения языка
-        order: ['localStorage', 'navigator', 'htmlTag'],
+        order: ['localStorage', 'htmlTag'], // pl by default (index.html lang), explicit choice persists
 
         // Ключ для сохранения в localStorage
         lookupLocalStorage: 'i18nextLng',

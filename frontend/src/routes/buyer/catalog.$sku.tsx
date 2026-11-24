@@ -3,6 +3,8 @@ import { ChevronLeft, ShoppingCart } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
+import { DEMO_SUPPLIERS } from '@/api/catalog';
+import { useInventoryDataSourceQuery, useInventoryQuery } from '@/api/catalog';
 import { QuantityInput } from '@/components/inventory';
 import { MoneyDisplay, QuantityDisplay } from '@/components/money-display';
 import { PageHeader } from '@/components/page-header';
@@ -11,20 +13,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { useLocale } from '@/hooks/useLocale';
-import { useInventoryDataSourceQuery, useInventoryQuery } from '@/hooks/useScmQueries';
 import { useCartStore } from '@/service/cart/cart-store';
 
 export const Route = createFileRoute('/buyer/catalog/$sku')({
     component: SkuDetailPage,
     staticData: { crumb: { label: 'nav.buyer.catalog' } },
 });
-
-const DEMO_SUPPLIERS: Record<string, { name: string; nip: string; moq: number }> = {
-    'SKU-PAL-01': { name: 'Drewnex Palety Sp. z o.o.', nip: '7822910483', moq: 20 },
-    'SKU-STR-05': { name: 'PlastChem Industrial Sp. k.', nip: '8942019485', moq: 5 },
-    'SKU-HYD-02': { name: 'Baltic Heavy Freight & Tools', nip: '8522619472', moq: 1 },
-    'SKU-COL-09': { name: 'Pomerania Foods & Pharma Packaging', nip: '5832918471', moq: 10 },
-};
 
 function SkuDetailPage() {
     const { t } = useLocale();

@@ -1,161 +1,90 @@
 #!/usr/bin/env node
 
 /**
- * Валидатор переводов - проверяет соответствие ключей во всех языках
+ * Validates src/locales/{lng}/*.json: every locale must have the same files and the same
+ * merged key set as the reference locale (pl), with no empty values and no duplicate keys across files.
+ * Plural suffixes (_zero/_one/_two/_few/_many/_other) are compared by base key, because
+ * Polish/Russian need _one/_few/_many while English needs _one/_other.
  */
 
-console.log('🚀 Запуск валидатора переводов...');
+const {REFERENCE_LOCALE, listLocales, listFiles, loadMerged, getKeysRecursively} = require('./locales-lib.cjs');
 
-const fs = require('fs');
-const path = require('path');
+const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/;
+const baseKeys = keys => [...new Set(keys.map(k => k.replace(PLURAL_SUFFIX, '')))].sort();
 
-const LOCALES_DIR = path.join(__dirname, '../public/locales');
-
-// Функция для рекурсивного получения всех ключей
-function getKeysRecursively(obj, prefix = '') {
-    let keys = [];
-
-    for (const [key, value] of Object.entries(obj)) {
-        const fullKey = prefix ? `${prefix}.${key}` : key;
-
-        if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-            keys = keys.concat(getKeysRecursively(value, fullKey));
-        } else {
-            keys.push(fullKey);
-        }
-    }
-
-    return keys.sort();
-}
-
-// Функция для загрузки переводов из файла
-function loadTranslations(locale) {
-    const filePath = path.join(LOCALES_DIR, locale, 'translation.json');
-
-    if (!fs.existsSync(filePath)) {
-        return null;
-    }
-
-    try {
-        return JSON.parse(fs.readFileSync(filePath, 'utf8'));
-    } catch (error) {
-        console.error(`❌ Ошибка парсинга ${filePath}:`, error.message);
-        return null;
-    }
-}
-
-// Основная функция валидации
-function validateTranslations() {
-    console.log('🔍 Валидация переводов...\n');
-
-    // Получаем список доступных локалей
-    const locales = fs.readdirSync(LOCALES_DIR).filter(item => {
-        return fs.statSync(path.join(LOCALES_DIR, item)).isDirectory();
-    });
-
-    if (locales.length === 0) {
-        console.error('❌ Не найдено ни одной локали');
+function main() {
+    const locales = listLocales();
+    if (!locales.includes(REFERENCE_LOCALE)) {
+        console.error(`❌ Reference locale "${REFERENCE_LOCALE}" not found`);
         process.exit(1);
     }
-
-    console.log(`📍 Найдены локали: ${locales.join(', ')}\n`);
-
-    // Загружаем переводы для всех локалей
-    const translations = {};
-    const allKeys = {};
-
-    for (const locale of locales) {
-        const translation = loadTranslations(locale);
-        if (!translation) {
-            console.error(`❌ Не удалось загрузить переводы для ${locale}`);
-            continue;
-        }
-
-        translations[locale] = translation;
-        allKeys[locale] = getKeysRecursively(translation);
-
-        console.log(`✅ ${locale}: ${allKeys[locale].length} ключей`);
-    }
-
-    console.log();
-
-    // Определяем эталонную локаль (обычно английский)
-    const referenceLocale = locales.includes('en') ? 'en' : locales[0];
-    const referenceKeys = allKeys[referenceLocale];
-
-    console.log(`📋 Эталонная локаль: ${referenceLocale} (${referenceKeys.length} ключей)\n`);
+    console.log(`📍 Locales: ${locales.join(', ')} (reference: ${REFERENCE_LOCALE})\n`);
 
     let hasErrors = false;
-
-    // Проверяем каждую локаль
+    const merged = {};
     for (const locale of locales) {
-        if (locale === referenceLocale) continue;
-
-        const currentKeys = allKeys[locale];
-        const missingKeys = referenceKeys.filter(key => !currentKeys.includes(key));
-        const extraKeys = currentKeys.filter(key => !referenceKeys.includes(key));
-
-        console.log(`🔍 Проверка ${locale}:`);
-
-        if (missingKeys.length > 0) {
+        try {
+            merged[locale] = loadMerged(locale);
+        } catch (error) {
+            console.error(`❌ ${error.message}`);
             hasErrors = true;
-            console.log(`  ❌ Отсутствуют ключи (${missingKeys.length}):`);
-            missingKeys.forEach(key => console.log(`    - ${key}`));
         }
+    }
+    if (hasErrors) process.exit(1);
 
-        if (extraKeys.length > 0) {
-            hasErrors = true;
-            console.log(`  ⚠️  Лишние ключи (${extraKeys.length}):`);
-            extraKeys.forEach(key => console.log(`    + ${key}`));
+    const refFiles = listFiles(REFERENCE_LOCALE);
+    const refKeys = baseKeys(getKeysRecursively(merged[REFERENCE_LOCALE]));
+    console.log(`📋 ${REFERENCE_LOCALE}: ${refFiles.length} files, ${refKeys.length} keys\n`);
+
+    for (const locale of locales) {
+        if (locale === REFERENCE_LOCALE) continue;
+        const files = listFiles(locale);
+        const missingFiles = refFiles.filter(f => !files.includes(f));
+        const extraFiles = files.filter(f => !refFiles.includes(f));
+        const keys = baseKeys(getKeysRecursively(merged[locale]));
+        const missing = refKeys.filter(k => !keys.includes(k));
+        const extra = keys.filter(k => !refKeys.includes(k));
+
+        console.log(`🔍 ${locale}: ${keys.length} keys`);
+        if (missingFiles.length) console.log(`  ❌ missing files: ${missingFiles.join(', ')}`);
+        if (extraFiles.length) console.log(`  ❌ extra files: ${extraFiles.join(', ')}`);
+        if (missing.length) {
+            console.log(`  ❌ missing keys (${missing.length}):`);
+            missing.forEach(k => console.log(`    - ${k}`));
         }
-
-        if (missingKeys.length === 0 && extraKeys.length === 0) {
-            console.log(`  ✅ Соответствует эталону`);
+        if (extra.length) {
+            console.log(`  ⚠️  extra keys (${extra.length}):`);
+            extra.forEach(k => console.log(`    + ${k}`));
         }
-
-        console.log();
+        if (missingFiles.length || extraFiles.length || missing.length || extra.length) hasErrors = true;
+        else console.log('  ✅ matches reference');
     }
 
-    // Проверяем на пустые значения
-    console.log('🔍 Проверка пустых значений:\n');
-
+    console.log();
     for (const locale of locales) {
-        const emptyKeys = [];
-
-        function checkEmpty(obj, prefix = '') {
+        const empty = [];
+        (function walk(obj, prefix) {
             for (const [key, value] of Object.entries(obj)) {
-                const fullKey = prefix ? `${prefix}.${key}` : key;
-
-                if (typeof value === 'object' && value !== null) {
-                    checkEmpty(value, fullKey);
-                } else if (!value || value.trim() === '') {
-                    emptyKeys.push(fullKey);
-                }
+                const full = prefix ? `${prefix}.${key}` : key;
+                if (typeof value === 'object' && value !== null) walk(value, full);
+                else if (typeof value !== 'string' || value.trim() === '') empty.push(full);
             }
-        }
-
-        checkEmpty(translations[locale]);
-
-        if (emptyKeys.length > 0) {
+        })(merged[locale], '');
+        if (empty.length) {
             hasErrors = true;
-            console.log(`❌ ${locale} - пустые значения (${emptyKeys.length}):`);
-            emptyKeys.forEach(key => console.log(`  - ${key}`));
+            console.log(`❌ ${locale} - empty values (${empty.length}):`);
+            empty.forEach(k => console.log(`  - ${k}`));
         } else {
-            console.log(`✅ ${locale} - пустых значений не найдено`);
+            console.log(`✅ ${locale} - no empty values`);
         }
     }
 
     console.log();
-
-    // Итоговый результат
     if (hasErrors) {
-        console.log('❌ Валидация не пройдена. Исправьте ошибки выше.');
+        console.log('❌ Translation validation failed.');
         process.exit(1);
-    } else {
-        console.log('✅ Валидация успешно пройдена! Все переводы корректны.');
-        process.exit(0);
     }
+    console.log('✅ Translation validation passed.');
 }
 
-// Запускаем валидацию
-validateTranslations();
+main();

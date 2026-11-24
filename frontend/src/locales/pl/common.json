@@ -1,0 +1,53 @@
+{
+  "common": {
+    "loading": "Ładowanie…",
+    "error": "Błąd",
+    "success": "Gotowe",
+    "cancel": "Anuluj",
+    "save": "Zapisz",
+    "delete": "Usuń",
+    "edit": "Edytuj",
+    "add": "Dodaj",
+    "search": "Szukaj",
+    "filter": "Filtruj",
+    "filters": "Filtry",
+    "clear": "Wyczyść",
+    "clearAll": "Wyczyść wszystko",
+    "apply": "Zastosuj",
+    "close": "Zamknij",
+    "back": "Wróć",
+    "next": "Dalej",
+    "previous": "Wstecz",
+    "yes": "Tak",
+    "no": "Nie",
+    "all": "Wszystkie",
+    "more": "Więcej",
+    "showMore": "Pokaż więcej",
+    "showLess": "Pokaż mniej",
+    "actions": "Akcje",
+    "details": "Szczegóły",
+    "open": "Otwórz",
+    "expand": "Rozwiń",
+    "collapse": "Zwiń",
+    "sort": "Sortuj",
+    "select": "Wybierz",
+    "name": "Nazwa",
+    "date": "Data",
+    "status": "Status",
+    "quantity": "Ilość",
+    "price": "Cena",
+    "total": "Razem",
+    "saveDraft": "Zapisz szkic",
+    "days": "d",
+    "tons": "t",
+    "administrator": "administrator",
+    "notFound": "Nie znaleziono"
+  },
+  "forms": {
+    "validation": {
+      "required": "To pole jest wymagane",
+      "email": "Wpisz poprawny adres e-mail",
+      "minLength": "Minimalna liczba znaków: {{count}}"
+    }
+  }
+}

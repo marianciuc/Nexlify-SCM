@@ -3,6 +3,7 @@ import { ChevronLeft, Tag, Building2, Save } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
+import { MOCK_CONTRACT } from '@/api/catalog';
 import { MoneyDisplay, QuantityDisplay } from '@/components/money-display';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
@@ -19,37 +20,6 @@ export const Route = createFileRoute('/supplier/pricing/$contractId')({
     },
   },
 });
-
-interface ContractLine {
-  sku: string;
-  name: string;
-  quantity: number;
-  unitPrice: number;
-  discount: number;
-}
-
-const MOCK_CONTRACT = {
-  contractNo: 'PRC-2026-0081',
-  buyerName: 'Baltic Retail Group Sp. z o.o.',
-  buyerNip: '8522619472',
-  currency: 'PLN',
-  lines: [
-    {
-      sku: 'SKU-PAL-01',
-      name: 'EPAL Euro-Pallet Standard (Pine Wood)',
-      quantity: 250,
-      unitPrice: 102.0,
-      discount: 15.0,
-    },
-    {
-      sku: 'SKU-STR-05',
-      name: 'Industrial Stretch Film 23mic (Roll 300m)',
-      quantity: 80,
-      unitPrice: 360.0,
-      discount: 12.5,
-    },
-  ] as ContractLine[],
-};
 
 function PricingContractDetailPage() {
   const { t } = useLocale();

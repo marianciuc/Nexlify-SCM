@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+import { fixturesEnabled, setFixturesOverride } from '@/api/fixtures-mode';
+
 export type EnvironmentType = 'development' | 'staging' | 'production' | 'custom';
 
 export interface TenantContext {
@@ -92,7 +94,6 @@ const STORAGE_ENV_KEY = 'nexlify_active_environment';
 const STORAGE_TENANT_KEY = 'nexlify_active_tenant';
 const STORAGE_CUSTOM_URL_KEY = 'nexlify_custom_gateway_url';
 const STORAGE_CUSTOM_KEYCLOAK_KEY = 'nexlify_custom_keycloak_url';
-const STORAGE_MOCK_MODE_KEY = 'nexlify_mock_mode_enabled';
 
 const DEFAULT_CUSTOM_URL = 'http://localhost:8090';
 const DEFAULT_KEYCLOAK_URL = 'http://localhost:9090/realms/nexlify';
@@ -104,7 +105,8 @@ export const useEnvironmentStore = create<EnvironmentState>((set, get) => {
     let initialTenant: TenantContext = AVAILABLE_TENANTS[0]!;
     let initialCustomUrl = DEFAULT_CUSTOM_URL;
     let initialCustomKeycloak = DEFAULT_KEYCLOAK_URL;
-    let initialMockMode = false;
+    // Mirrors the single global fixtures switch (src/api/fixtures-mode.ts); not a second switch.
+    const initialMockMode = fixturesEnabled();
 
     if (typeof window !== 'undefined') {
         const savedTenant = localStorage.getItem(STORAGE_TENANT_KEY);
@@ -122,10 +124,6 @@ export const useEnvironmentStore = create<EnvironmentState>((set, get) => {
         const savedKeycloakUrl = localStorage.getItem(STORAGE_CUSTOM_KEYCLOAK_KEY);
         if (savedKeycloakUrl) {
             initialCustomKeycloak = savedKeycloakUrl;
-        }
-        const savedMockMode = localStorage.getItem(STORAGE_MOCK_MODE_KEY);
-        if (savedMockMode !== null) {
-            initialMockMode = savedMockMode === 'true';
         }
     }
 
@@ -180,10 +178,8 @@ export const useEnvironmentStore = create<EnvironmentState>((set, get) => {
         },
 
         setMockMode: (enabled: boolean) => {
-            if (typeof window !== 'undefined') {
-                localStorage.setItem(STORAGE_MOCK_MODE_KEY, String(enabled));
-            }
-            set({ isMockMode: enabled });
+            setFixturesOverride(enabled);
+            set({ isMockMode: fixturesEnabled() });
         },
 
         setTenant: (tenant: TenantContext) => {
@@ -208,8 +204,8 @@ export const useEnvironmentStore = create<EnvironmentState>((set, get) => {
                 if (typeof window !== 'undefined') localStorage.setItem(STORAGE_CUSTOM_KEYCLOAK_KEY, config.customKeycloakUrl);
             }
             if (config.isMockMode !== undefined) {
-                updates.isMockMode = config.isMockMode;
-                if (typeof window !== 'undefined') localStorage.setItem(STORAGE_MOCK_MODE_KEY, String(config.isMockMode));
+                setFixturesOverride(config.isMockMode);
+                updates.isMockMode = fixturesEnabled();
             }
             if (config.tenant) {
                 updates.currentTenant = config.tenant;
@@ -224,14 +220,14 @@ export const useEnvironmentStore = create<EnvironmentState>((set, get) => {
                 localStorage.removeItem(STORAGE_TENANT_KEY);
                 localStorage.removeItem(STORAGE_CUSTOM_URL_KEY);
                 localStorage.removeItem(STORAGE_CUSTOM_KEYCLOAK_KEY);
-                localStorage.removeItem(STORAGE_MOCK_MODE_KEY);
             }
+            setFixturesOverride(null);
             set({
                 currentEnvironment: 'development',
                 currentTenant: AVAILABLE_TENANTS[0]!,
                 customUrl: DEFAULT_CUSTOM_URL,
                 customKeycloakUrl: DEFAULT_KEYCLOAK_URL,
-                isMockMode: false,
+                isMockMode: fixturesEnabled(),
             });
         },
     };

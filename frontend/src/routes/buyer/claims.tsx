@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { useClaimsQuery, useCreateClaimMutation, useOrdersQuery } from '@/api/orders';
 import { FormFieldSelect, FormFieldNumber, FormFieldTextarea } from '@/components/forms/common';
 import { MoneyDisplay } from '@/components/money-display';
 import { PageHeader } from '@/components/page-header';
@@ -21,7 +22,6 @@ import {
 } from '@/components/ui/dialog';
 import { Form } from '@/components/ui/form';
 import { useLocale } from '@/hooks/useLocale';
-import { useClaimsQuery, useCreateClaimMutation, useOrdersQuery } from '@/hooks/useScmQueries';
 
 export const Route = createFileRoute('/buyer/claims')({
     component: BuyerClaimsPage,
