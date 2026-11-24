@@ -541,6 +541,139 @@ export interface TranslationKeys_Auth_Verification {
   contactSupport: string;
 }
 
+export interface TranslationKeys_Auth_Redirect {
+  title: string;
+  redirecting: string;
+  unavailableTitle: string;
+  unavailableText: string;
+  note: string;
+  demoTitle: string;
+  demoText: string;
+  home: string;
+  retry: string;
+  continue: string;
+  errorId: string;
+  noAccount: string;
+  registerLink: string;
+}
+
+export interface TranslationKeys_Auth_Callback_Steps {
+  state: string;
+  token: string;
+  profile: string;
+  workspace: string;
+}
+
+export interface TranslationKeys_Auth_Callback {
+  title: string;
+  done: string;
+  progress: string;
+  progressCount: string;
+  steps: TranslationKeys_Auth_Callback_Steps;
+  expiredTitle: string;
+  expiredText: string;
+  deniedTitle: string;
+  failedTitle: string;
+  failedText: string;
+  loginAgain: string;
+}
+
+export interface TranslationKeys_Auth_Registration_Steps {
+  nip: string;
+  company: string;
+  capabilities: string;
+}
+
+export interface TranslationKeys_Auth_Registration_StepNames {
+  nip: string;
+  company: string;
+  capabilities: string;
+}
+
+export interface TranslationKeys_Auth_Registration_Errors {
+  TAX_ID_TAKEN: string;
+  TAX_ID_INVALID: string;
+  EMAIL_TAKEN: string;
+  required: string;
+  email: string;
+  consent: string;
+}
+
+export interface TranslationKeys_Auth_Registration {
+  title: string;
+  stepOf: string;
+  steps: TranslationKeys_Auth_Registration_Steps;
+  stepNames: TranslationKeys_Auth_Registration_StepNames;
+  nip: string;
+  nipHint: string;
+  nipPlaceholder: string;
+  registryFound: string;
+  registryDetails: string;
+  registryVatActive: string;
+  registryVatInactive: string;
+  registryEmpty: string;
+  companyName: string;
+  address: string;
+  admin: string;
+  adminName: string;
+  phone: string;
+  email: string;
+  emailHint: string;
+  capabilities: string;
+  buy: string;
+  buyText: string;
+  buySell: string;
+  buySellText: string;
+  terms: string;
+  privacy: string;
+  back: string;
+  next: string;
+  submit: string;
+  haveAccount: string;
+  login: string;
+  errorTitle: string;
+  rateLimitTitle: string;
+  rateLimitText: string;
+  genericTitle: string;
+  errors: TranslationKeys_Auth_Registration_Errors;
+}
+
+export interface TranslationKeys_Auth_Registered {
+  title: string;
+  text: string;
+  next: string;
+  setPassword: string;
+  setPasswordCaption: string;
+  now: string;
+  profile: string;
+  profileCaption: string;
+  minutes: string;
+  verification: string;
+  verificationCaption: string;
+  platform: string;
+  goToLogin: string;
+  help: string;
+}
+
+export interface TranslationKeys_Auth_Invitation_Rules {
+  length: string;
+  case: string;
+  digit: string;
+}
+
+export interface TranslationKeys_Auth_Invitation {
+  title: string;
+  invitedBy: string;
+  password: string;
+  repeat: string;
+  rules: TranslationKeys_Auth_Invitation_Rules;
+  mismatch: string;
+  submit: string;
+  expired: string;
+  help: string;
+  saved: string;
+}
+
 export interface TranslationKeys_Auth {
   login: string;
   register: string;
@@ -581,6 +714,11 @@ export interface TranslationKeys_Auth {
   errors: TranslationKeys_Auth_Errors;
   success: TranslationKeys_Auth_Success;
   verification: TranslationKeys_Auth_Verification;
+  redirect: TranslationKeys_Auth_Redirect;
+  callback: TranslationKeys_Auth_Callback;
+  registration: TranslationKeys_Auth_Registration;
+  registered: TranslationKeys_Auth_Registered;
+  invitation: TranslationKeys_Auth_Invitation;
 }
 
 export interface TranslationKeys_Buyer_Home {
@@ -1843,6 +1981,180 @@ export interface TranslationKeys_Form {
   document: TranslationKeys_Form_Document;
 }
 
+export interface TranslationKeys_Domain_OfferRow {
+  shipFrom: string;
+  orders_one: string;
+  orders_few: string;
+  orders_many: string;
+  orders_other: string;
+  perUnit: string;
+  nextTier: string;
+  moq: string;
+  unavailable: string;
+  provisional: string;
+  add: string;
+  addToCart: string;
+  addToCartFrom: string;
+}
+
+export interface TranslationKeys_Domain_TierPrice_Errors {
+  qtyNotIncreasing: string;
+  priceNotDecreasing: string;
+  qtyInvalid: string;
+  priceInvalid: string;
+}
+
+export interface TranslationKeys_Domain_TierPrice {
+  label: string;
+  fromQty: string;
+  unitPrice: string;
+  from: string;
+  qtyLabel: string;
+  priceLabel: string;
+  remove: string;
+  add: string;
+  errors: TranslationKeys_Domain_TierPrice_Errors;
+}
+
+export interface TranslationKeys_Domain_Margin_Hint {
+  Good: string;
+  Low: string;
+  Below: string;
+  Override: string;
+}
+
+export interface TranslationKeys_Domain_Margin {
+  label: string;
+  override: string;
+  approvedBy: string;
+  hint: TranslationKeys_Domain_Margin_Hint;
+}
+
+export interface TranslationKeys_Domain_Quote {
+  title: string;
+  totalNet: string;
+  fallback: string;
+  approx: string;
+}
+
+export interface TranslationKeys_Domain_DeliveryWindow {
+  noSlots: string;
+  noSurcharge: string;
+}
+
+export interface TranslationKeys_Domain_Timeline {
+  failed: string;
+}
+
+export interface TranslationKeys_Domain_Countdown {
+  overdue: string;
+}
+
+export interface TranslationKeys_Domain_Matrix {
+  label: string;
+  itemTarget: string;
+  landedTotal: string;
+  noOffer: string;
+  expired: string;
+  best: string;
+  partial: string;
+  qtyLanded: string;
+  substitute: string;
+  deviation: string;
+  deviationBelowSr: string;
+  deviationAboveSr: string;
+  shortlist: string;
+  unshortlist: string;
+}
+
+export interface TranslationKeys_Domain_Award {
+  catalogCaption: string;
+  freeTextCaption: string;
+  pickProduct: string;
+  mapLabel: string;
+  quantityFor: string;
+  unmapped: string;
+}
+
+export interface TranslationKeys_Domain_Registry_State {
+  OK: string;
+  Mismatch: string;
+  Unavailable: string;
+  Pending: string;
+}
+
+export interface TranslationKeys_Domain_Registry {
+  state: TranslationKeys_Domain_Registry_State;
+  mismatchField: string;
+  retry: string;
+}
+
+export interface TranslationKeys_Domain_Risk_Title {
+  Buyer: string;
+  KYB: string;
+}
+
+export interface TranslationKeys_Domain_Risk {
+  title: TranslationKeys_Domain_Risk_Title;
+  scoreSr: string;
+  points: string;
+}
+
+export interface TranslationKeys_Domain_Checklist_Status {
+  done: string;
+  missing: string;
+  rejected: string;
+}
+
+export interface TranslationKeys_Domain_Checklist {
+  upload: string;
+  reupload: string;
+  complete: string;
+  status: TranslationKeys_Domain_Checklist_Status;
+}
+
+export interface TranslationKeys_Domain_Import {
+  rows: string;
+  saved: string;
+  errors: string;
+  progress: string;
+  row: string;
+  column: string;
+  error: string;
+  download: string;
+}
+
+export interface TranslationKeys_Domain_Webhook {
+  ok: string;
+  retrying: string;
+  abandoned: string;
+  timeout: string;
+  next: string;
+  attempts_one: string;
+  attempts_few: string;
+  attempts_many: string;
+  attempts_other: string;
+  details: string;
+  resend: string;
+}
+
+export interface TranslationKeys_Domain {
+  offerRow: TranslationKeys_Domain_OfferRow;
+  tierPrice: TranslationKeys_Domain_TierPrice;
+  margin: TranslationKeys_Domain_Margin;
+  quote: TranslationKeys_Domain_Quote;
+  deliveryWindow: TranslationKeys_Domain_DeliveryWindow;
+  timeline: TranslationKeys_Domain_Timeline;
+  countdown: TranslationKeys_Domain_Countdown;
+  matrix: TranslationKeys_Domain_Matrix;
+  award: TranslationKeys_Domain_Award;
+  registry: TranslationKeys_Domain_Registry;
+  risk: TranslationKeys_Domain_Risk;
+  checklist: TranslationKeys_Domain_Checklist;
+  import: TranslationKeys_Domain_Import;
+  webhook: TranslationKeys_Domain_Webhook;
+}
+
 export interface TranslationKeys_Employee_Status {
   active: string;
   inactive: string;
@@ -2201,6 +2513,231 @@ export interface TranslationKeys_Logistics {
   settings: TranslationKeys_Logistics_Settings;
 }
 
+export interface TranslationKeys_Ops_Map_Col {
+  route: string;
+  stop: string;
+  name: string;
+  vehicle: string;
+  position: string;
+  eta: string;
+  details: string;
+}
+
+export interface TranslationKeys_Ops_Map {
+  viewLabel: string;
+  viewMap: string;
+  viewTable: string;
+  showTable: string;
+  loading: string;
+  unavailableTitle: string;
+  unavailableBody: string;
+  attribution: string;
+  zoomIn: string;
+  zoomOut: string;
+  mapLabel: string;
+  tableLabel: string;
+  depot: string;
+  stopMarker: string;
+  vehicleMarker: string;
+  destination: string;
+  col: TranslationKeys_Ops_Map_Col;
+}
+
+export interface TranslationKeys_Ops_Legend {
+  show: string;
+  hide: string;
+  hidden: string;
+  summary: string;
+  stops_one: string;
+  stops_few: string;
+  stops_many: string;
+  stops_other: string;
+}
+
+export interface TranslationKeys_Ops_Load_Metric {
+  weight: string;
+  pallets: string;
+  ldm: string;
+  volume: string;
+}
+
+export interface TranslationKeys_Ops_Load_Level {
+  normal: string;
+  high: string;
+  over: string;
+}
+
+export interface TranslationKeys_Ops_Load {
+  metric: TranslationKeys_Ops_Load_Metric;
+  over: string;
+  pallets_one: string;
+  pallets_few: string;
+  pallets_many: string;
+  pallets_other: string;
+  level: TranslationKeys_Ops_Load_Level;
+}
+
+export interface TranslationKeys_Ops_Truck_Vehicle {
+  VAN: string;
+  TRUCK: string;
+  SEMI: string;
+}
+
+export interface TranslationKeys_Ops_Truck {
+  label: string;
+  vehicle: TranslationKeys_Ops_Truck_Vehicle;
+  legendStop: string;
+  pending: string;
+  wrongOrder: string;
+  cab: string;
+  slot: string;
+  slotWrong: string;
+  slotEmpty: string;
+}
+
+export interface TranslationKeys_Ops_Stop_State {
+  current: string;
+  upcoming: string;
+  donePickup: string;
+  doneDelivery: string;
+  failed: string;
+}
+
+export interface TranslationKeys_Ops_Stop {
+  pickupTitle: string;
+  number: string;
+  state: TranslationKeys_Ops_Stop_State;
+  window: string;
+  pallets_one: string;
+  pallets_few: string;
+  pallets_many: string;
+  pallets_other: string;
+  reason: string;
+  navigate: string;
+  call: string;
+  scanPallets: string;
+  deliver: string;
+}
+
+export interface TranslationKeys_Ops_Offline {
+  offlineTitle: string;
+  offlineBody_one: string;
+  offlineBody_few: string;
+  offlineBody_many: string;
+  offlineBody_other: string;
+  offlineEmpty: string;
+  syncingTitle: string;
+  syncingBody_one: string;
+  syncingBody_few: string;
+  syncingBody_many: string;
+  syncingBody_other: string;
+  syncedTitle: string;
+  syncedBody: string;
+}
+
+export interface TranslationKeys_Ops_Signature {
+  label: string;
+  placeholder: string;
+  nameLabel: string;
+  clear: string;
+  canvas: string;
+  signed: string;
+  useTyped: string;
+}
+
+export interface TranslationKeys_Ops_Photo {
+  label: string;
+  take: string;
+  remove: string;
+  alt: string;
+  uploading: string;
+  queued: string;
+}
+
+export interface TranslationKeys_Ops_Scanner {
+  viewfinder: string;
+  aim: string;
+  success: string;
+  permissionTitle: string;
+  permissionBody: string;
+  unsupportedTitle: string;
+  unsupportedBody: string;
+  manual: string;
+  manualLabel: string;
+  manualPlaceholder: string;
+  submit: string;
+  cancel: string;
+  invalid: string;
+}
+
+export interface TranslationKeys_Ops_Dock {
+  dock: string;
+  label: string;
+  now: string;
+  slot: string;
+}
+
+export interface TranslationKeys_Ops_Hu_Status {
+  scanned: string;
+  pending: string;
+  error: string;
+}
+
+export interface TranslationKeys_Ops_Hu {
+  progress: string;
+  missing_one: string;
+  missing_few: string;
+  missing_many: string;
+  missing_other: string;
+  complete: string;
+  wrong: string;
+  status: TranslationKeys_Ops_Hu_Status;
+  listLabel: string;
+}
+
+export interface TranslationKeys_Ops_Trace {
+  forward: string;
+  backward: string;
+}
+
+export interface TranslationKeys_Ops_Cost_Col {
+  item: string;
+  weight: string;
+  value: string;
+  share: string;
+  allocated: string;
+}
+
+export interface TranslationKeys_Ops_Cost_Key {
+  weight: string;
+  value: string;
+}
+
+export interface TranslationKeys_Ops_Cost {
+  label: string;
+  col: TranslationKeys_Ops_Cost_Col;
+  total: string;
+  key: TranslationKeys_Ops_Cost_Key;
+  match: string;
+  mismatch: string;
+}
+
+export interface TranslationKeys_Ops {
+  map: TranslationKeys_Ops_Map;
+  legend: TranslationKeys_Ops_Legend;
+  load: TranslationKeys_Ops_Load;
+  truck: TranslationKeys_Ops_Truck;
+  stop: TranslationKeys_Ops_Stop;
+  offline: TranslationKeys_Ops_Offline;
+  signature: TranslationKeys_Ops_Signature;
+  photo: TranslationKeys_Ops_Photo;
+  scanner: TranslationKeys_Ops_Scanner;
+  dock: TranslationKeys_Ops_Dock;
+  hu: TranslationKeys_Ops_Hu;
+  trace: TranslationKeys_Ops_Trace;
+  cost: TranslationKeys_Ops_Cost;
+}
+
 export interface TranslationKeys_Menu_SettingsMenu {
   profile: string;
   account: string;
@@ -2549,6 +3086,360 @@ export interface TranslationKeys_Components {
   loading: TranslationKeys_Components_Loading;
   pageHeader: TranslationKeys_Components_PageHeader;
   alert: TranslationKeys_Components_Alert;
+}
+
+export interface TranslationKeys_Shell_Sidebar {
+  home: string;
+  navigation: string;
+}
+
+export interface TranslationKeys_Shell_Switcher {
+  label: string;
+  heading: string;
+  all: string;
+}
+
+export interface TranslationKeys_Shell_Topbar {
+  toggleSidebar: string;
+  breadcrumbs: string;
+  notifications_one: string;
+  notifications_few: string;
+  notifications_many: string;
+  notifications_other: string;
+  themeDark: string;
+  themeLight: string;
+  language: string;
+}
+
+export interface TranslationKeys_Shell_Search {
+  open: string;
+  title: string;
+  placeholder: string;
+  empty: string;
+  account: string;
+}
+
+export interface TranslationKeys_Shell_UserMenu {
+  open: string;
+  profile: string;
+  notifications: string;
+  logout: string;
+}
+
+export interface TranslationKeys_Shell_Roles_Short {
+  OWN: string;
+  BUY: string;
+  SAL: string;
+  WOP: string;
+  WSV: string;
+  CFN: string;
+  ADM: string;
+  VER: string;
+  CAT: string;
+  PLN: string;
+  DSP: string;
+  HUB: string;
+  DRV: string;
+  FIN: string;
+  MOD: string;
+}
+
+export interface TranslationKeys_Shell_Roles_Long {
+  OWN: string;
+  BUY: string;
+  SAL: string;
+  WOP: string;
+  WSV: string;
+  CFN: string;
+  ADM: string;
+  VER: string;
+  CAT: string;
+  PLN: string;
+  DSP: string;
+  HUB: string;
+  DRV: string;
+  FIN: string;
+  MOD: string;
+}
+
+export interface TranslationKeys_Shell_Roles {
+  short: TranslationKeys_Shell_Roles_Short;
+  long: TranslationKeys_Shell_Roles_Long;
+}
+
+export interface TranslationKeys_Shell_CompanyBanner_NOT_VERIFIED {
+  title: string;
+  text: string;
+  action: string;
+}
+
+export interface TranslationKeys_Shell_CompanyBanner_PENDING {
+  title: string;
+  text: string;
+  action: string;
+}
+
+export interface TranslationKeys_Shell_CompanyBanner_REVERIFICATION_DUE {
+  title_one: string;
+  title_few: string;
+  title_many: string;
+  title_other: string;
+  text: string;
+  action: string;
+}
+
+export interface TranslationKeys_Shell_CompanyBanner_BLOCKED {
+  title: string;
+  text: string;
+  action: string;
+}
+
+export interface TranslationKeys_Shell_CompanyBanner {
+  NOT_VERIFIED: TranslationKeys_Shell_CompanyBanner_NOT_VERIFIED;
+  PENDING: TranslationKeys_Shell_CompanyBanner_PENDING;
+  REVERIFICATION_DUE: TranslationKeys_Shell_CompanyBanner_REVERIFICATION_DUE;
+  BLOCKED: TranslationKeys_Shell_CompanyBanner_BLOCKED;
+}
+
+export interface TranslationKeys_Shell_Notifications_Filters {
+  unread: string;
+  all: string;
+  orders: string;
+  payments: string;
+  risk: string;
+}
+
+export interface TranslationKeys_Shell_Notifications {
+  title: string;
+  subtitle: string;
+  unread: string;
+  unreadCount_one: string;
+  unreadCount_few: string;
+  unreadCount_many: string;
+  unreadCount_other: string;
+  markAllRead: string;
+  markAllFailed: string;
+  seeAll: string;
+  settings: string;
+  panelEmpty: string;
+  empty: string;
+  emptyFiltered: string;
+  listLabel: string;
+  filters: TranslationKeys_Shell_Notifications_Filters;
+}
+
+export interface TranslationKeys_Shell_Preferences_Channels {
+  inApp: string;
+  email: string;
+}
+
+export interface TranslationKeys_Shell_Preferences_Categories {
+  orders: string;
+  invoices: string;
+  rfq: string;
+  risk: string;
+  platform: string;
+}
+
+export interface TranslationKeys_Shell_Preferences {
+  title: string;
+  subtitle: string;
+  crumb: string;
+  settingsCrumb: string;
+  save: string;
+  saveFailed: string;
+  matrixLabel: string;
+  category: string;
+  channels: TranslationKeys_Shell_Preferences_Channels;
+  categories: TranslationKeys_Shell_Preferences_Categories;
+  on: string;
+  off: string;
+  always: string;
+  sound: string;
+  digest: string;
+  lockedNote: string;
+}
+
+export interface TranslationKeys_Shell_Profile_Themes {
+  light: string;
+  dark: string;
+  system: string;
+}
+
+export interface TranslationKeys_Shell_Profile {
+  title: string;
+  subtitle: string;
+  account: string;
+  name: string;
+  email: string;
+  company: string;
+  roles: string;
+  changePassword: string;
+  preferences: string;
+  language: string;
+  theme: string;
+  themes: TranslationKeys_Shell_Profile_Themes;
+  privacy: string;
+  privacyText: string;
+  download: string;
+  sessions: string;
+  active: string;
+}
+
+export interface TranslationKeys_Shell_Gdpr {
+  title: string;
+  submit: string;
+  contains: string;
+  account: string;
+  accountCaption: string;
+  roles: string;
+  rolesCaption: string;
+  activity: string;
+  activityCaption: string;
+  note: string;
+  errorTitle: string;
+}
+
+export interface TranslationKeys_Shell_Session {
+  title: string;
+  description: string;
+  remaining: string;
+  note: string;
+  logout: string;
+  extend: string;
+}
+
+export interface TranslationKeys_Shell_Unsaved {
+  title: string;
+  text: string;
+  textWithDraft: string;
+  stay: string;
+  discard: string;
+  saveDraft: string;
+}
+
+export interface TranslationKeys_Shell_Pdf {
+  title: string;
+  generatingTitle: string;
+  generatingText: string;
+  errorTitle: string;
+  errorText: string;
+  print: string;
+  download: string;
+}
+
+export interface TranslationKeys_Shell_Toasts {
+  copiedId: string;
+  markedRead: string;
+  settingsSaved: string;
+  exportRequested: string;
+  downloading: string;
+  printing: string;
+}
+
+export interface TranslationKeys_Shell_States {
+  noPermissionTitle: string;
+  whoGrants: string;
+  whoGrantsText: string;
+  notFoundTitle: string;
+  notFoundText: string;
+  backToList: string;
+  serviceTitle: string;
+  serviceText: string;
+  noWorkspaceTitle: string;
+  noWorkspaceText: string;
+}
+
+export interface TranslationKeys_Shell_Checklist {
+  ok: string;
+  running: string;
+  todo: string;
+  error: string;
+}
+
+export interface TranslationKeys_Shell_Mobile {
+  offline: string;
+}
+
+export interface TranslationKeys_Shell_WorkspaceScope {
+  buyer: string;
+  supplier: string;
+  warehouse: string;
+  logistics: string;
+  driver: string;
+  platform: string;
+  company: string;
+}
+
+export interface TranslationKeys_Shell_WorkspacePicker {
+  title: string;
+  subtitle: string;
+  subtitleNoCompany: string;
+  open: string;
+  needsCapability: string;
+  remember: string;
+  redirecting: string;
+}
+
+export interface TranslationKeys_Shell_Landing_Steps_Register {
+  title: string;
+  text: string;
+  chip: string;
+}
+
+export interface TranslationKeys_Shell_Landing_Steps_Trade {
+  title: string;
+  text: string;
+  chip: string;
+}
+
+export interface TranslationKeys_Shell_Landing_Steps_Deliver {
+  title: string;
+  text: string;
+  chip: string;
+}
+
+export interface TranslationKeys_Shell_Landing_Steps {
+  register: TranslationKeys_Shell_Landing_Steps_Register;
+  trade: TranslationKeys_Shell_Landing_Steps_Trade;
+  deliver: TranslationKeys_Shell_Landing_Steps_Deliver;
+}
+
+export interface TranslationKeys_Shell_Landing {
+  eyebrow: string;
+  title: string;
+  text: string;
+  login: string;
+  register: string;
+  openWorkspace: string;
+  howItWorks: string;
+  mapLabel: string;
+  steps: TranslationKeys_Shell_Landing_Steps;
+  footer: string;
+}
+
+export interface TranslationKeys_Shell {
+  sidebar: TranslationKeys_Shell_Sidebar;
+  switcher: TranslationKeys_Shell_Switcher;
+  topbar: TranslationKeys_Shell_Topbar;
+  search: TranslationKeys_Shell_Search;
+  userMenu: TranslationKeys_Shell_UserMenu;
+  roles: TranslationKeys_Shell_Roles;
+  companyBanner: TranslationKeys_Shell_CompanyBanner;
+  notifications: TranslationKeys_Shell_Notifications;
+  preferences: TranslationKeys_Shell_Preferences;
+  profile: TranslationKeys_Shell_Profile;
+  gdpr: TranslationKeys_Shell_Gdpr;
+  session: TranslationKeys_Shell_Session;
+  unsaved: TranslationKeys_Shell_Unsaved;
+  pdf: TranslationKeys_Shell_Pdf;
+  toasts: TranslationKeys_Shell_Toasts;
+  states: TranslationKeys_Shell_States;
+  checklist: TranslationKeys_Shell_Checklist;
+  mobile: TranslationKeys_Shell_Mobile;
+  workspaceScope: TranslationKeys_Shell_WorkspaceScope;
+  workspacePicker: TranslationKeys_Shell_WorkspacePicker;
+  landing: TranslationKeys_Shell_Landing;
 }
 
 export interface TranslationKeys_Supplier_Products_Filters {
@@ -3614,15 +4505,18 @@ export interface TranslationKeys {
   tier: TranslationKeys_Tier;
   dialog: TranslationKeys_Dialog;
   form: TranslationKeys_Form;
+  domain: TranslationKeys_Domain;
   employee: TranslationKeys_Employee;
   company: TranslationKeys_Company;
   driver: TranslationKeys_Driver;
   logistics: TranslationKeys_Logistics;
+  ops: TranslationKeys_Ops;
   menu: TranslationKeys_Menu;
   nav: TranslationKeys_Nav;
   header: TranslationKeys_Header;
   workspace: TranslationKeys_Workspace;
   components: TranslationKeys_Components;
+  shell: TranslationKeys_Shell;
   supplier: TranslationKeys_Supplier;
   warehouse: TranslationKeys_Warehouse;
 }
@@ -3992,6 +4886,104 @@ export type TranslationPath =
   | 'auth.verification.allowedFormats'
   | 'auth.verification.estimatedTime'
   | 'auth.verification.contactSupport'
+  | 'auth.redirect.title'
+  | 'auth.redirect.redirecting'
+  | 'auth.redirect.unavailableTitle'
+  | 'auth.redirect.unavailableText'
+  | 'auth.redirect.note'
+  | 'auth.redirect.demoTitle'
+  | 'auth.redirect.demoText'
+  | 'auth.redirect.home'
+  | 'auth.redirect.retry'
+  | 'auth.redirect.continue'
+  | 'auth.redirect.errorId'
+  | 'auth.redirect.noAccount'
+  | 'auth.redirect.registerLink'
+  | 'auth.callback.title'
+  | 'auth.callback.done'
+  | 'auth.callback.progress'
+  | 'auth.callback.progressCount'
+  | 'auth.callback.steps.state'
+  | 'auth.callback.steps.token'
+  | 'auth.callback.steps.profile'
+  | 'auth.callback.steps.workspace'
+  | 'auth.callback.expiredTitle'
+  | 'auth.callback.expiredText'
+  | 'auth.callback.deniedTitle'
+  | 'auth.callback.failedTitle'
+  | 'auth.callback.failedText'
+  | 'auth.callback.loginAgain'
+  | 'auth.registration.title'
+  | 'auth.registration.stepOf'
+  | 'auth.registration.steps.nip'
+  | 'auth.registration.steps.company'
+  | 'auth.registration.steps.capabilities'
+  | 'auth.registration.stepNames.nip'
+  | 'auth.registration.stepNames.company'
+  | 'auth.registration.stepNames.capabilities'
+  | 'auth.registration.nip'
+  | 'auth.registration.nipHint'
+  | 'auth.registration.nipPlaceholder'
+  | 'auth.registration.registryFound'
+  | 'auth.registration.registryDetails'
+  | 'auth.registration.registryVatActive'
+  | 'auth.registration.registryVatInactive'
+  | 'auth.registration.registryEmpty'
+  | 'auth.registration.companyName'
+  | 'auth.registration.address'
+  | 'auth.registration.admin'
+  | 'auth.registration.adminName'
+  | 'auth.registration.phone'
+  | 'auth.registration.email'
+  | 'auth.registration.emailHint'
+  | 'auth.registration.capabilities'
+  | 'auth.registration.buy'
+  | 'auth.registration.buyText'
+  | 'auth.registration.buySell'
+  | 'auth.registration.buySellText'
+  | 'auth.registration.terms'
+  | 'auth.registration.privacy'
+  | 'auth.registration.back'
+  | 'auth.registration.next'
+  | 'auth.registration.submit'
+  | 'auth.registration.haveAccount'
+  | 'auth.registration.login'
+  | 'auth.registration.errorTitle'
+  | 'auth.registration.rateLimitTitle'
+  | 'auth.registration.rateLimitText'
+  | 'auth.registration.genericTitle'
+  | 'auth.registration.errors.TAX_ID_TAKEN'
+  | 'auth.registration.errors.TAX_ID_INVALID'
+  | 'auth.registration.errors.EMAIL_TAKEN'
+  | 'auth.registration.errors.required'
+  | 'auth.registration.errors.email'
+  | 'auth.registration.errors.consent'
+  | 'auth.registered.title'
+  | 'auth.registered.text'
+  | 'auth.registered.next'
+  | 'auth.registered.setPassword'
+  | 'auth.registered.setPasswordCaption'
+  | 'auth.registered.now'
+  | 'auth.registered.profile'
+  | 'auth.registered.profileCaption'
+  | 'auth.registered.minutes'
+  | 'auth.registered.verification'
+  | 'auth.registered.verificationCaption'
+  | 'auth.registered.platform'
+  | 'auth.registered.goToLogin'
+  | 'auth.registered.help'
+  | 'auth.invitation.title'
+  | 'auth.invitation.invitedBy'
+  | 'auth.invitation.password'
+  | 'auth.invitation.repeat'
+  | 'auth.invitation.rules.length'
+  | 'auth.invitation.rules.case'
+  | 'auth.invitation.rules.digit'
+  | 'auth.invitation.mismatch'
+  | 'auth.invitation.submit'
+  | 'auth.invitation.expired'
+  | 'auth.invitation.help'
+  | 'auth.invitation.saved'
   | 'buyer.home.chooseWorkspace'
   | 'buyer.home.platformName'
   | 'buyer.home.platformDesc'
@@ -4783,6 +5775,103 @@ export type TranslationPath =
   | 'form.document.copy'
   | 'form.document.copied'
   | 'form.document.copyFailed'
+  | 'domain.offerRow.shipFrom'
+  | 'domain.offerRow.orders_one'
+  | 'domain.offerRow.orders'
+  | 'domain.offerRow.orders_few'
+  | 'domain.offerRow.orders_many'
+  | 'domain.offerRow.orders_other'
+  | 'domain.offerRow.perUnit'
+  | 'domain.offerRow.nextTier'
+  | 'domain.offerRow.moq'
+  | 'domain.offerRow.unavailable'
+  | 'domain.offerRow.provisional'
+  | 'domain.offerRow.add'
+  | 'domain.offerRow.addToCart'
+  | 'domain.offerRow.addToCartFrom'
+  | 'domain.tierPrice.label'
+  | 'domain.tierPrice.fromQty'
+  | 'domain.tierPrice.unitPrice'
+  | 'domain.tierPrice.from'
+  | 'domain.tierPrice.qtyLabel'
+  | 'domain.tierPrice.priceLabel'
+  | 'domain.tierPrice.remove'
+  | 'domain.tierPrice.add'
+  | 'domain.tierPrice.errors.qtyNotIncreasing'
+  | 'domain.tierPrice.errors.priceNotDecreasing'
+  | 'domain.tierPrice.errors.qtyInvalid'
+  | 'domain.tierPrice.errors.priceInvalid'
+  | 'domain.margin.label'
+  | 'domain.margin.override'
+  | 'domain.margin.approvedBy'
+  | 'domain.margin.hint.Good'
+  | 'domain.margin.hint.Low'
+  | 'domain.margin.hint.Below'
+  | 'domain.margin.hint.Override'
+  | 'domain.quote.title'
+  | 'domain.quote.totalNet'
+  | 'domain.quote.fallback'
+  | 'domain.quote.approx'
+  | 'domain.deliveryWindow.noSlots'
+  | 'domain.deliveryWindow.noSurcharge'
+  | 'domain.timeline.failed'
+  | 'domain.countdown.overdue'
+  | 'domain.matrix.label'
+  | 'domain.matrix.itemTarget'
+  | 'domain.matrix.landedTotal'
+  | 'domain.matrix.noOffer'
+  | 'domain.matrix.expired'
+  | 'domain.matrix.best'
+  | 'domain.matrix.partial'
+  | 'domain.matrix.qtyLanded'
+  | 'domain.matrix.substitute'
+  | 'domain.matrix.deviation'
+  | 'domain.matrix.deviationBelowSr'
+  | 'domain.matrix.deviationAboveSr'
+  | 'domain.matrix.shortlist'
+  | 'domain.matrix.unshortlist'
+  | 'domain.award.catalogCaption'
+  | 'domain.award.freeTextCaption'
+  | 'domain.award.pickProduct'
+  | 'domain.award.mapLabel'
+  | 'domain.award.quantityFor'
+  | 'domain.award.unmapped'
+  | 'domain.registry.state.OK'
+  | 'domain.registry.state.Mismatch'
+  | 'domain.registry.state.Unavailable'
+  | 'domain.registry.state.Pending'
+  | 'domain.registry.mismatchField'
+  | 'domain.registry.retry'
+  | 'domain.risk.title.Buyer'
+  | 'domain.risk.title.KYB'
+  | 'domain.risk.scoreSr'
+  | 'domain.risk.points'
+  | 'domain.checklist.upload'
+  | 'domain.checklist.reupload'
+  | 'domain.checklist.complete'
+  | 'domain.checklist.status.done'
+  | 'domain.checklist.status.missing'
+  | 'domain.checklist.status.rejected'
+  | 'domain.import.rows'
+  | 'domain.import.saved'
+  | 'domain.import.errors'
+  | 'domain.import.progress'
+  | 'domain.import.row'
+  | 'domain.import.column'
+  | 'domain.import.error'
+  | 'domain.import.download'
+  | 'domain.webhook.ok'
+  | 'domain.webhook.retrying'
+  | 'domain.webhook.abandoned'
+  | 'domain.webhook.timeout'
+  | 'domain.webhook.next'
+  | 'domain.webhook.attempts_one'
+  | 'domain.webhook.attempts'
+  | 'domain.webhook.attempts_few'
+  | 'domain.webhook.attempts_many'
+  | 'domain.webhook.attempts_other'
+  | 'domain.webhook.details'
+  | 'domain.webhook.resend'
   | 'employee.title'
   | 'employee.createEmployee'
   | 'employee.teamOverview'
@@ -4973,6 +6062,150 @@ export type TranslationPath =
   | 'logistics.settings.validation.driveHoursMax'
   | 'logistics.settings.validation.fuelPricePositive'
   | 'logistics.settings.validation.co2Positive'
+  | 'ops.map.viewLabel'
+  | 'ops.map.viewMap'
+  | 'ops.map.viewTable'
+  | 'ops.map.showTable'
+  | 'ops.map.loading'
+  | 'ops.map.unavailableTitle'
+  | 'ops.map.unavailableBody'
+  | 'ops.map.attribution'
+  | 'ops.map.zoomIn'
+  | 'ops.map.zoomOut'
+  | 'ops.map.mapLabel'
+  | 'ops.map.tableLabel'
+  | 'ops.map.depot'
+  | 'ops.map.stopMarker'
+  | 'ops.map.vehicleMarker'
+  | 'ops.map.destination'
+  | 'ops.map.col.route'
+  | 'ops.map.col.stop'
+  | 'ops.map.col.name'
+  | 'ops.map.col.vehicle'
+  | 'ops.map.col.position'
+  | 'ops.map.col.eta'
+  | 'ops.map.col.details'
+  | 'ops.legend.show'
+  | 'ops.legend.hide'
+  | 'ops.legend.hidden'
+  | 'ops.legend.summary'
+  | 'ops.legend.stops_one'
+  | 'ops.legend.stops'
+  | 'ops.legend.stops_few'
+  | 'ops.legend.stops_many'
+  | 'ops.legend.stops_other'
+  | 'ops.load.metric.weight'
+  | 'ops.load.metric.pallets'
+  | 'ops.load.metric.ldm'
+  | 'ops.load.metric.volume'
+  | 'ops.load.over'
+  | 'ops.load.pallets_one'
+  | 'ops.load.pallets'
+  | 'ops.load.pallets_few'
+  | 'ops.load.pallets_many'
+  | 'ops.load.pallets_other'
+  | 'ops.load.level.normal'
+  | 'ops.load.level.high'
+  | 'ops.load.level.over'
+  | 'ops.truck.label'
+  | 'ops.truck.vehicle.VAN'
+  | 'ops.truck.vehicle.TRUCK'
+  | 'ops.truck.vehicle.SEMI'
+  | 'ops.truck.legendStop'
+  | 'ops.truck.pending'
+  | 'ops.truck.wrongOrder'
+  | 'ops.truck.cab'
+  | 'ops.truck.slot'
+  | 'ops.truck.slotWrong'
+  | 'ops.truck.slotEmpty'
+  | 'ops.stop.pickupTitle'
+  | 'ops.stop.number'
+  | 'ops.stop.state.current'
+  | 'ops.stop.state.upcoming'
+  | 'ops.stop.state.donePickup'
+  | 'ops.stop.state.doneDelivery'
+  | 'ops.stop.state.failed'
+  | 'ops.stop.window'
+  | 'ops.stop.pallets_one'
+  | 'ops.stop.pallets'
+  | 'ops.stop.pallets_few'
+  | 'ops.stop.pallets_many'
+  | 'ops.stop.pallets_other'
+  | 'ops.stop.reason'
+  | 'ops.stop.navigate'
+  | 'ops.stop.call'
+  | 'ops.stop.scanPallets'
+  | 'ops.stop.deliver'
+  | 'ops.offline.offlineTitle'
+  | 'ops.offline.offlineBody_one'
+  | 'ops.offline.offlineBody'
+  | 'ops.offline.offlineBody_few'
+  | 'ops.offline.offlineBody_many'
+  | 'ops.offline.offlineBody_other'
+  | 'ops.offline.offlineEmpty'
+  | 'ops.offline.syncingTitle'
+  | 'ops.offline.syncingBody_one'
+  | 'ops.offline.syncingBody'
+  | 'ops.offline.syncingBody_few'
+  | 'ops.offline.syncingBody_many'
+  | 'ops.offline.syncingBody_other'
+  | 'ops.offline.syncedTitle'
+  | 'ops.offline.syncedBody'
+  | 'ops.signature.label'
+  | 'ops.signature.placeholder'
+  | 'ops.signature.nameLabel'
+  | 'ops.signature.clear'
+  | 'ops.signature.canvas'
+  | 'ops.signature.signed'
+  | 'ops.signature.useTyped'
+  | 'ops.photo.label'
+  | 'ops.photo.take'
+  | 'ops.photo.remove'
+  | 'ops.photo.alt'
+  | 'ops.photo.uploading'
+  | 'ops.photo.queued'
+  | 'ops.scanner.viewfinder'
+  | 'ops.scanner.aim'
+  | 'ops.scanner.success'
+  | 'ops.scanner.permissionTitle'
+  | 'ops.scanner.permissionBody'
+  | 'ops.scanner.unsupportedTitle'
+  | 'ops.scanner.unsupportedBody'
+  | 'ops.scanner.manual'
+  | 'ops.scanner.manualLabel'
+  | 'ops.scanner.manualPlaceholder'
+  | 'ops.scanner.submit'
+  | 'ops.scanner.cancel'
+  | 'ops.scanner.invalid'
+  | 'ops.dock.dock'
+  | 'ops.dock.label'
+  | 'ops.dock.now'
+  | 'ops.dock.slot'
+  | 'ops.hu.progress'
+  | 'ops.hu.missing_one'
+  | 'ops.hu.missing'
+  | 'ops.hu.missing_few'
+  | 'ops.hu.missing_many'
+  | 'ops.hu.missing_other'
+  | 'ops.hu.complete'
+  | 'ops.hu.wrong'
+  | 'ops.hu.status.scanned'
+  | 'ops.hu.status.pending'
+  | 'ops.hu.status.error'
+  | 'ops.hu.listLabel'
+  | 'ops.trace.forward'
+  | 'ops.trace.backward'
+  | 'ops.cost.label'
+  | 'ops.cost.col.item'
+  | 'ops.cost.col.weight'
+  | 'ops.cost.col.value'
+  | 'ops.cost.col.share'
+  | 'ops.cost.col.allocated'
+  | 'ops.cost.total'
+  | 'ops.cost.key.weight'
+  | 'ops.cost.key.value'
+  | 'ops.cost.match'
+  | 'ops.cost.mismatch'
   | 'menu.settingsMenu.profile'
   | 'menu.settingsMenu.account'
   | 'menu.settingsMenu.security'
@@ -5177,6 +6410,220 @@ export type TranslationPath =
   | 'components.pageHeader.back'
   | 'components.pageHeader.moreActions'
   | 'components.alert.dismiss'
+  | 'shell.sidebar.home'
+  | 'shell.sidebar.navigation'
+  | 'shell.switcher.label'
+  | 'shell.switcher.heading'
+  | 'shell.switcher.all'
+  | 'shell.topbar.toggleSidebar'
+  | 'shell.topbar.breadcrumbs'
+  | 'shell.topbar.notifications_one'
+  | 'shell.topbar.notifications'
+  | 'shell.topbar.notifications_few'
+  | 'shell.topbar.notifications_many'
+  | 'shell.topbar.notifications_other'
+  | 'shell.topbar.themeDark'
+  | 'shell.topbar.themeLight'
+  | 'shell.topbar.language'
+  | 'shell.search.open'
+  | 'shell.search.title'
+  | 'shell.search.placeholder'
+  | 'shell.search.empty'
+  | 'shell.search.account'
+  | 'shell.userMenu.open'
+  | 'shell.userMenu.profile'
+  | 'shell.userMenu.notifications'
+  | 'shell.userMenu.logout'
+  | 'shell.roles.short.OWN'
+  | 'shell.roles.short.BUY'
+  | 'shell.roles.short.SAL'
+  | 'shell.roles.short.WOP'
+  | 'shell.roles.short.WSV'
+  | 'shell.roles.short.CFN'
+  | 'shell.roles.short.ADM'
+  | 'shell.roles.short.VER'
+  | 'shell.roles.short.CAT'
+  | 'shell.roles.short.PLN'
+  | 'shell.roles.short.DSP'
+  | 'shell.roles.short.HUB'
+  | 'shell.roles.short.DRV'
+  | 'shell.roles.short.FIN'
+  | 'shell.roles.short.MOD'
+  | 'shell.roles.long.OWN'
+  | 'shell.roles.long.BUY'
+  | 'shell.roles.long.SAL'
+  | 'shell.roles.long.WOP'
+  | 'shell.roles.long.WSV'
+  | 'shell.roles.long.CFN'
+  | 'shell.roles.long.ADM'
+  | 'shell.roles.long.VER'
+  | 'shell.roles.long.CAT'
+  | 'shell.roles.long.PLN'
+  | 'shell.roles.long.DSP'
+  | 'shell.roles.long.HUB'
+  | 'shell.roles.long.DRV'
+  | 'shell.roles.long.FIN'
+  | 'shell.roles.long.MOD'
+  | 'shell.companyBanner.NOT_VERIFIED.title'
+  | 'shell.companyBanner.NOT_VERIFIED.text'
+  | 'shell.companyBanner.NOT_VERIFIED.action'
+  | 'shell.companyBanner.PENDING.title'
+  | 'shell.companyBanner.PENDING.text'
+  | 'shell.companyBanner.PENDING.action'
+  | 'shell.companyBanner.REVERIFICATION_DUE.title_one'
+  | 'shell.companyBanner.REVERIFICATION_DUE.title'
+  | 'shell.companyBanner.REVERIFICATION_DUE.title_few'
+  | 'shell.companyBanner.REVERIFICATION_DUE.title_many'
+  | 'shell.companyBanner.REVERIFICATION_DUE.title_other'
+  | 'shell.companyBanner.REVERIFICATION_DUE.text'
+  | 'shell.companyBanner.REVERIFICATION_DUE.action'
+  | 'shell.companyBanner.BLOCKED.title'
+  | 'shell.companyBanner.BLOCKED.text'
+  | 'shell.companyBanner.BLOCKED.action'
+  | 'shell.notifications.title'
+  | 'shell.notifications.subtitle'
+  | 'shell.notifications.unread'
+  | 'shell.notifications.unreadCount_one'
+  | 'shell.notifications.unreadCount'
+  | 'shell.notifications.unreadCount_few'
+  | 'shell.notifications.unreadCount_many'
+  | 'shell.notifications.unreadCount_other'
+  | 'shell.notifications.markAllRead'
+  | 'shell.notifications.markAllFailed'
+  | 'shell.notifications.seeAll'
+  | 'shell.notifications.settings'
+  | 'shell.notifications.panelEmpty'
+  | 'shell.notifications.empty'
+  | 'shell.notifications.emptyFiltered'
+  | 'shell.notifications.listLabel'
+  | 'shell.notifications.filters.unread'
+  | 'shell.notifications.filters.all'
+  | 'shell.notifications.filters.orders'
+  | 'shell.notifications.filters.payments'
+  | 'shell.notifications.filters.risk'
+  | 'shell.preferences.title'
+  | 'shell.preferences.subtitle'
+  | 'shell.preferences.crumb'
+  | 'shell.preferences.settingsCrumb'
+  | 'shell.preferences.save'
+  | 'shell.preferences.saveFailed'
+  | 'shell.preferences.matrixLabel'
+  | 'shell.preferences.category'
+  | 'shell.preferences.channels.inApp'
+  | 'shell.preferences.channels.email'
+  | 'shell.preferences.categories.orders'
+  | 'shell.preferences.categories.invoices'
+  | 'shell.preferences.categories.rfq'
+  | 'shell.preferences.categories.risk'
+  | 'shell.preferences.categories.platform'
+  | 'shell.preferences.on'
+  | 'shell.preferences.off'
+  | 'shell.preferences.always'
+  | 'shell.preferences.sound'
+  | 'shell.preferences.digest'
+  | 'shell.preferences.lockedNote'
+  | 'shell.profile.title'
+  | 'shell.profile.subtitle'
+  | 'shell.profile.account'
+  | 'shell.profile.name'
+  | 'shell.profile.email'
+  | 'shell.profile.company'
+  | 'shell.profile.roles'
+  | 'shell.profile.changePassword'
+  | 'shell.profile.preferences'
+  | 'shell.profile.language'
+  | 'shell.profile.theme'
+  | 'shell.profile.themes.light'
+  | 'shell.profile.themes.dark'
+  | 'shell.profile.themes.system'
+  | 'shell.profile.privacy'
+  | 'shell.profile.privacyText'
+  | 'shell.profile.download'
+  | 'shell.profile.sessions'
+  | 'shell.profile.active'
+  | 'shell.gdpr.title'
+  | 'shell.gdpr.submit'
+  | 'shell.gdpr.contains'
+  | 'shell.gdpr.account'
+  | 'shell.gdpr.accountCaption'
+  | 'shell.gdpr.roles'
+  | 'shell.gdpr.rolesCaption'
+  | 'shell.gdpr.activity'
+  | 'shell.gdpr.activityCaption'
+  | 'shell.gdpr.note'
+  | 'shell.gdpr.errorTitle'
+  | 'shell.session.title'
+  | 'shell.session.description'
+  | 'shell.session.remaining'
+  | 'shell.session.note'
+  | 'shell.session.logout'
+  | 'shell.session.extend'
+  | 'shell.unsaved.title'
+  | 'shell.unsaved.text'
+  | 'shell.unsaved.textWithDraft'
+  | 'shell.unsaved.stay'
+  | 'shell.unsaved.discard'
+  | 'shell.unsaved.saveDraft'
+  | 'shell.pdf.title'
+  | 'shell.pdf.generatingTitle'
+  | 'shell.pdf.generatingText'
+  | 'shell.pdf.errorTitle'
+  | 'shell.pdf.errorText'
+  | 'shell.pdf.print'
+  | 'shell.pdf.download'
+  | 'shell.toasts.copiedId'
+  | 'shell.toasts.markedRead'
+  | 'shell.toasts.settingsSaved'
+  | 'shell.toasts.exportRequested'
+  | 'shell.toasts.downloading'
+  | 'shell.toasts.printing'
+  | 'shell.states.noPermissionTitle'
+  | 'shell.states.whoGrants'
+  | 'shell.states.whoGrantsText'
+  | 'shell.states.notFoundTitle'
+  | 'shell.states.notFoundText'
+  | 'shell.states.backToList'
+  | 'shell.states.serviceTitle'
+  | 'shell.states.serviceText'
+  | 'shell.states.noWorkspaceTitle'
+  | 'shell.states.noWorkspaceText'
+  | 'shell.checklist.ok'
+  | 'shell.checklist.running'
+  | 'shell.checklist.todo'
+  | 'shell.checklist.error'
+  | 'shell.mobile.offline'
+  | 'shell.workspaceScope.buyer'
+  | 'shell.workspaceScope.supplier'
+  | 'shell.workspaceScope.warehouse'
+  | 'shell.workspaceScope.logistics'
+  | 'shell.workspaceScope.driver'
+  | 'shell.workspaceScope.platform'
+  | 'shell.workspaceScope.company'
+  | 'shell.workspacePicker.title'
+  | 'shell.workspacePicker.subtitle'
+  | 'shell.workspacePicker.subtitleNoCompany'
+  | 'shell.workspacePicker.open'
+  | 'shell.workspacePicker.needsCapability'
+  | 'shell.workspacePicker.remember'
+  | 'shell.workspacePicker.redirecting'
+  | 'shell.landing.eyebrow'
+  | 'shell.landing.title'
+  | 'shell.landing.text'
+  | 'shell.landing.login'
+  | 'shell.landing.register'
+  | 'shell.landing.openWorkspace'
+  | 'shell.landing.howItWorks'
+  | 'shell.landing.mapLabel'
+  | 'shell.landing.steps.register.title'
+  | 'shell.landing.steps.register.text'
+  | 'shell.landing.steps.register.chip'
+  | 'shell.landing.steps.trade.title'
+  | 'shell.landing.steps.trade.text'
+  | 'shell.landing.steps.trade.chip'
+  | 'shell.landing.steps.deliver.title'
+  | 'shell.landing.steps.deliver.text'
+  | 'shell.landing.steps.deliver.chip'
+  | 'shell.landing.footer'
   | 'supplier.products.title'
   | 'supplier.products.subtitle'
   | 'supplier.products.emptyDesc'

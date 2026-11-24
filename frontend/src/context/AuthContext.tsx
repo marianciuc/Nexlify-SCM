@@ -1,12 +1,14 @@
-import {useMatchRoute, useNavigate} from '@tanstack/react-router';
+import {useMatchRoute, useNavigate, useRouterState} from '@tanstack/react-router';
 import {useEffect, useState, type ReactNode} from 'react';
 
-import {getDefaultWorkspacePath} from '@/lib/workspace-routing';
+import {postLoginPath} from '@/components/shell/session-helpers';
+import {toAccessSubject} from '@/lib/access';
 import useAuthStore from '@/service/auth/auth-store';
 
 const AuthProvider = ({children}: { children: ReactNode }) => {
     const {isAuthenticated, userData} = useAuthStore();
     const matchRoute = useMatchRoute();
+    const pathname = useRouterState({select: (state) => state.location.pathname});
     const navigate = useNavigate();
     const [isLoading, setIsLoading] = useState(true);
 
@@ -21,10 +23,11 @@ const AuthProvider = ({children}: { children: ReactNode }) => {
     }, []);
 
     useEffect(() => {
-        const isAuthRoute =
-            matchRoute({to: '/auth/login'}) ||
-            matchRoute({to: '/auth/register'}) ||
-            matchRoute({to: '/auth/callback'});
+        // Wait for the stored session to be restored — otherwise a signed-in user on a route without a
+        // guard (404, /notifications) is bounced to /auth/login and then to the post-login target.
+        if (isLoading) return;
+        // Every /auth/* screen is public (login, callback, registration + done, invitation password).
+        const isAuthRoute = pathname.startsWith('/auth/');
         const isPublicHome = matchRoute({to: '/'});
         // Dev-only component gallery is public (renders nothing in production builds).
         const isDevGallery = import.meta.env.DEV && matchRoute({to: '/dev/components'});
@@ -33,13 +36,13 @@ const AuthProvider = ({children}: { children: ReactNode }) => {
             navigate({to: '/auth/login'});
         }
 
-        if (isAuthenticated && (matchRoute({to: '/auth/login'}) || matchRoute({to: '/auth/register'}))) {
-            navigate({to: getDefaultWorkspacePath(userData)});
+        if (isAuthenticated && (pathname === '/auth/login' || pathname.replace(/\/$/, '') === '/auth/register')) {
+            navigate({to: postLoginPath(toAccessSubject(userData))});
         }
-    }, [isAuthenticated, matchRoute, navigate, userData]);
+    }, [isAuthenticated, isLoading, matchRoute, navigate, pathname, userData]);
 
     if (isLoading) {
-        return <div className='flex items-center justify-center h-screen'>Loading...</div>;
+        return <div className='h-dvh bg-background' aria-busy='true' />;
     }
 
     return <> {children}</>;

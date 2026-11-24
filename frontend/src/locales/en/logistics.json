@@ -245,5 +245,175 @@
         "co2Positive": "CO₂ factor must be positive"
       }
     }
+  },
+  "ops": {
+    "map": {
+      "viewLabel": "Show as table",
+      "viewMap": "Map",
+      "viewTable": "Table",
+      "showTable": "Show table",
+      "loading": "Loading map…",
+      "unavailableTitle": "The map is temporarily unavailable",
+      "unavailableBody": "Route data is available in the table view.",
+      "attribution": "© OpenStreetMap",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "mapLabel": "Map",
+      "tableLabel": "Map data as a table",
+      "depot": "Warehouse",
+      "stopMarker": "Route {{route}}, stop {{stop}}: {{name}}",
+      "vehicleMarker": "Vehicle {{name}}",
+      "destination": "Destination: {{name}}",
+      "col": {
+        "route": "Route",
+        "stop": "Stop",
+        "name": "Name",
+        "vehicle": "Vehicle",
+        "position": "Position",
+        "eta": "ETA",
+        "details": "Details"
+      }
+    },
+    "legend": {
+      "show": "Show route {{name}}",
+      "hide": "Hide route {{name}}",
+      "hidden": "hidden",
+      "summary": "{{stops}} · {{distance}}",
+      "stops_one": "{{count}} stop",
+      "stops_other": "{{count}} stops"
+    },
+    "load": {
+      "metric": {
+        "weight": "Weight",
+        "pallets": "Pallets",
+        "ldm": "LDM",
+        "volume": "Volume"
+      },
+      "over": "Over by {{amount}}",
+      "pallets_one": "{{count}} pallet",
+      "pallets_other": "{{count}} pallets",
+      "level": {
+        "normal": "within limit",
+        "high": "close to limit",
+        "over": "limit exceeded"
+      }
+    },
+    "truck": {
+      "label": "Load plan",
+      "vehicle": {
+        "VAN": "Van up to 3.5 t · 6 pallets",
+        "TRUCK": "Rigid truck 12 t · 16 pallets",
+        "SEMI": "Semi-trailer 24 t · 33 pallets"
+      },
+      "legendStop": "Stop 1 (unloaded last → front)",
+      "pending": "Pending",
+      "wrongOrder": "Wrong order",
+      "cab": "Cab",
+      "slot": "Slot {{n}}: stop {{stop}}",
+      "slotWrong": "Slot {{n}}: stop {{stop}} — wrong order",
+      "slotEmpty": "Slot {{n}}: pending"
+    },
+    "stop": {
+      "pickupTitle": "Pickup · {{name}}",
+      "number": "Stop {{n}}",
+      "state": {
+        "current": "In progress",
+        "upcoming": "Next",
+        "donePickup": "Loaded",
+        "doneDelivery": "Delivered",
+        "failed": "Not delivered"
+      },
+      "window": "Window {{window}}",
+      "pallets_one": "{{count}} pallet",
+      "pallets_other": "{{count}} pallets",
+      "reason": "Reason: {{reason}}",
+      "navigate": "Navigate",
+      "call": "Call",
+      "scanPallets": "Scan pallets",
+      "deliver": "Deliver"
+    },
+    "offline": {
+      "offlineTitle": "No connection",
+      "offlineBody_one": "{{count}} event waiting to be sent",
+      "offlineBody_other": "{{count}} events waiting to be sent",
+      "offlineEmpty": "We will save and send it later",
+      "syncingTitle": "Syncing…",
+      "syncingBody_one": "Sending {{count}} event",
+      "syncingBody_other": "Sending {{count}} events",
+      "syncedTitle": "Synced",
+      "syncedBody": "All changes sent · {{time}}"
+    },
+    "signature": {
+      "label": "Recipient signature",
+      "placeholder": "Sign with your finger in the box",
+      "nameLabel": "Recipient full name",
+      "clear": "Clear signature",
+      "canvas": "Signature box. Sign with a finger or stylus; with a keyboard, type the name and use “Sign with typed name”.",
+      "signed": "Signed",
+      "useTyped": "Sign with typed name"
+    },
+    "photo": {
+      "label": "Proof of delivery photos (min. {{min}})",
+      "take": "Take photo",
+      "remove": "Remove photo {{n}}",
+      "alt": "Photo {{n}}",
+      "uploading": "Uploading {{current}} of {{total}}…",
+      "queued": "Queued for upload"
+    },
+    "scanner": {
+      "viewfinder": "Camera preview",
+      "aim": "Point the camera at the SSCC label",
+      "success": "SSCC {{code}}",
+      "permissionTitle": "No camera access",
+      "permissionBody": "Allow the camera in settings or enter the code manually.",
+      "unsupportedTitle": "Scanner unavailable",
+      "unsupportedBody": "This device cannot read codes with the camera. Enter the code manually.",
+      "manual": "Enter code manually",
+      "manualLabel": "SSCC code",
+      "manualPlaceholder": "00590123450000012345",
+      "submit": "Confirm",
+      "cancel": "Back to scanning",
+      "invalid": "Enter the 18 or 20 digits of the SSCC code."
+    },
+    "dock": {
+      "dock": "Dock",
+      "label": "Dock schedule",
+      "now": "Now {{time}}",
+      "slot": "{{dock}}, {{from}}–{{to}}: {{label}}"
+    },
+    "hu": {
+      "progress": "Scanned {{scanned}} of {{total}}",
+      "missing_one": "{{count}} missing",
+      "missing_other": "{{count}} missing",
+      "complete": "Complete",
+      "wrong": "Does not belong to this order",
+      "status": {
+        "scanned": "scanned",
+        "pending": "pending",
+        "error": "error"
+      },
+      "listLabel": "Handling units"
+    },
+    "trace": {
+      "forward": "Forward batch trace — where it went",
+      "backward": "Backward batch trace — where it came from"
+    },
+    "cost": {
+      "label": "Additional cost allocation",
+      "col": {
+        "item": "Item",
+        "weight": "Weight",
+        "value": "Value",
+        "share": "Share",
+        "allocated": "Allocated cost"
+      },
+      "total": "Total",
+      "key": {
+        "weight": "weight",
+        "value": "value"
+      },
+      "match": "Total matches the additional cost ({{cost}} {{amount}}). Key: {{key}}.",
+      "mismatch": "Difference of {{diff}} against the additional cost {{amount}} — fix the allocation."
+    }
   }
 }

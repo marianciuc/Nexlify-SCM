@@ -316,5 +316,140 @@
       "copied": "Copied {{number}}",
       "copyFailed": "Could not copy"
     }
+  },
+  "domain": {
+    "offerRow": {
+      "shipFrom": "Ships from: {{city}}",
+      "orders_one": "{{formatted}} order",
+      "orders_other": "{{formatted}} orders",
+      "perUnit": "net / {{unit}}",
+      "nextTier": "from {{qty}} {{price}}",
+      "moq": "MOQ {{qty}}",
+      "unavailable": "Unavailable",
+      "provisional": "Unverified product",
+      "add": "Add",
+      "addToCart": "Add to cart",
+      "addToCartFrom": "Add to cart — {{seller}}",
+      "orders_few": "{{formatted}} orders",
+      "orders_many": "{{formatted}} orders"
+    },
+    "tierPrice": {
+      "label": "Price tiers",
+      "fromQty": "From quantity",
+      "unitPrice": "Net price / {{unit}}",
+      "from": "from {{qty}}",
+      "qtyLabel": "Tier {{n}}: from quantity",
+      "priceLabel": "Tier {{n}}: net price",
+      "remove": "Remove tier {{n}}",
+      "add": "Add tier",
+      "errors": {
+        "qtyNotIncreasing": "Quantities must increase ({{qty}} ≤ {{prev}}).",
+        "priceNotDecreasing": "Price must decrease as quantity grows ({{qty}} > {{prev}}).",
+        "qtyInvalid": "Enter a quantity of at least 1.",
+        "priceInvalid": "Enter a price greater than 0."
+      }
+    },
+    "margin": {
+      "label": "Margin",
+      "override": "Exception approved",
+      "approvedBy": "Approved by: {{name}}, {{date}}",
+      "hint": {
+        "Good": "Above the {{target}} % target.",
+        "Low": "Below the {{target}} % target.",
+        "Below": "Platform minimum {{minimum}} % — saving blocked.",
+        "Override": "Exception to the {{minimum}} % minimum."
+      }
+    },
+    "quote": {
+      "title": "Transport quote",
+      "totalNet": "Total net",
+      "fallback": "Estimated rate — no carrier price list.",
+      "approx": "Estimated price"
+    },
+    "deliveryWindow": {
+      "noSlots": "No free slots",
+      "noSurcharge": "No surcharge"
+    },
+    "timeline": {
+      "failed": "failed"
+    },
+    "countdown": {
+      "overdue": "Overdue {{value}}"
+    },
+    "matrix": {
+      "label": "Offer comparison",
+      "itemTarget": "Item · target",
+      "landedTotal": "Landed total",
+      "noOffer": "No offer",
+      "expired": "Offer expired",
+      "best": "best offer in row",
+      "partial": "{{qty}} of {{requested}}",
+      "qtyLanded": "{{qty}} · landed {{landed}}",
+      "substitute": "Substitute: {{name}}",
+      "deviation": "{{value}} vs target",
+      "deviationBelowSr": "{{value}} below the target price",
+      "deviationAboveSr": "{{value}} above the target price",
+      "shortlist": "Add {{name}} to the shortlist",
+      "unshortlist": "Remove {{name}} from the shortlist"
+    },
+    "award": {
+      "catalogCaption": "SKU {{sku}} · {{qty}}",
+      "freeTextCaption": "Free-text request item · {{qty}}",
+      "pickProduct": "Choose a product…",
+      "mapLabel": "Catalog product for “{{item}}”",
+      "quantityFor": "Quantity — {{item}}",
+      "unmapped": "Choose a catalog product"
+    },
+    "registry": {
+      "state": {
+        "OK": "Matches",
+        "Mismatch": "Mismatch",
+        "Unavailable": "Registry unavailable",
+        "Pending": "Checking…"
+      },
+      "mismatchField": "does not match the declaration",
+      "retry": "Check again"
+    },
+    "risk": {
+      "title": {
+        "Buyer": "Buyer risk score",
+        "KYB": "KYB risk"
+      },
+      "scoreSr": "Score {{score}} of 100",
+      "points": "pts"
+    },
+    "checklist": {
+      "upload": "Upload",
+      "reupload": "Upload again",
+      "complete": "Complete",
+      "status": {
+        "done": "done",
+        "missing": "missing",
+        "rejected": "rejected"
+      }
+    },
+    "import": {
+      "rows": "Rows",
+      "saved": "Saved",
+      "errors": "Errors",
+      "progress": "Import progress: {{percent}} %",
+      "row": "Row",
+      "column": "Column",
+      "error": "Error",
+      "download": "Download error report (CSV)"
+    },
+    "webhook": {
+      "ok": "{{code}} OK",
+      "retrying": "Retry {{attempt}}/{{max}}",
+      "abandoned": "{{code}} · abandoned",
+      "timeout": "No response",
+      "next": "next {{time}}",
+      "attempts_one": "{{count}} attempt",
+      "attempts_other": "{{count}} attempts",
+      "details": "Details",
+      "resend": "Resend",
+      "attempts_few": "{{count}} attempts",
+      "attempts_many": "{{count}} attempts"
+    }
   }
 }

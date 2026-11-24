@@ -1,6 +1,7 @@
 import {decodeJwt} from 'jose';
 import {create} from 'zustand';
 
+import {withOAuthState} from '@/components/auth/oidc-state';
 import {SecurityScope, type SchemaCredentialsRequest, type SchemaTokenPair} from '@/types/api';
 
 interface JWTPayload {
@@ -241,7 +242,9 @@ const useAuthStore = create<AuthState>((set, get) => ({
         const redirectUri = typeof window !== 'undefined'
             ? encodeURIComponent(window.location.origin + '/auth/callback')
             : encodeURIComponent('http://localhost:3000/auth/callback');
-        return `${keycloakBase}/realms/${realm}/protocol/openid-connect/auth?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=openid%20profile%20email`;
+        const authorizeUrl = `${keycloakBase}/realms/${realm}/protocol/openid-connect/auth?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=openid%20profile%20email`;
+        // Random OIDC `state`, stored for the fail-closed check on /auth/callback (SCR-004).
+        return typeof window !== 'undefined' ? withOAuthState(authorizeUrl) : authorizeUrl;
     },
 
     loginWithCode: async (code: string, redirectUri: string) => {

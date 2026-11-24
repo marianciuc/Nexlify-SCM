@@ -1,147 +1,133 @@
-import { useRouterState, Link } from '@tanstack/react-router';
-import { LogOut, Settings, Building2 } from 'lucide-react';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { Bell, EllipsisVertical, LogOut, UserRound } from 'lucide-react';
+import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 
-import '@/components/ui/badge';
+import { displayName, initials, sortRoles } from '@/components/shell/session-helpers';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuGroup,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useLocale } from '@/hooks/useLocale';
+import { useSidebar } from '@/components/ui/sidebar';
+import { useAccessSubject } from '@/lib/access';
+import { cn } from '@/lib/utils';
 import useAuthStore from '@/service/auth/auth-store';
-import useEnvironmentStore from '@/service/env/environment-store';
 
-interface UserMenuProps {
-    variant?: 'header' | 'sidebar';
+/** "Kupiec · Administrator" — short role names of the signed-in user. */
+export function useRoleSummary(kind: 'short' | 'long' = 'short'): string {
+  const { t } = useTranslation();
+  const subject = useAccessSubject();
+  return sortRoles(subject.roles)
+    .map((code) => t(`shell.roles.${kind}.${code}`))
+    .join(kind === 'short' ? ' · ' : ', ');
 }
 
-export function UserMenu({ variant = 'header' }: UserMenuProps) {
-    const { t } = useLocale();
-    const { userData, logout, isAuthenticated } = useAuthStore();
-    const { currentTenant } = useEnvironmentStore();
-    const router = useRouterState();
-    const currentPath = router.location.pathname;
+function MenuItems() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const user = useAuthStore((state) => state.userData);
+  const logout = () => {
+    useAuthStore.getState().logout();
+    void navigate({ to: '/' });
+  };
+  return (
+    <>
+      <DropdownMenuLabel className='grid gap-0.5 font-normal'>
+        <span className='type-body-strong truncate'>{displayName(user)}</span>
+        {user?.email ? <span className='type-caption truncate text-muted-foreground'>{user.email}</span> : null}
+        {user?.companyName ? <span className='type-caption truncate text-muted-foreground'>{user.companyName}</span> : null}
+      </DropdownMenuLabel>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem asChild>
+        <Link to='/settings/profile'>
+          <UserRound aria-hidden />
+          {t('shell.userMenu.profile')}
+        </Link>
+      </DropdownMenuItem>
+      <DropdownMenuItem asChild>
+        <Link to='/settings/notifications'>
+          <Bell aria-hidden />
+          {t('shell.userMenu.notifications')}
+        </Link>
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem variant='destructive' onSelect={logout}>
+        <LogOut aria-hidden />
+        {t('shell.userMenu.logout')}
+      </DropdownMenuItem>
+    </>
+  );
+}
 
-    const settingsUrl = currentPath.startsWith('/supplier')
-        ? '/supplier/settings'
-        : currentPath.startsWith('/logistics')
-            ? '/logistics/settings'
-            : currentPath.startsWith('/admin')
-                ? '/admin/settings'
-                : '/buyer/settings';
+export interface UserMenuProps {
+  /** `sidebar` = Figma Sidebar footer (avatar, name, roles, ⋮); `icon` = ⋮ button (MobileHeader). */
+  variant?: 'sidebar' | 'icon';
+  className?: string;
+}
 
-    const userDisplayName =
-        userData?.firstName && userData?.lastName
-            ? `${userData.firstName} ${userData.lastName}`
-            : userData?.email?.split('@')[0] || 'Nexlify';
+/** User menu (84 SCR-009.04–06): Mój profil → SCR-016, Powiadomienia → SCR-015, Wyloguj → SCR-001. */
+export function UserMenu({ variant = 'sidebar', className }: UserMenuProps) {
+  const { t } = useTranslation();
+  const user = useAuthStore((state) => state.userData);
+  const roles = useRoleSummary('short');
+  const name = displayName(user);
 
-    const userEmail = userData?.email || 'operator@nexlify.io';
-
-    const initials = (
-        userData?.firstName?.[0]
-            ? `${userData.firstName[0]}${userData.lastName?.[0] || ''}`
-            : userDisplayName.slice(0, 2)
-    ).toUpperCase();
-
+  if (variant === 'icon') {
     return (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                {variant === 'header' ? (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-9 px-2 gap-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                        aria-label={t('header.userMenu', { name: userDisplayName })}
-                    >
-                        <div className="w-7 h-7 rounded-full bg-emerald-600 dark:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
-                            {initials}
-                        </div>
-                        <span className="hidden xl:inline-block max-w-[120px] truncate text-xs font-semibold text-slate-800 dark:text-slate-200">
-                            {userDisplayName}
-                        </span>
-                    </Button>
-                ) : (
-                    <Button
-                        variant="ghost"
-                        className="w-full justify-start gap-2.5 h-10 px-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-left"
-                    >
-                        <div className="w-7 h-7 rounded-full bg-emerald-600 dark:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center shrink-0">
-                            {initials}
-                        </div>
-                        <div className="flex flex-col min-w-0 flex-1">
-                            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
-                                {userDisplayName}
-                            </span>
-                            <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
-                                {userEmail}
-                            </span>
-                        </div>
-                    </Button>
-                )}
-            </DropdownMenuTrigger>
-
-            <DropdownMenuContent
-                align="end"
-                className="w-64 p-2 shadow-xl border-slate-200 dark:border-slate-800"
-            >
-                <DropdownMenuLabel className="font-normal px-2 py-1.5">
-                    <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-full bg-emerald-600 text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-xs">
-                            {initials}
-                        </div>
-                        <div className="flex flex-col min-w-0">
-                            <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                                {userDisplayName}
-                            </span>
-                            <span className="text-[11px] text-slate-500 truncate">{userEmail}</span>
-                        </div>
-                    </div>
-                </DropdownMenuLabel>
-
-                <DropdownMenuSeparator className="my-1.5" />
-
-                <div className="px-2 py-1.5 bg-slate-50 dark:bg-slate-900 rounded-lg text-xs space-y-1 mb-1 border border-slate-200/60 dark:border-slate-800/80">
-                    <div className="flex items-center gap-1.5 text-slate-500 text-[11px] font-medium">
-                        <Building2 className="h-3 w-3 text-slate-400" />
-                        <span>{t('header.activeOrg')}</span>
-                    </div>
-                    <div className="font-semibold text-slate-800 dark:text-slate-200 truncate text-[11px]">
-                        {currentTenant.name}
-                    </div>
-                    <div className="font-mono text-[10px] text-muted-foreground">
-                        NIP: {currentTenant.nip} • {currentTenant.warehouseCode}
-                    </div>
-                </div>
-
-                <DropdownMenuGroup>
-                    <DropdownMenuItem asChild>
-                        <Link
-                            to={settingsUrl}
-                            className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-md cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
-                        >
-                            <Settings className="h-3.5 w-3.5 text-slate-500" />
-                            <span>{t('header.settingsAndCompany')}</span>
-                        </Link>
-                    </DropdownMenuItem>
-                </DropdownMenuGroup>
-
-                <DropdownMenuSeparator className="my-1" />
-
-                <DropdownMenuItem
-                    onClick={logout}
-                    className="flex items-center gap-2 px-2 py-1.5 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-md cursor-pointer"
-                >
-                    <LogOut className="h-3.5 w-3.5" />
-                    <span>{isAuthenticated ? t('header.logout') : t('header.login')}</span>
-                </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant='ghost' size='icon-lg' aria-label={t('shell.userMenu.open', { name })} className={className}>
+            <EllipsisVertical aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align='end' className='w-64'>
+          <MenuItems />
+        </DropdownMenuContent>
+      </DropdownMenu>
     );
+  }
+
+  return <SidebarUserButton name={name} roles={roles} initialsText={initials(user)} className={className} />;
+}
+
+function SidebarUserButton({ name, roles, initialsText, className }: { name: string; roles: string; initialsText: string; className?: string }) {
+  const { t } = useTranslation();
+  const { state } = useSidebar();
+  const collapsed = state === 'collapsed';
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={t('shell.userMenu.open', { name })}
+        className={cn(
+          'flex w-full items-center gap-2.5 rounded-md p-1 text-left outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+          collapsed && 'justify-center',
+          className
+        )}
+      >
+        <Avatar className='size-8'>
+          <AvatarFallback className='type-caption-strong bg-secondary text-secondary-foreground'>{initialsText}</AvatarFallback>
+        </Avatar>
+        {!collapsed && (
+          <>
+            <span className='flex min-w-0 flex-1 flex-col'>
+              <span className='type-body-strong truncate text-sidebar-foreground'>{name}</span>
+              {roles ? <span className='type-caption truncate text-muted-foreground'>{roles}</span> : null}
+            </span>
+            <EllipsisVertical aria-hidden className='size-4 shrink-0 text-muted-foreground' />
+          </>
+        )}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align='end' side={collapsed ? 'right' : 'top'} className='w-64'>
+        <MenuItems />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
 
 export default UserMenu;

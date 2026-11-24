@@ -1,115 +1,126 @@
-import {createFileRoute, useNavigate} from '@tanstack/react-router';
-import {Loader2, ShieldCheck, AlertCircle, ArrowRight} from 'lucide-react';
-import {useEffect, useState, useRef} from 'react';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { CircleAlert, KeyRound, LayoutGrid, ShieldCheck, UserRound } from 'lucide-react';
+import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 
-import {Button} from '@/components/ui/button';
-import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@/components/ui/card';
-import {getDefaultWorkspacePath} from '@/lib/workspace-routing';
+import { consumeOAuthState } from '@/components/auth/oidc-state';
+import { postLoginPath } from '@/components/shell/session-helpers';
+import { StatusChecklist, type ChecklistState } from '@/components/shell/StatusChecklist';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { buttonVariants } from '@/components/ui/button-variants';
+import { Progress } from '@/components/ui/progress';
+import { toAccessSubject } from '@/lib/access';
+import { AuthLayout } from '@/patterns/AuthLayout';
 import useAuthStore from '@/service/auth/auth-store';
 
 export const Route = createFileRoute('/auth/callback')({
-    component: AuthCallbackPage,
+  component: AuthCallbackPage,
 });
 
+const STEPS = [
+  { id: 'state', icon: ShieldCheck },
+  { id: 'token', icon: KeyRound },
+  { id: 'profile', icon: UserRound },
+  { id: 'workspace', icon: LayoutGrid },
+] as const;
+
+type Failure = { kind: 'expired' | 'denied' | 'failed'; detail?: string } | null;
+
+/**
+ * SCR-004 Kończenie logowania: state check → code exchange (opaque tokens) → /auth/me → workspace
+ * choice by roles (84 SCR-004.01/02 → SCR-007). X1: state mismatch "Sesja logowania wygasła" (UI-03).
+ */
 function AuthCallbackPage() {
-    const navigate = useNavigate();
-    const {loginWithCode} = useAuthStore();
-    const [status, setStatus] = useState<'processing' | 'success' | 'error'>('processing');
-    const [errorMessage, setErrorMessage] = useState<string>('');
-    const exchangedRef = useRef(false);
-    const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const loginWithCode = useAuthStore((state) => state.loginWithCode);
+  const [done, setDone] = React.useState(0);
+  const [failure, setFailure] = React.useState<Failure>(null);
+  const started = React.useRef(false);
 
-    useEffect(() => {
-        if (exchangedRef.current) return;
-        exchangedRef.current = true;
+  React.useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    let timer: number | undefined;
 
-        const processCallback = async () => {
-            try {
-                const urlParams = new URLSearchParams(window.location.search);
-                const code = urlParams.get('code');
-                const error = urlParams.get('error');
-                const errorDescription = urlParams.get('error_description');
+    const run = async () => {
+      const params = new URLSearchParams(window.location.search);
+      const error = params.get('error');
+      if (error) {
+        consumeOAuthState(null);
+        setFailure({ kind: 'denied', detail: params.get('error_description') ?? error });
+        return;
+      }
+      const code = params.get('code');
+      // Fail closed: a missing stored state, a missing returned state or a mismatch all reject the callback.
+      const stateOk = consumeOAuthState(params.get('state'));
+      if (!code || !stateOk) {
+        setFailure({ kind: 'expired' });
+        return;
+      }
+      setDone(1);
+      try {
+        await loginWithCode(code, `${window.location.origin}/auth/callback`);
+      } catch (err) {
+        setFailure({ kind: 'failed', detail: err instanceof Error ? err.message : undefined });
+        return;
+      }
+      setDone(3);
+      const target = postLoginPath(toAccessSubject(useAuthStore.getState().userData));
+      timer = window.setTimeout(() => {
+        setDone(4);
+        void navigate({ to: target });
+      }, 600);
+    };
 
-                if (error) {
-                    setStatus('error');
-                    setErrorMessage(errorDescription || error || 'Authentication was denied');
-                    return;
-                }
+    void run();
+    return () => window.clearTimeout(timer);
+  }, [loginWithCode, navigate]);
 
-                if (!code) {
-                    setStatus('error');
-                    setErrorMessage('No authorization code was provided in the callback URL');
-                    return;
-                }
+  const stateOf = (index: number): ChecklistState => {
+    if (index < done) return 'ok';
+    if (failure && index === done) return 'error';
+    return index === done ? 'running' : 'todo';
+  };
 
-                const redirectUri = window.location.origin + '/auth/callback';
-                await loginWithCode(code, redirectUri);
+  return (
+    <AuthLayout title={done === STEPS.length ? t('auth.callback.done') : t('auth.callback.title')}>
+      {failure ? (
+        <Alert tone='danger'>
+          <CircleAlert aria-hidden />
+          <AlertTitle className='line-clamp-none'>
+            {failure.kind === 'expired'
+              ? t('auth.callback.expiredTitle')
+              : failure.kind === 'denied'
+                ? t('auth.callback.deniedTitle')
+                : t('auth.callback.failedTitle')}
+          </AlertTitle>
+          <AlertDescription>
+            {failure.kind === 'expired' ? t('auth.callback.expiredText') : (failure.detail ?? t('auth.callback.failedText'))}
+          </AlertDescription>
+        </Alert>
+      ) : null}
 
-                setStatus('success');
-                redirectTimerRef.current = setTimeout(() => {
-                    navigate({to: getDefaultWorkspacePath(useAuthStore.getState().userData)});
-                }, 800);
-            } catch (err: unknown) {
-                setStatus('error');
-                setErrorMessage(err instanceof Error ? err.message : 'Failed to complete authentication');
-            }
-        };
-
-        processCallback();
-        return () => {
-            if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
-        };
-    }, [loginWithCode, navigate]);
-
-    return (
-        <div className='min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-4 text-white'>
-            <Card className='w-full max-w-md bg-slate-900/90 border-slate-700/60 backdrop-blur-xl shadow-2xl text-slate-100'>
-                <CardHeader className='text-center space-y-2'>
-                    <div className='mx-auto w-12 h-12 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center mb-2'>
-                        {status === 'processing' && <Loader2 className='w-6 h-6 text-indigo-400 animate-spin' />}
-                        {status === 'success' && <ShieldCheck className='w-6 h-6 text-emerald-400' />}
-                        {status === 'error' && <AlertCircle className='w-6 h-6 text-rose-400' />}
-                    </div>
-                    <CardTitle className='text-xl font-bold tracking-tight'>
-                        {status === 'processing' && 'Authenticating...'}
-                        {status === 'success' && 'Authentication Successful'}
-                        {status === 'error' && 'Authentication Error'}
-                    </CardTitle>
-                    <CardDescription className='text-slate-400 text-xs'>
-                        {status === 'processing' && 'Verifying authentication credentials...'}
-                        {status === 'success' && 'Session created. Redirecting to platform dashboard...'}
-                        {status === 'error' && 'Unable to finalize authentication session with IAM provider.'}
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className='pt-2'>
-                    {status === 'processing' && (
-                        <div className='space-y-4'>
-                            <div className='h-1.5 w-full bg-slate-800 rounded-full overflow-hidden'>
-                                <div className='h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 animate-pulse w-3/4 rounded-full'></div>
-                            </div>
-                            <div className='flex justify-between text-[11px] font-mono text-slate-500'>
-                                <span>PROTOCOL: OIDC PKCE</span>
-                                <span>TOKEN: OPAQUE REFERENCE</span>
-                            </div>
-                        </div>
-                    )}
-
-                    {status === 'error' && (
-                        <div className='space-y-4'>
-                            <div className='p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs font-mono break-all'>
-                                {errorMessage}
-                            </div>
-                            <Button
-                                className='w-full bg-slate-800 hover:bg-slate-700 text-white cursor-pointer'
-                                onClick={() => navigate({to: '/auth/login'})}
-                            >
-                                Return to Login
-                                <ArrowRight className='w-4 h-4 ml-2' />
-                            </Button>
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
+      <div className='grid gap-1.5'>
+        <div className='type-caption flex justify-between text-muted-foreground'>
+          <span>{t('auth.callback.progress')}</span>
+          <span className='type-caption-strong text-foreground'>{t('auth.callback.progressCount', { done, total: STEPS.length })}</span>
         </div>
-    );
+        <Progress value={(done / STEPS.length) * 100} aria-label={t('auth.callback.progress')} className='h-1.5 bg-muted' />
+      </div>
+
+      <StatusChecklist
+        live
+        items={STEPS.map((step, i) => ({ id: step.id, icon: step.icon, label: t(`auth.callback.steps.${step.id}`), state: stateOf(i) }))}
+      />
+
+      {failure ? (
+        <div className='flex justify-end'>
+          <Link to='/auth/login' className={buttonVariants()}>
+            {t('auth.callback.loginAgain')}
+          </Link>
+        </div>
+      ) : null}
+    </AuthLayout>
+  );
 }

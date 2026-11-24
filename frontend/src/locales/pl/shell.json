@@ -277,5 +277,288 @@
     "alert": {
       "dismiss": "Zamknij komunikat"
     }
+  },
+  "shell": {
+    "sidebar": {
+      "home": "Nexlify — strona startowa",
+      "navigation": "Nawigacja"
+    },
+    "switcher": {
+      "label": "Przestrzeń robocza: {{title}}. Zmień przestrzeń",
+      "heading": "Twoje przestrzenie",
+      "all": "Wszystkie przestrzenie"
+    },
+    "topbar": {
+      "toggleSidebar": "Zwiń lub rozwiń menu boczne",
+      "breadcrumbs": "Ścieżka",
+      "notifications_one": "Powiadomienia: {{count}} nieprzeczytane",
+      "notifications_few": "Powiadomienia: {{count}} nieprzeczytane",
+      "notifications_many": "Powiadomienia: {{count}} nieprzeczytanych",
+      "notifications_other": "Powiadomienia: {{count}} nieprzeczytanych",
+      "themeDark": "Włącz motyw ciemny",
+      "themeLight": "Włącz motyw jasny",
+      "language": "Język interfejsu: {{name}}"
+    },
+    "search": {
+      "open": "Szukaj (⌘K)",
+      "title": "Wyszukiwanie",
+      "placeholder": "Szukaj zamówień, firm, SKU…",
+      "empty": "Brak wyników. Spróbuj innej nazwy ekranu.",
+      "account": "Konto"
+    },
+    "userMenu": {
+      "open": "Menu użytkownika: {{name}}",
+      "profile": "Mój profil",
+      "notifications": "Ustawienia powiadomień",
+      "logout": "Wyloguj się"
+    },
+    "roles": {
+      "short": {
+        "OWN": "Administrator",
+        "BUY": "Kupiec",
+        "SAL": "Sprzedawca",
+        "WOP": "Magazynier",
+        "WSV": "Kierownik magazynu",
+        "CFN": "Finanse",
+        "ADM": "Administrator platformy",
+        "VER": "Weryfikator",
+        "CAT": "Moderator katalogu",
+        "PLN": "Planista",
+        "DSP": "Dyspozytor",
+        "HUB": "Operator hubu",
+        "DRV": "Kierowca",
+        "FIN": "Finanse platformy",
+        "MOD": "Moderator"
+      },
+      "long": {
+        "OWN": "Administrator firmy",
+        "BUY": "Kupiec",
+        "SAL": "Kierownik sprzedaży",
+        "WOP": "Magazynier",
+        "WSV": "Kierownik magazynu",
+        "CFN": "Finanse firmy",
+        "ADM": "Administrator platformy",
+        "VER": "Weryfikator firm",
+        "CAT": "Moderator katalogu",
+        "PLN": "Planista logistyki",
+        "DSP": "Dyspozytor",
+        "HUB": "Operator hubu",
+        "DRV": "Kierowca",
+        "FIN": "Finanse platformy",
+        "MOD": "Moderator platformy"
+      }
+    },
+    "companyBanner": {
+      "NOT_VERIFIED": {
+        "title": "Firma nie jest jeszcze zweryfikowana",
+        "text": "Możesz przeglądać katalog. Zamówienia i oferty odblokujemy po weryfikacji firmy.",
+        "action": "Dokończ weryfikację"
+      },
+      "PENDING": {
+        "title": "Firma czeka na weryfikację",
+        "text": "Zamówienia będą dostępne po jej zakończeniu (zwykle 1 dzień roboczy).",
+        "action": "Weryfikacja firmy"
+      },
+      "REVERIFICATION_DUE": {
+        "title_one": "Weryfikacja firmy wygasa za {{count}} dzień",
+        "title_few": "Weryfikacja firmy wygasa za {{count}} dni",
+        "title_many": "Weryfikacja firmy wygasa za {{count}} dni",
+        "title_other": "Weryfikacja firmy wygasa za {{count}} dni",
+        "text": "Ponowna weryfikacja jest wymagana do {{date}}. Bez niej składanie zamówień zostanie wstrzymane.",
+        "action": "Weryfikacja firmy"
+      },
+      "BLOCKED": {
+        "title": "Firma zablokowana",
+        "text": "Nowe zamówienia i oferty są wstrzymane. Skontaktuj się z zespołem weryfikacji.",
+        "action": "Weryfikacja firmy"
+      }
+    },
+    "notifications": {
+      "title": "Powiadomienia",
+      "subtitle": "Kliknięcie przenosi do zamówienia, faktury lub zapytania",
+      "unread": "Nieprzeczytane",
+      "unreadCount_one": "{{count}} nieprzeczytane",
+      "unreadCount_few": "{{count}} nieprzeczytane",
+      "unreadCount_many": "{{count}} nieprzeczytanych",
+      "unreadCount_other": "{{count}} nieprzeczytanych",
+      "markAllRead": "Oznacz wszystkie jako przeczytane",
+      "markAllFailed": "Nie udało się oznaczyć powiadomień. Spróbuj ponownie.",
+      "seeAll": "Zobacz wszystkie",
+      "settings": "Ustawienia powiadomień",
+      "panelEmpty": "Nic nowego",
+      "empty": "Brak powiadomień",
+      "emptyFiltered": "Brak powiadomień w tej kategorii",
+      "listLabel": "Lista powiadomień",
+      "filters": {
+        "unread": "Nieprzeczytane",
+        "all": "Wszystkie",
+        "orders": "Zamówienia",
+        "payments": "Płatności",
+        "risk": "Ryzyko"
+      }
+    },
+    "preferences": {
+      "title": "Ustawienia powiadomień",
+      "subtitle": "Wybierz kanały dla każdej kategorii",
+      "crumb": "Powiadomienia",
+      "settingsCrumb": "Ustawienia",
+      "save": "Zapisz",
+      "saveFailed": "Nie udało się zapisać ustawień. Spróbuj ponownie.",
+      "matrixLabel": "Kanały powiadomień według kategorii",
+      "category": "Kategoria",
+      "channels": {
+        "inApp": "W aplikacji",
+        "email": "E-mail"
+      },
+      "categories": {
+        "orders": "Zamówienia i dostawy",
+        "invoices": "Faktury i płatności",
+        "rfq": "Zapytania ofertowe",
+        "risk": "Ryzyko i weryfikacja firmy",
+        "platform": "Nowości platformy"
+      },
+      "on": "Włączone",
+      "off": "Wyłączone",
+      "always": "Zawsze (transakcyjne)",
+      "sound": "Dźwięk przy nowym powiadomieniu",
+      "digest": "Podsumowanie dnia e-mailem o 17:00",
+      "lockedNote": "Wiadomości transakcyjne (faktury, weryfikacja) wysyłamy zawsze — wymagają tego przepisy i regulamin."
+    },
+    "profile": {
+      "title": "Mój profil",
+      "subtitle": "Dane konta pochodzą z Keycloak — hasło zmienisz na stronie konta",
+      "account": "Konto",
+      "name": "Imię i nazwisko",
+      "email": "E-mail",
+      "company": "Firma",
+      "roles": "Role",
+      "changePassword": "Zmień hasło",
+      "preferences": "Preferencje",
+      "language": "Język",
+      "theme": "Motyw",
+      "themes": {
+        "light": "Jasny",
+        "dark": "Ciemny",
+        "system": "Systemowy"
+      },
+      "privacy": "Prywatność (RODO)",
+      "privacyText": "Pobierz kopię swoich danych osobowych w formacie JSON. Link wyślemy e-mailem.",
+      "download": "Pobierz moje dane",
+      "sessions": "Sesje",
+      "active": "Aktywna"
+    },
+    "gdpr": {
+      "title": "Eksport danych osobowych",
+      "submit": "Przygotuj eksport",
+      "contains": "Plik JSON będzie zawierał:",
+      "account": "Dane konta i preferencje",
+      "accountCaption": "imię, e-mail, język, motyw",
+      "roles": "Role i historia logowań",
+      "rolesCaption": "ostatnie 12 miesięcy",
+      "activity": "Twoje działania",
+      "activityCaption": "zamówienia, zapytania, komentarze — jako autor",
+      "note": "Dane firmy (faktury, ceny) nie są danymi osobowymi i nie trafią do eksportu. Link wyślemy e-mailem, ważny 7 dni.",
+      "errorTitle": "Nie udało się zlecić eksportu"
+    },
+    "session": {
+      "title": "Sesja wkrótce wygaśnie",
+      "description": "Wylogujemy Cię za {{time}} z powodu braku aktywności.",
+      "remaining": "Pozostały czas",
+      "note": "Niezapisane zmiany w formularzach zostaną utracone. Szkice kreatorów są zapisane.",
+      "logout": "Wyloguj",
+      "extend": "Przedłuż sesję"
+    },
+    "unsaved": {
+      "title": "Niezapisane zmiany",
+      "text": "Masz niezapisane zmiany. Jeśli wyjdziesz, zostaną utracone.",
+      "textWithDraft": "Masz niezapisane zmiany w tym kroku. Poprzednie kroki są zapisane jako szkic.",
+      "stay": "Zostań",
+      "discard": "Odrzuć zmiany",
+      "saveDraft": "Zapisz szkic i wyjdź"
+    },
+    "pdf": {
+      "title": "Podgląd dokumentu PDF",
+      "generatingTitle": "Generujemy dokument PDF…",
+      "generatingText": "To potrwa kilka sekund.",
+      "errorTitle": "Dokument niedostępny",
+      "errorText": "Nie udało się pobrać pliku. Spróbuj ponownie lub podaj identyfikator zgłoszenia {{id}}.",
+      "print": "Drukuj",
+      "download": "Pobierz PDF"
+    },
+    "toasts": {
+      "copiedId": "Skopiowano identyfikator",
+      "markedRead": "Oznaczono jako przeczytane",
+      "settingsSaved": "Zapisano ustawienia",
+      "exportRequested": "Eksport w przygotowaniu — wyślemy e-mail",
+      "downloading": "Pobieranie: {{name}}",
+      "printing": "Otwieranie podglądu wydruku…"
+    },
+    "states": {
+      "noPermissionTitle": "Nie masz dostępu do tej strony",
+      "whoGrants": "Kto może nadać uprawnienia?",
+      "whoGrantsText": "Role w firmie nadaje administrator firmy (sekcja „Pracownicy”). Role platformy nadaje administrator platformy.",
+      "notFoundTitle": "Nie znaleziono",
+      "notFoundText": "Ten zasób nie istnieje lub nie masz do niego dostępu. Sprawdź numer albo wróć do listy.",
+      "backToList": "Wróć do listy",
+      "serviceTitle": "Usługa chwilowo niedostępna",
+      "serviceText": "Nie udało się wczytać danych. Spróbuj ponownie za chwilę — jeśli problem się powtarza, podaj identyfikator zgłoszenia.",
+      "noWorkspaceTitle": "Nie masz jeszcze dostępu do żadnej przestrzeni",
+      "noWorkspaceText": "Twoje konto nie ma przypisanych ról. Poproś administratora firmy o nadanie uprawnień."
+    },
+    "checklist": {
+      "ok": "OK",
+      "running": "Trwa",
+      "todo": "Czeka",
+      "error": "Błąd"
+    },
+    "mobile": {
+      "offline": "Offline"
+    },
+    "workspaceScope": {
+      "buyer": "Katalog, koszyk, zamówienia, przetargi",
+      "supplier": "Oferty, cenniki, realizacja zamówień",
+      "warehouse": "Stany, przyjęcia, wydania, załadunki",
+      "logistics": "Planowanie tras, kursy, flota, rampy",
+      "driver": "Kurs dnia, odbiory i doręczenia",
+      "platform": "Weryfikacja firm, katalog, ryzyko, rozliczenia",
+      "company": "Profil, użytkownicy, role, integracje"
+    },
+    "workspacePicker": {
+      "title": "Wybierz przestrzeń roboczą",
+      "subtitle": "{{name}} · {{company}} — dostępne przestrzenie wynikają z Twoich ról",
+      "subtitleNoCompany": "{{name}} — dostępne przestrzenie wynikają z Twoich ról",
+      "open": "Otwórz",
+      "needsCapability": "Przestrzeń „{{title}}” będzie dostępna po dodaniu zdolności {{capability}} w profilu firmy.",
+      "remember": "Zapamiętamy wybór — następnym razem otworzysz od razu ostatnią przestrzeń.",
+      "redirecting": "Otwieramy przestrzeń „{{title}}”…"
+    },
+    "landing": {
+      "eyebrow": "Hurtowy marketplace B2B z własną logistyką",
+      "title": "Kupuj od wielu sprzedawców w jednym koszyku. Dostawę zaplanujemy za Ciebie.",
+      "text": "Jeden katalog produktów od zweryfikowanych hurtowni, zapytania ofertowe z porównaniem cen z dostawą i trasy łączące zamówienia wielu firm w jeden kurs.",
+      "login": "Zaloguj się",
+      "register": "Zarejestruj firmę",
+      "openWorkspace": "Przejdź do przestrzeni",
+      "howItWorks": "Jak to działa",
+      "mapLabel": "Schemat tras: przesyłki kilku sprzedawców połączone w kursy",
+      "steps": {
+        "register": {
+          "title": "1. Zarejestruj firmę",
+          "text": "Podaj NIP — dane z rejestrów (KRS, CEIDG, VIES, Biała lista VAT) uzupełnimy automatycznie. Weryfikacja trwa do 24 godzin.",
+          "chip": "Weryfikacja"
+        },
+        "trade": {
+          "title": "2. Kupuj lub sprzedawaj",
+          "text": "Zamawiaj z katalogu albo ogłoś zapytanie ofertowe. Sprzedawcy dodają oferty do wspólnego katalogu produktów.",
+          "chip": "Katalog i zapytania"
+        },
+        "deliver": {
+          "title": "3. Dostawa flotą platformy",
+          "text": "Codziennie o 15:00 planujemy trasy, łącząc przesyłki wielu sprzedawców. Śledzisz kurs i odbierasz z podpisem elektronicznym.",
+          "chip": "Trasy i PoD"
+        }
+      },
+      "footer": "© 2026 Nexlify SCM · Regulamin · Polityka prywatności (RODO) · Kontakt"
+    }
   }
 }

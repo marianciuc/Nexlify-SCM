@@ -1,79 +1,70 @@
-import {useState} from 'react';
-import {useTranslation} from 'react-i18next';
+import { useNavigate } from '@tanstack/react-router';
+import * as React from 'react';
 
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import {useAuth} from '@/hooks/useAuthContext';
-import {useSessionTimeout} from '@/hooks/useSessionTimeout';
+import { SessionExpiryDialog } from '@/components/shell/SessionExpiryDialog';
+import { useSessionTimeout } from '@/hooks/useSessionTimeout';
+import useAuthStore from '@/service/auth/auth-store';
 
-export function SessionTimeoutProvider({children}: { children: React.ReactNode }) {
-    const {t} = useTranslation();
-    const {logout} = useAuth();
-    const [showWarning, setShowWarning] = useState(false);
-    const [isLoggingOut, setIsLoggingOut] = useState(false);
+const TIMEOUT_MINUTES = 30;
+const WARNING_MINUTES = 5;
 
-    const {resetTimer} = useSessionTimeout({
-        timeoutMinutes: 30,
-        warningMinutes: 5,
-        onWarning: () => setShowWarning(true),
-        onTimeout: () => {
-            setShowWarning(false);
-            handleLogout();
-        },
-    });
+/**
+ * Idle session guard of the shell: after 25 min without activity DLG-001 counts down the last 5 min.
+ * "Przedłuż sesję" refreshes the token; "Wyloguj" / timeout → SCR-001 (84 DLG-001.02).
+ */
+export function SessionTimeoutProvider({ children }: { children: React.ReactNode }) {
+  const navigate = useNavigate();
+  const [warningSince, setWarningSince] = React.useState<number | null>(null);
+  const [now, setNow] = React.useState(() => Date.now());
+  const [extending, setExtending] = React.useState(false);
 
-    const handleExtendSession = () => {
-        setShowWarning(false);
-        resetTimer();
-    };
+  const onWarning = React.useCallback(() => setWarningSince(Date.now()), []);
+  const onTimeout = React.useCallback(() => {
+    setWarningSince(null);
+    // Idle timeout ends the session exactly like "Wyloguj" (server logout + local tokens cleared).
+    useAuthStore.getState().logout();
+    void navigate({ to: '/' });
+  }, [navigate]);
 
-    const handleLogout = async () => {
-        setIsLoggingOut(true);
-        try {
-            await logout();
-        } catch {
-            // Handle logout error
-        } finally {
-            setIsLoggingOut(false);
-            setShowWarning(false);
-        }
-    };
+  const { resetTimer } = useSessionTimeout({ timeoutMinutes: TIMEOUT_MINUTES, warningMinutes: WARNING_MINUTES, onWarning, onTimeout });
 
-    return (
-        <>
-            {children}
+  React.useEffect(() => {
+    if (warningSince === null) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [warningSince]);
 
-            <AlertDialog open={showWarning} onOpenChange={setShowWarning}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>
-                            {t('auth.sessionTimeout.title', 'Session Timeout Warning')}
-                        </AlertDialogTitle>
-                        <AlertDialogDescription>
-                            {t(
-                                'auth.sessionTimeout.message',
-                                'Your session will expire in 5 minutes due to inactivity. Would you like to extend your session?'
-                            )}
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel onClick={handleLogout} disabled={isLoggingOut}>
-                            {t('auth.sessionTimeout.logout', 'Logout Now')}
-                        </AlertDialogCancel>
-                        <AlertDialogAction onClick={handleExtendSession} disabled={isLoggingOut}>
-                            {t('auth.sessionTimeout.extend', 'Extend Session')}
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
-        </>
-    );
+  const total = WARNING_MINUTES * 60;
+  const secondsLeft = warningSince === null ? total : total - (now - warningSince) / 1000;
+
+  const extend = async () => {
+    setExtending(true);
+    try {
+      await useAuthStore.getState().refreshToken();
+    } finally {
+      setExtending(false);
+      setWarningSince(null);
+      resetTimer();
+    }
+  };
+
+  const logout = () => {
+    setWarningSince(null);
+    useAuthStore.getState().logout();
+    void navigate({ to: '/' });
+  };
+
+  return (
+    <>
+      {children}
+      <SessionExpiryDialog
+        open={warningSince !== null}
+        secondsLeft={secondsLeft}
+        totalSeconds={total}
+        onExtend={() => void extend()}
+        onLogout={logout}
+        extending={extending}
+      />
+    </>
+  );
 }

@@ -10,12 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SupplierRouteRouteImport } from './routes/supplier/route'
+import { Route as SettingsRouteRouteImport } from './routes/settings/route'
+import { Route as NotificationsRouteRouteImport } from './routes/notifications/route'
 import { Route as LogisticsRouteRouteImport } from './routes/logistics/route'
 import { Route as DriverRouteRouteImport } from './routes/driver/route'
 import { Route as CompanyRouteRouteImport } from './routes/company/route'
 import { Route as BuyerRouteRouteImport } from './routes/buyer/route'
 import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as WorkspaceIndexRouteImport } from './routes/workspace/index'
+import { Route as SettingsIndexRouteImport } from './routes/settings/index'
+import { Route as NotificationsIndexRouteImport } from './routes/notifications/index'
 import { Route as DriverIndexRouteImport } from './routes/driver/index'
 import { Route as CompanyIndexRouteImport } from './routes/company/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
@@ -25,6 +30,8 @@ import { Route as SupplierProductsRouteImport } from './routes/supplier/products
 import { Route as SupplierPricingRouteImport } from './routes/supplier/pricing'
 import { Route as SupplierOrdersRouteImport } from './routes/supplier/orders'
 import { Route as SupplierDashboardRouteImport } from './routes/supplier/dashboard'
+import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
+import { Route as SettingsNotificationsRouteImport } from './routes/settings/notifications'
 import { Route as LogisticsSettingsRouteImport } from './routes/logistics/settings'
 import { Route as LogisticsRoutesRouteImport } from './routes/logistics/routes'
 import { Route as LogisticsMapRouteImport } from './routes/logistics/map'
@@ -43,7 +50,7 @@ import { Route as BuyerClaimsRouteImport } from './routes/buyer/claims'
 import { Route as BuyerCheckoutRouteImport } from './routes/buyer/checkout'
 import { Route as BuyerCatalogRouteImport } from './routes/buyer/catalog'
 import { Route as BuyerCartRouteImport } from './routes/buyer/cart'
-import { Route as AuthRegisterRouteImport } from './routes/auth/register'
+import { Route as AuthSetPasswordRouteImport } from './routes/auth/set-password'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
@@ -59,6 +66,7 @@ import { Route as BuyerRequestsIndexRouteImport } from './routes/buyer/requests.
 import { Route as BuyerOrdersIndexRouteImport } from './routes/buyer/orders.index'
 import { Route as BuyerInvoicesIndexRouteImport } from './routes/buyer/invoices.index'
 import { Route as BuyerCatalogIndexRouteImport } from './routes/buyer/catalog.index'
+import { Route as AuthRegisterIndexRouteImport } from './routes/auth/register.index'
 import { Route as AdminUsersIndexRouteImport } from './routes/admin/users.index'
 import { Route as SupplierProductsNewRouteImport } from './routes/supplier/products.new'
 import { Route as SupplierProductsSkuRouteImport } from './routes/supplier/products.$sku'
@@ -76,6 +84,7 @@ import { Route as BuyerRequestsRequestIdRouteImport } from './routes/buyer/reque
 import { Route as BuyerOrdersOrderIdRouteImport } from './routes/buyer/orders.$orderId'
 import { Route as BuyerInvoicesInvoiceIdRouteImport } from './routes/buyer/invoices.$invoiceId'
 import { Route as BuyerCatalogSkuRouteImport } from './routes/buyer/catalog.$sku'
+import { Route as AuthRegisterDoneRouteImport } from './routes/auth/register.done'
 import { Route as AdminUsersVerificationRouteImport } from './routes/admin/users.verification'
 import { Route as AdminUsersTenantIdRouteImport } from './routes/admin/users.$tenantId'
 import { Route as SupplierOrdersOrderIdFulfillmentRouteImport } from './routes/supplier/orders.$orderId.fulfillment'
@@ -84,6 +93,16 @@ import { Route as SupplierBidsRfqIdSubmitRouteImport } from './routes/supplier/b
 const SupplierRouteRoute = SupplierRouteRouteImport.update({
   id: '/supplier',
   path: '/supplier',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRouteRoute = SettingsRouteRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificationsRouteRoute = NotificationsRouteRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LogisticsRouteRoute = LogisticsRouteRouteImport.update({
@@ -115,6 +134,21 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const WorkspaceIndexRoute = WorkspaceIndexRouteImport.update({
+  id: '/workspace/',
+  path: '/workspace/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsIndexRoute = SettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
+const NotificationsIndexRoute = NotificationsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => NotificationsRouteRoute,
 } as any)
 const DriverIndexRoute = DriverIndexRouteImport.update({
   id: '/',
@@ -160,6 +194,16 @@ const SupplierDashboardRoute = SupplierDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
   getParentRoute: () => SupplierRouteRoute,
+} as any)
+const SettingsProfileRoute = SettingsProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
+const SettingsNotificationsRoute = SettingsNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => SettingsRouteRoute,
 } as any)
 const LogisticsSettingsRoute = LogisticsSettingsRouteImport.update({
   id: '/settings',
@@ -251,9 +295,9 @@ const BuyerCartRoute = BuyerCartRouteImport.update({
   path: '/cart',
   getParentRoute: () => BuyerRouteRoute,
 } as any)
-const AuthRegisterRoute = AuthRegisterRouteImport.update({
-  id: '/auth/register',
-  path: '/auth/register',
+const AuthSetPasswordRoute = AuthSetPasswordRouteImport.update({
+  id: '/auth/set-password',
+  path: '/auth/set-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthLoginRoute = AuthLoginRouteImport.update({
@@ -330,6 +374,11 @@ const BuyerCatalogIndexRoute = BuyerCatalogIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => BuyerCatalogRoute,
+} as any)
+const AuthRegisterIndexRoute = AuthRegisterIndexRouteImport.update({
+  id: '/auth/register/',
+  path: '/auth/register/',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AdminUsersIndexRoute = AdminUsersIndexRouteImport.update({
   id: '/',
@@ -418,6 +467,11 @@ const BuyerCatalogSkuRoute = BuyerCatalogSkuRouteImport.update({
   path: '/$sku',
   getParentRoute: () => BuyerCatalogRoute,
 } as any)
+const AuthRegisterDoneRoute = AuthRegisterDoneRouteImport.update({
+  id: '/auth/register/done',
+  path: '/auth/register/done',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminUsersVerificationRoute = AdminUsersVerificationRouteImport.update({
   id: '/verification',
   path: '/verification',
@@ -447,6 +501,8 @@ export interface FileRoutesByFullPath {
   '/company': typeof CompanyRouteRouteWithChildren
   '/driver': typeof DriverRouteRouteWithChildren
   '/logistics': typeof LogisticsRouteRouteWithChildren
+  '/notifications': typeof NotificationsRouteRouteWithChildren
+  '/settings': typeof SettingsRouteRouteWithChildren
   '/supplier': typeof SupplierRouteRouteWithChildren
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -454,7 +510,7 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AdminUsersRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
-  '/auth/register': typeof AuthRegisterRoute
+  '/auth/set-password': typeof AuthSetPasswordRoute
   '/buyer/cart': typeof BuyerCartRoute
   '/buyer/catalog': typeof BuyerCatalogRouteWithChildren
   '/buyer/checkout': typeof BuyerCheckoutRoute
@@ -473,6 +529,8 @@ export interface FileRoutesByFullPath {
   '/logistics/map': typeof LogisticsMapRoute
   '/logistics/routes': typeof LogisticsRoutesRouteWithChildren
   '/logistics/settings': typeof LogisticsSettingsRoute
+  '/settings/notifications': typeof SettingsNotificationsRoute
+  '/settings/profile': typeof SettingsProfileRoute
   '/supplier/dashboard': typeof SupplierDashboardRoute
   '/supplier/orders': typeof SupplierOrdersRouteWithChildren
   '/supplier/pricing': typeof SupplierPricingRouteWithChildren
@@ -482,8 +540,12 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/company/': typeof CompanyIndexRoute
   '/driver/': typeof DriverIndexRoute
+  '/notifications/': typeof NotificationsIndexRoute
+  '/settings/': typeof SettingsIndexRoute
+  '/workspace': typeof WorkspaceIndexRoute
   '/admin/users/$tenantId': typeof AdminUsersTenantIdRoute
   '/admin/users/verification': typeof AdminUsersVerificationRoute
+  '/auth/register/done': typeof AuthRegisterDoneRoute
   '/buyer/catalog/$sku': typeof BuyerCatalogSkuRoute
   '/buyer/invoices/$invoiceId': typeof BuyerInvoicesInvoiceIdRoute
   '/buyer/orders/$orderId': typeof BuyerOrdersOrderIdRoute
@@ -501,6 +563,7 @@ export interface FileRoutesByFullPath {
   '/supplier/products/$sku': typeof SupplierProductsSkuRoute
   '/supplier/products/new': typeof SupplierProductsNewRoute
   '/admin/users/': typeof AdminUsersIndexRoute
+  '/auth/register': typeof AuthRegisterIndexRoute
   '/buyer/catalog/': typeof BuyerCatalogIndexRoute
   '/buyer/invoices/': typeof BuyerInvoicesIndexRoute
   '/buyer/orders/': typeof BuyerOrdersIndexRoute
@@ -523,7 +586,7 @@ export interface FileRoutesByTo {
   '/admin/system-audit': typeof AdminSystemAuditRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
-  '/auth/register': typeof AuthRegisterRoute
+  '/auth/set-password': typeof AuthSetPasswordRoute
   '/buyer/cart': typeof BuyerCartRoute
   '/buyer/checkout': typeof BuyerCheckoutRoute
   '/buyer/claims': typeof BuyerClaimsRoute
@@ -536,14 +599,20 @@ export interface FileRoutesByTo {
   '/logistics/ecmr': typeof LogisticsEcmrRoute
   '/logistics/map': typeof LogisticsMapRoute
   '/logistics/settings': typeof LogisticsSettingsRoute
+  '/settings/notifications': typeof SettingsNotificationsRoute
+  '/settings/profile': typeof SettingsProfileRoute
   '/supplier/dashboard': typeof SupplierDashboardRoute
   '/supplier/scorecard': typeof SupplierScorecardRoute
   '/supplier/settings': typeof SupplierSettingsRoute
   '/admin': typeof AdminIndexRoute
   '/company': typeof CompanyIndexRoute
   '/driver': typeof DriverIndexRoute
+  '/notifications': typeof NotificationsIndexRoute
+  '/settings': typeof SettingsIndexRoute
+  '/workspace': typeof WorkspaceIndexRoute
   '/admin/users/$tenantId': typeof AdminUsersTenantIdRoute
   '/admin/users/verification': typeof AdminUsersVerificationRoute
+  '/auth/register/done': typeof AuthRegisterDoneRoute
   '/buyer/catalog/$sku': typeof BuyerCatalogSkuRoute
   '/buyer/invoices/$invoiceId': typeof BuyerInvoicesInvoiceIdRoute
   '/buyer/orders/$orderId': typeof BuyerOrdersOrderIdRoute
@@ -561,6 +630,7 @@ export interface FileRoutesByTo {
   '/supplier/products/$sku': typeof SupplierProductsSkuRoute
   '/supplier/products/new': typeof SupplierProductsNewRoute
   '/admin/users': typeof AdminUsersIndexRoute
+  '/auth/register': typeof AuthRegisterIndexRoute
   '/buyer/catalog': typeof BuyerCatalogIndexRoute
   '/buyer/invoices': typeof BuyerInvoicesIndexRoute
   '/buyer/orders': typeof BuyerOrdersIndexRoute
@@ -581,6 +651,8 @@ export interface FileRoutesById {
   '/company': typeof CompanyRouteRouteWithChildren
   '/driver': typeof DriverRouteRouteWithChildren
   '/logistics': typeof LogisticsRouteRouteWithChildren
+  '/notifications': typeof NotificationsRouteRouteWithChildren
+  '/settings': typeof SettingsRouteRouteWithChildren
   '/supplier': typeof SupplierRouteRouteWithChildren
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -588,7 +660,7 @@ export interface FileRoutesById {
   '/admin/users': typeof AdminUsersRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
-  '/auth/register': typeof AuthRegisterRoute
+  '/auth/set-password': typeof AuthSetPasswordRoute
   '/buyer/cart': typeof BuyerCartRoute
   '/buyer/catalog': typeof BuyerCatalogRouteWithChildren
   '/buyer/checkout': typeof BuyerCheckoutRoute
@@ -607,6 +679,8 @@ export interface FileRoutesById {
   '/logistics/map': typeof LogisticsMapRoute
   '/logistics/routes': typeof LogisticsRoutesRouteWithChildren
   '/logistics/settings': typeof LogisticsSettingsRoute
+  '/settings/notifications': typeof SettingsNotificationsRoute
+  '/settings/profile': typeof SettingsProfileRoute
   '/supplier/dashboard': typeof SupplierDashboardRoute
   '/supplier/orders': typeof SupplierOrdersRouteWithChildren
   '/supplier/pricing': typeof SupplierPricingRouteWithChildren
@@ -616,8 +690,12 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/company/': typeof CompanyIndexRoute
   '/driver/': typeof DriverIndexRoute
+  '/notifications/': typeof NotificationsIndexRoute
+  '/settings/': typeof SettingsIndexRoute
+  '/workspace/': typeof WorkspaceIndexRoute
   '/admin/users/$tenantId': typeof AdminUsersTenantIdRoute
   '/admin/users/verification': typeof AdminUsersVerificationRoute
+  '/auth/register/done': typeof AuthRegisterDoneRoute
   '/buyer/catalog/$sku': typeof BuyerCatalogSkuRoute
   '/buyer/invoices/$invoiceId': typeof BuyerInvoicesInvoiceIdRoute
   '/buyer/orders/$orderId': typeof BuyerOrdersOrderIdRoute
@@ -635,6 +713,7 @@ export interface FileRoutesById {
   '/supplier/products/$sku': typeof SupplierProductsSkuRoute
   '/supplier/products/new': typeof SupplierProductsNewRoute
   '/admin/users/': typeof AdminUsersIndexRoute
+  '/auth/register/': typeof AuthRegisterIndexRoute
   '/buyer/catalog/': typeof BuyerCatalogIndexRoute
   '/buyer/invoices/': typeof BuyerInvoicesIndexRoute
   '/buyer/orders/': typeof BuyerOrdersIndexRoute
@@ -656,6 +735,8 @@ export interface FileRouteTypes {
     | '/company'
     | '/driver'
     | '/logistics'
+    | '/notifications'
+    | '/settings'
     | '/supplier'
     | '/admin/analytics'
     | '/admin/settings'
@@ -663,7 +744,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/auth/callback'
     | '/auth/login'
-    | '/auth/register'
+    | '/auth/set-password'
     | '/buyer/cart'
     | '/buyer/catalog'
     | '/buyer/checkout'
@@ -682,6 +763,8 @@ export interface FileRouteTypes {
     | '/logistics/map'
     | '/logistics/routes'
     | '/logistics/settings'
+    | '/settings/notifications'
+    | '/settings/profile'
     | '/supplier/dashboard'
     | '/supplier/orders'
     | '/supplier/pricing'
@@ -691,8 +774,12 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/company/'
     | '/driver/'
+    | '/notifications/'
+    | '/settings/'
+    | '/workspace'
     | '/admin/users/$tenantId'
     | '/admin/users/verification'
+    | '/auth/register/done'
     | '/buyer/catalog/$sku'
     | '/buyer/invoices/$invoiceId'
     | '/buyer/orders/$orderId'
@@ -710,6 +797,7 @@ export interface FileRouteTypes {
     | '/supplier/products/$sku'
     | '/supplier/products/new'
     | '/admin/users/'
+    | '/auth/register'
     | '/buyer/catalog/'
     | '/buyer/invoices/'
     | '/buyer/orders/'
@@ -732,7 +820,7 @@ export interface FileRouteTypes {
     | '/admin/system-audit'
     | '/auth/callback'
     | '/auth/login'
-    | '/auth/register'
+    | '/auth/set-password'
     | '/buyer/cart'
     | '/buyer/checkout'
     | '/buyer/claims'
@@ -745,14 +833,20 @@ export interface FileRouteTypes {
     | '/logistics/ecmr'
     | '/logistics/map'
     | '/logistics/settings'
+    | '/settings/notifications'
+    | '/settings/profile'
     | '/supplier/dashboard'
     | '/supplier/scorecard'
     | '/supplier/settings'
     | '/admin'
     | '/company'
     | '/driver'
+    | '/notifications'
+    | '/settings'
+    | '/workspace'
     | '/admin/users/$tenantId'
     | '/admin/users/verification'
+    | '/auth/register/done'
     | '/buyer/catalog/$sku'
     | '/buyer/invoices/$invoiceId'
     | '/buyer/orders/$orderId'
@@ -770,6 +864,7 @@ export interface FileRouteTypes {
     | '/supplier/products/$sku'
     | '/supplier/products/new'
     | '/admin/users'
+    | '/auth/register'
     | '/buyer/catalog'
     | '/buyer/invoices'
     | '/buyer/orders'
@@ -789,6 +884,8 @@ export interface FileRouteTypes {
     | '/company'
     | '/driver'
     | '/logistics'
+    | '/notifications'
+    | '/settings'
     | '/supplier'
     | '/admin/analytics'
     | '/admin/settings'
@@ -796,7 +893,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/auth/callback'
     | '/auth/login'
-    | '/auth/register'
+    | '/auth/set-password'
     | '/buyer/cart'
     | '/buyer/catalog'
     | '/buyer/checkout'
@@ -815,6 +912,8 @@ export interface FileRouteTypes {
     | '/logistics/map'
     | '/logistics/routes'
     | '/logistics/settings'
+    | '/settings/notifications'
+    | '/settings/profile'
     | '/supplier/dashboard'
     | '/supplier/orders'
     | '/supplier/pricing'
@@ -824,8 +923,12 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/company/'
     | '/driver/'
+    | '/notifications/'
+    | '/settings/'
+    | '/workspace/'
     | '/admin/users/$tenantId'
     | '/admin/users/verification'
+    | '/auth/register/done'
     | '/buyer/catalog/$sku'
     | '/buyer/invoices/$invoiceId'
     | '/buyer/orders/$orderId'
@@ -843,6 +946,7 @@ export interface FileRouteTypes {
     | '/supplier/products/$sku'
     | '/supplier/products/new'
     | '/admin/users/'
+    | '/auth/register/'
     | '/buyer/catalog/'
     | '/buyer/invoices/'
     | '/buyer/orders/'
@@ -863,11 +967,16 @@ export interface RootRouteChildren {
   CompanyRouteRoute: typeof CompanyRouteRouteWithChildren
   DriverRouteRoute: typeof DriverRouteRouteWithChildren
   LogisticsRouteRoute: typeof LogisticsRouteRouteWithChildren
+  NotificationsRouteRoute: typeof NotificationsRouteRouteWithChildren
+  SettingsRouteRoute: typeof SettingsRouteRouteWithChildren
   SupplierRouteRoute: typeof SupplierRouteRouteWithChildren
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthLoginRoute: typeof AuthLoginRoute
-  AuthRegisterRoute: typeof AuthRegisterRoute
+  AuthSetPasswordRoute: typeof AuthSetPasswordRoute
   DevComponentsRoute: typeof DevComponentsRoute
+  WorkspaceIndexRoute: typeof WorkspaceIndexRoute
+  AuthRegisterDoneRoute: typeof AuthRegisterDoneRoute
+  AuthRegisterIndexRoute: typeof AuthRegisterIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -877,6 +986,20 @@ declare module '@tanstack/react-router' {
       path: '/supplier'
       fullPath: '/supplier'
       preLoaderRoute: typeof SupplierRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notifications': {
+      id: '/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof NotificationsRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/logistics': {
@@ -920,6 +1043,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/workspace/': {
+      id: '/workspace/'
+      path: '/workspace'
+      fullPath: '/workspace'
+      preLoaderRoute: typeof WorkspaceIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/': {
+      id: '/settings/'
+      path: '/'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof SettingsIndexRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
+    '/notifications/': {
+      id: '/notifications/'
+      path: '/'
+      fullPath: '/notifications/'
+      preLoaderRoute: typeof NotificationsIndexRouteImport
+      parentRoute: typeof NotificationsRouteRoute
     }
     '/driver/': {
       id: '/driver/'
@@ -983,6 +1127,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/supplier/dashboard'
       preLoaderRoute: typeof SupplierDashboardRouteImport
       parentRoute: typeof SupplierRouteRoute
+    }
+    '/settings/profile': {
+      id: '/settings/profile'
+      path: '/profile'
+      fullPath: '/settings/profile'
+      preLoaderRoute: typeof SettingsProfileRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
+    '/settings/notifications': {
+      id: '/settings/notifications'
+      path: '/notifications'
+      fullPath: '/settings/notifications'
+      preLoaderRoute: typeof SettingsNotificationsRouteImport
+      parentRoute: typeof SettingsRouteRoute
     }
     '/logistics/settings': {
       id: '/logistics/settings'
@@ -1110,11 +1268,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BuyerCartRouteImport
       parentRoute: typeof BuyerRouteRoute
     }
-    '/auth/register': {
-      id: '/auth/register'
-      path: '/auth/register'
-      fullPath: '/auth/register'
-      preLoaderRoute: typeof AuthRegisterRouteImport
+    '/auth/set-password': {
+      id: '/auth/set-password'
+      path: '/auth/set-password'
+      fullPath: '/auth/set-password'
+      preLoaderRoute: typeof AuthSetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/login': {
@@ -1221,6 +1379,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/buyer/catalog/'
       preLoaderRoute: typeof BuyerCatalogIndexRouteImport
       parentRoute: typeof BuyerCatalogRoute
+    }
+    '/auth/register/': {
+      id: '/auth/register/'
+      path: '/auth/register'
+      fullPath: '/auth/register'
+      preLoaderRoute: typeof AuthRegisterIndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/admin/users/': {
       id: '/admin/users/'
@@ -1340,6 +1505,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/buyer/catalog/$sku'
       preLoaderRoute: typeof BuyerCatalogSkuRouteImport
       parentRoute: typeof BuyerCatalogRoute
+    }
+    '/auth/register/done': {
+      id: '/auth/register/done'
+      path: '/auth/register/done'
+      fullPath: '/auth/register/done'
+      preLoaderRoute: typeof AuthRegisterDoneRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/admin/users/verification': {
       id: '/admin/users/verification'
@@ -1576,6 +1748,33 @@ const LogisticsRouteRouteWithChildren = LogisticsRouteRoute._addFileChildren(
   LogisticsRouteRouteChildren,
 )
 
+interface NotificationsRouteRouteChildren {
+  NotificationsIndexRoute: typeof NotificationsIndexRoute
+}
+
+const NotificationsRouteRouteChildren: NotificationsRouteRouteChildren = {
+  NotificationsIndexRoute: NotificationsIndexRoute,
+}
+
+const NotificationsRouteRouteWithChildren =
+  NotificationsRouteRoute._addFileChildren(NotificationsRouteRouteChildren)
+
+interface SettingsRouteRouteChildren {
+  SettingsNotificationsRoute: typeof SettingsNotificationsRoute
+  SettingsProfileRoute: typeof SettingsProfileRoute
+  SettingsIndexRoute: typeof SettingsIndexRoute
+}
+
+const SettingsRouteRouteChildren: SettingsRouteRouteChildren = {
+  SettingsNotificationsRoute: SettingsNotificationsRoute,
+  SettingsProfileRoute: SettingsProfileRoute,
+  SettingsIndexRoute: SettingsIndexRoute,
+}
+
+const SettingsRouteRouteWithChildren = SettingsRouteRoute._addFileChildren(
+  SettingsRouteRouteChildren,
+)
+
 interface SupplierOrdersRouteChildren {
   SupplierOrdersIndexRoute: typeof SupplierOrdersIndexRoute
   SupplierOrdersOrderIdFulfillmentRoute: typeof SupplierOrdersOrderIdFulfillmentRoute
@@ -1658,11 +1857,16 @@ const rootRouteChildren: RootRouteChildren = {
   CompanyRouteRoute: CompanyRouteRouteWithChildren,
   DriverRouteRoute: DriverRouteRouteWithChildren,
   LogisticsRouteRoute: LogisticsRouteRouteWithChildren,
+  NotificationsRouteRoute: NotificationsRouteRouteWithChildren,
+  SettingsRouteRoute: SettingsRouteRouteWithChildren,
   SupplierRouteRoute: SupplierRouteRouteWithChildren,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthLoginRoute: AuthLoginRoute,
-  AuthRegisterRoute: AuthRegisterRoute,
+  AuthSetPasswordRoute: AuthSetPasswordRoute,
   DevComponentsRoute: DevComponentsRoute,
+  WorkspaceIndexRoute: WorkspaceIndexRoute,
+  AuthRegisterDoneRoute: AuthRegisterDoneRoute,
+  AuthRegisterIndexRoute: AuthRegisterIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

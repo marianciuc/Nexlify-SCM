@@ -316,5 +316,140 @@
       "copied": "Skopiowano numer {{number}}",
       "copyFailed": "Nie udało się skopiować"
     }
+  },
+  "domain": {
+    "offerRow": {
+      "shipFrom": "Wysyłka z: {{city}}",
+      "orders_one": "{{formatted}} zamówienie",
+      "orders_few": "{{formatted}} zamówienia",
+      "orders_many": "{{formatted}} zamówień",
+      "orders_other": "{{formatted}} zamówienia",
+      "perUnit": "netto / {{unit}}",
+      "nextTier": "od {{qty}} {{price}}",
+      "moq": "MOQ {{qty}}",
+      "unavailable": "Niedostępna",
+      "provisional": "Produkt niezweryfikowany",
+      "add": "Dodaj",
+      "addToCart": "Dodaj do koszyka",
+      "addToCartFrom": "Dodaj do koszyka — {{seller}}"
+    },
+    "tierPrice": {
+      "label": "Progi cenowe",
+      "fromQty": "Od ilości",
+      "unitPrice": "Cena netto / {{unit}}",
+      "from": "od {{qty}}",
+      "qtyLabel": "Próg {{n}}: od ilości",
+      "priceLabel": "Próg {{n}}: cena netto",
+      "remove": "Usuń próg {{n}}",
+      "add": "Dodaj próg",
+      "errors": {
+        "qtyNotIncreasing": "Ilości muszą rosnąć ({{qty}} ≤ {{prev}}).",
+        "priceNotDecreasing": "Cena musi maleć wraz z ilością ({{qty}} > {{prev}}).",
+        "qtyInvalid": "Podaj ilość — co najmniej 1.",
+        "priceInvalid": "Podaj cenę większą od 0."
+      }
+    },
+    "margin": {
+      "label": "Marża",
+      "override": "Wyjątek zatwierdzony",
+      "approvedBy": "Zatwierdził: {{name}}, {{date}}",
+      "hint": {
+        "Good": "Powyżej celu {{target}} %.",
+        "Low": "Poniżej celu {{target}} %.",
+        "Below": "Minimum platformy {{minimum}} % — zapis zablokowany.",
+        "Override": "Wyjątek od minimum {{minimum}} %."
+      }
+    },
+    "quote": {
+      "title": "Wycena transportu",
+      "totalNet": "Razem netto",
+      "fallback": "Stawka szacunkowa — brak cennika przewoźnika.",
+      "approx": "Cena szacunkowa"
+    },
+    "deliveryWindow": {
+      "noSlots": "Brak wolnych slotów",
+      "noSurcharge": "Bez dopłaty"
+    },
+    "timeline": {
+      "failed": "nieudane"
+    },
+    "countdown": {
+      "overdue": "Po terminie {{value}}"
+    },
+    "matrix": {
+      "label": "Porównanie ofert",
+      "itemTarget": "Pozycja · cel",
+      "landedTotal": "Suma landed",
+      "noOffer": "Brak oferty",
+      "expired": "Oferta wygasła",
+      "best": "najlepsza oferta w wierszu",
+      "partial": "{{qty}} z {{requested}}",
+      "qtyLanded": "{{qty}} · landed {{landed}}",
+      "substitute": "Zamiennik: {{name}}",
+      "deviation": "{{value}} vs cel",
+      "deviationBelowSr": "o {{value}} poniżej ceny docelowej",
+      "deviationAboveSr": "o {{value}} powyżej ceny docelowej",
+      "shortlist": "Dodaj {{name}} do krótkiej listy",
+      "unshortlist": "Usuń {{name}} z krótkiej listy"
+    },
+    "award": {
+      "catalogCaption": "SKU {{sku}} · {{qty}}",
+      "freeTextCaption": "Pozycja tekstowa z zapytania · {{qty}}",
+      "pickProduct": "Wybierz produkt…",
+      "mapLabel": "Produkt z katalogu dla „{{item}}”",
+      "quantityFor": "Ilość — {{item}}",
+      "unmapped": "Wybierz produkt z katalogu"
+    },
+    "registry": {
+      "state": {
+        "OK": "Zgodne",
+        "Mismatch": "Niezgodność",
+        "Unavailable": "Rejestr niedostępny",
+        "Pending": "Sprawdzanie…"
+      },
+      "mismatchField": "niezgodne z deklaracją",
+      "retry": "Sprawdź ponownie"
+    },
+    "risk": {
+      "title": {
+        "Buyer": "Wynik ryzyka kupującego",
+        "KYB": "Ryzyko KYB"
+      },
+      "scoreSr": "Wynik {{score}} na 100",
+      "points": "pkt"
+    },
+    "checklist": {
+      "upload": "Prześlij",
+      "reupload": "Prześlij ponownie",
+      "complete": "Uzupełnij",
+      "status": {
+        "done": "gotowe",
+        "missing": "brakuje",
+        "rejected": "odrzucone"
+      }
+    },
+    "import": {
+      "rows": "Wiersze",
+      "saved": "Zapisane",
+      "errors": "Błędy",
+      "progress": "Postęp importu: {{percent}} %",
+      "row": "Wiersz",
+      "column": "Kolumna",
+      "error": "Błąd",
+      "download": "Pobierz raport błędów (CSV)"
+    },
+    "webhook": {
+      "ok": "{{code}} OK",
+      "retrying": "Ponowienie {{attempt}}/{{max}}",
+      "abandoned": "{{code}} · porzucono",
+      "timeout": "Brak odpowiedzi",
+      "next": "następna {{time}}",
+      "attempts_one": "{{count}} próba",
+      "attempts_few": "{{count}} próby",
+      "attempts_many": "{{count}} prób",
+      "attempts_other": "{{count}} próby",
+      "details": "Szczegóły",
+      "resend": "Wyślij ponownie"
+    }
   }
 }

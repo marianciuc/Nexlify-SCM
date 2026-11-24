@@ -245,5 +245,187 @@
         "co2Positive": "Współczynnik CO₂ musi być większy od zera"
       }
     }
+  },
+  "ops": {
+    "map": {
+      "viewLabel": "Pokaż jako tabelę",
+      "viewMap": "Mapa",
+      "viewTable": "Tabela",
+      "showTable": "Pokaż tabelę",
+      "loading": "Ładowanie mapy…",
+      "unavailableTitle": "Mapa jest chwilowo niedostępna",
+      "unavailableBody": "Dane tras są dostępne w widoku tabeli.",
+      "attribution": "© OpenStreetMap",
+      "zoomIn": "Przybliż",
+      "zoomOut": "Oddal",
+      "mapLabel": "Mapa",
+      "tableLabel": "Dane mapy w tabeli",
+      "depot": "Magazyn",
+      "stopMarker": "Trasa {{route}}, przystanek {{stop}}: {{name}}",
+      "vehicleMarker": "Pojazd {{name}}",
+      "destination": "Cel: {{name}}",
+      "col": {
+        "route": "Trasa",
+        "stop": "Przystanek",
+        "name": "Nazwa",
+        "vehicle": "Pojazd",
+        "position": "Położenie",
+        "eta": "ETA",
+        "details": "Szczegóły"
+      }
+    },
+    "legend": {
+      "show": "Pokaż trasę {{name}}",
+      "hide": "Ukryj trasę {{name}}",
+      "hidden": "ukryta",
+      "summary": "{{stops}} · {{distance}}",
+      "stops_one": "{{count}} przystanek",
+      "stops_few": "{{count}} przystanki",
+      "stops_many": "{{count}} przystanków",
+      "stops_other": "{{count}} przystanku"
+    },
+    "load": {
+      "metric": {
+        "weight": "Masa",
+        "pallets": "Palety",
+        "ldm": "LDM",
+        "volume": "Objętość"
+      },
+      "over": "Przekroczenie o {{amount}}",
+      "pallets_one": "{{count}} paletę",
+      "pallets_few": "{{count}} palety",
+      "pallets_many": "{{count}} palet",
+      "pallets_other": "{{count}} palety",
+      "level": {
+        "normal": "w normie",
+        "high": "blisko limitu",
+        "over": "przekroczono limit"
+      }
+    },
+    "truck": {
+      "label": "Plan załadunku",
+      "vehicle": {
+        "VAN": "Bus do 3,5 t · 6 palet",
+        "TRUCK": "Solówka 12 t · 16 palet",
+        "SEMI": "Naczepa 24 t · 33 palety"
+      },
+      "legendStop": "Przystanek 1 (rozładunek ostatni → przód)",
+      "pending": "Oczekuje",
+      "wrongOrder": "Zła kolejność",
+      "cab": "Kabina",
+      "slot": "Miejsce {{n}}: przystanek {{stop}}",
+      "slotWrong": "Miejsce {{n}}: przystanek {{stop}} — zła kolejność",
+      "slotEmpty": "Miejsce {{n}}: oczekuje"
+    },
+    "stop": {
+      "pickupTitle": "Odbiór · {{name}}",
+      "number": "Przystanek {{n}}",
+      "state": {
+        "current": "W trakcie",
+        "upcoming": "Następny",
+        "donePickup": "Załadowano",
+        "doneDelivery": "Doręczone",
+        "failed": "Niedoręczone"
+      },
+      "window": "Okno {{window}}",
+      "pallets_one": "{{count}} paleta",
+      "pallets_few": "{{count}} palety",
+      "pallets_many": "{{count}} palet",
+      "pallets_other": "{{count}} palety",
+      "reason": "Powód: {{reason}}",
+      "navigate": "Nawiguj",
+      "call": "Zadzwoń",
+      "scanPallets": "Skanuj palety",
+      "deliver": "Doręcz"
+    },
+    "offline": {
+      "offlineTitle": "Brak połączenia",
+      "offlineBody_one": "{{count}} zdarzenie czeka na wysłanie",
+      "offlineBody_few": "{{count}} zdarzenia czekają na wysłanie",
+      "offlineBody_many": "{{count}} zdarzeń czeka na wysłanie",
+      "offlineBody_other": "{{count}} zdarzenia czeka na wysłanie",
+      "offlineEmpty": "Zapiszemy i wyślemy później",
+      "syncingTitle": "Synchronizacja…",
+      "syncingBody_one": "Wysyłanie {{count}} zdarzenia",
+      "syncingBody_few": "Wysyłanie {{count}} zdarzeń",
+      "syncingBody_many": "Wysyłanie {{count}} zdarzeń",
+      "syncingBody_other": "Wysyłanie {{count}} zdarzenia",
+      "syncedTitle": "Zsynchronizowano",
+      "syncedBody": "Wszystkie zmiany wysłane · {{time}}"
+    },
+    "signature": {
+      "label": "Podpis odbiorcy",
+      "placeholder": "Podpisz palcem w polu",
+      "nameLabel": "Imię i nazwisko odbiorcy",
+      "clear": "Wyczyść podpis",
+      "canvas": "Pole podpisu. Podpisz palcem lub rysikiem; z klawiatury wpisz imię i nazwisko i użyj przycisku „Podpisz wpisanym imieniem”.",
+      "signed": "Podpis złożony",
+      "useTyped": "Podpisz wpisanym imieniem"
+    },
+    "photo": {
+      "label": "Zdjęcia dowodu doręczenia (min. {{min}})",
+      "take": "Zrób zdjęcie",
+      "remove": "Usuń zdjęcie {{n}}",
+      "alt": "Zdjęcie {{n}}",
+      "uploading": "Wysyłanie {{current}} z {{total}}…",
+      "queued": "W kolejce do wysłania"
+    },
+    "scanner": {
+      "viewfinder": "Podgląd aparatu",
+      "aim": "Skieruj aparat na etykietę SSCC",
+      "success": "SSCC {{code}}",
+      "permissionTitle": "Brak dostępu do aparatu",
+      "permissionBody": "Zezwól na aparat w ustawieniach lub wpisz kod ręcznie.",
+      "unsupportedTitle": "Skaner niedostępny",
+      "unsupportedBody": "To urządzenie nie odczytuje kodów aparatem. Wpisz kod ręcznie.",
+      "manual": "Wpisz kod ręcznie",
+      "manualLabel": "Kod SSCC",
+      "manualPlaceholder": "00590123450000012345",
+      "submit": "Zatwierdź",
+      "cancel": "Wróć do skanowania",
+      "invalid": "Wpisz 18 lub 20 cyfr kodu SSCC."
+    },
+    "dock": {
+      "dock": "Rampa",
+      "label": "Harmonogram ramp",
+      "now": "Teraz {{time}}",
+      "slot": "{{dock}}, {{from}}–{{to}}: {{label}}"
+    },
+    "hu": {
+      "progress": "Zeskanowano {{scanned}} z {{total}}",
+      "missing_one": "{{count}} brakująca",
+      "missing_few": "{{count}} brakujące",
+      "missing_many": "{{count}} brakujących",
+      "missing_other": "{{count}} brakującej",
+      "complete": "Komplet",
+      "wrong": "Nie należy do tego zlecenia",
+      "status": {
+        "scanned": "zeskanowano",
+        "pending": "oczekuje",
+        "error": "błąd"
+      },
+      "listLabel": "Jednostki ładunkowe"
+    },
+    "trace": {
+      "forward": "Śledzenie partii w przód — dokąd trafiła",
+      "backward": "Śledzenie partii wstecz — skąd pochodzi"
+    },
+    "cost": {
+      "label": "Podział kosztów dodatkowych",
+      "col": {
+        "item": "Pozycja",
+        "weight": "Masa",
+        "value": "Wartość",
+        "share": "Udział",
+        "allocated": "Koszt przypisany"
+      },
+      "total": "Razem",
+      "key": {
+        "weight": "masa",
+        "value": "wartość"
+      },
+      "match": "Suma zgodna z kosztem dodatkowym ({{cost}} {{amount}}). Klucz: {{key}}.",
+      "mismatch": "Różnica {{diff}} względem kosztu dodatkowego {{amount}} — popraw podział."
+    }
   }
 }

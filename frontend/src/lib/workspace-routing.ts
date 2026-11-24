@@ -33,9 +33,11 @@ export async function requireWorkspaceAccess(workspace: WorkspaceId, location?: 
   if (!isAuthenticated) throw redirect({ to: '/auth/login' });
 
   const subject = toAccessSubject(userData);
-  const allowed = location
-    ? canOpenPath(subject, location.pathname, location.search)
-    : canAccessWorkspaceFor(subject, workspace);
+  // A member of the workspace opening a screen of another role sees SCR-010 inside the shell
+  // (82 §3, rendered by AppShell); only users outside the workspace are redirected to their landing.
+  const allowed =
+    canAccessWorkspaceFor(subject, workspace) ||
+    (location ? canOpenPath(subject, location.pathname, location.search) : false);
   if (!allowed) {
     const target = getDefaultLandingPath(subject);
     if (location && target === location.pathname) return;

@@ -16,6 +16,13 @@ const routes: Array<{ path: string; role: Role }> = [
   { path: '/auth/login', role: null },
   { path: '/auth/register', role: null },
   { path: '/auth/callback?error=access_denied&error_description=Test', role: null },
+  { path: '/auth/callback?code=abc&state=forged', role: null },
+  { path: '/auth/register/done?email=a.kowalska%40braci-nowak.pl', role: null },
+  { path: '/auth/set-password?token=demo', role: null },
+  { path: '/auth/set-password?token=expired', role: null },
+  ...['/workspace', '/notifications', '/notifications?filter=all', '/settings/notifications', '/settings/profile', '/buyer/no-such-screen']
+    .map((path) => ({ path, role: 'owner' as const })),
+  ...['/workspace', '/notifications'].map((path) => ({ path, role: 'driver' as const })),
   ...[
     '/buyer', '/buyer/catalog', '/buyer/catalog/SKU-PAL-01', '/buyer/cart', '/buyer/checkout',
     '/buyer/claims', '/buyer/contracts', '/buyer/invoices', '/buyer/invoices/1', '/buyer/orders',
@@ -47,7 +54,7 @@ const routes: Array<{ path: string; role: Role }> = [
 ];
 
 for (const { path, role } of routes) {
-  test(`route renders without runtime errors: ${path}`, async ({ page }) => {
+  test(`route renders without runtime errors: ${path}${role ? ` [${role}]` : ""}`, async ({ page }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
     if (role) {
@@ -107,4 +114,33 @@ test('legacy roles no longer open any workspace', async ({ page }) => {
   });
   await page.goto('/admin/analytics');
   await expect(page).toHaveURL(/\/$/);
+});
+
+test('a forged OIDC state is rejected on the callback (SCR-004 · X1)', async ({ page }) => {
+  await page.goto('/auth/callback?code=abc&state=forged');
+  await expect(page.getByRole('link', { name: /Zaloguj się ponownie|Sign in again/ })).toBeVisible();
+});
+
+test('a user with one workspace skips the picker (SCR-007 auto-redirect)', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('access_token', 'e2e-local-token');
+    localStorage.setItem('user_data', JSON.stringify({
+      id: 'buyer', email: 'buyer@example.test', firstName: 'Buyer', lastName: 'Test',
+      roles: ['PURCHASER'], companyCapabilities: ['BUY'],
+    }));
+  });
+  await page.goto('/workspace');
+  await expect(page).toHaveURL(/\/buyer\//);
+});
+
+test('warehouse screens show the "Magazyn" breadcrumb', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('access_token', 'e2e-local-token');
+    localStorage.setItem('user_data', JSON.stringify({
+      id: 'wop', email: 'wop@example.test', firstName: 'Marta', lastName: 'Test',
+      roles: ['WAREHOUSE_OPERATOR'], companyCapabilities: ['BUY', 'SELL'],
+    }));
+  });
+  await page.goto('/supplier/inventory/map');
+  await expect(page.getByRole('navigation', { name: /Ścieżka|Breadcrumbs/ })).toContainText(/Magazyn|Warehouse/);
 });

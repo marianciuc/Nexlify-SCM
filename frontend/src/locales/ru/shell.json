@@ -277,5 +277,288 @@
     "alert": {
       "dismiss": "Dismiss message"
     }
+  },
+  "shell": {
+    "sidebar": {
+      "home": "Nexlify — home page",
+      "navigation": "Navigation"
+    },
+    "switcher": {
+      "label": "Workspace: {{title}}. Change workspace",
+      "heading": "Your workspaces",
+      "all": "All workspaces"
+    },
+    "topbar": {
+      "toggleSidebar": "Collapse or expand the side menu",
+      "breadcrumbs": "Breadcrumbs",
+      "notifications_one": "Notifications: {{count}} unread",
+      "notifications_other": "Notifications: {{count}} unread",
+      "themeDark": "Switch to dark theme",
+      "themeLight": "Switch to light theme",
+      "language": "Interface language: {{name}}",
+      "notifications_few": "Notifications: {{count}} unread",
+      "notifications_many": "Notifications: {{count}} unread"
+    },
+    "search": {
+      "open": "Search (⌘K)",
+      "title": "Search",
+      "placeholder": "Search orders, companies, SKU…",
+      "empty": "No results. Try another screen name.",
+      "account": "Account"
+    },
+    "userMenu": {
+      "open": "User menu: {{name}}",
+      "profile": "My profile",
+      "notifications": "Notification settings",
+      "logout": "Sign out"
+    },
+    "roles": {
+      "short": {
+        "OWN": "Administrator",
+        "BUY": "Buyer",
+        "SAL": "Sales",
+        "WOP": "Warehouse operator",
+        "WSV": "Warehouse supervisor",
+        "CFN": "Finance",
+        "ADM": "Platform administrator",
+        "VER": "Verifier",
+        "CAT": "Catalog moderator",
+        "PLN": "Planner",
+        "DSP": "Dispatcher",
+        "HUB": "Hub operator",
+        "DRV": "Driver",
+        "FIN": "Platform finance",
+        "MOD": "Moderator"
+      },
+      "long": {
+        "OWN": "Company administrator",
+        "BUY": "Buyer",
+        "SAL": "Sales manager",
+        "WOP": "Warehouse operator",
+        "WSV": "Warehouse supervisor",
+        "CFN": "Company finance",
+        "ADM": "Platform administrator",
+        "VER": "Verification officer",
+        "CAT": "Catalog moderator",
+        "PLN": "Logistics planner",
+        "DSP": "Dispatcher",
+        "HUB": "Hub operator",
+        "DRV": "Driver",
+        "FIN": "Finance officer",
+        "MOD": "Platform moderator"
+      }
+    },
+    "companyBanner": {
+      "NOT_VERIFIED": {
+        "title": "Your company is not verified yet",
+        "text": "You can browse the catalog. Orders and offers unlock after company verification.",
+        "action": "Complete verification"
+      },
+      "PENDING": {
+        "title": "Your company is awaiting verification",
+        "text": "Orders will be available once it is finished (usually 1 business day).",
+        "action": "Company verification"
+      },
+      "REVERIFICATION_DUE": {
+        "title_one": "Company verification expires in {{count}} day",
+        "title_other": "Company verification expires in {{count}} days",
+        "text": "Re-verification is required by {{date}}. Without it, placing orders will be suspended.",
+        "action": "Company verification",
+        "title_few": "Company verification expires in {{count}} days",
+        "title_many": "Company verification expires in {{count}} days"
+      },
+      "BLOCKED": {
+        "title": "Company blocked",
+        "text": "New orders and offers are suspended. Contact the verification team.",
+        "action": "Company verification"
+      }
+    },
+    "notifications": {
+      "title": "Notifications",
+      "subtitle": "Click to open the order, invoice or request",
+      "unread": "Unread",
+      "unreadCount_one": "{{count}} unread",
+      "unreadCount_other": "{{count}} unread",
+      "markAllRead": "Mark all as read",
+      "markAllFailed": "Could not mark notifications as read. Try again.",
+      "seeAll": "See all",
+      "settings": "Notification settings",
+      "panelEmpty": "Nothing new",
+      "empty": "No notifications",
+      "emptyFiltered": "No notifications in this category",
+      "listLabel": "Notification list",
+      "filters": {
+        "unread": "Unread",
+        "all": "All",
+        "orders": "Orders",
+        "payments": "Payments",
+        "risk": "Risk"
+      },
+      "unreadCount_few": "{{count}} unread",
+      "unreadCount_many": "{{count}} unread"
+    },
+    "preferences": {
+      "title": "Notification settings",
+      "subtitle": "Choose channels for each category",
+      "crumb": "Notifications",
+      "settingsCrumb": "Settings",
+      "save": "Save",
+      "saveFailed": "Could not save settings. Try again.",
+      "matrixLabel": "Notification channels by category",
+      "category": "Category",
+      "channels": {
+        "inApp": "In app",
+        "email": "E-mail"
+      },
+      "categories": {
+        "orders": "Orders and deliveries",
+        "invoices": "Invoices and payments",
+        "rfq": "Requests for quotation",
+        "risk": "Risk and company verification",
+        "platform": "Platform news"
+      },
+      "on": "On",
+      "off": "Off",
+      "always": "Always (transactional)",
+      "sound": "Sound on new notification",
+      "digest": "Daily summary by e-mail at 17:00",
+      "lockedNote": "Transactional messages (invoices, verification) are always sent — required by law and the terms of service."
+    },
+    "profile": {
+      "title": "My profile",
+      "subtitle": "Account data comes from Keycloak — change your password on the account page",
+      "account": "Account",
+      "name": "Full name",
+      "email": "E-mail",
+      "company": "Company",
+      "roles": "Roles",
+      "changePassword": "Change password",
+      "preferences": "Preferences",
+      "language": "Language",
+      "theme": "Theme",
+      "themes": {
+        "light": "Light",
+        "dark": "Dark",
+        "system": "System"
+      },
+      "privacy": "Privacy (GDPR)",
+      "privacyText": "Download a copy of your personal data as JSON. We will send the link by e-mail.",
+      "download": "Download my data",
+      "sessions": "Sessions",
+      "active": "Active"
+    },
+    "gdpr": {
+      "title": "Personal data export",
+      "submit": "Prepare export",
+      "contains": "The JSON file will contain:",
+      "account": "Account data and preferences",
+      "accountCaption": "name, e-mail, language, theme",
+      "roles": "Roles and sign-in history",
+      "rolesCaption": "last 12 months",
+      "activity": "Your actions",
+      "activityCaption": "orders, requests, comments — as the author",
+      "note": "Company data (invoices, prices) is not personal data and is not exported. The link is sent by e-mail and is valid for 7 days.",
+      "errorTitle": "Could not request the export"
+    },
+    "session": {
+      "title": "Your session will expire soon",
+      "description": "You will be signed out in {{time}} due to inactivity.",
+      "remaining": "Time left",
+      "note": "Unsaved changes in forms will be lost. Wizard drafts are saved.",
+      "logout": "Sign out",
+      "extend": "Extend session"
+    },
+    "unsaved": {
+      "title": "Unsaved changes",
+      "text": "You have unsaved changes. They will be lost if you leave.",
+      "textWithDraft": "You have unsaved changes in this step. Previous steps are saved as a draft.",
+      "stay": "Stay",
+      "discard": "Discard changes",
+      "saveDraft": "Save draft and leave"
+    },
+    "pdf": {
+      "title": "PDF document preview",
+      "generatingTitle": "Generating the PDF document…",
+      "generatingText": "This takes a few seconds.",
+      "errorTitle": "Document unavailable",
+      "errorText": "The file could not be downloaded. Try again or quote request ID {{id}}.",
+      "print": "Print",
+      "download": "Download PDF"
+    },
+    "toasts": {
+      "copiedId": "ID copied",
+      "markedRead": "Marked as read",
+      "settingsSaved": "Settings saved",
+      "exportRequested": "Export in preparation — we will send an e-mail",
+      "downloading": "Downloading: {{name}}",
+      "printing": "Opening print preview…"
+    },
+    "states": {
+      "noPermissionTitle": "You do not have access to this page",
+      "whoGrants": "Who can grant permissions?",
+      "whoGrantsText": "Company roles are granted by the company administrator (Employees section). Platform roles are granted by the platform administrator.",
+      "notFoundTitle": "Not found",
+      "notFoundText": "This resource does not exist or you do not have access to it. Check the number or go back to the list.",
+      "backToList": "Back to the list",
+      "serviceTitle": "Service temporarily unavailable",
+      "serviceText": "The data could not be loaded. Try again in a moment — if the problem persists, quote the request ID.",
+      "noWorkspaceTitle": "You do not have access to any workspace yet",
+      "noWorkspaceText": "Your account has no roles assigned. Ask your company administrator for permissions."
+    },
+    "checklist": {
+      "ok": "OK",
+      "running": "In progress",
+      "todo": "Waiting",
+      "error": "Error"
+    },
+    "mobile": {
+      "offline": "Offline"
+    },
+    "workspaceScope": {
+      "buyer": "Catalog, cart, orders, tenders",
+      "supplier": "Offers, price lists, order fulfilment",
+      "warehouse": "Stock, receipts, issues, loading",
+      "logistics": "Route planning, trips, fleet, docks",
+      "driver": "Today's trip, pickups and deliveries",
+      "platform": "Company verification, catalog, risk, settlements",
+      "company": "Profile, users, roles, integrations"
+    },
+    "workspacePicker": {
+      "title": "Choose a workspace",
+      "subtitle": "{{name}} · {{company}} — available workspaces follow from your roles",
+      "subtitleNoCompany": "{{name}} — available workspaces follow from your roles",
+      "open": "Open",
+      "needsCapability": "The “{{title}}” workspace becomes available after adding the {{capability}} capability in the company profile.",
+      "remember": "We will remember your choice — next time you go straight to the last workspace.",
+      "redirecting": "Opening the “{{title}}” workspace…"
+    },
+    "landing": {
+      "eyebrow": "B2B wholesale marketplace with its own logistics",
+      "title": "Buy from many sellers in one cart. We plan the delivery for you.",
+      "text": "One product catalog from verified wholesalers, requests for quotation with delivered-price comparison and routes that combine orders of many companies into one trip.",
+      "login": "Sign in",
+      "register": "Register your company",
+      "openWorkspace": "Go to workspace",
+      "howItWorks": "How it works",
+      "mapLabel": "Route diagram: shipments of several sellers combined into trips",
+      "steps": {
+        "register": {
+          "title": "1. Register your company",
+          "text": "Enter your tax ID — we fill in data from the registers (KRS, CEIDG, VIES, VAT white list). Verification takes up to 24 hours.",
+          "chip": "Verification"
+        },
+        "trade": {
+          "title": "2. Buy or sell",
+          "text": "Order from the catalog or publish a request for quotation. Sellers add offers to the shared product catalog.",
+          "chip": "Catalog and requests"
+        },
+        "deliver": {
+          "title": "3. Delivery by the platform fleet",
+          "text": "Every day at 15:00 we plan routes combining shipments of many sellers. You track the trip and receive with an electronic signature.",
+          "chip": "Routes and PoD"
+        }
+      },
+      "footer": "© 2026 Nexlify SCM · Terms · Privacy policy (GDPR) · Contact"
+    }
   }
 }

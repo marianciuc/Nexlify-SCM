@@ -1,8 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { WorkspaceLayout } from '@/components/navigation/WorkspaceLayout';
 import { requireWorkspaceAccess } from '@/lib/workspace-routing';
+import { MobileShell } from '@/patterns/MobileShell';
 
+/** Kierowca — mobile 390 shell (PAT-08) instead of the desktop sidebar shell. */
 export const Route = createFileRoute('/driver')({
   beforeLoad: ({ location }) => requireWorkspaceAccess('driver', location),
   component: DriverRouteLayout,
@@ -10,7 +11,7 @@ export const Route = createFileRoute('/driver')({
 });
 
 function DriverRouteLayout() {
-  return <WorkspaceLayout workspace="driver" bannerAriaLabel="Panel kierowcy (Kierowca)" />;
+  return <MobileShell />;
 }
 
 export default DriverRouteLayout;
