@@ -1,21 +1,8 @@
 import * as React from 'react';
 import type { Control, FieldPath, FieldValues } from 'react-hook-form';
 
-import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { FormField } from '@/components/forms/FormField';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 
 export interface SelectOption {
@@ -35,11 +22,13 @@ export interface FormFieldSelectProps<
   placeholder?: string;
   options: SelectOption[];
   disabled?: boolean;
+  required?: boolean;
   className?: string;
   containerClassName?: string;
   labelClassName?: string;
 }
 
+/** Select on `FormField`. For searchable / async lists use `Combobox`. */
 export function FormFieldSelect<
   TFieldValues extends FieldValues = FieldValues,
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
@@ -48,9 +37,10 @@ export function FormFieldSelect<
   name,
   label,
   description,
-  placeholder = 'Select option...',
+  placeholder = 'Wybierz…',
   options,
   disabled,
+  required,
   className,
   containerClassName,
   labelClassName,
@@ -59,43 +49,25 @@ export function FormFieldSelect<
     <FormField
       control={control}
       name={name}
+      label={label}
+      hint={description}
+      required={required}
+      disabled={disabled}
+      className={containerClassName}
+      labelClassName={labelClassName}
       render={({ field }) => (
-        <FormItem className={cn('space-y-1.5', containerClassName)}>
-          {label && (
-            <FormLabel className={cn('text-xs font-medium', labelClassName)}>
-              {label}
-            </FormLabel>
-          )}
-          <Select
-            disabled={disabled}
-            onValueChange={field.onChange}
-            value={field.value ?? ''}
-          >
-            <FormControl>
-              <SelectTrigger className={cn('w-full text-xs', className)}>
-                <SelectValue placeholder={placeholder} />
-              </SelectTrigger>
-            </FormControl>
-            <SelectContent>
-              {options.map((option) => (
-                <SelectItem
-                  key={option.value}
-                  value={option.value}
-                  disabled={option.disabled}
-                  className="text-xs"
-                >
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {description && (
-            <FormDescription className="text-xs text-muted-foreground">
-              {description}
-            </FormDescription>
-          )}
-          <FormMessage className="text-xs" />
-        </FormItem>
+        <Select disabled={disabled} onValueChange={field.onChange} value={field.value ?? ''}>
+          <SelectTrigger ref={field.ref} onBlur={field.onBlur} className={cn('w-full', className)}>
+            <SelectValue placeholder={placeholder} />
+          </SelectTrigger>
+          <SelectContent>
+            {options.map(option => (
+              <SelectItem key={option.value} value={option.value} disabled={option.disabled}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       )}
     />
   );

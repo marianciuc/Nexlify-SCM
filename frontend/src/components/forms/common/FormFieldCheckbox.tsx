@@ -26,6 +26,10 @@ export interface FormFieldCheckboxProps<
   className?: string;
 }
 
+/**
+ * Checkbox row: control left, label + hint right (Figma Checkbox). Uses the `ui/form` primitives directly
+ * because the label sits beside the control, not above it as in `FormField`.
+ */
 export function FormFieldCheckbox<
   TFieldValues extends FieldValues = FieldValues,
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
@@ -44,37 +48,27 @@ export function FormFieldCheckbox<
       control={control}
       name={name}
       render={({ field }) => (
-        <FormItem
-          className={cn(
-            'flex flex-row items-start space-x-3 space-y-0 rounded-md p-2',
-            containerClassName
-          )}
-        >
+        <FormItem className={cn('flex flex-row items-start gap-2 space-y-0', containerClassName)}>
           <FormControl>
             <Checkbox
+              ref={field.ref}
               checked={!!field.value}
               onCheckedChange={field.onChange}
+              onBlur={field.onBlur}
               disabled={disabled}
-              className={className}
+              className={cn('mt-0.5', className)}
             />
           </FormControl>
-          <div className="space-y-1 leading-none">
+          <div className='grid gap-0.5'>
             {label && (
-              <FormLabel
-                className={cn(
-                  'text-xs font-medium cursor-pointer',
-                  labelClassName
-                )}
-              >
+              <FormLabel className={cn('type-body cursor-pointer data-[error=true]:text-foreground', labelClassName)}>
                 {label}
               </FormLabel>
             )}
             {description && (
-              <FormDescription className="text-xs text-muted-foreground">
-                {description}
-              </FormDescription>
+              <FormDescription className='type-caption text-muted-foreground'>{description}</FormDescription>
             )}
-            <FormMessage className="text-xs" />
+            <FormMessage className='type-caption' />
           </div>
         </FormItem>
       )}

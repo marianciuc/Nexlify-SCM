@@ -1,16 +1,8 @@
 import * as React from 'react';
 import type { Control, FieldPath, FieldValues } from 'react-hook-form';
 
-import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
+import { FormField } from '@/components/forms/FormField';
 import { Textarea } from '@/components/ui/textarea';
-import { cn } from '@/lib/utils';
 
 export interface FormFieldTextareaProps<
   TFieldValues extends FieldValues = FieldValues,
@@ -20,10 +12,12 @@ export interface FormFieldTextareaProps<
   name: TName;
   label?: React.ReactNode;
   description?: React.ReactNode;
+  required?: boolean;
   containerClassName?: string;
   labelClassName?: string;
 }
 
+/** Textarea on `FormField` (Figma Textarea rows 3 / 6). */
 export function FormFieldTextarea<
   TFieldValues extends FieldValues = FieldValues,
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
@@ -32,9 +26,10 @@ export function FormFieldTextarea<
   name,
   label,
   description,
+  required,
+  disabled,
   containerClassName,
   labelClassName,
-  className,
   rows = 3,
   ...props
 }: FormFieldTextareaProps<TFieldValues, TName>) {
@@ -42,29 +37,14 @@ export function FormFieldTextarea<
     <FormField
       control={control}
       name={name}
+      label={label}
+      hint={description}
+      required={required}
+      disabled={disabled}
+      className={containerClassName}
+      labelClassName={labelClassName}
       render={({ field }) => (
-        <FormItem className={cn('space-y-1.5', containerClassName)}>
-          {label && (
-            <FormLabel className={cn('text-xs font-medium', labelClassName)}>
-              {label}
-            </FormLabel>
-          )}
-          <FormControl>
-            <Textarea
-              {...field}
-              {...props}
-              rows={rows}
-              value={field.value ?? ''}
-              className={cn('text-xs', className)}
-            />
-          </FormControl>
-          {description && (
-            <FormDescription className="text-xs text-muted-foreground">
-              {description}
-            </FormDescription>
-          )}
-          <FormMessage className="text-xs" />
-        </FormItem>
+        <Textarea {...field} {...props} disabled={disabled} rows={rows} value={field.value ?? ''} />
       )}
     />
   );

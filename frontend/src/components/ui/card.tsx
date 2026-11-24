@@ -2,12 +2,24 @@ import * as React from 'react';
 
 import { cn } from '@/lib/utils';
 
-function Card({ className, ...props }: React.ComponentProps<'div'>) {
+interface CardProps extends React.ComponentProps<'div'> {
+  /** Figma Card State=Hover: the whole card is clickable — shadow md on hover, focus ring. */
+  interactive?: boolean;
+  /** Figma Card State=Selected: 2 px primary border (1 px border + 1 px inset ring, no layout shift). */
+  selected?: boolean;
+}
+
+function Card({ className, interactive, selected, ...props }: CardProps) {
   return (
     <div
       data-slot='card'
+      data-interactive={interactive || undefined}
+      data-selected={selected || undefined}
       className={cn(
         'bg-card text-card-foreground flex flex-col rounded-lg border border-border transition-colors',
+        interactive &&
+          'cursor-pointer shadow-xs transition-[box-shadow,border-color] duration-150 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+        selected && 'border-primary ring-1 ring-inset ring-primary',
         className
       )}
       {...props}
@@ -69,4 +81,5 @@ function CardFooter({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
+export type { CardProps };
 export { Card, CardHeader, CardFooter, CardTitle, CardAction, CardDescription, CardContent };

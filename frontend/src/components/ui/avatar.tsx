@@ -10,7 +10,8 @@ function Avatar({
   size = 'default',
   ...props
 }: React.ComponentProps<typeof AvatarPrimitive.Root> & {
-  size?: 'default' | 'sm' | 'lg';
+  /** Figma Avatar Size: sm 24 · md 32 (= default) · lg 40. */
+  size?: 'default' | 'sm' | 'md' | 'lg';
 }) {
   return (
     <AvatarPrimitive.Root
@@ -43,7 +44,7 @@ function AvatarFallback({
     <AvatarPrimitive.Fallback
       data-slot='avatar-fallback'
       className={cn(
-        'flex size-full items-center justify-center rounded-full bg-muted text-sm text-muted-foreground group-data-[size=sm]/avatar:text-xs',
+        'flex size-full items-center justify-center rounded-full bg-secondary text-xs font-medium text-secondary-foreground group-data-[size=lg]/avatar:text-sm [&>svg]:size-4 group-data-[size=sm]/avatar:[&>svg]:size-3 group-data-[size=lg]/avatar:[&>svg]:size-5',
         className
       )}
       {...props}

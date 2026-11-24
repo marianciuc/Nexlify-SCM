@@ -197,5 +197,85 @@
       "shortTitle": "Company",
       "subtitle": "Profile, verification, users and integrations"
     }
+  },
+  "components": {
+    "dataTable": {
+      "columns": "Columns",
+      "visibleColumns": "Visible columns",
+      "selectAll": "Select all rows",
+      "selectRow": "Select row",
+      "rowActions": "Row actions",
+      "sortBy": "Sort by: {{column}}",
+      "loading": "Loading data…",
+      "emptyTitle": "No data",
+      "emptyText": "There are no items here yet."
+    },
+    "pagination": {
+      "label": "Pagination",
+      "range": "{{from}}–{{to}} of {{total}}",
+      "page": "Page {{page}} of {{pages}}",
+      "pageSize": "Per page",
+      "previous": "Previous page",
+      "next": "Next page",
+      "goTo": "Go to page {{page}}"
+    },
+    "filterBar": {
+      "label": "List filters",
+      "searchPlaceholder": "Search by number, company…",
+      "searchLabel": "Search",
+      "activeFilters": "Active filters",
+      "clear": "Clear filters",
+      "removeFilter": "Remove filter: {{label}}",
+      "results_one": "{{count}} result",
+      "results_few": "{{count}} results",
+      "results_many": "{{count}} results",
+      "results_other": "{{count}} results"
+    },
+    "kpi": {
+      "noData": "Not enough data",
+      "error": "Could not load",
+      "retry": "Retry",
+      "loading": "Loading metric"
+    },
+    "chart": {
+      "emptyTitle": "Not enough data",
+      "emptyText": "The chart will appear once we have collected more data.",
+      "dataTable": "Chart data",
+      "category": "Period",
+      "loading": "Loading chart"
+    },
+    "empty": {
+      "title": "Nothing here yet",
+      "text": "Once there is data, you will see it here.",
+      "filteredTitle": "No results",
+      "filteredText": "Change the search criteria or clear the filters."
+    },
+    "error": {
+      "errorTitle": "Something went wrong",
+      "errorText": "We could not load the data. Try again — if the problem persists, give the support team the error ID.",
+      "retry": "Try again",
+      "correlationId": "Error ID: {{id}}",
+      "copyId": "Copy error ID",
+      "copied": "Error ID copied",
+      "noPermissionTitle": "No access",
+      "noPermissionText": "Your role in this company does not include this view. Ask your company administrator for permission.",
+      "noPermissionRole": "This feature requires the {{role}} role. Your company administrator can grant it.",
+      "offlineTitle": "No connection",
+      "offlineText": "You are offline. Changes will be sent automatically once the network is back.",
+      "offlineRetry": "Try now",
+      "notFoundTitle": "Page not found",
+      "notFoundText": "The address is invalid or the resource has been removed.",
+      "backToDashboard": "Back to dashboard"
+    },
+    "loading": {
+      "label": "Loading…"
+    },
+    "pageHeader": {
+      "back": "Back",
+      "moreActions": "More actions"
+    },
+    "alert": {
+      "dismiss": "Dismiss message"
+    }
   }
 }

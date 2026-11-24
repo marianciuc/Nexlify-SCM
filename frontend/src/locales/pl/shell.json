@@ -197,5 +197,85 @@
       "shortTitle": "Firma",
       "subtitle": "Profil, weryfikacja, pracownicy i integracje"
     }
+  },
+  "components": {
+    "dataTable": {
+      "columns": "Kolumny",
+      "visibleColumns": "Widoczne kolumny",
+      "selectAll": "Zaznacz wszystkie wiersze",
+      "selectRow": "Zaznacz wiersz",
+      "rowActions": "Akcje wiersza",
+      "sortBy": "Sortuj według: {{column}}",
+      "loading": "Wczytywanie danych…",
+      "emptyTitle": "Brak danych",
+      "emptyText": "Nie ma tu jeszcze żadnych pozycji."
+    },
+    "pagination": {
+      "label": "Paginacja",
+      "range": "{{from}}–{{to}} z {{total}}",
+      "page": "Strona {{page}} z {{pages}}",
+      "pageSize": "Na stronie",
+      "previous": "Poprzednia strona",
+      "next": "Następna strona",
+      "goTo": "Przejdź do strony {{page}}"
+    },
+    "filterBar": {
+      "label": "Filtry listy",
+      "searchPlaceholder": "Szukaj po numerze, firmie…",
+      "searchLabel": "Szukaj",
+      "activeFilters": "Aktywne filtry",
+      "clear": "Wyczyść filtry",
+      "removeFilter": "Usuń filtr: {{label}}",
+      "results_one": "{{count}} wynik",
+      "results_few": "{{count}} wyniki",
+      "results_many": "{{count}} wyników",
+      "results_other": "{{count}} wyniku"
+    },
+    "kpi": {
+      "noData": "Za mało danych",
+      "error": "Nie udało się wczytać",
+      "retry": "Ponów",
+      "loading": "Wczytywanie wskaźnika"
+    },
+    "chart": {
+      "emptyTitle": "Za mało danych",
+      "emptyText": "Wykres pojawi się, gdy zbierzemy więcej danych.",
+      "dataTable": "Dane wykresu",
+      "category": "Okres",
+      "loading": "Wczytywanie wykresu"
+    },
+    "empty": {
+      "title": "Nic tu jeszcze nie ma",
+      "text": "Gdy pojawią się dane, zobaczysz je w tym miejscu.",
+      "filteredTitle": "Brak wyników",
+      "filteredText": "Zmień kryteria wyszukiwania albo wyczyść filtry."
+    },
+    "error": {
+      "errorTitle": "Coś poszło nie tak",
+      "errorText": "Nie udało się wczytać danych. Spróbuj ponownie — jeśli problem się powtarza, podaj zespołowi wsparcia identyfikator błędu.",
+      "retry": "Spróbuj ponownie",
+      "correlationId": "ID błędu: {{id}}",
+      "copyId": "Kopiuj identyfikator błędu",
+      "copied": "Skopiowano identyfikator",
+      "noPermissionTitle": "Brak dostępu",
+      "noPermissionText": "Twoja rola w tej firmie nie obejmuje tego widoku. Poproś administratora firmy o uprawnienie.",
+      "noPermissionRole": "Ta funkcja wymaga roli {{role}}. Nadaje ją administrator firmy.",
+      "offlineTitle": "Brak połączenia",
+      "offlineText": "Pracujesz offline. Zmiany zostaną wysłane automatycznie po odzyskaniu sieci.",
+      "offlineRetry": "Spróbuj teraz",
+      "notFoundTitle": "Nie znaleziono strony",
+      "notFoundText": "Adres jest nieprawidłowy albo zasób został usunięty.",
+      "backToDashboard": "Wróć do pulpitu"
+    },
+    "loading": {
+      "label": "Wczytywanie…"
+    },
+    "pageHeader": {
+      "back": "Wróć",
+      "moreActions": "Więcej akcji"
+    },
+    "alert": {
+      "dismiss": "Zamknij komunikat"
+    }
   }
 }

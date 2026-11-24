@@ -1,7 +1,11 @@
-import * as React from 'react';
-
-import { formatAmount, formatMoney, formatNumber } from '@/lib/format';
-import { cn } from '@/lib/utils';
+/**
+ * Legacy money/quantity API, kept so existing routes compile. Renders through `components/money`
+ * (`Money`, `QuantityDisplay`) — new code should use those directly.
+ */
+import {Money} from '@/components/money/Money';
+import {QuantityDisplay as Quantity} from '@/components/money/QuantityDisplay';
+import {formatAmount} from '@/lib/format';
+import {cn} from '@/lib/utils';
 
 export interface MoneyDisplayProps {
     /** Amount in PLN — prefer the API decimal string (formatted exactly, no float math). */
@@ -15,21 +19,26 @@ export interface MoneyDisplayProps {
     className?: string;
 }
 
-/** Locale-aware PLN amount with tabular-nums so columns align. */
-export function MoneyDisplay({ amount, variant = 'currency', emphasize = false, trimZeros = false, className }: MoneyDisplayProps) {
-    const formatted =
-        variant === 'inline' ? `${formatAmount(amount)} PLN` : formatMoney(amount, { trimZeros });
-
+/** @deprecated use `<Money amount format="Net" />` (always with the netto/brutto qualifier). */
+export function MoneyDisplay({amount, variant = 'currency', emphasize = false, trimZeros = false, className}: MoneyDisplayProps) {
+    if (variant === 'inline') {
+        return (
+            <span className={cn('tabular-nums whitespace-nowrap', emphasize && 'font-bold', className)}>
+                {`${formatAmount(amount)} PLN`}
+            </span>
+        );
+    }
     return (
-        <span
-            className={cn(
-                'font-mono tabular-nums whitespace-nowrap',
-                emphasize && 'font-bold',
-                className
-            )}
-        >
-            {formatted}
-        </span>
+        <Money
+            amount={amount}
+            format="Net"
+            showBasis={false}
+            layout="inline"
+            size="inherit"
+            trimZeros={trimZeros}
+            emphasize={emphasize}
+            className={className}
+        />
     );
 }
 
@@ -43,17 +52,16 @@ export interface QuantityDisplayProps {
     className?: string;
 }
 
-export function QuantityDisplay({ amount, unit, emphasize = false, className }: QuantityDisplayProps) {
+/** @deprecated use `QuantityDisplay` from `components/money`. Keeps the legacy 2-decimal output. */
+export function QuantityDisplay({amount, unit, emphasize = false, className}: QuantityDisplayProps) {
     return (
-        <span
-            className={cn(
-                'font-mono tabular-nums whitespace-nowrap',
-                emphasize && 'font-bold',
-                className
-            )}
-        >
-            {formatNumber(amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            {unit ? <span className="ml-0.5 text-xs text-muted-foreground font-sans">{unit}</span> : null}
-        </span>
+        <Quantity
+            amount={amount}
+            unit={unit}
+            minimumFractionDigits={2}
+            maximumFractionDigits={2}
+            emphasize={emphasize}
+            className={className}
+        />
     );
 }

@@ -26,8 +26,10 @@ const AuthProvider = ({children}: { children: ReactNode }) => {
             matchRoute({to: '/auth/register'}) ||
             matchRoute({to: '/auth/callback'});
         const isPublicHome = matchRoute({to: '/'});
+        // Dev-only component gallery is public (renders nothing in production builds).
+        const isDevGallery = import.meta.env.DEV && matchRoute({to: '/dev/components'});
 
-        if (!isAuthenticated && !isAuthRoute && !isPublicHome) {
+        if (!isAuthenticated && !isAuthRoute && !isPublicHome && !isDevGallery) {
             navigate({to: '/auth/login'});
         }
 

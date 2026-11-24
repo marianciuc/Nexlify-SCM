@@ -1,30 +1,26 @@
 import * as React from 'react';
 import type { Control, FieldPath, FieldValues } from 'react-hook-form';
 
-import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { FormField } from '@/components/forms/FormField';
+import { Input, type InputProps } from '@/components/ui/input';
 
 export interface FormFieldInputProps<
   TFieldValues extends FieldValues = FieldValues,
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
-> extends Omit<React.ComponentProps<'input'>, 'name' | 'defaultValue'> {
+> extends Omit<InputProps, 'name' | 'defaultValue'> {
   control: Control<TFieldValues>;
   name: TName;
   label?: React.ReactNode;
+  /** Helper text under the field (Figma FormField helper). */
   description?: React.ReactNode;
+  /** Leading icon (alias of the Input `prefix` adornment). */
   icon?: React.ReactNode;
+  required?: boolean;
   containerClassName?: string;
   labelClassName?: string;
 }
 
+/** Text input on `FormField`: label, required mark, hint, error (icon + text) linked via aria-describedby. */
 export function FormFieldInput<
   TFieldValues extends FieldValues = FieldValues,
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
@@ -34,9 +30,11 @@ export function FormFieldInput<
   label,
   description,
   icon,
+  prefix,
+  required,
+  disabled,
   containerClassName,
   labelClassName,
-  className,
   type = 'text',
   ...props
 }: FormFieldInputProps<TFieldValues, TName>) {
@@ -44,36 +42,22 @@ export function FormFieldInput<
     <FormField
       control={control}
       name={name}
+      label={label}
+      hint={description}
+      required={required}
+      disabled={disabled}
+      className={containerClassName}
+      labelClassName={labelClassName}
       render={({ field }) => (
-        <FormItem className={cn('space-y-1.5', containerClassName)}>
-          {label && (
-            <FormLabel className={cn('text-xs font-medium', labelClassName)}>
-              {label}
-            </FormLabel>
-          )}
-          <div className="relative">
-            {icon && (
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted-foreground">
-                {icon}
-              </div>
-            )}
-            <FormControl>
-              <Input
-                {...field}
-                {...props}
-                type={type}
-                value={field.value ?? ''}
-                className={cn(icon ? 'pl-9' : '', 'text-xs', className)}
-              />
-            </FormControl>
-          </div>
-          {description && (
-            <FormDescription className="text-xs text-muted-foreground">
-              {description}
-            </FormDescription>
-          )}
-          <FormMessage className="text-xs" />
-        </FormItem>
+        <Input
+          {...field}
+          {...props}
+          type={type}
+          prefix={prefix ?? icon}
+          errorIcon
+          disabled={disabled}
+          value={field.value ?? ''}
+        />
       )}
     />
   );

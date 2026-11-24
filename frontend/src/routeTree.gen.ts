@@ -32,6 +32,7 @@ import { Route as LogisticsFleetRouteImport } from './routes/logistics/fleet'
 import { Route as LogisticsEcmrRouteImport } from './routes/logistics/ecmr'
 import { Route as LogisticsDriversRouteImport } from './routes/logistics/drivers'
 import { Route as DriverTodayRouteImport } from './routes/driver/today'
+import { Route as DevComponentsRouteImport } from './routes/dev/components'
 import { Route as CompanyOnboardingRouteImport } from './routes/company/onboarding'
 import { Route as BuyerSettingsRouteImport } from './routes/buyer/settings'
 import { Route as BuyerRequestsRouteImport } from './routes/buyer/requests'
@@ -194,6 +195,11 @@ const DriverTodayRoute = DriverTodayRouteImport.update({
   id: '/today',
   path: '/today',
   getParentRoute: () => DriverRouteRoute,
+} as any)
+const DevComponentsRoute = DevComponentsRouteImport.update({
+  id: '/dev/components',
+  path: '/dev/components',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const CompanyOnboardingRoute = CompanyOnboardingRouteImport.update({
   id: '/onboarding',
@@ -459,6 +465,7 @@ export interface FileRoutesByFullPath {
   '/buyer/requests': typeof BuyerRequestsRouteWithChildren
   '/buyer/settings': typeof BuyerSettingsRoute
   '/company/onboarding': typeof CompanyOnboardingRoute
+  '/dev/components': typeof DevComponentsRoute
   '/driver/today': typeof DriverTodayRoute
   '/logistics/drivers': typeof LogisticsDriversRoute
   '/logistics/ecmr': typeof LogisticsEcmrRoute
@@ -523,6 +530,7 @@ export interface FileRoutesByTo {
   '/buyer/contracts': typeof BuyerContractsRoute
   '/buyer/settings': typeof BuyerSettingsRoute
   '/company/onboarding': typeof CompanyOnboardingRoute
+  '/dev/components': typeof DevComponentsRoute
   '/driver/today': typeof DriverTodayRoute
   '/logistics/drivers': typeof LogisticsDriversRoute
   '/logistics/ecmr': typeof LogisticsEcmrRoute
@@ -591,6 +599,7 @@ export interface FileRoutesById {
   '/buyer/requests': typeof BuyerRequestsRouteWithChildren
   '/buyer/settings': typeof BuyerSettingsRoute
   '/company/onboarding': typeof CompanyOnboardingRoute
+  '/dev/components': typeof DevComponentsRoute
   '/driver/today': typeof DriverTodayRoute
   '/logistics/drivers': typeof LogisticsDriversRoute
   '/logistics/ecmr': typeof LogisticsEcmrRoute
@@ -665,6 +674,7 @@ export interface FileRouteTypes {
     | '/buyer/requests'
     | '/buyer/settings'
     | '/company/onboarding'
+    | '/dev/components'
     | '/driver/today'
     | '/logistics/drivers'
     | '/logistics/ecmr'
@@ -729,6 +739,7 @@ export interface FileRouteTypes {
     | '/buyer/contracts'
     | '/buyer/settings'
     | '/company/onboarding'
+    | '/dev/components'
     | '/driver/today'
     | '/logistics/drivers'
     | '/logistics/ecmr'
@@ -796,6 +807,7 @@ export interface FileRouteTypes {
     | '/buyer/requests'
     | '/buyer/settings'
     | '/company/onboarding'
+    | '/dev/components'
     | '/driver/today'
     | '/logistics/drivers'
     | '/logistics/ecmr'
@@ -855,6 +867,7 @@ export interface RootRouteChildren {
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthLoginRoute: typeof AuthLoginRoute
   AuthRegisterRoute: typeof AuthRegisterRoute
+  DevComponentsRoute: typeof DevComponentsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1019,6 +1032,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/driver/today'
       preLoaderRoute: typeof DriverTodayRouteImport
       parentRoute: typeof DriverRouteRoute
+    }
+    '/dev/components': {
+      id: '/dev/components'
+      path: '/dev/components'
+      fullPath: '/dev/components'
+      preLoaderRoute: typeof DevComponentsRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/company/onboarding': {
       id: '/company/onboarding'
@@ -1642,6 +1662,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthCallbackRoute: AuthCallbackRoute,
   AuthLoginRoute: AuthLoginRoute,
   AuthRegisterRoute: AuthRegisterRoute,
+  DevComponentsRoute: DevComponentsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
