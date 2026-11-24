@@ -33,6 +33,8 @@ export interface ConfirmDialogProps {
   onConfirm: () => void | Promise<unknown>;
   /** Extra body (e.g. a reason field). */
   children?: React.ReactNode;
+  /** Called when the safe action is clicked (e.g. DLG-105 "Zgłoś spór" opens another dialog). */
+  onCancel?: () => void;
 }
 
 /**
@@ -49,6 +51,7 @@ export function ConfirmDialog({
   cancelLabel,
   onConfirm,
   children,
+  onCancel,
 }: ConfirmDialogProps) {
   const { t } = useTranslation();
   const [pending, setPending] = React.useState(false);
@@ -90,7 +93,7 @@ export function ConfirmDialog({
           </div>
         </AlertDialogHeader>
         <AlertDialogFooter className='gap-2 p-6 sm:space-x-0'>
-          <AlertDialogCancel disabled={pending} className='mt-0'>
+          <AlertDialogCancel disabled={pending} className='mt-0' onClick={onCancel}>
             {cancelLabel ?? t('dialog.back')}
           </AlertDialogCancel>
           <Button

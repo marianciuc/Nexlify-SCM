@@ -103,70 +103,6 @@
         "addedSuccess": "Добавлено в корзину: {{qty}} {{unit}} ({{name}})"
       }
     },
-    "cart": {
-      "title": "Оптовая корзина закупок",
-      "subtitle": "Проверьте количество, минимальную партию и стоимость перед оформлением.",
-      "clearAll": "Очистить всю корзину",
-      "empty": {
-        "title": "Ваша оптовая корзина пуста",
-        "description": "Выберите необходимые позиции в каталоге, проверьте скидки от объёма и добавьте товары для оформления закупки.",
-        "goToCatalog": "Перейти в B2B Каталог"
-      },
-      "vendor": {
-        "title": "Поставщик",
-        "remove": "Удалить поставку от {{name}}",
-        "removeVendorConfirmTitle": "Удалить поставку целиком?",
-        "removeVendorConfirmDesc": "Вы уверены, что хотите удалить все позиции поставщика {{name}} из текущего заказа?",
-        "removeVendorConfirmAction": "Удалить поставку",
-        "removeVendorConfirmCancel": "Отмена",
-        "removedSuccess": "Пакет позиций от поставщика \"{{name}}\" удалён"
-      },
-      "item": {
-        "priceLabel": "Цена",
-        "batchWeight": "Вес партии",
-        "moq": "MOQ",
-        "removeAria": "Удалить {{name}} из корзины",
-        "removeTitle": "Удалить позицию",
-        "decreaseAria": "Уменьшить количество {{name}}",
-        "decreaseTitle": "Уменьшить на 1",
-        "decreaseMinTitle": "Минимум: {{min}} {{unit}}",
-        "increaseAria": "Увеличить количество {{name}}",
-        "increaseTitle": "Увеличить на 1",
-        "qtyLabel": "Количество {{name}}, минимум {{min}} {{unit}}",
-        "subtotal": "Сумма нетто"
-      },
-      "vendorFooter": {
-        "shipmentWeight": "Вес отгрузки",
-        "net": "Нетто",
-        "vat": "НДС (23%)",
-        "gross": "Брутто"
-      },
-      "summary": {
-        "title": "Сводка оптового заказа",
-        "lines": "Всего позиций:",
-        "linesValue": "{{count}} строк",
-        "totalUnits": "Общий объём:",
-        "units": "{{count}} ед.",
-        "unitsShort": "ед.",
-        "cargoWeight": "Вес груза:",
-        "weightValue": "{{tons}} т ({{kg}} кг)",
-        "shipments": "Поставок в наряде:",
-        "shipmentsValue": "{{count}} отдельных заказа",
-        "net": "Сумма нетто:",
-        "vat": "НДС (23% PL):",
-        "total": "Итого к оплате:",
-        "credit": "Торговый кредит Net-30 доступен при подтверждении заказа для верифицированных организаций.",
-        "checkout": "Перейти к оформлению",
-        "backToCatalog": "Вернуться в каталог товаров"
-      },
-      "confirmClear": {
-        "title": "Очистить всю оптовую корзину?",
-        "description": "Все позиции от всех поставщиков будут удалены из вашего текущего наряда. Это действие нельзя отменить.",
-        "confirm": "Очистить корзину",
-        "cancel": "Отмена",
-        "success": "Оптовая корзина успешно очищена"
-      }
-    },
     "orders": {
       "title": "Заказы",
       "subtitle": "Жизненный цикл заявок, резервирование остатков и отслеживание отгрузок для {{tenant}}",
@@ -235,57 +171,6 @@
         }
       }
     },
-    "orderDetail": {
-      "backToOrders": "Назад к заказам",
-      "advance": "Перевести статус",
-      "lifecycle": {
-        "title": "Жизненный цикл заказа",
-        "stepsAria": "Этапы жизненного цикла заказа",
-        "exceptionNote": "Заказ находится в исключительном состоянии — прогресс по основному пути не применяется."
-      },
-      "items": {
-        "title": "Позиции заказа",
-        "caption": "Товарные позиции заказа",
-        "unit": "ед.",
-        "item": "Артикул и наименование",
-        "brand": "Бренд / производитель",
-        "qty": "Количество",
-        "unitPrice": "Цена нетто",
-        "vat": "НДС (23%)",
-        "gross": "Итого брутто",
-        "orderTotal": "Итого брутто по заказу"
-      },
-      "delivery": {
-        "title": "Доставка и SLA",
-        "customer": "Покупатель",
-        "destination": "Адрес доставки",
-        "incoterms": "Incoterms 2020",
-        "slaTarget": "Плановая доставка",
-        "transitLimit": "Лимит в пути",
-        "transitHours": "{{hours}} ч",
-        "otif": "Гарантированный OTIF",
-        "otifPercent": "{{percent}}%",
-        "createdAt": "Создан"
-      },
-      "rma": {
-        "open": "Подать рекламацию (RMA)",
-        "title": "Оформление рекламации (RMA) / акт расхождений",
-        "description": "Опишите расхождение, чтобы отправить рекламацию в арбитраж.",
-        "reasonLabel": "Причина рекламации",
-        "reasonDamaged": "Повреждение груза / бой при транспортировке",
-        "reasonShortage": "Недостача (фактически меньше, чем в e-CMR)",
-        "reasonWrongSku": "Пересортица / несоответствие артикула",
-        "skuLabel": "Артикул с расхождением",
-        "skuPlaceholder": "Выберите артикул из заказа...",
-        "qtyLabel": "Количество с расхождением",
-        "notesLabel": "Описание расхождения и ссылки на фото",
-        "notesPlaceholder": "Опишите повреждение упаковки или пломбы...",
-        "submit": "Отправить рекламацию в арбитраж",
-        "reasonRequired": "Укажите причину рекламации",
-        "skuRequired": "Выберите артикул",
-        "qtyMin": "Количество должно быть не менее 1"
-      }
-    },
     "invoices": {
       "netAmount": "Сумма нетто",
       "netHint": "Без учёта НДС",
@@ -327,32 +212,6 @@
       "net": "Сумма без НДС",
       "vat": "НДС (23%)",
       "gross": "Итого"
-    },
-    "productDetail": {
-      "backToCatalog": "Назад в каталог",
-      "loading": "Загружаем товар…",
-      "error": "Не удалось загрузить товар. Попробуйте обновить страницу.",
-      "notFound": "Товар с артикулом {{sku}} не найден в каталоге.",
-      "category": "Категория",
-      "brand": "Бренд",
-      "manufacturer": "Изготовитель",
-      "dimensions": "Размеры",
-      "unitWeight": "Вес единицы",
-      "warehouse": "Склад",
-      "available": "Доступно",
-      "moq": "Минимальная партия (MOQ)",
-      "supplier": "Поставщик",
-      "purchase": "Закупка",
-      "perUnit": "за {{unit}}",
-      "qtyLabel": "Количество",
-      "qtyAriaLabel": "Количество {{name}}, минимум {{min}} {{unit}}",
-      "moqHint": "Минимальный заказ: {{min}} {{unit}}",
-      "addToCart": "Добавить в корзину",
-      "noSupplier": "Поставщик не указан — позицию нельзя включить в заказ.",
-      "unavailable": "Позиция временно недоступна.",
-      "moqError": "Минимальное количество: {{min}} {{unit}}",
-      "addedSuccess": "Добавлено в корзину: {{qty}} {{unit}}",
-      "specs": "Характеристики"
     },
     "settings": {
       "title": "Профиль организации",
@@ -627,87 +486,608 @@
         }
       }
     },
-    "checkout": {
-      "crumb": "Оформление заказа",
-      "title": "Оформление заказа",
-      "subtitle": "Адрес приёмки, условия доставки и пожелания по оплате — всё на одной странице.",
-      "backToCart": "Вернуться в корзину",
-      "totalAria": "Итого по заказу",
-      "draftNotice": "Подтверждение создаст черновик заказа. Условия доставки будут переданы поставщику вместе с заказом.",
-      "placeOrder": "Создать заказ",
-      "submitting": "Создание…",
-      "error": "Не удалось создать черновик заказа. Корзина сохранена — попробуйте ещё раз.",
-      "address": {
-        "title": "Адрес доставки",
-        "streetLabel": "Адрес склада или точки приёмки",
-        "streetPlaceholder": "Улица, номер здания, индекс",
-        "cityLabel": "Город",
-        "cityPlaceholder": "Например, Warszawa",
-        "hint": "Укажите фактический адрес приёмки: он будет передан в заказ."
+    "menu": {
+      "dashboard": "Dashboard",
+      "catalog": "Catalog",
+      "cart": "Cart",
+      "orders": "Orders",
+      "rfq": "Tenders",
+      "invoices": "Invoices",
+      "claims": "Disputes",
+      "contracts": "Price agreements",
+      "settings": "Settings"
+    },
+    "totals": {
+      "summary": "Summary",
+      "net": "Total net",
+      "vat": "VAT 23%",
+      "gross": "Total gross",
+      "delivery": "Delivery",
+      "goodsNet": "Goods net"
+    },
+    "errors": {
+      "generic": {
+        "title": "Service temporarily unavailable",
+        "description": "Try again in a moment. Reference: {{correlationId}}."
       },
-      "logistics": {
-        "title": "Условия доставки",
-        "incotermsLabel": "Условия поставки (Incoterms):",
-        "incotermsAria": "Условия доставки",
-        "windowLabel": "Предпочтительное время приёмки:",
-        "windowAria": "Время доставки"
+      "COMPANY_NOT_VERIFIED": {
+        "title": "Company not verified",
+        "description": "Orders are available once KYB verification is complete. Finish it under “Company verification”."
       },
-      "incoterms": {
-        "dap": {
-          "title": "DAP — доставка до указанного места",
-          "desc": "Поставщик организует перевозку до адреса доставки. Условие будет передано как пожелание."
-        },
-        "exw": {
-          "title": "EXW — самовывоз со склада поставщика",
-          "desc": "Покупатель организует перевозку со склада поставщика. Условие будет передано как пожелание."
-        }
+      "GEO_MISSING": {
+        "title": "Address has no coordinates",
+        "description": "Confirm the delivery address pin in company settings or choose another location."
       },
-      "window": {
-        "standard": {
-          "title": "В течение дня · 08:00–18:00",
-          "desc": "Обычная приёмка"
-        },
-        "morning": {
-          "title": "Утром · 07:00–12:00",
-          "desc": "Утренний интервал"
-        },
-        "afternoon": {
-          "title": "После обеда · 12:00–17:00",
-          "desc": "Дневной интервал"
-        }
+      "OFFER_QTY_RULE": {
+        "title": "Invalid quantity",
+        "description": "Minimum quantity is {{moq}} pcs, multiple of {{step}}. We will set the nearest allowed: {{qty}} pcs.",
+        "short": "Minimum quantity is {{moq}} pcs, multiple of {{step}}"
       },
-      "tailgate": {
-        "label": "Нужен гидроборт",
-        "hint": "Отметьте, если на точке нет высокой погрузочной рампы"
+      "DELIVERY_QUOTE_CHANGED": {
+        "title": "Delivery cost changed",
+        "description": "New quote: {{new}} instead of {{old}}. Review and confirm."
       },
-      "payment": {
-        "title": "Пожелания по оплате",
-        "ariaLabel": "Способ оплаты",
-        "net30": {
-          "title": "Оплата по счёту · 30 дней",
-          "desc": "Укажите это условие как пожелание поставщику. Заказ не резервирует кредитный лимит."
-        },
-        "split": {
-          "title": "Частичная оплата · 30% аванс / 70% после доставки",
-          "desc": "Условие будет передано поставщику. Списание аванса на этом шаге не выполняется."
-        },
-        "card": {
-          "title": "Карта или банковский перевод",
-          "desc": "Выбор передаётся поставщику как пожелание. Платёж на этом шаге не выполняется."
-        }
+      "ORDER_RISK_TOO_MANY_UNPAID": {
+        "title": "Order on hold",
+        "description": "You have {{count}} overdue invoices. Pay them to place a new order."
       },
-      "notes": {
-        "label": "Комментарий водителю или складу (необязательно):",
-        "placeholder": "Например: сообщить охране код ворот при въезде"
+      "ORDER_INVALID_TRANSITION": {
+        "title": "This action is no longer possible",
+        "description": "The order status has changed. Refresh the page."
       },
-      "summary": {
-        "title": "Сводка заказа",
-        "shipmentsHeading": "Отправки по поставщикам"
+      "PAYMENT_AMOUNT_EXCEEDS_BALANCE": {
+        "title": "Amount exceeds the balance of {{balance}}",
+        "description": "{{balance}} is left to pay. Enter an amount that is not higher."
       },
-      "group": {
-        "itemsCount": "{{count}} поз.",
-        "weight": "{{tons}} т"
+      "INVOICE_NOT_PAYABLE": {
+        "title": "The invoice cannot be paid",
+        "description": "The invoice is already paid or cancelled."
+      },
+      "DISPUTE_EXISTS": {
+        "title": "A dispute for this order already exists — add a comment",
+        "description": "Add a comment to the open dispute."
+      },
+      "DISPUTE_WINDOW_CLOSED": {
+        "title": "The dispute window has closed",
+        "description": "A dispute can be raised up to 72 h after delivery."
+      },
+      "IDEMPOTENCY_IN_PROGRESS": {
+        "title": "The operation is already in progress",
+        "description": "Wait a moment — do not click again."
+      },
+      "CATALOG_SKU_INACTIVE": {
+        "title": "Product unavailable",
+        "description": "The offer was paused or removed. Choose another seller."
       }
+    },
+    "catalogPage": {
+      "title": "Product catalog",
+      "subtitle_one": "{{count}} product from {{sellers}} verified sellers",
+      "subtitle_other": "{{count}} products from {{sellers}} verified sellers",
+      "viewTable": "View: table",
+      "viewTiles": "View: tiles",
+      "cart": "Cart ({{count}})",
+      "searchPlaceholder": "Name, GTIN or SKU",
+      "results": "Search results",
+      "facet": {
+        "category": "Category",
+        "seller": "Seller",
+        "availability": "Availability",
+        "all": "All",
+        "any": "Any"
+      },
+      "inStockOnly": "In stock only",
+      "sort": {
+        "label": "Sort",
+        "relevance": "relevance",
+        "priceAsc": "price ascending",
+        "priceDesc": "price descending"
+      },
+      "bestOffer": "Best offer",
+      "verified": "Verified product",
+      "unverified": "Unverified",
+      "from": "From",
+      "netPrice": "{{price}} net",
+      "offers": "Offers",
+      "sellers_one": "{{count}} seller",
+      "sellers_other": "{{count}} sellers",
+      "availability": "Availability",
+      "warehouses_one": "Available: {{count}} warehouse",
+      "warehouses_other": "Available: {{count}} warehouses",
+      "unavailable": "Out of stock",
+      "details": "Details",
+      "add": "Add to cart",
+      "addAria": "Add to cart — {{name}}",
+      "table": {
+        "product": "Product",
+        "from": "From (net)"
+      },
+      "empty": {
+        "title": "We found nothing for “{{q}}”",
+        "titleNoQuery": "No products for these filters",
+        "description": "Change the filters or ask sellers for an offer — they will reply in a request for quotation.",
+        "clear": "Clear filters",
+        "ask": "Ask sellers for an offer"
+      }
+    },
+    "product": {
+      "back": "Catalog",
+      "notFound": "Product not found",
+      "photo": {
+        "title": "Product photo",
+        "description_one": "Master catalog photos — {{count}} shot",
+        "description_other": "Master catalog photos — {{count}} shots"
+      },
+      "params": "Parameters",
+      "offersTitle": "Offers ({{count}})",
+      "offersTable": {
+        "seller": "Seller",
+        "price": "Net price / pc",
+        "source": "Price source",
+        "stock": "Available",
+        "delivery": "Delivery"
+      },
+      "tierFrom": "Tier from {{qty}}",
+      "addFromSeller": "Add to cart",
+      "priorityHint": "A contract takes precedence over a price list, tier and base price — the table shows the lowest price the offer reaches.",
+      "showTiers": "Show price tiers",
+      "hideTiers": "Hide price tiers",
+      "tiersTitle": "Price tiers",
+      "provisional": {
+        "title": "Product under review",
+        "description": "The product card is waiting for catalog moderation — offers are shown with a label."
+      },
+      "merged": {
+        "title": "Product was merged",
+        "description": "“{{from}}” redirects (301) to the reference card “{{name}}”."
+      },
+      "noOffers": {
+        "title": "No offers for this product",
+        "description": "No seller has an active offer right now. Ask sellers — they will reply in a request for quotation.",
+        "ask": "Ask for an offer"
+      }
+    },
+    "addToCart": {
+      "title": "Add to cart",
+      "titleUpdate": "Change quantity",
+      "subtitle": "{{name}} · offer by {{seller}}",
+      "quantity": "Quantity ({{unit}})",
+      "rule": "MOQ {{moq}} · multiple of {{step}}",
+      "unitPrice": "Price per pc",
+      "unitPriceTier": "Price per pc (tier {{qty}}+)",
+      "priceSource": "Price source",
+      "deliveryFrom": "Delivery from",
+      "setNearest": "Set {{qty}} pcs",
+      "submit": "Add to cart",
+      "submitUpdate": "Save quantity",
+      "toastAdded": "Added to cart",
+      "toastUpdated": "Quantity changed",
+      "toastDescription": "{{qty}} {{unit}} · {{name}}"
+    },
+    "basket": {
+      "title": "Cart",
+      "subtitle_one": "{{count}} line from {{sellers}} sellers · indicative prices, final after the delivery quote",
+      "subtitle_other": "{{count}} lines from {{sellers}} sellers · indicative prices, final after the delivery quote",
+      "toRfq": "Create a request from the cart",
+      "continue": "Continue shopping",
+      "priceChanged": {
+        "title": "Price changed",
+        "line": "{{name}}: {{from}} → {{to}} / {{unit}} (new tier). Check the lines before placing the order."
+      },
+      "unavailable": {
+        "title": "Line unavailable",
+        "description": "The {{seller}} offer was paused by the seller — remove the line or choose another offer."
+      },
+      "unavailableChip": "Unavailable",
+      "verified": "Verified",
+      "sellerMeta": "{{city}} · reliability {{score}} · delivery from {{date}}",
+      "table": {
+        "product": "Product",
+        "quantity": "Quantity",
+        "unitPrice": "Price / pc",
+        "net": "Net value"
+      },
+      "changeQty": "Change quantity",
+      "remove": "Remove from cart",
+      "removed": "Removed from cart",
+      "linesCount": "Lines ({{count}})",
+      "deliveryNextStep": "quoted in the next step",
+      "toCheckout": "Go to checkout",
+      "reservationHint": "Goods are reserved once the order is placed.",
+      "empty": {
+        "title": "Your cart is empty",
+        "description": "Find products in the catalog and add them to the cart — each seller creates a separate order.",
+        "cta": "Go to catalog"
+      }
+    },
+    "checkoutPage": {
+      "crumb": "Checkout",
+      "back": "Back to cart",
+      "title": "Checkout",
+      "subtitle": "Check the address and choose a delivery window for each seller",
+      "address": "Delivery address",
+      "location": "Location",
+      "addLocation": "Add location",
+      "sellerTitle_one": "{{seller}} · {{count}} line",
+      "sellerTitle_other": "{{seller}} · {{count}} lines",
+      "vehicle": "Vehicle",
+      "earliest": "Earliest",
+      "windowsLabel": "Delivery window — {{seller}}",
+      "deliveryPrice": "Delivery: {{price}} net",
+      "estimated": "Estimated price",
+      "costDetails": "Delivery cost details",
+      "deliveryFor_one": "Delivery ({{count}} seller)",
+      "deliveryFor_other": "Delivery ({{count}} sellers)",
+      "ordersHint_one": "1 order will be created. The delivery quote is valid for 30 min.",
+      "ordersHint_other": "{{count}} orders will be created — one per seller. The delivery quote is valid for 30 min.",
+      "submit": "Place orders",
+      "placedToast_one": "Order placed",
+      "placedToast_other": "{{count}} orders placed",
+      "quoting": {
+        "title": "Calculating delivery costs…",
+        "description": "Quote for {{count}} sellers · usually up to 5 s."
+      },
+      "fallback": {
+        "title": "Estimated price",
+        "description": "The routing service is temporarily unavailable — we will confirm the final cost when planning."
+      }
+    },
+    "costDialog": {
+      "title": "Delivery cost — details",
+      "subtitle": "{{seller}} → {{buyer}} · quote valid until {{time}}",
+      "hu": "Handling units (HU)",
+      "vehicle": "Vehicle",
+      "route": "Route",
+      "distanceSource": "Distance source",
+      "solo": "Solo cost C_solo",
+      "soloSplit": "fixed / km / hour",
+      "share": "Share of the consolidated trip",
+      "coefficient": "Coefficient (1+m)(1−d·ŝ)",
+      "price": "Delivery price net",
+      "savings": "Savings vs solo trip",
+      "hint": "The price is shared between orders on the same trip — the fuller the trip, the cheaper.",
+      "fallback": {
+        "title": "Distance estimated, GraphHopper unavailable",
+        "description": "We use the straight-line distance × 1.3 — the price may change slightly."
+      }
+    },
+    "quoteChanged": {
+      "title": "Delivery price changed",
+      "description": "The quote for {{seller}} expired after 30 minutes. New price: {{new}} instead of {{old}} (fuel surcharge). Other lines unchanged.",
+      "accept": "Accept the new price and place",
+      "back": "Back to the order"
+    },
+    "placed": {
+      "crumb": "Placed",
+      "title": "Orders placed",
+      "subtitle_one": "1 order was created — the seller is reserving goods",
+      "subtitle_other": "{{count}} orders were created — sellers are reserving goods",
+      "backToCatalog": "Back to catalog",
+      "reserved": {
+        "title": "Reservation confirmed",
+        "description": "Goods are reserved for 48 h. Pay the orders by {{deadline}} to start fulfilment."
+      },
+      "reserving": {
+        "title": "Sellers are reserving goods…",
+        "description": "The status updates by itself when the reservation is confirmed."
+      },
+      "risk": {
+        "title": "The order is waiting for review (up to 4 business hours)",
+        "description": "{{order}} is in RISK_REVIEW — payment is possible after the risk team decides."
+      },
+      "outOfStock": {
+        "title": "One of the orders was cancelled — out of stock",
+        "description": "{{order}} ({{seller}}) cancelled: CANCELLED_OUT_OF_STOCK. Money returns in 3–5 days."
+      },
+      "table": {
+        "order": "Order",
+        "seller": "Seller",
+        "lines": "Lines",
+        "status": "Status",
+        "delivery": "Delivery",
+        "due": "To pay (gross)"
+      },
+      "open": "Order details",
+      "payOne": "Pay this order",
+      "nextSteps": {
+        "title": "Next steps",
+        "pay": {
+          "title": "Pay the orders",
+          "description": "Card, BLIK or Przelewy24 — or a bank transfer to the invoice account"
+        },
+        "prepare": {
+          "title": "The seller prepares the goods",
+          "description": "You will be notified when the shipment is ready"
+        },
+        "delivery": {
+          "title": "Delivery in the chosen window",
+          "description": "Track the trip on the map in the order details"
+        }
+      },
+      "dueTitle": "To pay",
+      "goods": "Goods",
+      "delivery": "Delivery",
+      "countdown": "until the payment window closes",
+      "payNow": "Pay now",
+      "empty": {
+        "title": "No placed orders",
+        "description": "Place an order from the cart — it will appear here with its reservation status."
+      }
+    },
+    "pay": {
+      "title": "Pay the order",
+      "subtitle": "{{order}} · {{seller}} · invoice {{invoice}}",
+      "goods": "Goods (GOODS)",
+      "transport": "Delivery (TRANSPORT)",
+      "pending": "Pending payments",
+      "due": "To pay",
+      "amount": "Amount",
+      "full": "Full",
+      "part": "Part",
+      "partHint": "Enter an amount ≥ {{min}}",
+      "partLabel": "Amount to pay",
+      "partMin": "Enter at least {{min}}.",
+      "method": "Method",
+      "methods": {
+        "card": "Card or BLIK",
+        "cardHint": "Stripe · instant",
+        "p24": "Przelewy24",
+        "p24Hint": "Your bank",
+        "transfer": "Bank transfer",
+        "transferHint": "1–2 business days"
+      },
+      "stripeHint": "Payments are processed by Stripe (test mode). We do not store card data.",
+      "byTransfer": "Pay by transfer",
+      "submit": "Go to payment",
+      "transferData": "Show transfer details"
+    },
+    "stripe": {
+      "title": "Stripe payment (test mode)",
+      "testMode": "Test mode",
+      "amount": "Amount to pay",
+      "email": "Email",
+      "card": "Card number",
+      "expiry": "Expiry",
+      "cvc": "CVC",
+      "name": "Name on card",
+      "declineHint": "Test card 4000 0000 0000 0002 simulates a bank decline.",
+      "pay": "Pay",
+      "cancel": "Cancel payment",
+      "footer": "Powered by Stripe · Terms · Privacy",
+      "notFound": "Payment session not found",
+      "alreadyDone": "This payment is already finished",
+      "toResult": "See the payment result"
+    },
+    "paymentResult": {
+      "crumb": "Payment result",
+      "notFound": "Payment not found",
+      "waiting": {
+        "title": "Waiting for the payment confirmation…",
+        "description": "Stripe is sending the confirmation — usually up to 10 s. Do not close the window."
+      },
+      "success": {
+        "title": "Payment accepted",
+        "description": "The bank confirmed the payment of {{amount}} for {{order}}. The seller will start fulfilment."
+      },
+      "partial": {
+        "title": "Partial payment accepted",
+        "description": "Invoice {{invoice}} partially paid: {{amount}}. Pay the rest in the order details."
+      },
+      "failed": {
+        "title": "Payment failed",
+        "description": "The bank declined the payment of {{amount}} for {{order}}. Try again or pay by transfer.",
+        "banner": "The bank declined the transaction. Try again or pay by transfer."
+      },
+      "cancelled": {
+        "title": "Payment cancelled",
+        "description": "You cancelled the payment of {{amount}} for {{order}}. The invoice is still waiting for payment.",
+        "banner": "You cancelled the payment — the invoice is still waiting for payment."
+      },
+      "toOrder": "Go to the order",
+      "receipt": "Download confirmation",
+      "retry": "Try again",
+      "downloading": "Downloading…",
+      "method": "Method",
+      "date": "Date",
+      "invoice": "Invoice",
+      "status": "Status",
+      "unpaid": "Unpaid",
+      "methods": {
+        "card": "Card •••• {{last4}}",
+        "p24": "Przelewy24",
+        "transfer": "Bank transfer"
+      }
+    },
+    "order": {
+      "back": "Orders",
+      "notFound": "Order not found",
+      "meta": "{{seller}} · placed {{placed}} · delivery {{window}}",
+      "tabsLabel": "Order sections",
+      "tabs": {
+        "overview": "Overview",
+        "lines": "Lines",
+        "delivery": "Delivery",
+        "invoices": "Invoices",
+        "dispute": "Dispute"
+      },
+      "progress": "Order progress",
+      "priceSource": "Price source",
+      "pay": "Pay the order",
+      "retryPayment": "Try again",
+      "cancel": "Cancel order",
+      "track": "Track shipment",
+      "pod": "Proof of delivery (PoD)",
+      "confirmReceipt": "Confirm receipt",
+      "openDispute": "Raise a dispute",
+      "transportDoc": "Transport document",
+      "downloading": "Downloading…",
+      "deliveryNet": "Delivery net",
+      "paid": "Paid",
+      "delivery": "Delivery",
+      "shipment": "Shipment",
+      "trip": "Trip",
+      "deliveredAt": "Delivered",
+      "receivedBy": "Received by",
+      "window": "Delivery window",
+      "address": "Address",
+      "seller": "Seller",
+      "company": "Company",
+      "reliability": "Reliability",
+      "shipmentTitle": "Shipment",
+      "noShipment": {
+        "title": "No shipment yet",
+        "description": "Logistics plans the trip after payment and preparation. Delivery window: {{window}}."
+      },
+      "noDispute": {
+        "title": "No dispute",
+        "description": "You can raise a dispute up to 72 h after delivery if something is missing or damaged."
+      },
+      "disputeTitle": "Dispute",
+      "disputeNumber": "Dispute number",
+      "disputeOpen": "Open dispute",
+      "invoices": {
+        "number": "Number",
+        "kind": "Type",
+        "gross": "Gross",
+        "kinds": {
+          "GOODS": "Goods",
+          "TRANSPORT": "Transport"
+        }
+      },
+      "demo": {
+        "title": "Demo mode",
+        "description": "The next steps are done by the seller and logistics. You can simulate them here.",
+        "next": "Simulate the next step"
+      },
+      "banner": {
+        "risk": {
+          "title": "Order under risk review",
+          "description": "The risk team decides within 4 business hours. No action needed."
+        },
+        "awaiting": {
+          "title": "Awaiting payment",
+          "description": "Pay {{amount}} by {{deadline}} — then the reservation expires."
+        },
+        "failed": {
+          "title": "Payment failed",
+          "description": "The bank declined the card. Try again or choose a bank transfer."
+        },
+        "paid": {
+          "title": "Order paid",
+          "description": "The seller will start fulfilment — we will notify you when the shipment leaves."
+        },
+        "processing": {
+          "title": "The seller is preparing the goods",
+          "description": "After loading you will see the trip on the map."
+        },
+        "shipped": {
+          "title": "Shipment on the way",
+          "description": "Delivery in the window {{window}}. Track the trip on the map."
+        },
+        "delivered": {
+          "title": "Shipment delivered {{at}}",
+          "description": "Check the goods and confirm receipt. You can raise a dispute until {{deadline}} (72 h)."
+        },
+        "disputed": {
+          "title": "Dispute open",
+          "description": "{{number}} · a moderator reviews it within 3 business days."
+        },
+        "completed": {
+          "title": "Order completed",
+          "description": "Receipt confirmed. Invoices are in the “Invoices” tab."
+        },
+        "cancelled": {
+          "title": "Order cancelled",
+          "reason": "Reason: {{reason}}."
+        },
+        "outOfStock": {
+          "title": "Cancelled — out of stock",
+          "description": "The seller had no stock. Money returns in 3–5 days."
+        }
+      }
+    },
+    "cancelDialog": {
+      "title": "Cancel the order?",
+      "confirm": "Cancel order",
+      "keep": "Do not cancel",
+      "disputeInstead": "Raise a dispute after delivery",
+      "pickedUp": "The driver has already picked up the order — it cannot be cancelled. If something is wrong, raise a dispute after delivery.",
+      "beforePayment": "Before payment",
+      "beforePaymentValue": "reservation and invoices are released",
+      "afterPayment": "After payment, before pick-up",
+      "afterPaymentValue": "full refund in 3–5 days",
+      "afterPickup": "After pick-up",
+      "afterPickupValue": "not available — “Raise a dispute”",
+      "reason": "Reason",
+      "toast": "Order cancelled",
+      "reasons": {
+        "demandChanged": "Change of demand",
+        "wrongItems": "Wrong lines",
+        "betterOffer": "Better offer",
+        "deliveryTooLate": "Delivery too late",
+        "other": "Other reason"
+      }
+    },
+    "confirmDialog": {
+      "title": "Confirm receipt of {{order}}?",
+      "description": "Received {{units}}, {{at}} (signed by {{name}}, photos: {{photos}}). After confirming, the order is completed and you can no longer raise a dispute.",
+      "descriptionNoPod": "After confirming, the order is completed and you can no longer raise a dispute.",
+      "confirm": "I confirm receipt",
+      "dispute": "Raise a dispute",
+      "toast": "Order completed"
+    },
+    "disputeDialog": {
+      "title": "Raise a dispute",
+      "subtitle": "{{order}} · {{seller}} · {{left}} left to report (until {{deadline}})",
+      "reason": "Reason",
+      "line": "Line",
+      "quantity": "Quantity",
+      "claim": "Claim value",
+      "claimValue": "{{amount}} gross",
+      "claimHint": "Calculated from the line price: {{qty}} × {{price}} + VAT",
+      "description": "Description",
+      "photos": "Add photos or PDF",
+      "descriptionMin": "Describe the problem (min. 10 characters).",
+      "required": "Choose a value.",
+      "submit": "Send report",
+      "toast": "Dispute {{number}} raised",
+      "reasons": {
+        "shortage": "Shortage",
+        "damage": "Damage",
+        "mismatch": "Mismatch",
+        "other": "Other"
+      }
+    },
+    "podDialog": {
+      "title": "Proof of delivery (PoD)",
+      "trip": "trip {{trip}}",
+      "signature": "Recipient signature",
+      "signatureAlt": "Recipient signature: {{name}}",
+      "photos": "Proof of delivery photos ({{count}})",
+      "photo": "Photo {{n}}",
+      "shortage": "Reported shortage",
+      "receivedBy": "Received by",
+      "time": "Time",
+      "seal": "Seal",
+      "units": "Units",
+      "download": "Download PoD (PDF)",
+      "downloading": "Downloading…"
+    },
+    "tracking": {
+      "title": "Shipment tracking",
+      "mapLabel": "Route of shipment {{number}}",
+      "stops": "Trip stops",
+      "delayTitle": "Delay: new time {{from}}–{{to}}",
+      "delayDescription": "Original window {{from}}–{{to}} · traffic jam on {{road}}.",
+      "onTime": "On time · ETA {{time}}",
+      "tilesTitle": "Route only — map unavailable",
+      "tilesDescription": "Map tiles are temporarily unavailable; we show the route and stops.",
+      "etaShort": "ETA {{time}}",
+      "window": "window {{from}}–{{to}}",
+      "pickedUp": "picked up {{time}}",
+      "delivered": "delivered {{time}}",
+      "eta": "ETA {{time}}",
+      "late": "+{{minutes}} min"
     }
   }
 }

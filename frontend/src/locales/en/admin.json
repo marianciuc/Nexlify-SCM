@@ -376,6 +376,406 @@
     },
     "dashboard": {
       "title": "Platform dashboard"
+    },
+    "nav": {
+      "kyb": "KYB verification",
+      "catalog": "Master catalog",
+      "moderationCrumb": "Catalog moderation",
+      "verificationCrumb": "Company verification"
+    },
+    "platform": {
+      "sla": {
+        "hours": "{{count}} h left",
+        "dayHours": "1 d {{hours}} h left",
+        "days": "{{count}} days left",
+        "overdueHours": "overdue by {{count}} h",
+        "overdueDays": "overdue by {{count}} d"
+      },
+      "duration": "{{hours}} h {{minutes}} min",
+      "exportCsv": "Export CSV",
+      "clearFilters": "Clear filters",
+      "all": "All",
+      "openRecord": "Open",
+      "errors": {
+        "saveTitle": "Could not save the decision",
+        "saveDescription": "Try again in a moment. If the problem persists, report it with ID {{id}}.",
+        "saveDescriptionNoId": "Try again in a moment."
+      }
+    },
+    "verification": {
+      "title": "Company verification",
+      "subtitle": "Verification requests: registries, documents, risk · SLA 24 h",
+      "tableLabel": "Company verification requests",
+      "itemLabel": "requests",
+      "csvFile": "kyb-requests.csv",
+      "kpi": {
+        "label": "Verification queue indicators",
+        "pending": "Pending",
+        "pendingUrgent": "{{count}} with SLA < 6 h",
+        "verified": "Verified (7 days)",
+        "rejected": "Rejected (7 days)",
+        "median": "Average time",
+        "vsLastWeek": "vs previous week",
+        "medianNote": "median"
+      },
+      "filters": {
+        "searchPlaceholder": "Search by name or NIP…",
+        "risk": "Risk",
+        "riskAll": "Risk: all",
+        "status": "Status",
+        "type": "Request type",
+        "capabilities": "Capabilities",
+        "sortSla": "Sort: SLA",
+        "sortSubmitted": "Sort: submission date",
+        "sortBy": "Sorting"
+      },
+      "columns": {
+        "company": "Company",
+        "nip": "NIP",
+        "capabilities": "Capabilities",
+        "risk": "Risk",
+        "type": "Type",
+        "status": "Status",
+        "sla": "SLA",
+        "submitted": "Submitted"
+      },
+      "type": {
+        "INITIAL": "First verification",
+        "REVERIFICATION": "Re-verification (12 mo.)"
+      },
+      "status": {
+        "NEEDS_INFO": "Awaiting documents",
+        "blockingFlag": "Blocking result"
+      },
+      "capability": {
+        "BUY": "purchasing (BUY)",
+        "SELL": "selling (SELL)"
+      },
+      "openCase": "Open request",
+      "empty": {
+        "title": "No requests",
+        "description": "New verification requests will appear here.",
+        "filteredTitle": "No requests match the filters",
+        "filteredDescription": "Change or clear the filters to see all requests."
+      },
+      "loadError": "Could not load requests",
+      "detail": {
+        "back": "Company verification",
+        "meta": "NIP {{nip}} · submitted {{date}} · capabilities: {{capabilities}}",
+        "tierChip": "{{tier}} · {{score}} pts",
+        "notFoundTitle": "Request not found",
+        "notFoundDescription": "Request {{id}} does not exist or was removed.",
+        "loadError": "Could not load the request",
+        "actions": {
+          "block": "Block company",
+          "blockHint": "Blocking a company (DLG-714) is available on the company page.",
+          "reject": "Reject",
+          "requestInfo": "Request documents",
+          "approve": "Approve (BUY / SELL)"
+        },
+        "closed": {
+          "VERIFIED": "Company verified {{date}} · capabilities: {{capabilities}} · re-verification {{reverify}}",
+          "REJECTED": "Request rejected {{date}}: {{message}}",
+          "NEEDS_INFO": "Documents requested — due {{date}}",
+          "BLOCKED": "Company blocked"
+        },
+        "banners": {
+          "blockingTitle": "Blocking KYB flag (422 KYB_BLOCKING_FLAG)",
+          "blockingDescription": "Resolve the “{{detail}}” flag before approving.",
+          "ibanTitle": "IBAN not on the white list (422 IBAN_NOT_WHITELISTED_FOR_SELL)",
+          "ibanDescription": "Selling is possible once the account is on the VAT white list.",
+          "registryTitle": "Registry unavailable",
+          "registryDescription": "{{registry}} is not responding — “Check again” in a moment."
+        },
+        "registries": {
+          "title": "Registries",
+          "recheck": "Check registries again",
+          "name": {
+            "VAT_WHITELIST": "VAT white list (MF)",
+            "REGON": "REGON (GUS)",
+            "KRS": "KRS / CEIDG",
+            "VIES": "VIES (EU)"
+          },
+          "field": {
+            "statusVat": "VAT status",
+            "account": "Account",
+            "status": "Status",
+            "pkd": "PKD",
+            "legalForm": "Legal form",
+            "representation": "Representation",
+            "vatEu": "EU VAT number",
+            "validity": "Validity"
+          },
+          "checkedAt": "Checked {{date}}",
+          "lastAttempt": "Last attempt {{time}} · retry in 15 min"
+        },
+        "documents": {
+          "title": "Documents",
+          "type": {
+            "KRS_EXTRACT": "KRS extract (≤ 3 months)",
+            "NIP_REGON": "NIP / REGON certificate",
+            "POWER_OF_ATTORNEY": "Power of attorney of the representative",
+            "BANK_CONFIRMATION": "Bank account confirmation"
+          },
+          "accepted": "{{file}} · accepted",
+          "previewType": "KYB document"
+        },
+        "risk": {
+          "title": "Risk assessment",
+          "listTitle": "KYB risk"
+        },
+        "decision": {
+          "title": "Decision",
+          "proposedTier": "Proposed tier",
+          "tier": {
+            "LOW": "Low risk (< 20)",
+            "MEDIUM": "Medium risk (20–59)",
+            "HIGH": "High risk (≥ 60)"
+          },
+          "reverification": "Re-verification",
+          "sla": "SLA",
+          "ibanOk": "White-listed account — selling (SELL) can be enabled.",
+          "ibanNotOk": "Account not on the white list — selling (SELL) is blocked until the account changes."
+        },
+        "toasts": {
+          "rechecked": "Registries checked again",
+          "approved": "Company verified",
+          "infoRequested": "Documents requested",
+          "rejected": "Request rejected"
+        }
+      },
+      "approve": {
+        "title": "Approve {{name}}?",
+        "description": "The company gets access to orders and requests for quotation. The decision is written to the audit log.",
+        "capabilities": "Capabilities",
+        "buy": "Purchasing (BUY)",
+        "sell": "Selling (SELL) — white-listed VAT account",
+        "sellBlockedTitle": "Selling blocked — IBAN not on the white list",
+        "sellBlockedDescription": "You can approve purchasing (BUY) only.",
+        "tier": "Risk tier",
+        "tierOption": "{{tier}} ({{score}} pts)",
+        "reverify": "Re-verification",
+        "note": "Note (optional)",
+        "noteRequiredLabel": "Note",
+        "notePlaceholder": "Documents complete, registries consistent.",
+        "noteRequired": "A note is required for medium and high risk",
+        "capabilitiesRequired": "Select at least one capability",
+        "reverifyRequired": "Pick the re-verification date",
+        "submit": "Approve"
+      },
+      "requestInfo": {
+        "title": "Request documents",
+        "description": "{{company}} receives the list of missing items by e-mail and in the app. The request goes back to “Awaiting documents”.",
+        "documents": "Missing documents",
+        "document": {
+          "POWER_OF_ATTORNEY": "Current power of attorney for the applicant",
+          "KRS_EXTRACT": "KRS extract not older than 3 months",
+          "BANK_CONFIRMATION": "Bank account certificate",
+          "NIP_REGON": "NIP / REGON certificate"
+        },
+        "message": "Message to the company",
+        "messageDefault": "Please send a power of attorney signed by both partners ({{representatives}}) and a confirmation of account {{iban}}.",
+        "due": "Deadline",
+        "dueOption": "{{count}} days (until {{date}})",
+        "documentsRequired": "Select at least one document",
+        "messageRequired": "Enter a message to the company",
+        "submit": "Send request"
+      },
+      "reject": {
+        "title": "Reject KYB request",
+        "description": "{{company}} · NIP {{nip}}",
+        "reason": "Reason",
+        "reasonPlaceholder": "Select a reason",
+        "reasons": {
+          "KRS_MISMATCH": "Data inconsistent with KRS",
+          "REGISTRY_INACTIVE": "Company inactive in the registry",
+          "DOCUMENTS_INVALID": "Invalid documents",
+          "FRAUD_SUSPECTED": "Suspected fraud",
+          "OTHER": "Other reason"
+        },
+        "message": "Message to the company",
+        "messageDefault": "The representative named in the request is not listed in KRS. Send a power of attorney or update the representation data.",
+        "messageRequired": "Enter a message to the company",
+        "reasonRequired": "Select a reason",
+        "note": "The company can submit a new request after completing the data. Orders remain blocked.",
+        "submit": "Reject"
+      },
+      "errors": {
+        "KYB_BLOCKING_FLAG": {
+          "title": "Verification on hold",
+          "description": "One of the registries returned a blocking result (e.g. company struck off). Details on the request page."
+        },
+        "IBAN_NOT_WHITELISTED_FOR_SELL": {
+          "title": "Account not on the VAT white list",
+          "description": "Selling requires a white-listed account. Change the account in the company profile."
+        }
+      }
+    },
+    "moderation": {
+      "title": "Catalog moderation",
+      "subtitle": "New product proposals from sellers · SLA 2 business days",
+      "tableLabel": "Product proposals awaiting moderation",
+      "itemLabel": "proposals",
+      "kpi": {
+        "label": "Moderation queue indicators",
+        "inQueue": "In queue",
+        "provisionalOnSale": "{{count}} provisional on sale",
+        "duplicates": "Duplicates (≥ 0.90)",
+        "duplicatesNote": "check before approving",
+        "overdue": "Overdue",
+        "overdueNote": "SLA exceeded",
+        "approved": "Approved (7 days)",
+        "linkedNote": "{{count}} linked to existing"
+      },
+      "filters": {
+        "searchPlaceholder": "Search product, GTIN or seller…",
+        "status": "Status",
+        "category": "Category",
+        "similarity": "Similarity",
+        "similarityOption": {
+          "high": "≥ 0.90 — likely duplicate",
+          "mid": "0.60–0.89",
+          "low": "< 0.60"
+        },
+        "view": "View",
+        "viewAll": "View: All",
+        "viewOpen": "View: To review",
+        "viewOptionAll": "All",
+        "viewOptionOpen": "To review",
+        "sortSla": "Sort: SLA",
+        "sortSubmitted": "Sort: submission date",
+        "sortBy": "Sorting"
+      },
+      "columns": {
+        "product": "Product",
+        "gtin": "GTIN {{gtin}}",
+        "seller": "Seller",
+        "status": "Status",
+        "duplicate": "Duplicate",
+        "sales": "Sales",
+        "sla": "SLA"
+      },
+      "salesCount_one": "{{count}} sale",
+      "salesCount_other": "{{count}} sales",
+      "duplicateSr": "Similarity to an existing product {{score}}",
+      "openProposal": "Open proposal",
+      "empty": {
+        "title": "Queue empty",
+        "description": "All product proposals have been reviewed.",
+        "filteredTitle": "No proposals match the filters",
+        "filteredDescription": "Change or clear the filters to see all proposals."
+      },
+      "loadError": "Could not load proposals",
+      "detail": {
+        "back": "Catalog moderation",
+        "meta": "Proposal from {{seller}} · {{date}} · GTIN {{gtin}}",
+        "notFoundTitle": "Proposal not found",
+        "notFoundDescription": "Proposal {{id}} does not exist or was removed.",
+        "loadError": "Could not load the proposal",
+        "actions": {
+          "reject": "Reject",
+          "link": "Link to existing",
+          "approve": "Approve as new product"
+        },
+        "banners": {
+          "onSaleTitle": "The product is already on sale as provisional",
+          "onSaleDescription": "{{count}} orders since {{date}}. Linking moves offers and history to the chosen product; approving removes the “Provisional” label.",
+          "activeTitle": "Provisional product with active sales",
+          "activeDescription": "{{offers}} offers and {{orders}} orders in progress — rejecting requires moving the offers.",
+          "closed": "Proposal reviewed {{date}}: {{status}}"
+        },
+        "comparison": {
+          "title": "Comparison with candidates",
+          "volumeDiff": "Different capacity ({{proposal}} l vs {{candidate}} l) means a different product — different GTIN and logistics profile",
+          "generic": "Proposal attributes next to the most similar products",
+          "tableLabel": "Proposal compared with candidates",
+          "columns": {
+            "product": "Product",
+            "similarity": "Similarity",
+            "gtin": "GTIN",
+            "volume": "Capacity",
+            "ph": "pH",
+            "weight": "Weight"
+          },
+          "proposalRow": "proposal",
+          "similar": "{{score}} · similar"
+        },
+        "data": {
+          "title": "Proposal data",
+          "brand": "Brand",
+          "category": "Category",
+          "unit": "Unit",
+          "pallet": "Pallet",
+          "palletValue": "{{count}} pcs",
+          "sds": "Safety data sheet",
+          "sdsAttached": "attached",
+          "sdsMissing": "missing",
+          "seller": "Seller",
+          "sellerScore": "Seller reliability"
+        },
+        "photos": {
+          "title": "Photos",
+          "uploaded": "{{size}} MB · uploaded",
+          "uploadedSr": "uploaded"
+        },
+        "toasts": {
+          "approved": "Product approved",
+          "linked": "Linked — offers moved",
+          "rejected": "Proposal rejected"
+        }
+      },
+      "approve": {
+        "title": "Approve as a new product?",
+        "description": "You can correct the data before publishing to the master catalog. All sellers will see the changes.",
+        "name": "Catalog name",
+        "category": "Category",
+        "categoryPlaceholder": "Select a category",
+        "volume": "Capacity",
+        "note": "After approval the {{seller}} offer stops being provisional; the seller is notified.",
+        "nameRequired": "Enter the product name",
+        "categoryRequired": "Select a category",
+        "volumeInvalid": "Enter the capacity in litres (e.g. 10 or 2.5)",
+        "submit": "Approve"
+      },
+      "link": {
+        "title": "Link to product",
+        "description": "Choose the master product. Offers and sales history are moved and the old URL redirects (301).",
+        "target": "Master product",
+        "targetOption": "{{name}} · {{gtin}}",
+        "offers": "Offers moved",
+        "offersValue": "{{count}} ({{seller}})",
+        "orders": "Orders moved",
+        "proposal": "Proposal",
+        "proposalValue": "will be marked as linked",
+        "volumeWarnTitle": "Check the capacity",
+        "volumeWarnDescription": "The chosen product has {{candidate}} l, the proposal — {{proposal}} l. Link only identical products (same GTIN or packaging).",
+        "submit": "Link"
+      },
+      "reject": {
+        "title": "Reject proposal",
+        "description": "{{name}} · {{seller}}",
+        "reason": "Reason",
+        "reasonPlaceholder": "Select a reason",
+        "reasons": {
+          "DUPLICATE": "Duplicate of an existing product",
+          "INCOMPLETE": "Incomplete product data",
+          "WRONG_CATEGORY": "Wrong category",
+          "POLICY": "Violates the terms",
+          "OTHER": "Other reason"
+        },
+        "comment": "Comment for the seller",
+        "commentDefault": "This product already exists in the catalog as “{{name}}” (GTIN {{gtin}}). Add an offer to the existing product.",
+        "commentRequired": "Enter a comment for the seller",
+        "reasonRequired": "Select a reason",
+        "note": "The seller sees the reason and the comment in the proposal status.",
+        "submit": "Reject"
+      },
+      "errors": {
+        "MERGE_CYCLE": {
+          "title": "Merge cycle (422 MERGE_CYCLE)",
+          "description": "The target product has already been merged into the selected one. Choose another master product."
+        }
+      }
     }
   }
 }

@@ -376,6 +376,408 @@
     },
     "dashboard": {
       "title": "Pulpit platformy"
+    },
+    "nav": {
+      "kyb": "Weryfikacja KYB",
+      "catalog": "Katalog master",
+      "moderationCrumb": "Moderacja katalogu",
+      "verificationCrumb": "Weryfikacja firm"
+    },
+    "platform": {
+      "sla": {
+        "hours": "zostało {{count}} godz.",
+        "dayHours": "zostało 1 d {{hours}} h",
+        "days": "zostało {{count}} dni",
+        "overdueHours": "po terminie {{count}} godz.",
+        "overdueDays": "po terminie {{count}} d"
+      },
+      "duration": "{{hours}} godz. {{minutes}} min",
+      "exportCsv": "Eksportuj CSV",
+      "clearFilters": "Wyczyść filtry",
+      "all": "Wszystkie",
+      "openRecord": "Otwórz",
+      "errors": {
+        "saveTitle": "Nie udało się zapisać decyzji",
+        "saveDescription": "Spróbuj ponownie za chwilę. Jeśli problem się powtarza, zgłoś go z identyfikatorem {{id}}.",
+        "saveDescriptionNoId": "Spróbuj ponownie za chwilę."
+      }
+    },
+    "verification": {
+      "title": "Weryfikacja firm",
+      "subtitle": "Wnioski o weryfikację: rejestry, dokumenty, ryzyko · SLA 24 godz.",
+      "tableLabel": "Wnioski o weryfikację firm",
+      "itemLabel": "wniosków",
+      "csvFile": "wnioski-kyb.csv",
+      "kpi": {
+        "label": "Wskaźniki kolejki weryfikacji",
+        "pending": "Oczekujące",
+        "pendingUrgent": "{{count}} z SLA < 6 godz.",
+        "verified": "Zweryfikowane (7 dni)",
+        "rejected": "Odrzucone (7 dni)",
+        "median": "Średni czas",
+        "vsLastWeek": "vs poprzedni tydzień",
+        "medianNote": "mediana"
+      },
+      "filters": {
+        "searchPlaceholder": "Szukaj po nazwie lub NIP…",
+        "risk": "Ryzyko",
+        "riskAll": "Ryzyko: wszystkie",
+        "status": "Status",
+        "type": "Typ wniosku",
+        "capabilities": "Możliwości",
+        "sortSla": "Sortuj: SLA",
+        "sortSubmitted": "Sortuj: data złożenia",
+        "sortBy": "Sortowanie"
+      },
+      "columns": {
+        "company": "Firma",
+        "nip": "NIP",
+        "capabilities": "Możliwości",
+        "risk": "Ryzyko",
+        "type": "Typ",
+        "status": "Status",
+        "sla": "SLA",
+        "submitted": "Data złożenia"
+      },
+      "type": {
+        "INITIAL": "Pierwsza weryfikacja",
+        "REVERIFICATION": "Ponowna (12 mies.)"
+      },
+      "status": {
+        "NEEDS_INFO": "Uzupełnienie",
+        "blockingFlag": "Wynik blokujący"
+      },
+      "capability": {
+        "BUY": "zakupy (BUY)",
+        "SELL": "sprzedaż (SELL)"
+      },
+      "openCase": "Otwórz wniosek",
+      "empty": {
+        "title": "Brak wniosków",
+        "description": "Nowe wnioski o weryfikację pojawią się tutaj.",
+        "filteredTitle": "Brak wniosków dla wybranych filtrów",
+        "filteredDescription": "Zmień filtry lub wyczyść je, aby zobaczyć wszystkie wnioski."
+      },
+      "loadError": "Nie udało się wczytać wniosków",
+      "detail": {
+        "back": "Weryfikacja firm",
+        "meta": "NIP {{nip}} · wniosek z {{date}} · możliwości: {{capabilities}}",
+        "tierChip": "{{tier}} · {{score}} pkt",
+        "notFoundTitle": "Nie znaleziono wniosku",
+        "notFoundDescription": "Wniosek {{id}} nie istnieje albo został usunięty.",
+        "loadError": "Nie udało się wczytać wniosku",
+        "actions": {
+          "block": "Zablokuj firmę",
+          "blockHint": "Blokada firmy (DLG-714) jest dostępna w karcie firmy.",
+          "reject": "Odrzuć",
+          "requestInfo": "Poproś o uzupełnienie",
+          "approve": "Zatwierdź (BUY / SELL)"
+        },
+        "closed": {
+          "VERIFIED": "Firma zweryfikowana {{date}} · możliwości: {{capabilities}} · ponowna weryfikacja {{reverify}}",
+          "REJECTED": "Wniosek odrzucony {{date}}: {{message}}",
+          "NEEDS_INFO": "Wysłano prośbę o uzupełnienie — termin {{date}}",
+          "BLOCKED": "Firma zablokowana"
+        },
+        "banners": {
+          "blockingTitle": "Flaga blokująca KYB (422 KYB_BLOCKING_FLAG)",
+          "blockingDescription": "Rozwiąż flagę „{{detail}}” przed zatwierdzeniem.",
+          "ibanTitle": "IBAN spoza białej listy (422 IBAN_NOT_WHITELISTED_FOR_SELL)",
+          "ibanDescription": "Sprzedaż możliwa po zgłoszeniu rachunku na białą listę VAT.",
+          "registryTitle": "Rejestr niedostępny",
+          "registryDescription": "{{registry}} nie odpowiada — „Sprawdź ponownie” za chwilę."
+        },
+        "registries": {
+          "title": "Rejestry",
+          "recheck": "Sprawdź ponownie rejestry",
+          "name": {
+            "VAT_WHITELIST": "Biała lista VAT (MF)",
+            "REGON": "REGON (GUS)",
+            "KRS": "KRS / CEIDG",
+            "VIES": "VIES (UE)"
+          },
+          "field": {
+            "statusVat": "Status VAT",
+            "account": "Rachunek",
+            "status": "Status",
+            "pkd": "PKD",
+            "legalForm": "Forma",
+            "representation": "Reprezentacja",
+            "vatEu": "Numer VAT UE",
+            "validity": "Ważność"
+          },
+          "checkedAt": "Sprawdzono {{date}}",
+          "lastAttempt": "Ostatnia próba {{time}} · ponowimy za 15 min"
+        },
+        "documents": {
+          "title": "Dokumenty",
+          "type": {
+            "KRS_EXTRACT": "Odpis KRS (≤ 3 mies.)",
+            "NIP_REGON": "Zaświadczenie o nadaniu NIP / REGON",
+            "POWER_OF_ATTORNEY": "Pełnomocnictwo osoby reprezentującej",
+            "BANK_CONFIRMATION": "Potwierdzenie rachunku bankowego"
+          },
+          "accepted": "{{file}} · zaakceptowany",
+          "previewType": "Dokument KYB"
+        },
+        "risk": {
+          "title": "Ocena ryzyka",
+          "listTitle": "Ryzyko KYB"
+        },
+        "decision": {
+          "title": "Decyzja",
+          "proposedTier": "Proponowany tier",
+          "tier": {
+            "LOW": "Niskie ryzyko (< 20)",
+            "MEDIUM": "Średnie ryzyko (20–59)",
+            "HIGH": "Wysokie ryzyko (≥ 60)"
+          },
+          "reverification": "Ponowna weryfikacja",
+          "sla": "SLA",
+          "ibanOk": "Rachunek z białej listy — sprzedaż (SELL) może zostać włączona.",
+          "ibanNotOk": "Rachunek spoza białej listy — sprzedaż (SELL) zablokowana do czasu zmiany rachunku."
+        },
+        "toasts": {
+          "rechecked": "Ponowiono sprawdzenie",
+          "approved": "Firma zweryfikowana",
+          "infoRequested": "Wysłano prośbę o uzupełnienie",
+          "rejected": "Wniosek odrzucony"
+        }
+      },
+      "approve": {
+        "title": "Zatwierdzić {{name}}?",
+        "description": "Firma otrzyma dostęp do zamówień i zapytań ofertowych. Decyzja trafi do dziennika audytu.",
+        "capabilities": "Możliwości",
+        "buy": "Zakupy (BUY)",
+        "sell": "Sprzedaż (SELL) — rachunek z białej listy VAT",
+        "sellBlockedTitle": "Sprzedaż zablokowana — IBAN spoza białej listy",
+        "sellBlockedDescription": "Możesz zatwierdzić tylko zakupy (BUY).",
+        "tier": "Tier ryzyka",
+        "tierOption": "{{tier}} ({{score}} pkt)",
+        "reverify": "Ponowna weryfikacja",
+        "note": "Notatka (opcjonalnie)",
+        "noteRequiredLabel": "Notatka",
+        "notePlaceholder": "Dokumenty kompletne, rejestry zgodne.",
+        "noteRequired": "Przy średnim i wysokim ryzyku notatka jest wymagana",
+        "capabilitiesRequired": "Wybierz co najmniej jedną możliwość",
+        "reverifyRequired": "Wybierz datę ponownej weryfikacji",
+        "submit": "Zatwierdź"
+      },
+      "requestInfo": {
+        "title": "Poproś o uzupełnienie",
+        "description": "Firma {{company}} dostanie listę braków e-mailem i w panelu. Wniosek wraca do statusu „Uzupełnienie”.",
+        "documents": "Brakujące dokumenty",
+        "document": {
+          "POWER_OF_ATTORNEY": "Aktualne pełnomocnictwo dla osoby składającej wniosek",
+          "KRS_EXTRACT": "Odpis KRS nie starszy niż 3 miesiące",
+          "BANK_CONFIRMATION": "Zaświadczenie o rachunku bankowym",
+          "NIP_REGON": "Zaświadczenie o nadaniu NIP / REGON"
+        },
+        "message": "Wiadomość do firmy",
+        "messageDefault": "Prosimy o pełnomocnictwo podpisane przez obu wspólników ({{representatives}}) oraz potwierdzenie rachunku {{iban}}.",
+        "due": "Termin uzupełnienia",
+        "dueOption": "{{count}} dni (do {{date}})",
+        "documentsRequired": "Zaznacz co najmniej jeden dokument",
+        "messageRequired": "Wpisz wiadomość do firmy",
+        "submit": "Wyślij prośbę"
+      },
+      "reject": {
+        "title": "Odrzuć wniosek KYB",
+        "description": "{{company}} · NIP {{nip}}",
+        "reason": "Powód",
+        "reasonPlaceholder": "Wybierz powód",
+        "reasons": {
+          "KRS_MISMATCH": "Niezgodność danych z KRS",
+          "REGISTRY_INACTIVE": "Firma nieaktywna w rejestrze",
+          "DOCUMENTS_INVALID": "Nieprawidłowe dokumenty",
+          "FRAUD_SUSPECTED": "Podejrzenie nadużycia",
+          "OTHER": "Inny powód"
+        },
+        "message": "Wiadomość dla firmy",
+        "messageDefault": "Reprezentant wskazany we wniosku nie figuruje w KRS. Prześlij pełnomocnictwo lub zaktualizuj dane reprezentacji.",
+        "messageRequired": "Wpisz wiadomość dla firmy",
+        "reasonRequired": "Wybierz powód",
+        "note": "Firma może złożyć nowy wniosek po uzupełnieniu danych. Zamówienia pozostają zablokowane.",
+        "submit": "Odrzuć"
+      },
+      "errors": {
+        "KYB_BLOCKING_FLAG": {
+          "title": "Weryfikacja wstrzymana",
+          "description": "Jeden z rejestrów zwrócił wynik blokujący (np. firma wykreślona). Szczegóły w karcie wniosku."
+        },
+        "IBAN_NOT_WHITELISTED_FOR_SELL": {
+          "title": "Rachunek nie figuruje na białej liście VAT",
+          "description": "Sprzedaż wymaga rachunku z białej listy. Zmień rachunek w profilu firmy."
+        }
+      }
+    },
+    "moderation": {
+      "title": "Moderacja katalogu",
+      "subtitle": "Zgłoszenia nowych produktów od sprzedawców · SLA 2 dni robocze",
+      "tableLabel": "Zgłoszenia produktów do moderacji",
+      "itemLabel": "zgłoszeń",
+      "kpi": {
+        "label": "Wskaźniki kolejki moderacji",
+        "inQueue": "W kolejce",
+        "provisionalOnSale": "{{count}} tymczasowe w sprzedaży",
+        "duplicates": "Duplikaty (≥ 0,90)",
+        "duplicatesNote": "sprawdź przed zatwierdzeniem",
+        "overdue": "Po terminie",
+        "overdueNote": "SLA przekroczone",
+        "approved": "Zatwierdzone (7 dni)",
+        "linkedNote": "{{count}} połączonych z istniejącymi"
+      },
+      "filters": {
+        "searchPlaceholder": "Szukaj produktu, GTIN lub sprzedawcy…",
+        "status": "Status",
+        "category": "Kategoria",
+        "similarity": "Podobieństwo",
+        "similarityOption": {
+          "high": "≥ 0,90 — prawdopodobny duplikat",
+          "mid": "0,60–0,89",
+          "low": "< 0,60"
+        },
+        "view": "Widok",
+        "viewAll": "Widok: Wszystkie",
+        "viewOpen": "Widok: Do rozpatrzenia",
+        "viewOptionAll": "Wszystkie",
+        "viewOptionOpen": "Do rozpatrzenia",
+        "sortSla": "Sortuj: SLA",
+        "sortSubmitted": "Sortuj: data zgłoszenia",
+        "sortBy": "Sortowanie"
+      },
+      "columns": {
+        "product": "Produkt",
+        "gtin": "GTIN {{gtin}}",
+        "seller": "Sprzedawca",
+        "status": "Status",
+        "duplicate": "Duplikat",
+        "sales": "Sprzedaż",
+        "sla": "SLA"
+      },
+      "salesCount_one": "{{count}} sprzedaż",
+      "salesCount_few": "{{count}} sprzedaże",
+      "salesCount_many": "{{count}} sprzedaży",
+      "salesCount_other": "{{count}} sprzedaży",
+      "duplicateSr": "Podobieństwo do istniejącego produktu {{score}}",
+      "openProposal": "Otwórz zgłoszenie",
+      "empty": {
+        "title": "Kolejka pusta",
+        "description": "Wszystkie zgłoszenia produktów zostały rozpatrzone.",
+        "filteredTitle": "Brak zgłoszeń dla wybranych filtrów",
+        "filteredDescription": "Zmień filtry lub wyczyść je, aby zobaczyć wszystkie zgłoszenia."
+      },
+      "loadError": "Nie udało się wczytać zgłoszeń",
+      "detail": {
+        "back": "Moderacja katalogu",
+        "meta": "Zgłoszenie od {{seller}} · {{date}} · GTIN {{gtin}}",
+        "notFoundTitle": "Nie znaleziono zgłoszenia",
+        "notFoundDescription": "Zgłoszenie {{id}} nie istnieje albo zostało usunięte.",
+        "loadError": "Nie udało się wczytać zgłoszenia",
+        "actions": {
+          "reject": "Odrzuć",
+          "link": "Połącz z istniejącym",
+          "approve": "Zatwierdź jako nowy produkt"
+        },
+        "banners": {
+          "onSaleTitle": "Produkt jest już w sprzedaży jako tymczasowy",
+          "onSaleDescription": "{{count}} zamówień od {{date}}. Po połączeniu oferty i historia zostaną przeniesione do wskazanego produktu; po zatwierdzeniu — znacznik „Tymczasowy” zniknie.",
+          "activeTitle": "Produkt tymczasowy z aktywną sprzedażą",
+          "activeDescription": "{{offers}} oferty i {{orders}} zamówienia w toku — odrzucenie wymaga przeniesienia ofert.",
+          "closed": "Zgłoszenie rozpatrzone {{date}}: {{status}}"
+        },
+        "comparison": {
+          "title": "Porównanie z kandydatami",
+          "volumeDiff": "Różnica pojemności ({{proposal}} l vs {{candidate}} l) oznacza inny produkt — inny GTIN i profil logistyczny",
+          "generic": "Atrybuty zgłoszenia obok produktów o najwyższym podobieństwie",
+          "tableLabel": "Porównanie zgłoszenia z kandydatami",
+          "columns": {
+            "product": "Produkt",
+            "similarity": "Podobieństwo",
+            "gtin": "GTIN",
+            "volume": "Pojemność",
+            "ph": "pH",
+            "weight": "Waga"
+          },
+          "proposalRow": "zgłoszenie",
+          "similar": "{{score}} · podobny"
+        },
+        "data": {
+          "title": "Dane zgłoszenia",
+          "brand": "Marka",
+          "category": "Kategoria",
+          "unit": "Jednostka",
+          "pallet": "Paleta",
+          "palletValue": "{{count}} szt.",
+          "sds": "Karta charakterystyki",
+          "sdsAttached": "załączona",
+          "sdsMissing": "brak",
+          "seller": "Sprzedawca",
+          "sellerScore": "Niezawodność sprzedawcy"
+        },
+        "photos": {
+          "title": "Zdjęcia",
+          "uploaded": "{{size}} MB · przesłano",
+          "uploadedSr": "przesłano"
+        },
+        "toasts": {
+          "approved": "Produkt zatwierdzony",
+          "linked": "Połączono — oferty przeniesione",
+          "rejected": "Zgłoszenie odrzucone"
+        }
+      },
+      "approve": {
+        "title": "Zatwierdzić jako nowy produkt?",
+        "description": "Możesz poprawić dane przed publikacją w katalogu master. Zmiany zobaczą wszyscy sprzedawcy.",
+        "name": "Nazwa w katalogu",
+        "category": "Kategoria",
+        "categoryPlaceholder": "Wybierz kategorię",
+        "volume": "Pojemność",
+        "note": "Po zatwierdzeniu oferta {{seller}} przestanie być tymczasowa; sprzedawca dostanie powiadomienie.",
+        "nameRequired": "Wpisz nazwę produktu",
+        "categoryRequired": "Wybierz kategorię",
+        "volumeInvalid": "Podaj pojemność w litrach (np. 10 lub 2,5)",
+        "submit": "Zatwierdź"
+      },
+      "link": {
+        "title": "Połącz z produktem",
+        "description": "Wybierz produkt wzorcowy. Oferty i historia sprzedaży zostaną przeniesione, a stary adres przekieruje (301).",
+        "target": "Produkt wzorcowy",
+        "targetOption": "{{name}} · {{gtin}}",
+        "offers": "Przeniesione oferty",
+        "offersValue": "{{count}} ({{seller}})",
+        "orders": "Przeniesione zamówienia",
+        "proposal": "Zgłoszenie",
+        "proposalValue": "zostanie oznaczone jako połączone",
+        "volumeWarnTitle": "Sprawdź pojemność",
+        "volumeWarnDescription": "Wybrany produkt ma {{candidate}} l, zgłoszenie — {{proposal}} l. Łącz tylko te same produkty (ten sam GTIN lub opakowanie).",
+        "submit": "Połącz"
+      },
+      "reject": {
+        "title": "Odrzuć zgłoszenie",
+        "description": "{{name}} · {{seller}}",
+        "reason": "Powód",
+        "reasonPlaceholder": "Wybierz powód",
+        "reasons": {
+          "DUPLICATE": "Duplikat istniejącego produktu",
+          "INCOMPLETE": "Niekompletne dane produktu",
+          "WRONG_CATEGORY": "Nieprawidłowa kategoria",
+          "POLICY": "Niezgodność z regulaminem",
+          "OTHER": "Inny powód"
+        },
+        "comment": "Komentarz dla sprzedawcy",
+        "commentDefault": "Ten produkt istnieje już w katalogu jako „{{name}}” (GTIN {{gtin}}). Dodaj ofertę do istniejącej karty.",
+        "commentRequired": "Wpisz komentarz dla sprzedawcy",
+        "reasonRequired": "Wybierz powód",
+        "note": "Sprzedawca zobaczy powód i komentarz w statusie zgłoszenia.",
+        "submit": "Odrzuć"
+      },
+      "errors": {
+        "MERGE_CYCLE": {
+          "title": "Cykl scaleń (422 MERGE_CYCLE)",
+          "description": "Produkt docelowy został już scalony z wybranym. Wybierz inny produkt wzorcowy."
+        }
+      }
     }
   }
 }

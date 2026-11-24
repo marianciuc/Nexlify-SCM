@@ -31,7 +31,7 @@ describe('Money', () => {
   it('computes VAT and gross exactly for Breakdown', () => {
     const { container } = render(<Money amount='12480.00' format='Breakdown' />);
     expect(text(container)).toContain('12 480,00 zł netto');
-    expect(text(container)).toContain('VAT 23 %: 2870,40 zł');
+    expect(text(container)).toContain('VAT 23 %: 2 870,40 zł');
     expect(text(container)).toContain('15 350,40 zł brutto');
   });
 

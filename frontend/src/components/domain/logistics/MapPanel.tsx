@@ -89,6 +89,8 @@ export interface MapPanelProps {
   onTilesUnavailable?: () => void;
   /** Accessible name of the map region, e.g. "Plan tras na 25.11". */
   label?: string;
+  /** Mode=Routes: clicking a route line or stop marker selects the route (e.g. opens DRW-401). */
+  onRouteSelect?: (routeId: string) => void;
   className?: string;
 }
 
@@ -194,9 +196,13 @@ export function MapPanel({
   tileUrl = OSM_TILES,
   onTilesUnavailable,
   label,
+  onRouteSelect,
   className,
 }: MapPanelProps) {
   const { t } = useTranslation();
+  const onRouteSelectRef = React.useRef(onRouteSelect);
+  onRouteSelectRef.current = onRouteSelect;
+  const selectable = onRouteSelect !== undefined;
   const [innerView, setInnerView] = React.useState<MapPanelView>(defaultView);
   const view = viewProp ?? innerView;
   const setView = (next: MapPanelView) => {
@@ -286,8 +292,9 @@ export function MapPanel({
           opacity: dim ? 0.3 : 1,
           lineCap: 'round',
           lineJoin: 'round',
-          interactive: false,
+          interactive: selectable,
         }).addTo(group);
+        if (selectable) line.on('click', () => onRouteSelectRef.current?.(route.id));
         tintLine(line, route.number);
         route.stops.forEach((stop, i) => {
           const title = t('ops.map.stopMarker', {
@@ -307,12 +314,13 @@ export function MapPanel({
               {i + 1}
             </span>
           );
-          L.marker([stop.lat, stop.lng], {
+          const marker = L.marker([stop.lat, stop.lng], {
             icon: divIcon(el, 20),
             title,
             alt: title,
             keyboard: true,
           }).addTo(group);
+          if (selectable) marker.on('click keypress', () => onRouteSelectRef.current?.(route.id));
         });
       }
       const depot = routes.find(r => r.depot && !hidden.has(r.id))?.depot;
@@ -416,7 +424,7 @@ export function MapPanel({
     return () => {
       group.remove();
     };
-  }, [mapReady, showMap, effectiveMode, routes, vehicles, delivery, hidden, highlightedRouteId, t]);
+  }, [mapReady, showMap, effectiveMode, routes, vehicles, delivery, hidden, highlightedRouteId, selectable, t]);
 
   const rows = React.useMemo(
     () =>

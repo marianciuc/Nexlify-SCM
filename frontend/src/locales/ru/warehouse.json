@@ -28,6 +28,440 @@
     "storageZones": "Зоны хранения",
     "capacityLimits": "Лимиты мощности",
     "assignManager": "Назначить менеджера",
-    "operationalStaff": "Операционный персонал"
+    "operationalStaff": "Операционный персонал",
+    "nav": {
+      "dispatches": "Goods issues (WZ)",
+      "stock": "Stock & batches",
+      "loading": "Docks & slots"
+    },
+    "crumbs": {
+      "loading": "Loadings",
+      "fulfillment": "To fulfil"
+    },
+    "common": {
+      "pcs": "pcs",
+      "kg": "{{value}} kg",
+      "pallets_one": "{{count}} pallet",
+      "pallets_other": "{{count}} pallets",
+      "eurPallets_one": "{{count}} EUR pallet",
+      "eurPallets_other": "{{count}} EUR pallets",
+      "pallets_few": "{{count}} pallets",
+      "pallets_many": "{{count}} pallets",
+      "eurPallets_few": "{{count}} EUR pallets",
+      "eurPallets_many": "{{count}} EUR pallets"
+    },
+    "errors": {
+      "HU_UNKNOWN": {
+        "title": "Unknown unit (422 HU_UNKNOWN)",
+        "description": "Code {{code}} does not belong to this trip."
+      },
+      "HU_WRONG_STOP": {
+        "title": "Unit for another stop (422 HU_WRONG_STOP)",
+        "description": "Put it aside — it belongs to stop {{stop}}. Load stop {{next}} first."
+      },
+      "SEAL_REQUIRED": {
+        "title": "Enter the seal number (422 SEAL_REQUIRED)",
+        "description": "A seal is mandatory for this vehicle."
+      },
+      "DOCK_SLOT_INFEASIBLE": {
+        "title": "This time does not fit the trip",
+        "description": "Suggested window: {{window}}."
+      },
+      "DOCK_SLOT_LOCKED": {
+        "title": "Slot locked (409 DOCK_SLOT_LOCKED)",
+        "description": "The route plan is approved — changes only via a request for another time."
+      },
+      "BATCH_ALREADY_CONSUMED": {
+        "title": "The batch has already been issued",
+        "description": "Choose another batch."
+      },
+      "ORDER_INVALID_TRANSITION": {
+        "title": "This operation is no longer possible",
+        "description": "The order changed its status to “{{status}}”. Refresh the page."
+      },
+      "HU_REQUIRED": {
+        "title": "Create a handling unit (HU)",
+        "description": "Pack the goods on a pallet or into a box before the issue."
+      },
+      "NOTHING_TO_PACK": {
+        "title": "Nothing to pack",
+        "description": "All picked lines are already in units."
+      },
+      "generic": {
+        "title": "Service temporarily unavailable",
+        "description": "Try again in a moment."
+      }
+    },
+    "documents": {
+      "pickList": "Pick list",
+      "labels": "SSCC labels",
+      "wz": "Goods issue (WZ)",
+      "packingList": "Packing list"
+    },
+    "stock": {
+      "title": "Stock levels",
+      "subtitle": "Available = on hand − reserved − blocked",
+      "receive": "Receive goods (PZ)",
+      "tableLabel": "Stock levels",
+      "columns": {
+        "product": "Product",
+        "warehouse": "Warehouse",
+        "onHand": "On hand",
+        "reserved": "Reserved",
+        "blocked": "Blocked",
+        "available": "Available",
+        "inTransit": "In transit",
+        "reorderPoint": "Reorder pt.",
+        "value": "Value",
+        "state": "State"
+      },
+      "ok": "OK",
+      "low": "Low stock",
+      "showBatches": "Show batches",
+      "hideBatches": "Hide batches",
+      "setReorderPoint": "Set reorder point",
+      "filters": {
+        "search": "Search product, GTIN or batch",
+        "warehouse": "Warehouse: {{value}}",
+        "all": "all",
+        "lowOnly": "Low stock only",
+        "lowOnlyOption": "Show low stock only ({{count}})"
+      },
+      "batches": {
+        "title": "Batches ({{count}})",
+        "line": "valid until {{date}} · {{location}} · {{qty}} pcs",
+        "blocked": "blocked {{qty}} pcs"
+      },
+      "empty": {
+        "title": "No stock — receive the first delivery",
+        "description": "Stock appears after a goods receipt (PZ) is posted."
+      },
+      "filteredEmpty": "No results for the selected filters",
+      "clearFilters": "Clear filters"
+    },
+    "reorder": {
+      "title": "Reorder point",
+      "description": "{{product}} · {{warehouse}}",
+      "threshold": "Notify when available <",
+      "hint": "We will notify you when available drops below {{count}} pcs — now: {{available}} pcs.",
+      "notify": "Who to notify",
+      "notifyRequired": "Choose at least one person.",
+      "roles": {
+        "WSV": "Warehouse supervisor",
+        "SAL": "Sales",
+        "OWN": "Company owner"
+      },
+      "save": "Save",
+      "saved": "Reorder point saved"
+    },
+    "fulfillment": {
+      "title": "To fulfil",
+      "subtitle": "Paid orders to pick · {{warehouse}} · cut-off today 14:00",
+      "loadingPlan": "Loading plan",
+      "tabsLabel": "Fulfilment stage",
+      "tabs": {
+        "toPick": "To pick",
+        "picking": "Picking",
+        "ready": "Ready"
+      },
+      "tableLabel": "Orders to fulfil",
+      "itemLabel": "orders",
+      "columns": {
+        "order": "Order",
+        "buyer": "Buyer",
+        "delivery": "Delivery",
+        "items": "Lines",
+        "weight": "Weight",
+        "status": "Status",
+        "cutoff": "To cut-off"
+      },
+      "itemsValue": "{{lines}} · {{qty}} pcs",
+      "tomorrow": "tomorrow",
+      "rolled": "next day",
+      "openPicking": "Pick",
+      "empty": "Everything fulfilled",
+      "cutoff": {
+        "beforeTitle": "{{time}} left to cut-off",
+        "beforeDescription": "Orders ready after 14:00 move to tomorrow's planning.",
+        "afterTitle": "Moves to tomorrow",
+        "afterDescription": "After 14:00 new orders go to picking on the next day.",
+        "hm": "{{h}} h {{m}} min",
+        "m": "{{m}} min"
+      }
+    },
+    "picking": {
+      "back": "To fulfil",
+      "title": "Picking {{number}}",
+      "statusPicking": "Picking",
+      "meta": "{{buyer}} · delivery {{window}} · FEFO",
+      "printList": "Print pick list",
+      "ready": "Ready for pickup",
+      "readyBlocked": {
+        "lines_one": "Pick {{count}} more line",
+        "lines_other": "Pick {{count}} more lines",
+        "units": "Create at least one handling unit (HU)",
+        "lines_few": "Pick {{count}} more lines",
+        "lines_many": "Pick {{count}} more lines"
+      },
+      "notFefo": "not FEFO",
+      "changeBatch": "Change batch",
+      "printLabel": "Print label",
+      "columns": {
+        "product": "Product",
+        "batch": "Batch (FEFO)",
+        "location": "Location",
+        "toPick": "To pick",
+        "picked": "Picked",
+        "status": "Status"
+      },
+      "lineStatus": {
+        "PENDING": "To pick",
+        "PICKED": "Picked",
+        "PARTIAL": "Partial"
+      },
+      "list": {
+        "title": "Pick list",
+        "scan": "Confirm pick (scan)"
+      },
+      "units": {
+        "title": "Handling units (HU)",
+        "create": "Create unit (HU)",
+        "printLabels": "Print labels",
+        "created": "Unit {{sscc}} created",
+        "empty": "No units yet — after picking, create a pallet or a box."
+      },
+      "unitColumns": {
+        "sscc": "SSCC",
+        "type": "Type",
+        "contents": "Contents",
+        "weight": "Weight"
+      },
+      "unitType": {
+        "EUR_PALLET": "EUR pallet",
+        "BOX": "Box"
+      },
+      "summary": {
+        "title": "Summary",
+        "lines": "Lines",
+        "linesValue": "{{done}} of {{total}} picked",
+        "units": "Units",
+        "weight": "Weight",
+        "palletPlaces": "Pallet places",
+        "cutoff": "Cut-off",
+        "cutoffToday": "today 14:00 ({{countdown}})",
+        "cutoffPassed": "passed — next day",
+        "progress": "Picking progress"
+      },
+      "documents": {
+        "title": "Documents",
+        "wzDraft": "Goods issue · draft",
+        "wzPosted": "Goods issue · posted",
+        "packingCaption": "PDF · {{count}} pages"
+      },
+      "partialBanner": {
+        "title": "Partial picking",
+        "description": "Picked {{done}} of {{total}} lines — {{qty}} pcs missing ({{product}})."
+      },
+      "readyBanner": {
+        "title": "Ready for planning",
+        "description": "All units packed and labelled (READY_FOR_PLANNING)."
+      }
+    },
+    "pickScan": {
+      "title": "Confirm pick",
+      "description": "Scan the batch label or confirm the line by hand.",
+      "hint": "Scan the batch code, e.g. F-2611-07",
+      "wrongCode": "Batch {{code}} is not on this list",
+      "pendingTitle": "To pick",
+      "toPick": "{{qty}} pcs to pick",
+      "quantity": "Picked quantity: {{product}}",
+      "confirm": "Pick",
+      "done": "Picked: {{product}} — {{qty}} pcs",
+      "allPicked": "All lines picked."
+    },
+    "changeBatch": {
+      "title": "Change batch",
+      "description": "{{product}} · {{qty}} pcs to pick · the system suggests FEFO",
+      "batch": "Batch",
+      "option": "{{batch}} · valid until {{date}}",
+      "optionFefo": "FEFO · {{qty}} pcs · {{location}}",
+      "optionPlain": "{{qty}} pcs · {{location}}",
+      "reason": "Reason for deviating from FEFO",
+      "reasonPlaceholder": "Choose a reason",
+      "reasonRequired": "Choose the reason for the deviation.",
+      "reasons": {
+        "damaged": "Damaged packaging at the location",
+        "unreachable": "Location temporarily unavailable",
+        "customer": "Customer request (single batch)",
+        "other": "Other reason"
+      },
+      "warningTitle": "The FEFO deviation will be recorded",
+      "warningDescription": "The change goes to the batch history and the deviation report (warehouse supervisor).",
+      "submit": "Change",
+      "done": "Batch changed"
+    },
+    "ready": {
+      "title": "Confirm ready for pickup?",
+      "description": "The shipment goes to tomorrow's route planning (D+1). The driver collects it in the assigned slot.",
+      "document": "Document",
+      "confirm": "Confirm",
+      "done": "Shipment ready for pickup"
+    },
+    "loading": {
+      "title": "Loadings",
+      "subtitle": "{{warehouse}} · {{date}} · slots from plan #{{plan}}",
+      "requestOther": "Request another time",
+      "confirmAll": "Confirm all",
+      "confirmSlot": "Confirm slot",
+      "open": "Open loading",
+      "confirmed_one": "Slot confirmed",
+      "confirmed_other": "{{count}} slots confirmed",
+      "requested": "requested: {{window}}",
+      "pending": {
+        "title_one": "{{count}} slot awaits confirmation",
+        "title_other": "{{count}} slots await confirmation",
+        "description": "Confirm by {{time}} — after that logistics assigns the slot automatically and changes need approval (DOCK_SLOT_LOCKED).",
+        "title_few": "{{count}} slots await confirmation",
+        "title_many": "{{count}} slots await confirmation"
+      },
+      "timeline": {
+        "title": "Dock schedule",
+        "caption": "Click a slot to open the loading"
+      },
+      "slots": {
+        "title": "Slots"
+      },
+      "columns": {
+        "time": "Time",
+        "dock": "Dock",
+        "trip": "Trip",
+        "vehicle": "Vehicle",
+        "units": "Units",
+        "status": "Status"
+      },
+      "empty": {
+        "title": "No loadings",
+        "description": "No slots are planned for this day."
+      },
+      "confirmed_few": "{{count}} slots confirmed",
+      "confirmed_many": "{{count}} slots confirmed",
+      "deadline": {
+        "title": "Loading not confirmed",
+        "description": "Confirm readiness by {{time}}, otherwise the slot is released."
+      }
+    },
+    "reschedule": {
+      "title": "Another loading time",
+      "description": "{{trip}} · now {{window}} · {{dock}}",
+      "slot": "Slot",
+      "reason": "Reason",
+      "reasonPlaceholder": "Choose a reason",
+      "reasonRequired": "Choose the reason.",
+      "submit": "Send request",
+      "done": "Request sent",
+      "window": "Preferred window",
+      "comment": "Comment",
+      "reasons": {
+        "picking": "Picking delayed",
+        "dockBusy": "Dock busy (PZ receipt)",
+        "staff": "Not enough staff",
+        "other": "Other reason"
+      },
+      "commentPlaceholder": "e.g. 2 pallets from the morning delivery are missing",
+      "slotOption": "{{trip}} · {{dock}} · {{window}}",
+      "windowRequired": "Choose a window."
+    },
+    "slot": {
+      "back": "Loadings",
+      "title": "Loading {{trip}}",
+      "meta": "{{dock}} · {{window}} · {{plate}} ({{vehicle}}) · {{driver}}",
+      "documents": "Transport documents",
+      "scan": "Scan HU",
+      "start": "Start loading",
+      "started": "Loading started",
+      "finish": "Finish and sign",
+      "scanned": "Scanned {{code}}",
+      "plan": {
+        "title": "Loading order (LIFO)",
+        "description": "Units of the last stop at the front wall, of the first stop at the doors",
+        "caption": "{{vehicle}} · {{pallets}} · load the last stop first"
+      },
+      "vehicle": {
+        "VAN": "Van 3.5 t",
+        "TRUCK": "Truck 12 t",
+        "SEMI": "Semi-trailer 24 t"
+      },
+      "units": {
+        "title": "Units to load"
+      },
+      "unitDetail": "{{label}} · stop {{stop}} · {{weight}} kg",
+      "foreign": "Not part of trip {{trip}}",
+      "seal": {
+        "title": "Seal and documents",
+        "label": "Seal number",
+        "hint": "Required for TRUCK 12 t and SEMI",
+        "optional": "Optional for VAN"
+      },
+      "docCaption": {
+        "WZ": "issue · {{order}}",
+        "CMR": "consignment note",
+        "PACKING_LIST": "packing list"
+      },
+      "docType": {
+        "WZ": "WZ",
+        "CMR": "CMR",
+        "PACKING_LIST": "Packing list"
+      },
+      "docStatus": {
+        "READY": "Ready",
+        "TO_SIGN": "To sign",
+        "SIGNED": "Signed"
+      },
+      "foreignAlert": {
+        "title": "Foreign pallet scanned",
+        "description": "SSCC …{{tail}} is not part of trip {{trip}}. Move it to the buffer zone."
+      },
+      "shortBanner": {
+        "title": "Incomplete loading",
+        "description": "Loaded {{loaded}} of {{total}} units (SHORT_LOADED). Reason: {{reason}}."
+      },
+      "loadedBanner": {
+        "title": "Loading finished",
+        "description": "WZ posted, CMR signed — the trip can leave."
+      },
+      "scanDialog": {
+        "title": "Scan HU",
+        "description": "Trip {{trip}} · scanned {{scanned}} of {{total}}"
+      }
+    },
+    "signatures": {
+      "title": "Loading signatures",
+      "description": "{{trip}} · {{dock}} · {{time}}",
+      "loaded": "Loaded",
+      "seal": "Seal",
+      "noSeal": "none",
+      "partialTitle": "Partial loading",
+      "partialDescription_one": "{{count}} unit will not be loaded — the trip gets SHORT_LOADED.",
+      "partialDescription_other": "{{count}} units will not be loaded — the trip gets SHORT_LOADED.",
+      "reason": "Reason for not loading",
+      "reasonPlaceholder": "Choose a reason",
+      "reasonRequired": "Choose the reason.",
+      "reasons": {
+        "damaged": "Damaged pallet",
+        "missing": "Goods missing in the dispatch zone",
+        "noSpace": "No space in the vehicle",
+        "other": "Other reason"
+      },
+      "driver": "Driver — {{name}}",
+      "storekeeper": "Storekeeper — {{name}}",
+      "required": "Signature required.",
+      "submit": "Approve loading",
+      "done": "Loading finished — WZ created",
+      "doneShort": "Partial loading saved — WZ created",
+      "partialDescription_few": "{{count}} units will not be loaded — the trip gets SHORT_LOADED.",
+      "partialDescription_many": "{{count}} units will not be loaded — the trip gets SHORT_LOADED.",
+      "loadedValue": "{{loaded}} of {{total}} pallets · {{weight}} kg",
+      "documents": "Documents"
+    }
   }
 }

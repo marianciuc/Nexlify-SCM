@@ -8,6 +8,8 @@ const PERSONAS = {
   logistics: { roles: ['LOGISTICS_PLANNER', 'LOGISTICS_OPERATOR'], companyCapabilities: ['PLATFORM', 'CARRY'] },
   driver: { roles: ['DRIVER'], companyCapabilities: ['PLATFORM', 'CARRY'] },
   platform: { roles: ['PLATFORM_ADMIN'], companyCapabilities: ['PLATFORM'] },
+  verifier: { roles: ['VERIFICATION_OFFICER'], companyCapabilities: ['PLATFORM'] },
+  moderator: { roles: ['CATALOG_MODERATOR'], companyCapabilities: ['PLATFORM'] },
   owner: { roles: ['COMPANY_ADMIN'], companyCapabilities: ['BUY'] },
 } as const;
 type Role = keyof typeof PERSONAS | null;
@@ -24,33 +26,40 @@ const routes: Array<{ path: string; role: Role }> = [
     .map((path) => ({ path, role: 'owner' as const })),
   ...['/workspace', '/notifications'].map((path) => ({ path, role: 'driver' as const })),
   ...[
-    '/buyer', '/buyer/catalog', '/buyer/catalog/SKU-PAL-01', '/buyer/cart', '/buyer/checkout',
+    '/buyer', '/buyer/catalog', '/buyer/catalog/folia-stretch-23', '/buyer/checkout/done', '/buyer/payments/return?payment=demo', '/buyer/cart', '/buyer/checkout',
     '/buyer/claims', '/buyer/contracts', '/buyer/invoices', '/buyer/invoices/1', '/buyer/orders',
-    '/buyer/orders/11111111-1111-1111-1111-111111111111', '/buyer/requests',
+    '/buyer/orders/ZAM%2F2026%2F11%2F0139', '/buyer/requests',
     '/buyer/requests/10000000-0000-0000-0000-000000000001', '/buyer/requests/new', '/buyer/settings',
   ].map((path) => ({ path, role: 'buyer' as const })),
   ...[
     '/supplier', '/supplier/dashboard', '/supplier/bids/board',
-    '/supplier/bids/10000000-0000-0000-0000-000000000001/submit', '/supplier/edi',
+    '/supplier/bids', '/supplier/bids/board/ZO-2026-11-0018', '/supplier/bids/ZO-2026-11-0025/submit',
+    '/supplier/bids/counter/ctr-0018', '/supplier/offers', '/supplier/catalog/new?step=find',
+    '/supplier/catalog/new?step=proposal', '/supplier/catalog/proposals', '/supplier/edi',
     '/supplier/inventory/abc-xyz', '/supplier/orders',
     '/supplier/pricing', '/supplier/pricing/contract-demo', '/supplier/products',
     '/supplier/products/SKU-PAL-01', '/supplier/products/new', '/supplier/scorecard', '/supplier/settings',
   ].map((path) => ({ path, role: 'seller' as const })),
   ...[
     '/supplier/inventory/map', '/supplier/inventory/transfers', '/supplier/orders?view=fulfillment',
-    '/supplier/orders/11111111-1111-1111-1111-111111111111/fulfillment',
+    '/supplier/orders/ZAM%2F2026%2F11%2F0142/fulfillment', '/supplier/inventory/stock',
+    '/supplier/loading', '/supplier/loading/TR-0412',
   ].map((path) => ({ path, role: 'warehouse' as const })),
   ...[
     '/logistics', '/logistics/drivers', '/logistics/ecmr', '/logistics/fleet', '/logistics/fleet/veh-01',
     '/logistics/fleet/new', '/logistics/map', '/logistics/routes', '/logistics/routes/rot-01',
-    '/logistics/routes/planner', '/logistics/settings',
+    '/logistics/routes/planner', '/logistics/settings', '/logistics/planner', '/logistics/planner/runs/1187',
+    '/logistics/routes/TR-0408',
   ].map((path) => ({ path, role: 'logistics' as const })),
-  ...['/driver', '/driver/today'].map((path) => ({ path, role: 'driver' as const })),
+  ...['/driver', '/driver/today', '/driver/stops/stp-0412-1?type=pickup', '/driver/stops/stp-0412-3?type=delivery',
+    '/driver/stops/stp-0412-1/scan', '/driver/stops/stp-0412-3/pod', '/driver/map', '/driver/finish', '/driver/documents'].map((path) => ({ path, role: 'driver' as const })),
   ...['/company', '/company/onboarding'].map((path) => ({ path, role: 'owner' as const })),
   ...[
     '/admin', '/admin/analytics', '/admin/settings', '/admin/system-audit',
     '/admin/users', '/admin/users/tenant-demo', '/admin/users/verification',
   ].map((path) => ({ path, role: 'platform' as const })),
+  ...['/admin/verification', '/admin/verification/KYB-2026-0141'].map((path) => ({ path, role: 'verifier' as const })),
+  ...['/admin/catalog/moderation', '/admin/catalog/moderation/PRP-2026-0187'].map((path) => ({ path, role: 'moderator' as const })),
 ];
 
 for (const { path, role } of routes) {
@@ -102,7 +111,7 @@ test('a warehouse operator is sent from a seller-only screen to the warehouse la
     }));
   });
   await page.goto('/supplier/dashboard');
-  await expect(page).toHaveURL(/\/supplier\/inventory\/map/);
+  await expect(page).toHaveURL(/\/supplier\/inventory\/stock/);
 });
 
 test('legacy roles no longer open any workspace', async ({ page }) => {

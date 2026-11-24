@@ -12,6 +12,8 @@ export interface WizardPageProps {
   header: Omit<PageHeaderProps, 'type'>;
   steps: WizardStep[];
   onStepSelect?: (index: number) => void;
+  /** Full-width content between the stepper and the form (step alerts, e.g. "Znaleźliśmy 1 podobny produkt"). */
+  notice?: React.ReactNode;
   /** Form column (736). */
   children: React.ReactNode;
   /** Summary column (360), e.g. "Podsumowanie" or "Jak to działa". */
@@ -24,12 +26,13 @@ export interface WizardPageProps {
 }
 
 /** PAT-04 Wizard (26:2322): header, WizardStepper, form 736 + summary 360, sticky footer, DLG-012 guard. */
-export function WizardPage({ header, steps, onStepSelect, children, summary, footer, guard, className }: WizardPageProps) {
+export function WizardPage({ header, steps, onStepSelect, notice, children, summary, footer, guard, className }: WizardPageProps) {
   const { dialog } = useUnsavedChangesGuard(guard ?? { when: false });
   return (
     <div data-slot='wizard-page' className={cn('flex min-w-0 flex-col gap-6', className)}>
       <PageHeader type='list' {...header} />
       <WizardStepper steps={steps} onStepSelect={onStepSelect} />
+      {notice}
       <DetailLayout aside={summary} stickyAside>
         {children}
       </DetailLayout>

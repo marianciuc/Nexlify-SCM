@@ -76,6 +76,11 @@ export interface DataTableProps<TData> {
   footer?: React.ReactNode;
   /** Custom mobile card; by default a card is generated from the columns' `meta.mobile`. */
   renderMobileCard?: (row: Row<TData>) => React.ReactNode;
+  /**
+   * Expanded detail under a row (e.g. batches of a stock row, 84 SCR-302.01). Return `null` for collapsed
+   * rows; the content spans all columns (desktop) or follows the card (mobile).
+   */
+  renderSubRow?: (row: Row<TData>) => React.ReactNode;
   /** `card` (default) wraps the table in a bordered card; `plain` for tables already inside a Section. */
   variant?: 'card' | 'plain';
   className?: string;
@@ -146,6 +151,7 @@ export function DataTable<TData>({
   showColumnsMenu = false,
   footer,
   renderMobileCard,
+  renderSubRow,
   variant = 'card',
   className,
 }: DataTableProps<TData>) {
@@ -319,9 +325,11 @@ export function DataTable<TData>({
                   </TableCell>
                 </TableRow>
               )
-            : rows.map((row) => (
+            : rows.map((row) => {
+                const subRow = renderSubRow?.(row) ?? null;
+                return (
+                <React.Fragment key={row.id}>
                 <TableRow
-                  key={row.id}
                   data-state={row.getIsSelected() ? 'selected' : undefined}
                   aria-selected={selectable ? row.getIsSelected() : undefined}
                   tabIndex={onRowClick ? 0 : undefined}
@@ -352,7 +360,16 @@ export function DataTable<TData>({
                     );
                   })}
                 </TableRow>
-              ))}
+                {subRow !== null ? (
+                  <TableRow data-slot='data-table-subrow' className='bg-muted/40 hover:bg-muted/40'>
+                    <TableCell colSpan={visibleColumns.length} className='whitespace-normal px-3 py-3'>
+                      {subRow}
+                    </TableCell>
+                  </TableRow>
+                ) : null}
+                </React.Fragment>
+                );
+              })}
       </TableBody>
     </Table>
   );
@@ -384,6 +401,7 @@ export function DataTable<TData>({
                   onKeyDown={onRowClick ? handleRowKey(row) : undefined}
                 />
               )}
+              {renderSubRow?.(row) ?? null}
             </li>
           ))}
         </ul>

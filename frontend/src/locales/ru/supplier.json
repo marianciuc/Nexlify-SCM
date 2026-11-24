@@ -813,6 +813,698 @@
         "SEASONAL_SAFETY_STOCK": "Сезонные колебания — увеличьте страховой запас во II и III кварталах.",
         "ON_DEMAND": "Редкие заказы — сборка или заказ под спрос, минимальная площадь на складе."
       }
+    },
+    "sales": {
+      "menu": {
+        "dashboard": "Dashboard",
+        "offers": "Offers",
+        "orders": "Orders",
+        "bids": "Tenders",
+        "pricing": "Price lists & contracts",
+        "reports": "Reports"
+      },
+      "crumbs": {
+        "board": "Requests for me",
+        "myBids": "My bids",
+        "counter": "Counter-offer",
+        "submit": "Bid in request",
+        "newProduct": "New product",
+        "proposals": "Product proposals"
+      },
+      "common": {
+        "pieces": "pcs",
+        "days_one": "{{count}} day",
+        "days_other": "{{count}} days",
+        "of": "{{matched}} of {{total}}",
+        "more": "More actions",
+        "counter": "{{count}} / {{max}}",
+        "back": "Back",
+        "cancel": "Cancel",
+        "close": "Close",
+        "errorTitle": "Could not save",
+        "notFound": "Request not found",
+        "notFoundText": "The request does not exist or is no longer available to you.",
+        "remainDays": "{{d}} d",
+        "remainDaysHours": "{{d}} d {{h}} h",
+        "remainHours": "{{h}} h {{m}} min",
+        "daysUnit": "days"
+      },
+      "errors": {
+        "BID_OFFER_NOT_ACTIVE": {
+          "title": "Offer not active (422 BID_OFFER_NOT_ACTIVE)",
+          "text": "A line refers to a paused offer — choose an active one."
+        },
+        "BID_OFFER_INVALID": {
+          "title": "Invalid bid (422 BID_OFFER_INVALID)",
+          "text": "Price or quantity does not meet the offer terms."
+        },
+        "RFQ_NOT_OPEN": {
+          "title": "Request does not accept bids (409 RFQ_NOT_OPEN)",
+          "text": "The request was closed or cancelled."
+        },
+        "COUNTER_ANSWER_OUT_OF_RANGE": {
+          "title": "Answer out of range (422 COUNTER_ANSWER_OUT_OF_RANGE)",
+          "text": "The price must be between the counter-offer and your bid."
+        },
+        "MARGIN_BELOW_MIN": {
+          "title": "Margin below minimum (422 MARGIN_BELOW_MIN)",
+          "text": "The answer would give a margin of {{margin}} < {{minimum}} %."
+        },
+        "COUNTER_EXPIRED": {
+          "title": "Answer deadline passed",
+          "text": "The counter-offer expired (EXPIRED) — your original bid applies."
+        },
+        "OFFER_EXISTS": {
+          "title": "You already have an offer for this product",
+          "text": "409 OFFER_EXISTS",
+          "action": "Open offer"
+        },
+        "GTIN_INVALID": {
+          "title": "Invalid GTIN (422 GTIN_INVALID)",
+          "text": "The check digit does not match — check the code on the package.",
+          "field": "Invalid check digit"
+        },
+        "GTIN_EXISTS": {
+          "title": "A product with this GTIN already exists (409 GTIN_EXISTS)",
+          "text": "Add your offer to the existing product card."
+        },
+        "PRODUCT_LOGISTICS_PROFILE_MISSING": {
+          "title": "Logistics profile missing (422 PRODUCT_LOGISTICS_PROFILE_MISSING)",
+          "text": "Fill in gross weight and dimensions — they are needed for route planning and delivery quotes."
+        },
+        "WAREHOUSE_REQUIRED": {
+          "title": "Add a warehouse to sell (422 WAREHOUSE_REQUIRED)",
+          "text": "Choose a shipping warehouse or add a company location.",
+          "action": "Locations"
+        },
+        "generic": "Try again in a moment."
+      },
+      "board": {
+        "title": "Requests for me",
+        "subtitle": "Requests for quotation in your categories and invitations from buyers",
+        "myBids": "My bids",
+        "kpi": {
+          "label": "Request metrics",
+          "open": "Open requests",
+          "openHint": "in your categories",
+          "invitations": "Invitations",
+          "submitted": "Bids submitted (30 days)",
+          "submittedHint": "win rate {{rate}} %",
+          "won": "Lines won",
+          "wonHint": "{{value}} net"
+        },
+        "search": "Search requests or buyers…",
+        "filters": {
+          "category": "Category",
+          "deadline": "Deadline",
+          "scope": "Scope",
+          "view": "View: {{value}}",
+          "viewAll": "All",
+          "viewMatching": "Matching my offers",
+          "sort": "Sort: deadline",
+          "deadline3": "Within 3 days",
+          "deadline7": "Within 7 days",
+          "deadlineLater": "Later"
+        },
+        "scope": {
+          "INVITATION": "Invitation",
+          "CATEGORY": "Category",
+          "PUBLIC": "Public"
+        },
+        "table": {
+          "label": "Requests for quotation for me",
+          "rfq": "Request",
+          "scope": "Scope",
+          "deadline": "Bid deadline",
+          "lines": "Lines",
+          "matches": "Matches my offers",
+          "remaining": "Remaining",
+          "open": "Open request",
+          "submit": "Submit bid"
+        },
+        "empty": "No requests in your categories",
+        "emptyText": "New requests appear here when buyers publish them in your categories.",
+        "emptyFiltered": "No request matches the filters",
+        "itemLabel": "requests",
+        "note": "The target price is visible only if the buyer disclosed it. Competitors' bids are not visible."
+      },
+      "rfq": {
+        "back": "Requests for me",
+        "invitation": "invitation",
+        "ask": "Ask a question",
+        "submit": "Submit bid",
+        "myBid": "My bid",
+        "countdown": "until the bid deadline · {{date}}",
+        "closed": "Deadline passed",
+        "lines": "Lines ({{count}})",
+        "targetHidden": "Target price: hidden by the buyer",
+        "targetVisible": "Target price: disclosed by the buyer",
+        "table": {
+          "label": "Request lines",
+          "line": "Line",
+          "quantity": "Quantity",
+          "delivery": "Delivery date",
+          "target": "Target price",
+          "yourOffer": "Your offer",
+          "deliveryBy": "by {{date}}",
+          "descriptive": "{{name}} (descriptive)",
+          "matches": "Matches: {{price}}",
+          "needsChoice": "Needs a choice"
+        },
+        "terms": {
+          "title": "Terms",
+          "buyer": "Buyer",
+          "address": "Delivery address",
+          "currency": "Currency",
+          "currencyValue": "{{currency}}, net",
+          "partial": "Partial quantities",
+          "substitutes": "Substitutes",
+          "award": "Award",
+          "negotiation": "Negotiation",
+          "allowed": "allowed",
+          "notAllowed": "not allowed",
+          "substitutesAllowed": "allowed, with justification",
+          "perLine": "per line",
+          "whole": "whole request",
+          "rounds_one": "{{count}} round",
+          "rounds_other": "{{count}} rounds"
+        },
+        "qa": {
+          "title": "Questions and answers",
+          "empty": "Nobody has asked a question yet.",
+          "answer": "answer: {{answer}}",
+          "waiting": "awaiting answer",
+          "you": "Your question"
+        }
+      },
+      "ask": {
+        "title": "Question to the buyer",
+        "line": "Concerns line",
+        "lineAll": "Whole request",
+        "question": "Question",
+        "placeholder": "E.g. do you accept a substitute?",
+        "required": "Enter a question",
+        "note": "The question and answer will be visible to all bidders — without your company name.",
+        "submit": "Send question",
+        "sent": "Question sent"
+      },
+      "bidForm": {
+        "title": "Bid in request",
+        "meta": "{{title}} · {{buyer}} · deadline {{deadline}}",
+        "saveDraft": "Save draft",
+        "send": "Send bid",
+        "draftSaved": "Bid draft saved",
+        "sent": "Bid sent",
+        "infoTitle": "The buyer will see your bid only after the deadline",
+        "infoText": "Until {{deadline}} you can change or withdraw it. Prices are net, per unit.",
+        "lockedTitle": "The bid is under negotiation",
+        "lockedText": "The buyer sent a counter-offer — answer it instead of changing the bid.",
+        "lockedAction": "Answer the counter-offer",
+        "readOnlyTitle": "Bid: {{status}}",
+        "readOnlyText": "The request is closed — you can only view the bid.",
+        "lines": "Bid lines",
+        "substitute": "Propose a substitute",
+        "table": {
+          "label": "Bid lines",
+          "line": "Line",
+          "offer": "My offer",
+          "price": "Net price",
+          "quantity": "Quantity",
+          "lead": "Lead time",
+          "offerOption": "{{sku}} · stock {{stock}}",
+          "chooseOffer": "Choose offer",
+          "noOffer": "No offer",
+          "skipped": "skipped",
+          "substituteBadge": "Substitute: {{sku}}",
+          "priceLabel": "Net price — {{name}}",
+          "quantityLabel": "Quantity — {{name}}",
+          "leadLabel": "Lead time in days — {{name}}",
+          "offerLabel": "My offer — {{name}}",
+          "paused": "paused"
+        },
+        "rowActions": {
+          "substitute": "Propose a substitute",
+          "removeSubstitute": "Remove substitute",
+          "skip": "Skip line",
+          "restore": "Restore line"
+        },
+        "validity": {
+          "title": "Validity and delivery",
+          "validUntil": "Bid valid until",
+          "warehouse": "Shipping warehouse",
+          "notes": "Notes for the buyer",
+          "notesPlaceholder": "E.g. shipping method, delivery batches…",
+          "validRequired": "Enter the validity date"
+        },
+        "quote": {
+          "title": "Delivery quote (platform)",
+          "transport": "Transport ({{pallets}} pallets · {{km}} km)",
+          "fuel": "Fuel surcharge {{pct}} %",
+          "window": "Window {{window}}"
+        },
+        "totals": {
+          "label": "Bid summary",
+          "lines": "Lines value",
+          "delivery": "Delivery",
+          "landed": "Total landed"
+        }
+      },
+      "substitute": {
+        "title": "Propose a substitute",
+        "description": "Line: {{line}} · {{quantity}}. The buyer will see the substitute with your justification; bid score × 0.95.",
+        "product": "My product (substitute)",
+        "productPlaceholder": "Choose a product",
+        "reason": "Justification",
+        "reasonPlaceholder": "Why will this product meet the buyer's needs?",
+        "reasonRequired": "Enter a justification",
+        "productRequired": "Choose a product",
+        "table": "Attribute comparison",
+        "attribute": "Attribute",
+        "requested": "Requested",
+        "replacement": "Substitute",
+        "price": "Net price / pc",
+        "submit": "Add substitute",
+        "added": "Substitute added",
+        "attributes": {
+          "thickness": "Thickness",
+          "width": "Width",
+          "rollWeight": "Roll weight",
+          "stretch": "Stretch",
+          "capacity": "Capacity",
+          "ph": "pH"
+        }
+      },
+      "myBids": {
+        "title": "My bids in requests",
+        "subtitle": "Bid statuses, counter-offers and award results",
+        "board": "Requests for me",
+        "counterTitle": "Counter-offer from {{buyer}}",
+        "counterText": "{{changes}}. Answer by {{due}}.",
+        "counterChange": "{{name}}: {{buyerPrice}} instead of {{myPrice}}",
+        "counterAction": "Answer the counter-offer",
+        "tabs": {
+          "label": "Filter bids",
+          "all": "All",
+          "active": "Active",
+          "countered": "Counter-offers",
+          "finished": "Finished"
+        },
+        "table": {
+          "label": "My bids in requests",
+          "rfq": "Request",
+          "status": "Bid status",
+          "value": "Value",
+          "validUntil": "Valid until",
+          "result": "Result / deadline",
+          "hoursLeft": "{{hours}} h to answer",
+          "deadline": "deadline {{date}}",
+          "answered": "answer sent",
+          "open": "Open bid",
+          "answer": "Answer the counter-offer",
+          "viewCounter": "View counter-offer",
+          "withdraw": "Withdraw",
+          "order": "Order from the award"
+        },
+        "empty": "You have not submitted any bids yet",
+        "emptyText": "Open a request in your categories and submit a bid.",
+        "emptyTab": "No bids in this group",
+        "itemLabel": "bids"
+      },
+      "withdraw": {
+        "title": "Withdraw the bid?",
+        "description": "{{number}} · your bid {{total}}",
+        "deadline": "Bid deadline",
+        "after": "After withdrawal",
+        "afterValue": "you can submit a new one before the deadline",
+        "buyer": "Buyer",
+        "buyerValue": "will only see that the bid was withdrawn",
+        "note": "After the deadline withdrawal will not be possible.",
+        "confirm": "Withdraw bid",
+        "cancel": "Do not withdraw",
+        "done": "Bid withdrawn"
+      },
+      "counter": {
+        "back": "My bids",
+        "title": "Answer to the counter-offer",
+        "meta": "{{title}} · {{buyer}} · one negotiation round",
+        "send": "Send answer",
+        "sent": "Answer sent",
+        "countdown": "until the answer deadline ({{due}})",
+        "lines": "Lines",
+        "table": {
+          "label": "Counter-offer lines",
+          "line": "Line",
+          "myPrice": "My price",
+          "buyerPrice": "Buyer",
+          "answer": "Answer",
+          "newPrice": "New price",
+          "answerLabel": "Answer — {{name}}",
+          "newPriceLabel": "New price — {{name}}"
+        },
+        "answers": {
+          "ACCEPT": "Accept",
+          "NEW_PRICE": "New price",
+          "REJECT": "Reject"
+        },
+        "rangeNote": "The new price must be between the buyer's price and your bid ({{range}}).",
+        "comment": "Comment",
+        "message": "Message to the buyer",
+        "messagePlaceholder": "E.g. justification of the new price",
+        "margin": {
+          "title": "Margin after the change",
+          "label": "Margin",
+          "line": "margin {{value}}",
+          "policy": "Min. margin (policy)",
+          "newValue": "New bid value"
+        },
+        "binding": "After sending, the answer is binding until {{date}}.",
+        "answeredTitle": "Answer sent",
+        "answeredText": "The buyer will see your answer and decide on the award.",
+        "notFound": "Counter-offer not found"
+      },
+      "offers": {
+        "title": "My offers",
+        "subtitle": "Your products in the Nexlify catalog: prices, margins and availability",
+        "import": "Import from file",
+        "add": "Add product",
+        "proposals": "Product proposals",
+        "provisionalTitle": "Expires in {{days}}",
+        "provisionalText": "Offer on a provisional product (PROVISIONAL) — awaiting catalog moderation.",
+        "kpi": {
+          "label": "Offer metrics",
+          "active": "Active offers",
+          "activeHint": "in {{count}} categories",
+          "provisional": "Provisional",
+          "provisionalHint": "awaiting moderation",
+          "lowMargin": "Low margin",
+          "lowMarginHint": "below 10 %",
+          "outOfStock": "Out of stock",
+          "outOfStockHint": "pause or restock"
+        },
+        "search": "Search by name, GTIN or SKU…",
+        "filters": {
+          "status": "Status",
+          "category": "Category",
+          "margin": "Margin",
+          "marginLow": "Below 10 %",
+          "marginOk": "10 % and more",
+          "source": "Price source",
+          "sort": "Sort: changed"
+        },
+        "table": {
+          "label": "My offers",
+          "product": "Product",
+          "sku": "SKU",
+          "price": "Net price",
+          "margin": "Margin",
+          "available": "Available",
+          "status": "Status",
+          "source": "Price source",
+          "gtin": "GTIN {{gtin}}",
+          "expires": "expires in {{days}}",
+          "provisional": "Provisional",
+          "open": "Open offer",
+          "pause": "Pause or archive",
+          "resume": "Resume offer"
+        },
+        "source": {
+          "PRICE_LIST": "Price list",
+          "MARKUP_RULE": "Markup rule",
+          "MANUAL": "Manual"
+        },
+        "empty": "You have no offers yet",
+        "emptyText": "Add your first product — we will check whether it is already in the catalog.",
+        "emptyFiltered": "No offer matches the filters",
+        "itemLabel": "offers",
+        "resumed": "Offer resumed"
+      },
+      "pause": {
+        "title": "Pause or archive the offer",
+        "action": "Action",
+        "pause": "Pause",
+        "pauseText": "The offer disappears from the catalog; you can resume it at any time",
+        "archive": "Archive",
+        "archiveText": "The offer goes to the archive; to restore it, create a new one",
+        "reservations": "Active reservations ({{orders}} orders, {{quantity}} pcs) will be fulfilled.",
+        "noReservations": "The offer has no active reservations.",
+        "paused": "Offer paused",
+        "archived": "Offer archived"
+      },
+      "wizard": {
+        "steps": {
+          "product": "Product",
+          "price": "Prices",
+          "stock": "Stock",
+          "review": "Summary"
+        },
+        "step": "Step {{current}} of {{total}}",
+        "draftSaved": "Product draft saved",
+        "backToSearch": "Search",
+        "backToProduct": "Product data",
+        "backToPrice": "Prices",
+        "backToStock": "Stock",
+        "nextPrice": "Next: prices",
+        "nextStock": "Next: stock",
+        "nextReview": "Next: summary",
+        "send": "Send",
+        "stockLater": "I will receive goods later"
+      },
+      "find": {
+        "back": "My offers",
+        "title": "Add product",
+        "subtitle": "First check whether the product is already in the catalog — then you only add your offer",
+        "search": "Search the catalog",
+        "gtin": "GTIN / EAN",
+        "gtinValid": "Check digit is correct",
+        "gtinInvalid": "Invalid check digit",
+        "name": "Name or brand",
+        "scan": "Scan barcode",
+        "submit": "Search",
+        "required": "Enter a GTIN or a name",
+        "results": "Results ({{count}})",
+        "notFoundByGtin": "No product found with GTIN {{gtin}}",
+        "foundTitle": "This product is in the catalog",
+        "foundText": "{{name}} · GTIN {{gtin}} · sold by {{count}} sellers. Add your offer to the existing card.",
+        "resultMeta": "GTIN {{gtin}} · {{sellers}} sellers · similarity {{score}}",
+        "resultMetaExact": "GTIN {{gtin}} · {{sellers}} sellers",
+        "same": "Same",
+        "probable": "Probably the same",
+        "similar": "Similar",
+        "mine": "This is my product",
+        "mineLong": "This is my product — add offer",
+        "emptyTitle": "Product not found",
+        "emptyText": "Propose a new product to the catalog.",
+        "newTitle": "Not in the catalog?",
+        "newText": "Propose a new product. Until moderation (up to 2 business days) you sell it as a provisional product.",
+        "newAction": "Not in the catalog — propose new"
+      },
+      "scanner": {
+        "title": "Barcode scanner",
+        "description": "Point the camera at the product's EAN/GTIN code",
+        "hint": "Point the camera at the EAN/GTIN code",
+        "readTitle": "Code read",
+        "readInCatalog": "{{name}} — the product is in the catalog.",
+        "readNotInCatalog": "GTIN {{gtin}} — not in the catalog, we will search for similar ones.",
+        "permission": "No camera access? Allow the camera in the browser settings or type the code manually.",
+        "invalid": "This is not a valid GTIN",
+        "use": "Use code"
+      },
+      "offerStep": {
+        "title": "Offer for an existing product",
+        "subtitle": "product from the catalog",
+        "yourOffer": "Your offer",
+        "sku": "Seller SKU",
+        "skuRequired": "Enter the SKU",
+        "batchPolicy": "Batch policy",
+        "batchHint": "FEFO is recommended for chemicals and food",
+        "moq": "MOQ (pcs)",
+        "multiple": "Multiple (pcs)",
+        "warehouses": "Warehouses",
+        "policy": {
+          "FEFO": "FEFO — first expiring first out",
+          "FIFO": "FIFO — oldest receipt first",
+          "LIFO": "LIFO — newest receipt first"
+        },
+        "catalog": "Product in the catalog",
+        "name": "Name",
+        "gtin": "GTIN",
+        "category": "Category",
+        "unit": "Unit",
+        "pallet": "Pallet",
+        "sharedNote": "Product attributes are shared by all sellers — only a moderator can change them.",
+        "verified": "Verified",
+        "sellers": "· {{count}} sellers",
+        "noProduct": "Choose a product in the search first."
+      },
+      "proposal": {
+        "title": "New product proposal",
+        "subtitle": "product data goes to catalog moderation",
+        "similarTitle_one": "We found {{count}} similar product",
+        "similarTitle_other": "We found {{count}} similar products",
+        "similarText": "{{name}} (similarity {{score}}). Check whether it is not the same product in a different pack size.",
+        "similarAction": "Similar products",
+        "data": "Product data",
+        "name": "Name",
+        "brand": "Brand",
+        "gtin": "GTIN",
+        "category": "Category",
+        "unit": "Unit",
+        "attributes": "Category attributes",
+        "capacity": "Capacity",
+        "ph": "pH",
+        "adr": "ADR class",
+        "sds": "Safety data sheet",
+        "adrOptions": {
+          "none": "not applicable",
+          "8": "8 — corrosive substances",
+          "3": "3 — flammable liquids"
+        },
+        "sdsOptions": {
+          "attached": "attached (PDF)",
+          "missing": "missing"
+        },
+        "logistics": "Logistics profile",
+        "weight": "Gross weight",
+        "dimensions": "Dimensions (L × W × H)",
+        "perPallet": "Units per pallet",
+        "logisticsNote": "Required for route planning and delivery quotes (REQ-027).",
+        "photos": "Photos",
+        "required": "This field is required",
+        "nameRequired": "Enter the product name"
+      },
+      "similar": {
+        "title": "Similar products",
+        "description": "Compare with catalog candidates",
+        "score": "Similarity",
+        "scoreValue": "{{score}} — {{label}}",
+        "gtin": "GTIN",
+        "sellers": "Sellers",
+        "same": "This is the product — add offer",
+        "other": "It is a different product",
+        "note": "From 0.90 we mark “Probably the same product”. A different capacity is a different product — propose a new one.",
+        "empty": "No similar products in the catalog."
+      },
+      "gtinExists": {
+        "title": "A product with this GTIN already exists",
+        "description": "GTIN {{gtin}}",
+        "meta": "{{category}} · {{sellers}} offers · from {{price}}",
+        "text": "Instead of proposing a new product, add your offer to the existing card — buyers will see it in the price comparison.",
+        "fix": "Fix GTIN",
+        "add": "Add offer to this product"
+      },
+      "priceStep": {
+        "title": "Prices",
+        "base": "Base price",
+        "method": "Pricing method",
+        "manual": "Manual price",
+        "manualText": "fixed net price",
+        "rule": "Markup rule",
+        "ruleText": "cost + markup %",
+        "net": "Net price",
+        "cost": "Purchase cost (for margin)",
+        "markup": "Markup",
+        "perUnit": "zł / pc",
+        "netRequired": "Enter the net price",
+        "tiers": "Price tiers",
+        "margin": "Margin",
+        "marginBase": "Margin at base price",
+        "marginTop": "Margin at the highest tier",
+        "policy": "Minimum (company policy)",
+        "privateNote": "The margin is visible only to you — buyers only see the price.",
+        "lowTitle": "Margin in the yellow zone",
+        "lowText": "The margin of {{margin}} is below the 10 % target — consider a higher price or tier."
+      },
+      "stockStep": {
+        "title": "Stock levels",
+        "initial": "Initial stock",
+        "policy": "Batch policy: {{policy}}",
+        "warehouse": "Warehouse",
+        "quantity": "Quantity",
+        "batch": "Batch",
+        "expiry": "Expiry date",
+        "location": "Location",
+        "chooseWarehouse": "Choose a warehouse",
+        "receiptNote": "Saving creates a draft goods receipt {{number}} for the warehouse to approve.",
+        "laterNote": "You will receive goods later — the offer will show 0 pcs available."
+      },
+      "review": {
+        "title": "Summary",
+        "subtitle": "check and send to moderation",
+        "product": "Product",
+        "name": "Name",
+        "gtin": "GTIN",
+        "category": "Category",
+        "logistics": "Logistics profile",
+        "logisticsValue": "{{weight}} kg · {{dims}} mm · {{perPallet}} pcs/pallet",
+        "net": "Net price",
+        "netValue": "{{price}} (tiers: {{count}})",
+        "stock": "Initial stock",
+        "stockLater": "will receive later",
+        "outcomes": "Possible results",
+        "outcome": {
+          "AUTO_LINKED": "Linked automatically",
+          "AUTO_LINKED_text": "GTIN matches a catalog product",
+          "IN_REVIEW": "In moderation",
+          "IN_REVIEW_text": "similarity 0.70–0.90",
+          "PROVISIONAL_CREATED": "Provisional",
+          "PROVISIONAL_CREATED_text": "no match · your product sells immediately"
+        },
+        "chip": {
+          "AUTO_LINKED": "AUTO",
+          "IN_REVIEW": "IN_REVIEW",
+          "PROVISIONAL_CREATED": "PROVISIONAL"
+        },
+        "whatNext": "What happens after sending",
+        "next": {
+          "AUTO_LINKED": "The product is already in the catalog, so your offer will be linked to the existing card and appear in the price comparison right away.",
+          "IN_REVIEW": "The product is very similar to an existing card, so a moderator will check it before publishing (up to 2 business days). Until then the offer stays a draft.",
+          "PROVISIONAL_CREATED": "The product has no match in the catalog, so it will be created as PROVISIONAL: you can sell it right away marked “Provisional”, and a moderator will approve it within 2 business days (valid for 30 days)."
+        }
+      },
+      "proposals": {
+        "back": "My offers",
+        "title": "Product proposals",
+        "subtitle": "Status of your proposals to the master catalog",
+        "add": "Add product",
+        "sentTitle": "Proposal sent",
+        "sent": {
+          "PROVISIONAL_CREATED": "{{name}} is already on sale as a provisional product. We will notify you about the moderator's decision.",
+          "IN_REVIEW": "{{name}} is awaiting moderation. We will notify you about the moderator's decision.",
+          "LINKED": "{{name}} was linked to the existing product card — the offer is active."
+        },
+        "rejectedTitle": "Proposal rejected",
+        "rejectedText": "{{name}}: {{reason}}. Fix the data and send it again.",
+        "table": {
+          "label": "Product proposals",
+          "product": "Product",
+          "status": "Status",
+          "submitted": "Sent",
+          "expires": "Validity",
+          "result": "Result",
+          "expiresIn": "expires in {{days}}",
+          "reason": "Reason: {{reason}}",
+          "newProduct": "new product in the catalog",
+          "history": "Show history",
+          "resubmit": "Fix and resend"
+        },
+        "status": {
+          "PROVISIONAL_CREATED": "Provisional",
+          "LINKED": "Linked"
+        },
+        "history": {
+          "title": "Proposal history",
+          "submitted": "Proposal sent",
+          "provisional": "Provisional product created",
+          "review": "Sent to moderation",
+          "linked": "Linked to product: {{note}}",
+          "approved": "Approved as a new product",
+          "rejected": "Rejected: {{note}}",
+          "autoLinked": "Linked automatically (GTIN)"
+        },
+        "empty": "No proposals",
+        "emptyText": "Your new product proposals to the catalog will appear here.",
+        "itemLabel": "proposals"
+      }
     }
   }
 }

@@ -103,70 +103,6 @@
         "addedSuccess": "Dodano do koszyka: {{qty}} {{unit}} ({{name}})"
       }
     },
-    "cart": {
-      "title": "Koszyk zakupów hurtowych",
-      "subtitle": "Sprawdź ilości, MOQ i ceny przed złożeniem zamówienia.",
-      "clearAll": "Wyczyść cały koszyk",
-      "empty": {
-        "title": "Twój koszyk hurtowy jest pusty",
-        "description": "Przeglądaj katalog, sprawdź rabaty ilościowe i dodaj produkty do zamówienia.",
-        "goToCatalog": "Przejdź do katalogu"
-      },
-      "vendor": {
-        "title": "Dostawca",
-        "remove": "Usuń dostawę od {{name}}",
-        "removeVendorConfirmTitle": "Usunąć całą dostawę?",
-        "removeVendorConfirmDesc": "Wszystkie produkty od dostawcy {{name}} zostaną usunięte z bieżącego zamówienia.",
-        "removeVendorConfirmAction": "Usuń dostawę",
-        "removeVendorConfirmCancel": "Nie usuwaj",
-        "removedSuccess": "Usunięto produkty od dostawcy „{{name}}”"
-      },
-      "item": {
-        "priceLabel": "Cena",
-        "batchWeight": "Waga partii",
-        "moq": "MOQ",
-        "removeAria": "Usuń {{name}} z koszyka",
-        "removeTitle": "Usuń produkt",
-        "decreaseAria": "Zmniejsz ilość {{name}}",
-        "decreaseTitle": "Zmniejsz o 1",
-        "decreaseMinTitle": "Minimum: {{min}} {{unit}}",
-        "increaseAria": "Zwiększ ilość {{name}}",
-        "increaseTitle": "Zwiększ o 1",
-        "qtyLabel": "Ilość {{name}}, minimum {{min}} {{unit}}",
-        "subtotal": "Suma netto"
-      },
-      "vendorFooter": {
-        "shipmentWeight": "Waga przesyłki",
-        "net": "Netto",
-        "vat": "VAT (23%)",
-        "gross": "Brutto"
-      },
-      "summary": {
-        "title": "Podsumowanie zamówienia",
-        "lines": "Liczba pozycji:",
-        "linesValue": "Pozycje: {{count}}",
-        "totalUnits": "Łącznie sztuk:",
-        "units": "{{count}} szt.",
-        "unitsShort": "szt.",
-        "cargoWeight": "Waga ładunku:",
-        "weightValue": "{{tons}} t ({{kg}} kg)",
-        "shipments": "Przesyłki w zamówieniu:",
-        "shipmentsValue": "Osobne zamówienia: {{count}}",
-        "net": "Kwota netto:",
-        "vat": "VAT (23% PL):",
-        "total": "Do zapłaty:",
-        "credit": "Kredyt kupiecki z terminem 30 dni jest dostępny dla zweryfikowanych firm po potwierdzeniu zamówienia.",
-        "checkout": "Przejdź do zamówienia",
-        "backToCatalog": "Wróć do katalogu"
-      },
-      "confirmClear": {
-        "title": "Wyczyścić cały koszyk hurtowy?",
-        "description": "Wszystkie produkty od wszystkich dostawców zostaną usunięte z bieżącego zamówienia. Tej operacji nie można cofnąć.",
-        "confirm": "Wyczyść koszyk",
-        "cancel": "Nie czyść",
-        "success": "Wyczyszczono koszyk hurtowy"
-      }
-    },
     "orders": {
       "title": "Zamówienia",
       "subtitle": "Cykl życia zamówienia, rezerwacja zapasów i śledzenie przesyłek dla {{tenant}}",
@@ -235,57 +171,6 @@
         }
       }
     },
-    "orderDetail": {
-      "backToOrders": "Wróć do zamówień",
-      "advance": "Przejdź do następnego statusu",
-      "lifecycle": {
-        "title": "Cykl życia zamówienia",
-        "stepsAria": "Etapy cyklu życia zamówienia",
-        "exceptionNote": "Zamówienie jest w stanie wyjątkowym — standardowy postęp nie ma zastosowania."
-      },
-      "items": {
-        "title": "Pozycje",
-        "caption": "Pozycje zamówienia",
-        "unit": "szt.",
-        "item": "Produkt i SKU",
-        "brand": "Marka / producent",
-        "qty": "Ilość",
-        "unitPrice": "Cena jednostkowa netto",
-        "vat": "VAT (23%)",
-        "gross": "Wartość brutto",
-        "orderTotal": "Wartość zamówienia brutto"
-      },
-      "delivery": {
-        "title": "Dostawa i SLA",
-        "customer": "Klient",
-        "destination": "Adres dostawy",
-        "incoterms": "Incoterms 2020",
-        "slaTarget": "Planowana dostawa",
-        "transitLimit": "Maks. czas transportu",
-        "transitHours": "{{hours}} godz.",
-        "otif": "Gwarantowany OTIF",
-        "otifPercent": "{{percent}}%",
-        "createdAt": "Utworzono"
-      },
-      "rma": {
-        "open": "Zgłoś reklamację RMA",
-        "title": "Zgłoś reklamację RMA / protokół niezgodności",
-        "description": "Opisz niezgodność, aby przekazać zgłoszenie do arbitrażu.",
-        "reasonLabel": "Powód reklamacji",
-        "reasonDamaged": "Ładunek uszkodzony / zniszczony w transporcie",
-        "reasonShortage": "Niedobór (mniej niż w e-CMR)",
-        "reasonWrongSku": "Niewłaściwy produkt / niezgodne SKU",
-        "skuLabel": "SKU z niezgodnością",
-        "skuPlaceholder": "Wybierz produkt z zamówienia...",
-        "qtyLabel": "Ilość niezgodna",
-        "notesLabel": "Opis niezgodności i linki do zdjęć",
-        "notesPlaceholder": "Opisz uszkodzenie opakowania lub plomby...",
-        "submit": "Przekaż reklamację do arbitrażu",
-        "reasonRequired": "Wybierz powód reklamacji",
-        "skuRequired": "Wybierz SKU",
-        "qtyMin": "Ilość musi wynosić co najmniej 1"
-      }
-    },
     "invoices": {
       "netAmount": "Suma netto",
       "netHint": "Bez VAT",
@@ -327,32 +212,6 @@
       "net": "Kwota netto",
       "vat": "VAT (23%)",
       "gross": "Suma brutto"
-    },
-    "productDetail": {
-      "backToCatalog": "Wróć do katalogu",
-      "loading": "Wczytywanie produktu...",
-      "error": "Nie udało się wczytać produktu. Odśwież stronę.",
-      "notFound": "Nie znaleziono w katalogu produktu o SKU {{sku}}.",
-      "category": "Kategoria",
-      "brand": "Marka",
-      "manufacturer": "Producent",
-      "dimensions": "Wymiary",
-      "unitWeight": "Waga jednostkowa",
-      "warehouse": "Magazyn",
-      "available": "Dostępne",
-      "moq": "Minimalne zamówienie (MOQ)",
-      "supplier": "Dostawca",
-      "purchase": "Zakup",
-      "perUnit": "za {{unit}}",
-      "qtyLabel": "Ilość",
-      "qtyAriaLabel": "Ilość {{name}}, minimum {{min}} {{unit}}",
-      "moqHint": "Minimalne zamówienie: {{min}} {{unit}}",
-      "addToCart": "Dodaj do koszyka",
-      "noSupplier": "Brak przypisanego dostawcy — nie można dodać tego produktu do zamówienia.",
-      "unavailable": "Produkt jest chwilowo niedostępny.",
-      "moqError": "Minimalna ilość: {{min}} {{unit}}",
-      "addedSuccess": "Dodano do koszyka: {{qty}} {{unit}}",
-      "specs": "Specyfikacja"
     },
     "settings": {
       "title": "Profil firmy",
@@ -627,87 +486,628 @@
         }
       }
     },
-    "checkout": {
-      "crumb": "Składanie zamówienia",
-      "title": "Składanie zamówienia",
-      "subtitle": "Adres dostawy, warunki wysyłki i preferowana płatność — wszystko na jednej stronie.",
-      "backToCart": "Wróć do koszyka",
-      "totalAria": "Wartość zamówienia",
-      "draftNotice": "Po potwierdzeniu zostanie utworzony szkic zamówienia. Warunki dostawy zostaną przekazane dostawcy razem z zamówieniem.",
-      "placeOrder": "Złóż zamówienie",
-      "submitting": "Tworzenie…",
-      "error": "Nie udało się utworzyć szkicu zamówienia. Koszyk został zachowany — spróbuj ponownie.",
-      "address": {
-        "title": "Adres dostawy",
-        "streetLabel": "Adres magazynu lub punktu odbioru",
-        "streetPlaceholder": "Ulica, numer budynku, kod pocztowy",
-        "cityLabel": "Miejscowość",
-        "cityPlaceholder": "np. Warszawa",
-        "hint": "Podaj faktyczny adres odbioru — zostanie przekazany razem z zamówieniem."
+    "menu": {
+      "dashboard": "Pulpit",
+      "catalog": "Katalog",
+      "cart": "Koszyk",
+      "orders": "Zamówienia",
+      "rfq": "Przetargi",
+      "invoices": "Faktury",
+      "claims": "Spory",
+      "contracts": "Umowy cenowe",
+      "settings": "Ustawienia"
+    },
+    "totals": {
+      "summary": "Podsumowanie",
+      "net": "Razem netto",
+      "vat": "VAT 23 %",
+      "gross": "Razem brutto",
+      "delivery": "Dostawa",
+      "goodsNet": "Towar netto"
+    },
+    "errors": {
+      "generic": {
+        "title": "Usługa chwilowo niedostępna",
+        "description": "Spróbuj ponownie za chwilę. Identyfikator zgłoszenia: {{correlationId}}."
       },
-      "logistics": {
-        "title": "Warunki dostawy",
-        "incotermsLabel": "Warunki dostawy (Incoterms):",
-        "incotermsAria": "Warunki dostawy",
-        "windowLabel": "Preferowany czas odbioru:",
-        "windowAria": "Czas dostawy"
+      "COMPANY_NOT_VERIFIED": {
+        "title": "Firma niezweryfikowana",
+        "description": "Zamówienia będą możliwe po zakończeniu weryfikacji KYB. Dokończ ją w sekcji „Weryfikacja firmy”."
       },
-      "incoterms": {
-        "dap": {
-          "title": "DAP — dostarczone do wskazanego miejsca",
-          "desc": "Dostawca organizuje transport pod adres dostawy. Przekazywane jako preferencja."
-        },
-        "exw": {
-          "title": "EXW — odbiór z magazynu dostawcy",
-          "desc": "Kupujący organizuje transport z magazynu dostawcy. Przekazywane jako preferencja."
-        }
+      "GEO_MISSING": {
+        "title": "Brak współrzędnych adresu",
+        "description": "Potwierdź pinezkę adresu dostawy w ustawieniach firmy albo wybierz inną lokalizację."
       },
-      "window": {
-        "standard": {
-          "title": "W ciągu dnia · 08:00–18:00",
-          "desc": "Standardowy odbiór"
-        },
-        "morning": {
-          "title": "Rano · 07:00–12:00",
-          "desc": "Okno poranne"
-        },
-        "afternoon": {
-          "title": "Po południu · 12:00–17:00",
-          "desc": "Okno popołudniowe"
-        }
+      "OFFER_QTY_RULE": {
+        "title": "Nieprawidłowa ilość",
+        "description": "Minimalna ilość to {{moq}} szt., wielokrotność {{step}}. Ustawimy najbliższą dozwoloną: {{qty}} szt.",
+        "short": "Minimalna ilość to {{moq}} szt., wielokrotność {{step}}"
       },
-      "tailgate": {
-        "label": "Wymagana winda załadowcza",
-        "hint": "Zaznacz, jeśli na miejscu nie ma wysokiej rampy rozładunkowej"
+      "DELIVERY_QUOTE_CHANGED": {
+        "title": "Koszt dostawy się zmienił",
+        "description": "Nowa wycena: {{new}} zamiast {{old}}. Sprawdź i potwierdź."
       },
-      "payment": {
-        "title": "Preferowana płatność",
-        "ariaLabel": "Metoda płatności",
-        "net30": {
-          "title": "Płatność na fakturę · 30 dni",
-          "desc": "Zapisywane jako preferencja dla dostawcy. Zamówienie nie rezerwuje limitu kredytowego."
-        },
-        "split": {
-          "title": "Płatność częściowa · 30% zaliczki / 70% po dostawie",
-          "desc": "Warunek zostanie przekazany dostawcy. Na tym etapie zaliczka nie jest pobierana."
-        },
-        "card": {
-          "title": "Karta lub przelew bankowy",
-          "desc": "Wybór zostanie przekazany dostawcy jako preferencja. Na tym etapie płatność nie jest pobierana."
-        }
+      "ORDER_RISK_TOO_MANY_UNPAID": {
+        "title": "Zamówienie wstrzymane",
+        "description": "Masz {{count}} faktury po terminie. Opłać je, aby złożyć nowe zamówienie."
       },
-      "notes": {
-        "label": "Uwaga dla kierowcy lub magazynu (opcjonalnie):",
-        "placeholder": "np. przy wjeździe podaj ochronie kod do bramy"
+      "ORDER_INVALID_TRANSITION": {
+        "title": "Tej operacji nie można już wykonać",
+        "description": "Zamówienie zmieniło status. Odśwież stronę."
       },
-      "summary": {
-        "title": "Podsumowanie zamówienia",
-        "shipmentsHeading": "Przesyłki według dostawców"
+      "PAYMENT_AMOUNT_EXCEEDS_BALANCE": {
+        "title": "Kwota przekracza saldo {{balance}}",
+        "description": "Do zapłaty zostało {{balance}}. Wpisz kwotę nie większą."
       },
-      "group": {
-        "itemsCount": "Pozycje: {{count}}",
-        "weight": "{{tons}} t"
+      "INVOICE_NOT_PAYABLE": {
+        "title": "Faktury nie można opłacić",
+        "description": "Faktura jest już opłacona lub anulowana."
+      },
+      "DISPUTE_EXISTS": {
+        "title": "Spór dla tego zamówienia już istnieje — dodaj komentarz",
+        "description": "Dodaj komentarz w otwartym sporze."
+      },
+      "DISPUTE_WINDOW_CLOSED": {
+        "title": "Okno zgłaszania sporów minęło",
+        "description": "Spór można zgłosić do 72 godz. po doręczeniu."
+      },
+      "IDEMPOTENCY_IN_PROGRESS": {
+        "title": "Operacja jest już w toku",
+        "description": "Poczekaj chwilę — nie klikaj ponownie."
+      },
+      "CATALOG_SKU_INACTIVE": {
+        "title": "Produkt jest niedostępny",
+        "description": "Oferta została wstrzymana lub usunięta. Wybierz innego sprzedawcę."
       }
+    },
+    "catalogPage": {
+      "title": "Katalog produktów",
+      "subtitle_one": "{{count}} produkt od {{sellers}} zweryfikowanych sprzedawców",
+      "subtitle_few": "{{count}} produkty od {{sellers}} zweryfikowanych sprzedawców",
+      "subtitle_many": "{{count}} produktów od {{sellers}} zweryfikowanych sprzedawców",
+      "subtitle_other": "{{count}} produktu od {{sellers}} zweryfikowanych sprzedawców",
+      "viewTable": "Widok: tabela",
+      "viewTiles": "Widok: kafelki",
+      "cart": "Koszyk ({{count}})",
+      "searchPlaceholder": "Nazwa, GTIN lub SKU",
+      "results": "Wyniki wyszukiwania",
+      "facet": {
+        "category": "Kategoria",
+        "seller": "Sprzedawca",
+        "availability": "Dostępność",
+        "all": "Wszystkie",
+        "any": "Dowolna"
+      },
+      "inStockOnly": "Tylko dostępne od ręki",
+      "sort": {
+        "label": "Sortuj",
+        "relevance": "trafność",
+        "priceAsc": "cena rosnąco",
+        "priceDesc": "cena malejąco"
+      },
+      "bestOffer": "Najlepsza oferta",
+      "verified": "Produkt zweryfikowany",
+      "unverified": "Niezweryfikowany",
+      "from": "Od",
+      "netPrice": "{{price}} netto",
+      "offers": "Oferty",
+      "sellers_one": "{{count}} sprzedawca",
+      "sellers_few": "{{count}} sprzedawców",
+      "sellers_many": "{{count}} sprzedawców",
+      "sellers_other": "{{count}} sprzedawcy",
+      "availability": "Dostępność",
+      "warehouses_one": "Dostępne: {{count}} magazyn",
+      "warehouses_few": "Dostępne: {{count}} magazyny",
+      "warehouses_many": "Dostępne: {{count}} magazynów",
+      "warehouses_other": "Dostępne: {{count}} magazynu",
+      "unavailable": "Brak na stanie",
+      "details": "Szczegóły",
+      "add": "Dodaj do koszyka",
+      "addAria": "Dodaj do koszyka — {{name}}",
+      "table": {
+        "product": "Produkt",
+        "from": "Od (netto)"
+      },
+      "empty": {
+        "title": "Nie znaleźliśmy „{{q}}”",
+        "titleNoQuery": "Brak produktów dla tych filtrów",
+        "description": "Zmień filtry albo zapytaj sprzedawców o ofertę — odpowiedzą w zapytaniu ofertowym.",
+        "clear": "Wyczyść filtry",
+        "ask": "Zapytaj sprzedawców o ofertę"
+      }
+    },
+    "product": {
+      "back": "Katalog",
+      "notFound": "Nie znaleziono produktu",
+      "photo": {
+        "title": "Zdjęcie produktu",
+        "description_one": "Zdjęcia z katalogu master — {{count}} ujęcie",
+        "description_few": "Zdjęcia z katalogu master — {{count}} ujęcia",
+        "description_many": "Zdjęcia z katalogu master — {{count}} ujęć",
+        "description_other": "Zdjęcia z katalogu master — {{count}} ujęcia"
+      },
+      "params": "Parametry",
+      "offersTitle": "Oferty ({{count}})",
+      "offersTable": {
+        "seller": "Sprzedawca",
+        "price": "Cena netto / szt.",
+        "source": "Źródło ceny",
+        "stock": "Dostępne",
+        "delivery": "Dostawa"
+      },
+      "tierFrom": "Próg od {{qty}}",
+      "addFromSeller": "Dodaj do koszyka",
+      "priorityHint": "Umowa ma pierwszeństwo przed cennikiem, progiem i ceną bazową — cena w tabeli to najniższa cena, jaką oferta osiąga.",
+      "showTiers": "Zobacz progi cenowe",
+      "hideTiers": "Ukryj progi cenowe",
+      "tiersTitle": "Progi cenowe",
+      "provisional": {
+        "title": "Produkt w weryfikacji",
+        "description": "Karta produktu czeka na moderację katalogu — oferty są widoczne z oznaczeniem."
+      },
+      "merged": {
+        "title": "Produkt został scalony",
+        "description": "Adres „{{from}}” przekierowuje (301) do karty wzorcowej „{{name}}”."
+      },
+      "noOffers": {
+        "title": "Brak ofert dla tego produktu",
+        "description": "Żaden sprzedawca nie ma teraz aktywnej oferty. Zapytaj sprzedawców — odpowiedzą w zapytaniu ofertowym.",
+        "ask": "Zapytaj o ofertę"
+      }
+    },
+    "addToCart": {
+      "title": "Dodaj do koszyka",
+      "titleUpdate": "Zmień ilość",
+      "subtitle": "{{name}} · oferta {{seller}}",
+      "quantity": "Ilość ({{unit}})",
+      "rule": "MOQ {{moq}} · wielokrotność {{step}}",
+      "unitPrice": "Cena za szt.",
+      "unitPriceTier": "Cena za szt. (próg {{qty}}+)",
+      "priceSource": "Źródło ceny",
+      "deliveryFrom": "Dostawa od",
+      "setNearest": "Ustaw {{qty}} szt.",
+      "submit": "Dodaj do koszyka",
+      "submitUpdate": "Zapisz ilość",
+      "toastAdded": "Dodano do koszyka",
+      "toastUpdated": "Zmieniono ilość",
+      "toastDescription": "{{qty}} {{unit}} · {{name}}"
+    },
+    "basket": {
+      "title": "Koszyk",
+      "subtitle_one": "{{count}} pozycja od {{sellers}} sprzedawców · ceny orientacyjne, ostateczne po wycenie dostawy",
+      "subtitle_few": "{{count}} pozycje od {{sellers}} sprzedawców · ceny orientacyjne, ostateczne po wycenie dostawy",
+      "subtitle_many": "{{count}} pozycji od {{sellers}} sprzedawców · ceny orientacyjne, ostateczne po wycenie dostawy",
+      "subtitle_other": "{{count}} pozycji od {{sellers}} sprzedawców · ceny orientacyjne, ostateczne po wycenie dostawy",
+      "toRfq": "Utwórz zapytanie z koszyka",
+      "continue": "Kontynuuj zakupy",
+      "priceChanged": {
+        "title": "Cena zmieniła się",
+        "line": "{{name}}: {{from}} → {{to}} / {{unit}} (nowy próg). Sprawdź pozycje przed złożeniem zamówienia."
+      },
+      "unavailable": {
+        "title": "Pozycja niedostępna",
+        "description": "Oferta {{seller}} została wstrzymana przez sprzedawcę — usuń pozycję lub wybierz inną ofertę."
+      },
+      "unavailableChip": "Niedostępna",
+      "verified": "Zweryfikowany",
+      "sellerMeta": "{{city}} · niezawodność {{score}} · dostawa od {{date}}",
+      "table": {
+        "product": "Produkt",
+        "quantity": "Ilość",
+        "unitPrice": "Cena / szt.",
+        "net": "Wartość netto"
+      },
+      "changeQty": "Zmień ilość",
+      "remove": "Usuń z koszyka",
+      "removed": "Usunięto z koszyka",
+      "linesCount": "Pozycje ({{count}})",
+      "deliveryNextStep": "wycena w następnym kroku",
+      "toCheckout": "Przejdź do zamówienia",
+      "reservationHint": "Rezerwacja towaru nastąpi po złożeniu zamówienia.",
+      "empty": {
+        "title": "Koszyk jest pusty",
+        "description": "Znajdź produkty w katalogu i dodaj je do koszyka — każdy sprzedawca utworzy osobne zamówienie.",
+        "cta": "Przejdź do katalogu"
+      }
+    },
+    "checkoutPage": {
+      "crumb": "Zamówienie",
+      "back": "Wróć do koszyka",
+      "title": "Zamówienie",
+      "subtitle": "Sprawdź adres i wybierz okno dostawy dla każdego sprzedawcy",
+      "address": "Adres dostawy",
+      "location": "Lokalizacja",
+      "addLocation": "Dodaj lokalizację",
+      "sellerTitle_one": "{{seller}} · {{count}} pozycja",
+      "sellerTitle_few": "{{seller}} · {{count}} pozycje",
+      "sellerTitle_many": "{{seller}} · {{count}} pozycji",
+      "sellerTitle_other": "{{seller}} · {{count}} pozycji",
+      "vehicle": "Pojazd",
+      "earliest": "Najwcześniej",
+      "windowsLabel": "Okno dostawy — {{seller}}",
+      "deliveryPrice": "Dostawa: {{price}} netto",
+      "estimated": "Cena szacunkowa",
+      "costDetails": "Szczegóły kosztu dostawy",
+      "deliveryFor_one": "Dostawa ({{count}} sprzedawca)",
+      "deliveryFor_few": "Dostawa ({{count}} sprzedawców)",
+      "deliveryFor_many": "Dostawa ({{count}} sprzedawców)",
+      "deliveryFor_other": "Dostawa ({{count}} sprzedawcy)",
+      "ordersHint_one": "Powstanie 1 zamówienie. Wycena dostawy ważna 30 min.",
+      "ordersHint_few": "Powstaną {{count}} zamówienia — po jednym na sprzedawcę. Wycena dostawy ważna 30 min.",
+      "ordersHint_many": "Powstanie {{count}} zamówień — po jednym na sprzedawcę. Wycena dostawy ważna 30 min.",
+      "ordersHint_other": "Powstanie {{count}} zamówienia — po jednym na sprzedawcę. Wycena dostawy ważna 30 min.",
+      "submit": "Złóż zamówienia",
+      "placedToast_one": "Złożono zamówienie",
+      "placedToast_few": "Złożono {{count}} zamówienia",
+      "placedToast_many": "Złożono {{count}} zamówień",
+      "placedToast_other": "Złożono {{count}} zamówienia",
+      "quoting": {
+        "title": "Liczymy koszty dostawy…",
+        "description": "Wycena dla {{count}} sprzedawców · zwykle do 5 s."
+      },
+      "fallback": {
+        "title": "Cena szacunkowa",
+        "description": "Serwis tras chwilowo niedostępny — ostateczny koszt potwierdzimy przy planowaniu."
+      }
+    },
+    "costDialog": {
+      "title": "Koszt dostawy — szczegóły",
+      "subtitle": "{{seller}} → {{buyer}} · wycena ważna do {{time}}",
+      "hu": "Jednostki (HU)",
+      "vehicle": "Pojazd",
+      "route": "Trasa",
+      "distanceSource": "Źródło odległości",
+      "solo": "Koszt solo C_solo",
+      "soloSplit": "w tym stała / km / godz.",
+      "share": "Udział w kursie zbiorczym",
+      "coefficient": "Współczynnik (1+m)(1−d·ŝ)",
+      "price": "Cena dostawy netto",
+      "savings": "Oszczędność vs kurs solo",
+      "hint": "Cena jest dzielona między zamówienia w tym samym kursie — im pełniejszy kurs, tym taniej.",
+      "fallback": {
+        "title": "Odległość oszacowana, GraphHopper niedostępny",
+        "description": "Liczymy odległość w linii prostej × 1,3 — cena może się nieznacznie zmienić."
+      }
+    },
+    "quoteChanged": {
+      "title": "Cena dostawy się zmieniła",
+      "description": "Wycena dla {{seller}} wygasła po 30 minutach. Nowa cena: {{new}} zamiast {{old}} (dopłata paliwowa). Pozostałe pozycje bez zmian.",
+      "accept": "Akceptuj nową cenę i złóż",
+      "back": "Wróć do zamówienia"
+    },
+    "placed": {
+      "crumb": "Złożone",
+      "title": "Zamówienia złożone",
+      "subtitle_one": "Powstało 1 zamówienie — sprzedawca rezerwuje towar",
+      "subtitle_few": "Powstały {{count}} zamówienia — sprzedawcy rezerwują towar",
+      "subtitle_many": "Powstało {{count}} zamówień — sprzedawcy rezerwują towar",
+      "subtitle_other": "Powstało {{count}} zamówienia — sprzedawcy rezerwują towar",
+      "backToCatalog": "Wróć do katalogu",
+      "reserved": {
+        "title": "Rezerwacja potwierdzona",
+        "description": "Towar jest zarezerwowany na 48 godz. Opłać zamówienia do {{deadline}}, aby rozpocząć realizację."
+      },
+      "reserving": {
+        "title": "Sprzedawcy rezerwują towar…",
+        "description": "Status zmieni się sam, gdy rezerwacja zostanie potwierdzona."
+      },
+      "risk": {
+        "title": "Zamówienie czeka na weryfikację (do 4 godz. roboczych)",
+        "description": "{{order}} ma status RISK_REVIEW — płatność będzie możliwa po decyzji zespołu ryzyka."
+      },
+      "outOfStock": {
+        "title": "Jedno z zamówień anulowane — brak towaru",
+        "description": "{{order}} ({{seller}}) anulowane: CANCELLED_OUT_OF_STOCK. Pieniądze wrócą w 3–5 dni."
+      },
+      "table": {
+        "order": "Zamówienie",
+        "seller": "Sprzedawca",
+        "lines": "Pozycje",
+        "status": "Status",
+        "delivery": "Dostawa",
+        "due": "Do zapłaty (brutto)"
+      },
+      "open": "Szczegóły zamówienia",
+      "payOne": "Opłać to zamówienie",
+      "nextSteps": {
+        "title": "Następne kroki",
+        "pay": {
+          "title": "Opłać zamówienia",
+          "description": "Karta, BLIK lub Przelewy24 — albo przelew na rachunek z faktury"
+        },
+        "prepare": {
+          "title": "Sprzedawca przygotuje towar",
+          "description": "Otrzymasz powiadomienie, gdy przesyłka będzie gotowa"
+        },
+        "delivery": {
+          "title": "Dostawa w wybranym oknie",
+          "description": "Śledź kurs na mapie w szczegółach zamówienia"
+        }
+      },
+      "dueTitle": "Do zapłaty",
+      "goods": "Towar",
+      "delivery": "Dostawa",
+      "countdown": "do końca okna płatności",
+      "payNow": "Opłać teraz",
+      "empty": {
+        "title": "Brak złożonych zamówień",
+        "description": "Złóż zamówienie z koszyka — pojawi się tutaj ze statusem rezerwacji."
+      }
+    },
+    "pay": {
+      "title": "Opłać zamówienie",
+      "subtitle": "{{order}} · {{seller}} · faktura {{invoice}}",
+      "goods": "Towar (GOODS)",
+      "transport": "Dostawa (TRANSPORT)",
+      "pending": "Oczekujące płatności",
+      "due": "Do zapłaty",
+      "amount": "Kwota",
+      "full": "Całość",
+      "part": "Część",
+      "partHint": "Wpisz kwotę ≥ {{min}}",
+      "partLabel": "Kwota do zapłaty",
+      "partMin": "Wpisz kwotę co najmniej {{min}}.",
+      "method": "Metoda",
+      "methods": {
+        "card": "Karta lub BLIK",
+        "cardHint": "Stripe · natychmiast",
+        "p24": "Przelewy24",
+        "p24Hint": "Twój bank",
+        "transfer": "Przelew tradycyjny",
+        "transferHint": "1–2 dni robocze"
+      },
+      "stripeHint": "Płatność obsługuje Stripe (tryb testowy). Nie przechowujemy danych karty.",
+      "byTransfer": "Zapłać przelewem",
+      "submit": "Przejdź do płatności",
+      "transferData": "Pokaż dane do przelewu"
+    },
+    "stripe": {
+      "title": "Płatność Stripe (tryb testowy)",
+      "testMode": "Tryb testowy",
+      "amount": "Kwota do zapłaty",
+      "email": "E-mail",
+      "card": "Numer karty",
+      "expiry": "Ważna do",
+      "cvc": "CVC",
+      "name": "Imię i nazwisko na karcie",
+      "declineHint": "Karta testowa 4000 0000 0000 0002 symuluje odmowę banku.",
+      "pay": "Zapłać",
+      "cancel": "Anuluj płatność",
+      "footer": "Zasilane przez Stripe · Warunki · Prywatność",
+      "notFound": "Nie znaleziono sesji płatności",
+      "alreadyDone": "Ta płatność została już zakończona",
+      "toResult": "Zobacz wynik płatności"
+    },
+    "paymentResult": {
+      "crumb": "Wynik płatności",
+      "notFound": "Nie znaleziono płatności",
+      "waiting": {
+        "title": "Czekamy na potwierdzenie płatności…",
+        "description": "Stripe przesyła potwierdzenie — zwykle do 10 s. Nie zamykaj okna."
+      },
+      "success": {
+        "title": "Płatność przyjęta",
+        "description": "Bank potwierdził płatność {{amount}} za {{order}}. Sprzedawca rozpocznie realizację."
+      },
+      "partial": {
+        "title": "Płatność częściowa przyjęta",
+        "description": "Faktura {{invoice}} opłacona częściowo: {{amount}}. Pozostałą kwotę opłacisz w szczegółach zamówienia."
+      },
+      "failed": {
+        "title": "Płatność nie powiodła się",
+        "description": "Bank odrzucił płatność {{amount}} za {{order}}. Spróbuj ponownie lub zapłać przelewem.",
+        "banner": "Bank odrzucił transakcję. Spróbuj ponownie lub zapłać przelewem."
+      },
+      "cancelled": {
+        "title": "Płatność anulowana",
+        "description": "Przerwałeś płatność {{amount}} za {{order}}. Faktura nadal czeka na zapłatę.",
+        "banner": "Przerwałeś płatność — faktura nadal czeka na zapłatę."
+      },
+      "toOrder": "Przejdź do zamówienia",
+      "receipt": "Pobierz potwierdzenie",
+      "retry": "Spróbuj ponownie",
+      "downloading": "Pobieranie…",
+      "method": "Metoda",
+      "date": "Data",
+      "invoice": "Faktura",
+      "status": "Status",
+      "unpaid": "Nieopłacona",
+      "methods": {
+        "card": "Karta •••• {{last4}}",
+        "p24": "Przelewy24",
+        "transfer": "Przelew"
+      }
+    },
+    "order": {
+      "back": "Zamówienia",
+      "notFound": "Nie znaleziono zamówienia",
+      "meta": "{{seller}} · złożone {{placed}} · dostawa {{window}}",
+      "tabsLabel": "Sekcje zamówienia",
+      "tabs": {
+        "overview": "Przegląd",
+        "lines": "Pozycje",
+        "delivery": "Dostawa",
+        "invoices": "Faktury",
+        "dispute": "Spór"
+      },
+      "progress": "Przebieg zamówienia",
+      "priceSource": "Źródło ceny",
+      "pay": "Opłać zamówienie",
+      "retryPayment": "Spróbuj ponownie",
+      "cancel": "Anuluj zamówienie",
+      "track": "Śledź przesyłkę",
+      "pod": "Potwierdzenie doręczenia (PoD)",
+      "confirmReceipt": "Potwierdź odbiór",
+      "openDispute": "Zgłoś spór",
+      "transportDoc": "Dokument przewozowy",
+      "downloading": "Pobieranie…",
+      "deliveryNet": "Dostawa netto",
+      "paid": "Zapłacono",
+      "delivery": "Dostawa",
+      "shipment": "Przesyłka",
+      "trip": "Kurs",
+      "deliveredAt": "Doręczono",
+      "receivedBy": "Odebrał",
+      "window": "Okno dostawy",
+      "address": "Adres",
+      "seller": "Sprzedawca",
+      "company": "Firma",
+      "reliability": "Niezawodność",
+      "shipmentTitle": "Przesyłka",
+      "noShipment": {
+        "title": "Przesyłka jeszcze nie powstała",
+        "description": "Logistyka zaplanuje kurs po opłaceniu i przygotowaniu towaru. Okno dostawy: {{window}}."
+      },
+      "noDispute": {
+        "title": "Brak sporu",
+        "description": "Spór możesz zgłosić do 72 godz. po doręczeniu, jeśli czegoś brakuje lub towar jest uszkodzony."
+      },
+      "disputeTitle": "Spór",
+      "disputeNumber": "Numer sporu",
+      "disputeOpen": "Otwórz spór",
+      "invoices": {
+        "number": "Numer",
+        "kind": "Rodzaj",
+        "gross": "Brutto",
+        "kinds": {
+          "GOODS": "Towar",
+          "TRANSPORT": "Transport"
+        }
+      },
+      "demo": {
+        "title": "Tryb demonstracyjny",
+        "description": "Kolejne etapy wykonują sprzedawca i logistyka. Tutaj możesz je zasymulować.",
+        "next": "Symuluj następny etap"
+      },
+      "banner": {
+        "risk": {
+          "title": "Zamówienie w weryfikacji ryzyka",
+          "description": "Decyzja zespołu ryzyka do 4 godz. roboczych. Nic nie musisz robić."
+        },
+        "awaiting": {
+          "title": "Oczekuje na płatność",
+          "description": "Opłać {{amount}} do {{deadline}} — potem rezerwacja wygaśnie."
+        },
+        "failed": {
+          "title": "Płatność nie powiodła się",
+          "description": "Karta odrzucona przez bank. Spróbuj ponownie lub wybierz przelew."
+        },
+        "paid": {
+          "title": "Zamówienie opłacone",
+          "description": "Sprzedawca rozpocznie realizację — powiadomimy Cię, gdy przesyłka wyruszy."
+        },
+        "processing": {
+          "title": "Sprzedawca przygotowuje towar",
+          "description": "Po załadunku zobaczysz kurs na mapie."
+        },
+        "shipped": {
+          "title": "Przesyłka w drodze",
+          "description": "Dostawa w oknie {{window}}. Śledź kurs na mapie."
+        },
+        "delivered": {
+          "title": "Przesyłka doręczona {{at}}",
+          "description": "Sprawdź towar i potwierdź odbiór. Spór możesz zgłosić do {{deadline}} (72 godz.)."
+        },
+        "disputed": {
+          "title": "Spór otwarty",
+          "description": "{{number}} · moderator rozpatrzy go w 3 dni robocze."
+        },
+        "completed": {
+          "title": "Zamówienie zakończone",
+          "description": "Odbiór potwierdzony. Faktury znajdziesz w zakładce „Faktury”."
+        },
+        "cancelled": {
+          "title": "Zamówienie anulowane",
+          "reason": "Powód: {{reason}}."
+        },
+        "outOfStock": {
+          "title": "Anulowane — brak towaru",
+          "description": "Sprzedawca nie miał towaru. Pieniądze wrócą w 3–5 dni."
+        }
+      }
+    },
+    "cancelDialog": {
+      "title": "Anulować zamówienie?",
+      "confirm": "Anuluj zamówienie",
+      "keep": "Nie anuluj",
+      "disputeInstead": "Zgłoś spór po dostawie",
+      "pickedUp": "Zamówienie zostało już odebrane przez kierowcę — anulowanie nie jest możliwe. Jeśli coś jest nie tak, zgłoś spór po dostawie.",
+      "beforePayment": "Przed płatnością",
+      "beforePaymentValue": "rezerwa i faktury zostaną zwolnione",
+      "afterPayment": "Po płatności, przed odbiorem",
+      "afterPaymentValue": "pełny zwrot w 3–5 dni",
+      "afterPickup": "Po odbiorze",
+      "afterPickupValue": "niedostępne — „Zgłoś spór”",
+      "reason": "Powód",
+      "toast": "Zamówienie anulowane",
+      "reasons": {
+        "demandChanged": "Zmiana zapotrzebowania",
+        "wrongItems": "Błędne pozycje",
+        "betterOffer": "Lepsza oferta",
+        "deliveryTooLate": "Za późna dostawa",
+        "other": "Inny powód"
+      }
+    },
+    "confirmDialog": {
+      "title": "Potwierdzić odbiór {{order}}?",
+      "description": "Odebrano {{units}}, {{at}} (podpis {{name}}, zdjęcia: {{photos}}). Po potwierdzeniu zamówienie zostanie zakończone i nie zgłosisz już sporu.",
+      "descriptionNoPod": "Po potwierdzeniu zamówienie zostanie zakończone i nie zgłosisz już sporu.",
+      "confirm": "Potwierdzam odbiór",
+      "dispute": "Zgłoś spór",
+      "toast": "Zamówienie zakończone"
+    },
+    "disputeDialog": {
+      "title": "Zgłoś spór",
+      "subtitle": "{{order}} · {{seller}} · na zgłoszenie zostało {{left}} (do {{deadline}})",
+      "reason": "Powód",
+      "line": "Pozycja",
+      "quantity": "Ilość",
+      "claim": "Wartość roszczenia",
+      "claimValue": "{{amount}} brutto",
+      "claimHint": "Liczone z ceny pozycji: {{qty}} × {{price}} + VAT",
+      "description": "Opis",
+      "photos": "Dodaj zdjęcia lub PDF",
+      "descriptionMin": "Opisz problem (min. 10 znaków).",
+      "required": "Wybierz wartość.",
+      "submit": "Wyślij zgłoszenie",
+      "toast": "Zgłoszono spór {{number}}",
+      "reasons": {
+        "shortage": "Brak",
+        "damage": "Uszkodzenie",
+        "mismatch": "Niezgodność",
+        "other": "Inne"
+      }
+    },
+    "podDialog": {
+      "title": "Potwierdzenie doręczenia (PoD)",
+      "trip": "kurs {{trip}}",
+      "signature": "Podpis odbiorcy",
+      "signatureAlt": "Podpis odbiorcy: {{name}}",
+      "photos": "Zdjęcia dowodu doręczenia ({{count}})",
+      "photo": "Zdjęcie {{n}}",
+      "shortage": "Zgłoszony brak",
+      "receivedBy": "Odebrał",
+      "time": "Czas",
+      "seal": "Plomba",
+      "units": "Jednostki",
+      "download": "Pobierz PoD (PDF)",
+      "downloading": "Pobieranie…"
+    },
+    "tracking": {
+      "title": "Śledzenie przesyłki",
+      "mapLabel": "Trasa przesyłki {{number}}",
+      "stops": "Przystanki kursu",
+      "delayTitle": "Opóźnienie: nowa godzina {{from}}–{{to}}",
+      "delayDescription": "Pierwotne okno {{from}}–{{to}} · korek na {{road}}.",
+      "onTime": "Na czas · ETA {{time}}",
+      "tilesTitle": "Tylko trasa — mapa niedostępna",
+      "tilesDescription": "Kafelki mapy chwilowo niedostępne; pokazujemy przebieg trasy i przystanki.",
+      "etaShort": "ETA {{time}}",
+      "window": "okno {{from}}–{{to}}",
+      "pickedUp": "odebrano {{time}}",
+      "delivered": "doręczono {{time}}",
+      "eta": "ETA {{time}}",
+      "late": "+{{minutes}} min"
     }
   }
 }

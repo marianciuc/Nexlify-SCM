@@ -18,11 +18,12 @@ export const queryClient = new QueryClient({
         },
         mutations: {
             retry: (failureCount, error: any) => {
-                // Don't retry mutations on authentication errors
-                if (error?.status === 401 || error?.status === 403) {
+                // Client errors (401/403/409/422…) are final: retrying only delays the error the user must see.
+                if (typeof error?.status === 'number' && error.status >= 400 && error.status < 500) {
                     return false;
                 }
-                return failureCount < 2;
+                // Network/5xx: one retry (mutations carry an Idempotency-Key).
+                return failureCount < 1;
             },
         },
     },

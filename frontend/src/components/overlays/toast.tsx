@@ -37,6 +37,8 @@ export interface ToastOptions {
     description?: React.ReactNode;
     id?: string | number;
     duration?: number;
+    /** Per-toast position (driver app: `top-center`, so the toast never covers the bottom action bar). */
+    position?: ExternalToast['position'];
 }
 
 function show(tone: ToastTone, title: React.ReactNode, options: ToastOptions & Pick<ExternalToast, 'action'> = {}) {
@@ -49,6 +51,7 @@ function show(tone: ToastTone, title: React.ReactNode, options: ToastOptions & P
         action: options.action,
         classNames: CLASS_NAMES,
         className: `toast-${tone}`,
+        position: options.position,
     });
 }
 

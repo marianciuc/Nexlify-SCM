@@ -24,6 +24,8 @@ export interface DocumentChecklistProps extends Omit<React.ComponentProps<'ul'>,
   items: ReadonlyArray<ChecklistItem>;
   /** Action for missing / rejected items. Without it no buttons are rendered. */
   onAction?: (id: string) => void;
+  /** Opens an uploaded file (done / rejected items) — the title becomes a link-style button (e.g. DLG-010 preview). */
+  onOpen?: (id: string) => void;
   disabled?: boolean;
 }
 
@@ -34,7 +36,7 @@ const ICON = {
 } as const;
 
 /** Required documents / onboarding steps: uploaded ✓, missing (action), rejected (reason + re-upload). */
-export function DocumentChecklist({ type, items, onAction, disabled, className, ...props }: DocumentChecklistProps) {
+export function DocumentChecklist({ type, items, onAction, onOpen, disabled, className, ...props }: DocumentChecklistProps) {
   const { t } = useTranslation();
   const kyb = type === 'KYB';
   return (
@@ -57,10 +59,21 @@ export function DocumentChecklist({ type, items, onAction, disabled, className, 
           >
             <Icon aria-hidden='true' className={cn('size-5 shrink-0', iconClass)} />
             <div className='flex min-w-0 flex-1 flex-col'>
-              <span className='type-body-strong text-foreground'>
-                {item.title}
-                <span className='sr-only'>{` — ${t(`domain.checklist.status.${item.status}`)}`}</span>
-              </span>
+              {onOpen && item.status !== 'missing' ? (
+                <button
+                  type='button'
+                  onClick={() => onOpen(item.id)}
+                  className='w-fit rounded-sm text-left type-body-strong text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring'
+                >
+                  {item.title}
+                  <span className='sr-only'>{` — ${t(`domain.checklist.status.${item.status}`)}`}</span>
+                </button>
+              ) : (
+                <span className='type-body-strong text-foreground'>
+                  {item.title}
+                  <span className='sr-only'>{` — ${t(`domain.checklist.status.${item.status}`)}`}</span>
+                </span>
+              )}
               {item.description ? (
                 <span className={cn('type-caption', rejected ? 'text-status-danger-fg' : 'text-muted-foreground')}>{item.description}</span>
               ) : null}

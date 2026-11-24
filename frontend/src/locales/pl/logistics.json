@@ -1,35 +1,5 @@
 {
   "logistics": {
-    "routes": {
-      "title": "Kursy dostaw",
-      "subtitle": "Relacje, dystans, czas i CO₂ dla każdego kursu",
-      "openPlanner": "Otwórz planer tras",
-      "openRoute": "Otwórz kurs",
-      "col": {
-        "code": "Kod",
-        "corridor": "Relacja",
-        "vehicleDriver": "Pojazd i kierowca",
-        "distanceTime": "Dystans / czas",
-        "stops": "Przystanki",
-        "co2": "CO₂"
-      },
-      "status": {
-        "inTransit": "W drodze",
-        "planned": "Zaplanowany",
-        "completed": "Zakończony"
-      }
-    },
-    "routeDetail": {
-      "backToList": "Wróć do kursów",
-      "vehicle": "Pojazd",
-      "driver": "Kierowca",
-      "distance": "Dystans",
-      "duration": "Szacowany czas",
-      "stops": "Przystanki",
-      "co2": "Emisja CO₂",
-      "notFoundTitle": "Nie znaleziono kursu",
-      "notFoundBody": "Rekord mógł zostać usunięty lub link jest nieaktualny."
-    },
     "fleet": {
       "title": "Flota",
       "subtitle": "Pojazdy, ładowność i stan techniczny",
@@ -244,6 +214,402 @@
         "fuelPricePositive": "Cena paliwa musi być większa od zera",
         "co2Positive": "Współczynnik CO₂ musi być większy od zera"
       }
+    },
+    "nav": {
+      "planner": "Planowanie tras",
+      "routes": "Trasy"
+    },
+    "common": {
+      "duration": "{{h}} godz. {{m}} min",
+      "durationHours": "{{h}} godz.",
+      "durationMinutes": "{{m}} min",
+      "stops_one": "{{count}} przystanek",
+      "stops_few": "{{count}} przystanki",
+      "stops_many": "{{count}} przystanków",
+      "stops_other": "{{count}} przystanku",
+      "trips_one": "{{count}} kurs",
+      "trips_few": "{{count}} kursy",
+      "trips_many": "{{count}} kursów",
+      "trips_other": "{{count}} kursu",
+      "shipments_one": "{{count}} przesyłka",
+      "shipments_few": "{{count}} przesyłki",
+      "shipments_many": "{{count}} przesyłek",
+      "shipments_other": "{{count}} przesyłki",
+      "pallets_one": "{{count}} paleta",
+      "pallets_few": "{{count}} palety",
+      "pallets_many": "{{count}} palet",
+      "pallets_other": "{{count}} palety",
+      "km": "{{value}} km",
+      "today": "dziś {{time}}",
+      "yesterday": "wczoraj {{time}}",
+      "dateTime": "{{date}} {{time}}",
+      "runNumber": "Przebieg #{{number}}",
+      "stopName": "{{kind}} · {{company}}",
+      "stopKind": {
+        "PICKUP": "Odbiór",
+        "DELIVERY": "Dostawa"
+      },
+      "vehicleType": {
+        "SEMI": "SEMI",
+        "TRUCK": "TRUCK",
+        "VAN": "VAN"
+      },
+      "vehicleTypeLong": {
+        "SEMI": "naczepa",
+        "TRUCK": "solówka",
+        "VAN": "bus"
+      },
+      "copyNumber": "Kopiuj numer",
+      "copied": "Skopiowano {{value}}",
+      "conflictTitle": "Ktoś zmienił te dane w międzyczasie",
+      "conflictBody": "Odśwież, aby zobaczyć aktualną wersję, i powtórz zmianę.",
+      "rowActions": "Akcje wiersza"
+    },
+    "planner": {
+      "title": "Planowanie tras",
+      "subtitle": "Pula przesyłek na {{date}} · automatyczny przebieg o 15:00",
+      "subtitlePrefix": "Pula przesyłek na",
+      "subtitleSuffix": "· automatyczny przebieg o 15:00",
+      "changeDate": "Zmień datę planowania (obecnie {{date}})",
+      "params": "Parametry przebiegu",
+      "run": "Uruchom planowanie",
+      "kpi": {
+        "label": "Podsumowanie puli",
+        "shipments": "Przesyłki gotowe",
+        "warehouses_one": "z {{count}} magazynu",
+        "warehouses_few": "z {{count}} magazynów",
+        "warehouses_many": "z {{count}} magazynów",
+        "warehouses_other": "z {{count}} magazynu",
+        "pallets": "Palety",
+        "ldm": "{{value}} LDM",
+        "vehicles": "Dostępne pojazdy",
+        "lastRun": "Ostatni przebieg",
+        "vsSolo": "koszt vs kursy solo",
+        "noRun": "Brak przebiegów"
+      },
+      "pool": {
+        "title": "Pula przesyłek",
+        "label": "Pula przesyłek na {{date}}",
+        "itemLabel": "przesyłek",
+        "col": {
+          "shipment": "Przesyłka",
+          "parties": "Nadawca → odbiorca",
+          "lane": "Trasa",
+          "window": "Okno",
+          "huWeight": "HU · waga",
+          "ldm": "LDM"
+        },
+        "parties": "{{sender}} → {{receiver}}",
+        "huWeight": "{{hu}} · {{weight}}",
+        "emptyTitle": "Brak przesyłek gotowych do planowania",
+        "emptyBody": "Przesyłki pojawią się w puli, gdy magazyn sprzedawcy potwierdzi gotowość."
+      },
+      "history": {
+        "title": "Historia przebiegów",
+        "label": "Historia przebiegów planowania",
+        "meta": "{{time}} · {{details}}",
+        "manual": "ręczny",
+        "empty": "Brak przebiegów",
+        "progress": "{{progress}} %",
+        "open": "Otwórz przebieg #{{number}}"
+      },
+      "errors": {
+        "exists": "Przebieg na ten dzień już trwa",
+        "existsBody": "Zatwierdź lub odrzuć przebieg #{{number}}, zanim uruchomisz kolejny.",
+        "open": "Otwórz",
+        "poolEmpty": "Brak przesyłek do zaplanowania",
+        "poolEmptyBody": "Wybierz inny dzień planowania."
+      }
+    },
+    "params": {
+      "title": "Parametry przebiegu",
+      "description": "Ustawienia dla planowania na {{date}}",
+      "timeLimit": "Limit czasu obliczeń",
+      "timeLimitValue": "{{value}} s",
+      "depot": "Baza (depot)",
+      "fleet": "Flota",
+      "vehicle": {
+        "SEMI": "SEMI 13,6 m",
+        "TRUCK": "TRUCK 12 t",
+        "VAN": "VAN 3,5 t"
+      },
+      "available": "{{name}} ({{count}} dostępne)",
+      "backhauls": "Uwzględnij przejazdy powrotne (przesunięcia)",
+      "backhaulsHint": "Kurs może zabrać przesyłki na następny dzień",
+      "submit": "Zapisz i uruchom",
+      "fleetRequired": "Wybierz co najmniej jeden typ pojazdu"
+    },
+    "run": {
+      "back": "Planowanie tras",
+      "title": "Wynik planowania #{{number}}",
+      "meta": "{{date}} · {{shipments}} · {{trips}} · policzono {{computed}}",
+      "metaPending": "{{date}} · {{shipments}} · uruchomiono {{created}}",
+      "showTable": "Pokaż jako tabelę",
+      "showMap": "Pokaż mapę",
+      "reject": "Odrzuć plan",
+      "approve": "Zatwierdź plan",
+      "retry": "Uruchom ponownie",
+      "banner": {
+        "proposedTitle": "Plan zaproponowany",
+        "proposedBody": "Sprawdź i zatwierdź do 16:30.",
+        "approvedTitle": "Plan zatwierdzony",
+        "approvedBody": "Sloty zablokowane, kierowcy powiadomieni.",
+        "rejectedTitle": "Plan odrzucony",
+        "rejectedBody": "Przesyłki wróciły do puli planowania.",
+        "failedTitle": "Planowanie nie powiodło się — spróbuj ponownie",
+        "failedBody": "{{error}}",
+        "fallbackTitle": "Odległości szacunkowe",
+        "fallbackBody": "Serwis tras był niedostępny — odległości policzono w linii prostej × 1,3."
+      },
+      "progress": {
+        "title": "Trwa planowanie",
+        "label": "Postęp planowania",
+        "QUEUED": "Przebieg czeka w kolejce…",
+        "MATRIX": "Liczymy odległości (1/3)…",
+        "SOLVING": "Optymalizujemy trasy (2/3)…",
+        "step": {
+          "QUEUED": "W kolejce",
+          "MATRIX": "Macierz odległości",
+          "SOLVING": "Optymalizacja tras"
+        },
+        "hint": "Możesz opuścić ten ekran — wynik pojawi się w historii przebiegów."
+      },
+      "kpi": {
+        "label": "Wynik planowania",
+        "cost": "Koszt planu",
+        "vsSolo": "vs kursy solo ({{amount}})",
+        "km": "Kilometry",
+        "vsNaive": "vs naiwny przydział",
+        "co2": "CO₂",
+        "estimate": "szacunek",
+        "unassigned": "Nieprzydzielone",
+        "allAssigned": "wszystkie przydzielone"
+      },
+      "trips": {
+        "title": "Kursy",
+        "label": "Kursy planu",
+        "more": "Więcej akcji",
+        "item": "{{id}} · {{plate}}",
+        "meta": "{{stops}} · {{km}} · {{duration}}",
+        "load": "waga {{weight}} · LDM {{ldm}}",
+        "open": "Otwórz szczegóły kursu {{id}}"
+      },
+      "unassigned": {
+        "title_one": "{{count}} przesyłka nieprzydzielona",
+        "title_few": "{{count}} przesyłki nieprzydzielone",
+        "title_many": "{{count}} przesyłek nieprzydzielonych",
+        "title_other": "{{count}} przesyłki nieprzydzielonej",
+        "item": "{{number}} ({{summary}}): {{reason}}.",
+        "hint": "Zmień okno lub zaplanuj ręcznie.",
+        "toggle": "Nieprzydzielone przesyłki",
+        "hide": "Ukryj listę"
+      },
+      "noResult": "Brak wyników planowania",
+      "noResultBody": "Zmień parametry przebiegu (np. dłuższy limit czasu) i uruchom go ponownie.",
+      "notFoundTitle": "Nie znaleziono przebiegu",
+      "notFoundBody": "Przebieg #{{id}} nie istnieje albo nie masz do niego dostępu.",
+      "mapLabel": "Plan tras na {{date}}"
+    },
+    "approve": {
+      "title": "Zatwierdzić plan #{{number}}?",
+      "description": "Powstaną {{trips}}. Sprzedawcy otrzymają propozycje slotów na rampie, a system wygeneruje dokumenty przewozowe (CMR).",
+      "trips": "Kursy",
+      "tripsValue": "{{count}} ({{breakdown}})",
+      "shipments": "Przesyłki",
+      "shipmentsValue": "{{assigned}} z {{total}}",
+      "cost": "Koszt planu",
+      "costValue": "{{amount}} netto",
+      "savings": "Oszczędność",
+      "savingsValue": "{{amount}} ({{percent}}) vs kursy solo",
+      "lockNote": "Po zatwierdzeniu zmiany slotów wymagają zgody logistyki (DOCK_SLOT_LOCKED).",
+      "submit": "Zatwierdź",
+      "toast": "Plan zatwierdzony — {{trips}}"
+    },
+    "reject": {
+      "title": "Odrzucić plan #{{number}}?",
+      "description": "Przesyłki wrócą do puli planowania",
+      "reason": "Powód",
+      "reasonPlaceholder": "Wybierz powód",
+      "reasons": {
+        "LOW_FILL": "Za niskie wypełnienie kursów",
+        "HIGH_COST": "Za wysoki koszt planu",
+        "WINDOWS": "Niedotrzymane okna dostaw",
+        "DRIVERS": "Brak dostępnych kierowców",
+        "OTHER": "Inny powód"
+      },
+      "comment": "Komentarz",
+      "commentPlaceholder": "Co zmienić w następnym przebiegu?",
+      "note": "Możesz uruchomić nowy przebieg z innymi parametrami do 16:30.",
+      "submit": "Odrzuć",
+      "toast": "Plan odrzucony",
+      "reasonRequired": "Wybierz powód odrzucenia"
+    },
+    "drawer": {
+      "title": "Kurs {{id}} · {{plate}} ({{type}})",
+      "description": "{{stops}} · {{km}} · {{duration}} · koszt {{cost}}",
+      "stopsLabel": "Przystanki kursu {{id}}",
+      "col": {
+        "seq": "#",
+        "stop": "Przystanek",
+        "window": "Okno",
+        "eta": "ETA",
+        "units": "Jednostki",
+        "move": "Kolejność"
+      },
+      "unitsForDate": "{{pallets}} (na {{date}})",
+      "loadTitle": "Załadunek (LIFO)",
+      "lifoNote": "ładowane odwrotnie do kolejności dostaw",
+      "costTitle": "Podział kosztu kursu",
+      "costLabel": "Podział kosztu kursu {{id}}",
+      "costCol": {
+        "order": "Zamówienie",
+        "share": "Udział (C_solo)",
+        "cost": "Koszt"
+      },
+      "driver": "Kierowca",
+      "noDriver": "Kierowca nieprzypisany",
+      "reorder": "Zmień kolejność",
+      "reorderDone": "Zakończ zmianę kolejności",
+      "moveUp": "Przesuń „{{name}}” wyżej",
+      "moveDown": "Przesuń „{{name}}” niżej",
+      "reordered": "Zmieniono kolejność przystanków",
+      "assign": "Przypisz kierowcę i pojazd",
+      "violationTitle": "Naruszenie okna lub ładowności (422)",
+      "violationBody": "Przystanek {{position}} przekracza okno o {{minutes}} min.",
+      "notFound": "Nie znaleziono kursu w tym planie."
+    },
+    "violation": {
+      "title": "Naruszenie ograniczeń",
+      "body": "Przeniesienie „{{moved}}” przed „{{before}}” spowoduje spóźnienie na przystanku {{position}}: ETA {{eta}} przy oknie {{window}} (+{{minutes}} min). Zmiana nie zostanie zapisana.",
+      "showReason": "Pokaż przyczynę",
+      "undo": "Cofnij zmianę"
+    },
+    "assign": {
+      "title": "Kierowca i pojazd",
+      "description": "{{trip}} · {{date}} · wymagany typ: {{type}}",
+      "driver": "Kierowca",
+      "driverFree": "{{name}} · wolny {{date}}",
+      "driverBusy": "{{name}} · kurs {{trip}}",
+      "vehicle": "Pojazd",
+      "vehicleOption": "{{plate}} · {{description}}",
+      "vehicleBusy": "{{plate}} · kurs {{trip}}",
+      "vehicleHint": "Pojazd może mieć tylko jeden kurs dziennie",
+      "busyTitle": "{{plate}} jest już przypisany do {{trip}}",
+      "busyBody": "Pojazdy z kursem na ten dzień są niedostępne na liście.",
+      "submit": "Przypisz",
+      "toast": "Przypisano",
+      "conflictTitle": "Pojazd już przypisany (409)",
+      "conflictBody": "{{plate}} ma {{date}} kurs {{trip}}.",
+      "driverRequired": "Wybierz kierowcę",
+      "vehicleRequired": "Wybierz pojazd",
+      "placeholder": "Wybierz…"
+    },
+    "kursy": {
+      "title": "Kursy",
+      "subtitle": "Wszystkie kursy floty platformy",
+      "liveMap": "Mapa na żywo",
+      "label": "Lista kursów",
+      "itemLabel": "kursów",
+      "search": "Szukaj kursu, pojazdu, kierowcy",
+      "date": "Data",
+      "dateValue": "Data: {{value}}",
+      "status": "Status",
+      "depot": "Baza",
+      "view": "Widok: {{name}}",
+      "viewLabel": "Widok listy",
+      "views": {
+        "all": "Wszystkie",
+        "active": "Aktywne",
+        "done": "Zakończone"
+      },
+      "col": {
+        "trip": "Kurs",
+        "date": "Data",
+        "vehicle": "Pojazd",
+        "driver": "Kierowca",
+        "stops": "Przyst.",
+        "status": "Status",
+        "progress": "Postęp"
+      },
+      "vehicleValue": "{{plate}} · {{type}}",
+      "noDriver": "Bez kierowcy",
+      "empty": "Brak kursów na ten dzień",
+      "emptyFiltered": "Brak kursów dla wybranych filtrów",
+      "open": "Otwórz kurs",
+      "chip": {
+        "status": "Status: {{value}}",
+        "date": "Data: {{value}}",
+        "depot": "Baza: {{value}}"
+      },
+      "allDates": "Wszystkie dni"
+    },
+    "kurs": {
+      "back": "Trasy",
+      "title": "Kurs {{id}}",
+      "documents": "Dokumenty",
+      "cancel": "Anuluj kurs",
+      "kpi": {
+        "label": "Wskaźniki kursu",
+        "stops": "Przystanki",
+        "stopsValue": "{{done}} z {{total}}",
+        "allPod": "wszystkie z PoD",
+        "podCount": "{{count}} z PoD",
+        "distance": "Dystans",
+        "vsPlan": "vs plan {{value}}",
+        "time": "Czas",
+        "vsPlanShort": "vs plan",
+        "onTime": "Terminowość",
+        "onTimeValue": "{{count}} z {{total}} w oknie",
+        "planned": "plan {{value}}"
+      },
+      "stops": {
+        "title": "Przystanki",
+        "label": "Przystanki kursu {{id}}",
+        "col": {
+          "seq": "#",
+          "stop": "Przystanek",
+          "window": "Okno",
+          "actual": "Faktycznie",
+          "status": "Status"
+        }
+      },
+      "stopStatus": {
+        "PENDING": "Oczekuje",
+        "PICKED_UP": "Odebrano",
+        "DELIVERED": "PoD",
+        "DELIVERY_FAILED": "Niedoręczono"
+      },
+      "showPod": "Pokaż PoD",
+      "pod": {
+        "title": "PoD — {{company}}",
+        "receivedBy": "Odebrał",
+        "time": "Czas",
+        "seal": "Plomba",
+        "shortages": "Braki",
+        "none": "brak",
+        "photos": "Zdjęcia",
+        "document": "Potwierdzenie doręczenia",
+        "emptyTitle": "Brak potwierdzeń doręczenia",
+        "emptyBody": "PoD pojawi się po pierwszej dostawie."
+      },
+      "banner": {
+        "inProgressTitle": "Kurs w trasie",
+        "inProgressBody": "{{id}} · przystanek {{current}} z {{total}}.",
+        "completedTitle": "Kurs zakończony",
+        "completedBody": "Wszystkie przystanki obsłużone.",
+        "failedTitle": "Nie doręczono na przystanku {{seq}}",
+        "failedBody": "{{company}}: {{reason}}.",
+        "cancelledTitle": "Kurs anulowany",
+        "cancelledBody": "Przesyłki wróciły do puli planowania."
+      },
+      "mapLabel": "Położenie kursu {{id}}",
+      "etaDetail": "okno {{window}}",
+      "cancelTitle": "Anulować kurs {{id}}?",
+      "cancelBody": "Przesyłki wrócą do puli planowania, a kierowca dostanie powiadomienie.",
+      "cancelToast": "Kurs {{id}} anulowany",
+      "keep": "Wróć",
+      "notFoundTitle": "Nie znaleziono kursu",
+      "notFoundBody": "Kurs {{id}} nie istnieje albo nie masz do niego dostępu."
     }
   },
   "ops": {

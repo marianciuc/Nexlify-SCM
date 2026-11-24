@@ -80,7 +80,8 @@ export function formatMoney(amount: DecimalInput, {currency = 'PLN', trimZeros =
     const decimal = toDecimalString(amount);
     if (decimal === null) return EMPTY_VALUE;
     const isWhole = !decimal.includes('.') || /\.0+$/.test(decimal);
-    const options: Intl.NumberFormatOptions = {style: 'currency', currency};
+    // Always group thousands: the Figma screens show '2 885,12 zł' next to '12 400,00 zł'.
+    const options = {style: 'currency', currency, useGrouping: 'always'} as unknown as Intl.NumberFormatOptions;
     if (trimZeros && isWhole) {
         options.minimumFractionDigits = 0;
         options.maximumFractionDigits = 0;

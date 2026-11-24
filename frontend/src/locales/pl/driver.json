@@ -1,7 +1,284 @@
 {
   "driver": {
+    "nav": {
+      "today": "Mój kurs dziś",
+      "map": "Mapa trasy",
+      "documents": "Dokumenty kursu",
+      "finish": "Zakończ kurs"
+    },
+    "common": {
+      "back": "Wróć",
+      "cancel": "Anuluj",
+      "comment": "Komentarz",
+      "reason": "Powód",
+      "duration": "{{h}} godz. {{m}} min",
+      "km": "{{km}} km",
+      "loadError": "Nie udało się wczytać kursu.",
+      "photosRequired": "Dodaj co najmniej 1 zdjęcie.",
+      "callTo": "Zadzwoń: {{name}}",
+      "more": "Więcej"
+    },
     "today": {
-      "title": "Mój kurs dziś"
+      "title": "Mój kurs dziś",
+      "tripTitle": "Kurs {{number}}",
+      "subtitle": "{{date}} · {{stops}}",
+      "stops_one": "{{count}} przystanek",
+      "stops_few": "{{count}} przystanki",
+      "stops_many": "{{count}} przystanków",
+      "stops_other": "{{count}} przystanku",
+      "vehicle": "Pojazd",
+      "seal": "Plomba",
+      "start": "Start",
+      "distance": "Dystans",
+      "distanceValue": "{{km}} km · {{duration}}",
+      "stopsTitle": "Przystanki",
+      "progress": "{{done}} z {{total}} ukończonych",
+      "startTrip": "Rozpocznij kurs",
+      "finishTrip": "Zakończ kurs",
+      "map": "Mapa trasy",
+      "documents": "Dokumenty kursu",
+      "emptyTitle": "Nie masz dziś kursu",
+      "emptyBody": "Dyspozytor przydzieli Ci kurs — zobaczysz go tutaj.",
+      "finishedTitle": "Kurs {{number}} zakończony",
+      "finishedBody": "Na dziś to wszystko. Dokumenty kursu są nadal dostępne.",
+      "gpsTitle": "Brak dostępu do GPS",
+      "gpsBody": "Włącz lokalizację, aby dyspozytor widział Twój kurs.",
+      "started": "Rozpoczęto kurs {{number}}",
+      "notStartedTitle": "Najpierw rozpocznij kurs",
+      "notStartedBody": "Wpisz stan licznika i sprawdź pojazd."
+    },
+    "start": {
+      "title": "Rozpocznij kurs",
+      "description": "{{number}} · {{plate}}",
+      "odometer": "Stan licznika (km)",
+      "odometerError": "Stan licznika nie może być mniejszy niż {{min}} km.",
+      "checklistLabel": "Kontrola pojazdu",
+      "checklistError": "Potwierdź wszystkie punkty kontroli pojazdu.",
+      "check": {
+        "lights": "Światła i opony sprawne",
+        "safety": "Pasy i maty antypoślizgowe w kabinie",
+        "documents": "Dokumenty pojazdu i tachograf"
+      },
+      "submit": "Rozpocznij"
+    },
+    "stop": {
+      "pickupTitle": "Odbiór · {{site}}",
+      "deliveryTitle": "Dostawa · {{name}}",
+      "subtitle": "Przystanek {{n}} z {{total}} · okno {{from}}–{{to}}",
+      "window": "{{from}}–{{to}}",
+      "arrive": "Jestem na miejscu",
+      "notArrivedTitle": "Potwierdź przyjazd",
+      "notArrivedBody": "Po dojechaniu na miejsce stuknij „Jestem na miejscu”.",
+      "arrivedTitle": "Jesteś na miejscu ({{time}})",
+      "arrivedPickupBody": "Zeskanuj wszystkie jednostki z listy.",
+      "arrivedDeliveryBody": "Sprawdź plombę, rozładuj jednostki i przejdź do potwierdzenia.",
+      "arrivedDeliverySealOk": "Plomba zgodna. Rozładuj jednostki i przejdź do potwierdzenia.",
+      "arrivedDeliverySealMismatch": "Plomba niezgodna — czekaj na decyzję dyspozytora przed rozładunkiem.",
+      "sealRequiredTitle": "Wymagana plomba",
+      "sealRequiredBody": "Wpisz numer plomby, aby zakończyć odbiór.",
+      "allScannedTitle": "Wszystkie jednostki zeskanowane",
+      "allScannedBody": "{{total}} z {{total}} — możesz zakończyć odbiór.",
+      "partialTitle": "Odbiór częściowy zapisany",
+      "partialBody": "Niezaładowane: {{count}} HU. Możesz zakończyć odbiór.",
+      "doneTitlePickup": "Załadowano · {{time}}",
+      "doneTitleDelivery": "Doręczono · {{time}}",
+      "doneBody": "Przystanek zakończony.",
+      "failedTitle": "Niedoręczone",
+      "sealLabel": "Numer plomby",
+      "sealPlaceholder": "Wpisz numer plomby",
+      "sealEdit": "Plomba: {{number}}. Zmień",
+      "partial": "Odbiór częściowy",
+      "scan": "Skanuj HU",
+      "finishPickup": "Zakończ odbiór",
+      "pickupFinished": "Zakończono odbiór · {{site}}",
+      "address": "Adres",
+      "contact": "Kontakt",
+      "units": "Jednostki",
+      "seal": "Plomba",
+      "shipment": "Przesyłka",
+      "contactValue": "{{name}} · {{phone}}",
+      "unitsValue": "{{pallets}} · {{weight}}",
+      "sealOk": "{{number}} ✓ zgodna",
+      "sealMismatch": "{{number}} · niezgodna",
+      "sealUnchecked": "{{number}} · do sprawdzenia",
+      "failedDelivery": "Nie można doręczyć",
+      "checkSeal": "Sprawdź plombę",
+      "sealQuestion": "Czy numer na plombie to {{number}}?",
+      "sealYes": "Tak, zgodna",
+      "sealNo": "Nie zgadza się",
+      "pod": "Potwierdzenie doręczenia",
+      "unitDetail": "{{label}} · {{weight}}",
+      "notFoundTitle": "Nie znaleziono przystanku",
+      "notFoundBody": "Ten przystanek nie należy do Twojego kursu."
+    },
+    "seal": {
+      "title": "Plomba",
+      "description": "Wpisz numer plomby założonej na naczepę",
+      "number": "Numer plomby",
+      "numberError": "Wpisz numer plomby.",
+      "save": "Zapisz plombę",
+      "saved": "Zapisano plombę"
+    },
+    "partial": {
+      "title": "Odbiór częściowy",
+      "description": "{{name}} · {{scanned}} z {{total}} HU zeskanowane",
+      "unitTitle": "{{label}} · przyst. {{stop}}",
+      "unitDetail": "{{sscc}} · {{weight}}",
+      "missing": "Brak",
+      "reasonPlaceholder": "Wybierz powód",
+      "reasonError": "Wybierz powód.",
+      "reasons": {
+        "NOT_READY": "Towar niegotowy u nadawcy",
+        "DAMAGED": "Jednostki uszkodzone",
+        "NO_SPACE": "Brak miejsca w naczepie"
+      },
+      "note": "Niezaładowane HU wrócą do puli planowania; dyspozytor dostanie powiadomienie.",
+      "submit": "Potwierdź",
+      "saved": "Zapisano odbiór częściowy"
+    },
+    "scanner": {
+      "title": "Skaner HU",
+      "subtitlePickup": "Odbiór · {{place}} · {{scanned}} z {{total}}",
+      "subtitleDelivery": "Dostawa · {{place}} · {{scanned}} z {{total}}",
+      "progressLabel": "Zeskanowano",
+      "progressValue": "{{scanned}} z {{total}}",
+      "unitTitle": "{{label}} · przyst. {{stop}}",
+      "ok": "OK",
+      "done": "Gotowe",
+      "recent": "Zeskanowane jednostki",
+      "none": "Nic jeszcze nie zeskanowano.",
+      "demoScan": "Symuluj skan (demo)",
+      "errors": {
+        "HU_UNKNOWN": {
+          "title": "Nieznany kod",
+          "body": "Ta jednostka nie należy do kursu {{trip}}."
+        },
+        "HU_WRONG_STOP": {
+          "title": "Jednostka z innego przystanku",
+          "body": "Ta paleta jest na przystanek {{stop}}."
+        },
+        "HU_LOCKED": {
+          "title": "Jednostka zablokowana",
+          "body": "Paleta zablokowana przez magazyn — nie ładuj."
+        },
+        "HU_DUPLICATE": {
+          "title": "Już zeskanowano",
+          "body": "Kod {{code}} jest już na liście."
+        }
+      }
+    },
+    "failed": {
+      "title": "Nie można doręczyć",
+      "description": "Przystanek {{n}} · {{name}} · {{address}}",
+      "reasons": {
+        "NO_RECIPIENT": {
+          "title": "Brak odbiorcy",
+          "description": "zamknięte"
+        },
+        "REFUSED": {
+          "title": "Odmowa",
+          "description": "przyjęcia"
+        },
+        "WRONG_ADDRESS": {
+          "title": "Zły adres",
+          "description": "nie istnieje"
+        }
+      },
+      "note": "Przesyłka wróci do magazynu {{depot}} i trafi do puli planowania na następny dzień.",
+      "submit": "Zgłoś niedoręczenie",
+      "done": "Zgłoszono niedoręczenie · przystanek {{n}}"
+    },
+    "mismatch": {
+      "title": "Plomba się nie zgadza",
+      "description": "{{name}} · oczekiwano {{number}}",
+      "number": "Numer na plombie",
+      "numberError": "Wpisz numer z plomby.",
+      "note": "Dyspozytor i odbiorca zostaną powiadomieni. Nie rozładowuj do decyzji dyspozytora.",
+      "submit": "Zgłoś",
+      "done": "Zgłoszono niezgodność plomby"
+    },
+    "pod": {
+      "title": "Potwierdzenie doręczenia",
+      "subtitle": "{{name}} · {{shipment}}",
+      "damage": "Zgłoś brak lub uszkodzenie",
+      "takePhoto": "Zrób zdjęcie",
+      "submit": "Zatwierdź doręczenie",
+      "requiredTitle": "Podpis i imię są wymagane",
+      "requiredBody": "Poproś odbiorcę o podpis i wpisz jego imię.",
+      "offlineTitle": "Offline — w kolejce wysyłki",
+      "offlineBody": "Potwierdzenie doręczenia zostanie wysłane po odzyskaniu zasięgu.",
+      "delivered": "Doręczono · {{name}}",
+      "damagesTitle": "Braki i uszkodzenia w PoD",
+      "damageRow": "{{label}} · {{kind}} · {{qty}} szt."
+    },
+    "damage": {
+      "title": "Brak lub uszkodzenie",
+      "description": "{{name}} · {{shipment}}",
+      "unit": "Jednostka / pozycja",
+      "unitPlaceholder": "Wybierz jednostkę",
+      "unitError": "Wybierz jednostkę.",
+      "kind": "Rodzaj",
+      "kinds": {
+        "DAMAGED_PACKAGING": "Uszkodzone opakowanie",
+        "MISSING": "Brak",
+        "DAMAGED_GOODS": "Uszkodzony towar"
+      },
+      "quantity": "Ilość",
+      "pcs": "szt.",
+      "submit": "Dodaj do PoD",
+      "added": "Dodano do PoD"
+    },
+    "map": {
+      "title": "Mapa trasy",
+      "subtitle": "Następny: {{name}} · ETA {{eta}}",
+      "subtitleDone": "Wszystkie przystanki zakończone",
+      "label": "Mapa kursu {{number}}",
+      "next": "Następny przystanek",
+      "nextValue": "{{n}} · {{name}}",
+      "address": "Adres",
+      "toGo": "Do celu",
+      "toGoValue": "{{km}} km · {{duration}}",
+      "etaDetail": "{{km}} km · okno {{window}}",
+      "navigate": "Nawiguj",
+      "gpsTitle": "GPS niedostępny",
+      "gpsBody": "Mapa pokazuje trasę bez Twojej pozycji."
+    },
+    "finish": {
+      "title": "Zakończ kurs",
+      "subtitle": "{{number}} · {{done}} z {{total}} przystanków",
+      "okTitle": "Wszystkie przystanki mają status",
+      "okBody": "Doręczenia z PoD: {{delivered}} · odbiory: {{pickups}} · niedoręczone: {{failed}}.",
+      "openTitle": "Przystanki bez statusu",
+      "openBody_one": "Przystanek {{stops}} nie ma statusu — uzupełnij przed zakończeniem kursu.",
+      "openBody_few": "Przystanki {{stops}} nie mają statusu — uzupełnij przed zakończeniem kursu.",
+      "openBody_many": "Przystanki {{stops}} nie mają statusu — uzupełnij przed zakończeniem kursu.",
+      "openBody_other": "Przystanki {{stops}} nie mają statusu — uzupełnij przed zakończeniem kursu.",
+      "delivered": "Doręczono",
+      "deliveredValue": "{{done}} z {{total}}",
+      "picked": "Odebrano",
+      "pickedValue": "{{done}} z {{total}} odbiorów",
+      "damages": "Zgłoszone braki",
+      "driven": "Przejechano",
+      "time": "Czas kursu",
+      "odometer": "Stan licznika na końcu (km)",
+      "odometerError": "Stan licznika nie może być mniejszy niż na starcie ({{min}} km).",
+      "submit": "Zakończ kurs",
+      "finished": "Kurs zakończony"
+    },
+    "documents": {
+      "title": "Dokumenty kursu",
+      "subtitle": "{{number}} · {{plate}}",
+      "signed": "Podpisany",
+      "pdf": "PDF",
+      "na": "Nie dotyczy",
+      "open": "Otwórz: {{name}}",
+      "offlineNote": "Dokumenty są dostępne offline po rozpoczęciu kursu.",
+      "kinds": {
+        "CMR": "List przewozowy CMR",
+        "LOAD_PLAN": "Plan załadunku",
+        "WZ": "Wydanie zewnętrzne (WZ)",
+        "ADR": "List przewozowy ADR"
+      }
     }
   }
 }

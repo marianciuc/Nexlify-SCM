@@ -1,35 +1,5 @@
 {
   "logistics": {
-    "routes": {
-      "title": "Delivery routes",
-      "subtitle": "Transport corridors, distance, time and CO₂ per trip",
-      "openPlanner": "Route planner",
-      "openRoute": "Open route",
-      "col": {
-        "code": "Code",
-        "corridor": "Corridor",
-        "vehicleDriver": "Vehicle & driver",
-        "distanceTime": "Distance / time",
-        "stops": "Stops",
-        "co2": "CO₂"
-      },
-      "status": {
-        "inTransit": "In transit",
-        "planned": "Planned",
-        "completed": "Completed"
-      }
-    },
-    "routeDetail": {
-      "backToList": "Back to routes",
-      "vehicle": "Vehicle",
-      "driver": "Driver",
-      "distance": "Distance",
-      "duration": "Estimated time",
-      "stops": "Stops",
-      "co2": "CO₂ emissions",
-      "notFoundTitle": "Route not found",
-      "notFoundBody": "The record may have been deleted or the link is outdated."
-    },
     "fleet": {
       "title": "Fleet",
       "subtitle": "Vehicles, load capacity and technical condition",
@@ -244,6 +214,390 @@
         "fuelPricePositive": "Fuel price must be positive",
         "co2Positive": "CO₂ factor must be positive"
       }
+    },
+    "nav": {
+      "planner": "Route planning",
+      "routes": "Routes"
+    },
+    "common": {
+      "duration": "{{h}} h {{m}} min",
+      "durationHours": "{{h}} h",
+      "durationMinutes": "{{m}} min",
+      "stops_one": "{{count}} stop",
+      "stops_other": "{{count}} stops",
+      "trips_one": "{{count}} trip",
+      "trips_other": "{{count}} trips",
+      "shipments_one": "{{count}} shipment",
+      "shipments_other": "{{count}} shipments",
+      "pallets_one": "{{count}} pallet",
+      "pallets_other": "{{count}} pallets",
+      "km": "{{value}} km",
+      "today": "today {{time}}",
+      "yesterday": "yesterday {{time}}",
+      "dateTime": "{{date}} {{time}}",
+      "runNumber": "Run #{{number}}",
+      "stopName": "{{kind}} · {{company}}",
+      "stopKind": {
+        "PICKUP": "Pickup",
+        "DELIVERY": "Delivery"
+      },
+      "vehicleType": {
+        "SEMI": "SEMI",
+        "TRUCK": "TRUCK",
+        "VAN": "VAN"
+      },
+      "vehicleTypeLong": {
+        "SEMI": "semi-trailer",
+        "TRUCK": "rigid truck",
+        "VAN": "van"
+      },
+      "copyNumber": "Copy number",
+      "copied": "Copied {{value}}",
+      "conflictTitle": "Someone changed this data in the meantime",
+      "conflictBody": "Refresh to see the current version and repeat the change.",
+      "rowActions": "Row actions"
+    },
+    "planner": {
+      "title": "Route planning",
+      "subtitle": "Shipment pool for {{date}} · automatic run at 15:00",
+      "subtitlePrefix": "Shipment pool for",
+      "subtitleSuffix": "· automatic run at 15:00",
+      "changeDate": "Change planning date (currently {{date}})",
+      "params": "Run parameters",
+      "run": "Run planning",
+      "kpi": {
+        "label": "Pool summary",
+        "shipments": "Ready shipments",
+        "warehouses_one": "from {{count}} warehouse",
+        "warehouses_other": "from {{count}} warehouses",
+        "pallets": "Pallets",
+        "ldm": "{{value}} LDM",
+        "vehicles": "Available vehicles",
+        "lastRun": "Last run",
+        "vsSolo": "cost vs solo trips",
+        "noRun": "No runs yet"
+      },
+      "pool": {
+        "title": "Shipment pool",
+        "label": "Shipment pool for {{date}}",
+        "itemLabel": "shipments",
+        "col": {
+          "shipment": "Shipment",
+          "parties": "Sender → receiver",
+          "lane": "Lane",
+          "window": "Window",
+          "huWeight": "HU · weight",
+          "ldm": "LDM"
+        },
+        "parties": "{{sender}} → {{receiver}}",
+        "huWeight": "{{hu}} · {{weight}}",
+        "emptyTitle": "No shipments ready for planning",
+        "emptyBody": "Shipments appear in the pool once the seller's warehouse confirms readiness."
+      },
+      "history": {
+        "title": "Run history",
+        "label": "Planning run history",
+        "meta": "{{time}} · {{details}}",
+        "manual": "manual",
+        "empty": "No runs yet",
+        "progress": "{{progress}} %",
+        "open": "Open run #{{number}}"
+      },
+      "errors": {
+        "exists": "A run for this day is already open",
+        "existsBody": "Approve or reject run #{{number}} before starting another one.",
+        "open": "Open",
+        "poolEmpty": "Nothing to plan",
+        "poolEmptyBody": "Pick another planning day."
+      }
+    },
+    "params": {
+      "title": "Run parameters",
+      "description": "Settings for planning {{date}}",
+      "timeLimit": "Solver time limit",
+      "timeLimitValue": "{{value}} s",
+      "depot": "Depot",
+      "fleet": "Fleet",
+      "vehicle": {
+        "SEMI": "SEMI 13.6 m",
+        "TRUCK": "TRUCK 12 t",
+        "VAN": "VAN 3.5 t"
+      },
+      "available": "{{name}} ({{count}} available)",
+      "backhauls": "Include backhauls (transfers)",
+      "backhaulsHint": "A trip may pick up shipments for the next day",
+      "submit": "Save and run",
+      "fleetRequired": "Select at least one vehicle type"
+    },
+    "run": {
+      "back": "Route planning",
+      "title": "Planning result #{{number}}",
+      "meta": "{{date}} · {{shipments}} · {{trips}} · computed {{computed}}",
+      "metaPending": "{{date}} · {{shipments}} · started {{created}}",
+      "showTable": "Show as table",
+      "showMap": "Show map",
+      "reject": "Reject plan",
+      "approve": "Approve plan",
+      "retry": "Run again",
+      "banner": {
+        "proposedTitle": "Plan proposed",
+        "proposedBody": "Review and approve by 16:30.",
+        "approvedTitle": "Plan approved",
+        "approvedBody": "Slots locked, drivers notified.",
+        "rejectedTitle": "Plan rejected",
+        "rejectedBody": "Shipments are back in the planning pool.",
+        "failedTitle": "Planning failed — try again",
+        "failedBody": "{{error}}",
+        "fallbackTitle": "Estimated distances",
+        "fallbackBody": "The routing service was unavailable — distances use straight line × 1.3."
+      },
+      "progress": {
+        "title": "Planning in progress",
+        "label": "Planning progress",
+        "QUEUED": "The run is queued…",
+        "MATRIX": "Computing distances (1/3)…",
+        "SOLVING": "Optimising routes (2/3)…",
+        "step": {
+          "QUEUED": "Queued",
+          "MATRIX": "Distance matrix",
+          "SOLVING": "Route optimisation"
+        },
+        "hint": "You can leave this screen — the result will appear in the run history."
+      },
+      "kpi": {
+        "label": "Planning result",
+        "cost": "Plan cost",
+        "vsSolo": "vs solo trips ({{amount}})",
+        "km": "Kilometres",
+        "vsNaive": "vs naive assignment",
+        "co2": "CO₂",
+        "estimate": "estimate",
+        "unassigned": "Unassigned",
+        "allAssigned": "all assigned"
+      },
+      "trips": {
+        "title": "Trips",
+        "label": "Plan trips",
+        "more": "More actions",
+        "item": "{{id}} · {{plate}}",
+        "meta": "{{stops}} · {{km}} · {{duration}}",
+        "load": "weight {{weight}} · LDM {{ldm}}",
+        "open": "Open trip {{id}} details"
+      },
+      "unassigned": {
+        "title_one": "{{count}} unassigned shipment",
+        "title_other": "{{count}} unassigned shipments",
+        "item": "{{number}} ({{summary}}): {{reason}}.",
+        "hint": "Change the window or plan manually.",
+        "toggle": "Unassigned shipments",
+        "hide": "Hide list"
+      },
+      "noResult": "No planning result",
+      "noResultBody": "Change the run parameters (e.g. a longer time limit) and run again.",
+      "notFoundTitle": "Run not found",
+      "notFoundBody": "Run #{{id}} does not exist or you have no access to it.",
+      "mapLabel": "Route plan for {{date}}"
+    },
+    "approve": {
+      "title": "Approve plan #{{number}}?",
+      "description": "{{trips}} will be created. Sellers receive dock slot proposals and the system generates transport documents (CMR).",
+      "trips": "Trips",
+      "tripsValue": "{{count}} ({{breakdown}})",
+      "shipments": "Shipments",
+      "shipmentsValue": "{{assigned}} of {{total}}",
+      "cost": "Plan cost",
+      "costValue": "{{amount}} net",
+      "savings": "Savings",
+      "savingsValue": "{{amount}} ({{percent}}) vs solo trips",
+      "lockNote": "After approval, slot changes need logistics consent (DOCK_SLOT_LOCKED).",
+      "submit": "Approve",
+      "toast": "Plan approved — {{trips}}"
+    },
+    "reject": {
+      "title": "Reject plan #{{number}}?",
+      "description": "Shipments return to the planning pool",
+      "reason": "Reason",
+      "reasonPlaceholder": "Select a reason",
+      "reasons": {
+        "LOW_FILL": "Trips too empty",
+        "HIGH_COST": "Plan cost too high",
+        "WINDOWS": "Delivery windows missed",
+        "DRIVERS": "No drivers available",
+        "OTHER": "Other reason"
+      },
+      "comment": "Comment",
+      "commentPlaceholder": "What should change in the next run?",
+      "note": "You can start a new run with other parameters until 16:30.",
+      "submit": "Reject",
+      "toast": "Plan rejected",
+      "reasonRequired": "Select a rejection reason"
+    },
+    "drawer": {
+      "title": "Trip {{id}} · {{plate}} ({{type}})",
+      "description": "{{stops}} · {{km}} · {{duration}} · cost {{cost}}",
+      "stopsLabel": "Stops of trip {{id}}",
+      "col": {
+        "seq": "#",
+        "stop": "Stop",
+        "window": "Window",
+        "eta": "ETA",
+        "units": "Units",
+        "move": "Order"
+      },
+      "unitsForDate": "{{pallets}} (for {{date}})",
+      "loadTitle": "Loading (LIFO)",
+      "lifoNote": "loaded in reverse delivery order",
+      "costTitle": "Trip cost split",
+      "costLabel": "Cost split of trip {{id}}",
+      "costCol": {
+        "order": "Order",
+        "share": "Share (C_solo)",
+        "cost": "Cost"
+      },
+      "driver": "Driver",
+      "noDriver": "No driver assigned",
+      "reorder": "Change order",
+      "reorderDone": "Finish reordering",
+      "moveUp": "Move “{{name}}” up",
+      "moveDown": "Move “{{name}}” down",
+      "reordered": "Stop order changed",
+      "assign": "Assign driver and vehicle",
+      "violationTitle": "Window or capacity violation (422)",
+      "violationBody": "Stop {{position}} misses its window by {{minutes}} min.",
+      "notFound": "Trip not found in this plan."
+    },
+    "violation": {
+      "title": "Constraint violation",
+      "body": "Moving “{{moved}}” before “{{before}}” makes stop {{position}} late: ETA {{eta}} for window {{window}} (+{{minutes}} min). The change will not be saved.",
+      "showReason": "Show reason",
+      "undo": "Undo change"
+    },
+    "assign": {
+      "title": "Driver and vehicle",
+      "description": "{{trip}} · {{date}} · required type: {{type}}",
+      "driver": "Driver",
+      "driverFree": "{{name}} · free {{date}}",
+      "driverBusy": "{{name}} · trip {{trip}}",
+      "vehicle": "Vehicle",
+      "vehicleOption": "{{plate}} · {{description}}",
+      "vehicleBusy": "{{plate}} · trip {{trip}}",
+      "vehicleHint": "A vehicle can have only one trip per day",
+      "busyTitle": "{{plate}} is already assigned to {{trip}}",
+      "busyBody": "Vehicles with a trip on that day are unavailable in the list.",
+      "submit": "Assign",
+      "toast": "Assigned",
+      "conflictTitle": "Vehicle already assigned (409)",
+      "conflictBody": "{{plate}} has trip {{trip}} on {{date}}.",
+      "driverRequired": "Select a driver",
+      "vehicleRequired": "Select a vehicle",
+      "placeholder": "Select…"
+    },
+    "kursy": {
+      "title": "Trips",
+      "subtitle": "All platform fleet trips",
+      "liveMap": "Live map",
+      "label": "Trip list",
+      "itemLabel": "trips",
+      "search": "Search trip, vehicle, driver",
+      "date": "Date",
+      "dateValue": "Date: {{value}}",
+      "status": "Status",
+      "depot": "Depot",
+      "view": "View: {{name}}",
+      "viewLabel": "List view",
+      "views": {
+        "all": "All",
+        "active": "Active",
+        "done": "Completed"
+      },
+      "col": {
+        "trip": "Trip",
+        "date": "Date",
+        "vehicle": "Vehicle",
+        "driver": "Driver",
+        "stops": "Stops",
+        "status": "Status",
+        "progress": "Progress"
+      },
+      "vehicleValue": "{{plate}} · {{type}}",
+      "noDriver": "No driver",
+      "empty": "No trips on this day",
+      "emptyFiltered": "No trips match the filters",
+      "open": "Open trip",
+      "chip": {
+        "status": "Status: {{value}}",
+        "date": "Date: {{value}}",
+        "depot": "Depot: {{value}}"
+      },
+      "allDates": "All days"
+    },
+    "kurs": {
+      "back": "Routes",
+      "title": "Trip {{id}}",
+      "documents": "Documents",
+      "cancel": "Cancel trip",
+      "kpi": {
+        "label": "Trip indicators",
+        "stops": "Stops",
+        "stopsValue": "{{done}} of {{total}}",
+        "allPod": "all with PoD",
+        "podCount": "{{count}} with PoD",
+        "distance": "Distance",
+        "vsPlan": "vs plan {{value}}",
+        "time": "Time",
+        "vsPlanShort": "vs plan",
+        "onTime": "On time",
+        "onTimeValue": "{{count}} of {{total}} in window",
+        "planned": "plan {{value}}"
+      },
+      "stops": {
+        "title": "Stops",
+        "label": "Stops of trip {{id}}",
+        "col": {
+          "seq": "#",
+          "stop": "Stop",
+          "window": "Window",
+          "actual": "Actual",
+          "status": "Status"
+        }
+      },
+      "stopStatus": {
+        "PENDING": "Pending",
+        "PICKED_UP": "Picked up",
+        "DELIVERED": "PoD",
+        "DELIVERY_FAILED": "Not delivered"
+      },
+      "showPod": "Show PoD",
+      "pod": {
+        "title": "PoD — {{company}}",
+        "receivedBy": "Received by",
+        "time": "Time",
+        "seal": "Seal",
+        "shortages": "Shortages",
+        "none": "none",
+        "photos": "Photos",
+        "document": "Proof of delivery",
+        "emptyTitle": "No proof of delivery yet",
+        "emptyBody": "PoD appears after the first delivery."
+      },
+      "banner": {
+        "inProgressTitle": "Trip on the road",
+        "inProgressBody": "{{id}} · stop {{current}} of {{total}}.",
+        "completedTitle": "Trip completed",
+        "completedBody": "All stops served.",
+        "failedTitle": "Not delivered at stop {{seq}}",
+        "failedBody": "{{company}}: {{reason}}.",
+        "cancelledTitle": "Trip cancelled",
+        "cancelledBody": "Shipments are back in the planning pool."
+      },
+      "mapLabel": "Position of trip {{id}}",
+      "etaDetail": "window {{window}}",
+      "cancelTitle": "Cancel trip {{id}}?",
+      "cancelBody": "Shipments return to the planning pool and the driver gets a notification.",
+      "cancelToast": "Trip {{id}} cancelled",
+      "keep": "Back",
+      "notFoundTitle": "Trip not found",
+      "notFoundBody": "Trip {{id}} does not exist or you have no access to it."
     }
   },
   "ops": {

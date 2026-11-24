@@ -22,7 +22,10 @@ export function filterMenu(items: Item[], subject: AccessSubject): Item[] {
 function matchScore(item: Item, pathname: string, search: Record<string, unknown> | string | undefined): number {
   const url = item.url.length > 1 ? item.url.replace(/\/$/, '') : item.url;
   const pathMatches = pathname === url || (url !== '/' && pathname.startsWith(`${url}/`));
-  if (!pathMatches) return -1;
+  if (!pathMatches) {
+    const alias = (item.activeFor ?? []).find((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+    return alias ? alias.length * 10 : -1;
+  }
   const required = Object.entries(item.search ?? {});
   if (required.some(([key, value]) => readSearchParam(search, key) !== value)) return -1;
   // Longest path wins; a satisfied query qualifier beats the bare path of the same length.

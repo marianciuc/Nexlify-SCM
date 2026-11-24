@@ -65,8 +65,7 @@ export const WORKSPACES: Record<WorkspaceId, WorkspaceDef> = {
     prefix: '/supplier',
     roles: ['WOP', 'WSV', 'OWN'],
     capabilities: ['SELL'],
-    // TODO(SCR-302): switch to /supplier/inventory/stock once the stock screen exists.
-    landing: ['/supplier/inventory/map'],
+    landing: ['/supplier/inventory/stock'],
     marker: 'ws-warehouse',
     icon: Warehouse,
     i18nKey: 'workspace.warehouse',
@@ -76,8 +75,8 @@ export const WORKSPACES: Record<WorkspaceId, WorkspaceDef> = {
     prefix: '/logistics',
     roles: ['PLN', 'DSP', 'HUB'],
     capabilities: ['PLATFORM', 'CARRY'],
-    // TODO(SCR-402): /logistics/planner; TODO(SCR-417): /logistics/hubs for HUB.
-    landing: ['/logistics/routes/planner'],
+    // TODO(SCR-417): /logistics/hubs for HUB.
+    landing: ['/logistics/planner', '/logistics/routes'],
     landingByRole: { DSP: ['/logistics/map'], HUB: ['/logistics/map'] },
     marker: 'ws-logistics',
     icon: RouteIcon,

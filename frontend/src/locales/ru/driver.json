@@ -1,7 +1,284 @@
 {
   "driver": {
+    "nav": {
+      "today": "My trip today",
+      "map": "Route map",
+      "documents": "Trip documents",
+      "finish": "Finish trip"
+    },
+    "common": {
+      "back": "Back",
+      "cancel": "Cancel",
+      "comment": "Comment",
+      "reason": "Reason",
+      "duration": "{{h}} h {{m}} min",
+      "km": "{{km}} km",
+      "loadError": "Could not load the trip.",
+      "photosRequired": "Add at least 1 photo.",
+      "callTo": "Call: {{name}}",
+      "more": "More"
+    },
     "today": {
-      "title": "My trip today"
+      "title": "My trip today",
+      "tripTitle": "Trip {{number}}",
+      "subtitle": "{{date}} · {{stops}}",
+      "stops_one": "{{count}} stop",
+      "stops_few": "{{count}} stops",
+      "stops_many": "{{count}} stops",
+      "stops_other": "{{count}} stops",
+      "vehicle": "Vehicle",
+      "seal": "Seal",
+      "start": "Start",
+      "distance": "Distance",
+      "distanceValue": "{{km}} km · {{duration}}",
+      "stopsTitle": "Stops",
+      "progress": "{{done}} of {{total}} completed",
+      "startTrip": "Start trip",
+      "finishTrip": "Finish trip",
+      "map": "Route map",
+      "documents": "Trip documents",
+      "emptyTitle": "You have no trip today",
+      "emptyBody": "Your dispatcher will assign a trip — it will show up here.",
+      "finishedTitle": "Trip {{number}} finished",
+      "finishedBody": "That's all for today. Trip documents are still available.",
+      "gpsTitle": "No GPS access",
+      "gpsBody": "Turn on location so the dispatcher can see your trip.",
+      "started": "Trip {{number}} started",
+      "notStartedTitle": "Start the trip first",
+      "notStartedBody": "Enter the odometer reading and check the vehicle."
+    },
+    "start": {
+      "title": "Start trip",
+      "description": "{{number}} · {{plate}}",
+      "odometer": "Odometer (km)",
+      "odometerError": "The odometer cannot be lower than {{min}} km.",
+      "checklistLabel": "Vehicle check",
+      "checklistError": "Confirm every point of the vehicle check.",
+      "check": {
+        "lights": "Lights and tyres OK",
+        "safety": "Straps and anti-slip mats in the cab",
+        "documents": "Vehicle documents and tachograph"
+      },
+      "submit": "Start"
+    },
+    "stop": {
+      "pickupTitle": "Pickup · {{site}}",
+      "deliveryTitle": "Delivery · {{name}}",
+      "subtitle": "Stop {{n}} of {{total}} · window {{from}}–{{to}}",
+      "window": "{{from}}–{{to}}",
+      "arrive": "I'm here",
+      "notArrivedTitle": "Confirm arrival",
+      "notArrivedBody": "When you get there, tap \"I'm here\".",
+      "arrivedTitle": "You are on site ({{time}})",
+      "arrivedPickupBody": "Scan every unit on the list.",
+      "arrivedDeliveryBody": "Check the seal, unload the units and go to the confirmation.",
+      "arrivedDeliverySealOk": "Seal matches. Unload the units and go to the confirmation.",
+      "arrivedDeliverySealMismatch": "Seal mismatch — wait for the dispatcher's decision before unloading.",
+      "sealRequiredTitle": "Seal required",
+      "sealRequiredBody": "Enter the seal number to finish the pickup.",
+      "allScannedTitle": "All units scanned",
+      "allScannedBody": "{{total}} of {{total}} — you can finish the pickup.",
+      "partialTitle": "Partial pickup saved",
+      "partialBody": "Not loaded: {{count}} HU. You can finish the pickup.",
+      "doneTitlePickup": "Loaded · {{time}}",
+      "doneTitleDelivery": "Delivered · {{time}}",
+      "doneBody": "Stop completed.",
+      "failedTitle": "Not delivered",
+      "sealLabel": "Seal number",
+      "sealPlaceholder": "Enter the seal number",
+      "sealEdit": "Seal: {{number}}. Change",
+      "partial": "Partial pickup",
+      "scan": "Scan HU",
+      "finishPickup": "Finish pickup",
+      "pickupFinished": "Pickup finished · {{site}}",
+      "address": "Address",
+      "contact": "Contact",
+      "units": "Units",
+      "seal": "Seal",
+      "shipment": "Shipment",
+      "contactValue": "{{name}} · {{phone}}",
+      "unitsValue": "{{pallets}} · {{weight}}",
+      "sealOk": "{{number}} ✓ matches",
+      "sealMismatch": "{{number}} · mismatch",
+      "sealUnchecked": "{{number}} · to check",
+      "failedDelivery": "Cannot deliver",
+      "checkSeal": "Check seal",
+      "sealQuestion": "Is the number on the seal {{number}}?",
+      "sealYes": "Yes, matches",
+      "sealNo": "Doesn't match",
+      "pod": "Proof of delivery",
+      "unitDetail": "{{label}} · {{weight}}",
+      "notFoundTitle": "Stop not found",
+      "notFoundBody": "This stop is not part of your trip."
+    },
+    "seal": {
+      "title": "Seal",
+      "description": "Enter the number of the seal fitted to the trailer",
+      "number": "Seal number",
+      "numberError": "Enter the seal number.",
+      "save": "Save seal",
+      "saved": "Seal saved"
+    },
+    "partial": {
+      "title": "Partial pickup",
+      "description": "{{name}} · {{scanned}} of {{total}} HU scanned",
+      "unitTitle": "{{label}} · stop {{stop}}",
+      "unitDetail": "{{sscc}} · {{weight}}",
+      "missing": "Missing",
+      "reasonPlaceholder": "Choose a reason",
+      "reasonError": "Choose a reason.",
+      "reasons": {
+        "NOT_READY": "Goods not ready at the shipper",
+        "DAMAGED": "Units damaged",
+        "NO_SPACE": "No space in the trailer"
+      },
+      "note": "Units not loaded return to the planning pool; the dispatcher will be notified.",
+      "submit": "Confirm",
+      "saved": "Partial pickup saved"
+    },
+    "scanner": {
+      "title": "HU scanner",
+      "subtitlePickup": "Pickup · {{place}} · {{scanned}} of {{total}}",
+      "subtitleDelivery": "Delivery · {{place}} · {{scanned}} of {{total}}",
+      "progressLabel": "Scanned",
+      "progressValue": "{{scanned}} of {{total}}",
+      "unitTitle": "{{label}} · stop {{stop}}",
+      "ok": "OK",
+      "done": "Done",
+      "recent": "Scanned units",
+      "none": "Nothing scanned yet.",
+      "demoScan": "Simulate scan (demo)",
+      "errors": {
+        "HU_UNKNOWN": {
+          "title": "Unknown code",
+          "body": "This unit is not part of trip {{trip}}."
+        },
+        "HU_WRONG_STOP": {
+          "title": "Unit from another stop",
+          "body": "This pallet is for stop {{stop}}."
+        },
+        "HU_LOCKED": {
+          "title": "Unit blocked",
+          "body": "Pallet blocked by the warehouse — do not load."
+        },
+        "HU_DUPLICATE": {
+          "title": "Already scanned",
+          "body": "Code {{code}} is already on the list."
+        }
+      }
+    },
+    "failed": {
+      "title": "Cannot deliver",
+      "description": "Stop {{n}} · {{name}} · {{address}}",
+      "reasons": {
+        "NO_RECIPIENT": {
+          "title": "No recipient",
+          "description": "closed"
+        },
+        "REFUSED": {
+          "title": "Refused",
+          "description": "delivery refused"
+        },
+        "WRONG_ADDRESS": {
+          "title": "Wrong address",
+          "description": "does not exist"
+        }
+      },
+      "note": "The shipment returns to warehouse {{depot}} and goes to the planning pool for the next day.",
+      "submit": "Report failed delivery",
+      "done": "Failed delivery reported · stop {{n}}"
+    },
+    "mismatch": {
+      "title": "Seal does not match",
+      "description": "{{name}} · expected {{number}}",
+      "number": "Number on the seal",
+      "numberError": "Enter the number from the seal.",
+      "note": "The dispatcher and the recipient will be notified. Do not unload until the dispatcher decides.",
+      "submit": "Report",
+      "done": "Seal mismatch reported"
+    },
+    "pod": {
+      "title": "Proof of delivery",
+      "subtitle": "{{name}} · {{shipment}}",
+      "damage": "Report shortage or damage",
+      "takePhoto": "Take a photo",
+      "submit": "Confirm delivery",
+      "requiredTitle": "Signature and name are required",
+      "requiredBody": "Ask the recipient to sign and enter their name.",
+      "offlineTitle": "Offline — queued for sending",
+      "offlineBody": "The proof of delivery will be sent once you are back in range.",
+      "delivered": "Delivered · {{name}}",
+      "damagesTitle": "Shortages and damage in the PoD",
+      "damageRow": "{{label}} · {{kind}} · {{qty}} pcs"
+    },
+    "damage": {
+      "title": "Shortage or damage",
+      "description": "{{name}} · {{shipment}}",
+      "unit": "Unit / item",
+      "unitPlaceholder": "Choose a unit",
+      "unitError": "Choose a unit.",
+      "kind": "Type",
+      "kinds": {
+        "DAMAGED_PACKAGING": "Damaged packaging",
+        "MISSING": "Missing",
+        "DAMAGED_GOODS": "Damaged goods"
+      },
+      "quantity": "Quantity",
+      "pcs": "pcs",
+      "submit": "Add to PoD",
+      "added": "Added to PoD"
+    },
+    "map": {
+      "title": "Route map",
+      "subtitle": "Next: {{name}} · ETA {{eta}}",
+      "subtitleDone": "All stops completed",
+      "label": "Map of trip {{number}}",
+      "next": "Next stop",
+      "nextValue": "{{n}} · {{name}}",
+      "address": "Address",
+      "toGo": "To destination",
+      "toGoValue": "{{km}} km · {{duration}}",
+      "etaDetail": "{{km}} km · window {{window}}",
+      "navigate": "Navigate",
+      "gpsTitle": "GPS unavailable",
+      "gpsBody": "The map shows the route without your position."
+    },
+    "finish": {
+      "title": "Finish trip",
+      "subtitle": "{{number}} · {{done}} of {{total}} stops",
+      "okTitle": "Every stop has a status",
+      "okBody": "Deliveries with PoD: {{delivered}} · pickups: {{pickups}} · not delivered: {{failed}}.",
+      "openTitle": "Stops without status",
+      "openBody_one": "Stop {{stops}} has no status — complete it before finishing the trip.",
+      "openBody_few": "Stops {{stops}} have no status — complete them before finishing the trip.",
+      "openBody_many": "Stops {{stops}} have no status — complete them before finishing the trip.",
+      "openBody_other": "Stops {{stops}} have no status — complete them before finishing the trip.",
+      "delivered": "Delivered",
+      "deliveredValue": "{{done}} of {{total}}",
+      "picked": "Picked up",
+      "pickedValue": "{{done}} of {{total}} pickups",
+      "damages": "Reported shortages",
+      "driven": "Driven",
+      "time": "Trip time",
+      "odometer": "Odometer at the end (km)",
+      "odometerError": "The odometer cannot be lower than at the start ({{min}} km).",
+      "submit": "Finish trip",
+      "finished": "Trip finished"
+    },
+    "documents": {
+      "title": "Trip documents",
+      "subtitle": "{{number}} · {{plate}}",
+      "signed": "Signed",
+      "pdf": "PDF",
+      "na": "Not applicable",
+      "open": "Open: {{name}}",
+      "offlineNote": "Documents are available offline once the trip has started.",
+      "kinds": {
+        "CMR": "CMR consignment note",
+        "LOAD_PLAN": "Load plan",
+        "WZ": "Goods issue note (WZ)",
+        "ADR": "ADR transport document"
+      }
     }
   }
 }

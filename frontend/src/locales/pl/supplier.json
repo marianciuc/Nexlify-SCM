@@ -813,6 +813,704 @@
         "SEASONAL_SAFETY_STOCK": "Wahania sezonowe — zwiększ zapas bezpieczeństwa w II i III kwartale.",
         "ON_DEMAND": "Sporadyczne zamówienia — kompletuj lub zamawiaj na żądanie, ograniczaj zajmowaną powierzchnię magazynu."
       }
+    },
+    "sales": {
+      "menu": {
+        "dashboard": "Pulpit",
+        "offers": "Oferty",
+        "orders": "Zamówienia",
+        "bids": "Przetargi",
+        "pricing": "Cenniki i umowy",
+        "reports": "Raporty"
+      },
+      "crumbs": {
+        "board": "Zapytania dla mnie",
+        "myBids": "Moje oferty",
+        "counter": "Kontrpropozycja",
+        "submit": "Oferta w zapytaniu",
+        "newProduct": "Nowy produkt",
+        "proposals": "Zgłoszenia produktów"
+      },
+      "common": {
+        "pieces": "szt.",
+        "days_one": "{{count}} dzień",
+        "days_few": "{{count}} dni",
+        "days_many": "{{count}} dni",
+        "days_other": "{{count}} dni",
+        "of": "{{matched}} z {{total}}",
+        "more": "Więcej akcji",
+        "counter": "{{count}} / {{max}}",
+        "back": "Wstecz",
+        "cancel": "Anuluj",
+        "close": "Zamknij",
+        "errorTitle": "Nie udało się zapisać",
+        "notFound": "Nie znaleziono zapytania",
+        "notFoundText": "Zapytanie nie istnieje albo nie jest już dla Ciebie dostępne.",
+        "remainDays": "{{d}} d",
+        "remainDaysHours": "{{d}} d {{h}} h",
+        "remainHours": "{{h}} h {{m}} min",
+        "daysUnit": "dni"
+      },
+      "errors": {
+        "BID_OFFER_NOT_ACTIVE": {
+          "title": "Oferta nieaktywna (422 BID_OFFER_NOT_ACTIVE)",
+          "text": "Pozycja odwołuje się do wstrzymanej oferty — wybierz aktywną."
+        },
+        "BID_OFFER_INVALID": {
+          "title": "Nieprawidłowa oferta (422 BID_OFFER_INVALID)",
+          "text": "Cena lub ilość nie spełnia warunków oferty."
+        },
+        "RFQ_NOT_OPEN": {
+          "title": "Zapytanie nie przyjmuje ofert (409 RFQ_NOT_OPEN)",
+          "text": "Zapytanie zostało zamknięte lub anulowane."
+        },
+        "COUNTER_ANSWER_OUT_OF_RANGE": {
+          "title": "Odpowiedź poza zakresem (422 COUNTER_ANSWER_OUT_OF_RANGE)",
+          "text": "Cena musi mieścić się między kontrofertą a Twoją ofertą."
+        },
+        "MARGIN_BELOW_MIN": {
+          "title": "Marża poniżej minimum (422 MARGIN_BELOW_MIN)",
+          "text": "Odpowiedź dałaby marżę {{margin}} < {{minimum}} %."
+        },
+        "COUNTER_EXPIRED": {
+          "title": "Termin odpowiedzi minął",
+          "text": "Kontroferta wygasła (EXPIRED) — obowiązuje pierwotna oferta."
+        },
+        "OFFER_EXISTS": {
+          "title": "Masz już ofertę dla tego produktu",
+          "text": "409 OFFER_EXISTS",
+          "action": "Otwórz ofertę"
+        },
+        "GTIN_INVALID": {
+          "title": "Nieprawidłowy GTIN (422 GTIN_INVALID)",
+          "text": "Cyfra kontrolna się nie zgadza — sprawdź kod z opakowania.",
+          "field": "Nieprawidłowa cyfra kontrolna"
+        },
+        "PRODUCT_LOGISTICS_PROFILE_MISSING": {
+          "title": "Brak profilu logistycznego (422 PRODUCT_LOGISTICS_PROFILE_MISSING)",
+          "text": "Uzupełnij wagę brutto i wymiary — są potrzebne do planowania tras i wyceny dostawy."
+        },
+        "WAREHOUSE_REQUIRED": {
+          "title": "Dodaj magazyn, aby sprzedawać (422 WAREHOUSE_REQUIRED)",
+          "text": "Wybierz magazyn wysyłki albo dodaj lokalizację firmy.",
+          "action": "Lokalizacje"
+        },
+        "generic": "Spróbuj ponownie za chwilę.",
+        "GTIN_EXISTS": {
+          "title": "Produkt z tym GTIN już istnieje (409 GTIN_EXISTS)",
+          "text": "Dodaj ofertę do istniejącej karty produktu."
+        }
+      },
+      "board": {
+        "title": "Zapytania dla mnie",
+        "subtitle": "Zapytania ofertowe z Twoich kategorii i zaproszenia od kupujących",
+        "myBids": "Moje oferty",
+        "kpi": {
+          "label": "Wskaźniki zapytań",
+          "open": "Otwarte zapytania",
+          "openHint": "w Twoich kategoriach",
+          "invitations": "Zaproszenia",
+          "submitted": "Złożone oferty (30 dni)",
+          "submittedHint": "skuteczność {{rate}} %",
+          "won": "Wygrane pozycje",
+          "wonHint": "{{value}} netto"
+        },
+        "search": "Szukaj zapytania lub kupującego…",
+        "filters": {
+          "category": "Kategoria",
+          "deadline": "Termin",
+          "scope": "Zasięg",
+          "view": "Widok: {{value}}",
+          "viewAll": "Wszystkie",
+          "viewMatching": "Pasujące do ofert",
+          "sort": "Sortuj: termin",
+          "deadline3": "Do 3 dni",
+          "deadline7": "Do 7 dni",
+          "deadlineLater": "Później"
+        },
+        "scope": {
+          "INVITATION": "Zaproszenie",
+          "CATEGORY": "Kategoria",
+          "PUBLIC": "Publiczne"
+        },
+        "table": {
+          "label": "Zapytania ofertowe dla mnie",
+          "rfq": "Zapytanie",
+          "scope": "Zasięg",
+          "deadline": "Termin ofert",
+          "lines": "Pozycje",
+          "matches": "Pasuje do ofert",
+          "remaining": "Pozostało",
+          "open": "Otwórz zapytanie",
+          "submit": "Złóż ofertę"
+        },
+        "empty": "Brak zapytań w Twoich kategoriach",
+        "emptyText": "Nowe zapytania pojawią się tutaj, gdy kupujący opublikują je w Twoich kategoriach.",
+        "emptyFiltered": "Żadne zapytanie nie pasuje do filtrów",
+        "itemLabel": "zapytań",
+        "note": "Cena docelowa jest widoczna tylko wtedy, gdy kupujący ją udostępnił. Oferty konkurencji nie są widoczne."
+      },
+      "rfq": {
+        "back": "Zapytania dla mnie",
+        "invitation": "zaproszenie",
+        "ask": "Zadaj pytanie",
+        "submit": "Złóż ofertę",
+        "myBid": "Moja oferta",
+        "countdown": "do terminu składania ofert · {{date}}",
+        "closed": "Termin minął",
+        "lines": "Pozycje ({{count}})",
+        "targetHidden": "Cena docelowa: ukryta przez kupującego",
+        "targetVisible": "Cena docelowa: udostępniona przez kupującego",
+        "table": {
+          "label": "Pozycje zapytania",
+          "line": "Pozycja",
+          "quantity": "Ilość",
+          "delivery": "Termin dostawy",
+          "target": "Cena docelowa",
+          "yourOffer": "Twoja oferta",
+          "deliveryBy": "do {{date}}",
+          "descriptive": "{{name}} (opisowa)",
+          "matches": "Pasuje: {{price}}",
+          "needsChoice": "Wymaga wyboru"
+        },
+        "terms": {
+          "title": "Warunki",
+          "buyer": "Kupujący",
+          "address": "Adres dostawy",
+          "currency": "Waluta",
+          "currencyValue": "{{currency}}, netto",
+          "partial": "Ilości częściowe",
+          "substitutes": "Zamienniki",
+          "award": "Przydział",
+          "negotiation": "Negocjacje",
+          "allowed": "dozwolone",
+          "notAllowed": "niedozwolone",
+          "substitutesAllowed": "dozwolone, z uzasadnieniem",
+          "perLine": "po pozycjach",
+          "whole": "całość",
+          "rounds_one": "{{count}} runda",
+          "rounds_few": "{{count}} rundy",
+          "rounds_many": "{{count}} rund",
+          "rounds_other": "{{count}} rundy"
+        },
+        "qa": {
+          "title": "Pytania i odpowiedzi",
+          "empty": "Nikt jeszcze nie zadał pytania.",
+          "answer": "odpowiedź: {{answer}}",
+          "waiting": "czeka na odpowiedź",
+          "you": "Twoje pytanie"
+        }
+      },
+      "ask": {
+        "title": "Pytanie do kupującego",
+        "line": "Dotyczy pozycji",
+        "lineAll": "Całe zapytanie",
+        "question": "Pytanie",
+        "placeholder": "Np. czy dopuszczają Państwo zamiennik?",
+        "required": "Wpisz pytanie",
+        "note": "Pytanie i odpowiedź będą widoczne dla wszystkich oferentów — bez nazwy Twojej firmy.",
+        "submit": "Wyślij pytanie",
+        "sent": "Wysłano pytanie"
+      },
+      "bidForm": {
+        "title": "Oferta w zapytaniu",
+        "meta": "{{title}} · {{buyer}} · termin {{deadline}}",
+        "saveDraft": "Zapisz szkic",
+        "send": "Wyślij ofertę",
+        "draftSaved": "Zapisano szkic oferty",
+        "sent": "Wysłano ofertę",
+        "infoTitle": "Kupujący zobaczy Twoją ofertę dopiero po terminie",
+        "infoText": "Do {{deadline}} możesz ją zmieniać lub wycofać. Ceny podajesz netto, za sztukę.",
+        "lockedTitle": "Oferta jest w negocjacjach",
+        "lockedText": "Kupujący przysłał kontrpropozycję — odpowiedz na nią zamiast zmieniać ofertę.",
+        "lockedAction": "Odpowiedz na kontrpropozycję",
+        "readOnlyTitle": "Oferta: {{status}}",
+        "readOnlyText": "Zapytanie jest zamknięte — ofertę możesz tylko przeglądać.",
+        "lines": "Pozycje oferty",
+        "substitute": "Zaproponuj zamiennik",
+        "table": {
+          "label": "Pozycje oferty",
+          "line": "Pozycja",
+          "offer": "Moja oferta",
+          "price": "Cena netto",
+          "quantity": "Ilość",
+          "lead": "Termin",
+          "offerOption": "{{sku}} · stan {{stock}}",
+          "chooseOffer": "Wybierz ofertę",
+          "noOffer": "Brak oferty",
+          "skipped": "pominięta",
+          "substituteBadge": "Zamiennik: {{sku}}",
+          "priceLabel": "Cena netto — {{name}}",
+          "quantityLabel": "Ilość — {{name}}",
+          "leadLabel": "Termin w dniach — {{name}}",
+          "offerLabel": "Moja oferta — {{name}}",
+          "paused": "wstrzymana"
+        },
+        "rowActions": {
+          "substitute": "Zaproponuj zamiennik",
+          "removeSubstitute": "Usuń zamiennik",
+          "skip": "Pomiń pozycję",
+          "restore": "Przywróć pozycję"
+        },
+        "validity": {
+          "title": "Ważność i dostawa",
+          "validUntil": "Oferta ważna do",
+          "warehouse": "Magazyn wysyłki",
+          "notes": "Uwagi dla kupującego",
+          "notesPlaceholder": "Np. sposób wysyłki, partie dostaw…",
+          "validRequired": "Podaj datę ważności"
+        },
+        "quote": {
+          "title": "Wycena dostawy (platforma)",
+          "transport": "Transport ({{pallets}} palety · {{km}} km)",
+          "fuel": "Dopłata paliwowa {{pct}} %",
+          "window": "Okno {{window}}"
+        },
+        "totals": {
+          "label": "Podsumowanie oferty",
+          "lines": "Wartość pozycji",
+          "delivery": "Dostawa",
+          "landed": "Razem landed"
+        }
+      },
+      "substitute": {
+        "title": "Zaproponuj zamiennik",
+        "description": "Pozycja: {{line}} · {{quantity}} Kupujący zobaczy zamiennik z uzasadnieniem; ocena oferty × 0,95.",
+        "product": "Mój produkt (zamiennik)",
+        "productPlaceholder": "Wybierz produkt",
+        "reason": "Uzasadnienie zamiany",
+        "reasonPlaceholder": "Dlaczego ten produkt spełni potrzeby kupującego?",
+        "reasonRequired": "Podaj uzasadnienie zamiany",
+        "productRequired": "Wybierz produkt",
+        "table": "Porównanie atrybutów",
+        "attribute": "Atrybut",
+        "requested": "Zamawiany",
+        "replacement": "Zamiennik",
+        "price": "Cena netto / szt.",
+        "submit": "Dodaj zamiennik",
+        "added": "Dodano zamiennik",
+        "attributes": {
+          "thickness": "Grubość",
+          "width": "Szerokość",
+          "rollWeight": "Masa rolki",
+          "stretch": "Rozciągliwość",
+          "capacity": "Pojemność",
+          "ph": "pH"
+        }
+      },
+      "myBids": {
+        "title": "Moje oferty w zapytaniach",
+        "subtitle": "Statusy ofert, kontrpropozycje i wyniki przydziału",
+        "board": "Zapytania dla mnie",
+        "counterTitle": "Kontrpropozycja od {{buyer}}",
+        "counterText": "{{changes}}. Odpowiedz do {{due}}.",
+        "counterChange": "{{name}}: {{buyerPrice}} zamiast {{myPrice}}",
+        "counterAction": "Odpowiedz na kontrpropozycję",
+        "tabs": {
+          "label": "Filtruj oferty",
+          "all": "Wszystkie",
+          "active": "Aktywne",
+          "countered": "Kontrpropozycje",
+          "finished": "Zakończone"
+        },
+        "table": {
+          "label": "Moje oferty w zapytaniach",
+          "rfq": "Zapytanie",
+          "status": "Status oferty",
+          "value": "Wartość",
+          "validUntil": "Ważna do",
+          "result": "Wynik / termin",
+          "hoursLeft": "{{hours}} h na odpowiedź",
+          "deadline": "termin {{date}}",
+          "answered": "odpowiedź wysłana",
+          "open": "Otwórz ofertę",
+          "answer": "Odpowiedz na kontrpropozycję",
+          "viewCounter": "Zobacz kontrpropozycję",
+          "withdraw": "Wycofaj",
+          "order": "Zamówienie z przydziału"
+        },
+        "empty": "Nie złożyłeś jeszcze ofert",
+        "emptyText": "Otwórz zapytanie z Twoich kategorii i złóż ofertę.",
+        "emptyTab": "Brak ofert w tej grupie",
+        "itemLabel": "ofert"
+      },
+      "withdraw": {
+        "title": "Wycofać ofertę?",
+        "description": "{{number}} · Twoja oferta {{total}}",
+        "deadline": "Termin składania",
+        "after": "Po wycofaniu",
+        "afterValue": "możesz złożyć nową do terminu",
+        "buyer": "Kupujący",
+        "buyerValue": "zobaczy tylko, że oferta została wycofana",
+        "note": "Po terminie wycofanie nie będzie możliwe.",
+        "confirm": "Wycofaj ofertę",
+        "cancel": "Nie wycofuj",
+        "done": "Oferta wycofana"
+      },
+      "counter": {
+        "back": "Moje oferty",
+        "title": "Odpowiedź na kontrpropozycję",
+        "meta": "{{title}} · {{buyer}} · jedna runda negocjacji",
+        "send": "Wyślij odpowiedź",
+        "sent": "Wysłano odpowiedź",
+        "countdown": "do końca terminu odpowiedzi ({{due}})",
+        "lines": "Pozycje",
+        "table": {
+          "label": "Pozycje kontrpropozycji",
+          "line": "Pozycja",
+          "myPrice": "Moja cena",
+          "buyerPrice": "Kupujący",
+          "answer": "Odpowiedź",
+          "newPrice": "Nowa cena",
+          "answerLabel": "Odpowiedź — {{name}}",
+          "newPriceLabel": "Nowa cena — {{name}}"
+        },
+        "answers": {
+          "ACCEPT": "Przyjmij",
+          "NEW_PRICE": "Nowa cena",
+          "REJECT": "Odrzuć"
+        },
+        "rangeNote": "Nowa cena musi mieścić się między ceną kupującego a Twoją ofertą ({{range}}).",
+        "comment": "Komentarz",
+        "message": "Wiadomość do kupującego",
+        "messagePlaceholder": "Np. uzasadnienie nowej ceny",
+        "margin": {
+          "title": "Marża po zmianie",
+          "label": "Marża",
+          "line": "marża {{value}}",
+          "policy": "Min. marża (polityka)",
+          "newValue": "Nowa wartość oferty"
+        },
+        "binding": "Po wysłaniu odpowiedź jest wiążąca do {{date}}.",
+        "answeredTitle": "Odpowiedź wysłana",
+        "answeredText": "Kupujący zobaczy Twoją odpowiedź i zdecyduje o przydziale.",
+        "notFound": "Nie znaleziono kontrpropozycji"
+      },
+      "offers": {
+        "title": "Moje oferty",
+        "subtitle": "Twoje produkty w katalogu Nexlify: ceny, marże i dostępność",
+        "import": "Importuj z pliku",
+        "add": "Dodaj produkt",
+        "proposals": "Zgłoszenia produktów",
+        "provisionalTitle": "Wygasa za {{days}}",
+        "provisionalText": "Oferta na produkcie tymczasowym (PROVISIONAL) — czeka na moderację katalogu.",
+        "kpi": {
+          "label": "Wskaźniki ofert",
+          "active": "Aktywne oferty",
+          "activeHint": "w {{count}} kategoriach",
+          "provisional": "Tymczasowe",
+          "provisionalHint": "czeka na moderację",
+          "lowMargin": "Niska marża",
+          "lowMarginHint": "poniżej 10 %",
+          "outOfStock": "Brak towaru",
+          "outOfStockHint": "wstrzymaj lub uzupełnij"
+        },
+        "search": "Szukaj po nazwie, GTIN lub SKU…",
+        "filters": {
+          "status": "Status",
+          "category": "Kategoria",
+          "margin": "Marża",
+          "marginLow": "Poniżej 10 %",
+          "marginOk": "10 % i więcej",
+          "source": "Źródło ceny",
+          "sort": "Sortuj: zmiana"
+        },
+        "table": {
+          "label": "Moje oferty",
+          "product": "Produkt",
+          "sku": "SKU",
+          "price": "Cena netto",
+          "margin": "Marża",
+          "available": "Dostępne",
+          "status": "Status",
+          "source": "Źródło ceny",
+          "gtin": "GTIN {{gtin}}",
+          "expires": "wygasa za {{days}}",
+          "provisional": "Tymczasowa",
+          "open": "Otwórz ofertę",
+          "pause": "Wstrzymaj lub archiwizuj",
+          "resume": "Wznów ofertę"
+        },
+        "source": {
+          "PRICE_LIST": "Cennik",
+          "MARKUP_RULE": "Reguła narzutu",
+          "MANUAL": "Ręczna"
+        },
+        "empty": "Nie masz jeszcze ofert",
+        "emptyText": "Dodaj pierwszy produkt — sprawdzimy, czy jest już w katalogu.",
+        "emptyFiltered": "Żadna oferta nie pasuje do filtrów",
+        "itemLabel": "ofert",
+        "resumed": "Oferta wznowiona"
+      },
+      "pause": {
+        "title": "Wstrzymaj lub archiwizuj ofertę",
+        "action": "Akcja",
+        "pause": "Wstrzymaj",
+        "pauseText": "Oferta zniknie z katalogu; możesz ją wznowić w każdej chwili",
+        "archive": "Archiwizuj",
+        "archiveText": "Oferta trafi do archiwum; aby ją przywrócić, utwórz nową",
+        "reservations": "Aktywne rezerwacje ({{orders}} zamówienia, {{quantity}} szt.) zostaną zrealizowane.",
+        "noReservations": "Oferta nie ma aktywnych rezerwacji.",
+        "paused": "Oferta wstrzymana",
+        "archived": "Oferta zarchiwizowana"
+      },
+      "wizard": {
+        "steps": {
+          "product": "Produkt",
+          "price": "Ceny",
+          "stock": "Stany",
+          "review": "Podsumowanie"
+        },
+        "step": "Krok {{current}} z {{total}}",
+        "draftSaved": "Zapisano szkic produktu",
+        "backToSearch": "Wyszukiwanie",
+        "backToProduct": "Dane produktu",
+        "backToPrice": "Ceny",
+        "backToStock": "Stany",
+        "nextPrice": "Dalej: ceny",
+        "nextStock": "Dalej: stany",
+        "nextReview": "Dalej: podsumowanie",
+        "send": "Wyślij",
+        "stockLater": "Przyjmę towar później"
+      },
+      "find": {
+        "back": "Moje oferty",
+        "title": "Dodaj produkt",
+        "subtitle": "Najpierw sprawdź, czy produkt jest już w katalogu — wtedy dodasz tylko swoją ofertę",
+        "search": "Wyszukaj w katalogu",
+        "gtin": "GTIN / EAN",
+        "gtinValid": "Cyfra kontrolna poprawna",
+        "gtinInvalid": "Nieprawidłowa cyfra kontrolna",
+        "name": "Nazwa lub marka",
+        "scan": "Skanuj kod kreskowy",
+        "submit": "Szukaj",
+        "required": "Wpisz GTIN albo nazwę",
+        "results": "Wyniki ({{count}})",
+        "notFoundByGtin": "Nie znaleziono produktu z GTIN {{gtin}}",
+        "foundTitle": "Ten produkt jest w katalogu",
+        "foundText": "{{name}} · GTIN {{gtin}} · sprzedaje go {{count}} sprzedawców. Dodaj swoją ofertę do istniejącej karty.",
+        "resultMeta": "GTIN {{gtin}} · {{sellers}} sprzedawców · podobieństwo {{score}}",
+        "resultMetaExact": "GTIN {{gtin}} · {{sellers}} sprzedawców",
+        "same": "Ten sam",
+        "probable": "Prawdopodobnie ten sam",
+        "similar": "Podobny",
+        "mine": "To mój produkt",
+        "mineLong": "To mój produkt — dodaj ofertę",
+        "emptyTitle": "Nie znaleziono produktu",
+        "emptyText": "Zgłoś nowy produkt do katalogu.",
+        "newTitle": "Nie ma go w katalogu?",
+        "newText": "Zgłoś nowy produkt. Do czasu moderacji (do 2 dni roboczych) sprzedasz go jako produkt tymczasowy.",
+        "newAction": "Nie ma go w katalogu — zgłoś nowy"
+      },
+      "scanner": {
+        "title": "Skaner kodów",
+        "description": "Skieruj aparat na kod EAN/GTIN produktu",
+        "hint": "Skieruj aparat na kod EAN/GTIN",
+        "readTitle": "Kod odczytany",
+        "readInCatalog": "{{name}} — produkt jest w katalogu.",
+        "readNotInCatalog": "GTIN {{gtin}} — brak w katalogu, wyszukamy podobne.",
+        "permission": "Brak dostępu do aparatu? Zezwól na użycie kamery w ustawieniach przeglądarki albo wpisz kod ręcznie.",
+        "invalid": "To nie jest poprawny kod GTIN",
+        "use": "Użyj kodu"
+      },
+      "offerStep": {
+        "title": "Oferta do istniejącego produktu",
+        "subtitle": "produkt z katalogu",
+        "yourOffer": "Twoja oferta",
+        "sku": "SKU sprzedawcy",
+        "skuRequired": "Podaj SKU",
+        "batchPolicy": "Polityka partii",
+        "batchHint": "Dla chemii i żywności zalecane FEFO",
+        "moq": "MOQ (szt.)",
+        "multiple": "Wielokrotność (szt.)",
+        "warehouses": "Magazyny",
+        "policy": {
+          "FEFO": "FEFO — najpierw najkrótsza data ważności",
+          "FIFO": "FIFO — najpierw najstarsze przyjęcie",
+          "LIFO": "LIFO — najpierw najnowsze przyjęcie"
+        },
+        "catalog": "Produkt w katalogu",
+        "name": "Nazwa",
+        "gtin": "GTIN",
+        "category": "Kategoria",
+        "unit": "Jednostka",
+        "pallet": "Paleta",
+        "sharedNote": "Atrybuty produktu są wspólne dla wszystkich sprzedawców — zmienia je tylko moderator.",
+        "verified": "Zweryfikowany",
+        "sellers": "· {{count}} sprzedawców",
+        "noProduct": "Najpierw wybierz produkt w wyszukiwaniu."
+      },
+      "proposal": {
+        "title": "Zgłoszenie nowego produktu",
+        "subtitle": "dane produktu trafią do moderacji katalogu",
+        "similarTitle_one": "Znaleźliśmy {{count}} podobny produkt",
+        "similarTitle_few": "Znaleźliśmy {{count}} podobne produkty",
+        "similarTitle_many": "Znaleźliśmy {{count}} podobnych produktów",
+        "similarTitle_other": "Znaleźliśmy {{count}} podobnego produktu",
+        "similarText": "{{name}} (podobieństwo {{score}}). Sprawdź, czy to nie ten sam produkt w innym opakowaniu.",
+        "similarAction": "Podobne produkty",
+        "data": "Dane produktu",
+        "name": "Nazwa",
+        "brand": "Marka",
+        "gtin": "GTIN",
+        "category": "Kategoria",
+        "unit": "Jednostka",
+        "attributes": "Atrybuty kategorii",
+        "capacity": "Pojemność",
+        "ph": "pH",
+        "adr": "Klasa ADR",
+        "sds": "Karta charakterystyki",
+        "adrOptions": {
+          "none": "nie dotyczy",
+          "8": "8 — materiały żrące",
+          "3": "3 — materiały zapalne"
+        },
+        "sdsOptions": {
+          "attached": "załączona (PDF)",
+          "missing": "brak"
+        },
+        "logistics": "Profil logistyczny",
+        "weight": "Waga brutto",
+        "dimensions": "Wymiary (dł. × szer. × wys.)",
+        "perPallet": "Sztuk na palecie",
+        "logisticsNote": "Wymagany do planowania tras i wyceny dostawy (REQ-027).",
+        "photos": "Zdjęcia",
+        "required": "To pole jest wymagane",
+        "nameRequired": "Podaj nazwę produktu"
+      },
+      "similar": {
+        "title": "Podobne produkty",
+        "description": "Porównaj z kandydatami z katalogu",
+        "score": "Podobieństwo",
+        "scoreValue": "{{score}} — {{label}}",
+        "gtin": "GTIN",
+        "sellers": "Sprzedawcy",
+        "same": "To ten produkt — dodaj ofertę",
+        "other": "To inny produkt",
+        "note": "Od 0,90 oznaczamy „Prawdopodobnie ten sam produkt”. Inna pojemność to inny produkt — zgłoś nowy.",
+        "empty": "Brak podobnych produktów w katalogu."
+      },
+      "gtinExists": {
+        "title": "Produkt z tym GTIN już istnieje",
+        "description": "GTIN {{gtin}}",
+        "meta": "{{category}} · {{sellers}} oferty · od {{price}}",
+        "text": "Zamiast zgłaszać nowy produkt, dodaj swoją ofertę do istniejącej karty — kupujący zobaczą ją w porównaniu cen.",
+        "fix": "Popraw GTIN",
+        "add": "Dodaj ofertę do tego produktu"
+      },
+      "priceStep": {
+        "title": "Ceny",
+        "base": "Cena bazowa",
+        "method": "Sposób ustalania ceny",
+        "manual": "Cena ręczna",
+        "manualText": "stała cena netto",
+        "rule": "Reguła narzutu",
+        "ruleText": "koszt + narzut %",
+        "net": "Cena netto",
+        "cost": "Koszt zakupu (do marży)",
+        "markup": "Narzut",
+        "perUnit": "zł / szt.",
+        "netRequired": "Podaj cenę netto",
+        "tiers": "Progi cenowe",
+        "margin": "Marża",
+        "marginBase": "Marża przy cenie bazowej",
+        "marginTop": "Marża na najwyższym progu",
+        "policy": "Minimum (polityka firmy)",
+        "privateNote": "Marża jest widoczna tylko dla Ciebie — kupujący widzą wyłącznie cenę.",
+        "lowTitle": "Marża w żółtej strefie",
+        "lowText": "Marża {{margin}} jest poniżej celu 10 % — rozważ wyższą cenę albo próg."
+      },
+      "stockStep": {
+        "title": "Stany magazynowe",
+        "initial": "Stan początkowy",
+        "policy": "Polityka partii: {{policy}}",
+        "warehouse": "Magazyn",
+        "quantity": "Ilość",
+        "batch": "Partia",
+        "expiry": "Data ważności",
+        "location": "Lokalizacja",
+        "chooseWarehouse": "Wybierz magazyn",
+        "receiptNote": "Zapisanie utworzy szkic przyjęcia {{number}} do zatwierdzenia przez magazyn.",
+        "laterNote": "Przyjmiesz towar później — oferta będzie widoczna z dostępnością 0 szt."
+      },
+      "review": {
+        "title": "Podsumowanie",
+        "subtitle": "sprawdź i wyślij do moderacji",
+        "product": "Produkt",
+        "name": "Nazwa",
+        "gtin": "GTIN",
+        "category": "Kategoria",
+        "logistics": "Profil logistyczny",
+        "logisticsValue": "{{weight}} kg · {{dims}} mm · {{perPallet}} szt./pal.",
+        "net": "Cena netto",
+        "netValue": "{{price}} (progi: {{count}})",
+        "stock": "Stan początkowy",
+        "stockLater": "przyjmę później",
+        "outcomes": "Możliwe wyniki",
+        "outcome": {
+          "AUTO_LINKED": "Połączono automatycznie",
+          "AUTO_LINKED_text": "GTIN zgodny z produktem w katalogu",
+          "IN_REVIEW": "W moderacji",
+          "IN_REVIEW_text": "podobieństwo 0,70–0,90",
+          "PROVISIONAL_CREATED": "Tymczasowy",
+          "PROVISIONAL_CREATED_text": "brak odpowiednika · Twój produkt sprzedaje się od razu"
+        },
+        "chip": {
+          "AUTO_LINKED": "AUTO",
+          "IN_REVIEW": "IN_REVIEW",
+          "PROVISIONAL_CREATED": "PROVISIONAL"
+        },
+        "whatNext": "Co stanie się po wysłaniu",
+        "next": {
+          "AUTO_LINKED": "Produkt jest już w katalogu, więc Twoja oferta zostanie połączona z istniejącą kartą i od razu pojawi się w porównaniu cen.",
+          "IN_REVIEW": "Produkt jest bardzo podobny do istniejącej karty, więc moderator sprawdzi go przed publikacją (do 2 dni roboczych). Do tego czasu oferta pozostaje szkicem.",
+          "PROVISIONAL_CREATED": "Produkt nie ma odpowiednika w katalogu, więc powstanie jako TYMCZASOWY: od razu możesz go sprzedawać z oznaczeniem „Tymczasowy”, a moderator zatwierdzi go w ciągu 2 dni roboczych (ważność 30 dni)."
+        }
+      },
+      "proposals": {
+        "back": "Moje oferty",
+        "title": "Zgłoszenia produktów",
+        "subtitle": "Status Twoich zgłoszeń do katalogu master",
+        "add": "Dodaj produkt",
+        "sentTitle": "Wysłano zgłoszenie",
+        "sent": {
+          "PROVISIONAL_CREATED": "{{name}} jest już w sprzedaży jako produkt tymczasowy. Powiadomimy Cię o decyzji moderatora.",
+          "IN_REVIEW": "{{name}} czeka na moderację. Powiadomimy Cię o decyzji moderatora.",
+          "LINKED": "{{name}} połączono z istniejącą kartą produktu — oferta jest aktywna."
+        },
+        "rejectedTitle": "Zgłoszenie odrzucone",
+        "rejectedText": "{{name}}: {{reason}}. Popraw dane i wyślij ponownie.",
+        "table": {
+          "label": "Zgłoszenia produktów",
+          "product": "Produkt",
+          "status": "Status",
+          "submitted": "Wysłano",
+          "expires": "Ważność",
+          "result": "Wynik",
+          "expiresIn": "wygasa za {{days}}",
+          "reason": "Powód: {{reason}}",
+          "newProduct": "nowy produkt w katalogu",
+          "history": "Pokaż historię",
+          "resubmit": "Popraw i wyślij ponownie"
+        },
+        "status": {
+          "PROVISIONAL_CREATED": "Tymczasowy",
+          "LINKED": "Połączono"
+        },
+        "history": {
+          "title": "Historia zgłoszenia",
+          "submitted": "Wysłano zgłoszenie",
+          "provisional": "Utworzono produkt tymczasowy",
+          "review": "Przekazano do moderacji",
+          "linked": "Połączono z produktem: {{note}}",
+          "approved": "Zatwierdzono jako nowy produkt",
+          "rejected": "Odrzucono: {{note}}",
+          "autoLinked": "Połączono automatycznie (GTIN)"
+        },
+        "empty": "Brak zgłoszeń",
+        "emptyText": "Zgłoszenia nowych produktów do katalogu pojawią się tutaj.",
+        "itemLabel": "zgłoszeń"
+      }
     }
   }
 }

@@ -1,0 +1,48 @@
+import { Link, useNavigate } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
+
+import { isApiError } from '@/api/http';
+import { useStartPlanningRunMutation } from '@/api/logistics';
+import { toast } from '@/components/overlays';
+
+/**
+ * "Uruchom planowanie" (84 SCR-402.03 / DLG-401.01 → SCR-403): starts a run for the pool date and opens its
+ * result screen, which follows QUEUED → MATRIX → SOLVING. 409 = a run for that date is still open (flow 45).
+ */
+export function useStartRun() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const mutation = useStartPlanningRunMutation();
+
+  const start = async (date: string) => {
+    try {
+      const run = await mutation.mutateAsync({ date });
+      await navigate({ to: '/logistics/planner/runs/$runId', params: { runId: run.id } });
+    } catch (error) {
+      if (isApiError(error) && error.code === 'PLANNING_RUN_EXISTS') {
+        toast.warning(t('logistics.planner.errors.exists'), {
+          description: (
+            <span>
+              {t('logistics.planner.errors.existsBody', { number: error.detail })}{' '}
+              <Link
+                to='/logistics/planner/runs/$runId'
+                params={{ runId: error.detail }}
+                className='font-medium underline'
+              >
+                {t('logistics.planner.errors.open')}
+              </Link>
+            </span>
+          ),
+        });
+      } else if (isApiError(error) && error.code === 'POOL_EMPTY') {
+        toast.warning(t('logistics.planner.errors.poolEmpty'), {
+          description: t('logistics.planner.errors.poolEmptyBody'),
+        });
+      } else {
+        toast.error(t('dialog.operationError'), { onRetry: () => void start(date) });
+      }
+    }
+  };
+
+  return { start, pending: mutation.isPending };
+}

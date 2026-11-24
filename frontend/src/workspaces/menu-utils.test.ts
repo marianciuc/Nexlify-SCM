@@ -7,8 +7,8 @@ import { WORKSPACE_MENUS, filterMenu, findActiveItemKey } from '.';
 describe('workspace menus', () => {
   it('longest match wins for the active item', () => {
     const items = [...WORKSPACE_MENUS.logistics];
-    expect(findActiveItemKey(items, '/logistics/routes/planner')).toBe('/logistics/routes/planner');
-    expect(findActiveItemKey(items, '/logistics/routes/rot-01')).toBe('/logistics/routes');
+    expect(findActiveItemKey(items, '/logistics/planner/runs/1188')).toBe('/logistics/planner');
+    expect(findActiveItemKey(items, '/logistics/routes/TR-0412')).toBe('/logistics/routes');
   });
 
   it('query-qualified items only match with their query', () => {

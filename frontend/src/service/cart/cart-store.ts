@@ -1,49 +1,55 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+import type { PriceSource } from '@/components/money/PriceSourceTag';
+
+/**
+ * One cart line = one seller offer of a master product (SCR-104). Prices are display-only snapshots;
+ * the order price is resolved again at checkout (note 82 SCR-104).
+ */
 export interface CartItem {
-  sku: string;
-  name: string;
-  category: string;
-  unitPrice: number;
+  offerId: string;
+  masterProductId: string;
+  productName: string;
+  gtin: string;
+  sellerId: string;
+  sellerName: string;
+  sellerCity: string;
+  sellerScore: number;
+  sellerVerified: boolean;
+  /** Net unit price (decimal string) at the current quantity tier. */
+  unitPrice: string;
+  /** Previous unit price when the tier changed (SCR-104 "Cena zmieniła się"). */
+  previousUnitPrice?: string;
+  priceSource: PriceSource;
   quantity: number;
   moq: number;
+  step: number;
   unit: string;
-  vendorId: string;
-  vendorName: string;
-  vendorNip: string;
-  weightKg: number;
-  volumeM3: number;
-  brand?: string;
-  brandCode?: string;
-  manufacturer?: string;
-  manufacturerCountry?: string;
-  dimensions?: string;
+  deliveryFrom: string;
 }
 
-export interface VendorCartGroup {
-  vendorId: string;
-  vendorName: string;
-  vendorNip: string;
-  incoterms: 'DAP' | 'EXW';
+export interface SellerCartGroup {
+  sellerId: string;
+  sellerName: string;
+  sellerCity: string;
+  sellerScore: number;
+  sellerVerified: boolean;
+  deliveryFrom: string;
   items: CartItem[];
-  subtotalNet: number;
-  vatAmount: number;
-  grossAmount: number;
-  totalWeightKg: number;
 }
 
 interface CartStore {
   items: CartItem[];
-  addItem: (item: Omit<CartItem, 'quantity'>, quantity?: number) => void;
-  updateQuantity: (sku: string, quantity: number) => void;
-  removeItem: (sku: string) => void;
+  /** Appends a line, or sets quantity + tier price of the existing line of the same offer (DLG-101). */
+  addItem: (item: CartItem) => void;
+  /** Replaces quantity + unit price (tier) of a line; remembers the previous price when it changed. */
+  setLine: (offerId: string, patch: { quantity: number; unitPrice: string; priceSource?: PriceSource }) => void;
+  removeItem: (offerId: string) => CartItem | undefined;
+  /** Undo of a removal ("Cofnij"). */
+  restoreItem: (item: CartItem, index?: number) => void;
+  clearPriceChanges: () => void;
   clearCart: () => void;
-  clearVendor: (vendorId: string) => void;
-  getVendorGroups: () => VendorCartGroup[];
-  getTotalItemsCount: () => number;
-  getTotalNet: () => number;
-  getTotalGross: () => number;
 }
 
 export const useCartStore = create<CartStore>()(
@@ -51,91 +57,81 @@ export const useCartStore = create<CartStore>()(
     (set, get) => ({
       items: [],
 
-      addItem: (item, quantity = item.moq || 1) => {
+      addItem: (item) =>
         set((state) => {
-          const existingIndex = state.items.findIndex((i) => i.sku === item.sku);
-          const existing = state.items[existingIndex];
-          if (existingIndex > -1 && existing) {
-            const updated = [...state.items];
-            updated[existingIndex] = { ...existing, quantity: existing.quantity + quantity };
-            return { items: updated };
-          }
-          return { items: [...state.items, { ...item, quantity }] };
-        });
+          const existing = state.items.find((i) => i.offerId === item.offerId);
+          if (!existing) return { items: [...state.items, item] };
+          return {
+            items: state.items.map((i) =>
+              i.offerId === item.offerId
+                ? {
+                    ...i,
+                    quantity: item.quantity,
+                    unitPrice: item.unitPrice,
+                    priceSource: item.priceSource,
+                    previousUnitPrice: i.unitPrice !== item.unitPrice ? i.unitPrice : i.previousUnitPrice,
+                  }
+                : i
+            ),
+          };
+        }),
+
+      setLine: (offerId, { quantity, unitPrice, priceSource }) =>
+        set((state) => ({
+          items: state.items.map((i) =>
+            i.offerId === offerId
+              ? {
+                  ...i,
+                  quantity,
+                  unitPrice,
+                  priceSource: priceSource ?? i.priceSource,
+                  previousUnitPrice: i.unitPrice !== unitPrice ? i.unitPrice : i.previousUnitPrice,
+                }
+              : i
+          ),
+        })),
+
+      removeItem: (offerId) => {
+        const removed = get().items.find((i) => i.offerId === offerId);
+        set((state) => ({ items: state.items.filter((i) => i.offerId !== offerId) }));
+        return removed;
       },
 
-      updateQuantity: (sku, quantity) => {
-        set((state) => ({
-          items: state.items
-            .map((item) => (item.sku === sku ? { ...item, quantity: Math.max(1, quantity) } : item))
-            .filter((item) => item.quantity > 0),
-        }));
-      },
+      restoreItem: (item, index) =>
+        set((state) => {
+          if (state.items.some((i) => i.offerId === item.offerId)) return state;
+          const items = [...state.items];
+          items.splice(index ?? items.length, 0, item);
+          return { items };
+        }),
 
-      removeItem: (sku) => {
-        set((state) => ({
-          items: state.items.filter((item) => item.sku !== sku),
-        }));
-      },
+      clearPriceChanges: () => set((state) => ({ items: state.items.map(({ previousUnitPrice: _p, ...i }) => i) })),
 
       clearCart: () => set({ items: [] }),
-
-      clearVendor: (vendorId) => {
-        set((state) => ({
-          items: state.items.filter((item) => item.vendorId !== vendorId),
-        }));
-      },
-
-      getVendorGroups: () => {
-        const { items } = get();
-        const groupsMap = new Map<string, VendorCartGroup>();
-
-        items.forEach((item) => {
-          if (!groupsMap.has(item.vendorId)) {
-            groupsMap.set(item.vendorId, {
-              vendorId: item.vendorId,
-              vendorName: item.vendorName,
-              vendorNip: item.vendorNip,
-              incoterms: 'DAP',
-              items: [],
-              subtotalNet: 0,
-              vatAmount: 0,
-              grossAmount: 0,
-              totalWeightKg: 0,
-            });
-          }
-
-          const group = groupsMap.get(item.vendorId)!;
-          group.items.push(item);
-          const itemNet = item.unitPrice * item.quantity;
-          group.subtotalNet += itemNet;
-          group.totalWeightKg += item.weightKg * item.quantity;
-        });
-
-        // Calculate VAT (23%) and Gross
-        groupsMap.forEach((group) => {
-          group.vatAmount = Math.round(group.subtotalNet * 0.23 * 100) / 100;
-          group.grossAmount = Math.round((group.subtotalNet + group.vatAmount) * 100) / 100;
-        });
-
-        return Array.from(groupsMap.values());
-      },
-
-      getTotalItemsCount: () => {
-        return get().items.reduce((sum, item) => sum + item.quantity, 0);
-      },
-
-      getTotalNet: () => {
-        return get().items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-      },
-
-      getTotalGross: () => {
-        const net = get().getTotalNet();
-        return Math.round(net * 1.23 * 100) / 100;
-      },
     }),
-    {
-      name: 'nexlify-buyer-cart',
-    }
+    // v2: line = seller offer (Figma port). Older persisted carts (SKU lines) are dropped.
+    { name: 'nexlify-buyer-cart', version: 2, migrate: () => ({ items: [] }) }
   )
 );
+
+/** Lines grouped by seller, in the order sellers were first added (one order per seller). */
+export function groupCartBySeller(items: ReadonlyArray<CartItem>): SellerCartGroup[] {
+  const groups = new Map<string, SellerCartGroup>();
+  for (const item of items) {
+    const group = groups.get(item.sellerId) ?? {
+      sellerId: item.sellerId,
+      sellerName: item.sellerName,
+      sellerCity: item.sellerCity,
+      sellerScore: item.sellerScore,
+      sellerVerified: item.sellerVerified,
+      deliveryFrom: item.deliveryFrom,
+      items: [],
+    };
+    group.items.push(item);
+    if (item.deliveryFrom > group.deliveryFrom) group.deliveryFrom = item.deliveryFrom;
+    groups.set(item.sellerId, group);
+  }
+  return [...groups.values()];
+}
+
+export const cartLineCount = (items: ReadonlyArray<CartItem>) => items.length;

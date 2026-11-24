@@ -467,12 +467,520 @@ export interface TranslationKeys_Admin_Dashboard {
   title: string;
 }
 
+export interface TranslationKeys_Admin_Nav {
+  kyb: string;
+  catalog: string;
+  moderationCrumb: string;
+  verificationCrumb: string;
+}
+
+export interface TranslationKeys_Admin_Platform_Sla {
+  hours: string;
+  dayHours: string;
+  days: string;
+  overdueHours: string;
+  overdueDays: string;
+}
+
+export interface TranslationKeys_Admin_Platform_Errors {
+  saveTitle: string;
+  saveDescription: string;
+  saveDescriptionNoId: string;
+}
+
+export interface TranslationKeys_Admin_Platform {
+  sla: TranslationKeys_Admin_Platform_Sla;
+  duration: string;
+  exportCsv: string;
+  clearFilters: string;
+  all: string;
+  openRecord: string;
+  errors: TranslationKeys_Admin_Platform_Errors;
+}
+
+export interface TranslationKeys_Admin_Verification_Kpi {
+  label: string;
+  pending: string;
+  pendingUrgent: string;
+  verified: string;
+  rejected: string;
+  median: string;
+  vsLastWeek: string;
+  medianNote: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Filters {
+  searchPlaceholder: string;
+  risk: string;
+  riskAll: string;
+  status: string;
+  type: string;
+  capabilities: string;
+  sortSla: string;
+  sortSubmitted: string;
+  sortBy: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Columns {
+  company: string;
+  nip: string;
+  capabilities: string;
+  risk: string;
+  type: string;
+  status: string;
+  sla: string;
+  submitted: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Type {
+  INITIAL: string;
+  REVERIFICATION: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Status {
+  NEEDS_INFO: string;
+  blockingFlag: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Capability {
+  BUY: string;
+  SELL: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Empty {
+  title: string;
+  description: string;
+  filteredTitle: string;
+  filteredDescription: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Detail_Actions {
+  block: string;
+  blockHint: string;
+  reject: string;
+  requestInfo: string;
+  approve: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Detail_Closed {
+  VERIFIED: string;
+  REJECTED: string;
+  NEEDS_INFO: string;
+  BLOCKED: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Detail_Banners {
+  blockingTitle: string;
+  blockingDescription: string;
+  ibanTitle: string;
+  ibanDescription: string;
+  registryTitle: string;
+  registryDescription: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Detail_Registries_Name {
+  VAT_WHITELIST: string;
+  REGON: string;
+  KRS: string;
+  VIES: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Detail_Registries_Field {
+  statusVat: string;
+  account: string;
+  status: string;
+  pkd: string;
+  legalForm: string;
+  representation: string;
+  vatEu: string;
+  validity: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Detail_Registries {
+  title: string;
+  recheck: string;
+  name: TranslationKeys_Admin_Verification_Detail_Registries_Name;
+  field: TranslationKeys_Admin_Verification_Detail_Registries_Field;
+  checkedAt: string;
+  lastAttempt: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Detail_Documents_Type {
+  KRS_EXTRACT: string;
+  NIP_REGON: string;
+  POWER_OF_ATTORNEY: string;
+  BANK_CONFIRMATION: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Detail_Documents {
+  title: string;
+  type: TranslationKeys_Admin_Verification_Detail_Documents_Type;
+  accepted: string;
+  previewType: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Detail_Risk {
+  title: string;
+  listTitle: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Detail_Decision_Tier {
+  LOW: string;
+  MEDIUM: string;
+  HIGH: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Detail_Decision {
+  title: string;
+  proposedTier: string;
+  tier: TranslationKeys_Admin_Verification_Detail_Decision_Tier;
+  reverification: string;
+  sla: string;
+  ibanOk: string;
+  ibanNotOk: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Detail_Toasts {
+  rechecked: string;
+  approved: string;
+  infoRequested: string;
+  rejected: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Detail {
+  back: string;
+  meta: string;
+  tierChip: string;
+  notFoundTitle: string;
+  notFoundDescription: string;
+  loadError: string;
+  actions: TranslationKeys_Admin_Verification_Detail_Actions;
+  closed: TranslationKeys_Admin_Verification_Detail_Closed;
+  banners: TranslationKeys_Admin_Verification_Detail_Banners;
+  registries: TranslationKeys_Admin_Verification_Detail_Registries;
+  documents: TranslationKeys_Admin_Verification_Detail_Documents;
+  risk: TranslationKeys_Admin_Verification_Detail_Risk;
+  decision: TranslationKeys_Admin_Verification_Detail_Decision;
+  toasts: TranslationKeys_Admin_Verification_Detail_Toasts;
+}
+
+export interface TranslationKeys_Admin_Verification_Approve {
+  title: string;
+  description: string;
+  capabilities: string;
+  buy: string;
+  sell: string;
+  sellBlockedTitle: string;
+  sellBlockedDescription: string;
+  tier: string;
+  tierOption: string;
+  reverify: string;
+  note: string;
+  noteRequiredLabel: string;
+  notePlaceholder: string;
+  noteRequired: string;
+  capabilitiesRequired: string;
+  reverifyRequired: string;
+  submit: string;
+}
+
+export interface TranslationKeys_Admin_Verification_RequestInfo_Document {
+  POWER_OF_ATTORNEY: string;
+  KRS_EXTRACT: string;
+  BANK_CONFIRMATION: string;
+  NIP_REGON: string;
+}
+
+export interface TranslationKeys_Admin_Verification_RequestInfo {
+  title: string;
+  description: string;
+  documents: string;
+  document: TranslationKeys_Admin_Verification_RequestInfo_Document;
+  message: string;
+  messageDefault: string;
+  due: string;
+  dueOption: string;
+  documentsRequired: string;
+  messageRequired: string;
+  submit: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Reject_Reasons {
+  KRS_MISMATCH: string;
+  REGISTRY_INACTIVE: string;
+  DOCUMENTS_INVALID: string;
+  FRAUD_SUSPECTED: string;
+  OTHER: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Reject {
+  title: string;
+  description: string;
+  reason: string;
+  reasonPlaceholder: string;
+  reasons: TranslationKeys_Admin_Verification_Reject_Reasons;
+  message: string;
+  messageDefault: string;
+  messageRequired: string;
+  reasonRequired: string;
+  note: string;
+  submit: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Errors_KYB_BLOCKING_FLAG {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Errors_IBAN_NOT_WHITELISTED_FOR_SELL {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Admin_Verification_Errors {
+  KYB_BLOCKING_FLAG: TranslationKeys_Admin_Verification_Errors_KYB_BLOCKING_FLAG;
+  IBAN_NOT_WHITELISTED_FOR_SELL: TranslationKeys_Admin_Verification_Errors_IBAN_NOT_WHITELISTED_FOR_SELL;
+}
+
+export interface TranslationKeys_Admin_Verification {
+  title: string;
+  subtitle: string;
+  tableLabel: string;
+  itemLabel: string;
+  csvFile: string;
+  kpi: TranslationKeys_Admin_Verification_Kpi;
+  filters: TranslationKeys_Admin_Verification_Filters;
+  columns: TranslationKeys_Admin_Verification_Columns;
+  type: TranslationKeys_Admin_Verification_Type;
+  status: TranslationKeys_Admin_Verification_Status;
+  capability: TranslationKeys_Admin_Verification_Capability;
+  openCase: string;
+  empty: TranslationKeys_Admin_Verification_Empty;
+  loadError: string;
+  detail: TranslationKeys_Admin_Verification_Detail;
+  approve: TranslationKeys_Admin_Verification_Approve;
+  requestInfo: TranslationKeys_Admin_Verification_RequestInfo;
+  reject: TranslationKeys_Admin_Verification_Reject;
+  errors: TranslationKeys_Admin_Verification_Errors;
+}
+
+export interface TranslationKeys_Admin_Moderation_Kpi {
+  label: string;
+  inQueue: string;
+  provisionalOnSale: string;
+  duplicates: string;
+  duplicatesNote: string;
+  overdue: string;
+  overdueNote: string;
+  approved: string;
+  linkedNote: string;
+}
+
+export interface TranslationKeys_Admin_Moderation_Filters_SimilarityOption {
+  high: string;
+  mid: string;
+  low: string;
+}
+
+export interface TranslationKeys_Admin_Moderation_Filters {
+  searchPlaceholder: string;
+  status: string;
+  category: string;
+  similarity: string;
+  similarityOption: TranslationKeys_Admin_Moderation_Filters_SimilarityOption;
+  view: string;
+  viewAll: string;
+  viewOpen: string;
+  viewOptionAll: string;
+  viewOptionOpen: string;
+  sortSla: string;
+  sortSubmitted: string;
+  sortBy: string;
+}
+
+export interface TranslationKeys_Admin_Moderation_Columns {
+  product: string;
+  gtin: string;
+  seller: string;
+  status: string;
+  duplicate: string;
+  sales: string;
+  sla: string;
+}
+
+export interface TranslationKeys_Admin_Moderation_Empty {
+  title: string;
+  description: string;
+  filteredTitle: string;
+  filteredDescription: string;
+}
+
+export interface TranslationKeys_Admin_Moderation_Detail_Actions {
+  reject: string;
+  link: string;
+  approve: string;
+}
+
+export interface TranslationKeys_Admin_Moderation_Detail_Banners {
+  onSaleTitle: string;
+  onSaleDescription: string;
+  activeTitle: string;
+  activeDescription: string;
+  closed: string;
+}
+
+export interface TranslationKeys_Admin_Moderation_Detail_Comparison_Columns {
+  product: string;
+  similarity: string;
+  gtin: string;
+  volume: string;
+  ph: string;
+  weight: string;
+}
+
+export interface TranslationKeys_Admin_Moderation_Detail_Comparison {
+  title: string;
+  volumeDiff: string;
+  generic: string;
+  tableLabel: string;
+  columns: TranslationKeys_Admin_Moderation_Detail_Comparison_Columns;
+  proposalRow: string;
+  similar: string;
+}
+
+export interface TranslationKeys_Admin_Moderation_Detail_Data {
+  title: string;
+  brand: string;
+  category: string;
+  unit: string;
+  pallet: string;
+  palletValue: string;
+  sds: string;
+  sdsAttached: string;
+  sdsMissing: string;
+  seller: string;
+  sellerScore: string;
+}
+
+export interface TranslationKeys_Admin_Moderation_Detail_Photos {
+  title: string;
+  uploaded: string;
+  uploadedSr: string;
+}
+
+export interface TranslationKeys_Admin_Moderation_Detail_Toasts {
+  approved: string;
+  linked: string;
+  rejected: string;
+}
+
+export interface TranslationKeys_Admin_Moderation_Detail {
+  back: string;
+  meta: string;
+  notFoundTitle: string;
+  notFoundDescription: string;
+  loadError: string;
+  actions: TranslationKeys_Admin_Moderation_Detail_Actions;
+  banners: TranslationKeys_Admin_Moderation_Detail_Banners;
+  comparison: TranslationKeys_Admin_Moderation_Detail_Comparison;
+  data: TranslationKeys_Admin_Moderation_Detail_Data;
+  photos: TranslationKeys_Admin_Moderation_Detail_Photos;
+  toasts: TranslationKeys_Admin_Moderation_Detail_Toasts;
+}
+
+export interface TranslationKeys_Admin_Moderation_Approve {
+  title: string;
+  description: string;
+  name: string;
+  category: string;
+  categoryPlaceholder: string;
+  volume: string;
+  note: string;
+  nameRequired: string;
+  categoryRequired: string;
+  volumeInvalid: string;
+  submit: string;
+}
+
+export interface TranslationKeys_Admin_Moderation_Link {
+  title: string;
+  description: string;
+  target: string;
+  targetOption: string;
+  offers: string;
+  offersValue: string;
+  orders: string;
+  proposal: string;
+  proposalValue: string;
+  volumeWarnTitle: string;
+  volumeWarnDescription: string;
+  submit: string;
+}
+
+export interface TranslationKeys_Admin_Moderation_Reject_Reasons {
+  DUPLICATE: string;
+  INCOMPLETE: string;
+  WRONG_CATEGORY: string;
+  POLICY: string;
+  OTHER: string;
+}
+
+export interface TranslationKeys_Admin_Moderation_Reject {
+  title: string;
+  description: string;
+  reason: string;
+  reasonPlaceholder: string;
+  reasons: TranslationKeys_Admin_Moderation_Reject_Reasons;
+  comment: string;
+  commentDefault: string;
+  commentRequired: string;
+  reasonRequired: string;
+  note: string;
+  submit: string;
+}
+
+export interface TranslationKeys_Admin_Moderation_Errors_MERGE_CYCLE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Admin_Moderation_Errors {
+  MERGE_CYCLE: TranslationKeys_Admin_Moderation_Errors_MERGE_CYCLE;
+}
+
+export interface TranslationKeys_Admin_Moderation {
+  title: string;
+  subtitle: string;
+  tableLabel: string;
+  itemLabel: string;
+  kpi: TranslationKeys_Admin_Moderation_Kpi;
+  filters: TranslationKeys_Admin_Moderation_Filters;
+  columns: TranslationKeys_Admin_Moderation_Columns;
+  salesCount_one: string;
+  salesCount_few: string;
+  salesCount_many: string;
+  salesCount_other: string;
+  duplicateSr: string;
+  openProposal: string;
+  empty: TranslationKeys_Admin_Moderation_Empty;
+  loadError: string;
+  detail: TranslationKeys_Admin_Moderation_Detail;
+  approve: TranslationKeys_Admin_Moderation_Approve;
+  link: TranslationKeys_Admin_Moderation_Link;
+  reject: TranslationKeys_Admin_Moderation_Reject;
+  errors: TranslationKeys_Admin_Moderation_Errors;
+}
+
 export interface TranslationKeys_Admin {
   users: TranslationKeys_Admin_Users;
   settings: TranslationKeys_Admin_Settings;
   analytics: TranslationKeys_Admin_Analytics;
   systemAudit: TranslationKeys_Admin_SystemAudit;
   dashboard: TranslationKeys_Admin_Dashboard;
+  nav: TranslationKeys_Admin_Nav;
+  platform: TranslationKeys_Admin_Platform;
+  verification: TranslationKeys_Admin_Verification;
+  moderation: TranslationKeys_Admin_Moderation;
 }
 
 export interface TranslationKeys_Auth_Roles {
@@ -843,83 +1351,6 @@ export interface TranslationKeys_Buyer_Catalog {
   actions: TranslationKeys_Buyer_Catalog_Actions;
 }
 
-export interface TranslationKeys_Buyer_Cart_Empty {
-  title: string;
-  description: string;
-  goToCatalog: string;
-}
-
-export interface TranslationKeys_Buyer_Cart_Vendor {
-  title: string;
-  remove: string;
-  removeVendorConfirmTitle: string;
-  removeVendorConfirmDesc: string;
-  removeVendorConfirmAction: string;
-  removeVendorConfirmCancel: string;
-  removedSuccess: string;
-}
-
-export interface TranslationKeys_Buyer_Cart_Item {
-  priceLabel: string;
-  batchWeight: string;
-  moq: string;
-  removeAria: string;
-  removeTitle: string;
-  decreaseAria: string;
-  decreaseTitle: string;
-  decreaseMinTitle: string;
-  increaseAria: string;
-  increaseTitle: string;
-  qtyLabel: string;
-  subtotal: string;
-}
-
-export interface TranslationKeys_Buyer_Cart_VendorFooter {
-  shipmentWeight: string;
-  net: string;
-  vat: string;
-  gross: string;
-}
-
-export interface TranslationKeys_Buyer_Cart_Summary {
-  title: string;
-  lines: string;
-  linesValue: string;
-  totalUnits: string;
-  units: string;
-  unitsShort: string;
-  cargoWeight: string;
-  weightValue: string;
-  shipments: string;
-  shipmentsValue: string;
-  net: string;
-  vat: string;
-  total: string;
-  credit: string;
-  checkout: string;
-  backToCatalog: string;
-}
-
-export interface TranslationKeys_Buyer_Cart_ConfirmClear {
-  title: string;
-  description: string;
-  confirm: string;
-  cancel: string;
-  success: string;
-}
-
-export interface TranslationKeys_Buyer_Cart {
-  title: string;
-  subtitle: string;
-  clearAll: string;
-  empty: TranslationKeys_Buyer_Cart_Empty;
-  vendor: TranslationKeys_Buyer_Cart_Vendor;
-  item: TranslationKeys_Buyer_Cart_Item;
-  vendorFooter: TranslationKeys_Buyer_Cart_VendorFooter;
-  summary: TranslationKeys_Buyer_Cart_Summary;
-  confirmClear: TranslationKeys_Buyer_Cart_ConfirmClear;
-}
-
 export interface TranslationKeys_Buyer_Orders_Filters {
   all: string;
   submitted: string;
@@ -999,66 +1430,6 @@ export interface TranslationKeys_Buyer_Orders {
   create: TranslationKeys_Buyer_Orders_Create;
 }
 
-export interface TranslationKeys_Buyer_OrderDetail_Lifecycle {
-  title: string;
-  stepsAria: string;
-  exceptionNote: string;
-}
-
-export interface TranslationKeys_Buyer_OrderDetail_Items {
-  title: string;
-  caption: string;
-  unit: string;
-  item: string;
-  brand: string;
-  qty: string;
-  unitPrice: string;
-  vat: string;
-  gross: string;
-  orderTotal: string;
-}
-
-export interface TranslationKeys_Buyer_OrderDetail_Delivery {
-  title: string;
-  customer: string;
-  destination: string;
-  incoterms: string;
-  slaTarget: string;
-  transitLimit: string;
-  transitHours: string;
-  otif: string;
-  otifPercent: string;
-  createdAt: string;
-}
-
-export interface TranslationKeys_Buyer_OrderDetail_Rma {
-  open: string;
-  title: string;
-  description: string;
-  reasonLabel: string;
-  reasonDamaged: string;
-  reasonShortage: string;
-  reasonWrongSku: string;
-  skuLabel: string;
-  skuPlaceholder: string;
-  qtyLabel: string;
-  notesLabel: string;
-  notesPlaceholder: string;
-  submit: string;
-  reasonRequired: string;
-  skuRequired: string;
-  qtyMin: string;
-}
-
-export interface TranslationKeys_Buyer_OrderDetail {
-  backToOrders: string;
-  advance: string;
-  lifecycle: TranslationKeys_Buyer_OrderDetail_Lifecycle;
-  items: TranslationKeys_Buyer_OrderDetail_Items;
-  delivery: TranslationKeys_Buyer_OrderDetail_Delivery;
-  rma: TranslationKeys_Buyer_OrderDetail_Rma;
-}
-
 export interface TranslationKeys_Buyer_Invoices_Table {
   number: string;
   buyer: string;
@@ -1103,33 +1474,6 @@ export interface TranslationKeys_Buyer_InvoiceDetail {
   net: string;
   vat: string;
   gross: string;
-}
-
-export interface TranslationKeys_Buyer_ProductDetail {
-  backToCatalog: string;
-  loading: string;
-  error: string;
-  notFound: string;
-  category: string;
-  brand: string;
-  manufacturer: string;
-  dimensions: string;
-  unitWeight: string;
-  warehouse: string;
-  available: string;
-  moq: string;
-  supplier: string;
-  purchase: string;
-  perUnit: string;
-  qtyLabel: string;
-  qtyAriaLabel: string;
-  moqHint: string;
-  addToCart: string;
-  noSupplier: string;
-  unavailable: string;
-  moqError: string;
-  addedSuccess: string;
-  specs: string;
 }
 
 export interface TranslationKeys_Buyer_Settings_Validation {
@@ -1459,138 +1803,812 @@ export interface TranslationKeys_Buyer_Requests {
   create: TranslationKeys_Buyer_Requests_Create;
 }
 
-export interface TranslationKeys_Buyer_Checkout_Address {
+export interface TranslationKeys_Buyer_Menu {
+  dashboard: string;
+  catalog: string;
+  cart: string;
+  orders: string;
+  rfq: string;
+  invoices: string;
+  claims: string;
+  contracts: string;
+  settings: string;
+}
+
+export interface TranslationKeys_Buyer_Totals {
+  summary: string;
+  net: string;
+  vat: string;
+  gross: string;
+  delivery: string;
+  goodsNet: string;
+}
+
+export interface TranslationKeys_Buyer_Errors_Generic {
   title: string;
-  streetLabel: string;
-  streetPlaceholder: string;
-  cityLabel: string;
-  cityPlaceholder: string;
-  hint: string;
+  description: string;
 }
 
-export interface TranslationKeys_Buyer_Checkout_Logistics {
+export interface TranslationKeys_Buyer_Errors_COMPANY_NOT_VERIFIED {
   title: string;
-  incotermsLabel: string;
-  incotermsAria: string;
-  windowLabel: string;
-  windowAria: string;
+  description: string;
 }
 
-export interface TranslationKeys_Buyer_Checkout_Incoterms_Dap {
+export interface TranslationKeys_Buyer_Errors_GEO_MISSING {
   title: string;
-  desc: string;
+  description: string;
 }
 
-export interface TranslationKeys_Buyer_Checkout_Incoterms_Exw {
+export interface TranslationKeys_Buyer_Errors_OFFER_QTY_RULE {
   title: string;
-  desc: string;
+  description: string;
+  short: string;
 }
 
-export interface TranslationKeys_Buyer_Checkout_Incoterms {
-  dap: TranslationKeys_Buyer_Checkout_Incoterms_Dap;
-  exw: TranslationKeys_Buyer_Checkout_Incoterms_Exw;
-}
-
-export interface TranslationKeys_Buyer_Checkout_Window_Standard {
+export interface TranslationKeys_Buyer_Errors_DELIVERY_QUOTE_CHANGED {
   title: string;
-  desc: string;
+  description: string;
 }
 
-export interface TranslationKeys_Buyer_Checkout_Window_Morning {
+export interface TranslationKeys_Buyer_Errors_ORDER_RISK_TOO_MANY_UNPAID {
   title: string;
-  desc: string;
+  description: string;
 }
 
-export interface TranslationKeys_Buyer_Checkout_Window_Afternoon {
+export interface TranslationKeys_Buyer_Errors_ORDER_INVALID_TRANSITION {
   title: string;
-  desc: string;
+  description: string;
 }
 
-export interface TranslationKeys_Buyer_Checkout_Window {
-  standard: TranslationKeys_Buyer_Checkout_Window_Standard;
-  morning: TranslationKeys_Buyer_Checkout_Window_Morning;
-  afternoon: TranslationKeys_Buyer_Checkout_Window_Afternoon;
+export interface TranslationKeys_Buyer_Errors_PAYMENT_AMOUNT_EXCEEDS_BALANCE {
+  title: string;
+  description: string;
 }
 
-export interface TranslationKeys_Buyer_Checkout_Tailgate {
+export interface TranslationKeys_Buyer_Errors_INVOICE_NOT_PAYABLE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Errors_DISPUTE_EXISTS {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Errors_DISPUTE_WINDOW_CLOSED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Errors_IDEMPOTENCY_IN_PROGRESS {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Errors_CATALOG_SKU_INACTIVE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Errors {
+  generic: TranslationKeys_Buyer_Errors_Generic;
+  COMPANY_NOT_VERIFIED: TranslationKeys_Buyer_Errors_COMPANY_NOT_VERIFIED;
+  GEO_MISSING: TranslationKeys_Buyer_Errors_GEO_MISSING;
+  OFFER_QTY_RULE: TranslationKeys_Buyer_Errors_OFFER_QTY_RULE;
+  DELIVERY_QUOTE_CHANGED: TranslationKeys_Buyer_Errors_DELIVERY_QUOTE_CHANGED;
+  ORDER_RISK_TOO_MANY_UNPAID: TranslationKeys_Buyer_Errors_ORDER_RISK_TOO_MANY_UNPAID;
+  ORDER_INVALID_TRANSITION: TranslationKeys_Buyer_Errors_ORDER_INVALID_TRANSITION;
+  PAYMENT_AMOUNT_EXCEEDS_BALANCE: TranslationKeys_Buyer_Errors_PAYMENT_AMOUNT_EXCEEDS_BALANCE;
+  INVOICE_NOT_PAYABLE: TranslationKeys_Buyer_Errors_INVOICE_NOT_PAYABLE;
+  DISPUTE_EXISTS: TranslationKeys_Buyer_Errors_DISPUTE_EXISTS;
+  DISPUTE_WINDOW_CLOSED: TranslationKeys_Buyer_Errors_DISPUTE_WINDOW_CLOSED;
+  IDEMPOTENCY_IN_PROGRESS: TranslationKeys_Buyer_Errors_IDEMPOTENCY_IN_PROGRESS;
+  CATALOG_SKU_INACTIVE: TranslationKeys_Buyer_Errors_CATALOG_SKU_INACTIVE;
+}
+
+export interface TranslationKeys_Buyer_CatalogPage_Facet {
+  category: string;
+  seller: string;
+  availability: string;
+  all: string;
+  any: string;
+}
+
+export interface TranslationKeys_Buyer_CatalogPage_Sort {
   label: string;
-  hint: string;
+  relevance: string;
+  priceAsc: string;
+  priceDesc: string;
 }
 
-export interface TranslationKeys_Buyer_Checkout_Payment_Net30 {
+export interface TranslationKeys_Buyer_CatalogPage_Table {
+  product: string;
+  from: string;
+}
+
+export interface TranslationKeys_Buyer_CatalogPage_Empty {
   title: string;
-  desc: string;
+  titleNoQuery: string;
+  description: string;
+  clear: string;
+  ask: string;
 }
 
-export interface TranslationKeys_Buyer_Checkout_Payment_Split {
+export interface TranslationKeys_Buyer_CatalogPage {
   title: string;
-  desc: string;
+  subtitle_one: string;
+  subtitle_few: string;
+  subtitle_many: string;
+  subtitle_other: string;
+  viewTable: string;
+  viewTiles: string;
+  cart: string;
+  searchPlaceholder: string;
+  results: string;
+  facet: TranslationKeys_Buyer_CatalogPage_Facet;
+  inStockOnly: string;
+  sort: TranslationKeys_Buyer_CatalogPage_Sort;
+  bestOffer: string;
+  verified: string;
+  unverified: string;
+  from: string;
+  netPrice: string;
+  offers: string;
+  sellers_one: string;
+  sellers_few: string;
+  sellers_many: string;
+  sellers_other: string;
+  availability: string;
+  warehouses_one: string;
+  warehouses_few: string;
+  warehouses_many: string;
+  warehouses_other: string;
+  unavailable: string;
+  details: string;
+  add: string;
+  addAria: string;
+  table: TranslationKeys_Buyer_CatalogPage_Table;
+  empty: TranslationKeys_Buyer_CatalogPage_Empty;
 }
 
-export interface TranslationKeys_Buyer_Checkout_Payment_Card {
+export interface TranslationKeys_Buyer_Product_Photo {
   title: string;
-  desc: string;
+  description_one: string;
+  description_few: string;
+  description_many: string;
+  description_other: string;
 }
 
-export interface TranslationKeys_Buyer_Checkout_Payment {
+export interface TranslationKeys_Buyer_Product_OffersTable {
+  seller: string;
+  price: string;
+  source: string;
+  stock: string;
+  delivery: string;
+}
+
+export interface TranslationKeys_Buyer_Product_Provisional {
   title: string;
-  ariaLabel: string;
-  net30: TranslationKeys_Buyer_Checkout_Payment_Net30;
-  split: TranslationKeys_Buyer_Checkout_Payment_Split;
-  card: TranslationKeys_Buyer_Checkout_Payment_Card;
+  description: string;
 }
 
-export interface TranslationKeys_Buyer_Checkout_Notes {
-  label: string;
-  placeholder: string;
-}
-
-export interface TranslationKeys_Buyer_Checkout_Summary {
+export interface TranslationKeys_Buyer_Product_Merged {
   title: string;
-  shipmentsHeading: string;
+  description: string;
 }
 
-export interface TranslationKeys_Buyer_Checkout_Group {
-  itemsCount: string;
-  weight: string;
+export interface TranslationKeys_Buyer_Product_NoOffers {
+  title: string;
+  description: string;
+  ask: string;
 }
 
-export interface TranslationKeys_Buyer_Checkout {
+export interface TranslationKeys_Buyer_Product {
+  back: string;
+  notFound: string;
+  photo: TranslationKeys_Buyer_Product_Photo;
+  params: string;
+  offersTitle: string;
+  offersTable: TranslationKeys_Buyer_Product_OffersTable;
+  tierFrom: string;
+  addFromSeller: string;
+  priorityHint: string;
+  showTiers: string;
+  hideTiers: string;
+  tiersTitle: string;
+  provisional: TranslationKeys_Buyer_Product_Provisional;
+  merged: TranslationKeys_Buyer_Product_Merged;
+  noOffers: TranslationKeys_Buyer_Product_NoOffers;
+}
+
+export interface TranslationKeys_Buyer_AddToCart {
+  title: string;
+  titleUpdate: string;
+  subtitle: string;
+  quantity: string;
+  rule: string;
+  unitPrice: string;
+  unitPriceTier: string;
+  priceSource: string;
+  deliveryFrom: string;
+  setNearest: string;
+  submit: string;
+  submitUpdate: string;
+  toastAdded: string;
+  toastUpdated: string;
+  toastDescription: string;
+}
+
+export interface TranslationKeys_Buyer_Basket_PriceChanged {
+  title: string;
+  line: string;
+}
+
+export interface TranslationKeys_Buyer_Basket_Unavailable {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Basket_Table {
+  product: string;
+  quantity: string;
+  unitPrice: string;
+  net: string;
+}
+
+export interface TranslationKeys_Buyer_Basket_Empty {
+  title: string;
+  description: string;
+  cta: string;
+}
+
+export interface TranslationKeys_Buyer_Basket {
+  title: string;
+  subtitle_one: string;
+  subtitle_few: string;
+  subtitle_many: string;
+  subtitle_other: string;
+  toRfq: string;
+  continue: string;
+  priceChanged: TranslationKeys_Buyer_Basket_PriceChanged;
+  unavailable: TranslationKeys_Buyer_Basket_Unavailable;
+  unavailableChip: string;
+  verified: string;
+  sellerMeta: string;
+  table: TranslationKeys_Buyer_Basket_Table;
+  changeQty: string;
+  remove: string;
+  removed: string;
+  linesCount: string;
+  deliveryNextStep: string;
+  toCheckout: string;
+  reservationHint: string;
+  empty: TranslationKeys_Buyer_Basket_Empty;
+}
+
+export interface TranslationKeys_Buyer_CheckoutPage_Quoting {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_CheckoutPage_Fallback {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_CheckoutPage {
   crumb: string;
+  back: string;
   title: string;
   subtitle: string;
-  backToCart: string;
-  totalAria: string;
-  draftNotice: string;
-  placeOrder: string;
-  submitting: string;
-  error: string;
-  address: TranslationKeys_Buyer_Checkout_Address;
-  logistics: TranslationKeys_Buyer_Checkout_Logistics;
-  incoterms: TranslationKeys_Buyer_Checkout_Incoterms;
-  window: TranslationKeys_Buyer_Checkout_Window;
-  tailgate: TranslationKeys_Buyer_Checkout_Tailgate;
-  payment: TranslationKeys_Buyer_Checkout_Payment;
-  notes: TranslationKeys_Buyer_Checkout_Notes;
-  summary: TranslationKeys_Buyer_Checkout_Summary;
-  group: TranslationKeys_Buyer_Checkout_Group;
+  address: string;
+  location: string;
+  addLocation: string;
+  sellerTitle_one: string;
+  sellerTitle_few: string;
+  sellerTitle_many: string;
+  sellerTitle_other: string;
+  vehicle: string;
+  earliest: string;
+  windowsLabel: string;
+  deliveryPrice: string;
+  estimated: string;
+  costDetails: string;
+  deliveryFor_one: string;
+  deliveryFor_few: string;
+  deliveryFor_many: string;
+  deliveryFor_other: string;
+  ordersHint_one: string;
+  ordersHint_few: string;
+  ordersHint_many: string;
+  ordersHint_other: string;
+  submit: string;
+  placedToast_one: string;
+  placedToast_few: string;
+  placedToast_many: string;
+  placedToast_other: string;
+  quoting: TranslationKeys_Buyer_CheckoutPage_Quoting;
+  fallback: TranslationKeys_Buyer_CheckoutPage_Fallback;
+}
+
+export interface TranslationKeys_Buyer_CostDialog_Fallback {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_CostDialog {
+  title: string;
+  subtitle: string;
+  hu: string;
+  vehicle: string;
+  route: string;
+  distanceSource: string;
+  solo: string;
+  soloSplit: string;
+  share: string;
+  coefficient: string;
+  price: string;
+  savings: string;
+  hint: string;
+  fallback: TranslationKeys_Buyer_CostDialog_Fallback;
+}
+
+export interface TranslationKeys_Buyer_QuoteChanged {
+  title: string;
+  description: string;
+  accept: string;
+  back: string;
+}
+
+export interface TranslationKeys_Buyer_Placed_Reserved {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Placed_Reserving {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Placed_Risk {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Placed_OutOfStock {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Placed_Table {
+  order: string;
+  seller: string;
+  lines: string;
+  status: string;
+  delivery: string;
+  due: string;
+}
+
+export interface TranslationKeys_Buyer_Placed_NextSteps_Pay {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Placed_NextSteps_Prepare {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Placed_NextSteps_Delivery {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Placed_NextSteps {
+  title: string;
+  pay: TranslationKeys_Buyer_Placed_NextSteps_Pay;
+  prepare: TranslationKeys_Buyer_Placed_NextSteps_Prepare;
+  delivery: TranslationKeys_Buyer_Placed_NextSteps_Delivery;
+}
+
+export interface TranslationKeys_Buyer_Placed_Empty {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Placed {
+  crumb: string;
+  title: string;
+  subtitle_one: string;
+  subtitle_few: string;
+  subtitle_many: string;
+  subtitle_other: string;
+  backToCatalog: string;
+  reserved: TranslationKeys_Buyer_Placed_Reserved;
+  reserving: TranslationKeys_Buyer_Placed_Reserving;
+  risk: TranslationKeys_Buyer_Placed_Risk;
+  outOfStock: TranslationKeys_Buyer_Placed_OutOfStock;
+  table: TranslationKeys_Buyer_Placed_Table;
+  open: string;
+  payOne: string;
+  nextSteps: TranslationKeys_Buyer_Placed_NextSteps;
+  dueTitle: string;
+  goods: string;
+  delivery: string;
+  countdown: string;
+  payNow: string;
+  empty: TranslationKeys_Buyer_Placed_Empty;
+}
+
+export interface TranslationKeys_Buyer_Pay_Methods {
+  card: string;
+  cardHint: string;
+  p24: string;
+  p24Hint: string;
+  transfer: string;
+  transferHint: string;
+}
+
+export interface TranslationKeys_Buyer_Pay {
+  title: string;
+  subtitle: string;
+  goods: string;
+  transport: string;
+  pending: string;
+  due: string;
+  amount: string;
+  full: string;
+  part: string;
+  partHint: string;
+  partLabel: string;
+  partMin: string;
+  method: string;
+  methods: TranslationKeys_Buyer_Pay_Methods;
+  stripeHint: string;
+  byTransfer: string;
+  submit: string;
+  transferData: string;
+}
+
+export interface TranslationKeys_Buyer_Stripe {
+  title: string;
+  testMode: string;
+  amount: string;
+  email: string;
+  card: string;
+  expiry: string;
+  cvc: string;
+  name: string;
+  declineHint: string;
+  pay: string;
+  cancel: string;
+  footer: string;
+  notFound: string;
+  alreadyDone: string;
+  toResult: string;
+}
+
+export interface TranslationKeys_Buyer_PaymentResult_Waiting {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_PaymentResult_Success {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_PaymentResult_Partial {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_PaymentResult_Failed {
+  title: string;
+  description: string;
+  banner: string;
+}
+
+export interface TranslationKeys_Buyer_PaymentResult_Cancelled {
+  title: string;
+  description: string;
+  banner: string;
+}
+
+export interface TranslationKeys_Buyer_PaymentResult_Methods {
+  card: string;
+  p24: string;
+  transfer: string;
+}
+
+export interface TranslationKeys_Buyer_PaymentResult {
+  crumb: string;
+  notFound: string;
+  waiting: TranslationKeys_Buyer_PaymentResult_Waiting;
+  success: TranslationKeys_Buyer_PaymentResult_Success;
+  partial: TranslationKeys_Buyer_PaymentResult_Partial;
+  failed: TranslationKeys_Buyer_PaymentResult_Failed;
+  cancelled: TranslationKeys_Buyer_PaymentResult_Cancelled;
+  toOrder: string;
+  receipt: string;
+  retry: string;
+  downloading: string;
+  method: string;
+  date: string;
+  invoice: string;
+  status: string;
+  unpaid: string;
+  methods: TranslationKeys_Buyer_PaymentResult_Methods;
+}
+
+export interface TranslationKeys_Buyer_Order_Tabs {
+  overview: string;
+  lines: string;
+  delivery: string;
+  invoices: string;
+  dispute: string;
+}
+
+export interface TranslationKeys_Buyer_Order_NoShipment {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Order_NoDispute {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Order_Invoices_Kinds {
+  GOODS: string;
+  TRANSPORT: string;
+}
+
+export interface TranslationKeys_Buyer_Order_Invoices {
+  number: string;
+  kind: string;
+  gross: string;
+  kinds: TranslationKeys_Buyer_Order_Invoices_Kinds;
+}
+
+export interface TranslationKeys_Buyer_Order_Demo {
+  title: string;
+  description: string;
+  next: string;
+}
+
+export interface TranslationKeys_Buyer_Order_Banner_Risk {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Order_Banner_Awaiting {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Order_Banner_Failed {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Order_Banner_Paid {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Order_Banner_Processing {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Order_Banner_Shipped {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Order_Banner_Delivered {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Order_Banner_Disputed {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Order_Banner_Completed {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Order_Banner_Cancelled {
+  title: string;
+  reason: string;
+}
+
+export interface TranslationKeys_Buyer_Order_Banner_OutOfStock {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Order_Banner {
+  risk: TranslationKeys_Buyer_Order_Banner_Risk;
+  awaiting: TranslationKeys_Buyer_Order_Banner_Awaiting;
+  failed: TranslationKeys_Buyer_Order_Banner_Failed;
+  paid: TranslationKeys_Buyer_Order_Banner_Paid;
+  processing: TranslationKeys_Buyer_Order_Banner_Processing;
+  shipped: TranslationKeys_Buyer_Order_Banner_Shipped;
+  delivered: TranslationKeys_Buyer_Order_Banner_Delivered;
+  disputed: TranslationKeys_Buyer_Order_Banner_Disputed;
+  completed: TranslationKeys_Buyer_Order_Banner_Completed;
+  cancelled: TranslationKeys_Buyer_Order_Banner_Cancelled;
+  outOfStock: TranslationKeys_Buyer_Order_Banner_OutOfStock;
+}
+
+export interface TranslationKeys_Buyer_Order {
+  back: string;
+  notFound: string;
+  meta: string;
+  tabsLabel: string;
+  tabs: TranslationKeys_Buyer_Order_Tabs;
+  progress: string;
+  priceSource: string;
+  pay: string;
+  retryPayment: string;
+  cancel: string;
+  track: string;
+  pod: string;
+  confirmReceipt: string;
+  openDispute: string;
+  transportDoc: string;
+  downloading: string;
+  deliveryNet: string;
+  paid: string;
+  delivery: string;
+  shipment: string;
+  trip: string;
+  deliveredAt: string;
+  receivedBy: string;
+  window: string;
+  address: string;
+  seller: string;
+  company: string;
+  reliability: string;
+  shipmentTitle: string;
+  noShipment: TranslationKeys_Buyer_Order_NoShipment;
+  noDispute: TranslationKeys_Buyer_Order_NoDispute;
+  disputeTitle: string;
+  disputeNumber: string;
+  disputeOpen: string;
+  invoices: TranslationKeys_Buyer_Order_Invoices;
+  demo: TranslationKeys_Buyer_Order_Demo;
+  banner: TranslationKeys_Buyer_Order_Banner;
+}
+
+export interface TranslationKeys_Buyer_CancelDialog_Reasons {
+  demandChanged: string;
+  wrongItems: string;
+  betterOffer: string;
+  deliveryTooLate: string;
+  other: string;
+}
+
+export interface TranslationKeys_Buyer_CancelDialog {
+  title: string;
+  confirm: string;
+  keep: string;
+  disputeInstead: string;
+  pickedUp: string;
+  beforePayment: string;
+  beforePaymentValue: string;
+  afterPayment: string;
+  afterPaymentValue: string;
+  afterPickup: string;
+  afterPickupValue: string;
+  reason: string;
+  toast: string;
+  reasons: TranslationKeys_Buyer_CancelDialog_Reasons;
+}
+
+export interface TranslationKeys_Buyer_ConfirmDialog {
+  title: string;
+  description: string;
+  descriptionNoPod: string;
+  confirm: string;
+  dispute: string;
+  toast: string;
+}
+
+export interface TranslationKeys_Buyer_DisputeDialog_Reasons {
+  shortage: string;
+  damage: string;
+  mismatch: string;
+  other: string;
+}
+
+export interface TranslationKeys_Buyer_DisputeDialog {
+  title: string;
+  subtitle: string;
+  reason: string;
+  line: string;
+  quantity: string;
+  claim: string;
+  claimValue: string;
+  claimHint: string;
+  description: string;
+  photos: string;
+  descriptionMin: string;
+  required: string;
+  submit: string;
+  toast: string;
+  reasons: TranslationKeys_Buyer_DisputeDialog_Reasons;
+}
+
+export interface TranslationKeys_Buyer_PodDialog {
+  title: string;
+  trip: string;
+  signature: string;
+  signatureAlt: string;
+  photos: string;
+  photo: string;
+  shortage: string;
+  receivedBy: string;
+  time: string;
+  seal: string;
+  units: string;
+  download: string;
+  downloading: string;
+}
+
+export interface TranslationKeys_Buyer_Tracking {
+  title: string;
+  mapLabel: string;
+  stops: string;
+  delayTitle: string;
+  delayDescription: string;
+  onTime: string;
+  tilesTitle: string;
+  tilesDescription: string;
+  etaShort: string;
+  window: string;
+  pickedUp: string;
+  delivered: string;
+  eta: string;
+  late: string;
 }
 
 export interface TranslationKeys_Buyer {
   home: TranslationKeys_Buyer_Home;
   pageTitle: TranslationKeys_Buyer_PageTitle;
   catalog: TranslationKeys_Buyer_Catalog;
-  cart: TranslationKeys_Buyer_Cart;
   orders: TranslationKeys_Buyer_Orders;
-  orderDetail: TranslationKeys_Buyer_OrderDetail;
   invoices: TranslationKeys_Buyer_Invoices;
   invoiceDetail: TranslationKeys_Buyer_InvoiceDetail;
-  productDetail: TranslationKeys_Buyer_ProductDetail;
   settings: TranslationKeys_Buyer_Settings;
   contracts: TranslationKeys_Buyer_Contracts;
   claims: TranslationKeys_Buyer_Claims;
   requests: TranslationKeys_Buyer_Requests;
-  checkout: TranslationKeys_Buyer_Checkout;
+  menu: TranslationKeys_Buyer_Menu;
+  totals: TranslationKeys_Buyer_Totals;
+  errors: TranslationKeys_Buyer_Errors;
+  catalogPage: TranslationKeys_Buyer_CatalogPage;
+  product: TranslationKeys_Buyer_Product;
+  addToCart: TranslationKeys_Buyer_AddToCart;
+  basket: TranslationKeys_Buyer_Basket;
+  checkoutPage: TranslationKeys_Buyer_CheckoutPage;
+  costDialog: TranslationKeys_Buyer_CostDialog;
+  quoteChanged: TranslationKeys_Buyer_QuoteChanged;
+  placed: TranslationKeys_Buyer_Placed;
+  pay: TranslationKeys_Buyer_Pay;
+  stripe: TranslationKeys_Buyer_Stripe;
+  paymentResult: TranslationKeys_Buyer_PaymentResult;
+  order: TranslationKeys_Buyer_Order;
+  cancelDialog: TranslationKeys_Buyer_CancelDialog;
+  confirmDialog: TranslationKeys_Buyer_ConfirmDialog;
+  disputeDialog: TranslationKeys_Buyer_DisputeDialog;
+  podDialog: TranslationKeys_Buyer_PodDialog;
+  tracking: TranslationKeys_Buyer_Tracking;
 }
 
 export interface TranslationKeys_Common {
@@ -2185,48 +3203,343 @@ export interface TranslationKeys_Company {
   onboarding: TranslationKeys_Company_Onboarding;
 }
 
+export interface TranslationKeys_Driver_Nav {
+  today: string;
+  map: string;
+  documents: string;
+  finish: string;
+}
+
+export interface TranslationKeys_Driver_Common {
+  back: string;
+  cancel: string;
+  comment: string;
+  reason: string;
+  duration: string;
+  km: string;
+  loadError: string;
+  photosRequired: string;
+  callTo: string;
+  more: string;
+}
+
 export interface TranslationKeys_Driver_Today {
   title: string;
+  tripTitle: string;
+  subtitle: string;
+  stops_one: string;
+  stops_few: string;
+  stops_many: string;
+  stops_other: string;
+  vehicle: string;
+  seal: string;
+  start: string;
+  distance: string;
+  distanceValue: string;
+  stopsTitle: string;
+  progress: string;
+  startTrip: string;
+  finishTrip: string;
+  map: string;
+  documents: string;
+  emptyTitle: string;
+  emptyBody: string;
+  finishedTitle: string;
+  finishedBody: string;
+  gpsTitle: string;
+  gpsBody: string;
+  started: string;
+  notStartedTitle: string;
+  notStartedBody: string;
+}
+
+export interface TranslationKeys_Driver_Start_Check {
+  lights: string;
+  safety: string;
+  documents: string;
+}
+
+export interface TranslationKeys_Driver_Start {
+  title: string;
+  description: string;
+  odometer: string;
+  odometerError: string;
+  checklistLabel: string;
+  checklistError: string;
+  check: TranslationKeys_Driver_Start_Check;
+  submit: string;
+}
+
+export interface TranslationKeys_Driver_Stop {
+  pickupTitle: string;
+  deliveryTitle: string;
+  subtitle: string;
+  window: string;
+  arrive: string;
+  notArrivedTitle: string;
+  notArrivedBody: string;
+  arrivedTitle: string;
+  arrivedPickupBody: string;
+  arrivedDeliveryBody: string;
+  arrivedDeliverySealOk: string;
+  arrivedDeliverySealMismatch: string;
+  sealRequiredTitle: string;
+  sealRequiredBody: string;
+  allScannedTitle: string;
+  allScannedBody: string;
+  partialTitle: string;
+  partialBody: string;
+  doneTitlePickup: string;
+  doneTitleDelivery: string;
+  doneBody: string;
+  failedTitle: string;
+  sealLabel: string;
+  sealPlaceholder: string;
+  sealEdit: string;
+  partial: string;
+  scan: string;
+  finishPickup: string;
+  pickupFinished: string;
+  address: string;
+  contact: string;
+  units: string;
+  seal: string;
+  shipment: string;
+  contactValue: string;
+  unitsValue: string;
+  sealOk: string;
+  sealMismatch: string;
+  sealUnchecked: string;
+  failedDelivery: string;
+  checkSeal: string;
+  sealQuestion: string;
+  sealYes: string;
+  sealNo: string;
+  pod: string;
+  unitDetail: string;
+  notFoundTitle: string;
+  notFoundBody: string;
+}
+
+export interface TranslationKeys_Driver_Seal {
+  title: string;
+  description: string;
+  number: string;
+  numberError: string;
+  save: string;
+  saved: string;
+}
+
+export interface TranslationKeys_Driver_Partial_Reasons {
+  NOT_READY: string;
+  DAMAGED: string;
+  NO_SPACE: string;
+}
+
+export interface TranslationKeys_Driver_Partial {
+  title: string;
+  description: string;
+  unitTitle: string;
+  unitDetail: string;
+  missing: string;
+  reasonPlaceholder: string;
+  reasonError: string;
+  reasons: TranslationKeys_Driver_Partial_Reasons;
+  note: string;
+  submit: string;
+  saved: string;
+}
+
+export interface TranslationKeys_Driver_Scanner_Errors_HU_UNKNOWN {
+  title: string;
+  body: string;
+}
+
+export interface TranslationKeys_Driver_Scanner_Errors_HU_WRONG_STOP {
+  title: string;
+  body: string;
+}
+
+export interface TranslationKeys_Driver_Scanner_Errors_HU_LOCKED {
+  title: string;
+  body: string;
+}
+
+export interface TranslationKeys_Driver_Scanner_Errors_HU_DUPLICATE {
+  title: string;
+  body: string;
+}
+
+export interface TranslationKeys_Driver_Scanner_Errors {
+  HU_UNKNOWN: TranslationKeys_Driver_Scanner_Errors_HU_UNKNOWN;
+  HU_WRONG_STOP: TranslationKeys_Driver_Scanner_Errors_HU_WRONG_STOP;
+  HU_LOCKED: TranslationKeys_Driver_Scanner_Errors_HU_LOCKED;
+  HU_DUPLICATE: TranslationKeys_Driver_Scanner_Errors_HU_DUPLICATE;
+}
+
+export interface TranslationKeys_Driver_Scanner {
+  title: string;
+  subtitlePickup: string;
+  subtitleDelivery: string;
+  progressLabel: string;
+  progressValue: string;
+  unitTitle: string;
+  ok: string;
+  done: string;
+  recent: string;
+  none: string;
+  demoScan: string;
+  errors: TranslationKeys_Driver_Scanner_Errors;
+}
+
+export interface TranslationKeys_Driver_Failed_Reasons_NO_RECIPIENT {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Driver_Failed_Reasons_REFUSED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Driver_Failed_Reasons_WRONG_ADDRESS {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Driver_Failed_Reasons {
+  NO_RECIPIENT: TranslationKeys_Driver_Failed_Reasons_NO_RECIPIENT;
+  REFUSED: TranslationKeys_Driver_Failed_Reasons_REFUSED;
+  WRONG_ADDRESS: TranslationKeys_Driver_Failed_Reasons_WRONG_ADDRESS;
+}
+
+export interface TranslationKeys_Driver_Failed {
+  title: string;
+  description: string;
+  reasons: TranslationKeys_Driver_Failed_Reasons;
+  note: string;
+  submit: string;
+  done: string;
+}
+
+export interface TranslationKeys_Driver_Mismatch {
+  title: string;
+  description: string;
+  number: string;
+  numberError: string;
+  note: string;
+  submit: string;
+  done: string;
+}
+
+export interface TranslationKeys_Driver_Pod {
+  title: string;
+  subtitle: string;
+  damage: string;
+  takePhoto: string;
+  submit: string;
+  requiredTitle: string;
+  requiredBody: string;
+  offlineTitle: string;
+  offlineBody: string;
+  delivered: string;
+  damagesTitle: string;
+  damageRow: string;
+}
+
+export interface TranslationKeys_Driver_Damage_Kinds {
+  DAMAGED_PACKAGING: string;
+  MISSING: string;
+  DAMAGED_GOODS: string;
+}
+
+export interface TranslationKeys_Driver_Damage {
+  title: string;
+  description: string;
+  unit: string;
+  unitPlaceholder: string;
+  unitError: string;
+  kind: string;
+  kinds: TranslationKeys_Driver_Damage_Kinds;
+  quantity: string;
+  pcs: string;
+  submit: string;
+  added: string;
+}
+
+export interface TranslationKeys_Driver_Map {
+  title: string;
+  subtitle: string;
+  subtitleDone: string;
+  label: string;
+  next: string;
+  nextValue: string;
+  address: string;
+  toGo: string;
+  toGoValue: string;
+  etaDetail: string;
+  navigate: string;
+  gpsTitle: string;
+  gpsBody: string;
+}
+
+export interface TranslationKeys_Driver_Finish {
+  title: string;
+  subtitle: string;
+  okTitle: string;
+  okBody: string;
+  openTitle: string;
+  openBody_one: string;
+  openBody_few: string;
+  openBody_many: string;
+  openBody_other: string;
+  delivered: string;
+  deliveredValue: string;
+  picked: string;
+  pickedValue: string;
+  damages: string;
+  driven: string;
+  time: string;
+  odometer: string;
+  odometerError: string;
+  submit: string;
+  finished: string;
+}
+
+export interface TranslationKeys_Driver_Documents_Kinds {
+  CMR: string;
+  LOAD_PLAN: string;
+  WZ: string;
+  ADR: string;
+}
+
+export interface TranslationKeys_Driver_Documents {
+  title: string;
+  subtitle: string;
+  signed: string;
+  pdf: string;
+  na: string;
+  open: string;
+  offlineNote: string;
+  kinds: TranslationKeys_Driver_Documents_Kinds;
 }
 
 export interface TranslationKeys_Driver {
+  nav: TranslationKeys_Driver_Nav;
+  common: TranslationKeys_Driver_Common;
   today: TranslationKeys_Driver_Today;
-}
-
-export interface TranslationKeys_Logistics_Routes_Col {
-  code: string;
-  corridor: string;
-  vehicleDriver: string;
-  distanceTime: string;
-  stops: string;
-  co2: string;
-}
-
-export interface TranslationKeys_Logistics_Routes_Status {
-  inTransit: string;
-  planned: string;
-  completed: string;
-}
-
-export interface TranslationKeys_Logistics_Routes {
-  title: string;
-  subtitle: string;
-  openPlanner: string;
-  openRoute: string;
-  col: TranslationKeys_Logistics_Routes_Col;
-  status: TranslationKeys_Logistics_Routes_Status;
-}
-
-export interface TranslationKeys_Logistics_RouteDetail {
-  backToList: string;
-  vehicle: string;
-  driver: string;
-  distance: string;
-  duration: string;
-  stops: string;
-  co2: string;
-  notFoundTitle: string;
-  notFoundBody: string;
+  start: TranslationKeys_Driver_Start;
+  stop: TranslationKeys_Driver_Stop;
+  seal: TranslationKeys_Driver_Seal;
+  partial: TranslationKeys_Driver_Partial;
+  scanner: TranslationKeys_Driver_Scanner;
+  failed: TranslationKeys_Driver_Failed;
+  mismatch: TranslationKeys_Driver_Mismatch;
+  pod: TranslationKeys_Driver_Pod;
+  damage: TranslationKeys_Driver_Damage;
+  map: TranslationKeys_Driver_Map;
+  finish: TranslationKeys_Driver_Finish;
+  documents: TranslationKeys_Driver_Documents;
 }
 
 export interface TranslationKeys_Logistics_Fleet_Actions {
@@ -2503,14 +3816,486 @@ export interface TranslationKeys_Logistics_Settings {
   validation: TranslationKeys_Logistics_Settings_Validation;
 }
 
+export interface TranslationKeys_Logistics_Nav {
+  planner: string;
+  routes: string;
+}
+
+export interface TranslationKeys_Logistics_Common_StopKind {
+  PICKUP: string;
+  DELIVERY: string;
+}
+
+export interface TranslationKeys_Logistics_Common_VehicleType {
+  SEMI: string;
+  TRUCK: string;
+  VAN: string;
+}
+
+export interface TranslationKeys_Logistics_Common_VehicleTypeLong {
+  SEMI: string;
+  TRUCK: string;
+  VAN: string;
+}
+
+export interface TranslationKeys_Logistics_Common {
+  duration: string;
+  durationHours: string;
+  durationMinutes: string;
+  stops_one: string;
+  stops_few: string;
+  stops_many: string;
+  stops_other: string;
+  trips_one: string;
+  trips_few: string;
+  trips_many: string;
+  trips_other: string;
+  shipments_one: string;
+  shipments_few: string;
+  shipments_many: string;
+  shipments_other: string;
+  pallets_one: string;
+  pallets_few: string;
+  pallets_many: string;
+  pallets_other: string;
+  km: string;
+  today: string;
+  yesterday: string;
+  dateTime: string;
+  runNumber: string;
+  stopName: string;
+  stopKind: TranslationKeys_Logistics_Common_StopKind;
+  vehicleType: TranslationKeys_Logistics_Common_VehicleType;
+  vehicleTypeLong: TranslationKeys_Logistics_Common_VehicleTypeLong;
+  copyNumber: string;
+  copied: string;
+  conflictTitle: string;
+  conflictBody: string;
+  rowActions: string;
+}
+
+export interface TranslationKeys_Logistics_Planner_Kpi {
+  label: string;
+  shipments: string;
+  warehouses_one: string;
+  warehouses_few: string;
+  warehouses_many: string;
+  warehouses_other: string;
+  pallets: string;
+  ldm: string;
+  vehicles: string;
+  lastRun: string;
+  vsSolo: string;
+  noRun: string;
+}
+
+export interface TranslationKeys_Logistics_Planner_Pool_Col {
+  shipment: string;
+  parties: string;
+  lane: string;
+  window: string;
+  huWeight: string;
+  ldm: string;
+}
+
+export interface TranslationKeys_Logistics_Planner_Pool {
+  title: string;
+  label: string;
+  itemLabel: string;
+  col: TranslationKeys_Logistics_Planner_Pool_Col;
+  parties: string;
+  huWeight: string;
+  emptyTitle: string;
+  emptyBody: string;
+}
+
+export interface TranslationKeys_Logistics_Planner_History {
+  title: string;
+  label: string;
+  meta: string;
+  manual: string;
+  empty: string;
+  progress: string;
+  open: string;
+}
+
+export interface TranslationKeys_Logistics_Planner_Errors {
+  exists: string;
+  existsBody: string;
+  open: string;
+  poolEmpty: string;
+  poolEmptyBody: string;
+}
+
+export interface TranslationKeys_Logistics_Planner {
+  title: string;
+  subtitle: string;
+  subtitlePrefix: string;
+  subtitleSuffix: string;
+  changeDate: string;
+  params: string;
+  run: string;
+  kpi: TranslationKeys_Logistics_Planner_Kpi;
+  pool: TranslationKeys_Logistics_Planner_Pool;
+  history: TranslationKeys_Logistics_Planner_History;
+  errors: TranslationKeys_Logistics_Planner_Errors;
+}
+
+export interface TranslationKeys_Logistics_Params_Vehicle {
+  SEMI: string;
+  TRUCK: string;
+  VAN: string;
+}
+
+export interface TranslationKeys_Logistics_Params {
+  title: string;
+  description: string;
+  timeLimit: string;
+  timeLimitValue: string;
+  depot: string;
+  fleet: string;
+  vehicle: TranslationKeys_Logistics_Params_Vehicle;
+  available: string;
+  backhauls: string;
+  backhaulsHint: string;
+  submit: string;
+  fleetRequired: string;
+}
+
+export interface TranslationKeys_Logistics_Run_Banner {
+  proposedTitle: string;
+  proposedBody: string;
+  approvedTitle: string;
+  approvedBody: string;
+  rejectedTitle: string;
+  rejectedBody: string;
+  failedTitle: string;
+  failedBody: string;
+  fallbackTitle: string;
+  fallbackBody: string;
+}
+
+export interface TranslationKeys_Logistics_Run_Progress_Step {
+  QUEUED: string;
+  MATRIX: string;
+  SOLVING: string;
+}
+
+export interface TranslationKeys_Logistics_Run_Progress {
+  title: string;
+  label: string;
+  QUEUED: string;
+  MATRIX: string;
+  SOLVING: string;
+  step: TranslationKeys_Logistics_Run_Progress_Step;
+  hint: string;
+}
+
+export interface TranslationKeys_Logistics_Run_Kpi {
+  label: string;
+  cost: string;
+  vsSolo: string;
+  km: string;
+  vsNaive: string;
+  co2: string;
+  estimate: string;
+  unassigned: string;
+  allAssigned: string;
+}
+
+export interface TranslationKeys_Logistics_Run_Trips {
+  title: string;
+  label: string;
+  more: string;
+  item: string;
+  meta: string;
+  load: string;
+  open: string;
+}
+
+export interface TranslationKeys_Logistics_Run_Unassigned {
+  title_one: string;
+  title_few: string;
+  title_many: string;
+  title_other: string;
+  item: string;
+  hint: string;
+  toggle: string;
+  hide: string;
+}
+
+export interface TranslationKeys_Logistics_Run {
+  back: string;
+  title: string;
+  meta: string;
+  metaPending: string;
+  showTable: string;
+  showMap: string;
+  reject: string;
+  approve: string;
+  retry: string;
+  banner: TranslationKeys_Logistics_Run_Banner;
+  progress: TranslationKeys_Logistics_Run_Progress;
+  kpi: TranslationKeys_Logistics_Run_Kpi;
+  trips: TranslationKeys_Logistics_Run_Trips;
+  unassigned: TranslationKeys_Logistics_Run_Unassigned;
+  noResult: string;
+  noResultBody: string;
+  notFoundTitle: string;
+  notFoundBody: string;
+  mapLabel: string;
+}
+
+export interface TranslationKeys_Logistics_Approve {
+  title: string;
+  description: string;
+  trips: string;
+  tripsValue: string;
+  shipments: string;
+  shipmentsValue: string;
+  cost: string;
+  costValue: string;
+  savings: string;
+  savingsValue: string;
+  lockNote: string;
+  submit: string;
+  toast: string;
+}
+
+export interface TranslationKeys_Logistics_Reject_Reasons {
+  LOW_FILL: string;
+  HIGH_COST: string;
+  WINDOWS: string;
+  DRIVERS: string;
+  OTHER: string;
+}
+
+export interface TranslationKeys_Logistics_Reject {
+  title: string;
+  description: string;
+  reason: string;
+  reasonPlaceholder: string;
+  reasons: TranslationKeys_Logistics_Reject_Reasons;
+  comment: string;
+  commentPlaceholder: string;
+  note: string;
+  submit: string;
+  toast: string;
+  reasonRequired: string;
+}
+
+export interface TranslationKeys_Logistics_Drawer_Col {
+  seq: string;
+  stop: string;
+  window: string;
+  eta: string;
+  units: string;
+  move: string;
+}
+
+export interface TranslationKeys_Logistics_Drawer_CostCol {
+  order: string;
+  share: string;
+  cost: string;
+}
+
+export interface TranslationKeys_Logistics_Drawer {
+  title: string;
+  description: string;
+  stopsLabel: string;
+  col: TranslationKeys_Logistics_Drawer_Col;
+  unitsForDate: string;
+  loadTitle: string;
+  lifoNote: string;
+  costTitle: string;
+  costLabel: string;
+  costCol: TranslationKeys_Logistics_Drawer_CostCol;
+  driver: string;
+  noDriver: string;
+  reorder: string;
+  reorderDone: string;
+  moveUp: string;
+  moveDown: string;
+  reordered: string;
+  assign: string;
+  violationTitle: string;
+  violationBody: string;
+  notFound: string;
+}
+
+export interface TranslationKeys_Logistics_Violation {
+  title: string;
+  body: string;
+  showReason: string;
+  undo: string;
+}
+
+export interface TranslationKeys_Logistics_Assign {
+  title: string;
+  description: string;
+  driver: string;
+  driverFree: string;
+  driverBusy: string;
+  vehicle: string;
+  vehicleOption: string;
+  vehicleBusy: string;
+  vehicleHint: string;
+  busyTitle: string;
+  busyBody: string;
+  submit: string;
+  toast: string;
+  conflictTitle: string;
+  conflictBody: string;
+  driverRequired: string;
+  vehicleRequired: string;
+  placeholder: string;
+}
+
+export interface TranslationKeys_Logistics_Kursy_Views {
+  all: string;
+  active: string;
+  done: string;
+}
+
+export interface TranslationKeys_Logistics_Kursy_Col {
+  trip: string;
+  date: string;
+  vehicle: string;
+  driver: string;
+  stops: string;
+  status: string;
+  progress: string;
+}
+
+export interface TranslationKeys_Logistics_Kursy_Chip {
+  status: string;
+  date: string;
+  depot: string;
+}
+
+export interface TranslationKeys_Logistics_Kursy {
+  title: string;
+  subtitle: string;
+  liveMap: string;
+  label: string;
+  itemLabel: string;
+  search: string;
+  date: string;
+  dateValue: string;
+  status: string;
+  depot: string;
+  view: string;
+  viewLabel: string;
+  views: TranslationKeys_Logistics_Kursy_Views;
+  col: TranslationKeys_Logistics_Kursy_Col;
+  vehicleValue: string;
+  noDriver: string;
+  empty: string;
+  emptyFiltered: string;
+  open: string;
+  chip: TranslationKeys_Logistics_Kursy_Chip;
+  allDates: string;
+}
+
+export interface TranslationKeys_Logistics_Kurs_Kpi {
+  label: string;
+  stops: string;
+  stopsValue: string;
+  allPod: string;
+  podCount: string;
+  distance: string;
+  vsPlan: string;
+  time: string;
+  vsPlanShort: string;
+  onTime: string;
+  onTimeValue: string;
+  planned: string;
+}
+
+export interface TranslationKeys_Logistics_Kurs_Stops_Col {
+  seq: string;
+  stop: string;
+  window: string;
+  actual: string;
+  status: string;
+}
+
+export interface TranslationKeys_Logistics_Kurs_Stops {
+  title: string;
+  label: string;
+  col: TranslationKeys_Logistics_Kurs_Stops_Col;
+}
+
+export interface TranslationKeys_Logistics_Kurs_StopStatus {
+  PENDING: string;
+  PICKED_UP: string;
+  DELIVERED: string;
+  DELIVERY_FAILED: string;
+}
+
+export interface TranslationKeys_Logistics_Kurs_Pod {
+  title: string;
+  receivedBy: string;
+  time: string;
+  seal: string;
+  shortages: string;
+  none: string;
+  photos: string;
+  document: string;
+  emptyTitle: string;
+  emptyBody: string;
+}
+
+export interface TranslationKeys_Logistics_Kurs_Banner {
+  inProgressTitle: string;
+  inProgressBody: string;
+  completedTitle: string;
+  completedBody: string;
+  failedTitle: string;
+  failedBody: string;
+  cancelledTitle: string;
+  cancelledBody: string;
+}
+
+export interface TranslationKeys_Logistics_Kurs {
+  back: string;
+  title: string;
+  documents: string;
+  cancel: string;
+  kpi: TranslationKeys_Logistics_Kurs_Kpi;
+  stops: TranslationKeys_Logistics_Kurs_Stops;
+  stopStatus: TranslationKeys_Logistics_Kurs_StopStatus;
+  showPod: string;
+  pod: TranslationKeys_Logistics_Kurs_Pod;
+  banner: TranslationKeys_Logistics_Kurs_Banner;
+  mapLabel: string;
+  etaDetail: string;
+  cancelTitle: string;
+  cancelBody: string;
+  cancelToast: string;
+  keep: string;
+  notFoundTitle: string;
+  notFoundBody: string;
+}
+
 export interface TranslationKeys_Logistics {
-  routes: TranslationKeys_Logistics_Routes;
-  routeDetail: TranslationKeys_Logistics_RouteDetail;
   fleet: TranslationKeys_Logistics_Fleet;
   drivers: TranslationKeys_Logistics_Drivers;
   ecmr: TranslationKeys_Logistics_Ecmr;
   map: TranslationKeys_Logistics_Map;
   settings: TranslationKeys_Logistics_Settings;
+  nav: TranslationKeys_Logistics_Nav;
+  common: TranslationKeys_Logistics_Common;
+  planner: TranslationKeys_Logistics_Planner;
+  params: TranslationKeys_Logistics_Params;
+  run: TranslationKeys_Logistics_Run;
+  approve: TranslationKeys_Logistics_Approve;
+  reject: TranslationKeys_Logistics_Reject;
+  drawer: TranslationKeys_Logistics_Drawer;
+  violation: TranslationKeys_Logistics_Violation;
+  assign: TranslationKeys_Logistics_Assign;
+  kursy: TranslationKeys_Logistics_Kursy;
+  kurs: TranslationKeys_Logistics_Kurs;
 }
 
 export interface TranslationKeys_Ops_Map_Col {
@@ -4445,6 +6230,843 @@ export interface TranslationKeys_Supplier_AbcXyz {
   policy: TranslationKeys_Supplier_AbcXyz_Policy;
 }
 
+export interface TranslationKeys_Supplier_Sales_Menu {
+  dashboard: string;
+  offers: string;
+  orders: string;
+  bids: string;
+  pricing: string;
+  reports: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Crumbs {
+  board: string;
+  myBids: string;
+  counter: string;
+  submit: string;
+  newProduct: string;
+  proposals: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Common {
+  pieces: string;
+  days_one: string;
+  days_few: string;
+  days_many: string;
+  days_other: string;
+  of: string;
+  more: string;
+  counter: string;
+  back: string;
+  cancel: string;
+  close: string;
+  errorTitle: string;
+  notFound: string;
+  notFoundText: string;
+  remainDays: string;
+  remainDaysHours: string;
+  remainHours: string;
+  daysUnit: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Errors_BID_OFFER_NOT_ACTIVE {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Errors_BID_OFFER_INVALID {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Errors_RFQ_NOT_OPEN {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Errors_COUNTER_ANSWER_OUT_OF_RANGE {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Errors_MARGIN_BELOW_MIN {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Errors_COUNTER_EXPIRED {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Errors_OFFER_EXISTS {
+  title: string;
+  text: string;
+  action: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Errors_GTIN_INVALID {
+  title: string;
+  text: string;
+  field: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Errors_PRODUCT_LOGISTICS_PROFILE_MISSING {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Errors_WAREHOUSE_REQUIRED {
+  title: string;
+  text: string;
+  action: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Errors_GTIN_EXISTS {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Errors {
+  BID_OFFER_NOT_ACTIVE: TranslationKeys_Supplier_Sales_Errors_BID_OFFER_NOT_ACTIVE;
+  BID_OFFER_INVALID: TranslationKeys_Supplier_Sales_Errors_BID_OFFER_INVALID;
+  RFQ_NOT_OPEN: TranslationKeys_Supplier_Sales_Errors_RFQ_NOT_OPEN;
+  COUNTER_ANSWER_OUT_OF_RANGE: TranslationKeys_Supplier_Sales_Errors_COUNTER_ANSWER_OUT_OF_RANGE;
+  MARGIN_BELOW_MIN: TranslationKeys_Supplier_Sales_Errors_MARGIN_BELOW_MIN;
+  COUNTER_EXPIRED: TranslationKeys_Supplier_Sales_Errors_COUNTER_EXPIRED;
+  OFFER_EXISTS: TranslationKeys_Supplier_Sales_Errors_OFFER_EXISTS;
+  GTIN_INVALID: TranslationKeys_Supplier_Sales_Errors_GTIN_INVALID;
+  PRODUCT_LOGISTICS_PROFILE_MISSING: TranslationKeys_Supplier_Sales_Errors_PRODUCT_LOGISTICS_PROFILE_MISSING;
+  WAREHOUSE_REQUIRED: TranslationKeys_Supplier_Sales_Errors_WAREHOUSE_REQUIRED;
+  generic: string;
+  GTIN_EXISTS: TranslationKeys_Supplier_Sales_Errors_GTIN_EXISTS;
+}
+
+export interface TranslationKeys_Supplier_Sales_Board_Kpi {
+  label: string;
+  open: string;
+  openHint: string;
+  invitations: string;
+  submitted: string;
+  submittedHint: string;
+  won: string;
+  wonHint: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Board_Filters {
+  category: string;
+  deadline: string;
+  scope: string;
+  view: string;
+  viewAll: string;
+  viewMatching: string;
+  sort: string;
+  deadline3: string;
+  deadline7: string;
+  deadlineLater: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Board_Scope {
+  INVITATION: string;
+  CATEGORY: string;
+  PUBLIC: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Board_Table {
+  label: string;
+  rfq: string;
+  scope: string;
+  deadline: string;
+  lines: string;
+  matches: string;
+  remaining: string;
+  open: string;
+  submit: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Board {
+  title: string;
+  subtitle: string;
+  myBids: string;
+  kpi: TranslationKeys_Supplier_Sales_Board_Kpi;
+  search: string;
+  filters: TranslationKeys_Supplier_Sales_Board_Filters;
+  scope: TranslationKeys_Supplier_Sales_Board_Scope;
+  table: TranslationKeys_Supplier_Sales_Board_Table;
+  empty: string;
+  emptyText: string;
+  emptyFiltered: string;
+  itemLabel: string;
+  note: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Rfq_Table {
+  label: string;
+  line: string;
+  quantity: string;
+  delivery: string;
+  target: string;
+  yourOffer: string;
+  deliveryBy: string;
+  descriptive: string;
+  matches: string;
+  needsChoice: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Rfq_Terms {
+  title: string;
+  buyer: string;
+  address: string;
+  currency: string;
+  currencyValue: string;
+  partial: string;
+  substitutes: string;
+  award: string;
+  negotiation: string;
+  allowed: string;
+  notAllowed: string;
+  substitutesAllowed: string;
+  perLine: string;
+  whole: string;
+  rounds_one: string;
+  rounds_few: string;
+  rounds_many: string;
+  rounds_other: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Rfq_Qa {
+  title: string;
+  empty: string;
+  answer: string;
+  waiting: string;
+  you: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Rfq {
+  back: string;
+  invitation: string;
+  ask: string;
+  submit: string;
+  myBid: string;
+  countdown: string;
+  closed: string;
+  lines: string;
+  targetHidden: string;
+  targetVisible: string;
+  table: TranslationKeys_Supplier_Sales_Rfq_Table;
+  terms: TranslationKeys_Supplier_Sales_Rfq_Terms;
+  qa: TranslationKeys_Supplier_Sales_Rfq_Qa;
+}
+
+export interface TranslationKeys_Supplier_Sales_Ask {
+  title: string;
+  line: string;
+  lineAll: string;
+  question: string;
+  placeholder: string;
+  required: string;
+  note: string;
+  submit: string;
+  sent: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_BidForm_Table {
+  label: string;
+  line: string;
+  offer: string;
+  price: string;
+  quantity: string;
+  lead: string;
+  offerOption: string;
+  chooseOffer: string;
+  noOffer: string;
+  skipped: string;
+  substituteBadge: string;
+  priceLabel: string;
+  quantityLabel: string;
+  leadLabel: string;
+  offerLabel: string;
+  paused: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_BidForm_RowActions {
+  substitute: string;
+  removeSubstitute: string;
+  skip: string;
+  restore: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_BidForm_Validity {
+  title: string;
+  validUntil: string;
+  warehouse: string;
+  notes: string;
+  notesPlaceholder: string;
+  validRequired: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_BidForm_Quote {
+  title: string;
+  transport: string;
+  fuel: string;
+  window: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_BidForm_Totals {
+  label: string;
+  lines: string;
+  delivery: string;
+  landed: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_BidForm {
+  title: string;
+  meta: string;
+  saveDraft: string;
+  send: string;
+  draftSaved: string;
+  sent: string;
+  infoTitle: string;
+  infoText: string;
+  lockedTitle: string;
+  lockedText: string;
+  lockedAction: string;
+  readOnlyTitle: string;
+  readOnlyText: string;
+  lines: string;
+  substitute: string;
+  table: TranslationKeys_Supplier_Sales_BidForm_Table;
+  rowActions: TranslationKeys_Supplier_Sales_BidForm_RowActions;
+  validity: TranslationKeys_Supplier_Sales_BidForm_Validity;
+  quote: TranslationKeys_Supplier_Sales_BidForm_Quote;
+  totals: TranslationKeys_Supplier_Sales_BidForm_Totals;
+}
+
+export interface TranslationKeys_Supplier_Sales_Substitute_Attributes {
+  thickness: string;
+  width: string;
+  rollWeight: string;
+  stretch: string;
+  capacity: string;
+  ph: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Substitute {
+  title: string;
+  description: string;
+  product: string;
+  productPlaceholder: string;
+  reason: string;
+  reasonPlaceholder: string;
+  reasonRequired: string;
+  productRequired: string;
+  table: string;
+  attribute: string;
+  requested: string;
+  replacement: string;
+  price: string;
+  submit: string;
+  added: string;
+  attributes: TranslationKeys_Supplier_Sales_Substitute_Attributes;
+}
+
+export interface TranslationKeys_Supplier_Sales_MyBids_Tabs {
+  label: string;
+  all: string;
+  active: string;
+  countered: string;
+  finished: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_MyBids_Table {
+  label: string;
+  rfq: string;
+  status: string;
+  value: string;
+  validUntil: string;
+  result: string;
+  hoursLeft: string;
+  deadline: string;
+  answered: string;
+  open: string;
+  answer: string;
+  viewCounter: string;
+  withdraw: string;
+  order: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_MyBids {
+  title: string;
+  subtitle: string;
+  board: string;
+  counterTitle: string;
+  counterText: string;
+  counterChange: string;
+  counterAction: string;
+  tabs: TranslationKeys_Supplier_Sales_MyBids_Tabs;
+  table: TranslationKeys_Supplier_Sales_MyBids_Table;
+  empty: string;
+  emptyText: string;
+  emptyTab: string;
+  itemLabel: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Withdraw {
+  title: string;
+  description: string;
+  deadline: string;
+  after: string;
+  afterValue: string;
+  buyer: string;
+  buyerValue: string;
+  note: string;
+  confirm: string;
+  cancel: string;
+  done: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Counter_Table {
+  label: string;
+  line: string;
+  myPrice: string;
+  buyerPrice: string;
+  answer: string;
+  newPrice: string;
+  answerLabel: string;
+  newPriceLabel: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Counter_Answers {
+  ACCEPT: string;
+  NEW_PRICE: string;
+  REJECT: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Counter_Margin {
+  title: string;
+  label: string;
+  line: string;
+  policy: string;
+  newValue: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Counter {
+  back: string;
+  title: string;
+  meta: string;
+  send: string;
+  sent: string;
+  countdown: string;
+  lines: string;
+  table: TranslationKeys_Supplier_Sales_Counter_Table;
+  answers: TranslationKeys_Supplier_Sales_Counter_Answers;
+  rangeNote: string;
+  comment: string;
+  message: string;
+  messagePlaceholder: string;
+  margin: TranslationKeys_Supplier_Sales_Counter_Margin;
+  binding: string;
+  answeredTitle: string;
+  answeredText: string;
+  notFound: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Offers_Kpi {
+  label: string;
+  active: string;
+  activeHint: string;
+  provisional: string;
+  provisionalHint: string;
+  lowMargin: string;
+  lowMarginHint: string;
+  outOfStock: string;
+  outOfStockHint: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Offers_Filters {
+  status: string;
+  category: string;
+  margin: string;
+  marginLow: string;
+  marginOk: string;
+  source: string;
+  sort: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Offers_Table {
+  label: string;
+  product: string;
+  sku: string;
+  price: string;
+  margin: string;
+  available: string;
+  status: string;
+  source: string;
+  gtin: string;
+  expires: string;
+  provisional: string;
+  open: string;
+  pause: string;
+  resume: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Offers_Source {
+  PRICE_LIST: string;
+  MARKUP_RULE: string;
+  MANUAL: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Offers {
+  title: string;
+  subtitle: string;
+  import: string;
+  add: string;
+  proposals: string;
+  provisionalTitle: string;
+  provisionalText: string;
+  kpi: TranslationKeys_Supplier_Sales_Offers_Kpi;
+  search: string;
+  filters: TranslationKeys_Supplier_Sales_Offers_Filters;
+  table: TranslationKeys_Supplier_Sales_Offers_Table;
+  source: TranslationKeys_Supplier_Sales_Offers_Source;
+  empty: string;
+  emptyText: string;
+  emptyFiltered: string;
+  itemLabel: string;
+  resumed: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Pause {
+  title: string;
+  action: string;
+  pause: string;
+  pauseText: string;
+  archive: string;
+  archiveText: string;
+  reservations: string;
+  noReservations: string;
+  paused: string;
+  archived: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Wizard_Steps {
+  product: string;
+  price: string;
+  stock: string;
+  review: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Wizard {
+  steps: TranslationKeys_Supplier_Sales_Wizard_Steps;
+  step: string;
+  draftSaved: string;
+  backToSearch: string;
+  backToProduct: string;
+  backToPrice: string;
+  backToStock: string;
+  nextPrice: string;
+  nextStock: string;
+  nextReview: string;
+  send: string;
+  stockLater: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Find {
+  back: string;
+  title: string;
+  subtitle: string;
+  search: string;
+  gtin: string;
+  gtinValid: string;
+  gtinInvalid: string;
+  name: string;
+  scan: string;
+  submit: string;
+  required: string;
+  results: string;
+  notFoundByGtin: string;
+  foundTitle: string;
+  foundText: string;
+  resultMeta: string;
+  resultMetaExact: string;
+  same: string;
+  probable: string;
+  similar: string;
+  mine: string;
+  mineLong: string;
+  emptyTitle: string;
+  emptyText: string;
+  newTitle: string;
+  newText: string;
+  newAction: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Scanner {
+  title: string;
+  description: string;
+  hint: string;
+  readTitle: string;
+  readInCatalog: string;
+  readNotInCatalog: string;
+  permission: string;
+  invalid: string;
+  use: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_OfferStep_Policy {
+  FEFO: string;
+  FIFO: string;
+  LIFO: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_OfferStep {
+  title: string;
+  subtitle: string;
+  yourOffer: string;
+  sku: string;
+  skuRequired: string;
+  batchPolicy: string;
+  batchHint: string;
+  moq: string;
+  multiple: string;
+  warehouses: string;
+  policy: TranslationKeys_Supplier_Sales_OfferStep_Policy;
+  catalog: string;
+  name: string;
+  gtin: string;
+  category: string;
+  unit: string;
+  pallet: string;
+  sharedNote: string;
+  verified: string;
+  sellers: string;
+  noProduct: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Proposal_AdrOptions {
+  '3': string;
+  '8': string;
+  none: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Proposal_SdsOptions {
+  attached: string;
+  missing: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Proposal {
+  title: string;
+  subtitle: string;
+  similarTitle_one: string;
+  similarTitle_few: string;
+  similarTitle_many: string;
+  similarTitle_other: string;
+  similarText: string;
+  similarAction: string;
+  data: string;
+  name: string;
+  brand: string;
+  gtin: string;
+  category: string;
+  unit: string;
+  attributes: string;
+  capacity: string;
+  ph: string;
+  adr: string;
+  sds: string;
+  adrOptions: TranslationKeys_Supplier_Sales_Proposal_AdrOptions;
+  sdsOptions: TranslationKeys_Supplier_Sales_Proposal_SdsOptions;
+  logistics: string;
+  weight: string;
+  dimensions: string;
+  perPallet: string;
+  logisticsNote: string;
+  photos: string;
+  required: string;
+  nameRequired: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Similar {
+  title: string;
+  description: string;
+  score: string;
+  scoreValue: string;
+  gtin: string;
+  sellers: string;
+  same: string;
+  other: string;
+  note: string;
+  empty: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_GtinExists {
+  title: string;
+  description: string;
+  meta: string;
+  text: string;
+  fix: string;
+  add: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_PriceStep {
+  title: string;
+  base: string;
+  method: string;
+  manual: string;
+  manualText: string;
+  rule: string;
+  ruleText: string;
+  net: string;
+  cost: string;
+  markup: string;
+  perUnit: string;
+  netRequired: string;
+  tiers: string;
+  margin: string;
+  marginBase: string;
+  marginTop: string;
+  policy: string;
+  privateNote: string;
+  lowTitle: string;
+  lowText: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_StockStep {
+  title: string;
+  initial: string;
+  policy: string;
+  warehouse: string;
+  quantity: string;
+  batch: string;
+  expiry: string;
+  location: string;
+  chooseWarehouse: string;
+  receiptNote: string;
+  laterNote: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Review_Outcome {
+  AUTO_LINKED: string;
+  AUTO_LINKED_text: string;
+  IN_REVIEW: string;
+  IN_REVIEW_text: string;
+  PROVISIONAL_CREATED: string;
+  PROVISIONAL_CREATED_text: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Review_Chip {
+  AUTO_LINKED: string;
+  IN_REVIEW: string;
+  PROVISIONAL_CREATED: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Review_Next {
+  AUTO_LINKED: string;
+  IN_REVIEW: string;
+  PROVISIONAL_CREATED: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Review {
+  title: string;
+  subtitle: string;
+  product: string;
+  name: string;
+  gtin: string;
+  category: string;
+  logistics: string;
+  logisticsValue: string;
+  net: string;
+  netValue: string;
+  stock: string;
+  stockLater: string;
+  outcomes: string;
+  outcome: TranslationKeys_Supplier_Sales_Review_Outcome;
+  chip: TranslationKeys_Supplier_Sales_Review_Chip;
+  whatNext: string;
+  next: TranslationKeys_Supplier_Sales_Review_Next;
+}
+
+export interface TranslationKeys_Supplier_Sales_Proposals_Sent {
+  PROVISIONAL_CREATED: string;
+  IN_REVIEW: string;
+  LINKED: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Proposals_Table {
+  label: string;
+  product: string;
+  status: string;
+  submitted: string;
+  expires: string;
+  result: string;
+  expiresIn: string;
+  reason: string;
+  newProduct: string;
+  history: string;
+  resubmit: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Proposals_Status {
+  PROVISIONAL_CREATED: string;
+  LINKED: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Proposals_History {
+  title: string;
+  submitted: string;
+  provisional: string;
+  review: string;
+  linked: string;
+  approved: string;
+  rejected: string;
+  autoLinked: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Proposals {
+  back: string;
+  title: string;
+  subtitle: string;
+  add: string;
+  sentTitle: string;
+  sent: TranslationKeys_Supplier_Sales_Proposals_Sent;
+  rejectedTitle: string;
+  rejectedText: string;
+  table: TranslationKeys_Supplier_Sales_Proposals_Table;
+  status: TranslationKeys_Supplier_Sales_Proposals_Status;
+  history: TranslationKeys_Supplier_Sales_Proposals_History;
+  empty: string;
+  emptyText: string;
+  itemLabel: string;
+}
+
+export interface TranslationKeys_Supplier_Sales {
+  menu: TranslationKeys_Supplier_Sales_Menu;
+  crumbs: TranslationKeys_Supplier_Sales_Crumbs;
+  common: TranslationKeys_Supplier_Sales_Common;
+  errors: TranslationKeys_Supplier_Sales_Errors;
+  board: TranslationKeys_Supplier_Sales_Board;
+  rfq: TranslationKeys_Supplier_Sales_Rfq;
+  ask: TranslationKeys_Supplier_Sales_Ask;
+  bidForm: TranslationKeys_Supplier_Sales_BidForm;
+  substitute: TranslationKeys_Supplier_Sales_Substitute;
+  myBids: TranslationKeys_Supplier_Sales_MyBids;
+  withdraw: TranslationKeys_Supplier_Sales_Withdraw;
+  counter: TranslationKeys_Supplier_Sales_Counter;
+  offers: TranslationKeys_Supplier_Sales_Offers;
+  pause: TranslationKeys_Supplier_Sales_Pause;
+  wizard: TranslationKeys_Supplier_Sales_Wizard;
+  find: TranslationKeys_Supplier_Sales_Find;
+  scanner: TranslationKeys_Supplier_Sales_Scanner;
+  offerStep: TranslationKeys_Supplier_Sales_OfferStep;
+  proposal: TranslationKeys_Supplier_Sales_Proposal;
+  similar: TranslationKeys_Supplier_Sales_Similar;
+  gtinExists: TranslationKeys_Supplier_Sales_GtinExists;
+  priceStep: TranslationKeys_Supplier_Sales_PriceStep;
+  stockStep: TranslationKeys_Supplier_Sales_StockStep;
+  review: TranslationKeys_Supplier_Sales_Review;
+  proposals: TranslationKeys_Supplier_Sales_Proposals;
+}
+
 export interface TranslationKeys_Supplier {
   products: TranslationKeys_Supplier_Products;
   orders: TranslationKeys_Supplier_Orders;
@@ -4459,6 +7081,7 @@ export interface TranslationKeys_Supplier {
   inventory: TranslationKeys_Supplier_Inventory;
   transfers: TranslationKeys_Supplier_Transfers;
   abcXyz: TranslationKeys_Supplier_AbcXyz;
+  sales: TranslationKeys_Supplier_Sales;
 }
 
 export interface TranslationKeys_Warehouse_Types {
@@ -4467,6 +7090,554 @@ export interface TranslationKeys_Warehouse_Types {
   localDepot: string;
   specializedStorage: string;
   crossDockFacility: string;
+}
+
+export interface TranslationKeys_Warehouse_Nav {
+  dispatches: string;
+  stock: string;
+  loading: string;
+}
+
+export interface TranslationKeys_Warehouse_Crumbs {
+  loading: string;
+  fulfillment: string;
+}
+
+export interface TranslationKeys_Warehouse_Common {
+  pcs: string;
+  kg: string;
+  pallets_one: string;
+  pallets_few: string;
+  pallets_many: string;
+  pallets_other: string;
+  eurPallets_one: string;
+  eurPallets_few: string;
+  eurPallets_many: string;
+  eurPallets_other: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_HU_UNKNOWN {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_HU_WRONG_STOP {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_SEAL_REQUIRED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_DOCK_SLOT_INFEASIBLE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_DOCK_SLOT_LOCKED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_BATCH_ALREADY_CONSUMED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_ORDER_INVALID_TRANSITION {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_HU_REQUIRED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_NOTHING_TO_PACK {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_Generic {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors {
+  HU_UNKNOWN: TranslationKeys_Warehouse_Errors_HU_UNKNOWN;
+  HU_WRONG_STOP: TranslationKeys_Warehouse_Errors_HU_WRONG_STOP;
+  SEAL_REQUIRED: TranslationKeys_Warehouse_Errors_SEAL_REQUIRED;
+  DOCK_SLOT_INFEASIBLE: TranslationKeys_Warehouse_Errors_DOCK_SLOT_INFEASIBLE;
+  DOCK_SLOT_LOCKED: TranslationKeys_Warehouse_Errors_DOCK_SLOT_LOCKED;
+  BATCH_ALREADY_CONSUMED: TranslationKeys_Warehouse_Errors_BATCH_ALREADY_CONSUMED;
+  ORDER_INVALID_TRANSITION: TranslationKeys_Warehouse_Errors_ORDER_INVALID_TRANSITION;
+  HU_REQUIRED: TranslationKeys_Warehouse_Errors_HU_REQUIRED;
+  NOTHING_TO_PACK: TranslationKeys_Warehouse_Errors_NOTHING_TO_PACK;
+  generic: TranslationKeys_Warehouse_Errors_Generic;
+}
+
+export interface TranslationKeys_Warehouse_Documents {
+  pickList: string;
+  labels: string;
+  wz: string;
+  packingList: string;
+}
+
+export interface TranslationKeys_Warehouse_Stock_Columns {
+  product: string;
+  warehouse: string;
+  onHand: string;
+  reserved: string;
+  blocked: string;
+  available: string;
+  inTransit: string;
+  reorderPoint: string;
+  value: string;
+  state: string;
+}
+
+export interface TranslationKeys_Warehouse_Stock_Filters {
+  search: string;
+  warehouse: string;
+  all: string;
+  lowOnly: string;
+  lowOnlyOption: string;
+}
+
+export interface TranslationKeys_Warehouse_Stock_Batches {
+  title: string;
+  line: string;
+  blocked: string;
+}
+
+export interface TranslationKeys_Warehouse_Stock_Empty {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Stock {
+  title: string;
+  subtitle: string;
+  receive: string;
+  tableLabel: string;
+  columns: TranslationKeys_Warehouse_Stock_Columns;
+  ok: string;
+  low: string;
+  showBatches: string;
+  hideBatches: string;
+  setReorderPoint: string;
+  filters: TranslationKeys_Warehouse_Stock_Filters;
+  batches: TranslationKeys_Warehouse_Stock_Batches;
+  empty: TranslationKeys_Warehouse_Stock_Empty;
+  filteredEmpty: string;
+  clearFilters: string;
+}
+
+export interface TranslationKeys_Warehouse_Reorder_Roles {
+  WSV: string;
+  SAL: string;
+  OWN: string;
+}
+
+export interface TranslationKeys_Warehouse_Reorder {
+  title: string;
+  description: string;
+  threshold: string;
+  hint: string;
+  notify: string;
+  notifyRequired: string;
+  roles: TranslationKeys_Warehouse_Reorder_Roles;
+  save: string;
+  saved: string;
+}
+
+export interface TranslationKeys_Warehouse_Fulfillment_Tabs {
+  toPick: string;
+  picking: string;
+  ready: string;
+}
+
+export interface TranslationKeys_Warehouse_Fulfillment_Columns {
+  order: string;
+  buyer: string;
+  delivery: string;
+  items: string;
+  weight: string;
+  status: string;
+  cutoff: string;
+}
+
+export interface TranslationKeys_Warehouse_Fulfillment_Cutoff {
+  beforeTitle: string;
+  beforeDescription: string;
+  afterTitle: string;
+  afterDescription: string;
+  hm: string;
+  m: string;
+}
+
+export interface TranslationKeys_Warehouse_Fulfillment {
+  title: string;
+  subtitle: string;
+  loadingPlan: string;
+  tabsLabel: string;
+  tabs: TranslationKeys_Warehouse_Fulfillment_Tabs;
+  tableLabel: string;
+  itemLabel: string;
+  columns: TranslationKeys_Warehouse_Fulfillment_Columns;
+  itemsValue: string;
+  tomorrow: string;
+  rolled: string;
+  openPicking: string;
+  empty: string;
+  cutoff: TranslationKeys_Warehouse_Fulfillment_Cutoff;
+}
+
+export interface TranslationKeys_Warehouse_Picking_ReadyBlocked {
+  lines_one: string;
+  lines_few: string;
+  lines_many: string;
+  lines_other: string;
+  units: string;
+}
+
+export interface TranslationKeys_Warehouse_Picking_Columns {
+  product: string;
+  batch: string;
+  location: string;
+  toPick: string;
+  picked: string;
+  status: string;
+}
+
+export interface TranslationKeys_Warehouse_Picking_LineStatus {
+  PENDING: string;
+  PICKED: string;
+  PARTIAL: string;
+}
+
+export interface TranslationKeys_Warehouse_Picking_List {
+  title: string;
+  scan: string;
+}
+
+export interface TranslationKeys_Warehouse_Picking_Units {
+  title: string;
+  create: string;
+  printLabels: string;
+  created: string;
+  empty: string;
+}
+
+export interface TranslationKeys_Warehouse_Picking_UnitColumns {
+  sscc: string;
+  type: string;
+  contents: string;
+  weight: string;
+}
+
+export interface TranslationKeys_Warehouse_Picking_UnitType {
+  EUR_PALLET: string;
+  BOX: string;
+}
+
+export interface TranslationKeys_Warehouse_Picking_Summary {
+  title: string;
+  lines: string;
+  linesValue: string;
+  units: string;
+  weight: string;
+  palletPlaces: string;
+  cutoff: string;
+  cutoffToday: string;
+  cutoffPassed: string;
+  progress: string;
+}
+
+export interface TranslationKeys_Warehouse_Picking_Documents {
+  title: string;
+  wzDraft: string;
+  wzPosted: string;
+  packingCaption: string;
+}
+
+export interface TranslationKeys_Warehouse_Picking_PartialBanner {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Picking_ReadyBanner {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Picking {
+  back: string;
+  title: string;
+  statusPicking: string;
+  meta: string;
+  printList: string;
+  ready: string;
+  readyBlocked: TranslationKeys_Warehouse_Picking_ReadyBlocked;
+  notFefo: string;
+  changeBatch: string;
+  printLabel: string;
+  columns: TranslationKeys_Warehouse_Picking_Columns;
+  lineStatus: TranslationKeys_Warehouse_Picking_LineStatus;
+  list: TranslationKeys_Warehouse_Picking_List;
+  units: TranslationKeys_Warehouse_Picking_Units;
+  unitColumns: TranslationKeys_Warehouse_Picking_UnitColumns;
+  unitType: TranslationKeys_Warehouse_Picking_UnitType;
+  summary: TranslationKeys_Warehouse_Picking_Summary;
+  documents: TranslationKeys_Warehouse_Picking_Documents;
+  partialBanner: TranslationKeys_Warehouse_Picking_PartialBanner;
+  readyBanner: TranslationKeys_Warehouse_Picking_ReadyBanner;
+}
+
+export interface TranslationKeys_Warehouse_PickScan {
+  title: string;
+  description: string;
+  hint: string;
+  wrongCode: string;
+  pendingTitle: string;
+  toPick: string;
+  quantity: string;
+  confirm: string;
+  done: string;
+  allPicked: string;
+}
+
+export interface TranslationKeys_Warehouse_ChangeBatch_Reasons {
+  damaged: string;
+  unreachable: string;
+  customer: string;
+  other: string;
+}
+
+export interface TranslationKeys_Warehouse_ChangeBatch {
+  title: string;
+  description: string;
+  batch: string;
+  option: string;
+  optionFefo: string;
+  optionPlain: string;
+  reason: string;
+  reasonPlaceholder: string;
+  reasonRequired: string;
+  reasons: TranslationKeys_Warehouse_ChangeBatch_Reasons;
+  warningTitle: string;
+  warningDescription: string;
+  submit: string;
+  done: string;
+}
+
+export interface TranslationKeys_Warehouse_Ready {
+  title: string;
+  description: string;
+  document: string;
+  confirm: string;
+  done: string;
+}
+
+export interface TranslationKeys_Warehouse_Loading_Pending {
+  title_one: string;
+  title_few: string;
+  title_many: string;
+  title_other: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Loading_Timeline {
+  title: string;
+  caption: string;
+}
+
+export interface TranslationKeys_Warehouse_Loading_Slots {
+  title: string;
+}
+
+export interface TranslationKeys_Warehouse_Loading_Columns {
+  time: string;
+  dock: string;
+  trip: string;
+  vehicle: string;
+  units: string;
+  status: string;
+}
+
+export interface TranslationKeys_Warehouse_Loading_Empty {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Loading_Deadline {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Loading {
+  title: string;
+  subtitle: string;
+  requestOther: string;
+  confirmAll: string;
+  confirmSlot: string;
+  open: string;
+  confirmed_one: string;
+  confirmed_few: string;
+  confirmed_many: string;
+  confirmed_other: string;
+  requested: string;
+  pending: TranslationKeys_Warehouse_Loading_Pending;
+  timeline: TranslationKeys_Warehouse_Loading_Timeline;
+  slots: TranslationKeys_Warehouse_Loading_Slots;
+  columns: TranslationKeys_Warehouse_Loading_Columns;
+  empty: TranslationKeys_Warehouse_Loading_Empty;
+  deadline: TranslationKeys_Warehouse_Loading_Deadline;
+}
+
+export interface TranslationKeys_Warehouse_Reschedule_Reasons {
+  picking: string;
+  dockBusy: string;
+  staff: string;
+  other: string;
+}
+
+export interface TranslationKeys_Warehouse_Reschedule {
+  title: string;
+  description: string;
+  slot: string;
+  reason: string;
+  reasonPlaceholder: string;
+  reasonRequired: string;
+  submit: string;
+  done: string;
+  window: string;
+  comment: string;
+  reasons: TranslationKeys_Warehouse_Reschedule_Reasons;
+  commentPlaceholder: string;
+  slotOption: string;
+  windowRequired: string;
+}
+
+export interface TranslationKeys_Warehouse_Slot_Plan {
+  title: string;
+  description: string;
+  caption: string;
+}
+
+export interface TranslationKeys_Warehouse_Slot_Vehicle {
+  VAN: string;
+  TRUCK: string;
+  SEMI: string;
+}
+
+export interface TranslationKeys_Warehouse_Slot_Units {
+  title: string;
+}
+
+export interface TranslationKeys_Warehouse_Slot_Seal {
+  title: string;
+  label: string;
+  hint: string;
+  optional: string;
+}
+
+export interface TranslationKeys_Warehouse_Slot_DocCaption {
+  WZ: string;
+  CMR: string;
+  PACKING_LIST: string;
+}
+
+export interface TranslationKeys_Warehouse_Slot_DocType {
+  WZ: string;
+  CMR: string;
+  PACKING_LIST: string;
+}
+
+export interface TranslationKeys_Warehouse_Slot_DocStatus {
+  READY: string;
+  TO_SIGN: string;
+  SIGNED: string;
+}
+
+export interface TranslationKeys_Warehouse_Slot_ForeignAlert {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Slot_ShortBanner {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Slot_LoadedBanner {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Slot_ScanDialog {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Slot {
+  back: string;
+  title: string;
+  meta: string;
+  documents: string;
+  scan: string;
+  start: string;
+  started: string;
+  finish: string;
+  scanned: string;
+  plan: TranslationKeys_Warehouse_Slot_Plan;
+  vehicle: TranslationKeys_Warehouse_Slot_Vehicle;
+  units: TranslationKeys_Warehouse_Slot_Units;
+  unitDetail: string;
+  foreign: string;
+  seal: TranslationKeys_Warehouse_Slot_Seal;
+  docCaption: TranslationKeys_Warehouse_Slot_DocCaption;
+  docType: TranslationKeys_Warehouse_Slot_DocType;
+  docStatus: TranslationKeys_Warehouse_Slot_DocStatus;
+  foreignAlert: TranslationKeys_Warehouse_Slot_ForeignAlert;
+  shortBanner: TranslationKeys_Warehouse_Slot_ShortBanner;
+  loadedBanner: TranslationKeys_Warehouse_Slot_LoadedBanner;
+  scanDialog: TranslationKeys_Warehouse_Slot_ScanDialog;
+}
+
+export interface TranslationKeys_Warehouse_Signatures_Reasons {
+  damaged: string;
+  missing: string;
+  noSpace: string;
+  other: string;
+}
+
+export interface TranslationKeys_Warehouse_Signatures {
+  title: string;
+  description: string;
+  loaded: string;
+  seal: string;
+  noSeal: string;
+  partialTitle: string;
+  partialDescription_one: string;
+  partialDescription_few: string;
+  partialDescription_many: string;
+  partialDescription_other: string;
+  reason: string;
+  reasonPlaceholder: string;
+  reasonRequired: string;
+  reasons: TranslationKeys_Warehouse_Signatures_Reasons;
+  driver: string;
+  storekeeper: string;
+  required: string;
+  submit: string;
+  done: string;
+  doneShort: string;
+  loadedValue: string;
+  documents: string;
 }
 
 export interface TranslationKeys_Warehouse {
@@ -4493,6 +7664,22 @@ export interface TranslationKeys_Warehouse {
   capacityLimits: string;
   assignManager: string;
   operationalStaff: string;
+  nav: TranslationKeys_Warehouse_Nav;
+  crumbs: TranslationKeys_Warehouse_Crumbs;
+  common: TranslationKeys_Warehouse_Common;
+  errors: TranslationKeys_Warehouse_Errors;
+  documents: TranslationKeys_Warehouse_Documents;
+  stock: TranslationKeys_Warehouse_Stock;
+  reorder: TranslationKeys_Warehouse_Reorder;
+  fulfillment: TranslationKeys_Warehouse_Fulfillment;
+  picking: TranslationKeys_Warehouse_Picking;
+  pickScan: TranslationKeys_Warehouse_PickScan;
+  changeBatch: TranslationKeys_Warehouse_ChangeBatch;
+  ready: TranslationKeys_Warehouse_Ready;
+  loading: TranslationKeys_Warehouse_Loading;
+  reschedule: TranslationKeys_Warehouse_Reschedule;
+  slot: TranslationKeys_Warehouse_Slot;
+  signatures: TranslationKeys_Warehouse_Signatures;
 }
 
 export interface TranslationKeys {
@@ -4805,6 +7992,303 @@ export type TranslationPath =
   | 'admin.systemAudit.dlt.redriveDialog.cancel'
   | 'admin.systemAudit.dlt.redriveDialog.confirm'
   | 'admin.dashboard.title'
+  | 'admin.nav.kyb'
+  | 'admin.nav.catalog'
+  | 'admin.nav.moderationCrumb'
+  | 'admin.nav.verificationCrumb'
+  | 'admin.platform.sla.hours'
+  | 'admin.platform.sla.dayHours'
+  | 'admin.platform.sla.days'
+  | 'admin.platform.sla.overdueHours'
+  | 'admin.platform.sla.overdueDays'
+  | 'admin.platform.duration'
+  | 'admin.platform.exportCsv'
+  | 'admin.platform.clearFilters'
+  | 'admin.platform.all'
+  | 'admin.platform.openRecord'
+  | 'admin.platform.errors.saveTitle'
+  | 'admin.platform.errors.saveDescription'
+  | 'admin.platform.errors.saveDescriptionNoId'
+  | 'admin.verification.title'
+  | 'admin.verification.subtitle'
+  | 'admin.verification.tableLabel'
+  | 'admin.verification.itemLabel'
+  | 'admin.verification.csvFile'
+  | 'admin.verification.kpi.label'
+  | 'admin.verification.kpi.pending'
+  | 'admin.verification.kpi.pendingUrgent'
+  | 'admin.verification.kpi.verified'
+  | 'admin.verification.kpi.rejected'
+  | 'admin.verification.kpi.median'
+  | 'admin.verification.kpi.vsLastWeek'
+  | 'admin.verification.kpi.medianNote'
+  | 'admin.verification.filters.searchPlaceholder'
+  | 'admin.verification.filters.risk'
+  | 'admin.verification.filters.riskAll'
+  | 'admin.verification.filters.status'
+  | 'admin.verification.filters.type'
+  | 'admin.verification.filters.capabilities'
+  | 'admin.verification.filters.sortSla'
+  | 'admin.verification.filters.sortSubmitted'
+  | 'admin.verification.filters.sortBy'
+  | 'admin.verification.columns.company'
+  | 'admin.verification.columns.nip'
+  | 'admin.verification.columns.capabilities'
+  | 'admin.verification.columns.risk'
+  | 'admin.verification.columns.type'
+  | 'admin.verification.columns.status'
+  | 'admin.verification.columns.sla'
+  | 'admin.verification.columns.submitted'
+  | 'admin.verification.type.INITIAL'
+  | 'admin.verification.type.REVERIFICATION'
+  | 'admin.verification.status.NEEDS_INFO'
+  | 'admin.verification.status.blockingFlag'
+  | 'admin.verification.capability.BUY'
+  | 'admin.verification.capability.SELL'
+  | 'admin.verification.openCase'
+  | 'admin.verification.empty.title'
+  | 'admin.verification.empty.description'
+  | 'admin.verification.empty.filteredTitle'
+  | 'admin.verification.empty.filteredDescription'
+  | 'admin.verification.loadError'
+  | 'admin.verification.detail.back'
+  | 'admin.verification.detail.meta'
+  | 'admin.verification.detail.tierChip'
+  | 'admin.verification.detail.notFoundTitle'
+  | 'admin.verification.detail.notFoundDescription'
+  | 'admin.verification.detail.loadError'
+  | 'admin.verification.detail.actions.block'
+  | 'admin.verification.detail.actions.blockHint'
+  | 'admin.verification.detail.actions.reject'
+  | 'admin.verification.detail.actions.requestInfo'
+  | 'admin.verification.detail.actions.approve'
+  | 'admin.verification.detail.closed.VERIFIED'
+  | 'admin.verification.detail.closed.REJECTED'
+  | 'admin.verification.detail.closed.NEEDS_INFO'
+  | 'admin.verification.detail.closed.BLOCKED'
+  | 'admin.verification.detail.banners.blockingTitle'
+  | 'admin.verification.detail.banners.blockingDescription'
+  | 'admin.verification.detail.banners.ibanTitle'
+  | 'admin.verification.detail.banners.ibanDescription'
+  | 'admin.verification.detail.banners.registryTitle'
+  | 'admin.verification.detail.banners.registryDescription'
+  | 'admin.verification.detail.registries.title'
+  | 'admin.verification.detail.registries.recheck'
+  | 'admin.verification.detail.registries.name.VAT_WHITELIST'
+  | 'admin.verification.detail.registries.name.REGON'
+  | 'admin.verification.detail.registries.name.KRS'
+  | 'admin.verification.detail.registries.name.VIES'
+  | 'admin.verification.detail.registries.field.statusVat'
+  | 'admin.verification.detail.registries.field.account'
+  | 'admin.verification.detail.registries.field.status'
+  | 'admin.verification.detail.registries.field.pkd'
+  | 'admin.verification.detail.registries.field.legalForm'
+  | 'admin.verification.detail.registries.field.representation'
+  | 'admin.verification.detail.registries.field.vatEu'
+  | 'admin.verification.detail.registries.field.validity'
+  | 'admin.verification.detail.registries.checkedAt'
+  | 'admin.verification.detail.registries.lastAttempt'
+  | 'admin.verification.detail.documents.title'
+  | 'admin.verification.detail.documents.type.KRS_EXTRACT'
+  | 'admin.verification.detail.documents.type.NIP_REGON'
+  | 'admin.verification.detail.documents.type.POWER_OF_ATTORNEY'
+  | 'admin.verification.detail.documents.type.BANK_CONFIRMATION'
+  | 'admin.verification.detail.documents.accepted'
+  | 'admin.verification.detail.documents.previewType'
+  | 'admin.verification.detail.risk.title'
+  | 'admin.verification.detail.risk.listTitle'
+  | 'admin.verification.detail.decision.title'
+  | 'admin.verification.detail.decision.proposedTier'
+  | 'admin.verification.detail.decision.tier.LOW'
+  | 'admin.verification.detail.decision.tier.MEDIUM'
+  | 'admin.verification.detail.decision.tier.HIGH'
+  | 'admin.verification.detail.decision.reverification'
+  | 'admin.verification.detail.decision.sla'
+  | 'admin.verification.detail.decision.ibanOk'
+  | 'admin.verification.detail.decision.ibanNotOk'
+  | 'admin.verification.detail.toasts.rechecked'
+  | 'admin.verification.detail.toasts.approved'
+  | 'admin.verification.detail.toasts.infoRequested'
+  | 'admin.verification.detail.toasts.rejected'
+  | 'admin.verification.approve.title'
+  | 'admin.verification.approve.description'
+  | 'admin.verification.approve.capabilities'
+  | 'admin.verification.approve.buy'
+  | 'admin.verification.approve.sell'
+  | 'admin.verification.approve.sellBlockedTitle'
+  | 'admin.verification.approve.sellBlockedDescription'
+  | 'admin.verification.approve.tier'
+  | 'admin.verification.approve.tierOption'
+  | 'admin.verification.approve.reverify'
+  | 'admin.verification.approve.note'
+  | 'admin.verification.approve.noteRequiredLabel'
+  | 'admin.verification.approve.notePlaceholder'
+  | 'admin.verification.approve.noteRequired'
+  | 'admin.verification.approve.capabilitiesRequired'
+  | 'admin.verification.approve.reverifyRequired'
+  | 'admin.verification.approve.submit'
+  | 'admin.verification.requestInfo.title'
+  | 'admin.verification.requestInfo.description'
+  | 'admin.verification.requestInfo.documents'
+  | 'admin.verification.requestInfo.document.POWER_OF_ATTORNEY'
+  | 'admin.verification.requestInfo.document.KRS_EXTRACT'
+  | 'admin.verification.requestInfo.document.BANK_CONFIRMATION'
+  | 'admin.verification.requestInfo.document.NIP_REGON'
+  | 'admin.verification.requestInfo.message'
+  | 'admin.verification.requestInfo.messageDefault'
+  | 'admin.verification.requestInfo.due'
+  | 'admin.verification.requestInfo.dueOption'
+  | 'admin.verification.requestInfo.documentsRequired'
+  | 'admin.verification.requestInfo.messageRequired'
+  | 'admin.verification.requestInfo.submit'
+  | 'admin.verification.reject.title'
+  | 'admin.verification.reject.description'
+  | 'admin.verification.reject.reason'
+  | 'admin.verification.reject.reasonPlaceholder'
+  | 'admin.verification.reject.reasons.KRS_MISMATCH'
+  | 'admin.verification.reject.reasons.REGISTRY_INACTIVE'
+  | 'admin.verification.reject.reasons.DOCUMENTS_INVALID'
+  | 'admin.verification.reject.reasons.FRAUD_SUSPECTED'
+  | 'admin.verification.reject.reasons.OTHER'
+  | 'admin.verification.reject.message'
+  | 'admin.verification.reject.messageDefault'
+  | 'admin.verification.reject.messageRequired'
+  | 'admin.verification.reject.reasonRequired'
+  | 'admin.verification.reject.note'
+  | 'admin.verification.reject.submit'
+  | 'admin.verification.errors.KYB_BLOCKING_FLAG.title'
+  | 'admin.verification.errors.KYB_BLOCKING_FLAG.description'
+  | 'admin.verification.errors.IBAN_NOT_WHITELISTED_FOR_SELL.title'
+  | 'admin.verification.errors.IBAN_NOT_WHITELISTED_FOR_SELL.description'
+  | 'admin.moderation.title'
+  | 'admin.moderation.subtitle'
+  | 'admin.moderation.tableLabel'
+  | 'admin.moderation.itemLabel'
+  | 'admin.moderation.kpi.label'
+  | 'admin.moderation.kpi.inQueue'
+  | 'admin.moderation.kpi.provisionalOnSale'
+  | 'admin.moderation.kpi.duplicates'
+  | 'admin.moderation.kpi.duplicatesNote'
+  | 'admin.moderation.kpi.overdue'
+  | 'admin.moderation.kpi.overdueNote'
+  | 'admin.moderation.kpi.approved'
+  | 'admin.moderation.kpi.linkedNote'
+  | 'admin.moderation.filters.searchPlaceholder'
+  | 'admin.moderation.filters.status'
+  | 'admin.moderation.filters.category'
+  | 'admin.moderation.filters.similarity'
+  | 'admin.moderation.filters.similarityOption.high'
+  | 'admin.moderation.filters.similarityOption.mid'
+  | 'admin.moderation.filters.similarityOption.low'
+  | 'admin.moderation.filters.view'
+  | 'admin.moderation.filters.viewAll'
+  | 'admin.moderation.filters.viewOpen'
+  | 'admin.moderation.filters.viewOptionAll'
+  | 'admin.moderation.filters.viewOptionOpen'
+  | 'admin.moderation.filters.sortSla'
+  | 'admin.moderation.filters.sortSubmitted'
+  | 'admin.moderation.filters.sortBy'
+  | 'admin.moderation.columns.product'
+  | 'admin.moderation.columns.gtin'
+  | 'admin.moderation.columns.seller'
+  | 'admin.moderation.columns.status'
+  | 'admin.moderation.columns.duplicate'
+  | 'admin.moderation.columns.sales'
+  | 'admin.moderation.columns.sla'
+  | 'admin.moderation.salesCount_one'
+  | 'admin.moderation.salesCount'
+  | 'admin.moderation.salesCount_few'
+  | 'admin.moderation.salesCount_many'
+  | 'admin.moderation.salesCount_other'
+  | 'admin.moderation.duplicateSr'
+  | 'admin.moderation.openProposal'
+  | 'admin.moderation.empty.title'
+  | 'admin.moderation.empty.description'
+  | 'admin.moderation.empty.filteredTitle'
+  | 'admin.moderation.empty.filteredDescription'
+  | 'admin.moderation.loadError'
+  | 'admin.moderation.detail.back'
+  | 'admin.moderation.detail.meta'
+  | 'admin.moderation.detail.notFoundTitle'
+  | 'admin.moderation.detail.notFoundDescription'
+  | 'admin.moderation.detail.loadError'
+  | 'admin.moderation.detail.actions.reject'
+  | 'admin.moderation.detail.actions.link'
+  | 'admin.moderation.detail.actions.approve'
+  | 'admin.moderation.detail.banners.onSaleTitle'
+  | 'admin.moderation.detail.banners.onSaleDescription'
+  | 'admin.moderation.detail.banners.activeTitle'
+  | 'admin.moderation.detail.banners.activeDescription'
+  | 'admin.moderation.detail.banners.closed'
+  | 'admin.moderation.detail.comparison.title'
+  | 'admin.moderation.detail.comparison.volumeDiff'
+  | 'admin.moderation.detail.comparison.generic'
+  | 'admin.moderation.detail.comparison.tableLabel'
+  | 'admin.moderation.detail.comparison.columns.product'
+  | 'admin.moderation.detail.comparison.columns.similarity'
+  | 'admin.moderation.detail.comparison.columns.gtin'
+  | 'admin.moderation.detail.comparison.columns.volume'
+  | 'admin.moderation.detail.comparison.columns.ph'
+  | 'admin.moderation.detail.comparison.columns.weight'
+  | 'admin.moderation.detail.comparison.proposalRow'
+  | 'admin.moderation.detail.comparison.similar'
+  | 'admin.moderation.detail.data.title'
+  | 'admin.moderation.detail.data.brand'
+  | 'admin.moderation.detail.data.category'
+  | 'admin.moderation.detail.data.unit'
+  | 'admin.moderation.detail.data.pallet'
+  | 'admin.moderation.detail.data.palletValue'
+  | 'admin.moderation.detail.data.sds'
+  | 'admin.moderation.detail.data.sdsAttached'
+  | 'admin.moderation.detail.data.sdsMissing'
+  | 'admin.moderation.detail.data.seller'
+  | 'admin.moderation.detail.data.sellerScore'
+  | 'admin.moderation.detail.photos.title'
+  | 'admin.moderation.detail.photos.uploaded'
+  | 'admin.moderation.detail.photos.uploadedSr'
+  | 'admin.moderation.detail.toasts.approved'
+  | 'admin.moderation.detail.toasts.linked'
+  | 'admin.moderation.detail.toasts.rejected'
+  | 'admin.moderation.approve.title'
+  | 'admin.moderation.approve.description'
+  | 'admin.moderation.approve.name'
+  | 'admin.moderation.approve.category'
+  | 'admin.moderation.approve.categoryPlaceholder'
+  | 'admin.moderation.approve.volume'
+  | 'admin.moderation.approve.note'
+  | 'admin.moderation.approve.nameRequired'
+  | 'admin.moderation.approve.categoryRequired'
+  | 'admin.moderation.approve.volumeInvalid'
+  | 'admin.moderation.approve.submit'
+  | 'admin.moderation.link.title'
+  | 'admin.moderation.link.description'
+  | 'admin.moderation.link.target'
+  | 'admin.moderation.link.targetOption'
+  | 'admin.moderation.link.offers'
+  | 'admin.moderation.link.offersValue'
+  | 'admin.moderation.link.orders'
+  | 'admin.moderation.link.proposal'
+  | 'admin.moderation.link.proposalValue'
+  | 'admin.moderation.link.volumeWarnTitle'
+  | 'admin.moderation.link.volumeWarnDescription'
+  | 'admin.moderation.link.submit'
+  | 'admin.moderation.reject.title'
+  | 'admin.moderation.reject.description'
+  | 'admin.moderation.reject.reason'
+  | 'admin.moderation.reject.reasonPlaceholder'
+  | 'admin.moderation.reject.reasons.DUPLICATE'
+  | 'admin.moderation.reject.reasons.INCOMPLETE'
+  | 'admin.moderation.reject.reasons.WRONG_CATEGORY'
+  | 'admin.moderation.reject.reasons.POLICY'
+  | 'admin.moderation.reject.reasons.OTHER'
+  | 'admin.moderation.reject.comment'
+  | 'admin.moderation.reject.commentDefault'
+  | 'admin.moderation.reject.commentRequired'
+  | 'admin.moderation.reject.reasonRequired'
+  | 'admin.moderation.reject.note'
+  | 'admin.moderation.reject.submit'
+  | 'admin.moderation.errors.MERGE_CYCLE.title'
+  | 'admin.moderation.errors.MERGE_CYCLE.description'
   | 'auth.login'
   | 'auth.register'
   | 'auth.logout'
@@ -5065,56 +8549,6 @@ export type TranslationPath =
   | 'buyer.catalog.actions.cannotAddTitle'
   | 'buyer.catalog.actions.noSupplierNote'
   | 'buyer.catalog.actions.addedSuccess'
-  | 'buyer.cart.title'
-  | 'buyer.cart.subtitle'
-  | 'buyer.cart.clearAll'
-  | 'buyer.cart.empty.title'
-  | 'buyer.cart.empty.description'
-  | 'buyer.cart.empty.goToCatalog'
-  | 'buyer.cart.vendor.title'
-  | 'buyer.cart.vendor.remove'
-  | 'buyer.cart.vendor.removeVendorConfirmTitle'
-  | 'buyer.cart.vendor.removeVendorConfirmDesc'
-  | 'buyer.cart.vendor.removeVendorConfirmAction'
-  | 'buyer.cart.vendor.removeVendorConfirmCancel'
-  | 'buyer.cart.vendor.removedSuccess'
-  | 'buyer.cart.item.priceLabel'
-  | 'buyer.cart.item.batchWeight'
-  | 'buyer.cart.item.moq'
-  | 'buyer.cart.item.removeAria'
-  | 'buyer.cart.item.removeTitle'
-  | 'buyer.cart.item.decreaseAria'
-  | 'buyer.cart.item.decreaseTitle'
-  | 'buyer.cart.item.decreaseMinTitle'
-  | 'buyer.cart.item.increaseAria'
-  | 'buyer.cart.item.increaseTitle'
-  | 'buyer.cart.item.qtyLabel'
-  | 'buyer.cart.item.subtotal'
-  | 'buyer.cart.vendorFooter.shipmentWeight'
-  | 'buyer.cart.vendorFooter.net'
-  | 'buyer.cart.vendorFooter.vat'
-  | 'buyer.cart.vendorFooter.gross'
-  | 'buyer.cart.summary.title'
-  | 'buyer.cart.summary.lines'
-  | 'buyer.cart.summary.linesValue'
-  | 'buyer.cart.summary.totalUnits'
-  | 'buyer.cart.summary.units'
-  | 'buyer.cart.summary.unitsShort'
-  | 'buyer.cart.summary.cargoWeight'
-  | 'buyer.cart.summary.weightValue'
-  | 'buyer.cart.summary.shipments'
-  | 'buyer.cart.summary.shipmentsValue'
-  | 'buyer.cart.summary.net'
-  | 'buyer.cart.summary.vat'
-  | 'buyer.cart.summary.total'
-  | 'buyer.cart.summary.credit'
-  | 'buyer.cart.summary.checkout'
-  | 'buyer.cart.summary.backToCatalog'
-  | 'buyer.cart.confirmClear.title'
-  | 'buyer.cart.confirmClear.description'
-  | 'buyer.cart.confirmClear.confirm'
-  | 'buyer.cart.confirmClear.cancel'
-  | 'buyer.cart.confirmClear.success'
   | 'buyer.orders.title'
   | 'buyer.orders.subtitle'
   | 'buyer.orders.createOrder'
@@ -5171,47 +8605,6 @@ export type TranslationPath =
   | 'buyer.orders.create.errors.customerRequired'
   | 'buyer.orders.create.errors.destinationRequired'
   | 'buyer.orders.create.errors.minOneItem'
-  | 'buyer.orderDetail.backToOrders'
-  | 'buyer.orderDetail.advance'
-  | 'buyer.orderDetail.lifecycle.title'
-  | 'buyer.orderDetail.lifecycle.stepsAria'
-  | 'buyer.orderDetail.lifecycle.exceptionNote'
-  | 'buyer.orderDetail.items.title'
-  | 'buyer.orderDetail.items.caption'
-  | 'buyer.orderDetail.items.unit'
-  | 'buyer.orderDetail.items.item'
-  | 'buyer.orderDetail.items.brand'
-  | 'buyer.orderDetail.items.qty'
-  | 'buyer.orderDetail.items.unitPrice'
-  | 'buyer.orderDetail.items.vat'
-  | 'buyer.orderDetail.items.gross'
-  | 'buyer.orderDetail.items.orderTotal'
-  | 'buyer.orderDetail.delivery.title'
-  | 'buyer.orderDetail.delivery.customer'
-  | 'buyer.orderDetail.delivery.destination'
-  | 'buyer.orderDetail.delivery.incoterms'
-  | 'buyer.orderDetail.delivery.slaTarget'
-  | 'buyer.orderDetail.delivery.transitLimit'
-  | 'buyer.orderDetail.delivery.transitHours'
-  | 'buyer.orderDetail.delivery.otif'
-  | 'buyer.orderDetail.delivery.otifPercent'
-  | 'buyer.orderDetail.delivery.createdAt'
-  | 'buyer.orderDetail.rma.open'
-  | 'buyer.orderDetail.rma.title'
-  | 'buyer.orderDetail.rma.description'
-  | 'buyer.orderDetail.rma.reasonLabel'
-  | 'buyer.orderDetail.rma.reasonDamaged'
-  | 'buyer.orderDetail.rma.reasonShortage'
-  | 'buyer.orderDetail.rma.reasonWrongSku'
-  | 'buyer.orderDetail.rma.skuLabel'
-  | 'buyer.orderDetail.rma.skuPlaceholder'
-  | 'buyer.orderDetail.rma.qtyLabel'
-  | 'buyer.orderDetail.rma.notesLabel'
-  | 'buyer.orderDetail.rma.notesPlaceholder'
-  | 'buyer.orderDetail.rma.submit'
-  | 'buyer.orderDetail.rma.reasonRequired'
-  | 'buyer.orderDetail.rma.skuRequired'
-  | 'buyer.orderDetail.rma.qtyMin'
   | 'buyer.invoices.netAmount'
   | 'buyer.invoices.netHint'
   | 'buyer.invoices.vatAmount'
@@ -5248,30 +8641,6 @@ export type TranslationPath =
   | 'buyer.invoiceDetail.net'
   | 'buyer.invoiceDetail.vat'
   | 'buyer.invoiceDetail.gross'
-  | 'buyer.productDetail.backToCatalog'
-  | 'buyer.productDetail.loading'
-  | 'buyer.productDetail.error'
-  | 'buyer.productDetail.notFound'
-  | 'buyer.productDetail.category'
-  | 'buyer.productDetail.brand'
-  | 'buyer.productDetail.manufacturer'
-  | 'buyer.productDetail.dimensions'
-  | 'buyer.productDetail.unitWeight'
-  | 'buyer.productDetail.warehouse'
-  | 'buyer.productDetail.available'
-  | 'buyer.productDetail.moq'
-  | 'buyer.productDetail.supplier'
-  | 'buyer.productDetail.purchase'
-  | 'buyer.productDetail.perUnit'
-  | 'buyer.productDetail.qtyLabel'
-  | 'buyer.productDetail.qtyAriaLabel'
-  | 'buyer.productDetail.moqHint'
-  | 'buyer.productDetail.addToCart'
-  | 'buyer.productDetail.noSupplier'
-  | 'buyer.productDetail.unavailable'
-  | 'buyer.productDetail.moqError'
-  | 'buyer.productDetail.addedSuccess'
-  | 'buyer.productDetail.specs'
   | 'buyer.settings.title'
   | 'buyer.settings.subtitle'
   | 'buyer.settings.identityTitle'
@@ -5487,52 +8856,467 @@ export type TranslationPath =
   | 'buyer.requests.create.unit.m3'
   | 'buyer.requests.create.unit.boxes'
   | 'buyer.requests.create.unit.units'
-  | 'buyer.checkout.crumb'
-  | 'buyer.checkout.title'
-  | 'buyer.checkout.subtitle'
-  | 'buyer.checkout.backToCart'
-  | 'buyer.checkout.totalAria'
-  | 'buyer.checkout.draftNotice'
-  | 'buyer.checkout.placeOrder'
-  | 'buyer.checkout.submitting'
-  | 'buyer.checkout.error'
-  | 'buyer.checkout.address.title'
-  | 'buyer.checkout.address.streetLabel'
-  | 'buyer.checkout.address.streetPlaceholder'
-  | 'buyer.checkout.address.cityLabel'
-  | 'buyer.checkout.address.cityPlaceholder'
-  | 'buyer.checkout.address.hint'
-  | 'buyer.checkout.logistics.title'
-  | 'buyer.checkout.logistics.incotermsLabel'
-  | 'buyer.checkout.logistics.incotermsAria'
-  | 'buyer.checkout.logistics.windowLabel'
-  | 'buyer.checkout.logistics.windowAria'
-  | 'buyer.checkout.incoterms.dap.title'
-  | 'buyer.checkout.incoterms.dap.desc'
-  | 'buyer.checkout.incoterms.exw.title'
-  | 'buyer.checkout.incoterms.exw.desc'
-  | 'buyer.checkout.window.standard.title'
-  | 'buyer.checkout.window.standard.desc'
-  | 'buyer.checkout.window.morning.title'
-  | 'buyer.checkout.window.morning.desc'
-  | 'buyer.checkout.window.afternoon.title'
-  | 'buyer.checkout.window.afternoon.desc'
-  | 'buyer.checkout.tailgate.label'
-  | 'buyer.checkout.tailgate.hint'
-  | 'buyer.checkout.payment.title'
-  | 'buyer.checkout.payment.ariaLabel'
-  | 'buyer.checkout.payment.net30.title'
-  | 'buyer.checkout.payment.net30.desc'
-  | 'buyer.checkout.payment.split.title'
-  | 'buyer.checkout.payment.split.desc'
-  | 'buyer.checkout.payment.card.title'
-  | 'buyer.checkout.payment.card.desc'
-  | 'buyer.checkout.notes.label'
-  | 'buyer.checkout.notes.placeholder'
-  | 'buyer.checkout.summary.title'
-  | 'buyer.checkout.summary.shipmentsHeading'
-  | 'buyer.checkout.group.itemsCount'
-  | 'buyer.checkout.group.weight'
+  | 'buyer.menu.dashboard'
+  | 'buyer.menu.catalog'
+  | 'buyer.menu.cart'
+  | 'buyer.menu.orders'
+  | 'buyer.menu.rfq'
+  | 'buyer.menu.invoices'
+  | 'buyer.menu.claims'
+  | 'buyer.menu.contracts'
+  | 'buyer.menu.settings'
+  | 'buyer.totals.summary'
+  | 'buyer.totals.net'
+  | 'buyer.totals.vat'
+  | 'buyer.totals.gross'
+  | 'buyer.totals.delivery'
+  | 'buyer.totals.goodsNet'
+  | 'buyer.errors.generic.title'
+  | 'buyer.errors.generic.description'
+  | 'buyer.errors.COMPANY_NOT_VERIFIED.title'
+  | 'buyer.errors.COMPANY_NOT_VERIFIED.description'
+  | 'buyer.errors.GEO_MISSING.title'
+  | 'buyer.errors.GEO_MISSING.description'
+  | 'buyer.errors.OFFER_QTY_RULE.title'
+  | 'buyer.errors.OFFER_QTY_RULE.description'
+  | 'buyer.errors.OFFER_QTY_RULE.short'
+  | 'buyer.errors.DELIVERY_QUOTE_CHANGED.title'
+  | 'buyer.errors.DELIVERY_QUOTE_CHANGED.description'
+  | 'buyer.errors.ORDER_RISK_TOO_MANY_UNPAID.title'
+  | 'buyer.errors.ORDER_RISK_TOO_MANY_UNPAID.description'
+  | 'buyer.errors.ORDER_INVALID_TRANSITION.title'
+  | 'buyer.errors.ORDER_INVALID_TRANSITION.description'
+  | 'buyer.errors.PAYMENT_AMOUNT_EXCEEDS_BALANCE.title'
+  | 'buyer.errors.PAYMENT_AMOUNT_EXCEEDS_BALANCE.description'
+  | 'buyer.errors.INVOICE_NOT_PAYABLE.title'
+  | 'buyer.errors.INVOICE_NOT_PAYABLE.description'
+  | 'buyer.errors.DISPUTE_EXISTS.title'
+  | 'buyer.errors.DISPUTE_EXISTS.description'
+  | 'buyer.errors.DISPUTE_WINDOW_CLOSED.title'
+  | 'buyer.errors.DISPUTE_WINDOW_CLOSED.description'
+  | 'buyer.errors.IDEMPOTENCY_IN_PROGRESS.title'
+  | 'buyer.errors.IDEMPOTENCY_IN_PROGRESS.description'
+  | 'buyer.errors.CATALOG_SKU_INACTIVE.title'
+  | 'buyer.errors.CATALOG_SKU_INACTIVE.description'
+  | 'buyer.catalogPage.title'
+  | 'buyer.catalogPage.subtitle_one'
+  | 'buyer.catalogPage.subtitle'
+  | 'buyer.catalogPage.subtitle_few'
+  | 'buyer.catalogPage.subtitle_many'
+  | 'buyer.catalogPage.subtitle_other'
+  | 'buyer.catalogPage.viewTable'
+  | 'buyer.catalogPage.viewTiles'
+  | 'buyer.catalogPage.cart'
+  | 'buyer.catalogPage.searchPlaceholder'
+  | 'buyer.catalogPage.results'
+  | 'buyer.catalogPage.facet.category'
+  | 'buyer.catalogPage.facet.seller'
+  | 'buyer.catalogPage.facet.availability'
+  | 'buyer.catalogPage.facet.all'
+  | 'buyer.catalogPage.facet.any'
+  | 'buyer.catalogPage.inStockOnly'
+  | 'buyer.catalogPage.sort.label'
+  | 'buyer.catalogPage.sort.relevance'
+  | 'buyer.catalogPage.sort.priceAsc'
+  | 'buyer.catalogPage.sort.priceDesc'
+  | 'buyer.catalogPage.bestOffer'
+  | 'buyer.catalogPage.verified'
+  | 'buyer.catalogPage.unverified'
+  | 'buyer.catalogPage.from'
+  | 'buyer.catalogPage.netPrice'
+  | 'buyer.catalogPage.offers'
+  | 'buyer.catalogPage.sellers_one'
+  | 'buyer.catalogPage.sellers'
+  | 'buyer.catalogPage.sellers_few'
+  | 'buyer.catalogPage.sellers_many'
+  | 'buyer.catalogPage.sellers_other'
+  | 'buyer.catalogPage.availability'
+  | 'buyer.catalogPage.warehouses_one'
+  | 'buyer.catalogPage.warehouses'
+  | 'buyer.catalogPage.warehouses_few'
+  | 'buyer.catalogPage.warehouses_many'
+  | 'buyer.catalogPage.warehouses_other'
+  | 'buyer.catalogPage.unavailable'
+  | 'buyer.catalogPage.details'
+  | 'buyer.catalogPage.add'
+  | 'buyer.catalogPage.addAria'
+  | 'buyer.catalogPage.table.product'
+  | 'buyer.catalogPage.table.from'
+  | 'buyer.catalogPage.empty.title'
+  | 'buyer.catalogPage.empty.titleNoQuery'
+  | 'buyer.catalogPage.empty.description'
+  | 'buyer.catalogPage.empty.clear'
+  | 'buyer.catalogPage.empty.ask'
+  | 'buyer.product.back'
+  | 'buyer.product.notFound'
+  | 'buyer.product.photo.title'
+  | 'buyer.product.photo.description_one'
+  | 'buyer.product.photo.description'
+  | 'buyer.product.photo.description_few'
+  | 'buyer.product.photo.description_many'
+  | 'buyer.product.photo.description_other'
+  | 'buyer.product.params'
+  | 'buyer.product.offersTitle'
+  | 'buyer.product.offersTable.seller'
+  | 'buyer.product.offersTable.price'
+  | 'buyer.product.offersTable.source'
+  | 'buyer.product.offersTable.stock'
+  | 'buyer.product.offersTable.delivery'
+  | 'buyer.product.tierFrom'
+  | 'buyer.product.addFromSeller'
+  | 'buyer.product.priorityHint'
+  | 'buyer.product.showTiers'
+  | 'buyer.product.hideTiers'
+  | 'buyer.product.tiersTitle'
+  | 'buyer.product.provisional.title'
+  | 'buyer.product.provisional.description'
+  | 'buyer.product.merged.title'
+  | 'buyer.product.merged.description'
+  | 'buyer.product.noOffers.title'
+  | 'buyer.product.noOffers.description'
+  | 'buyer.product.noOffers.ask'
+  | 'buyer.addToCart.title'
+  | 'buyer.addToCart.titleUpdate'
+  | 'buyer.addToCart.subtitle'
+  | 'buyer.addToCart.quantity'
+  | 'buyer.addToCart.rule'
+  | 'buyer.addToCart.unitPrice'
+  | 'buyer.addToCart.unitPriceTier'
+  | 'buyer.addToCart.priceSource'
+  | 'buyer.addToCart.deliveryFrom'
+  | 'buyer.addToCart.setNearest'
+  | 'buyer.addToCart.submit'
+  | 'buyer.addToCart.submitUpdate'
+  | 'buyer.addToCart.toastAdded'
+  | 'buyer.addToCart.toastUpdated'
+  | 'buyer.addToCart.toastDescription'
+  | 'buyer.basket.title'
+  | 'buyer.basket.subtitle_one'
+  | 'buyer.basket.subtitle'
+  | 'buyer.basket.subtitle_few'
+  | 'buyer.basket.subtitle_many'
+  | 'buyer.basket.subtitle_other'
+  | 'buyer.basket.toRfq'
+  | 'buyer.basket.continue'
+  | 'buyer.basket.priceChanged.title'
+  | 'buyer.basket.priceChanged.line'
+  | 'buyer.basket.unavailable.title'
+  | 'buyer.basket.unavailable.description'
+  | 'buyer.basket.unavailableChip'
+  | 'buyer.basket.verified'
+  | 'buyer.basket.sellerMeta'
+  | 'buyer.basket.table.product'
+  | 'buyer.basket.table.quantity'
+  | 'buyer.basket.table.unitPrice'
+  | 'buyer.basket.table.net'
+  | 'buyer.basket.changeQty'
+  | 'buyer.basket.remove'
+  | 'buyer.basket.removed'
+  | 'buyer.basket.linesCount'
+  | 'buyer.basket.deliveryNextStep'
+  | 'buyer.basket.toCheckout'
+  | 'buyer.basket.reservationHint'
+  | 'buyer.basket.empty.title'
+  | 'buyer.basket.empty.description'
+  | 'buyer.basket.empty.cta'
+  | 'buyer.checkoutPage.crumb'
+  | 'buyer.checkoutPage.back'
+  | 'buyer.checkoutPage.title'
+  | 'buyer.checkoutPage.subtitle'
+  | 'buyer.checkoutPage.address'
+  | 'buyer.checkoutPage.location'
+  | 'buyer.checkoutPage.addLocation'
+  | 'buyer.checkoutPage.sellerTitle_one'
+  | 'buyer.checkoutPage.sellerTitle'
+  | 'buyer.checkoutPage.sellerTitle_few'
+  | 'buyer.checkoutPage.sellerTitle_many'
+  | 'buyer.checkoutPage.sellerTitle_other'
+  | 'buyer.checkoutPage.vehicle'
+  | 'buyer.checkoutPage.earliest'
+  | 'buyer.checkoutPage.windowsLabel'
+  | 'buyer.checkoutPage.deliveryPrice'
+  | 'buyer.checkoutPage.estimated'
+  | 'buyer.checkoutPage.costDetails'
+  | 'buyer.checkoutPage.deliveryFor_one'
+  | 'buyer.checkoutPage.deliveryFor'
+  | 'buyer.checkoutPage.deliveryFor_few'
+  | 'buyer.checkoutPage.deliveryFor_many'
+  | 'buyer.checkoutPage.deliveryFor_other'
+  | 'buyer.checkoutPage.ordersHint_one'
+  | 'buyer.checkoutPage.ordersHint'
+  | 'buyer.checkoutPage.ordersHint_few'
+  | 'buyer.checkoutPage.ordersHint_many'
+  | 'buyer.checkoutPage.ordersHint_other'
+  | 'buyer.checkoutPage.submit'
+  | 'buyer.checkoutPage.placedToast_one'
+  | 'buyer.checkoutPage.placedToast'
+  | 'buyer.checkoutPage.placedToast_few'
+  | 'buyer.checkoutPage.placedToast_many'
+  | 'buyer.checkoutPage.placedToast_other'
+  | 'buyer.checkoutPage.quoting.title'
+  | 'buyer.checkoutPage.quoting.description'
+  | 'buyer.checkoutPage.fallback.title'
+  | 'buyer.checkoutPage.fallback.description'
+  | 'buyer.costDialog.title'
+  | 'buyer.costDialog.subtitle'
+  | 'buyer.costDialog.hu'
+  | 'buyer.costDialog.vehicle'
+  | 'buyer.costDialog.route'
+  | 'buyer.costDialog.distanceSource'
+  | 'buyer.costDialog.solo'
+  | 'buyer.costDialog.soloSplit'
+  | 'buyer.costDialog.share'
+  | 'buyer.costDialog.coefficient'
+  | 'buyer.costDialog.price'
+  | 'buyer.costDialog.savings'
+  | 'buyer.costDialog.hint'
+  | 'buyer.costDialog.fallback.title'
+  | 'buyer.costDialog.fallback.description'
+  | 'buyer.quoteChanged.title'
+  | 'buyer.quoteChanged.description'
+  | 'buyer.quoteChanged.accept'
+  | 'buyer.quoteChanged.back'
+  | 'buyer.placed.crumb'
+  | 'buyer.placed.title'
+  | 'buyer.placed.subtitle_one'
+  | 'buyer.placed.subtitle'
+  | 'buyer.placed.subtitle_few'
+  | 'buyer.placed.subtitle_many'
+  | 'buyer.placed.subtitle_other'
+  | 'buyer.placed.backToCatalog'
+  | 'buyer.placed.reserved.title'
+  | 'buyer.placed.reserved.description'
+  | 'buyer.placed.reserving.title'
+  | 'buyer.placed.reserving.description'
+  | 'buyer.placed.risk.title'
+  | 'buyer.placed.risk.description'
+  | 'buyer.placed.outOfStock.title'
+  | 'buyer.placed.outOfStock.description'
+  | 'buyer.placed.table.order'
+  | 'buyer.placed.table.seller'
+  | 'buyer.placed.table.lines'
+  | 'buyer.placed.table.status'
+  | 'buyer.placed.table.delivery'
+  | 'buyer.placed.table.due'
+  | 'buyer.placed.open'
+  | 'buyer.placed.payOne'
+  | 'buyer.placed.nextSteps.title'
+  | 'buyer.placed.nextSteps.pay.title'
+  | 'buyer.placed.nextSteps.pay.description'
+  | 'buyer.placed.nextSteps.prepare.title'
+  | 'buyer.placed.nextSteps.prepare.description'
+  | 'buyer.placed.nextSteps.delivery.title'
+  | 'buyer.placed.nextSteps.delivery.description'
+  | 'buyer.placed.dueTitle'
+  | 'buyer.placed.goods'
+  | 'buyer.placed.delivery'
+  | 'buyer.placed.countdown'
+  | 'buyer.placed.payNow'
+  | 'buyer.placed.empty.title'
+  | 'buyer.placed.empty.description'
+  | 'buyer.pay.title'
+  | 'buyer.pay.subtitle'
+  | 'buyer.pay.goods'
+  | 'buyer.pay.transport'
+  | 'buyer.pay.pending'
+  | 'buyer.pay.due'
+  | 'buyer.pay.amount'
+  | 'buyer.pay.full'
+  | 'buyer.pay.part'
+  | 'buyer.pay.partHint'
+  | 'buyer.pay.partLabel'
+  | 'buyer.pay.partMin'
+  | 'buyer.pay.method'
+  | 'buyer.pay.methods.card'
+  | 'buyer.pay.methods.cardHint'
+  | 'buyer.pay.methods.p24'
+  | 'buyer.pay.methods.p24Hint'
+  | 'buyer.pay.methods.transfer'
+  | 'buyer.pay.methods.transferHint'
+  | 'buyer.pay.stripeHint'
+  | 'buyer.pay.byTransfer'
+  | 'buyer.pay.submit'
+  | 'buyer.pay.transferData'
+  | 'buyer.stripe.title'
+  | 'buyer.stripe.testMode'
+  | 'buyer.stripe.amount'
+  | 'buyer.stripe.email'
+  | 'buyer.stripe.card'
+  | 'buyer.stripe.expiry'
+  | 'buyer.stripe.cvc'
+  | 'buyer.stripe.name'
+  | 'buyer.stripe.declineHint'
+  | 'buyer.stripe.pay'
+  | 'buyer.stripe.cancel'
+  | 'buyer.stripe.footer'
+  | 'buyer.stripe.notFound'
+  | 'buyer.stripe.alreadyDone'
+  | 'buyer.stripe.toResult'
+  | 'buyer.paymentResult.crumb'
+  | 'buyer.paymentResult.notFound'
+  | 'buyer.paymentResult.waiting.title'
+  | 'buyer.paymentResult.waiting.description'
+  | 'buyer.paymentResult.success.title'
+  | 'buyer.paymentResult.success.description'
+  | 'buyer.paymentResult.partial.title'
+  | 'buyer.paymentResult.partial.description'
+  | 'buyer.paymentResult.failed.title'
+  | 'buyer.paymentResult.failed.description'
+  | 'buyer.paymentResult.failed.banner'
+  | 'buyer.paymentResult.cancelled.title'
+  | 'buyer.paymentResult.cancelled.description'
+  | 'buyer.paymentResult.cancelled.banner'
+  | 'buyer.paymentResult.toOrder'
+  | 'buyer.paymentResult.receipt'
+  | 'buyer.paymentResult.retry'
+  | 'buyer.paymentResult.downloading'
+  | 'buyer.paymentResult.method'
+  | 'buyer.paymentResult.date'
+  | 'buyer.paymentResult.invoice'
+  | 'buyer.paymentResult.status'
+  | 'buyer.paymentResult.unpaid'
+  | 'buyer.paymentResult.methods.card'
+  | 'buyer.paymentResult.methods.p24'
+  | 'buyer.paymentResult.methods.transfer'
+  | 'buyer.order.back'
+  | 'buyer.order.notFound'
+  | 'buyer.order.meta'
+  | 'buyer.order.tabsLabel'
+  | 'buyer.order.tabs.overview'
+  | 'buyer.order.tabs.lines'
+  | 'buyer.order.tabs.delivery'
+  | 'buyer.order.tabs.invoices'
+  | 'buyer.order.tabs.dispute'
+  | 'buyer.order.progress'
+  | 'buyer.order.priceSource'
+  | 'buyer.order.pay'
+  | 'buyer.order.retryPayment'
+  | 'buyer.order.cancel'
+  | 'buyer.order.track'
+  | 'buyer.order.pod'
+  | 'buyer.order.confirmReceipt'
+  | 'buyer.order.openDispute'
+  | 'buyer.order.transportDoc'
+  | 'buyer.order.downloading'
+  | 'buyer.order.deliveryNet'
+  | 'buyer.order.paid'
+  | 'buyer.order.delivery'
+  | 'buyer.order.shipment'
+  | 'buyer.order.trip'
+  | 'buyer.order.deliveredAt'
+  | 'buyer.order.receivedBy'
+  | 'buyer.order.window'
+  | 'buyer.order.address'
+  | 'buyer.order.seller'
+  | 'buyer.order.company'
+  | 'buyer.order.reliability'
+  | 'buyer.order.shipmentTitle'
+  | 'buyer.order.noShipment.title'
+  | 'buyer.order.noShipment.description'
+  | 'buyer.order.noDispute.title'
+  | 'buyer.order.noDispute.description'
+  | 'buyer.order.disputeTitle'
+  | 'buyer.order.disputeNumber'
+  | 'buyer.order.disputeOpen'
+  | 'buyer.order.invoices.number'
+  | 'buyer.order.invoices.kind'
+  | 'buyer.order.invoices.gross'
+  | 'buyer.order.invoices.kinds.GOODS'
+  | 'buyer.order.invoices.kinds.TRANSPORT'
+  | 'buyer.order.demo.title'
+  | 'buyer.order.demo.description'
+  | 'buyer.order.demo.next'
+  | 'buyer.order.banner.risk.title'
+  | 'buyer.order.banner.risk.description'
+  | 'buyer.order.banner.awaiting.title'
+  | 'buyer.order.banner.awaiting.description'
+  | 'buyer.order.banner.failed.title'
+  | 'buyer.order.banner.failed.description'
+  | 'buyer.order.banner.paid.title'
+  | 'buyer.order.banner.paid.description'
+  | 'buyer.order.banner.processing.title'
+  | 'buyer.order.banner.processing.description'
+  | 'buyer.order.banner.shipped.title'
+  | 'buyer.order.banner.shipped.description'
+  | 'buyer.order.banner.delivered.title'
+  | 'buyer.order.banner.delivered.description'
+  | 'buyer.order.banner.disputed.title'
+  | 'buyer.order.banner.disputed.description'
+  | 'buyer.order.banner.completed.title'
+  | 'buyer.order.banner.completed.description'
+  | 'buyer.order.banner.cancelled.title'
+  | 'buyer.order.banner.cancelled.reason'
+  | 'buyer.order.banner.outOfStock.title'
+  | 'buyer.order.banner.outOfStock.description'
+  | 'buyer.cancelDialog.title'
+  | 'buyer.cancelDialog.confirm'
+  | 'buyer.cancelDialog.keep'
+  | 'buyer.cancelDialog.disputeInstead'
+  | 'buyer.cancelDialog.pickedUp'
+  | 'buyer.cancelDialog.beforePayment'
+  | 'buyer.cancelDialog.beforePaymentValue'
+  | 'buyer.cancelDialog.afterPayment'
+  | 'buyer.cancelDialog.afterPaymentValue'
+  | 'buyer.cancelDialog.afterPickup'
+  | 'buyer.cancelDialog.afterPickupValue'
+  | 'buyer.cancelDialog.reason'
+  | 'buyer.cancelDialog.toast'
+  | 'buyer.cancelDialog.reasons.demandChanged'
+  | 'buyer.cancelDialog.reasons.wrongItems'
+  | 'buyer.cancelDialog.reasons.betterOffer'
+  | 'buyer.cancelDialog.reasons.deliveryTooLate'
+  | 'buyer.cancelDialog.reasons.other'
+  | 'buyer.confirmDialog.title'
+  | 'buyer.confirmDialog.description'
+  | 'buyer.confirmDialog.descriptionNoPod'
+  | 'buyer.confirmDialog.confirm'
+  | 'buyer.confirmDialog.dispute'
+  | 'buyer.confirmDialog.toast'
+  | 'buyer.disputeDialog.title'
+  | 'buyer.disputeDialog.subtitle'
+  | 'buyer.disputeDialog.reason'
+  | 'buyer.disputeDialog.line'
+  | 'buyer.disputeDialog.quantity'
+  | 'buyer.disputeDialog.claim'
+  | 'buyer.disputeDialog.claimValue'
+  | 'buyer.disputeDialog.claimHint'
+  | 'buyer.disputeDialog.description'
+  | 'buyer.disputeDialog.photos'
+  | 'buyer.disputeDialog.descriptionMin'
+  | 'buyer.disputeDialog.required'
+  | 'buyer.disputeDialog.submit'
+  | 'buyer.disputeDialog.toast'
+  | 'buyer.disputeDialog.reasons.shortage'
+  | 'buyer.disputeDialog.reasons.damage'
+  | 'buyer.disputeDialog.reasons.mismatch'
+  | 'buyer.disputeDialog.reasons.other'
+  | 'buyer.podDialog.title'
+  | 'buyer.podDialog.trip'
+  | 'buyer.podDialog.signature'
+  | 'buyer.podDialog.signatureAlt'
+  | 'buyer.podDialog.photos'
+  | 'buyer.podDialog.photo'
+  | 'buyer.podDialog.shortage'
+  | 'buyer.podDialog.receivedBy'
+  | 'buyer.podDialog.time'
+  | 'buyer.podDialog.seal'
+  | 'buyer.podDialog.units'
+  | 'buyer.podDialog.download'
+  | 'buyer.podDialog.downloading'
+  | 'buyer.tracking.title'
+  | 'buyer.tracking.mapLabel'
+  | 'buyer.tracking.stops'
+  | 'buyer.tracking.delayTitle'
+  | 'buyer.tracking.delayDescription'
+  | 'buyer.tracking.onTime'
+  | 'buyer.tracking.tilesTitle'
+  | 'buyer.tracking.tilesDescription'
+  | 'buyer.tracking.etaShort'
+  | 'buyer.tracking.window'
+  | 'buyer.tracking.pickedUp'
+  | 'buyer.tracking.delivered'
+  | 'buyer.tracking.eta'
+  | 'buyer.tracking.late'
   | 'common.loading'
   | 'common.error'
   | 'common.success'
@@ -5888,29 +9672,232 @@ export type TranslationPath =
   | 'employee.status.pending'
   | 'employee.status.invited'
   | 'company.onboarding.title'
+  | 'driver.nav.today'
+  | 'driver.nav.map'
+  | 'driver.nav.documents'
+  | 'driver.nav.finish'
+  | 'driver.common.back'
+  | 'driver.common.cancel'
+  | 'driver.common.comment'
+  | 'driver.common.reason'
+  | 'driver.common.duration'
+  | 'driver.common.km'
+  | 'driver.common.loadError'
+  | 'driver.common.photosRequired'
+  | 'driver.common.callTo'
+  | 'driver.common.more'
   | 'driver.today.title'
-  | 'logistics.routes.title'
-  | 'logistics.routes.subtitle'
-  | 'logistics.routes.openPlanner'
-  | 'logistics.routes.openRoute'
-  | 'logistics.routes.col.code'
-  | 'logistics.routes.col.corridor'
-  | 'logistics.routes.col.vehicleDriver'
-  | 'logistics.routes.col.distanceTime'
-  | 'logistics.routes.col.stops'
-  | 'logistics.routes.col.co2'
-  | 'logistics.routes.status.inTransit'
-  | 'logistics.routes.status.planned'
-  | 'logistics.routes.status.completed'
-  | 'logistics.routeDetail.backToList'
-  | 'logistics.routeDetail.vehicle'
-  | 'logistics.routeDetail.driver'
-  | 'logistics.routeDetail.distance'
-  | 'logistics.routeDetail.duration'
-  | 'logistics.routeDetail.stops'
-  | 'logistics.routeDetail.co2'
-  | 'logistics.routeDetail.notFoundTitle'
-  | 'logistics.routeDetail.notFoundBody'
+  | 'driver.today.tripTitle'
+  | 'driver.today.subtitle'
+  | 'driver.today.stops_one'
+  | 'driver.today.stops'
+  | 'driver.today.stops_few'
+  | 'driver.today.stops_many'
+  | 'driver.today.stops_other'
+  | 'driver.today.vehicle'
+  | 'driver.today.seal'
+  | 'driver.today.start'
+  | 'driver.today.distance'
+  | 'driver.today.distanceValue'
+  | 'driver.today.stopsTitle'
+  | 'driver.today.progress'
+  | 'driver.today.startTrip'
+  | 'driver.today.finishTrip'
+  | 'driver.today.map'
+  | 'driver.today.documents'
+  | 'driver.today.emptyTitle'
+  | 'driver.today.emptyBody'
+  | 'driver.today.finishedTitle'
+  | 'driver.today.finishedBody'
+  | 'driver.today.gpsTitle'
+  | 'driver.today.gpsBody'
+  | 'driver.today.started'
+  | 'driver.today.notStartedTitle'
+  | 'driver.today.notStartedBody'
+  | 'driver.start.title'
+  | 'driver.start.description'
+  | 'driver.start.odometer'
+  | 'driver.start.odometerError'
+  | 'driver.start.checklistLabel'
+  | 'driver.start.checklistError'
+  | 'driver.start.check.lights'
+  | 'driver.start.check.safety'
+  | 'driver.start.check.documents'
+  | 'driver.start.submit'
+  | 'driver.stop.pickupTitle'
+  | 'driver.stop.deliveryTitle'
+  | 'driver.stop.subtitle'
+  | 'driver.stop.window'
+  | 'driver.stop.arrive'
+  | 'driver.stop.notArrivedTitle'
+  | 'driver.stop.notArrivedBody'
+  | 'driver.stop.arrivedTitle'
+  | 'driver.stop.arrivedPickupBody'
+  | 'driver.stop.arrivedDeliveryBody'
+  | 'driver.stop.arrivedDeliverySealOk'
+  | 'driver.stop.arrivedDeliverySealMismatch'
+  | 'driver.stop.sealRequiredTitle'
+  | 'driver.stop.sealRequiredBody'
+  | 'driver.stop.allScannedTitle'
+  | 'driver.stop.allScannedBody'
+  | 'driver.stop.partialTitle'
+  | 'driver.stop.partialBody'
+  | 'driver.stop.doneTitlePickup'
+  | 'driver.stop.doneTitleDelivery'
+  | 'driver.stop.doneBody'
+  | 'driver.stop.failedTitle'
+  | 'driver.stop.sealLabel'
+  | 'driver.stop.sealPlaceholder'
+  | 'driver.stop.sealEdit'
+  | 'driver.stop.partial'
+  | 'driver.stop.scan'
+  | 'driver.stop.finishPickup'
+  | 'driver.stop.pickupFinished'
+  | 'driver.stop.address'
+  | 'driver.stop.contact'
+  | 'driver.stop.units'
+  | 'driver.stop.seal'
+  | 'driver.stop.shipment'
+  | 'driver.stop.contactValue'
+  | 'driver.stop.unitsValue'
+  | 'driver.stop.sealOk'
+  | 'driver.stop.sealMismatch'
+  | 'driver.stop.sealUnchecked'
+  | 'driver.stop.failedDelivery'
+  | 'driver.stop.checkSeal'
+  | 'driver.stop.sealQuestion'
+  | 'driver.stop.sealYes'
+  | 'driver.stop.sealNo'
+  | 'driver.stop.pod'
+  | 'driver.stop.unitDetail'
+  | 'driver.stop.notFoundTitle'
+  | 'driver.stop.notFoundBody'
+  | 'driver.seal.title'
+  | 'driver.seal.description'
+  | 'driver.seal.number'
+  | 'driver.seal.numberError'
+  | 'driver.seal.save'
+  | 'driver.seal.saved'
+  | 'driver.partial.title'
+  | 'driver.partial.description'
+  | 'driver.partial.unitTitle'
+  | 'driver.partial.unitDetail'
+  | 'driver.partial.missing'
+  | 'driver.partial.reasonPlaceholder'
+  | 'driver.partial.reasonError'
+  | 'driver.partial.reasons.NOT_READY'
+  | 'driver.partial.reasons.DAMAGED'
+  | 'driver.partial.reasons.NO_SPACE'
+  | 'driver.partial.note'
+  | 'driver.partial.submit'
+  | 'driver.partial.saved'
+  | 'driver.scanner.title'
+  | 'driver.scanner.subtitlePickup'
+  | 'driver.scanner.subtitleDelivery'
+  | 'driver.scanner.progressLabel'
+  | 'driver.scanner.progressValue'
+  | 'driver.scanner.unitTitle'
+  | 'driver.scanner.ok'
+  | 'driver.scanner.done'
+  | 'driver.scanner.recent'
+  | 'driver.scanner.none'
+  | 'driver.scanner.demoScan'
+  | 'driver.scanner.errors.HU_UNKNOWN.title'
+  | 'driver.scanner.errors.HU_UNKNOWN.body'
+  | 'driver.scanner.errors.HU_WRONG_STOP.title'
+  | 'driver.scanner.errors.HU_WRONG_STOP.body'
+  | 'driver.scanner.errors.HU_LOCKED.title'
+  | 'driver.scanner.errors.HU_LOCKED.body'
+  | 'driver.scanner.errors.HU_DUPLICATE.title'
+  | 'driver.scanner.errors.HU_DUPLICATE.body'
+  | 'driver.failed.title'
+  | 'driver.failed.description'
+  | 'driver.failed.reasons.NO_RECIPIENT.title'
+  | 'driver.failed.reasons.NO_RECIPIENT.description'
+  | 'driver.failed.reasons.REFUSED.title'
+  | 'driver.failed.reasons.REFUSED.description'
+  | 'driver.failed.reasons.WRONG_ADDRESS.title'
+  | 'driver.failed.reasons.WRONG_ADDRESS.description'
+  | 'driver.failed.note'
+  | 'driver.failed.submit'
+  | 'driver.failed.done'
+  | 'driver.mismatch.title'
+  | 'driver.mismatch.description'
+  | 'driver.mismatch.number'
+  | 'driver.mismatch.numberError'
+  | 'driver.mismatch.note'
+  | 'driver.mismatch.submit'
+  | 'driver.mismatch.done'
+  | 'driver.pod.title'
+  | 'driver.pod.subtitle'
+  | 'driver.pod.damage'
+  | 'driver.pod.takePhoto'
+  | 'driver.pod.submit'
+  | 'driver.pod.requiredTitle'
+  | 'driver.pod.requiredBody'
+  | 'driver.pod.offlineTitle'
+  | 'driver.pod.offlineBody'
+  | 'driver.pod.delivered'
+  | 'driver.pod.damagesTitle'
+  | 'driver.pod.damageRow'
+  | 'driver.damage.title'
+  | 'driver.damage.description'
+  | 'driver.damage.unit'
+  | 'driver.damage.unitPlaceholder'
+  | 'driver.damage.unitError'
+  | 'driver.damage.kind'
+  | 'driver.damage.kinds.DAMAGED_PACKAGING'
+  | 'driver.damage.kinds.MISSING'
+  | 'driver.damage.kinds.DAMAGED_GOODS'
+  | 'driver.damage.quantity'
+  | 'driver.damage.pcs'
+  | 'driver.damage.submit'
+  | 'driver.damage.added'
+  | 'driver.map.title'
+  | 'driver.map.subtitle'
+  | 'driver.map.subtitleDone'
+  | 'driver.map.label'
+  | 'driver.map.next'
+  | 'driver.map.nextValue'
+  | 'driver.map.address'
+  | 'driver.map.toGo'
+  | 'driver.map.toGoValue'
+  | 'driver.map.etaDetail'
+  | 'driver.map.navigate'
+  | 'driver.map.gpsTitle'
+  | 'driver.map.gpsBody'
+  | 'driver.finish.title'
+  | 'driver.finish.subtitle'
+  | 'driver.finish.okTitle'
+  | 'driver.finish.okBody'
+  | 'driver.finish.openTitle'
+  | 'driver.finish.openBody_one'
+  | 'driver.finish.openBody'
+  | 'driver.finish.openBody_few'
+  | 'driver.finish.openBody_many'
+  | 'driver.finish.openBody_other'
+  | 'driver.finish.delivered'
+  | 'driver.finish.deliveredValue'
+  | 'driver.finish.picked'
+  | 'driver.finish.pickedValue'
+  | 'driver.finish.damages'
+  | 'driver.finish.driven'
+  | 'driver.finish.time'
+  | 'driver.finish.odometer'
+  | 'driver.finish.odometerError'
+  | 'driver.finish.submit'
+  | 'driver.finish.finished'
+  | 'driver.documents.title'
+  | 'driver.documents.subtitle'
+  | 'driver.documents.signed'
+  | 'driver.documents.pdf'
+  | 'driver.documents.na'
+  | 'driver.documents.open'
+  | 'driver.documents.offlineNote'
+  | 'driver.documents.kinds.CMR'
+  | 'driver.documents.kinds.LOAD_PLAN'
+  | 'driver.documents.kinds.WZ'
+  | 'driver.documents.kinds.ADR'
   | 'logistics.fleet.title'
   | 'logistics.fleet.subtitle'
   | 'logistics.fleet.actions.addVehicle'
@@ -6062,6 +10049,330 @@ export type TranslationPath =
   | 'logistics.settings.validation.driveHoursMax'
   | 'logistics.settings.validation.fuelPricePositive'
   | 'logistics.settings.validation.co2Positive'
+  | 'logistics.nav.planner'
+  | 'logistics.nav.routes'
+  | 'logistics.common.duration'
+  | 'logistics.common.durationHours'
+  | 'logistics.common.durationMinutes'
+  | 'logistics.common.stops_one'
+  | 'logistics.common.stops'
+  | 'logistics.common.stops_few'
+  | 'logistics.common.stops_many'
+  | 'logistics.common.stops_other'
+  | 'logistics.common.trips_one'
+  | 'logistics.common.trips'
+  | 'logistics.common.trips_few'
+  | 'logistics.common.trips_many'
+  | 'logistics.common.trips_other'
+  | 'logistics.common.shipments_one'
+  | 'logistics.common.shipments'
+  | 'logistics.common.shipments_few'
+  | 'logistics.common.shipments_many'
+  | 'logistics.common.shipments_other'
+  | 'logistics.common.pallets_one'
+  | 'logistics.common.pallets'
+  | 'logistics.common.pallets_few'
+  | 'logistics.common.pallets_many'
+  | 'logistics.common.pallets_other'
+  | 'logistics.common.km'
+  | 'logistics.common.today'
+  | 'logistics.common.yesterday'
+  | 'logistics.common.dateTime'
+  | 'logistics.common.runNumber'
+  | 'logistics.common.stopName'
+  | 'logistics.common.stopKind.PICKUP'
+  | 'logistics.common.stopKind.DELIVERY'
+  | 'logistics.common.vehicleType.SEMI'
+  | 'logistics.common.vehicleType.TRUCK'
+  | 'logistics.common.vehicleType.VAN'
+  | 'logistics.common.vehicleTypeLong.SEMI'
+  | 'logistics.common.vehicleTypeLong.TRUCK'
+  | 'logistics.common.vehicleTypeLong.VAN'
+  | 'logistics.common.copyNumber'
+  | 'logistics.common.copied'
+  | 'logistics.common.conflictTitle'
+  | 'logistics.common.conflictBody'
+  | 'logistics.common.rowActions'
+  | 'logistics.planner.title'
+  | 'logistics.planner.subtitle'
+  | 'logistics.planner.subtitlePrefix'
+  | 'logistics.planner.subtitleSuffix'
+  | 'logistics.planner.changeDate'
+  | 'logistics.planner.params'
+  | 'logistics.planner.run'
+  | 'logistics.planner.kpi.label'
+  | 'logistics.planner.kpi.shipments'
+  | 'logistics.planner.kpi.warehouses_one'
+  | 'logistics.planner.kpi.warehouses'
+  | 'logistics.planner.kpi.warehouses_few'
+  | 'logistics.planner.kpi.warehouses_many'
+  | 'logistics.planner.kpi.warehouses_other'
+  | 'logistics.planner.kpi.pallets'
+  | 'logistics.planner.kpi.ldm'
+  | 'logistics.planner.kpi.vehicles'
+  | 'logistics.planner.kpi.lastRun'
+  | 'logistics.planner.kpi.vsSolo'
+  | 'logistics.planner.kpi.noRun'
+  | 'logistics.planner.pool.title'
+  | 'logistics.planner.pool.label'
+  | 'logistics.planner.pool.itemLabel'
+  | 'logistics.planner.pool.col.shipment'
+  | 'logistics.planner.pool.col.parties'
+  | 'logistics.planner.pool.col.lane'
+  | 'logistics.planner.pool.col.window'
+  | 'logistics.planner.pool.col.huWeight'
+  | 'logistics.planner.pool.col.ldm'
+  | 'logistics.planner.pool.parties'
+  | 'logistics.planner.pool.huWeight'
+  | 'logistics.planner.pool.emptyTitle'
+  | 'logistics.planner.pool.emptyBody'
+  | 'logistics.planner.history.title'
+  | 'logistics.planner.history.label'
+  | 'logistics.planner.history.meta'
+  | 'logistics.planner.history.manual'
+  | 'logistics.planner.history.empty'
+  | 'logistics.planner.history.progress'
+  | 'logistics.planner.history.open'
+  | 'logistics.planner.errors.exists'
+  | 'logistics.planner.errors.existsBody'
+  | 'logistics.planner.errors.open'
+  | 'logistics.planner.errors.poolEmpty'
+  | 'logistics.planner.errors.poolEmptyBody'
+  | 'logistics.params.title'
+  | 'logistics.params.description'
+  | 'logistics.params.timeLimit'
+  | 'logistics.params.timeLimitValue'
+  | 'logistics.params.depot'
+  | 'logistics.params.fleet'
+  | 'logistics.params.vehicle.SEMI'
+  | 'logistics.params.vehicle.TRUCK'
+  | 'logistics.params.vehicle.VAN'
+  | 'logistics.params.available'
+  | 'logistics.params.backhauls'
+  | 'logistics.params.backhaulsHint'
+  | 'logistics.params.submit'
+  | 'logistics.params.fleetRequired'
+  | 'logistics.run.back'
+  | 'logistics.run.title'
+  | 'logistics.run.meta'
+  | 'logistics.run.metaPending'
+  | 'logistics.run.showTable'
+  | 'logistics.run.showMap'
+  | 'logistics.run.reject'
+  | 'logistics.run.approve'
+  | 'logistics.run.retry'
+  | 'logistics.run.banner.proposedTitle'
+  | 'logistics.run.banner.proposedBody'
+  | 'logistics.run.banner.approvedTitle'
+  | 'logistics.run.banner.approvedBody'
+  | 'logistics.run.banner.rejectedTitle'
+  | 'logistics.run.banner.rejectedBody'
+  | 'logistics.run.banner.failedTitle'
+  | 'logistics.run.banner.failedBody'
+  | 'logistics.run.banner.fallbackTitle'
+  | 'logistics.run.banner.fallbackBody'
+  | 'logistics.run.progress.title'
+  | 'logistics.run.progress.label'
+  | 'logistics.run.progress.QUEUED'
+  | 'logistics.run.progress.MATRIX'
+  | 'logistics.run.progress.SOLVING'
+  | 'logistics.run.progress.step.QUEUED'
+  | 'logistics.run.progress.step.MATRIX'
+  | 'logistics.run.progress.step.SOLVING'
+  | 'logistics.run.progress.hint'
+  | 'logistics.run.kpi.label'
+  | 'logistics.run.kpi.cost'
+  | 'logistics.run.kpi.vsSolo'
+  | 'logistics.run.kpi.km'
+  | 'logistics.run.kpi.vsNaive'
+  | 'logistics.run.kpi.co2'
+  | 'logistics.run.kpi.estimate'
+  | 'logistics.run.kpi.unassigned'
+  | 'logistics.run.kpi.allAssigned'
+  | 'logistics.run.trips.title'
+  | 'logistics.run.trips.label'
+  | 'logistics.run.trips.more'
+  | 'logistics.run.trips.item'
+  | 'logistics.run.trips.meta'
+  | 'logistics.run.trips.load'
+  | 'logistics.run.trips.open'
+  | 'logistics.run.unassigned.title_one'
+  | 'logistics.run.unassigned.title'
+  | 'logistics.run.unassigned.title_few'
+  | 'logistics.run.unassigned.title_many'
+  | 'logistics.run.unassigned.title_other'
+  | 'logistics.run.unassigned.item'
+  | 'logistics.run.unassigned.hint'
+  | 'logistics.run.unassigned.toggle'
+  | 'logistics.run.unassigned.hide'
+  | 'logistics.run.noResult'
+  | 'logistics.run.noResultBody'
+  | 'logistics.run.notFoundTitle'
+  | 'logistics.run.notFoundBody'
+  | 'logistics.run.mapLabel'
+  | 'logistics.approve.title'
+  | 'logistics.approve.description'
+  | 'logistics.approve.trips'
+  | 'logistics.approve.tripsValue'
+  | 'logistics.approve.shipments'
+  | 'logistics.approve.shipmentsValue'
+  | 'logistics.approve.cost'
+  | 'logistics.approve.costValue'
+  | 'logistics.approve.savings'
+  | 'logistics.approve.savingsValue'
+  | 'logistics.approve.lockNote'
+  | 'logistics.approve.submit'
+  | 'logistics.approve.toast'
+  | 'logistics.reject.title'
+  | 'logistics.reject.description'
+  | 'logistics.reject.reason'
+  | 'logistics.reject.reasonPlaceholder'
+  | 'logistics.reject.reasons.LOW_FILL'
+  | 'logistics.reject.reasons.HIGH_COST'
+  | 'logistics.reject.reasons.WINDOWS'
+  | 'logistics.reject.reasons.DRIVERS'
+  | 'logistics.reject.reasons.OTHER'
+  | 'logistics.reject.comment'
+  | 'logistics.reject.commentPlaceholder'
+  | 'logistics.reject.note'
+  | 'logistics.reject.submit'
+  | 'logistics.reject.toast'
+  | 'logistics.reject.reasonRequired'
+  | 'logistics.drawer.title'
+  | 'logistics.drawer.description'
+  | 'logistics.drawer.stopsLabel'
+  | 'logistics.drawer.col.seq'
+  | 'logistics.drawer.col.stop'
+  | 'logistics.drawer.col.window'
+  | 'logistics.drawer.col.eta'
+  | 'logistics.drawer.col.units'
+  | 'logistics.drawer.col.move'
+  | 'logistics.drawer.unitsForDate'
+  | 'logistics.drawer.loadTitle'
+  | 'logistics.drawer.lifoNote'
+  | 'logistics.drawer.costTitle'
+  | 'logistics.drawer.costLabel'
+  | 'logistics.drawer.costCol.order'
+  | 'logistics.drawer.costCol.share'
+  | 'logistics.drawer.costCol.cost'
+  | 'logistics.drawer.driver'
+  | 'logistics.drawer.noDriver'
+  | 'logistics.drawer.reorder'
+  | 'logistics.drawer.reorderDone'
+  | 'logistics.drawer.moveUp'
+  | 'logistics.drawer.moveDown'
+  | 'logistics.drawer.reordered'
+  | 'logistics.drawer.assign'
+  | 'logistics.drawer.violationTitle'
+  | 'logistics.drawer.violationBody'
+  | 'logistics.drawer.notFound'
+  | 'logistics.violation.title'
+  | 'logistics.violation.body'
+  | 'logistics.violation.showReason'
+  | 'logistics.violation.undo'
+  | 'logistics.assign.title'
+  | 'logistics.assign.description'
+  | 'logistics.assign.driver'
+  | 'logistics.assign.driverFree'
+  | 'logistics.assign.driverBusy'
+  | 'logistics.assign.vehicle'
+  | 'logistics.assign.vehicleOption'
+  | 'logistics.assign.vehicleBusy'
+  | 'logistics.assign.vehicleHint'
+  | 'logistics.assign.busyTitle'
+  | 'logistics.assign.busyBody'
+  | 'logistics.assign.submit'
+  | 'logistics.assign.toast'
+  | 'logistics.assign.conflictTitle'
+  | 'logistics.assign.conflictBody'
+  | 'logistics.assign.driverRequired'
+  | 'logistics.assign.vehicleRequired'
+  | 'logistics.assign.placeholder'
+  | 'logistics.kursy.title'
+  | 'logistics.kursy.subtitle'
+  | 'logistics.kursy.liveMap'
+  | 'logistics.kursy.label'
+  | 'logistics.kursy.itemLabel'
+  | 'logistics.kursy.search'
+  | 'logistics.kursy.date'
+  | 'logistics.kursy.dateValue'
+  | 'logistics.kursy.status'
+  | 'logistics.kursy.depot'
+  | 'logistics.kursy.view'
+  | 'logistics.kursy.viewLabel'
+  | 'logistics.kursy.views.all'
+  | 'logistics.kursy.views.active'
+  | 'logistics.kursy.views.done'
+  | 'logistics.kursy.col.trip'
+  | 'logistics.kursy.col.date'
+  | 'logistics.kursy.col.vehicle'
+  | 'logistics.kursy.col.driver'
+  | 'logistics.kursy.col.stops'
+  | 'logistics.kursy.col.status'
+  | 'logistics.kursy.col.progress'
+  | 'logistics.kursy.vehicleValue'
+  | 'logistics.kursy.noDriver'
+  | 'logistics.kursy.empty'
+  | 'logistics.kursy.emptyFiltered'
+  | 'logistics.kursy.open'
+  | 'logistics.kursy.chip.status'
+  | 'logistics.kursy.chip.date'
+  | 'logistics.kursy.chip.depot'
+  | 'logistics.kursy.allDates'
+  | 'logistics.kurs.back'
+  | 'logistics.kurs.title'
+  | 'logistics.kurs.documents'
+  | 'logistics.kurs.cancel'
+  | 'logistics.kurs.kpi.label'
+  | 'logistics.kurs.kpi.stops'
+  | 'logistics.kurs.kpi.stopsValue'
+  | 'logistics.kurs.kpi.allPod'
+  | 'logistics.kurs.kpi.podCount'
+  | 'logistics.kurs.kpi.distance'
+  | 'logistics.kurs.kpi.vsPlan'
+  | 'logistics.kurs.kpi.time'
+  | 'logistics.kurs.kpi.vsPlanShort'
+  | 'logistics.kurs.kpi.onTime'
+  | 'logistics.kurs.kpi.onTimeValue'
+  | 'logistics.kurs.kpi.planned'
+  | 'logistics.kurs.stops.title'
+  | 'logistics.kurs.stops.label'
+  | 'logistics.kurs.stops.col.seq'
+  | 'logistics.kurs.stops.col.stop'
+  | 'logistics.kurs.stops.col.window'
+  | 'logistics.kurs.stops.col.actual'
+  | 'logistics.kurs.stops.col.status'
+  | 'logistics.kurs.stopStatus.PENDING'
+  | 'logistics.kurs.stopStatus.PICKED_UP'
+  | 'logistics.kurs.stopStatus.DELIVERED'
+  | 'logistics.kurs.stopStatus.DELIVERY_FAILED'
+  | 'logistics.kurs.showPod'
+  | 'logistics.kurs.pod.title'
+  | 'logistics.kurs.pod.receivedBy'
+  | 'logistics.kurs.pod.time'
+  | 'logistics.kurs.pod.seal'
+  | 'logistics.kurs.pod.shortages'
+  | 'logistics.kurs.pod.none'
+  | 'logistics.kurs.pod.photos'
+  | 'logistics.kurs.pod.document'
+  | 'logistics.kurs.pod.emptyTitle'
+  | 'logistics.kurs.pod.emptyBody'
+  | 'logistics.kurs.banner.inProgressTitle'
+  | 'logistics.kurs.banner.inProgressBody'
+  | 'logistics.kurs.banner.completedTitle'
+  | 'logistics.kurs.banner.completedBody'
+  | 'logistics.kurs.banner.failedTitle'
+  | 'logistics.kurs.banner.failedBody'
+  | 'logistics.kurs.banner.cancelledTitle'
+  | 'logistics.kurs.banner.cancelledBody'
+  | 'logistics.kurs.mapLabel'
+  | 'logistics.kurs.etaDetail'
+  | 'logistics.kurs.cancelTitle'
+  | 'logistics.kurs.cancelBody'
+  | 'logistics.kurs.cancelToast'
+  | 'logistics.kurs.keep'
+  | 'logistics.kurs.notFoundTitle'
+  | 'logistics.kurs.notFoundBody'
   | 'ops.map.viewLabel'
   | 'ops.map.viewMap'
   | 'ops.map.viewTable'
@@ -7236,6 +11547,567 @@ export type TranslationPath =
   | 'supplier.abcXyz.policy.WEEKLY_REORDER'
   | 'supplier.abcXyz.policy.SEASONAL_SAFETY_STOCK'
   | 'supplier.abcXyz.policy.ON_DEMAND'
+  | 'supplier.sales.menu.dashboard'
+  | 'supplier.sales.menu.offers'
+  | 'supplier.sales.menu.orders'
+  | 'supplier.sales.menu.bids'
+  | 'supplier.sales.menu.pricing'
+  | 'supplier.sales.menu.reports'
+  | 'supplier.sales.crumbs.board'
+  | 'supplier.sales.crumbs.myBids'
+  | 'supplier.sales.crumbs.counter'
+  | 'supplier.sales.crumbs.submit'
+  | 'supplier.sales.crumbs.newProduct'
+  | 'supplier.sales.crumbs.proposals'
+  | 'supplier.sales.common.pieces'
+  | 'supplier.sales.common.days_one'
+  | 'supplier.sales.common.days'
+  | 'supplier.sales.common.days_few'
+  | 'supplier.sales.common.days_many'
+  | 'supplier.sales.common.days_other'
+  | 'supplier.sales.common.of'
+  | 'supplier.sales.common.more'
+  | 'supplier.sales.common.counter'
+  | 'supplier.sales.common.back'
+  | 'supplier.sales.common.cancel'
+  | 'supplier.sales.common.close'
+  | 'supplier.sales.common.errorTitle'
+  | 'supplier.sales.common.notFound'
+  | 'supplier.sales.common.notFoundText'
+  | 'supplier.sales.common.remainDays'
+  | 'supplier.sales.common.remainDaysHours'
+  | 'supplier.sales.common.remainHours'
+  | 'supplier.sales.common.daysUnit'
+  | 'supplier.sales.errors.BID_OFFER_NOT_ACTIVE.title'
+  | 'supplier.sales.errors.BID_OFFER_NOT_ACTIVE.text'
+  | 'supplier.sales.errors.BID_OFFER_INVALID.title'
+  | 'supplier.sales.errors.BID_OFFER_INVALID.text'
+  | 'supplier.sales.errors.RFQ_NOT_OPEN.title'
+  | 'supplier.sales.errors.RFQ_NOT_OPEN.text'
+  | 'supplier.sales.errors.COUNTER_ANSWER_OUT_OF_RANGE.title'
+  | 'supplier.sales.errors.COUNTER_ANSWER_OUT_OF_RANGE.text'
+  | 'supplier.sales.errors.MARGIN_BELOW_MIN.title'
+  | 'supplier.sales.errors.MARGIN_BELOW_MIN.text'
+  | 'supplier.sales.errors.COUNTER_EXPIRED.title'
+  | 'supplier.sales.errors.COUNTER_EXPIRED.text'
+  | 'supplier.sales.errors.OFFER_EXISTS.title'
+  | 'supplier.sales.errors.OFFER_EXISTS.text'
+  | 'supplier.sales.errors.OFFER_EXISTS.action'
+  | 'supplier.sales.errors.GTIN_INVALID.title'
+  | 'supplier.sales.errors.GTIN_INVALID.text'
+  | 'supplier.sales.errors.GTIN_INVALID.field'
+  | 'supplier.sales.errors.PRODUCT_LOGISTICS_PROFILE_MISSING.title'
+  | 'supplier.sales.errors.PRODUCT_LOGISTICS_PROFILE_MISSING.text'
+  | 'supplier.sales.errors.WAREHOUSE_REQUIRED.title'
+  | 'supplier.sales.errors.WAREHOUSE_REQUIRED.text'
+  | 'supplier.sales.errors.WAREHOUSE_REQUIRED.action'
+  | 'supplier.sales.errors.generic'
+  | 'supplier.sales.errors.GTIN_EXISTS.title'
+  | 'supplier.sales.errors.GTIN_EXISTS.text'
+  | 'supplier.sales.board.title'
+  | 'supplier.sales.board.subtitle'
+  | 'supplier.sales.board.myBids'
+  | 'supplier.sales.board.kpi.label'
+  | 'supplier.sales.board.kpi.open'
+  | 'supplier.sales.board.kpi.openHint'
+  | 'supplier.sales.board.kpi.invitations'
+  | 'supplier.sales.board.kpi.submitted'
+  | 'supplier.sales.board.kpi.submittedHint'
+  | 'supplier.sales.board.kpi.won'
+  | 'supplier.sales.board.kpi.wonHint'
+  | 'supplier.sales.board.search'
+  | 'supplier.sales.board.filters.category'
+  | 'supplier.sales.board.filters.deadline'
+  | 'supplier.sales.board.filters.scope'
+  | 'supplier.sales.board.filters.view'
+  | 'supplier.sales.board.filters.viewAll'
+  | 'supplier.sales.board.filters.viewMatching'
+  | 'supplier.sales.board.filters.sort'
+  | 'supplier.sales.board.filters.deadline3'
+  | 'supplier.sales.board.filters.deadline7'
+  | 'supplier.sales.board.filters.deadlineLater'
+  | 'supplier.sales.board.scope.INVITATION'
+  | 'supplier.sales.board.scope.CATEGORY'
+  | 'supplier.sales.board.scope.PUBLIC'
+  | 'supplier.sales.board.table.label'
+  | 'supplier.sales.board.table.rfq'
+  | 'supplier.sales.board.table.scope'
+  | 'supplier.sales.board.table.deadline'
+  | 'supplier.sales.board.table.lines'
+  | 'supplier.sales.board.table.matches'
+  | 'supplier.sales.board.table.remaining'
+  | 'supplier.sales.board.table.open'
+  | 'supplier.sales.board.table.submit'
+  | 'supplier.sales.board.empty'
+  | 'supplier.sales.board.emptyText'
+  | 'supplier.sales.board.emptyFiltered'
+  | 'supplier.sales.board.itemLabel'
+  | 'supplier.sales.board.note'
+  | 'supplier.sales.rfq.back'
+  | 'supplier.sales.rfq.invitation'
+  | 'supplier.sales.rfq.ask'
+  | 'supplier.sales.rfq.submit'
+  | 'supplier.sales.rfq.myBid'
+  | 'supplier.sales.rfq.countdown'
+  | 'supplier.sales.rfq.closed'
+  | 'supplier.sales.rfq.lines'
+  | 'supplier.sales.rfq.targetHidden'
+  | 'supplier.sales.rfq.targetVisible'
+  | 'supplier.sales.rfq.table.label'
+  | 'supplier.sales.rfq.table.line'
+  | 'supplier.sales.rfq.table.quantity'
+  | 'supplier.sales.rfq.table.delivery'
+  | 'supplier.sales.rfq.table.target'
+  | 'supplier.sales.rfq.table.yourOffer'
+  | 'supplier.sales.rfq.table.deliveryBy'
+  | 'supplier.sales.rfq.table.descriptive'
+  | 'supplier.sales.rfq.table.matches'
+  | 'supplier.sales.rfq.table.needsChoice'
+  | 'supplier.sales.rfq.terms.title'
+  | 'supplier.sales.rfq.terms.buyer'
+  | 'supplier.sales.rfq.terms.address'
+  | 'supplier.sales.rfq.terms.currency'
+  | 'supplier.sales.rfq.terms.currencyValue'
+  | 'supplier.sales.rfq.terms.partial'
+  | 'supplier.sales.rfq.terms.substitutes'
+  | 'supplier.sales.rfq.terms.award'
+  | 'supplier.sales.rfq.terms.negotiation'
+  | 'supplier.sales.rfq.terms.allowed'
+  | 'supplier.sales.rfq.terms.notAllowed'
+  | 'supplier.sales.rfq.terms.substitutesAllowed'
+  | 'supplier.sales.rfq.terms.perLine'
+  | 'supplier.sales.rfq.terms.whole'
+  | 'supplier.sales.rfq.terms.rounds_one'
+  | 'supplier.sales.rfq.terms.rounds'
+  | 'supplier.sales.rfq.terms.rounds_few'
+  | 'supplier.sales.rfq.terms.rounds_many'
+  | 'supplier.sales.rfq.terms.rounds_other'
+  | 'supplier.sales.rfq.qa.title'
+  | 'supplier.sales.rfq.qa.empty'
+  | 'supplier.sales.rfq.qa.answer'
+  | 'supplier.sales.rfq.qa.waiting'
+  | 'supplier.sales.rfq.qa.you'
+  | 'supplier.sales.ask.title'
+  | 'supplier.sales.ask.line'
+  | 'supplier.sales.ask.lineAll'
+  | 'supplier.sales.ask.question'
+  | 'supplier.sales.ask.placeholder'
+  | 'supplier.sales.ask.required'
+  | 'supplier.sales.ask.note'
+  | 'supplier.sales.ask.submit'
+  | 'supplier.sales.ask.sent'
+  | 'supplier.sales.bidForm.title'
+  | 'supplier.sales.bidForm.meta'
+  | 'supplier.sales.bidForm.saveDraft'
+  | 'supplier.sales.bidForm.send'
+  | 'supplier.sales.bidForm.draftSaved'
+  | 'supplier.sales.bidForm.sent'
+  | 'supplier.sales.bidForm.infoTitle'
+  | 'supplier.sales.bidForm.infoText'
+  | 'supplier.sales.bidForm.lockedTitle'
+  | 'supplier.sales.bidForm.lockedText'
+  | 'supplier.sales.bidForm.lockedAction'
+  | 'supplier.sales.bidForm.readOnlyTitle'
+  | 'supplier.sales.bidForm.readOnlyText'
+  | 'supplier.sales.bidForm.lines'
+  | 'supplier.sales.bidForm.substitute'
+  | 'supplier.sales.bidForm.table.label'
+  | 'supplier.sales.bidForm.table.line'
+  | 'supplier.sales.bidForm.table.offer'
+  | 'supplier.sales.bidForm.table.price'
+  | 'supplier.sales.bidForm.table.quantity'
+  | 'supplier.sales.bidForm.table.lead'
+  | 'supplier.sales.bidForm.table.offerOption'
+  | 'supplier.sales.bidForm.table.chooseOffer'
+  | 'supplier.sales.bidForm.table.noOffer'
+  | 'supplier.sales.bidForm.table.skipped'
+  | 'supplier.sales.bidForm.table.substituteBadge'
+  | 'supplier.sales.bidForm.table.priceLabel'
+  | 'supplier.sales.bidForm.table.quantityLabel'
+  | 'supplier.sales.bidForm.table.leadLabel'
+  | 'supplier.sales.bidForm.table.offerLabel'
+  | 'supplier.sales.bidForm.table.paused'
+  | 'supplier.sales.bidForm.rowActions.substitute'
+  | 'supplier.sales.bidForm.rowActions.removeSubstitute'
+  | 'supplier.sales.bidForm.rowActions.skip'
+  | 'supplier.sales.bidForm.rowActions.restore'
+  | 'supplier.sales.bidForm.validity.title'
+  | 'supplier.sales.bidForm.validity.validUntil'
+  | 'supplier.sales.bidForm.validity.warehouse'
+  | 'supplier.sales.bidForm.validity.notes'
+  | 'supplier.sales.bidForm.validity.notesPlaceholder'
+  | 'supplier.sales.bidForm.validity.validRequired'
+  | 'supplier.sales.bidForm.quote.title'
+  | 'supplier.sales.bidForm.quote.transport'
+  | 'supplier.sales.bidForm.quote.fuel'
+  | 'supplier.sales.bidForm.quote.window'
+  | 'supplier.sales.bidForm.totals.label'
+  | 'supplier.sales.bidForm.totals.lines'
+  | 'supplier.sales.bidForm.totals.delivery'
+  | 'supplier.sales.bidForm.totals.landed'
+  | 'supplier.sales.substitute.title'
+  | 'supplier.sales.substitute.description'
+  | 'supplier.sales.substitute.product'
+  | 'supplier.sales.substitute.productPlaceholder'
+  | 'supplier.sales.substitute.reason'
+  | 'supplier.sales.substitute.reasonPlaceholder'
+  | 'supplier.sales.substitute.reasonRequired'
+  | 'supplier.sales.substitute.productRequired'
+  | 'supplier.sales.substitute.table'
+  | 'supplier.sales.substitute.attribute'
+  | 'supplier.sales.substitute.requested'
+  | 'supplier.sales.substitute.replacement'
+  | 'supplier.sales.substitute.price'
+  | 'supplier.sales.substitute.submit'
+  | 'supplier.sales.substitute.added'
+  | 'supplier.sales.substitute.attributes.thickness'
+  | 'supplier.sales.substitute.attributes.width'
+  | 'supplier.sales.substitute.attributes.rollWeight'
+  | 'supplier.sales.substitute.attributes.stretch'
+  | 'supplier.sales.substitute.attributes.capacity'
+  | 'supplier.sales.substitute.attributes.ph'
+  | 'supplier.sales.myBids.title'
+  | 'supplier.sales.myBids.subtitle'
+  | 'supplier.sales.myBids.board'
+  | 'supplier.sales.myBids.counterTitle'
+  | 'supplier.sales.myBids.counterText'
+  | 'supplier.sales.myBids.counterChange'
+  | 'supplier.sales.myBids.counterAction'
+  | 'supplier.sales.myBids.tabs.label'
+  | 'supplier.sales.myBids.tabs.all'
+  | 'supplier.sales.myBids.tabs.active'
+  | 'supplier.sales.myBids.tabs.countered'
+  | 'supplier.sales.myBids.tabs.finished'
+  | 'supplier.sales.myBids.table.label'
+  | 'supplier.sales.myBids.table.rfq'
+  | 'supplier.sales.myBids.table.status'
+  | 'supplier.sales.myBids.table.value'
+  | 'supplier.sales.myBids.table.validUntil'
+  | 'supplier.sales.myBids.table.result'
+  | 'supplier.sales.myBids.table.hoursLeft'
+  | 'supplier.sales.myBids.table.deadline'
+  | 'supplier.sales.myBids.table.answered'
+  | 'supplier.sales.myBids.table.open'
+  | 'supplier.sales.myBids.table.answer'
+  | 'supplier.sales.myBids.table.viewCounter'
+  | 'supplier.sales.myBids.table.withdraw'
+  | 'supplier.sales.myBids.table.order'
+  | 'supplier.sales.myBids.empty'
+  | 'supplier.sales.myBids.emptyText'
+  | 'supplier.sales.myBids.emptyTab'
+  | 'supplier.sales.myBids.itemLabel'
+  | 'supplier.sales.withdraw.title'
+  | 'supplier.sales.withdraw.description'
+  | 'supplier.sales.withdraw.deadline'
+  | 'supplier.sales.withdraw.after'
+  | 'supplier.sales.withdraw.afterValue'
+  | 'supplier.sales.withdraw.buyer'
+  | 'supplier.sales.withdraw.buyerValue'
+  | 'supplier.sales.withdraw.note'
+  | 'supplier.sales.withdraw.confirm'
+  | 'supplier.sales.withdraw.cancel'
+  | 'supplier.sales.withdraw.done'
+  | 'supplier.sales.counter.back'
+  | 'supplier.sales.counter.title'
+  | 'supplier.sales.counter.meta'
+  | 'supplier.sales.counter.send'
+  | 'supplier.sales.counter.sent'
+  | 'supplier.sales.counter.countdown'
+  | 'supplier.sales.counter.lines'
+  | 'supplier.sales.counter.table.label'
+  | 'supplier.sales.counter.table.line'
+  | 'supplier.sales.counter.table.myPrice'
+  | 'supplier.sales.counter.table.buyerPrice'
+  | 'supplier.sales.counter.table.answer'
+  | 'supplier.sales.counter.table.newPrice'
+  | 'supplier.sales.counter.table.answerLabel'
+  | 'supplier.sales.counter.table.newPriceLabel'
+  | 'supplier.sales.counter.answers.ACCEPT'
+  | 'supplier.sales.counter.answers.NEW_PRICE'
+  | 'supplier.sales.counter.answers.REJECT'
+  | 'supplier.sales.counter.rangeNote'
+  | 'supplier.sales.counter.comment'
+  | 'supplier.sales.counter.message'
+  | 'supplier.sales.counter.messagePlaceholder'
+  | 'supplier.sales.counter.margin.title'
+  | 'supplier.sales.counter.margin.label'
+  | 'supplier.sales.counter.margin.line'
+  | 'supplier.sales.counter.margin.policy'
+  | 'supplier.sales.counter.margin.newValue'
+  | 'supplier.sales.counter.binding'
+  | 'supplier.sales.counter.answeredTitle'
+  | 'supplier.sales.counter.answeredText'
+  | 'supplier.sales.counter.notFound'
+  | 'supplier.sales.offers.title'
+  | 'supplier.sales.offers.subtitle'
+  | 'supplier.sales.offers.import'
+  | 'supplier.sales.offers.add'
+  | 'supplier.sales.offers.proposals'
+  | 'supplier.sales.offers.provisionalTitle'
+  | 'supplier.sales.offers.provisionalText'
+  | 'supplier.sales.offers.kpi.label'
+  | 'supplier.sales.offers.kpi.active'
+  | 'supplier.sales.offers.kpi.activeHint'
+  | 'supplier.sales.offers.kpi.provisional'
+  | 'supplier.sales.offers.kpi.provisionalHint'
+  | 'supplier.sales.offers.kpi.lowMargin'
+  | 'supplier.sales.offers.kpi.lowMarginHint'
+  | 'supplier.sales.offers.kpi.outOfStock'
+  | 'supplier.sales.offers.kpi.outOfStockHint'
+  | 'supplier.sales.offers.search'
+  | 'supplier.sales.offers.filters.status'
+  | 'supplier.sales.offers.filters.category'
+  | 'supplier.sales.offers.filters.margin'
+  | 'supplier.sales.offers.filters.marginLow'
+  | 'supplier.sales.offers.filters.marginOk'
+  | 'supplier.sales.offers.filters.source'
+  | 'supplier.sales.offers.filters.sort'
+  | 'supplier.sales.offers.table.label'
+  | 'supplier.sales.offers.table.product'
+  | 'supplier.sales.offers.table.sku'
+  | 'supplier.sales.offers.table.price'
+  | 'supplier.sales.offers.table.margin'
+  | 'supplier.sales.offers.table.available'
+  | 'supplier.sales.offers.table.status'
+  | 'supplier.sales.offers.table.source'
+  | 'supplier.sales.offers.table.gtin'
+  | 'supplier.sales.offers.table.expires'
+  | 'supplier.sales.offers.table.provisional'
+  | 'supplier.sales.offers.table.open'
+  | 'supplier.sales.offers.table.pause'
+  | 'supplier.sales.offers.table.resume'
+  | 'supplier.sales.offers.source.PRICE_LIST'
+  | 'supplier.sales.offers.source.MARKUP_RULE'
+  | 'supplier.sales.offers.source.MANUAL'
+  | 'supplier.sales.offers.empty'
+  | 'supplier.sales.offers.emptyText'
+  | 'supplier.sales.offers.emptyFiltered'
+  | 'supplier.sales.offers.itemLabel'
+  | 'supplier.sales.offers.resumed'
+  | 'supplier.sales.pause.title'
+  | 'supplier.sales.pause.action'
+  | 'supplier.sales.pause.pause'
+  | 'supplier.sales.pause.pauseText'
+  | 'supplier.sales.pause.archive'
+  | 'supplier.sales.pause.archiveText'
+  | 'supplier.sales.pause.reservations'
+  | 'supplier.sales.pause.noReservations'
+  | 'supplier.sales.pause.paused'
+  | 'supplier.sales.pause.archived'
+  | 'supplier.sales.wizard.steps.product'
+  | 'supplier.sales.wizard.steps.price'
+  | 'supplier.sales.wizard.steps.stock'
+  | 'supplier.sales.wizard.steps.review'
+  | 'supplier.sales.wizard.step'
+  | 'supplier.sales.wizard.draftSaved'
+  | 'supplier.sales.wizard.backToSearch'
+  | 'supplier.sales.wizard.backToProduct'
+  | 'supplier.sales.wizard.backToPrice'
+  | 'supplier.sales.wizard.backToStock'
+  | 'supplier.sales.wizard.nextPrice'
+  | 'supplier.sales.wizard.nextStock'
+  | 'supplier.sales.wizard.nextReview'
+  | 'supplier.sales.wizard.send'
+  | 'supplier.sales.wizard.stockLater'
+  | 'supplier.sales.find.back'
+  | 'supplier.sales.find.title'
+  | 'supplier.sales.find.subtitle'
+  | 'supplier.sales.find.search'
+  | 'supplier.sales.find.gtin'
+  | 'supplier.sales.find.gtinValid'
+  | 'supplier.sales.find.gtinInvalid'
+  | 'supplier.sales.find.name'
+  | 'supplier.sales.find.scan'
+  | 'supplier.sales.find.submit'
+  | 'supplier.sales.find.required'
+  | 'supplier.sales.find.results'
+  | 'supplier.sales.find.notFoundByGtin'
+  | 'supplier.sales.find.foundTitle'
+  | 'supplier.sales.find.foundText'
+  | 'supplier.sales.find.resultMeta'
+  | 'supplier.sales.find.resultMetaExact'
+  | 'supplier.sales.find.same'
+  | 'supplier.sales.find.probable'
+  | 'supplier.sales.find.similar'
+  | 'supplier.sales.find.mine'
+  | 'supplier.sales.find.mineLong'
+  | 'supplier.sales.find.emptyTitle'
+  | 'supplier.sales.find.emptyText'
+  | 'supplier.sales.find.newTitle'
+  | 'supplier.sales.find.newText'
+  | 'supplier.sales.find.newAction'
+  | 'supplier.sales.scanner.title'
+  | 'supplier.sales.scanner.description'
+  | 'supplier.sales.scanner.hint'
+  | 'supplier.sales.scanner.readTitle'
+  | 'supplier.sales.scanner.readInCatalog'
+  | 'supplier.sales.scanner.readNotInCatalog'
+  | 'supplier.sales.scanner.permission'
+  | 'supplier.sales.scanner.invalid'
+  | 'supplier.sales.scanner.use'
+  | 'supplier.sales.offerStep.title'
+  | 'supplier.sales.offerStep.subtitle'
+  | 'supplier.sales.offerStep.yourOffer'
+  | 'supplier.sales.offerStep.sku'
+  | 'supplier.sales.offerStep.skuRequired'
+  | 'supplier.sales.offerStep.batchPolicy'
+  | 'supplier.sales.offerStep.batchHint'
+  | 'supplier.sales.offerStep.moq'
+  | 'supplier.sales.offerStep.multiple'
+  | 'supplier.sales.offerStep.warehouses'
+  | 'supplier.sales.offerStep.policy.FEFO'
+  | 'supplier.sales.offerStep.policy.FIFO'
+  | 'supplier.sales.offerStep.policy.LIFO'
+  | 'supplier.sales.offerStep.catalog'
+  | 'supplier.sales.offerStep.name'
+  | 'supplier.sales.offerStep.gtin'
+  | 'supplier.sales.offerStep.category'
+  | 'supplier.sales.offerStep.unit'
+  | 'supplier.sales.offerStep.pallet'
+  | 'supplier.sales.offerStep.sharedNote'
+  | 'supplier.sales.offerStep.verified'
+  | 'supplier.sales.offerStep.sellers'
+  | 'supplier.sales.offerStep.noProduct'
+  | 'supplier.sales.proposal.title'
+  | 'supplier.sales.proposal.subtitle'
+  | 'supplier.sales.proposal.similarTitle_one'
+  | 'supplier.sales.proposal.similarTitle'
+  | 'supplier.sales.proposal.similarTitle_few'
+  | 'supplier.sales.proposal.similarTitle_many'
+  | 'supplier.sales.proposal.similarTitle_other'
+  | 'supplier.sales.proposal.similarText'
+  | 'supplier.sales.proposal.similarAction'
+  | 'supplier.sales.proposal.data'
+  | 'supplier.sales.proposal.name'
+  | 'supplier.sales.proposal.brand'
+  | 'supplier.sales.proposal.gtin'
+  | 'supplier.sales.proposal.category'
+  | 'supplier.sales.proposal.unit'
+  | 'supplier.sales.proposal.attributes'
+  | 'supplier.sales.proposal.capacity'
+  | 'supplier.sales.proposal.ph'
+  | 'supplier.sales.proposal.adr'
+  | 'supplier.sales.proposal.sds'
+  | 'supplier.sales.proposal.adrOptions.3'
+  | 'supplier.sales.proposal.adrOptions.8'
+  | 'supplier.sales.proposal.adrOptions.none'
+  | 'supplier.sales.proposal.sdsOptions.attached'
+  | 'supplier.sales.proposal.sdsOptions.missing'
+  | 'supplier.sales.proposal.logistics'
+  | 'supplier.sales.proposal.weight'
+  | 'supplier.sales.proposal.dimensions'
+  | 'supplier.sales.proposal.perPallet'
+  | 'supplier.sales.proposal.logisticsNote'
+  | 'supplier.sales.proposal.photos'
+  | 'supplier.sales.proposal.required'
+  | 'supplier.sales.proposal.nameRequired'
+  | 'supplier.sales.similar.title'
+  | 'supplier.sales.similar.description'
+  | 'supplier.sales.similar.score'
+  | 'supplier.sales.similar.scoreValue'
+  | 'supplier.sales.similar.gtin'
+  | 'supplier.sales.similar.sellers'
+  | 'supplier.sales.similar.same'
+  | 'supplier.sales.similar.other'
+  | 'supplier.sales.similar.note'
+  | 'supplier.sales.similar.empty'
+  | 'supplier.sales.gtinExists.title'
+  | 'supplier.sales.gtinExists.description'
+  | 'supplier.sales.gtinExists.meta'
+  | 'supplier.sales.gtinExists.text'
+  | 'supplier.sales.gtinExists.fix'
+  | 'supplier.sales.gtinExists.add'
+  | 'supplier.sales.priceStep.title'
+  | 'supplier.sales.priceStep.base'
+  | 'supplier.sales.priceStep.method'
+  | 'supplier.sales.priceStep.manual'
+  | 'supplier.sales.priceStep.manualText'
+  | 'supplier.sales.priceStep.rule'
+  | 'supplier.sales.priceStep.ruleText'
+  | 'supplier.sales.priceStep.net'
+  | 'supplier.sales.priceStep.cost'
+  | 'supplier.sales.priceStep.markup'
+  | 'supplier.sales.priceStep.perUnit'
+  | 'supplier.sales.priceStep.netRequired'
+  | 'supplier.sales.priceStep.tiers'
+  | 'supplier.sales.priceStep.margin'
+  | 'supplier.sales.priceStep.marginBase'
+  | 'supplier.sales.priceStep.marginTop'
+  | 'supplier.sales.priceStep.policy'
+  | 'supplier.sales.priceStep.privateNote'
+  | 'supplier.sales.priceStep.lowTitle'
+  | 'supplier.sales.priceStep.lowText'
+  | 'supplier.sales.stockStep.title'
+  | 'supplier.sales.stockStep.initial'
+  | 'supplier.sales.stockStep.policy'
+  | 'supplier.sales.stockStep.warehouse'
+  | 'supplier.sales.stockStep.quantity'
+  | 'supplier.sales.stockStep.batch'
+  | 'supplier.sales.stockStep.expiry'
+  | 'supplier.sales.stockStep.location'
+  | 'supplier.sales.stockStep.chooseWarehouse'
+  | 'supplier.sales.stockStep.receiptNote'
+  | 'supplier.sales.stockStep.laterNote'
+  | 'supplier.sales.review.title'
+  | 'supplier.sales.review.subtitle'
+  | 'supplier.sales.review.product'
+  | 'supplier.sales.review.name'
+  | 'supplier.sales.review.gtin'
+  | 'supplier.sales.review.category'
+  | 'supplier.sales.review.logistics'
+  | 'supplier.sales.review.logisticsValue'
+  | 'supplier.sales.review.net'
+  | 'supplier.sales.review.netValue'
+  | 'supplier.sales.review.stock'
+  | 'supplier.sales.review.stockLater'
+  | 'supplier.sales.review.outcomes'
+  | 'supplier.sales.review.outcome.AUTO_LINKED'
+  | 'supplier.sales.review.outcome.AUTO_LINKED_text'
+  | 'supplier.sales.review.outcome.IN_REVIEW'
+  | 'supplier.sales.review.outcome.IN_REVIEW_text'
+  | 'supplier.sales.review.outcome.PROVISIONAL_CREATED'
+  | 'supplier.sales.review.outcome.PROVISIONAL_CREATED_text'
+  | 'supplier.sales.review.chip.AUTO_LINKED'
+  | 'supplier.sales.review.chip.IN_REVIEW'
+  | 'supplier.sales.review.chip.PROVISIONAL_CREATED'
+  | 'supplier.sales.review.whatNext'
+  | 'supplier.sales.review.next.AUTO_LINKED'
+  | 'supplier.sales.review.next.IN_REVIEW'
+  | 'supplier.sales.review.next.PROVISIONAL_CREATED'
+  | 'supplier.sales.proposals.back'
+  | 'supplier.sales.proposals.title'
+  | 'supplier.sales.proposals.subtitle'
+  | 'supplier.sales.proposals.add'
+  | 'supplier.sales.proposals.sentTitle'
+  | 'supplier.sales.proposals.sent.PROVISIONAL_CREATED'
+  | 'supplier.sales.proposals.sent.IN_REVIEW'
+  | 'supplier.sales.proposals.sent.LINKED'
+  | 'supplier.sales.proposals.rejectedTitle'
+  | 'supplier.sales.proposals.rejectedText'
+  | 'supplier.sales.proposals.table.label'
+  | 'supplier.sales.proposals.table.product'
+  | 'supplier.sales.proposals.table.status'
+  | 'supplier.sales.proposals.table.submitted'
+  | 'supplier.sales.proposals.table.expires'
+  | 'supplier.sales.proposals.table.result'
+  | 'supplier.sales.proposals.table.expiresIn'
+  | 'supplier.sales.proposals.table.reason'
+  | 'supplier.sales.proposals.table.newProduct'
+  | 'supplier.sales.proposals.table.history'
+  | 'supplier.sales.proposals.table.resubmit'
+  | 'supplier.sales.proposals.status.PROVISIONAL_CREATED'
+  | 'supplier.sales.proposals.status.LINKED'
+  | 'supplier.sales.proposals.history.title'
+  | 'supplier.sales.proposals.history.submitted'
+  | 'supplier.sales.proposals.history.provisional'
+  | 'supplier.sales.proposals.history.review'
+  | 'supplier.sales.proposals.history.linked'
+  | 'supplier.sales.proposals.history.approved'
+  | 'supplier.sales.proposals.history.rejected'
+  | 'supplier.sales.proposals.history.autoLinked'
+  | 'supplier.sales.proposals.empty'
+  | 'supplier.sales.proposals.emptyText'
+  | 'supplier.sales.proposals.itemLabel'
   | 'warehouse.title'
   | 'warehouse.createWarehouse'
   | 'warehouse.warehouseList'
@@ -7262,7 +12134,317 @@ export type TranslationPath =
   | 'warehouse.storageZones'
   | 'warehouse.capacityLimits'
   | 'warehouse.assignManager'
-  | 'warehouse.operationalStaff';
+  | 'warehouse.operationalStaff'
+  | 'warehouse.nav.dispatches'
+  | 'warehouse.nav.stock'
+  | 'warehouse.nav.loading'
+  | 'warehouse.crumbs.loading'
+  | 'warehouse.crumbs.fulfillment'
+  | 'warehouse.common.pcs'
+  | 'warehouse.common.kg'
+  | 'warehouse.common.pallets_one'
+  | 'warehouse.common.pallets'
+  | 'warehouse.common.pallets_few'
+  | 'warehouse.common.pallets_many'
+  | 'warehouse.common.pallets_other'
+  | 'warehouse.common.eurPallets_one'
+  | 'warehouse.common.eurPallets'
+  | 'warehouse.common.eurPallets_few'
+  | 'warehouse.common.eurPallets_many'
+  | 'warehouse.common.eurPallets_other'
+  | 'warehouse.errors.HU_UNKNOWN.title'
+  | 'warehouse.errors.HU_UNKNOWN.description'
+  | 'warehouse.errors.HU_WRONG_STOP.title'
+  | 'warehouse.errors.HU_WRONG_STOP.description'
+  | 'warehouse.errors.SEAL_REQUIRED.title'
+  | 'warehouse.errors.SEAL_REQUIRED.description'
+  | 'warehouse.errors.DOCK_SLOT_INFEASIBLE.title'
+  | 'warehouse.errors.DOCK_SLOT_INFEASIBLE.description'
+  | 'warehouse.errors.DOCK_SLOT_LOCKED.title'
+  | 'warehouse.errors.DOCK_SLOT_LOCKED.description'
+  | 'warehouse.errors.BATCH_ALREADY_CONSUMED.title'
+  | 'warehouse.errors.BATCH_ALREADY_CONSUMED.description'
+  | 'warehouse.errors.ORDER_INVALID_TRANSITION.title'
+  | 'warehouse.errors.ORDER_INVALID_TRANSITION.description'
+  | 'warehouse.errors.HU_REQUIRED.title'
+  | 'warehouse.errors.HU_REQUIRED.description'
+  | 'warehouse.errors.NOTHING_TO_PACK.title'
+  | 'warehouse.errors.NOTHING_TO_PACK.description'
+  | 'warehouse.errors.generic.title'
+  | 'warehouse.errors.generic.description'
+  | 'warehouse.documents.pickList'
+  | 'warehouse.documents.labels'
+  | 'warehouse.documents.wz'
+  | 'warehouse.documents.packingList'
+  | 'warehouse.stock.title'
+  | 'warehouse.stock.subtitle'
+  | 'warehouse.stock.receive'
+  | 'warehouse.stock.tableLabel'
+  | 'warehouse.stock.columns.product'
+  | 'warehouse.stock.columns.warehouse'
+  | 'warehouse.stock.columns.onHand'
+  | 'warehouse.stock.columns.reserved'
+  | 'warehouse.stock.columns.blocked'
+  | 'warehouse.stock.columns.available'
+  | 'warehouse.stock.columns.inTransit'
+  | 'warehouse.stock.columns.reorderPoint'
+  | 'warehouse.stock.columns.value'
+  | 'warehouse.stock.columns.state'
+  | 'warehouse.stock.ok'
+  | 'warehouse.stock.low'
+  | 'warehouse.stock.showBatches'
+  | 'warehouse.stock.hideBatches'
+  | 'warehouse.stock.setReorderPoint'
+  | 'warehouse.stock.filters.search'
+  | 'warehouse.stock.filters.warehouse'
+  | 'warehouse.stock.filters.all'
+  | 'warehouse.stock.filters.lowOnly'
+  | 'warehouse.stock.filters.lowOnlyOption'
+  | 'warehouse.stock.batches.title'
+  | 'warehouse.stock.batches.line'
+  | 'warehouse.stock.batches.blocked'
+  | 'warehouse.stock.empty.title'
+  | 'warehouse.stock.empty.description'
+  | 'warehouse.stock.filteredEmpty'
+  | 'warehouse.stock.clearFilters'
+  | 'warehouse.reorder.title'
+  | 'warehouse.reorder.description'
+  | 'warehouse.reorder.threshold'
+  | 'warehouse.reorder.hint'
+  | 'warehouse.reorder.notify'
+  | 'warehouse.reorder.notifyRequired'
+  | 'warehouse.reorder.roles.WSV'
+  | 'warehouse.reorder.roles.SAL'
+  | 'warehouse.reorder.roles.OWN'
+  | 'warehouse.reorder.save'
+  | 'warehouse.reorder.saved'
+  | 'warehouse.fulfillment.title'
+  | 'warehouse.fulfillment.subtitle'
+  | 'warehouse.fulfillment.loadingPlan'
+  | 'warehouse.fulfillment.tabsLabel'
+  | 'warehouse.fulfillment.tabs.toPick'
+  | 'warehouse.fulfillment.tabs.picking'
+  | 'warehouse.fulfillment.tabs.ready'
+  | 'warehouse.fulfillment.tableLabel'
+  | 'warehouse.fulfillment.itemLabel'
+  | 'warehouse.fulfillment.columns.order'
+  | 'warehouse.fulfillment.columns.buyer'
+  | 'warehouse.fulfillment.columns.delivery'
+  | 'warehouse.fulfillment.columns.items'
+  | 'warehouse.fulfillment.columns.weight'
+  | 'warehouse.fulfillment.columns.status'
+  | 'warehouse.fulfillment.columns.cutoff'
+  | 'warehouse.fulfillment.itemsValue'
+  | 'warehouse.fulfillment.tomorrow'
+  | 'warehouse.fulfillment.rolled'
+  | 'warehouse.fulfillment.openPicking'
+  | 'warehouse.fulfillment.empty'
+  | 'warehouse.fulfillment.cutoff.beforeTitle'
+  | 'warehouse.fulfillment.cutoff.beforeDescription'
+  | 'warehouse.fulfillment.cutoff.afterTitle'
+  | 'warehouse.fulfillment.cutoff.afterDescription'
+  | 'warehouse.fulfillment.cutoff.hm'
+  | 'warehouse.fulfillment.cutoff.m'
+  | 'warehouse.picking.back'
+  | 'warehouse.picking.title'
+  | 'warehouse.picking.statusPicking'
+  | 'warehouse.picking.meta'
+  | 'warehouse.picking.printList'
+  | 'warehouse.picking.ready'
+  | 'warehouse.picking.readyBlocked.lines_one'
+  | 'warehouse.picking.readyBlocked.lines'
+  | 'warehouse.picking.readyBlocked.lines_few'
+  | 'warehouse.picking.readyBlocked.lines_many'
+  | 'warehouse.picking.readyBlocked.lines_other'
+  | 'warehouse.picking.readyBlocked.units'
+  | 'warehouse.picking.notFefo'
+  | 'warehouse.picking.changeBatch'
+  | 'warehouse.picking.printLabel'
+  | 'warehouse.picking.columns.product'
+  | 'warehouse.picking.columns.batch'
+  | 'warehouse.picking.columns.location'
+  | 'warehouse.picking.columns.toPick'
+  | 'warehouse.picking.columns.picked'
+  | 'warehouse.picking.columns.status'
+  | 'warehouse.picking.lineStatus.PENDING'
+  | 'warehouse.picking.lineStatus.PICKED'
+  | 'warehouse.picking.lineStatus.PARTIAL'
+  | 'warehouse.picking.list.title'
+  | 'warehouse.picking.list.scan'
+  | 'warehouse.picking.units.title'
+  | 'warehouse.picking.units.create'
+  | 'warehouse.picking.units.printLabels'
+  | 'warehouse.picking.units.created'
+  | 'warehouse.picking.units.empty'
+  | 'warehouse.picking.unitColumns.sscc'
+  | 'warehouse.picking.unitColumns.type'
+  | 'warehouse.picking.unitColumns.contents'
+  | 'warehouse.picking.unitColumns.weight'
+  | 'warehouse.picking.unitType.EUR_PALLET'
+  | 'warehouse.picking.unitType.BOX'
+  | 'warehouse.picking.summary.title'
+  | 'warehouse.picking.summary.lines'
+  | 'warehouse.picking.summary.linesValue'
+  | 'warehouse.picking.summary.units'
+  | 'warehouse.picking.summary.weight'
+  | 'warehouse.picking.summary.palletPlaces'
+  | 'warehouse.picking.summary.cutoff'
+  | 'warehouse.picking.summary.cutoffToday'
+  | 'warehouse.picking.summary.cutoffPassed'
+  | 'warehouse.picking.summary.progress'
+  | 'warehouse.picking.documents.title'
+  | 'warehouse.picking.documents.wzDraft'
+  | 'warehouse.picking.documents.wzPosted'
+  | 'warehouse.picking.documents.packingCaption'
+  | 'warehouse.picking.partialBanner.title'
+  | 'warehouse.picking.partialBanner.description'
+  | 'warehouse.picking.readyBanner.title'
+  | 'warehouse.picking.readyBanner.description'
+  | 'warehouse.pickScan.title'
+  | 'warehouse.pickScan.description'
+  | 'warehouse.pickScan.hint'
+  | 'warehouse.pickScan.wrongCode'
+  | 'warehouse.pickScan.pendingTitle'
+  | 'warehouse.pickScan.toPick'
+  | 'warehouse.pickScan.quantity'
+  | 'warehouse.pickScan.confirm'
+  | 'warehouse.pickScan.done'
+  | 'warehouse.pickScan.allPicked'
+  | 'warehouse.changeBatch.title'
+  | 'warehouse.changeBatch.description'
+  | 'warehouse.changeBatch.batch'
+  | 'warehouse.changeBatch.option'
+  | 'warehouse.changeBatch.optionFefo'
+  | 'warehouse.changeBatch.optionPlain'
+  | 'warehouse.changeBatch.reason'
+  | 'warehouse.changeBatch.reasonPlaceholder'
+  | 'warehouse.changeBatch.reasonRequired'
+  | 'warehouse.changeBatch.reasons.damaged'
+  | 'warehouse.changeBatch.reasons.unreachable'
+  | 'warehouse.changeBatch.reasons.customer'
+  | 'warehouse.changeBatch.reasons.other'
+  | 'warehouse.changeBatch.warningTitle'
+  | 'warehouse.changeBatch.warningDescription'
+  | 'warehouse.changeBatch.submit'
+  | 'warehouse.changeBatch.done'
+  | 'warehouse.ready.title'
+  | 'warehouse.ready.description'
+  | 'warehouse.ready.document'
+  | 'warehouse.ready.confirm'
+  | 'warehouse.ready.done'
+  | 'warehouse.loading.title'
+  | 'warehouse.loading.subtitle'
+  | 'warehouse.loading.requestOther'
+  | 'warehouse.loading.confirmAll'
+  | 'warehouse.loading.confirmSlot'
+  | 'warehouse.loading.open'
+  | 'warehouse.loading.confirmed_one'
+  | 'warehouse.loading.confirmed'
+  | 'warehouse.loading.confirmed_few'
+  | 'warehouse.loading.confirmed_many'
+  | 'warehouse.loading.confirmed_other'
+  | 'warehouse.loading.requested'
+  | 'warehouse.loading.pending.title_one'
+  | 'warehouse.loading.pending.title'
+  | 'warehouse.loading.pending.title_few'
+  | 'warehouse.loading.pending.title_many'
+  | 'warehouse.loading.pending.title_other'
+  | 'warehouse.loading.pending.description'
+  | 'warehouse.loading.timeline.title'
+  | 'warehouse.loading.timeline.caption'
+  | 'warehouse.loading.slots.title'
+  | 'warehouse.loading.columns.time'
+  | 'warehouse.loading.columns.dock'
+  | 'warehouse.loading.columns.trip'
+  | 'warehouse.loading.columns.vehicle'
+  | 'warehouse.loading.columns.units'
+  | 'warehouse.loading.columns.status'
+  | 'warehouse.loading.empty.title'
+  | 'warehouse.loading.empty.description'
+  | 'warehouse.loading.deadline.title'
+  | 'warehouse.loading.deadline.description'
+  | 'warehouse.reschedule.title'
+  | 'warehouse.reschedule.description'
+  | 'warehouse.reschedule.slot'
+  | 'warehouse.reschedule.reason'
+  | 'warehouse.reschedule.reasonPlaceholder'
+  | 'warehouse.reschedule.reasonRequired'
+  | 'warehouse.reschedule.submit'
+  | 'warehouse.reschedule.done'
+  | 'warehouse.reschedule.window'
+  | 'warehouse.reschedule.comment'
+  | 'warehouse.reschedule.reasons.picking'
+  | 'warehouse.reschedule.reasons.dockBusy'
+  | 'warehouse.reschedule.reasons.staff'
+  | 'warehouse.reschedule.reasons.other'
+  | 'warehouse.reschedule.commentPlaceholder'
+  | 'warehouse.reschedule.slotOption'
+  | 'warehouse.reschedule.windowRequired'
+  | 'warehouse.slot.back'
+  | 'warehouse.slot.title'
+  | 'warehouse.slot.meta'
+  | 'warehouse.slot.documents'
+  | 'warehouse.slot.scan'
+  | 'warehouse.slot.start'
+  | 'warehouse.slot.started'
+  | 'warehouse.slot.finish'
+  | 'warehouse.slot.scanned'
+  | 'warehouse.slot.plan.title'
+  | 'warehouse.slot.plan.description'
+  | 'warehouse.slot.plan.caption'
+  | 'warehouse.slot.vehicle.VAN'
+  | 'warehouse.slot.vehicle.TRUCK'
+  | 'warehouse.slot.vehicle.SEMI'
+  | 'warehouse.slot.units.title'
+  | 'warehouse.slot.unitDetail'
+  | 'warehouse.slot.foreign'
+  | 'warehouse.slot.seal.title'
+  | 'warehouse.slot.seal.label'
+  | 'warehouse.slot.seal.hint'
+  | 'warehouse.slot.seal.optional'
+  | 'warehouse.slot.docCaption.WZ'
+  | 'warehouse.slot.docCaption.CMR'
+  | 'warehouse.slot.docCaption.PACKING_LIST'
+  | 'warehouse.slot.docType.WZ'
+  | 'warehouse.slot.docType.CMR'
+  | 'warehouse.slot.docType.PACKING_LIST'
+  | 'warehouse.slot.docStatus.READY'
+  | 'warehouse.slot.docStatus.TO_SIGN'
+  | 'warehouse.slot.docStatus.SIGNED'
+  | 'warehouse.slot.foreignAlert.title'
+  | 'warehouse.slot.foreignAlert.description'
+  | 'warehouse.slot.shortBanner.title'
+  | 'warehouse.slot.shortBanner.description'
+  | 'warehouse.slot.loadedBanner.title'
+  | 'warehouse.slot.loadedBanner.description'
+  | 'warehouse.slot.scanDialog.title'
+  | 'warehouse.slot.scanDialog.description'
+  | 'warehouse.signatures.title'
+  | 'warehouse.signatures.description'
+  | 'warehouse.signatures.loaded'
+  | 'warehouse.signatures.seal'
+  | 'warehouse.signatures.noSeal'
+  | 'warehouse.signatures.partialTitle'
+  | 'warehouse.signatures.partialDescription_one'
+  | 'warehouse.signatures.partialDescription'
+  | 'warehouse.signatures.partialDescription_few'
+  | 'warehouse.signatures.partialDescription_many'
+  | 'warehouse.signatures.partialDescription_other'
+  | 'warehouse.signatures.reason'
+  | 'warehouse.signatures.reasonPlaceholder'
+  | 'warehouse.signatures.reasonRequired'
+  | 'warehouse.signatures.reasons.damaged'
+  | 'warehouse.signatures.reasons.missing'
+  | 'warehouse.signatures.reasons.noSpace'
+  | 'warehouse.signatures.reasons.other'
+  | 'warehouse.signatures.driver'
+  | 'warehouse.signatures.storekeeper'
+  | 'warehouse.signatures.required'
+  | 'warehouse.signatures.submit'
+  | 'warehouse.signatures.done'
+  | 'warehouse.signatures.doneShort'
+  | 'warehouse.signatures.loadedValue'
+  | 'warehouse.signatures.documents';
 
 export type Locale = 'pl' | 'en' | 'ru';
 

@@ -1,18 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { PageHeader } from '@/components/page-header';
-import { useLocale } from '@/hooks/useLocale';
-import type { TranslationPath } from '@/types/generated-locale';
+import { TodayScreen } from '@/features/driver/today/TodayScreen';
 
-/** SCR-501 Mój kurs dziś — stub landing; the real screen is built in phase 4. */
+/** SCR-501 Mój kurs dziś (+ DLG-501 via ?dialog=DLG-501). */
 export const Route = createFileRoute('/driver/today')({
-  component: DriverTodayPage,
+  validateSearch: (search: Record<string, unknown>): { dialog?: string } =>
+    typeof search.dialog === 'string' ? { dialog: search.dialog } : {},
+  component: TodayScreen,
   staticData: { crumb: { label: 'today' } },
 });
-
-function DriverTodayPage() {
-  const { t } = useLocale();
-  return <PageHeader title={t('driver.today.title' as TranslationPath, { defaultValue: 'Mój kurs dziś' })} />;
-}
-
-export default DriverTodayPage;

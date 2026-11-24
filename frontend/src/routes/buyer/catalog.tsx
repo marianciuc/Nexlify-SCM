@@ -1,13 +1,19 @@
 import { createFileRoute, Outlet } from '@tanstack/react-router';
 
+import type { CatalogSearch } from '@/features/buyer/catalog/CatalogScreen';
+
+const str = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
+
 export const Route = createFileRoute('/buyer/catalog')({
-    validateSearch: (search: Record<string, unknown>) => ({
-        q: typeof search.q === 'string' ? search.q : '',
-        category: typeof search.category === 'string' ? search.category : 'ALL',
-        brand: typeof search.brand === 'string' ? search.brand : 'ALL',
-        manufacturer: typeof search.manufacturer === 'string' ? search.manufacturer : 'ALL',
-        stock: typeof search.stock === 'string' ? search.stock : 'ALL',
-    }),
-    component: Outlet,
-    staticData: { crumb: { label: 'nav.buyer.catalog' } },
+  validateSearch: (search: Record<string, unknown>): CatalogSearch & { scenario?: string } => ({
+    q: str(search.q),
+    category: str(search.category),
+    seller: str(search.seller),
+    availability: str(search.availability),
+    sort: str(search.sort),
+    view: search.view === 'table' ? 'table' : undefined,
+    scenario: str(search.scenario),
+  }),
+  component: Outlet,
+  staticData: { crumb: { label: 'buyer.menu.catalog' } },
 });

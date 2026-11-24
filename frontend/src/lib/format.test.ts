@@ -40,7 +40,7 @@ describe('locale', () => {
 describe('money', () => {
     it('formats decimal strings without float math', () => {
         expect(n(formatMoney('12345.67'))).toBe('12 345,67 zł');
-        expect(n(formatMoney('1234.56'))).toBe('1234,56 zł');
+        expect(n(formatMoney('1234.56'))).toBe('1 234,56 zł');
         expect(n(formatMoney('0.1'))).toBe('0,10 zł');
         // beyond Number.MAX_SAFE_INTEGER — stays exact because the string is formatted as a decimal
         expect(n(formatMoney('12345678901234567.89'))).toBe('12 345 678 901 234 567,89 zł');
@@ -93,7 +93,7 @@ describe('numbers', () => {
         expect(formatKpi(null)).toBe('—');
         expect(formatKpi(undefined)).toBe('—');
         expect(formatKpi(0)).toBe('0');
-        expect(n(formatKpi('1520.00', v => formatMoney(v)))).toBe('1520,00 zł');
+        expect(n(formatKpi('1520.00', v => formatMoney(v)))).toBe('1 520,00 zł');
     });
 });
 

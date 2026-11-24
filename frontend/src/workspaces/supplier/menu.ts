@@ -1,55 +1,48 @@
-import { Award, FileText, Grid, LayoutDashboard, ListChecks, Package, Settings, Target } from 'lucide-react';
+import { Box, Gavel, LayoutGrid, Percent, Tag, TrendingUp } from 'lucide-react';
 import { createElement } from 'react';
 
 import { MenuItemType, type Item } from '../types';
 
+/** Figma Sprzedaż sidebar (page 1:7): Pulpit, Oferty, Zamówienia, Przetargi, Cenniki i umowy, Raporty. */
 export const supplierMenu: Item[] = [
   {
-    title: 'nav.supplier.dashboard',
+    title: 'supplier.sales.menu.dashboard',
     url: '/supplier/dashboard',
     type: MenuItemType.ITEM,
-    icon: createElement(LayoutDashboard, { size: 16 }),
+    icon: createElement(LayoutGrid, { size: 16 }),
   },
   {
-    title: 'nav.supplier.products',
-    url: '/supplier/products',
+    title: 'supplier.sales.menu.offers',
+    url: '/supplier/offers',
+    // SCR-206…212 (Nowy produkt, Zgłoszenia) live under /supplier/catalog but belong to Oferty.
+    activeFor: ['/supplier/catalog'],
     type: MenuItemType.ITEM,
-    icon: createElement(Package, { size: 16 }),
+    icon: createElement(Tag, { size: 16 }),
   },
   {
-    title: 'nav.supplier.abcXyz',
-    url: '/supplier/inventory/abc-xyz',
-    type: MenuItemType.ITEM,
-    icon: createElement(Grid, { size: 16 }),
-  },
-  {
-    title: 'nav.supplier.orders',
+    title: 'supplier.sales.menu.orders',
     url: '/supplier/orders',
     type: MenuItemType.ITEM,
-    icon: createElement(ListChecks, { size: 16 }),
+    icon: createElement(Box, { size: 16 }),
   },
   {
-    title: 'nav.supplier.pricing',
+    title: 'supplier.sales.menu.bids',
+    url: '/supplier/bids/board',
+    // SCR-220 Moje oferty w zapytaniach (/supplier/bids) and SCR-221 (/supplier/bids/counter/*).
+    activeFor: ['/supplier/bids'],
+    type: MenuItemType.ITEM,
+    icon: createElement(Gavel, { size: 16 }),
+  },
+  {
+    title: 'supplier.sales.menu.pricing',
     url: '/supplier/pricing',
     type: MenuItemType.ITEM,
-    icon: createElement(Target, { size: 16 }),
+    icon: createElement(Percent, { size: 16 }),
   },
   {
-    title: 'nav.supplier.rfq',
-    url: '/supplier/bids/board',
+    title: 'supplier.sales.menu.reports',
+    url: '/supplier/profit',
     type: MenuItemType.ITEM,
-    icon: createElement(FileText, { size: 16 }),
-  },
-  {
-    title: 'nav.supplier.scorecard',
-    url: '/supplier/scorecard',
-    type: MenuItemType.ITEM,
-    icon: createElement(Award, { size: 16 }),
-  },
-  {
-    title: 'nav.supplier.settings',
-    url: '/supplier/settings',
-    type: MenuItemType.ITEM,
-    icon: createElement(Settings, { size: 16 }),
+    icon: createElement(TrendingUp, { size: 16 }),
   },
 ];

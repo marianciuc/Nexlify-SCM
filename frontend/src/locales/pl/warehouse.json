@@ -28,6 +28,440 @@
     "storageZones": "Strefy składowania",
     "capacityLimits": "Limity pojemności",
     "assignManager": "Przypisz kierownika",
-    "operationalStaff": "Personel operacyjny"
+    "operationalStaff": "Personel operacyjny",
+    "nav": {
+      "dispatches": "Wydania WZ",
+      "stock": "Stany i partie",
+      "loading": "Rampy i sloty"
+    },
+    "crumbs": {
+      "loading": "Załadunki",
+      "fulfillment": "Do realizacji"
+    },
+    "common": {
+      "pcs": "szt.",
+      "kg": "{{value}} kg",
+      "pallets_one": "{{count}} paleta",
+      "pallets_few": "{{count}} palety",
+      "pallets_many": "{{count}} palet",
+      "pallets_other": "{{count}} palety",
+      "eurPallets_one": "{{count}} paleta EUR",
+      "eurPallets_few": "{{count}} palety EUR",
+      "eurPallets_many": "{{count}} palet EUR",
+      "eurPallets_other": "{{count}} palety EUR"
+    },
+    "errors": {
+      "HU_UNKNOWN": {
+        "title": "Nieznana jednostka (422 HU_UNKNOWN)",
+        "description": "Kod {{code}} nie należy do tego kursu."
+      },
+      "HU_WRONG_STOP": {
+        "title": "Jednostka z innego przystanku (422 HU_WRONG_STOP)",
+        "description": "Odłóż ją — należy do przystanku {{stop}}. Najpierw ładuj przystanek {{next}}."
+      },
+      "SEAL_REQUIRED": {
+        "title": "Wpisz numer plomby (422 SEAL_REQUIRED)",
+        "description": "Dla tego pojazdu plomba jest obowiązkowa."
+      },
+      "DOCK_SLOT_INFEASIBLE": {
+        "title": "Ta godzina nie pasuje do kursu",
+        "description": "Proponowane okno: {{window}}."
+      },
+      "DOCK_SLOT_LOCKED": {
+        "title": "Slot zablokowany (409 DOCK_SLOT_LOCKED)",
+        "description": "Plan tras zatwierdzony — zmiany tylko przez prośbę o inną godzinę."
+      },
+      "BATCH_ALREADY_CONSUMED": {
+        "title": "Partia została już wydana",
+        "description": "Wybierz inną partię."
+      },
+      "ORDER_INVALID_TRANSITION": {
+        "title": "Tej operacji nie można już wykonać",
+        "description": "Zamówienie zmieniło status na „{{status}}”. Odśwież stronę."
+      },
+      "HU_REQUIRED": {
+        "title": "Utwórz jednostkę (HU)",
+        "description": "Przed wydaniem spakuj towar na paletę lub do kartonu."
+      },
+      "NOTHING_TO_PACK": {
+        "title": "Brak towaru do spakowania",
+        "description": "Wszystkie pobrane pozycje są już w jednostkach."
+      },
+      "generic": {
+        "title": "Usługa chwilowo niedostępna",
+        "description": "Spróbuj ponownie za chwilę."
+      }
+    },
+    "documents": {
+      "pickList": "Lista kompletacyjna",
+      "labels": "Etykiety SSCC",
+      "wz": "Wydanie zewnętrzne (WZ)",
+      "packingList": "Lista pakowa"
+    },
+    "stock": {
+      "title": "Stany magazynowe",
+      "subtitle": "Dostępne = na stanie − rezerwacje − zablokowane",
+      "receive": "Przyjmij towar (PZ)",
+      "tableLabel": "Stany magazynowe",
+      "columns": {
+        "product": "Produkt",
+        "warehouse": "Magazyn",
+        "onHand": "Na stanie",
+        "reserved": "Rezerwacje",
+        "blocked": "Zablok.",
+        "available": "Dostępne",
+        "inTransit": "W drodze",
+        "reorderPoint": "Punkt zam.",
+        "value": "Wartość",
+        "state": "Stan"
+      },
+      "ok": "OK",
+      "low": "Niski stan",
+      "showBatches": "Pokaż partie",
+      "hideBatches": "Ukryj partie",
+      "setReorderPoint": "Ustaw punkt zamawiania",
+      "filters": {
+        "search": "Szukaj produktu, GTIN lub partii",
+        "warehouse": "Magazyn: {{value}}",
+        "all": "wszystkie",
+        "lowOnly": "Tylko niski stan",
+        "lowOnlyOption": "Pokaż tylko niski stan ({{count}})"
+      },
+      "batches": {
+        "title": "Partie ({{count}})",
+        "line": "ważna do {{date}} · {{location}} · {{qty}} szt.",
+        "blocked": "zablokowane {{qty}} szt."
+      },
+      "empty": {
+        "title": "Brak stanów — przyjmij pierwszą dostawę",
+        "description": "Stany pojawią się po zatwierdzeniu przyjęcia zewnętrznego (PZ)."
+      },
+      "filteredEmpty": "Brak wyników dla wybranych filtrów",
+      "clearFilters": "Wyczyść filtry"
+    },
+    "reorder": {
+      "title": "Punkt zamawiania",
+      "description": "{{product}} · {{warehouse}}",
+      "threshold": "Powiadom, gdy dostępne <",
+      "hint": "Powiadomimy, gdy dostępne spadnie poniżej {{count}} szt. — teraz: {{available}} szt.",
+      "notify": "Kogo powiadomić",
+      "notifyRequired": "Wybierz co najmniej jedną osobę.",
+      "roles": {
+        "WSV": "Kierownik magazynu",
+        "SAL": "Sprzedawca",
+        "OWN": "Właściciel firmy"
+      },
+      "save": "Zapisz",
+      "saved": "Zapisano punkt zamawiania"
+    },
+    "fulfillment": {
+      "title": "Do realizacji",
+      "subtitle": "Opłacone zamówienia do kompletacji · {{warehouse}} · cut-off dziś 14:00",
+      "loadingPlan": "Plan załadunku",
+      "tabsLabel": "Etap realizacji",
+      "tabs": {
+        "toPick": "Do kompletacji",
+        "picking": "W kompletacji",
+        "ready": "Gotowe"
+      },
+      "tableLabel": "Zamówienia do realizacji",
+      "itemLabel": "zamówień",
+      "columns": {
+        "order": "Zamówienie",
+        "buyer": "Kupujący",
+        "delivery": "Dostawa",
+        "items": "Pozycje",
+        "weight": "Waga",
+        "status": "Status",
+        "cutoff": "Do cut-off"
+      },
+      "itemsValue": "{{lines}} · {{qty}} szt.",
+      "tomorrow": "jutro",
+      "rolled": "na jutro",
+      "openPicking": "Kompletuj",
+      "empty": "Wszystko zrealizowane",
+      "cutoff": {
+        "beforeTitle": "Do cut-off zostało {{time}}",
+        "beforeDescription": "Zamówienia gotowe po 14:00 przejdą do planowania na jutro.",
+        "afterTitle": "Przejdzie na jutro",
+        "afterDescription": "Po 14:00 nowe zamówienia trafiają do kompletacji następnego dnia.",
+        "hm": "{{h}} godz. {{m}} min",
+        "m": "{{m}} min"
+      }
+    },
+    "picking": {
+      "back": "Do realizacji",
+      "title": "Kompletacja {{number}}",
+      "statusPicking": "W kompletacji",
+      "meta": "{{buyer}} · dostawa {{window}} · FEFO",
+      "printList": "Drukuj listę kompletacyjną",
+      "ready": "Gotowe do odbioru",
+      "readyBlocked": {
+        "lines_one": "Pobierz jeszcze {{count}} pozycję",
+        "lines_few": "Pobierz jeszcze {{count}} pozycje",
+        "lines_many": "Pobierz jeszcze {{count}} pozycji",
+        "lines_other": "Pobierz jeszcze {{count}} pozycji",
+        "units": "Utwórz co najmniej jedną jednostkę (HU)"
+      },
+      "notFefo": "poza FEFO",
+      "changeBatch": "Zmień partię",
+      "printLabel": "Drukuj etykietę",
+      "columns": {
+        "product": "Produkt",
+        "batch": "Partia (FEFO)",
+        "location": "Lokalizacja",
+        "toPick": "Do pobrania",
+        "picked": "Pobrano",
+        "status": "Status"
+      },
+      "lineStatus": {
+        "PENDING": "Do pobrania",
+        "PICKED": "Pobrano",
+        "PARTIAL": "Częściowo"
+      },
+      "list": {
+        "title": "Lista kompletacyjna",
+        "scan": "Potwierdź pobranie (skan)"
+      },
+      "units": {
+        "title": "Jednostki (HU)",
+        "create": "Utwórz jednostkę (HU)",
+        "printLabels": "Drukuj etykiety",
+        "created": "Utworzono jednostkę {{sscc}}",
+        "empty": "Brak jednostek — po pobraniu towaru utwórz paletę lub karton."
+      },
+      "unitColumns": {
+        "sscc": "SSCC",
+        "type": "Typ",
+        "contents": "Zawartość",
+        "weight": "Waga"
+      },
+      "unitType": {
+        "EUR_PALLET": "Paleta EUR",
+        "BOX": "Karton"
+      },
+      "summary": {
+        "title": "Podsumowanie",
+        "lines": "Pozycje",
+        "linesValue": "{{done}} z {{total}} pobrane",
+        "units": "Jednostki",
+        "weight": "Waga",
+        "palletPlaces": "Miejsca paletowe",
+        "cutoff": "Cut-off",
+        "cutoffToday": "dziś 14:00 ({{countdown}})",
+        "cutoffPassed": "minął — na jutro",
+        "progress": "Postęp kompletacji"
+      },
+      "documents": {
+        "title": "Dokumenty",
+        "wzDraft": "Wydanie zewnętrzne · szkic",
+        "wzPosted": "Wydanie zewnętrzne · zatwierdzone",
+        "packingCaption": "PDF · {{count}} strony"
+      },
+      "partialBanner": {
+        "title": "Kompletacja częściowa",
+        "description": "Pobrano {{done}} z {{total}} pozycji — brakuje {{qty}} szt. ({{product}})."
+      },
+      "readyBanner": {
+        "title": "Gotowe do planowania",
+        "description": "Wszystkie jednostki spakowane i oznaczone (READY_FOR_PLANNING)."
+      }
+    },
+    "pickScan": {
+      "title": "Potwierdź pobranie",
+      "description": "Zeskanuj etykietę partii albo potwierdź pozycję ręcznie.",
+      "hint": "Zeskanuj kod partii, np. F-2611-07",
+      "wrongCode": "Partia {{code}} nie występuje na tej liście",
+      "pendingTitle": "Do pobrania",
+      "toPick": "do pobrania {{qty}} szt.",
+      "quantity": "Ilość pobrana: {{product}}",
+      "confirm": "Pobierz",
+      "done": "Pobrano: {{product}} — {{qty}} szt.",
+      "allPicked": "Wszystkie pozycje pobrane."
+    },
+    "changeBatch": {
+      "title": "Zmień partię",
+      "description": "{{product}} · do pobrania {{qty}} szt. · system proponuje FEFO",
+      "batch": "Partia",
+      "option": "{{batch}} · ważna do {{date}}",
+      "optionFefo": "FEFO · {{qty}} szt. · {{location}}",
+      "optionPlain": "{{qty}} szt. · {{location}}",
+      "reason": "Powód odstępstwa od FEFO",
+      "reasonPlaceholder": "Wybierz powód",
+      "reasonRequired": "Wybierz powód odstępstwa.",
+      "reasons": {
+        "damaged": "Uszkodzone opakowania w lokalizacji",
+        "unreachable": "Lokalizacja chwilowo niedostępna",
+        "customer": "Życzenie klienta (jedna partia)",
+        "other": "Inny powód"
+      },
+      "warningTitle": "Odstępstwo od FEFO zostanie zapisane",
+      "warningDescription": "Zmiana trafi do historii partii i raportu odstępstw (kierownik magazynu).",
+      "submit": "Zmień",
+      "done": "Zmieniono partię"
+    },
+    "ready": {
+      "title": "Potwierdzić gotowość do odbioru?",
+      "description": "Przesyłka trafi do planowania tras na jutro (D+1). Kierowca odbierze ją w wyznaczonym slocie.",
+      "document": "Dokument",
+      "confirm": "Potwierdź",
+      "done": "Przesyłka gotowa do odbioru"
+    },
+    "loading": {
+      "title": "Załadunki",
+      "subtitle": "{{warehouse}} · {{date}} · sloty z planu #{{plan}}",
+      "requestOther": "Poproś o inną godzinę",
+      "confirmAll": "Potwierdź wszystkie",
+      "confirmSlot": "Potwierdź slot",
+      "open": "Otwórz załadunek",
+      "confirmed_one": "Slot potwierdzony",
+      "confirmed_few": "Potwierdzono {{count}} sloty",
+      "confirmed_many": "Potwierdzono {{count}} slotów",
+      "confirmed_other": "Potwierdzono {{count}} slotów",
+      "requested": "prośba: {{window}}",
+      "pending": {
+        "title_one": "{{count}} slot czeka na potwierdzenie",
+        "title_few": "{{count}} sloty czekają na potwierdzenie",
+        "title_many": "{{count}} slotów czeka na potwierdzenie",
+        "title_other": "{{count}} slotów czeka na potwierdzenie",
+        "description": "Potwierdź do {{time}} — po tym czasie logistyka przydzieli slot automatycznie, a zmiana będzie wymagała zgody (DOCK_SLOT_LOCKED)."
+      },
+      "timeline": {
+        "title": "Harmonogram ramp",
+        "caption": "Kliknij slot, aby otworzyć załadunek"
+      },
+      "slots": {
+        "title": "Sloty"
+      },
+      "columns": {
+        "time": "Godzina",
+        "dock": "Rampa",
+        "trip": "Kurs",
+        "vehicle": "Pojazd",
+        "units": "Jednostki",
+        "status": "Status"
+      },
+      "empty": {
+        "title": "Brak załadunków",
+        "description": "Na ten dzień nie zaplanowano żadnych slotów."
+      },
+      "deadline": {
+        "title": "Załadunek niepotwierdzony",
+        "description": "Potwierdź gotowość do {{time}}, inaczej slot zostanie zwolniony."
+      }
+    },
+    "reschedule": {
+      "title": "Inna godzina załadunku",
+      "description": "{{trip}} · obecnie {{window}} · {{dock}}",
+      "slot": "Slot",
+      "reason": "Powód",
+      "reasonPlaceholder": "Wybierz powód",
+      "reasonRequired": "Wybierz powód prośby.",
+      "submit": "Wyślij prośbę",
+      "done": "Wysłano prośbę",
+      "window": "Preferowane okno",
+      "comment": "Komentarz",
+      "reasons": {
+        "picking": "Opóźniona kompletacja",
+        "dockBusy": "Rampa zajęta (przyjęcie PZ)",
+        "staff": "Brak personelu",
+        "other": "Inny powód"
+      },
+      "commentPlaceholder": "np. brakuje 2 palet z dostawy porannej",
+      "slotOption": "{{trip}} · {{dock}} · {{window}}",
+      "windowRequired": "Wybierz okno."
+    },
+    "slot": {
+      "back": "Załadunki",
+      "title": "Załadunek {{trip}}",
+      "meta": "{{dock}} · {{window}} · {{plate}} ({{vehicle}}) · {{driver}}",
+      "documents": "Dokumenty przewozowe",
+      "scan": "Skanuj HU",
+      "start": "Rozpocznij załadunek",
+      "started": "Rozpoczęto załadunek",
+      "finish": "Zakończ i podpisz",
+      "scanned": "Zeskanowano {{code}}",
+      "plan": {
+        "title": "Kolejność załadunku (LIFO)",
+        "description": "Jednostki ostatniego przystanku przy ścianie czołowej, pierwszego — przy drzwiach",
+        "caption": "{{vehicle}} · {{pallets}} · najpierw ładuj ostatni przystanek"
+      },
+      "vehicle": {
+        "VAN": "Bus 3,5 t",
+        "TRUCK": "Ciężarówka 12 t",
+        "SEMI": "Naczepa 24 t"
+      },
+      "units": {
+        "title": "Jednostki do załadunku"
+      },
+      "unitDetail": "{{label}} · przyst. {{stop}} · {{weight}} kg",
+      "foreign": "Nie należy do kursu {{trip}}",
+      "seal": {
+        "title": "Plomba i dokumenty",
+        "label": "Numer plomby",
+        "hint": "Wymagana dla TRUCK 12 t i SEMI",
+        "optional": "Opcjonalna dla VAN"
+      },
+      "docCaption": {
+        "WZ": "wydanie · {{order}}",
+        "CMR": "list przewozowy",
+        "PACKING_LIST": "list pakowy"
+      },
+      "docType": {
+        "WZ": "WZ",
+        "CMR": "CMR",
+        "PACKING_LIST": "Lista pakowa"
+      },
+      "docStatus": {
+        "READY": "Gotowy",
+        "TO_SIGN": "Do podpisu",
+        "SIGNED": "Podpisany"
+      },
+      "foreignAlert": {
+        "title": "Zeskanowano obcą paletę",
+        "description": "SSCC …{{tail}} nie należy do kursu {{trip}}. Odłóż ją na strefę buforową."
+      },
+      "shortBanner": {
+        "title": "Załadunek niepełny",
+        "description": "Załadowano {{loaded}} z {{total}} jednostek (SHORT_LOADED). Powód: {{reason}}."
+      },
+      "loadedBanner": {
+        "title": "Załadunek zakończony",
+        "description": "WZ zatwierdzone, CMR podpisany — kurs może wyjechać."
+      },
+      "scanDialog": {
+        "title": "Skanuj HU",
+        "description": "Kurs {{trip}} · zeskanowano {{scanned}} z {{total}}"
+      }
+    },
+    "signatures": {
+      "title": "Podpisy przy załadunku",
+      "description": "{{trip}} · {{dock}} · {{time}}",
+      "loaded": "Załadowano",
+      "seal": "Plomba",
+      "noSeal": "brak",
+      "partialTitle": "Załadunek częściowy",
+      "partialDescription_one": "{{count}} jednostka nie zostanie załadowana — kurs dostanie status SHORT_LOADED.",
+      "partialDescription_few": "{{count}} jednostki nie zostaną załadowane — kurs dostanie status SHORT_LOADED.",
+      "partialDescription_many": "{{count}} jednostek nie zostanie załadowanych — kurs dostanie status SHORT_LOADED.",
+      "partialDescription_other": "{{count}} jednostek nie zostanie załadowanych — kurs dostanie status SHORT_LOADED.",
+      "reason": "Powód niezaładowania",
+      "reasonPlaceholder": "Wybierz powód",
+      "reasonRequired": "Wybierz powód niezaładowania.",
+      "reasons": {
+        "damaged": "Uszkodzona paleta",
+        "missing": "Brak towaru w strefie wydań",
+        "noSpace": "Brak miejsca w pojeździe",
+        "other": "Inny powód"
+      },
+      "driver": "Kierowca — {{name}}",
+      "storekeeper": "Magazynier — {{name}}",
+      "required": "Wymagany podpis.",
+      "submit": "Zatwierdź załadunek",
+      "done": "Załadunek zakończony — WZ utworzone",
+      "doneShort": "Załadunek częściowy zapisany — WZ utworzone",
+      "loadedValue": "{{loaded}} z {{total}} palet · {{weight}} kg",
+      "documents": "Dokumenty"
+    }
   }
 }
