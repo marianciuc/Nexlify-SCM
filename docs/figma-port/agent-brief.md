@@ -70,6 +70,26 @@ in the scratchpad `smoke*.cjs`) at 1440 light + dark (and 1024; 390 for driver),
 - Do not edit `src/components/{ui,data,layout,feedback,status,money,forms,overlays,wizard,domain,shell}`
   beyond backward-compatible additions you explain in the report.
 
+## Lessons from wave 1 (apply)
+- Shared helpers now exist: `components/layout/KeyValueList`, `components/data/FacetMenu`, DataTable `renderSubRow`,
+  `DetailSheet` width 880, `DetailPage` `above/below`, `WizardPage` `notice`, menu items `activeFor`, `lib/csv.ts`,
+  `api/fixture-scenario.ts` (`?scenario=` to show E/X/S states in fixture mode — use it for your variants).
+  Feature-local helpers in `features/supplier/common` and `features/buyer/shared` — reuse instead of re-creating.
+- The global mutation retry no longer retries 4xx — do NOT add `retry: false`.
+- Money is always grouped (`2 885,12 zł`) by `lib/format`.
+- Parallel dev servers reload each other via `routeTree.gen.ts`. For flow checks use
+  `VITE_FIXTURES=true vite build --outDir <scratchpad dir>` + `vite preview --port <yours>` or a scratchpad
+  vite config with HMR off. Never leave temp config files in `frontend/`.
+- Figma MCP (Education plan) rate-limits. Fetch base frames first, then overlays, then variants; on a limit, wait and
+  retry once, then fall back to vault `80-Design/figures/**` PNGs + note 82 text, and list every frame you could
+  not compare under "not verified against Figma".
+- The scratchpad can be wiped; keep nothing there that you need later.
+- Existing links from wave-1 screens already point at future routes (e.g. `/buyer/invoices/<FV>?dialog=DLG-109`,
+  `/buyer/claims/<SPR>`, `/supplier/offers/$offerId`, `/supplier/inventory/documents/new?type=PZ`,
+  `/supplier/inventory/batches/:id`, `/company/locations`, `/company/verification`, `/buyer/dashboard`,
+  `/supplier/profit`): if a screen of yours is one of these, use exactly that path (check note 82).
+- You do not own `e2e/routes.spec.ts`: list the paths to add in your report.
+
 ## Report
 Files created/changed · screens done (ID → route) · new shared components · "my calls" · deviations ·
 verification output · undone items.
