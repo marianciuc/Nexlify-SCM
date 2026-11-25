@@ -4,6 +4,7 @@
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { emitFixtureEvent } from '@/api/fixture-bridge';
 import { fixtureResponse } from '@/api/fixture-store';
 import { ApiError } from '@/api/http';
 import { useTenantId } from '@/api/tenant';
@@ -13,6 +14,7 @@ import {
   PLANNING_FLEET,
   RESULT_TOTALS,
   UNASSIGNED_0097,
+  attachPoolShipments,
   buildPlanTrips,
   planningParamsFixtures,
   poolFixtures,
@@ -293,7 +295,8 @@ export function useStartPlanningRunMutation() {
           computedAt: null,
           params,
           shipmentsCount: pool.length,
-          trips: buildPlanTrips(nextTripNumber()),
+          // Shipments of real purchase orders (DLG-314 hand-off) ride on the proposed trips.
+          trips: attachPoolShipments(buildPlanTrips(nextTripNumber()), pool),
           unassigned: pool.some(s => s.number === UNASSIGNED_0097.number) ? [UNASSIGNED_0097] : [],
           ...RESULT_TOTALS,
           progress: 0,
@@ -360,6 +363,16 @@ export function useApprovePlanMutation() {
                 : s
             )
         );
+        // TripsApproved: the driver's trip of the day gets the orders on its stops (api/fixture-bridge).
+        emitFixtureEvent({
+          type: 'trips.approved',
+          trips: run.trips.map(plan => ({
+            tripId: plan.id,
+            date: run.date,
+            plate: plan.plate,
+            stops: plan.stops.map(({ shipments, ...stop }) => ({ ...stop, shipments: shipments ?? [] })),
+          })),
+        });
         return { runId, trips: run.trips.length };
       }),
     onSuccess: invalidate,

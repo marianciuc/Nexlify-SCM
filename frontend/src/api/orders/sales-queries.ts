@@ -58,13 +58,13 @@ export function useSalesOrderQuery(orderId: string) {
 
 function useSalesMutation<TInput extends { orderId: string }>(run: (input: TInput) => void, real: (input: TInput) => Promise<unknown>) {
   const queryClient = useQueryClient();
-  const tenant = useTenantId();
   return useMutation({
     mutationFn: async (input: TInput) => {
       if (!fixturesEnabled()) return real(input);
       return fixtureResponse(() => run(input));
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.purchasing.orders(tenant) }),
+    // Shared root: the buyer persona (another tenant) sees the same orders (SCR-108 after a seller cancel).
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.purchasing.root }),
   });
 }
 

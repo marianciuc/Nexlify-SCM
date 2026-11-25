@@ -56,6 +56,8 @@ export interface DriverStop {
   contact?: { name: string; phone: string };
   /** DST/… shipment number of a delivery. */
   shipmentNumber?: string;
+  /** Purchase orders loaded / unloaded here (fixture mode: from the approved plan, api/fixture-bridge). */
+  shipments?: { orderNumber: string; shipmentNumber: string }[];
   status: DriverStopStatus;
   arrivedAt?: string;
   units: DriverHandlingUnit[];

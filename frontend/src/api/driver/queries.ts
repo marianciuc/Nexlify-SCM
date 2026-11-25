@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 
+import { emitFixtureEvent } from '@/api/fixture-bridge';
 import { fixtureId, fixtureResponse } from '@/api/fixture-store';
 import { useTenantId } from '@/api/tenant';
 
-import { DRIVER_LOCKED_HU, driverTripFixtures } from './fixtures';
+import { DRIVER_LOCKED_HU, DRIVER_NAME, driverTripFixtures } from './fixtures';
 import {
   acknowledgeDriverSync,
   getDriverSyncSnapshot,
@@ -226,8 +227,8 @@ export function usePartialPickupMutation() {
 
 /** "Zakończ odbiór" (SCR-502.05): seal is mandatory on TRUCK/SEMI; missing HU need a partial pickup first. */
 export function useFinishPickupMutation() {
-  return useDriverMutation('PICKUP_FINISHED', (vars: { stopId: string }) =>
-    updateTrip(trip => {
+  return useDriverMutation('PICKUP_FINISHED', (vars: { stopId: string }) => {
+    const next = updateTrip(trip => {
       const stop = findStop(trip, vars.stopId);
       if (!stop) throw new DriverActionError('NOT_FOUND');
       if (sealRequired(trip) && !stop.seal) throw new DriverActionError('SEAL_REQUIRED');
@@ -239,9 +240,22 @@ export function useFinishPickupMutation() {
         status: 'done',
         arrivedAt: s.arrivedAt ?? nowIso(),
       }));
-    })
-  );
+    });
+    // Loaded orders are on their way (buyer SCR-108 "W drodze", api/fixture-bridge).
+    const stop = findStop(next, vars.stopId);
+    if (!stop) throw new DriverActionError('NOT_FOUND');
+    emitFixtureEvent({
+      type: 'stop.pickedUp',
+      tripId: next.number,
+      company: stop.name,
+      shipments: stop.shipments ?? [],
+      driver: DRIVER_NAME,
+    });
+    return next;
+  });
 }
+
+const pallets = (n: number) => (n === 1 ? '1 paleta' : n % 10 >= 2 && n % 10 <= 4 && (n < 10 || n > 20) ? `${n} palety` : `${n} palet`);
 
 export function useSealCheckMutation() {
   return useDriverMutation('SEAL_CHECKED', (vars: { stopId: string }) =>
@@ -288,15 +302,36 @@ export function useAddDamageMutation() {
 export function useConfirmDeliveryMutation() {
   return useDriverMutation(
     'DELIVERED',
-    (vars: { stopId: string; signerName: string; photos: number }) =>
-      updateTrip(trip =>
+    (vars: { stopId: string; signerName: string; photos: number }) => {
+      const next = updateTrip(trip =>
         closeStop(trip, vars.stopId, s => ({
           ...s,
           status: 'done',
           arrivedAt: s.arrivedAt ?? nowIso(),
           pod: { signerName: vars.signerName.trim(), photos: vars.photos, signedAt: nowIso() },
         }))
-      )
+      );
+      // PoD: the buyer's order is delivered (SCR-108 "Doręczone", api/fixture-bridge).
+      const stop = findStop(next, vars.stopId);
+      if (!stop) throw new DriverActionError('NOT_FOUND');
+      const seal = next.stops.find(s => s.type === 'pickup' && s.seal)?.seal?.number ?? null;
+      emitFixtureEvent({
+        type: 'stop.delivered',
+        tripId: next.number,
+        company: stop.name,
+        shipments: stop.shipments ?? [],
+        signerName: vars.signerName.trim(),
+        photos: vars.photos,
+        handlingUnits: [
+          pallets(stop.units.length || stop.pallets),
+          stop.units.length ? `SSCC ${stop.units.map(u => `…${u.sscc.slice(-5)}`).join(', ')}` : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        seal,
+      });
+      return next;
+    }
   );
 }
 

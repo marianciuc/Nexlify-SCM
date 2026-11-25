@@ -2,6 +2,7 @@
  * Figma demo data for page 07 Platforma (SCR-711/712, SCR-701/702). SLA deadlines are relative to the
  * moment the store is seeded so the queue always shows "zostało 5 godz." etc.
  */
+import { onFixtureEvents } from '@/api/fixture-bridge';
 import { createFixtureCollection } from '@/api/fixture-store';
 
 import type { CatalogCategoryOption, KybCase, KybRegistryCheck, ProductProposal } from './types';
@@ -385,3 +386,53 @@ export const catalogCategoryOptions: CatalogCategoryOption[] = [
   { id: 'cat-pack-film', path: ['Opakowania', 'Folie'] },
   { id: 'cat-bhp-gloves', path: ['BHP', 'Rękawice'] },
 ];
+
+// ----------------------------------------------------------------------------------------- hand-offs
+
+const decimal = (value: string | null) => (value ? value.replace(',', '.').trim() || null : null);
+
+function nextProposalId(): string {
+  const max = Math.max(...proposalsFixtures.all().map((p) => Number(p.id.slice(-4)) || 0));
+  return `PRP-2026-${String(max + 1).padStart(4, '0')}`;
+}
+
+onFixtureEvents({
+  // ProductProposed (SCR-211 Wyślij) → SCR-701 queue. Candidates come from the matching engine; in fixture mode a
+  // seeded proposal with the same GTIN lends its candidates (the PF-03 demo GTIN 5907712000425).
+  'proposal.submitted': (e) => {
+    if (proposalsFixtures.find((p) => p.source?.sellerProposalId === e.sellerProposalId)) return;
+    const path = e.category.split('›').map((part) => part.trim()).filter(Boolean);
+    const category =
+      catalogCategoryOptions.find((c) => c.path.join('/') === path.join('/')) ??
+      catalogCategoryOptions.find((c) => c.path[0] === path[0]) ??
+      catalogCategoryOptions[0]!;
+    const sameGtin = proposalsFixtures.find((p) => p.gtin === e.gtin);
+    const provisional = e.status === 'PROVISIONAL_CREATED';
+    const proposal: ProductProposal = {
+      id: nextProposalId(),
+      name: e.name,
+      gtin: e.gtin,
+      sellerName: e.sellerName,
+      sellerScore: 92,
+      status: e.status,
+      duplicateScore: e.similarity,
+      salesCount: provisional ? 0 : null,
+      activeOffers: provisional ? 1 : 0,
+      ordersInProgress: 0,
+      onSaleSince: provisional ? e.submittedAt : null,
+      submittedAt: e.submittedAt,
+      slaDueAt: new Date(Date.parse(e.submittedAt) + 48 * HOUR).toISOString(),
+      brand: e.brand,
+      categoryId: category.id,
+      categoryPath: category.path,
+      unit: e.unit,
+      palletQty: e.perPallet,
+      sdsAttached: e.sdsAttached,
+      attributes: { volumeL: decimal(e.volumeL), ph: decimal(e.ph), weightKg: decimal(e.weightKg) },
+      candidates: sameGtin?.candidates ?? [],
+      photos: e.photos.map((photo) => ({ fileName: photo.name, sizeMb: (photo.size / 1_048_576).toFixed(1) })),
+      source: { sellerProposalId: e.sellerProposalId, offerId: e.offerId },
+    };
+    proposalsFixtures.set([proposal, ...proposalsFixtures.all()]);
+  },
+});

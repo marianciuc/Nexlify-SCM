@@ -1,3 +1,4 @@
+import { onFixtureEvents, type FixtureOrderLine } from '@/api/fixture-bridge';
 import { createFixtureCollection } from '@/api/fixture-store';
 
 import type {
@@ -423,6 +424,97 @@ function buildOrders(): FulfillmentOrder[] {
 }
 
 export const fulfillmentFixtures = createFixtureCollection<FulfillmentOrder>(buildOrders);
+
+// ---------------------------------------------------------------- OrderPaid → SCR-316 (api/fixture-bridge)
+
+/** The warehouse SZC1 belongs to the demo seller ChemPol S.A. (Sprzedaż / Magazyn personas). */
+const WAREHOUSE_SELLER_ID = 'seller-chempol';
+export const WAREHOUSE_SELLER_NAME = 'ChemPol S.A.';
+
+const PRODUCT_BATCHES: Record<string, { shortName: string; options: BatchOption[] }> = {
+  'folia-stretch-23': { shortName: 'Folia stretch', options: FOLIA_BATCHES },
+  'srodek-chempol-pro-5l': { shortName: 'ChemPol Pro 5 l', options: CHEMPOL_BATCHES },
+};
+
+/** FEFO split of an order line over the product's batches (the seed order 0142 has the same shape). */
+function pickLinesFor(orderNo: string, orderLine: FixtureOrderLine, first: number): PickLine[] {
+  const known = PRODUCT_BATCHES[orderLine.masterProductId];
+  const options: BatchOption[] = known?.options ?? [
+    { batchNo: 'B-2611-01', expiresAt: '2030-11-30', location: 'D-02-1', available: 100_000 },
+  ];
+  const shortName = known?.shortName ?? orderLine.productName.split(' ').slice(0, 2).join(' ');
+  const fefo = options
+    .map((option, index) => ({ option, index }))
+    .filter(({ option }) => !option.blockedReason)
+    .sort((a, b) => a.option.expiresAt.localeCompare(b.option.expiresAt));
+  const lines: PickLine[] = [];
+  let rest = orderLine.quantity;
+  fefo.forEach(({ option, index }, k) => {
+    const quantity = k === fefo.length - 1 ? rest : Math.min(rest, option.available);
+    if (quantity <= 0) return;
+    lines.push(
+      line(
+        `${orderNo.slice(-4)}-l${first + lines.length}`,
+        orderLine.productName,
+        shortName,
+        options,
+        index,
+        quantity,
+        orderLine.weightKg
+      )
+    );
+    rest -= quantity;
+  });
+  return lines;
+}
+
+/** Cut-off for D+1 planning: 14:00 the day before the delivery window. */
+function cutoffBefore(start: string): string {
+  const d = new Date(start);
+  d.setDate(d.getDate() - 1);
+  d.setHours(14, 0, 0, 0);
+  return d.toISOString();
+}
+
+onFixtureEvents({
+  // A real purchase order replaces the Figma seed row with the same number (seed ZAM/2026/11/0142).
+  'order.placed': e => {
+    if (e.sellerId !== WAREHOUSE_SELLER_ID) return;
+    fulfillmentFixtures.set(
+      fulfillmentFixtures.all().filter(o => o.orderNumber !== e.orderNumber || Boolean(o.purchaseOrder))
+    );
+  },
+  // OrderPaid: the buyer's lines enter "Do kompletacji".
+  'order.paid': e => {
+    if (e.sellerId !== WAREHOUSE_SELLER_ID) return;
+    if (fulfillmentFixtures.find(o => o.orderNumber === e.orderNumber && o.purchaseOrder === true)) return;
+    const lines = e.lines.reduce<PickLine[]>(
+      (all, orderLine) => [...all, ...pickLinesFor(e.orderNumber, orderLine, all.length + 1)],
+      []
+    );
+    const others = fulfillmentFixtures.all().filter(o => o.orderNumber !== e.orderNumber);
+    fulfillmentFixtures.set([
+      {
+        id: e.orderNumber,
+        orderNumber: e.orderNumber,
+        buyerName: e.buyerName,
+        warehouseCode: 'SZC1',
+        deliveryStart: e.window.start,
+        deliveryEnd: e.window.end,
+        cutoffAt: cutoffBefore(e.window.start),
+        status: 'PAID',
+        weightKg: Math.round(lines.reduce((sum, l) => sum + l.quantity * l.weightKgPerUnit, 0)),
+        lines,
+        units: [],
+        wzNumber: `WZ/SZC1/2026/11/${String(169 + Number(e.orderNumber.slice(-4))).padStart(4, '0')}`,
+        wzStatus: 'DRAFT',
+        purchaseOrder: true,
+        deliveryCity: e.deliveryCity,
+      },
+      ...others,
+    ]);
+  },
+});
 
 // ---------------------------------------------------------------- SCR-318 / SCR-319
 

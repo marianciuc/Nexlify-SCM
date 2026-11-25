@@ -103,6 +103,10 @@ export interface FulfillmentOrder {
   units: HandlingUnit[];
   wzNumber: string;
   wzStatus: 'DRAFT' | 'POSTED';
+  /** Fixture mode: projected from a buyer's paid purchase order (hand-offs go back to it). */
+  purchaseOrder?: boolean;
+  /** City of the delivery address (planner lane). */
+  deliveryCity?: string;
 }
 
 // ---------------------------------------------------------------- SCR-318 / SCR-319 loading

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { emitFixtureEvent } from '@/api/fixture-bridge';
 import { fixtureResponse } from '@/api/fixture-store';
 import { fixturesEnabled } from '@/api/fixtures-mode';
 import { ApiError, http } from '@/api/http';
@@ -104,6 +105,16 @@ export function useKybStatsQuery() {
 function useInvalidatePlatform() {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: ['platform'] });
+}
+
+/** Moderation decisions also change the seller's proposals and offers (SCR-212 / SCR-202, every tenant). */
+function useInvalidateModeration() {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['platform'] }),
+      queryClient.invalidateQueries({ queryKey: ['seller-catalog'] }),
+    ]);
 }
 
 function bumpKybStats(field: 'verified7d' | 'rejected7d') {
@@ -323,6 +334,27 @@ function requireProposal(id: string): ProductProposal {
   return found;
 }
 
+/** The moderator's decision reaches the seller's SCR-212 / SCR-202 (fixture hand-off, api/fixture-bridge). */
+function notifySeller(
+  proposal: ProductProposal | undefined,
+  decision: 'APPROVED' | 'LINKED' | 'REJECTED',
+  details: { productName?: string | null; linkedProductId?: string | null; rejectReason?: string | null } = {}
+): ProductProposal | undefined {
+  if (proposal?.source) {
+    emitFixtureEvent({
+      type: 'proposal.decided',
+      sellerProposalId: proposal.source.sellerProposalId,
+      offerId: proposal.source.offerId,
+      decision,
+      productName: details.productName ?? null,
+      linkedProductId: details.linkedProductId ?? null,
+      rejectReason: details.rejectReason ?? null,
+      decidedAt: proposal.resolution?.decidedAt ?? new Date().toISOString(),
+    });
+  }
+  return proposal;
+}
+
 function bumpModeration(field: 'approved7d' | 'linked7d') {
   moderationStatsFixtures.update(
     (s) => s.id === 'moderation',
@@ -332,7 +364,7 @@ function bumpModeration(field: 'approved7d' | 'linked7d') {
 
 /** DLG-701 — `POST /catalog/proposals/{id}/approve` with corrected master attributes. */
 export function useApproveProposalMutation() {
-  const invalidate = useInvalidatePlatform();
+  const invalidate = useInvalidateModeration();
   return useMutation({
     mutationFn: (input: ApproveProposalInput) => {
       if (!fixturesEnabled()) {
@@ -345,7 +377,7 @@ export function useApproveProposalMutation() {
         requireProposal(input.proposalId);
         const category = catalogCategoryOptions.find((c) => c.id === input.categoryId);
         bumpModeration('approved7d');
-        return proposalsFixtures.update(
+        const approved = proposalsFixtures.update(
           (p) => p.id === input.proposalId,
           (p) => ({
             ...p,
@@ -356,7 +388,8 @@ export function useApproveProposalMutation() {
             attributes: { ...p.attributes, volumeL: input.volumeL || p.attributes.volumeL },
             resolution: { decidedAt: new Date().toISOString() },
           })
-        )!;
+        );
+        return notifySeller(approved, 'APPROVED', { productName: input.name })!;
       });
     },
     onSuccess: invalidate,
@@ -365,7 +398,7 @@ export function useApproveProposalMutation() {
 
 /** DLG-702 — `POST /catalog/proposals/{id}/link` (422 MERGE_CYCLE). */
 export function useLinkProposalMutation() {
-  const invalidate = useInvalidatePlatform();
+  const invalidate = useInvalidateModeration();
   return useMutation({
     mutationFn: (input: LinkProposalInput) => {
       if (!fixturesEnabled()) {
@@ -381,10 +414,11 @@ export function useLinkProposalMutation() {
         if (target.mergeCycle) throw unprocessable('MERGE_CYCLE', `${target.productId} already merged into this product`);
         bumpModeration('approved7d');
         bumpModeration('linked7d');
-        return proposalsFixtures.update(
+        const linked = proposalsFixtures.update(
           (p) => p.id === input.proposalId,
           (p) => ({ ...p, status: 'LINKED', resolution: { decidedAt: new Date().toISOString(), linkedProductId: target.productId } })
-        )!;
+        );
+        return notifySeller(linked, 'LINKED', { productName: target.name, linkedProductId: target.productId })!;
       });
     },
     onSuccess: invalidate,
@@ -393,7 +427,7 @@ export function useLinkProposalMutation() {
 
 /** DLG-703 — `POST /catalog/proposals/{id}/reject {reason}`. */
 export function useRejectProposalMutation() {
-  const invalidate = useInvalidatePlatform();
+  const invalidate = useInvalidateModeration();
   return useMutation({
     mutationFn: (input: RejectProposalInput) => {
       if (!fixturesEnabled()) {
@@ -404,14 +438,15 @@ export function useRejectProposalMutation() {
       }
       return fixtureResponse(() => {
         requireProposal(input.proposalId);
-        return proposalsFixtures.update(
+        const rejected = proposalsFixtures.update(
           (p) => p.id === input.proposalId,
           (p) => ({
             ...p,
             status: 'REJECTED',
             resolution: { decidedAt: new Date().toISOString(), reason: input.reason, comment: input.comment },
           })
-        )!;
+        );
+        return notifySeller(rejected, 'REJECTED', { rejectReason: input.comment.trim() || input.reason })!;
       });
     },
     onSuccess: invalidate,

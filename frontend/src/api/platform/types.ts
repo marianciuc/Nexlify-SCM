@@ -189,7 +189,8 @@ export interface ProductProposal {
     linkedProductId?: string;
     reason?: ProposalRejectReason;
     comment?: string;
-  } | null;
+  } | null;  /** Fixture mode: the seller's proposal and offer behind it (the decision goes back to SCR-212 / SCR-202). */
+  source?: { sellerProposalId: string; offerId: string };
 }
 
 export interface ModerationStats {

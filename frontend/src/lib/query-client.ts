@@ -1,5 +1,6 @@
 import {QueryClient} from '@tanstack/react-query';
 
+import {installFixtureBridge} from '@/api/fixture-bridge';
 import {onFixturesModeChange} from '@/api/fixtures-mode';
 
 export const queryClient = new QueryClient({
@@ -33,3 +34,6 @@ export const queryClient = new QueryClient({
 onFixturesModeChange(() => {
     void queryClient.resetQueries();
 });
+
+// Fixture mode: a mutation of one demo persona marks the other personas' cached screens stale (api/fixture-bridge).
+installFixtureBridge(queryClient);

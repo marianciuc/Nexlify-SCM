@@ -1,5 +1,6 @@
 import { masterProductsFixtures } from '@/api/catalog/offers-fixtures';
 import { fromGrosze, gross23, lineNet, sumMoney, toGrosze, unitPriceFor, vat23 } from '@/api/catalog/offers-pricing';
+import { onFixtureEvents } from '@/api/fixture-bridge';
 import { createFixtureCollection } from '@/api/fixture-store';
 import type { PriceSource } from '@/components/money/PriceSourceTag';
 import type { OrderStatus } from '@/types/scm-domain';
@@ -213,6 +214,11 @@ export function patchSalesState(orderId: string, patch: Omit<SalesState, 'orderI
   const current = salesStateFixtures.find((s) => s.orderId === orderId) ?? { orderId };
   salesStateFixtures.upsert({ ...current, ...patch }, (s) => s.orderId);
 }
+
+// DLG-314 in the seller's warehouse: the order is ready for the carrier's pickup (SCR-213 "Gotowe do odbioru").
+onFixtureEvents({
+  'shipment.ready': (e) => patchSalesState(e.orderNumber, { readyForPickup: true }),
+});
 
 // ---------------------------------------------------------------------------------------------- projection
 

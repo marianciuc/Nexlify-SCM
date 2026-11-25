@@ -222,7 +222,6 @@ function useOrderMutation<TInput extends { orderId: string }>(
   real: (input: TInput) => Promise<PurchaseOrder>
 ) {
   const queryClient = useQueryClient();
-  const tenant = useTenantId();
   return useMutation({
     mutationFn: async (input: TInput) => {
       if (!fixturesEnabled()) return real(input);
@@ -234,7 +233,8 @@ function useOrderMutation<TInput extends { orderId: string }>(
     },
     onSuccess: () =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.purchasing.orders(tenant) }),
+        // Shared root: the seller projection (SCR-213/214, another tenant) reads the same orders.
+        queryClient.invalidateQueries({ queryKey: queryKeys.purchasing.root }),
         // Shared dispute store (DLG-106 registers there).
         queryClient.invalidateQueries({ queryKey: ['disputes'] }),
       ]),

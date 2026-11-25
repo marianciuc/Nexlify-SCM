@@ -53,8 +53,9 @@ const keys = {
 function invalidateAll(queryClient: QueryClient, tenant: Tenant) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: keys.all(tenant) }),
-    queryClient.invalidateQueries({ queryKey: ['seller-rfq', tenant] }),
-    queryClient.invalidateQueries({ queryKey: queryKeys.purchasing.orders(tenant) }),
+    // The seller persona is another tenant: invalidate its RFQ screens and the orders of every tenant.
+    queryClient.invalidateQueries({ queryKey: ['seller-rfq'] }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.purchasing.root }),
   ]);
 }
 

@@ -1,12 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { emitFixtureEvent } from '@/api/fixture-bridge';
 import { fixtureResponse } from '@/api/fixture-store';
 import { fixturesEnabled } from '@/api/fixtures-mode';
 import { ApiError, http } from '@/api/http';
 import { queryKeys } from '@/api/query-keys';
 import { useTenantId } from '@/api/tenant';
 
-import { fulfillmentFixtures, loadingDayFixtures, stockFixtures } from './fixtures';
+import {
+  fulfillmentFixtures,
+  loadingDayFixtures,
+  stockFixtures,
+  WAREHOUSE_SELLER_NAME,
+} from './fixtures';
 import type {
   DockBooking,
   FulfillmentOrder,
@@ -138,15 +144,21 @@ export function useConfirmPickMutation() {
       url: orderUrl(input.orderId, 'picks'),
       body: input,
     }),
-    ({ orderId, lineId, quantity }) =>
-      updateOrder(orderId, order => ({
+    ({ orderId, lineId, quantity }) => {
+      const before = fulfillmentFixtures.find(o => o.id === orderId);
+      const updated = updateOrder(orderId, order => ({
         ...withLine(order, lineId, l => ({
           ...l,
           picked: quantity,
           status: quantity >= l.quantity ? 'PICKED' : quantity > 0 ? 'PARTIAL' : 'PENDING',
         })),
         status: order.status === 'PAID' ? 'IN_PROCESSING' : order.status,
-      }))
+      }));
+      // Picking started: the buyer's order moves PAID → IN_PROCESSING (api/fixture-bridge).
+      if (updated.purchaseOrder && before?.status === 'PAID')
+        emitFixtureEvent({ type: 'fulfilment.started', orderNumber: updated.orderNumber });
+      return updated;
+    }
   );
 }
 
@@ -211,15 +223,31 @@ export function useCreateHandlingUnitMutation() {
 export function useMarkReadyMutation() {
   return useFulfillmentMutation(
     (input: { orderId: string }) => ({ url: orderUrl(input.orderId, 'ready') }),
-    ({ orderId }) =>
-      updateOrder(orderId, order => {
+    ({ orderId }) => {
+      const updated = updateOrder(orderId, order => {
         if (order.lines.some(l => l.status === 'PENDING'))
           throw reject(409, 'ORDER_INVALID_TRANSITION', 'Lines left to pick', {
             status: order.status,
           });
         if (order.units.length === 0) throw reject(422, 'HU_REQUIRED', 'No handling units');
         return { ...order, status: 'READY_FOR_PLANNING' };
-      })
+      });
+      // ShipmentReady: the seller / buyer order advances and the shipment enters the planner pool.
+      if (updated.purchaseOrder) {
+        emitFixtureEvent({
+          type: 'shipment.ready',
+          orderNumber: updated.orderNumber,
+          sender: WAREHOUSE_SELLER_NAME,
+          senderCity: 'Szczecin',
+          receiver: updated.buyerName,
+          receiverCity: updated.deliveryCity ?? '',
+          window: { start: updated.deliveryStart, end: updated.deliveryEnd },
+          handlingUnits: updated.units.length,
+          weightKg: updated.units.reduce((sum, u) => sum + u.weightKg, 0),
+        });
+      }
+      return updated;
+    }
   );
 }
 

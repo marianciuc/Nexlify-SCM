@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import { sellerOfferFixtures } from '@/api/catalog/seller-fixtures';
 import { fixtureId, fixtureResponse } from '@/api/fixture-store';
@@ -35,6 +35,14 @@ const keys = {
   bids: (tenant: string | undefined) => ['seller-rfq', tenant, 'bids'] as const,
   counter: (tenant: string | undefined, id: string) => ['seller-rfq', tenant, 'counter', id] as const,
 };
+
+/** A seller answer changes the buyer's RFQ screens too (the buyer persona is another tenant). */
+function invalidateBothSides(queryClient: QueryClient, tenant: string | undefined) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: keys.all(tenant) }),
+    queryClient.invalidateQueries({ queryKey: ['buyer-rfq'] }),
+  ]);
+}
 
 const isOpen = (rfq: SellerRfq) => rfq.status === 'PUBLISHED' && new Date(rfq.deadline).getTime() > Date.now();
 
@@ -113,7 +121,7 @@ export function useAskRfqQuestionMutation(rfqId: string) {
         ),
       );
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all(tenant) }),
+    onSuccess: () => invalidateBothSides(queryClient, tenant),
   });
 }
 
@@ -192,7 +200,7 @@ export function useSaveBidMutation() {
         return sellerBidFixtures.upsert(bid, (b) => b.id);
       });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all(tenant) }),
+    onSuccess: () => invalidateBothSides(queryClient, tenant),
   });
 }
 
@@ -216,7 +224,7 @@ export function useWithdrawBidMutation() {
         );
       });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all(tenant) }),
+    onSuccess: () => invalidateBothSides(queryClient, tenant),
   });
 }
 
@@ -313,7 +321,7 @@ export function useAnswerCounterMutation() {
         );
       });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all(tenant) }),
+    onSuccess: () => invalidateBothSides(queryClient, tenant),
   });
 }
 

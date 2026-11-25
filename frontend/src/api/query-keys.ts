@@ -28,6 +28,8 @@ export const queryKeys = {
   },
   /** Buyer purchase flow PF-01 (catalog → cart → checkout → orders → payments). */
   purchasing: {
+    /** Every tenant: the buyer and seller projections of the same orders (invalidate after cross-role actions). */
+    root: ['purchasing'] as const,
     all: (tenant: Tenant) => ['purchasing', tenant] as const,
     catalog: (tenant: Tenant, filters: object) => ['purchasing', tenant, 'catalog', filters] as const,
     product: (tenant: Tenant, id: string) => ['purchasing', tenant, 'product', id] as const,

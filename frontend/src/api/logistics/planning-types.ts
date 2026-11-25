@@ -39,6 +39,14 @@ export interface PoolShipment {
   weightKg: number;
   ldm: number;
   status: 'READY_FOR_PLANNING' | 'PLANNED';
+  /** Fixture mode: purchase order shipped by this shipment (ShipmentReady from the warehouse, DLG-314). */
+  orderNumber?: string;
+}
+
+/** A purchase order picked up / delivered at a stop, with its shipment (`DST/…`). */
+export interface StopShipment {
+  orderNumber: string;
+  shipmentNumber: string;
 }
 
 /** DLG-401 Parametry przebiegu. */
@@ -68,6 +76,8 @@ export interface PlanStop {
   forDate?: string;
   lat: number;
   lng: number;
+  /** Orders loaded / unloaded here (fixture mode: shipments from the pool). */
+  shipments?: StopShipment[];
 }
 
 /** One pallet place of the load plan; `null` = empty place. */

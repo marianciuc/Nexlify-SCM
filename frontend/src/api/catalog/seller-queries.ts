@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { emitFixtureEvent } from '@/api/fixture-bridge';
 import { fixtureId, fixtureResponse } from '@/api/fixture-store';
 import { fixturesEnabled } from '@/api/fixtures-mode';
 import { ApiError, http, pageContent } from '@/api/http';
@@ -255,6 +256,29 @@ function fixtureSubmit(draft: NewProductDraft): SubmitNewProductResult {
     },
     (p) => p.id,
   );
+  // ProductProposed → moderation queue SCR-701 (fixture hand-off, api/fixture-bridge).
+  if (outcome === 'IN_REVIEW' || outcome === 'PROVISIONAL_CREATED') {
+    emitFixtureEvent({
+      type: 'proposal.submitted',
+      sellerProposalId: proposalId,
+      offerId,
+      sellerName: 'ChemPol S.A.',
+      status: outcome,
+      name,
+      brand: draft.product.brand,
+      gtin,
+      category: draft.product.category,
+      unit: draft.product.unit,
+      perPallet: draft.product.perPallet,
+      sdsAttached: draft.product.attributes.sds === 'attached',
+      volumeL: draft.product.attributes.capacity || null,
+      ph: draft.product.attributes.ph || null,
+      weightKg: draft.product.grossWeightKg || null,
+      similarity: draft.bestSimilarity,
+      photos: draft.product.photos.map((photo) => ({ name: photo.name, size: photo.size })),
+      submittedAt: now.toISOString(),
+    });
+  }
   const warehouse = SELLER_WAREHOUSES.find((w) => w.id === draft.stock.warehouseId);
   const receiptDraft = !draft.stock.later && draft.stock.quantity > 0 && warehouse ? `PZ/${warehouse.code}/2026/11/0043` : null;
   return { outcome, proposalId, offerId, receiptDraft };
@@ -273,6 +297,11 @@ export function useSubmitNewProductMutation() {
         body: draft,
       });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: sellerKeys.all(tenant) }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: sellerKeys.all(tenant) }),
+        // The moderation queue (SCR-701) of the platform persona lists the new proposal.
+        queryClient.invalidateQueries({ queryKey: ['platform'] }),
+      ]),
   });
 }

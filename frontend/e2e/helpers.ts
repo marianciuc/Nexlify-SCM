@@ -46,12 +46,13 @@ export async function switchPersona(page: Page, persona: Persona): Promise<void>
   const bar = page.getByRole('complementary', { name: 'Demo role selector' });
   // The bar is either expanded or minimised to a "Demo · <persona>" pill; open it if needed.
   await expect(async () => {
-    if (await expand.isVisible()) await expand.click({ timeout: 1_000 });
+    // A toast of the previous screen may cover the pill: dispatch the click on the button itself.
+    if (await expand.isVisible()) await expand.dispatchEvent('click');
     await expect(bar).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 10_000 });
   // `\b` does not work after Polish letters (Sprzedaż), so match the following space of "Sprzedaż Alt+3".
-  await bar.getByRole('button', { name: new RegExp(`^${persona}(\\s|$)`) }).click();
-  await bar.getByRole('button', { name: 'Minimize' }).click();
+  await bar.getByRole('button', { name: new RegExp(`^${persona}(\\s|$)`) }).dispatchEvent('click');
+  await bar.getByRole('button', { name: 'Minimize' }).dispatchEvent('click');
   await expect(page.getByRole('button', { name: `Demo · ${persona}` })).toBeVisible({ timeout: 15_000 });
 }
 

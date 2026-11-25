@@ -1,6 +1,7 @@
 import { masterProductsFixtures } from '@/api/catalog/offers-fixtures';
 import { fromGrosze, gross23, lineNet, sumMoney, toGrosze, unitPriceFor, vat23 } from '@/api/catalog/offers-pricing';
 import type { ProductOffer } from '@/api/catalog/offers-types';
+import { emitFixtureEvent, onFixtureEvents, type FixtureShipmentRef } from '@/api/fixture-bridge';
 import { createFixtureCollection } from '@/api/fixture-store';
 import type { OrderStatus } from '@/types/scm-domain';
 
@@ -380,6 +381,7 @@ export function createOrders(groupId: string, location: DeliveryLocation, groups
       history: [{ status: 'SUBMITTED', at: now, note: BUYER_USER }],
     };
     purchaseOrdersFixtures.upsert(order, (o) => o.id);
+    emitFixtureEvent({ type: 'order.placed', orderNumber: order.number, sellerId: order.seller.id });
     return order;
   });
 }
@@ -418,6 +420,7 @@ export function createAwardOrders(groupId: string, location: DeliveryLocation, g
       history: [{ status: 'SUBMITTED', at: now, note: BUYER_USER }],
     };
     purchaseOrdersFixtures.upsert(order, (o) => o.id);
+    emitFixtureEvent({ type: 'order.placed', orderNumber: order.number, sellerId: order.seller.id });
     return order;
   });
 }
@@ -440,7 +443,8 @@ export function balanceOf(order: PurchaseOrder): string {
 
 /** Records a payment on the order and its invoices (GOODS first, then TRANSPORT). */
 export function applyPayment(orderId: string, amount: string): PurchaseOrder | undefined {
-  return purchaseOrdersFixtures.update(
+  const before = purchaseOrdersFixtures.find((o) => o.id === orderId);
+  const updated = purchaseOrdersFixtures.update(
     (o) => o.id === orderId,
     (o) => {
       let rest = toGrosze(amount);
@@ -464,6 +468,29 @@ export function applyPayment(orderId: string, amount: string): PurchaseOrder | u
       };
     }
   );
+  if (updated?.status === 'PAID' && before?.status !== 'PAID') emitOrderPaid(updated);
+  return updated;
+}
+
+/** OrderPaid hand-off: the seller's warehouse gets the order lines to pick (SCR-316). */
+function emitOrderPaid(order: PurchaseOrder): void {
+  emitFixtureEvent({
+    type: 'order.paid',
+    orderNumber: order.number,
+    sellerId: order.seller.id,
+    sellerName: order.seller.name,
+    buyerName: BUYER_COMPANY,
+    deliveryCity: order.location.city.replace(/^\d{2}-\d{3}\s+/, ''),
+    window: order.window,
+    lines: order.lines.map((l) => ({
+      offerId: l.offerId,
+      masterProductId: l.masterProductId,
+      productName: l.productName,
+      quantity: l.quantity,
+      unit: l.unit,
+      weightKg: offerById(l.offerId)?.weightKg ?? 1,
+    })),
+  });
 }
 
 export function failPayment(orderId: string, reason: string): void {
@@ -489,6 +516,74 @@ export function advanceOrder(orderId: string): PurchaseOrder | undefined {
     }
   );
 }
+
+// ---------- Hand-offs from the warehouse, the planner and the driver (api/fixture-bridge) ----------
+
+/**
+ * Moves an order forward on the happy path to `target`, recording every skipped step at `now` (an order picked up
+ * before its picking was reported still passes IN_PROCESSING). Orders already at or past `target` are untouched.
+ */
+function progressOrder(orderNumber: string, target: OrderStatus, note: (status: OrderStatus, order: PurchaseOrder) => string, patch: (o: PurchaseOrder) => PurchaseOrder = (o) => o): void {
+  const targetIndex = PATH.indexOf(target);
+  purchaseOrdersFixtures.update(
+    (o) => o.number === orderNumber && PATH.indexOf(o.status) >= PATH.indexOf('PAID') && PATH.indexOf(o.status) < targetIndex,
+    (o) => {
+      const now = new Date().toISOString();
+      const steps = PATH.slice(PATH.indexOf(o.status) + 1, targetIndex + 1);
+      const history = [...o.history, ...steps.map((status) => ({ status, at: now, note: note(status, o) }))];
+      return withHistoryUpTo(patch({ ...o, history }), target);
+    }
+  );
+}
+
+const shipmentOf = (refs: FixtureShipmentRef[], orderNumber: string) => refs.find((r) => r.orderNumber === orderNumber)?.shipmentNumber;
+
+onFixtureEvents({
+  // Picking started / DLG-314 ready for planning: PAID → IN_PROCESSING.
+  'fulfilment.started': (e) => progressOrder(e.orderNumber, 'IN_PROCESSING', (_, o) => o.seller.name),
+  'shipment.ready': (e) => progressOrder(e.orderNumber, 'IN_PROCESSING', (_, o) => o.seller.name),
+  // SCR-502 pickup finished: → SHIPPED with the real shipment and trip.
+  'stop.pickedUp': (e) =>
+    e.shipments.forEach((ref) =>
+      progressOrder(
+        ref.orderNumber,
+        'SHIPPED',
+        (status, o) => (status === 'SHIPPED' ? `kurs ${e.tripId}` : o.seller.name),
+        (o) => ({ ...o, shipment: { ...o.shipment, number: ref.shipmentNumber, trip: e.tripId, driver: e.driver } })
+      )
+    ),
+  // SCR-505 PoD confirmed: → DELIVERED with the signer and photos from the driver.
+  'stop.delivered': (e) =>
+    e.shipments.forEach((ref) => {
+      const at = new Date().toISOString();
+      progressOrder(
+        ref.orderNumber,
+        'DELIVERED',
+        (status, o) => (status === 'DELIVERED' ? `podpis, zdjęcia: ${e.photos}` : status === 'SHIPPED' ? `kurs ${e.tripId}` : o.seller.name),
+        (o) => ({
+          ...o,
+          shipment: {
+            ...o.shipment,
+            number: o.shipment?.number ?? shipmentOf(e.shipments, o.number) ?? ref.shipmentNumber,
+            trip: o.shipment?.trip ?? e.tripId,
+            driver: o.shipment?.driver ?? 'Tomasz Mazur',
+            deliveredAt: at,
+            receivedBy: `${e.signerName} (podpis, zdjęcia: ${e.photos})`,
+          },
+          pod: {
+            receivedBy: e.signerName,
+            signatureName: e.signerName,
+            signaturePath: SIGNATURE,
+            at,
+            gps: '52.2013, 20.9214 · 18 m od adresu',
+            seal: e.seal ? `${e.seal} · nienaruszona` : '—',
+            handlingUnits: e.handlingUnits,
+            photos: e.photos,
+          },
+        })
+      );
+    }),
+});
 
 // ---------- Tracking (DRW-101) ----------
 

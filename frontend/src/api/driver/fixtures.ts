@@ -1,3 +1,4 @@
+import { onFixtureEvents, type FixtureShipmentRef, type FixtureTripStop } from '@/api/fixture-bridge';
 import { createFixtureCollection } from '@/api/fixture-store';
 
 import type { DriverHandlingUnit, DriverStop, DriverTrip } from './types';
@@ -216,3 +217,68 @@ export const driverTripFixtures = createFixtureCollection<DriverTrip>(() => [see
 
 /** HU blocked by the warehouse — scanning one shows HU_LOCKED (SCR-503 X3). */
 export const DRIVER_LOCKED_HU = ['00590123450000012437'];
+
+/** The signed-in demo driver (Kierowca persona). */
+export const DRIVER_NAME = 'Tomasz Mazur';
+
+const mergeShipments = (current: FixtureShipmentRef[] = [], added: FixtureShipmentRef[]) => [
+  ...current,
+  ...added.filter(a => !current.some(c => c.orderNumber === a.orderNumber)),
+];
+
+/** A stop of the approved plan that today's seeded trip does not have yet. */
+function stopFromPlan(plan: FixtureTripStop, tripId: string, sequence: number): DriverStop {
+  return {
+    ...base,
+    id: `stp-${tripId.slice(3)}-${sequence}`,
+    sequence,
+    type: plan.kind === 'PICKUP' ? 'pickup' : 'delivery',
+    name: plan.company,
+    address: plan.place ?? '',
+    windowFrom: plan.windowFrom,
+    windowTo: plan.windowTo,
+    pallets: plan.pallets,
+    weightKg: 0,
+    shipmentNumber: plan.kind === 'DELIVERY' ? plan.shipments[0]?.shipmentNumber : undefined,
+    shipments: plan.shipments,
+    status: 'upcoming',
+    units: [],
+    lat: plan.lat,
+    lng: plan.lng,
+    eta: plan.eta,
+    legKm: 0,
+    legMinutes: 0,
+  };
+}
+
+onFixtureEvents({
+  // TripsApproved: the trip of the driver's vehicle carries the planned orders on its stops (SCR-501).
+  'trips.approved': e => {
+    const trip = driverTripFixtures.all()[0];
+    if (!trip || trip.status !== 'PLANNED') return;
+    const plan = e.trips.find(t => t.plate === trip.vehiclePlate);
+    if (!plan) return;
+    let stops = trip.stops;
+    for (const planned of plan.stops) {
+      if (planned.shipments.length === 0) continue;
+      const type = planned.kind === 'PICKUP' ? 'pickup' : 'delivery';
+      const index = stops.findIndex(s => s.type === type && s.name === planned.company);
+      stops =
+        index >= 0
+          ? stops.map((s, i) =>
+              i === index
+                ? {
+                    ...s,
+                    shipments: mergeShipments(s.shipments, planned.shipments),
+                    shipmentNumber:
+                      type === 'delivery'
+                        ? (planned.shipments[0]?.shipmentNumber ?? s.shipmentNumber)
+                        : s.shipmentNumber,
+                  }
+                : s
+            )
+          : [...stops, stopFromPlan(planned, plan.tripId, stops.length + 1)];
+    }
+    driverTripFixtures.set([{ ...trip, number: plan.tripId, stops }]);
+  },
+});

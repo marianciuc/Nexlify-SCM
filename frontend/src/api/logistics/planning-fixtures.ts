@@ -3,6 +3,7 @@
  * TR-0412, ZAM/2026/11/0142). Runs are created by "Uruchom planowanie"; history #1185–#1187 and the trips they
  * produced (TR-0408…TR-0411) are seeded so the pool → run → approve → kursy story is clickable (PF-01).
  */
+import { onFixtureEvents } from '@/api/fixture-bridge';
 import { createFixtureCollection } from '@/api/fixture-store';
 
 import type {
@@ -15,6 +16,7 @@ import type {
   PlanTrip,
   PlanVehicleType,
   PoolShipment,
+  StopShipment,
   Trip,
   TripStop,
 } from './planning-types';
@@ -68,6 +70,9 @@ export const PLANNING_DRIVERS: DriverOption[] = [
 
 // ------------------------------------------------------------------------------------------- pool
 
+// DST/2026/11/0087 (ChemPol S.A. → Hurtownia Bracia Nowak, the Figma order ZAM/2026/11/0142) is not seeded: it enters
+// the pool when the warehouse confirms the paid order ready for pickup (DLG-314, see `onFixtureEvents` below).
+
 const SENDERS = [
   'Budmat sp. z o.o.',
   'Drewnex S.A.',
@@ -108,20 +113,6 @@ function pool(date: string, count: number, first: number): PoolShipment[] {
   const named: PoolShipment[] =
     date === PLANNING_DEFAULT_DATE
       ? [
-          {
-            id: 'dst-0087',
-            number: 'DST/2026/11/0087',
-            sender: 'ChemPol S.A.',
-            receiver: 'Hurtownia Bracia Nowak',
-            lane: 'Szczecin → Warszawa',
-            poolDate: date,
-            date,
-            ...deliveryWindow(date, 12, 16),
-            hu: 2,
-            weightKg: 486,
-            ldm: 0.8,
-            status: 'READY_FOR_PLANNING',
-          },
           {
             id: 'dst-0088',
             number: 'DST/2026/11/0088',
@@ -216,7 +207,8 @@ function pool(date: string, count: number, first: number): PoolShipment[] {
 }
 
 export const INITIAL_POOL: PoolShipment[] = [
-  ...pool(PLANNING_DEFAULT_DATE, 26, 101),
+  // 25 seeded + DST/2026/11/0087 after DLG-314 = the 26 shipments of the Figma pool.
+  ...pool(PLANNING_DEFAULT_DATE, 25, 101),
   ...pool('2026-11-21', 9, 140),
 ];
 
@@ -852,3 +844,154 @@ export const tripFixtures = createFixtureCollection<Trip>(() => INITIAL_TRIPS);
 export const planningParamsFixtures = createFixtureCollection<PlanningParams & { id: 'params' }>(
   () => [{ id: 'params', ...DEFAULT_PLANNING_PARAMS }]
 );
+
+// ------------------------------------------------------------------------------------------- hand-offs
+
+/** Shipment number of the Figma demo order (DST/2026/11/0087); later shipments continue after the pool. */
+const DEMO_SHIPMENT = 'DST/2026/11/0087';
+
+function nextShipmentNumber(): string {
+  const used = poolFixtures.all().map(s => s.number);
+  if (!used.includes(DEMO_SHIPMENT)) return DEMO_SHIPMENT;
+  const max = Math.max(...used.map(n => Number(n.slice(-4)) || 0));
+  return `DST/2026/11/${String(max + 1).padStart(4, '0')}`;
+}
+
+const warsawHour = (iso: string) =>
+  Number(
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Warsaw',
+      hour: '2-digit',
+      hourCycle: 'h23',
+    }).format(new Date(iso))
+  );
+
+/**
+ * Pool shipments carrying purchase orders are put on the proposed trips: on the trip that already picks up at the
+ * sender and delivers to the receiver (the Figma TR-0412 serves ChemPol → Hurtownia Bracia Nowak), otherwise as a
+ * pickup + delivery pair at the end of the first trip.
+ */
+export function attachPoolShipments(trips: PlanTrip[], pool: PoolShipment[]): PlanTrip[] {
+  let result = trips;
+  for (const shipment of pool) {
+    if (!shipment.orderNumber) continue;
+    const ref: StopShipment = { orderNumber: shipment.orderNumber, shipmentNumber: shipment.number };
+    const add = (stop: PlanStop): PlanStop => ({ ...stop, shipments: [...(stop.shipments ?? []), ref] });
+    const target =
+      result.find(
+        t =>
+          t.stops.some(s => s.kind === 'PICKUP' && s.company === shipment.sender) &&
+          t.stops.some(s => s.kind === 'DELIVERY' && s.company === shipment.receiver)
+      ) ?? result[0];
+    if (!target) continue;
+    const pickup = target.stops.findIndex(s => s.kind === 'PICKUP' && s.company === shipment.sender);
+    const delivery = target.stops.findIndex(
+      s => s.kind === 'DELIVERY' && s.company === shipment.receiver
+    );
+    const window = (iso: string) => `${String(warsawHour(iso)).padStart(2, '0')}:00`;
+    let stops = target.stops;
+    if (pickup >= 0 && delivery >= 0) {
+      stops = stops.map((s, i) => (i === pickup || i === delivery ? add(s) : s));
+    } else {
+      const last = stops[stops.length - 1];
+      if (!last) continue;
+      const extra = (kind: PlanStop['kind'], company: string, place: string): PlanStop => ({
+        seq: 0,
+        kind,
+        company,
+        place,
+        windowFrom: kind === 'PICKUP' ? last.windowFrom : window(shipment.windowFrom),
+        windowTo: kind === 'PICKUP' ? last.windowTo : window(shipment.windowTo),
+        eta: last.eta,
+        pallets: shipment.hu,
+        lat: last.lat,
+        lng: last.lng,
+        shipments: [ref],
+      });
+      stops = [
+        ...stops,
+        extra('PICKUP', shipment.sender, shipment.lane.split(' → ')[0] ?? ''),
+        extra('DELIVERY', shipment.receiver, shipment.lane.split(' → ')[1] ?? ''),
+      ].map((s, i) => ({ ...s, seq: i + 1 }));
+    }
+    const costShares = target.costShares.some(c => c.order === shipment.orderNumber)
+      ? target.costShares
+      : [...target.costShares, { order: shipment.orderNumber, share: 0.03 }];
+    result = result.map(t => (t.id === target.id ? { ...t, stops, costShares } : t));
+  }
+  return result;
+}
+
+onFixtureEvents({
+  // DLG-314 ShipmentReady: the order's shipment enters the pool of the default planning day (SCR-402).
+  'shipment.ready': e => {
+    if (poolFixtures.find(s => s.orderNumber === e.orderNumber)) return;
+    const date = PLANNING_DEFAULT_DATE;
+    const hu = Math.max(1, e.handlingUnits);
+    poolFixtures.set([
+      {
+        id: `dst-${e.orderNumber}`,
+        number: nextShipmentNumber(),
+        sender: e.sender,
+        receiver: e.receiver,
+        lane: `${e.senderCity} → ${e.receiverCity}`,
+        poolDate: date,
+        date,
+        ...deliveryWindow(date, warsawHour(e.window.start), warsawHour(e.window.end)),
+        hu,
+        weightKg: Math.round(e.weightKg),
+        ldm: hu * 0.4,
+        status: 'READY_FOR_PLANNING',
+        orderNumber: e.orderNumber,
+      },
+      ...poolFixtures.all(),
+    ]);
+  },
+  // Driver progress on the planner's kursy (SCR-405 / SCR-406).
+  'stop.pickedUp': e =>
+    tripFixtures.update(
+      t => t.id === e.tripId,
+      t => ({
+        ...t,
+        status: t.status === 'APPROVED' ? 'IN_PROGRESS' : t.status,
+        stops: t.stops.map(s =>
+          s.kind === 'PICKUP' && s.company === e.company && s.status === 'PENDING'
+            ? { ...s, status: 'PICKED_UP', actual: hhmmNow() }
+            : s
+        ),
+      })
+    ),
+  'stop.delivered': e =>
+    tripFixtures.update(
+      t => t.id === e.tripId,
+      t => ({
+        ...t,
+        stops: t.stops.map(s =>
+          s.kind === 'DELIVERY' && s.company === e.company && s.status === 'PENDING'
+            ? {
+                ...s,
+                status: 'DELIVERED',
+                actual: hhmmNow(),
+                pod: {
+                  receivedBy: e.signerName,
+                  at: new Date().toISOString(),
+                  seal: e.seal ?? '—',
+                  sealOk: true,
+                  shortages: null,
+                  photos: e.photos,
+                },
+              }
+            : s
+        ),
+      })
+    ),
+});
+
+function hhmmNow(): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Warsaw',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date());
+}

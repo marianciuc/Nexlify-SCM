@@ -1,3 +1,4 @@
+import { onFixtureEvents } from '@/api/fixture-bridge';
 import { createFixtureCollection } from '@/api/fixture-store';
 
 import type {
@@ -330,3 +331,44 @@ export const INITIAL_PROPOSALS = (): ProductProposal[] => [
 ];
 
 export const proposalFixtures = createFixtureCollection<ProductProposal>(INITIAL_PROPOSALS);
+
+// Moderator's decision (DLG-701 / DLG-702 / DLG-703) → SCR-212 row and the offer on SCR-202 (api/fixture-bridge).
+onFixtureEvents({
+  'proposal.decided': (e) => {
+    const event = { APPROVED: 'approved', LINKED: 'linked', REJECTED: 'rejected' } as const;
+    proposalFixtures.update(
+      (p) => p.id === e.sellerProposalId,
+      (p) => ({
+        ...p,
+        status: e.decision,
+        expiresAt: null,
+        linkedProductName: e.decision === 'LINKED' ? e.productName : null,
+        rejectReason: e.decision === 'REJECTED' ? e.rejectReason : null,
+        history: [
+          ...p.history,
+          {
+            at: e.decidedAt,
+            event: event[e.decision],
+            note: e.decision === 'LINKED' ? (e.productName ?? undefined) : e.decision === 'REJECTED' ? (e.rejectReason ?? undefined) : undefined,
+          },
+        ],
+      }),
+    );
+    sellerOfferFixtures.update(
+      (o) => o.id === e.offerId,
+      (o) =>
+        e.decision === 'REJECTED'
+          ? // A rejected provisional product leaves the sale; the offer waits for a corrected resubmission.
+            { ...o, status: o.status === 'ACTIVE' ? 'PAUSED' : o.status, updatedAt: e.decidedAt }
+          : {
+              ...o,
+              masterStatus: 'ACTIVE',
+              provisionalUntil: null,
+              status: o.status === 'DRAFT' ? 'ACTIVE' : o.status,
+              productName: e.productName ?? o.productName,
+              masterProductId: e.linkedProductId ?? o.masterProductId,
+              updatedAt: e.decidedAt,
+            },
+    );
+  },
+});
