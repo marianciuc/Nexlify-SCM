@@ -1582,227 +1582,6 @@ export interface TranslationKeys_Buyer_Claims {
   status: TranslationKeys_Buyer_Claims_Status;
 }
 
-export interface TranslationKeys_Buyer_Requests_Kpi {
-  open: string;
-  openHint: string;
-  review: string;
-  reviewHint: string;
-  awarded: string;
-  awardedHint: string;
-}
-
-export interface TranslationKeys_Buyer_Requests_Empty {
-  none: string;
-  filtered: string;
-  desc: string;
-}
-
-export interface TranslationKeys_Buyer_Requests_Status {
-  DRAFT: string;
-  OPEN: string;
-  EVALUATION: string;
-  AWARDED: string;
-  CLOSED: string;
-}
-
-export interface TranslationKeys_Buyer_Requests_BidStatus {
-  PENDING: string;
-  ACCEPTED: string;
-  REJECTED: string;
-}
-
-export interface TranslationKeys_Buyer_Requests_Detail {
-  crumb: string;
-  backToList: string;
-  supplierFallback: string;
-  notFound: string;
-  summaryHeading: string;
-  budget: string;
-  deliveryAddress: string;
-  deadline: string;
-  notSpecified: string;
-  bidsCount: string;
-  itemsHeading: string;
-  noSpec: string;
-  itemCol: string;
-  qtyCol: string;
-  substitutesCol: string;
-  substitutesAllowed: string;
-  substitutesNotAllowed: string;
-  bidsHeading: string;
-  noBidsYet: string;
-  supplierCol: string;
-  amountCol: string;
-  leadTimeCol: string;
-  leadTimeDays: string;
-  paymentTermsCol: string;
-  statusCol: string;
-  award: string;
-  awarded: string;
-  pricesByItem: string;
-  alternative: string;
-  itemFallback: string;
-  noLineBreakdown: string;
-  noCategory: string;
-  awardConfirmTitle: string;
-  awardConfirmDesc: string;
-  awardConfirm: string;
-  awardError: string;
-}
-
-export interface TranslationKeys_Buyer_Requests_Create_Sections {
-  scope: string;
-  category: string;
-  brands: string;
-  items: string;
-}
-
-export interface TranslationKeys_Buyer_Requests_Create_Fields {
-  title: string;
-  titlePlaceholder: string;
-  deliveryLocation: string;
-  deadline: string;
-  description: string;
-  descriptionPlaceholder: string;
-  brands: string;
-  brandsOptional: string;
-  manufacturer: string;
-  manufacturerOptional: string;
-}
-
-export interface TranslationKeys_Buyer_Requests_Create_Brands {
-  any: string;
-  selectedCount: string;
-  removeAria: string;
-  searchPlaceholder: string;
-  notFound: string;
-  resetAll: string;
-  done: string;
-  substitutesHint: string;
-}
-
-export interface TranslationKeys_Buyer_Requests_Create_Category {
-  label: string;
-  subcategoryLabel: string;
-  all: string;
-}
-
-export interface TranslationKeys_Buyer_Requests_Create_Manufacturer {
-  any: string;
-}
-
-export interface TranslationKeys_Buyer_Requests_Create_Items_Col {
-  item: string;
-  qty: string;
-  price: string;
-  total: string;
-  substitute: string;
-}
-
-export interface TranslationKeys_Buyer_Requests_Create_Items_Aria {
-  name: string;
-  sku: string;
-  spec: string;
-  qty: string;
-  unit: string;
-  price: string;
-  substitute: string;
-  remove: string;
-}
-
-export interface TranslationKeys_Buyer_Requests_Create_Items {
-  hint: string;
-  add: string;
-  col: TranslationKeys_Buyer_Requests_Create_Items_Col;
-  namePlaceholder: string;
-  skuPlaceholder: string;
-  specPlaceholder: string;
-  yes: string;
-  no: string;
-  countLabel: string;
-  budgetLabel: string;
-  aria: TranslationKeys_Buyer_Requests_Create_Items_Aria;
-}
-
-export interface TranslationKeys_Buyer_Requests_Create_Substitutes {
-  title: string;
-  description: string;
-  ariaLabel: string;
-}
-
-export interface TranslationKeys_Buyer_Requests_Create_Actions {
-  cancel: string;
-  submit: string;
-  submitting: string;
-}
-
-export interface TranslationKeys_Buyer_Requests_Create_Validation {
-  titleRequired: string;
-  categoryRequired: string;
-  deliveryRequired: string;
-  deadlineRequired: string;
-  skuRequired: string;
-  nameRequired: string;
-  qtyMin: string;
-  unitRequired: string;
-  pricePositive: string;
-  minItems: string;
-  minItemsToast: string;
-  submitFailed: string;
-}
-
-export interface TranslationKeys_Buyer_Requests_Create_Unit {
-  pcs: string;
-  kg: string;
-  rolls: string;
-  pallets: string;
-  m3: string;
-  boxes: string;
-  units: string;
-}
-
-export interface TranslationKeys_Buyer_Requests_Create {
-  crumb: string;
-  backToRequests: string;
-  title: string;
-  subtitle: string;
-  itemCountBadge: string;
-  sections: TranslationKeys_Buyer_Requests_Create_Sections;
-  fields: TranslationKeys_Buyer_Requests_Create_Fields;
-  brands: TranslationKeys_Buyer_Requests_Create_Brands;
-  category: TranslationKeys_Buyer_Requests_Create_Category;
-  manufacturer: TranslationKeys_Buyer_Requests_Create_Manufacturer;
-  items: TranslationKeys_Buyer_Requests_Create_Items;
-  substitutes: TranslationKeys_Buyer_Requests_Create_Substitutes;
-  actions: TranslationKeys_Buyer_Requests_Create_Actions;
-  validation: TranslationKeys_Buyer_Requests_Create_Validation;
-  unit: TranslationKeys_Buyer_Requests_Create_Unit;
-}
-
-export interface TranslationKeys_Buyer_Requests {
-  createCta: string;
-  createCtaFirst: string;
-  mockNotice: string;
-  errorTitle: string;
-  errorDesc: string;
-  retry: string;
-  loading: string;
-  filterAll: string;
-  evaluateBids: string;
-  targetBudget: string;
-  itemsCount: string;
-  itemsCountValue: string;
-  deadline: string;
-  deadlineNotSet: string;
-  bidsReceived: string;
-  kpi: TranslationKeys_Buyer_Requests_Kpi;
-  empty: TranslationKeys_Buyer_Requests_Empty;
-  status: TranslationKeys_Buyer_Requests_Status;
-  bidStatus: TranslationKeys_Buyer_Requests_BidStatus;
-  detail: TranslationKeys_Buyer_Requests_Detail;
-  create: TranslationKeys_Buyer_Requests_Create;
-}
-
 export interface TranslationKeys_Buyer_Menu {
   dashboard: string;
   catalog: string;
@@ -2578,6 +2357,1106 @@ export interface TranslationKeys_Buyer_Tracking {
   late: string;
 }
 
+export interface TranslationKeys_Buyer_Rfq_Status {
+  DRAFT: string;
+  PUBLISHED: string;
+  CLOSED: string;
+  NEGOTIATING: string;
+  AWARDED: string;
+  CANCELLED: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Common {
+  bids_one: string;
+  bids_few: string;
+  bids_many: string;
+  bids_other: string;
+  lines_one: string;
+  lines_few: string;
+  lines_many: string;
+  lines_other: string;
+  of: string;
+  more: string;
+  cancel: string;
+  close: string;
+  yes: string;
+  no: string;
+  notFound: string;
+  notFoundText: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Errors_COMPANY_NOT_VERIFIED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Errors_RFQ_DEADLINE_TOO_SOON {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Errors_RFQ_INCOMPLETE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Errors_RFQ_NO_INVITATIONS {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Errors_RFQ_INVALID_TRANSITION {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Errors_RFQ_WEIGHTS_SUM_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Errors_COUNTER_ROUND_USED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Errors_COUNTER_PRICE_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Errors_COUNTER_EMPTY {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Errors_FREE_TEXT_UNMAPPED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Errors_BID_EXPIRED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Errors_SELLER_BLOCKED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Errors_SPLIT_NOT_ALLOWED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Errors {
+  withCode: string;
+  COMPANY_NOT_VERIFIED: TranslationKeys_Buyer_Rfq_Errors_COMPANY_NOT_VERIFIED;
+  RFQ_DEADLINE_TOO_SOON: TranslationKeys_Buyer_Rfq_Errors_RFQ_DEADLINE_TOO_SOON;
+  RFQ_INCOMPLETE: TranslationKeys_Buyer_Rfq_Errors_RFQ_INCOMPLETE;
+  RFQ_NO_INVITATIONS: TranslationKeys_Buyer_Rfq_Errors_RFQ_NO_INVITATIONS;
+  RFQ_INVALID_TRANSITION: TranslationKeys_Buyer_Rfq_Errors_RFQ_INVALID_TRANSITION;
+  RFQ_WEIGHTS_SUM_INVALID: TranslationKeys_Buyer_Rfq_Errors_RFQ_WEIGHTS_SUM_INVALID;
+  COUNTER_ROUND_USED: TranslationKeys_Buyer_Rfq_Errors_COUNTER_ROUND_USED;
+  COUNTER_PRICE_INVALID: TranslationKeys_Buyer_Rfq_Errors_COUNTER_PRICE_INVALID;
+  COUNTER_EMPTY: TranslationKeys_Buyer_Rfq_Errors_COUNTER_EMPTY;
+  FREE_TEXT_UNMAPPED: TranslationKeys_Buyer_Rfq_Errors_FREE_TEXT_UNMAPPED;
+  BID_EXPIRED: TranslationKeys_Buyer_Rfq_Errors_BID_EXPIRED;
+  SELLER_BLOCKED: TranslationKeys_Buyer_Rfq_Errors_SELLER_BLOCKED;
+  SPLIT_NOT_ALLOWED: TranslationKeys_Buyer_Rfq_Errors_SPLIT_NOT_ALLOWED;
+}
+
+export interface TranslationKeys_Buyer_Rfq_List_Kpi {
+  label: string;
+  active: string;
+  activeHint_one: string;
+  activeHint_few: string;
+  activeHint_many: string;
+  activeHint_other: string;
+  activeNone: string;
+  bids: string;
+  bidsHint: string;
+  savings: string;
+  savingsHint: string;
+  drafts: string;
+  draftsNone: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_List_Filters_Deadlines {
+  h48: string;
+  d7: string;
+  later: string;
+  past: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_List_Filters {
+  status: string;
+  deadline: string;
+  category: string;
+  deadlines: TranslationKeys_Buyer_Rfq_List_Filters_Deadlines;
+  view: string;
+  viewAll: string;
+  viewAction: string;
+  sort: string;
+  sortDeadline: string;
+  sortCreated: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_List_Tabs {
+  label: string;
+  all: string;
+  active: string;
+  drafts: string;
+  done: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_List_Table {
+  label: string;
+  rfq: string;
+  status: string;
+  deadline: string;
+  lines: string;
+  bids: string;
+  best: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_List_Actions {
+  open: string;
+  continue: string;
+  compare: string;
+  result: string;
+  cancel: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_List {
+  title: string;
+  subtitle: string;
+  new: string;
+  untitled: string;
+  search: string;
+  itemLabel: string;
+  empty: string;
+  emptyText: string;
+  emptyFiltered: string;
+  kpi: TranslationKeys_Buyer_Rfq_List_Kpi;
+  filters: TranslationKeys_Buyer_Rfq_List_Filters;
+  tabs: TranslationKeys_Buyer_Rfq_List_Tabs;
+  table: TranslationKeys_Buyer_Rfq_List_Table;
+  actions: TranslationKeys_Buyer_Rfq_List_Actions;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Wizard_Subtitle {
+  params: string;
+  lines: string;
+  sellers: string;
+  summary: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Wizard_Steps {
+  params: string;
+  lines: string;
+  sellers: string;
+  summary: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Wizard_Next {
+  lines: string;
+  sellers: string;
+  summary: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Wizard_Params_Scopes_CATEGORIES {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Wizard_Params_Scopes_INVITED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Wizard_Params_Scopes_PUBLIC {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Wizard_Params_Scopes {
+  CATEGORIES: TranslationKeys_Buyer_Rfq_Wizard_Params_Scopes_CATEGORIES;
+  INVITED: TranslationKeys_Buyer_Rfq_Wizard_Params_Scopes_INVITED;
+  PUBLIC: TranslationKeys_Buyer_Rfq_Wizard_Params_Scopes_PUBLIC;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Wizard_Params {
+  title: string;
+  name: string;
+  nameRequired: string;
+  deadline: string;
+  deadlineHint: string;
+  deadlineRequired: string;
+  deadlineTooSoon: string;
+  deadlineBannerTitle: string;
+  deadlineBannerText: string;
+  currency: string;
+  currencyHint: string;
+  scope: string;
+  scopes: TranslationKeys_Buyer_Rfq_Wizard_Params_Scopes;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Wizard_Rules_TargetPriceVisible {
+  label: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Wizard_Rules_PartialQuantities {
+  label: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Wizard_Rules_SubstitutesAllowed {
+  label: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Wizard_Rules_AwardPerLine {
+  label: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Wizard_Rules_EarlyAward {
+  label: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Wizard_Rules {
+  title: string;
+  targetPriceVisible: TranslationKeys_Buyer_Rfq_Wizard_Rules_TargetPriceVisible;
+  partialQuantities: TranslationKeys_Buyer_Rfq_Wizard_Rules_PartialQuantities;
+  substitutesAllowed: TranslationKeys_Buyer_Rfq_Wizard_Rules_SubstitutesAllowed;
+  awardPerLine: TranslationKeys_Buyer_Rfq_Wizard_Rules_AwardPerLine;
+  earlyAward: TranslationKeys_Buyer_Rfq_Wizard_Rules_EarlyAward;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Wizard_How_Steps_1 {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Wizard_How_Steps_2 {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Wizard_How_Steps_3 {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Wizard_How_Steps_4 {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Wizard_How_Steps {
+  '1': TranslationKeys_Buyer_Rfq_Wizard_How_Steps_1;
+  '2': TranslationKeys_Buyer_Rfq_Wizard_How_Steps_2;
+  '3': TranslationKeys_Buyer_Rfq_Wizard_How_Steps_3;
+  '4': TranslationKeys_Buyer_Rfq_Wizard_How_Steps_4;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Wizard_How {
+  title: string;
+  note: string;
+  steps: TranslationKeys_Buyer_Rfq_Wizard_How_Steps;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Wizard {
+  crumb: string;
+  title: string;
+  summaryTitle: string;
+  subtitle: TranslationKeys_Buyer_Rfq_Wizard_Subtitle;
+  steps: TranslationKeys_Buyer_Rfq_Wizard_Steps;
+  next: TranslationKeys_Buyer_Rfq_Wizard_Next;
+  publish: string;
+  published: string;
+  saveDraft: string;
+  saved: string;
+  saveFailed: string;
+  draftMissing: string;
+  guardContext: string;
+  params: TranslationKeys_Buyer_Rfq_Wizard_Params;
+  rules: TranslationKeys_Buyer_Rfq_Wizard_Rules;
+  how: TranslationKeys_Buyer_Rfq_Wizard_How;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Lines_Source {
+  CATALOG: string;
+  DESCRIPTIVE: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Lines_Table {
+  label: string;
+  product: string;
+  source: string;
+  quantity: string;
+  target: string;
+  market: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Lines {
+  title: string;
+  delivery: string;
+  import: string;
+  addDescriptive: string;
+  addCatalog: string;
+  edit: string;
+  remove: string;
+  added: string;
+  updated: string;
+  removed: string;
+  empty: string;
+  emptyText: string;
+  gtin: string;
+  source: TranslationKeys_Buyer_Rfq_Lines_Source;
+  market_one: string;
+  market_few: string;
+  market_many: string;
+  market_other: string;
+  noMarket: string;
+  noTarget: string;
+  noTargetTitle: string;
+  noTargetText: string;
+  descriptiveTitle: string;
+  descriptiveText: string;
+  table: TranslationKeys_Buyer_Rfq_Lines_Table;
+}
+
+export interface TranslationKeys_Buyer_Rfq_LineDialog {
+  add: string;
+  save: string;
+  quantity: string;
+  quantityUnit: string;
+  quantityRequired: string;
+  target: string;
+  perUnit: string;
+  priceInvalid: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_CatalogDialog {
+  title: string;
+  editTitle: string;
+  description: string;
+  product: string;
+  productRequired: string;
+  change: string;
+  search: string;
+  emptyTitle: string;
+  emptyHint: string;
+  gtin: string;
+  offers: string;
+  offersValue_one: string;
+  offersValue_few: string;
+  offersValue_many: string;
+  offersValue_other: string;
+  moq: string;
+  descriptive: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_DescriptiveDialog {
+  title: string;
+  editTitle: string;
+  description: string;
+  name: string;
+  nameRequired: string;
+  specification: string;
+  category: string;
+  categoryPlaceholder: string;
+  categoryRequired: string;
+  categoryErrorTitle: string;
+  categoryErrorText: string;
+  unit: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_CsvDialog_RowError {
+  NO_QUANTITY: string;
+  NO_NAME: string;
+  MATCHED: string;
+  DESCRIPTIVE: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_CsvDialog_Status {
+  MATCHED: string;
+  DESCRIPTIVE: string;
+  NO_QUANTITY: string;
+  NO_NAME: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_CsvDialog_Table {
+  label: string;
+  row: string;
+  fromFile: string;
+  match: string;
+  quantity: string;
+  status: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_CsvDialog {
+  title: string;
+  description: string;
+  upload: string;
+  template: string;
+  submit_one: string;
+  submit_few: string;
+  submit_many: string;
+  submit_other: string;
+  imported_one: string;
+  imported_few: string;
+  imported_many: string;
+  imported_other: string;
+  hint: string;
+  note: string;
+  empty: string;
+  descriptive: string;
+  errorTitle_one: string;
+  errorTitle_few: string;
+  errorTitle_many: string;
+  errorTitle_other: string;
+  errorText_one: string;
+  errorText_few: string;
+  errorText_many: string;
+  errorText_other: string;
+  rowError: TranslationKeys_Buyer_Rfq_CsvDialog_RowError;
+  status: TranslationKeys_Buyer_Rfq_CsvDialog_Status;
+  table: TranslationKeys_Buyer_Rfq_CsvDialog_Table;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Sellers_Kpi_Reach {
+  CATEGORIES: string;
+  INVITED: string;
+  PUBLIC: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Sellers_Kpi {
+  label: string;
+  reach: TranslationKeys_Buyer_Rfq_Sellers_Kpi_Reach;
+  reachHint: string;
+  invited: string;
+  invitedNone: string;
+  coverage: string;
+  coverageHint_one: string;
+  coverageHint_few: string;
+  coverageHint_many: string;
+  coverageHint_other: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Sellers_Filters {
+  category: string;
+  reliability: string;
+  reliabilityOnly: string;
+  view: string;
+  viewAll: string;
+  viewInvited: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Sellers_State {
+  INVITED: string;
+  CATEGORY: string;
+  OUT: string;
+  BELOW: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Sellers_Table {
+  label: string;
+  company: string;
+  reliability: string;
+  categories: string;
+  covers: string;
+  status: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Sellers {
+  title: string;
+  invite: string;
+  uninvite: string;
+  search: string;
+  reliabilityBadge: string;
+  nip: string;
+  empty: string;
+  note: string;
+  noInvitationsTitle: string;
+  noInvitationsText: string;
+  kpi: TranslationKeys_Buyer_Rfq_Sellers_Kpi;
+  filters: TranslationKeys_Buyer_Rfq_Sellers_Filters;
+  state: TranslationKeys_Buyer_Rfq_Sellers_State;
+  table: TranslationKeys_Buyer_Rfq_Sellers_Table;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Summary_Warnings {
+  descriptive: string;
+  noTarget: string;
+  noGeo: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Summary_Params {
+  title: string;
+  number: string;
+  deadline: string;
+  currency: string;
+  currencyValue: string;
+  scope: string;
+  scopeWithInvited_one: string;
+  scopeWithInvited_few: string;
+  scopeWithInvited_many: string;
+  scopeWithInvited_other: string;
+  target: string;
+  visible: string;
+  hidden: string;
+  partial: string;
+  substitutes: string;
+  substitutesYes: string;
+  award: string;
+  perLine: string;
+  whole: string;
+  early: string;
+  address: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Summary {
+  targetValue: string;
+  total: string;
+  totalValue: string;
+  warningsTitle_one: string;
+  warningsTitle_few: string;
+  warningsTitle_many: string;
+  warningsTitle_other: string;
+  warnings: TranslationKeys_Buyer_Rfq_Summary_Warnings;
+  notify_one: string;
+  notify_few: string;
+  notify_many: string;
+  notify_other: string;
+  params: TranslationKeys_Buyer_Rfq_Summary_Params;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Detail_Reach {
+  CATEGORIES_one: string;
+  CATEGORIES_few: string;
+  CATEGORIES_many: string;
+  CATEGORIES_other: string;
+  INVITED_one: string;
+  INVITED_few: string;
+  INVITED_many: string;
+  INVITED_other: string;
+  PUBLIC_one: string;
+  PUBLIC_few: string;
+  PUBLIC_many: string;
+  PUBLIC_other: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Detail_Kpi {
+  label: string;
+  bids: string;
+  bidsHidden: string;
+  bidsVisible: string;
+  coverage: string;
+  coverageHint_one: string;
+  coverageHint_few: string;
+  coverageHint_many: string;
+  coverageHint_other: string;
+  questions: string;
+  questionsWaiting: string;
+  questionsNone: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Detail_Bids_State {
+  submitted: string;
+  partial: string;
+  expired: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Detail_Bids {
+  title: string;
+  hidden: string;
+  visible: string;
+  empty: string;
+  submitted: string;
+  lines: string;
+  substitute: string;
+  landed: string;
+  state: TranslationKeys_Buyer_Rfq_Detail_Bids_State;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Detail_Questions {
+  title: string;
+  empty: string;
+  line: string;
+  allLines: string;
+  answer: string;
+  answered: string;
+  unanswered: string;
+  reply: string;
+  answerCta: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Detail_Timeline {
+  title: string;
+  draft: string;
+  published: string;
+  collecting: string;
+  until: string;
+  comparing: string;
+  counter: string;
+  award: string;
+  cancelled: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Detail_Banner_Published {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Detail_Banner_Closed {
+  title: string;
+  text: string;
+  noBids: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Detail_Banner_Negotiating {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Detail_Banner_Awarded {
+  title: string;
+  text_one: string;
+  text_few: string;
+  text_many: string;
+  text_other: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Detail_Banner_Cancelled {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Detail_Banner {
+  published: TranslationKeys_Buyer_Rfq_Detail_Banner_Published;
+  closed: TranslationKeys_Buyer_Rfq_Detail_Banner_Closed;
+  negotiating: TranslationKeys_Buyer_Rfq_Detail_Banner_Negotiating;
+  awarded: TranslationKeys_Buyer_Rfq_Detail_Banner_Awarded;
+  cancelled: TranslationKeys_Buyer_Rfq_Detail_Banner_Cancelled;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Detail_Demo {
+  title: string;
+  description: string;
+  close: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Detail {
+  publishedAt: string;
+  reach: TranslationKeys_Buyer_Rfq_Detail_Reach;
+  cancel: string;
+  earlyAward: string;
+  compare: string;
+  compareAfter: string;
+  result: string;
+  countdown: string;
+  counterCountdown: string;
+  lines: string;
+  bidsColumn: string;
+  kpi: TranslationKeys_Buyer_Rfq_Detail_Kpi;
+  bids: TranslationKeys_Buyer_Rfq_Detail_Bids;
+  questions: TranslationKeys_Buyer_Rfq_Detail_Questions;
+  timeline: TranslationKeys_Buyer_Rfq_Detail_Timeline;
+  banner: TranslationKeys_Buyer_Rfq_Detail_Banner;
+  demo: TranslationKeys_Buyer_Rfq_Detail_Demo;
+}
+
+export interface TranslationKeys_Buyer_Rfq_CancelDialog_Reasons {
+  planChanged: string;
+  budget: string;
+  noGoodBids: string;
+  duplicate: string;
+  other: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_CancelDialog {
+  title: string;
+  description: string;
+  bids_one: string;
+  bids_few: string;
+  bids_many: string;
+  bids_other: string;
+  reason: string;
+  reasonPlaceholder: string;
+  reasonRequired: string;
+  reasons: TranslationKeys_Buyer_Rfq_CancelDialog_Reasons;
+  message: string;
+  warningTitle: string;
+  warningText: string;
+  warningNoBids: string;
+  keep: string;
+  submit: string;
+  done: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_AnswerDialog {
+  title: string;
+  description: string;
+  descriptionLine: string;
+  answer: string;
+  required: string;
+  note: string;
+  submit: string;
+  done: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Compare_Mode {
+  Total: string;
+  PerItem: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Compare_Best {
+  title: string;
+  custom: string;
+  vsWhole: string;
+  vsSplit: string;
+  orders: string;
+  deviation: string;
+  uncovered: string;
+  substituteNote: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Compare_Legend {
+  title: string;
+  below: string;
+  upTo: string;
+  above: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Compare_Negotiation {
+  title: string;
+  text: string;
+  answeredTitle: string;
+  answeredText: string;
+  expiredTitle: string;
+  expiredText: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Compare_Empty {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Compare {
+  title: string;
+  deadlinePassed: string;
+  deadline: string;
+  weights: string;
+  counter: string;
+  toAward: string;
+  details: string;
+  modeLabel: string;
+  mode: TranslationKeys_Buyer_Rfq_Compare_Mode;
+  matrixLabel: string;
+  supplierMeta_one: string;
+  supplierMeta_few: string;
+  supplierMeta_many: string;
+  supplierMeta_other: string;
+  descriptiveLine: string;
+  lineTarget: string;
+  substituteFactor: string;
+  linesUnit: string;
+  totalRow_one: string;
+  totalRow_few: string;
+  totalRow_many: string;
+  totalRow_other: string;
+  target: string;
+  totalFull: string;
+  totalPartial: string;
+  notFull: string;
+  sealedTitle: string;
+  sealedText: string;
+  expiredTitle: string;
+  expiredText: string;
+  best: TranslationKeys_Buyer_Rfq_Compare_Best;
+  legend: TranslationKeys_Buyer_Rfq_Compare_Legend;
+  negotiation: TranslationKeys_Buyer_Rfq_Compare_Negotiation;
+  empty: TranslationKeys_Buyer_Rfq_Compare_Empty;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Weights_Chip {
+  price: string;
+  leadTime: string;
+  completeness: string;
+  reliability: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Weights {
+  title: string;
+  description: string;
+  price: string;
+  leadTime: string;
+  completeness: string;
+  reliability: string;
+  default: string;
+  sumTitle: string;
+  sumIncrease: string;
+  sumDecrease: string;
+  reset: string;
+  submit: string;
+  done: string;
+  chip: TranslationKeys_Buyer_Rfq_Weights_Chip;
+}
+
+export interface TranslationKeys_Buyer_Rfq_BidSheet_Table {
+  label: string;
+  line: string;
+  price: string;
+  quantity: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_BidSheet_Delivery {
+  title: string;
+  transport: string;
+  pallets_one: string;
+  pallets_few: string;
+  pallets_many: string;
+  pallets_other: string;
+  fuel: string;
+  window: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_BidSheet {
+  title: string;
+  submitted: string;
+  validUntil: string;
+  expired: string;
+  reliability: string;
+  reliabilityValue: string;
+  onTime: string;
+  claims: string;
+  leadTime: string;
+  leadTimeValue_one: string;
+  leadTimeValue_few: string;
+  leadTimeValue_many: string;
+  leadTimeValue_other: string;
+  table: TranslationKeys_Buyer_Rfq_BidSheet_Table;
+  delivery: TranslationKeys_Buyer_Rfq_BidSheet_Delivery;
+  substituteNote: string;
+  proposalNote: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_CounterDialog_Table {
+  label: string;
+  line: string;
+  offer: string;
+  yours: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_CounterDialog {
+  title: string;
+  description: string;
+  table: TranslationKeys_Buyer_Rfq_CounterDialog_Table;
+  priceFor: string;
+  comment: string;
+  commentPlaceholder: string;
+  due: string;
+  dueOption: string;
+  oneRoundTitle: string;
+  oneRoundText: string;
+  submit: string;
+  done: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Award_Mode {
+  Total: string;
+  PerItem: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Award_Lines {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Award_Orders {
+  title: string;
+  delivery: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Award_Totals {
+  net: string;
+  vat: string;
+  gross: string;
+  savings: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Award_Unmapped {
+  title: string;
+  text: string;
+  suggestion: string;
+  action: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Award {
+  title: string;
+  mode: TranslationKeys_Buyer_Rfq_Award_Mode;
+  requote: string;
+  submit: string;
+  created_one: string;
+  created_few: string;
+  created_many: string;
+  created_other: string;
+  lines: TranslationKeys_Buyer_Rfq_Award_Lines;
+  orders: TranslationKeys_Buyer_Rfq_Award_Orders;
+  totals: TranslationKeys_Buyer_Rfq_Award_Totals;
+  quoteNote: string;
+  quoteNoteFresh: string;
+  unmapped: TranslationKeys_Buyer_Rfq_Award_Unmapped;
+  reAwardTitle: string;
+  reAwardText: string;
+  done: string;
+  doneText: string;
+  notReady: string;
+  notReadyText: string;
+  backToRequest: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_ConfirmDialog_Table {
+  label: string;
+  seller: string;
+  lines: string;
+  gross: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_ConfirmDialog {
+  title: string;
+  description_one: string;
+  description_few: string;
+  description_many: string;
+  description_other: string;
+  table: TranslationKeys_Buyer_Rfq_ConfirmDialog_Table;
+  gross: string;
+  payment: string;
+  paymentValue: string;
+  others: string;
+  othersValue: string;
+  note: string;
+  back: string;
+  submit: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_RequoteDialog_Table {
+  label: string;
+  order: string;
+  fromBid: string;
+  current: string;
+  diff: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_RequoteDialog {
+  title: string;
+  description: string;
+  table: TranslationKeys_Buyer_Rfq_RequoteDialog_Table;
+  total: string;
+  note: string;
+  submit: string;
+  done: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Result_Orders {
+  title: string;
+  live: string;
+  empty: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Result_Table {
+  order: string;
+  lines: string;
+  gross: string;
+  status: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Result_Kpi {
+  label: string;
+  value: string;
+  net: string;
+  vsTarget: string;
+  target: string;
+  vsWhole: string;
+  noWhole: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Result_Risk {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Result_Failed {
+  title_one: string;
+  title_few: string;
+  title_many: string;
+  title_other: string;
+  text: string;
+  action: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Result_Protocol {
+  button: string;
+  exported: string;
+  price: string;
+  net: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Result {
+  title: string;
+  created_one: string;
+  created_few: string;
+  created_many: string;
+  created_other: string;
+  summary: string;
+  summaryShort: string;
+  aboveTarget: string;
+  belowTarget: string;
+  belowWhole: string;
+  sameAsWhole: string;
+  openOrder: string;
+  notAwarded: string;
+  notAwardedText: string;
+  orders: TranslationKeys_Buyer_Rfq_Result_Orders;
+  table: TranslationKeys_Buyer_Rfq_Result_Table;
+  kpi: TranslationKeys_Buyer_Rfq_Result_Kpi;
+  risk: TranslationKeys_Buyer_Rfq_Result_Risk;
+  failed: TranslationKeys_Buyer_Rfq_Result_Failed;
+  protocol: TranslationKeys_Buyer_Rfq_Result_Protocol;
+}
+
+export interface TranslationKeys_Buyer_Rfq {
+  status: TranslationKeys_Buyer_Rfq_Status;
+  common: TranslationKeys_Buyer_Rfq_Common;
+  errors: TranslationKeys_Buyer_Rfq_Errors;
+  list: TranslationKeys_Buyer_Rfq_List;
+  wizard: TranslationKeys_Buyer_Rfq_Wizard;
+  lines: TranslationKeys_Buyer_Rfq_Lines;
+  lineDialog: TranslationKeys_Buyer_Rfq_LineDialog;
+  catalogDialog: TranslationKeys_Buyer_Rfq_CatalogDialog;
+  descriptiveDialog: TranslationKeys_Buyer_Rfq_DescriptiveDialog;
+  csvDialog: TranslationKeys_Buyer_Rfq_CsvDialog;
+  sellers: TranslationKeys_Buyer_Rfq_Sellers;
+  summary: TranslationKeys_Buyer_Rfq_Summary;
+  detail: TranslationKeys_Buyer_Rfq_Detail;
+  cancelDialog: TranslationKeys_Buyer_Rfq_CancelDialog;
+  answerDialog: TranslationKeys_Buyer_Rfq_AnswerDialog;
+  compare: TranslationKeys_Buyer_Rfq_Compare;
+  weights: TranslationKeys_Buyer_Rfq_Weights;
+  bidSheet: TranslationKeys_Buyer_Rfq_BidSheet;
+  counterDialog: TranslationKeys_Buyer_Rfq_CounterDialog;
+  award: TranslationKeys_Buyer_Rfq_Award;
+  confirmDialog: TranslationKeys_Buyer_Rfq_ConfirmDialog;
+  requoteDialog: TranslationKeys_Buyer_Rfq_RequoteDialog;
+  result: TranslationKeys_Buyer_Rfq_Result;
+}
+
 export interface TranslationKeys_Buyer {
   home: TranslationKeys_Buyer_Home;
   pageTitle: TranslationKeys_Buyer_PageTitle;
@@ -2588,7 +3467,6 @@ export interface TranslationKeys_Buyer {
   settings: TranslationKeys_Buyer_Settings;
   contracts: TranslationKeys_Buyer_Contracts;
   claims: TranslationKeys_Buyer_Claims;
-  requests: TranslationKeys_Buyer_Requests;
   menu: TranslationKeys_Buyer_Menu;
   totals: TranslationKeys_Buyer_Totals;
   errors: TranslationKeys_Buyer_Errors;
@@ -2609,6 +3487,7 @@ export interface TranslationKeys_Buyer {
   disputeDialog: TranslationKeys_Buyer_DisputeDialog;
   podDialog: TranslationKeys_Buyer_PodDialog;
   tracking: TranslationKeys_Buyer_Tracking;
+  rfq: TranslationKeys_Buyer_Rfq;
 }
 
 export interface TranslationKeys_Common {
@@ -3195,12 +4074,1261 @@ export interface TranslationKeys_Employee {
   status: TranslationKeys_Employee_Status;
 }
 
+export interface TranslationKeys_Company_Menu {
+  onboarding: string;
+  profile: string;
+  verification: string;
+  users: string;
+  locations: string;
+  import: string;
+  integrations: string;
+  exports: string;
+}
+
+export interface TranslationKeys_Company_Crumbs {
+  connection: string;
+  mapping: string;
+  importReport: string;
+  webhooks: string;
+  deliveryLog: string;
+  exports: string;
+}
+
+export interface TranslationKeys_Company_Common {
+  loadError: string;
+  notFoundTitle: string;
+  notFoundDescription: string;
+  close: string;
+  edit: string;
+  details: string;
+  tableActions: string;
+  downloading: string;
+}
+
+export interface TranslationKeys_Company_Errors_Generic {
+  title: string;
+  description: string;
+  descriptionWithId: string;
+}
+
+export interface TranslationKeys_Company_Errors_IBAN_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Errors_BILLING_PROFILE_INCOMPLETE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Errors_KYB_DOCUMENTS_MISSING {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Errors_COMPANY_BLOCKED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Errors_ROLE_NOT_ALLOWED_FOR_COMPANY {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Errors_EMAIL_TAKEN {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Errors_LAST_ADMIN {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Errors_GEO_MISSING {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Errors_CONNECTION_REVOKED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Errors_WEBHOOK_URL_FORBIDDEN {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Errors {
+  copyFailed: string;
+  generic: TranslationKeys_Company_Errors_Generic;
+  IBAN_INVALID: TranslationKeys_Company_Errors_IBAN_INVALID;
+  BILLING_PROFILE_INCOMPLETE: TranslationKeys_Company_Errors_BILLING_PROFILE_INCOMPLETE;
+  KYB_DOCUMENTS_MISSING: TranslationKeys_Company_Errors_KYB_DOCUMENTS_MISSING;
+  COMPANY_BLOCKED: TranslationKeys_Company_Errors_COMPANY_BLOCKED;
+  ROLE_NOT_ALLOWED_FOR_COMPANY: TranslationKeys_Company_Errors_ROLE_NOT_ALLOWED_FOR_COMPANY;
+  EMAIL_TAKEN: TranslationKeys_Company_Errors_EMAIL_TAKEN;
+  LAST_ADMIN: TranslationKeys_Company_Errors_LAST_ADMIN;
+  GEO_MISSING: TranslationKeys_Company_Errors_GEO_MISSING;
+  CONNECTION_REVOKED: TranslationKeys_Company_Errors_CONNECTION_REVOKED;
+  WEBHOOK_URL_FORBIDDEN: TranslationKeys_Company_Errors_WEBHOOK_URL_FORBIDDEN;
+}
+
+export interface TranslationKeys_Company_Onboarding_Banner_Done {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Company_Onboarding_Banner {
+  done: TranslationKeys_Company_Onboarding_Banner_Done;
+}
+
+export interface TranslationKeys_Company_Onboarding_Alert_Pending {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Company_Onboarding_Alert_NotVerified {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Company_Onboarding_Alert_Rejected {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Company_Onboarding_Alert_Reverification {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Company_Onboarding_Alert_Blocked {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Company_Onboarding_Alert {
+  pending: TranslationKeys_Company_Onboarding_Alert_Pending;
+  notVerified: TranslationKeys_Company_Onboarding_Alert_NotVerified;
+  rejected: TranslationKeys_Company_Onboarding_Alert_Rejected;
+  reverification: TranslationKeys_Company_Onboarding_Alert_Reverification;
+  blocked: TranslationKeys_Company_Onboarding_Alert_Blocked;
+}
+
+export interface TranslationKeys_Company_Onboarding_Chip {
+  done: string;
+  todo: string;
+  inReview: string;
+  afterVerification: string;
+  rejected: string;
+  blocked: string;
+  reverification: string;
+  locations_one: string;
+  locations_few: string;
+  locations_many: string;
+  locations_other: string;
+  people_one: string;
+  people_few: string;
+  people_many: string;
+  people_other: string;
+}
+
+export interface TranslationKeys_Company_Onboarding_Steps_Profile {
+  title: string;
+  text: string;
+  action: string;
+}
+
+export interface TranslationKeys_Company_Onboarding_Steps_Verification {
+  title: string;
+  text: string;
+  action: string;
+}
+
+export interface TranslationKeys_Company_Onboarding_Steps_Locations {
+  title: string;
+  text: string;
+  action: string;
+}
+
+export interface TranslationKeys_Company_Onboarding_Steps_Team {
+  title: string;
+  text: string;
+  action: string;
+}
+
+export interface TranslationKeys_Company_Onboarding_Steps_FirstOrder {
+  title: string;
+  text: string;
+  action: string;
+}
+
+export interface TranslationKeys_Company_Onboarding_Steps_FirstOffer {
+  title: string;
+  text: string;
+  action: string;
+}
+
+export interface TranslationKeys_Company_Onboarding_Steps {
+  profile: TranslationKeys_Company_Onboarding_Steps_Profile;
+  verification: TranslationKeys_Company_Onboarding_Steps_Verification;
+  locations: TranslationKeys_Company_Onboarding_Steps_Locations;
+  team: TranslationKeys_Company_Onboarding_Steps_Team;
+  firstOrder: TranslationKeys_Company_Onboarding_Steps_FirstOrder;
+  firstOffer: TranslationKeys_Company_Onboarding_Steps_FirstOffer;
+}
+
 export interface TranslationKeys_Company_Onboarding {
   title: string;
+  subtitle: string;
+  progressLabel: string;
+  progressValue: string;
+  stepsLabel: string;
+  loadError: string;
+  banner: TranslationKeys_Company_Onboarding_Banner;
+  alert: TranslationKeys_Company_Onboarding_Alert;
+  chip: TranslationKeys_Company_Onboarding_Chip;
+  steps: TranslationKeys_Company_Onboarding_Steps;
+}
+
+export interface TranslationKeys_Company_Profile_Registry {
+  title: string;
+  name: string;
+  nip: string;
+  nipHint: string;
+  regon: string;
+  krs: string;
+  legalForm: string;
+  address: string;
+}
+
+export interface TranslationKeys_Company_Profile_Billing {
+  title: string;
+  email: string;
+  paymentTerm: string;
+  days: string;
+  ksef: string;
+  ksefHint: string;
+}
+
+export interface TranslationKeys_Company_Profile_Validation {
+  required: string;
+  email: string;
+  regon: string;
+  krs: string;
+}
+
+export interface TranslationKeys_Company_Profile_Bank_State {
+  MATCH: string;
+  CHECKING: string;
+  MISMATCH: string;
+}
+
+export interface TranslationKeys_Company_Profile_Bank {
+  title: string;
+  iban: string;
+  bank: string;
+  whitelist: string;
+  state: TranslationKeys_Company_Profile_Bank_State;
+  change: string;
+  note: string;
+  checking: string;
+}
+
+export interface TranslationKeys_Company_Profile_BankDialog {
+  title: string;
+  description: string;
+  iban: string;
+  formatOk: string;
+  formatOkNoBank: string;
+  formatHint: string;
+  bankName: string;
+  warningTitle: string;
+  warningText: string;
+  submit: string;
+  saved: string;
+}
+
+export interface TranslationKeys_Company_Profile {
+  title: string;
+  subtitle: string;
+  save: string;
+  saved: string;
+  loadError: string;
+  readOnly: string;
+  registry: TranslationKeys_Company_Profile_Registry;
+  billing: TranslationKeys_Company_Profile_Billing;
+  validation: TranslationKeys_Company_Profile_Validation;
+  bank: TranslationKeys_Company_Profile_Bank;
+  bankDialog: TranslationKeys_Company_Profile_BankDialog;
+}
+
+export interface TranslationKeys_Company_Verification_SubmitDisabled {
+  PENDING: string;
+  VERIFIED: string;
+  BLOCKED: string;
+  documents: string;
+}
+
+export interface TranslationKeys_Company_Verification_Banner_NOT_VERIFIED {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Company_Verification_Banner_PENDING {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Company_Verification_Banner_VERIFIED {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Company_Verification_Banner_REJECTED {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Company_Verification_Banner_REVERIFICATION_DUE {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Company_Verification_Banner_BLOCKED {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Company_Verification_Banner_NEEDS_INFO {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Company_Verification_Banner {
+  NOT_VERIFIED: TranslationKeys_Company_Verification_Banner_NOT_VERIFIED;
+  PENDING: TranslationKeys_Company_Verification_Banner_PENDING;
+  VERIFIED: TranslationKeys_Company_Verification_Banner_VERIFIED;
+  REJECTED: TranslationKeys_Company_Verification_Banner_REJECTED;
+  REVERIFICATION_DUE: TranslationKeys_Company_Verification_Banner_REVERIFICATION_DUE;
+  BLOCKED: TranslationKeys_Company_Verification_Banner_BLOCKED;
+  NEEDS_INFO: TranslationKeys_Company_Verification_Banner_NEEDS_INFO;
+}
+
+export interface TranslationKeys_Company_Verification_Registry_Field {
+  number: string;
+  vatEu: string;
+  account: string;
+  pkd: string;
+}
+
+export interface TranslationKeys_Company_Verification_Registry {
+  KRS: string;
+  VIES: string;
+  VAT_WHITELIST: string;
+  REGON: string;
+  status: string;
+  field: TranslationKeys_Company_Verification_Registry_Field;
+  checked: string;
+}
+
+export interface TranslationKeys_Company_Verification_Documents_Columns {
+  document: string;
+  file: string;
+  status: string;
+  added: string;
+}
+
+export interface TranslationKeys_Company_Verification_Documents_Type {
+  KRS_EXTRACT: string;
+  POWER_OF_ATTORNEY: string;
+  POWER_OF_ATTORNEY_short: string;
+  BANK_CONFIRMATION: string;
+}
+
+export interface TranslationKeys_Company_Verification_Documents_Status {
+  ACCEPTED: string;
+  UPLOADED: string;
+  REJECTED: string;
+  MISSING: string;
+  OPTIONAL: string;
+}
+
+export interface TranslationKeys_Company_Verification_Documents {
+  title: string;
+  description: string;
+  tableLabel: string;
+  columns: TranslationKeys_Company_Verification_Documents_Columns;
+  type: TranslationKeys_Company_Verification_Documents_Type;
+  status: TranslationKeys_Company_Verification_Documents_Status;
+  upload: string;
+  replace: string;
+}
+
+export interface TranslationKeys_Company_Verification_UploadDialog_TooLarge {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Verification_UploadDialog_BadType {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Verification_UploadDialog {
+  title: string;
+  description: string;
+  type: string;
+  file: string;
+  fileRequired: string;
+  submit: string;
+  uploaded: string;
+  tooLarge: TranslationKeys_Company_Verification_UploadDialog_TooLarge;
+  badType: TranslationKeys_Company_Verification_UploadDialog_BadType;
+}
+
+export interface TranslationKeys_Company_Verification_SubmitDialog_Capability {
+  BUY: string;
+  SELL: string;
+}
+
+export interface TranslationKeys_Company_Verification_SubmitDialog {
+  title: string;
+  description: string;
+  company: string;
+  nip: string;
+  registries: string;
+  registriesOk: string;
+  registriesIssue: string;
+  documents: string;
+  documentsCount_one: string;
+  documentsCount_few: string;
+  documentsCount_many: string;
+  documentsCount_other: string;
+  capabilities: string;
+  capability: TranslationKeys_Company_Verification_SubmitDialog_Capability;
+  consent: string;
+  submit: string;
+  sent: string;
+}
+
+export interface TranslationKeys_Company_Verification {
+  title: string;
+  subtitle: string;
+  addDocument: string;
+  submit: string;
+  loadError: string;
+  registriesLabel: string;
+  submitDisabled: TranslationKeys_Company_Verification_SubmitDisabled;
+  banner: TranslationKeys_Company_Verification_Banner;
+  registry: TranslationKeys_Company_Verification_Registry;
+  documents: TranslationKeys_Company_Verification_Documents;
+  footnote: string;
+  uploadDialog: TranslationKeys_Company_Verification_UploadDialog;
+  submitDialog: TranslationKeys_Company_Verification_SubmitDialog;
+}
+
+export interface TranslationKeys_Company_Users_Columns {
+  employee: string;
+  email: string;
+  roles: string;
+  status: string;
+}
+
+export interface TranslationKeys_Company_Users_Role {
+  OWNER: string;
+  COMPANY_ADMIN: string;
+  BUYER: string;
+  FINANCE: string;
+  SALES: string;
+  WAREHOUSE_OPERATOR: string;
+  WAREHOUSE_SUPERVISOR: string;
+}
+
+export interface TranslationKeys_Company_Users_RoleHint {
+  COMPANY_ADMIN: string;
+  BUYER: string;
+  FINANCE: string;
+  SALES: string;
+  WAREHOUSE_OPERATOR: string;
+  WAREHOUSE_SUPERVISOR: string;
+}
+
+export interface TranslationKeys_Company_Users_Status {
+  ACTIVE: string;
+  ACTIVE_f: string;
+  INVITED: string;
+  INVITED_f: string;
+  INVITED_hours: string;
+  DEACTIVATED: string;
+  DEACTIVATED_f: string;
+}
+
+export interface TranslationKeys_Company_Users_Actions {
+  roles: string;
+  deactivate: string;
+  reactivate: string;
+}
+
+export interface TranslationKeys_Company_Users_InviteDialog_Validation {
+  email: string;
+  roles: string;
+  warehouse: string;
+}
+
+export interface TranslationKeys_Company_Users_InviteDialog {
+  title: string;
+  description: string;
+  email: string;
+  name: string;
+  roles: string;
+  warehouse: string;
+  warehousePlaceholder: string;
+  submit: string;
+  sent: string;
+  validation: TranslationKeys_Company_Users_InviteDialog_Validation;
+}
+
+export interface TranslationKeys_Company_Users_RolesDialog {
+  title: string;
+  submit: string;
+  saved: string;
+  validation: string;
+}
+
+export interface TranslationKeys_Company_Users_DeactivateDialog {
+  title: string;
+  invitation: string;
+  invitationValue: string;
+  sessions: string;
+  sessionsNote: string;
+  carts: string;
+  note: string;
+  submit: string;
+  done: string;
+}
+
+export interface TranslationKeys_Company_Users {
+  title: string;
+  subtitle: string;
+  invite: string;
+  tableLabel: string;
+  loadError: string;
+  emptyTitle: string;
+  footnote: string;
+  columns: TranslationKeys_Company_Users_Columns;
+  role: TranslationKeys_Company_Users_Role;
+  roleHint: TranslationKeys_Company_Users_RoleHint;
+  financeBadge: string;
+  status: TranslationKeys_Company_Users_Status;
+  actions: TranslationKeys_Company_Users_Actions;
+  reactivated: string;
+  inviteDialog: TranslationKeys_Company_Users_InviteDialog;
+  rolesDialog: TranslationKeys_Company_Users_RolesDialog;
+  deactivateDialog: TranslationKeys_Company_Users_DeactivateDialog;
+}
+
+export interface TranslationKeys_Company_Locations_GeoAlert {
+  title_one: string;
+  title_few: string;
+  title_many: string;
+  title_other: string;
+  text: string;
+  action: string;
+}
+
+export interface TranslationKeys_Company_Locations_Columns {
+  name: string;
+  address: string;
+  windows: string;
+  type: string;
+  geocoding: string;
+}
+
+export interface TranslationKeys_Company_Locations_Kind {
+  DEFAULT: string;
+  DELIVERY: string;
+}
+
+export interface TranslationKeys_Company_Locations_Geo {
+  ok: string;
+  missing: string;
+}
+
+export interface TranslationKeys_Company_Locations_Windows {
+  'weekdays-7-15': string;
+  'weekdays-8-16': string;
+  'tue-thu-10-14': string;
+  'weekdays-6-22': string;
+}
+
+export interface TranslationKeys_Company_Locations_Actions {
+  edit: string;
+  setDefault: string;
+  showOnMap: string;
+}
+
+export interface TranslationKeys_Company_Locations_Map {
+  title: string;
+  label: string;
+  noGeo: string;
+  window: string;
+}
+
+export interface TranslationKeys_Company_Locations_Dialog_Validation {
+  required: string;
+  postalCode: string;
+}
+
+export interface TranslationKeys_Company_Locations_Dialog {
+  titleNew: string;
+  title: string;
+  name: string;
+  street: string;
+  postalCode: string;
+  city: string;
+  contact: string;
+  windows: string;
+  lift: string;
+  pinHint: string;
+  pinSet: string;
+  pinReset: string;
+  pinNotFound: string;
+  pinEmpty: string;
+  mapLabel: string;
+  submit: string;
+  saved: string;
+  validation: TranslationKeys_Company_Locations_Dialog_Validation;
+}
+
+export interface TranslationKeys_Company_Locations {
+  title: string;
+  subtitle: string;
+  warehouses: string;
+  add: string;
+  tableLabel: string;
+  loadError: string;
+  emptyTitle: string;
+  geoAlert: TranslationKeys_Company_Locations_GeoAlert;
+  columns: TranslationKeys_Company_Locations_Columns;
+  kind: TranslationKeys_Company_Locations_Kind;
+  geo: TranslationKeys_Company_Locations_Geo;
+  windows: TranslationKeys_Company_Locations_Windows;
+  actions: TranslationKeys_Company_Locations_Actions;
+  defaultSet: string;
+  map: TranslationKeys_Company_Locations_Map;
+  dialog: TranslationKeys_Company_Locations_Dialog;
+}
+
+export interface TranslationKeys_Company_Integrations_Cards_Api {
+  title: string;
+  text_one: string;
+  text_few: string;
+  text_many: string;
+  text_other: string;
+  textNone: string;
+  action: string;
+}
+
+export interface TranslationKeys_Company_Integrations_Cards_Webhooks {
+  title: string;
+  text_one: string;
+  text_few: string;
+  text_many: string;
+  text_other: string;
+  action: string;
+}
+
+export interface TranslationKeys_Company_Integrations_Cards_Exports {
+  title: string;
+  text: string;
+  action: string;
+}
+
+export interface TranslationKeys_Company_Integrations_Cards {
+  api: TranslationKeys_Company_Integrations_Cards_Api;
+  webhooks: TranslationKeys_Company_Integrations_Cards_Webhooks;
+  exports: TranslationKeys_Company_Integrations_Cards_Exports;
+}
+
+export interface TranslationKeys_Company_Integrations_Connections_Columns {
+  name: string;
+  type: string;
+  scope: string;
+  key: string;
+  lastUsed: string;
+  status: string;
+}
+
+export interface TranslationKeys_Company_Integrations_Connections {
+  title: string;
+  tableLabel: string;
+  columns: TranslationKeys_Company_Integrations_Connections_Columns;
+  open: string;
+  mapping: string;
+  never: string;
+}
+
+export interface TranslationKeys_Company_Integrations_Type {
+  CSV_API: string;
+  JSON_API: string;
+  CSV: string;
+}
+
+export interface TranslationKeys_Company_Integrations_TypeOption {
+  CSV_API: string;
+  JSON_API: string;
+  CSV: string;
+}
+
+export interface TranslationKeys_Company_Integrations_Scope {
+  OFFERS: string;
+  RECEIPTS: string;
+  ORDERS: string;
+}
+
+export interface TranslationKeys_Company_Integrations_ScopeOption {
+  OFFERS: string;
+  RECEIPTS: string;
+  ORDERS: string;
+}
+
+export interface TranslationKeys_Company_Integrations_Kind {
+  OFFERS: string;
+  RECEIPTS: string;
+  ORDERS: string;
+}
+
+export interface TranslationKeys_Company_Integrations_Status {
+  ACTIVE: string;
+  REVOKED: string;
+}
+
+export interface TranslationKeys_Company_Integrations_Recent {
+  title: string;
+  empty: string;
+  meta_one: string;
+  meta_few: string;
+  meta_many: string;
+  meta_other: string;
+  open: string;
+}
+
+export interface TranslationKeys_Company_Integrations_ImportStatus {
+  withErrors: string;
+  withErrorsShort: string;
+  done: string;
+}
+
+export interface TranslationKeys_Company_Integrations_NewDialog_Validation {
+  name: string;
+  scopes: string;
+}
+
+export interface TranslationKeys_Company_Integrations_NewDialog {
+  title: string;
+  description: string;
+  name: string;
+  type: string;
+  typeHint: string;
+  scopes: string;
+  submit: string;
+  validation: TranslationKeys_Company_Integrations_NewDialog_Validation;
+}
+
+export interface TranslationKeys_Company_Integrations_KeyDialog {
+  title: string;
+  description: string;
+  warningTitle: string;
+  warningText: string;
+  keyLabel: string;
+  copy: string;
+  copied: string;
+  confirm: string;
+}
+
+export interface TranslationKeys_Company_Integrations_ImportDialog_BadType {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Integrations_ImportDialog_TooLarge {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Integrations_ImportDialog_NoConnection {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Integrations_ImportDialog {
+  title: string;
+  description: string;
+  connection: string;
+  kind: string;
+  file: string;
+  fileMeta_one: string;
+  fileMeta_few: string;
+  fileMeta_many: string;
+  fileMeta_other: string;
+  fileRequired: string;
+  key: string;
+  keyHint: string;
+  dryRun: string;
+  submit: string;
+  badType: TranslationKeys_Company_Integrations_ImportDialog_BadType;
+  tooLarge: TranslationKeys_Company_Integrations_ImportDialog_TooLarge;
+  noConnection: TranslationKeys_Company_Integrations_ImportDialog_NoConnection;
+}
+
+export interface TranslationKeys_Company_Integrations {
+  title: string;
+  subtitle: string;
+  importFile: string;
+  newConnection: string;
+  loadError: string;
+  emptyTitle: string;
+  cardsLabel: string;
+  cards: TranslationKeys_Company_Integrations_Cards;
+  connections: TranslationKeys_Company_Integrations_Connections;
+  type: TranslationKeys_Company_Integrations_Type;
+  typeOption: TranslationKeys_Company_Integrations_TypeOption;
+  scope: TranslationKeys_Company_Integrations_Scope;
+  scopeOption: TranslationKeys_Company_Integrations_ScopeOption;
+  kind: TranslationKeys_Company_Integrations_Kind;
+  status: TranslationKeys_Company_Integrations_Status;
+  recent: TranslationKeys_Company_Integrations_Recent;
+  importStatus: TranslationKeys_Company_Integrations_ImportStatus;
+  newDialog: TranslationKeys_Company_Integrations_NewDialog;
+  keyDialog: TranslationKeys_Company_Integrations_KeyDialog;
+  importDialog: TranslationKeys_Company_Integrations_ImportDialog;
+}
+
+export interface TranslationKeys_Company_Connection_History_Columns {
+  file: string;
+  type: string;
+  date: string;
+  rows: string;
+  errors: string;
+  status: string;
+}
+
+export interface TranslationKeys_Company_Connection_History {
+  title: string;
+  tableLabel: string;
+  empty: string;
+  columns: TranslationKeys_Company_Connection_History_Columns;
+  open: string;
+}
+
+export interface TranslationKeys_Company_Connection_Key {
+  title: string;
+  key: string;
+  role: string;
+  scope: string;
+  scopeRead: string;
+  limit: string;
+  limitValue: string;
+  note: string;
+}
+
+export interface TranslationKeys_Company_Connection_RevokeDialog {
+  title: string;
+  description: string;
+  confirm: string;
+  cancel: string;
+  done: string;
+}
+
+export interface TranslationKeys_Company_Connection {
+  back: string;
+  meta: string;
+  revoke: string;
+  mapping: string;
+  importFile: string;
+  loadError: string;
+  history: TranslationKeys_Company_Connection_History;
+  key: TranslationKeys_Company_Connection_Key;
+  revokeDialog: TranslationKeys_Company_Connection_RevokeDialog;
+}
+
+export interface TranslationKeys_Company_Mapping_Columns {
+  title: string;
+  tableLabel: string;
+  column: string;
+  field: string;
+  rule: string;
+  example: string;
+  fieldSelect: string;
+}
+
+export interface TranslationKeys_Company_Mapping_Field {
+  externalSku: string;
+  offerName: string;
+  gtin: string;
+  netPrice: string;
+  moq: string;
+  warehouse: string;
+}
+
+export interface TranslationKeys_Company_Mapping_Rule {
+  single: string;
+  catalogCheck: string;
+  decimalComma: string;
+  integer: string;
+  warehouseCode: string;
+}
+
+export interface TranslationKeys_Company_Mapping_Match {
+  title: string;
+  matched: string;
+  newOffers: string;
+  missingGtin: string;
+  coverage: string;
+}
+
+export interface TranslationKeys_Company_Mapping_Preview {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Company_Mapping {
+  title: string;
+  meta: string;
+  save: string;
+  saved: string;
+  loadError: string;
+  columns: TranslationKeys_Company_Mapping_Columns;
+  field: TranslationKeys_Company_Mapping_Field;
+  rule: TranslationKeys_Company_Mapping_Rule;
+  duplicate: string;
+  match: TranslationKeys_Company_Mapping_Match;
+  preview: TranslationKeys_Company_Mapping_Preview;
+}
+
+export interface TranslationKeys_Company_ImportReport_Banner_Running {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Company_ImportReport_Banner_Stage {
+  VALIDATING: string;
+  APPLYING: string;
+  RECEIVED: string;
+}
+
+export interface TranslationKeys_Company_ImportReport_Banner_WithErrors {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Company_ImportReport_Banner_Rejected {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Company_ImportReport_Banner_Failed {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Company_ImportReport_Banner {
+  running: TranslationKeys_Company_ImportReport_Banner_Running;
+  stage: TranslationKeys_Company_ImportReport_Banner_Stage;
+  withErrors: TranslationKeys_Company_ImportReport_Banner_WithErrors;
+  rejected: TranslationKeys_Company_ImportReport_Banner_Rejected;
+  failed: TranslationKeys_Company_ImportReport_Banner_Failed;
+}
+
+export interface TranslationKeys_Company_ImportReport_Kpi {
+  label: string;
+  created: string;
+  createdNote: string;
+  updated: string;
+  updatedNote: string;
+  skipped: string;
+  skippedNote: string;
+  errors: string;
+  errorsNote: string;
+}
+
+export interface TranslationKeys_Company_ImportReport_Issues_Columns {
+  row: string;
+  sku: string;
+  code: string;
+  description: string;
+  fix: string;
+}
+
+export interface TranslationKeys_Company_ImportReport_Issues {
+  title: string;
+  description: string;
+  tableLabel: string;
+  columns: TranslationKeys_Company_ImportReport_Issues_Columns;
+  details: string;
+}
+
+export interface TranslationKeys_Company_ImportReport_Csv {
+  row: string;
+  sku: string;
+  column: string;
+  code: string;
+  description: string;
+  fix: string;
+}
+
+export interface TranslationKeys_Company_ImportReport_RowDialog {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_ImportReport {
+  title: string;
+  downloadErrors: string;
+  retry: string;
+  loadError: string;
+  csvFile: string;
+  dryRun: string;
+  banner: TranslationKeys_Company_ImportReport_Banner;
+  kpi: TranslationKeys_Company_ImportReport_Kpi;
+  issues: TranslationKeys_Company_ImportReport_Issues;
+  csv: TranslationKeys_Company_ImportReport_Csv;
+  rowDialog: TranslationKeys_Company_ImportReport_RowDialog;
+}
+
+export interface TranslationKeys_Company_Webhooks_Columns {
+  url: string;
+  events: string;
+  lastDelivery: string;
+  status: string;
+}
+
+export interface TranslationKeys_Company_Webhooks_Status {
+  ACTIVE: string;
+  RETRYING: string;
+  DISABLED: string;
+}
+
+export interface TranslationKeys_Company_Webhooks_Actions {
+  test: string;
+  log: string;
+  secret: string;
+  edit: string;
+}
+
+export interface TranslationKeys_Company_Webhooks_Recent {
+  title: string;
+  empty: string;
+}
+
+export interface TranslationKeys_Company_Webhooks_Dialog_Validation {
+  url: string;
+  events: string;
+}
+
+export interface TranslationKeys_Company_Webhooks_Dialog {
+  titleNew: string;
+  titleEdit: string;
+  description: string;
+  url: string;
+  urlHint: string;
+  events: string;
+  submit: string;
+  saved: string;
+  validation: TranslationKeys_Company_Webhooks_Dialog_Validation;
+}
+
+export interface TranslationKeys_Company_Webhooks_TestDialog {
+  title: string;
+  event: string;
+  submit: string;
+  close: string;
+  okTitle: string;
+  okText: string;
+  failTitle: string;
+  failText: string;
+  response: string;
+  responseEmpty: string;
+}
+
+export interface TranslationKeys_Company_Webhooks_SecretDialog_Confirm {
+  title: string;
+  description: string;
+  confirm: string;
+  cancel: string;
+}
+
+export interface TranslationKeys_Company_Webhooks_SecretDialog {
+  title: string;
+  description: string;
+  secret: string;
+  secretHint: string;
+  verification: string;
+  algorithm: string;
+  content: string;
+  tolerance: string;
+  toleranceValue: string;
+  header: string;
+  rotationNote: string;
+  rotate: string;
+  copy: string;
+  copied: string;
+  rotated: string;
+  confirm: TranslationKeys_Company_Webhooks_SecretDialog_Confirm;
+}
+
+export interface TranslationKeys_Company_Webhooks {
+  title: string;
+  subtitle: string;
+  log: string;
+  new: string;
+  tableLabel: string;
+  loadError: string;
+  emptyTitle: string;
+  columns: TranslationKeys_Company_Webhooks_Columns;
+  lastDelivery: string;
+  status: TranslationKeys_Company_Webhooks_Status;
+  actions: TranslationKeys_Company_Webhooks_Actions;
+  recent: TranslationKeys_Company_Webhooks_Recent;
+  resent: string;
+  dialog: TranslationKeys_Company_Webhooks_Dialog;
+  testDialog: TranslationKeys_Company_Webhooks_TestDialog;
+  secretDialog: TranslationKeys_Company_Webhooks_SecretDialog;
+}
+
+export interface TranslationKeys_Company_DeliveryLog_Filters {
+  search: string;
+  status: string;
+  statusAll: string;
+  event: string;
+  period: string;
+  period7: string;
+  period1: string;
+  period30: string;
+  view: string;
+  viewAll: string;
+  viewProblems: string;
+  all: string;
+}
+
+export interface TranslationKeys_Company_DeliveryLog_Columns {
+  time: string;
+  event: string;
+  url: string;
+  code: string;
+  attempt: string;
+  duration: string;
+  status: string;
+}
+
+export interface TranslationKeys_Company_DeliveryLog_Status {
+  DELIVERED: string;
+  RETRYING: string;
+  RETRYING_plain: string;
+  FAILED: string;
+}
+
+export interface TranslationKeys_Company_DeliveryLog {
+  title: string;
+  subtitle: string;
+  back: string;
+  resend: string;
+  resendHint: string;
+  resent_one: string;
+  resent_few: string;
+  resent_many: string;
+  resent_other: string;
+  tableLabel: string;
+  loadError: string;
+  emptyTitle: string;
+  emptyFilteredTitle: string;
+  clearFilters: string;
+  itemLabel: string;
+  filters: TranslationKeys_Company_DeliveryLog_Filters;
+  columns: TranslationKeys_Company_DeliveryLog_Columns;
+  attempt: string;
+  status: TranslationKeys_Company_DeliveryLog_Status;
+  selectRow: string;
+}
+
+export interface TranslationKeys_Company_Exports_Form {
+  title: string;
+  kind: string;
+  period: string;
+  format: string;
+}
+
+export interface TranslationKeys_Company_Exports_KindOption {
+  INVOICES: string;
+  ORDERS: string;
+  STOCK: string;
+}
+
+export interface TranslationKeys_Company_Exports_Kind {
+  INVOICES: string;
+  ORDERS: string;
+  STOCK: string;
+}
+
+export interface TranslationKeys_Company_Exports_History_Columns {
+  file: string;
+  kind: string;
+  period: string;
+  created: string;
+  size: string;
+  status: string;
+}
+
+export interface TranslationKeys_Company_Exports_History {
+  title: string;
+  tableLabel: string;
+  columns: TranslationKeys_Company_Exports_History_Columns;
+  ready: string;
+}
+
+export interface TranslationKeys_Company_Exports_Csv {
+  document: string;
+  date: string;
+  counterparty: string;
+  net: string;
+}
+
+export interface TranslationKeys_Company_Exports {
+  title: string;
+  subtitle: string;
+  create: string;
+  ready: string;
+  download: string;
+  loadError: string;
+  emptyTitle: string;
+  form: TranslationKeys_Company_Exports_Form;
+  kindOption: TranslationKeys_Company_Exports_KindOption;
+  kind: TranslationKeys_Company_Exports_Kind;
+  history: TranslationKeys_Company_Exports_History;
+  csv: TranslationKeys_Company_Exports_Csv;
 }
 
 export interface TranslationKeys_Company {
+  menu: TranslationKeys_Company_Menu;
+  crumbs: TranslationKeys_Company_Crumbs;
+  common: TranslationKeys_Company_Common;
+  errors: TranslationKeys_Company_Errors;
   onboarding: TranslationKeys_Company_Onboarding;
+  profile: TranslationKeys_Company_Profile;
+  verification: TranslationKeys_Company_Verification;
+  users: TranslationKeys_Company_Users;
+  locations: TranslationKeys_Company_Locations;
+  integrations: TranslationKeys_Company_Integrations;
+  connection: TranslationKeys_Company_Connection;
+  mapping: TranslationKeys_Company_Mapping;
+  importReport: TranslationKeys_Company_ImportReport;
+  webhooks: TranslationKeys_Company_Webhooks;
+  deliveryLog: TranslationKeys_Company_DeliveryLog;
+  exports: TranslationKeys_Company_Exports;
 }
 
 export interface TranslationKeys_Driver_Nav {
@@ -7096,6 +9224,12 @@ export interface TranslationKeys_Warehouse_Nav {
   dispatches: string;
   stock: string;
   loading: string;
+  receipts: string;
+  stocktakes: string;
+  warehouses: string;
+  batches: string;
+  transfers: string;
+  rebalance: string;
 }
 
 export interface TranslationKeys_Warehouse_Crumbs {
@@ -7161,6 +9295,41 @@ export interface TranslationKeys_Warehouse_Errors_NOTHING_TO_PACK {
   description: string;
 }
 
+export interface TranslationKeys_Warehouse_Errors_GEO_MISSING {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_DOCUMENT_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_COSTING_PERIOD_CLOSED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_DOCUMENT_ALREADY_POSTED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_STOCKTAKE_SHORTAGE_RESERVED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_TRANSFER_NOT_INSERTABLE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_PROPOSAL_STALE {
+  title: string;
+  description: string;
+}
+
 export interface TranslationKeys_Warehouse_Errors_Generic {
   title: string;
   description: string;
@@ -7176,6 +9345,13 @@ export interface TranslationKeys_Warehouse_Errors {
   ORDER_INVALID_TRANSITION: TranslationKeys_Warehouse_Errors_ORDER_INVALID_TRANSITION;
   HU_REQUIRED: TranslationKeys_Warehouse_Errors_HU_REQUIRED;
   NOTHING_TO_PACK: TranslationKeys_Warehouse_Errors_NOTHING_TO_PACK;
+  GEO_MISSING: TranslationKeys_Warehouse_Errors_GEO_MISSING;
+  DOCUMENT_INVALID: TranslationKeys_Warehouse_Errors_DOCUMENT_INVALID;
+  COSTING_PERIOD_CLOSED: TranslationKeys_Warehouse_Errors_COSTING_PERIOD_CLOSED;
+  DOCUMENT_ALREADY_POSTED: TranslationKeys_Warehouse_Errors_DOCUMENT_ALREADY_POSTED;
+  STOCKTAKE_SHORTAGE_RESERVED: TranslationKeys_Warehouse_Errors_STOCKTAKE_SHORTAGE_RESERVED;
+  TRANSFER_NOT_INSERTABLE: TranslationKeys_Warehouse_Errors_TRANSFER_NOT_INSERTABLE;
+  PROPOSAL_STALE: TranslationKeys_Warehouse_Errors_PROPOSAL_STALE;
   generic: TranslationKeys_Warehouse_Errors_Generic;
 }
 
@@ -7640,6 +9816,1070 @@ export interface TranslationKeys_Warehouse_Signatures {
   documents: string;
 }
 
+export interface TranslationKeys_Warehouse_Warehouses_GeoBanner {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Warehouses_Columns {
+  code: string;
+  name: string;
+  address: string;
+  docks: string;
+  hours: string;
+  stockValue: string;
+  fill: string;
+}
+
+export interface TranslationKeys_Warehouse_Warehouses_Dialog_GeoMissing {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Warehouses_Dialog {
+  title: string;
+  newDescription: string;
+  save: string;
+  saved: string;
+  code: string;
+  codeHint: string;
+  codeInvalid: string;
+  codeTaken: string;
+  name: string;
+  address: string;
+  addressPlaceholder: string;
+  docks: string;
+  hours: string;
+  zones: string;
+  zonesPlaceholder: string;
+  required: string;
+  fixPin: string;
+  pinSet: string;
+  pinMissing: string;
+  pinAuto: string;
+  lat: string;
+  lng: string;
+  coordInvalid: string;
+  geoMissing: TranslationKeys_Warehouse_Warehouses_Dialog_GeoMissing;
+}
+
+export interface TranslationKeys_Warehouse_Warehouses {
+  crumb: string;
+  title: string;
+  subtitle_one: string;
+  subtitle_few: string;
+  subtitle_many: string;
+  subtitle_other: string;
+  add: string;
+  edit: string;
+  showTable: string;
+  showMap: string;
+  mapLabel: string;
+  tableLabel: string;
+  empty: string;
+  geoBanner: TranslationKeys_Warehouse_Warehouses_GeoBanner;
+  columns: TranslationKeys_Warehouse_Warehouses_Columns;
+  dialog: TranslationKeys_Warehouse_Warehouses_Dialog;
+}
+
+export interface TranslationKeys_Warehouse_Batches_Status {
+  ACTIVE: string;
+  AVAILABLE: string;
+  EXPIRING: string;
+  BLOCKED: string;
+  CONSUMED: string;
+}
+
+export interface TranslationKeys_Warehouse_Batches_Columns {
+  batch: string;
+  product: string;
+  warehouse: string;
+  receipt: string;
+  expires: string;
+  onHand: string;
+  unitCost: string;
+  status: string;
+}
+
+export interface TranslationKeys_Warehouse_Batches_Actions {
+  trace: string;
+  block: string;
+}
+
+export interface TranslationKeys_Warehouse_Batches_Filters {
+  search: string;
+  warehouse: string;
+  warehouseChip: string;
+  all: string;
+  expiry: string;
+  anyExpiry: string;
+  expiring: string;
+  expiringOption: string;
+  status: string;
+  statusChip: string;
+  clear: string;
+}
+
+export interface TranslationKeys_Warehouse_Batches_Block_Reasons {
+  QUALITY_CLAIM: string;
+  QUALITY_CONTROL: string;
+  DAMAGE: string;
+  EXPIRY: string;
+  OTHER: string;
+}
+
+export interface TranslationKeys_Warehouse_Batches_Block {
+  title: string;
+  description: string;
+  submit: string;
+  done: string;
+  scope: string;
+  all: string;
+  part: string;
+  partHint: string;
+  quantity: string;
+  quantityHint: string;
+  reason: string;
+  reasonPlaceholder: string;
+  reasonRequired: string;
+  note: string;
+  notePlaceholder: string;
+  hint: string;
+  reasons: TranslationKeys_Warehouse_Batches_Block_Reasons;
+}
+
+export interface TranslationKeys_Warehouse_Batches_Recall_Columns {
+  order: string;
+  buyer: string;
+  document: string;
+  quantity: string;
+  status: string;
+}
+
+export interface TranslationKeys_Warehouse_Batches_Recall {
+  title: string;
+  description: string;
+  close: string;
+  download: string;
+  submit: string;
+  tableLabel: string;
+  noRecipients: string;
+  transferTarget: string;
+  delivered: string;
+  inTransit: string;
+  inWarehouse: string;
+  blockReason: string;
+  columns: TranslationKeys_Warehouse_Batches_Recall_Columns;
+  notice_one: string;
+  notice_few: string;
+  notice_many: string;
+  notice_other: string;
+  remaining: string;
+  done_one: string;
+  done_few: string;
+  done_many: string;
+  done_other: string;
+}
+
+export interface TranslationKeys_Warehouse_Batches_Trace_Blocked {
+  title: string;
+  partial: string;
+  description: string;
+  noReason: string;
+}
+
+export interface TranslationKeys_Warehouse_Batches_Trace_Consumed {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Batches_Trace_Kpi {
+  label: string;
+  received: string;
+  issued: string;
+  issuedNote_one: string;
+  issuedNote_few: string;
+  issuedNote_many: string;
+  issuedNote_other: string;
+  onHand: string;
+  location: string;
+  unitCost: string;
+  costPending: string;
+  costCorrected_one: string;
+  costCorrected_few: string;
+  costCorrected_many: string;
+  costCorrected_other: string;
+  costFromReceipt: string;
+}
+
+export interface TranslationKeys_Warehouse_Batches_Trace_Graph {
+  title: string;
+  hint: string;
+  empty: string;
+}
+
+export interface TranslationKeys_Warehouse_Batches_Trace_Node {
+  receipt: string;
+  batch: string;
+}
+
+export interface TranslationKeys_Warehouse_Batches_Trace_Columns {
+  date: string;
+  document: string;
+  target: string;
+  quantity: string;
+  balance: string;
+  unitCost: string;
+}
+
+export interface TranslationKeys_Warehouse_Batches_Trace {
+  back: string;
+  title: string;
+  expires: string;
+  noExpiry: string;
+  export: string;
+  recall: string;
+  movements: string;
+  blocked: TranslationKeys_Warehouse_Batches_Trace_Blocked;
+  consumed: TranslationKeys_Warehouse_Batches_Trace_Consumed;
+  kpi: TranslationKeys_Warehouse_Batches_Trace_Kpi;
+  graph: TranslationKeys_Warehouse_Batches_Trace_Graph;
+  node: TranslationKeys_Warehouse_Batches_Trace_Node;
+  columns: TranslationKeys_Warehouse_Batches_Trace_Columns;
+}
+
+export interface TranslationKeys_Warehouse_Batches {
+  crumb: string;
+  title: string;
+  subtitle: string;
+  tableLabel: string;
+  empty: string;
+  downloading: string;
+  status: TranslationKeys_Warehouse_Batches_Status;
+  columns: TranslationKeys_Warehouse_Batches_Columns;
+  actions: TranslationKeys_Warehouse_Batches_Actions;
+  filters: TranslationKeys_Warehouse_Batches_Filters;
+  block: TranslationKeys_Warehouse_Batches_Block;
+  recall: TranslationKeys_Warehouse_Batches_Recall;
+  trace: TranslationKeys_Warehouse_Batches_Trace;
+}
+
+export interface TranslationKeys_Warehouse_OrderTrace_Empty {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_OrderTrace_Node {
+  order_one: string;
+  order_few: string;
+  order_many: string;
+  order_other: string;
+  issue: string;
+  receipt: string;
+}
+
+export interface TranslationKeys_Warehouse_OrderTrace_Columns {
+  line: string;
+  quantity: string;
+  batch: string;
+  receipt: string;
+  supplier: string;
+}
+
+export interface TranslationKeys_Warehouse_OrderTrace {
+  crumb: string;
+  title: string;
+  graph: string;
+  table: string;
+  lines_one: string;
+  lines_few: string;
+  lines_many: string;
+  lines_other: string;
+  empty: TranslationKeys_Warehouse_OrderTrace_Empty;
+  node: TranslationKeys_Warehouse_OrderTrace_Node;
+  columns: TranslationKeys_Warehouse_OrderTrace_Columns;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Crumbs {
+  list: string;
+  new: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Status {
+  DRAFT: string;
+  POSTED: string;
+  CANCELLED: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Types {
+  PZ: string;
+  PZK: string;
+  WZ: string;
+  MM: string;
+  RW: string;
+  PW: string;
+  INW: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Errors_DOCUMENT_INVALID_Row {
+  quantity: string;
+  required: string;
+  default: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Errors_DOCUMENT_INVALID_Plain {
+  empty: string;
+  target: string;
+  correction: string;
+  default: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Errors_DOCUMENT_INVALID {
+  title: string;
+  row: TranslationKeys_Warehouse_StockDocs_Errors_DOCUMENT_INVALID_Row;
+  plain: TranslationKeys_Warehouse_StockDocs_Errors_DOCUMENT_INVALID_Plain;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Errors_COSTING_PERIOD_CLOSED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Errors_DOCUMENT_ALREADY_POSTED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Errors_BATCH_ALREADY_CONSUMED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Errors {
+  DOCUMENT_INVALID: TranslationKeys_Warehouse_StockDocs_Errors_DOCUMENT_INVALID;
+  COSTING_PERIOD_CLOSED: TranslationKeys_Warehouse_StockDocs_Errors_COSTING_PERIOD_CLOSED;
+  DOCUMENT_ALREADY_POSTED: TranslationKeys_Warehouse_StockDocs_Errors_DOCUMENT_ALREADY_POSTED;
+  BATCH_ALREADY_CONSUMED: TranslationKeys_Warehouse_StockDocs_Errors_BATCH_ALREADY_CONSUMED;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_List_Columns {
+  number: string;
+  type: string;
+  counterparty: string;
+  date: string;
+  lines: string;
+  value: string;
+  status: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_List_Actions {
+  continue: string;
+  open: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_List_Filters {
+  type: string;
+  status: string;
+  warehouse: string;
+  period: string;
+  all: string;
+  allLower: string;
+  typeValue: string;
+  statusValue: string;
+  warehouseValue: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_List {
+  title: string;
+  draftNumber: string;
+  exporting: string;
+  export: string;
+  correction: string;
+  new: string;
+  empty: string;
+  search: string;
+  note: string;
+  allWarehouses: string;
+  allPeriods: string;
+  columns: TranslationKeys_Warehouse_StockDocs_List_Columns;
+  actions: TranslationKeys_Warehouse_StockDocs_List_Actions;
+  filters: TranslationKeys_Warehouse_StockDocs_List_Filters;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Form_Title {
+  PZ: string;
+  RW: string;
+  PW: string;
+  MM: string;
+  PZK: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Form_Subtitle {
+  PZ: string;
+  internal: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Form_Tabs {
+  RW: string;
+  PW: string;
+  MM: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Form {
+  title: TranslationKeys_Warehouse_StockDocs_Form_Title;
+  subtitle: TranslationKeys_Warehouse_StockDocs_Form_Subtitle;
+  saveDraft: string;
+  post: string;
+  postCorrection: string;
+  draftSaved: string;
+  tabs: TranslationKeys_Warehouse_StockDocs_Form_Tabs;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Pzk_Kinds {
+  TRANSPORT: string;
+  CUSTOMS: string;
+  INSURANCE: string;
+  OTHER: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Pzk_Columns {
+  batch: string;
+  share: string;
+  correction: string;
+  newUnitCost: string;
+  issued: string;
+  stock: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Pzk_IssuedBanner {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Pzk_IssuedAlert {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Pzk {
+  subtitle: string;
+  subtitleEmpty: string;
+  header: string;
+  document: string;
+  documentPlaceholder: string;
+  kind: string;
+  kinds: TranslationKeys_Warehouse_StockDocs_Pzk_Kinds;
+  amount: string;
+  key: string;
+  effect: string;
+  effectEmpty: string;
+  columns: TranslationKeys_Warehouse_StockDocs_Pzk_Columns;
+  issuedValue_one: string;
+  issuedValue_few: string;
+  issuedValue_many: string;
+  issuedValue_other: string;
+  issuedBanner: TranslationKeys_Warehouse_StockDocs_Pzk_IssuedBanner;
+  issuedAlert: TranslationKeys_Warehouse_StockDocs_Pzk_IssuedAlert;
+  orderNote: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Line {
+  title: string;
+  descriptionReceipt: string;
+  descriptionIssue: string;
+  save: string;
+  add: string;
+  scan: string;
+  offer: string;
+  offerPlaceholder: string;
+  batchSelect: string;
+  batchPlaceholder: string;
+  batchOption: string;
+  quantity: string;
+  available: string;
+  quantityInvalid: string;
+  price: string;
+  priceInvalid: string;
+  batchNo: string;
+  unitCost: string;
+  expiresAt: string;
+  noExpiry: string;
+  hintReceipt: string;
+  hintIssue: string;
+  scanTitle: string;
+  scanDescription: string;
+  scanUnknown: string;
+  required: string;
+  added: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Cost_Kinds {
+  TRANSPORT: string;
+  CUSTOMS: string;
+  INSURANCE: string;
+  OTHER: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Cost_Keys_Weight {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Cost_Keys_Value {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Cost_Keys {
+  weight: TranslationKeys_Warehouse_StockDocs_Cost_Keys_Weight;
+  value: TranslationKeys_Warehouse_StockDocs_Cost_Keys_Value;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Cost {
+  title: string;
+  description: string;
+  save: string;
+  add: string;
+  kind: string;
+  kinds: TranslationKeys_Warehouse_StockDocs_Cost_Kinds;
+  amount: string;
+  amountInvalid: string;
+  key: string;
+  keys: TranslationKeys_Warehouse_StockDocs_Cost_Keys;
+  noLines: string;
+  added: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Costs_Keys {
+  weight: string;
+  value: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Costs {
+  title: string;
+  add: string;
+  empty: string;
+  kind: string;
+  key: string;
+  amount: string;
+  keys: TranslationKeys_Warehouse_StockDocs_Costs_Keys;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Lines {
+  title: string;
+  add: string;
+  empty: string;
+  product: string;
+  batchExpiry: string;
+  batch: string;
+  quantity: string;
+  price: string;
+  unitCostWithCosts: string;
+  unitCost: string;
+  netValue: string;
+  value: string;
+  edit: string;
+  remove: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Receipt {
+  header: string;
+  warehouse: string;
+  supplier: string;
+  supplierPlaceholder: string;
+  supplierDocNo: string;
+  supplierDocNoPlaceholder: string;
+  date: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Summary {
+  title: string;
+  goods: string;
+  costs: string;
+  total: string;
+  reconciliation: string;
+  difference: string;
+  note: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Internal_Reason {
+  RW: string;
+  PW: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Internal_Date {
+  RW: string;
+  PW: string;
+  MM: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Internal_Note {
+  RW: string;
+  PW: string;
+  MM: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Internal {
+  header: string;
+  source: string;
+  warehouse: string;
+  target: string;
+  reason: TranslationKeys_Warehouse_StockDocs_Internal_Reason;
+  reasonPlaceholder: string;
+  date: TranslationKeys_Warehouse_StockDocs_Internal_Date;
+  transport: string;
+  note: TranslationKeys_Warehouse_StockDocs_Internal_Note;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Reasons {
+  DAMAGE: string;
+  EXPIRED: string;
+  INTERNAL_USE: string;
+  SAMPLES: string;
+  PRODUCTION_RETURN: string;
+  SURPLUS: string;
+  REPACK: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Transports {
+  PLATFORM_TRIP: string;
+  OWN: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Post_Effect {
+  PZK: string;
+  receipt_one: string;
+  receipt_few: string;
+  receipt_many: string;
+  receipt_other: string;
+  issue_one: string;
+  issue_few: string;
+  issue_many: string;
+  issue_other: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Post {
+  title: string;
+  numbered: string;
+  unnumbered: string;
+  effect: TranslationKeys_Warehouse_StockDocs_Post_Effect;
+  confirm: string;
+  back: string;
+  done: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Detail_Cancelled {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Detail_AutoWz {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Detail_Date {
+  receipt: string;
+  issue: string;
+  plain: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Detail_RelatedKinds {
+  correction: string;
+  corrected: string;
+  issue: string;
+  transfer: string;
+  receipt: string;
+  writeOff: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Detail {
+  createdBy: string;
+  postedBy: string;
+  storno: string;
+  pdf: string;
+  cancelled: TranslationKeys_Warehouse_StockDocs_Detail_Cancelled;
+  autoWz: TranslationKeys_Warehouse_StockDocs_Detail_AutoWz;
+  data: string;
+  warehouse: string;
+  target: string;
+  date: TranslationKeys_Warehouse_StockDocs_Detail_Date;
+  value: string;
+  createdByLabel: string;
+  related: string;
+  relatedKinds: TranslationKeys_Warehouse_StockDocs_Detail_RelatedKinds;
+  noRelated: string;
+  batches: string;
+  correction: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs_Storno {
+  title: string;
+  description: string;
+  confirm: string;
+  cancel: string;
+  done: string;
+}
+
+export interface TranslationKeys_Warehouse_StockDocs {
+  back: string;
+  crumbs: TranslationKeys_Warehouse_StockDocs_Crumbs;
+  status: TranslationKeys_Warehouse_StockDocs_Status;
+  types: TranslationKeys_Warehouse_StockDocs_Types;
+  errors: TranslationKeys_Warehouse_StockDocs_Errors;
+  list: TranslationKeys_Warehouse_StockDocs_List;
+  form: TranslationKeys_Warehouse_StockDocs_Form;
+  pzk: TranslationKeys_Warehouse_StockDocs_Pzk;
+  line: TranslationKeys_Warehouse_StockDocs_Line;
+  cost: TranslationKeys_Warehouse_StockDocs_Cost;
+  costs: TranslationKeys_Warehouse_StockDocs_Costs;
+  lines: TranslationKeys_Warehouse_StockDocs_Lines;
+  receipt: TranslationKeys_Warehouse_StockDocs_Receipt;
+  summary: TranslationKeys_Warehouse_StockDocs_Summary;
+  internal: TranslationKeys_Warehouse_StockDocs_Internal;
+  reasons: TranslationKeys_Warehouse_StockDocs_Reasons;
+  transports: TranslationKeys_Warehouse_StockDocs_Transports;
+  post: TranslationKeys_Warehouse_StockDocs_Post;
+  detail: TranslationKeys_Warehouse_StockDocs_Detail;
+  storno: TranslationKeys_Warehouse_StockDocs_Storno;
+}
+
+export interface TranslationKeys_Warehouse_Stocktake_Columns {
+  number: string;
+  scope: string;
+  startedAt: string;
+  positions: string;
+  differences: string;
+  status: string;
+}
+
+export interface TranslationKeys_Warehouse_Stocktake_Scope {
+  all: string;
+  zone: string;
+  zoneShort: string;
+}
+
+export interface TranslationKeys_Warehouse_Stocktake_NewDialog {
+  title: string;
+  description: string;
+  warehouse: string;
+  scope: string;
+  zoneOption_one: string;
+  zoneOption_few: string;
+  zoneOption_many: string;
+  zoneOption_other: string;
+  allOption: string;
+  blind: string;
+  blindHint: string;
+  note: string;
+  submit: string;
+  started: string;
+}
+
+export interface TranslationKeys_Warehouse_Stocktake_Sheet_Columns {
+  location: string;
+  batch: string;
+  product: string;
+  expected: string;
+  counted: string;
+  diff: string;
+  status: string;
+}
+
+export interface TranslationKeys_Warehouse_Stocktake_Sheet_PostedBanner {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Warehouse_Stocktake_Sheet_CountedBanner {
+  title: string;
+  text: string;
+  recount: string;
+}
+
+export interface TranslationKeys_Warehouse_Stocktake_Sheet {
+  back: string;
+  title: string;
+  meta_one: string;
+  meta_few: string;
+  meta_many: string;
+  meta_other: string;
+  progress: string;
+  progressValue: string;
+  differences: string;
+  columns: TranslationKeys_Warehouse_Stocktake_Sheet_Columns;
+  blindHidden: string;
+  countFor: string;
+  recountLine: string;
+  moveReservation: string;
+  reservationMoved: string;
+  shortageReserved: string;
+  postedBanner: TranslationKeys_Warehouse_Stocktake_Sheet_PostedBanner;
+  countedBanner: TranslationKeys_Warehouse_Stocktake_Sheet_CountedBanner;
+  recount: string;
+  save: string;
+  approve: string;
+  saved: string;
+  archived: string;
+}
+
+export interface TranslationKeys_Warehouse_Stocktake_Line {
+  PENDING: string;
+  MATCH: string;
+  TOLERANCE: string;
+  RECOUNT: string;
+  RESERVED: string;
+  CONFIRMED: string;
+}
+
+export interface TranslationKeys_Warehouse_Stocktake_Post {
+  title: string;
+  description: string;
+  shortages: string;
+  surpluses: string;
+  result: string;
+  document: string;
+  irreversible: string;
+  irreversibleText: string;
+  submit: string;
+  done: string;
+}
+
+export interface TranslationKeys_Warehouse_Stocktake {
+  crumb: string;
+  title: string;
+  subtitle: string;
+  new: string;
+  empty: string;
+  openSheet: string;
+  columns: TranslationKeys_Warehouse_Stocktake_Columns;
+  scope: TranslationKeys_Warehouse_Stocktake_Scope;
+  newDialog: TranslationKeys_Warehouse_Stocktake_NewDialog;
+  sheet: TranslationKeys_Warehouse_Stocktake_Sheet;
+  line: TranslationKeys_Warehouse_Stocktake_Line;
+  post: TranslationKeys_Warehouse_Stocktake_Post;
+}
+
+export interface TranslationKeys_Warehouse_Transfers_Columns {
+  number: string;
+  route: string;
+  product: string;
+  quantity: string;
+  trip: string;
+  price: string;
+  status: string;
+}
+
+export interface TranslationKeys_Warehouse_Transfers_NewDialog {
+  title: string;
+  description: string;
+  from: string;
+  to: string;
+  product: string;
+  quantity: string;
+  neededBy: string;
+  estimate: string;
+  priceByDelta: string;
+  priceMin: string;
+  submit: string;
+  sent: string;
+  maxQuantity_one: string;
+  maxQuantity_few: string;
+  maxQuantity_many: string;
+  maxQuantity_other: string;
+  dateRequired: string;
+  noStock: string;
+}
+
+export interface TranslationKeys_Warehouse_Transfers_DiscrepancyDialog {
+  title: string;
+  description_one: string;
+  description_few: string;
+  description_many: string;
+  description_other: string;
+  received: string;
+  missing_one: string;
+  missing_few: string;
+  missing_many: string;
+  missing_other: string;
+  note: string;
+  submit: string;
+  done: string;
+}
+
+export interface TranslationKeys_Warehouse_Transfers_CancelDialog {
+  title: string;
+  description: string;
+  confirm: string;
+  done: string;
+}
+
+export interface TranslationKeys_Warehouse_Transfers_Detail {
+  back: string;
+  title: string;
+  cancel: string;
+  discrepancy: string;
+  confirm: string;
+  received: string;
+  settlement: string;
+  price: string;
+  unitCost: string;
+  unitCostValue: string;
+  documents: string;
+  mmOutPending: string;
+  mmInPending: string;
+  trip: string;
+  vehicle: string;
+  eta: string;
+  noTrip: string;
+  noTripNeededBy: string;
+  timeline: string;
+}
+
+export interface TranslationKeys_Warehouse_Transfers_Timeline_Stopped {
+  DISMISSED: string;
+  FAILED: string;
+  CANCELLED: string;
+}
+
+export interface TranslationKeys_Warehouse_Transfers_Timeline {
+  accepted: string;
+  proposed: string;
+  scheduled: string;
+  issued: string;
+  inTransit: string;
+  received: string;
+  receivedDiscrepancy: string;
+  tripRun: string;
+  awaitingTrip: string;
+  plan: string;
+  stopped: TranslationKeys_Warehouse_Transfers_Timeline_Stopped;
+}
+
+export interface TranslationKeys_Warehouse_Transfers_Banner_InTransit {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Warehouse_Transfers_Banner_Discrepancy {
+  title: string;
+  text_one: string;
+  text_few: string;
+  text_many: string;
+  text_other: string;
+}
+
+export interface TranslationKeys_Warehouse_Transfers_Banner_Failed {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Warehouse_Transfers_Banner {
+  inTransit: TranslationKeys_Warehouse_Transfers_Banner_InTransit;
+  discrepancy: TranslationKeys_Warehouse_Transfers_Banner_Discrepancy;
+  failed: TranslationKeys_Warehouse_Transfers_Banner_Failed;
+}
+
+export interface TranslationKeys_Warehouse_Transfers {
+  crumb: string;
+  title: string;
+  subtitle: string;
+  proposals: string;
+  new: string;
+  empty: string;
+  openDetails: string;
+  columns: TranslationKeys_Warehouse_Transfers_Columns;
+  newDialog: TranslationKeys_Warehouse_Transfers_NewDialog;
+  discrepancyDialog: TranslationKeys_Warehouse_Transfers_DiscrepancyDialog;
+  cancelDialog: TranslationKeys_Warehouse_Transfers_CancelDialog;
+  detail: TranslationKeys_Warehouse_Transfers_Detail;
+  timeline: TranslationKeys_Warehouse_Transfers_Timeline;
+  banner: TranslationKeys_Warehouse_Transfers_Banner;
+}
+
+export interface TranslationKeys_Warehouse_Rebalance_StaleNote {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Warehouse_Rebalance_Accept {
+  open: string;
+  title: string;
+  benefit: string;
+  result: string;
+  note: string;
+  submit: string;
+  done: string;
+}
+
+export interface TranslationKeys_Warehouse_Rebalance_Reject_Reasons {
+  PROMOTION: string;
+  RESERVED: string;
+  PRICE: string;
+  OTHER: string;
+}
+
+export interface TranslationKeys_Warehouse_Rebalance_Reject {
+  open: string;
+  title: string;
+  description: string;
+  reason: string;
+  reasonPlaceholder: string;
+  reasons: TranslationKeys_Warehouse_Rebalance_Reject_Reasons;
+  comment: string;
+  counter: string;
+  note: string;
+  submit: string;
+  done: string;
+}
+
+export interface TranslationKeys_Warehouse_Rebalance_Thresholds {
+  title: string;
+  description: string;
+  min: string;
+  max: string;
+  target: string;
+  days: string;
+  auto: string;
+  cancel: string;
+  save: string;
+  saved: string;
+  targetRange: string;
+  maxAboveMin: string;
+}
+
+export interface TranslationKeys_Warehouse_Rebalance {
+  crumb: string;
+  back: string;
+  title: string;
+  subtitle: string;
+  thresholdsButton: string;
+  refresh: string;
+  empty: string;
+  donor: string;
+  recipient: string;
+  quantity: string;
+  quantityAfter_one: string;
+  quantityAfter_few: string;
+  quantityAfter_many: string;
+  quantityAfter_other: string;
+  cover_one: string;
+  cover_few: string;
+  cover_many: string;
+  cover_other: string;
+  coverWithStock_one: string;
+  coverWithStock_few: string;
+  coverWithStock_many: string;
+  coverWithStock_other: string;
+  benefit: string;
+  price: string;
+  validUntil: string;
+  staleNote: TranslationKeys_Warehouse_Rebalance_StaleNote;
+  accept: TranslationKeys_Warehouse_Rebalance_Accept;
+  reject: TranslationKeys_Warehouse_Rebalance_Reject;
+  thresholds: TranslationKeys_Warehouse_Rebalance_Thresholds;
+}
+
 export interface TranslationKeys_Warehouse {
   title: string;
   createWarehouse: string;
@@ -7680,6 +10920,13 @@ export interface TranslationKeys_Warehouse {
   reschedule: TranslationKeys_Warehouse_Reschedule;
   slot: TranslationKeys_Warehouse_Slot;
   signatures: TranslationKeys_Warehouse_Signatures;
+  warehouses: TranslationKeys_Warehouse_Warehouses;
+  batches: TranslationKeys_Warehouse_Batches;
+  orderTrace: TranslationKeys_Warehouse_OrderTrace;
+  stockDocs: TranslationKeys_Warehouse_StockDocs;
+  stocktake: TranslationKeys_Warehouse_Stocktake;
+  transfers: TranslationKeys_Warehouse_Transfers;
+  rebalance: TranslationKeys_Warehouse_Rebalance;
 }
 
 export interface TranslationKeys {
@@ -8710,152 +11957,6 @@ export type TranslationPath =
   | 'buyer.claims.table.settlement'
   | 'buyer.claims.status.approved'
   | 'buyer.claims.status.underReview'
-  | 'buyer.requests.createCta'
-  | 'buyer.requests.createCtaFirst'
-  | 'buyer.requests.mockNotice'
-  | 'buyer.requests.errorTitle'
-  | 'buyer.requests.errorDesc'
-  | 'buyer.requests.retry'
-  | 'buyer.requests.loading'
-  | 'buyer.requests.filterAll'
-  | 'buyer.requests.evaluateBids'
-  | 'buyer.requests.targetBudget'
-  | 'buyer.requests.itemsCount'
-  | 'buyer.requests.itemsCountValue'
-  | 'buyer.requests.deadline'
-  | 'buyer.requests.deadlineNotSet'
-  | 'buyer.requests.bidsReceived'
-  | 'buyer.requests.kpi.open'
-  | 'buyer.requests.kpi.openHint'
-  | 'buyer.requests.kpi.review'
-  | 'buyer.requests.kpi.reviewHint'
-  | 'buyer.requests.kpi.awarded'
-  | 'buyer.requests.kpi.awardedHint'
-  | 'buyer.requests.empty.none'
-  | 'buyer.requests.empty.filtered'
-  | 'buyer.requests.empty.desc'
-  | 'buyer.requests.status.DRAFT'
-  | 'buyer.requests.status.OPEN'
-  | 'buyer.requests.status.EVALUATION'
-  | 'buyer.requests.status.AWARDED'
-  | 'buyer.requests.status.CLOSED'
-  | 'buyer.requests.bidStatus.PENDING'
-  | 'buyer.requests.bidStatus.ACCEPTED'
-  | 'buyer.requests.bidStatus.REJECTED'
-  | 'buyer.requests.detail.crumb'
-  | 'buyer.requests.detail.backToList'
-  | 'buyer.requests.detail.supplierFallback'
-  | 'buyer.requests.detail.notFound'
-  | 'buyer.requests.detail.summaryHeading'
-  | 'buyer.requests.detail.budget'
-  | 'buyer.requests.detail.deliveryAddress'
-  | 'buyer.requests.detail.deadline'
-  | 'buyer.requests.detail.notSpecified'
-  | 'buyer.requests.detail.bidsCount'
-  | 'buyer.requests.detail.itemsHeading'
-  | 'buyer.requests.detail.noSpec'
-  | 'buyer.requests.detail.itemCol'
-  | 'buyer.requests.detail.qtyCol'
-  | 'buyer.requests.detail.substitutesCol'
-  | 'buyer.requests.detail.substitutesAllowed'
-  | 'buyer.requests.detail.substitutesNotAllowed'
-  | 'buyer.requests.detail.bidsHeading'
-  | 'buyer.requests.detail.noBidsYet'
-  | 'buyer.requests.detail.supplierCol'
-  | 'buyer.requests.detail.amountCol'
-  | 'buyer.requests.detail.leadTimeCol'
-  | 'buyer.requests.detail.leadTimeDays'
-  | 'buyer.requests.detail.paymentTermsCol'
-  | 'buyer.requests.detail.statusCol'
-  | 'buyer.requests.detail.award'
-  | 'buyer.requests.detail.awarded'
-  | 'buyer.requests.detail.pricesByItem'
-  | 'buyer.requests.detail.alternative'
-  | 'buyer.requests.detail.itemFallback'
-  | 'buyer.requests.detail.noLineBreakdown'
-  | 'buyer.requests.detail.noCategory'
-  | 'buyer.requests.detail.awardConfirmTitle'
-  | 'buyer.requests.detail.awardConfirmDesc'
-  | 'buyer.requests.detail.awardConfirm'
-  | 'buyer.requests.detail.awardError'
-  | 'buyer.requests.create.crumb'
-  | 'buyer.requests.create.backToRequests'
-  | 'buyer.requests.create.title'
-  | 'buyer.requests.create.subtitle'
-  | 'buyer.requests.create.itemCountBadge'
-  | 'buyer.requests.create.sections.scope'
-  | 'buyer.requests.create.sections.category'
-  | 'buyer.requests.create.sections.brands'
-  | 'buyer.requests.create.sections.items'
-  | 'buyer.requests.create.fields.title'
-  | 'buyer.requests.create.fields.titlePlaceholder'
-  | 'buyer.requests.create.fields.deliveryLocation'
-  | 'buyer.requests.create.fields.deadline'
-  | 'buyer.requests.create.fields.description'
-  | 'buyer.requests.create.fields.descriptionPlaceholder'
-  | 'buyer.requests.create.fields.brands'
-  | 'buyer.requests.create.fields.brandsOptional'
-  | 'buyer.requests.create.fields.manufacturer'
-  | 'buyer.requests.create.fields.manufacturerOptional'
-  | 'buyer.requests.create.brands.any'
-  | 'buyer.requests.create.brands.selectedCount'
-  | 'buyer.requests.create.brands.removeAria'
-  | 'buyer.requests.create.brands.searchPlaceholder'
-  | 'buyer.requests.create.brands.notFound'
-  | 'buyer.requests.create.brands.resetAll'
-  | 'buyer.requests.create.brands.done'
-  | 'buyer.requests.create.brands.substitutesHint'
-  | 'buyer.requests.create.category.label'
-  | 'buyer.requests.create.category.subcategoryLabel'
-  | 'buyer.requests.create.category.all'
-  | 'buyer.requests.create.manufacturer.any'
-  | 'buyer.requests.create.items.hint'
-  | 'buyer.requests.create.items.add'
-  | 'buyer.requests.create.items.col.item'
-  | 'buyer.requests.create.items.col.qty'
-  | 'buyer.requests.create.items.col.price'
-  | 'buyer.requests.create.items.col.total'
-  | 'buyer.requests.create.items.col.substitute'
-  | 'buyer.requests.create.items.namePlaceholder'
-  | 'buyer.requests.create.items.skuPlaceholder'
-  | 'buyer.requests.create.items.specPlaceholder'
-  | 'buyer.requests.create.items.yes'
-  | 'buyer.requests.create.items.no'
-  | 'buyer.requests.create.items.countLabel'
-  | 'buyer.requests.create.items.budgetLabel'
-  | 'buyer.requests.create.items.aria.name'
-  | 'buyer.requests.create.items.aria.sku'
-  | 'buyer.requests.create.items.aria.spec'
-  | 'buyer.requests.create.items.aria.qty'
-  | 'buyer.requests.create.items.aria.unit'
-  | 'buyer.requests.create.items.aria.price'
-  | 'buyer.requests.create.items.aria.substitute'
-  | 'buyer.requests.create.items.aria.remove'
-  | 'buyer.requests.create.substitutes.title'
-  | 'buyer.requests.create.substitutes.description'
-  | 'buyer.requests.create.substitutes.ariaLabel'
-  | 'buyer.requests.create.actions.cancel'
-  | 'buyer.requests.create.actions.submit'
-  | 'buyer.requests.create.actions.submitting'
-  | 'buyer.requests.create.validation.titleRequired'
-  | 'buyer.requests.create.validation.categoryRequired'
-  | 'buyer.requests.create.validation.deliveryRequired'
-  | 'buyer.requests.create.validation.deadlineRequired'
-  | 'buyer.requests.create.validation.skuRequired'
-  | 'buyer.requests.create.validation.nameRequired'
-  | 'buyer.requests.create.validation.qtyMin'
-  | 'buyer.requests.create.validation.unitRequired'
-  | 'buyer.requests.create.validation.pricePositive'
-  | 'buyer.requests.create.validation.minItems'
-  | 'buyer.requests.create.validation.minItemsToast'
-  | 'buyer.requests.create.validation.submitFailed'
-  | 'buyer.requests.create.unit.pcs'
-  | 'buyer.requests.create.unit.kg'
-  | 'buyer.requests.create.unit.rolls'
-  | 'buyer.requests.create.unit.pallets'
-  | 'buyer.requests.create.unit.m3'
-  | 'buyer.requests.create.unit.boxes'
-  | 'buyer.requests.create.unit.units'
   | 'buyer.menu.dashboard'
   | 'buyer.menu.catalog'
   | 'buyer.menu.cart'
@@ -9317,6 +12418,690 @@ export type TranslationPath =
   | 'buyer.tracking.delivered'
   | 'buyer.tracking.eta'
   | 'buyer.tracking.late'
+  | 'buyer.rfq.status.DRAFT'
+  | 'buyer.rfq.status.PUBLISHED'
+  | 'buyer.rfq.status.CLOSED'
+  | 'buyer.rfq.status.NEGOTIATING'
+  | 'buyer.rfq.status.AWARDED'
+  | 'buyer.rfq.status.CANCELLED'
+  | 'buyer.rfq.common.bids_one'
+  | 'buyer.rfq.common.bids'
+  | 'buyer.rfq.common.bids_few'
+  | 'buyer.rfq.common.bids_many'
+  | 'buyer.rfq.common.bids_other'
+  | 'buyer.rfq.common.lines_one'
+  | 'buyer.rfq.common.lines'
+  | 'buyer.rfq.common.lines_few'
+  | 'buyer.rfq.common.lines_many'
+  | 'buyer.rfq.common.lines_other'
+  | 'buyer.rfq.common.of'
+  | 'buyer.rfq.common.more'
+  | 'buyer.rfq.common.cancel'
+  | 'buyer.rfq.common.close'
+  | 'buyer.rfq.common.yes'
+  | 'buyer.rfq.common.no'
+  | 'buyer.rfq.common.notFound'
+  | 'buyer.rfq.common.notFoundText'
+  | 'buyer.rfq.errors.withCode'
+  | 'buyer.rfq.errors.COMPANY_NOT_VERIFIED.title'
+  | 'buyer.rfq.errors.COMPANY_NOT_VERIFIED.description'
+  | 'buyer.rfq.errors.RFQ_DEADLINE_TOO_SOON.title'
+  | 'buyer.rfq.errors.RFQ_DEADLINE_TOO_SOON.description'
+  | 'buyer.rfq.errors.RFQ_INCOMPLETE.title'
+  | 'buyer.rfq.errors.RFQ_INCOMPLETE.description'
+  | 'buyer.rfq.errors.RFQ_NO_INVITATIONS.title'
+  | 'buyer.rfq.errors.RFQ_NO_INVITATIONS.description'
+  | 'buyer.rfq.errors.RFQ_INVALID_TRANSITION.title'
+  | 'buyer.rfq.errors.RFQ_INVALID_TRANSITION.description'
+  | 'buyer.rfq.errors.RFQ_WEIGHTS_SUM_INVALID.title'
+  | 'buyer.rfq.errors.RFQ_WEIGHTS_SUM_INVALID.description'
+  | 'buyer.rfq.errors.COUNTER_ROUND_USED.title'
+  | 'buyer.rfq.errors.COUNTER_ROUND_USED.description'
+  | 'buyer.rfq.errors.COUNTER_PRICE_INVALID.title'
+  | 'buyer.rfq.errors.COUNTER_PRICE_INVALID.description'
+  | 'buyer.rfq.errors.COUNTER_EMPTY.title'
+  | 'buyer.rfq.errors.COUNTER_EMPTY.description'
+  | 'buyer.rfq.errors.FREE_TEXT_UNMAPPED.title'
+  | 'buyer.rfq.errors.FREE_TEXT_UNMAPPED.description'
+  | 'buyer.rfq.errors.BID_EXPIRED.title'
+  | 'buyer.rfq.errors.BID_EXPIRED.description'
+  | 'buyer.rfq.errors.SELLER_BLOCKED.title'
+  | 'buyer.rfq.errors.SELLER_BLOCKED.description'
+  | 'buyer.rfq.errors.SPLIT_NOT_ALLOWED.title'
+  | 'buyer.rfq.errors.SPLIT_NOT_ALLOWED.description'
+  | 'buyer.rfq.list.title'
+  | 'buyer.rfq.list.subtitle'
+  | 'buyer.rfq.list.new'
+  | 'buyer.rfq.list.untitled'
+  | 'buyer.rfq.list.search'
+  | 'buyer.rfq.list.itemLabel'
+  | 'buyer.rfq.list.empty'
+  | 'buyer.rfq.list.emptyText'
+  | 'buyer.rfq.list.emptyFiltered'
+  | 'buyer.rfq.list.kpi.label'
+  | 'buyer.rfq.list.kpi.active'
+  | 'buyer.rfq.list.kpi.activeHint_one'
+  | 'buyer.rfq.list.kpi.activeHint'
+  | 'buyer.rfq.list.kpi.activeHint_few'
+  | 'buyer.rfq.list.kpi.activeHint_many'
+  | 'buyer.rfq.list.kpi.activeHint_other'
+  | 'buyer.rfq.list.kpi.activeNone'
+  | 'buyer.rfq.list.kpi.bids'
+  | 'buyer.rfq.list.kpi.bidsHint'
+  | 'buyer.rfq.list.kpi.savings'
+  | 'buyer.rfq.list.kpi.savingsHint'
+  | 'buyer.rfq.list.kpi.drafts'
+  | 'buyer.rfq.list.kpi.draftsNone'
+  | 'buyer.rfq.list.filters.status'
+  | 'buyer.rfq.list.filters.deadline'
+  | 'buyer.rfq.list.filters.category'
+  | 'buyer.rfq.list.filters.deadlines.h48'
+  | 'buyer.rfq.list.filters.deadlines.d7'
+  | 'buyer.rfq.list.filters.deadlines.later'
+  | 'buyer.rfq.list.filters.deadlines.past'
+  | 'buyer.rfq.list.filters.view'
+  | 'buyer.rfq.list.filters.viewAll'
+  | 'buyer.rfq.list.filters.viewAction'
+  | 'buyer.rfq.list.filters.sort'
+  | 'buyer.rfq.list.filters.sortDeadline'
+  | 'buyer.rfq.list.filters.sortCreated'
+  | 'buyer.rfq.list.tabs.label'
+  | 'buyer.rfq.list.tabs.all'
+  | 'buyer.rfq.list.tabs.active'
+  | 'buyer.rfq.list.tabs.drafts'
+  | 'buyer.rfq.list.tabs.done'
+  | 'buyer.rfq.list.table.label'
+  | 'buyer.rfq.list.table.rfq'
+  | 'buyer.rfq.list.table.status'
+  | 'buyer.rfq.list.table.deadline'
+  | 'buyer.rfq.list.table.lines'
+  | 'buyer.rfq.list.table.bids'
+  | 'buyer.rfq.list.table.best'
+  | 'buyer.rfq.list.actions.open'
+  | 'buyer.rfq.list.actions.continue'
+  | 'buyer.rfq.list.actions.compare'
+  | 'buyer.rfq.list.actions.result'
+  | 'buyer.rfq.list.actions.cancel'
+  | 'buyer.rfq.wizard.crumb'
+  | 'buyer.rfq.wizard.title'
+  | 'buyer.rfq.wizard.summaryTitle'
+  | 'buyer.rfq.wizard.subtitle.params'
+  | 'buyer.rfq.wizard.subtitle.lines'
+  | 'buyer.rfq.wizard.subtitle.sellers'
+  | 'buyer.rfq.wizard.subtitle.summary'
+  | 'buyer.rfq.wizard.steps.params'
+  | 'buyer.rfq.wizard.steps.lines'
+  | 'buyer.rfq.wizard.steps.sellers'
+  | 'buyer.rfq.wizard.steps.summary'
+  | 'buyer.rfq.wizard.next.lines'
+  | 'buyer.rfq.wizard.next.sellers'
+  | 'buyer.rfq.wizard.next.summary'
+  | 'buyer.rfq.wizard.publish'
+  | 'buyer.rfq.wizard.published'
+  | 'buyer.rfq.wizard.saveDraft'
+  | 'buyer.rfq.wizard.saved'
+  | 'buyer.rfq.wizard.saveFailed'
+  | 'buyer.rfq.wizard.draftMissing'
+  | 'buyer.rfq.wizard.guardContext'
+  | 'buyer.rfq.wizard.params.title'
+  | 'buyer.rfq.wizard.params.name'
+  | 'buyer.rfq.wizard.params.nameRequired'
+  | 'buyer.rfq.wizard.params.deadline'
+  | 'buyer.rfq.wizard.params.deadlineHint'
+  | 'buyer.rfq.wizard.params.deadlineRequired'
+  | 'buyer.rfq.wizard.params.deadlineTooSoon'
+  | 'buyer.rfq.wizard.params.deadlineBannerTitle'
+  | 'buyer.rfq.wizard.params.deadlineBannerText'
+  | 'buyer.rfq.wizard.params.currency'
+  | 'buyer.rfq.wizard.params.currencyHint'
+  | 'buyer.rfq.wizard.params.scope'
+  | 'buyer.rfq.wizard.params.scopes.CATEGORIES.title'
+  | 'buyer.rfq.wizard.params.scopes.CATEGORIES.description'
+  | 'buyer.rfq.wizard.params.scopes.INVITED.title'
+  | 'buyer.rfq.wizard.params.scopes.INVITED.description'
+  | 'buyer.rfq.wizard.params.scopes.PUBLIC.title'
+  | 'buyer.rfq.wizard.params.scopes.PUBLIC.description'
+  | 'buyer.rfq.wizard.rules.title'
+  | 'buyer.rfq.wizard.rules.targetPriceVisible.label'
+  | 'buyer.rfq.wizard.rules.targetPriceVisible.description'
+  | 'buyer.rfq.wizard.rules.partialQuantities.label'
+  | 'buyer.rfq.wizard.rules.partialQuantities.description'
+  | 'buyer.rfq.wizard.rules.substitutesAllowed.label'
+  | 'buyer.rfq.wizard.rules.substitutesAllowed.description'
+  | 'buyer.rfq.wizard.rules.awardPerLine.label'
+  | 'buyer.rfq.wizard.rules.awardPerLine.description'
+  | 'buyer.rfq.wizard.rules.earlyAward.label'
+  | 'buyer.rfq.wizard.rules.earlyAward.description'
+  | 'buyer.rfq.wizard.how.title'
+  | 'buyer.rfq.wizard.how.note'
+  | 'buyer.rfq.wizard.how.steps.1.title'
+  | 'buyer.rfq.wizard.how.steps.1.text'
+  | 'buyer.rfq.wizard.how.steps.2.title'
+  | 'buyer.rfq.wizard.how.steps.2.text'
+  | 'buyer.rfq.wizard.how.steps.3.title'
+  | 'buyer.rfq.wizard.how.steps.3.text'
+  | 'buyer.rfq.wizard.how.steps.4.title'
+  | 'buyer.rfq.wizard.how.steps.4.text'
+  | 'buyer.rfq.lines.title'
+  | 'buyer.rfq.lines.delivery'
+  | 'buyer.rfq.lines.import'
+  | 'buyer.rfq.lines.addDescriptive'
+  | 'buyer.rfq.lines.addCatalog'
+  | 'buyer.rfq.lines.edit'
+  | 'buyer.rfq.lines.remove'
+  | 'buyer.rfq.lines.added'
+  | 'buyer.rfq.lines.updated'
+  | 'buyer.rfq.lines.removed'
+  | 'buyer.rfq.lines.empty'
+  | 'buyer.rfq.lines.emptyText'
+  | 'buyer.rfq.lines.gtin'
+  | 'buyer.rfq.lines.source.CATALOG'
+  | 'buyer.rfq.lines.source.DESCRIPTIVE'
+  | 'buyer.rfq.lines.market_one'
+  | 'buyer.rfq.lines.market'
+  | 'buyer.rfq.lines.market_few'
+  | 'buyer.rfq.lines.market_many'
+  | 'buyer.rfq.lines.market_other'
+  | 'buyer.rfq.lines.noMarket'
+  | 'buyer.rfq.lines.noTarget'
+  | 'buyer.rfq.lines.noTargetTitle'
+  | 'buyer.rfq.lines.noTargetText'
+  | 'buyer.rfq.lines.descriptiveTitle'
+  | 'buyer.rfq.lines.descriptiveText'
+  | 'buyer.rfq.lines.table.label'
+  | 'buyer.rfq.lines.table.product'
+  | 'buyer.rfq.lines.table.source'
+  | 'buyer.rfq.lines.table.quantity'
+  | 'buyer.rfq.lines.table.target'
+  | 'buyer.rfq.lines.table.market'
+  | 'buyer.rfq.lineDialog.add'
+  | 'buyer.rfq.lineDialog.save'
+  | 'buyer.rfq.lineDialog.quantity'
+  | 'buyer.rfq.lineDialog.quantityUnit'
+  | 'buyer.rfq.lineDialog.quantityRequired'
+  | 'buyer.rfq.lineDialog.target'
+  | 'buyer.rfq.lineDialog.perUnit'
+  | 'buyer.rfq.lineDialog.priceInvalid'
+  | 'buyer.rfq.catalogDialog.title'
+  | 'buyer.rfq.catalogDialog.editTitle'
+  | 'buyer.rfq.catalogDialog.description'
+  | 'buyer.rfq.catalogDialog.product'
+  | 'buyer.rfq.catalogDialog.productRequired'
+  | 'buyer.rfq.catalogDialog.change'
+  | 'buyer.rfq.catalogDialog.search'
+  | 'buyer.rfq.catalogDialog.emptyTitle'
+  | 'buyer.rfq.catalogDialog.emptyHint'
+  | 'buyer.rfq.catalogDialog.gtin'
+  | 'buyer.rfq.catalogDialog.offers'
+  | 'buyer.rfq.catalogDialog.offersValue_one'
+  | 'buyer.rfq.catalogDialog.offersValue'
+  | 'buyer.rfq.catalogDialog.offersValue_few'
+  | 'buyer.rfq.catalogDialog.offersValue_many'
+  | 'buyer.rfq.catalogDialog.offersValue_other'
+  | 'buyer.rfq.catalogDialog.moq'
+  | 'buyer.rfq.catalogDialog.descriptive'
+  | 'buyer.rfq.descriptiveDialog.title'
+  | 'buyer.rfq.descriptiveDialog.editTitle'
+  | 'buyer.rfq.descriptiveDialog.description'
+  | 'buyer.rfq.descriptiveDialog.name'
+  | 'buyer.rfq.descriptiveDialog.nameRequired'
+  | 'buyer.rfq.descriptiveDialog.specification'
+  | 'buyer.rfq.descriptiveDialog.category'
+  | 'buyer.rfq.descriptiveDialog.categoryPlaceholder'
+  | 'buyer.rfq.descriptiveDialog.categoryRequired'
+  | 'buyer.rfq.descriptiveDialog.categoryErrorTitle'
+  | 'buyer.rfq.descriptiveDialog.categoryErrorText'
+  | 'buyer.rfq.descriptiveDialog.unit'
+  | 'buyer.rfq.csvDialog.title'
+  | 'buyer.rfq.csvDialog.description'
+  | 'buyer.rfq.csvDialog.upload'
+  | 'buyer.rfq.csvDialog.template'
+  | 'buyer.rfq.csvDialog.submit_one'
+  | 'buyer.rfq.csvDialog.submit'
+  | 'buyer.rfq.csvDialog.submit_few'
+  | 'buyer.rfq.csvDialog.submit_many'
+  | 'buyer.rfq.csvDialog.submit_other'
+  | 'buyer.rfq.csvDialog.imported_one'
+  | 'buyer.rfq.csvDialog.imported'
+  | 'buyer.rfq.csvDialog.imported_few'
+  | 'buyer.rfq.csvDialog.imported_many'
+  | 'buyer.rfq.csvDialog.imported_other'
+  | 'buyer.rfq.csvDialog.hint'
+  | 'buyer.rfq.csvDialog.note'
+  | 'buyer.rfq.csvDialog.empty'
+  | 'buyer.rfq.csvDialog.descriptive'
+  | 'buyer.rfq.csvDialog.errorTitle_one'
+  | 'buyer.rfq.csvDialog.errorTitle'
+  | 'buyer.rfq.csvDialog.errorTitle_few'
+  | 'buyer.rfq.csvDialog.errorTitle_many'
+  | 'buyer.rfq.csvDialog.errorTitle_other'
+  | 'buyer.rfq.csvDialog.errorText_one'
+  | 'buyer.rfq.csvDialog.errorText'
+  | 'buyer.rfq.csvDialog.errorText_few'
+  | 'buyer.rfq.csvDialog.errorText_many'
+  | 'buyer.rfq.csvDialog.errorText_other'
+  | 'buyer.rfq.csvDialog.rowError.NO_QUANTITY'
+  | 'buyer.rfq.csvDialog.rowError.NO_NAME'
+  | 'buyer.rfq.csvDialog.rowError.MATCHED'
+  | 'buyer.rfq.csvDialog.rowError.DESCRIPTIVE'
+  | 'buyer.rfq.csvDialog.status.MATCHED'
+  | 'buyer.rfq.csvDialog.status.DESCRIPTIVE'
+  | 'buyer.rfq.csvDialog.status.NO_QUANTITY'
+  | 'buyer.rfq.csvDialog.status.NO_NAME'
+  | 'buyer.rfq.csvDialog.table.label'
+  | 'buyer.rfq.csvDialog.table.row'
+  | 'buyer.rfq.csvDialog.table.fromFile'
+  | 'buyer.rfq.csvDialog.table.match'
+  | 'buyer.rfq.csvDialog.table.quantity'
+  | 'buyer.rfq.csvDialog.table.status'
+  | 'buyer.rfq.sellers.title'
+  | 'buyer.rfq.sellers.invite'
+  | 'buyer.rfq.sellers.uninvite'
+  | 'buyer.rfq.sellers.search'
+  | 'buyer.rfq.sellers.reliabilityBadge'
+  | 'buyer.rfq.sellers.nip'
+  | 'buyer.rfq.sellers.empty'
+  | 'buyer.rfq.sellers.note'
+  | 'buyer.rfq.sellers.noInvitationsTitle'
+  | 'buyer.rfq.sellers.noInvitationsText'
+  | 'buyer.rfq.sellers.kpi.label'
+  | 'buyer.rfq.sellers.kpi.reach.CATEGORIES'
+  | 'buyer.rfq.sellers.kpi.reach.INVITED'
+  | 'buyer.rfq.sellers.kpi.reach.PUBLIC'
+  | 'buyer.rfq.sellers.kpi.reachHint'
+  | 'buyer.rfq.sellers.kpi.invited'
+  | 'buyer.rfq.sellers.kpi.invitedNone'
+  | 'buyer.rfq.sellers.kpi.coverage'
+  | 'buyer.rfq.sellers.kpi.coverageHint_one'
+  | 'buyer.rfq.sellers.kpi.coverageHint'
+  | 'buyer.rfq.sellers.kpi.coverageHint_few'
+  | 'buyer.rfq.sellers.kpi.coverageHint_many'
+  | 'buyer.rfq.sellers.kpi.coverageHint_other'
+  | 'buyer.rfq.sellers.filters.category'
+  | 'buyer.rfq.sellers.filters.reliability'
+  | 'buyer.rfq.sellers.filters.reliabilityOnly'
+  | 'buyer.rfq.sellers.filters.view'
+  | 'buyer.rfq.sellers.filters.viewAll'
+  | 'buyer.rfq.sellers.filters.viewInvited'
+  | 'buyer.rfq.sellers.state.INVITED'
+  | 'buyer.rfq.sellers.state.CATEGORY'
+  | 'buyer.rfq.sellers.state.OUT'
+  | 'buyer.rfq.sellers.state.BELOW'
+  | 'buyer.rfq.sellers.table.label'
+  | 'buyer.rfq.sellers.table.company'
+  | 'buyer.rfq.sellers.table.reliability'
+  | 'buyer.rfq.sellers.table.categories'
+  | 'buyer.rfq.sellers.table.covers'
+  | 'buyer.rfq.sellers.table.status'
+  | 'buyer.rfq.summary.targetValue'
+  | 'buyer.rfq.summary.total'
+  | 'buyer.rfq.summary.totalValue'
+  | 'buyer.rfq.summary.warningsTitle_one'
+  | 'buyer.rfq.summary.warningsTitle'
+  | 'buyer.rfq.summary.warningsTitle_few'
+  | 'buyer.rfq.summary.warningsTitle_many'
+  | 'buyer.rfq.summary.warningsTitle_other'
+  | 'buyer.rfq.summary.warnings.descriptive'
+  | 'buyer.rfq.summary.warnings.noTarget'
+  | 'buyer.rfq.summary.warnings.noGeo'
+  | 'buyer.rfq.summary.notify_one'
+  | 'buyer.rfq.summary.notify'
+  | 'buyer.rfq.summary.notify_few'
+  | 'buyer.rfq.summary.notify_many'
+  | 'buyer.rfq.summary.notify_other'
+  | 'buyer.rfq.summary.params.title'
+  | 'buyer.rfq.summary.params.number'
+  | 'buyer.rfq.summary.params.deadline'
+  | 'buyer.rfq.summary.params.currency'
+  | 'buyer.rfq.summary.params.currencyValue'
+  | 'buyer.rfq.summary.params.scope'
+  | 'buyer.rfq.summary.params.scopeWithInvited_one'
+  | 'buyer.rfq.summary.params.scopeWithInvited'
+  | 'buyer.rfq.summary.params.scopeWithInvited_few'
+  | 'buyer.rfq.summary.params.scopeWithInvited_many'
+  | 'buyer.rfq.summary.params.scopeWithInvited_other'
+  | 'buyer.rfq.summary.params.target'
+  | 'buyer.rfq.summary.params.visible'
+  | 'buyer.rfq.summary.params.hidden'
+  | 'buyer.rfq.summary.params.partial'
+  | 'buyer.rfq.summary.params.substitutes'
+  | 'buyer.rfq.summary.params.substitutesYes'
+  | 'buyer.rfq.summary.params.award'
+  | 'buyer.rfq.summary.params.perLine'
+  | 'buyer.rfq.summary.params.whole'
+  | 'buyer.rfq.summary.params.early'
+  | 'buyer.rfq.summary.params.address'
+  | 'buyer.rfq.detail.publishedAt'
+  | 'buyer.rfq.detail.reach.CATEGORIES_one'
+  | 'buyer.rfq.detail.reach.CATEGORIES'
+  | 'buyer.rfq.detail.reach.CATEGORIES_few'
+  | 'buyer.rfq.detail.reach.CATEGORIES_many'
+  | 'buyer.rfq.detail.reach.CATEGORIES_other'
+  | 'buyer.rfq.detail.reach.INVITED_one'
+  | 'buyer.rfq.detail.reach.INVITED'
+  | 'buyer.rfq.detail.reach.INVITED_few'
+  | 'buyer.rfq.detail.reach.INVITED_many'
+  | 'buyer.rfq.detail.reach.INVITED_other'
+  | 'buyer.rfq.detail.reach.PUBLIC_one'
+  | 'buyer.rfq.detail.reach.PUBLIC'
+  | 'buyer.rfq.detail.reach.PUBLIC_few'
+  | 'buyer.rfq.detail.reach.PUBLIC_many'
+  | 'buyer.rfq.detail.reach.PUBLIC_other'
+  | 'buyer.rfq.detail.cancel'
+  | 'buyer.rfq.detail.earlyAward'
+  | 'buyer.rfq.detail.compare'
+  | 'buyer.rfq.detail.compareAfter'
+  | 'buyer.rfq.detail.result'
+  | 'buyer.rfq.detail.countdown'
+  | 'buyer.rfq.detail.counterCountdown'
+  | 'buyer.rfq.detail.lines'
+  | 'buyer.rfq.detail.bidsColumn'
+  | 'buyer.rfq.detail.kpi.label'
+  | 'buyer.rfq.detail.kpi.bids'
+  | 'buyer.rfq.detail.kpi.bidsHidden'
+  | 'buyer.rfq.detail.kpi.bidsVisible'
+  | 'buyer.rfq.detail.kpi.coverage'
+  | 'buyer.rfq.detail.kpi.coverageHint_one'
+  | 'buyer.rfq.detail.kpi.coverageHint'
+  | 'buyer.rfq.detail.kpi.coverageHint_few'
+  | 'buyer.rfq.detail.kpi.coverageHint_many'
+  | 'buyer.rfq.detail.kpi.coverageHint_other'
+  | 'buyer.rfq.detail.kpi.questions'
+  | 'buyer.rfq.detail.kpi.questionsWaiting'
+  | 'buyer.rfq.detail.kpi.questionsNone'
+  | 'buyer.rfq.detail.bids.title'
+  | 'buyer.rfq.detail.bids.hidden'
+  | 'buyer.rfq.detail.bids.visible'
+  | 'buyer.rfq.detail.bids.empty'
+  | 'buyer.rfq.detail.bids.submitted'
+  | 'buyer.rfq.detail.bids.lines'
+  | 'buyer.rfq.detail.bids.substitute'
+  | 'buyer.rfq.detail.bids.landed'
+  | 'buyer.rfq.detail.bids.state.submitted'
+  | 'buyer.rfq.detail.bids.state.partial'
+  | 'buyer.rfq.detail.bids.state.expired'
+  | 'buyer.rfq.detail.questions.title'
+  | 'buyer.rfq.detail.questions.empty'
+  | 'buyer.rfq.detail.questions.line'
+  | 'buyer.rfq.detail.questions.allLines'
+  | 'buyer.rfq.detail.questions.answer'
+  | 'buyer.rfq.detail.questions.answered'
+  | 'buyer.rfq.detail.questions.unanswered'
+  | 'buyer.rfq.detail.questions.reply'
+  | 'buyer.rfq.detail.questions.answerCta'
+  | 'buyer.rfq.detail.timeline.title'
+  | 'buyer.rfq.detail.timeline.draft'
+  | 'buyer.rfq.detail.timeline.published'
+  | 'buyer.rfq.detail.timeline.collecting'
+  | 'buyer.rfq.detail.timeline.until'
+  | 'buyer.rfq.detail.timeline.comparing'
+  | 'buyer.rfq.detail.timeline.counter'
+  | 'buyer.rfq.detail.timeline.award'
+  | 'buyer.rfq.detail.timeline.cancelled'
+  | 'buyer.rfq.detail.banner.published.title'
+  | 'buyer.rfq.detail.banner.published.text'
+  | 'buyer.rfq.detail.banner.closed.title'
+  | 'buyer.rfq.detail.banner.closed.text'
+  | 'buyer.rfq.detail.banner.closed.noBids'
+  | 'buyer.rfq.detail.banner.negotiating.title'
+  | 'buyer.rfq.detail.banner.negotiating.text'
+  | 'buyer.rfq.detail.banner.awarded.title'
+  | 'buyer.rfq.detail.banner.awarded.text_one'
+  | 'buyer.rfq.detail.banner.awarded.text'
+  | 'buyer.rfq.detail.banner.awarded.text_few'
+  | 'buyer.rfq.detail.banner.awarded.text_many'
+  | 'buyer.rfq.detail.banner.awarded.text_other'
+  | 'buyer.rfq.detail.banner.cancelled.title'
+  | 'buyer.rfq.detail.banner.cancelled.text'
+  | 'buyer.rfq.detail.demo.title'
+  | 'buyer.rfq.detail.demo.description'
+  | 'buyer.rfq.detail.demo.close'
+  | 'buyer.rfq.cancelDialog.title'
+  | 'buyer.rfq.cancelDialog.description'
+  | 'buyer.rfq.cancelDialog.bids_one'
+  | 'buyer.rfq.cancelDialog.bids'
+  | 'buyer.rfq.cancelDialog.bids_few'
+  | 'buyer.rfq.cancelDialog.bids_many'
+  | 'buyer.rfq.cancelDialog.bids_other'
+  | 'buyer.rfq.cancelDialog.reason'
+  | 'buyer.rfq.cancelDialog.reasonPlaceholder'
+  | 'buyer.rfq.cancelDialog.reasonRequired'
+  | 'buyer.rfq.cancelDialog.reasons.planChanged'
+  | 'buyer.rfq.cancelDialog.reasons.budget'
+  | 'buyer.rfq.cancelDialog.reasons.noGoodBids'
+  | 'buyer.rfq.cancelDialog.reasons.duplicate'
+  | 'buyer.rfq.cancelDialog.reasons.other'
+  | 'buyer.rfq.cancelDialog.message'
+  | 'buyer.rfq.cancelDialog.warningTitle'
+  | 'buyer.rfq.cancelDialog.warningText'
+  | 'buyer.rfq.cancelDialog.warningNoBids'
+  | 'buyer.rfq.cancelDialog.keep'
+  | 'buyer.rfq.cancelDialog.submit'
+  | 'buyer.rfq.cancelDialog.done'
+  | 'buyer.rfq.answerDialog.title'
+  | 'buyer.rfq.answerDialog.description'
+  | 'buyer.rfq.answerDialog.descriptionLine'
+  | 'buyer.rfq.answerDialog.answer'
+  | 'buyer.rfq.answerDialog.required'
+  | 'buyer.rfq.answerDialog.note'
+  | 'buyer.rfq.answerDialog.submit'
+  | 'buyer.rfq.answerDialog.done'
+  | 'buyer.rfq.compare.title'
+  | 'buyer.rfq.compare.deadlinePassed'
+  | 'buyer.rfq.compare.deadline'
+  | 'buyer.rfq.compare.weights'
+  | 'buyer.rfq.compare.counter'
+  | 'buyer.rfq.compare.toAward'
+  | 'buyer.rfq.compare.details'
+  | 'buyer.rfq.compare.modeLabel'
+  | 'buyer.rfq.compare.mode.Total'
+  | 'buyer.rfq.compare.mode.PerItem'
+  | 'buyer.rfq.compare.matrixLabel'
+  | 'buyer.rfq.compare.supplierMeta_one'
+  | 'buyer.rfq.compare.supplierMeta'
+  | 'buyer.rfq.compare.supplierMeta_few'
+  | 'buyer.rfq.compare.supplierMeta_many'
+  | 'buyer.rfq.compare.supplierMeta_other'
+  | 'buyer.rfq.compare.descriptiveLine'
+  | 'buyer.rfq.compare.lineTarget'
+  | 'buyer.rfq.compare.substituteFactor'
+  | 'buyer.rfq.compare.linesUnit'
+  | 'buyer.rfq.compare.totalRow_one'
+  | 'buyer.rfq.compare.totalRow'
+  | 'buyer.rfq.compare.totalRow_few'
+  | 'buyer.rfq.compare.totalRow_many'
+  | 'buyer.rfq.compare.totalRow_other'
+  | 'buyer.rfq.compare.target'
+  | 'buyer.rfq.compare.totalFull'
+  | 'buyer.rfq.compare.totalPartial'
+  | 'buyer.rfq.compare.notFull'
+  | 'buyer.rfq.compare.sealedTitle'
+  | 'buyer.rfq.compare.sealedText'
+  | 'buyer.rfq.compare.expiredTitle'
+  | 'buyer.rfq.compare.expiredText'
+  | 'buyer.rfq.compare.best.title'
+  | 'buyer.rfq.compare.best.custom'
+  | 'buyer.rfq.compare.best.vsWhole'
+  | 'buyer.rfq.compare.best.vsSplit'
+  | 'buyer.rfq.compare.best.orders'
+  | 'buyer.rfq.compare.best.deviation'
+  | 'buyer.rfq.compare.best.uncovered'
+  | 'buyer.rfq.compare.best.substituteNote'
+  | 'buyer.rfq.compare.legend.title'
+  | 'buyer.rfq.compare.legend.below'
+  | 'buyer.rfq.compare.legend.upTo'
+  | 'buyer.rfq.compare.legend.above'
+  | 'buyer.rfq.compare.negotiation.title'
+  | 'buyer.rfq.compare.negotiation.text'
+  | 'buyer.rfq.compare.negotiation.answeredTitle'
+  | 'buyer.rfq.compare.negotiation.answeredText'
+  | 'buyer.rfq.compare.negotiation.expiredTitle'
+  | 'buyer.rfq.compare.negotiation.expiredText'
+  | 'buyer.rfq.compare.empty.title'
+  | 'buyer.rfq.compare.empty.text'
+  | 'buyer.rfq.weights.title'
+  | 'buyer.rfq.weights.description'
+  | 'buyer.rfq.weights.price'
+  | 'buyer.rfq.weights.leadTime'
+  | 'buyer.rfq.weights.completeness'
+  | 'buyer.rfq.weights.reliability'
+  | 'buyer.rfq.weights.default'
+  | 'buyer.rfq.weights.sumTitle'
+  | 'buyer.rfq.weights.sumIncrease'
+  | 'buyer.rfq.weights.sumDecrease'
+  | 'buyer.rfq.weights.reset'
+  | 'buyer.rfq.weights.submit'
+  | 'buyer.rfq.weights.done'
+  | 'buyer.rfq.weights.chip.price'
+  | 'buyer.rfq.weights.chip.leadTime'
+  | 'buyer.rfq.weights.chip.completeness'
+  | 'buyer.rfq.weights.chip.reliability'
+  | 'buyer.rfq.bidSheet.title'
+  | 'buyer.rfq.bidSheet.submitted'
+  | 'buyer.rfq.bidSheet.validUntil'
+  | 'buyer.rfq.bidSheet.expired'
+  | 'buyer.rfq.bidSheet.reliability'
+  | 'buyer.rfq.bidSheet.reliabilityValue'
+  | 'buyer.rfq.bidSheet.onTime'
+  | 'buyer.rfq.bidSheet.claims'
+  | 'buyer.rfq.bidSheet.leadTime'
+  | 'buyer.rfq.bidSheet.leadTimeValue_one'
+  | 'buyer.rfq.bidSheet.leadTimeValue'
+  | 'buyer.rfq.bidSheet.leadTimeValue_few'
+  | 'buyer.rfq.bidSheet.leadTimeValue_many'
+  | 'buyer.rfq.bidSheet.leadTimeValue_other'
+  | 'buyer.rfq.bidSheet.table.label'
+  | 'buyer.rfq.bidSheet.table.line'
+  | 'buyer.rfq.bidSheet.table.price'
+  | 'buyer.rfq.bidSheet.table.quantity'
+  | 'buyer.rfq.bidSheet.delivery.title'
+  | 'buyer.rfq.bidSheet.delivery.transport'
+  | 'buyer.rfq.bidSheet.delivery.pallets_one'
+  | 'buyer.rfq.bidSheet.delivery.pallets'
+  | 'buyer.rfq.bidSheet.delivery.pallets_few'
+  | 'buyer.rfq.bidSheet.delivery.pallets_many'
+  | 'buyer.rfq.bidSheet.delivery.pallets_other'
+  | 'buyer.rfq.bidSheet.delivery.fuel'
+  | 'buyer.rfq.bidSheet.delivery.window'
+  | 'buyer.rfq.bidSheet.substituteNote'
+  | 'buyer.rfq.bidSheet.proposalNote'
+  | 'buyer.rfq.counterDialog.title'
+  | 'buyer.rfq.counterDialog.description'
+  | 'buyer.rfq.counterDialog.table.label'
+  | 'buyer.rfq.counterDialog.table.line'
+  | 'buyer.rfq.counterDialog.table.offer'
+  | 'buyer.rfq.counterDialog.table.yours'
+  | 'buyer.rfq.counterDialog.priceFor'
+  | 'buyer.rfq.counterDialog.comment'
+  | 'buyer.rfq.counterDialog.commentPlaceholder'
+  | 'buyer.rfq.counterDialog.due'
+  | 'buyer.rfq.counterDialog.dueOption'
+  | 'buyer.rfq.counterDialog.oneRoundTitle'
+  | 'buyer.rfq.counterDialog.oneRoundText'
+  | 'buyer.rfq.counterDialog.submit'
+  | 'buyer.rfq.counterDialog.done'
+  | 'buyer.rfq.award.title'
+  | 'buyer.rfq.award.mode.Total'
+  | 'buyer.rfq.award.mode.PerItem'
+  | 'buyer.rfq.award.requote'
+  | 'buyer.rfq.award.submit'
+  | 'buyer.rfq.award.created_one'
+  | 'buyer.rfq.award.created'
+  | 'buyer.rfq.award.created_few'
+  | 'buyer.rfq.award.created_many'
+  | 'buyer.rfq.award.created_other'
+  | 'buyer.rfq.award.lines.title'
+  | 'buyer.rfq.award.lines.description'
+  | 'buyer.rfq.award.orders.title'
+  | 'buyer.rfq.award.orders.delivery'
+  | 'buyer.rfq.award.totals.net'
+  | 'buyer.rfq.award.totals.vat'
+  | 'buyer.rfq.award.totals.gross'
+  | 'buyer.rfq.award.totals.savings'
+  | 'buyer.rfq.award.quoteNote'
+  | 'buyer.rfq.award.quoteNoteFresh'
+  | 'buyer.rfq.award.unmapped.title'
+  | 'buyer.rfq.award.unmapped.text'
+  | 'buyer.rfq.award.unmapped.suggestion'
+  | 'buyer.rfq.award.unmapped.action'
+  | 'buyer.rfq.award.reAwardTitle'
+  | 'buyer.rfq.award.reAwardText'
+  | 'buyer.rfq.award.done'
+  | 'buyer.rfq.award.doneText'
+  | 'buyer.rfq.award.notReady'
+  | 'buyer.rfq.award.notReadyText'
+  | 'buyer.rfq.award.backToRequest'
+  | 'buyer.rfq.confirmDialog.title'
+  | 'buyer.rfq.confirmDialog.description_one'
+  | 'buyer.rfq.confirmDialog.description'
+  | 'buyer.rfq.confirmDialog.description_few'
+  | 'buyer.rfq.confirmDialog.description_many'
+  | 'buyer.rfq.confirmDialog.description_other'
+  | 'buyer.rfq.confirmDialog.table.label'
+  | 'buyer.rfq.confirmDialog.table.seller'
+  | 'buyer.rfq.confirmDialog.table.lines'
+  | 'buyer.rfq.confirmDialog.table.gross'
+  | 'buyer.rfq.confirmDialog.gross'
+  | 'buyer.rfq.confirmDialog.payment'
+  | 'buyer.rfq.confirmDialog.paymentValue'
+  | 'buyer.rfq.confirmDialog.others'
+  | 'buyer.rfq.confirmDialog.othersValue'
+  | 'buyer.rfq.confirmDialog.note'
+  | 'buyer.rfq.confirmDialog.back'
+  | 'buyer.rfq.confirmDialog.submit'
+  | 'buyer.rfq.requoteDialog.title'
+  | 'buyer.rfq.requoteDialog.description'
+  | 'buyer.rfq.requoteDialog.table.label'
+  | 'buyer.rfq.requoteDialog.table.order'
+  | 'buyer.rfq.requoteDialog.table.fromBid'
+  | 'buyer.rfq.requoteDialog.table.current'
+  | 'buyer.rfq.requoteDialog.table.diff'
+  | 'buyer.rfq.requoteDialog.total'
+  | 'buyer.rfq.requoteDialog.note'
+  | 'buyer.rfq.requoteDialog.submit'
+  | 'buyer.rfq.requoteDialog.done'
+  | 'buyer.rfq.result.title'
+  | 'buyer.rfq.result.created_one'
+  | 'buyer.rfq.result.created'
+  | 'buyer.rfq.result.created_few'
+  | 'buyer.rfq.result.created_many'
+  | 'buyer.rfq.result.created_other'
+  | 'buyer.rfq.result.summary'
+  | 'buyer.rfq.result.summaryShort'
+  | 'buyer.rfq.result.aboveTarget'
+  | 'buyer.rfq.result.belowTarget'
+  | 'buyer.rfq.result.belowWhole'
+  | 'buyer.rfq.result.sameAsWhole'
+  | 'buyer.rfq.result.openOrder'
+  | 'buyer.rfq.result.notAwarded'
+  | 'buyer.rfq.result.notAwardedText'
+  | 'buyer.rfq.result.orders.title'
+  | 'buyer.rfq.result.orders.live'
+  | 'buyer.rfq.result.orders.empty'
+  | 'buyer.rfq.result.table.order'
+  | 'buyer.rfq.result.table.lines'
+  | 'buyer.rfq.result.table.gross'
+  | 'buyer.rfq.result.table.status'
+  | 'buyer.rfq.result.kpi.label'
+  | 'buyer.rfq.result.kpi.value'
+  | 'buyer.rfq.result.kpi.net'
+  | 'buyer.rfq.result.kpi.vsTarget'
+  | 'buyer.rfq.result.kpi.target'
+  | 'buyer.rfq.result.kpi.vsWhole'
+  | 'buyer.rfq.result.kpi.noWhole'
+  | 'buyer.rfq.result.risk.title'
+  | 'buyer.rfq.result.risk.text'
+  | 'buyer.rfq.result.failed.title_one'
+  | 'buyer.rfq.result.failed.title'
+  | 'buyer.rfq.result.failed.title_few'
+  | 'buyer.rfq.result.failed.title_many'
+  | 'buyer.rfq.result.failed.title_other'
+  | 'buyer.rfq.result.failed.text'
+  | 'buyer.rfq.result.failed.action'
+  | 'buyer.rfq.result.protocol.button'
+  | 'buyer.rfq.result.protocol.exported'
+  | 'buyer.rfq.result.protocol.price'
+  | 'buyer.rfq.result.protocol.net'
   | 'common.loading'
   | 'common.error'
   | 'common.success'
@@ -9671,7 +13456,685 @@ export type TranslationPath =
   | 'employee.status.inactive'
   | 'employee.status.pending'
   | 'employee.status.invited'
+  | 'company.menu.onboarding'
+  | 'company.menu.profile'
+  | 'company.menu.verification'
+  | 'company.menu.users'
+  | 'company.menu.locations'
+  | 'company.menu.import'
+  | 'company.menu.integrations'
+  | 'company.menu.exports'
+  | 'company.crumbs.connection'
+  | 'company.crumbs.mapping'
+  | 'company.crumbs.importReport'
+  | 'company.crumbs.webhooks'
+  | 'company.crumbs.deliveryLog'
+  | 'company.crumbs.exports'
+  | 'company.common.loadError'
+  | 'company.common.notFoundTitle'
+  | 'company.common.notFoundDescription'
+  | 'company.common.close'
+  | 'company.common.edit'
+  | 'company.common.details'
+  | 'company.common.tableActions'
+  | 'company.common.downloading'
+  | 'company.errors.copyFailed'
+  | 'company.errors.generic.title'
+  | 'company.errors.generic.description'
+  | 'company.errors.generic.descriptionWithId'
+  | 'company.errors.IBAN_INVALID.title'
+  | 'company.errors.IBAN_INVALID.description'
+  | 'company.errors.BILLING_PROFILE_INCOMPLETE.title'
+  | 'company.errors.BILLING_PROFILE_INCOMPLETE.description'
+  | 'company.errors.KYB_DOCUMENTS_MISSING.title'
+  | 'company.errors.KYB_DOCUMENTS_MISSING.description'
+  | 'company.errors.COMPANY_BLOCKED.title'
+  | 'company.errors.COMPANY_BLOCKED.description'
+  | 'company.errors.ROLE_NOT_ALLOWED_FOR_COMPANY.title'
+  | 'company.errors.ROLE_NOT_ALLOWED_FOR_COMPANY.description'
+  | 'company.errors.EMAIL_TAKEN.title'
+  | 'company.errors.EMAIL_TAKEN.description'
+  | 'company.errors.LAST_ADMIN.title'
+  | 'company.errors.LAST_ADMIN.description'
+  | 'company.errors.GEO_MISSING.title'
+  | 'company.errors.GEO_MISSING.description'
+  | 'company.errors.CONNECTION_REVOKED.title'
+  | 'company.errors.CONNECTION_REVOKED.description'
+  | 'company.errors.WEBHOOK_URL_FORBIDDEN.title'
+  | 'company.errors.WEBHOOK_URL_FORBIDDEN.description'
   | 'company.onboarding.title'
+  | 'company.onboarding.subtitle'
+  | 'company.onboarding.progressLabel'
+  | 'company.onboarding.progressValue'
+  | 'company.onboarding.stepsLabel'
+  | 'company.onboarding.loadError'
+  | 'company.onboarding.banner.done.title'
+  | 'company.onboarding.banner.done.text'
+  | 'company.onboarding.alert.pending.title'
+  | 'company.onboarding.alert.pending.text'
+  | 'company.onboarding.alert.notVerified.title'
+  | 'company.onboarding.alert.notVerified.text'
+  | 'company.onboarding.alert.rejected.title'
+  | 'company.onboarding.alert.rejected.text'
+  | 'company.onboarding.alert.reverification.title'
+  | 'company.onboarding.alert.reverification.text'
+  | 'company.onboarding.alert.blocked.title'
+  | 'company.onboarding.alert.blocked.text'
+  | 'company.onboarding.chip.done'
+  | 'company.onboarding.chip.todo'
+  | 'company.onboarding.chip.inReview'
+  | 'company.onboarding.chip.afterVerification'
+  | 'company.onboarding.chip.rejected'
+  | 'company.onboarding.chip.blocked'
+  | 'company.onboarding.chip.reverification'
+  | 'company.onboarding.chip.locations_one'
+  | 'company.onboarding.chip.locations'
+  | 'company.onboarding.chip.locations_few'
+  | 'company.onboarding.chip.locations_many'
+  | 'company.onboarding.chip.locations_other'
+  | 'company.onboarding.chip.people_one'
+  | 'company.onboarding.chip.people'
+  | 'company.onboarding.chip.people_few'
+  | 'company.onboarding.chip.people_many'
+  | 'company.onboarding.chip.people_other'
+  | 'company.onboarding.steps.profile.title'
+  | 'company.onboarding.steps.profile.text'
+  | 'company.onboarding.steps.profile.action'
+  | 'company.onboarding.steps.verification.title'
+  | 'company.onboarding.steps.verification.text'
+  | 'company.onboarding.steps.verification.action'
+  | 'company.onboarding.steps.locations.title'
+  | 'company.onboarding.steps.locations.text'
+  | 'company.onboarding.steps.locations.action'
+  | 'company.onboarding.steps.team.title'
+  | 'company.onboarding.steps.team.text'
+  | 'company.onboarding.steps.team.action'
+  | 'company.onboarding.steps.firstOrder.title'
+  | 'company.onboarding.steps.firstOrder.text'
+  | 'company.onboarding.steps.firstOrder.action'
+  | 'company.onboarding.steps.firstOffer.title'
+  | 'company.onboarding.steps.firstOffer.text'
+  | 'company.onboarding.steps.firstOffer.action'
+  | 'company.profile.title'
+  | 'company.profile.subtitle'
+  | 'company.profile.save'
+  | 'company.profile.saved'
+  | 'company.profile.loadError'
+  | 'company.profile.readOnly'
+  | 'company.profile.registry.title'
+  | 'company.profile.registry.name'
+  | 'company.profile.registry.nip'
+  | 'company.profile.registry.nipHint'
+  | 'company.profile.registry.regon'
+  | 'company.profile.registry.krs'
+  | 'company.profile.registry.legalForm'
+  | 'company.profile.registry.address'
+  | 'company.profile.billing.title'
+  | 'company.profile.billing.email'
+  | 'company.profile.billing.paymentTerm'
+  | 'company.profile.billing.days'
+  | 'company.profile.billing.ksef'
+  | 'company.profile.billing.ksefHint'
+  | 'company.profile.validation.required'
+  | 'company.profile.validation.email'
+  | 'company.profile.validation.regon'
+  | 'company.profile.validation.krs'
+  | 'company.profile.bank.title'
+  | 'company.profile.bank.iban'
+  | 'company.profile.bank.bank'
+  | 'company.profile.bank.whitelist'
+  | 'company.profile.bank.state.MATCH'
+  | 'company.profile.bank.state.CHECKING'
+  | 'company.profile.bank.state.MISMATCH'
+  | 'company.profile.bank.change'
+  | 'company.profile.bank.note'
+  | 'company.profile.bank.checking'
+  | 'company.profile.bankDialog.title'
+  | 'company.profile.bankDialog.description'
+  | 'company.profile.bankDialog.iban'
+  | 'company.profile.bankDialog.formatOk'
+  | 'company.profile.bankDialog.formatOkNoBank'
+  | 'company.profile.bankDialog.formatHint'
+  | 'company.profile.bankDialog.bankName'
+  | 'company.profile.bankDialog.warningTitle'
+  | 'company.profile.bankDialog.warningText'
+  | 'company.profile.bankDialog.submit'
+  | 'company.profile.bankDialog.saved'
+  | 'company.verification.title'
+  | 'company.verification.subtitle'
+  | 'company.verification.addDocument'
+  | 'company.verification.submit'
+  | 'company.verification.loadError'
+  | 'company.verification.registriesLabel'
+  | 'company.verification.submitDisabled.PENDING'
+  | 'company.verification.submitDisabled.VERIFIED'
+  | 'company.verification.submitDisabled.BLOCKED'
+  | 'company.verification.submitDisabled.documents'
+  | 'company.verification.banner.NOT_VERIFIED.title'
+  | 'company.verification.banner.NOT_VERIFIED.text'
+  | 'company.verification.banner.PENDING.title'
+  | 'company.verification.banner.PENDING.text'
+  | 'company.verification.banner.VERIFIED.title'
+  | 'company.verification.banner.VERIFIED.text'
+  | 'company.verification.banner.REJECTED.title'
+  | 'company.verification.banner.REJECTED.text'
+  | 'company.verification.banner.REVERIFICATION_DUE.title'
+  | 'company.verification.banner.REVERIFICATION_DUE.text'
+  | 'company.verification.banner.BLOCKED.title'
+  | 'company.verification.banner.BLOCKED.text'
+  | 'company.verification.banner.NEEDS_INFO.title'
+  | 'company.verification.banner.NEEDS_INFO.text'
+  | 'company.verification.registry.KRS'
+  | 'company.verification.registry.VIES'
+  | 'company.verification.registry.VAT_WHITELIST'
+  | 'company.verification.registry.REGON'
+  | 'company.verification.registry.status'
+  | 'company.verification.registry.field.number'
+  | 'company.verification.registry.field.vatEu'
+  | 'company.verification.registry.field.account'
+  | 'company.verification.registry.field.pkd'
+  | 'company.verification.registry.checked'
+  | 'company.verification.documents.title'
+  | 'company.verification.documents.description'
+  | 'company.verification.documents.tableLabel'
+  | 'company.verification.documents.columns.document'
+  | 'company.verification.documents.columns.file'
+  | 'company.verification.documents.columns.status'
+  | 'company.verification.documents.columns.added'
+  | 'company.verification.documents.type.KRS_EXTRACT'
+  | 'company.verification.documents.type.POWER_OF_ATTORNEY'
+  | 'company.verification.documents.type.POWER_OF_ATTORNEY_short'
+  | 'company.verification.documents.type.BANK_CONFIRMATION'
+  | 'company.verification.documents.status.ACCEPTED'
+  | 'company.verification.documents.status.UPLOADED'
+  | 'company.verification.documents.status.REJECTED'
+  | 'company.verification.documents.status.MISSING'
+  | 'company.verification.documents.status.OPTIONAL'
+  | 'company.verification.documents.upload'
+  | 'company.verification.documents.replace'
+  | 'company.verification.footnote'
+  | 'company.verification.uploadDialog.title'
+  | 'company.verification.uploadDialog.description'
+  | 'company.verification.uploadDialog.type'
+  | 'company.verification.uploadDialog.file'
+  | 'company.verification.uploadDialog.fileRequired'
+  | 'company.verification.uploadDialog.submit'
+  | 'company.verification.uploadDialog.uploaded'
+  | 'company.verification.uploadDialog.tooLarge.title'
+  | 'company.verification.uploadDialog.tooLarge.description'
+  | 'company.verification.uploadDialog.badType.title'
+  | 'company.verification.uploadDialog.badType.description'
+  | 'company.verification.submitDialog.title'
+  | 'company.verification.submitDialog.description'
+  | 'company.verification.submitDialog.company'
+  | 'company.verification.submitDialog.nip'
+  | 'company.verification.submitDialog.registries'
+  | 'company.verification.submitDialog.registriesOk'
+  | 'company.verification.submitDialog.registriesIssue'
+  | 'company.verification.submitDialog.documents'
+  | 'company.verification.submitDialog.documentsCount_one'
+  | 'company.verification.submitDialog.documentsCount'
+  | 'company.verification.submitDialog.documentsCount_few'
+  | 'company.verification.submitDialog.documentsCount_many'
+  | 'company.verification.submitDialog.documentsCount_other'
+  | 'company.verification.submitDialog.capabilities'
+  | 'company.verification.submitDialog.capability.BUY'
+  | 'company.verification.submitDialog.capability.SELL'
+  | 'company.verification.submitDialog.consent'
+  | 'company.verification.submitDialog.submit'
+  | 'company.verification.submitDialog.sent'
+  | 'company.users.title'
+  | 'company.users.subtitle'
+  | 'company.users.invite'
+  | 'company.users.tableLabel'
+  | 'company.users.loadError'
+  | 'company.users.emptyTitle'
+  | 'company.users.footnote'
+  | 'company.users.columns.employee'
+  | 'company.users.columns.email'
+  | 'company.users.columns.roles'
+  | 'company.users.columns.status'
+  | 'company.users.role.OWNER'
+  | 'company.users.role.COMPANY_ADMIN'
+  | 'company.users.role.BUYER'
+  | 'company.users.role.FINANCE'
+  | 'company.users.role.SALES'
+  | 'company.users.role.WAREHOUSE_OPERATOR'
+  | 'company.users.role.WAREHOUSE_SUPERVISOR'
+  | 'company.users.roleHint.COMPANY_ADMIN'
+  | 'company.users.roleHint.BUYER'
+  | 'company.users.roleHint.FINANCE'
+  | 'company.users.roleHint.SALES'
+  | 'company.users.roleHint.WAREHOUSE_OPERATOR'
+  | 'company.users.roleHint.WAREHOUSE_SUPERVISOR'
+  | 'company.users.financeBadge'
+  | 'company.users.status.ACTIVE'
+  | 'company.users.status.ACTIVE_f'
+  | 'company.users.status.INVITED'
+  | 'company.users.status.INVITED_f'
+  | 'company.users.status.INVITED_hours'
+  | 'company.users.status.DEACTIVATED'
+  | 'company.users.status.DEACTIVATED_f'
+  | 'company.users.actions.roles'
+  | 'company.users.actions.deactivate'
+  | 'company.users.actions.reactivate'
+  | 'company.users.reactivated'
+  | 'company.users.inviteDialog.title'
+  | 'company.users.inviteDialog.description'
+  | 'company.users.inviteDialog.email'
+  | 'company.users.inviteDialog.name'
+  | 'company.users.inviteDialog.roles'
+  | 'company.users.inviteDialog.warehouse'
+  | 'company.users.inviteDialog.warehousePlaceholder'
+  | 'company.users.inviteDialog.submit'
+  | 'company.users.inviteDialog.sent'
+  | 'company.users.inviteDialog.validation.email'
+  | 'company.users.inviteDialog.validation.roles'
+  | 'company.users.inviteDialog.validation.warehouse'
+  | 'company.users.rolesDialog.title'
+  | 'company.users.rolesDialog.submit'
+  | 'company.users.rolesDialog.saved'
+  | 'company.users.rolesDialog.validation'
+  | 'company.users.deactivateDialog.title'
+  | 'company.users.deactivateDialog.invitation'
+  | 'company.users.deactivateDialog.invitationValue'
+  | 'company.users.deactivateDialog.sessions'
+  | 'company.users.deactivateDialog.sessionsNote'
+  | 'company.users.deactivateDialog.carts'
+  | 'company.users.deactivateDialog.note'
+  | 'company.users.deactivateDialog.submit'
+  | 'company.users.deactivateDialog.done'
+  | 'company.locations.title'
+  | 'company.locations.subtitle'
+  | 'company.locations.warehouses'
+  | 'company.locations.add'
+  | 'company.locations.tableLabel'
+  | 'company.locations.loadError'
+  | 'company.locations.emptyTitle'
+  | 'company.locations.geoAlert.title_one'
+  | 'company.locations.geoAlert.title'
+  | 'company.locations.geoAlert.title_few'
+  | 'company.locations.geoAlert.title_many'
+  | 'company.locations.geoAlert.title_other'
+  | 'company.locations.geoAlert.text'
+  | 'company.locations.geoAlert.action'
+  | 'company.locations.columns.name'
+  | 'company.locations.columns.address'
+  | 'company.locations.columns.windows'
+  | 'company.locations.columns.type'
+  | 'company.locations.columns.geocoding'
+  | 'company.locations.kind.DEFAULT'
+  | 'company.locations.kind.DELIVERY'
+  | 'company.locations.geo.ok'
+  | 'company.locations.geo.missing'
+  | 'company.locations.windows.weekdays-7-15'
+  | 'company.locations.windows.weekdays-8-16'
+  | 'company.locations.windows.tue-thu-10-14'
+  | 'company.locations.windows.weekdays-6-22'
+  | 'company.locations.actions.edit'
+  | 'company.locations.actions.setDefault'
+  | 'company.locations.actions.showOnMap'
+  | 'company.locations.defaultSet'
+  | 'company.locations.map.title'
+  | 'company.locations.map.label'
+  | 'company.locations.map.noGeo'
+  | 'company.locations.map.window'
+  | 'company.locations.dialog.titleNew'
+  | 'company.locations.dialog.title'
+  | 'company.locations.dialog.name'
+  | 'company.locations.dialog.street'
+  | 'company.locations.dialog.postalCode'
+  | 'company.locations.dialog.city'
+  | 'company.locations.dialog.contact'
+  | 'company.locations.dialog.windows'
+  | 'company.locations.dialog.lift'
+  | 'company.locations.dialog.pinHint'
+  | 'company.locations.dialog.pinSet'
+  | 'company.locations.dialog.pinReset'
+  | 'company.locations.dialog.pinNotFound'
+  | 'company.locations.dialog.pinEmpty'
+  | 'company.locations.dialog.mapLabel'
+  | 'company.locations.dialog.submit'
+  | 'company.locations.dialog.saved'
+  | 'company.locations.dialog.validation.required'
+  | 'company.locations.dialog.validation.postalCode'
+  | 'company.integrations.title'
+  | 'company.integrations.subtitle'
+  | 'company.integrations.importFile'
+  | 'company.integrations.newConnection'
+  | 'company.integrations.loadError'
+  | 'company.integrations.emptyTitle'
+  | 'company.integrations.cardsLabel'
+  | 'company.integrations.cards.api.title'
+  | 'company.integrations.cards.api.text_one'
+  | 'company.integrations.cards.api.text'
+  | 'company.integrations.cards.api.text_few'
+  | 'company.integrations.cards.api.text_many'
+  | 'company.integrations.cards.api.text_other'
+  | 'company.integrations.cards.api.textNone'
+  | 'company.integrations.cards.api.action'
+  | 'company.integrations.cards.webhooks.title'
+  | 'company.integrations.cards.webhooks.text_one'
+  | 'company.integrations.cards.webhooks.text'
+  | 'company.integrations.cards.webhooks.text_few'
+  | 'company.integrations.cards.webhooks.text_many'
+  | 'company.integrations.cards.webhooks.text_other'
+  | 'company.integrations.cards.webhooks.action'
+  | 'company.integrations.cards.exports.title'
+  | 'company.integrations.cards.exports.text'
+  | 'company.integrations.cards.exports.action'
+  | 'company.integrations.connections.title'
+  | 'company.integrations.connections.tableLabel'
+  | 'company.integrations.connections.columns.name'
+  | 'company.integrations.connections.columns.type'
+  | 'company.integrations.connections.columns.scope'
+  | 'company.integrations.connections.columns.key'
+  | 'company.integrations.connections.columns.lastUsed'
+  | 'company.integrations.connections.columns.status'
+  | 'company.integrations.connections.open'
+  | 'company.integrations.connections.mapping'
+  | 'company.integrations.connections.never'
+  | 'company.integrations.type.CSV_API'
+  | 'company.integrations.type.JSON_API'
+  | 'company.integrations.type.CSV'
+  | 'company.integrations.typeOption.CSV_API'
+  | 'company.integrations.typeOption.JSON_API'
+  | 'company.integrations.typeOption.CSV'
+  | 'company.integrations.scope.OFFERS'
+  | 'company.integrations.scope.RECEIPTS'
+  | 'company.integrations.scope.ORDERS'
+  | 'company.integrations.scopeOption.OFFERS'
+  | 'company.integrations.scopeOption.RECEIPTS'
+  | 'company.integrations.scopeOption.ORDERS'
+  | 'company.integrations.kind.OFFERS'
+  | 'company.integrations.kind.RECEIPTS'
+  | 'company.integrations.kind.ORDERS'
+  | 'company.integrations.status.ACTIVE'
+  | 'company.integrations.status.REVOKED'
+  | 'company.integrations.recent.title'
+  | 'company.integrations.recent.empty'
+  | 'company.integrations.recent.meta_one'
+  | 'company.integrations.recent.meta'
+  | 'company.integrations.recent.meta_few'
+  | 'company.integrations.recent.meta_many'
+  | 'company.integrations.recent.meta_other'
+  | 'company.integrations.recent.open'
+  | 'company.integrations.importStatus.withErrors'
+  | 'company.integrations.importStatus.withErrorsShort'
+  | 'company.integrations.importStatus.done'
+  | 'company.integrations.newDialog.title'
+  | 'company.integrations.newDialog.description'
+  | 'company.integrations.newDialog.name'
+  | 'company.integrations.newDialog.type'
+  | 'company.integrations.newDialog.typeHint'
+  | 'company.integrations.newDialog.scopes'
+  | 'company.integrations.newDialog.submit'
+  | 'company.integrations.newDialog.validation.name'
+  | 'company.integrations.newDialog.validation.scopes'
+  | 'company.integrations.keyDialog.title'
+  | 'company.integrations.keyDialog.description'
+  | 'company.integrations.keyDialog.warningTitle'
+  | 'company.integrations.keyDialog.warningText'
+  | 'company.integrations.keyDialog.keyLabel'
+  | 'company.integrations.keyDialog.copy'
+  | 'company.integrations.keyDialog.copied'
+  | 'company.integrations.keyDialog.confirm'
+  | 'company.integrations.importDialog.title'
+  | 'company.integrations.importDialog.description'
+  | 'company.integrations.importDialog.connection'
+  | 'company.integrations.importDialog.kind'
+  | 'company.integrations.importDialog.file'
+  | 'company.integrations.importDialog.fileMeta_one'
+  | 'company.integrations.importDialog.fileMeta'
+  | 'company.integrations.importDialog.fileMeta_few'
+  | 'company.integrations.importDialog.fileMeta_many'
+  | 'company.integrations.importDialog.fileMeta_other'
+  | 'company.integrations.importDialog.fileRequired'
+  | 'company.integrations.importDialog.key'
+  | 'company.integrations.importDialog.keyHint'
+  | 'company.integrations.importDialog.dryRun'
+  | 'company.integrations.importDialog.submit'
+  | 'company.integrations.importDialog.badType.title'
+  | 'company.integrations.importDialog.badType.description'
+  | 'company.integrations.importDialog.tooLarge.title'
+  | 'company.integrations.importDialog.tooLarge.description'
+  | 'company.integrations.importDialog.noConnection.title'
+  | 'company.integrations.importDialog.noConnection.description'
+  | 'company.connection.back'
+  | 'company.connection.meta'
+  | 'company.connection.revoke'
+  | 'company.connection.mapping'
+  | 'company.connection.importFile'
+  | 'company.connection.loadError'
+  | 'company.connection.history.title'
+  | 'company.connection.history.tableLabel'
+  | 'company.connection.history.empty'
+  | 'company.connection.history.columns.file'
+  | 'company.connection.history.columns.type'
+  | 'company.connection.history.columns.date'
+  | 'company.connection.history.columns.rows'
+  | 'company.connection.history.columns.errors'
+  | 'company.connection.history.columns.status'
+  | 'company.connection.history.open'
+  | 'company.connection.key.title'
+  | 'company.connection.key.key'
+  | 'company.connection.key.role'
+  | 'company.connection.key.scope'
+  | 'company.connection.key.scopeRead'
+  | 'company.connection.key.limit'
+  | 'company.connection.key.limitValue'
+  | 'company.connection.key.note'
+  | 'company.connection.revokeDialog.title'
+  | 'company.connection.revokeDialog.description'
+  | 'company.connection.revokeDialog.confirm'
+  | 'company.connection.revokeDialog.cancel'
+  | 'company.connection.revokeDialog.done'
+  | 'company.mapping.title'
+  | 'company.mapping.meta'
+  | 'company.mapping.save'
+  | 'company.mapping.saved'
+  | 'company.mapping.loadError'
+  | 'company.mapping.columns.title'
+  | 'company.mapping.columns.tableLabel'
+  | 'company.mapping.columns.column'
+  | 'company.mapping.columns.field'
+  | 'company.mapping.columns.rule'
+  | 'company.mapping.columns.example'
+  | 'company.mapping.columns.fieldSelect'
+  | 'company.mapping.field.externalSku'
+  | 'company.mapping.field.offerName'
+  | 'company.mapping.field.gtin'
+  | 'company.mapping.field.netPrice'
+  | 'company.mapping.field.moq'
+  | 'company.mapping.field.warehouse'
+  | 'company.mapping.rule.single'
+  | 'company.mapping.rule.catalogCheck'
+  | 'company.mapping.rule.decimalComma'
+  | 'company.mapping.rule.integer'
+  | 'company.mapping.rule.warehouseCode'
+  | 'company.mapping.duplicate'
+  | 'company.mapping.match.title'
+  | 'company.mapping.match.matched'
+  | 'company.mapping.match.newOffers'
+  | 'company.mapping.match.missingGtin'
+  | 'company.mapping.match.coverage'
+  | 'company.mapping.preview.title'
+  | 'company.mapping.preview.text'
+  | 'company.importReport.title'
+  | 'company.importReport.downloadErrors'
+  | 'company.importReport.retry'
+  | 'company.importReport.loadError'
+  | 'company.importReport.csvFile'
+  | 'company.importReport.dryRun'
+  | 'company.importReport.banner.running.title'
+  | 'company.importReport.banner.running.text'
+  | 'company.importReport.banner.stage.VALIDATING'
+  | 'company.importReport.banner.stage.APPLYING'
+  | 'company.importReport.banner.stage.RECEIVED'
+  | 'company.importReport.banner.withErrors.title'
+  | 'company.importReport.banner.withErrors.text'
+  | 'company.importReport.banner.rejected.title'
+  | 'company.importReport.banner.rejected.text'
+  | 'company.importReport.banner.failed.title'
+  | 'company.importReport.banner.failed.text'
+  | 'company.importReport.kpi.label'
+  | 'company.importReport.kpi.created'
+  | 'company.importReport.kpi.createdNote'
+  | 'company.importReport.kpi.updated'
+  | 'company.importReport.kpi.updatedNote'
+  | 'company.importReport.kpi.skipped'
+  | 'company.importReport.kpi.skippedNote'
+  | 'company.importReport.kpi.errors'
+  | 'company.importReport.kpi.errorsNote'
+  | 'company.importReport.issues.title'
+  | 'company.importReport.issues.description'
+  | 'company.importReport.issues.tableLabel'
+  | 'company.importReport.issues.columns.row'
+  | 'company.importReport.issues.columns.sku'
+  | 'company.importReport.issues.columns.code'
+  | 'company.importReport.issues.columns.description'
+  | 'company.importReport.issues.columns.fix'
+  | 'company.importReport.issues.details'
+  | 'company.importReport.csv.row'
+  | 'company.importReport.csv.sku'
+  | 'company.importReport.csv.column'
+  | 'company.importReport.csv.code'
+  | 'company.importReport.csv.description'
+  | 'company.importReport.csv.fix'
+  | 'company.importReport.rowDialog.title'
+  | 'company.importReport.rowDialog.description'
+  | 'company.webhooks.title'
+  | 'company.webhooks.subtitle'
+  | 'company.webhooks.log'
+  | 'company.webhooks.new'
+  | 'company.webhooks.tableLabel'
+  | 'company.webhooks.loadError'
+  | 'company.webhooks.emptyTitle'
+  | 'company.webhooks.columns.url'
+  | 'company.webhooks.columns.events'
+  | 'company.webhooks.columns.lastDelivery'
+  | 'company.webhooks.columns.status'
+  | 'company.webhooks.lastDelivery'
+  | 'company.webhooks.status.ACTIVE'
+  | 'company.webhooks.status.RETRYING'
+  | 'company.webhooks.status.DISABLED'
+  | 'company.webhooks.actions.test'
+  | 'company.webhooks.actions.log'
+  | 'company.webhooks.actions.secret'
+  | 'company.webhooks.actions.edit'
+  | 'company.webhooks.recent.title'
+  | 'company.webhooks.recent.empty'
+  | 'company.webhooks.resent'
+  | 'company.webhooks.dialog.titleNew'
+  | 'company.webhooks.dialog.titleEdit'
+  | 'company.webhooks.dialog.description'
+  | 'company.webhooks.dialog.url'
+  | 'company.webhooks.dialog.urlHint'
+  | 'company.webhooks.dialog.events'
+  | 'company.webhooks.dialog.submit'
+  | 'company.webhooks.dialog.saved'
+  | 'company.webhooks.dialog.validation.url'
+  | 'company.webhooks.dialog.validation.events'
+  | 'company.webhooks.testDialog.title'
+  | 'company.webhooks.testDialog.event'
+  | 'company.webhooks.testDialog.submit'
+  | 'company.webhooks.testDialog.close'
+  | 'company.webhooks.testDialog.okTitle'
+  | 'company.webhooks.testDialog.okText'
+  | 'company.webhooks.testDialog.failTitle'
+  | 'company.webhooks.testDialog.failText'
+  | 'company.webhooks.testDialog.response'
+  | 'company.webhooks.testDialog.responseEmpty'
+  | 'company.webhooks.secretDialog.title'
+  | 'company.webhooks.secretDialog.description'
+  | 'company.webhooks.secretDialog.secret'
+  | 'company.webhooks.secretDialog.secretHint'
+  | 'company.webhooks.secretDialog.verification'
+  | 'company.webhooks.secretDialog.algorithm'
+  | 'company.webhooks.secretDialog.content'
+  | 'company.webhooks.secretDialog.tolerance'
+  | 'company.webhooks.secretDialog.toleranceValue'
+  | 'company.webhooks.secretDialog.header'
+  | 'company.webhooks.secretDialog.rotationNote'
+  | 'company.webhooks.secretDialog.rotate'
+  | 'company.webhooks.secretDialog.copy'
+  | 'company.webhooks.secretDialog.copied'
+  | 'company.webhooks.secretDialog.rotated'
+  | 'company.webhooks.secretDialog.confirm.title'
+  | 'company.webhooks.secretDialog.confirm.description'
+  | 'company.webhooks.secretDialog.confirm.confirm'
+  | 'company.webhooks.secretDialog.confirm.cancel'
+  | 'company.deliveryLog.title'
+  | 'company.deliveryLog.subtitle'
+  | 'company.deliveryLog.back'
+  | 'company.deliveryLog.resend'
+  | 'company.deliveryLog.resendHint'
+  | 'company.deliveryLog.resent_one'
+  | 'company.deliveryLog.resent'
+  | 'company.deliveryLog.resent_few'
+  | 'company.deliveryLog.resent_many'
+  | 'company.deliveryLog.resent_other'
+  | 'company.deliveryLog.tableLabel'
+  | 'company.deliveryLog.loadError'
+  | 'company.deliveryLog.emptyTitle'
+  | 'company.deliveryLog.emptyFilteredTitle'
+  | 'company.deliveryLog.clearFilters'
+  | 'company.deliveryLog.itemLabel'
+  | 'company.deliveryLog.filters.search'
+  | 'company.deliveryLog.filters.status'
+  | 'company.deliveryLog.filters.statusAll'
+  | 'company.deliveryLog.filters.event'
+  | 'company.deliveryLog.filters.period'
+  | 'company.deliveryLog.filters.period7'
+  | 'company.deliveryLog.filters.period1'
+  | 'company.deliveryLog.filters.period30'
+  | 'company.deliveryLog.filters.view'
+  | 'company.deliveryLog.filters.viewAll'
+  | 'company.deliveryLog.filters.viewProblems'
+  | 'company.deliveryLog.filters.all'
+  | 'company.deliveryLog.columns.time'
+  | 'company.deliveryLog.columns.event'
+  | 'company.deliveryLog.columns.url'
+  | 'company.deliveryLog.columns.code'
+  | 'company.deliveryLog.columns.attempt'
+  | 'company.deliveryLog.columns.duration'
+  | 'company.deliveryLog.columns.status'
+  | 'company.deliveryLog.attempt'
+  | 'company.deliveryLog.status.DELIVERED'
+  | 'company.deliveryLog.status.RETRYING'
+  | 'company.deliveryLog.status.RETRYING_plain'
+  | 'company.deliveryLog.status.FAILED'
+  | 'company.deliveryLog.selectRow'
+  | 'company.exports.title'
+  | 'company.exports.subtitle'
+  | 'company.exports.create'
+  | 'company.exports.ready'
+  | 'company.exports.download'
+  | 'company.exports.loadError'
+  | 'company.exports.emptyTitle'
+  | 'company.exports.form.title'
+  | 'company.exports.form.kind'
+  | 'company.exports.form.period'
+  | 'company.exports.form.format'
+  | 'company.exports.kindOption.INVOICES'
+  | 'company.exports.kindOption.ORDERS'
+  | 'company.exports.kindOption.STOCK'
+  | 'company.exports.kind.INVOICES'
+  | 'company.exports.kind.ORDERS'
+  | 'company.exports.kind.STOCK'
+  | 'company.exports.history.title'
+  | 'company.exports.history.tableLabel'
+  | 'company.exports.history.columns.file'
+  | 'company.exports.history.columns.kind'
+  | 'company.exports.history.columns.period'
+  | 'company.exports.history.columns.created'
+  | 'company.exports.history.columns.size'
+  | 'company.exports.history.columns.status'
+  | 'company.exports.history.ready'
+  | 'company.exports.csv.document'
+  | 'company.exports.csv.date'
+  | 'company.exports.csv.counterparty'
+  | 'company.exports.csv.net'
   | 'driver.nav.today'
   | 'driver.nav.map'
   | 'driver.nav.documents'
@@ -12138,6 +16601,12 @@ export type TranslationPath =
   | 'warehouse.nav.dispatches'
   | 'warehouse.nav.stock'
   | 'warehouse.nav.loading'
+  | 'warehouse.nav.receipts'
+  | 'warehouse.nav.stocktakes'
+  | 'warehouse.nav.warehouses'
+  | 'warehouse.nav.batches'
+  | 'warehouse.nav.transfers'
+  | 'warehouse.nav.rebalance'
   | 'warehouse.crumbs.loading'
   | 'warehouse.crumbs.fulfillment'
   | 'warehouse.common.pcs'
@@ -12170,6 +16639,20 @@ export type TranslationPath =
   | 'warehouse.errors.HU_REQUIRED.description'
   | 'warehouse.errors.NOTHING_TO_PACK.title'
   | 'warehouse.errors.NOTHING_TO_PACK.description'
+  | 'warehouse.errors.GEO_MISSING.title'
+  | 'warehouse.errors.GEO_MISSING.description'
+  | 'warehouse.errors.DOCUMENT_INVALID.title'
+  | 'warehouse.errors.DOCUMENT_INVALID.description'
+  | 'warehouse.errors.COSTING_PERIOD_CLOSED.title'
+  | 'warehouse.errors.COSTING_PERIOD_CLOSED.description'
+  | 'warehouse.errors.DOCUMENT_ALREADY_POSTED.title'
+  | 'warehouse.errors.DOCUMENT_ALREADY_POSTED.description'
+  | 'warehouse.errors.STOCKTAKE_SHORTAGE_RESERVED.title'
+  | 'warehouse.errors.STOCKTAKE_SHORTAGE_RESERVED.description'
+  | 'warehouse.errors.TRANSFER_NOT_INSERTABLE.title'
+  | 'warehouse.errors.TRANSFER_NOT_INSERTABLE.description'
+  | 'warehouse.errors.PROPOSAL_STALE.title'
+  | 'warehouse.errors.PROPOSAL_STALE.description'
   | 'warehouse.errors.generic.title'
   | 'warehouse.errors.generic.description'
   | 'warehouse.documents.pickList'
@@ -12444,7 +16927,689 @@ export type TranslationPath =
   | 'warehouse.signatures.done'
   | 'warehouse.signatures.doneShort'
   | 'warehouse.signatures.loadedValue'
-  | 'warehouse.signatures.documents';
+  | 'warehouse.signatures.documents'
+  | 'warehouse.warehouses.crumb'
+  | 'warehouse.warehouses.title'
+  | 'warehouse.warehouses.subtitle_one'
+  | 'warehouse.warehouses.subtitle'
+  | 'warehouse.warehouses.subtitle_few'
+  | 'warehouse.warehouses.subtitle_many'
+  | 'warehouse.warehouses.subtitle_other'
+  | 'warehouse.warehouses.add'
+  | 'warehouse.warehouses.edit'
+  | 'warehouse.warehouses.showTable'
+  | 'warehouse.warehouses.showMap'
+  | 'warehouse.warehouses.mapLabel'
+  | 'warehouse.warehouses.tableLabel'
+  | 'warehouse.warehouses.empty'
+  | 'warehouse.warehouses.geoBanner.title'
+  | 'warehouse.warehouses.geoBanner.description'
+  | 'warehouse.warehouses.columns.code'
+  | 'warehouse.warehouses.columns.name'
+  | 'warehouse.warehouses.columns.address'
+  | 'warehouse.warehouses.columns.docks'
+  | 'warehouse.warehouses.columns.hours'
+  | 'warehouse.warehouses.columns.stockValue'
+  | 'warehouse.warehouses.columns.fill'
+  | 'warehouse.warehouses.dialog.title'
+  | 'warehouse.warehouses.dialog.newDescription'
+  | 'warehouse.warehouses.dialog.save'
+  | 'warehouse.warehouses.dialog.saved'
+  | 'warehouse.warehouses.dialog.code'
+  | 'warehouse.warehouses.dialog.codeHint'
+  | 'warehouse.warehouses.dialog.codeInvalid'
+  | 'warehouse.warehouses.dialog.codeTaken'
+  | 'warehouse.warehouses.dialog.name'
+  | 'warehouse.warehouses.dialog.address'
+  | 'warehouse.warehouses.dialog.addressPlaceholder'
+  | 'warehouse.warehouses.dialog.docks'
+  | 'warehouse.warehouses.dialog.hours'
+  | 'warehouse.warehouses.dialog.zones'
+  | 'warehouse.warehouses.dialog.zonesPlaceholder'
+  | 'warehouse.warehouses.dialog.required'
+  | 'warehouse.warehouses.dialog.fixPin'
+  | 'warehouse.warehouses.dialog.pinSet'
+  | 'warehouse.warehouses.dialog.pinMissing'
+  | 'warehouse.warehouses.dialog.pinAuto'
+  | 'warehouse.warehouses.dialog.lat'
+  | 'warehouse.warehouses.dialog.lng'
+  | 'warehouse.warehouses.dialog.coordInvalid'
+  | 'warehouse.warehouses.dialog.geoMissing.title'
+  | 'warehouse.warehouses.dialog.geoMissing.description'
+  | 'warehouse.batches.crumb'
+  | 'warehouse.batches.title'
+  | 'warehouse.batches.subtitle'
+  | 'warehouse.batches.tableLabel'
+  | 'warehouse.batches.empty'
+  | 'warehouse.batches.downloading'
+  | 'warehouse.batches.status.ACTIVE'
+  | 'warehouse.batches.status.AVAILABLE'
+  | 'warehouse.batches.status.EXPIRING'
+  | 'warehouse.batches.status.BLOCKED'
+  | 'warehouse.batches.status.CONSUMED'
+  | 'warehouse.batches.columns.batch'
+  | 'warehouse.batches.columns.product'
+  | 'warehouse.batches.columns.warehouse'
+  | 'warehouse.batches.columns.receipt'
+  | 'warehouse.batches.columns.expires'
+  | 'warehouse.batches.columns.onHand'
+  | 'warehouse.batches.columns.unitCost'
+  | 'warehouse.batches.columns.status'
+  | 'warehouse.batches.actions.trace'
+  | 'warehouse.batches.actions.block'
+  | 'warehouse.batches.filters.search'
+  | 'warehouse.batches.filters.warehouse'
+  | 'warehouse.batches.filters.warehouseChip'
+  | 'warehouse.batches.filters.all'
+  | 'warehouse.batches.filters.expiry'
+  | 'warehouse.batches.filters.anyExpiry'
+  | 'warehouse.batches.filters.expiring'
+  | 'warehouse.batches.filters.expiringOption'
+  | 'warehouse.batches.filters.status'
+  | 'warehouse.batches.filters.statusChip'
+  | 'warehouse.batches.filters.clear'
+  | 'warehouse.batches.block.title'
+  | 'warehouse.batches.block.description'
+  | 'warehouse.batches.block.submit'
+  | 'warehouse.batches.block.done'
+  | 'warehouse.batches.block.scope'
+  | 'warehouse.batches.block.all'
+  | 'warehouse.batches.block.part'
+  | 'warehouse.batches.block.partHint'
+  | 'warehouse.batches.block.quantity'
+  | 'warehouse.batches.block.quantityHint'
+  | 'warehouse.batches.block.reason'
+  | 'warehouse.batches.block.reasonPlaceholder'
+  | 'warehouse.batches.block.reasonRequired'
+  | 'warehouse.batches.block.note'
+  | 'warehouse.batches.block.notePlaceholder'
+  | 'warehouse.batches.block.hint'
+  | 'warehouse.batches.block.reasons.QUALITY_CLAIM'
+  | 'warehouse.batches.block.reasons.QUALITY_CONTROL'
+  | 'warehouse.batches.block.reasons.DAMAGE'
+  | 'warehouse.batches.block.reasons.EXPIRY'
+  | 'warehouse.batches.block.reasons.OTHER'
+  | 'warehouse.batches.recall.title'
+  | 'warehouse.batches.recall.description'
+  | 'warehouse.batches.recall.close'
+  | 'warehouse.batches.recall.download'
+  | 'warehouse.batches.recall.submit'
+  | 'warehouse.batches.recall.tableLabel'
+  | 'warehouse.batches.recall.noRecipients'
+  | 'warehouse.batches.recall.transferTarget'
+  | 'warehouse.batches.recall.delivered'
+  | 'warehouse.batches.recall.inTransit'
+  | 'warehouse.batches.recall.inWarehouse'
+  | 'warehouse.batches.recall.blockReason'
+  | 'warehouse.batches.recall.columns.order'
+  | 'warehouse.batches.recall.columns.buyer'
+  | 'warehouse.batches.recall.columns.document'
+  | 'warehouse.batches.recall.columns.quantity'
+  | 'warehouse.batches.recall.columns.status'
+  | 'warehouse.batches.recall.notice_one'
+  | 'warehouse.batches.recall.notice'
+  | 'warehouse.batches.recall.notice_few'
+  | 'warehouse.batches.recall.notice_many'
+  | 'warehouse.batches.recall.notice_other'
+  | 'warehouse.batches.recall.remaining'
+  | 'warehouse.batches.recall.done_one'
+  | 'warehouse.batches.recall.done'
+  | 'warehouse.batches.recall.done_few'
+  | 'warehouse.batches.recall.done_many'
+  | 'warehouse.batches.recall.done_other'
+  | 'warehouse.batches.trace.back'
+  | 'warehouse.batches.trace.title'
+  | 'warehouse.batches.trace.expires'
+  | 'warehouse.batches.trace.noExpiry'
+  | 'warehouse.batches.trace.export'
+  | 'warehouse.batches.trace.recall'
+  | 'warehouse.batches.trace.movements'
+  | 'warehouse.batches.trace.blocked.title'
+  | 'warehouse.batches.trace.blocked.partial'
+  | 'warehouse.batches.trace.blocked.description'
+  | 'warehouse.batches.trace.blocked.noReason'
+  | 'warehouse.batches.trace.consumed.title'
+  | 'warehouse.batches.trace.consumed.description'
+  | 'warehouse.batches.trace.kpi.label'
+  | 'warehouse.batches.trace.kpi.received'
+  | 'warehouse.batches.trace.kpi.issued'
+  | 'warehouse.batches.trace.kpi.issuedNote_one'
+  | 'warehouse.batches.trace.kpi.issuedNote'
+  | 'warehouse.batches.trace.kpi.issuedNote_few'
+  | 'warehouse.batches.trace.kpi.issuedNote_many'
+  | 'warehouse.batches.trace.kpi.issuedNote_other'
+  | 'warehouse.batches.trace.kpi.onHand'
+  | 'warehouse.batches.trace.kpi.location'
+  | 'warehouse.batches.trace.kpi.unitCost'
+  | 'warehouse.batches.trace.kpi.costPending'
+  | 'warehouse.batches.trace.kpi.costCorrected_one'
+  | 'warehouse.batches.trace.kpi.costCorrected'
+  | 'warehouse.batches.trace.kpi.costCorrected_few'
+  | 'warehouse.batches.trace.kpi.costCorrected_many'
+  | 'warehouse.batches.trace.kpi.costCorrected_other'
+  | 'warehouse.batches.trace.kpi.costFromReceipt'
+  | 'warehouse.batches.trace.graph.title'
+  | 'warehouse.batches.trace.graph.hint'
+  | 'warehouse.batches.trace.graph.empty'
+  | 'warehouse.batches.trace.node.receipt'
+  | 'warehouse.batches.trace.node.batch'
+  | 'warehouse.batches.trace.columns.date'
+  | 'warehouse.batches.trace.columns.document'
+  | 'warehouse.batches.trace.columns.target'
+  | 'warehouse.batches.trace.columns.quantity'
+  | 'warehouse.batches.trace.columns.balance'
+  | 'warehouse.batches.trace.columns.unitCost'
+  | 'warehouse.orderTrace.crumb'
+  | 'warehouse.orderTrace.title'
+  | 'warehouse.orderTrace.graph'
+  | 'warehouse.orderTrace.table'
+  | 'warehouse.orderTrace.lines_one'
+  | 'warehouse.orderTrace.lines'
+  | 'warehouse.orderTrace.lines_few'
+  | 'warehouse.orderTrace.lines_many'
+  | 'warehouse.orderTrace.lines_other'
+  | 'warehouse.orderTrace.empty.title'
+  | 'warehouse.orderTrace.empty.description'
+  | 'warehouse.orderTrace.node.order_one'
+  | 'warehouse.orderTrace.node.order'
+  | 'warehouse.orderTrace.node.order_few'
+  | 'warehouse.orderTrace.node.order_many'
+  | 'warehouse.orderTrace.node.order_other'
+  | 'warehouse.orderTrace.node.issue'
+  | 'warehouse.orderTrace.node.receipt'
+  | 'warehouse.orderTrace.columns.line'
+  | 'warehouse.orderTrace.columns.quantity'
+  | 'warehouse.orderTrace.columns.batch'
+  | 'warehouse.orderTrace.columns.receipt'
+  | 'warehouse.orderTrace.columns.supplier'
+  | 'warehouse.stockDocs.back'
+  | 'warehouse.stockDocs.crumbs.list'
+  | 'warehouse.stockDocs.crumbs.new'
+  | 'warehouse.stockDocs.status.DRAFT'
+  | 'warehouse.stockDocs.status.POSTED'
+  | 'warehouse.stockDocs.status.CANCELLED'
+  | 'warehouse.stockDocs.types.PZ'
+  | 'warehouse.stockDocs.types.PZK'
+  | 'warehouse.stockDocs.types.WZ'
+  | 'warehouse.stockDocs.types.MM'
+  | 'warehouse.stockDocs.types.RW'
+  | 'warehouse.stockDocs.types.PW'
+  | 'warehouse.stockDocs.types.INW'
+  | 'warehouse.stockDocs.errors.DOCUMENT_INVALID.title'
+  | 'warehouse.stockDocs.errors.DOCUMENT_INVALID.row.quantity'
+  | 'warehouse.stockDocs.errors.DOCUMENT_INVALID.row.required'
+  | 'warehouse.stockDocs.errors.DOCUMENT_INVALID.row.default'
+  | 'warehouse.stockDocs.errors.DOCUMENT_INVALID.plain.empty'
+  | 'warehouse.stockDocs.errors.DOCUMENT_INVALID.plain.target'
+  | 'warehouse.stockDocs.errors.DOCUMENT_INVALID.plain.correction'
+  | 'warehouse.stockDocs.errors.DOCUMENT_INVALID.plain.default'
+  | 'warehouse.stockDocs.errors.COSTING_PERIOD_CLOSED.title'
+  | 'warehouse.stockDocs.errors.COSTING_PERIOD_CLOSED.description'
+  | 'warehouse.stockDocs.errors.DOCUMENT_ALREADY_POSTED.title'
+  | 'warehouse.stockDocs.errors.DOCUMENT_ALREADY_POSTED.description'
+  | 'warehouse.stockDocs.errors.BATCH_ALREADY_CONSUMED.title'
+  | 'warehouse.stockDocs.errors.BATCH_ALREADY_CONSUMED.description'
+  | 'warehouse.stockDocs.list.title'
+  | 'warehouse.stockDocs.list.draftNumber'
+  | 'warehouse.stockDocs.list.exporting'
+  | 'warehouse.stockDocs.list.export'
+  | 'warehouse.stockDocs.list.correction'
+  | 'warehouse.stockDocs.list.new'
+  | 'warehouse.stockDocs.list.empty'
+  | 'warehouse.stockDocs.list.search'
+  | 'warehouse.stockDocs.list.note'
+  | 'warehouse.stockDocs.list.allWarehouses'
+  | 'warehouse.stockDocs.list.allPeriods'
+  | 'warehouse.stockDocs.list.columns.number'
+  | 'warehouse.stockDocs.list.columns.type'
+  | 'warehouse.stockDocs.list.columns.counterparty'
+  | 'warehouse.stockDocs.list.columns.date'
+  | 'warehouse.stockDocs.list.columns.lines'
+  | 'warehouse.stockDocs.list.columns.value'
+  | 'warehouse.stockDocs.list.columns.status'
+  | 'warehouse.stockDocs.list.actions.continue'
+  | 'warehouse.stockDocs.list.actions.open'
+  | 'warehouse.stockDocs.list.filters.type'
+  | 'warehouse.stockDocs.list.filters.status'
+  | 'warehouse.stockDocs.list.filters.warehouse'
+  | 'warehouse.stockDocs.list.filters.period'
+  | 'warehouse.stockDocs.list.filters.all'
+  | 'warehouse.stockDocs.list.filters.allLower'
+  | 'warehouse.stockDocs.list.filters.typeValue'
+  | 'warehouse.stockDocs.list.filters.statusValue'
+  | 'warehouse.stockDocs.list.filters.warehouseValue'
+  | 'warehouse.stockDocs.form.title.PZ'
+  | 'warehouse.stockDocs.form.title.RW'
+  | 'warehouse.stockDocs.form.title.PW'
+  | 'warehouse.stockDocs.form.title.MM'
+  | 'warehouse.stockDocs.form.title.PZK'
+  | 'warehouse.stockDocs.form.subtitle.PZ'
+  | 'warehouse.stockDocs.form.subtitle.internal'
+  | 'warehouse.stockDocs.form.saveDraft'
+  | 'warehouse.stockDocs.form.post'
+  | 'warehouse.stockDocs.form.postCorrection'
+  | 'warehouse.stockDocs.form.draftSaved'
+  | 'warehouse.stockDocs.form.tabs.RW'
+  | 'warehouse.stockDocs.form.tabs.PW'
+  | 'warehouse.stockDocs.form.tabs.MM'
+  | 'warehouse.stockDocs.pzk.subtitle'
+  | 'warehouse.stockDocs.pzk.subtitleEmpty'
+  | 'warehouse.stockDocs.pzk.header'
+  | 'warehouse.stockDocs.pzk.document'
+  | 'warehouse.stockDocs.pzk.documentPlaceholder'
+  | 'warehouse.stockDocs.pzk.kind'
+  | 'warehouse.stockDocs.pzk.kinds.TRANSPORT'
+  | 'warehouse.stockDocs.pzk.kinds.CUSTOMS'
+  | 'warehouse.stockDocs.pzk.kinds.INSURANCE'
+  | 'warehouse.stockDocs.pzk.kinds.OTHER'
+  | 'warehouse.stockDocs.pzk.amount'
+  | 'warehouse.stockDocs.pzk.key'
+  | 'warehouse.stockDocs.pzk.effect'
+  | 'warehouse.stockDocs.pzk.effectEmpty'
+  | 'warehouse.stockDocs.pzk.columns.batch'
+  | 'warehouse.stockDocs.pzk.columns.share'
+  | 'warehouse.stockDocs.pzk.columns.correction'
+  | 'warehouse.stockDocs.pzk.columns.newUnitCost'
+  | 'warehouse.stockDocs.pzk.columns.issued'
+  | 'warehouse.stockDocs.pzk.columns.stock'
+  | 'warehouse.stockDocs.pzk.issuedValue_one'
+  | 'warehouse.stockDocs.pzk.issuedValue'
+  | 'warehouse.stockDocs.pzk.issuedValue_few'
+  | 'warehouse.stockDocs.pzk.issuedValue_many'
+  | 'warehouse.stockDocs.pzk.issuedValue_other'
+  | 'warehouse.stockDocs.pzk.issuedBanner.title'
+  | 'warehouse.stockDocs.pzk.issuedBanner.description'
+  | 'warehouse.stockDocs.pzk.issuedAlert.title'
+  | 'warehouse.stockDocs.pzk.issuedAlert.description'
+  | 'warehouse.stockDocs.pzk.orderNote'
+  | 'warehouse.stockDocs.line.title'
+  | 'warehouse.stockDocs.line.descriptionReceipt'
+  | 'warehouse.stockDocs.line.descriptionIssue'
+  | 'warehouse.stockDocs.line.save'
+  | 'warehouse.stockDocs.line.add'
+  | 'warehouse.stockDocs.line.scan'
+  | 'warehouse.stockDocs.line.offer'
+  | 'warehouse.stockDocs.line.offerPlaceholder'
+  | 'warehouse.stockDocs.line.batchSelect'
+  | 'warehouse.stockDocs.line.batchPlaceholder'
+  | 'warehouse.stockDocs.line.batchOption'
+  | 'warehouse.stockDocs.line.quantity'
+  | 'warehouse.stockDocs.line.available'
+  | 'warehouse.stockDocs.line.quantityInvalid'
+  | 'warehouse.stockDocs.line.price'
+  | 'warehouse.stockDocs.line.priceInvalid'
+  | 'warehouse.stockDocs.line.batchNo'
+  | 'warehouse.stockDocs.line.unitCost'
+  | 'warehouse.stockDocs.line.expiresAt'
+  | 'warehouse.stockDocs.line.noExpiry'
+  | 'warehouse.stockDocs.line.hintReceipt'
+  | 'warehouse.stockDocs.line.hintIssue'
+  | 'warehouse.stockDocs.line.scanTitle'
+  | 'warehouse.stockDocs.line.scanDescription'
+  | 'warehouse.stockDocs.line.scanUnknown'
+  | 'warehouse.stockDocs.line.required'
+  | 'warehouse.stockDocs.line.added'
+  | 'warehouse.stockDocs.cost.title'
+  | 'warehouse.stockDocs.cost.description'
+  | 'warehouse.stockDocs.cost.save'
+  | 'warehouse.stockDocs.cost.add'
+  | 'warehouse.stockDocs.cost.kind'
+  | 'warehouse.stockDocs.cost.kinds.TRANSPORT'
+  | 'warehouse.stockDocs.cost.kinds.CUSTOMS'
+  | 'warehouse.stockDocs.cost.kinds.INSURANCE'
+  | 'warehouse.stockDocs.cost.kinds.OTHER'
+  | 'warehouse.stockDocs.cost.amount'
+  | 'warehouse.stockDocs.cost.amountInvalid'
+  | 'warehouse.stockDocs.cost.key'
+  | 'warehouse.stockDocs.cost.keys.weight.title'
+  | 'warehouse.stockDocs.cost.keys.weight.description'
+  | 'warehouse.stockDocs.cost.keys.value.title'
+  | 'warehouse.stockDocs.cost.keys.value.description'
+  | 'warehouse.stockDocs.cost.noLines'
+  | 'warehouse.stockDocs.cost.added'
+  | 'warehouse.stockDocs.costs.title'
+  | 'warehouse.stockDocs.costs.add'
+  | 'warehouse.stockDocs.costs.empty'
+  | 'warehouse.stockDocs.costs.kind'
+  | 'warehouse.stockDocs.costs.key'
+  | 'warehouse.stockDocs.costs.amount'
+  | 'warehouse.stockDocs.costs.keys.weight'
+  | 'warehouse.stockDocs.costs.keys.value'
+  | 'warehouse.stockDocs.lines.title'
+  | 'warehouse.stockDocs.lines.add'
+  | 'warehouse.stockDocs.lines.empty'
+  | 'warehouse.stockDocs.lines.product'
+  | 'warehouse.stockDocs.lines.batchExpiry'
+  | 'warehouse.stockDocs.lines.batch'
+  | 'warehouse.stockDocs.lines.quantity'
+  | 'warehouse.stockDocs.lines.price'
+  | 'warehouse.stockDocs.lines.unitCostWithCosts'
+  | 'warehouse.stockDocs.lines.unitCost'
+  | 'warehouse.stockDocs.lines.netValue'
+  | 'warehouse.stockDocs.lines.value'
+  | 'warehouse.stockDocs.lines.edit'
+  | 'warehouse.stockDocs.lines.remove'
+  | 'warehouse.stockDocs.receipt.header'
+  | 'warehouse.stockDocs.receipt.warehouse'
+  | 'warehouse.stockDocs.receipt.supplier'
+  | 'warehouse.stockDocs.receipt.supplierPlaceholder'
+  | 'warehouse.stockDocs.receipt.supplierDocNo'
+  | 'warehouse.stockDocs.receipt.supplierDocNoPlaceholder'
+  | 'warehouse.stockDocs.receipt.date'
+  | 'warehouse.stockDocs.summary.title'
+  | 'warehouse.stockDocs.summary.goods'
+  | 'warehouse.stockDocs.summary.costs'
+  | 'warehouse.stockDocs.summary.total'
+  | 'warehouse.stockDocs.summary.reconciliation'
+  | 'warehouse.stockDocs.summary.difference'
+  | 'warehouse.stockDocs.summary.note'
+  | 'warehouse.stockDocs.internal.header'
+  | 'warehouse.stockDocs.internal.source'
+  | 'warehouse.stockDocs.internal.warehouse'
+  | 'warehouse.stockDocs.internal.target'
+  | 'warehouse.stockDocs.internal.reason.RW'
+  | 'warehouse.stockDocs.internal.reason.PW'
+  | 'warehouse.stockDocs.internal.reasonPlaceholder'
+  | 'warehouse.stockDocs.internal.date.RW'
+  | 'warehouse.stockDocs.internal.date.PW'
+  | 'warehouse.stockDocs.internal.date.MM'
+  | 'warehouse.stockDocs.internal.transport'
+  | 'warehouse.stockDocs.internal.note.RW'
+  | 'warehouse.stockDocs.internal.note.PW'
+  | 'warehouse.stockDocs.internal.note.MM'
+  | 'warehouse.stockDocs.reasons.DAMAGE'
+  | 'warehouse.stockDocs.reasons.EXPIRED'
+  | 'warehouse.stockDocs.reasons.INTERNAL_USE'
+  | 'warehouse.stockDocs.reasons.SAMPLES'
+  | 'warehouse.stockDocs.reasons.PRODUCTION_RETURN'
+  | 'warehouse.stockDocs.reasons.SURPLUS'
+  | 'warehouse.stockDocs.reasons.REPACK'
+  | 'warehouse.stockDocs.transports.PLATFORM_TRIP'
+  | 'warehouse.stockDocs.transports.OWN'
+  | 'warehouse.stockDocs.post.title'
+  | 'warehouse.stockDocs.post.numbered'
+  | 'warehouse.stockDocs.post.unnumbered'
+  | 'warehouse.stockDocs.post.effect.PZK'
+  | 'warehouse.stockDocs.post.effect.receipt_one'
+  | 'warehouse.stockDocs.post.effect.receipt'
+  | 'warehouse.stockDocs.post.effect.receipt_few'
+  | 'warehouse.stockDocs.post.effect.receipt_many'
+  | 'warehouse.stockDocs.post.effect.receipt_other'
+  | 'warehouse.stockDocs.post.effect.issue_one'
+  | 'warehouse.stockDocs.post.effect.issue'
+  | 'warehouse.stockDocs.post.effect.issue_few'
+  | 'warehouse.stockDocs.post.effect.issue_many'
+  | 'warehouse.stockDocs.post.effect.issue_other'
+  | 'warehouse.stockDocs.post.confirm'
+  | 'warehouse.stockDocs.post.back'
+  | 'warehouse.stockDocs.post.done'
+  | 'warehouse.stockDocs.detail.createdBy'
+  | 'warehouse.stockDocs.detail.postedBy'
+  | 'warehouse.stockDocs.detail.storno'
+  | 'warehouse.stockDocs.detail.pdf'
+  | 'warehouse.stockDocs.detail.cancelled.title'
+  | 'warehouse.stockDocs.detail.cancelled.description'
+  | 'warehouse.stockDocs.detail.autoWz.title'
+  | 'warehouse.stockDocs.detail.autoWz.description'
+  | 'warehouse.stockDocs.detail.data'
+  | 'warehouse.stockDocs.detail.warehouse'
+  | 'warehouse.stockDocs.detail.target'
+  | 'warehouse.stockDocs.detail.date.receipt'
+  | 'warehouse.stockDocs.detail.date.issue'
+  | 'warehouse.stockDocs.detail.date.plain'
+  | 'warehouse.stockDocs.detail.value'
+  | 'warehouse.stockDocs.detail.createdByLabel'
+  | 'warehouse.stockDocs.detail.related'
+  | 'warehouse.stockDocs.detail.relatedKinds.correction'
+  | 'warehouse.stockDocs.detail.relatedKinds.corrected'
+  | 'warehouse.stockDocs.detail.relatedKinds.issue'
+  | 'warehouse.stockDocs.detail.relatedKinds.transfer'
+  | 'warehouse.stockDocs.detail.relatedKinds.receipt'
+  | 'warehouse.stockDocs.detail.relatedKinds.writeOff'
+  | 'warehouse.stockDocs.detail.noRelated'
+  | 'warehouse.stockDocs.detail.batches'
+  | 'warehouse.stockDocs.detail.correction'
+  | 'warehouse.stockDocs.storno.title'
+  | 'warehouse.stockDocs.storno.description'
+  | 'warehouse.stockDocs.storno.confirm'
+  | 'warehouse.stockDocs.storno.cancel'
+  | 'warehouse.stockDocs.storno.done'
+  | 'warehouse.stocktake.crumb'
+  | 'warehouse.stocktake.title'
+  | 'warehouse.stocktake.subtitle'
+  | 'warehouse.stocktake.new'
+  | 'warehouse.stocktake.empty'
+  | 'warehouse.stocktake.openSheet'
+  | 'warehouse.stocktake.columns.number'
+  | 'warehouse.stocktake.columns.scope'
+  | 'warehouse.stocktake.columns.startedAt'
+  | 'warehouse.stocktake.columns.positions'
+  | 'warehouse.stocktake.columns.differences'
+  | 'warehouse.stocktake.columns.status'
+  | 'warehouse.stocktake.scope.all'
+  | 'warehouse.stocktake.scope.zone'
+  | 'warehouse.stocktake.scope.zoneShort'
+  | 'warehouse.stocktake.newDialog.title'
+  | 'warehouse.stocktake.newDialog.description'
+  | 'warehouse.stocktake.newDialog.warehouse'
+  | 'warehouse.stocktake.newDialog.scope'
+  | 'warehouse.stocktake.newDialog.zoneOption_one'
+  | 'warehouse.stocktake.newDialog.zoneOption'
+  | 'warehouse.stocktake.newDialog.zoneOption_few'
+  | 'warehouse.stocktake.newDialog.zoneOption_many'
+  | 'warehouse.stocktake.newDialog.zoneOption_other'
+  | 'warehouse.stocktake.newDialog.allOption'
+  | 'warehouse.stocktake.newDialog.blind'
+  | 'warehouse.stocktake.newDialog.blindHint'
+  | 'warehouse.stocktake.newDialog.note'
+  | 'warehouse.stocktake.newDialog.submit'
+  | 'warehouse.stocktake.newDialog.started'
+  | 'warehouse.stocktake.sheet.back'
+  | 'warehouse.stocktake.sheet.title'
+  | 'warehouse.stocktake.sheet.meta_one'
+  | 'warehouse.stocktake.sheet.meta'
+  | 'warehouse.stocktake.sheet.meta_few'
+  | 'warehouse.stocktake.sheet.meta_many'
+  | 'warehouse.stocktake.sheet.meta_other'
+  | 'warehouse.stocktake.sheet.progress'
+  | 'warehouse.stocktake.sheet.progressValue'
+  | 'warehouse.stocktake.sheet.differences'
+  | 'warehouse.stocktake.sheet.columns.location'
+  | 'warehouse.stocktake.sheet.columns.batch'
+  | 'warehouse.stocktake.sheet.columns.product'
+  | 'warehouse.stocktake.sheet.columns.expected'
+  | 'warehouse.stocktake.sheet.columns.counted'
+  | 'warehouse.stocktake.sheet.columns.diff'
+  | 'warehouse.stocktake.sheet.columns.status'
+  | 'warehouse.stocktake.sheet.blindHidden'
+  | 'warehouse.stocktake.sheet.countFor'
+  | 'warehouse.stocktake.sheet.recountLine'
+  | 'warehouse.stocktake.sheet.moveReservation'
+  | 'warehouse.stocktake.sheet.reservationMoved'
+  | 'warehouse.stocktake.sheet.shortageReserved'
+  | 'warehouse.stocktake.sheet.postedBanner.title'
+  | 'warehouse.stocktake.sheet.postedBanner.text'
+  | 'warehouse.stocktake.sheet.countedBanner.title'
+  | 'warehouse.stocktake.sheet.countedBanner.text'
+  | 'warehouse.stocktake.sheet.countedBanner.recount'
+  | 'warehouse.stocktake.sheet.recount'
+  | 'warehouse.stocktake.sheet.save'
+  | 'warehouse.stocktake.sheet.approve'
+  | 'warehouse.stocktake.sheet.saved'
+  | 'warehouse.stocktake.sheet.archived'
+  | 'warehouse.stocktake.line.PENDING'
+  | 'warehouse.stocktake.line.MATCH'
+  | 'warehouse.stocktake.line.TOLERANCE'
+  | 'warehouse.stocktake.line.RECOUNT'
+  | 'warehouse.stocktake.line.RESERVED'
+  | 'warehouse.stocktake.line.CONFIRMED'
+  | 'warehouse.stocktake.post.title'
+  | 'warehouse.stocktake.post.description'
+  | 'warehouse.stocktake.post.shortages'
+  | 'warehouse.stocktake.post.surpluses'
+  | 'warehouse.stocktake.post.result'
+  | 'warehouse.stocktake.post.document'
+  | 'warehouse.stocktake.post.irreversible'
+  | 'warehouse.stocktake.post.irreversibleText'
+  | 'warehouse.stocktake.post.submit'
+  | 'warehouse.stocktake.post.done'
+  | 'warehouse.transfers.crumb'
+  | 'warehouse.transfers.title'
+  | 'warehouse.transfers.subtitle'
+  | 'warehouse.transfers.proposals'
+  | 'warehouse.transfers.new'
+  | 'warehouse.transfers.empty'
+  | 'warehouse.transfers.openDetails'
+  | 'warehouse.transfers.columns.number'
+  | 'warehouse.transfers.columns.route'
+  | 'warehouse.transfers.columns.product'
+  | 'warehouse.transfers.columns.quantity'
+  | 'warehouse.transfers.columns.trip'
+  | 'warehouse.transfers.columns.price'
+  | 'warehouse.transfers.columns.status'
+  | 'warehouse.transfers.newDialog.title'
+  | 'warehouse.transfers.newDialog.description'
+  | 'warehouse.transfers.newDialog.from'
+  | 'warehouse.transfers.newDialog.to'
+  | 'warehouse.transfers.newDialog.product'
+  | 'warehouse.transfers.newDialog.quantity'
+  | 'warehouse.transfers.newDialog.neededBy'
+  | 'warehouse.transfers.newDialog.estimate'
+  | 'warehouse.transfers.newDialog.priceByDelta'
+  | 'warehouse.transfers.newDialog.priceMin'
+  | 'warehouse.transfers.newDialog.submit'
+  | 'warehouse.transfers.newDialog.sent'
+  | 'warehouse.transfers.newDialog.maxQuantity_one'
+  | 'warehouse.transfers.newDialog.maxQuantity'
+  | 'warehouse.transfers.newDialog.maxQuantity_few'
+  | 'warehouse.transfers.newDialog.maxQuantity_many'
+  | 'warehouse.transfers.newDialog.maxQuantity_other'
+  | 'warehouse.transfers.newDialog.dateRequired'
+  | 'warehouse.transfers.newDialog.noStock'
+  | 'warehouse.transfers.discrepancyDialog.title'
+  | 'warehouse.transfers.discrepancyDialog.description_one'
+  | 'warehouse.transfers.discrepancyDialog.description'
+  | 'warehouse.transfers.discrepancyDialog.description_few'
+  | 'warehouse.transfers.discrepancyDialog.description_many'
+  | 'warehouse.transfers.discrepancyDialog.description_other'
+  | 'warehouse.transfers.discrepancyDialog.received'
+  | 'warehouse.transfers.discrepancyDialog.missing_one'
+  | 'warehouse.transfers.discrepancyDialog.missing'
+  | 'warehouse.transfers.discrepancyDialog.missing_few'
+  | 'warehouse.transfers.discrepancyDialog.missing_many'
+  | 'warehouse.transfers.discrepancyDialog.missing_other'
+  | 'warehouse.transfers.discrepancyDialog.note'
+  | 'warehouse.transfers.discrepancyDialog.submit'
+  | 'warehouse.transfers.discrepancyDialog.done'
+  | 'warehouse.transfers.cancelDialog.title'
+  | 'warehouse.transfers.cancelDialog.description'
+  | 'warehouse.transfers.cancelDialog.confirm'
+  | 'warehouse.transfers.cancelDialog.done'
+  | 'warehouse.transfers.detail.back'
+  | 'warehouse.transfers.detail.title'
+  | 'warehouse.transfers.detail.cancel'
+  | 'warehouse.transfers.detail.discrepancy'
+  | 'warehouse.transfers.detail.confirm'
+  | 'warehouse.transfers.detail.received'
+  | 'warehouse.transfers.detail.settlement'
+  | 'warehouse.transfers.detail.price'
+  | 'warehouse.transfers.detail.unitCost'
+  | 'warehouse.transfers.detail.unitCostValue'
+  | 'warehouse.transfers.detail.documents'
+  | 'warehouse.transfers.detail.mmOutPending'
+  | 'warehouse.transfers.detail.mmInPending'
+  | 'warehouse.transfers.detail.trip'
+  | 'warehouse.transfers.detail.vehicle'
+  | 'warehouse.transfers.detail.eta'
+  | 'warehouse.transfers.detail.noTrip'
+  | 'warehouse.transfers.detail.noTripNeededBy'
+  | 'warehouse.transfers.detail.timeline'
+  | 'warehouse.transfers.timeline.accepted'
+  | 'warehouse.transfers.timeline.proposed'
+  | 'warehouse.transfers.timeline.scheduled'
+  | 'warehouse.transfers.timeline.issued'
+  | 'warehouse.transfers.timeline.inTransit'
+  | 'warehouse.transfers.timeline.received'
+  | 'warehouse.transfers.timeline.receivedDiscrepancy'
+  | 'warehouse.transfers.timeline.tripRun'
+  | 'warehouse.transfers.timeline.awaitingTrip'
+  | 'warehouse.transfers.timeline.plan'
+  | 'warehouse.transfers.timeline.stopped.DISMISSED'
+  | 'warehouse.transfers.timeline.stopped.FAILED'
+  | 'warehouse.transfers.timeline.stopped.CANCELLED'
+  | 'warehouse.transfers.banner.inTransit.title'
+  | 'warehouse.transfers.banner.inTransit.text'
+  | 'warehouse.transfers.banner.discrepancy.title'
+  | 'warehouse.transfers.banner.discrepancy.text_one'
+  | 'warehouse.transfers.banner.discrepancy.text'
+  | 'warehouse.transfers.banner.discrepancy.text_few'
+  | 'warehouse.transfers.banner.discrepancy.text_many'
+  | 'warehouse.transfers.banner.discrepancy.text_other'
+  | 'warehouse.transfers.banner.failed.title'
+  | 'warehouse.transfers.banner.failed.text'
+  | 'warehouse.rebalance.crumb'
+  | 'warehouse.rebalance.back'
+  | 'warehouse.rebalance.title'
+  | 'warehouse.rebalance.subtitle'
+  | 'warehouse.rebalance.thresholdsButton'
+  | 'warehouse.rebalance.refresh'
+  | 'warehouse.rebalance.empty'
+  | 'warehouse.rebalance.donor'
+  | 'warehouse.rebalance.recipient'
+  | 'warehouse.rebalance.quantity'
+  | 'warehouse.rebalance.quantityAfter_one'
+  | 'warehouse.rebalance.quantityAfter'
+  | 'warehouse.rebalance.quantityAfter_few'
+  | 'warehouse.rebalance.quantityAfter_many'
+  | 'warehouse.rebalance.quantityAfter_other'
+  | 'warehouse.rebalance.cover_one'
+  | 'warehouse.rebalance.cover'
+  | 'warehouse.rebalance.cover_few'
+  | 'warehouse.rebalance.cover_many'
+  | 'warehouse.rebalance.cover_other'
+  | 'warehouse.rebalance.coverWithStock_one'
+  | 'warehouse.rebalance.coverWithStock'
+  | 'warehouse.rebalance.coverWithStock_few'
+  | 'warehouse.rebalance.coverWithStock_many'
+  | 'warehouse.rebalance.coverWithStock_other'
+  | 'warehouse.rebalance.benefit'
+  | 'warehouse.rebalance.price'
+  | 'warehouse.rebalance.validUntil'
+  | 'warehouse.rebalance.staleNote.title'
+  | 'warehouse.rebalance.staleNote.text'
+  | 'warehouse.rebalance.accept.open'
+  | 'warehouse.rebalance.accept.title'
+  | 'warehouse.rebalance.accept.benefit'
+  | 'warehouse.rebalance.accept.result'
+  | 'warehouse.rebalance.accept.note'
+  | 'warehouse.rebalance.accept.submit'
+  | 'warehouse.rebalance.accept.done'
+  | 'warehouse.rebalance.reject.open'
+  | 'warehouse.rebalance.reject.title'
+  | 'warehouse.rebalance.reject.description'
+  | 'warehouse.rebalance.reject.reason'
+  | 'warehouse.rebalance.reject.reasonPlaceholder'
+  | 'warehouse.rebalance.reject.reasons.PROMOTION'
+  | 'warehouse.rebalance.reject.reasons.RESERVED'
+  | 'warehouse.rebalance.reject.reasons.PRICE'
+  | 'warehouse.rebalance.reject.reasons.OTHER'
+  | 'warehouse.rebalance.reject.comment'
+  | 'warehouse.rebalance.reject.counter'
+  | 'warehouse.rebalance.reject.note'
+  | 'warehouse.rebalance.reject.submit'
+  | 'warehouse.rebalance.reject.done'
+  | 'warehouse.rebalance.thresholds.title'
+  | 'warehouse.rebalance.thresholds.description'
+  | 'warehouse.rebalance.thresholds.min'
+  | 'warehouse.rebalance.thresholds.max'
+  | 'warehouse.rebalance.thresholds.target'
+  | 'warehouse.rebalance.thresholds.days'
+  | 'warehouse.rebalance.thresholds.auto'
+  | 'warehouse.rebalance.thresholds.cancel'
+  | 'warehouse.rebalance.thresholds.save'
+  | 'warehouse.rebalance.thresholds.saved'
+  | 'warehouse.rebalance.thresholds.targetRange'
+  | 'warehouse.rebalance.thresholds.maxAboveMin';
 
 export type Locale = 'pl' | 'en' | 'ru';
 

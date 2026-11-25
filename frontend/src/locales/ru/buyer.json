@@ -302,190 +302,6 @@
         "underReview": "На рассмотрении"
       }
     },
-    "requests": {
-      "createCta": "Создать тендер RFQ",
-      "createCtaFirst": "Создать первый RFQ",
-      "mockNotice": "Демонстрационные данные. Включите рабочий режим для просмотра данных организации.",
-      "errorTitle": "Не удалось загрузить тендеры",
-      "errorDesc": "Проверьте подключение и повторите запрос.",
-      "retry": "Повторить",
-      "loading": "Загружаем тендеры…",
-      "filterAll": "Все тендеры",
-      "evaluateBids": "Оценить предложения ({{count}})",
-      "targetBudget": "Целевой бюджет",
-      "itemsCount": "Требуемый объём",
-      "itemsCountValue": "{{count}} позиций",
-      "deadline": "Срок поставки",
-      "deadlineNotSet": "Срок не указан",
-      "bidsReceived": "предложений получено",
-      "kpi": {
-        "open": "Открытые тендеры",
-        "openHint": "Ожидают предложений поставщиков",
-        "review": "На рассмотрении / Есть оферты",
-        "reviewHint": "Готовы к сравнительному анализу",
-        "awarded": "Успешно акцептованы",
-        "awardedHint": "Конвертированы в рабочие заказы PO"
-      },
-      "empty": {
-        "none": "Тендеров пока нет",
-        "filtered": "Нет тендеров с выбранным статусом",
-        "desc": "Создайте запрос котировок, чтобы пригласить поставщиков к участию."
-      },
-      "status": {
-        "DRAFT": "Черновик",
-        "OPEN": "Открыт",
-        "EVALUATION": "Есть предложения",
-        "AWARDED": "Присуждён",
-        "CLOSED": "Закрыт"
-      },
-      "bidStatus": {
-        "PENDING": "Ожидает решения",
-        "ACCEPTED": "Принято",
-        "REJECTED": "Отклонено"
-      },
-      "detail": {
-        "crumb": "Анализ тендера",
-        "backToList": "Все RFQ",
-        "supplierFallback": "Поставщик",
-        "notFound": "Тендер не найден",
-        "summaryHeading": "Параметры запроса",
-        "budget": "Бюджет",
-        "deliveryAddress": "Адрес доставки",
-        "deadline": "Срок подачи",
-        "notSpecified": "Не указан",
-        "bidsCount": "{{count}} предложений",
-        "itemsHeading": "Запрошенные позиции ({{count}})",
-        "noSpec": "В запросе нет спецификации.",
-        "itemCol": "Позиция",
-        "qtyCol": "Количество",
-        "substitutesCol": "Эквиваленты",
-        "substitutesAllowed": "Допускаются",
-        "substitutesNotAllowed": "Не допускаются",
-        "bidsHeading": "Предложения ({{count}})",
-        "noBidsYet": "Поставщики ещё не прислали предложения.",
-        "supplierCol": "Поставщик",
-        "amountCol": "Сумма",
-        "leadTimeCol": "Поставка",
-        "leadTimeDays": "{{days}} дн.",
-        "paymentTermsCol": "Условия оплаты",
-        "statusCol": "Статус",
-        "award": "Выбрать",
-        "awarded": "Выбрано",
-        "pricesByItem": "Цены по позициям",
-        "alternative": "эквивалент",
-        "itemFallback": "Позиция",
-        "noLineBreakdown": "Поставщик не передал разбивку по позициям.",
-        "noCategory": "Без категории",
-        "awardConfirmTitle": "Выбрать предложение?",
-        "awardConfirmDesc": "Тендер будет отмечен как присуждённый поставщику {{supplier}} на сумму {{amount}} {{currency}}. Заказ оформляется отдельно.",
-        "awardConfirm": "Подтвердить выбор",
-        "awardError": "Не удалось выбрать предложение."
-      },
-      "create": {
-        "crumb": "Новый тендер RFQ",
-        "backToRequests": "Назад к реестру тендеров RFQ",
-        "title": "Публикация тендера RFQ",
-        "subtitle": "Укажите требуемые товары, плановые объемы, ценовые лимиты и возможность предложения аналогов.",
-        "itemCountBadge": "Позиций в спецификации: {{count}}",
-        "sections": {
-          "scope": "Параметры тендера и условия логистики",
-          "category": "Категория и подкатегория",
-          "brands": "Требования к брендам и производителям",
-          "items": "Спецификация закупки"
-        },
-        "fields": {
-          "title": "Наименование тендера:",
-          "titlePlaceholder": "Например: Оптовая закупка европоддонов EPAL и стретч-пленки Q4/2026",
-          "deliveryLocation": "Логистический хаб назначения:",
-          "deadline": "Срок подачи предложений:",
-          "description": "Технические требования и условия поставки:",
-          "descriptionPlaceholder": "Укажите условия контракта, требуемые сертификаты (ISPM-15, ISO, CE), требования к разгрузочной рампе…",
-          "brands": "Предпочтительные бренды",
-          "brandsOptional": "(опционально — оставьте пустым для открытого тендера)",
-          "manufacturer": "Предпочтительный производитель",
-          "manufacturerOptional": "(опционально)"
-        },
-        "brands": {
-          "any": "Любые бренды (открытый тендер)",
-          "selectedCount": "Выбрано брендов: {{count}}",
-          "removeAria": "Убрать бренд {{name}}",
-          "searchPlaceholder": "Поиск бренда…",
-          "notFound": "Бренды не найдены",
-          "resetAll": "Сбросить все",
-          "done": "Готово",
-          "substitutesHint": "Поставщики других брендов могут подавать заявки как аналоги."
-        },
-        "category": {
-          "label": "Категория продукции:",
-          "subcategoryLabel": "Подкатегория:",
-          "all": "Все"
-        },
-        "manufacturer": {
-          "any": "Любой производитель (открытый тендер)"
-        },
-        "items": {
-          "hint": "Укажите конкретные позиции, необходимый объем, целевую цену и флаг разрешения аналогов.",
-          "add": "Добавить позицию",
-          "col": {
-            "item": "Артикул и наименование",
-            "qty": "Количество",
-            "price": "Целевая цена",
-            "total": "Сумма по позиции",
-            "substitute": "Аналог?"
-          },
-          "namePlaceholder": "Наименование товара",
-          "skuPlaceholder": "Артикул SKU",
-          "specPlaceholder": "Технические требования и допуски",
-          "yes": "Да",
-          "no": "Нет",
-          "countLabel": "Позиций в запросе:",
-          "budgetLabel": "Расчетный лимит бюджета:",
-          "aria": {
-            "name": "Наименование позиции {{index}}",
-            "sku": "Артикул позиции {{index}}",
-            "spec": "Технические требования позиции {{index}}",
-            "qty": "Количество, позиция {{index}}",
-            "unit": "Единица измерения, позиция {{index}}",
-            "price": "Целевая цена, позиция {{index}}",
-            "substitute": "Разрешить аналоги, позиция {{index}}",
-            "remove": "Удалить позицию {{index}}"
-          }
-        },
-        "substitutes": {
-          "title": "Политика предложения аналогов в B2B тендере",
-          "description": "При включении поставщики могут предлагать альтернативные позиции для строк с отметкой «Аналог». Требуется подтверждение технических параметров и сертификатов.",
-          "ariaLabel": "Разрешить аналоги для всего тендера"
-        },
-        "actions": {
-          "cancel": "Отмена",
-          "submit": "Опубликовать тендер ({{count}} поз.)",
-          "submitting": "Публикуем…"
-        },
-        "validation": {
-          "titleRequired": "Название тендера обязательно",
-          "categoryRequired": "Категория обязательна",
-          "deliveryRequired": "Пункт назначения обязателен",
-          "deadlineRequired": "Срок подачи заявок обязателен",
-          "skuRequired": "Артикул (SKU) обязателен",
-          "nameRequired": "Наименование позиции обязательно",
-          "qtyMin": "Количество должно быть не меньше 1",
-          "unitRequired": "Единица измерения обязательна",
-          "pricePositive": "Целевая цена должна быть положительной",
-          "minItems": "Тендер должен содержать хотя бы одну позицию",
-          "minItemsToast": "Тендер должен содержать хотя бы одну позицию",
-          "submitFailed": "Не удалось опубликовать тендер. Проверьте данные и повторите попытку."
-        },
-        "unit": {
-          "pcs": "шт",
-          "kg": "кг",
-          "rolls": "рулон",
-          "pallets": "паллета",
-          "m3": "м³",
-          "boxes": "короб",
-          "units": "ед."
-        }
-      }
-    },
     "menu": {
       "dashboard": "Dashboard",
       "catalog": "Catalog",
@@ -1088,6 +904,885 @@
       "delivered": "delivered {{time}}",
       "eta": "ETA {{time}}",
       "late": "+{{minutes}} min"
+    },
+    "rfq": {
+      "status": {
+        "DRAFT": "Draft",
+        "PUBLISHED": "Published",
+        "CLOSED": "Closed",
+        "NEGOTIATING": "Negotiating",
+        "AWARDED": "Awarded",
+        "CANCELLED": "Cancelled"
+      },
+      "common": {
+        "bids_one": "{{count}} bid",
+        "bids_few": "{{count}} bids",
+        "bids_many": "{{count}} bids",
+        "bids_other": "{{count}} bids",
+        "lines_one": "{{count}} line",
+        "lines_few": "{{count}} lines",
+        "lines_many": "{{count}} lines",
+        "lines_other": "{{count}} lines",
+        "of": "{{count}} of {{total}}",
+        "more": "More actions",
+        "cancel": "Cancel",
+        "close": "Close",
+        "yes": "yes",
+        "no": "no",
+        "notFound": "Request not found",
+        "notFoundText": "The request does not exist or you have no access to it."
+      },
+      "errors": {
+        "withCode": "{{title}} ({{status}} {{code}})",
+        "COMPANY_NOT_VERIFIED": {
+          "title": "Company not verified",
+          "description": "You can publish requests after KYB verification."
+        },
+        "RFQ_DEADLINE_TOO_SOON": {
+          "title": "The bid deadline is too short",
+          "description": "Set the deadline at least 24 hours after publication."
+        },
+        "RFQ_INCOMPLETE": {
+          "title": "The request is incomplete",
+          "description": "Enter a name and add at least one line."
+        },
+        "RFQ_NO_INVITATIONS": {
+          "title": "No invited sellers",
+          "description": "\"Invited only\" is selected but the list is empty — add sellers or change the scope."
+        },
+        "RFQ_INVALID_TRANSITION": {
+          "title": "This action is no longer possible",
+          "description": "The request status has changed. Refresh the page."
+        },
+        "RFQ_WEIGHTS_SUM_INVALID": {
+          "title": "Weights do not sum to 1.00",
+          "description": "Correct the weights — the ranking is recalculated after saving."
+        },
+        "COUNTER_ROUND_USED": {
+          "title": "The counter-offer round is already used",
+          "description": "Each request allows one negotiation round."
+        },
+        "COUNTER_PRICE_INVALID": {
+          "title": "Invalid price",
+          "description": "Your price must be lower than the bid price and greater than zero."
+        },
+        "COUNTER_EMPTY": {
+          "title": "Enter a price for at least one line",
+          "description": "The counter-offer covers only lines with a price."
+        },
+        "FREE_TEXT_UNMAPPED": {
+          "title": "Descriptive line without a product",
+          "description": "Choose a catalog product for \"{{name}}\"."
+        },
+        "BID_EXPIRED": {
+          "title": "Bid expired",
+          "description": "The bid of {{name}} is no longer valid — choose another one."
+        },
+        "SELLER_BLOCKED": {
+          "title": "Seller blocked",
+          "description": "Lines cannot be awarded to a blocked seller."
+        },
+        "SPLIT_NOT_ALLOWED": {
+          "title": "Split not allowed",
+          "description": "This request must be awarded as a whole to one seller."
+        }
+      },
+      "list": {
+        "title": "Requests for quotation",
+        "subtitle": "Collect bids from many sellers and award lines to the best ones",
+        "new": "New request",
+        "untitled": "Untitled request",
+        "search": "Search by name or number…",
+        "itemLabel": "requests",
+        "empty": "You have no requests for quotation",
+        "emptyText": "Create a request to collect bids from many sellers at once.",
+        "emptyFiltered": "No requests for the selected filters",
+        "kpi": {
+          "label": "Request metrics",
+          "active": "Active",
+          "activeHint_one": "{{count}} ends within 48 h",
+          "activeHint_few": "{{count}} end within 48 h",
+          "activeHint_many": "{{count}} end within 48 h",
+          "activeHint_other": "{{count}} end within 48 h",
+          "activeNone": "none ends within 48 h",
+          "bids": "Bids (30 days)",
+          "bidsHint": "avg. {{avg}} per request",
+          "savings": "Savings vs target",
+          "savingsHint": "awarded in {{year}}",
+          "drafts": "Drafts",
+          "draftsNone": "no drafts"
+        },
+        "filters": {
+          "status": "Status",
+          "deadline": "Deadline",
+          "category": "Category",
+          "deadlines": {
+            "h48": "Within 48 hours",
+            "d7": "Within 7 days",
+            "later": "Later",
+            "past": "Past deadline"
+          },
+          "view": "View: {{value}}",
+          "viewAll": "All",
+          "viewAction": "Need action",
+          "sort": "Sort: {{value}}",
+          "sortDeadline": "deadline",
+          "sortCreated": "created"
+        },
+        "tabs": {
+          "label": "Request groups",
+          "all": "All",
+          "active": "Active",
+          "drafts": "Drafts",
+          "done": "Finished"
+        },
+        "table": {
+          "label": "Requests for quotation",
+          "rfq": "Request",
+          "status": "Status",
+          "deadline": "Bid deadline",
+          "lines": "Lines",
+          "bids": "Bids",
+          "best": "Best (landed)"
+        },
+        "actions": {
+          "open": "Open",
+          "continue": "Continue draft",
+          "compare": "Compare bids",
+          "result": "Award result",
+          "cancel": "Cancel request"
+        }
+      },
+      "wizard": {
+        "crumb": "New request",
+        "title": "New request for quotation",
+        "summaryTitle": "Request summary",
+        "subtitle": {
+          "params": "Step {{step}} of {{total}} · the draft is saved automatically",
+          "lines": "Step {{step}} of {{total}} · lines",
+          "sellers": "Step {{step}} of {{total}} · sellers",
+          "summary": "Step {{step}} of {{total}} · review and publish"
+        },
+        "steps": {
+          "params": "Parameters",
+          "lines": "Lines",
+          "sellers": "Sellers",
+          "summary": "Summary"
+        },
+        "next": {
+          "lines": "Next: lines",
+          "sellers": "Next: sellers",
+          "summary": "Next: summary"
+        },
+        "publish": "Publish request",
+        "published": "Request published",
+        "saveDraft": "Save draft",
+        "saved": "Draft saved",
+        "saveFailed": "Could not save the draft",
+        "draftMissing": "Draft not found",
+        "guardContext": "Request \"{{title}}\" · step {{step}} of {{total}}",
+        "params": {
+          "title": "Request parameters",
+          "name": "Request name",
+          "nameRequired": "Enter the request name",
+          "deadline": "Bid deadline",
+          "deadlineHint": "At least 24 h after publication",
+          "deadlineRequired": "Choose the bid deadline",
+          "deadlineTooSoon": "The deadline must be at least 24 hours from now",
+          "deadlineBannerTitle": "The bid deadline is too short",
+          "deadlineBannerText": "Set the deadline at least 24 hours after publication.",
+          "currency": "Currency",
+          "currencyHint": "All prices net",
+          "scope": "Who can bid",
+          "scopes": {
+            "CATEGORIES": {
+              "title": "Categories",
+              "description": "Sellers from the line categories"
+            },
+            "INVITED": {
+              "title": "Invited",
+              "description": "Selected companies only"
+            },
+            "PUBLIC": {
+              "title": "Public",
+              "description": "Every verified seller"
+            }
+          }
+        },
+        "rules": {
+          "title": "Evaluation and award rules",
+          "targetPriceVisible": {
+            "label": "Show the target price to sellers",
+            "description": "Hidden by default — sellers do not anchor on the target"
+          },
+          "partialQuantities": {
+            "label": "Allow partial quantities",
+            "description": "A seller may offer part of the quantity"
+          },
+          "substitutesAllowed": {
+            "label": "Allow substitutes",
+            "description": "A substitute needs a reason; score × 0.95"
+          },
+          "awardPerLine": {
+            "label": "Award per line",
+            "description": "Each line may go to a different seller"
+          },
+          "earlyAward": {
+            "label": "Early award",
+            "description": "Award before the deadline with full coverage"
+          }
+        },
+        "how": {
+          "title": "How it works",
+          "note": "You see bid prices only after the deadline — sellers do not see competing bids.",
+          "steps": {
+            "1": {
+              "title": "1. Parameters",
+              "text": "deadline, currency, rules"
+            },
+            "2": {
+              "title": "2. Lines",
+              "text": "from the catalog or descriptive"
+            },
+            "3": {
+              "title": "3. Sellers",
+              "text": "invitations and reach"
+            },
+            "4": {
+              "title": "4. Publication",
+              "text": "sellers are notified"
+            }
+          }
+        }
+      },
+      "lines": {
+        "title": "Lines ({{count}})",
+        "delivery": "Delivery address: {{name}} — {{address}} · delivery by {{date}}",
+        "import": "Import from CSV",
+        "addDescriptive": "Add descriptive line",
+        "addCatalog": "Add from catalog",
+        "edit": "Edit line",
+        "remove": "Remove line",
+        "added": "Line added",
+        "updated": "Line saved",
+        "removed": "Line removed",
+        "empty": "Add at least one line",
+        "emptyText": "Pick a catalog product, describe it in your own words or import a list from CSV.",
+        "gtin": "GTIN {{gtin}}",
+        "source": {
+          "CATALOG": "Catalog",
+          "DESCRIPTIVE": "Descriptive"
+        },
+        "market_one": "{{count}} offer · best {{price}}",
+        "market_few": "{{count}} offers · best {{price}}",
+        "market_many": "{{count}} offers · best {{price}}",
+        "market_other": "{{count}} offers · best {{price}}",
+        "noMarket": "not in the catalog",
+        "noTarget": "no price",
+        "noTargetTitle": "Line without a target price",
+        "noTargetText": "Without a target price sellers find it harder to judge expectations — this is only a warning.",
+        "descriptiveTitle": "A descriptive line must be mapped to a product at the award",
+        "descriptiveText": "{{names}}: not in the catalog — sellers will propose a product and you will pick a catalog product before the order is created.",
+        "table": {
+          "label": "Request lines",
+          "product": "Product",
+          "source": "Source",
+          "quantity": "Quantity",
+          "target": "Target price",
+          "market": "Market"
+        }
+      },
+      "lineDialog": {
+        "add": "Add line",
+        "save": "Save line",
+        "quantity": "Quantity",
+        "quantityUnit": "Quantity ({{unit}})",
+        "quantityRequired": "Enter a quantity greater than zero",
+        "target": "Net target price",
+        "perUnit": "zł / {{unit}}",
+        "priceInvalid": "Enter a price, e.g. 16.90"
+      },
+      "catalogDialog": {
+        "title": "Add from catalog",
+        "editTitle": "Edit catalog line",
+        "description": "Find a product by name or GTIN",
+        "product": "Product",
+        "productRequired": "Choose a catalog product",
+        "change": "Change product",
+        "search": "Name or GTIN…",
+        "emptyTitle": "Nothing found",
+        "emptyHint": "Change the phrase or add a descriptive line.",
+        "gtin": "GTIN",
+        "offers": "Catalog offers",
+        "offersValue_one": "{{count}} · best {{price}} / pc.",
+        "offersValue_few": "{{count}} · best {{price}} / pc.",
+        "offersValue_many": "{{count}} · best {{price}} / pc.",
+        "offersValue_other": "{{count}} · best {{price}} / pc.",
+        "moq": "MOQ of the lowest offer: {{moq}}",
+        "descriptive": "Not in the catalog? Add a descriptive line"
+      },
+      "descriptiveDialog": {
+        "title": "Descriptive line",
+        "editTitle": "Edit descriptive line",
+        "description": "For a product that is not in the catalog. You will map it to a catalog product at the award.",
+        "name": "Name / description",
+        "nameRequired": "Enter the line name",
+        "specification": "Specification",
+        "category": "Category",
+        "categoryPlaceholder": "Choose a category…",
+        "categoryRequired": "Choose a category",
+        "categoryErrorTitle": "Choose a category",
+        "categoryErrorText": "The category is required to invite the right sellers.",
+        "unit": "Unit"
+      },
+      "csvDialog": {
+        "title": "Import lines from CSV",
+        "description": "Request \"{{title}}\"",
+        "upload": "Add a CSV file with lines",
+        "template": "Download template",
+        "submit_one": "Import {{count}} line",
+        "submit_few": "Import {{count}} lines",
+        "submit_many": "Import {{count}} lines",
+        "submit_other": "Import {{count}} lines",
+        "imported_one": "Imported {{count}} line",
+        "imported_few": "Imported {{count}} lines",
+        "imported_many": "Imported {{count}} lines",
+        "imported_other": "Imported {{count}} lines",
+        "hint": "Columns: name; quantity; net target price. Rows are matched with the catalog; the rest become descriptive lines.",
+        "note": "Rows with errors are skipped — fix them in the file and import again.",
+        "empty": "The file has no rows",
+        "descriptive": "— (descriptive line)",
+        "errorTitle_one": "Errors in {{count}} row of the file",
+        "errorTitle_few": "Errors in {{count}} rows of the file",
+        "errorTitle_many": "Errors in {{count}} rows of the file",
+        "errorTitle_other": "Errors in {{count}} rows of the file",
+        "errorText_one": "{{rows}} The remaining {{count}} row can be imported.",
+        "errorText_few": "{{rows}} The remaining {{count}} rows can be imported.",
+        "errorText_many": "{{rows}} The remaining {{count}} rows can be imported.",
+        "errorText_other": "{{rows}} The remaining {{count}} rows can be imported.",
+        "rowError": {
+          "NO_QUANTITY": "Row {{row}}: no quantity.",
+          "NO_NAME": "Row {{row}}: no name.",
+          "MATCHED": "Row {{row}}.",
+          "DESCRIPTIVE": "Row {{row}}."
+        },
+        "status": {
+          "MATCHED": "Matched",
+          "DESCRIPTIVE": "Descriptive",
+          "NO_QUANTITY": "No quantity",
+          "NO_NAME": "No name"
+        },
+        "table": {
+          "label": "Import preview",
+          "row": "Row",
+          "fromFile": "From file",
+          "match": "Catalog match",
+          "quantity": "Quantity",
+          "status": "Status"
+        }
+      },
+      "sellers": {
+        "title": "Sellers",
+        "invite": "Invite seller",
+        "uninvite": "Remove invitation",
+        "search": "Search company or tax ID…",
+        "reliabilityBadge": "Reliability {{score}}",
+        "nip": "NIP {{nip}}",
+        "empty": "No sellers for the selected filters",
+        "note": "Sellers with reliability below {{min}} cannot bid (REQ-024). The score is based on on-time delivery and claims from 12 months.",
+        "noInvitationsTitle": "No invited sellers",
+        "noInvitationsText": "\"Invited only\" is selected but the list is empty — add sellers or change the scope.",
+        "kpi": {
+          "label": "Request reach",
+          "reach": {
+            "CATEGORIES": "Sellers from categories",
+            "INVITED": "Reach (invited only)",
+            "PUBLIC": "Verified sellers"
+          },
+          "reachHint": "will be notified",
+          "invited": "Invited",
+          "invitedNone": "nobody invited",
+          "coverage": "Line coverage",
+          "coverageHint_one": "at least {{count}} seller / line",
+          "coverageHint_few": "at least {{count}} sellers / line",
+          "coverageHint_many": "at least {{count}} sellers / line",
+          "coverageHint_other": "at least {{count}} sellers / line"
+        },
+        "filters": {
+          "category": "Category",
+          "reliability": "Reliability ≥ {{min}}",
+          "reliabilityOnly": "From {{min}} points only",
+          "view": "View: {{value}}",
+          "viewAll": "All",
+          "viewInvited": "Invited"
+        },
+        "state": {
+          "INVITED": "Invited",
+          "CATEGORY": "From category",
+          "OUT": "Out of reach",
+          "BELOW": "Below threshold {{min}}"
+        },
+        "table": {
+          "label": "Sellers",
+          "company": "Company",
+          "reliability": "Reliability",
+          "categories": "Categories",
+          "covers": "Covers lines",
+          "status": "Status"
+        }
+      },
+      "summary": {
+        "targetValue": "Target value",
+        "total": "Total target value",
+        "totalValue": "{{amount}} net",
+        "warningsTitle_one": "{{count}} note before publishing",
+        "warningsTitle_few": "{{count}} notes before publishing",
+        "warningsTitle_many": "{{count}} notes before publishing",
+        "warningsTitle_other": "{{count}} notes before publishing",
+        "warnings": {
+          "descriptive": "The descriptive line \"{{name}}\" must be mapped to a catalog product at the award.",
+          "noTarget": "The line \"{{name}}\" has no target price.",
+          "noGeo": "The delivery address has no confirmed coordinates."
+        },
+        "notify_one": "After publication {{count}} seller receives the \"New request in your category\" notification.",
+        "notify_few": "After publication {{count}} sellers receive the \"New request in your category\" notification.",
+        "notify_many": "After publication {{count}} sellers receive the \"New request in your category\" notification.",
+        "notify_other": "After publication {{count}} sellers receive the \"New request in your category\" notification.",
+        "params": {
+          "title": "Parameters",
+          "number": "Number",
+          "deadline": "Bid deadline",
+          "currency": "Currency",
+          "currencyValue": "{{currency}}, net",
+          "scope": "Reach",
+          "scopeWithInvited_one": "{{scope}} + {{count}} invited",
+          "scopeWithInvited_few": "{{scope}} + {{count}} invited",
+          "scopeWithInvited_many": "{{scope}} + {{count}} invited",
+          "scopeWithInvited_other": "{{scope}} + {{count}} invited",
+          "target": "Target price",
+          "visible": "visible",
+          "hidden": "hidden",
+          "partial": "Partial quantities",
+          "substitutes": "Substitutes",
+          "substitutesYes": "yes (× 0.95)",
+          "award": "Award",
+          "perLine": "per line",
+          "whole": "whole",
+          "early": "Early award",
+          "address": "Address"
+        }
+      },
+      "detail": {
+        "publishedAt": "published {{date}}",
+        "reach": {
+          "CATEGORIES_one": "{{count}} seller from categories",
+          "CATEGORIES_few": "{{count}} sellers from categories",
+          "CATEGORIES_many": "{{count}} sellers from categories",
+          "CATEGORIES_other": "{{count}} sellers from categories",
+          "INVITED_one": "{{count}} invited seller",
+          "INVITED_few": "{{count}} invited sellers",
+          "INVITED_many": "{{count}} invited sellers",
+          "INVITED_other": "{{count}} invited sellers",
+          "PUBLIC_one": "{{count}} seller",
+          "PUBLIC_few": "{{count}} sellers",
+          "PUBLIC_many": "{{count}} sellers",
+          "PUBLIC_other": "{{count}} sellers"
+        },
+        "cancel": "Cancel request",
+        "earlyAward": "Award early",
+        "compare": "Compare bids",
+        "compareAfter": "Compare bids (after the deadline)",
+        "result": "Award result",
+        "countdown": "until the bid deadline · {{date}}",
+        "counterCountdown": "for {{seller}} to answer the counter-offer",
+        "lines": "Lines",
+        "bidsColumn": "Bids",
+        "kpi": {
+          "label": "Request status",
+          "bids": "Bids received",
+          "bidsHidden": "prices visible after the deadline",
+          "bidsVisible": "prices visible in the comparison",
+          "coverage": "Line coverage",
+          "coverageHint_one": "min. {{count}} bid / line",
+          "coverageHint_few": "min. {{count}} bids / line",
+          "coverageHint_many": "min. {{count}} bids / line",
+          "coverageHint_other": "min. {{count}} bids / line",
+          "questions": "Questions",
+          "questionsWaiting": "waiting for an answer",
+          "questionsNone": "all answered"
+        },
+        "bids": {
+          "title": "Bids",
+          "hidden": "Bid prices are hidden until the deadline — all sellers have equal chances",
+          "visible": "The deadline has passed — prices are visible in the comparison",
+          "empty": "Nobody has submitted a bid yet.",
+          "submitted": "submitted {{date}}",
+          "lines": "{{count}} of {{total}} lines",
+          "substitute": "substitute",
+          "landed": "landed {{amount}}",
+          "state": {
+            "submitted": "Submitted",
+            "partial": "Partial",
+            "expired": "Expired"
+          }
+        },
+        "questions": {
+          "title": "Seller questions",
+          "empty": "Sellers have not asked any questions.",
+          "line": "line {{n}}",
+          "allLines": "whole request",
+          "answer": "answer: {{answer}}",
+          "answered": "Answered",
+          "unanswered": "Unanswered",
+          "reply": "Reply",
+          "answerCta": "Answer the question"
+        },
+        "timeline": {
+          "title": "Progress",
+          "draft": "Draft created",
+          "published": "Published",
+          "collecting": "Collecting bids",
+          "until": "until {{date}}",
+          "comparing": "Comparison and negotiation",
+          "counter": "counter-offer: {{seller}}",
+          "award": "Award",
+          "cancelled": "Cancelled"
+        },
+        "banner": {
+          "published": {
+            "title": "Request published",
+            "text": "Sellers submit bids until {{date}}."
+          },
+          "closed": {
+            "title": "Request closed",
+            "text": "The deadline has passed — compare the bids and award the lines.",
+            "noBids": "The deadline has passed but nobody submitted a bid — cancel the request or create a new one."
+          },
+          "negotiating": {
+            "title": "Negotiation in progress",
+            "text": "1 counter-offer is waiting for the answer of {{seller}} (48 h)."
+          },
+          "awarded": {
+            "title": "Awarded",
+            "text_one": "{{count}} order created from request {{number}}.",
+            "text_few": "{{count}} orders created from request {{number}}.",
+            "text_many": "{{count}} orders created from request {{number}}.",
+            "text_other": "{{count}} orders created from request {{number}}."
+          },
+          "cancelled": {
+            "title": "Request cancelled",
+            "text": "All bids rejected, sellers notified."
+          }
+        },
+        "demo": {
+          "title": "Demo mode",
+          "description": "The bid deadline is a few days away. End the bidding now to open the comparison.",
+          "close": "End bidding now"
+        }
+      },
+      "cancelDialog": {
+        "title": "Cancel the request?",
+        "description": "{{number}} · {{bids}}",
+        "bids_one": "{{count}} bid submitted",
+        "bids_few": "{{count}} bids submitted",
+        "bids_many": "{{count}} bids submitted",
+        "bids_other": "{{count}} bids submitted",
+        "reason": "Reason",
+        "reasonPlaceholder": "Choose a reason…",
+        "reasonRequired": "Choose the cancellation reason",
+        "reasons": {
+          "planChanged": "Purchase plan changed",
+          "budget": "No budget",
+          "noGoodBids": "Bids above expectations",
+          "duplicate": "Duplicate request",
+          "other": "Other reason"
+        },
+        "message": "Message to bidders",
+        "warningTitle": "All bids will be rejected",
+        "warningText": "{{sellers}} will be notified. The request cannot be reopened.",
+        "warningNoBids": "The request cannot be reopened.",
+        "keep": "Keep request",
+        "submit": "Cancel request",
+        "done": "Request cancelled"
+      },
+      "answerDialog": {
+        "title": "Answer the question",
+        "description": "Bidder question · whole request",
+        "descriptionLine": "Bidder question · line \"{{name}}\"",
+        "answer": "Answer",
+        "required": "Enter the answer",
+        "note": "All invited sellers see the question and the answer — without the name of the asker.",
+        "submit": "Publish answer",
+        "done": "Answer published"
+      },
+      "compare": {
+        "title": "Bid comparison",
+        "deadlinePassed": "deadline passed {{date}}",
+        "deadline": "deadline {{date}}",
+        "weights": "Score weights",
+        "counter": "Counter-offer",
+        "toAward": "Go to award",
+        "details": "Bid details",
+        "modeLabel": "Award mode",
+        "mode": {
+          "Total": "Whole",
+          "PerItem": "Per line"
+        },
+        "matrixLabel": "Bid comparison — {{title}}",
+        "supplierMeta_one": "Score {{score}} · {{count}} day",
+        "supplierMeta_few": "Score {{score}} · {{count}} days",
+        "supplierMeta_many": "Score {{score}} · {{count}} days",
+        "supplierMeta_other": "Score {{score}} · {{count}} days",
+        "descriptiveLine": "{{name}} (descriptive line)",
+        "lineTarget": "{{qty}} · target {{price}}",
+        "substituteFactor": "{{name}} · score × 0.95",
+        "linesUnit": "lines",
+        "totalRow_one": "Total ({{count}} line)",
+        "totalRow_few": "Total ({{count}} lines)",
+        "totalRow_many": "Total ({{count}} lines)",
+        "totalRow_other": "Total ({{count}} lines)",
+        "target": "target {{amount}}",
+        "totalFull": "whole · delivery {{amount}}",
+        "totalPartial": "only {{count}} of {{total}} lines",
+        "notFull": "{{seller}} did not quote all lines — a whole award is not possible.",
+        "sealedTitle": "Bids are still being collected",
+        "sealedText": "The comparison opens after the bid deadline.",
+        "expiredTitle": "Bid expired",
+        "expiredText": "The bid of {{seller}} expired {{date}} — shown in grey, it cannot be awarded.",
+        "best": {
+          "title": "Best award",
+          "custom": "Your award",
+          "vsWhole": "{{delta}} vs whole at {{seller}}",
+          "vsSplit": "{{delta}} vs per line",
+          "orders": "Orders",
+          "deviation": "Deviation from target",
+          "uncovered": "No bid: {{names}}",
+          "substituteNote": "* Substitute: {{name}} — reason: \"{{reason}}\". Score reduced × 0.95."
+        },
+        "legend": {
+          "title": "Legend",
+          "below": "≤ 0 % vs target",
+          "upTo": "up to +10 %",
+          "above": "> +10 %"
+        },
+        "negotiation": {
+          "title": "Negotiating with {{seller}} — waiting for the answer",
+          "text": "Counter-offer ({{lines}}) sent {{sent}}. Answer due: {{due}}. The request has one negotiation round.",
+          "answeredTitle": "{{seller}} answered the counter-offer",
+          "answeredText": "Prices in the comparison are updated. The negotiation round is used.",
+          "expiredTitle": "{{seller}} did not answer the counter-offer",
+          "expiredText": "The original bid prices apply. The negotiation round is used."
+        },
+        "empty": {
+          "title": "No bids in the request",
+          "text": "Nobody submitted a bid before the deadline. Cancel the request or create a new one with a longer deadline."
+        }
+      },
+      "weights": {
+        "title": "Score weights",
+        "description": "The weights must sum to 1.00",
+        "price": "Price",
+        "leadTime": "Delivery time",
+        "completeness": "Completeness",
+        "reliability": "Seller reliability (S_s)",
+        "default": "default {{value}}",
+        "sumTitle": "Sum of weights: {{sum}}",
+        "sumIncrease": "Increase one of the weights by {{diff}} to recalculate the ranking.",
+        "sumDecrease": "Decrease one of the weights by {{diff}} to recalculate the ranking.",
+        "reset": "Restore defaults",
+        "submit": "Recalculate",
+        "done": "Ranking recalculated",
+        "chip": {
+          "price": "Price {{value}}",
+          "leadTime": "Lead time {{value}}",
+          "completeness": "Completeness {{value}}",
+          "reliability": "Reliability {{value}}"
+        }
+      },
+      "bidSheet": {
+        "title": "Bid: {{seller}}",
+        "submitted": "Submitted {{date}}",
+        "validUntil": "valid until {{date}}",
+        "expired": "expired {{date}}",
+        "reliability": "Reliability",
+        "reliabilityValue": "{{score}} / 100",
+        "onTime": "On-time delivery (12 mo.)",
+        "claims": "Claims",
+        "leadTime": "Lead time",
+        "leadTimeValue_one": "{{count}} day",
+        "leadTimeValue_few": "{{count}} days",
+        "leadTimeValue_many": "{{count}} days",
+        "leadTimeValue_other": "{{count}} days",
+        "table": {
+          "label": "Bid lines",
+          "line": "Line",
+          "price": "Price",
+          "quantity": "Quantity"
+        },
+        "delivery": {
+          "title": "Delivery quote",
+          "transport": "Transport ({{pallets}} · {{km}} km)",
+          "pallets_one": "{{count}} pallet",
+          "pallets_few": "{{count}} pallets",
+          "pallets_many": "{{count}} pallets",
+          "pallets_other": "{{count}} pallets",
+          "fuel": "Fuel surcharge {{pct}} %",
+          "window": "Window {{window}}"
+        },
+        "substituteNote": "{{line}}: substitute {{name}} — \"{{reason}}\".",
+        "proposalNote": "{{line}}: proposed product \"{{name}}\" (descriptive line)."
+      },
+      "counterDialog": {
+        "title": "Counter-offer for {{seller}}",
+        "description": "Propose prices for selected lines. The seller has {{hours}} h to answer.",
+        "table": {
+          "label": "Counter-offer lines",
+          "line": "Line",
+          "offer": "Bid",
+          "yours": "Your price"
+        },
+        "priceFor": "Your price — {{name}}",
+        "comment": "Comment",
+        "commentPlaceholder": "E.g. please match the market offer.",
+        "due": "Answer due",
+        "dueOption": "{{hours}} hours (until {{date}})",
+        "oneRoundTitle": "Only one negotiation round",
+        "oneRoundText": "After sending you cannot make another counter-offer in this request.",
+        "submit": "Send counter-offer",
+        "done": "Counter-offer sent"
+      },
+      "award": {
+        "title": "Award request",
+        "mode": {
+          "Total": "mode: whole",
+          "PerItem": "mode: per line"
+        },
+        "requote": "Refresh delivery quote",
+        "submit": "Award",
+        "created_one": "{{count}} order created",
+        "created_few": "{{count}} orders created",
+        "created_many": "{{count}} orders created",
+        "created_other": "{{count}} orders created",
+        "lines": {
+          "title": "Lines and winners",
+          "description": "A descriptive line must be mapped to a catalog product before the orders are created"
+        },
+        "orders": {
+          "title": "Future orders ({{count}})",
+          "delivery": "delivery {{amount}}"
+        },
+        "totals": {
+          "net": "Total net",
+          "vat": "VAT 23 %",
+          "gross": "Total gross",
+          "savings": "Savings vs whole"
+        },
+        "quoteNote": "Delivery prices come from the bids; valid 30 min after a refresh. The system recalculates them before the award.",
+        "quoteNoteFresh": "Delivery prices calculated {{date}}; valid 30 min. The system recalculates them before the award.",
+        "unmapped": {
+          "title": "Map the descriptive line to a product",
+          "text": "{{name}}: choose a catalog product{{suggestion}}. Without it the order cannot be created (FREE_TEXT_UNMAPPED).",
+          "suggestion": " (e.g. \"{{product}}\", {{seller}})",
+          "action": "Choose product"
+        },
+        "reAwardTitle": "Re-award",
+        "reAwardText": "You are awarding only the lines whose reservation failed.",
+        "done": "The request is already awarded",
+        "doneText": "The orders have been created — see the award result.",
+        "notReady": "The award is not possible yet",
+        "notReadyText": "You can award the lines after the bid deadline.",
+        "backToRequest": "Back to the request"
+      },
+      "confirmDialog": {
+        "title": "Confirm award",
+        "description_one": "{{count}} order will be created. This cannot be undone — sellers receive the orders immediately.",
+        "description_few": "{{count}} orders will be created. This cannot be undone — sellers receive the orders immediately.",
+        "description_many": "{{count}} orders will be created. This cannot be undone — sellers receive the orders immediately.",
+        "description_other": "{{count}} orders will be created. This cannot be undone — sellers receive the orders immediately.",
+        "table": {
+          "label": "Future orders",
+          "seller": "Seller",
+          "lines": "Lines",
+          "gross": "Gross"
+        },
+        "gross": "Total gross",
+        "payment": "Payment terms",
+        "paymentValue": "transfer 14 days",
+        "others": "Other sellers",
+        "othersValue": "{{sellers}} — result notification",
+        "note": "Losing bids are closed; sellers only see that they did not win.",
+        "back": "Back",
+        "submit": "Award and create orders"
+      },
+      "requoteDialog": {
+        "title": "New delivery quote",
+        "description": "Goods prices do not change — only the transport cost",
+        "table": {
+          "label": "Delivery quote",
+          "order": "Order",
+          "fromBid": "From bid",
+          "current": "Current",
+          "diff": "Difference"
+        },
+        "total": "Total",
+        "note": "The quote is valid 30 min. After acceptance the orders use the new delivery costs.",
+        "submit": "Accept",
+        "done": "Delivery quote accepted"
+      },
+      "result": {
+        "title": "Award completed",
+        "created_one": "{{count}} order created",
+        "created_few": "{{count}} orders created",
+        "created_many": "{{count}} orders created",
+        "created_other": "{{count}} orders created",
+        "summary": "Sellers received the orders. Result: {{target}}, {{whole}}.",
+        "summaryShort": "Sellers received the orders.",
+        "aboveTarget": "{{value}} above the target price",
+        "belowTarget": "{{value}} vs the target price",
+        "belowWhole": "but {{value}} vs the best whole bid",
+        "sameAsWhole": "{{value}} vs the best whole bid",
+        "openOrder": "Open order",
+        "notAwarded": "The request has not been awarded yet",
+        "notAwardedText": "The result appears after the award.",
+        "orders": {
+          "title": "Orders from the award",
+          "live": "Statuses refresh live",
+          "empty": "Orders of this award are archived"
+        },
+        "table": {
+          "order": "Order",
+          "lines": "Lines",
+          "gross": "Gross",
+          "status": "Status"
+        },
+        "kpi": {
+          "label": "Award result",
+          "value": "Award value",
+          "net": "net",
+          "vsTarget": "vs target",
+          "target": "target {{amount}}",
+          "vsWhole": "vs best whole",
+          "noWhole": "no whole bid"
+        },
+        "risk": {
+          "title": "Order in risk review",
+          "text": "{{number}} is waiting for the risk team decision."
+        },
+        "failed": {
+          "title_one": "The award failed for {{count}} line",
+          "title_few": "The award failed for {{count}} lines",
+          "title_many": "The award failed for {{count}} lines",
+          "title_other": "The award failed for {{count}} lines",
+          "text": "{{names}}: reservation failed — the line is open again. The other lines were awarded.",
+          "action": "Award again"
+        },
+        "protocol": {
+          "button": "Download protocol (CSV)",
+          "exported": "Award protocol downloaded",
+          "price": "Net price",
+          "net": "Net value"
+        }
+      }
     }
   }
 }

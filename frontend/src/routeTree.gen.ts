@@ -44,7 +44,11 @@ import { Route as DriverMapRouteImport } from './routes/driver/map'
 import { Route as DriverFinishRouteImport } from './routes/driver/finish'
 import { Route as DriverDocumentsRouteImport } from './routes/driver/documents'
 import { Route as DevComponentsRouteImport } from './routes/dev/components'
+import { Route as CompanyVerificationRouteImport } from './routes/company/verification'
+import { Route as CompanyUsersRouteImport } from './routes/company/users'
+import { Route as CompanyProfileRouteImport } from './routes/company/profile'
 import { Route as CompanyOnboardingRouteImport } from './routes/company/onboarding'
+import { Route as CompanyLocationsRouteImport } from './routes/company/locations'
 import { Route as BuyerSettingsRouteImport } from './routes/buyer/settings'
 import { Route as BuyerRequestsRouteImport } from './routes/buyer/requests'
 import { Route as BuyerOrdersRouteImport } from './routes/buyer/orders'
@@ -70,6 +74,7 @@ import { Route as SupplierBidsIndexRouteImport } from './routes/supplier/bids.in
 import { Route as LogisticsRoutesIndexRouteImport } from './routes/logistics/routes.index'
 import { Route as LogisticsPlannerIndexRouteImport } from './routes/logistics/planner.index'
 import { Route as LogisticsFleetIndexRouteImport } from './routes/logistics/fleet.index'
+import { Route as CompanyIntegrationsIndexRouteImport } from './routes/company/integrations.index'
 import { Route as BuyerRequestsIndexRouteImport } from './routes/buyer/requests.index'
 import { Route as BuyerOrdersIndexRouteImport } from './routes/buyer/orders.index'
 import { Route as BuyerInvoicesIndexRouteImport } from './routes/buyer/invoices.index'
@@ -82,9 +87,14 @@ import { Route as SupplierProductsNewRouteImport } from './routes/supplier/produ
 import { Route as SupplierProductsSkuRouteImport } from './routes/supplier/products.$sku'
 import { Route as SupplierPricingContractIdRouteImport } from './routes/supplier/pricing.$contractId'
 import { Route as SupplierLoadingSlotIdRouteImport } from './routes/supplier/loading.$slotId'
+import { Route as SupplierInventoryWarehousesRouteImport } from './routes/supplier/inventory.warehouses'
 import { Route as SupplierInventoryTransfersRouteImport } from './routes/supplier/inventory.transfers'
+import { Route as SupplierInventoryStocktakesRouteImport } from './routes/supplier/inventory.stocktakes'
 import { Route as SupplierInventoryStockRouteImport } from './routes/supplier/inventory.stock'
+import { Route as SupplierInventoryRebalanceRouteImport } from './routes/supplier/inventory.rebalance'
 import { Route as SupplierInventoryMapRouteImport } from './routes/supplier/inventory.map'
+import { Route as SupplierInventoryDocumentsRouteImport } from './routes/supplier/inventory.documents'
+import { Route as SupplierInventoryBatchesRouteImport } from './routes/supplier/inventory.batches'
 import { Route as SupplierInventoryAbcXyzRouteImport } from './routes/supplier/inventory.abc-xyz'
 import { Route as SupplierCatalogProposalsRouteImport } from './routes/supplier/catalog.proposals'
 import { Route as SupplierCatalogNewRouteImport } from './routes/supplier/catalog.new'
@@ -92,9 +102,9 @@ import { Route as LogisticsRoutesPlannerRouteImport } from './routes/logistics/r
 import { Route as LogisticsRoutesRouteIdRouteImport } from './routes/logistics/routes.$routeId'
 import { Route as LogisticsFleetNewRouteImport } from './routes/logistics/fleet.new'
 import { Route as LogisticsFleetVehicleIdRouteImport } from './routes/logistics/fleet.$vehicleId'
+import { Route as CompanyIntegrationsExportsRouteImport } from './routes/company/integrations.exports'
 import { Route as BuyerPaymentsStripeRouteImport } from './routes/buyer_.payments.stripe'
 import { Route as BuyerRequestsNewRouteImport } from './routes/buyer/requests.new'
-import { Route as BuyerRequestsRequestIdRouteImport } from './routes/buyer/requests.$requestId'
 import { Route as BuyerPaymentsReturnRouteImport } from './routes/buyer/payments.return'
 import { Route as BuyerOrdersOrderIdRouteImport } from './routes/buyer/orders.$orderId'
 import { Route as BuyerInvoicesInvoiceIdRouteImport } from './routes/buyer/invoices.$invoiceId'
@@ -104,17 +114,36 @@ import { Route as AuthRegisterDoneRouteImport } from './routes/auth/register.don
 import { Route as AdminVerificationCaseIdRouteImport } from './routes/admin/verification.$caseId'
 import { Route as AdminUsersVerificationRouteImport } from './routes/admin/users.verification'
 import { Route as AdminUsersTenantIdRouteImport } from './routes/admin/users.$tenantId'
+import { Route as SupplierInventoryTransfersIndexRouteImport } from './routes/supplier/inventory.transfers.index'
+import { Route as SupplierInventoryStocktakesIndexRouteImport } from './routes/supplier/inventory.stocktakes.index'
+import { Route as SupplierInventoryDocumentsIndexRouteImport } from './routes/supplier/inventory.documents.index'
+import { Route as SupplierInventoryBatchesIndexRouteImport } from './routes/supplier/inventory.batches.index'
 import { Route as SupplierBidsBoardIndexRouteImport } from './routes/supplier/bids.board.index'
 import { Route as DriverStopsStopIdIndexRouteImport } from './routes/driver/stops.$stopId.index'
+import { Route as CompanyIntegrationsWebhooksIndexRouteImport } from './routes/company/integrations.webhooks.index'
+import { Route as CompanyIntegrationsConnectionIdIndexRouteImport } from './routes/company/integrations.$connectionId.index'
+import { Route as BuyerRequestsRequestIdIndexRouteImport } from './routes/buyer/requests.$requestId.index'
 import { Route as AdminCatalogModerationIndexRouteImport } from './routes/admin/catalog.moderation.index'
+import { Route as SupplierOrdersOrderIdTraceRouteImport } from './routes/supplier/orders.$orderId.trace'
 import { Route as SupplierOrdersOrderIdFulfillmentRouteImport } from './routes/supplier/orders.$orderId.fulfillment'
+import { Route as SupplierInventoryTransfersIdRouteImport } from './routes/supplier/inventory.transfers.$id'
+import { Route as SupplierInventoryStocktakesIdRouteImport } from './routes/supplier/inventory.stocktakes.$id'
+import { Route as SupplierInventoryDocumentsNewRouteImport } from './routes/supplier/inventory.documents.new'
+import { Route as SupplierInventoryDocumentsDocIdRouteImport } from './routes/supplier/inventory.documents.$docId'
+import { Route as SupplierInventoryBatchesBatchIdRouteImport } from './routes/supplier/inventory.batches.$batchId'
 import { Route as SupplierBidsCounterCounterIdRouteImport } from './routes/supplier/bids.counter.$counterId'
 import { Route as SupplierBidsBoardRfqIdRouteImport } from './routes/supplier/bids.board.$rfqId'
 import { Route as SupplierBidsRfqIdSubmitRouteImport } from './routes/supplier/bids.$rfqId.submit'
 import { Route as LogisticsPlannerRunsRunIdRouteImport } from './routes/logistics/planner.runs.$runId'
 import { Route as DriverStopsStopIdScanRouteImport } from './routes/driver/stops.$stopId.scan'
 import { Route as DriverStopsStopIdPodRouteImport } from './routes/driver/stops.$stopId.pod'
+import { Route as CompanyIntegrationsImportsJobIdRouteImport } from './routes/company/integrations.imports.$jobId'
+import { Route as CompanyIntegrationsConnectionIdMappingRouteImport } from './routes/company/integrations.$connectionId.mapping'
+import { Route as BuyerRequestsRequestIdResultRouteImport } from './routes/buyer/requests.$requestId.result'
+import { Route as BuyerRequestsRequestIdCompareRouteImport } from './routes/buyer/requests.$requestId.compare'
+import { Route as BuyerRequestsRequestIdAwardRouteImport } from './routes/buyer/requests.$requestId.award'
 import { Route as AdminCatalogModerationProposalIdRouteImport } from './routes/admin/catalog.moderation.$proposalId'
+import { Route as CompanyIntegrationsWebhooksIdLogRouteImport } from './routes/company/integrations.webhooks.$id.log'
 
 const SupplierRouteRoute = SupplierRouteRouteImport.update({
   id: '/supplier',
@@ -291,9 +320,29 @@ const DevComponentsRoute = DevComponentsRouteImport.update({
   path: '/dev/components',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CompanyVerificationRoute = CompanyVerificationRouteImport.update({
+  id: '/verification',
+  path: '/verification',
+  getParentRoute: () => CompanyRouteRoute,
+} as any)
+const CompanyUsersRoute = CompanyUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => CompanyRouteRoute,
+} as any)
+const CompanyProfileRoute = CompanyProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => CompanyRouteRoute,
+} as any)
 const CompanyOnboardingRoute = CompanyOnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
+  getParentRoute: () => CompanyRouteRoute,
+} as any)
+const CompanyLocationsRoute = CompanyLocationsRouteImport.update({
+  id: '/locations',
+  path: '/locations',
   getParentRoute: () => CompanyRouteRoute,
 } as any)
 const BuyerSettingsRoute = BuyerSettingsRouteImport.update({
@@ -421,6 +470,12 @@ const LogisticsFleetIndexRoute = LogisticsFleetIndexRouteImport.update({
   path: '/',
   getParentRoute: () => LogisticsFleetRoute,
 } as any)
+const CompanyIntegrationsIndexRoute =
+  CompanyIntegrationsIndexRouteImport.update({
+    id: '/integrations/',
+    path: '/integrations/',
+    getParentRoute: () => CompanyRouteRoute,
+  } as any)
 const BuyerRequestsIndexRoute = BuyerRequestsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -482,10 +537,22 @@ const SupplierLoadingSlotIdRoute = SupplierLoadingSlotIdRouteImport.update({
   path: '/$slotId',
   getParentRoute: () => SupplierLoadingRoute,
 } as any)
+const SupplierInventoryWarehousesRoute =
+  SupplierInventoryWarehousesRouteImport.update({
+    id: '/inventory/warehouses',
+    path: '/inventory/warehouses',
+    getParentRoute: () => SupplierRouteRoute,
+  } as any)
 const SupplierInventoryTransfersRoute =
   SupplierInventoryTransfersRouteImport.update({
     id: '/inventory/transfers',
     path: '/inventory/transfers',
+    getParentRoute: () => SupplierRouteRoute,
+  } as any)
+const SupplierInventoryStocktakesRoute =
+  SupplierInventoryStocktakesRouteImport.update({
+    id: '/inventory/stocktakes',
+    path: '/inventory/stocktakes',
     getParentRoute: () => SupplierRouteRoute,
   } as any)
 const SupplierInventoryStockRoute = SupplierInventoryStockRouteImport.update({
@@ -493,11 +560,29 @@ const SupplierInventoryStockRoute = SupplierInventoryStockRouteImport.update({
   path: '/inventory/stock',
   getParentRoute: () => SupplierRouteRoute,
 } as any)
+const SupplierInventoryRebalanceRoute =
+  SupplierInventoryRebalanceRouteImport.update({
+    id: '/inventory/rebalance',
+    path: '/inventory/rebalance',
+    getParentRoute: () => SupplierRouteRoute,
+  } as any)
 const SupplierInventoryMapRoute = SupplierInventoryMapRouteImport.update({
   id: '/inventory/map',
   path: '/inventory/map',
   getParentRoute: () => SupplierRouteRoute,
 } as any)
+const SupplierInventoryDocumentsRoute =
+  SupplierInventoryDocumentsRouteImport.update({
+    id: '/inventory/documents',
+    path: '/inventory/documents',
+    getParentRoute: () => SupplierRouteRoute,
+  } as any)
+const SupplierInventoryBatchesRoute =
+  SupplierInventoryBatchesRouteImport.update({
+    id: '/inventory/batches',
+    path: '/inventory/batches',
+    getParentRoute: () => SupplierRouteRoute,
+  } as any)
 const SupplierInventoryAbcXyzRoute = SupplierInventoryAbcXyzRouteImport.update({
   id: '/inventory/abc-xyz',
   path: '/inventory/abc-xyz',
@@ -534,6 +619,12 @@ const LogisticsFleetVehicleIdRoute = LogisticsFleetVehicleIdRouteImport.update({
   path: '/$vehicleId',
   getParentRoute: () => LogisticsFleetRoute,
 } as any)
+const CompanyIntegrationsExportsRoute =
+  CompanyIntegrationsExportsRouteImport.update({
+    id: '/integrations/exports',
+    path: '/integrations/exports',
+    getParentRoute: () => CompanyRouteRoute,
+  } as any)
 const BuyerPaymentsStripeRoute = BuyerPaymentsStripeRouteImport.update({
   id: '/buyer_/payments/stripe',
   path: '/buyer/payments/stripe',
@@ -542,11 +633,6 @@ const BuyerPaymentsStripeRoute = BuyerPaymentsStripeRouteImport.update({
 const BuyerRequestsNewRoute = BuyerRequestsNewRouteImport.update({
   id: '/new',
   path: '/new',
-  getParentRoute: () => BuyerRequestsRoute,
-} as any)
-const BuyerRequestsRequestIdRoute = BuyerRequestsRequestIdRouteImport.update({
-  id: '/$requestId',
-  path: '/$requestId',
   getParentRoute: () => BuyerRequestsRoute,
 } as any)
 const BuyerPaymentsReturnRoute = BuyerPaymentsReturnRouteImport.update({
@@ -595,6 +681,30 @@ const AdminUsersTenantIdRoute = AdminUsersTenantIdRouteImport.update({
   path: '/$tenantId',
   getParentRoute: () => AdminUsersRoute,
 } as any)
+const SupplierInventoryTransfersIndexRoute =
+  SupplierInventoryTransfersIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => SupplierInventoryTransfersRoute,
+  } as any)
+const SupplierInventoryStocktakesIndexRoute =
+  SupplierInventoryStocktakesIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => SupplierInventoryStocktakesRoute,
+  } as any)
+const SupplierInventoryDocumentsIndexRoute =
+  SupplierInventoryDocumentsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => SupplierInventoryDocumentsRoute,
+  } as any)
+const SupplierInventoryBatchesIndexRoute =
+  SupplierInventoryBatchesIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => SupplierInventoryBatchesRoute,
+  } as any)
 const SupplierBidsBoardIndexRoute = SupplierBidsBoardIndexRouteImport.update({
   id: '/bids/board/',
   path: '/bids/board/',
@@ -605,17 +715,71 @@ const DriverStopsStopIdIndexRoute = DriverStopsStopIdIndexRouteImport.update({
   path: '/stops/$stopId/',
   getParentRoute: () => DriverRouteRoute,
 } as any)
+const CompanyIntegrationsWebhooksIndexRoute =
+  CompanyIntegrationsWebhooksIndexRouteImport.update({
+    id: '/integrations/webhooks/',
+    path: '/integrations/webhooks/',
+    getParentRoute: () => CompanyRouteRoute,
+  } as any)
+const CompanyIntegrationsConnectionIdIndexRoute =
+  CompanyIntegrationsConnectionIdIndexRouteImport.update({
+    id: '/integrations/$connectionId/',
+    path: '/integrations/$connectionId/',
+    getParentRoute: () => CompanyRouteRoute,
+  } as any)
+const BuyerRequestsRequestIdIndexRoute =
+  BuyerRequestsRequestIdIndexRouteImport.update({
+    id: '/$requestId/',
+    path: '/$requestId/',
+    getParentRoute: () => BuyerRequestsRoute,
+  } as any)
 const AdminCatalogModerationIndexRoute =
   AdminCatalogModerationIndexRouteImport.update({
     id: '/catalog/moderation/',
     path: '/catalog/moderation/',
     getParentRoute: () => AdminRouteRoute,
   } as any)
+const SupplierOrdersOrderIdTraceRoute =
+  SupplierOrdersOrderIdTraceRouteImport.update({
+    id: '/$orderId/trace',
+    path: '/$orderId/trace',
+    getParentRoute: () => SupplierOrdersRoute,
+  } as any)
 const SupplierOrdersOrderIdFulfillmentRoute =
   SupplierOrdersOrderIdFulfillmentRouteImport.update({
     id: '/$orderId/fulfillment',
     path: '/$orderId/fulfillment',
     getParentRoute: () => SupplierOrdersRoute,
+  } as any)
+const SupplierInventoryTransfersIdRoute =
+  SupplierInventoryTransfersIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => SupplierInventoryTransfersRoute,
+  } as any)
+const SupplierInventoryStocktakesIdRoute =
+  SupplierInventoryStocktakesIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => SupplierInventoryStocktakesRoute,
+  } as any)
+const SupplierInventoryDocumentsNewRoute =
+  SupplierInventoryDocumentsNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => SupplierInventoryDocumentsRoute,
+  } as any)
+const SupplierInventoryDocumentsDocIdRoute =
+  SupplierInventoryDocumentsDocIdRouteImport.update({
+    id: '/$docId',
+    path: '/$docId',
+    getParentRoute: () => SupplierInventoryDocumentsRoute,
+  } as any)
+const SupplierInventoryBatchesBatchIdRoute =
+  SupplierInventoryBatchesBatchIdRouteImport.update({
+    id: '/$batchId',
+    path: '/$batchId',
+    getParentRoute: () => SupplierInventoryBatchesRoute,
   } as any)
 const SupplierBidsCounterCounterIdRoute =
   SupplierBidsCounterCounterIdRouteImport.update({
@@ -649,11 +813,47 @@ const DriverStopsStopIdPodRoute = DriverStopsStopIdPodRouteImport.update({
   path: '/stops/$stopId/pod',
   getParentRoute: () => DriverRouteRoute,
 } as any)
+const CompanyIntegrationsImportsJobIdRoute =
+  CompanyIntegrationsImportsJobIdRouteImport.update({
+    id: '/integrations/imports/$jobId',
+    path: '/integrations/imports/$jobId',
+    getParentRoute: () => CompanyRouteRoute,
+  } as any)
+const CompanyIntegrationsConnectionIdMappingRoute =
+  CompanyIntegrationsConnectionIdMappingRouteImport.update({
+    id: '/integrations/$connectionId/mapping',
+    path: '/integrations/$connectionId/mapping',
+    getParentRoute: () => CompanyRouteRoute,
+  } as any)
+const BuyerRequestsRequestIdResultRoute =
+  BuyerRequestsRequestIdResultRouteImport.update({
+    id: '/$requestId/result',
+    path: '/$requestId/result',
+    getParentRoute: () => BuyerRequestsRoute,
+  } as any)
+const BuyerRequestsRequestIdCompareRoute =
+  BuyerRequestsRequestIdCompareRouteImport.update({
+    id: '/$requestId/compare',
+    path: '/$requestId/compare',
+    getParentRoute: () => BuyerRequestsRoute,
+  } as any)
+const BuyerRequestsRequestIdAwardRoute =
+  BuyerRequestsRequestIdAwardRouteImport.update({
+    id: '/$requestId/award',
+    path: '/$requestId/award',
+    getParentRoute: () => BuyerRequestsRoute,
+  } as any)
 const AdminCatalogModerationProposalIdRoute =
   AdminCatalogModerationProposalIdRouteImport.update({
     id: '/catalog/moderation/$proposalId',
     path: '/catalog/moderation/$proposalId',
     getParentRoute: () => AdminRouteRoute,
+  } as any)
+const CompanyIntegrationsWebhooksIdLogRoute =
+  CompanyIntegrationsWebhooksIdLogRouteImport.update({
+    id: '/integrations/webhooks/$id/log',
+    path: '/integrations/webhooks/$id/log',
+    getParentRoute: () => CompanyRouteRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -682,7 +882,11 @@ export interface FileRoutesByFullPath {
   '/buyer/orders': typeof BuyerOrdersRouteWithChildren
   '/buyer/requests': typeof BuyerRequestsRouteWithChildren
   '/buyer/settings': typeof BuyerSettingsRoute
+  '/company/locations': typeof CompanyLocationsRoute
   '/company/onboarding': typeof CompanyOnboardingRoute
+  '/company/profile': typeof CompanyProfileRoute
+  '/company/users': typeof CompanyUsersRoute
+  '/company/verification': typeof CompanyVerificationRoute
   '/dev/components': typeof DevComponentsRoute
   '/driver/documents': typeof DriverDocumentsRoute
   '/driver/finish': typeof DriverFinishRoute
@@ -718,9 +922,9 @@ export interface FileRoutesByFullPath {
   '/buyer/invoices/$invoiceId': typeof BuyerInvoicesInvoiceIdRoute
   '/buyer/orders/$orderId': typeof BuyerOrdersOrderIdRoute
   '/buyer/payments/return': typeof BuyerPaymentsReturnRoute
-  '/buyer/requests/$requestId': typeof BuyerRequestsRequestIdRoute
   '/buyer/requests/new': typeof BuyerRequestsNewRoute
   '/buyer/payments/stripe': typeof BuyerPaymentsStripeRoute
+  '/company/integrations/exports': typeof CompanyIntegrationsExportsRoute
   '/logistics/fleet/$vehicleId': typeof LogisticsFleetVehicleIdRoute
   '/logistics/fleet/new': typeof LogisticsFleetNewRoute
   '/logistics/routes/$routeId': typeof LogisticsRoutesRouteIdRoute
@@ -728,9 +932,14 @@ export interface FileRoutesByFullPath {
   '/supplier/catalog/new': typeof SupplierCatalogNewRoute
   '/supplier/catalog/proposals': typeof SupplierCatalogProposalsRoute
   '/supplier/inventory/abc-xyz': typeof SupplierInventoryAbcXyzRoute
+  '/supplier/inventory/batches': typeof SupplierInventoryBatchesRouteWithChildren
+  '/supplier/inventory/documents': typeof SupplierInventoryDocumentsRouteWithChildren
   '/supplier/inventory/map': typeof SupplierInventoryMapRoute
+  '/supplier/inventory/rebalance': typeof SupplierInventoryRebalanceRoute
   '/supplier/inventory/stock': typeof SupplierInventoryStockRoute
-  '/supplier/inventory/transfers': typeof SupplierInventoryTransfersRoute
+  '/supplier/inventory/stocktakes': typeof SupplierInventoryStocktakesRouteWithChildren
+  '/supplier/inventory/transfers': typeof SupplierInventoryTransfersRouteWithChildren
+  '/supplier/inventory/warehouses': typeof SupplierInventoryWarehousesRoute
   '/supplier/loading/$slotId': typeof SupplierLoadingSlotIdRoute
   '/supplier/pricing/$contractId': typeof SupplierPricingContractIdRoute
   '/supplier/products/$sku': typeof SupplierProductsSkuRoute
@@ -743,6 +952,7 @@ export interface FileRoutesByFullPath {
   '/buyer/invoices/': typeof BuyerInvoicesIndexRoute
   '/buyer/orders/': typeof BuyerOrdersIndexRoute
   '/buyer/requests/': typeof BuyerRequestsIndexRoute
+  '/company/integrations': typeof CompanyIntegrationsIndexRoute
   '/logistics/fleet/': typeof LogisticsFleetIndexRoute
   '/logistics/planner': typeof LogisticsPlannerIndexRoute
   '/logistics/routes/': typeof LogisticsRoutesIndexRoute
@@ -753,16 +963,35 @@ export interface FileRoutesByFullPath {
   '/supplier/pricing/': typeof SupplierPricingIndexRoute
   '/supplier/products/': typeof SupplierProductsIndexRoute
   '/admin/catalog/moderation/$proposalId': typeof AdminCatalogModerationProposalIdRoute
+  '/buyer/requests/$requestId/award': typeof BuyerRequestsRequestIdAwardRoute
+  '/buyer/requests/$requestId/compare': typeof BuyerRequestsRequestIdCompareRoute
+  '/buyer/requests/$requestId/result': typeof BuyerRequestsRequestIdResultRoute
+  '/company/integrations/$connectionId/mapping': typeof CompanyIntegrationsConnectionIdMappingRoute
+  '/company/integrations/imports/$jobId': typeof CompanyIntegrationsImportsJobIdRoute
   '/driver/stops/$stopId/pod': typeof DriverStopsStopIdPodRoute
   '/driver/stops/$stopId/scan': typeof DriverStopsStopIdScanRoute
   '/logistics/planner/runs/$runId': typeof LogisticsPlannerRunsRunIdRoute
   '/supplier/bids/$rfqId/submit': typeof SupplierBidsRfqIdSubmitRoute
   '/supplier/bids/board/$rfqId': typeof SupplierBidsBoardRfqIdRoute
   '/supplier/bids/counter/$counterId': typeof SupplierBidsCounterCounterIdRoute
+  '/supplier/inventory/batches/$batchId': typeof SupplierInventoryBatchesBatchIdRoute
+  '/supplier/inventory/documents/$docId': typeof SupplierInventoryDocumentsDocIdRoute
+  '/supplier/inventory/documents/new': typeof SupplierInventoryDocumentsNewRoute
+  '/supplier/inventory/stocktakes/$id': typeof SupplierInventoryStocktakesIdRoute
+  '/supplier/inventory/transfers/$id': typeof SupplierInventoryTransfersIdRoute
   '/supplier/orders/$orderId/fulfillment': typeof SupplierOrdersOrderIdFulfillmentRoute
+  '/supplier/orders/$orderId/trace': typeof SupplierOrdersOrderIdTraceRoute
   '/admin/catalog/moderation': typeof AdminCatalogModerationIndexRoute
+  '/buyer/requests/$requestId': typeof BuyerRequestsRequestIdIndexRoute
+  '/company/integrations/$connectionId': typeof CompanyIntegrationsConnectionIdIndexRoute
+  '/company/integrations/webhooks': typeof CompanyIntegrationsWebhooksIndexRoute
   '/driver/stops/$stopId': typeof DriverStopsStopIdIndexRoute
   '/supplier/bids/board': typeof SupplierBidsBoardIndexRoute
+  '/supplier/inventory/batches/': typeof SupplierInventoryBatchesIndexRoute
+  '/supplier/inventory/documents/': typeof SupplierInventoryDocumentsIndexRoute
+  '/supplier/inventory/stocktakes/': typeof SupplierInventoryStocktakesIndexRoute
+  '/supplier/inventory/transfers/': typeof SupplierInventoryTransfersIndexRoute
+  '/company/integrations/webhooks/$id/log': typeof CompanyIntegrationsWebhooksIdLogRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -779,7 +1008,11 @@ export interface FileRoutesByTo {
   '/buyer/claims': typeof BuyerClaimsRoute
   '/buyer/contracts': typeof BuyerContractsRoute
   '/buyer/settings': typeof BuyerSettingsRoute
+  '/company/locations': typeof CompanyLocationsRoute
   '/company/onboarding': typeof CompanyOnboardingRoute
+  '/company/profile': typeof CompanyProfileRoute
+  '/company/users': typeof CompanyUsersRoute
+  '/company/verification': typeof CompanyVerificationRoute
   '/dev/components': typeof DevComponentsRoute
   '/driver/documents': typeof DriverDocumentsRoute
   '/driver/finish': typeof DriverFinishRoute
@@ -809,9 +1042,9 @@ export interface FileRoutesByTo {
   '/buyer/invoices/$invoiceId': typeof BuyerInvoicesInvoiceIdRoute
   '/buyer/orders/$orderId': typeof BuyerOrdersOrderIdRoute
   '/buyer/payments/return': typeof BuyerPaymentsReturnRoute
-  '/buyer/requests/$requestId': typeof BuyerRequestsRequestIdRoute
   '/buyer/requests/new': typeof BuyerRequestsNewRoute
   '/buyer/payments/stripe': typeof BuyerPaymentsStripeRoute
+  '/company/integrations/exports': typeof CompanyIntegrationsExportsRoute
   '/logistics/fleet/$vehicleId': typeof LogisticsFleetVehicleIdRoute
   '/logistics/fleet/new': typeof LogisticsFleetNewRoute
   '/logistics/routes/$routeId': typeof LogisticsRoutesRouteIdRoute
@@ -820,8 +1053,9 @@ export interface FileRoutesByTo {
   '/supplier/catalog/proposals': typeof SupplierCatalogProposalsRoute
   '/supplier/inventory/abc-xyz': typeof SupplierInventoryAbcXyzRoute
   '/supplier/inventory/map': typeof SupplierInventoryMapRoute
+  '/supplier/inventory/rebalance': typeof SupplierInventoryRebalanceRoute
   '/supplier/inventory/stock': typeof SupplierInventoryStockRoute
-  '/supplier/inventory/transfers': typeof SupplierInventoryTransfersRoute
+  '/supplier/inventory/warehouses': typeof SupplierInventoryWarehousesRoute
   '/supplier/loading/$slotId': typeof SupplierLoadingSlotIdRoute
   '/supplier/pricing/$contractId': typeof SupplierPricingContractIdRoute
   '/supplier/products/$sku': typeof SupplierProductsSkuRoute
@@ -834,6 +1068,7 @@ export interface FileRoutesByTo {
   '/buyer/invoices': typeof BuyerInvoicesIndexRoute
   '/buyer/orders': typeof BuyerOrdersIndexRoute
   '/buyer/requests': typeof BuyerRequestsIndexRoute
+  '/company/integrations': typeof CompanyIntegrationsIndexRoute
   '/logistics/fleet': typeof LogisticsFleetIndexRoute
   '/logistics/planner': typeof LogisticsPlannerIndexRoute
   '/logistics/routes': typeof LogisticsRoutesIndexRoute
@@ -844,16 +1079,35 @@ export interface FileRoutesByTo {
   '/supplier/pricing': typeof SupplierPricingIndexRoute
   '/supplier/products': typeof SupplierProductsIndexRoute
   '/admin/catalog/moderation/$proposalId': typeof AdminCatalogModerationProposalIdRoute
+  '/buyer/requests/$requestId/award': typeof BuyerRequestsRequestIdAwardRoute
+  '/buyer/requests/$requestId/compare': typeof BuyerRequestsRequestIdCompareRoute
+  '/buyer/requests/$requestId/result': typeof BuyerRequestsRequestIdResultRoute
+  '/company/integrations/$connectionId/mapping': typeof CompanyIntegrationsConnectionIdMappingRoute
+  '/company/integrations/imports/$jobId': typeof CompanyIntegrationsImportsJobIdRoute
   '/driver/stops/$stopId/pod': typeof DriverStopsStopIdPodRoute
   '/driver/stops/$stopId/scan': typeof DriverStopsStopIdScanRoute
   '/logistics/planner/runs/$runId': typeof LogisticsPlannerRunsRunIdRoute
   '/supplier/bids/$rfqId/submit': typeof SupplierBidsRfqIdSubmitRoute
   '/supplier/bids/board/$rfqId': typeof SupplierBidsBoardRfqIdRoute
   '/supplier/bids/counter/$counterId': typeof SupplierBidsCounterCounterIdRoute
+  '/supplier/inventory/batches/$batchId': typeof SupplierInventoryBatchesBatchIdRoute
+  '/supplier/inventory/documents/$docId': typeof SupplierInventoryDocumentsDocIdRoute
+  '/supplier/inventory/documents/new': typeof SupplierInventoryDocumentsNewRoute
+  '/supplier/inventory/stocktakes/$id': typeof SupplierInventoryStocktakesIdRoute
+  '/supplier/inventory/transfers/$id': typeof SupplierInventoryTransfersIdRoute
   '/supplier/orders/$orderId/fulfillment': typeof SupplierOrdersOrderIdFulfillmentRoute
+  '/supplier/orders/$orderId/trace': typeof SupplierOrdersOrderIdTraceRoute
   '/admin/catalog/moderation': typeof AdminCatalogModerationIndexRoute
+  '/buyer/requests/$requestId': typeof BuyerRequestsRequestIdIndexRoute
+  '/company/integrations/$connectionId': typeof CompanyIntegrationsConnectionIdIndexRoute
+  '/company/integrations/webhooks': typeof CompanyIntegrationsWebhooksIndexRoute
   '/driver/stops/$stopId': typeof DriverStopsStopIdIndexRoute
   '/supplier/bids/board': typeof SupplierBidsBoardIndexRoute
+  '/supplier/inventory/batches': typeof SupplierInventoryBatchesIndexRoute
+  '/supplier/inventory/documents': typeof SupplierInventoryDocumentsIndexRoute
+  '/supplier/inventory/stocktakes': typeof SupplierInventoryStocktakesIndexRoute
+  '/supplier/inventory/transfers': typeof SupplierInventoryTransfersIndexRoute
+  '/company/integrations/webhooks/$id/log': typeof CompanyIntegrationsWebhooksIdLogRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -882,7 +1136,11 @@ export interface FileRoutesById {
   '/buyer/orders': typeof BuyerOrdersRouteWithChildren
   '/buyer/requests': typeof BuyerRequestsRouteWithChildren
   '/buyer/settings': typeof BuyerSettingsRoute
+  '/company/locations': typeof CompanyLocationsRoute
   '/company/onboarding': typeof CompanyOnboardingRoute
+  '/company/profile': typeof CompanyProfileRoute
+  '/company/users': typeof CompanyUsersRoute
+  '/company/verification': typeof CompanyVerificationRoute
   '/dev/components': typeof DevComponentsRoute
   '/driver/documents': typeof DriverDocumentsRoute
   '/driver/finish': typeof DriverFinishRoute
@@ -918,9 +1176,9 @@ export interface FileRoutesById {
   '/buyer/invoices/$invoiceId': typeof BuyerInvoicesInvoiceIdRoute
   '/buyer/orders/$orderId': typeof BuyerOrdersOrderIdRoute
   '/buyer/payments/return': typeof BuyerPaymentsReturnRoute
-  '/buyer/requests/$requestId': typeof BuyerRequestsRequestIdRoute
   '/buyer/requests/new': typeof BuyerRequestsNewRoute
   '/buyer_/payments/stripe': typeof BuyerPaymentsStripeRoute
+  '/company/integrations/exports': typeof CompanyIntegrationsExportsRoute
   '/logistics/fleet/$vehicleId': typeof LogisticsFleetVehicleIdRoute
   '/logistics/fleet/new': typeof LogisticsFleetNewRoute
   '/logistics/routes/$routeId': typeof LogisticsRoutesRouteIdRoute
@@ -928,9 +1186,14 @@ export interface FileRoutesById {
   '/supplier/catalog/new': typeof SupplierCatalogNewRoute
   '/supplier/catalog/proposals': typeof SupplierCatalogProposalsRoute
   '/supplier/inventory/abc-xyz': typeof SupplierInventoryAbcXyzRoute
+  '/supplier/inventory/batches': typeof SupplierInventoryBatchesRouteWithChildren
+  '/supplier/inventory/documents': typeof SupplierInventoryDocumentsRouteWithChildren
   '/supplier/inventory/map': typeof SupplierInventoryMapRoute
+  '/supplier/inventory/rebalance': typeof SupplierInventoryRebalanceRoute
   '/supplier/inventory/stock': typeof SupplierInventoryStockRoute
-  '/supplier/inventory/transfers': typeof SupplierInventoryTransfersRoute
+  '/supplier/inventory/stocktakes': typeof SupplierInventoryStocktakesRouteWithChildren
+  '/supplier/inventory/transfers': typeof SupplierInventoryTransfersRouteWithChildren
+  '/supplier/inventory/warehouses': typeof SupplierInventoryWarehousesRoute
   '/supplier/loading/$slotId': typeof SupplierLoadingSlotIdRoute
   '/supplier/pricing/$contractId': typeof SupplierPricingContractIdRoute
   '/supplier/products/$sku': typeof SupplierProductsSkuRoute
@@ -943,6 +1206,7 @@ export interface FileRoutesById {
   '/buyer/invoices/': typeof BuyerInvoicesIndexRoute
   '/buyer/orders/': typeof BuyerOrdersIndexRoute
   '/buyer/requests/': typeof BuyerRequestsIndexRoute
+  '/company/integrations/': typeof CompanyIntegrationsIndexRoute
   '/logistics/fleet/': typeof LogisticsFleetIndexRoute
   '/logistics/planner/': typeof LogisticsPlannerIndexRoute
   '/logistics/routes/': typeof LogisticsRoutesIndexRoute
@@ -953,16 +1217,35 @@ export interface FileRoutesById {
   '/supplier/pricing/': typeof SupplierPricingIndexRoute
   '/supplier/products/': typeof SupplierProductsIndexRoute
   '/admin/catalog/moderation/$proposalId': typeof AdminCatalogModerationProposalIdRoute
+  '/buyer/requests/$requestId/award': typeof BuyerRequestsRequestIdAwardRoute
+  '/buyer/requests/$requestId/compare': typeof BuyerRequestsRequestIdCompareRoute
+  '/buyer/requests/$requestId/result': typeof BuyerRequestsRequestIdResultRoute
+  '/company/integrations/$connectionId/mapping': typeof CompanyIntegrationsConnectionIdMappingRoute
+  '/company/integrations/imports/$jobId': typeof CompanyIntegrationsImportsJobIdRoute
   '/driver/stops/$stopId/pod': typeof DriverStopsStopIdPodRoute
   '/driver/stops/$stopId/scan': typeof DriverStopsStopIdScanRoute
   '/logistics/planner/runs/$runId': typeof LogisticsPlannerRunsRunIdRoute
   '/supplier/bids/$rfqId/submit': typeof SupplierBidsRfqIdSubmitRoute
   '/supplier/bids/board/$rfqId': typeof SupplierBidsBoardRfqIdRoute
   '/supplier/bids/counter/$counterId': typeof SupplierBidsCounterCounterIdRoute
+  '/supplier/inventory/batches/$batchId': typeof SupplierInventoryBatchesBatchIdRoute
+  '/supplier/inventory/documents/$docId': typeof SupplierInventoryDocumentsDocIdRoute
+  '/supplier/inventory/documents/new': typeof SupplierInventoryDocumentsNewRoute
+  '/supplier/inventory/stocktakes/$id': typeof SupplierInventoryStocktakesIdRoute
+  '/supplier/inventory/transfers/$id': typeof SupplierInventoryTransfersIdRoute
   '/supplier/orders/$orderId/fulfillment': typeof SupplierOrdersOrderIdFulfillmentRoute
+  '/supplier/orders/$orderId/trace': typeof SupplierOrdersOrderIdTraceRoute
   '/admin/catalog/moderation/': typeof AdminCatalogModerationIndexRoute
+  '/buyer/requests/$requestId/': typeof BuyerRequestsRequestIdIndexRoute
+  '/company/integrations/$connectionId/': typeof CompanyIntegrationsConnectionIdIndexRoute
+  '/company/integrations/webhooks/': typeof CompanyIntegrationsWebhooksIndexRoute
   '/driver/stops/$stopId/': typeof DriverStopsStopIdIndexRoute
   '/supplier/bids/board/': typeof SupplierBidsBoardIndexRoute
+  '/supplier/inventory/batches/': typeof SupplierInventoryBatchesIndexRoute
+  '/supplier/inventory/documents/': typeof SupplierInventoryDocumentsIndexRoute
+  '/supplier/inventory/stocktakes/': typeof SupplierInventoryStocktakesIndexRoute
+  '/supplier/inventory/transfers/': typeof SupplierInventoryTransfersIndexRoute
+  '/company/integrations/webhooks/$id/log': typeof CompanyIntegrationsWebhooksIdLogRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -992,7 +1275,11 @@ export interface FileRouteTypes {
     | '/buyer/orders'
     | '/buyer/requests'
     | '/buyer/settings'
+    | '/company/locations'
     | '/company/onboarding'
+    | '/company/profile'
+    | '/company/users'
+    | '/company/verification'
     | '/dev/components'
     | '/driver/documents'
     | '/driver/finish'
@@ -1028,9 +1315,9 @@ export interface FileRouteTypes {
     | '/buyer/invoices/$invoiceId'
     | '/buyer/orders/$orderId'
     | '/buyer/payments/return'
-    | '/buyer/requests/$requestId'
     | '/buyer/requests/new'
     | '/buyer/payments/stripe'
+    | '/company/integrations/exports'
     | '/logistics/fleet/$vehicleId'
     | '/logistics/fleet/new'
     | '/logistics/routes/$routeId'
@@ -1038,9 +1325,14 @@ export interface FileRouteTypes {
     | '/supplier/catalog/new'
     | '/supplier/catalog/proposals'
     | '/supplier/inventory/abc-xyz'
+    | '/supplier/inventory/batches'
+    | '/supplier/inventory/documents'
     | '/supplier/inventory/map'
+    | '/supplier/inventory/rebalance'
     | '/supplier/inventory/stock'
+    | '/supplier/inventory/stocktakes'
     | '/supplier/inventory/transfers'
+    | '/supplier/inventory/warehouses'
     | '/supplier/loading/$slotId'
     | '/supplier/pricing/$contractId'
     | '/supplier/products/$sku'
@@ -1053,6 +1345,7 @@ export interface FileRouteTypes {
     | '/buyer/invoices/'
     | '/buyer/orders/'
     | '/buyer/requests/'
+    | '/company/integrations'
     | '/logistics/fleet/'
     | '/logistics/planner'
     | '/logistics/routes/'
@@ -1063,16 +1356,35 @@ export interface FileRouteTypes {
     | '/supplier/pricing/'
     | '/supplier/products/'
     | '/admin/catalog/moderation/$proposalId'
+    | '/buyer/requests/$requestId/award'
+    | '/buyer/requests/$requestId/compare'
+    | '/buyer/requests/$requestId/result'
+    | '/company/integrations/$connectionId/mapping'
+    | '/company/integrations/imports/$jobId'
     | '/driver/stops/$stopId/pod'
     | '/driver/stops/$stopId/scan'
     | '/logistics/planner/runs/$runId'
     | '/supplier/bids/$rfqId/submit'
     | '/supplier/bids/board/$rfqId'
     | '/supplier/bids/counter/$counterId'
+    | '/supplier/inventory/batches/$batchId'
+    | '/supplier/inventory/documents/$docId'
+    | '/supplier/inventory/documents/new'
+    | '/supplier/inventory/stocktakes/$id'
+    | '/supplier/inventory/transfers/$id'
     | '/supplier/orders/$orderId/fulfillment'
+    | '/supplier/orders/$orderId/trace'
     | '/admin/catalog/moderation'
+    | '/buyer/requests/$requestId'
+    | '/company/integrations/$connectionId'
+    | '/company/integrations/webhooks'
     | '/driver/stops/$stopId'
     | '/supplier/bids/board'
+    | '/supplier/inventory/batches/'
+    | '/supplier/inventory/documents/'
+    | '/supplier/inventory/stocktakes/'
+    | '/supplier/inventory/transfers/'
+    | '/company/integrations/webhooks/$id/log'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -1089,7 +1401,11 @@ export interface FileRouteTypes {
     | '/buyer/claims'
     | '/buyer/contracts'
     | '/buyer/settings'
+    | '/company/locations'
     | '/company/onboarding'
+    | '/company/profile'
+    | '/company/users'
+    | '/company/verification'
     | '/dev/components'
     | '/driver/documents'
     | '/driver/finish'
@@ -1119,9 +1435,9 @@ export interface FileRouteTypes {
     | '/buyer/invoices/$invoiceId'
     | '/buyer/orders/$orderId'
     | '/buyer/payments/return'
-    | '/buyer/requests/$requestId'
     | '/buyer/requests/new'
     | '/buyer/payments/stripe'
+    | '/company/integrations/exports'
     | '/logistics/fleet/$vehicleId'
     | '/logistics/fleet/new'
     | '/logistics/routes/$routeId'
@@ -1130,8 +1446,9 @@ export interface FileRouteTypes {
     | '/supplier/catalog/proposals'
     | '/supplier/inventory/abc-xyz'
     | '/supplier/inventory/map'
+    | '/supplier/inventory/rebalance'
     | '/supplier/inventory/stock'
-    | '/supplier/inventory/transfers'
+    | '/supplier/inventory/warehouses'
     | '/supplier/loading/$slotId'
     | '/supplier/pricing/$contractId'
     | '/supplier/products/$sku'
@@ -1144,6 +1461,7 @@ export interface FileRouteTypes {
     | '/buyer/invoices'
     | '/buyer/orders'
     | '/buyer/requests'
+    | '/company/integrations'
     | '/logistics/fleet'
     | '/logistics/planner'
     | '/logistics/routes'
@@ -1154,16 +1472,35 @@ export interface FileRouteTypes {
     | '/supplier/pricing'
     | '/supplier/products'
     | '/admin/catalog/moderation/$proposalId'
+    | '/buyer/requests/$requestId/award'
+    | '/buyer/requests/$requestId/compare'
+    | '/buyer/requests/$requestId/result'
+    | '/company/integrations/$connectionId/mapping'
+    | '/company/integrations/imports/$jobId'
     | '/driver/stops/$stopId/pod'
     | '/driver/stops/$stopId/scan'
     | '/logistics/planner/runs/$runId'
     | '/supplier/bids/$rfqId/submit'
     | '/supplier/bids/board/$rfqId'
     | '/supplier/bids/counter/$counterId'
+    | '/supplier/inventory/batches/$batchId'
+    | '/supplier/inventory/documents/$docId'
+    | '/supplier/inventory/documents/new'
+    | '/supplier/inventory/stocktakes/$id'
+    | '/supplier/inventory/transfers/$id'
     | '/supplier/orders/$orderId/fulfillment'
+    | '/supplier/orders/$orderId/trace'
     | '/admin/catalog/moderation'
+    | '/buyer/requests/$requestId'
+    | '/company/integrations/$connectionId'
+    | '/company/integrations/webhooks'
     | '/driver/stops/$stopId'
     | '/supplier/bids/board'
+    | '/supplier/inventory/batches'
+    | '/supplier/inventory/documents'
+    | '/supplier/inventory/stocktakes'
+    | '/supplier/inventory/transfers'
+    | '/company/integrations/webhooks/$id/log'
   id:
     | '__root__'
     | '/'
@@ -1191,7 +1528,11 @@ export interface FileRouteTypes {
     | '/buyer/orders'
     | '/buyer/requests'
     | '/buyer/settings'
+    | '/company/locations'
     | '/company/onboarding'
+    | '/company/profile'
+    | '/company/users'
+    | '/company/verification'
     | '/dev/components'
     | '/driver/documents'
     | '/driver/finish'
@@ -1227,9 +1568,9 @@ export interface FileRouteTypes {
     | '/buyer/invoices/$invoiceId'
     | '/buyer/orders/$orderId'
     | '/buyer/payments/return'
-    | '/buyer/requests/$requestId'
     | '/buyer/requests/new'
     | '/buyer_/payments/stripe'
+    | '/company/integrations/exports'
     | '/logistics/fleet/$vehicleId'
     | '/logistics/fleet/new'
     | '/logistics/routes/$routeId'
@@ -1237,9 +1578,14 @@ export interface FileRouteTypes {
     | '/supplier/catalog/new'
     | '/supplier/catalog/proposals'
     | '/supplier/inventory/abc-xyz'
+    | '/supplier/inventory/batches'
+    | '/supplier/inventory/documents'
     | '/supplier/inventory/map'
+    | '/supplier/inventory/rebalance'
     | '/supplier/inventory/stock'
+    | '/supplier/inventory/stocktakes'
     | '/supplier/inventory/transfers'
+    | '/supplier/inventory/warehouses'
     | '/supplier/loading/$slotId'
     | '/supplier/pricing/$contractId'
     | '/supplier/products/$sku'
@@ -1252,6 +1598,7 @@ export interface FileRouteTypes {
     | '/buyer/invoices/'
     | '/buyer/orders/'
     | '/buyer/requests/'
+    | '/company/integrations/'
     | '/logistics/fleet/'
     | '/logistics/planner/'
     | '/logistics/routes/'
@@ -1262,16 +1609,35 @@ export interface FileRouteTypes {
     | '/supplier/pricing/'
     | '/supplier/products/'
     | '/admin/catalog/moderation/$proposalId'
+    | '/buyer/requests/$requestId/award'
+    | '/buyer/requests/$requestId/compare'
+    | '/buyer/requests/$requestId/result'
+    | '/company/integrations/$connectionId/mapping'
+    | '/company/integrations/imports/$jobId'
     | '/driver/stops/$stopId/pod'
     | '/driver/stops/$stopId/scan'
     | '/logistics/planner/runs/$runId'
     | '/supplier/bids/$rfqId/submit'
     | '/supplier/bids/board/$rfqId'
     | '/supplier/bids/counter/$counterId'
+    | '/supplier/inventory/batches/$batchId'
+    | '/supplier/inventory/documents/$docId'
+    | '/supplier/inventory/documents/new'
+    | '/supplier/inventory/stocktakes/$id'
+    | '/supplier/inventory/transfers/$id'
     | '/supplier/orders/$orderId/fulfillment'
+    | '/supplier/orders/$orderId/trace'
     | '/admin/catalog/moderation/'
+    | '/buyer/requests/$requestId/'
+    | '/company/integrations/$connectionId/'
+    | '/company/integrations/webhooks/'
     | '/driver/stops/$stopId/'
     | '/supplier/bids/board/'
+    | '/supplier/inventory/batches/'
+    | '/supplier/inventory/documents/'
+    | '/supplier/inventory/stocktakes/'
+    | '/supplier/inventory/transfers/'
+    | '/company/integrations/webhooks/$id/log'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1541,11 +1907,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DevComponentsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/company/verification': {
+      id: '/company/verification'
+      path: '/verification'
+      fullPath: '/company/verification'
+      preLoaderRoute: typeof CompanyVerificationRouteImport
+      parentRoute: typeof CompanyRouteRoute
+    }
+    '/company/users': {
+      id: '/company/users'
+      path: '/users'
+      fullPath: '/company/users'
+      preLoaderRoute: typeof CompanyUsersRouteImport
+      parentRoute: typeof CompanyRouteRoute
+    }
+    '/company/profile': {
+      id: '/company/profile'
+      path: '/profile'
+      fullPath: '/company/profile'
+      preLoaderRoute: typeof CompanyProfileRouteImport
+      parentRoute: typeof CompanyRouteRoute
+    }
     '/company/onboarding': {
       id: '/company/onboarding'
       path: '/onboarding'
       fullPath: '/company/onboarding'
       preLoaderRoute: typeof CompanyOnboardingRouteImport
+      parentRoute: typeof CompanyRouteRoute
+    }
+    '/company/locations': {
+      id: '/company/locations'
+      path: '/locations'
+      fullPath: '/company/locations'
+      preLoaderRoute: typeof CompanyLocationsRouteImport
       parentRoute: typeof CompanyRouteRoute
     }
     '/buyer/settings': {
@@ -1723,6 +2117,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LogisticsFleetIndexRouteImport
       parentRoute: typeof LogisticsFleetRoute
     }
+    '/company/integrations/': {
+      id: '/company/integrations/'
+      path: '/integrations'
+      fullPath: '/company/integrations'
+      preLoaderRoute: typeof CompanyIntegrationsIndexRouteImport
+      parentRoute: typeof CompanyRouteRoute
+    }
     '/buyer/requests/': {
       id: '/buyer/requests/'
       path: '/'
@@ -1807,11 +2208,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SupplierLoadingSlotIdRouteImport
       parentRoute: typeof SupplierLoadingRoute
     }
+    '/supplier/inventory/warehouses': {
+      id: '/supplier/inventory/warehouses'
+      path: '/inventory/warehouses'
+      fullPath: '/supplier/inventory/warehouses'
+      preLoaderRoute: typeof SupplierInventoryWarehousesRouteImport
+      parentRoute: typeof SupplierRouteRoute
+    }
     '/supplier/inventory/transfers': {
       id: '/supplier/inventory/transfers'
       path: '/inventory/transfers'
       fullPath: '/supplier/inventory/transfers'
       preLoaderRoute: typeof SupplierInventoryTransfersRouteImport
+      parentRoute: typeof SupplierRouteRoute
+    }
+    '/supplier/inventory/stocktakes': {
+      id: '/supplier/inventory/stocktakes'
+      path: '/inventory/stocktakes'
+      fullPath: '/supplier/inventory/stocktakes'
+      preLoaderRoute: typeof SupplierInventoryStocktakesRouteImport
       parentRoute: typeof SupplierRouteRoute
     }
     '/supplier/inventory/stock': {
@@ -1821,11 +2236,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SupplierInventoryStockRouteImport
       parentRoute: typeof SupplierRouteRoute
     }
+    '/supplier/inventory/rebalance': {
+      id: '/supplier/inventory/rebalance'
+      path: '/inventory/rebalance'
+      fullPath: '/supplier/inventory/rebalance'
+      preLoaderRoute: typeof SupplierInventoryRebalanceRouteImport
+      parentRoute: typeof SupplierRouteRoute
+    }
     '/supplier/inventory/map': {
       id: '/supplier/inventory/map'
       path: '/inventory/map'
       fullPath: '/supplier/inventory/map'
       preLoaderRoute: typeof SupplierInventoryMapRouteImport
+      parentRoute: typeof SupplierRouteRoute
+    }
+    '/supplier/inventory/documents': {
+      id: '/supplier/inventory/documents'
+      path: '/inventory/documents'
+      fullPath: '/supplier/inventory/documents'
+      preLoaderRoute: typeof SupplierInventoryDocumentsRouteImport
+      parentRoute: typeof SupplierRouteRoute
+    }
+    '/supplier/inventory/batches': {
+      id: '/supplier/inventory/batches'
+      path: '/inventory/batches'
+      fullPath: '/supplier/inventory/batches'
+      preLoaderRoute: typeof SupplierInventoryBatchesRouteImport
       parentRoute: typeof SupplierRouteRoute
     }
     '/supplier/inventory/abc-xyz': {
@@ -1877,6 +2313,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LogisticsFleetVehicleIdRouteImport
       parentRoute: typeof LogisticsFleetRoute
     }
+    '/company/integrations/exports': {
+      id: '/company/integrations/exports'
+      path: '/integrations/exports'
+      fullPath: '/company/integrations/exports'
+      preLoaderRoute: typeof CompanyIntegrationsExportsRouteImport
+      parentRoute: typeof CompanyRouteRoute
+    }
     '/buyer_/payments/stripe': {
       id: '/buyer_/payments/stripe'
       path: '/buyer/payments/stripe'
@@ -1889,13 +2332,6 @@ declare module '@tanstack/react-router' {
       path: '/new'
       fullPath: '/buyer/requests/new'
       preLoaderRoute: typeof BuyerRequestsNewRouteImport
-      parentRoute: typeof BuyerRequestsRoute
-    }
-    '/buyer/requests/$requestId': {
-      id: '/buyer/requests/$requestId'
-      path: '/$requestId'
-      fullPath: '/buyer/requests/$requestId'
-      preLoaderRoute: typeof BuyerRequestsRequestIdRouteImport
       parentRoute: typeof BuyerRequestsRoute
     }
     '/buyer/payments/return': {
@@ -1961,6 +2397,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminUsersTenantIdRouteImport
       parentRoute: typeof AdminUsersRoute
     }
+    '/supplier/inventory/transfers/': {
+      id: '/supplier/inventory/transfers/'
+      path: '/'
+      fullPath: '/supplier/inventory/transfers/'
+      preLoaderRoute: typeof SupplierInventoryTransfersIndexRouteImport
+      parentRoute: typeof SupplierInventoryTransfersRoute
+    }
+    '/supplier/inventory/stocktakes/': {
+      id: '/supplier/inventory/stocktakes/'
+      path: '/'
+      fullPath: '/supplier/inventory/stocktakes/'
+      preLoaderRoute: typeof SupplierInventoryStocktakesIndexRouteImport
+      parentRoute: typeof SupplierInventoryStocktakesRoute
+    }
+    '/supplier/inventory/documents/': {
+      id: '/supplier/inventory/documents/'
+      path: '/'
+      fullPath: '/supplier/inventory/documents/'
+      preLoaderRoute: typeof SupplierInventoryDocumentsIndexRouteImport
+      parentRoute: typeof SupplierInventoryDocumentsRoute
+    }
+    '/supplier/inventory/batches/': {
+      id: '/supplier/inventory/batches/'
+      path: '/'
+      fullPath: '/supplier/inventory/batches/'
+      preLoaderRoute: typeof SupplierInventoryBatchesIndexRouteImport
+      parentRoute: typeof SupplierInventoryBatchesRoute
+    }
     '/supplier/bids/board/': {
       id: '/supplier/bids/board/'
       path: '/bids/board'
@@ -1975,6 +2439,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DriverStopsStopIdIndexRouteImport
       parentRoute: typeof DriverRouteRoute
     }
+    '/company/integrations/webhooks/': {
+      id: '/company/integrations/webhooks/'
+      path: '/integrations/webhooks'
+      fullPath: '/company/integrations/webhooks'
+      preLoaderRoute: typeof CompanyIntegrationsWebhooksIndexRouteImport
+      parentRoute: typeof CompanyRouteRoute
+    }
+    '/company/integrations/$connectionId/': {
+      id: '/company/integrations/$connectionId/'
+      path: '/integrations/$connectionId'
+      fullPath: '/company/integrations/$connectionId'
+      preLoaderRoute: typeof CompanyIntegrationsConnectionIdIndexRouteImport
+      parentRoute: typeof CompanyRouteRoute
+    }
+    '/buyer/requests/$requestId/': {
+      id: '/buyer/requests/$requestId/'
+      path: '/$requestId'
+      fullPath: '/buyer/requests/$requestId'
+      preLoaderRoute: typeof BuyerRequestsRequestIdIndexRouteImport
+      parentRoute: typeof BuyerRequestsRoute
+    }
     '/admin/catalog/moderation/': {
       id: '/admin/catalog/moderation/'
       path: '/catalog/moderation'
@@ -1982,12 +2467,54 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminCatalogModerationIndexRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/supplier/orders/$orderId/trace': {
+      id: '/supplier/orders/$orderId/trace'
+      path: '/$orderId/trace'
+      fullPath: '/supplier/orders/$orderId/trace'
+      preLoaderRoute: typeof SupplierOrdersOrderIdTraceRouteImport
+      parentRoute: typeof SupplierOrdersRoute
+    }
     '/supplier/orders/$orderId/fulfillment': {
       id: '/supplier/orders/$orderId/fulfillment'
       path: '/$orderId/fulfillment'
       fullPath: '/supplier/orders/$orderId/fulfillment'
       preLoaderRoute: typeof SupplierOrdersOrderIdFulfillmentRouteImport
       parentRoute: typeof SupplierOrdersRoute
+    }
+    '/supplier/inventory/transfers/$id': {
+      id: '/supplier/inventory/transfers/$id'
+      path: '/$id'
+      fullPath: '/supplier/inventory/transfers/$id'
+      preLoaderRoute: typeof SupplierInventoryTransfersIdRouteImport
+      parentRoute: typeof SupplierInventoryTransfersRoute
+    }
+    '/supplier/inventory/stocktakes/$id': {
+      id: '/supplier/inventory/stocktakes/$id'
+      path: '/$id'
+      fullPath: '/supplier/inventory/stocktakes/$id'
+      preLoaderRoute: typeof SupplierInventoryStocktakesIdRouteImport
+      parentRoute: typeof SupplierInventoryStocktakesRoute
+    }
+    '/supplier/inventory/documents/new': {
+      id: '/supplier/inventory/documents/new'
+      path: '/new'
+      fullPath: '/supplier/inventory/documents/new'
+      preLoaderRoute: typeof SupplierInventoryDocumentsNewRouteImport
+      parentRoute: typeof SupplierInventoryDocumentsRoute
+    }
+    '/supplier/inventory/documents/$docId': {
+      id: '/supplier/inventory/documents/$docId'
+      path: '/$docId'
+      fullPath: '/supplier/inventory/documents/$docId'
+      preLoaderRoute: typeof SupplierInventoryDocumentsDocIdRouteImport
+      parentRoute: typeof SupplierInventoryDocumentsRoute
+    }
+    '/supplier/inventory/batches/$batchId': {
+      id: '/supplier/inventory/batches/$batchId'
+      path: '/$batchId'
+      fullPath: '/supplier/inventory/batches/$batchId'
+      preLoaderRoute: typeof SupplierInventoryBatchesBatchIdRouteImport
+      parentRoute: typeof SupplierInventoryBatchesRoute
     }
     '/supplier/bids/counter/$counterId': {
       id: '/supplier/bids/counter/$counterId'
@@ -2031,12 +2558,54 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DriverStopsStopIdPodRouteImport
       parentRoute: typeof DriverRouteRoute
     }
+    '/company/integrations/imports/$jobId': {
+      id: '/company/integrations/imports/$jobId'
+      path: '/integrations/imports/$jobId'
+      fullPath: '/company/integrations/imports/$jobId'
+      preLoaderRoute: typeof CompanyIntegrationsImportsJobIdRouteImport
+      parentRoute: typeof CompanyRouteRoute
+    }
+    '/company/integrations/$connectionId/mapping': {
+      id: '/company/integrations/$connectionId/mapping'
+      path: '/integrations/$connectionId/mapping'
+      fullPath: '/company/integrations/$connectionId/mapping'
+      preLoaderRoute: typeof CompanyIntegrationsConnectionIdMappingRouteImport
+      parentRoute: typeof CompanyRouteRoute
+    }
+    '/buyer/requests/$requestId/result': {
+      id: '/buyer/requests/$requestId/result'
+      path: '/$requestId/result'
+      fullPath: '/buyer/requests/$requestId/result'
+      preLoaderRoute: typeof BuyerRequestsRequestIdResultRouteImport
+      parentRoute: typeof BuyerRequestsRoute
+    }
+    '/buyer/requests/$requestId/compare': {
+      id: '/buyer/requests/$requestId/compare'
+      path: '/$requestId/compare'
+      fullPath: '/buyer/requests/$requestId/compare'
+      preLoaderRoute: typeof BuyerRequestsRequestIdCompareRouteImport
+      parentRoute: typeof BuyerRequestsRoute
+    }
+    '/buyer/requests/$requestId/award': {
+      id: '/buyer/requests/$requestId/award'
+      path: '/$requestId/award'
+      fullPath: '/buyer/requests/$requestId/award'
+      preLoaderRoute: typeof BuyerRequestsRequestIdAwardRouteImport
+      parentRoute: typeof BuyerRequestsRoute
+    }
     '/admin/catalog/moderation/$proposalId': {
       id: '/admin/catalog/moderation/$proposalId'
       path: '/catalog/moderation/$proposalId'
       fullPath: '/admin/catalog/moderation/$proposalId'
       preLoaderRoute: typeof AdminCatalogModerationProposalIdRouteImport
       parentRoute: typeof AdminRouteRoute
+    }
+    '/company/integrations/webhooks/$id/log': {
+      id: '/company/integrations/webhooks/$id/log'
+      path: '/integrations/webhooks/$id/log'
+      fullPath: '/company/integrations/webhooks/$id/log'
+      preLoaderRoute: typeof CompanyIntegrationsWebhooksIdLogRouteImport
+      parentRoute: typeof CompanyRouteRoute
     }
   }
 }
@@ -2142,15 +2711,21 @@ const BuyerOrdersRouteWithChildren = BuyerOrdersRoute._addFileChildren(
 )
 
 interface BuyerRequestsRouteChildren {
-  BuyerRequestsRequestIdRoute: typeof BuyerRequestsRequestIdRoute
   BuyerRequestsNewRoute: typeof BuyerRequestsNewRoute
   BuyerRequestsIndexRoute: typeof BuyerRequestsIndexRoute
+  BuyerRequestsRequestIdAwardRoute: typeof BuyerRequestsRequestIdAwardRoute
+  BuyerRequestsRequestIdCompareRoute: typeof BuyerRequestsRequestIdCompareRoute
+  BuyerRequestsRequestIdResultRoute: typeof BuyerRequestsRequestIdResultRoute
+  BuyerRequestsRequestIdIndexRoute: typeof BuyerRequestsRequestIdIndexRoute
 }
 
 const BuyerRequestsRouteChildren: BuyerRequestsRouteChildren = {
-  BuyerRequestsRequestIdRoute: BuyerRequestsRequestIdRoute,
   BuyerRequestsNewRoute: BuyerRequestsNewRoute,
   BuyerRequestsIndexRoute: BuyerRequestsIndexRoute,
+  BuyerRequestsRequestIdAwardRoute: BuyerRequestsRequestIdAwardRoute,
+  BuyerRequestsRequestIdCompareRoute: BuyerRequestsRequestIdCompareRoute,
+  BuyerRequestsRequestIdResultRoute: BuyerRequestsRequestIdResultRoute,
+  BuyerRequestsRequestIdIndexRoute: BuyerRequestsRequestIdIndexRoute,
 }
 
 const BuyerRequestsRouteWithChildren = BuyerRequestsRoute._addFileChildren(
@@ -2188,13 +2763,37 @@ const BuyerRouteRouteWithChildren = BuyerRouteRoute._addFileChildren(
 )
 
 interface CompanyRouteRouteChildren {
+  CompanyLocationsRoute: typeof CompanyLocationsRoute
   CompanyOnboardingRoute: typeof CompanyOnboardingRoute
+  CompanyProfileRoute: typeof CompanyProfileRoute
+  CompanyUsersRoute: typeof CompanyUsersRoute
+  CompanyVerificationRoute: typeof CompanyVerificationRoute
   CompanyIndexRoute: typeof CompanyIndexRoute
+  CompanyIntegrationsExportsRoute: typeof CompanyIntegrationsExportsRoute
+  CompanyIntegrationsIndexRoute: typeof CompanyIntegrationsIndexRoute
+  CompanyIntegrationsConnectionIdMappingRoute: typeof CompanyIntegrationsConnectionIdMappingRoute
+  CompanyIntegrationsImportsJobIdRoute: typeof CompanyIntegrationsImportsJobIdRoute
+  CompanyIntegrationsConnectionIdIndexRoute: typeof CompanyIntegrationsConnectionIdIndexRoute
+  CompanyIntegrationsWebhooksIndexRoute: typeof CompanyIntegrationsWebhooksIndexRoute
+  CompanyIntegrationsWebhooksIdLogRoute: typeof CompanyIntegrationsWebhooksIdLogRoute
 }
 
 const CompanyRouteRouteChildren: CompanyRouteRouteChildren = {
+  CompanyLocationsRoute: CompanyLocationsRoute,
   CompanyOnboardingRoute: CompanyOnboardingRoute,
+  CompanyProfileRoute: CompanyProfileRoute,
+  CompanyUsersRoute: CompanyUsersRoute,
+  CompanyVerificationRoute: CompanyVerificationRoute,
   CompanyIndexRoute: CompanyIndexRoute,
+  CompanyIntegrationsExportsRoute: CompanyIntegrationsExportsRoute,
+  CompanyIntegrationsIndexRoute: CompanyIntegrationsIndexRoute,
+  CompanyIntegrationsConnectionIdMappingRoute:
+    CompanyIntegrationsConnectionIdMappingRoute,
+  CompanyIntegrationsImportsJobIdRoute: CompanyIntegrationsImportsJobIdRoute,
+  CompanyIntegrationsConnectionIdIndexRoute:
+    CompanyIntegrationsConnectionIdIndexRoute,
+  CompanyIntegrationsWebhooksIndexRoute: CompanyIntegrationsWebhooksIndexRoute,
+  CompanyIntegrationsWebhooksIdLogRoute: CompanyIntegrationsWebhooksIdLogRoute,
 }
 
 const CompanyRouteRouteWithChildren = CompanyRouteRoute._addFileChildren(
@@ -2329,11 +2928,13 @@ const SupplierLoadingRouteWithChildren = SupplierLoadingRoute._addFileChildren(
 interface SupplierOrdersRouteChildren {
   SupplierOrdersIndexRoute: typeof SupplierOrdersIndexRoute
   SupplierOrdersOrderIdFulfillmentRoute: typeof SupplierOrdersOrderIdFulfillmentRoute
+  SupplierOrdersOrderIdTraceRoute: typeof SupplierOrdersOrderIdTraceRoute
 }
 
 const SupplierOrdersRouteChildren: SupplierOrdersRouteChildren = {
   SupplierOrdersIndexRoute: SupplierOrdersIndexRoute,
   SupplierOrdersOrderIdFulfillmentRoute: SupplierOrdersOrderIdFulfillmentRoute,
+  SupplierOrdersOrderIdTraceRoute: SupplierOrdersOrderIdTraceRoute,
 }
 
 const SupplierOrdersRouteWithChildren = SupplierOrdersRoute._addFileChildren(
@@ -2369,6 +2970,73 @@ const SupplierProductsRouteChildren: SupplierProductsRouteChildren = {
 const SupplierProductsRouteWithChildren =
   SupplierProductsRoute._addFileChildren(SupplierProductsRouteChildren)
 
+interface SupplierInventoryBatchesRouteChildren {
+  SupplierInventoryBatchesBatchIdRoute: typeof SupplierInventoryBatchesBatchIdRoute
+  SupplierInventoryBatchesIndexRoute: typeof SupplierInventoryBatchesIndexRoute
+}
+
+const SupplierInventoryBatchesRouteChildren: SupplierInventoryBatchesRouteChildren =
+  {
+    SupplierInventoryBatchesBatchIdRoute: SupplierInventoryBatchesBatchIdRoute,
+    SupplierInventoryBatchesIndexRoute: SupplierInventoryBatchesIndexRoute,
+  }
+
+const SupplierInventoryBatchesRouteWithChildren =
+  SupplierInventoryBatchesRoute._addFileChildren(
+    SupplierInventoryBatchesRouteChildren,
+  )
+
+interface SupplierInventoryDocumentsRouteChildren {
+  SupplierInventoryDocumentsDocIdRoute: typeof SupplierInventoryDocumentsDocIdRoute
+  SupplierInventoryDocumentsNewRoute: typeof SupplierInventoryDocumentsNewRoute
+  SupplierInventoryDocumentsIndexRoute: typeof SupplierInventoryDocumentsIndexRoute
+}
+
+const SupplierInventoryDocumentsRouteChildren: SupplierInventoryDocumentsRouteChildren =
+  {
+    SupplierInventoryDocumentsDocIdRoute: SupplierInventoryDocumentsDocIdRoute,
+    SupplierInventoryDocumentsNewRoute: SupplierInventoryDocumentsNewRoute,
+    SupplierInventoryDocumentsIndexRoute: SupplierInventoryDocumentsIndexRoute,
+  }
+
+const SupplierInventoryDocumentsRouteWithChildren =
+  SupplierInventoryDocumentsRoute._addFileChildren(
+    SupplierInventoryDocumentsRouteChildren,
+  )
+
+interface SupplierInventoryStocktakesRouteChildren {
+  SupplierInventoryStocktakesIdRoute: typeof SupplierInventoryStocktakesIdRoute
+  SupplierInventoryStocktakesIndexRoute: typeof SupplierInventoryStocktakesIndexRoute
+}
+
+const SupplierInventoryStocktakesRouteChildren: SupplierInventoryStocktakesRouteChildren =
+  {
+    SupplierInventoryStocktakesIdRoute: SupplierInventoryStocktakesIdRoute,
+    SupplierInventoryStocktakesIndexRoute:
+      SupplierInventoryStocktakesIndexRoute,
+  }
+
+const SupplierInventoryStocktakesRouteWithChildren =
+  SupplierInventoryStocktakesRoute._addFileChildren(
+    SupplierInventoryStocktakesRouteChildren,
+  )
+
+interface SupplierInventoryTransfersRouteChildren {
+  SupplierInventoryTransfersIdRoute: typeof SupplierInventoryTransfersIdRoute
+  SupplierInventoryTransfersIndexRoute: typeof SupplierInventoryTransfersIndexRoute
+}
+
+const SupplierInventoryTransfersRouteChildren: SupplierInventoryTransfersRouteChildren =
+  {
+    SupplierInventoryTransfersIdRoute: SupplierInventoryTransfersIdRoute,
+    SupplierInventoryTransfersIndexRoute: SupplierInventoryTransfersIndexRoute,
+  }
+
+const SupplierInventoryTransfersRouteWithChildren =
+  SupplierInventoryTransfersRoute._addFileChildren(
+    SupplierInventoryTransfersRouteChildren,
+  )
+
 interface SupplierRouteRouteChildren {
   SupplierDashboardRoute: typeof SupplierDashboardRoute
   SupplierLoadingRoute: typeof SupplierLoadingRouteWithChildren
@@ -2380,9 +3048,14 @@ interface SupplierRouteRouteChildren {
   SupplierCatalogNewRoute: typeof SupplierCatalogNewRoute
   SupplierCatalogProposalsRoute: typeof SupplierCatalogProposalsRoute
   SupplierInventoryAbcXyzRoute: typeof SupplierInventoryAbcXyzRoute
+  SupplierInventoryBatchesRoute: typeof SupplierInventoryBatchesRouteWithChildren
+  SupplierInventoryDocumentsRoute: typeof SupplierInventoryDocumentsRouteWithChildren
   SupplierInventoryMapRoute: typeof SupplierInventoryMapRoute
+  SupplierInventoryRebalanceRoute: typeof SupplierInventoryRebalanceRoute
   SupplierInventoryStockRoute: typeof SupplierInventoryStockRoute
-  SupplierInventoryTransfersRoute: typeof SupplierInventoryTransfersRoute
+  SupplierInventoryStocktakesRoute: typeof SupplierInventoryStocktakesRouteWithChildren
+  SupplierInventoryTransfersRoute: typeof SupplierInventoryTransfersRouteWithChildren
+  SupplierInventoryWarehousesRoute: typeof SupplierInventoryWarehousesRoute
   SupplierBidsIndexRoute: typeof SupplierBidsIndexRoute
   SupplierOffersIndexRoute: typeof SupplierOffersIndexRoute
   SupplierBidsRfqIdSubmitRoute: typeof SupplierBidsRfqIdSubmitRoute
@@ -2402,9 +3075,15 @@ const SupplierRouteRouteChildren: SupplierRouteRouteChildren = {
   SupplierCatalogNewRoute: SupplierCatalogNewRoute,
   SupplierCatalogProposalsRoute: SupplierCatalogProposalsRoute,
   SupplierInventoryAbcXyzRoute: SupplierInventoryAbcXyzRoute,
+  SupplierInventoryBatchesRoute: SupplierInventoryBatchesRouteWithChildren,
+  SupplierInventoryDocumentsRoute: SupplierInventoryDocumentsRouteWithChildren,
   SupplierInventoryMapRoute: SupplierInventoryMapRoute,
+  SupplierInventoryRebalanceRoute: SupplierInventoryRebalanceRoute,
   SupplierInventoryStockRoute: SupplierInventoryStockRoute,
-  SupplierInventoryTransfersRoute: SupplierInventoryTransfersRoute,
+  SupplierInventoryStocktakesRoute:
+    SupplierInventoryStocktakesRouteWithChildren,
+  SupplierInventoryTransfersRoute: SupplierInventoryTransfersRouteWithChildren,
+  SupplierInventoryWarehousesRoute: SupplierInventoryWarehousesRoute,
   SupplierBidsIndexRoute: SupplierBidsIndexRoute,
   SupplierOffersIndexRoute: SupplierOffersIndexRoute,
   SupplierBidsRfqIdSubmitRoute: SupplierBidsRfqIdSubmitRoute,

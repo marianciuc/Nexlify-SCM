@@ -67,7 +67,8 @@ function NodeCard({ node, highlighted = false }: { node: TraceNode; highlighted?
     </>
   );
   const cls = cn(
-    'flex w-full items-center gap-2 rounded-md border px-2.5 py-2 text-left md:w-[200px]',
+    // Wide enough for a full document number (`WZ/SZC1/2026/11/0311`) — never truncate it on desktop.
+    'flex w-full items-center gap-2 rounded-md border px-2.5 py-2 text-left md:w-auto md:min-w-[200px] md:max-w-[280px]',
     highlighted ? 'border-primary bg-accent' : 'border-border bg-background'
   );
   if (node.onSelect) {

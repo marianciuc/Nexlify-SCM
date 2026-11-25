@@ -1,18 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { PageHeader } from '@/components/page-header';
-import { useLocale } from '@/hooks/useLocale';
-import type { TranslationPath } from '@/types/generated-locale';
+import { OnboardingScreen } from '@/features/company/onboarding/OnboardingScreen';
+import { parseCompanySearch } from '@/features/company/search';
 
-/** SCR-801 Pierwsze kroki — stub landing; the real screen is built in phase 4. */
+/** SCR-801 Pierwsze kroki (OWN). */
 export const Route = createFileRoute('/company/onboarding')({
-  component: CompanyOnboardingPage,
-  staticData: { crumb: { label: 'onboarding' } },
+  validateSearch: parseCompanySearch,
+  component: RouteComponent,
 });
 
-function CompanyOnboardingPage() {
-  const { t } = useLocale();
-  return <PageHeader title={t('company.onboarding.title' as TranslationPath, { defaultValue: 'Pierwsze kroki' })} />;
+function RouteComponent() {
+  return <OnboardingScreen />;
 }
-
-export default CompanyOnboardingPage;

@@ -12,10 +12,11 @@ import { cn } from '@/lib/utils';
 
 /** Figma `Sheet` (16:1338) Side=Right widths used for DRW-* panels. */
 /** 880 = wide panel with a load plan (DRW-401 Rejs — szczegóły). */
-export type DetailSheetWidth = 400 | 560 | 720 | 880;
+export type DetailSheetWidth = 400 | 480 | 560 | 720 | 880;
 
 const WIDTH_CLASS: Record<DetailSheetWidth, string> = {
   400: 'sm:max-w-100',
+  480: 'sm:max-w-120',
   560: 'sm:max-w-140',
   720: 'sm:max-w-180',
   880: 'sm:max-w-220',

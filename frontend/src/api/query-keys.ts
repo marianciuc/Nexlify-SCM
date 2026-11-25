@@ -25,6 +25,12 @@ export const queryKeys = {
     stock: (tenant: Tenant) => ['warehouse-stock', tenant] as const,
     fulfillment: (tenant: Tenant) => ['warehouse-fulfillment', tenant] as const,
     loading: (tenant: Tenant) => ['warehouse-loading', tenant] as const,
+    warehouses: (tenant: Tenant) => ['warehouse-warehouses', tenant] as const,
+    batches: (tenant: Tenant) => ['warehouse-batches', tenant] as const,
+    documents: (tenant: Tenant) => ['warehouse-documents', tenant] as const,
+    stocktakes: (tenant: Tenant) => ['warehouse-stocktakes', tenant] as const,
+    transferOrders: (tenant: Tenant) => ['warehouse-transfer-orders', tenant] as const,
+    rebalance: (tenant: Tenant) => ['warehouse-rebalance', tenant] as const,
   },
   rfq: {
     all: (tenant: Tenant) => ['rfqs', tenant] as const,

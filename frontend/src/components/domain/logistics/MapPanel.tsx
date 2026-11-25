@@ -63,7 +63,8 @@ export interface MapVehicle extends LatLng {
 export interface MapDelivery {
   path: LatLng[];
   vehicle?: LatLng & { name?: string };
-  destination: LatLng & { name: string; eta: string; detail?: string };
+  /** `title` replaces the default "ETA {eta}" heading of the pin tooltip (e.g. an address name on SCR-805). */
+  destination: LatLng & { name: string; eta: string; detail?: string; title?: string };
   /** Colour of the path (default route 1). */
   route?: number;
 }
@@ -407,7 +408,7 @@ export function MapPanel({
         zIndexOffset: 1000,
       })
         .bindTooltip(
-          `<span class="type-body-strong block">${escapeHtml(`ETA ${d.eta}`)}</span>${d.detail ? `<span class="type-caption block text-muted-foreground">${escapeHtml(d.detail)}</span>` : ''}`,
+          `<span class="type-body-strong block">${escapeHtml(d.title ?? `ETA ${d.eta}`)}</span>${d.detail ? `<span class="type-caption block text-muted-foreground">${escapeHtml(d.detail)}</span>` : ''}`,
           { permanent: true, direction: 'top', offset: [0, -30], className: 'ops-map-tooltip' }
         )
         .addTo(group);

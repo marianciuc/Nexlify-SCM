@@ -108,8 +108,9 @@ export const WORKSPACES: Record<WorkspaceId, WorkspaceDef> = {
     prefix: '/company',
     roles: ['OWN', 'CFN'],
     capabilities: [],
-    // TODO(SCR-802): CFN lands on /company/profile once it exists.
-    landing: ['/company/onboarding'],
+    // OWN starts on the onboarding checklist; CFN (no access to SCR-801) lands on the company profile.
+    landing: ['/company/onboarding', '/company/profile'],
+    landingByRole: { CFN: ['/company/profile'] },
     marker: 'ws-company',
     icon: Building2,
     i18nKey: 'workspace.company',

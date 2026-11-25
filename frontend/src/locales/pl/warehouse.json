@@ -32,7 +32,13 @@
     "nav": {
       "dispatches": "Wydania WZ",
       "stock": "Stany i partie",
-      "loading": "Rampy i sloty"
+      "loading": "Rampy i sloty",
+      "receipts": "Przyjęcia PZ",
+      "stocktakes": "Inwentaryzacja",
+      "warehouses": "Magazyny",
+      "batches": "Partie",
+      "transfers": "Przesunięcia",
+      "rebalance": "Rebalansowanie"
     },
     "crumbs": {
       "loading": "Załadunki",
@@ -86,6 +92,34 @@
       "NOTHING_TO_PACK": {
         "title": "Brak towaru do spakowania",
         "description": "Wszystkie pobrane pozycje są już w jednostkach."
+      },
+      "GEO_MISSING": {
+        "title": "Nie udało się ustalić położenia adresu",
+        "description": "Sprawdź ulicę i kod pocztowy albo wskaż punkt na mapie."
+      },
+      "DOCUMENT_INVALID": {
+        "title": "Dokument zawiera błędy",
+        "description": "Popraw wiersze oznaczone na czerwono."
+      },
+      "COSTING_PERIOD_CLOSED": {
+        "title": "Okres kosztowy jest zamknięty",
+        "description": "Użyj korekty (PZK) w bieżącym okresie."
+      },
+      "DOCUMENT_ALREADY_POSTED": {
+        "title": "Dokument jest już zatwierdzony",
+        "description": "Zmiany wprowadzisz stornem lub korektą."
+      },
+      "STOCKTAKE_SHORTAGE_RESERVED": {
+        "title": "Brak dotyczy zarezerwowanego towaru",
+        "description": "Najpierw zwolnij lub przenieś rezerwacje."
+      },
+      "TRANSFER_NOT_INSERTABLE": {
+        "title": "Brak kursu powrotnego w tym terminie",
+        "description": "Wybierz późniejszą datę lub przesuń przez zwykły kurs."
+      },
+      "PROPOSAL_STALE": {
+        "title": "Propozycja jest nieaktualna",
+        "description": "Stany się zmieniły — odśwież listę propozycji."
       },
       "generic": {
         "title": "Usługa chwilowo niedostępna",
@@ -462,6 +496,873 @@
       "doneShort": "Załadunek częściowy zapisany — WZ utworzone",
       "loadedValue": "{{loaded}} z {{total}} palet · {{weight}} kg",
       "documents": "Dokumenty"
+    },
+    "warehouses": {
+      "crumb": "Magazyny",
+      "title": "Magazyny",
+      "subtitle_one": "{{count}} magazyn · oferta wymaga przypisanego magazynu z adresem",
+      "subtitle_few": "{{count}} magazyny · oferta wymaga przypisanego magazynu z adresem",
+      "subtitle_many": "{{count}} magazynów · oferta wymaga przypisanego magazynu z adresem",
+      "subtitle_other": "{{count}} magazynu · oferta wymaga przypisanego magazynu z adresem",
+      "add": "Dodaj magazyn",
+      "edit": "Edytuj magazyn",
+      "showTable": "Pokaż jako tabelę",
+      "showMap": "Pokaż mapę",
+      "mapLabel": "Mapa magazynów",
+      "tableLabel": "Lista magazynów",
+      "empty": "Dodaj pierwszy magazyn, aby sprzedawać",
+      "geoBanner": {
+        "title": "Nie udało się ustalić współrzędnych adresu",
+        "description": "422 GEO_MISSING · {{codes}} — otwórz magazyn i popraw pinezkę na mapie."
+      },
+      "columns": {
+        "code": "Kod",
+        "name": "Nazwa",
+        "address": "Adres",
+        "docks": "Rampy",
+        "hours": "Godziny",
+        "stockValue": "Wartość zapasu",
+        "fill": "Zapełnienie"
+      },
+      "dialog": {
+        "title": "Magazyn",
+        "newDescription": "Nowy magazyn — kod trafi do numerów dokumentów",
+        "save": "Zapisz magazyn",
+        "saved": "Zapisano magazyn",
+        "code": "Kod magazynu",
+        "codeHint": "Używany w numeracji dokumentów",
+        "codeInvalid": "2–6 wielkich liter lub cyfr",
+        "codeTaken": "Kod {{code}} jest już używany",
+        "name": "Nazwa",
+        "address": "Adres",
+        "addressPlaceholder": "ulica, numer, miasto",
+        "docks": "Liczba ramp",
+        "hours": "Godziny pracy",
+        "zones": "Strefy",
+        "zonesPlaceholder": "Regały, Strefa chłodna",
+        "required": "Uzupełnij to pole",
+        "fixPin": "Popraw pinezkę na mapie",
+        "pinSet": "Położenie ustalone",
+        "pinMissing": "Brak współrzędnych",
+        "pinAuto": "ustalimy z adresu po zapisaniu",
+        "lat": "Szerokość geogr.",
+        "lng": "Długość geogr.",
+        "coordInvalid": "Podaj poprawną wartość",
+        "geoMissing": {
+          "title": "Brak współrzędnych (GEO_MISSING)",
+          "description": "Przesuń pinezkę na mapie, aby zapisać magazyn."
+        }
+      }
+    },
+    "batches": {
+      "crumb": "Partie",
+      "title": "Partie",
+      "subtitle": "FEFO: wydajemy najpierw partie z najkrótszym terminem",
+      "tableLabel": "Lista partii",
+      "empty": "Brak partii spełniających filtry",
+      "downloading": "Pobieranie…",
+      "status": {
+        "ACTIVE": "Aktywna",
+        "AVAILABLE": "Dostępna",
+        "EXPIRING": "Kończy się termin",
+        "BLOCKED": "Zablokowana",
+        "CONSUMED": "Zużyta"
+      },
+      "columns": {
+        "batch": "Partia",
+        "product": "Produkt",
+        "warehouse": "Magazyn",
+        "receipt": "PZ",
+        "expires": "Ważna do",
+        "onHand": "Stan",
+        "unitCost": "Koszt jedn.",
+        "status": "Status"
+      },
+      "actions": {
+        "trace": "Pokaż ślad partii",
+        "block": "Zablokuj partię"
+      },
+      "filters": {
+        "search": "Szukaj partii, produktu, PZ",
+        "warehouse": "Magazyn",
+        "warehouseChip": "Magazyn: {{value}}",
+        "all": "Wszystkie",
+        "expiry": "Termin",
+        "anyExpiry": "Dowolny termin",
+        "expiring": "Termin ≤ {{days}} dni",
+        "expiringOption": "Kończy się w ciągu {{days}} dni",
+        "status": "Status",
+        "statusChip": "Status: {{value}}",
+        "clear": "Wyczyść filtry"
+      },
+      "block": {
+        "title": "Zablokuj partię",
+        "description": "{{batch}} · {{product}} · {{qty}} na stanie",
+        "submit": "Zablokuj",
+        "done": "Partia zablokowana",
+        "scope": "Zakres",
+        "all": "Cała partia",
+        "part": "Część partii",
+        "partHint": "podaj ilość",
+        "quantity": "Ilość do zablokowania",
+        "quantityHint": "maksymalnie {{qty}}",
+        "reason": "Powód",
+        "reasonPlaceholder": "Wybierz powód",
+        "reasonRequired": "Wybierz powód blokady",
+        "note": "Komentarz",
+        "notePlaceholder": "Numer zgłoszenia, opis wady…",
+        "hint": "Zablokowana ilość nie będzie rezerwowana ani wydawana. Odblokowanie wymaga roli Kierownik magazynu.",
+        "reasons": {
+          "QUALITY_CLAIM": "Reklamacja jakości od producenta",
+          "QUALITY_CONTROL": "Kontrola jakości",
+          "DAMAGE": "Uszkodzenie towaru",
+          "EXPIRY": "Zbliżający się termin ważności",
+          "OTHER": "Inny powód"
+        }
+      },
+      "recall": {
+        "title": "Wycofanie partii {{batch}}",
+        "description": "Odbiorcy z trasy partii (ślad do przodu)",
+        "close": "Zamknij",
+        "download": "Pobierz listę odbiorców",
+        "submit": "Wycofaj i powiadom",
+        "tableLabel": "Odbiorcy partii",
+        "noRecipients": "Partia nie została jeszcze nikomu wydana.",
+        "transferTarget": "{{warehouse}} (przesunięcie)",
+        "delivered": "Doręczone",
+        "inTransit": "W drodze",
+        "inWarehouse": "Na stanie {{warehouse}}",
+        "blockReason": "Wycofanie partii",
+        "columns": {
+          "order": "Zamówienie",
+          "buyer": "Kupujący",
+          "document": "Dokument",
+          "quantity": "Ilość",
+          "status": "Status"
+        },
+        "notice_one": "{{count}} kupujący otrzyma powiadomienie o wycofaniu",
+        "notice_few": "{{count}} kupujących otrzyma powiadomienie o wycofaniu",
+        "notice_many": "{{count}} kupujących otrzyma powiadomienie o wycofaniu",
+        "notice_other": "{{count}} kupujących otrzyma powiadomienie o wycofaniu",
+        "remaining": "Pozostałe {{qty}} ({{places}}) zostaną automatycznie zablokowane.",
+        "done_one": "Partia wycofana — powiadomiono {{count}} kupującego",
+        "done_few": "Partia wycofana — powiadomiono {{count}} kupujących",
+        "done_many": "Partia wycofana — powiadomiono {{count}} kupujących",
+        "done_other": "Partia wycofana — powiadomiono {{count}} kupujących"
+      },
+      "trace": {
+        "back": "Stany i partie",
+        "title": "Partia {{batch}}",
+        "expires": "ważna do {{date}}",
+        "noExpiry": "bez terminu ważności",
+        "export": "Eksport śladu",
+        "recall": "Wycofaj partię",
+        "movements": "Ruchy partii",
+        "blocked": {
+          "title": "Partia zablokowana",
+          "partial": "Zablokowano {{qty}}",
+          "description": "{{reason}} — partia nie jest rezerwowana ani wydawana.",
+          "noReason": "Blokada"
+        },
+        "consumed": {
+          "title": "Partia zużyta",
+          "description": "Cały stan partii wydany (CONSUMED) — ślad pozostaje dostępny."
+        },
+        "kpi": {
+          "label": "Podsumowanie partii",
+          "received": "Przyjęto",
+          "issued": "Wydano",
+          "issuedNote_one": "{{share}} przyjętej ilości · {{count}} dokument",
+          "issuedNote_few": "{{share}} przyjętej ilości · {{count}} dokumenty",
+          "issuedNote_many": "{{share}} przyjętej ilości · {{count}} dokumentów",
+          "issuedNote_other": "{{share}} przyjętej ilości · {{count}} dokumentu",
+          "onHand": "Na stanie",
+          "location": "lokalizacja {{location}}",
+          "unitCost": "Koszt jedn.",
+          "costPending": "korekta PZK {{delta}} w szkicu",
+          "costCorrected_one": "po {{count}} korekcie PZK",
+          "costCorrected_few": "po {{count}} korektach PZK",
+          "costCorrected_many": "po {{count}} korektach PZK",
+          "costCorrected_other": "po {{count}} korekty PZK",
+          "costFromReceipt": "koszt z przyjęcia PZ"
+        },
+        "graph": {
+          "title": "Ślad partii (do przodu)",
+          "hint": "Kliknij węzeł, aby przejść do dokumentu lub zamówienia",
+          "empty": "Partia nie była jeszcze wydawana."
+        },
+        "node": {
+          "receipt": "Przyjęcie · {{date}}",
+          "batch": "Partia · {{qty}}"
+        },
+        "columns": {
+          "date": "Data",
+          "document": "Dokument",
+          "target": "Zamówienie / cel",
+          "quantity": "Ilość",
+          "balance": "Stan po",
+          "unitCost": "Koszt jedn."
+        }
+      }
+    },
+    "orderTrace": {
+      "crumb": "Śledzenie wstecz",
+      "title": "Śledzenie zamówienia wstecz",
+      "graph": "Ślad (wstecz)",
+      "table": "Pozycje → partie → PZ",
+      "lines_one": "{{count}} pozycja",
+      "lines_few": "{{count}} pozycje",
+      "lines_many": "{{count}} pozycji",
+      "lines_other": "{{count}} pozycji",
+      "empty": {
+        "title": "Brak śladu dla zamówienia",
+        "description": "Dla {{order}} nie wydano jeszcze żadnej partii."
+      },
+      "node": {
+        "order_one": "{{count}} pozycja",
+        "order_few": "{{count}} pozycje",
+        "order_many": "{{count}} pozycji",
+        "order_other": "{{count}} pozycji",
+        "issue": "Wydanie · {{date}}",
+        "receipt": "Przyjęcie · {{date}}"
+      },
+      "columns": {
+        "line": "Pozycja",
+        "quantity": "Ilość",
+        "batch": "Partia",
+        "receipt": "PZ",
+        "supplier": "Dostawca"
+      }
+    },
+    "stockDocs": {
+      "back": "Dokumenty",
+      "crumbs": {
+        "list": "Dokumenty magazynowe",
+        "new": "Nowy dokument"
+      },
+      "status": {
+        "DRAFT": "Szkic",
+        "POSTED": "Zatwierdzony",
+        "CANCELLED": "Anulowany (storno)"
+      },
+      "types": {
+        "PZ": "PZ · przyjęcie zewnętrzne",
+        "PZK": "PZK · korekta kosztu",
+        "WZ": "WZ · wydanie zewnętrzne",
+        "MM": "MM · przesunięcie",
+        "RW": "RW · rozchód wewnętrzny",
+        "PW": "PW · przychód wewnętrzny",
+        "INW": "INW · inwentaryzacja"
+      },
+      "errors": {
+        "DOCUMENT_INVALID": {
+          "title": "Błąd w wierszu dokumentu (422 DOCUMENT_INVALID)",
+          "row": {
+            "quantity": "Wiersz {{row}}: ilość większa niż stan partii.",
+            "required": "Wiersz {{row}}: uzupełnij ilość i numer partii.",
+            "default": "Wiersz {{row}}: popraw dane pozycji."
+          },
+          "plain": {
+            "empty": "Dodaj co najmniej jedną pozycję.",
+            "target": "Wybierz inny magazyn przyjmujący niż wydający.",
+            "correction": "Wybierz zatwierdzony dokument PZ i podaj kwotę korekty.",
+            "default": "Popraw wiersze oznaczone na czerwono."
+          }
+        },
+        "COSTING_PERIOD_CLOSED": {
+          "title": "Okres kosztowy zamknięty (422 COSTING_PERIOD_CLOSED)",
+          "description": "{{period}} jest zamknięty — użyj daty bieżącej."
+        },
+        "DOCUMENT_ALREADY_POSTED": {
+          "title": "Dokument jest już zatwierdzony (409 DOCUMENT_ALREADY_POSTED)",
+          "description": "Zmiany wprowadzisz stornem lub korektą."
+        },
+        "BATCH_ALREADY_CONSUMED": {
+          "title": "Partia już zużyta (409 BATCH_ALREADY_CONSUMED)",
+          "description": "Wybierz inną partię dla pozycji."
+        }
+      },
+      "list": {
+        "title": "Dokumenty magazynowe",
+        "draftNumber": "szkic {{type}}",
+        "exporting": "Pobieranie…",
+        "export": "Eksport CSV",
+        "correction": "Korekta kosztu (PZK)",
+        "new": "Nowy dokument",
+        "empty": "Brak dokumentów w okresie",
+        "search": "Szukaj po numerze, kontrahencie, partii",
+        "note": "Numer dokumentu ma format {TYP}/{MAGAZYN}/{ROK}/{MIESIĄC}/{nr}. Zatwierdzonych dokumentów nie można edytować — tylko storno lub korekta.",
+        "allWarehouses": "Wszystkie magazyny",
+        "allPeriods": "Cały okres",
+        "columns": {
+          "number": "Numer",
+          "type": "Typ",
+          "counterparty": "Kontrahent / cel",
+          "date": "Data",
+          "lines": "Pozycje",
+          "value": "Wartość netto",
+          "status": "Status"
+        },
+        "actions": {
+          "continue": "Kontynuuj edycję",
+          "open": "Otwórz dokument"
+        },
+        "filters": {
+          "type": "Typ",
+          "status": "Status",
+          "warehouse": "Magazyn",
+          "period": "Okres",
+          "all": "Wszystkie",
+          "allLower": "wszystkie",
+          "typeValue": "Typ: {{value}}",
+          "statusValue": "Status: {{value}}",
+          "warehouseValue": "Magazyn: {{value}}"
+        }
+      },
+      "form": {
+        "title": {
+          "PZ": "Przyjęcie zewnętrzne (PZ)",
+          "RW": "Nowy dokument magazynowy",
+          "PW": "Nowy dokument magazynowy",
+          "MM": "Nowy dokument magazynowy",
+          "PZK": "Korekta kosztu (PZK)"
+        },
+        "subtitle": {
+          "PZ": "Szkic · numer zostanie nadany po zatwierdzeniu",
+          "internal": "Jeden formularz dla RW, PW i MM — pola zależą od typu"
+        },
+        "saveDraft": "Zapisz szkic",
+        "post": "Zatwierdź dokument",
+        "postCorrection": "Zatwierdź korektę",
+        "draftSaved": "Zapisano szkic {{type}}",
+        "tabs": {
+          "RW": "RW · rozchód wewnętrzny",
+          "PW": "PW · przychód wewnętrzny",
+          "MM": "MM · przesunięcie"
+        }
+      },
+      "pzk": {
+        "subtitle": "do {{number}}",
+        "subtitleEmpty": "Wybierz dokument PZ, którego koszt korygujesz",
+        "header": "Parametry korekty",
+        "document": "Dokument PZ",
+        "documentPlaceholder": "Wybierz PZ",
+        "kind": "Rodzaj kosztu",
+        "kinds": {
+          "TRANSPORT": "Transport — dopłata",
+          "CUSTOMS": "Cło — dopłata",
+          "INSURANCE": "Ubezpieczenie — dopłata",
+          "OTHER": "Inny koszt"
+        },
+        "amount": "Kwota korekty netto",
+        "key": "Klucz podziału",
+        "effect": "Efekt korekty",
+        "effectEmpty": "Wybierz dokument PZ i podaj kwotę, aby zobaczyć efekt korekty.",
+        "columns": {
+          "batch": "Partia",
+          "share": "Udział",
+          "correction": "Korekta",
+          "newUnitCost": "Nowy koszt jedn.",
+          "issued": "Wydane → COGS zamówień",
+          "stock": "Na stanie → zapas"
+        },
+        "issuedValue_one": "{{amount}} ({{count}} zam.)",
+        "issuedValue_few": "{{amount}} ({{count}} zam.)",
+        "issuedValue_many": "{{amount}} ({{count}} zam.)",
+        "issuedValue_other": "{{amount}} ({{count}} zam.)",
+        "issuedBanner": {
+          "title": "Część partii już wydana",
+          "description": "Korekta kosztu zmieni zysk zamówień {{orders}}."
+        },
+        "issuedAlert": {
+          "title": "Część partii została już wydana",
+          "description": "Z partii {{batch}} wydano {{issued}} z {{received}} szt. Korekta dla wydanej części zmieni koszt sprzedanych zamówień (CostAdjusted), reszta przeszacuje zapas."
+        },
+        "orderNote": "Rentowność zamówienia {{order}} zostanie przeliczona: koszt sprzedaży {{amount}}. Zamówienie dostanie oznaczenie „koszt skorygowany PZK”."
+      },
+      "line": {
+        "title": "Pozycja {{type}}",
+        "descriptionReceipt": "Dodaj produkt z katalogu — zeskanuj GTIN lub wyszukaj ofertę.",
+        "descriptionIssue": "Wybierz partię z magazynu wydającego i podaj ilość.",
+        "save": "Zapisz",
+        "add": "Dodaj",
+        "scan": "Skanuj",
+        "offer": "Oferta",
+        "offerPlaceholder": "Wybierz ofertę",
+        "batchSelect": "Partia",
+        "batchPlaceholder": "Wybierz partię",
+        "batchOption": "{{product}} · {{qty}} szt.",
+        "quantity": "Ilość",
+        "available": "dostępne: {{qty}} {{unit}}",
+        "quantityInvalid": "Podaj liczbę całkowitą większą od zera.",
+        "price": "Cena zakupu netto",
+        "priceInvalid": "Podaj cenę większą od zera.",
+        "batchNo": "Numer partii",
+        "unitCost": "Koszt jednostkowy",
+        "expiresAt": "Data ważności",
+        "noExpiry": "Bez terminu",
+        "hintReceipt": "Ta sama partia u tego samego dostawcy zostanie zsumowana. Partie z datą ważności wydajemy według FEFO.",
+        "hintIssue": "Zablokowana część partii nie może zostać wydana. Koszt jednostkowy pochodzi z partii.",
+        "scanTitle": "Skanuj GTIN",
+        "scanDescription": "Zeskanuj kod kreskowy produktu, aby wybrać ofertę.",
+        "scanUnknown": "Nie znaleziono oferty o tym GTIN.",
+        "required": "Pole wymagane",
+        "added": "Dodano pozycję"
+      },
+      "cost": {
+        "title": "Koszt dodatkowy",
+        "description": "Koszt zostanie rozdzielony na pozycje dokumentu według wybranego klucza.",
+        "save": "Zapisz koszt",
+        "add": "Dodaj koszt",
+        "kind": "Rodzaj kosztu",
+        "kinds": {
+          "TRANSPORT": "Transport",
+          "CUSTOMS": "Cło",
+          "INSURANCE": "Ubezpieczenie ładunku",
+          "OTHER": "Inny koszt"
+        },
+        "amount": "Kwota netto",
+        "amountInvalid": "Podaj kwotę netto.",
+        "key": "Klucz podziału",
+        "keys": {
+          "weight": {
+            "title": "Masa",
+            "description": "zalecany dla transportu"
+          },
+          "value": {
+            "title": "Wartość",
+            "description": "zalecany dla ubezpieczenia i cła"
+          }
+        },
+        "noLines": "Dodaj pozycje dokumentu, aby zobaczyć podział kosztu.",
+        "added": "Dodano koszt"
+      },
+      "costs": {
+        "title": "Koszty dodatkowe",
+        "add": "Dodaj koszt dodatkowy",
+        "empty": "Brak kosztów dodatkowych — koszt jednostkowy równa się cenie zakupu.",
+        "kind": "Rodzaj",
+        "key": "Klucz podziału",
+        "amount": "Kwota netto",
+        "keys": {
+          "weight": "masa",
+          "value": "wartość"
+        }
+      },
+      "lines": {
+        "title": "Pozycje",
+        "add": "Dodaj pozycję",
+        "empty": "Dodaj pierwszą pozycję dokumentu",
+        "product": "Produkt",
+        "batchExpiry": "Partia · ważność",
+        "batch": "Partia",
+        "quantity": "Ilość",
+        "price": "Cena zakupu",
+        "unitCostWithCosts": "Koszt jedn. (z kosztami)",
+        "unitCost": "Koszt jedn.",
+        "netValue": "Wartość netto",
+        "value": "Wartość",
+        "edit": "Edytuj",
+        "remove": "Usuń"
+      },
+      "receipt": {
+        "header": "Nagłówek PZ",
+        "warehouse": "Magazyn",
+        "supplier": "Dostawca",
+        "supplierPlaceholder": "Wybierz dostawcę",
+        "supplierDocNo": "Nr dokumentu dostawcy",
+        "supplierDocNoPlaceholder": "np. FV 1187/11/2026",
+        "date": "Data przyjęcia"
+      },
+      "summary": {
+        "title": "Podsumowanie",
+        "goods": "Wartość towaru",
+        "costs": "Koszty dodatkowe",
+        "total": "Wartość przyjęcia",
+        "reconciliation": "Uzgodnienie",
+        "difference": "różnica {{amount}}",
+        "note": "Koszt jednostkowy = cena zakupu + udział w kosztach dodatkowych. To on trafia do partii i do rentowności zamówień (COGS)."
+      },
+      "internal": {
+        "header": "Nagłówek {{type}}",
+        "source": "Magazyn wydający",
+        "warehouse": "Magazyn",
+        "target": "Magazyn przyjmujący",
+        "reason": {
+          "RW": "Powód rozchodu",
+          "PW": "Źródło przychodu"
+        },
+        "reasonPlaceholder": "Wybierz",
+        "date": {
+          "RW": "Data rozchodu",
+          "PW": "Data przychodu",
+          "MM": "Data wydania"
+        },
+        "transport": "Transport",
+        "note": {
+          "RW": "Rozchód wewnętrzny zmniejsza stan partii po zatwierdzeniu; wartość liczona jest po koszcie jednostkowym partii.",
+          "PW": "Przychód wewnętrzny tworzy nową partię z podanym kosztem jednostkowym.",
+          "MM": "Towar w drodze jest liczony w stanie „w tranzycie” i nie jest dostępny do sprzedaży w żadnym z magazynów."
+        }
+      },
+      "reasons": {
+        "DAMAGE": "Uszkodzenie",
+        "EXPIRED": "Przeterminowanie",
+        "INTERNAL_USE": "Zużycie wewnętrzne",
+        "SAMPLES": "Próbki dla klientów",
+        "PRODUCTION_RETURN": "Zwrot z produkcji",
+        "SURPLUS": "Nadwyżka",
+        "REPACK": "Przepakowanie"
+      },
+      "transports": {
+        "PLATFORM_TRIP": "Kurs platformy (VRP)",
+        "OWN": "Transport własny"
+      },
+      "post": {
+        "title": "Zatwierdzić dokument {{type}}?",
+        "numbered": "Dokument otrzyma numer {{number}} i nie będzie można go edytować — tylko storno lub korekta (PZK).",
+        "unnumbered": "Dokument otrzyma kolejny numer i nie będzie można go edytować — tylko storno lub korekta (PZK).",
+        "effect": {
+          "PZK": "Koszt jednostkowy partii zostanie przeliczony.",
+          "receipt_one": "Stan {{count}} partii zwiększy się, koszt jednostkowy zostanie zapisany.",
+          "receipt_few": "Stany {{count}} partii zwiększą się, koszt jednostkowy zostanie zapisany.",
+          "receipt_many": "Stany {{count}} partii zwiększą się, koszt jednostkowy zostanie zapisany.",
+          "receipt_other": "Stany {{count}} partii zwiększą się, koszt jednostkowy zostanie zapisany.",
+          "issue_one": "Stan {{count}} partii zmniejszy się.",
+          "issue_few": "Stany {{count}} partii zmniejszą się.",
+          "issue_many": "Stany {{count}} partii zmniejszą się.",
+          "issue_other": "Stany {{count}} partii zmniejszą się."
+        },
+        "confirm": "Zatwierdź",
+        "back": "Wróć do edycji",
+        "done": "Zatwierdzono dokument {{number}}"
+      },
+      "detail": {
+        "createdBy": "szkic · utworzył {{user}}",
+        "postedBy": "zatwierdził {{user}} {{at}}",
+        "storno": "Storno",
+        "pdf": "Podgląd PDF",
+        "cancelled": {
+          "title": "Dokument anulowany (storno)",
+          "description": "Ruchy magazynowe cofnięte dokumentem korygującym."
+        },
+        "autoWz": {
+          "title": "Dokument WZ utworzony automatycznie",
+          "description": "Wystawiony przy odbiorze przez kierowcę, kurs {{trip}}."
+        },
+        "data": "Dane dokumentu",
+        "warehouse": "Magazyn",
+        "target": "Magazyn przyjmujący",
+        "date": {
+          "receipt": "Data przyjęcia",
+          "issue": "Data wydania",
+          "plain": "Data"
+        },
+        "value": "Wartość",
+        "createdByLabel": "Utworzył",
+        "related": "Powiązane dokumenty",
+        "relatedKinds": {
+          "correction": "korekta kosztu · {{status}}",
+          "corrected": "korygowane przyjęcie",
+          "issue": "wydanie {{batch}} · {{qty}} szt.",
+          "transfer": "przesunięcie · {{qty}} szt.",
+          "receipt": "przyjęcie partii {{batch}}",
+          "writeOff": "rozchód {{batch}} · {{qty}} szt."
+        },
+        "noRelated": "Brak powiązanych dokumentów.",
+        "batches": "Partie",
+        "correction": "Korekta"
+      },
+      "storno": {
+        "title": "Stornować dokument {{number}}?",
+        "description": "Dokument pozostanie w rejestrze jako anulowany, a ruchy magazynowe zostaną cofnięte dokumentem korygującym. Tej operacji nie można cofnąć.",
+        "confirm": "Stornuj",
+        "cancel": "Anuluj",
+        "done": "Dokument {{number}} został stornowany"
+      }
+    },
+    "stocktake": {
+      "crumb": "Inwentaryzacje",
+      "title": "Inwentaryzacje",
+      "subtitle": "Spis z natury — liczenie „na ślepo”, różnice w granicach max(1 szt.; 0,5 %) akceptowane automatycznie",
+      "new": "Nowa inwentaryzacja",
+      "empty": "Brak inwentaryzacji",
+      "openSheet": "Otwórz arkusz spisu",
+      "columns": {
+        "number": "Numer",
+        "scope": "Magazyn / strefa",
+        "startedAt": "Rozpoczęta",
+        "positions": "Pozycje",
+        "differences": "Różnice",
+        "status": "Status"
+      },
+      "scope": {
+        "all": "cały magazyn",
+        "zone": "strefa {{zone}} ({{kind}})",
+        "zoneShort": "strefa {{zone}}"
+      },
+      "newDialog": {
+        "title": "Nowa inwentaryzacja",
+        "description": "Podczas liczenia wydania ze strefy są wstrzymane",
+        "warehouse": "Magazyn",
+        "scope": "Zakres",
+        "zoneOption_one": "Strefa {{zone}} — {{kind}} ({{count}} pozycja)",
+        "zoneOption_few": "Strefa {{zone}} — {{kind}} ({{count}} pozycje)",
+        "zoneOption_many": "Strefa {{zone}} — {{kind}} ({{count}} pozycji)",
+        "zoneOption_other": "Strefa {{zone}} — {{kind}} ({{count}} pozycje)",
+        "allOption": "Cały magazyn",
+        "blind": "Liczenie na ślepo",
+        "blindHint": "Magazynier nie widzi stanów oczekiwanych",
+        "note": "Różnice większe niż max(1 szt.; 0,5 %) trzeba policzyć ponownie przed zatwierdzeniem.",
+        "submit": "Rozpocznij",
+        "started": "Rozpoczęto {{number}}"
+      },
+      "sheet": {
+        "back": "Inwentaryzacje",
+        "title": "Arkusz spisu {{number}}",
+        "meta_one": "{{warehouse}} · {{scope}} · {{count}} pozycja · liczy {{counter}}",
+        "meta_few": "{{warehouse}} · {{scope}} · {{count}} pozycje · liczy {{counter}}",
+        "meta_many": "{{warehouse}} · {{scope}} · {{count}} pozycji · liczy {{counter}}",
+        "meta_other": "{{warehouse}} · {{scope}} · {{count}} pozycje · liczy {{counter}}",
+        "progress": "Policzone lokalizacje",
+        "progressValue": "{{done}} z {{total}}",
+        "differences": "Różnice",
+        "columns": {
+          "location": "Lokalizacja",
+          "batch": "Partia",
+          "product": "Produkt",
+          "expected": "Stan systemowy",
+          "counted": "Policzono",
+          "diff": "Różnica",
+          "status": "Status"
+        },
+        "blindHidden": "Ukryte — liczenie na ślepo",
+        "countFor": "Policzono w {{location}}, partia {{batch}}",
+        "recountLine": "Przelicz ponownie",
+        "moveReservation": "Przenieś rezerwację na inną partię",
+        "reservationMoved": "Przeniesiono rezerwację {{order}} na inną partię",
+        "shortageReserved": "Brak {{qty}} szt. w partii {{batch}} dotyczy towaru zarezerwowanego dla {{order}}. Zmień partię w rezerwacji przed zatwierdzeniem.",
+        "postedBanner": {
+          "title": "Inwentaryzacja zaksięgowana",
+          "text": "Stany skorygowane dokumentami RW/PW."
+        },
+        "countedBanner": {
+          "title": "Inwentaryzacja policzona",
+          "text": "Różnice gotowe do zatwierdzenia przez kierownika.",
+          "recount": "Pozycje z różnicą ponad tolerancję trzeba policzyć ponownie przed zatwierdzeniem."
+        },
+        "recount": "Przelicz ponownie",
+        "save": "Zapisz liczenie",
+        "approve": "Zatwierdź różnice",
+        "saved": "Zapisano",
+        "archived": "Pozycje zarchiwizowano z dokumentem INW."
+      },
+      "line": {
+        "PENDING": "Do policzenia",
+        "MATCH": "Zgodne",
+        "TOLERANCE": "W tolerancji",
+        "RECOUNT": "Do ponownego liczenia",
+        "RESERVED": "Rezerwacja",
+        "CONFIRMED": "Różnica potwierdzona"
+      },
+      "post": {
+        "title": "Zatwierdź inwentaryzację",
+        "description": "{{number}} · powstanie dokument INW i korekta stanów",
+        "shortages": "Niedobory",
+        "surpluses": "Nadwyżki",
+        "result": "Wynik",
+        "document": "Dokument",
+        "irreversible": "Operacja jest nieodwracalna",
+        "irreversibleText": "Korekty zmieniają stany partii i koszt własny (COGS) w raporcie rentowności.",
+        "submit": "Zatwierdź i zaksięguj",
+        "done": "Utworzono {{number}}"
+      }
+    },
+    "transfers": {
+      "crumb": "Przesunięcia",
+      "title": "Przesunięcia międzymagazynowe",
+      "subtitle": "Towar jedzie wolnym miejscem w kursach platformy · cena max(150 zł; ΔC × 1,1)",
+      "proposals": "Propozycje rebalansowania",
+      "new": "Nowe przesunięcie",
+      "empty": "Brak przesunięć",
+      "openDetails": "Otwórz szczegóły",
+      "columns": {
+        "number": "Numer",
+        "route": "Trasa",
+        "product": "Produkt",
+        "quantity": "Ilość",
+        "trip": "Kurs",
+        "price": "Cena",
+        "status": "Status"
+      },
+      "newDialog": {
+        "title": "Nowe przesunięcie",
+        "description": "Wycena na podstawie wolnego miejsca w kursach platformy",
+        "from": "Z magazynu",
+        "to": "Do magazynu",
+        "product": "Produkt",
+        "quantity": "Ilość",
+        "neededBy": "Najpóźniej",
+        "estimate": "Szacowana cena",
+        "priceByDelta": "{{price}} (ΔC × 1,1)",
+        "priceMin": "{{price}} (minimum)",
+        "submit": "Zaproponuj przesunięcie",
+        "sent": "Wysłano do planowania",
+        "maxQuantity_one": "Dostępna {{count}} szt.",
+        "maxQuantity_few": "Dostępne {{count}} szt.",
+        "maxQuantity_many": "Dostępnych {{count}} szt.",
+        "maxQuantity_other": "Dostępne {{count}} szt.",
+        "dateRequired": "Wybierz datę",
+        "noStock": "Brak dostępnego towaru w tym magazynie"
+      },
+      "discrepancyDialog": {
+        "title": "Zgłoś rozbieżność",
+        "description_one": "{{number}} · wydano {{count}} szt.",
+        "description_few": "{{number}} · wydano {{count}} szt.",
+        "description_many": "{{number}} · wydano {{count}} szt.",
+        "description_other": "{{number}} · wydano {{count}} szt.",
+        "received": "Przyjęta ilość",
+        "missing_one": "szt. · brak {{count}} szt.",
+        "missing_few": "szt. · brak {{count}} szt.",
+        "missing_many": "szt. · brak {{count}} szt.",
+        "missing_other": "szt. · brak {{count}} szt.",
+        "note": "Uwagi do protokołu różnic",
+        "submit": "Przyjmij z rozbieżnością",
+        "done": "Przyjęto z rozbieżnością — utworzono protokół różnic"
+      },
+      "cancelDialog": {
+        "title": "Anulować przesunięcie?",
+        "description": "{{number}} zostanie anulowane, a towar pozostanie w magazynie źródłowym. Tej operacji nie można cofnąć.",
+        "confirm": "Anuluj przesunięcie",
+        "done": "Anulowano przesunięcie"
+      },
+      "detail": {
+        "back": "Przesunięcia",
+        "title": "Przesunięcie {{number}}",
+        "cancel": "Anuluj",
+        "discrepancy": "Zgłoś rozbieżność",
+        "confirm": "Potwierdź przyjęcie",
+        "received": "Przyjęto — MM+ zaksięgowane",
+        "settlement": "Rozliczenie",
+        "price": "Cena przesunięcia",
+        "unitCost": "Koszt jednostkowy",
+        "unitCostValue": "{{before}} → {{after}} (+{{delta}})",
+        "documents": "Dokumenty",
+        "mmOutPending": "MM− (po wydaniu)",
+        "mmInPending": "MM+ (po przyjęciu)",
+        "trip": "Kurs",
+        "vehicle": "Pojazd",
+        "eta": "ETA {{warehouse}}",
+        "noTrip": "Logistyka wstawi przesunięcie do najbliższego kursu.",
+        "noTripNeededBy": "Logistyka wstawi przesunięcie do najbliższego kursu — najpóźniej {{date}}.",
+        "timeline": "Przebieg"
+      },
+      "timeline": {
+        "accepted": "Zaakceptowane",
+        "proposed": "Zaproponowane",
+        "scheduled": "Wstawione do kursu",
+        "issued": "Wydane MM−",
+        "inTransit": "W drodze",
+        "received": "Przyjęcie MM+",
+        "receivedDiscrepancy": "Przyjęcie MM+ z rozbieżnością",
+        "tripRun": "{{trip}} (przebieg #{{run}})",
+        "awaitingTrip": "czeka na kurs",
+        "plan": "plan {{date}}",
+        "stopped": {
+          "DISMISSED": "Odrzucone przez logistykę",
+          "FAILED": "Kurs odwołany",
+          "CANCELLED": "Anulowane"
+        }
+      },
+      "banner": {
+        "inTransit": {
+          "title": "W tranzycie",
+          "text": "{{number}} w drodze {{from}} → {{to}} · ETA {{eta}}."
+        },
+        "discrepancy": {
+          "title": "Przyjęto z rozbieżnością",
+          "text_one": "Brak {{count}} szt. — utworzono protokół różnic.",
+          "text_few": "Brak {{count}} szt. — utworzono protokół różnic.",
+          "text_many": "Brak {{count}} szt. — utworzono protokół różnic.",
+          "text_other": "Brak {{count}} szt. — utworzono protokół różnic."
+        },
+        "failed": {
+          "title": "Przesunięcie nieudane",
+          "text": "Kurs odwołany — towar wraca do {{from}}."
+        }
+      }
+    },
+    "rebalance": {
+      "crumb": "Rebalansowanie",
+      "back": "Przesunięcia",
+      "title": "Rebalansowanie zapasów",
+      "subtitle": "Propozycje, gdy pokrycie spada poniżej {{min}} dni u odbiorcy, a dawca ma ponad {{max}} dni · cel {{target}} dni",
+      "thresholdsButton": "Ustawienia progów",
+      "refresh": "Odśwież propozycje",
+      "empty": "Brak opłacalnych propozycji",
+      "donor": "Dawca",
+      "recipient": "Odbiorca",
+      "quantity": "Ilość",
+      "quantityAfter_one": "{{quantity}} → {{warehouse}} {{count}} dzień",
+      "quantityAfter_few": "{{quantity}} → {{warehouse}} {{count}} dni",
+      "quantityAfter_many": "{{quantity}} → {{warehouse}} {{count}} dni",
+      "quantityAfter_other": "{{quantity}} → {{warehouse}} {{count}} dni",
+      "cover_one": "{{warehouse}} · {{count}} dzień pokrycia",
+      "cover_few": "{{warehouse}} · {{count}} dni pokrycia",
+      "cover_many": "{{warehouse}} · {{count}} dni pokrycia",
+      "cover_other": "{{warehouse}} · {{count}} dni pokrycia",
+      "coverWithStock_one": "{{warehouse}} · {{count}} dzień pokrycia ({{stock}})",
+      "coverWithStock_few": "{{warehouse}} · {{count}} dni pokrycia ({{stock}})",
+      "coverWithStock_many": "{{warehouse}} · {{count}} dni pokrycia ({{stock}})",
+      "coverWithStock_other": "{{warehouse}} · {{count}} dni pokrycia ({{stock}})",
+      "benefit": "Korzyść",
+      "price": "Cena przesunięcia",
+      "validUntil": "Ważna do",
+      "staleNote": {
+        "title": "409 PROPOSAL_STALE",
+        "text": "Jeśli stany zmienią się przed akceptacją, propozycja zostanie przeliczona i pokażemy nowe wartości."
+      },
+      "accept": {
+        "open": "Akceptuj propozycję",
+        "title": "Akceptować rebalansowanie?",
+        "benefit": "Korzyść (uniknięta utrata sprzedaży)",
+        "result": "Wynik",
+        "note": "Powstanie przesunięcie {{number}} w statusie Proponowane — logistyka wstawi je do najbliższego kursu.",
+        "submit": "Akceptuj",
+        "done": "Utworzono przesunięcie {{number}}"
+      },
+      "reject": {
+        "open": "Odrzuć",
+        "title": "Odrzuć propozycję",
+        "description": "Rebalansowanie: {{quantity}} {{product}} {{from}} → {{to}}",
+        "reason": "Powód (opcjonalnie)",
+        "reasonPlaceholder": "Wybierz powód",
+        "reasons": {
+          "PROMOTION": "Planowana promocja w magazynie dawcy",
+          "RESERVED": "Towar przeznaczony dla klienta",
+          "PRICE": "Zbyt wysoka cena przesunięcia",
+          "OTHER": "Inny powód"
+        },
+        "comment": "Komentarz",
+        "counter": "{{count}} / {{max}}",
+        "note": "Odrzucenie pomaga modelowi — podobne propozycje nie wrócą przez 14 dni.",
+        "submit": "Odrzuć",
+        "done": "Odrzucono propozycję"
+      },
+      "thresholds": {
+        "title": "Progi rebalansowania",
+        "description": "Dotyczy wszystkich produktów {{company}} w SZC1 i WAW1",
+        "min": "Minimalne pokrycie (odbiorca)",
+        "max": "Maksymalne pokrycie (dawca)",
+        "target": "Cel po przesunięciu",
+        "days": "dni",
+        "auto": "Proponuj automatycznie codziennie o 06:00",
+        "cancel": "Anuluj",
+        "save": "Zapisz",
+        "saved": "Zapisano progi",
+        "targetRange": "Cel musi być między minimum a maksimum",
+        "maxAboveMin": "Maksimum musi być większe niż minimum"
+      }
     }
   }
 }

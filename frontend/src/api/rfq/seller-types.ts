@@ -29,6 +29,9 @@ export interface SellerRfqQuestion {
   /** Asking company (other bidders are anonymous to the buyer, names visible in the demo copy). */
   author: string;
   answer: string | null;
+  /** ISO timestamps (buyer view SCR-118); absent in older fixtures. */
+  askedAt?: string;
+  answeredAt?: string;
 }
 
 export interface SellerRfq {

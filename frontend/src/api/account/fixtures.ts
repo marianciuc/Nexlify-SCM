@@ -28,14 +28,27 @@ export function demoCompanyStatus(): CompanyVerificationStatus {
   }
 }
 
+/**
+ * The company workspace (api/company fixtures, PF-04) owns the verification state once it is loaded:
+ * SCR-803 "Wyślij do weryfikacji" and the KYB decision of the platform operator change the status, and the
+ * shell banner follows through this resolver. `null` = no session state → the demo default above.
+ */
+export type CompanyStatusResolver = () => Pick<CompanyStatus, 'status' | 'reverificationDueAt'> | null;
+let companyStatusResolver: CompanyStatusResolver | null = null;
+export function registerCompanyStatusResolver(resolver: CompanyStatusResolver | null): void {
+  companyStatusResolver = resolver;
+}
+
 export function companyStatusFixture(name: string | undefined, companyId: string | undefined): CompanyStatus {
-  const status = demoCompanyStatus();
+  const resolved = companyStatusResolver?.() ?? null;
+  const status = resolved?.status ?? demoCompanyStatus();
   return {
     companyId,
     name: name || 'Hurtownia Bracia Nowak sp. j.',
     status,
     // Figma SCR-009: "Ponowna weryfikacja KYB jest wymagana do 29.11.2026" (7 days ahead of the demo date).
-    reverificationDueAt: status === 'REVERIFICATION_DUE' ? new Date(Date.now() + 7 * 86_400_000).toISOString() : null,
+    reverificationDueAt:
+      status === 'REVERIFICATION_DUE' ? (resolved?.reverificationDueAt ?? new Date(Date.now() + 7 * 86_400_000).toISOString()) : null,
   };
 }
 

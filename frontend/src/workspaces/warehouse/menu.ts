@@ -1,13 +1,28 @@
-import { Boxes, PackageOpen, Upload } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  Boxes,
+  ClipboardList,
+  Download,
+  PackageOpen,
+  Upload,
+  Warehouse,
+} from 'lucide-react';
 import { createElement } from 'react';
 
 import { MenuItemType, type Item } from '../types';
 
 /**
- * Magazyn sidebar (Figma page 1:8 Sidebar "Nawigacja"). Items of screens ported later — Pulpit, Przyjęcia PZ
- * (SCR-306), Inwentaryzacja (SCR-311) — are added by their batches.
+ * Magazyn sidebar (Figma page 1:8 Sidebar "Nawigacja"): Przyjęcia PZ, Wydania WZ, Stany i partie,
+ * Inwentaryzacja, Rampy i sloty. Pulpit is added by its batch. Przesunięcia (SCR-313…315) and Magazyny
+ * (SCR-301) have no item in the Figma sidebar — they are appended so the screens are reachable.
  */
 export const warehouseMenu: Item[] = [
+  {
+    title: 'warehouse.nav.receipts',
+    url: '/supplier/inventory/documents',
+    type: MenuItemType.ITEM,
+    icon: createElement(Download, { size: 16 }),
+  },
   {
     title: 'warehouse.nav.dispatches',
     url: '/supplier/orders',
@@ -18,13 +33,33 @@ export const warehouseMenu: Item[] = [
   {
     title: 'warehouse.nav.stock',
     url: '/supplier/inventory/stock',
+    activeFor: ['/supplier/inventory/batches'],
     type: MenuItemType.ITEM,
     icon: createElement(Boxes, { size: 16 }),
+  },
+  {
+    title: 'warehouse.nav.stocktakes',
+    url: '/supplier/inventory/stocktakes',
+    type: MenuItemType.ITEM,
+    icon: createElement(ClipboardList, { size: 16 }),
   },
   {
     title: 'warehouse.nav.loading',
     url: '/supplier/loading',
     type: MenuItemType.ITEM,
     icon: createElement(PackageOpen, { size: 16 }),
+  },
+  {
+    title: 'warehouse.nav.transfers',
+    url: '/supplier/inventory/transfers',
+    activeFor: ['/supplier/inventory/rebalance'],
+    type: MenuItemType.ITEM,
+    icon: createElement(ArrowLeftRight, { size: 16 }),
+  },
+  {
+    title: 'warehouse.nav.warehouses',
+    url: '/supplier/inventory/warehouses',
+    type: MenuItemType.ITEM,
+    icon: createElement(Warehouse, { size: 16 }),
   },
 ];

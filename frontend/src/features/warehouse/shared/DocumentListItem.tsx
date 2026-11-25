@@ -1,4 +1,4 @@
-import { FileText } from 'lucide-react';
+import { FileText, type LucideIcon } from 'lucide-react';
 import * as React from 'react';
 
 import { cn } from '@/lib/utils';
@@ -12,6 +12,8 @@ export interface DocumentListItemProps {
   /** Opens the preview (DLG-010). */
   onOpen?: () => void;
   mono?: boolean;
+  /** Tile icon; defaults to the file icon. */
+  icon?: LucideIcon;
   className?: string;
 }
 
@@ -22,12 +24,13 @@ export function DocumentListItem({
   chip,
   onOpen,
   mono,
+  icon: Icon = FileText,
   className,
 }: DocumentListItemProps) {
   const body = (
     <>
       <span className='flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground'>
-        <FileText aria-hidden className='size-4' />
+        <Icon aria-hidden className='size-4' />
       </span>
       <span className='flex min-w-0 flex-1 flex-col'>
         <span

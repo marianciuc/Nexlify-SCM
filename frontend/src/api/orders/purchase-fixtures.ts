@@ -351,6 +351,44 @@ export function createOrders(groupId: string, location: DeliveryLocation, groups
   });
 }
 
+export interface AwardOrderGroupInput {
+  seller: PurchaseOrder['seller'];
+  /** Lines with the awarded bid prices (`priceSource: 'przetarg'`). */
+  lines: PurchaseOrderLine[];
+  window: { start: string; end: string };
+  deliveryNet: string;
+  riskReview?: boolean;
+}
+
+/** Orders created by an RFQ award (SCR-120 → SCR-121): bid prices instead of catalog prices. */
+export function createAwardOrders(groupId: string, location: DeliveryLocation, groups: AwardOrderGroupInput[]): PurchaseOrder[] {
+  const now = new Date().toISOString();
+  return groups.map((group) => {
+    const t = totals(group.lines, group.deliveryNet);
+    const number = nextOrderNumber();
+    const order: PurchaseOrder = {
+      id: number,
+      number,
+      checkoutGroupId: groupId,
+      status: 'SUBMITTED',
+      riskReview: Boolean(group.riskReview),
+      seller: group.seller,
+      placedAt: now,
+      placedBy: BUYER_USER,
+      location,
+      window: group.window,
+      lines: group.lines,
+      ...t,
+      paidGross: '0.00',
+      paymentDueAt: new Date(Date.now() + 48 * HOUR).toISOString(),
+      invoices: invoicesFor(t.goodsNet, t.deliveryNet, false),
+      history: [{ status: 'SUBMITTED', at: now, note: BUYER_USER }],
+    };
+    purchaseOrdersFixtures.upsert(order, (o) => o.id);
+    return order;
+  });
+}
+
 /** Simulated reservation event: SUBMITTED → RESERVED shortly after checkout (SCR-106 "live"). */
 export function reserveSubmitted(groupId: string, afterMs = 1500): void {
   setTimeout(() => {

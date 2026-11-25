@@ -19,8 +19,949 @@
     }
   },
   "company": {
+    "menu": {
+      "onboarding": "Getting started",
+      "profile": "Company profile",
+      "verification": "Company verification",
+      "users": "Users",
+      "locations": "Addresses",
+      "import": "Data import",
+      "integrations": "Integrations & webhooks",
+      "exports": "Exports"
+    },
+    "crumbs": {
+      "connection": "Connection",
+      "mapping": "Field mapping",
+      "importReport": "Import report",
+      "webhooks": "Webhooks",
+      "deliveryLog": "Delivery log",
+      "exports": "Exports"
+    },
+    "common": {
+      "loadError": "Couldn't load data",
+      "notFoundTitle": "Not found",
+      "notFoundDescription": "This record doesn't exist or you don't have access to it.",
+      "close": "Close",
+      "edit": "Edit",
+      "details": "Details",
+      "tableActions": "Actions",
+      "downloading": "Downloading: {{name}}"
+    },
+    "errors": {
+      "copyFailed": "Couldn't copy — select the text and copy it manually",
+      "generic": {
+        "title": "Couldn't complete the operation",
+        "description": "Try again in a moment.",
+        "descriptionWithId": "Server error — try again. Support reference: {{id}}."
+      },
+      "IBAN_INVALID": {
+        "title": "Invalid IBAN",
+        "description": "Check the account number — 26 digits after PL."
+      },
+      "BILLING_PROFILE_INCOMPLETE": {
+        "title": "Billing details incomplete (422 BILLING_PROFILE_INCOMPLETE)",
+        "description": "Add the invoice address and IBAN."
+      },
+      "KYB_DOCUMENTS_MISSING": {
+        "title": "Required documents missing",
+        "description": "Add the KRS extract and power of attorney, then submit the application."
+      },
+      "COMPANY_BLOCKED": {
+        "title": "Company blocked",
+        "description": "Contact the verification team."
+      },
+      "ROLE_NOT_ALLOWED_FOR_COMPANY": {
+        "title": "Role requires the SELL capability",
+        "description": "422 ROLE_NOT_ALLOWED_FOR_COMPANY — your company is registered as a buyer only."
+      },
+      "EMAIL_TAKEN": {
+        "title": "This email already has an account in the company",
+        "description": "Change the existing employee's roles or enter a different address."
+      },
+      "LAST_ADMIN": {
+        "title": "Last administrator (409 LAST_ADMIN)",
+        "description": "The company must have at least one administrator. Grant this role to someone else before removing it."
+      },
+      "GEO_MISSING": {
+        "title": "Coordinates missing (GEO_MISSING)",
+        "description": "Move the pin to the delivery entrance."
+      },
+      "CONNECTION_REVOKED": {
+        "title": "Connection key is revoked",
+        "description": "Create a new connection to import files."
+      },
+      "WEBHOOK_URL_FORBIDDEN": {
+        "title": "URL not allowed (422 WEBHOOK_URL_FORBIDDEN)",
+        "description": "The URL must be public and use HTTPS."
+      }
+    },
     "onboarding": {
-      "title": "Getting started"
+      "title": "Getting started",
+      "subtitle": "Finish setup to buy and sell on Nexlify",
+      "progressLabel": "Setup progress",
+      "progressValue": "{{done}} of {{total}} steps",
+      "stepsLabel": "Setup steps",
+      "loadError": "Couldn't load setup steps",
+      "banner": {
+        "done": {
+          "title": "All set",
+          "text": "Your company is verified and set up — you can buy on Nexlify."
+        }
+      },
+      "alert": {
+        "pending": {
+          "title": "Company verification in progress",
+          "text": "Application submitted {{date}}. A decision usually takes up to 24 hours. Until then you can browse the catalog and add locations."
+        },
+        "notVerified": {
+          "title": "Company not verified",
+          "text": "Add documents and submit a verification application to unlock ordering."
+        },
+        "rejected": {
+          "title": "Application rejected",
+          "text": "{{reason}}"
+        },
+        "reverification": {
+          "title": "Reverification required",
+          "text": "Update your details by {{date}}."
+        },
+        "blocked": {
+          "title": "Company blocked",
+          "text": "Contact the verification team."
+        }
+      },
+      "chip": {
+        "done": "Done",
+        "todo": "To do",
+        "inReview": "In review",
+        "afterVerification": "After verification",
+        "rejected": "Rejected",
+        "blocked": "Blocked",
+        "reverification": "Renewal required",
+        "locations_one": "{{count}} location",
+        "locations_other": "{{count}} locations",
+        "people_one": "{{count}} person",
+        "people_other": "{{count}} people"
+      },
+      "steps": {
+        "profile": {
+          "title": "Company details",
+          "text": "NIP, REGON, registered address, invoice details and bank account.",
+          "action": "Company details"
+        },
+        "verification": {
+          "title": "Verification",
+          "text": "KRS extract and power of attorney — we check the KRS and VIES registries and the VAT White List.",
+          "action": "Verification"
+        },
+        "locations": {
+          "title": "Locations and warehouses",
+          "text": "Delivery addresses and shipping warehouses with dock working hours.",
+          "action": "Locations and warehouses"
+        },
+        "team": {
+          "title": "Team",
+          "text": "Invite employees and assign roles: buyer, finance, warehouse.",
+          "action": "Team"
+        },
+        "firstOrder": {
+          "title": "First order",
+          "text": "Once verified, you can order from the catalog or publish a request for quotation.",
+          "action": "Catalog"
+        },
+        "firstOffer": {
+          "title": "First offer",
+          "text": "Once verified, you can add a catalog product and publish your first offer.",
+          "action": "New offer"
+        }
+      }
+    },
+    "profile": {
+      "title": "Company profile",
+      "subtitle": "Registration and billing details — used on invoices and shipping documents",
+      "save": "Save",
+      "saved": "Company details saved",
+      "loadError": "Couldn't load the company profile",
+      "readOnly": "Only a company administrator can change registration details and the bank account.",
+      "registry": {
+        "title": "Registration details",
+        "name": "Name",
+        "nip": "NIP",
+        "nipHint": "Can't be changed — linked to verification",
+        "regon": "REGON",
+        "krs": "KRS",
+        "legalForm": "Legal form",
+        "address": "Registered address"
+      },
+      "billing": {
+        "title": "Invoice details",
+        "email": "Invoice email",
+        "paymentTerm": "Payment term (default)",
+        "days": "{{count}} days",
+        "ksef": "Invoices in KSeF",
+        "ksefHint": "The KSeF number appears on the invoice once it's sent"
+      },
+      "validation": {
+        "required": "Fill in this field",
+        "email": "Enter a valid email address",
+        "regon": "REGON has 9 or 14 digits",
+        "krs": "KRS has 10 digits"
+      },
+      "bank": {
+        "title": "Bank account",
+        "iban": "IBAN",
+        "bank": "Bank",
+        "whitelist": "VAT White List",
+        "state": {
+          "MATCH": "Match",
+          "CHECKING": "Checking",
+          "MISMATCH": "Mismatch"
+        },
+        "change": "Change bank account",
+        "note": "Changing the account requires a new White List check. Sales are paused until then.",
+        "checking": "We're checking the new account against the White List — sales are paused until it's confirmed."
+      },
+      "bankDialog": {
+        "title": "Change bank account",
+        "description": "We'll check the new account against the VAT taxpayer White List.",
+        "iban": "New IBAN",
+        "formatOk": "Valid format · {{bank}}",
+        "formatOkNoBank": "Valid format",
+        "formatHint": "PL and 26 digits",
+        "bankName": "Bank name",
+        "warningTitle": "Sales will be paused until confirmation",
+        "warningText": "The check usually takes a few minutes. Payouts and new sales offers are blocked until it passes.",
+        "submit": "Save account",
+        "saved": "Account saved — checking the White List"
+      }
+    },
+    "verification": {
+      "title": "Company verification",
+      "subtitle": "KYB verification status, registry results and documents",
+      "addDocument": "Add document",
+      "submit": "Submit for verification",
+      "loadError": "Couldn't load verification status",
+      "registriesLabel": "Registry results",
+      "submitDisabled": {
+        "PENDING": "The application is already in review",
+        "VERIFIED": "The company is verified — you can submit again at reverification",
+        "BLOCKED": "The company is blocked — contact the verification team",
+        "documents": "Add the KRS extract and power of attorney to submit the application"
+      },
+      "banner": {
+        "NOT_VERIFIED": {
+          "title": "Company not verified",
+          "text": "Submit a KYB application to unlock ordering."
+        },
+        "PENDING": {
+          "title": "Application in review",
+          "text": "Submitted {{date}} · decision usually within 1 business day."
+        },
+        "VERIFIED": {
+          "title": "Company verified",
+          "text": "Valid until {{date}}."
+        },
+        "REJECTED": {
+          "title": "Application rejected",
+          "text": "{{reason}}"
+        },
+        "REVERIFICATION_DUE": {
+          "title": "Reverification required",
+          "text": "Update your details by {{date}}."
+        },
+        "BLOCKED": {
+          "title": "Company blocked",
+          "text": "Contact the verification team."
+        },
+        "NEEDS_INFO": {
+          "title": "The operator requests more information by {{date}}",
+          "text": "{{message}}"
+        }
+      },
+      "registry": {
+        "KRS": "KRS",
+        "VIES": "VIES (EU)",
+        "VAT_WHITELIST": "VAT White List",
+        "REGON": "REGON (GUS)",
+        "status": "Status",
+        "field": {
+          "number": "Number",
+          "vatEu": "EU VAT",
+          "account": "Account",
+          "pkd": "PKD"
+        },
+        "checked": "Checked {{date}}"
+      },
+      "documents": {
+        "title": "Documents",
+        "description": "PDF, JPG or PNG, up to 10 MB",
+        "tableLabel": "Verification documents",
+        "columns": {
+          "document": "Document",
+          "file": "File",
+          "status": "Status",
+          "added": "Added"
+        },
+        "type": {
+          "KRS_EXTRACT": "KRS extract (current)",
+          "POWER_OF_ATTORNEY": "Power of attorney for the representative",
+          "POWER_OF_ATTORNEY_short": "Power of attorney",
+          "BANK_CONFIRMATION": "Bank account confirmation"
+        },
+        "status": {
+          "ACCEPTED": "Accepted",
+          "UPLOADED": "Uploaded",
+          "REJECTED": "Rejected",
+          "MISSING": "Required",
+          "OPTIONAL": "Optional"
+        },
+        "upload": "Upload file",
+        "replace": "Upload again"
+      },
+      "footnote": "After verification, the company is re-checked every 12 months or whenever its registration details change.",
+      "uploadDialog": {
+        "title": "Add document",
+        "description": "PDF, JPG or PNG, 10 MB maximum",
+        "type": "Document type",
+        "file": "Document file",
+        "fileRequired": "Add a file",
+        "submit": "Upload",
+        "uploaded": "Document uploaded",
+        "tooLarge": {
+          "title": "File exceeds 10 MB",
+          "description": "Reduce the file size ({{size}}) or split it into parts."
+        },
+        "badType": {
+          "title": "Unsupported file format",
+          "description": "Allowed: PDF, JPG, PNG."
+        }
+      },
+      "submitDialog": {
+        "title": "Submit the verification application?",
+        "description": "The platform operator will check your registry data and documents. A decision usually takes up to 24 hours.",
+        "company": "Company",
+        "nip": "NIP",
+        "registries": "Registries",
+        "registriesOk": "KRS, VIES, White List — match",
+        "registriesIssue": "need review",
+        "documents": "Documents",
+        "documentsCount_one": "{{count}} uploaded",
+        "documentsCount_other": "{{count}} uploaded",
+        "capabilities": "Capabilities",
+        "capability": {
+          "BUY": "Buying",
+          "SELL": "Selling"
+        },
+        "consent": "I consent to my company's data being checked in public registries",
+        "submit": "Submit",
+        "sent": "Application submitted"
+      }
+    },
+    "users": {
+      "title": "Employees",
+      "subtitle": "Company roles decide what employees see — e.g. margins and purchase prices only with the Finance role",
+      "invite": "Invite employee",
+      "tableLabel": "Company employees",
+      "loadError": "Couldn't load employees",
+      "emptyTitle": "Invite your first employee",
+      "footnote": "You can't remove the role from the company's last administrator.",
+      "columns": {
+        "employee": "Employee",
+        "email": "Email",
+        "roles": "Roles",
+        "status": "Status"
+      },
+      "role": {
+        "OWNER": "Owner",
+        "COMPANY_ADMIN": "Company administrator",
+        "BUYER": "Buyer",
+        "FINANCE": "Finance",
+        "SALES": "Sales",
+        "WAREHOUSE_OPERATOR": "Warehouse operator",
+        "WAREHOUSE_SUPERVISOR": "Warehouse supervisor"
+      },
+      "roleHint": {
+        "COMPANY_ADMIN": "users, integrations, company details",
+        "BUYER": "catalog, cart, orders, requests",
+        "FINANCE": "invoices, payments, purchase prices",
+        "SALES": "offers and price lists",
+        "WAREHOUSE_OPERATOR": "receipts, issues, stocktaking",
+        "WAREHOUSE_SUPERVISOR": "warehouse documents, docks, adjustments"
+      },
+      "financeBadge": "access to financial data",
+      "status": {
+        "ACTIVE": "Active",
+        "ACTIVE_f": "Active",
+        "INVITED": "Invited",
+        "INVITED_f": "Invited",
+        "INVITED_hours": "{{label}} · {{hours}} h",
+        "DEACTIVATED": "Deactivated",
+        "DEACTIVATED_f": "Deactivated"
+      },
+      "actions": {
+        "roles": "Change roles",
+        "deactivate": "Deactivate",
+        "reactivate": "Restore account"
+      },
+      "reactivated": "Account restored",
+      "inviteDialog": {
+        "title": "Invite employee",
+        "description": "The password setup link will be valid for 72 hours",
+        "email": "Email",
+        "name": "Full name",
+        "roles": "Roles",
+        "warehouse": "Warehouse",
+        "warehousePlaceholder": "Select a warehouse",
+        "submit": "Send invitation",
+        "sent": "Invitation sent",
+        "validation": {
+          "email": "Enter a valid email address",
+          "roles": "Select at least one role",
+          "warehouse": "Select a warehouse for the warehouse role"
+        }
+      },
+      "rolesDialog": {
+        "title": "Employee roles",
+        "submit": "Save roles",
+        "saved": "Roles saved",
+        "validation": "Select at least one role"
+      },
+      "deactivateDialog": {
+        "title": "Deactivate this employee?",
+        "invitation": "Invitation",
+        "invitationValue": "will be revoked",
+        "sessions": "Active sessions",
+        "sessionsNote": "{{count}} — will be ended",
+        "carts": "Open carts",
+        "note": "Order history and document signatures stay in the system. The account can be restored.",
+        "submit": "Deactivate",
+        "done": "Employee deactivated"
+      }
+    },
+    "locations": {
+      "title": "Locations",
+      "subtitle": "Delivery addresses with receiving windows — used when ordering and planning routes",
+      "warehouses": "Warehouses",
+      "add": "Add address",
+      "tableLabel": "Delivery addresses",
+      "loadError": "Couldn't load addresses",
+      "emptyTitle": "Add a delivery address",
+      "geoAlert": {
+        "title_one": "{{count}} address without coordinates",
+        "title_other": "{{count}} addresses without coordinates",
+        "text": "“{{name}}” can't be selected for an order until you confirm the pin on the map (GEO_MISSING).",
+        "action": "Set pin"
+      },
+      "columns": {
+        "name": "Name",
+        "address": "Address",
+        "windows": "Receiving windows",
+        "type": "Type",
+        "geocoding": "Geocoding"
+      },
+      "kind": {
+        "DEFAULT": "Default",
+        "DELIVERY": "Delivery"
+      },
+      "geo": {
+        "ok": "Geocoded",
+        "missing": "No coordinates"
+      },
+      "windows": {
+        "weekdays-7-15": "Mon–Fri 07:00–15:00",
+        "weekdays-8-16": "Mon–Fri 08:00–16:00",
+        "tue-thu-10-14": "Tue, Thu · 10:00–14:00",
+        "weekdays-6-22": "Mon–Fri 06:00–22:00"
+      },
+      "actions": {
+        "edit": "Edit address",
+        "setDefault": "Set as default",
+        "showOnMap": "Show on map"
+      },
+      "defaultSet": "Default address set",
+      "map": {
+        "title": "Map",
+        "label": "Address map: {{name}}",
+        "noGeo": "This address doesn't have a map pin yet.",
+        "window": "window {{window}}"
+      },
+      "dialog": {
+        "titleNew": "New delivery address",
+        "title": "Delivery address",
+        "name": "Name",
+        "street": "Street and number",
+        "postalCode": "Postal code",
+        "city": "City",
+        "contact": "Contact",
+        "windows": "Receiving windows",
+        "lift": "Lift / dock required",
+        "pinHint": "Move the pin to the delivery entrance.",
+        "pinSet": "Set pin from address",
+        "pinReset": "Set pin again",
+        "pinNotFound": "We couldn't find this address — check the city and street.",
+        "pinEmpty": "No pin — fill in the address and set it on the map.",
+        "mapLabel": "Address location on the map",
+        "submit": "Save address",
+        "saved": "Address saved",
+        "validation": {
+          "required": "Fill in this field",
+          "postalCode": "Use the format 00-000"
+        }
+      }
+    },
+    "integrations": {
+      "title": "Integrations",
+      "subtitle": "API connections, file imports, webhooks and data exports",
+      "importFile": "Import file",
+      "newConnection": "New connection",
+      "loadError": "Couldn't load integrations",
+      "emptyTitle": "No connections",
+      "cardsLabel": "Integration shortcuts",
+      "cards": {
+        "api": {
+          "title": "API connections",
+          "text_one": "{{count}} active key · last used {{date}}",
+          "text_other": "{{count}} active keys · last used {{date}}",
+          "textNone": "No active keys",
+          "action": "Connection"
+        },
+        "webhooks": {
+          "title": "Webhooks",
+          "text_one": "{{count}} subscription · {{pct}}% delivered (7 days)",
+          "text_other": "{{count}} subscriptions · {{pct}}% delivered (7 days)",
+          "action": "Webhooks"
+        },
+        "exports": {
+          "title": "Exports",
+          "text": "Invoices, orders, stock · CSV / XLSX",
+          "action": "Exports"
+        }
+      },
+      "connections": {
+        "title": "Connections",
+        "tableLabel": "Integration connections",
+        "columns": {
+          "name": "Name",
+          "type": "Type",
+          "scope": "Scope",
+          "key": "Key",
+          "lastUsed": "Last used",
+          "status": "Status"
+        },
+        "open": "Open connection",
+        "mapping": "Field mapping",
+        "never": "not used yet"
+      },
+      "type": {
+        "CSV_API": "CSV + API",
+        "JSON_API": "JSON (API)",
+        "CSV": "CSV"
+      },
+      "typeOption": {
+        "CSV_API": "CSV + API (JSON)",
+        "JSON_API": "JSON (API)",
+        "CSV": "CSV (files)"
+      },
+      "scope": {
+        "OFFERS": "offers",
+        "RECEIPTS": "receipts",
+        "ORDERS": "orders"
+      },
+      "scopeOption": {
+        "OFFERS": "Offers and price lists",
+        "RECEIPTS": "Goods receipts (PZ)",
+        "ORDERS": "Orders (read)"
+      },
+      "kind": {
+        "OFFERS": "Offers",
+        "RECEIPTS": "Receipts",
+        "ORDERS": "Orders"
+      },
+      "status": {
+        "ACTIVE": "Active",
+        "REVOKED": "Revoked"
+      },
+      "recent": {
+        "title": "Recent imports",
+        "empty": "No imports — use “Import file”.",
+        "meta_one": "{{date}} · {{formattedCount}} row",
+        "meta_other": "{{date}} · {{formattedCount}} rows",
+        "open": "Import report {{file}}"
+      },
+      "importStatus": {
+        "withErrors": "With errors ({{count}})",
+        "withErrorsShort": "With errors",
+        "done": "Completed"
+      },
+      "newDialog": {
+        "title": "New connection",
+        "description": "We'll create an integration client with an API key (INTEGRATION_CLIENT role)",
+        "name": "Name",
+        "type": "Type",
+        "typeHint": "EDIFACT ORDERS — coming soon",
+        "scopes": "Data scope",
+        "submit": "Create",
+        "validation": {
+          "name": "Enter a connection name",
+          "scopes": "Select at least one scope"
+        }
+      },
+      "keyDialog": {
+        "title": "API key",
+        "description": "{{name}} · the key is shown only once",
+        "warningTitle": "Save the key now",
+        "warningText": "After you close this window it can't be shown again — only revoked and replaced with a new one.",
+        "keyLabel": "API key",
+        "copy": "Copy key",
+        "copied": "Key copied",
+        "confirm": "I've saved the key"
+      },
+      "importDialog": {
+        "title": "File import",
+        "description": "{{name}} · using the saved mapping",
+        "connection": "Connection",
+        "kind": "Data type",
+        "file": "Import file",
+        "fileMeta_one": "{{size}} · {{formattedCount}} row",
+        "fileMeta_other": "{{size}} · {{formattedCount}} rows",
+        "fileRequired": "Add a file to import",
+        "key": "Idempotency-Key",
+        "keyHint": "Same key = same import, no duplicates",
+        "dryRun": "Validate only (dry-run)",
+        "submit": "Import",
+        "badType": {
+          "title": "Unsupported file format",
+          "description": "Allowed: CSV, XLSX."
+        },
+        "tooLarge": {
+          "title": "File exceeds 10 MB",
+          "description": "Split the file ({{size}}) into smaller parts."
+        },
+        "noConnection": {
+          "title": "No active connection",
+          "description": "Create a connection to import files."
+        }
+      }
+    },
+    "connection": {
+      "back": "Integrations",
+      "meta": "{{type}} · created {{date}} by {{author}}",
+      "revoke": "Revoke key",
+      "mapping": "Field mapping",
+      "importFile": "Import file",
+      "loadError": "Couldn't load the connection",
+      "history": {
+        "title": "Import history",
+        "tableLabel": "Connection import history",
+        "empty": "No imports for this connection",
+        "columns": {
+          "file": "File",
+          "type": "Type",
+          "date": "Date",
+          "rows": "Rows",
+          "errors": "Errors",
+          "status": "Status"
+        },
+        "open": "Open report"
+      },
+      "key": {
+        "title": "API key",
+        "key": "Key",
+        "role": "Role",
+        "scope": "Scope",
+        "scopeRead": "{{scopes}} (read)",
+        "limit": "Limit",
+        "limitValue": "{{count}} requests / min",
+        "note": "Every import has an Idempotency-Key — sending the same file again won't duplicate data."
+      },
+      "revokeDialog": {
+        "title": "Revoke key {{key}}?",
+        "description": "The connection “{{name}}” will stop accepting requests immediately. This can't be undone — you'll need to create a new connection with a new key.",
+        "confirm": "Revoke key",
+        "cancel": "Don't revoke",
+        "done": "Key revoked"
+      }
+    },
+    "mapping": {
+      "title": "Field mapping",
+      "meta": "File: {{file}} · separator “{{separator}}” · {{encoding}} · {{rows}} rows",
+      "save": "Save mapping",
+      "saved": "Mapping saved",
+      "loadError": "Couldn't load the mapping",
+      "columns": {
+        "title": "File columns → Nexlify fields",
+        "tableLabel": "Mapping of file columns to Nexlify fields",
+        "column": "File column",
+        "field": "Nexlify field",
+        "rule": "Rule",
+        "example": "Example (row 1)",
+        "fieldSelect": "Nexlify field for column {{column}}"
+      },
+      "field": {
+        "externalSku": "External SKU",
+        "offerName": "Offer name",
+        "gtin": "GTIN",
+        "netPrice": "Net price (PLN)",
+        "moq": "Minimum quantity",
+        "warehouse": "Warehouse"
+      },
+      "rule": {
+        "single": "1 value only",
+        "catalogCheck": "checked against the catalog",
+        "decimalComma": "number, decimal comma",
+        "integer": "integer",
+        "warehouseCode": "warehouse code"
+      },
+      "duplicate": "Each Nexlify field can be assigned to only one column.",
+      "match": {
+        "title": "SKU → offer matching",
+        "matched": "Matched",
+        "newOffers": "New offers",
+        "missingGtin": "No GTIN in catalog",
+        "coverage": "Coverage"
+      },
+      "preview": {
+        "title": "Preview",
+        "text": "We'll check the first 20 rows before the import (dry-run)."
+      }
+    },
+    "importReport": {
+      "title": "Import report #{{id}}",
+      "downloadErrors": "Download errors (CSV)",
+      "retry": "Fix and import again",
+      "loadError": "Couldn't load the import report",
+      "csvFile": "bledy_importu_{{id}}",
+      "dryRun": "dry-run — nothing saved",
+      "banner": {
+        "running": {
+          "title": "Validating and loading the file…",
+          "text": "Import #{{id}} · {{rows}} rows · {{stage}} {{percent}}%."
+        },
+        "stage": {
+          "VALIDATING": "validating",
+          "APPLYING": "saving",
+          "RECEIVED": "queued"
+        },
+        "withErrors": {
+          "title": "Completed with errors",
+          "text": "{{saved}} rows imported, {{errors}} with errors — download the report."
+        },
+        "rejected": {
+          "title": "Import rejected",
+          "text": "The file doesn't match the column mapping."
+        },
+        "failed": {
+          "title": "Import failed",
+          "text": "Server error — try again ({{id}})."
+        }
+      },
+      "kpi": {
+        "label": "Import result",
+        "created": "Created",
+        "createdNote": "new offers",
+        "updated": "Updated",
+        "updatedNote": "prices and stock",
+        "skipped": "Skipped",
+        "skippedNote": "unchanged",
+        "errors": "Errors",
+        "errorsNote": "to fix"
+      },
+      "issues": {
+        "title": "Errors ({{count}})",
+        "description": "Re-importing the corrected file with a new key updates only these rows",
+        "tableLabel": "Import errors by row",
+        "columns": {
+          "row": "Row",
+          "sku": "SKU",
+          "code": "Code",
+          "description": "Description",
+          "fix": "How to fix"
+        },
+        "details": "Row details"
+      },
+      "csv": {
+        "row": "Row",
+        "sku": "SKU",
+        "column": "Column",
+        "code": "Code",
+        "description": "Description",
+        "fix": "How to fix"
+      },
+      "rowDialog": {
+        "title": "Row {{row}} error",
+        "description": "{{file}} · SKU {{sku}}"
+      }
+    },
+    "webhooks": {
+      "title": "Webhooks",
+      "subtitle": "HTTP event notifications — signed with HMAC-SHA256",
+      "log": "Delivery log",
+      "new": "New webhook",
+      "tableLabel": "Webhook subscriptions",
+      "loadError": "Couldn't load webhooks",
+      "emptyTitle": "No webhooks",
+      "columns": {
+        "url": "URL",
+        "events": "Events",
+        "lastDelivery": "Last delivery",
+        "status": "Status"
+      },
+      "lastDelivery": "{{date}} · {{code}}",
+      "status": {
+        "ACTIVE": "Active",
+        "RETRYING": "Retrying",
+        "DISABLED": "Disabled"
+      },
+      "actions": {
+        "test": "Send test",
+        "log": "Delivery log",
+        "secret": "Show secret",
+        "edit": "Edit webhook"
+      },
+      "recent": {
+        "title": "Recent deliveries",
+        "empty": "No deliveries in the last 7 days"
+      },
+      "resent": "Delivery resent",
+      "dialog": {
+        "titleNew": "New webhook",
+        "titleEdit": "Edit webhook",
+        "description": "The URL must use HTTPS and must not point to a private network",
+        "url": "URL",
+        "urlHint": "https:// · public address",
+        "events": "Events",
+        "submit": "Save",
+        "saved": "Webhook saved",
+        "validation": {
+          "url": "Enter a URL",
+          "events": "Select at least one event"
+        }
+      },
+      "testDialog": {
+        "title": "Webhook test",
+        "event": "Test event",
+        "submit": "Send test",
+        "close": "Close",
+        "okTitle": "{{code}} OK · {{ms}} ms",
+        "okText": "The server acknowledged receipt. X-Nexlify-Signature signature verified.",
+        "failTitle": "The server responded with a 5xx error",
+        "failText": "We retry after 1 min, 5 min and 30 min.",
+        "response": "Server response",
+        "responseEmpty": "Send a test to see the server response."
+      },
+      "secretDialog": {
+        "title": "HMAC secret",
+        "description": "Webhook {{name}} · X-Nexlify-Signature signature",
+        "secret": "Secret",
+        "secretHint": "Shown only once after it's generated",
+        "verification": "Signature verification",
+        "algorithm": "Algorithm",
+        "content": "Content",
+        "tolerance": "Tolerance",
+        "toleranceValue": "5 min",
+        "header": "Header",
+        "rotationNote": "Rotation: the old secret keeps working for 24 h after a new one is generated.",
+        "rotate": "Generate new",
+        "copy": "Copy",
+        "copied": "Copied",
+        "rotated": "New secret generated",
+        "confirm": {
+          "title": "Generate a new secret?",
+          "description": "The old secret keeps working for another 24 hours. The new one is shown only once — save it in the receiving system.",
+          "confirm": "Generate new secret",
+          "cancel": "Don't generate"
+        }
+      }
+    },
+    "deliveryLog": {
+      "title": "Webhook delivery log",
+      "subtitle": "Last 7 days · retries with exponential backoff (up to 8 attempts in 24 h)",
+      "back": "Webhooks",
+      "resend": "Resend",
+      "resendHint": "Select deliveries to resend",
+      "resent_one": "Delivery resent",
+      "resent_other": "{{count}} deliveries resent",
+      "tableLabel": "Webhook deliveries",
+      "loadError": "Couldn't load the delivery log",
+      "emptyTitle": "No deliveries",
+      "emptyFilteredTitle": "No deliveries match these filters",
+      "clearFilters": "Clear filters",
+      "itemLabel": "deliveries",
+      "filters": {
+        "search": "Search by event or URL",
+        "status": "Status",
+        "statusAll": "Status: all",
+        "event": "Event",
+        "period": "Last 7 days",
+        "period7": "Last 7 days",
+        "period1": "Last 24 h",
+        "period30": "Last 30 days",
+        "view": "View",
+        "viewAll": "All",
+        "viewProblems": "Problems only",
+        "all": "All"
+      },
+      "columns": {
+        "time": "Time",
+        "event": "Event",
+        "url": "URL",
+        "code": "Code",
+        "attempt": "Attempt",
+        "duration": "Resp. time",
+        "status": "Status"
+      },
+      "attempt": "{{attempt}} of {{max}}",
+      "status": {
+        "DELIVERED": "Delivered",
+        "RETRYING": "Retrying {{time}}",
+        "RETRYING_plain": "Retrying",
+        "FAILED": "Failed"
+      },
+      "selectRow": "Select delivery {{event}} from {{time}}"
+    },
+    "exports": {
+      "title": "Exports",
+      "subtitle": "Company data for accounting and analysis",
+      "create": "Create export",
+      "ready": "Export ready",
+      "download": "Download",
+      "loadError": "Couldn't load exports",
+      "emptyTitle": "No exports",
+      "form": {
+        "title": "New export",
+        "kind": "Kind",
+        "period": "Period",
+        "format": "Format"
+      },
+      "kindOption": {
+        "INVOICES": "Invoices (purchase and transport)",
+        "ORDERS": "Orders",
+        "STOCK": "Stock levels"
+      },
+      "kind": {
+        "INVOICES": "Invoices",
+        "ORDERS": "Orders",
+        "STOCK": "Stock levels"
+      },
+      "history": {
+        "title": "Export history",
+        "tableLabel": "Export history",
+        "columns": {
+          "file": "File",
+          "kind": "Kind",
+          "period": "Period",
+          "created": "Created",
+          "size": "Size",
+          "status": "Status"
+        },
+        "ready": "Ready"
+      },
+      "csv": {
+        "document": "Document",
+        "date": "Date",
+        "counterparty": "Counterparty",
+        "net": "Net"
+      }
     }
   }
 }

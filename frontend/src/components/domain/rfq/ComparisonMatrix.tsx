@@ -149,6 +149,12 @@ export interface ComparisonMatrixProps extends Omit<React.ComponentProps<'div'>,
   totalRow?: MatrixRow;
   /** Footer "Suma landed" per supplier id (decimal strings). */
   totals?: Readonly<Record<string, string>>;
+  /** Caption under a supplier's footer total (`całość · dostawa 384,00 zł`, `tylko 1 z 4 pozycji`). */
+  totalsMeta?: Readonly<Record<string, React.ReactNode>>;
+  /** Caption under the footer label (`cel 12 508,00 zł`). */
+  totalsLabelMeta?: React.ReactNode;
+  /** Supplier whose footer total is highlighted (best whole bid). */
+  bestTotalSupplierId?: string;
   /** Cells chosen for the award (`cellKey(rowId, supplierId)`). Makes the cells selectable (aria-selected). */
   selected?: ReadonlyArray<string>;
   /** Enter / Space / click on an offer cell. Providing it makes the grid selectable. */
@@ -171,6 +177,9 @@ export function ComparisonMatrix({
   rows,
   totalRow,
   totals,
+  totalsMeta,
+  totalsLabelMeta,
+  bestTotalSupplierId,
   selected,
   onCellSelect,
   onToggleShortlist,
@@ -348,10 +357,12 @@ export function ComparisonMatrix({
             <tr className='bg-muted'>
               <th scope='row' className={cn(stickyCol, 'bg-muted px-3 py-2.5 text-left type-body-strong text-foreground')}>
                 {t('domain.matrix.landedTotal')}
+                {totalsLabelMeta ? <span className='block type-caption font-normal text-muted-foreground'>{totalsLabelMeta}</span> : null}
               </th>
               {suppliers.map(s => (
-                <td key={s.id} className='px-3 py-2.5 type-body-strong text-foreground'>
+                <td key={s.id} className={cn('px-3 py-2.5 align-top type-body-strong', s.id === bestTotalSupplierId ? 'text-status-success-fg' : 'text-foreground')}>
                   {totals[s.id] !== undefined ? <Money amount={totals[s.id]} showBasis={false} layout='inline' size='inherit' align='start' /> : '—'}
+                  {totalsMeta?.[s.id] ? <span className='block type-caption font-normal text-muted-foreground'>{totalsMeta[s.id]}</span> : null}
                 </td>
               ))}
             </tr>

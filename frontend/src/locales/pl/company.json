@@ -19,8 +19,967 @@
     }
   },
   "company": {
+    "menu": {
+      "onboarding": "Pierwsze kroki",
+      "profile": "Profil firmy",
+      "verification": "Weryfikacja firmy",
+      "users": "Użytkownicy",
+      "locations": "Adresy",
+      "import": "Import danych",
+      "integrations": "Integracje i webhooki",
+      "exports": "Eksporty"
+    },
+    "crumbs": {
+      "connection": "Połączenie",
+      "mapping": "Mapowanie pól",
+      "importReport": "Raport importu",
+      "webhooks": "Webhooki",
+      "deliveryLog": "Log dostaw",
+      "exports": "Eksporty"
+    },
+    "common": {
+      "loadError": "Nie udało się wczytać danych",
+      "notFoundTitle": "Nie znaleziono",
+      "notFoundDescription": "Rekord nie istnieje albo nie masz do niego dostępu.",
+      "close": "Zamknij",
+      "edit": "Edytuj",
+      "details": "Szczegóły",
+      "tableActions": "Akcje",
+      "downloading": "Pobieranie: {{name}}"
+    },
+    "errors": {
+      "copyFailed": "Nie udało się skopiować — zaznacz tekst i skopiuj ręcznie",
+      "generic": {
+        "title": "Nie udało się wykonać operacji",
+        "description": "Spróbuj ponownie za chwilę.",
+        "descriptionWithId": "Błąd serwera — spróbuj ponownie. Identyfikator dla wsparcia: {{id}}."
+      },
+      "IBAN_INVALID": {
+        "title": "Nieprawidłowy IBAN",
+        "description": "Sprawdź numer rachunku — 26 cyfr po PL."
+      },
+      "BILLING_PROFILE_INCOMPLETE": {
+        "title": "Dane rozliczeniowe niekompletne (422 BILLING_PROFILE_INCOMPLETE)",
+        "description": "Uzupełnij adres do faktur i IBAN."
+      },
+      "KYB_DOCUMENTS_MISSING": {
+        "title": "Brakuje wymaganych dokumentów",
+        "description": "Dodaj odpis z KRS i pełnomocnictwo, a potem wyślij wniosek."
+      },
+      "COMPANY_BLOCKED": {
+        "title": "Firma zablokowana",
+        "description": "Skontaktuj się z zespołem weryfikacji."
+      },
+      "ROLE_NOT_ALLOWED_FOR_COMPANY": {
+        "title": "Rola wymaga zdolności SELL",
+        "description": "422 ROLE_NOT_ALLOWED_FOR_COMPANY — Twoja firma jest zarejestrowana tylko jako kupujący."
+      },
+      "EMAIL_TAKEN": {
+        "title": "Ten e-mail ma już konto w firmie",
+        "description": "Zmień role istniejącego pracownika albo podaj inny adres."
+      },
+      "LAST_ADMIN": {
+        "title": "Ostatni administrator (409 LAST_ADMIN)",
+        "description": "Firma musi mieć co najmniej jednego administratora. Nadaj tę rolę innej osobie, zanim ją odbierzesz."
+      },
+      "GEO_MISSING": {
+        "title": "Brak współrzędnych (GEO_MISSING)",
+        "description": "Przesuń pinezkę na wjazd dla dostaw."
+      },
+      "CONNECTION_REVOKED": {
+        "title": "Klucz połączenia jest unieważniony",
+        "description": "Utwórz nowe połączenie, aby importować pliki."
+      },
+      "WEBHOOK_URL_FORBIDDEN": {
+        "title": "Adres niedozwolony (422 WEBHOOK_URL_FORBIDDEN)",
+        "description": "Adres musi być publiczny i używać HTTPS."
+      }
+    },
     "onboarding": {
-      "title": "Pierwsze kroki"
+      "title": "Pierwsze kroki",
+      "subtitle": "Dokończ konfigurację, aby kupować i sprzedawać w Nexlify",
+      "progressLabel": "Postęp konfiguracji",
+      "progressValue": "{{done}} z {{total}} kroków",
+      "stepsLabel": "Kroki konfiguracji",
+      "loadError": "Nie udało się wczytać kroków konfiguracji",
+      "banner": {
+        "done": {
+          "title": "Gotowe",
+          "text": "Firma jest zweryfikowana i skonfigurowana — możesz kupować w Nexlify."
+        }
+      },
+      "alert": {
+        "pending": {
+          "title": "Weryfikacja firmy w toku",
+          "text": "Wniosek wysłany {{date}}. Decyzja zwykle w ciągu 24 godzin. Do tego czasu możesz przeglądać katalog i dodawać lokalizacje."
+        },
+        "notVerified": {
+          "title": "Firma niezweryfikowana",
+          "text": "Dodaj dokumenty i wyślij wniosek o weryfikację, aby odblokować zamówienia."
+        },
+        "rejected": {
+          "title": "Wniosek odrzucony",
+          "text": "{{reason}}"
+        },
+        "reverification": {
+          "title": "Wymagana reweryfikacja",
+          "text": "Uzupełnij dane do {{date}}."
+        },
+        "blocked": {
+          "title": "Firma zablokowana",
+          "text": "Skontaktuj się z zespołem weryfikacji."
+        }
+      },
+      "chip": {
+        "done": "Gotowe",
+        "todo": "Do zrobienia",
+        "inReview": "W weryfikacji",
+        "afterVerification": "Po weryfikacji",
+        "rejected": "Odrzucona",
+        "blocked": "Zablokowana",
+        "reverification": "Wymaga odnowienia",
+        "locations_one": "{{count}} lokalizacja",
+        "locations_few": "{{count}} lokalizacje",
+        "locations_many": "{{count}} lokalizacji",
+        "locations_other": "{{count}} lokalizacji",
+        "people_one": "{{count}} osoba",
+        "people_few": "{{count}} osoby",
+        "people_many": "{{count}} osób",
+        "people_other": "{{count}} osób"
+      },
+      "steps": {
+        "profile": {
+          "title": "Dane firmy",
+          "text": "NIP, REGON, adres siedziby, dane do faktur i rachunek bankowy.",
+          "action": "Dane firmy"
+        },
+        "verification": {
+          "title": "Weryfikacja",
+          "text": "Odpis KRS i pełnomocnictwo — sprawdzamy w rejestrach KRS, VIES i na Białej liście VAT.",
+          "action": "Weryfikacja"
+        },
+        "locations": {
+          "title": "Lokalizacje i magazyny",
+          "text": "Adresy dostaw i magazyny wysyłkowe z godzinami pracy ramp.",
+          "action": "Lokalizacje i magazyny"
+        },
+        "team": {
+          "title": "Zespół",
+          "text": "Zaproś pracowników i nadaj role: kupiec, finanse, magazyn.",
+          "action": "Zespół"
+        },
+        "firstOrder": {
+          "title": "Pierwsze zamówienie",
+          "text": "Po weryfikacji złożysz zamówienie z katalogu lub ogłosisz zapytanie ofertowe.",
+          "action": "Katalog"
+        },
+        "firstOffer": {
+          "title": "Pierwsza oferta",
+          "text": "Po weryfikacji dodasz produkt z katalogu i wystawisz pierwszą ofertę.",
+          "action": "Nowa oferta"
+        }
+      }
+    },
+    "profile": {
+      "title": "Profil firmy",
+      "subtitle": "Dane rejestrowe i rozliczeniowe — używane na fakturach i w dokumentach przewozowych",
+      "save": "Zapisz",
+      "saved": "Zapisano dane firmy",
+      "loadError": "Nie udało się wczytać profilu firmy",
+      "readOnly": "Tylko administrator firmy może zmieniać dane rejestrowe i rachunek.",
+      "registry": {
+        "title": "Dane rejestrowe",
+        "name": "Nazwa",
+        "nip": "NIP",
+        "nipHint": "Nie można zmienić — powiązany z weryfikacją",
+        "regon": "REGON",
+        "krs": "KRS",
+        "legalForm": "Forma prawna",
+        "address": "Adres siedziby"
+      },
+      "billing": {
+        "title": "Dane do faktur",
+        "email": "E-mail do faktur",
+        "paymentTerm": "Termin płatności (domyślny)",
+        "days": "{{count}} dni",
+        "ksef": "Faktury w KSeF",
+        "ksefHint": "Numer KSeF pojawi się na fakturze po wysłaniu"
+      },
+      "validation": {
+        "required": "Uzupełnij to pole",
+        "email": "Podaj poprawny adres e-mail",
+        "regon": "REGON ma 9 lub 14 cyfr",
+        "krs": "KRS ma 10 cyfr"
+      },
+      "bank": {
+        "title": "Rachunek bankowy",
+        "iban": "IBAN",
+        "bank": "Bank",
+        "whitelist": "Biała lista VAT",
+        "state": {
+          "MATCH": "Zgodny",
+          "CHECKING": "Sprawdzanie",
+          "MISMATCH": "Niezgodny"
+        },
+        "change": "Zmień rachunek bankowy",
+        "note": "Zmiana rachunku wymaga ponownego sprawdzenia na Białej liście. Do tego czasu sprzedaż jest wstrzymana.",
+        "checking": "Sprawdzamy nowy rachunek na Białej liście — sprzedaż jest wstrzymana do potwierdzenia."
+      },
+      "bankDialog": {
+        "title": "Zmień rachunek bankowy",
+        "description": "Nowy rachunek sprawdzimy na Białej liście podatników VAT.",
+        "iban": "Nowy IBAN",
+        "formatOk": "Format poprawny · {{bank}}",
+        "formatOkNoBank": "Format poprawny",
+        "formatHint": "PL i 26 cyfr",
+        "bankName": "Nazwa banku",
+        "warningTitle": "Sprzedaż zostanie wstrzymana do potwierdzenia",
+        "warningText": "Sprawdzenie trwa zwykle kilka minut. Wypłaty i nowe oferty sprzedaży będą zablokowane do pozytywnego wyniku.",
+        "submit": "Zapisz rachunek",
+        "saved": "Rachunek zapisany — sprawdzamy w Białej liście"
+      }
+    },
+    "verification": {
+      "title": "Weryfikacja firmy",
+      "subtitle": "Status weryfikacji KYB, wyniki rejestrów i dokumenty",
+      "addDocument": "Dodaj dokument",
+      "submit": "Wyślij do weryfikacji",
+      "loadError": "Nie udało się wczytać statusu weryfikacji",
+      "registriesLabel": "Wyniki rejestrów",
+      "submitDisabled": {
+        "PENDING": "Wniosek jest już w weryfikacji",
+        "VERIFIED": "Firma jest zweryfikowana — kolejny wniosek złożysz przy reweryfikacji",
+        "BLOCKED": "Firma jest zablokowana — skontaktuj się z zespołem weryfikacji",
+        "documents": "Dodaj odpis z KRS i pełnomocnictwo, aby wysłać wniosek"
+      },
+      "banner": {
+        "NOT_VERIFIED": {
+          "title": "Firma niezweryfikowana",
+          "text": "Wyślij wniosek KYB, aby odblokować zamówienia."
+        },
+        "PENDING": {
+          "title": "Wniosek w weryfikacji",
+          "text": "Złożony {{date}} · decyzja zwykle w 1 dzień roboczy."
+        },
+        "VERIFIED": {
+          "title": "Firma zweryfikowana",
+          "text": "Ważne do {{date}}."
+        },
+        "REJECTED": {
+          "title": "Wniosek odrzucony",
+          "text": "{{reason}}"
+        },
+        "REVERIFICATION_DUE": {
+          "title": "Wymagana reweryfikacja",
+          "text": "Uzupełnij dane do {{date}}."
+        },
+        "BLOCKED": {
+          "title": "Firma zablokowana",
+          "text": "Skontaktuj się z zespołem weryfikacji."
+        },
+        "NEEDS_INFO": {
+          "title": "Operator prosi o uzupełnienie do {{date}}",
+          "text": "{{message}}"
+        }
+      },
+      "registry": {
+        "KRS": "KRS",
+        "VIES": "VIES (UE)",
+        "VAT_WHITELIST": "Biała lista VAT",
+        "REGON": "REGON (GUS)",
+        "status": "Status",
+        "field": {
+          "number": "Numer",
+          "vatEu": "VAT UE",
+          "account": "Rachunek",
+          "pkd": "PKD"
+        },
+        "checked": "Sprawdzono {{date}}"
+      },
+      "documents": {
+        "title": "Dokumenty",
+        "description": "PDF, JPG lub PNG, do 10 MB",
+        "tableLabel": "Dokumenty weryfikacji",
+        "columns": {
+          "document": "Dokument",
+          "file": "Plik",
+          "status": "Status",
+          "added": "Dodano"
+        },
+        "type": {
+          "KRS_EXTRACT": "Odpis z KRS (aktualny)",
+          "POWER_OF_ATTORNEY": "Pełnomocnictwo dla reprezentanta",
+          "POWER_OF_ATTORNEY_short": "Pełnomocnictwo",
+          "BANK_CONFIRMATION": "Zaświadczenie o rachunku bankowym"
+        },
+        "status": {
+          "ACCEPTED": "Przyjęty",
+          "UPLOADED": "Przesłany",
+          "REJECTED": "Odrzucony",
+          "MISSING": "Wymagany",
+          "OPTIONAL": "Opcjonalny"
+        },
+        "upload": "Prześlij plik",
+        "replace": "Prześlij ponownie"
+      },
+      "footnote": "Po weryfikacji firma przechodzi ponowną kontrolę co 12 miesięcy lub po zmianie danych rejestrowych.",
+      "uploadDialog": {
+        "title": "Dodaj dokument",
+        "description": "PDF, JPG lub PNG, maksymalnie 10 MB",
+        "type": "Typ dokumentu",
+        "file": "Plik dokumentu",
+        "fileRequired": "Dodaj plik",
+        "submit": "Prześlij",
+        "uploaded": "Przesłano dokument",
+        "tooLarge": {
+          "title": "Plik przekracza 10 MB",
+          "description": "Zmniejsz plik ({{size}}) albo podziel go na części."
+        },
+        "badType": {
+          "title": "Nieobsługiwany format pliku",
+          "description": "Dozwolone: PDF, JPG, PNG."
+        }
+      },
+      "submitDialog": {
+        "title": "Wysłać wniosek o weryfikację?",
+        "description": "Operator platformy sprawdzi dane w rejestrach i dokumenty. Decyzja zwykle w ciągu 24 godzin.",
+        "company": "Firma",
+        "nip": "NIP",
+        "registries": "Rejestry",
+        "registriesOk": "KRS, VIES, Biała lista — zgodne",
+        "registriesIssue": "wymagają sprawdzenia",
+        "documents": "Dokumenty",
+        "documentsCount_one": "{{count}} przesłany",
+        "documentsCount_few": "{{count}} przesłane",
+        "documentsCount_many": "{{count}} przesłanych",
+        "documentsCount_other": "{{count}} przesłanych",
+        "capabilities": "Uprawnienia",
+        "capability": {
+          "BUY": "Kupuję",
+          "SELL": "Sprzedaję"
+        },
+        "consent": "Wyrażam zgodę na sprawdzenie danych firmy w rejestrach publicznych",
+        "submit": "Wyślij",
+        "sent": "Wniosek wysłany"
+      }
+    },
+    "users": {
+      "title": "Pracownicy",
+      "subtitle": "Role firmy decydują, co widzą pracownicy — np. marże i ceny zakupu tylko z rolą Finanse",
+      "invite": "Zaproś pracownika",
+      "tableLabel": "Pracownicy firmy",
+      "loadError": "Nie udało się wczytać pracowników",
+      "emptyTitle": "Zaproś pierwszego pracownika",
+      "footnote": "Nie można usunąć roli ostatniemu administratorowi firmy.",
+      "columns": {
+        "employee": "Pracownik",
+        "email": "E-mail",
+        "roles": "Role",
+        "status": "Status"
+      },
+      "role": {
+        "OWNER": "Właściciel",
+        "COMPANY_ADMIN": "Administrator firmy",
+        "BUYER": "Kupiec",
+        "FINANCE": "Finanse",
+        "SALES": "Sprzedawca",
+        "WAREHOUSE_OPERATOR": "Magazynier",
+        "WAREHOUSE_SUPERVISOR": "Kierownik magazynu"
+      },
+      "roleHint": {
+        "COMPANY_ADMIN": "użytkownicy, integracje, dane firmy",
+        "BUYER": "katalog, koszyk, zamówienia, zapytania",
+        "FINANCE": "faktury, płatności, ceny zakupu",
+        "SALES": "oferty i cenniki",
+        "WAREHOUSE_OPERATOR": "przyjęcia, wydania, inwentaryzacja",
+        "WAREHOUSE_SUPERVISOR": "dokumenty magazynowe, rampy, korekty"
+      },
+      "financeBadge": "dostęp do danych finansowych",
+      "status": {
+        "ACTIVE": "Aktywny",
+        "ACTIVE_f": "Aktywna",
+        "INVITED": "Zaproszony",
+        "INVITED_f": "Zaproszona",
+        "INVITED_hours": "{{label}} · {{hours}} godz.",
+        "DEACTIVATED": "Dezaktywowany",
+        "DEACTIVATED_f": "Dezaktywowana"
+      },
+      "actions": {
+        "roles": "Zmień role",
+        "deactivate": "Dezaktywuj",
+        "reactivate": "Przywróć konto"
+      },
+      "reactivated": "Przywrócono konto",
+      "inviteDialog": {
+        "title": "Zaproś pracownika",
+        "description": "Link do ustawienia hasła będzie ważny 72 godziny",
+        "email": "E-mail",
+        "name": "Imię i nazwisko",
+        "roles": "Role",
+        "warehouse": "Magazyn",
+        "warehousePlaceholder": "Wybierz magazyn",
+        "submit": "Wyślij zaproszenie",
+        "sent": "Wysłano zaproszenie",
+        "validation": {
+          "email": "Podaj poprawny adres e-mail",
+          "roles": "Wybierz co najmniej jedną rolę",
+          "warehouse": "Wybierz magazyn dla roli magazynowej"
+        }
+      },
+      "rolesDialog": {
+        "title": "Role pracownika",
+        "submit": "Zapisz role",
+        "saved": "Zapisano role",
+        "validation": "Wybierz co najmniej jedną rolę"
+      },
+      "deactivateDialog": {
+        "title": "Dezaktywować pracownika?",
+        "invitation": "Zaproszenie",
+        "invitationValue": "zostanie unieważnione",
+        "sessions": "Aktywne sesje",
+        "sessionsNote": "{{count}} — zostaną zakończone",
+        "carts": "Otwarte koszyki",
+        "note": "Historia zamówień i podpisy dokumentów pozostają w systemie. Konto można przywrócić.",
+        "submit": "Dezaktywuj",
+        "done": "Pracownik dezaktywowany"
+      }
+    },
+    "locations": {
+      "title": "Lokalizacje",
+      "subtitle": "Adresy dostawy z oknami przyjęć — używane przy zamówieniu i planowaniu tras",
+      "warehouses": "Magazyny",
+      "add": "Dodaj adres",
+      "tableLabel": "Adresy dostawy",
+      "loadError": "Nie udało się wczytać adresów",
+      "emptyTitle": "Dodaj adres dostawy",
+      "geoAlert": {
+        "title_one": "{{count}} adres bez współrzędnych",
+        "title_few": "{{count}} adresy bez współrzędnych",
+        "title_many": "{{count}} adresów bez współrzędnych",
+        "title_other": "{{count}} adresów bez współrzędnych",
+        "text": "„{{name}}” nie może być wybrany przy zamówieniu, dopóki nie potwierdzisz pinezki na mapie (GEO_MISSING).",
+        "action": "Ustaw pinezkę"
+      },
+      "columns": {
+        "name": "Nazwa",
+        "address": "Adres",
+        "windows": "Okna przyjęć",
+        "type": "Typ",
+        "geocoding": "Geokodowanie"
+      },
+      "kind": {
+        "DEFAULT": "Domyślny",
+        "DELIVERY": "Dostawa"
+      },
+      "geo": {
+        "ok": "Zgeokodowany",
+        "missing": "Brak współrzędnych"
+      },
+      "windows": {
+        "weekdays-7-15": "pn–pt 07:00–15:00",
+        "weekdays-8-16": "pn–pt 08:00–16:00",
+        "tue-thu-10-14": "wt, czw · 10:00–14:00",
+        "weekdays-6-22": "pn–pt 06:00–22:00"
+      },
+      "actions": {
+        "edit": "Edytuj adres",
+        "setDefault": "Ustaw jako domyślny",
+        "showOnMap": "Pokaż na mapie"
+      },
+      "defaultSet": "Ustawiono adres domyślny",
+      "map": {
+        "title": "Mapa",
+        "label": "Mapa adresu: {{name}}",
+        "noGeo": "Ten adres nie ma jeszcze pinezki na mapie.",
+        "window": "okno {{window}}"
+      },
+      "dialog": {
+        "titleNew": "Nowy adres dostawy",
+        "title": "Adres dostawy",
+        "name": "Nazwa",
+        "street": "Ulica i numer",
+        "postalCode": "Kod pocztowy",
+        "city": "Miasto",
+        "contact": "Kontakt",
+        "windows": "Okna przyjęć",
+        "lift": "Wymagana winda / rampa",
+        "pinHint": "Przesuń pinezkę na wjazd dla dostaw.",
+        "pinSet": "Ustaw pinezkę z adresu",
+        "pinReset": "Ustaw pinezkę ponownie",
+        "pinNotFound": "Nie znaleźliśmy tego adresu — sprawdź miasto i ulicę.",
+        "pinEmpty": "Brak pinezki — uzupełnij adres i ustaw ją na mapie.",
+        "mapLabel": "Położenie adresu na mapie",
+        "submit": "Zapisz adres",
+        "saved": "Zapisano adres",
+        "validation": {
+          "required": "Uzupełnij to pole",
+          "postalCode": "Kod w formacie 00-000"
+        }
+      }
+    },
+    "integrations": {
+      "title": "Integracje",
+      "subtitle": "Połączenia API, import plików, webhooki i eksporty danych",
+      "importFile": "Importuj plik",
+      "newConnection": "Nowe połączenie",
+      "loadError": "Nie udało się wczytać integracji",
+      "emptyTitle": "Brak połączeń",
+      "cardsLabel": "Skróty integracji",
+      "cards": {
+        "api": {
+          "title": "Połączenia API",
+          "text_one": "{{count}} aktywny klucz · ostatnie użycie {{date}}",
+          "text_few": "{{count}} aktywne klucze · ostatnie użycie {{date}}",
+          "text_many": "{{count}} aktywnych kluczy · ostatnie użycie {{date}}",
+          "text_other": "{{count}} aktywnych kluczy · ostatnie użycie {{date}}",
+          "textNone": "Brak aktywnych kluczy",
+          "action": "Połączenie"
+        },
+        "webhooks": {
+          "title": "Webhooki",
+          "text_one": "{{count}} subskrypcja · {{pct}} % dostarczonych (7 dni)",
+          "text_few": "{{count}} subskrypcje · {{pct}} % dostarczonych (7 dni)",
+          "text_many": "{{count}} subskrypcji · {{pct}} % dostarczonych (7 dni)",
+          "text_other": "{{count}} subskrypcji · {{pct}} % dostarczonych (7 dni)",
+          "action": "Webhooki"
+        },
+        "exports": {
+          "title": "Eksporty",
+          "text": "Faktury, zamówienia, stany · CSV / XLSX",
+          "action": "Eksporty"
+        }
+      },
+      "connections": {
+        "title": "Połączenia",
+        "tableLabel": "Połączenia integracji",
+        "columns": {
+          "name": "Nazwa",
+          "type": "Typ",
+          "scope": "Zakres",
+          "key": "Klucz",
+          "lastUsed": "Ostatnie użycie",
+          "status": "Status"
+        },
+        "open": "Otwórz połączenie",
+        "mapping": "Mapowanie pól",
+        "never": "jeszcze nie użyto"
+      },
+      "type": {
+        "CSV_API": "CSV + API",
+        "JSON_API": "JSON (API)",
+        "CSV": "CSV"
+      },
+      "typeOption": {
+        "CSV_API": "CSV + API (JSON)",
+        "JSON_API": "JSON (API)",
+        "CSV": "CSV (pliki)"
+      },
+      "scope": {
+        "OFFERS": "oferty",
+        "RECEIPTS": "przyjęcia",
+        "ORDERS": "zamówienia"
+      },
+      "scopeOption": {
+        "OFFERS": "Oferty i cenniki",
+        "RECEIPTS": "Przyjęcia magazynowe (PZ)",
+        "ORDERS": "Zamówienia (odczyt)"
+      },
+      "kind": {
+        "OFFERS": "Oferty",
+        "RECEIPTS": "Przyjęcia",
+        "ORDERS": "Zamówienia"
+      },
+      "status": {
+        "ACTIVE": "Aktywne",
+        "REVOKED": "Unieważniony"
+      },
+      "recent": {
+        "title": "Ostatnie importy",
+        "empty": "Brak importów — użyj „Importuj plik”.",
+        "meta_one": "{{date}} · {{formattedCount}} wiersz",
+        "meta_few": "{{date}} · {{formattedCount}} wiersze",
+        "meta_many": "{{date}} · {{formattedCount}} wierszy",
+        "meta_other": "{{date}} · {{formattedCount}} wierszy",
+        "open": "Raport importu {{file}}"
+      },
+      "importStatus": {
+        "withErrors": "Z błędami ({{count}})",
+        "withErrorsShort": "Z błędami",
+        "done": "Zakończony"
+      },
+      "newDialog": {
+        "title": "Nowe połączenie",
+        "description": "Utworzymy klienta integracji z kluczem API (rola INTEGRATION_CLIENT)",
+        "name": "Nazwa",
+        "type": "Typ",
+        "typeHint": "EDIFACT ORDERS — wkrótce",
+        "scopes": "Zakres danych",
+        "submit": "Utwórz",
+        "validation": {
+          "name": "Podaj nazwę połączenia",
+          "scopes": "Wybierz co najmniej jeden zakres"
+        }
+      },
+      "keyDialog": {
+        "title": "Klucz API",
+        "description": "{{name}} · klucz pokażemy tylko raz",
+        "warningTitle": "Zapisz klucz teraz",
+        "warningText": "Po zamknięciu okna nie będzie można go wyświetlić — tylko unieważnić i wygenerować nowy.",
+        "keyLabel": "Klucz API",
+        "copy": "Kopiuj klucz",
+        "copied": "Skopiowano klucz",
+        "confirm": "Zapisałem klucz"
+      },
+      "importDialog": {
+        "title": "Import pliku",
+        "description": "{{name}} · zgodnie z zapisanym mapowaniem",
+        "connection": "Połączenie",
+        "kind": "Typ danych",
+        "file": "Plik importu",
+        "fileMeta_one": "{{size}} · {{formattedCount}} wiersz",
+        "fileMeta_few": "{{size}} · {{formattedCount}} wiersze",
+        "fileMeta_many": "{{size}} · {{formattedCount}} wierszy",
+        "fileMeta_other": "{{size}} · {{formattedCount}} wierszy",
+        "fileRequired": "Dodaj plik do importu",
+        "key": "Idempotency-Key",
+        "keyHint": "Ten sam klucz = ten sam import, bez duplikatów",
+        "dryRun": "Tylko sprawdź (dry-run)",
+        "submit": "Importuj",
+        "badType": {
+          "title": "Nieobsługiwany format pliku",
+          "description": "Dozwolone: CSV, XLSX."
+        },
+        "tooLarge": {
+          "title": "Plik przekracza 10 MB",
+          "description": "Podziel plik ({{size}}) na mniejsze części."
+        },
+        "noConnection": {
+          "title": "Brak aktywnego połączenia",
+          "description": "Utwórz połączenie, aby importować pliki."
+        }
+      }
+    },
+    "connection": {
+      "back": "Integracje",
+      "meta": "{{type}} · utworzone {{date}} przez {{author}}",
+      "revoke": "Unieważnij klucz",
+      "mapping": "Mapowanie pól",
+      "importFile": "Importuj plik",
+      "loadError": "Nie udało się wczytać połączenia",
+      "history": {
+        "title": "Historia importów",
+        "tableLabel": "Historia importów połączenia",
+        "empty": "Brak importów dla tego połączenia",
+        "columns": {
+          "file": "Plik",
+          "type": "Typ",
+          "date": "Data",
+          "rows": "Wiersze",
+          "errors": "Błędy",
+          "status": "Status"
+        },
+        "open": "Otwórz raport"
+      },
+      "key": {
+        "title": "Klucz API",
+        "key": "Klucz",
+        "role": "Rola",
+        "scope": "Zakres",
+        "scopeRead": "{{scopes}} (odczyt)",
+        "limit": "Limit",
+        "limitValue": "{{count}} żądań / min",
+        "note": "Każdy import ma Idempotency-Key — ponowne wysłanie tego samego pliku nie zdubluje danych."
+      },
+      "revokeDialog": {
+        "title": "Unieważnić klucz {{key}}?",
+        "description": "Połączenie „{{name}}” natychmiast przestanie przyjmować żądania. Tej operacji nie można cofnąć — utworzysz nowe połączenie z nowym kluczem.",
+        "confirm": "Unieważnij klucz",
+        "cancel": "Nie unieważniaj",
+        "done": "Unieważniono klucz"
+      }
+    },
+    "mapping": {
+      "title": "Mapowanie pól",
+      "meta": "Plik: {{file}} · separator „{{separator}}” · {{encoding}} · {{rows}} wierszy",
+      "save": "Zapisz mapowanie",
+      "saved": "Zapisano mapowanie",
+      "loadError": "Nie udało się wczytać mapowania",
+      "columns": {
+        "title": "Kolumny pliku → pola Nexlify",
+        "tableLabel": "Mapowanie kolumn pliku na pola Nexlify",
+        "column": "Kolumna w pliku",
+        "field": "Pole w Nexlify",
+        "rule": "Reguła",
+        "example": "Przykład (wiersz 1)",
+        "fieldSelect": "Pole Nexlify dla kolumny {{column}}"
+      },
+      "field": {
+        "externalSku": "SKU zewnętrzny",
+        "offerName": "Nazwa oferty",
+        "gtin": "GTIN",
+        "netPrice": "Cena netto (zł)",
+        "moq": "Minimalna ilość",
+        "warehouse": "Magazyn"
+      },
+      "rule": {
+        "single": "tylko 1 wartość",
+        "catalogCheck": "sprawdzany w katalogu",
+        "decimalComma": "liczba, przecinek",
+        "integer": "liczba całkowita",
+        "warehouseCode": "kod magazynu"
+      },
+      "duplicate": "Każde pole Nexlify może być przypisane tylko do jednej kolumny.",
+      "match": {
+        "title": "Dopasowanie SKU → oferty",
+        "matched": "Dopasowane",
+        "newOffers": "Nowe oferty",
+        "missingGtin": "Bez GTIN w katalogu",
+        "coverage": "Pokrycie"
+      },
+      "preview": {
+        "title": "Podgląd",
+        "text": "Pierwsze 20 wierszy sprawdzimy przed importem (dry-run)."
+      }
+    },
+    "importReport": {
+      "title": "Raport importu #{{id}}",
+      "downloadErrors": "Pobierz błędy (CSV)",
+      "retry": "Popraw i zaimportuj ponownie",
+      "loadError": "Nie udało się wczytać raportu importu",
+      "csvFile": "bledy_importu_{{id}}",
+      "dryRun": "dry-run — bez zapisu",
+      "banner": {
+        "running": {
+          "title": "Sprawdzamy i wczytujemy plik…",
+          "text": "Import #{{id}} · {{rows}} wierszy · {{stage}} {{percent}} %."
+        },
+        "stage": {
+          "VALIDATING": "walidacja",
+          "APPLYING": "zapis",
+          "RECEIVED": "w kolejce"
+        },
+        "withErrors": {
+          "title": "Zakończono z błędami",
+          "text": "{{saved}} wiersze wczytane, {{errors}} z błędami — pobierz raport."
+        },
+        "rejected": {
+          "title": "Import odrzucony",
+          "text": "Plik nie pasuje do mapowania kolumn."
+        },
+        "failed": {
+          "title": "Import nie powiódł się",
+          "text": "Błąd serwera — spróbuj ponownie ({{id}})."
+        }
+      },
+      "kpi": {
+        "label": "Wynik importu",
+        "created": "Utworzone",
+        "createdNote": "nowe oferty",
+        "updated": "Zaktualizowane",
+        "updatedNote": "ceny i stany",
+        "skipped": "Pominięte",
+        "skippedNote": "bez zmian",
+        "errors": "Błędy",
+        "errorsNote": "do poprawy"
+      },
+      "issues": {
+        "title": "Błędy ({{count}})",
+        "description": "Ponowny import poprawionego pliku z nowym kluczem zaktualizuje tylko te wiersze",
+        "tableLabel": "Błędy importu według wierszy",
+        "columns": {
+          "row": "Wiersz",
+          "sku": "SKU",
+          "code": "Kod",
+          "description": "Opis",
+          "fix": "Jak poprawić"
+        },
+        "details": "Szczegóły wiersza"
+      },
+      "csv": {
+        "row": "Wiersz",
+        "sku": "SKU",
+        "column": "Kolumna",
+        "code": "Kod",
+        "description": "Opis",
+        "fix": "Jak poprawić"
+      },
+      "rowDialog": {
+        "title": "Błąd wiersza {{row}}",
+        "description": "{{file}} · SKU {{sku}}"
+      }
+    },
+    "webhooks": {
+      "title": "Webhooki",
+      "subtitle": "Powiadomienia HTTP o zdarzeniach — podpisane HMAC-SHA256",
+      "log": "Log dostaw",
+      "new": "Nowy webhook",
+      "tableLabel": "Subskrypcje webhooków",
+      "loadError": "Nie udało się wczytać webhooków",
+      "emptyTitle": "Brak webhooków",
+      "columns": {
+        "url": "URL",
+        "events": "Zdarzenia",
+        "lastDelivery": "Ostatnia dostawa",
+        "status": "Status"
+      },
+      "lastDelivery": "{{date}} · {{code}}",
+      "status": {
+        "ACTIVE": "Aktywny",
+        "RETRYING": "Ponawianie",
+        "DISABLED": "Wyłączony"
+      },
+      "actions": {
+        "test": "Wyślij test",
+        "log": "Log dostaw",
+        "secret": "Pokaż sekret",
+        "edit": "Edytuj webhook"
+      },
+      "recent": {
+        "title": "Ostatnie dostawy",
+        "empty": "Brak dostaw w ostatnich 7 dniach"
+      },
+      "resent": "Ponowiono dostawę",
+      "dialog": {
+        "titleNew": "Nowy webhook",
+        "titleEdit": "Edytuj webhook",
+        "description": "Adres musi używać HTTPS i nie może wskazywać sieci prywatnej",
+        "url": "URL",
+        "urlHint": "https:// · publiczny adres",
+        "events": "Zdarzenia",
+        "submit": "Zapisz",
+        "saved": "Zapisano webhook",
+        "validation": {
+          "url": "Podaj adres URL",
+          "events": "Wybierz co najmniej jedno zdarzenie"
+        }
+      },
+      "testDialog": {
+        "title": "Test webhooka",
+        "event": "Zdarzenie testowe",
+        "submit": "Wyślij test",
+        "close": "Zamknij",
+        "okTitle": "{{code}} OK · {{ms}} ms",
+        "okText": "Serwer potwierdził odbiór. Podpis X-Nexlify-Signature zweryfikowany.",
+        "failTitle": "Serwer odpowiada błędem 5xx",
+        "failText": "Ponawiamy: po 1 min, 5 min i 30 min.",
+        "response": "Odpowiedź serwera",
+        "responseEmpty": "Wyślij test, aby zobaczyć odpowiedź serwera."
+      },
+      "secretDialog": {
+        "title": "Sekret HMAC",
+        "description": "Webhook {{name}} · podpis X-Nexlify-Signature",
+        "secret": "Sekret",
+        "secretHint": "Pokazany tylko raz po wygenerowaniu",
+        "verification": "Weryfikacja podpisu",
+        "algorithm": "Algorytm",
+        "content": "Treść",
+        "tolerance": "Tolerancja",
+        "toleranceValue": "5 min",
+        "header": "Nagłówek",
+        "rotationNote": "Rotacja: stary sekret działa jeszcze 24 godz. po wygenerowaniu nowego.",
+        "rotate": "Wygeneruj nowy",
+        "copy": "Kopiuj",
+        "copied": "Skopiowano",
+        "rotated": "Wygenerowano nowy sekret",
+        "confirm": {
+          "title": "Wygenerować nowy sekret?",
+          "description": "Stary sekret będzie działał jeszcze 24 godziny. Nowy pokażemy tylko raz — zapisz go w systemie odbierającym.",
+          "confirm": "Wygeneruj nowy sekret",
+          "cancel": "Nie generuj"
+        }
+      }
+    },
+    "deliveryLog": {
+      "title": "Log dostaw webhooków",
+      "subtitle": "Ostatnie 7 dni · ponowienia z wykładniczym opóźnieniem (do 8 prób w 24 godz.)",
+      "back": "Webhooki",
+      "resend": "Wyślij ponownie",
+      "resendHint": "Zaznacz dostawy do ponowienia",
+      "resent_one": "Ponowiono dostawę",
+      "resent_few": "Ponowiono {{count}} dostawy",
+      "resent_many": "Ponowiono {{count}} dostaw",
+      "resent_other": "Ponowiono {{count}} dostaw",
+      "tableLabel": "Dostawy webhooków",
+      "loadError": "Nie udało się wczytać logu dostaw",
+      "emptyTitle": "Brak dostaw",
+      "emptyFilteredTitle": "Brak dostaw dla tych filtrów",
+      "clearFilters": "Wyczyść filtry",
+      "itemLabel": "dostaw",
+      "filters": {
+        "search": "Szukaj po zdarzeniu lub URL",
+        "status": "Status",
+        "statusAll": "Status: wszystkie",
+        "event": "Zdarzenie",
+        "period": "Ostatnie 7 dni",
+        "period7": "Ostatnie 7 dni",
+        "period1": "Ostatnie 24 godz.",
+        "period30": "Ostatnie 30 dni",
+        "view": "Widok",
+        "viewAll": "Wszystkie",
+        "viewProblems": "Tylko problemy",
+        "all": "Wszystkie"
+      },
+      "columns": {
+        "time": "Czas",
+        "event": "Zdarzenie",
+        "url": "URL",
+        "code": "Kod",
+        "attempt": "Próba",
+        "duration": "Czas odp.",
+        "status": "Status"
+      },
+      "attempt": "{{attempt}} z {{max}}",
+      "status": {
+        "DELIVERED": "Dostarczono",
+        "RETRYING": "Ponawianie {{time}}",
+        "RETRYING_plain": "Ponawianie",
+        "FAILED": "Błąd"
+      },
+      "selectRow": "Zaznacz dostawę {{event}} z {{time}}"
+    },
+    "exports": {
+      "title": "Eksporty",
+      "subtitle": "Dane firmy do księgowości i analiz",
+      "create": "Utwórz eksport",
+      "ready": "Eksport gotowy",
+      "download": "Pobierz",
+      "loadError": "Nie udało się wczytać eksportów",
+      "emptyTitle": "Brak eksportów",
+      "form": {
+        "title": "Nowy eksport",
+        "kind": "Rodzaj",
+        "period": "Okres",
+        "format": "Format"
+      },
+      "kindOption": {
+        "INVOICES": "Faktury (zakup i transport)",
+        "ORDERS": "Zamówienia",
+        "STOCK": "Stany magazynowe"
+      },
+      "kind": {
+        "INVOICES": "Faktury",
+        "ORDERS": "Zamówienia",
+        "STOCK": "Stany magazynowe"
+      },
+      "history": {
+        "title": "Historia eksportów",
+        "tableLabel": "Historia eksportów",
+        "columns": {
+          "file": "Plik",
+          "kind": "Rodzaj",
+          "period": "Okres",
+          "created": "Utworzono",
+          "size": "Rozmiar",
+          "status": "Status"
+        },
+        "ready": "Gotowy"
+      },
+      "csv": {
+        "document": "Dokument",
+        "date": "Data",
+        "counterparty": "Kontrahent",
+        "net": "Netto"
+      }
     }
   }
 }

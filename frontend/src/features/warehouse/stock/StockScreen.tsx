@@ -1,9 +1,11 @@
+import { Link } from '@tanstack/react-router';
 import { createColumnHelper, type VisibilityState } from '@tanstack/react-table';
 import {
   Bell,
   Boxes,
   ChevronDown,
   ChevronUp,
+  Layers,
   PackagePlus,
   PackageSearch,
   TriangleAlert,
@@ -46,7 +48,6 @@ const isLow = (s: StockLevel) => available(s) < s.reorderPoint;
 const num = (value: number | null) => (value === null ? '—' : formatNumber(value));
 
 const col = createColumnHelper<StockLevel>();
-const RECEIVE_HREF = '/supplier/inventory/documents/new?type=PZ';
 
 /** SCR-302 Stany magazynowe (84 SCR-302.01–.05, DLG-302). */
 export function StockScreen() {
@@ -210,14 +211,24 @@ export function StockScreen() {
           title: t('warehouse.stock.title'),
           subtitle: t('warehouse.stock.subtitle'),
           actions: (
-            <a
-              // SCR-307 (later batch) — plain link until the route exists.
-              href={RECEIVE_HREF}
-              className={buttonVariants({ variant: 'default' })}
-            >
-              <PackagePlus aria-hidden />
-              {t('warehouse.stock.receive')}
-            </a>
+            <>
+              {/* SCR-303 Partie has no sidebar item of its own (Figma: „Stany i partie”). */}
+              <Link
+                to='/supplier/inventory/batches'
+                className={buttonVariants({ variant: 'outline' })}
+              >
+                <Layers aria-hidden />
+                {t('warehouse.batches.title')}
+              </Link>
+              <Link
+                to='/supplier/inventory/documents/new'
+                search={{ type: 'PZ' }}
+                className={buttonVariants({ variant: 'default' })}
+              >
+                <PackagePlus aria-hidden />
+                {t('warehouse.stock.receive')}
+              </Link>
+            </>
           ),
         }}
         table={{
@@ -250,9 +261,13 @@ export function StockScreen() {
               title={t('warehouse.stock.empty.title')}
               description={t('warehouse.stock.empty.description')}
               actions={
-                <a href={RECEIVE_HREF} className={buttonVariants({ variant: 'default' })}>
+                <Link
+                  to='/supplier/inventory/documents/new'
+                  search={{ type: 'PZ' }}
+                  className={buttonVariants({ variant: 'default' })}
+                >
                   {t('warehouse.stock.receive')}
-                </a>
+                </Link>
               }
             />
           ),
@@ -336,12 +351,13 @@ function BatchList({ stock }: { stock: StockLevel }) {
       <ul className='grid gap-x-6 gap-y-1 sm:grid-cols-2 xl:grid-cols-3'>
         {stock.batches.map(b => (
           <li key={b.batchNo} className='flex flex-wrap items-baseline gap-x-2'>
-            <a
-              href={`/supplier/inventory/batches/${encodeURIComponent(b.batchNo)}`}
+            <Link
+              to='/supplier/inventory/batches/$batchId'
+              params={{ batchId: b.batchNo }}
               className='type-mono-strong text-primary hover:underline'
             >
               {b.batchNo}
-            </a>
+            </Link>
             <span className='type-caption text-muted-foreground'>
               {t('warehouse.stock.batches.line', {
                 date: formatDate(b.expiresAt),
