@@ -10,6 +10,8 @@ const PERSONAS = {
   platform: { roles: ['PLATFORM_ADMIN'], companyCapabilities: ['PLATFORM'] },
   verifier: { roles: ['VERIFICATION_OFFICER'], companyCapabilities: ['PLATFORM'] },
   moderator: { roles: ['CATALOG_MODERATOR'], companyCapabilities: ['PLATFORM'] },
+  finance: { roles: ['FINANCE_OFFICER'], companyCapabilities: ['PLATFORM'] },
+  hub: { roles: ['HUB_OPERATOR'], companyCapabilities: ['PLATFORM', 'CARRY'] },
   owner: { roles: ['COMPANY_ADMIN'], companyCapabilities: ['BUY'] },
 } as const;
 type Role = keyof typeof PERSONAS | null;
@@ -27,7 +29,7 @@ const routes: Array<{ path: string; role: Role }> = [
   ...['/workspace', '/notifications'].map((path) => ({ path, role: 'driver' as const })),
   ...[
     '/buyer', '/buyer/catalog', '/buyer/catalog/folia-stretch-23', '/buyer/checkout/done', '/buyer/payments/return?payment=demo', '/buyer/cart', '/buyer/checkout',
-    '/buyer/claims', '/buyer/contracts', '/buyer/invoices', '/buyer/invoices/1', '/buyer/orders',
+    '/buyer/claims', '/buyer/contracts', '/buyer/invoices', '/buyer/invoices/FV%2F2026%2F11%2F00101', '/buyer/dashboard', '/buyer/finance', '/buyer/claims/SPR%2F2026%2F11%2F0004', '/buyer/orders',
     '/buyer/orders/ZAM%2F2026%2F11%2F0139', '/buyer/requests',
     '/buyer/requests/ZO%2F2026%2F11%2F0018', '/buyer/requests/ZO%2F2026%2F11%2F0018/compare',
     '/buyer/requests/ZO%2F2026%2F11%2F0018/award', '/buyer/requests/ZO%2F2026%2F11%2F0018/result',
@@ -37,7 +39,9 @@ const routes: Array<{ path: string; role: Role }> = [
     '/supplier', '/supplier/dashboard', '/supplier/bids/board',
     '/supplier/bids', '/supplier/bids/board/ZO-2026-11-0018', '/supplier/bids/ZO-2026-11-0025/submit',
     '/supplier/bids/counter/ctr-0018', '/supplier/offers', '/supplier/catalog/new?step=find',
-    '/supplier/catalog/new?step=proposal', '/supplier/catalog/proposals', '/supplier/edi',
+    '/supplier/catalog/new?step=proposal', '/supplier/catalog/proposals', '/supplier/offers/off-fs-23-500', '/supplier/pricing/markup',
+    '/supplier/pricing/contracts', '/supplier/pricing/contracts/UM%2F2026%2F04', '/supplier/orders/ZAM%2F2026%2F11%2F0137',
+    '/supplier/profit', '/supplier/profit/ZAM%2F2026%2F11%2F0140', '/supplier/inventory/forecast', '/supplier/finance', '/supplier/edi',
     '/supplier/inventory/abc-xyz', '/supplier/orders',
     '/supplier/pricing', '/supplier/pricing/contract-demo', '/supplier/products',
     '/supplier/products/SKU-PAL-01', '/supplier/products/new', '/supplier/scorecard', '/supplier/settings',
@@ -57,8 +61,11 @@ const routes: Array<{ path: string; role: Role }> = [
     '/logistics', '/logistics/drivers', '/logistics/ecmr', '/logistics/fleet', '/logistics/fleet/veh-01',
     '/logistics/fleet/new', '/logistics/map', '/logistics/routes', '/logistics/routes/rot-01',
     '/logistics/routes/planner', '/logistics/settings', '/logistics/planner', '/logistics/planner/runs/1187',
-    '/logistics/routes/TR-0408',
+    '/logistics/routes/TR-0408', '/logistics/reports', '/logistics/pool', '/logistics/fleet/types',
+    '/logistics/depots', '/logistics/docks', '/logistics/transfers', '/logistics/at-risk', '/logistics/documents',
+    '/logistics/fleet/zs-4521k',
   ].map((path) => ({ path, role: 'logistics' as const })),
+  { path: '/logistics/hubs', role: 'hub' },
   ...['/driver', '/driver/today', '/driver/stops/stp-0412-1?type=pickup', '/driver/stops/stp-0412-3?type=delivery',
     '/driver/stops/stp-0412-1/scan', '/driver/stops/stp-0412-3/pod', '/driver/map', '/driver/finish', '/driver/documents'].map((path) => ({ path, role: 'driver' as const })),
   ...['/company', '/company/onboarding', '/company/profile', '/company/verification', '/company/users',
@@ -70,8 +77,16 @@ const routes: Array<{ path: string; role: Role }> = [
     '/admin', '/admin/analytics', '/admin/settings', '/admin/system-audit',
     '/admin/users', '/admin/users/tenant-demo', '/admin/users/verification',
   ].map((path) => ({ path, role: 'platform' as const })),
+  ...['/admin/catalog/duplicates', '/admin/catalog/duplicates/dup-0088', '/admin/catalog/attributes',
+    '/admin/catalog/products', '/admin/catalog/products/mp-chempol-pro-5', '/admin/companies',
+    '/admin/companies/cmp-maxbud', '/admin/disputes', '/admin/disputes/SPR%2F2026%2F11%2F0007', '/admin/audit',
+    '/admin/roles',
+  ].map((path) => ({ path, role: 'platform' as const })),
   ...['/admin/verification', '/admin/verification/KYB-2026-0141'].map((path) => ({ path, role: 'verifier' as const })),
   ...['/admin/catalog/moderation', '/admin/catalog/moderation/PRP-2026-0187'].map((path) => ({ path, role: 'moderator' as const })),
+  ...['/admin/finance', '/admin/finance/commissions', '/admin/finance/rates', '/admin/finance/transfers',
+    '/admin/finance/refunds', '/admin/risk/reviews', '/admin/risk/reviews/ZAM%2F2026%2F11%2F0151', '/admin/risk/companies',
+  ].map((path) => ({ path, role: 'finance' as const })),
 ];
 
 for (const { path, role } of routes) {
@@ -111,7 +126,7 @@ test('a buyer cannot enter the admin workspace', async ({ page }) => {
     }));
   });
   await page.goto('/admin/analytics');
-  await expect(page).toHaveURL(/\/buyer\/catalog/);
+  await expect(page).toHaveURL(/\/buyer\/dashboard/);
 });
 
 test('a warehouse operator is sent from a seller-only screen to the warehouse landing', async ({ page }) => {

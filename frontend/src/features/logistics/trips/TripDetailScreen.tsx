@@ -201,7 +201,11 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
           ].join(' · '),
           actions: (
             <>
-              <Link to='/logistics/ecmr' className={buttonVariants({ variant: 'outline' })}>
+              <Link
+                to='/logistics/documents'
+                search={{ trip: trip.id }}
+                className={buttonVariants({ variant: 'outline' })}
+              >
                 <FileText aria-hidden />
                 {t('logistics.kurs.documents')}
               </Link>

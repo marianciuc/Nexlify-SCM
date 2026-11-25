@@ -1,18 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { PageHeader } from '@/components/page-header';
-import { useLocale } from '@/hooks/useLocale';
-import type { TranslationPath } from '@/types/generated-locale';
+import { PlatformDashboardScreen } from '@/features/platform/dashboard/PlatformDashboardScreen';
 
-/** SCR-700 Pulpit platformy — stub landing; the real screen is built in phase 4. */
+/** SCR-700 Pulpit platformy — `/admin`, roles ADM VER CAT MOD FIN (vault 82, PF-13). */
 export const Route = createFileRoute('/admin/')({
-  component: PlatformDashboardPage,
-  staticData: { crumb: { label: 'dashboard' } },
+  component: PlatformDashboardScreen,
+  staticData: { crumb: { label: 'admin.nav.dashboard' } },
 });
-
-function PlatformDashboardPage() {
-  const { t } = useLocale();
-  return <PageHeader title={t('admin.dashboard.title' as TranslationPath, { defaultValue: 'Pulpit platformy' })} />;
-}
-
-export default PlatformDashboardPage;

@@ -311,7 +311,9 @@
       "invoices": "Faktury",
       "claims": "Spory",
       "contracts": "Umowy cenowe",
-      "settings": "Ustawienia"
+      "settings": "Ustawienia",
+      "finance": "Finanse",
+      "priceHistory": "Historia cen"
     },
     "totals": {
       "summary": "Podsumowanie",
@@ -1801,6 +1803,555 @@
           "exported": "Pobrano protokół przydziału",
           "price": "Cena netto",
           "net": "Wartość netto"
+        }
+      }
+    },
+    "dashboard": {
+      "title": "Dzień dobry, {{name}}",
+      "subtitle": "{{company}} · ostatnie {{days}} dni",
+      "period": "Okres",
+      "periodValue": "{{days}} dni",
+      "toCatalog": "Przejdź do katalogu",
+      "kpi": {
+        "label": "Wskaźniki zakupów",
+        "toPay": "Do zapłaty",
+        "inTransit": "W drodze",
+        "savings": "Oszczędność na dostawie",
+        "savingsHint": "vs dostawa solo",
+        "otif": "OTIF",
+        "otifHint": "{{onTime}} z {{total}} dostaw",
+        "noData": "Za mało danych",
+        "inTransitNone": "brak przesyłek w drodze",
+        "nextDelivery": "dostawa {{window}}",
+        "savingsToggle": "Pokaż oszczędność wg zamówień",
+        "invoices_one": "{{count}} faktura",
+        "invoices_few": "{{count}} faktury",
+        "invoices_many": "{{count}} faktur",
+        "invoices_other": "{{count}} faktur",
+        "invoicesOverdue_one": "{{count}} faktura · {{overdue}} po terminie",
+        "invoicesOverdue_few": "{{count}} faktury · {{overdue}} po terminie",
+        "invoicesOverdue_many": "{{count}} faktur · {{overdue}} po terminie",
+        "invoicesOverdue_other": "{{count}} faktur · {{overdue}} po terminie"
+      },
+      "noDataBanner": {
+        "title": "Za mało danych",
+        "description": "Wskaźniki pojawią się po pierwszych zrealizowanych zamówieniach."
+      },
+      "empty": {
+        "title": "Brak danych za ten okres",
+        "description": "Zmień zakres dat lub złóż pierwsze zamówienie w katalogu."
+      },
+      "savings": {
+        "title": "Oszczędność na dostawie wg zamówień",
+        "description": "Σ(C_solo − cena dostawy) dla zamówień w okresie",
+        "order": "Zamówienie",
+        "seller": "Sprzedawca",
+        "value": "Oszczędność",
+        "empty": "Brak dostarczonych zamówień w okresie"
+      },
+      "chart": {
+        "title": "Wartość zamówień",
+        "description": "ostatnie 6 miesięcy · netto",
+        "series": "Zamówienia"
+      },
+      "recent": {
+        "title": "Ostatnie zamówienia",
+        "order": "Zamówienie",
+        "seller": "Sprzedawca",
+        "gross": "Wartość brutto",
+        "status": "Status",
+        "all": "Wszystkie zamówienia"
+      },
+      "attention": {
+        "title": "Wymaga uwagi",
+        "empty": "Nic nie czeka na Twoją decyzję.",
+        "overdue": "Faktura po terminie",
+        "rfq": "Zapytanie ofertowe — przydział",
+        "confirm": "Potwierdź odbiór",
+        "pay": "Opłać zamówienie",
+        "rfqMeta": "{{number}} · {{bids}}",
+        "confirmMeta": "{{number}} · doręczone {{date}}",
+        "payMeta": "{{number}} · {{seller}} · {{amount}}",
+        "decision": "Do decyzji",
+        "until": "Do {{date}}",
+        "payUntil": "do {{time}}",
+        "days_one": "{{count}} dzień",
+        "days_few": "{{count}} dni",
+        "days_many": "{{count}} dni",
+        "days_other": "{{count}} dni"
+      },
+      "lead": {
+        "title": "Lead time",
+        "average": "Średnio",
+        "fastest": "Najszybszy sprzedawca",
+        "seller": "Lead time {{seller}}",
+        "noData": "nie dotyczy (za mało danych)",
+        "value": "{{seller}} · {{days}}",
+        "days": "{{value}} dnia"
+      }
+    },
+    "ordersList": {
+      "title": "Zamówienia",
+      "subtitle": "Kwoty brutto · jedno zamówienie na sprzedawcę z każdego koszyka",
+      "exportCsv": "Eksport CSV",
+      "downloading": "Pobieranie…",
+      "csvFile": "zamowienia",
+      "tabs": {
+        "label": "Grupy zamówień",
+        "active": "Aktywne",
+        "delivered": "Doręczone",
+        "disputes": "Spory",
+        "cancelled": "Anulowane",
+        "all": "Wszystkie"
+      },
+      "search": "Szukaj zamówienia, sprzedawcy, produktu…",
+      "filters": {
+        "period": "Okres",
+        "periodValue": "Okres: {{value}}",
+        "periods": {
+          "7": "7 dni",
+          "30": "30 dni",
+          "90": "90 dni",
+          "all": "cały okres"
+        },
+        "seller": "Sprzedawca",
+        "sellerValue": "Sprzedawca: {{value}}",
+        "status": "Status",
+        "statusValue": "Status: {{value}}",
+        "all": "Wszystkie",
+        "view": "Widok",
+        "viewValue": "Widok: {{value}}",
+        "viewAll": "Wszystkie",
+        "viewAction": "Wymaga akcji"
+      },
+      "table": {
+        "label": "Lista zamówień",
+        "order": "Zamówienie",
+        "seller": "Sprzedawca",
+        "date": "Data",
+        "status": "Status",
+        "gross": "Brutto",
+        "paid": "Zapłacono",
+        "delivery": "Dostawa",
+        "eta": "ETA {{time}}"
+      },
+      "actions": {
+        "open": "Otwórz",
+        "pay": "Opłać",
+        "track": "Śledź przesyłkę",
+        "invoices": "Faktury",
+        "dispute": "Spór",
+        "cancel": "Anuluj zamówienie"
+      },
+      "empty": "Nie masz jeszcze zamówień",
+      "emptyText": "Zamówienia z koszyka i z przydziałów zapytań pojawią się tutaj.",
+      "emptyFiltered": "Brak zamówień dla wybranych filtrów",
+      "toCatalog": "Przejdź do katalogu",
+      "itemLabel": "zamówień"
+    },
+    "invoiceList": {
+      "title": "Faktury",
+      "subtitle": "Faktury za towar wystawia sprzedawca, za transport — operator platformy",
+      "exportCsv": "Eksport CSV",
+      "downloading": "Pobieranie…",
+      "csvFile": "faktury",
+      "paySelected": "Opłać zaznaczone",
+      "selectFirst": "Zaznacz faktury do opłacenia",
+      "oneOrder": "Zaznacz faktury jednego zamówienia",
+      "oneOrderText": "Płatność obejmuje faktury za towar i transport jednego zamówienia.",
+      "notPayable": "Tych faktur nie można teraz opłacić",
+      "kpi": {
+        "label": "Podsumowanie faktur",
+        "toPay": "Do zapłaty",
+        "overdue": "Po terminie",
+        "paidIn": "Opłacono w {{month}}",
+        "monthsIn": {
+          "1": "styczniu",
+          "2": "lutym",
+          "3": "marcu",
+          "4": "kwietniu",
+          "5": "maju",
+          "6": "czerwcu",
+          "7": "lipcu",
+          "8": "sierpniu",
+          "9": "wrześniu",
+          "10": "październiku",
+          "11": "listopadzie",
+          "12": "grudniu"
+        },
+        "corrections": "Korekty",
+        "overdueSince": "od {{days}} dni",
+        "noneOverdue": "brak zaległości",
+        "invoices_one": "{{count}} faktura",
+        "invoices_few": "{{count}} faktury",
+        "invoices_many": "{{count}} faktur",
+        "invoices_other": "{{count}} faktur",
+        "payments_one": "{{count}} płatność",
+        "payments_few": "{{count}} płatności",
+        "payments_many": "{{count}} płatności",
+        "payments_other": "{{count}} płatności",
+        "documents_one": "{{count}} dokument",
+        "documents_few": "{{count}} dokumenty",
+        "documents_many": "{{count}} dokumentów",
+        "documents_other": "{{count}} dokumentów"
+      },
+      "search": "Szukaj po numerze faktury lub zamówienia…",
+      "filters": {
+        "status": "Status",
+        "statusValue": "Status: {{value}}",
+        "kind": "Rodzaj",
+        "kindValue": "Rodzaj: {{value}}",
+        "issuer": "Wystawca",
+        "issuerValue": "Wystawca: {{value}}",
+        "all": "Wszystkie",
+        "allLower": "wszystkie",
+        "view": "Widok",
+        "viewValue": "Widok: {{value}}",
+        "viewAll": "Wszystkie",
+        "viewToPay": "Do zapłaty"
+      },
+      "kinds": {
+        "GOODS": "Towar",
+        "TRANSPORT": "Transport",
+        "CORRECTION": "Korekta"
+      },
+      "table": {
+        "label": "Lista faktur",
+        "number": "Numer / zamówienie",
+        "issuer": "Wystawca",
+        "gross": "Brutto",
+        "paid": "Zapłacono",
+        "balance": "Pozostało",
+        "due": "Termin",
+        "status": "Status",
+        "kind": "Rodzaj",
+        "order": "Zamówienie"
+      },
+      "actions": {
+        "open": "Otwórz",
+        "pay": "Opłać zamówienie",
+        "pdf": "Pobierz PDF",
+        "transfer": "Dane do przelewu",
+        "order": "Zamówienie"
+      },
+      "empty": "Brak faktur",
+      "emptyText": "Faktury pojawią się po złożeniu pierwszego zamówienia.",
+      "emptyFiltered": "Brak faktur dla wybranych filtrów",
+      "itemLabel": "faktur"
+    },
+    "invoice": {
+      "back": "Faktury",
+      "notFound": "Nie znaleziono faktury",
+      "meta": "{{type}} · {{issuer}} · do zamówienia",
+      "types": {
+        "GOODS": "Faktura VAT",
+        "TRANSPORT": "Faktura VAT (transport)",
+        "CORRECTION": "Faktura korygująca"
+      },
+      "pdf": "Podgląd PDF",
+      "transfer": "Zapłać przelewem",
+      "payStripe": "Opłać (Stripe)",
+      "documentType": "Faktura VAT",
+      "correctionType": "Faktura korygująca",
+      "downloading": "Pobieranie…",
+      "banner": {
+        "partial": {
+          "title": "Faktura częściowo opłacona",
+          "description": "Zapłacono {{paid}} z {{gross}} · pozostało {{balance}}."
+        },
+        "overdue": {
+          "title": "Faktura po terminie",
+          "description": "Termin minął {{date}} · {{days}} dni po terminie."
+        },
+        "corrected": {
+          "title": "Faktura skorygowana",
+          "description": "Korekta {{number}} na {{amount}}."
+        },
+        "cancelled": {
+          "title": "Faktura anulowana",
+          "description": "Faktura anulowana razem z zamówieniem — nic do zapłaty."
+        },
+        "correction": {
+          "title": "Faktura korygująca",
+          "description": "Koryguje fakturę {{number}} po rozstrzygnięciu sporu."
+        }
+      },
+      "lines": {
+        "title": "Pozycje",
+        "no": "Lp.",
+        "name": "Nazwa",
+        "quantity": "Ilość",
+        "unitPrice": "Cena netto",
+        "vat": "VAT",
+        "net": "Wartość netto",
+        "total": "Razem"
+      },
+      "payments": {
+        "title": "Płatności",
+        "date": "Data",
+        "method": "Metoda",
+        "reference": "Referencja",
+        "amount": "Kwota",
+        "status": "Status",
+        "empty": "Brak płatności",
+        "booked": "Zaksięgowana",
+        "pending": "W toku",
+        "methods": {
+          "card": "Karta (Stripe)",
+          "p24": "Przelewy24",
+          "transfer": "Przelew bankowy"
+        }
+      },
+      "corrections": {
+        "title": "Korekty",
+        "number": "Numer",
+        "date": "Data",
+        "amount": "Kwota",
+        "dispute": "Spór"
+      },
+      "settlement": {
+        "title": "Rozliczenie",
+        "net": "Netto",
+        "vat": "VAT 23 %",
+        "gross": "Brutto",
+        "paid": "Zapłacono",
+        "balance": "Pozostało",
+        "due": "Termin",
+        "dueIn": "{{date}} (za {{days}} dni)",
+        "dueToday": "{{date}} (dziś)",
+        "duePast": "{{date}} ({{days}} dni po terminie)"
+      },
+      "issuer": {
+        "title": "Wystawca",
+        "company": "Firma",
+        "nip": "NIP",
+        "issued": "Data wystawienia",
+        "sale": "Data sprzedaży",
+        "ksef": "KSeF",
+        "corrects": "Koryguje"
+      },
+      "partialHint": "Płatność częściową kartą możesz wykonać na dowolną kwotę do wysokości salda."
+    },
+    "transfer": {
+      "title": "Dane do przelewu",
+      "description": "Przelew zaksięguje wystawca faktury — status zmieni się po zaksięgowaniu (zwykle 1 dzień roboczy).",
+      "recipient": "Odbiorca",
+      "account": "Numer rachunku",
+      "amount": "Kwota",
+      "transferTitle": "Tytuł przelewu",
+      "copyAccount": "Kopiuj numer rachunku",
+      "copyTitle": "Kopiuj tytuł przelewu",
+      "copied": "Skopiowano",
+      "accountCopied": "Numer rachunku jest w schowku.",
+      "titleCopied": "Tytuł przelewu jest w schowku.",
+      "copyFailed": "Nie udało się skopiować — zaznacz tekst ręcznie.",
+      "close": "Zamknij",
+      "nothingToPay": "Ta faktura nie ma salda do zapłaty."
+    },
+    "disputes": {
+      "title": "Spory",
+      "subtitle": "Zgłoszenia braków, uszkodzeń i opóźnień · moderator decyduje w 3 dni robocze",
+      "table": {
+        "label": "Lista sporów",
+        "dispute": "Spór",
+        "order": "Zamówienie",
+        "reason": "Powód",
+        "status": "Status",
+        "resolution": "Rozstrzygnięcie",
+        "updated": "Zmiana"
+      },
+      "reasonValue": "{{reason}} · {{quantity}} {{unit}}",
+      "actions": {
+        "open": "Otwórz",
+        "order": "Zamówienie"
+      },
+      "empty": "Brak sporów",
+      "emptyText": "Spór zgłosisz z karty zamówienia do 72 godz. po doręczeniu."
+    },
+    "dispute": {
+      "title": "Spór {{number}}",
+      "notFound": "Nie znaleziono sporu",
+      "meta": "{{order}} · {{seller}} · {{reason}} {{quantity}} {{unit}} · {{amount}}",
+      "correction": "Korekta faktury",
+      "addComment": "Dodaj komentarz",
+      "banner": {
+        "OPEN": {
+          "title": "Status sporu: Otwarty",
+          "description": "Sprzedawca ma 48 godz. na odpowiedź."
+        },
+        "UNDER_REVIEW": {
+          "title": "Status sporu: W rozpatrzeniu",
+          "description": "Moderator analizuje dowody — decyzja do 3 dni roboczych."
+        },
+        "RESOLVED_ACCEPTED": {
+          "title": "Spór rozstrzygnięty — przyjęto",
+          "description": "Sprzedawca przyjął reklamację bez korekty."
+        },
+        "RESOLVED_CREDIT": {
+          "title": "Spór rozstrzygnięty — korekta",
+          "description": "Wystawiono korektę {{number}} na {{amount}}."
+        },
+        "RESOLVED_REFUND": {
+          "title": "Spór rozstrzygnięty — zwrot",
+          "description": "Zwrot {{amount}} na kartę •••• 4242 w 3–5 dni."
+        }
+      },
+      "timeline": {
+        "title": "Przebieg sporu",
+        "opened": "Zgłoszony",
+        "sellerReply": "Odpowiedź sprzedawcy",
+        "review": "W analizie",
+        "resolved": "Rozstrzygnięty",
+        "credit": "Korekta wystawiona",
+        "refund": "Zwrot zlecony",
+        "accepted": "Zamknięty",
+        "awaitingSeller": "czeka na odpowiedź (48 godz.)",
+        "moderator": "moderator {{name}}",
+        "decision": "decyzja: {{decision}}",
+        "pending": "oczekuje",
+        "decisions": {
+          "RESOLVED_ACCEPTED": "przyjęto",
+          "RESOLVED_CREDIT": "korekta",
+          "RESOLVED_REFUND": "zwrot"
+        }
+      },
+      "messages": {
+        "title": "Wiadomości",
+        "empty": "Brak wiadomości",
+        "roles": {
+          "buyer": "kupujący",
+          "seller": "sprzedawca",
+          "moderator": "moderator"
+        }
+      },
+      "claim": {
+        "title": "Roszczenie",
+        "reason": "Powód",
+        "line": "Pozycja",
+        "quantity": "Ilość",
+        "amount": "Kwota",
+        "amountValue": "{{amount}} brutto",
+        "decision": "Decyzja",
+        "noDecision": "oczekuje"
+      },
+      "evidence": {
+        "title": "Dowody",
+        "pod": "PoD",
+        "podValue": "podpis {{name}}, {{photos}} zdjęcia",
+        "noPod": "brak PoD",
+        "shortage": "Brak w PoD",
+        "shortageYes": "tak — odnotowany przez kierowcę",
+        "shortageNo": "nie",
+        "photos": "Zdjęcia kupującego",
+        "showPod": "Pokaż PoD"
+      },
+      "comment": {
+        "title": "Dodaj komentarz",
+        "description": "Komentarz zobaczą sprzedawca i moderator sporu {{number}}.",
+        "label": "Komentarz",
+        "placeholder": "Opisz, co się zmieniło lub dodaj szczegóły…",
+        "photos": "Zdjęcia (opcjonalnie)",
+        "submit": "Dodaj komentarz",
+        "min": "Wpisz co najmniej 5 znaków.",
+        "toast": "Dodano komentarz",
+        "closed": "Spór jest rozstrzygnięty — nowe komentarze są wyłączone."
+      }
+    },
+    "agreements": {
+      "title": "Umowy cenowe",
+      "subtitle": "Ceny wynegocjowane ze sprzedawcami — stosowane automatycznie w koszyku",
+      "table": {
+        "label": "Umowy cenowe",
+        "seller": "Sprzedawca",
+        "product": "Produkt",
+        "price": "Cena",
+        "minQuantity": "Od ilości",
+        "period": "Okres",
+        "status": "Status"
+      },
+      "status": {
+        "ACTIVE": "Aktywna",
+        "EXPIRED": "Wygasła"
+      },
+      "expiring_one": "Wygasa za {{count}} dzień",
+      "expiring_few": "Wygasa za {{count}} dni",
+      "expiring_many": "Wygasa za {{count}} dni",
+      "expiring_other": "Wygasa za {{count}} dni",
+      "actions": {
+        "details": "Szczegóły",
+        "hide": "Zwiń szczegóły",
+        "product": "Karta produktu"
+      },
+      "details": {
+        "number": "Numer umowy",
+        "catalogPrice": "Cena katalogowa",
+        "saving": "Oszczędność vs cennik",
+        "signedBy": "Podpisali",
+        "terms": "Warunki"
+      },
+      "note": "Cena z umowy ma pierwszeństwo przed cennikiem i progami — w koszyku oznaczamy ją etykietą „umowa”.",
+      "empty": "Brak umów cenowych",
+      "emptyText": "Umowy zawiera sprzedawca — po podpisaniu ceny pojawią się tutaj."
+    },
+    "finance": {
+      "title": "Finanse zakupów",
+      "subtitle": "Do zapłaty, okno płatności i Twój poziom wiarygodności",
+      "kpi": {
+        "label": "Finanse zakupów",
+        "toPay": "Do zapłaty",
+        "overdue": "Po terminie",
+        "window": "Okno płatności",
+        "windowValue": "{{hours}} godz.",
+        "windowHint": "poziom {{tier}}",
+        "limit": "Limit kupiecki",
+        "limitValue": "Niedostępne",
+        "limitHint": "w tej wersji",
+        "noneOverdue": "brak zaległości",
+        "invoices_one": "{{count}} faktura",
+        "invoices_few": "{{count}} faktury",
+        "invoices_many": "{{count}} faktur",
+        "invoices_other": "{{count}} faktur",
+        "overdueHint_one": "{{count}} faktura · {{days}} dni",
+        "overdueHint_few": "{{count}} faktury · {{days}} dni",
+        "overdueHint_many": "{{count}} faktur · {{days}} dni",
+        "overdueHint_other": "{{count}} faktur · {{days}} dni"
+      },
+      "tierD": {
+        "title": "Zamówienia wymagają weryfikacji",
+        "description": "Poziom ryzyka D: każde zamówienie przechodzi weryfikację (do 4 godz.)."
+      },
+      "table": {
+        "title": "Faktury do zapłaty",
+        "label": "Faktury do zapłaty",
+        "invoice": "Faktura",
+        "seller": "Sprzedawca",
+        "amount": "Kwota",
+        "due": "Termin",
+        "status": "Status",
+        "today": "dziś, {{time}}",
+        "empty": "Wszystkie faktury są opłacone"
+      },
+      "actions": {
+        "pay": "Opłać",
+        "open": "Faktura"
+      },
+      "tier": {
+        "title": "Twój poziom",
+        "kyb": "Weryfikacja KYB",
+        "kybValue": "{{risk}} · {{state}}",
+        "verified": "zweryfikowana",
+        "notVerified": "niezweryfikowana",
+        "level": "Poziom kupującego",
+        "window": "Okno płatności",
+        "windowValue": "{{hours}} godz. (C/D: 24 godz.)",
+        "hint": "Poziom zależy od terminowości płatności i historii zamówień. Szczegółowe czynniki widzi tylko zespół ryzyka.",
+        "explain": "Co oznacza mój poziom?",
+        "explainHide": "Zwiń objaśnienie",
+        "levels": {
+          "A": "A — okno płatności 48 godz., zamówienia bez dodatkowej weryfikacji.",
+          "B": "B — okno płatności 48 godz., wyrywkowa weryfikacja dużych zamówień.",
+          "C": "C — okno płatności 24 godz., weryfikacja zamówień powyżej limitu.",
+          "D": "D — okno płatności 24 godz., każde zamówienie przechodzi weryfikację."
         }
       }
     }

@@ -69,8 +69,17 @@ export interface MapDelivery {
   route?: number;
 }
 
+/** Extra depot / base marker (warehouse icon), e.g. SCR-412 Bazy. */
+export interface MapDepot extends LatLng {
+  id: string;
+  name: string;
+  detail?: string;
+}
+
 export interface MapPanelProps {
   mode: MapPanelMode;
+  /** Depot markers drawn in every map mode and listed in the table view. */
+  depots?: MapDepot[];
   routes?: MapRoute[];
   vehicles?: MapVehicle[];
   delivery?: MapDelivery;
@@ -97,6 +106,7 @@ export interface MapPanelProps {
 
 const NO_ROUTES: MapRoute[] = [];
 const NO_VEHICLES: MapVehicle[] = [];
+const NO_DEPOTS: MapDepot[] = [];
 const NO_HIDDEN: string[] = [];
 const OSM_TILES = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_FAILURE_LIMIT = 3;
@@ -187,6 +197,7 @@ export function MapPanel({
   mode,
   routes = NO_ROUTES,
   vehicles = NO_VEHICLES,
+  depots = NO_DEPOTS,
   delivery,
   hiddenRouteIds = NO_HIDDEN,
   highlightedRouteId = null,
@@ -414,6 +425,22 @@ export function MapPanel({
         .addTo(group);
     }
 
+    for (const d of depots) {
+      bounds.push([d.lat, d.lng]);
+      const el = addPortal(
+        `depot-${d.id}`,
+        <span className='flex size-6 items-center justify-center rounded-md bg-foreground text-background shadow-xs'>
+          <Warehouse className='size-3.5' aria-hidden />
+        </span>
+      );
+      L.marker([d.lat, d.lng], { icon: divIcon(el, 24), title: d.name, alt: d.name, keyboard: true })
+        .bindTooltip(escapeHtml([d.name, d.detail].filter(Boolean).join(' · ')), {
+          direction: 'top',
+          offset: [0, -14],
+        })
+        .addTo(group);
+    }
+
     if (bounds.length > 0)
       map.fitBounds(L.latLngBounds(bounds), {
         // Keep markers clear of the Map/Tabela + zoom controls (top right) and the ETA card.
@@ -425,7 +452,7 @@ export function MapPanel({
     return () => {
       group.remove();
     };
-  }, [mapReady, showMap, effectiveMode, routes, vehicles, delivery, hidden, highlightedRouteId, selectable, t]);
+  }, [mapReady, showMap, effectiveMode, routes, vehicles, depots, delivery, hidden, highlightedRouteId, selectable, t]);
 
   const rows = React.useMemo(
     () =>
@@ -435,8 +462,8 @@ export function MapPanel({
         vehicles,
         delivery,
         hidden
-      ),
-    [effectiveMode, mode, routes, vehicles, delivery, hidden]
+      ).concat(depots.map(d => ({ id: `depot-${d.id}`, name: d.name, detail: d.detail }))),
+    [effectiveMode, mode, routes, vehicles, depots, delivery, hidden]
   );
   const columns = React.useMemo(() => {
     const col = createColumnHelper<TableRow>();

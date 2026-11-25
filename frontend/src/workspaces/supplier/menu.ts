@@ -42,6 +42,8 @@ export const supplierMenu: Item[] = [
   {
     title: 'supplier.sales.menu.reports',
     url: '/supplier/profit',
+    // SCR-222…227 report screens (Rentowność, Ocena sprzedawcy, ABC/XYZ, Prognoza, Finanse) live under one item.
+    activeFor: ['/supplier/scorecard', '/supplier/finance', '/supplier/inventory/abc-xyz', '/supplier/inventory/forecast'],
     type: MenuItemType.ITEM,
     icon: createElement(TrendingUp, { size: 16 }),
   },

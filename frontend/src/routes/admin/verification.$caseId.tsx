@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, Ban, Check, CircleX, Mail } from 'lucide-react';
+import { ArrowLeft, Check, CircleX, Mail } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { isApiError } from '@/api/http';
@@ -8,6 +8,7 @@ import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
+import { CompanyBlockAction } from '@/features/platform/companies/BlockCompanyDialog';
 import { KybCaseStatusChip, KybTierBadge } from '@/features/platform/verification/KybBadges';
 import {
   KybCaseBanners,
@@ -100,10 +101,7 @@ function KybCasePage() {
           }),
           actions: (
             <>
-              <Button variant='ghost' disabled title={t('admin.verification.detail.actions.blockHint')} className='hidden xl:inline-flex'>
-                <Ban aria-hidden />
-                {t('admin.verification.detail.actions.block')}
-              </Button>
+              <CompanyBlockAction companyId={kybCase.companyId} name={kybCase.companyName} nip={kybCase.nip} className='hidden xl:inline-flex' />
               <Button variant='outline' disabled={!open} onClick={rejectDialog.openDialog}>
                 <CircleX aria-hidden />
                 {t('admin.verification.detail.actions.reject')}

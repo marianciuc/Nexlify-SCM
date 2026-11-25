@@ -375,13 +375,77 @@
       }
     },
     "dashboard": {
-      "title": "Pulpit platformy"
+      "title": "Pulpit platformy",
+      "subtitle": "Kolejki zadań dla Twoich ról · {{name}} ({{roles}})",
+      "subtitleNoRoles": "Kolejki zadań dla Twoich ról",
+      "limitedTitle": "Widzisz tylko swoje karty",
+      "limitedText": "Pulpit pokazuje sekcje zgodne z Twoimi rolami.",
+      "queuesLabel": "Kolejki zadań",
+      "queueError": "Nie udało się wczytać kolejki",
+      "queues": {
+        "kyb": "Weryfikacja KYB",
+        "kybNote_one": "{{count}} po SLA 24 godz.",
+        "kybNote_few": "{{count}} po SLA 24 godz.",
+        "kybNote_many": "{{count}} po SLA 24 godz.",
+        "kybNote_other": "{{count}} po SLA 24 godz.",
+        "moderation": "Moderacja katalogu",
+        "moderationNote_one": "{{count}} produkt tymczasowy > 48 godz.",
+        "moderationNote_few": "{{count}} produkty tymczasowe > 48 godz.",
+        "moderationNote_many": "{{count}} produktów tymczasowych > 48 godz.",
+        "moderationNote_other": "{{count}} produktu tymczasowego > 48 godz.",
+        "disputes": "Spory",
+        "disputesNote_one": "{{count}} po SLA",
+        "disputesNote_few": "{{count}} po SLA",
+        "disputesNote_many": "{{count}} po SLA",
+        "disputesNote_other": "{{count}} po SLA",
+        "risk": "Ryzyko",
+        "riskNote": "{{amount}} wstrzymane"
+      },
+      "kpi": {
+        "label": "Wskaźniki platformy",
+        "gmv": "GMV ({{month}})",
+        "savings": "Oszczędność kupujących",
+        "savingsNote": "konsolidacja kursów",
+        "otif": "OTIF platformy",
+        "otifNote_one": "{{formatted}} dostawa",
+        "otifNote_few": "{{formatted}} dostawy",
+        "otifNote_many": "{{formatted}} dostaw",
+        "otifNote_other": "{{formatted}} dostawy",
+        "companies": "Aktywne firmy",
+        "companiesNote": "+{{count}} w tym miesiącu"
+      },
+      "mln": "{{value}} mln zł",
+      "charts": {
+        "gmvTitle": "GMV dzienne",
+        "gmvDescription": "{{month}} {{year}} · zł",
+        "newTitle": "Nowe firmy",
+        "newDescription": "tygodniowo",
+        "newSeries": "Zamówienia"
+      },
+      "analytics": "Analityka",
+      "links": {
+        "companies": "Firmy",
+        "audit": "Dziennik audytu",
+        "roles": "Role platformy",
+        "settings": "Ustawienia platformy"
+      }
     },
     "nav": {
       "kyb": "Weryfikacja KYB",
       "catalog": "Katalog master",
       "moderationCrumb": "Moderacja katalogu",
-      "verificationCrumb": "Weryfikacja firm"
+      "verificationCrumb": "Weryfikacja firm",
+      "disputes": "Spory",
+      "duplicatesCrumb": "Duplikaty",
+      "attributesCrumb": "Atrybuty kategorii",
+      "productsCrumb": "Produkty katalogu",
+      "companiesCrumb": "Firmy",
+      "disputesCrumb": "Spory",
+      "auditCrumb": "Dziennik audytu",
+      "analyticsCrumb": "Analityka platformy",
+      "rolesCrumb": "Role platformy",
+      "settingsCrumb": "Ustawienia platformy",
+      "dashboard": "Pulpit"
     },
     "platform": {
       "sla": {
@@ -776,6 +840,755 @@
         "MERGE_CYCLE": {
           "title": "Cykl scaleń (422 MERGE_CYCLE)",
           "description": "Produkt docelowy został już scalony z wybranym. Wybierz inny produkt wzorcowy."
+        }
+      }
+    },
+    "audit": {
+      "title": "Dziennik audytu",
+      "subtitle": "Wpisy niezmienialne · przechowywane 5 lat",
+      "export": "Eksport CSV",
+      "downloading": "Pobieranie…",
+      "csvFile": "dziennik-audytu.csv",
+      "searchPlaceholder": "Szukaj akcji, obiektu, correlationId",
+      "filters": {
+        "period": "Okres",
+        "user": "Użytkownik",
+        "role": "Rola",
+        "action": "Akcja",
+        "all": "Wszystkie"
+      },
+      "period": {
+        "1": "24 godz.",
+        "7": "7 dni",
+        "30": "30 dni",
+        "all": "Cały okres"
+      },
+      "domains": {
+        "risk": "Ryzyko",
+        "kyb": "Weryfikacja KYB",
+        "commission": "Prowizje",
+        "dispute": "Spory",
+        "company": "Firmy",
+        "staff": "Pracownicy",
+        "refund": "Zwroty",
+        "catalog": "Katalog"
+      },
+      "columns": {
+        "at": "Czas",
+        "actor": "Kto",
+        "role": "Rola",
+        "action": "Akcja",
+        "object": "Obiekt",
+        "correlationId": "correlationId"
+      },
+      "system": "system",
+      "tableLabel": "Wpisy dziennika audytu",
+      "itemLabel": "wpisów",
+      "loadError": "Nie udało się wczytać dziennika audytu",
+      "empty": {
+        "title": "Brak wpisów",
+        "filteredTitle": "Brak wpisów dla tych filtrów",
+        "filteredDescription": "Zmień okres lub wyczyść filtry."
+      }
+    },
+    "platformAnalytics": {
+      "title": "Analityka platformy",
+      "subtitle": "Tylko zdarzenia zrealizowane · {{period}}",
+      "periodLabel": "Okres",
+      "export": "Eksport CSV",
+      "downloading": "Pobieranie…",
+      "csvFile": "analityka-platformy-{{period}}.csv",
+      "insufficientData": "Za mało danych",
+      "insufficientDataDescription": "Część wskaźników pojawi się, gdy platforma zbierze wystarczająco dużo zrealizowanych zdarzeń.",
+      "loadError": "Nie udało się wczytać analityki",
+      "kpi": {
+        "label": "Wskaźniki platformy",
+        "savings": "Oszczędność (C_solo – koszt)",
+        "savingsComparison": "vs kursy solo",
+        "fill": "Wypełnienie pojazdów",
+        "fillComparison": "masa · LDM",
+        "otif": "OTIF",
+        "otifComparison": "{{count}} dostaw",
+        "co2": "CO₂ uniknięte",
+        "co2Value": "{{value}} t",
+        "co2Comparison": "{{km}} km mniej"
+      },
+      "gmv": {
+        "title": "GMV wg kategorii",
+        "description": "ostatnie 6 miesięcy",
+        "delivered": "Doręczone",
+        "inTransit": "W drodze",
+        "undelivered": "Niedoręczone"
+      },
+      "shares": {
+        "title": "Udział sprzedawców",
+        "description": "GMV {{month}}",
+        "center": "pozycji"
+      },
+      "sellers": {
+        "title": "Sprzedawcy wg oceny S_s",
+        "tableLabel": "Sprzedawcy wg oceny S_s",
+        "new": "NEW",
+        "openProfile": "Profil firmy",
+        "empty": "Brak ocenionych sprzedawców",
+        "columns": {
+          "seller": "Sprzedawca",
+          "score": "S_s",
+          "otif": "OTIF",
+          "disputes": "Spory",
+          "orders": "Zamówienia (90 dni)"
+        }
+      },
+      "csv": {
+        "metric": "Wskaźnik",
+        "value": "Wartość"
+      }
+    },
+    "roles": {
+      "title": "Role platformy",
+      "subtitle": "9 ról operatora · rozdział obowiązków: weryfikacja ≠ finanse",
+      "invite": "Zaproś pracownika",
+      "changeRoles": "Zmień role",
+      "tableLabel": "Pracownicy platformy",
+      "loadError": "Nie udało się wczytać pracowników",
+      "emptyTitle": "Brak pracowników platformy",
+      "columns": {
+        "name": "Pracownik",
+        "email": "E-mail",
+        "roles": "Role",
+        "status": "Status"
+      },
+      "status": {
+        "ACTIVE_female": "Aktywna",
+        "ACTIVE_male": "Aktywny",
+        "INVITED_female": "Zaproszona",
+        "INVITED_male": "Zaproszony"
+      },
+      "sod": {
+        "title": "Rozdział obowiązków (SoD)",
+        "description": "Jedna osoba nie może jednocześnie weryfikować firm (VER) i zatwierdzać ryzyka finansowego (FIN) — system zablokuje taką kombinację."
+      },
+      "roleNames": {
+        "ADM": "Administrator platformy",
+        "VER": "Weryfikacja firm",
+        "CAT": "Moderacja katalogu",
+        "MOD": "Moderacja",
+        "FIN": "Finanse i ryzyko",
+        "PLN": "Planista logistyki",
+        "DSP": "Dyspozytor",
+        "HUB": "Operator hubu",
+        "DRV": "Kierowca"
+      },
+      "roleOption": "{{name}} ({{code}})",
+      "inviteDialog": {
+        "title": "Zaproś pracownika platformy",
+        "description": "Zaproszenie ważne 72 godz.",
+        "email": "E-mail",
+        "emailRequired": "Podaj adres e-mail",
+        "emailInvalid": "Podaj poprawny adres e-mail, np. imie.nazwisko@nexlify.pl",
+        "name": "Imię i nazwisko",
+        "nameRequired": "Podaj imię i nazwisko",
+        "roles": "Role",
+        "rolesRequired": "Wybierz co najmniej jedną rolę",
+        "submit": "Wyślij zaproszenie",
+        "sent": "Wysłano zaproszenie",
+        "conflictTitle": "Konflikt rozdziału obowiązków",
+        "conflictDescription": "Role {{a}} i {{b}} nie mogą być przypisane tej samej osobie."
+      },
+      "rolesDialog": {
+        "title": "Role pracownika",
+        "submit": "Zapisz role",
+        "saved": "Zapisano role",
+        "conflictTitle": "Ta kombinacja ról jest niedozwolona (rozdział obowiązków)",
+        "conflictDescription": "{{a}} i {{b}} nie mogą należeć do jednej osoby. Odznacz jedną z ról."
+      },
+      "errors": {
+        "SOD_CONFLICT": {
+          "title": "Ta kombinacja ról jest niedozwolona (rozdział obowiązków)",
+          "description": "Weryfikacja firm (VER) i Finanse i ryzyko (FIN) nie mogą należeć do jednej osoby. Odznacz jedną z ról."
+        },
+        "EMAIL_TAKEN": {
+          "title": "Ten adres jest już na liście pracowników",
+          "description": "Zmień role istniejącego pracownika zamiast wysyłać nowe zaproszenie."
+        }
+      }
+    },
+    "platformSettings": {
+      "title": "Ustawienia platformy",
+      "subtitle": "Tylko do odczytu — zmiana wymaga wydania konfiguracji (ADR-021)",
+      "back": "Pulpit",
+      "loadError": "Nie udało się wczytać ustawień",
+      "hours": "{{count}} godz.",
+      "tariff": {
+        "title": "Taryfa logistyczna",
+        "margin": "Marża m",
+        "dShare": "Udział d_share",
+        "fill": "Wypełnienie ŝ",
+        "baseRate": "Stawka bazowa",
+        "baseRateValue": "{{km}}/km + {{hour}}/godz."
+      },
+      "risk": {
+        "title": "Progi ryzyka",
+        "r3": "R3 kwota",
+        "r3Value": "> {{n}}× średnia",
+        "r6": "R6 opóźnienia",
+        "r6Value": "≥ {{count}} faktury > {{days}} dni",
+        "r7": "R7 zmiana IBAN",
+        "r7Value": "< {{days}} dni",
+        "sla": "SLA weryfikacji",
+        "autoCancel": "Auto-anulowanie"
+      },
+      "commissions": {
+        "title": "Prowizje",
+        "default": "Domyślna stawka",
+        "range": "Zakres",
+        "invoicing": "Fakturowanie",
+        "invoicingValue": "{{day}}. dzień miesiąca"
+      },
+      "operations": {
+        "title": "Operacje",
+        "cutoff": "Cut-off zamówień",
+        "vrp": "Przebieg VRP",
+        "reverify": "Reweryfikacja KYB",
+        "reverifyValue": "co {{count}} mies."
+      }
+    },
+    "catalogAdmin": {
+      "pairStatus": {
+        "PENDING": "Do decyzji",
+        "DIFFERENT": "Różne",
+        "MERGED": "Scalone"
+      },
+      "lifecycle": {
+        "ACTIVE": "Aktywny",
+        "PHASING_OUT": "Wycofywany",
+        "DISCONTINUED": "Wycofany",
+        "PROVISIONAL": "Niezweryfikowany",
+        "MERGED": "Scalony",
+        "REJECTED": "Odrzucony"
+      },
+      "attributeTypes": {
+        "TEXT": "Tekst",
+        "NUMBER": "Liczba",
+        "NUMBER_UNIT": "Liczba + jednostka",
+        "LIST": "Lista wyboru",
+        "FILE": "Plik",
+        "BOOLEAN": "Tak / nie"
+      },
+      "filters": {
+        "category": "Kategoria",
+        "score": "Wynik",
+        "scoreValue": "Wynik: {{range}}",
+        "scoreAll": "0,70–0,90",
+        "scoreHigh": "0,80–0,90",
+        "scoreLow": "0,70–0,80",
+        "detected": "Data złożenia",
+        "days": "Ostatnie {{count}} dni",
+        "view": "Widok",
+        "status": "Status",
+        "noOffers": "Bez ofert",
+        "noOffersOnly": "Tylko bez ofert",
+        "viewAttention": "Wymaga uwagi"
+      },
+      "empty": {
+        "filteredTitle": "Brak wyników dla tych filtrów",
+        "filteredDescription": "Zmień lub wyczyść filtry, aby zobaczyć więcej pozycji."
+      },
+      "errors": {
+        "MERGE_CYCLE": {
+          "title": "Cykl scaleń (MERGE_CYCLE)",
+          "description": "Nie można scalić produktów, które wskazują na siebie."
+        },
+        "PAIR_ALREADY_DECIDED": {
+          "title": "Para została już rozpatrzona",
+          "description": "Inny moderator podjął decyzję. Odśwież listę kandydatów."
+        },
+        "ATTRIBUTE_EXISTS": {
+          "title": "Atrybut o tej nazwie już istnieje",
+          "description": "W tej kategorii jest już atrybut o takiej nazwie. Zmień nazwę lub edytuj istniejący atrybut."
+        }
+      },
+      "toasts": {
+        "merged": "Scalono",
+        "different": "Oznaczono jako różne",
+        "attributeSaved": "Zapisano atrybut",
+        "productSaved": "Zapisano produkt",
+        "discontinued": "Produkt wycofany z katalogu"
+      },
+      "duplicates": {
+        "title": "Kandydaci na duplikaty",
+        "subtitle": "Pary z wynikiem podobieństwa 0,70–0,90 · powyżej 0,90 scalane automatycznie",
+        "searchPlaceholder": "Szukaj produktu lub GTIN",
+        "tableLabel": "Kandydaci na duplikaty",
+        "loadError": "Nie udało się wczytać kandydatów",
+        "columns": {
+          "a": "Produkt A",
+          "b": "Produkt B",
+          "score": "Wynik",
+          "offers": "Oferty",
+          "status": "Status"
+        },
+        "offersValue": "{{a}} + {{b}}",
+        "open": "Porównaj i scal",
+        "empty": {
+          "title": "Brak kandydatów",
+          "description": "Nocne wyszukiwanie duplikatów nie znalazło nowych par do decyzji."
+        }
+      },
+      "merge": {
+        "back": "Duplikaty",
+        "title": "Scalanie produktów",
+        "subtitle": "Wybierz kartę wzorcową i wartości atrybutów",
+        "score": "Wynik {{score}}",
+        "different": "To różne produkty",
+        "merge": "Scal",
+        "tableLabel": "Porównanie atrybutów",
+        "columns": {
+          "attribute": "Atrybut",
+          "a": "A · wzorzec",
+          "b": "B",
+          "choice": "Wybór"
+        },
+        "attributes": {
+          "name": "Nazwa",
+          "gtin": "GTIN",
+          "brand": "Marka",
+          "capacity": "Pojemność",
+          "category": "Kategoria",
+          "photos": "Zdjęcia"
+        },
+        "equal": "= zgodne",
+        "union": "A + B",
+        "unitChoice": "{{side}} (jednostka)",
+        "choiceLabel": "Wartość atrybutu {{attribute}}",
+        "offersA": "Oferty A ({{count}})",
+        "offersB": "Oferty B ({{count}})",
+        "offersBMoving": "Oferty B ({{count}}) — zostaną przeniesione",
+        "offerMeta": "{{price}} · MOQ {{moq}}",
+        "moving": "Przeniesienie",
+        "noOffers": "Brak ofert",
+        "notFoundTitle": "Nie znaleziono pary",
+        "notFoundDescription": "Para mogła zostać już rozpatrzona lub usunięta.",
+        "loadError": "Nie udało się wczytać pary"
+      },
+      "mergeDialog": {
+        "title": "Scalić produkty?",
+        "description": "{{a}} ← {{b}}",
+        "submit": "Scal produkty",
+        "offers": "Przeniesione oferty",
+        "offersValue": "{{count}} ({{sellers}})",
+        "url": "Adres karty B",
+        "urlValue": "301 → karta A",
+        "prices": "Historia cen",
+        "pricesValue": "połączona",
+        "watchers": "Obserwujący",
+        "watchersValue": "{{count}} → karta A",
+        "irreversibleTitle": "Operacji nie można cofnąć",
+        "irreversibleDescription": "Karta B zostanie usunięta z wyszukiwania i zastąpiona przekierowaniem."
+      },
+      "attributes": {
+        "title": "Atrybuty kategorii",
+        "subtitle": "Atrybuty dziedziczone w dół drzewa kategorii",
+        "add": "Dodaj atrybut",
+        "categories": "Kategorie",
+        "categoryMeta": "{{attributes}} atrybutów · {{products}} produktów",
+        "selected": "Wybrana",
+        "ownTitle": "{{category}} · atrybuty własne",
+        "ownTitleEmpty": "Atrybuty własne",
+        "tableLabel": "Atrybuty własne kategorii",
+        "columns": {
+          "name": "Atrybut",
+          "type": "Typ",
+          "unit": "Jednostka",
+          "required": "Wymagalność"
+        },
+        "required": "Wymagany",
+        "optional": "Opcjonalny",
+        "edit": "Edytuj atrybut",
+        "loadError": "Nie udało się wczytać atrybutów",
+        "empty": {
+          "title": "Brak atrybutów własnych",
+          "description": "Kategoria korzysta tylko z atrybutów dziedziczonych."
+        }
+      },
+      "attributeDialog": {
+        "title": "Dodaj atrybut",
+        "editTitle": "Edytuj atrybut",
+        "description": "Kategoria: {{category}}",
+        "submit": "Zapisz",
+        "name": "Nazwa",
+        "nameRequired": "Podaj nazwę atrybutu",
+        "type": "Typ",
+        "unit": "Jednostka",
+        "noUnit": "—",
+        "values": "Wartości",
+        "valuesHint": "Oddziel wartości przecinkami",
+        "valuesRequired": "Podaj co najmniej jedną wartość",
+        "required": "Atrybut wymagany",
+        "filterable": "Używany w filtrach katalogu",
+        "note": "Zmiana obejmie {{products}} produktów; brakujące wartości nie blokują ofert."
+      },
+      "products": {
+        "title": "Produkty katalogu",
+        "subtitle": "{{total}} kart wzorcowych · {{statuses}} statusów cyklu życia",
+        "searchPlaceholder": "Szukaj produktu, GTIN, marki",
+        "tableLabel": "Produkty katalogu",
+        "loadError": "Nie udało się wczytać produktów",
+        "columns": {
+          "product": "Produkt",
+          "category": "Kategoria",
+          "offers": "Oferty",
+          "status": "Status",
+          "updated": "Zmiana"
+        },
+        "edit": "Edytuj produkt",
+        "empty": {
+          "title": "Brak produktów",
+          "description": "Katalog master nie zawiera jeszcze kart wzorcowych."
+        }
+      },
+      "product": {
+        "back": "Produkty",
+        "meta": "GTIN {{gtin}} · {{category}}",
+        "discontinue": "Wycofaj z katalogu",
+        "save": "Zapisz",
+        "attributes": "Atrybuty",
+        "name": "Nazwa",
+        "brand": "Marka",
+        "volume": "Pojemność (l)",
+        "application": "Zastosowanie",
+        "applicationPlaceholder": "Wybierz zastosowanie",
+        "nameRequired": "Podaj nazwę produktu",
+        "brandRequired": "Podaj markę",
+        "synonyms": "Synonimy marki",
+        "noSynonyms": "Brak synonimów marki",
+        "history": "Historia",
+        "historyKind": {
+          "CREATED": "Utworzono z propozycji sprzedawcy",
+          "CATEGORY": "Zmieniono kategorię",
+          "MERGED": "Scalono z „{{name}}”",
+          "EDITED": "Zmieniono atrybuty",
+          "DISCONTINUED": "Wycofano z katalogu"
+        },
+        "historyMeta": "{{date}} · {{actor}}",
+        "notFoundTitle": "Nie znaleziono produktu",
+        "notFoundDescription": "Karta {{id}} nie istnieje lub została scalona.",
+        "loadError": "Nie udało się wczytać produktu"
+      },
+      "discontinue": {
+        "title": "Wycofać „{{name}}” z katalogu?",
+        "description": "Karta zniknie z wyszukiwania i nie przyjmie nowych ofert. Zamówienia w toku nie są zmieniane.",
+        "descriptionOffers": "Karta nie przyjmie nowych ofert; {{offers}} aktywnych ofert wygaśnie, a do tego czasu produkt będzie „Wycofywany”. Zamówienia w toku nie są zmieniane.",
+        "confirm": "Wycofaj z katalogu",
+        "cancel": "Nie wycofuj"
+      }
+    },
+    "companies": {
+      "title": "Firmy",
+      "subtitle_one": "{{count}} firma · {{sellers}} sprzedawców · {{reverify}} do reweryfikacji w 30 dni",
+      "subtitle_few": "{{count}} firmy · {{sellers}} sprzedawców · {{reverify}} do reweryfikacji w 30 dni",
+      "subtitle_many": "{{count}} firm · {{sellers}} sprzedawców · {{reverify}} do reweryfikacji w 30 dni",
+      "subtitle_other": "{{count}} firmy · {{sellers}} sprzedawców · {{reverify}} do reweryfikacji w 30 dni",
+      "exportCsv": "Eksport CSV",
+      "csvFile": "firmy",
+      "tableLabel": "Firmy platformy",
+      "loadError": "Nie udało się wczytać firm",
+      "searchPlaceholder": "Szukaj firmy, NIP, REGON",
+      "openCompany": "Otwórz firmę",
+      "columns": {
+        "company": "Firma",
+        "nip": "NIP",
+        "capabilities": "Możliwości",
+        "kyb": "KYB",
+        "tier": "Tier · S_s",
+        "reverify": "Reweryfikacja"
+      },
+      "filters": {
+        "kyb": "Status KYB",
+        "tier": "Tier",
+        "view": "Widok",
+        "viewReverify": "Do reweryfikacji (30 dni)",
+        "viewBlocked": "Zablokowane"
+      },
+      "empty": {
+        "title": "Brak firm",
+        "filteredTitle": "Brak firm dla wybranych filtrów",
+        "filteredDescription": "Zmień lub wyczyść filtry, aby zobaczyć więcej firm."
+      },
+      "kyb": {
+        "VERIFIED": "Zweryfikowana",
+        "REVERIFICATION_DUE": "Reweryfikacja",
+        "BLOCKED": "Zablokowana",
+        "PENDING": "W weryfikacji",
+        "REJECTED": "Odrzucona",
+        "NOT_VERIFIED": "Niezweryfikowana",
+        "reverificationDue": "Reweryfikacja do {{date}}"
+      },
+      "staff": {
+        "person": "Osoba",
+        "role": "Rola",
+        "lastLogin": "Ostatnie logowanie"
+      },
+      "staffRole": {
+        "OWN": "Właściciel",
+        "BUY": "Zakupy",
+        "CFN": "Księgowość",
+        "SAL": "Sprzedaż",
+        "WOP": "Magazyn",
+        "WSV": "Kierownik magazynu"
+      },
+      "kpi": {
+        "buyerTier": "Tier kupującego",
+        "score": "wynik {{score}} / 100",
+        "noScore": "brak oceny",
+        "kyb": "KYB",
+        "kybChecked": "ostatnio {{date}}",
+        "kybNever": "jeszcze nie zweryfikowana",
+        "orders": "Zamówienia (90 dni)",
+        "ordersInReview": "{{count}} w weryfikacji",
+        "disputes": "Spory",
+        "disputesOpen_one": "{{count}} otwarty",
+        "disputesOpen_few": "{{count}} otwarte",
+        "disputesOpen_many": "{{count}} otwartych",
+        "disputesOpen_other": "{{count}} otwartego",
+        "disputesResolved": "rozstrzygnięty",
+        "disputesNone": "brak sporów"
+      },
+      "history": {
+        "SUBMITTED": "Wniosek złożony",
+        "VERIFIED": "Zweryfikowana",
+        "REVERIFICATION_REQUIRED": "Reweryfikacja wymagana",
+        "BLOCKED": "Firma zablokowana",
+        "UNBLOCKED": "Firma odblokowana",
+        "REJECTED": "Wniosek odrzucony",
+        "due": "termin {{date}}",
+        "open": "Otwarta",
+        "closed": "Zamknięta",
+        "ok": "OK",
+        "blockChip": "Blokada"
+      },
+      "detail": {
+        "back": "Firmy",
+        "kybHistory": "Historia KYB",
+        "kybHistoryNone": "Brak wniosku KYB do wyświetlenia",
+        "block": "Zablokuj firmę",
+        "unblock": "Odblokuj firmę",
+        "blockedTitle": "Firma zablokowana",
+        "blockedDescription": "Nowe zamówienia i oferty wstrzymane od {{date}}.",
+        "reverifyTitle": "Wymagana reweryfikacja",
+        "reverifyDescription": "Termin {{date}}.",
+        "kpiLabel": "Wskaźniki firmy",
+        "staffTitle": "Pracownicy",
+        "staffEmpty": "Brak pracowników.",
+        "historyTitle": "Historia KYB",
+        "loadError": "Nie udało się wczytać firmy",
+        "notFoundTitle": "Nie znaleziono firmy",
+        "notFoundDescription": "Firma {{id}} nie istnieje lub została usunięta."
+      },
+      "block": {
+        "blockTitle": "Zablokuj firmę",
+        "unblockTitle": "Odblokuj firmę",
+        "blockSubmit": "Zablokuj",
+        "unblockSubmit": "Odblokuj",
+        "reason": "Powód",
+        "reasonPlaceholder": "Wybierz powód",
+        "reasonRequired": "Wybierz powód blokady.",
+        "reasons": {
+          "REVERIFICATION_MISSED": "Brak reweryfikacji KYB w terminie",
+          "FRAUD_SUSPECTED": "Podejrzenie nadużycia",
+          "PAYMENT_ARREARS": "Zaległe płatności",
+          "TERMS_VIOLATION": "Naruszenie regulaminu",
+          "OTHER": "Inny powód"
+        },
+        "note": "Notatka wewnętrzna",
+        "noteRequired": "Wpisz notatkę wewnętrzną.",
+        "blockNotePlaceholder": "Np. druga reweryfikacja bez odpowiedzi; faktury po terminie.",
+        "unblockNotePlaceholder": "Np. dokumenty uzupełnione, zaległości spłacone.",
+        "warningTitle": "Aktywne zamówienia nie zostaną przerwane",
+        "warningDescription": "Firma nie złoży nowych zamówień ani ofert; użytkownicy zobaczą baner blokady.",
+        "unblockInfoTitle": "Firma odzyska pełny dostęp",
+        "unblockInfoDescription": "Użytkownicy znów złożą zamówienia i oferty; baner blokady zniknie.",
+        "toastBlocked": "Firma zablokowana",
+        "toastUnblocked": "Firma odblokowana"
+      },
+      "errors": {
+        "COMPANY_ALREADY_BLOCKED": {
+          "title": "Firma jest już zablokowana",
+          "description": "Odśwież stronę, aby zobaczyć aktualny stan."
+        }
+      }
+    },
+    "disputes": {
+      "title": "Spory",
+      "subtitle": "Zgłoszenia kupujących po doręczeniu — rozstrzygnięcie w 48 godz.",
+      "tableLabel": "Spory",
+      "loadError": "Nie udało się wczytać sporów",
+      "searchPlaceholder": "Szukaj po numerze sporu, zamówienia lub firmie",
+      "openDispute": "Otwórz spór",
+      "columns": {
+        "number": "Spór / zamówienie",
+        "parties": "Strony",
+        "reason": "Powód",
+        "amount": "Kwota",
+        "sla": "Termin SLA",
+        "status": "Status"
+      },
+      "reason": {
+        "damage": "Uszkodzenie",
+        "shortage": "Brak",
+        "mismatch": "Niezgodność",
+        "other": "Inne"
+      },
+      "chip": {
+        "OPEN": "Otwarty",
+        "UNDER_REVIEW": "W analizie",
+        "OVERDUE": "SLA przekroczone",
+        "RESOLVED": "Rozstrzygnięty"
+      },
+      "filters": {
+        "status": "Status",
+        "status_open": "otwarte",
+        "status_overdue": "po SLA",
+        "status_resolved": "rozstrzygnięte",
+        "reason": "Powód",
+        "sla": "Termin SLA",
+        "sla_24h": "do 24 godz.",
+        "sla_later": "później",
+        "view": "Widok",
+        "viewMine": "Moje sprawy"
+      },
+      "empty": {
+        "title": "Brak sporów",
+        "filteredTitle": "Brak sporów dla wybranych filtrów",
+        "filteredDescription": "Zmień lub wyczyść filtry."
+      },
+      "kpi": {
+        "label": "Wskaźniki sporów",
+        "open": "Otwarte",
+        "openOverdue": "w tym {{count}} po SLA",
+        "avgTime": "Średni czas rozstrzygnięcia",
+        "hours": "{{count}} godz.",
+        "hoursDelta": "{{value}} godz.",
+        "vsLastMonth": "vs poprzedni miesiąc",
+        "amount": "Kwota sporna",
+        "amountNote": "otwarte spory",
+        "credits": "Korekty (bieżący miesiąc)",
+        "creditsTotal": "łącznie {{amount}}"
+      },
+      "detail": {
+        "back": "Spory",
+        "title": "Spór {{number}}",
+        "takeOver": "Przejmij sprawę",
+        "toastTaken": "Przejęto sprawę",
+        "pod": "PoD",
+        "resolve": "Rozstrzygnij",
+        "banner": {
+          "statusOpen": "Status sporu: Otwarty",
+          "openDescription": "Sprzedawca ma 48 godz. na odpowiedź.",
+          "statusReview": "Status sporu: W rozpatrzeniu",
+          "reviewDescription": "Sprawę przejęła {{name}}.",
+          "resolved": "Spór rozstrzygnięty",
+          "resolved_CREDIT": "Korekta {{amount}} wystawiona {{date}} ({{creditNote}}).",
+          "resolved_REFUND": "Zwrot {{amount}} zlecony {{date}} ({{creditNote}}).",
+          "resolved_ACCEPT": "Roszczenie odrzucone {{date}} — bez zmian w fakturach."
+        },
+        "buyer": "Kupujący · {{name}}",
+        "seller": "Sprzedawca · {{name}}",
+        "claim": "Roszczenie",
+        "evidence": "Dowody",
+        "photos_one": "{{count}} zdjęcie",
+        "photos_few": "{{count}} zdjęcia",
+        "photos_many": "{{count}} zdjęć",
+        "photos_other": "{{count}} zdjęcia",
+        "proposal": "Propozycja",
+        "proposals": {
+          "CREDIT": "korekta faktury",
+          "REFUND": "pełny zwrot",
+          "ACCEPT": "odrzucenie roszczenia"
+        },
+        "sellerPending": "Sprzedawca jeszcze nie odpowiedział.",
+        "deliveryEvidence": "Dowody z dostawy",
+        "podAt": "PoD",
+        "podValue": "{{date}} · podpis {{name}}",
+        "podNote": "Brak w PoD",
+        "seal": "Plomba",
+        "sealIntact": "nienaruszona",
+        "sealBroken": "naruszona",
+        "gps": "GPS",
+        "gpsValue": "{{meters}} m od adresu dostawy",
+        "trip": "Kurs",
+        "tracking": "Śledzenie kursu",
+        "trackingHint": "Podgląd kursu jest dostępny w module Logistyka",
+        "correction": "Proponowana korekta",
+        "correctionDone": "Korekta",
+        "invoice": "Faktura",
+        "line": "Pozycja",
+        "quantity": "Ilość",
+        "net": "Netto",
+        "vat": "VAT {{rate}} %",
+        "creditNote": "Faktura korygująca",
+        "grossCorrection": "Korekta brutto",
+        "sla": "SLA",
+        "paymentWindow": "do końca okna płatności",
+        "deadline": "Termin rozstrzygnięcia: {{date}}",
+        "resolvedAt": "Rozstrzygnięto: {{date}} · {{name}}",
+        "hint": "Rozstrzygnięcie tworzy fakturę korygującą u sprzedawcy i zwrot dla kupującego (Stripe refund).",
+        "loadError": "Nie udało się wczytać sporu",
+        "notFoundTitle": "Nie znaleziono sporu",
+        "notFoundDescription": "Spór {{id}} nie istnieje."
+      },
+      "resolve": {
+        "title": "Rozstrzygnięcie sporu",
+        "decision": "Decyzja",
+        "decisions": {
+          "CREDIT": {
+            "title": "Korekta",
+            "description": "faktura korygująca"
+          },
+          "REFUND": {
+            "title": "Zwrot",
+            "description": "pełny zwrot"
+          },
+          "ACCEPT": {
+            "title": "Odrzucenie",
+            "description": "bez zmian"
+          }
+        },
+        "amount": "Kwota korekty (brutto)",
+        "amountMax": "Maksymalnie {{max}} (wartość faktury)",
+        "amountRequired": "Podaj kwotę korekty.",
+        "justification": "Uzasadnienie",
+        "justificationPlaceholder": "Np. PoD potwierdza brak (zdjęcie 2, adnotacja kierowcy).",
+        "justificationRequired": "Wpisz uzasadnienie decyzji.",
+        "whatHappens": "Co się stanie",
+        "effect": {
+          "CREDIT": "Wystawimy fakturę korygującą {{creditNote}} do {{invoice}} i zlecimy zwrot {{amount}} na kartę kupującego.",
+          "REFUND": "Wystawimy korektę 100 % do {{invoice}} ({{creditNote}}) i zwrócimy kupującemu {{amount}}; zamówienie zostanie anulowane.",
+          "ACCEPT": "Roszczenie zostanie odrzucone; faktury bez zmian, zamówienie zostanie zamknięte."
+        },
+        "submit": "Zatwierdź rozstrzygnięcie",
+        "toast": {
+          "CREDIT": "Spór rozstrzygnięty — korekta wystawiona",
+          "REFUND": "Spór rozstrzygnięty — zwrot zlecony",
+          "ACCEPT": "Spór rozstrzygnięty — roszczenie odrzucone"
+        }
+      },
+      "errors": {
+        "CREDIT_EXCEEDS_INVOICE": {
+          "title": "Korekta przekracza fakturę (422 CREDIT_EXCEEDS_INVOICE)",
+          "description": "Maksymalnie {{max}}."
+        },
+        "DISPUTE_ALREADY_RESOLVED": {
+          "title": "Spór jest już rozstrzygnięty",
+          "description": "Odśwież stronę, aby zobaczyć decyzję."
+        },
+        "DISPUTE_EXISTS": {
+          "title": "Spór już istnieje",
+          "description": "Dodaj komentarz w otwartym sporze."
+        },
+        "DISPUTE_WINDOW_CLOSED": {
+          "title": "Minął czas na zgłoszenie",
+          "description": "Spór można zgłosić do 72 godz. po doręczeniu."
         }
       }
     }

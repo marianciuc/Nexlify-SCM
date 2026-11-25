@@ -154,8 +154,15 @@ export interface ShipmentTracking {
 
 export interface PurchaseDispute {
   number: string;
-  status: 'OPEN' | 'UNDER_REVIEW';
+  status: 'OPEN' | 'UNDER_REVIEW' | 'RESOLVED_ACCEPTED' | 'RESOLVED_CREDIT' | 'RESOLVED_REFUND';
   reason: string;
+  // Claim details (optional; the full dispute lives in the shared store api/disputes).
+  openedAt?: string;
+  offerId?: string;
+  quantity?: number;
+  description?: string;
+  /** Gross value of the claimed quantity. */
+  claimGross?: string;
 }
 
 /** Buyer order (SCR-106 rows, SCR-108). Money = decimal strings. */

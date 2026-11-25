@@ -44,8 +44,7 @@ export const WORKSPACES: Record<WorkspaceId, WorkspaceDef> = {
     prefix: '/buyer',
     roles: ['BUY', 'OWN', 'CFN'],
     capabilities: ['BUY'],
-    // TODO(SCR-101): switch to /buyer/dashboard once the buyer dashboard exists.
-    landing: ['/buyer/catalog', '/buyer/orders'],
+    landing: ['/buyer/dashboard', '/buyer/catalog', '/buyer/orders'],
     marker: 'ws-buyer',
     icon: ShoppingCart,
     i18nKey: 'workspace.buyer',

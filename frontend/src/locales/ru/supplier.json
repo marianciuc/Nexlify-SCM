@@ -829,7 +829,9 @@
         "counter": "Counter-offer",
         "submit": "Bid in request",
         "newProduct": "New product",
-        "proposals": "Product proposals"
+        "proposals": "Product proposals",
+        "markup": "Markup rules",
+        "contracts": "Price contracts"
       },
       "common": {
         "pieces": "pcs",
@@ -1504,6 +1506,885 @@
         "empty": "No proposals",
         "emptyText": "Your new product proposals to the catalog will appear here.",
         "itemLabel": "proposals"
+      },
+      "stage": {
+        "risk": "On hold (risk)",
+        "new": "New",
+        "toPick": "To pick",
+        "ready": "Ready for pick-up",
+        "shipped": "In transit",
+        "delivered": "Delivered",
+        "completed": "Completed",
+        "disputed": "Dispute",
+        "cancelled": "Cancelled"
+      },
+      "reports": {
+        "label": "Seller reports",
+        "profit": "Profitability",
+        "score": "Seller score",
+        "abc": "ABC/XYZ analysis",
+        "forecast": "Demand forecast",
+        "finance": "Finance"
+      },
+      "orderDetail": {
+        "back": "Orders",
+        "notFound": "Order not found",
+        "meta": "{{buyer}} · placed {{placed}} · delivery {{window}}",
+        "cancel": "Cancel",
+        "profit": "Order profitability",
+        "pick": "Fulfil (picking)",
+        "respond": "Respond to dispute",
+        "asideLabel": "Settlement, documents and buyer",
+        "banner": {
+          "risk": {
+            "title": "On hold — risk review",
+            "text": "The order is waiting for the platform risk team. Do not pick the goods until it is approved."
+          },
+          "reserved": {
+            "title": "Reserved — awaiting payment",
+            "text": "Goods reserved; picking starts after payment."
+          },
+          "paid": {
+            "title": "Order paid — send to picking",
+            "text": "Payment {{amount}} received {{paidAt}}. Ready for pick-up by {{readyBy}} (cut-off) to make the D+1 trip."
+          },
+          "queued": {
+            "title": "Paid — to fulfil",
+            "text": "The order is in the SZC1 picking queue."
+          },
+          "ready": {
+            "title": "Ready for pick-up",
+            "text": "Goods picked and labelled — pick-up by trip {{trip}}."
+          },
+          "shipped": {
+            "title": "In transit",
+            "text": "Shipment {{shipment}} travels on trip {{trip}}."
+          },
+          "delivered": {
+            "title": "Delivered",
+            "text": "Delivered {{date}}. The buyer has 72 h to open a dispute."
+          },
+          "disputed": {
+            "title": "Dispute open",
+            "text": "The buyer reported damage ({{dispute}}) — respond within 48 h."
+          },
+          "responded": {
+            "title": "Response sent",
+            "text": "Dispute {{dispute}} is under review — the moderator will decide."
+          },
+          "cancelled": {
+            "title": "Order cancelled",
+            "text": "The order was cancelled; batch reservations released.",
+            "bySeller": "Cancelled by the seller: {{reason}} — “{{message}}”"
+          }
+        },
+        "settlement": {
+          "title": "Settlement",
+          "goods": "Goods net",
+          "commission": "Platform commission ({{pct}} %)",
+          "cogs": "Cost of goods sold (COGS)",
+          "profit": "Order profit",
+          "margin": "Margin"
+        },
+        "documents": {
+          "title": "Documents",
+          "wz": {
+            "DRAFT": "goods issue · draft",
+            "APPROVED": "goods issue · posted"
+          },
+          "wzType": "Goods issue (WZ)",
+          "invoice": "invoice · KSeF",
+          "invoiceType": "VAT invoice",
+          "sent": "Sent"
+        },
+        "buyer": {
+          "title": "Buyer",
+          "company": "Company",
+          "nip": "Tax ID",
+          "delivery": "Delivery"
+        },
+        "lines": {
+          "title": "Lines",
+          "product": "Product",
+          "quantity": "Qty",
+          "price": "Price",
+          "source": "Price source",
+          "batches": "Reservation (FEFO batches)",
+          "net": "Net value"
+        },
+        "timeline": {
+          "title": "Progress",
+          "submitted": "Placed",
+          "paid": "Paid",
+          "awaitingPayment": "awaiting payment (48 h)",
+          "pick": "To pick",
+          "pickMeta": "SZC1 · Piotr Zieliński",
+          "pickup": "Pick-up",
+          "trip": "trip {{trip}}",
+          "delivery": "Delivery",
+          "window": "window {{from}}–{{to}}"
+        }
+      },
+      "cancel": {
+        "title": "Cancel the order?",
+        "subtitle": "{{order}} · {{buyer}} · {{net}} net",
+        "reason": "Reason",
+        "reasons": {
+          "outOfStock": "Out of stock",
+          "priceError": "Price error",
+          "cannotDeliver": "Cannot fulfil in time",
+          "buyerRequest": "Buyer's request",
+          "other": "Other reason"
+        },
+        "message": "Message to the buyer",
+        "messageMin": "Write at least 10 characters — the buyer will see this message.",
+        "required": "Choose a reason",
+        "warningTitle": "Cancelling lowers your seller score",
+        "warningText": "The S_s fulfilment score drops by about 1.5 points. The buyer gets a full refund.",
+        "keep": "Keep the order",
+        "submit": "Cancel order",
+        "toast": "Order cancelled"
+      },
+      "disputeResponse": {
+        "title": "Respond to dispute",
+        "subtitle": "{{dispute}} · {{order}} · {{buyer}} · {{reason}} {{qty}} · {{value}}",
+        "reasons": {
+          "shortage": "shortage",
+          "damage": "damage",
+          "mismatch": "mismatch",
+          "other": "other"
+        },
+        "claimTitle": "Buyer's claim",
+        "line": "Line",
+        "quantity": "Quantity",
+        "pod": "PoD",
+        "position": "Position",
+        "positions": {
+          "credit": {
+            "title": "Credit note",
+            "text": "Accept, refund {{value}}"
+          },
+          "reship": {
+            "title": "Re-ship",
+            "text": "Accept, {{qty}} on the next trip"
+          },
+          "reject": {
+            "title": "Reject",
+            "text": "Requires evidence"
+          }
+        },
+        "comment": "Comment",
+        "commentMin": "Write at least 10 characters.",
+        "evidence": "Evidence (photos, goods issue)",
+        "evidenceTitle": "Add evidence",
+        "evidenceText": "Rejecting a dispute requires photos or the goods issue document.",
+        "submit": "Send response",
+        "toast": "Response sent"
+      },
+      "apiErrors": {
+        "generic": {
+          "title": "The operation failed",
+          "text": "Try again in a moment. Error id: {{id}}."
+        },
+        "ORDER_INVALID_TRANSITION": {
+          "title": "Cannot cancel any more (409 ORDER_INVALID_TRANSITION)",
+          "text": "The driver has picked up the goods — agree a return with the buyer instead."
+        },
+        "DISPUTE_NOT_OPEN": {
+          "title": "The dispute is not open",
+          "text": "The dispute has already been reviewed or closed."
+        },
+        "MARGIN_BELOW_MIN": {
+          "title": "Margin below minimum (422 MARGIN_BELOW_MIN)",
+          "text": "Margin {{margin}} is below 5 %. Raise the price or ask the company admin for an exception."
+        },
+        "TIERS_NOT_MONOTONIC": {
+          "title": "Price tiers are inconsistent (422 TIERS_NOT_MONOTONIC)",
+          "text": "A larger quantity cannot have a higher price than a smaller one."
+        },
+        "PACKAGING_INVALID": {
+          "title": "Invalid packaging (422 PACKAGING_INVALID)",
+          "text": "The multiple must divide the minimum quantity, and units per carton and cartons per pallet must be above zero."
+        },
+        "PAYMENT_AMOUNT_EXCEEDS_BALANCE": {
+          "title": "Amount exceeds the balance (422 PAYMENT_AMOUNT_EXCEEDS_BALANCE)",
+          "text": "{{balance}} is left to pay. Enter an amount no larger than that."
+        },
+        "NOT_FOUND": {
+          "title": "Not found",
+          "text": "The record was removed or is no longer available."
+        }
+      },
+      "home": {
+        "greeting": "Good morning, {{name}}",
+        "subtitle": "{{date}} · shipping cut-off 14:00",
+        "noFinance": {
+          "title": "Margin data hidden",
+          "text": "Your role does not include finance — margin and costs are not visible."
+        },
+        "newSeller": {
+          "title": "Not enough orders to score",
+          "text": "The S_s score appears after 5 fulfilled orders."
+        },
+        "kpi": {
+          "label": "Sales indicators",
+          "toFulfil": "To fulfil today",
+          "cutoff": "by 14:00",
+          "rfqs": "Requests for quotation",
+          "endingToday_one": "{{count}} ends today",
+          "endingToday_other": "{{count}} end today",
+          "margin": "30-day margin",
+          "pp": "+{{value}} pp",
+          "profit": "profit {{amount}}",
+          "score": "Seller score",
+          "scoreValue": "{{score}} / 100",
+          "noScore": "Not enough data",
+          "otif": "OTIF {{value}}"
+        },
+        "today": {
+          "title": "To fulfil today",
+          "order": "Order",
+          "buyer": "Buyer",
+          "lines": "Lines",
+          "trip": "Trip",
+          "status": "Status",
+          "empty": "No orders to pick today"
+        },
+        "chart": {
+          "title": "Net sales",
+          "description": "last 6 months · PLN",
+          "series": "Orders"
+        },
+        "lowStock": {
+          "title": "Low stock",
+          "low": "{{wh}} · {{qty}} units available (point {{point}})",
+          "coverage": "{{wh}} · {{days}} days of cover",
+          "lowChip": "Low stock",
+          "rebalanceChip": "Rebalancing"
+        },
+        "rfqs": {
+          "title": "Requests for quotation",
+          "caption": "{{buyer}} · until {{deadline}}",
+          "noBid": "No bid",
+          "empty": "No open requests"
+        }
+      },
+      "offer": {
+        "back": "Offers",
+        "loadingTitle": "Offer",
+        "notFound": "Offer not found",
+        "meta": "GTIN {{gtin}} · {{warehouses}} · {{status}}",
+        "statusText": {
+          "DRAFT": "draft offer",
+          "ACTIVE": "active offer",
+          "PAUSED": "paused offer",
+          "ARCHIVED": "archived offer"
+        },
+        "pause": "Pause offer",
+        "resume": "Resume offer",
+        "savePrice": "Save price",
+        "saved": "Price saved",
+        "override": "Override minimum margin",
+        "overrideLocked": "A sales manager cannot override the margin — only the owner or the finance director sees this button.",
+        "editTiers": "Edit price tiers",
+        "banner": {
+          "belowMin": {
+            "title": "Margin {{margin}} is below the {{min}} % minimum"
+          },
+          "low": {
+            "title": "Margin {{margin}} — close to the minimum",
+            "text": "Minimum {{min}} %. Check the batch cost before publishing."
+          },
+          "packaging": "The multiple must divide the minimum quantity."
+        },
+        "tabs": {
+          "label": "Offer sections",
+          "price": "Price",
+          "availability": "Availability",
+          "packaging": "Packaging",
+          "history": "History"
+        },
+        "price": {
+          "title": "Price",
+          "base": "Base net price",
+          "mode": "Price mode",
+          "modes": {
+            "manual": "Manual",
+            "rule": "Markup rule"
+          },
+          "ruleHint": "Markup {{markup}} % on batch cost {{cost}}",
+          "invalid": "Enter a price above zero"
+        },
+        "channels": {
+          "title": "Active price lists and contracts",
+          "priceListName": "Price list “{{name}}”",
+          "contractName": "Contract · {{name}}",
+          "priceListCaption": "{{price}} · {{buyers}}",
+          "buyers_one": "{{count}} buyer",
+          "buyers_other": "{{count}} buyers",
+          "allBuyers": "all buyers",
+          "contractCaption": "{{price}} from {{qty}} {{unit}} · until {{to}}",
+          "priceList": "Price list",
+          "contract": "Contract",
+          "empty": "The offer is not in any price list or contract.",
+          "goToPricing": "Price lists and contracts"
+        },
+        "margin": {
+          "title": "Margin",
+          "on": {
+            "priceList": "Price list margin",
+            "contract": "Contract margin"
+          },
+          "base": "Base price margin",
+          "cost": "Average batch cost",
+          "minimum": "Minimum (policy)",
+          "privacy": "Only you see the margin — buyers see the price and its source only.",
+          "hidden": "Your role does not include finance — margin and batch cost are hidden."
+        },
+        "availability": {
+          "title": "Stock by warehouse",
+          "warehouse": "Warehouse",
+          "available": "Available",
+          "reserved": "Reserved",
+          "terms": "Sales terms",
+          "moq": "Minimum quantity (MOQ)",
+          "multiple": "Multiple",
+          "lead": "Preparation time",
+          "policy": "Batch policy"
+        },
+        "packaging": {
+          "title": "Packaging",
+          "description": "The packaging profile drives the delivery quote and trip planning.",
+          "perCarton": "Units per carton",
+          "perPallet": "Cartons per pallet",
+          "cartons": "cartons",
+          "weight": "Gross weight per unit",
+          "dimensions": "Unit dimensions",
+          "save": "Save packaging",
+          "saved": "Packaging saved"
+        },
+        "history": {
+          "title": "Price history",
+          "at": "Date",
+          "event": "Change",
+          "source": "Price source",
+          "by": "By",
+          "price": "Net price",
+          "events": {
+            "created": "Offer created",
+            "manual": "Manual price",
+            "rule": "Repriced by markup rule",
+            "tiers": "Price tiers changed",
+            "override": "Price with margin override"
+          }
+        }
+      },
+      "tiers": {
+        "title": "Price tiers",
+        "subtitle": "{{product}} · base price {{price}}",
+        "lowestMargin": "Margin at the lowest price",
+        "costNote": "Batch cost: {{cost}} · minimum {{min}} %.",
+        "submit": "Save tiers",
+        "toast": "Tiers saved"
+      },
+      "override": {
+        "title": "Margin override",
+        "subtitle": "{{product}} · price {{price}} · margin {{margin}} (minimum {{min}} %)",
+        "reason": "Reason",
+        "reasons": {
+          "CLEARANCE": "CLEARANCE — clearance sale",
+          "EXPIRING_BATCH": "EXPIRING_BATCH — short-dated batch",
+          "STRATEGIC": "STRATEGIC — strategic price"
+        },
+        "validUntil": "Valid until",
+        "dateRequired": "Choose a date",
+        "comment": "Comment",
+        "commentMin": "Describe the reason (at least 10 characters) — it goes to the audit log.",
+        "after": "Margin after override",
+        "audit": "The exception is recorded in the audit log.",
+        "roleNote": "A sales manager cannot override the margin — only the owner or the finance director sees this button.",
+        "notAllowed": {
+          "title": "Not available for your role",
+          "text": "Only the company administrator can approve minimum margin exceptions."
+        },
+        "submit": "Approve override",
+        "toast": "Price saved with a margin override"
+      },
+      "orders": {
+        "title": "Sales orders",
+        "subtitle": "Net amounts · the buyer tier is not visible to the seller",
+        "toFulfil": "To fulfil ({{count}})",
+        "export": "Export CSV",
+        "downloading": "Downloading…",
+        "search": "Search order or buyer",
+        "tabs": {
+          "label": "Order status",
+          "all": "All",
+          "new": "New",
+          "active": "In progress",
+          "done": "Completed",
+          "cancelled": "Cancelled"
+        },
+        "filters": {
+          "ready": "Ready date",
+          "readyOptions": {
+            "today": "Today",
+            "tomorrow": "Tomorrow",
+            "later": "Later"
+          },
+          "buyer": "Buyer",
+          "status": "Status"
+        },
+        "view": "View: {{view}}",
+        "views": {
+          "all": "All",
+          "action": "Needs action"
+        },
+        "table": {
+          "label": "Sales orders",
+          "number": "Order",
+          "buyer": "Buyer",
+          "status": "Status",
+          "net": "Net",
+          "ready": "Ready by",
+          "shipment": "Shipment"
+        },
+        "open": "Open order",
+        "pick": "Fulfil (picking)",
+        "profit": "Order profitability",
+        "empty": "No orders",
+        "emptyText": "Buyer orders will appear here once someone buys your offers.",
+        "emptyFiltered": "No orders match the filters",
+        "itemLabel": "orders"
+      },
+      "pricing": {
+        "title": "Price lists",
+        "subtitle": "Price resolution order: contract → price list → quantity tier → base price",
+        "precedence": "Price resolution order",
+        "markupLink": "Markup rules",
+        "contractsLink": "Price contracts",
+        "new": "New price list",
+        "edit": "Edit price list",
+        "allBuyers": "all",
+        "from": "from {{date}}",
+        "status": {
+          "ACTIVE": "Active",
+          "DRAFT": "Draft",
+          "EXPIRED": "Expired"
+        },
+        "table": {
+          "label": "Price lists",
+          "name": "Price list",
+          "buyers": "Buyers",
+          "period": "Period",
+          "items": "Items",
+          "status": "Status"
+        },
+        "empty": "No price lists",
+        "emptyText": "Price lists set prices for selected buyers — they take precedence over tiers and the base price."
+      },
+      "priceList": {
+        "title": "Price list",
+        "subtitle": "New price list for a selected group of buyers",
+        "editSubtitle": "Editing price list “{{name}}”",
+        "name": "Name",
+        "nameRequired": "Enter a price list name",
+        "buyers": "Buyers",
+        "buyersHint": "With no selection the price list applies to all buyers.",
+        "from": "From",
+        "to": "To",
+        "items": "Price list items",
+        "offer": "Offer",
+        "basePrice": "Base price",
+        "listPrice": "List price",
+        "priceFor": "List price: {{product}}",
+        "margin": "Margin",
+        "remove": "Remove {{product}} from the price list",
+        "noItems": "Add offers to the price list.",
+        "add": "Add offer",
+        "violation": "{{product}}: margin {{margin}} is below the 5 % minimum. Raise the price to {{price}} or override the margin.",
+        "submit": "Save price list",
+        "toast": "Price list saved"
+      },
+      "markup": {
+        "back": "Price lists",
+        "title": "Markup rules",
+        "subtitle": "Price = batch cost × (1 + markup), rounded, with a minimum margin",
+        "recalculate": "Recalculate prices",
+        "recalculated_one": "Repriced {{count}} offer",
+        "recalculated_other": "Repriced {{count}} offers",
+        "new": "New rule",
+        "edit": "Edit rule",
+        "roundingTo": "to {{step}}",
+        "example": "cost {{cost}} → price {{price}}",
+        "scope": {
+          "all": "Everything (default)",
+          "category": "Category: {{name}}",
+          "product": "Product: {{name}}"
+        },
+        "table": {
+          "label": "Markup rules",
+          "scope": "Scope",
+          "markup": "Markup",
+          "minMargin": "Min. margin",
+          "rounding": "Rounding",
+          "example": "Example",
+          "offers": "Offers"
+        },
+        "empty": "No rules — you set prices manually",
+        "emptyText": "A rule derives the price from the batch cost and keeps the minimum margin after every receipt."
+      },
+      "markupRule": {
+        "title": "Markup rule",
+        "scope": "Scope",
+        "markup": "Markup",
+        "minMargin": "Minimum margin",
+        "minError": "The minimum margin cannot be lower than {{min}} %",
+        "rounding": "Rounding",
+        "preview": "Preview",
+        "cost": "Batch cost",
+        "price": "Price after markup",
+        "margin": "Margin",
+        "offers": "Offers covered",
+        "submit": "Save rule",
+        "toast": "Rule saved"
+      },
+      "contracts": {
+        "title": "Price contracts",
+        "subtitle": "Individual prices for buyers — they take precedence over price lists",
+        "new": "New contract",
+        "open": "Open contract",
+        "status": {
+          "ACTIVE": "Active",
+          "SCHEDULED": "From {{date}}",
+          "ENDED": "Ended"
+        },
+        "table": {
+          "label": "Price contracts",
+          "buyer": "Buyer",
+          "product": "Product",
+          "price": "Price",
+          "minQty": "From qty",
+          "period": "Period",
+          "status": "Status"
+        },
+        "empty": "No contracts",
+        "emptyText": "A contract sets a product price for one buyer from a chosen quantity."
+      },
+      "contract": {
+        "title": "Price contract",
+        "subtitle": "The price applies to the selected buyer only",
+        "editSubtitle": "Contract {{number}} — change the period or a product price",
+        "buyer": "Buyer",
+        "buyerPlaceholder": "Choose a company",
+        "buyerSearch": "Search company",
+        "product": "Product",
+        "productPlaceholder": "Choose a product",
+        "price": "Net price",
+        "minQty": "From quantity",
+        "from": "From",
+        "to": "To",
+        "required": "Required field",
+        "costNote": "Batch cost {{cost}} · minimum 5 %.",
+        "submit": "Save contract",
+        "toast": "Contract saved"
+      },
+      "contractDetail": {
+        "back": "Price contracts",
+        "title": "Contract {{number}}",
+        "notFound": "Contract not found",
+        "edit": "Edit",
+        "end": "End contract",
+        "lines": {
+          "title": "Contract lines",
+          "product": "Product",
+          "price": "Price",
+          "minQty": "From qty",
+          "listPrice": "Catalogue price"
+        },
+        "orders": {
+          "title": "Orders under the contract",
+          "order": "Order",
+          "date": "Date",
+          "net": "Net",
+          "savings": "Buyer savings",
+          "empty": "The buyer has not ordered at contract prices yet."
+        },
+        "history": {
+          "title": "Change history",
+          "created": "Contract created",
+          "lineAdded": "Line added: {{subject}}",
+          "updated": "Line changed: {{subject}}",
+          "ended": "Contract ended"
+        },
+        "endDialog": {
+          "title": "End contract {{number}}?",
+          "text": "From tomorrow {{buyer}} buys at price list and tier prices. Orders already placed keep the contract prices.",
+          "keep": "Keep contract",
+          "toast": "Contract ended"
+        }
+      },
+      "profit": {
+        "title": "Profitability",
+        "subtitle": "Profit = net revenue − batch cost (FIFO/FEFO from goods receipts) − platform commission",
+        "periods": {
+          "30d": "Last 30 days",
+          "90d": "Last 90 days",
+          "month": "This month"
+        },
+        "periodsShort": {
+          "30d": "30 days",
+          "90d": "90 days",
+          "month": "this month"
+        },
+        "kpi": {
+          "label": "Period results",
+          "revenue": "Net revenue",
+          "cogs": "Cost of goods (COGS)",
+          "cogsHint": "from batches",
+          "commission": "Commission",
+          "profit": "Profit",
+          "margin": "margin {{margin}}"
+        },
+        "chart": {
+          "title": "Daily profit",
+          "description": "{{period}} · PLN",
+          "current": "Current period",
+          "previous": "Previous period"
+        },
+        "table": {
+          "title": "Orders",
+          "order": "Order",
+          "buyer": "Buyer",
+          "revenue": "Revenue",
+          "cogs": "COGS",
+          "commission": "Commission",
+          "profit": "Profit",
+          "margin": "Margin"
+        },
+        "openOrder": "Order profitability",
+        "empty": "No sales in the period",
+        "emptyText": "Change the period or come back after your first orders.",
+        "noFinance": {
+          "title": "No access to financial data",
+          "text": "The report needs a role with access to margin and cost (owner, finance, sales manager).",
+          "role": "Owner / Company finance"
+        }
+      },
+      "orderProfit": {
+        "back": "Order",
+        "title": "Profitability {{order}}",
+        "adjustedChip": "Cost adjusted (PZK)",
+        "meta": "{{buyer}} · cost of sales from FEFO batches (unit cost from goods receipt)",
+        "kpi": {
+          "label": "Order result",
+          "revenue": "Net revenue",
+          "lines_one": "{{count}} line",
+          "lines_other": "{{count}} lines",
+          "cogs": "Cost of sales",
+          "afterPzk": "after correction PZK/{{doc}}",
+          "fromBatches": "from FEFO batches",
+          "commission": "Commission",
+          "commissionHint": "{{pct}} % of goods value",
+          "profit": "Profit",
+          "marginWas": "margin (was {{was}})",
+          "margin": "margin"
+        },
+        "table": {
+          "title": "Breakdown by line",
+          "description": "Click a batch to see its trace",
+          "line": "Line / batch",
+          "quantity": "Qty",
+          "revenue": "Revenue",
+          "unitCost": "Unit cost",
+          "cogs": "COGS",
+          "commission": "Commission",
+          "profit": "Profit",
+          "total": "Total"
+        },
+        "adjusted": {
+          "title": "Cost adjusted by {{doc}}",
+          "text": "A transport surcharge on {{receipt}} raised the cost of batch {{batch}} by {{unit}}/unit — the cost of sales of this order went up by {{delta}}."
+        },
+        "delivery": "Delivery ({{amount}} net) is platform revenue and is not part of the seller's profitability."
+      },
+      "abc": {
+        "title": "ABC/XYZ analysis",
+        "subtitle": "ABC — revenue share (80/15/5 %) · XYZ — demand variability (CV) · 90 days",
+        "share": {
+          "A": "80 % of revenue",
+          "B": "15 %",
+          "C": "5 %"
+        },
+        "demand": {
+          "X": "steady demand",
+          "Y": "seasonal",
+          "Z": "irregular"
+        },
+        "matrix": {
+          "title": "Matrix",
+          "label": "ABC/XYZ matrix — click a cell to filter products",
+          "clear": "Clear filter",
+          "cell": "Cell {{cell}}: {{count}} products",
+          "products": "{{count}} prod."
+        },
+        "table": {
+          "title": "Products",
+          "filtered": "Filter: {{cell}}",
+          "product": "Product",
+          "revenue": "90-day revenue",
+          "demand": "Demand"
+        },
+        "openOffer": "Open offer",
+        "empty": "Not enough sales data (min. 90 days)",
+        "emptyText": "You have {{days}} days of sales history. The classification appears after 90 days."
+      },
+      "forecast": {
+        "back": "Reports",
+        "title": "Demand forecast",
+        "subtitle": "Planned feature — available in a future version",
+        "banner": {
+          "title": "Not available in this version",
+          "text": "A forecast with a confidence band will be built once we have at least 12 months of sales history. Below is a layout preview.",
+          "textS1": "The demand forecast arrives in the next release."
+        },
+        "chart": {
+          "title": "Sales forecast · {{product}}",
+          "description": "layout preview · no data",
+          "emptyTitle": "Not enough data",
+          "emptyText": "The chart appears after the first 5 orders."
+        }
+      },
+      "score": {
+        "title": "Seller score",
+        "badge": "{{score}} / 100 · {{band}}",
+        "bands": {
+          "veryGood": "Very good",
+          "good": "Good",
+          "warning": "Warning",
+          "excluded": "Excluded from rankings"
+        },
+        "new": "NEW · not enough orders",
+        "subtitle": "S_s — last {{days}} days · {{count}} orders",
+        "howTo": "How to improve the score?",
+        "weight": "Weight {{weight}} %",
+        "componentScore": "{{name}}: {{score}} points",
+        "componentsLabel": "Score components",
+        "components": {
+          "otif": {
+            "title": "OTIF",
+            "detail": "{{count}} of {{total}} on time and in full"
+          },
+          "disputes": {
+            "title": "Disputes",
+            "detail": "{{count}} disputes · {{accepted}} upheld"
+          },
+          "cancellations": {
+            "title": "Cancellations",
+            "detail": "{{count}} cancelled by the seller"
+          }
+        },
+        "state": {
+          "new": {
+            "title": "New seller",
+            "text": "The S_s score appears after 5 fulfilled orders — until then offers carry the NEW badge."
+          },
+          "low": {
+            "title": "Score below 60",
+            "text": "Improve punctuality — below 40 your offers drop out of rankings."
+          },
+          "excluded": {
+            "title": "Excluded from rankings",
+            "text": "S_s {{score}} < 40 — offers are not promoted in comparisons until it improves."
+          }
+        },
+        "thresholds": {
+          "title": "Score thresholds",
+          "text": "Below 60 — a warning and a lower position in offer comparisons; below 40 — offers excluded from rankings until it improves. New sellers (< 5 orders) carry the NEW badge."
+        },
+        "tips": {
+          "title": "How to improve the score",
+          "otif": "Mark orders ready for pick-up before the 14:00 cut-off — the D+1 trip delivers them within the window.",
+          "disputes": "Attach pallet photos and the goods issue — disputes with evidence more often end in your favour.",
+          "cancellations": "Keep stock and reorder points current so you never cancel for lack of goods.",
+          "stock": "Accept rebalancing proposals between warehouses when cover drops below 7 days."
+        },
+        "chart": {
+          "title": "Score over time",
+          "description": "last 6 months"
+        }
+      },
+      "finance": {
+        "title": "Finance",
+        "subtitle": "Goods invoices, buyer payments, platform commission and payouts",
+        "register": "Register transfer",
+        "kpi": {
+          "label": "Seller finance",
+          "receivables": "Receivables",
+          "invoices_one": "{{count}} invoice",
+          "invoices_other": "{{count}} invoices",
+          "inflow": "Inflow (this month)",
+          "vsPrevious": "vs previous month",
+          "commission": "Platform commission",
+          "ofInflow": "of inflow",
+          "payout": "Next payout"
+        },
+        "tabs": {
+          "label": "Financial documents",
+          "invoices": "Invoices",
+          "payments": "Payments",
+          "payouts": "Payouts"
+        },
+        "invoices": {
+          "number": "Invoice / order",
+          "buyer": "Buyer",
+          "gross": "Gross",
+          "paid": "Paid",
+          "method": "Method",
+          "commission": "Commission",
+          "status": "Status",
+          "show": "Show invoice"
+        },
+        "payments": {
+          "date": "Date",
+          "invoice": "Invoice",
+          "reference": "Reference",
+          "amount": "Amount"
+        },
+        "payouts": {
+          "date": "Payout date",
+          "invoices": "Invoices",
+          "paid": "Paid out",
+          "planned": "Planned"
+        },
+        "methods": {
+          "STRIPE": "Card (Stripe)",
+          "TRANSFER": "Bank transfer",
+          "CORRECTION": "Correction"
+        },
+        "status": {
+          "PAID": "Paid",
+          "ISSUED": "Awaiting",
+          "PARTIALLY_PAID": "Partial",
+          "CORRECTED": "Correction"
+        },
+        "correctionType": "Correction invoice",
+        "empty": "No invoices",
+        "emptyText": "Goods invoices appear after the first paid order."
+      },
+      "transfer": {
+        "title": "Register transfer",
+        "subtitle": "Bank statement payment for an invoice issued by ChemPol S.A.",
+        "invoice": "Invoice",
+        "invoicePlaceholder": "Choose an invoice",
+        "amount": "Amount",
+        "tooMuch": "The amount exceeds the invoice balance ({{balance}})",
+        "bookedAt": "Booking date",
+        "reference": "Statement reference",
+        "rest": "Left to pay",
+        "statusAfter": "Status after saving",
+        "submit": "Register",
+        "toast": "Payment of {{amount}} registered"
       }
     }
   }

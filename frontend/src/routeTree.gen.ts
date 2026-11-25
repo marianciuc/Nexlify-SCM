@@ -30,15 +30,24 @@ import { Route as SupplierProductsRouteImport } from './routes/supplier/products
 import { Route as SupplierPricingRouteImport } from './routes/supplier/pricing'
 import { Route as SupplierOrdersRouteImport } from './routes/supplier/orders'
 import { Route as SupplierLoadingRouteImport } from './routes/supplier/loading'
+import { Route as SupplierFinanceRouteImport } from './routes/supplier/finance'
 import { Route as SupplierDashboardRouteImport } from './routes/supplier/dashboard'
 import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
 import { Route as SettingsNotificationsRouteImport } from './routes/settings/notifications'
+import { Route as LogisticsTransfersRouteImport } from './routes/logistics/transfers'
 import { Route as LogisticsSettingsRouteImport } from './routes/logistics/settings'
 import { Route as LogisticsRoutesRouteImport } from './routes/logistics/routes'
+import { Route as LogisticsReportsRouteImport } from './routes/logistics/reports'
+import { Route as LogisticsPoolRouteImport } from './routes/logistics/pool'
 import { Route as LogisticsMapRouteImport } from './routes/logistics/map'
+import { Route as LogisticsHubsRouteImport } from './routes/logistics/hubs'
 import { Route as LogisticsFleetRouteImport } from './routes/logistics/fleet'
 import { Route as LogisticsEcmrRouteImport } from './routes/logistics/ecmr'
 import { Route as LogisticsDriversRouteImport } from './routes/logistics/drivers'
+import { Route as LogisticsDocumentsRouteImport } from './routes/logistics/documents'
+import { Route as LogisticsDocksRouteImport } from './routes/logistics/docks'
+import { Route as LogisticsDepotsRouteImport } from './routes/logistics/depots'
+import { Route as LogisticsAtRiskRouteImport } from './routes/logistics/at-risk'
 import { Route as DriverTodayRouteImport } from './routes/driver/today'
 import { Route as DriverMapRouteImport } from './routes/driver/map'
 import { Route as DriverFinishRouteImport } from './routes/driver/finish'
@@ -53,6 +62,8 @@ import { Route as BuyerSettingsRouteImport } from './routes/buyer/settings'
 import { Route as BuyerRequestsRouteImport } from './routes/buyer/requests'
 import { Route as BuyerOrdersRouteImport } from './routes/buyer/orders'
 import { Route as BuyerInvoicesRouteImport } from './routes/buyer/invoices'
+import { Route as BuyerFinanceRouteImport } from './routes/buyer/finance'
+import { Route as BuyerDashboardRouteImport } from './routes/buyer/dashboard'
 import { Route as BuyerContractsRouteImport } from './routes/buyer/contracts'
 import { Route as BuyerClaimsRouteImport } from './routes/buyer/claims'
 import { Route as BuyerCheckoutRouteImport } from './routes/buyer/checkout'
@@ -64,7 +75,11 @@ import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as AdminSystemAuditRouteImport } from './routes/admin/system-audit'
 import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
+import { Route as AdminRolesRouteImport } from './routes/admin/roles'
+import { Route as AdminCompaniesRouteImport } from './routes/admin/companies'
+import { Route as AdminAuditRouteImport } from './routes/admin/audit'
 import { Route as AdminAnalyticsRouteImport } from './routes/admin/analytics'
+import { Route as SupplierProfitIndexRouteImport } from './routes/supplier/profit.index'
 import { Route as SupplierProductsIndexRouteImport } from './routes/supplier/products.index'
 import { Route as SupplierPricingIndexRouteImport } from './routes/supplier/pricing.index'
 import { Route as SupplierOrdersIndexRouteImport } from './routes/supplier/orders.index'
@@ -78,14 +93,22 @@ import { Route as CompanyIntegrationsIndexRouteImport } from './routes/company/i
 import { Route as BuyerRequestsIndexRouteImport } from './routes/buyer/requests.index'
 import { Route as BuyerOrdersIndexRouteImport } from './routes/buyer/orders.index'
 import { Route as BuyerInvoicesIndexRouteImport } from './routes/buyer/invoices.index'
+import { Route as BuyerClaimsIndexRouteImport } from './routes/buyer/claims.index'
 import { Route as BuyerCheckoutIndexRouteImport } from './routes/buyer/checkout.index'
 import { Route as BuyerCatalogIndexRouteImport } from './routes/buyer/catalog.index'
 import { Route as AuthRegisterIndexRouteImport } from './routes/auth/register.index'
 import { Route as AdminVerificationIndexRouteImport } from './routes/admin/verification.index'
 import { Route as AdminUsersIndexRouteImport } from './routes/admin/users.index'
+import { Route as AdminRiskIndexRouteImport } from './routes/admin/risk.index'
+import { Route as AdminFinanceIndexRouteImport } from './routes/admin/finance.index'
+import { Route as AdminDisputesIndexRouteImport } from './routes/admin/disputes.index'
+import { Route as AdminCompaniesIndexRouteImport } from './routes/admin/companies.index'
+import { Route as SupplierProfitOrderIdRouteImport } from './routes/supplier/profit.$orderId'
 import { Route as SupplierProductsNewRouteImport } from './routes/supplier/products.new'
 import { Route as SupplierProductsSkuRouteImport } from './routes/supplier/products.$sku'
+import { Route as SupplierPricingMarkupRouteImport } from './routes/supplier/pricing.markup'
 import { Route as SupplierPricingContractIdRouteImport } from './routes/supplier/pricing.$contractId'
+import { Route as SupplierOffersOfferIdRouteImport } from './routes/supplier/offers.$offerId'
 import { Route as SupplierLoadingSlotIdRouteImport } from './routes/supplier/loading.$slotId'
 import { Route as SupplierInventoryWarehousesRouteImport } from './routes/supplier/inventory.warehouses'
 import { Route as SupplierInventoryTransfersRouteImport } from './routes/supplier/inventory.transfers'
@@ -93,6 +116,7 @@ import { Route as SupplierInventoryStocktakesRouteImport } from './routes/suppli
 import { Route as SupplierInventoryStockRouteImport } from './routes/supplier/inventory.stock'
 import { Route as SupplierInventoryRebalanceRouteImport } from './routes/supplier/inventory.rebalance'
 import { Route as SupplierInventoryMapRouteImport } from './routes/supplier/inventory.map'
+import { Route as SupplierInventoryForecastRouteImport } from './routes/supplier/inventory.forecast'
 import { Route as SupplierInventoryDocumentsRouteImport } from './routes/supplier/inventory.documents'
 import { Route as SupplierInventoryBatchesRouteImport } from './routes/supplier/inventory.batches'
 import { Route as SupplierInventoryAbcXyzRouteImport } from './routes/supplier/inventory.abc-xyz'
@@ -100,6 +124,7 @@ import { Route as SupplierCatalogProposalsRouteImport } from './routes/supplier/
 import { Route as SupplierCatalogNewRouteImport } from './routes/supplier/catalog.new'
 import { Route as LogisticsRoutesPlannerRouteImport } from './routes/logistics/routes.planner'
 import { Route as LogisticsRoutesRouteIdRouteImport } from './routes/logistics/routes.$routeId'
+import { Route as LogisticsFleetTypesRouteImport } from './routes/logistics/fleet.types'
 import { Route as LogisticsFleetNewRouteImport } from './routes/logistics/fleet.new'
 import { Route as LogisticsFleetVehicleIdRouteImport } from './routes/logistics/fleet.$vehicleId'
 import { Route as CompanyIntegrationsExportsRouteImport } from './routes/company/integrations.exports'
@@ -108,12 +133,23 @@ import { Route as BuyerRequestsNewRouteImport } from './routes/buyer/requests.ne
 import { Route as BuyerPaymentsReturnRouteImport } from './routes/buyer/payments.return'
 import { Route as BuyerOrdersOrderIdRouteImport } from './routes/buyer/orders.$orderId'
 import { Route as BuyerInvoicesInvoiceIdRouteImport } from './routes/buyer/invoices.$invoiceId'
+import { Route as BuyerClaimsDisputeIdRouteImport } from './routes/buyer/claims.$disputeId'
 import { Route as BuyerCheckoutDoneRouteImport } from './routes/buyer/checkout.done'
 import { Route as BuyerCatalogMasterProductIdRouteImport } from './routes/buyer/catalog.$masterProductId'
 import { Route as AuthRegisterDoneRouteImport } from './routes/auth/register.done'
 import { Route as AdminVerificationCaseIdRouteImport } from './routes/admin/verification.$caseId'
 import { Route as AdminUsersVerificationRouteImport } from './routes/admin/users.verification'
 import { Route as AdminUsersTenantIdRouteImport } from './routes/admin/users.$tenantId'
+import { Route as AdminRiskCompaniesRouteImport } from './routes/admin/risk.companies'
+import { Route as AdminFinanceTransfersRouteImport } from './routes/admin/finance.transfers'
+import { Route as AdminFinanceRefundsRouteImport } from './routes/admin/finance.refunds'
+import { Route as AdminFinanceRatesRouteImport } from './routes/admin/finance.rates'
+import { Route as AdminFinanceCommissionsRouteImport } from './routes/admin/finance.commissions'
+import { Route as AdminDisputesDisputeIdRouteImport } from './routes/admin/disputes.$disputeId'
+import { Route as AdminCompaniesCompanyIdRouteImport } from './routes/admin/companies.$companyId'
+import { Route as AdminCatalogAttributesRouteImport } from './routes/admin/catalog.attributes'
+import { Route as SupplierPricingContractsIndexRouteImport } from './routes/supplier/pricing.contracts.index'
+import { Route as SupplierOrdersOrderIdIndexRouteImport } from './routes/supplier/orders.$orderId.index'
 import { Route as SupplierInventoryTransfersIndexRouteImport } from './routes/supplier/inventory.transfers.index'
 import { Route as SupplierInventoryStocktakesIndexRouteImport } from './routes/supplier/inventory.stocktakes.index'
 import { Route as SupplierInventoryDocumentsIndexRouteImport } from './routes/supplier/inventory.documents.index'
@@ -123,7 +159,11 @@ import { Route as DriverStopsStopIdIndexRouteImport } from './routes/driver/stop
 import { Route as CompanyIntegrationsWebhooksIndexRouteImport } from './routes/company/integrations.webhooks.index'
 import { Route as CompanyIntegrationsConnectionIdIndexRouteImport } from './routes/company/integrations.$connectionId.index'
 import { Route as BuyerRequestsRequestIdIndexRouteImport } from './routes/buyer/requests.$requestId.index'
+import { Route as AdminRiskReviewsIndexRouteImport } from './routes/admin/risk.reviews.index'
+import { Route as AdminCatalogProductsIndexRouteImport } from './routes/admin/catalog.products.index'
 import { Route as AdminCatalogModerationIndexRouteImport } from './routes/admin/catalog.moderation.index'
+import { Route as AdminCatalogDuplicatesIndexRouteImport } from './routes/admin/catalog.duplicates.index'
+import { Route as SupplierPricingContractsContractIdRouteImport } from './routes/supplier/pricing.contracts.$contractId'
 import { Route as SupplierOrdersOrderIdTraceRouteImport } from './routes/supplier/orders.$orderId.trace'
 import { Route as SupplierOrdersOrderIdFulfillmentRouteImport } from './routes/supplier/orders.$orderId.fulfillment'
 import { Route as SupplierInventoryTransfersIdRouteImport } from './routes/supplier/inventory.transfers.$id'
@@ -142,7 +182,10 @@ import { Route as CompanyIntegrationsConnectionIdMappingRouteImport } from './ro
 import { Route as BuyerRequestsRequestIdResultRouteImport } from './routes/buyer/requests.$requestId.result'
 import { Route as BuyerRequestsRequestIdCompareRouteImport } from './routes/buyer/requests.$requestId.compare'
 import { Route as BuyerRequestsRequestIdAwardRouteImport } from './routes/buyer/requests.$requestId.award'
+import { Route as AdminRiskReviewsReviewIdRouteImport } from './routes/admin/risk.reviews.$reviewId'
+import { Route as AdminCatalogProductsIdRouteImport } from './routes/admin/catalog.products.$id'
 import { Route as AdminCatalogModerationProposalIdRouteImport } from './routes/admin/catalog.moderation.$proposalId'
+import { Route as AdminCatalogDuplicatesPairIdRouteImport } from './routes/admin/catalog.duplicates.$pairId'
 import { Route as CompanyIntegrationsWebhooksIdLogRouteImport } from './routes/company/integrations.webhooks.$id.log'
 
 const SupplierRouteRoute = SupplierRouteRouteImport.update({
@@ -250,6 +293,11 @@ const SupplierLoadingRoute = SupplierLoadingRouteImport.update({
   path: '/loading',
   getParentRoute: () => SupplierRouteRoute,
 } as any)
+const SupplierFinanceRoute = SupplierFinanceRouteImport.update({
+  id: '/finance',
+  path: '/finance',
+  getParentRoute: () => SupplierRouteRoute,
+} as any)
 const SupplierDashboardRoute = SupplierDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -265,6 +313,11 @@ const SettingsNotificationsRoute = SettingsNotificationsRouteImport.update({
   path: '/notifications',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
+const LogisticsTransfersRoute = LogisticsTransfersRouteImport.update({
+  id: '/transfers',
+  path: '/transfers',
+  getParentRoute: () => LogisticsRouteRoute,
+} as any)
 const LogisticsSettingsRoute = LogisticsSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -275,9 +328,24 @@ const LogisticsRoutesRoute = LogisticsRoutesRouteImport.update({
   path: '/routes',
   getParentRoute: () => LogisticsRouteRoute,
 } as any)
+const LogisticsReportsRoute = LogisticsReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => LogisticsRouteRoute,
+} as any)
+const LogisticsPoolRoute = LogisticsPoolRouteImport.update({
+  id: '/pool',
+  path: '/pool',
+  getParentRoute: () => LogisticsRouteRoute,
+} as any)
 const LogisticsMapRoute = LogisticsMapRouteImport.update({
   id: '/map',
   path: '/map',
+  getParentRoute: () => LogisticsRouteRoute,
+} as any)
+const LogisticsHubsRoute = LogisticsHubsRouteImport.update({
+  id: '/hubs',
+  path: '/hubs',
   getParentRoute: () => LogisticsRouteRoute,
 } as any)
 const LogisticsFleetRoute = LogisticsFleetRouteImport.update({
@@ -293,6 +361,26 @@ const LogisticsEcmrRoute = LogisticsEcmrRouteImport.update({
 const LogisticsDriversRoute = LogisticsDriversRouteImport.update({
   id: '/drivers',
   path: '/drivers',
+  getParentRoute: () => LogisticsRouteRoute,
+} as any)
+const LogisticsDocumentsRoute = LogisticsDocumentsRouteImport.update({
+  id: '/documents',
+  path: '/documents',
+  getParentRoute: () => LogisticsRouteRoute,
+} as any)
+const LogisticsDocksRoute = LogisticsDocksRouteImport.update({
+  id: '/docks',
+  path: '/docks',
+  getParentRoute: () => LogisticsRouteRoute,
+} as any)
+const LogisticsDepotsRoute = LogisticsDepotsRouteImport.update({
+  id: '/depots',
+  path: '/depots',
+  getParentRoute: () => LogisticsRouteRoute,
+} as any)
+const LogisticsAtRiskRoute = LogisticsAtRiskRouteImport.update({
+  id: '/at-risk',
+  path: '/at-risk',
   getParentRoute: () => LogisticsRouteRoute,
 } as any)
 const DriverTodayRoute = DriverTodayRouteImport.update({
@@ -365,6 +453,16 @@ const BuyerInvoicesRoute = BuyerInvoicesRouteImport.update({
   path: '/invoices',
   getParentRoute: () => BuyerRouteRoute,
 } as any)
+const BuyerFinanceRoute = BuyerFinanceRouteImport.update({
+  id: '/finance',
+  path: '/finance',
+  getParentRoute: () => BuyerRouteRoute,
+} as any)
+const BuyerDashboardRoute = BuyerDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => BuyerRouteRoute,
+} as any)
 const BuyerContractsRoute = BuyerContractsRouteImport.update({
   id: '/contracts',
   path: '/contracts',
@@ -420,10 +518,30 @@ const AdminSettingsRoute = AdminSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminRolesRoute = AdminRolesRouteImport.update({
+  id: '/roles',
+  path: '/roles',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminCompaniesRoute = AdminCompaniesRouteImport.update({
+  id: '/companies',
+  path: '/companies',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminAuditRoute = AdminAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminAnalyticsRoute = AdminAnalyticsRouteImport.update({
   id: '/analytics',
   path: '/analytics',
   getParentRoute: () => AdminRouteRoute,
+} as any)
+const SupplierProfitIndexRoute = SupplierProfitIndexRouteImport.update({
+  id: '/profit/',
+  path: '/profit/',
+  getParentRoute: () => SupplierRouteRoute,
 } as any)
 const SupplierProductsIndexRoute = SupplierProductsIndexRouteImport.update({
   id: '/',
@@ -491,6 +609,11 @@ const BuyerInvoicesIndexRoute = BuyerInvoicesIndexRouteImport.update({
   path: '/',
   getParentRoute: () => BuyerInvoicesRoute,
 } as any)
+const BuyerClaimsIndexRoute = BuyerClaimsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => BuyerClaimsRoute,
+} as any)
 const BuyerCheckoutIndexRoute = BuyerCheckoutIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -516,6 +639,31 @@ const AdminUsersIndexRoute = AdminUsersIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminUsersRoute,
 } as any)
+const AdminRiskIndexRoute = AdminRiskIndexRouteImport.update({
+  id: '/risk/',
+  path: '/risk/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminFinanceIndexRoute = AdminFinanceIndexRouteImport.update({
+  id: '/finance/',
+  path: '/finance/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminDisputesIndexRoute = AdminDisputesIndexRouteImport.update({
+  id: '/disputes/',
+  path: '/disputes/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminCompaniesIndexRoute = AdminCompaniesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminCompaniesRoute,
+} as any)
+const SupplierProfitOrderIdRoute = SupplierProfitOrderIdRouteImport.update({
+  id: '/profit/$orderId',
+  path: '/profit/$orderId',
+  getParentRoute: () => SupplierRouteRoute,
+} as any)
 const SupplierProductsNewRoute = SupplierProductsNewRouteImport.update({
   id: '/new',
   path: '/new',
@@ -526,12 +674,22 @@ const SupplierProductsSkuRoute = SupplierProductsSkuRouteImport.update({
   path: '/$sku',
   getParentRoute: () => SupplierProductsRoute,
 } as any)
+const SupplierPricingMarkupRoute = SupplierPricingMarkupRouteImport.update({
+  id: '/markup',
+  path: '/markup',
+  getParentRoute: () => SupplierPricingRoute,
+} as any)
 const SupplierPricingContractIdRoute =
   SupplierPricingContractIdRouteImport.update({
     id: '/$contractId',
     path: '/$contractId',
     getParentRoute: () => SupplierPricingRoute,
   } as any)
+const SupplierOffersOfferIdRoute = SupplierOffersOfferIdRouteImport.update({
+  id: '/offers/$offerId',
+  path: '/offers/$offerId',
+  getParentRoute: () => SupplierRouteRoute,
+} as any)
 const SupplierLoadingSlotIdRoute = SupplierLoadingSlotIdRouteImport.update({
   id: '/$slotId',
   path: '/$slotId',
@@ -571,6 +729,12 @@ const SupplierInventoryMapRoute = SupplierInventoryMapRouteImport.update({
   path: '/inventory/map',
   getParentRoute: () => SupplierRouteRoute,
 } as any)
+const SupplierInventoryForecastRoute =
+  SupplierInventoryForecastRouteImport.update({
+    id: '/inventory/forecast',
+    path: '/inventory/forecast',
+    getParentRoute: () => SupplierRouteRoute,
+  } as any)
 const SupplierInventoryDocumentsRoute =
   SupplierInventoryDocumentsRouteImport.update({
     id: '/inventory/documents',
@@ -608,6 +772,11 @@ const LogisticsRoutesRouteIdRoute = LogisticsRoutesRouteIdRouteImport.update({
   id: '/$routeId',
   path: '/$routeId',
   getParentRoute: () => LogisticsRoutesRoute,
+} as any)
+const LogisticsFleetTypesRoute = LogisticsFleetTypesRouteImport.update({
+  id: '/types',
+  path: '/types',
+  getParentRoute: () => LogisticsFleetRoute,
 } as any)
 const LogisticsFleetNewRoute = LogisticsFleetNewRouteImport.update({
   id: '/new',
@@ -650,6 +819,11 @@ const BuyerInvoicesInvoiceIdRoute = BuyerInvoicesInvoiceIdRouteImport.update({
   path: '/$invoiceId',
   getParentRoute: () => BuyerInvoicesRoute,
 } as any)
+const BuyerClaimsDisputeIdRoute = BuyerClaimsDisputeIdRouteImport.update({
+  id: '/$disputeId',
+  path: '/$disputeId',
+  getParentRoute: () => BuyerClaimsRoute,
+} as any)
 const BuyerCheckoutDoneRoute = BuyerCheckoutDoneRouteImport.update({
   id: '/done',
   path: '/done',
@@ -681,6 +855,58 @@ const AdminUsersTenantIdRoute = AdminUsersTenantIdRouteImport.update({
   path: '/$tenantId',
   getParentRoute: () => AdminUsersRoute,
 } as any)
+const AdminRiskCompaniesRoute = AdminRiskCompaniesRouteImport.update({
+  id: '/risk/companies',
+  path: '/risk/companies',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminFinanceTransfersRoute = AdminFinanceTransfersRouteImport.update({
+  id: '/finance/transfers',
+  path: '/finance/transfers',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminFinanceRefundsRoute = AdminFinanceRefundsRouteImport.update({
+  id: '/finance/refunds',
+  path: '/finance/refunds',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminFinanceRatesRoute = AdminFinanceRatesRouteImport.update({
+  id: '/finance/rates',
+  path: '/finance/rates',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminFinanceCommissionsRoute = AdminFinanceCommissionsRouteImport.update({
+  id: '/finance/commissions',
+  path: '/finance/commissions',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminDisputesDisputeIdRoute = AdminDisputesDisputeIdRouteImport.update({
+  id: '/disputes/$disputeId',
+  path: '/disputes/$disputeId',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminCompaniesCompanyIdRoute = AdminCompaniesCompanyIdRouteImport.update({
+  id: '/$companyId',
+  path: '/$companyId',
+  getParentRoute: () => AdminCompaniesRoute,
+} as any)
+const AdminCatalogAttributesRoute = AdminCatalogAttributesRouteImport.update({
+  id: '/catalog/attributes',
+  path: '/catalog/attributes',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const SupplierPricingContractsIndexRoute =
+  SupplierPricingContractsIndexRouteImport.update({
+    id: '/contracts/',
+    path: '/contracts/',
+    getParentRoute: () => SupplierPricingRoute,
+  } as any)
+const SupplierOrdersOrderIdIndexRoute =
+  SupplierOrdersOrderIdIndexRouteImport.update({
+    id: '/$orderId/',
+    path: '/$orderId/',
+    getParentRoute: () => SupplierOrdersRoute,
+  } as any)
 const SupplierInventoryTransfersIndexRoute =
   SupplierInventoryTransfersIndexRouteImport.update({
     id: '/',
@@ -733,11 +959,34 @@ const BuyerRequestsRequestIdIndexRoute =
     path: '/$requestId/',
     getParentRoute: () => BuyerRequestsRoute,
   } as any)
+const AdminRiskReviewsIndexRoute = AdminRiskReviewsIndexRouteImport.update({
+  id: '/risk/reviews/',
+  path: '/risk/reviews/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminCatalogProductsIndexRoute =
+  AdminCatalogProductsIndexRouteImport.update({
+    id: '/catalog/products/',
+    path: '/catalog/products/',
+    getParentRoute: () => AdminRouteRoute,
+  } as any)
 const AdminCatalogModerationIndexRoute =
   AdminCatalogModerationIndexRouteImport.update({
     id: '/catalog/moderation/',
     path: '/catalog/moderation/',
     getParentRoute: () => AdminRouteRoute,
+  } as any)
+const AdminCatalogDuplicatesIndexRoute =
+  AdminCatalogDuplicatesIndexRouteImport.update({
+    id: '/catalog/duplicates/',
+    path: '/catalog/duplicates/',
+    getParentRoute: () => AdminRouteRoute,
+  } as any)
+const SupplierPricingContractsContractIdRoute =
+  SupplierPricingContractsContractIdRouteImport.update({
+    id: '/contracts/$contractId',
+    path: '/contracts/$contractId',
+    getParentRoute: () => SupplierPricingRoute,
   } as any)
 const SupplierOrdersOrderIdTraceRoute =
   SupplierOrdersOrderIdTraceRouteImport.update({
@@ -843,10 +1092,27 @@ const BuyerRequestsRequestIdAwardRoute =
     path: '/$requestId/award',
     getParentRoute: () => BuyerRequestsRoute,
   } as any)
+const AdminRiskReviewsReviewIdRoute =
+  AdminRiskReviewsReviewIdRouteImport.update({
+    id: '/risk/reviews/$reviewId',
+    path: '/risk/reviews/$reviewId',
+    getParentRoute: () => AdminRouteRoute,
+  } as any)
+const AdminCatalogProductsIdRoute = AdminCatalogProductsIdRouteImport.update({
+  id: '/catalog/products/$id',
+  path: '/catalog/products/$id',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminCatalogModerationProposalIdRoute =
   AdminCatalogModerationProposalIdRouteImport.update({
     id: '/catalog/moderation/$proposalId',
     path: '/catalog/moderation/$proposalId',
+    getParentRoute: () => AdminRouteRoute,
+  } as any)
+const AdminCatalogDuplicatesPairIdRoute =
+  AdminCatalogDuplicatesPairIdRouteImport.update({
+    id: '/catalog/duplicates/$pairId',
+    path: '/catalog/duplicates/$pairId',
     getParentRoute: () => AdminRouteRoute,
   } as any)
 const CompanyIntegrationsWebhooksIdLogRoute =
@@ -867,6 +1133,9 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRouteRouteWithChildren
   '/supplier': typeof SupplierRouteRouteWithChildren
   '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/audit': typeof AdminAuditRoute
+  '/admin/companies': typeof AdminCompaniesRouteWithChildren
+  '/admin/roles': typeof AdminRolesRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/system-audit': typeof AdminSystemAuditRoute
   '/admin/users': typeof AdminUsersRouteWithChildren
@@ -876,8 +1145,10 @@ export interface FileRoutesByFullPath {
   '/buyer/cart': typeof BuyerCartRoute
   '/buyer/catalog': typeof BuyerCatalogRouteWithChildren
   '/buyer/checkout': typeof BuyerCheckoutRouteWithChildren
-  '/buyer/claims': typeof BuyerClaimsRoute
+  '/buyer/claims': typeof BuyerClaimsRouteWithChildren
   '/buyer/contracts': typeof BuyerContractsRoute
+  '/buyer/dashboard': typeof BuyerDashboardRoute
+  '/buyer/finance': typeof BuyerFinanceRoute
   '/buyer/invoices': typeof BuyerInvoicesRouteWithChildren
   '/buyer/orders': typeof BuyerOrdersRouteWithChildren
   '/buyer/requests': typeof BuyerRequestsRouteWithChildren
@@ -892,15 +1163,24 @@ export interface FileRoutesByFullPath {
   '/driver/finish': typeof DriverFinishRoute
   '/driver/map': typeof DriverMapRoute
   '/driver/today': typeof DriverTodayRoute
+  '/logistics/at-risk': typeof LogisticsAtRiskRoute
+  '/logistics/depots': typeof LogisticsDepotsRoute
+  '/logistics/docks': typeof LogisticsDocksRoute
+  '/logistics/documents': typeof LogisticsDocumentsRoute
   '/logistics/drivers': typeof LogisticsDriversRoute
   '/logistics/ecmr': typeof LogisticsEcmrRoute
   '/logistics/fleet': typeof LogisticsFleetRouteWithChildren
+  '/logistics/hubs': typeof LogisticsHubsRoute
   '/logistics/map': typeof LogisticsMapRoute
+  '/logistics/pool': typeof LogisticsPoolRoute
+  '/logistics/reports': typeof LogisticsReportsRoute
   '/logistics/routes': typeof LogisticsRoutesRouteWithChildren
   '/logistics/settings': typeof LogisticsSettingsRoute
+  '/logistics/transfers': typeof LogisticsTransfersRoute
   '/settings/notifications': typeof SettingsNotificationsRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/supplier/dashboard': typeof SupplierDashboardRoute
+  '/supplier/finance': typeof SupplierFinanceRoute
   '/supplier/loading': typeof SupplierLoadingRouteWithChildren
   '/supplier/orders': typeof SupplierOrdersRouteWithChildren
   '/supplier/pricing': typeof SupplierPricingRouteWithChildren
@@ -913,12 +1193,21 @@ export interface FileRoutesByFullPath {
   '/notifications/': typeof NotificationsIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/workspace': typeof WorkspaceIndexRoute
+  '/admin/catalog/attributes': typeof AdminCatalogAttributesRoute
+  '/admin/companies/$companyId': typeof AdminCompaniesCompanyIdRoute
+  '/admin/disputes/$disputeId': typeof AdminDisputesDisputeIdRoute
+  '/admin/finance/commissions': typeof AdminFinanceCommissionsRoute
+  '/admin/finance/rates': typeof AdminFinanceRatesRoute
+  '/admin/finance/refunds': typeof AdminFinanceRefundsRoute
+  '/admin/finance/transfers': typeof AdminFinanceTransfersRoute
+  '/admin/risk/companies': typeof AdminRiskCompaniesRoute
   '/admin/users/$tenantId': typeof AdminUsersTenantIdRoute
   '/admin/users/verification': typeof AdminUsersVerificationRoute
   '/admin/verification/$caseId': typeof AdminVerificationCaseIdRoute
   '/auth/register/done': typeof AuthRegisterDoneRoute
   '/buyer/catalog/$masterProductId': typeof BuyerCatalogMasterProductIdRoute
   '/buyer/checkout/done': typeof BuyerCheckoutDoneRoute
+  '/buyer/claims/$disputeId': typeof BuyerClaimsDisputeIdRoute
   '/buyer/invoices/$invoiceId': typeof BuyerInvoicesInvoiceIdRoute
   '/buyer/orders/$orderId': typeof BuyerOrdersOrderIdRoute
   '/buyer/payments/return': typeof BuyerPaymentsReturnRoute
@@ -927,6 +1216,7 @@ export interface FileRoutesByFullPath {
   '/company/integrations/exports': typeof CompanyIntegrationsExportsRoute
   '/logistics/fleet/$vehicleId': typeof LogisticsFleetVehicleIdRoute
   '/logistics/fleet/new': typeof LogisticsFleetNewRoute
+  '/logistics/fleet/types': typeof LogisticsFleetTypesRoute
   '/logistics/routes/$routeId': typeof LogisticsRoutesRouteIdRoute
   '/logistics/routes/planner': typeof LogisticsRoutesPlannerRoute
   '/supplier/catalog/new': typeof SupplierCatalogNewRoute
@@ -934,6 +1224,7 @@ export interface FileRoutesByFullPath {
   '/supplier/inventory/abc-xyz': typeof SupplierInventoryAbcXyzRoute
   '/supplier/inventory/batches': typeof SupplierInventoryBatchesRouteWithChildren
   '/supplier/inventory/documents': typeof SupplierInventoryDocumentsRouteWithChildren
+  '/supplier/inventory/forecast': typeof SupplierInventoryForecastRoute
   '/supplier/inventory/map': typeof SupplierInventoryMapRoute
   '/supplier/inventory/rebalance': typeof SupplierInventoryRebalanceRoute
   '/supplier/inventory/stock': typeof SupplierInventoryStockRoute
@@ -941,14 +1232,22 @@ export interface FileRoutesByFullPath {
   '/supplier/inventory/transfers': typeof SupplierInventoryTransfersRouteWithChildren
   '/supplier/inventory/warehouses': typeof SupplierInventoryWarehousesRoute
   '/supplier/loading/$slotId': typeof SupplierLoadingSlotIdRoute
+  '/supplier/offers/$offerId': typeof SupplierOffersOfferIdRoute
   '/supplier/pricing/$contractId': typeof SupplierPricingContractIdRoute
+  '/supplier/pricing/markup': typeof SupplierPricingMarkupRoute
   '/supplier/products/$sku': typeof SupplierProductsSkuRoute
   '/supplier/products/new': typeof SupplierProductsNewRoute
+  '/supplier/profit/$orderId': typeof SupplierProfitOrderIdRoute
+  '/admin/companies/': typeof AdminCompaniesIndexRoute
+  '/admin/disputes': typeof AdminDisputesIndexRoute
+  '/admin/finance': typeof AdminFinanceIndexRoute
+  '/admin/risk': typeof AdminRiskIndexRoute
   '/admin/users/': typeof AdminUsersIndexRoute
   '/admin/verification': typeof AdminVerificationIndexRoute
   '/auth/register': typeof AuthRegisterIndexRoute
   '/buyer/catalog/': typeof BuyerCatalogIndexRoute
   '/buyer/checkout/': typeof BuyerCheckoutIndexRoute
+  '/buyer/claims/': typeof BuyerClaimsIndexRoute
   '/buyer/invoices/': typeof BuyerInvoicesIndexRoute
   '/buyer/orders/': typeof BuyerOrdersIndexRoute
   '/buyer/requests/': typeof BuyerRequestsIndexRoute
@@ -962,7 +1261,11 @@ export interface FileRoutesByFullPath {
   '/supplier/orders/': typeof SupplierOrdersIndexRoute
   '/supplier/pricing/': typeof SupplierPricingIndexRoute
   '/supplier/products/': typeof SupplierProductsIndexRoute
+  '/supplier/profit': typeof SupplierProfitIndexRoute
+  '/admin/catalog/duplicates/$pairId': typeof AdminCatalogDuplicatesPairIdRoute
   '/admin/catalog/moderation/$proposalId': typeof AdminCatalogModerationProposalIdRoute
+  '/admin/catalog/products/$id': typeof AdminCatalogProductsIdRoute
+  '/admin/risk/reviews/$reviewId': typeof AdminRiskReviewsReviewIdRoute
   '/buyer/requests/$requestId/award': typeof BuyerRequestsRequestIdAwardRoute
   '/buyer/requests/$requestId/compare': typeof BuyerRequestsRequestIdCompareRoute
   '/buyer/requests/$requestId/result': typeof BuyerRequestsRequestIdResultRoute
@@ -981,7 +1284,11 @@ export interface FileRoutesByFullPath {
   '/supplier/inventory/transfers/$id': typeof SupplierInventoryTransfersIdRoute
   '/supplier/orders/$orderId/fulfillment': typeof SupplierOrdersOrderIdFulfillmentRoute
   '/supplier/orders/$orderId/trace': typeof SupplierOrdersOrderIdTraceRoute
+  '/supplier/pricing/contracts/$contractId': typeof SupplierPricingContractsContractIdRoute
+  '/admin/catalog/duplicates': typeof AdminCatalogDuplicatesIndexRoute
   '/admin/catalog/moderation': typeof AdminCatalogModerationIndexRoute
+  '/admin/catalog/products': typeof AdminCatalogProductsIndexRoute
+  '/admin/risk/reviews': typeof AdminRiskReviewsIndexRoute
   '/buyer/requests/$requestId': typeof BuyerRequestsRequestIdIndexRoute
   '/company/integrations/$connectionId': typeof CompanyIntegrationsConnectionIdIndexRoute
   '/company/integrations/webhooks': typeof CompanyIntegrationsWebhooksIndexRoute
@@ -991,6 +1298,8 @@ export interface FileRoutesByFullPath {
   '/supplier/inventory/documents/': typeof SupplierInventoryDocumentsIndexRoute
   '/supplier/inventory/stocktakes/': typeof SupplierInventoryStocktakesIndexRoute
   '/supplier/inventory/transfers/': typeof SupplierInventoryTransfersIndexRoute
+  '/supplier/orders/$orderId': typeof SupplierOrdersOrderIdIndexRoute
+  '/supplier/pricing/contracts': typeof SupplierPricingContractsIndexRoute
   '/company/integrations/webhooks/$id/log': typeof CompanyIntegrationsWebhooksIdLogRoute
 }
 export interface FileRoutesByTo {
@@ -999,14 +1308,17 @@ export interface FileRoutesByTo {
   '/logistics': typeof LogisticsRouteRouteWithChildren
   '/supplier': typeof SupplierRouteRouteWithChildren
   '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/audit': typeof AdminAuditRoute
+  '/admin/roles': typeof AdminRolesRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/system-audit': typeof AdminSystemAuditRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/set-password': typeof AuthSetPasswordRoute
   '/buyer/cart': typeof BuyerCartRoute
-  '/buyer/claims': typeof BuyerClaimsRoute
   '/buyer/contracts': typeof BuyerContractsRoute
+  '/buyer/dashboard': typeof BuyerDashboardRoute
+  '/buyer/finance': typeof BuyerFinanceRoute
   '/buyer/settings': typeof BuyerSettingsRoute
   '/company/locations': typeof CompanyLocationsRoute
   '/company/onboarding': typeof CompanyOnboardingRoute
@@ -1018,13 +1330,22 @@ export interface FileRoutesByTo {
   '/driver/finish': typeof DriverFinishRoute
   '/driver/map': typeof DriverMapRoute
   '/driver/today': typeof DriverTodayRoute
+  '/logistics/at-risk': typeof LogisticsAtRiskRoute
+  '/logistics/depots': typeof LogisticsDepotsRoute
+  '/logistics/docks': typeof LogisticsDocksRoute
+  '/logistics/documents': typeof LogisticsDocumentsRoute
   '/logistics/drivers': typeof LogisticsDriversRoute
   '/logistics/ecmr': typeof LogisticsEcmrRoute
+  '/logistics/hubs': typeof LogisticsHubsRoute
   '/logistics/map': typeof LogisticsMapRoute
+  '/logistics/pool': typeof LogisticsPoolRoute
+  '/logistics/reports': typeof LogisticsReportsRoute
   '/logistics/settings': typeof LogisticsSettingsRoute
+  '/logistics/transfers': typeof LogisticsTransfersRoute
   '/settings/notifications': typeof SettingsNotificationsRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/supplier/dashboard': typeof SupplierDashboardRoute
+  '/supplier/finance': typeof SupplierFinanceRoute
   '/supplier/scorecard': typeof SupplierScorecardRoute
   '/supplier/settings': typeof SupplierSettingsRoute
   '/admin': typeof AdminIndexRoute
@@ -1033,12 +1354,21 @@ export interface FileRoutesByTo {
   '/notifications': typeof NotificationsIndexRoute
   '/settings': typeof SettingsIndexRoute
   '/workspace': typeof WorkspaceIndexRoute
+  '/admin/catalog/attributes': typeof AdminCatalogAttributesRoute
+  '/admin/companies/$companyId': typeof AdminCompaniesCompanyIdRoute
+  '/admin/disputes/$disputeId': typeof AdminDisputesDisputeIdRoute
+  '/admin/finance/commissions': typeof AdminFinanceCommissionsRoute
+  '/admin/finance/rates': typeof AdminFinanceRatesRoute
+  '/admin/finance/refunds': typeof AdminFinanceRefundsRoute
+  '/admin/finance/transfers': typeof AdminFinanceTransfersRoute
+  '/admin/risk/companies': typeof AdminRiskCompaniesRoute
   '/admin/users/$tenantId': typeof AdminUsersTenantIdRoute
   '/admin/users/verification': typeof AdminUsersVerificationRoute
   '/admin/verification/$caseId': typeof AdminVerificationCaseIdRoute
   '/auth/register/done': typeof AuthRegisterDoneRoute
   '/buyer/catalog/$masterProductId': typeof BuyerCatalogMasterProductIdRoute
   '/buyer/checkout/done': typeof BuyerCheckoutDoneRoute
+  '/buyer/claims/$disputeId': typeof BuyerClaimsDisputeIdRoute
   '/buyer/invoices/$invoiceId': typeof BuyerInvoicesInvoiceIdRoute
   '/buyer/orders/$orderId': typeof BuyerOrdersOrderIdRoute
   '/buyer/payments/return': typeof BuyerPaymentsReturnRoute
@@ -1047,24 +1377,34 @@ export interface FileRoutesByTo {
   '/company/integrations/exports': typeof CompanyIntegrationsExportsRoute
   '/logistics/fleet/$vehicleId': typeof LogisticsFleetVehicleIdRoute
   '/logistics/fleet/new': typeof LogisticsFleetNewRoute
+  '/logistics/fleet/types': typeof LogisticsFleetTypesRoute
   '/logistics/routes/$routeId': typeof LogisticsRoutesRouteIdRoute
   '/logistics/routes/planner': typeof LogisticsRoutesPlannerRoute
   '/supplier/catalog/new': typeof SupplierCatalogNewRoute
   '/supplier/catalog/proposals': typeof SupplierCatalogProposalsRoute
   '/supplier/inventory/abc-xyz': typeof SupplierInventoryAbcXyzRoute
+  '/supplier/inventory/forecast': typeof SupplierInventoryForecastRoute
   '/supplier/inventory/map': typeof SupplierInventoryMapRoute
   '/supplier/inventory/rebalance': typeof SupplierInventoryRebalanceRoute
   '/supplier/inventory/stock': typeof SupplierInventoryStockRoute
   '/supplier/inventory/warehouses': typeof SupplierInventoryWarehousesRoute
   '/supplier/loading/$slotId': typeof SupplierLoadingSlotIdRoute
+  '/supplier/offers/$offerId': typeof SupplierOffersOfferIdRoute
   '/supplier/pricing/$contractId': typeof SupplierPricingContractIdRoute
+  '/supplier/pricing/markup': typeof SupplierPricingMarkupRoute
   '/supplier/products/$sku': typeof SupplierProductsSkuRoute
   '/supplier/products/new': typeof SupplierProductsNewRoute
+  '/supplier/profit/$orderId': typeof SupplierProfitOrderIdRoute
+  '/admin/companies': typeof AdminCompaniesIndexRoute
+  '/admin/disputes': typeof AdminDisputesIndexRoute
+  '/admin/finance': typeof AdminFinanceIndexRoute
+  '/admin/risk': typeof AdminRiskIndexRoute
   '/admin/users': typeof AdminUsersIndexRoute
   '/admin/verification': typeof AdminVerificationIndexRoute
   '/auth/register': typeof AuthRegisterIndexRoute
   '/buyer/catalog': typeof BuyerCatalogIndexRoute
   '/buyer/checkout': typeof BuyerCheckoutIndexRoute
+  '/buyer/claims': typeof BuyerClaimsIndexRoute
   '/buyer/invoices': typeof BuyerInvoicesIndexRoute
   '/buyer/orders': typeof BuyerOrdersIndexRoute
   '/buyer/requests': typeof BuyerRequestsIndexRoute
@@ -1078,7 +1418,11 @@ export interface FileRoutesByTo {
   '/supplier/orders': typeof SupplierOrdersIndexRoute
   '/supplier/pricing': typeof SupplierPricingIndexRoute
   '/supplier/products': typeof SupplierProductsIndexRoute
+  '/supplier/profit': typeof SupplierProfitIndexRoute
+  '/admin/catalog/duplicates/$pairId': typeof AdminCatalogDuplicatesPairIdRoute
   '/admin/catalog/moderation/$proposalId': typeof AdminCatalogModerationProposalIdRoute
+  '/admin/catalog/products/$id': typeof AdminCatalogProductsIdRoute
+  '/admin/risk/reviews/$reviewId': typeof AdminRiskReviewsReviewIdRoute
   '/buyer/requests/$requestId/award': typeof BuyerRequestsRequestIdAwardRoute
   '/buyer/requests/$requestId/compare': typeof BuyerRequestsRequestIdCompareRoute
   '/buyer/requests/$requestId/result': typeof BuyerRequestsRequestIdResultRoute
@@ -1097,7 +1441,11 @@ export interface FileRoutesByTo {
   '/supplier/inventory/transfers/$id': typeof SupplierInventoryTransfersIdRoute
   '/supplier/orders/$orderId/fulfillment': typeof SupplierOrdersOrderIdFulfillmentRoute
   '/supplier/orders/$orderId/trace': typeof SupplierOrdersOrderIdTraceRoute
+  '/supplier/pricing/contracts/$contractId': typeof SupplierPricingContractsContractIdRoute
+  '/admin/catalog/duplicates': typeof AdminCatalogDuplicatesIndexRoute
   '/admin/catalog/moderation': typeof AdminCatalogModerationIndexRoute
+  '/admin/catalog/products': typeof AdminCatalogProductsIndexRoute
+  '/admin/risk/reviews': typeof AdminRiskReviewsIndexRoute
   '/buyer/requests/$requestId': typeof BuyerRequestsRequestIdIndexRoute
   '/company/integrations/$connectionId': typeof CompanyIntegrationsConnectionIdIndexRoute
   '/company/integrations/webhooks': typeof CompanyIntegrationsWebhooksIndexRoute
@@ -1107,6 +1455,8 @@ export interface FileRoutesByTo {
   '/supplier/inventory/documents': typeof SupplierInventoryDocumentsIndexRoute
   '/supplier/inventory/stocktakes': typeof SupplierInventoryStocktakesIndexRoute
   '/supplier/inventory/transfers': typeof SupplierInventoryTransfersIndexRoute
+  '/supplier/orders/$orderId': typeof SupplierOrdersOrderIdIndexRoute
+  '/supplier/pricing/contracts': typeof SupplierPricingContractsIndexRoute
   '/company/integrations/webhooks/$id/log': typeof CompanyIntegrationsWebhooksIdLogRoute
 }
 export interface FileRoutesById {
@@ -1121,6 +1471,9 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRouteRouteWithChildren
   '/supplier': typeof SupplierRouteRouteWithChildren
   '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/audit': typeof AdminAuditRoute
+  '/admin/companies': typeof AdminCompaniesRouteWithChildren
+  '/admin/roles': typeof AdminRolesRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/system-audit': typeof AdminSystemAuditRoute
   '/admin/users': typeof AdminUsersRouteWithChildren
@@ -1130,8 +1483,10 @@ export interface FileRoutesById {
   '/buyer/cart': typeof BuyerCartRoute
   '/buyer/catalog': typeof BuyerCatalogRouteWithChildren
   '/buyer/checkout': typeof BuyerCheckoutRouteWithChildren
-  '/buyer/claims': typeof BuyerClaimsRoute
+  '/buyer/claims': typeof BuyerClaimsRouteWithChildren
   '/buyer/contracts': typeof BuyerContractsRoute
+  '/buyer/dashboard': typeof BuyerDashboardRoute
+  '/buyer/finance': typeof BuyerFinanceRoute
   '/buyer/invoices': typeof BuyerInvoicesRouteWithChildren
   '/buyer/orders': typeof BuyerOrdersRouteWithChildren
   '/buyer/requests': typeof BuyerRequestsRouteWithChildren
@@ -1146,15 +1501,24 @@ export interface FileRoutesById {
   '/driver/finish': typeof DriverFinishRoute
   '/driver/map': typeof DriverMapRoute
   '/driver/today': typeof DriverTodayRoute
+  '/logistics/at-risk': typeof LogisticsAtRiskRoute
+  '/logistics/depots': typeof LogisticsDepotsRoute
+  '/logistics/docks': typeof LogisticsDocksRoute
+  '/logistics/documents': typeof LogisticsDocumentsRoute
   '/logistics/drivers': typeof LogisticsDriversRoute
   '/logistics/ecmr': typeof LogisticsEcmrRoute
   '/logistics/fleet': typeof LogisticsFleetRouteWithChildren
+  '/logistics/hubs': typeof LogisticsHubsRoute
   '/logistics/map': typeof LogisticsMapRoute
+  '/logistics/pool': typeof LogisticsPoolRoute
+  '/logistics/reports': typeof LogisticsReportsRoute
   '/logistics/routes': typeof LogisticsRoutesRouteWithChildren
   '/logistics/settings': typeof LogisticsSettingsRoute
+  '/logistics/transfers': typeof LogisticsTransfersRoute
   '/settings/notifications': typeof SettingsNotificationsRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/supplier/dashboard': typeof SupplierDashboardRoute
+  '/supplier/finance': typeof SupplierFinanceRoute
   '/supplier/loading': typeof SupplierLoadingRouteWithChildren
   '/supplier/orders': typeof SupplierOrdersRouteWithChildren
   '/supplier/pricing': typeof SupplierPricingRouteWithChildren
@@ -1167,12 +1531,21 @@ export interface FileRoutesById {
   '/notifications/': typeof NotificationsIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/workspace/': typeof WorkspaceIndexRoute
+  '/admin/catalog/attributes': typeof AdminCatalogAttributesRoute
+  '/admin/companies/$companyId': typeof AdminCompaniesCompanyIdRoute
+  '/admin/disputes/$disputeId': typeof AdminDisputesDisputeIdRoute
+  '/admin/finance/commissions': typeof AdminFinanceCommissionsRoute
+  '/admin/finance/rates': typeof AdminFinanceRatesRoute
+  '/admin/finance/refunds': typeof AdminFinanceRefundsRoute
+  '/admin/finance/transfers': typeof AdminFinanceTransfersRoute
+  '/admin/risk/companies': typeof AdminRiskCompaniesRoute
   '/admin/users/$tenantId': typeof AdminUsersTenantIdRoute
   '/admin/users/verification': typeof AdminUsersVerificationRoute
   '/admin/verification/$caseId': typeof AdminVerificationCaseIdRoute
   '/auth/register/done': typeof AuthRegisterDoneRoute
   '/buyer/catalog/$masterProductId': typeof BuyerCatalogMasterProductIdRoute
   '/buyer/checkout/done': typeof BuyerCheckoutDoneRoute
+  '/buyer/claims/$disputeId': typeof BuyerClaimsDisputeIdRoute
   '/buyer/invoices/$invoiceId': typeof BuyerInvoicesInvoiceIdRoute
   '/buyer/orders/$orderId': typeof BuyerOrdersOrderIdRoute
   '/buyer/payments/return': typeof BuyerPaymentsReturnRoute
@@ -1181,6 +1554,7 @@ export interface FileRoutesById {
   '/company/integrations/exports': typeof CompanyIntegrationsExportsRoute
   '/logistics/fleet/$vehicleId': typeof LogisticsFleetVehicleIdRoute
   '/logistics/fleet/new': typeof LogisticsFleetNewRoute
+  '/logistics/fleet/types': typeof LogisticsFleetTypesRoute
   '/logistics/routes/$routeId': typeof LogisticsRoutesRouteIdRoute
   '/logistics/routes/planner': typeof LogisticsRoutesPlannerRoute
   '/supplier/catalog/new': typeof SupplierCatalogNewRoute
@@ -1188,6 +1562,7 @@ export interface FileRoutesById {
   '/supplier/inventory/abc-xyz': typeof SupplierInventoryAbcXyzRoute
   '/supplier/inventory/batches': typeof SupplierInventoryBatchesRouteWithChildren
   '/supplier/inventory/documents': typeof SupplierInventoryDocumentsRouteWithChildren
+  '/supplier/inventory/forecast': typeof SupplierInventoryForecastRoute
   '/supplier/inventory/map': typeof SupplierInventoryMapRoute
   '/supplier/inventory/rebalance': typeof SupplierInventoryRebalanceRoute
   '/supplier/inventory/stock': typeof SupplierInventoryStockRoute
@@ -1195,14 +1570,22 @@ export interface FileRoutesById {
   '/supplier/inventory/transfers': typeof SupplierInventoryTransfersRouteWithChildren
   '/supplier/inventory/warehouses': typeof SupplierInventoryWarehousesRoute
   '/supplier/loading/$slotId': typeof SupplierLoadingSlotIdRoute
+  '/supplier/offers/$offerId': typeof SupplierOffersOfferIdRoute
   '/supplier/pricing/$contractId': typeof SupplierPricingContractIdRoute
+  '/supplier/pricing/markup': typeof SupplierPricingMarkupRoute
   '/supplier/products/$sku': typeof SupplierProductsSkuRoute
   '/supplier/products/new': typeof SupplierProductsNewRoute
+  '/supplier/profit/$orderId': typeof SupplierProfitOrderIdRoute
+  '/admin/companies/': typeof AdminCompaniesIndexRoute
+  '/admin/disputes/': typeof AdminDisputesIndexRoute
+  '/admin/finance/': typeof AdminFinanceIndexRoute
+  '/admin/risk/': typeof AdminRiskIndexRoute
   '/admin/users/': typeof AdminUsersIndexRoute
   '/admin/verification/': typeof AdminVerificationIndexRoute
   '/auth/register/': typeof AuthRegisterIndexRoute
   '/buyer/catalog/': typeof BuyerCatalogIndexRoute
   '/buyer/checkout/': typeof BuyerCheckoutIndexRoute
+  '/buyer/claims/': typeof BuyerClaimsIndexRoute
   '/buyer/invoices/': typeof BuyerInvoicesIndexRoute
   '/buyer/orders/': typeof BuyerOrdersIndexRoute
   '/buyer/requests/': typeof BuyerRequestsIndexRoute
@@ -1216,7 +1599,11 @@ export interface FileRoutesById {
   '/supplier/orders/': typeof SupplierOrdersIndexRoute
   '/supplier/pricing/': typeof SupplierPricingIndexRoute
   '/supplier/products/': typeof SupplierProductsIndexRoute
+  '/supplier/profit/': typeof SupplierProfitIndexRoute
+  '/admin/catalog/duplicates/$pairId': typeof AdminCatalogDuplicatesPairIdRoute
   '/admin/catalog/moderation/$proposalId': typeof AdminCatalogModerationProposalIdRoute
+  '/admin/catalog/products/$id': typeof AdminCatalogProductsIdRoute
+  '/admin/risk/reviews/$reviewId': typeof AdminRiskReviewsReviewIdRoute
   '/buyer/requests/$requestId/award': typeof BuyerRequestsRequestIdAwardRoute
   '/buyer/requests/$requestId/compare': typeof BuyerRequestsRequestIdCompareRoute
   '/buyer/requests/$requestId/result': typeof BuyerRequestsRequestIdResultRoute
@@ -1235,7 +1622,11 @@ export interface FileRoutesById {
   '/supplier/inventory/transfers/$id': typeof SupplierInventoryTransfersIdRoute
   '/supplier/orders/$orderId/fulfillment': typeof SupplierOrdersOrderIdFulfillmentRoute
   '/supplier/orders/$orderId/trace': typeof SupplierOrdersOrderIdTraceRoute
+  '/supplier/pricing/contracts/$contractId': typeof SupplierPricingContractsContractIdRoute
+  '/admin/catalog/duplicates/': typeof AdminCatalogDuplicatesIndexRoute
   '/admin/catalog/moderation/': typeof AdminCatalogModerationIndexRoute
+  '/admin/catalog/products/': typeof AdminCatalogProductsIndexRoute
+  '/admin/risk/reviews/': typeof AdminRiskReviewsIndexRoute
   '/buyer/requests/$requestId/': typeof BuyerRequestsRequestIdIndexRoute
   '/company/integrations/$connectionId/': typeof CompanyIntegrationsConnectionIdIndexRoute
   '/company/integrations/webhooks/': typeof CompanyIntegrationsWebhooksIndexRoute
@@ -1245,6 +1636,8 @@ export interface FileRoutesById {
   '/supplier/inventory/documents/': typeof SupplierInventoryDocumentsIndexRoute
   '/supplier/inventory/stocktakes/': typeof SupplierInventoryStocktakesIndexRoute
   '/supplier/inventory/transfers/': typeof SupplierInventoryTransfersIndexRoute
+  '/supplier/orders/$orderId/': typeof SupplierOrdersOrderIdIndexRoute
+  '/supplier/pricing/contracts/': typeof SupplierPricingContractsIndexRoute
   '/company/integrations/webhooks/$id/log': typeof CompanyIntegrationsWebhooksIdLogRoute
 }
 export interface FileRouteTypes {
@@ -1260,6 +1653,9 @@ export interface FileRouteTypes {
     | '/settings'
     | '/supplier'
     | '/admin/analytics'
+    | '/admin/audit'
+    | '/admin/companies'
+    | '/admin/roles'
     | '/admin/settings'
     | '/admin/system-audit'
     | '/admin/users'
@@ -1271,6 +1667,8 @@ export interface FileRouteTypes {
     | '/buyer/checkout'
     | '/buyer/claims'
     | '/buyer/contracts'
+    | '/buyer/dashboard'
+    | '/buyer/finance'
     | '/buyer/invoices'
     | '/buyer/orders'
     | '/buyer/requests'
@@ -1285,15 +1683,24 @@ export interface FileRouteTypes {
     | '/driver/finish'
     | '/driver/map'
     | '/driver/today'
+    | '/logistics/at-risk'
+    | '/logistics/depots'
+    | '/logistics/docks'
+    | '/logistics/documents'
     | '/logistics/drivers'
     | '/logistics/ecmr'
     | '/logistics/fleet'
+    | '/logistics/hubs'
     | '/logistics/map'
+    | '/logistics/pool'
+    | '/logistics/reports'
     | '/logistics/routes'
     | '/logistics/settings'
+    | '/logistics/transfers'
     | '/settings/notifications'
     | '/settings/profile'
     | '/supplier/dashboard'
+    | '/supplier/finance'
     | '/supplier/loading'
     | '/supplier/orders'
     | '/supplier/pricing'
@@ -1306,12 +1713,21 @@ export interface FileRouteTypes {
     | '/notifications/'
     | '/settings/'
     | '/workspace'
+    | '/admin/catalog/attributes'
+    | '/admin/companies/$companyId'
+    | '/admin/disputes/$disputeId'
+    | '/admin/finance/commissions'
+    | '/admin/finance/rates'
+    | '/admin/finance/refunds'
+    | '/admin/finance/transfers'
+    | '/admin/risk/companies'
     | '/admin/users/$tenantId'
     | '/admin/users/verification'
     | '/admin/verification/$caseId'
     | '/auth/register/done'
     | '/buyer/catalog/$masterProductId'
     | '/buyer/checkout/done'
+    | '/buyer/claims/$disputeId'
     | '/buyer/invoices/$invoiceId'
     | '/buyer/orders/$orderId'
     | '/buyer/payments/return'
@@ -1320,6 +1736,7 @@ export interface FileRouteTypes {
     | '/company/integrations/exports'
     | '/logistics/fleet/$vehicleId'
     | '/logistics/fleet/new'
+    | '/logistics/fleet/types'
     | '/logistics/routes/$routeId'
     | '/logistics/routes/planner'
     | '/supplier/catalog/new'
@@ -1327,6 +1744,7 @@ export interface FileRouteTypes {
     | '/supplier/inventory/abc-xyz'
     | '/supplier/inventory/batches'
     | '/supplier/inventory/documents'
+    | '/supplier/inventory/forecast'
     | '/supplier/inventory/map'
     | '/supplier/inventory/rebalance'
     | '/supplier/inventory/stock'
@@ -1334,14 +1752,22 @@ export interface FileRouteTypes {
     | '/supplier/inventory/transfers'
     | '/supplier/inventory/warehouses'
     | '/supplier/loading/$slotId'
+    | '/supplier/offers/$offerId'
     | '/supplier/pricing/$contractId'
+    | '/supplier/pricing/markup'
     | '/supplier/products/$sku'
     | '/supplier/products/new'
+    | '/supplier/profit/$orderId'
+    | '/admin/companies/'
+    | '/admin/disputes'
+    | '/admin/finance'
+    | '/admin/risk'
     | '/admin/users/'
     | '/admin/verification'
     | '/auth/register'
     | '/buyer/catalog/'
     | '/buyer/checkout/'
+    | '/buyer/claims/'
     | '/buyer/invoices/'
     | '/buyer/orders/'
     | '/buyer/requests/'
@@ -1355,7 +1781,11 @@ export interface FileRouteTypes {
     | '/supplier/orders/'
     | '/supplier/pricing/'
     | '/supplier/products/'
+    | '/supplier/profit'
+    | '/admin/catalog/duplicates/$pairId'
     | '/admin/catalog/moderation/$proposalId'
+    | '/admin/catalog/products/$id'
+    | '/admin/risk/reviews/$reviewId'
     | '/buyer/requests/$requestId/award'
     | '/buyer/requests/$requestId/compare'
     | '/buyer/requests/$requestId/result'
@@ -1374,7 +1804,11 @@ export interface FileRouteTypes {
     | '/supplier/inventory/transfers/$id'
     | '/supplier/orders/$orderId/fulfillment'
     | '/supplier/orders/$orderId/trace'
+    | '/supplier/pricing/contracts/$contractId'
+    | '/admin/catalog/duplicates'
     | '/admin/catalog/moderation'
+    | '/admin/catalog/products'
+    | '/admin/risk/reviews'
     | '/buyer/requests/$requestId'
     | '/company/integrations/$connectionId'
     | '/company/integrations/webhooks'
@@ -1384,6 +1818,8 @@ export interface FileRouteTypes {
     | '/supplier/inventory/documents/'
     | '/supplier/inventory/stocktakes/'
     | '/supplier/inventory/transfers/'
+    | '/supplier/orders/$orderId'
+    | '/supplier/pricing/contracts'
     | '/company/integrations/webhooks/$id/log'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -1392,14 +1828,17 @@ export interface FileRouteTypes {
     | '/logistics'
     | '/supplier'
     | '/admin/analytics'
+    | '/admin/audit'
+    | '/admin/roles'
     | '/admin/settings'
     | '/admin/system-audit'
     | '/auth/callback'
     | '/auth/login'
     | '/auth/set-password'
     | '/buyer/cart'
-    | '/buyer/claims'
     | '/buyer/contracts'
+    | '/buyer/dashboard'
+    | '/buyer/finance'
     | '/buyer/settings'
     | '/company/locations'
     | '/company/onboarding'
@@ -1411,13 +1850,22 @@ export interface FileRouteTypes {
     | '/driver/finish'
     | '/driver/map'
     | '/driver/today'
+    | '/logistics/at-risk'
+    | '/logistics/depots'
+    | '/logistics/docks'
+    | '/logistics/documents'
     | '/logistics/drivers'
     | '/logistics/ecmr'
+    | '/logistics/hubs'
     | '/logistics/map'
+    | '/logistics/pool'
+    | '/logistics/reports'
     | '/logistics/settings'
+    | '/logistics/transfers'
     | '/settings/notifications'
     | '/settings/profile'
     | '/supplier/dashboard'
+    | '/supplier/finance'
     | '/supplier/scorecard'
     | '/supplier/settings'
     | '/admin'
@@ -1426,12 +1874,21 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/settings'
     | '/workspace'
+    | '/admin/catalog/attributes'
+    | '/admin/companies/$companyId'
+    | '/admin/disputes/$disputeId'
+    | '/admin/finance/commissions'
+    | '/admin/finance/rates'
+    | '/admin/finance/refunds'
+    | '/admin/finance/transfers'
+    | '/admin/risk/companies'
     | '/admin/users/$tenantId'
     | '/admin/users/verification'
     | '/admin/verification/$caseId'
     | '/auth/register/done'
     | '/buyer/catalog/$masterProductId'
     | '/buyer/checkout/done'
+    | '/buyer/claims/$disputeId'
     | '/buyer/invoices/$invoiceId'
     | '/buyer/orders/$orderId'
     | '/buyer/payments/return'
@@ -1440,24 +1897,34 @@ export interface FileRouteTypes {
     | '/company/integrations/exports'
     | '/logistics/fleet/$vehicleId'
     | '/logistics/fleet/new'
+    | '/logistics/fleet/types'
     | '/logistics/routes/$routeId'
     | '/logistics/routes/planner'
     | '/supplier/catalog/new'
     | '/supplier/catalog/proposals'
     | '/supplier/inventory/abc-xyz'
+    | '/supplier/inventory/forecast'
     | '/supplier/inventory/map'
     | '/supplier/inventory/rebalance'
     | '/supplier/inventory/stock'
     | '/supplier/inventory/warehouses'
     | '/supplier/loading/$slotId'
+    | '/supplier/offers/$offerId'
     | '/supplier/pricing/$contractId'
+    | '/supplier/pricing/markup'
     | '/supplier/products/$sku'
     | '/supplier/products/new'
+    | '/supplier/profit/$orderId'
+    | '/admin/companies'
+    | '/admin/disputes'
+    | '/admin/finance'
+    | '/admin/risk'
     | '/admin/users'
     | '/admin/verification'
     | '/auth/register'
     | '/buyer/catalog'
     | '/buyer/checkout'
+    | '/buyer/claims'
     | '/buyer/invoices'
     | '/buyer/orders'
     | '/buyer/requests'
@@ -1471,7 +1938,11 @@ export interface FileRouteTypes {
     | '/supplier/orders'
     | '/supplier/pricing'
     | '/supplier/products'
+    | '/supplier/profit'
+    | '/admin/catalog/duplicates/$pairId'
     | '/admin/catalog/moderation/$proposalId'
+    | '/admin/catalog/products/$id'
+    | '/admin/risk/reviews/$reviewId'
     | '/buyer/requests/$requestId/award'
     | '/buyer/requests/$requestId/compare'
     | '/buyer/requests/$requestId/result'
@@ -1490,7 +1961,11 @@ export interface FileRouteTypes {
     | '/supplier/inventory/transfers/$id'
     | '/supplier/orders/$orderId/fulfillment'
     | '/supplier/orders/$orderId/trace'
+    | '/supplier/pricing/contracts/$contractId'
+    | '/admin/catalog/duplicates'
     | '/admin/catalog/moderation'
+    | '/admin/catalog/products'
+    | '/admin/risk/reviews'
     | '/buyer/requests/$requestId'
     | '/company/integrations/$connectionId'
     | '/company/integrations/webhooks'
@@ -1500,6 +1975,8 @@ export interface FileRouteTypes {
     | '/supplier/inventory/documents'
     | '/supplier/inventory/stocktakes'
     | '/supplier/inventory/transfers'
+    | '/supplier/orders/$orderId'
+    | '/supplier/pricing/contracts'
     | '/company/integrations/webhooks/$id/log'
   id:
     | '__root__'
@@ -1513,6 +1990,9 @@ export interface FileRouteTypes {
     | '/settings'
     | '/supplier'
     | '/admin/analytics'
+    | '/admin/audit'
+    | '/admin/companies'
+    | '/admin/roles'
     | '/admin/settings'
     | '/admin/system-audit'
     | '/admin/users'
@@ -1524,6 +2004,8 @@ export interface FileRouteTypes {
     | '/buyer/checkout'
     | '/buyer/claims'
     | '/buyer/contracts'
+    | '/buyer/dashboard'
+    | '/buyer/finance'
     | '/buyer/invoices'
     | '/buyer/orders'
     | '/buyer/requests'
@@ -1538,15 +2020,24 @@ export interface FileRouteTypes {
     | '/driver/finish'
     | '/driver/map'
     | '/driver/today'
+    | '/logistics/at-risk'
+    | '/logistics/depots'
+    | '/logistics/docks'
+    | '/logistics/documents'
     | '/logistics/drivers'
     | '/logistics/ecmr'
     | '/logistics/fleet'
+    | '/logistics/hubs'
     | '/logistics/map'
+    | '/logistics/pool'
+    | '/logistics/reports'
     | '/logistics/routes'
     | '/logistics/settings'
+    | '/logistics/transfers'
     | '/settings/notifications'
     | '/settings/profile'
     | '/supplier/dashboard'
+    | '/supplier/finance'
     | '/supplier/loading'
     | '/supplier/orders'
     | '/supplier/pricing'
@@ -1559,12 +2050,21 @@ export interface FileRouteTypes {
     | '/notifications/'
     | '/settings/'
     | '/workspace/'
+    | '/admin/catalog/attributes'
+    | '/admin/companies/$companyId'
+    | '/admin/disputes/$disputeId'
+    | '/admin/finance/commissions'
+    | '/admin/finance/rates'
+    | '/admin/finance/refunds'
+    | '/admin/finance/transfers'
+    | '/admin/risk/companies'
     | '/admin/users/$tenantId'
     | '/admin/users/verification'
     | '/admin/verification/$caseId'
     | '/auth/register/done'
     | '/buyer/catalog/$masterProductId'
     | '/buyer/checkout/done'
+    | '/buyer/claims/$disputeId'
     | '/buyer/invoices/$invoiceId'
     | '/buyer/orders/$orderId'
     | '/buyer/payments/return'
@@ -1573,6 +2073,7 @@ export interface FileRouteTypes {
     | '/company/integrations/exports'
     | '/logistics/fleet/$vehicleId'
     | '/logistics/fleet/new'
+    | '/logistics/fleet/types'
     | '/logistics/routes/$routeId'
     | '/logistics/routes/planner'
     | '/supplier/catalog/new'
@@ -1580,6 +2081,7 @@ export interface FileRouteTypes {
     | '/supplier/inventory/abc-xyz'
     | '/supplier/inventory/batches'
     | '/supplier/inventory/documents'
+    | '/supplier/inventory/forecast'
     | '/supplier/inventory/map'
     | '/supplier/inventory/rebalance'
     | '/supplier/inventory/stock'
@@ -1587,14 +2089,22 @@ export interface FileRouteTypes {
     | '/supplier/inventory/transfers'
     | '/supplier/inventory/warehouses'
     | '/supplier/loading/$slotId'
+    | '/supplier/offers/$offerId'
     | '/supplier/pricing/$contractId'
+    | '/supplier/pricing/markup'
     | '/supplier/products/$sku'
     | '/supplier/products/new'
+    | '/supplier/profit/$orderId'
+    | '/admin/companies/'
+    | '/admin/disputes/'
+    | '/admin/finance/'
+    | '/admin/risk/'
     | '/admin/users/'
     | '/admin/verification/'
     | '/auth/register/'
     | '/buyer/catalog/'
     | '/buyer/checkout/'
+    | '/buyer/claims/'
     | '/buyer/invoices/'
     | '/buyer/orders/'
     | '/buyer/requests/'
@@ -1608,7 +2118,11 @@ export interface FileRouteTypes {
     | '/supplier/orders/'
     | '/supplier/pricing/'
     | '/supplier/products/'
+    | '/supplier/profit/'
+    | '/admin/catalog/duplicates/$pairId'
     | '/admin/catalog/moderation/$proposalId'
+    | '/admin/catalog/products/$id'
+    | '/admin/risk/reviews/$reviewId'
     | '/buyer/requests/$requestId/award'
     | '/buyer/requests/$requestId/compare'
     | '/buyer/requests/$requestId/result'
@@ -1627,7 +2141,11 @@ export interface FileRouteTypes {
     | '/supplier/inventory/transfers/$id'
     | '/supplier/orders/$orderId/fulfillment'
     | '/supplier/orders/$orderId/trace'
+    | '/supplier/pricing/contracts/$contractId'
+    | '/admin/catalog/duplicates/'
     | '/admin/catalog/moderation/'
+    | '/admin/catalog/products/'
+    | '/admin/risk/reviews/'
     | '/buyer/requests/$requestId/'
     | '/company/integrations/$connectionId/'
     | '/company/integrations/webhooks/'
@@ -1637,6 +2155,8 @@ export interface FileRouteTypes {
     | '/supplier/inventory/documents/'
     | '/supplier/inventory/stocktakes/'
     | '/supplier/inventory/transfers/'
+    | '/supplier/orders/$orderId/'
+    | '/supplier/pricing/contracts/'
     | '/company/integrations/webhooks/$id/log'
   fileRoutesById: FileRoutesById
 }
@@ -1809,6 +2329,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SupplierLoadingRouteImport
       parentRoute: typeof SupplierRouteRoute
     }
+    '/supplier/finance': {
+      id: '/supplier/finance'
+      path: '/finance'
+      fullPath: '/supplier/finance'
+      preLoaderRoute: typeof SupplierFinanceRouteImport
+      parentRoute: typeof SupplierRouteRoute
+    }
     '/supplier/dashboard': {
       id: '/supplier/dashboard'
       path: '/dashboard'
@@ -1830,6 +2357,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsNotificationsRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
+    '/logistics/transfers': {
+      id: '/logistics/transfers'
+      path: '/transfers'
+      fullPath: '/logistics/transfers'
+      preLoaderRoute: typeof LogisticsTransfersRouteImport
+      parentRoute: typeof LogisticsRouteRoute
+    }
     '/logistics/settings': {
       id: '/logistics/settings'
       path: '/settings'
@@ -1844,11 +2378,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LogisticsRoutesRouteImport
       parentRoute: typeof LogisticsRouteRoute
     }
+    '/logistics/reports': {
+      id: '/logistics/reports'
+      path: '/reports'
+      fullPath: '/logistics/reports'
+      preLoaderRoute: typeof LogisticsReportsRouteImport
+      parentRoute: typeof LogisticsRouteRoute
+    }
+    '/logistics/pool': {
+      id: '/logistics/pool'
+      path: '/pool'
+      fullPath: '/logistics/pool'
+      preLoaderRoute: typeof LogisticsPoolRouteImport
+      parentRoute: typeof LogisticsRouteRoute
+    }
     '/logistics/map': {
       id: '/logistics/map'
       path: '/map'
       fullPath: '/logistics/map'
       preLoaderRoute: typeof LogisticsMapRouteImport
+      parentRoute: typeof LogisticsRouteRoute
+    }
+    '/logistics/hubs': {
+      id: '/logistics/hubs'
+      path: '/hubs'
+      fullPath: '/logistics/hubs'
+      preLoaderRoute: typeof LogisticsHubsRouteImport
       parentRoute: typeof LogisticsRouteRoute
     }
     '/logistics/fleet': {
@@ -1870,6 +2425,34 @@ declare module '@tanstack/react-router' {
       path: '/drivers'
       fullPath: '/logistics/drivers'
       preLoaderRoute: typeof LogisticsDriversRouteImport
+      parentRoute: typeof LogisticsRouteRoute
+    }
+    '/logistics/documents': {
+      id: '/logistics/documents'
+      path: '/documents'
+      fullPath: '/logistics/documents'
+      preLoaderRoute: typeof LogisticsDocumentsRouteImport
+      parentRoute: typeof LogisticsRouteRoute
+    }
+    '/logistics/docks': {
+      id: '/logistics/docks'
+      path: '/docks'
+      fullPath: '/logistics/docks'
+      preLoaderRoute: typeof LogisticsDocksRouteImport
+      parentRoute: typeof LogisticsRouteRoute
+    }
+    '/logistics/depots': {
+      id: '/logistics/depots'
+      path: '/depots'
+      fullPath: '/logistics/depots'
+      preLoaderRoute: typeof LogisticsDepotsRouteImport
+      parentRoute: typeof LogisticsRouteRoute
+    }
+    '/logistics/at-risk': {
+      id: '/logistics/at-risk'
+      path: '/at-risk'
+      fullPath: '/logistics/at-risk'
+      preLoaderRoute: typeof LogisticsAtRiskRouteImport
       parentRoute: typeof LogisticsRouteRoute
     }
     '/driver/today': {
@@ -1970,6 +2553,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BuyerInvoicesRouteImport
       parentRoute: typeof BuyerRouteRoute
     }
+    '/buyer/finance': {
+      id: '/buyer/finance'
+      path: '/finance'
+      fullPath: '/buyer/finance'
+      preLoaderRoute: typeof BuyerFinanceRouteImport
+      parentRoute: typeof BuyerRouteRoute
+    }
+    '/buyer/dashboard': {
+      id: '/buyer/dashboard'
+      path: '/dashboard'
+      fullPath: '/buyer/dashboard'
+      preLoaderRoute: typeof BuyerDashboardRouteImport
+      parentRoute: typeof BuyerRouteRoute
+    }
     '/buyer/contracts': {
       id: '/buyer/contracts'
       path: '/contracts'
@@ -2047,12 +2644,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSettingsRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/roles': {
+      id: '/admin/roles'
+      path: '/roles'
+      fullPath: '/admin/roles'
+      preLoaderRoute: typeof AdminRolesRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/companies': {
+      id: '/admin/companies'
+      path: '/companies'
+      fullPath: '/admin/companies'
+      preLoaderRoute: typeof AdminCompaniesRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/audit': {
+      id: '/admin/audit'
+      path: '/audit'
+      fullPath: '/admin/audit'
+      preLoaderRoute: typeof AdminAuditRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/analytics': {
       id: '/admin/analytics'
       path: '/analytics'
       fullPath: '/admin/analytics'
       preLoaderRoute: typeof AdminAnalyticsRouteImport
       parentRoute: typeof AdminRouteRoute
+    }
+    '/supplier/profit/': {
+      id: '/supplier/profit/'
+      path: '/profit'
+      fullPath: '/supplier/profit'
+      preLoaderRoute: typeof SupplierProfitIndexRouteImport
+      parentRoute: typeof SupplierRouteRoute
     }
     '/supplier/products/': {
       id: '/supplier/products/'
@@ -2145,6 +2770,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BuyerInvoicesIndexRouteImport
       parentRoute: typeof BuyerInvoicesRoute
     }
+    '/buyer/claims/': {
+      id: '/buyer/claims/'
+      path: '/'
+      fullPath: '/buyer/claims/'
+      preLoaderRoute: typeof BuyerClaimsIndexRouteImport
+      parentRoute: typeof BuyerClaimsRoute
+    }
     '/buyer/checkout/': {
       id: '/buyer/checkout/'
       path: '/'
@@ -2180,6 +2812,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminUsersIndexRouteImport
       parentRoute: typeof AdminUsersRoute
     }
+    '/admin/risk/': {
+      id: '/admin/risk/'
+      path: '/risk'
+      fullPath: '/admin/risk'
+      preLoaderRoute: typeof AdminRiskIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/finance/': {
+      id: '/admin/finance/'
+      path: '/finance'
+      fullPath: '/admin/finance'
+      preLoaderRoute: typeof AdminFinanceIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/disputes/': {
+      id: '/admin/disputes/'
+      path: '/disputes'
+      fullPath: '/admin/disputes'
+      preLoaderRoute: typeof AdminDisputesIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/companies/': {
+      id: '/admin/companies/'
+      path: '/'
+      fullPath: '/admin/companies/'
+      preLoaderRoute: typeof AdminCompaniesIndexRouteImport
+      parentRoute: typeof AdminCompaniesRoute
+    }
+    '/supplier/profit/$orderId': {
+      id: '/supplier/profit/$orderId'
+      path: '/profit/$orderId'
+      fullPath: '/supplier/profit/$orderId'
+      preLoaderRoute: typeof SupplierProfitOrderIdRouteImport
+      parentRoute: typeof SupplierRouteRoute
+    }
     '/supplier/products/new': {
       id: '/supplier/products/new'
       path: '/new'
@@ -2194,12 +2861,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SupplierProductsSkuRouteImport
       parentRoute: typeof SupplierProductsRoute
     }
+    '/supplier/pricing/markup': {
+      id: '/supplier/pricing/markup'
+      path: '/markup'
+      fullPath: '/supplier/pricing/markup'
+      preLoaderRoute: typeof SupplierPricingMarkupRouteImport
+      parentRoute: typeof SupplierPricingRoute
+    }
     '/supplier/pricing/$contractId': {
       id: '/supplier/pricing/$contractId'
       path: '/$contractId'
       fullPath: '/supplier/pricing/$contractId'
       preLoaderRoute: typeof SupplierPricingContractIdRouteImport
       parentRoute: typeof SupplierPricingRoute
+    }
+    '/supplier/offers/$offerId': {
+      id: '/supplier/offers/$offerId'
+      path: '/offers/$offerId'
+      fullPath: '/supplier/offers/$offerId'
+      preLoaderRoute: typeof SupplierOffersOfferIdRouteImport
+      parentRoute: typeof SupplierRouteRoute
     }
     '/supplier/loading/$slotId': {
       id: '/supplier/loading/$slotId'
@@ -2250,6 +2931,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SupplierInventoryMapRouteImport
       parentRoute: typeof SupplierRouteRoute
     }
+    '/supplier/inventory/forecast': {
+      id: '/supplier/inventory/forecast'
+      path: '/inventory/forecast'
+      fullPath: '/supplier/inventory/forecast'
+      preLoaderRoute: typeof SupplierInventoryForecastRouteImport
+      parentRoute: typeof SupplierRouteRoute
+    }
     '/supplier/inventory/documents': {
       id: '/supplier/inventory/documents'
       path: '/inventory/documents'
@@ -2298,6 +2986,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/logistics/routes/$routeId'
       preLoaderRoute: typeof LogisticsRoutesRouteIdRouteImport
       parentRoute: typeof LogisticsRoutesRoute
+    }
+    '/logistics/fleet/types': {
+      id: '/logistics/fleet/types'
+      path: '/types'
+      fullPath: '/logistics/fleet/types'
+      preLoaderRoute: typeof LogisticsFleetTypesRouteImport
+      parentRoute: typeof LogisticsFleetRoute
     }
     '/logistics/fleet/new': {
       id: '/logistics/fleet/new'
@@ -2355,6 +3050,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BuyerInvoicesInvoiceIdRouteImport
       parentRoute: typeof BuyerInvoicesRoute
     }
+    '/buyer/claims/$disputeId': {
+      id: '/buyer/claims/$disputeId'
+      path: '/$disputeId'
+      fullPath: '/buyer/claims/$disputeId'
+      preLoaderRoute: typeof BuyerClaimsDisputeIdRouteImport
+      parentRoute: typeof BuyerClaimsRoute
+    }
     '/buyer/checkout/done': {
       id: '/buyer/checkout/done'
       path: '/done'
@@ -2396,6 +3098,76 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/users/$tenantId'
       preLoaderRoute: typeof AdminUsersTenantIdRouteImport
       parentRoute: typeof AdminUsersRoute
+    }
+    '/admin/risk/companies': {
+      id: '/admin/risk/companies'
+      path: '/risk/companies'
+      fullPath: '/admin/risk/companies'
+      preLoaderRoute: typeof AdminRiskCompaniesRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/finance/transfers': {
+      id: '/admin/finance/transfers'
+      path: '/finance/transfers'
+      fullPath: '/admin/finance/transfers'
+      preLoaderRoute: typeof AdminFinanceTransfersRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/finance/refunds': {
+      id: '/admin/finance/refunds'
+      path: '/finance/refunds'
+      fullPath: '/admin/finance/refunds'
+      preLoaderRoute: typeof AdminFinanceRefundsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/finance/rates': {
+      id: '/admin/finance/rates'
+      path: '/finance/rates'
+      fullPath: '/admin/finance/rates'
+      preLoaderRoute: typeof AdminFinanceRatesRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/finance/commissions': {
+      id: '/admin/finance/commissions'
+      path: '/finance/commissions'
+      fullPath: '/admin/finance/commissions'
+      preLoaderRoute: typeof AdminFinanceCommissionsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/disputes/$disputeId': {
+      id: '/admin/disputes/$disputeId'
+      path: '/disputes/$disputeId'
+      fullPath: '/admin/disputes/$disputeId'
+      preLoaderRoute: typeof AdminDisputesDisputeIdRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/companies/$companyId': {
+      id: '/admin/companies/$companyId'
+      path: '/$companyId'
+      fullPath: '/admin/companies/$companyId'
+      preLoaderRoute: typeof AdminCompaniesCompanyIdRouteImport
+      parentRoute: typeof AdminCompaniesRoute
+    }
+    '/admin/catalog/attributes': {
+      id: '/admin/catalog/attributes'
+      path: '/catalog/attributes'
+      fullPath: '/admin/catalog/attributes'
+      preLoaderRoute: typeof AdminCatalogAttributesRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/supplier/pricing/contracts/': {
+      id: '/supplier/pricing/contracts/'
+      path: '/contracts'
+      fullPath: '/supplier/pricing/contracts'
+      preLoaderRoute: typeof SupplierPricingContractsIndexRouteImport
+      parentRoute: typeof SupplierPricingRoute
+    }
+    '/supplier/orders/$orderId/': {
+      id: '/supplier/orders/$orderId/'
+      path: '/$orderId'
+      fullPath: '/supplier/orders/$orderId'
+      preLoaderRoute: typeof SupplierOrdersOrderIdIndexRouteImport
+      parentRoute: typeof SupplierOrdersRoute
     }
     '/supplier/inventory/transfers/': {
       id: '/supplier/inventory/transfers/'
@@ -2460,12 +3232,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BuyerRequestsRequestIdIndexRouteImport
       parentRoute: typeof BuyerRequestsRoute
     }
+    '/admin/risk/reviews/': {
+      id: '/admin/risk/reviews/'
+      path: '/risk/reviews'
+      fullPath: '/admin/risk/reviews'
+      preLoaderRoute: typeof AdminRiskReviewsIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/catalog/products/': {
+      id: '/admin/catalog/products/'
+      path: '/catalog/products'
+      fullPath: '/admin/catalog/products'
+      preLoaderRoute: typeof AdminCatalogProductsIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/catalog/moderation/': {
       id: '/admin/catalog/moderation/'
       path: '/catalog/moderation'
       fullPath: '/admin/catalog/moderation'
       preLoaderRoute: typeof AdminCatalogModerationIndexRouteImport
       parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/catalog/duplicates/': {
+      id: '/admin/catalog/duplicates/'
+      path: '/catalog/duplicates'
+      fullPath: '/admin/catalog/duplicates'
+      preLoaderRoute: typeof AdminCatalogDuplicatesIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/supplier/pricing/contracts/$contractId': {
+      id: '/supplier/pricing/contracts/$contractId'
+      path: '/contracts/$contractId'
+      fullPath: '/supplier/pricing/contracts/$contractId'
+      preLoaderRoute: typeof SupplierPricingContractsContractIdRouteImport
+      parentRoute: typeof SupplierPricingRoute
     }
     '/supplier/orders/$orderId/trace': {
       id: '/supplier/orders/$orderId/trace'
@@ -2593,11 +3393,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BuyerRequestsRequestIdAwardRouteImport
       parentRoute: typeof BuyerRequestsRoute
     }
+    '/admin/risk/reviews/$reviewId': {
+      id: '/admin/risk/reviews/$reviewId'
+      path: '/risk/reviews/$reviewId'
+      fullPath: '/admin/risk/reviews/$reviewId'
+      preLoaderRoute: typeof AdminRiskReviewsReviewIdRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/catalog/products/$id': {
+      id: '/admin/catalog/products/$id'
+      path: '/catalog/products/$id'
+      fullPath: '/admin/catalog/products/$id'
+      preLoaderRoute: typeof AdminCatalogProductsIdRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/catalog/moderation/$proposalId': {
       id: '/admin/catalog/moderation/$proposalId'
       path: '/catalog/moderation/$proposalId'
       fullPath: '/admin/catalog/moderation/$proposalId'
       preLoaderRoute: typeof AdminCatalogModerationProposalIdRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/catalog/duplicates/$pairId': {
+      id: '/admin/catalog/duplicates/$pairId'
+      path: '/catalog/duplicates/$pairId'
+      fullPath: '/admin/catalog/duplicates/$pairId'
+      preLoaderRoute: typeof AdminCatalogDuplicatesPairIdRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/company/integrations/webhooks/$id/log': {
@@ -2609,6 +3430,20 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface AdminCompaniesRouteChildren {
+  AdminCompaniesCompanyIdRoute: typeof AdminCompaniesCompanyIdRoute
+  AdminCompaniesIndexRoute: typeof AdminCompaniesIndexRoute
+}
+
+const AdminCompaniesRouteChildren: AdminCompaniesRouteChildren = {
+  AdminCompaniesCompanyIdRoute: AdminCompaniesCompanyIdRoute,
+  AdminCompaniesIndexRoute: AdminCompaniesIndexRoute,
+}
+
+const AdminCompaniesRouteWithChildren = AdminCompaniesRoute._addFileChildren(
+  AdminCompaniesRouteChildren,
+)
 
 interface AdminUsersRouteChildren {
   AdminUsersTenantIdRoute: typeof AdminUsersTenantIdRoute
@@ -2628,26 +3463,64 @@ const AdminUsersRouteWithChildren = AdminUsersRoute._addFileChildren(
 
 interface AdminRouteRouteChildren {
   AdminAnalyticsRoute: typeof AdminAnalyticsRoute
+  AdminAuditRoute: typeof AdminAuditRoute
+  AdminCompaniesRoute: typeof AdminCompaniesRouteWithChildren
+  AdminRolesRoute: typeof AdminRolesRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminSystemAuditRoute: typeof AdminSystemAuditRoute
   AdminUsersRoute: typeof AdminUsersRouteWithChildren
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminCatalogAttributesRoute: typeof AdminCatalogAttributesRoute
+  AdminDisputesDisputeIdRoute: typeof AdminDisputesDisputeIdRoute
+  AdminFinanceCommissionsRoute: typeof AdminFinanceCommissionsRoute
+  AdminFinanceRatesRoute: typeof AdminFinanceRatesRoute
+  AdminFinanceRefundsRoute: typeof AdminFinanceRefundsRoute
+  AdminFinanceTransfersRoute: typeof AdminFinanceTransfersRoute
+  AdminRiskCompaniesRoute: typeof AdminRiskCompaniesRoute
   AdminVerificationCaseIdRoute: typeof AdminVerificationCaseIdRoute
+  AdminDisputesIndexRoute: typeof AdminDisputesIndexRoute
+  AdminFinanceIndexRoute: typeof AdminFinanceIndexRoute
+  AdminRiskIndexRoute: typeof AdminRiskIndexRoute
   AdminVerificationIndexRoute: typeof AdminVerificationIndexRoute
+  AdminCatalogDuplicatesPairIdRoute: typeof AdminCatalogDuplicatesPairIdRoute
   AdminCatalogModerationProposalIdRoute: typeof AdminCatalogModerationProposalIdRoute
+  AdminCatalogProductsIdRoute: typeof AdminCatalogProductsIdRoute
+  AdminRiskReviewsReviewIdRoute: typeof AdminRiskReviewsReviewIdRoute
+  AdminCatalogDuplicatesIndexRoute: typeof AdminCatalogDuplicatesIndexRoute
   AdminCatalogModerationIndexRoute: typeof AdminCatalogModerationIndexRoute
+  AdminCatalogProductsIndexRoute: typeof AdminCatalogProductsIndexRoute
+  AdminRiskReviewsIndexRoute: typeof AdminRiskReviewsIndexRoute
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminAnalyticsRoute: AdminAnalyticsRoute,
+  AdminAuditRoute: AdminAuditRoute,
+  AdminCompaniesRoute: AdminCompaniesRouteWithChildren,
+  AdminRolesRoute: AdminRolesRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminSystemAuditRoute: AdminSystemAuditRoute,
   AdminUsersRoute: AdminUsersRouteWithChildren,
   AdminIndexRoute: AdminIndexRoute,
+  AdminCatalogAttributesRoute: AdminCatalogAttributesRoute,
+  AdminDisputesDisputeIdRoute: AdminDisputesDisputeIdRoute,
+  AdminFinanceCommissionsRoute: AdminFinanceCommissionsRoute,
+  AdminFinanceRatesRoute: AdminFinanceRatesRoute,
+  AdminFinanceRefundsRoute: AdminFinanceRefundsRoute,
+  AdminFinanceTransfersRoute: AdminFinanceTransfersRoute,
+  AdminRiskCompaniesRoute: AdminRiskCompaniesRoute,
   AdminVerificationCaseIdRoute: AdminVerificationCaseIdRoute,
+  AdminDisputesIndexRoute: AdminDisputesIndexRoute,
+  AdminFinanceIndexRoute: AdminFinanceIndexRoute,
+  AdminRiskIndexRoute: AdminRiskIndexRoute,
   AdminVerificationIndexRoute: AdminVerificationIndexRoute,
+  AdminCatalogDuplicatesPairIdRoute: AdminCatalogDuplicatesPairIdRoute,
   AdminCatalogModerationProposalIdRoute: AdminCatalogModerationProposalIdRoute,
+  AdminCatalogProductsIdRoute: AdminCatalogProductsIdRoute,
+  AdminRiskReviewsReviewIdRoute: AdminRiskReviewsReviewIdRoute,
+  AdminCatalogDuplicatesIndexRoute: AdminCatalogDuplicatesIndexRoute,
   AdminCatalogModerationIndexRoute: AdminCatalogModerationIndexRoute,
+  AdminCatalogProductsIndexRoute: AdminCatalogProductsIndexRoute,
+  AdminRiskReviewsIndexRoute: AdminRiskReviewsIndexRoute,
 }
 
 const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
@@ -2680,6 +3553,20 @@ const BuyerCheckoutRouteChildren: BuyerCheckoutRouteChildren = {
 
 const BuyerCheckoutRouteWithChildren = BuyerCheckoutRoute._addFileChildren(
   BuyerCheckoutRouteChildren,
+)
+
+interface BuyerClaimsRouteChildren {
+  BuyerClaimsDisputeIdRoute: typeof BuyerClaimsDisputeIdRoute
+  BuyerClaimsIndexRoute: typeof BuyerClaimsIndexRoute
+}
+
+const BuyerClaimsRouteChildren: BuyerClaimsRouteChildren = {
+  BuyerClaimsDisputeIdRoute: BuyerClaimsDisputeIdRoute,
+  BuyerClaimsIndexRoute: BuyerClaimsIndexRoute,
+}
+
+const BuyerClaimsRouteWithChildren = BuyerClaimsRoute._addFileChildren(
+  BuyerClaimsRouteChildren,
 )
 
 interface BuyerInvoicesRouteChildren {
@@ -2736,8 +3623,10 @@ interface BuyerRouteRouteChildren {
   BuyerCartRoute: typeof BuyerCartRoute
   BuyerCatalogRoute: typeof BuyerCatalogRouteWithChildren
   BuyerCheckoutRoute: typeof BuyerCheckoutRouteWithChildren
-  BuyerClaimsRoute: typeof BuyerClaimsRoute
+  BuyerClaimsRoute: typeof BuyerClaimsRouteWithChildren
   BuyerContractsRoute: typeof BuyerContractsRoute
+  BuyerDashboardRoute: typeof BuyerDashboardRoute
+  BuyerFinanceRoute: typeof BuyerFinanceRoute
   BuyerInvoicesRoute: typeof BuyerInvoicesRouteWithChildren
   BuyerOrdersRoute: typeof BuyerOrdersRouteWithChildren
   BuyerRequestsRoute: typeof BuyerRequestsRouteWithChildren
@@ -2749,8 +3638,10 @@ const BuyerRouteRouteChildren: BuyerRouteRouteChildren = {
   BuyerCartRoute: BuyerCartRoute,
   BuyerCatalogRoute: BuyerCatalogRouteWithChildren,
   BuyerCheckoutRoute: BuyerCheckoutRouteWithChildren,
-  BuyerClaimsRoute: BuyerClaimsRoute,
+  BuyerClaimsRoute: BuyerClaimsRouteWithChildren,
   BuyerContractsRoute: BuyerContractsRoute,
+  BuyerDashboardRoute: BuyerDashboardRoute,
+  BuyerFinanceRoute: BuyerFinanceRoute,
   BuyerInvoicesRoute: BuyerInvoicesRouteWithChildren,
   BuyerOrdersRoute: BuyerOrdersRouteWithChildren,
   BuyerRequestsRoute: BuyerRequestsRouteWithChildren,
@@ -2829,12 +3720,14 @@ const DriverRouteRouteWithChildren = DriverRouteRoute._addFileChildren(
 interface LogisticsFleetRouteChildren {
   LogisticsFleetVehicleIdRoute: typeof LogisticsFleetVehicleIdRoute
   LogisticsFleetNewRoute: typeof LogisticsFleetNewRoute
+  LogisticsFleetTypesRoute: typeof LogisticsFleetTypesRoute
   LogisticsFleetIndexRoute: typeof LogisticsFleetIndexRoute
 }
 
 const LogisticsFleetRouteChildren: LogisticsFleetRouteChildren = {
   LogisticsFleetVehicleIdRoute: LogisticsFleetVehicleIdRoute,
   LogisticsFleetNewRoute: LogisticsFleetNewRoute,
+  LogisticsFleetTypesRoute: LogisticsFleetTypesRoute,
   LogisticsFleetIndexRoute: LogisticsFleetIndexRoute,
 }
 
@@ -2859,23 +3752,39 @@ const LogisticsRoutesRouteWithChildren = LogisticsRoutesRoute._addFileChildren(
 )
 
 interface LogisticsRouteRouteChildren {
+  LogisticsAtRiskRoute: typeof LogisticsAtRiskRoute
+  LogisticsDepotsRoute: typeof LogisticsDepotsRoute
+  LogisticsDocksRoute: typeof LogisticsDocksRoute
+  LogisticsDocumentsRoute: typeof LogisticsDocumentsRoute
   LogisticsDriversRoute: typeof LogisticsDriversRoute
   LogisticsEcmrRoute: typeof LogisticsEcmrRoute
   LogisticsFleetRoute: typeof LogisticsFleetRouteWithChildren
+  LogisticsHubsRoute: typeof LogisticsHubsRoute
   LogisticsMapRoute: typeof LogisticsMapRoute
+  LogisticsPoolRoute: typeof LogisticsPoolRoute
+  LogisticsReportsRoute: typeof LogisticsReportsRoute
   LogisticsRoutesRoute: typeof LogisticsRoutesRouteWithChildren
   LogisticsSettingsRoute: typeof LogisticsSettingsRoute
+  LogisticsTransfersRoute: typeof LogisticsTransfersRoute
   LogisticsPlannerIndexRoute: typeof LogisticsPlannerIndexRoute
   LogisticsPlannerRunsRunIdRoute: typeof LogisticsPlannerRunsRunIdRoute
 }
 
 const LogisticsRouteRouteChildren: LogisticsRouteRouteChildren = {
+  LogisticsAtRiskRoute: LogisticsAtRiskRoute,
+  LogisticsDepotsRoute: LogisticsDepotsRoute,
+  LogisticsDocksRoute: LogisticsDocksRoute,
+  LogisticsDocumentsRoute: LogisticsDocumentsRoute,
   LogisticsDriversRoute: LogisticsDriversRoute,
   LogisticsEcmrRoute: LogisticsEcmrRoute,
   LogisticsFleetRoute: LogisticsFleetRouteWithChildren,
+  LogisticsHubsRoute: LogisticsHubsRoute,
   LogisticsMapRoute: LogisticsMapRoute,
+  LogisticsPoolRoute: LogisticsPoolRoute,
+  LogisticsReportsRoute: LogisticsReportsRoute,
   LogisticsRoutesRoute: LogisticsRoutesRouteWithChildren,
   LogisticsSettingsRoute: LogisticsSettingsRoute,
+  LogisticsTransfersRoute: LogisticsTransfersRoute,
   LogisticsPlannerIndexRoute: LogisticsPlannerIndexRoute,
   LogisticsPlannerRunsRunIdRoute: LogisticsPlannerRunsRunIdRoute,
 }
@@ -2929,12 +3838,14 @@ interface SupplierOrdersRouteChildren {
   SupplierOrdersIndexRoute: typeof SupplierOrdersIndexRoute
   SupplierOrdersOrderIdFulfillmentRoute: typeof SupplierOrdersOrderIdFulfillmentRoute
   SupplierOrdersOrderIdTraceRoute: typeof SupplierOrdersOrderIdTraceRoute
+  SupplierOrdersOrderIdIndexRoute: typeof SupplierOrdersOrderIdIndexRoute
 }
 
 const SupplierOrdersRouteChildren: SupplierOrdersRouteChildren = {
   SupplierOrdersIndexRoute: SupplierOrdersIndexRoute,
   SupplierOrdersOrderIdFulfillmentRoute: SupplierOrdersOrderIdFulfillmentRoute,
   SupplierOrdersOrderIdTraceRoute: SupplierOrdersOrderIdTraceRoute,
+  SupplierOrdersOrderIdIndexRoute: SupplierOrdersOrderIdIndexRoute,
 }
 
 const SupplierOrdersRouteWithChildren = SupplierOrdersRoute._addFileChildren(
@@ -2943,12 +3854,19 @@ const SupplierOrdersRouteWithChildren = SupplierOrdersRoute._addFileChildren(
 
 interface SupplierPricingRouteChildren {
   SupplierPricingContractIdRoute: typeof SupplierPricingContractIdRoute
+  SupplierPricingMarkupRoute: typeof SupplierPricingMarkupRoute
   SupplierPricingIndexRoute: typeof SupplierPricingIndexRoute
+  SupplierPricingContractsContractIdRoute: typeof SupplierPricingContractsContractIdRoute
+  SupplierPricingContractsIndexRoute: typeof SupplierPricingContractsIndexRoute
 }
 
 const SupplierPricingRouteChildren: SupplierPricingRouteChildren = {
   SupplierPricingContractIdRoute: SupplierPricingContractIdRoute,
+  SupplierPricingMarkupRoute: SupplierPricingMarkupRoute,
   SupplierPricingIndexRoute: SupplierPricingIndexRoute,
+  SupplierPricingContractsContractIdRoute:
+    SupplierPricingContractsContractIdRoute,
+  SupplierPricingContractsIndexRoute: SupplierPricingContractsIndexRoute,
 }
 
 const SupplierPricingRouteWithChildren = SupplierPricingRoute._addFileChildren(
@@ -3039,6 +3957,7 @@ const SupplierInventoryTransfersRouteWithChildren =
 
 interface SupplierRouteRouteChildren {
   SupplierDashboardRoute: typeof SupplierDashboardRoute
+  SupplierFinanceRoute: typeof SupplierFinanceRoute
   SupplierLoadingRoute: typeof SupplierLoadingRouteWithChildren
   SupplierOrdersRoute: typeof SupplierOrdersRouteWithChildren
   SupplierPricingRoute: typeof SupplierPricingRouteWithChildren
@@ -3050,14 +3969,18 @@ interface SupplierRouteRouteChildren {
   SupplierInventoryAbcXyzRoute: typeof SupplierInventoryAbcXyzRoute
   SupplierInventoryBatchesRoute: typeof SupplierInventoryBatchesRouteWithChildren
   SupplierInventoryDocumentsRoute: typeof SupplierInventoryDocumentsRouteWithChildren
+  SupplierInventoryForecastRoute: typeof SupplierInventoryForecastRoute
   SupplierInventoryMapRoute: typeof SupplierInventoryMapRoute
   SupplierInventoryRebalanceRoute: typeof SupplierInventoryRebalanceRoute
   SupplierInventoryStockRoute: typeof SupplierInventoryStockRoute
   SupplierInventoryStocktakesRoute: typeof SupplierInventoryStocktakesRouteWithChildren
   SupplierInventoryTransfersRoute: typeof SupplierInventoryTransfersRouteWithChildren
   SupplierInventoryWarehousesRoute: typeof SupplierInventoryWarehousesRoute
+  SupplierOffersOfferIdRoute: typeof SupplierOffersOfferIdRoute
+  SupplierProfitOrderIdRoute: typeof SupplierProfitOrderIdRoute
   SupplierBidsIndexRoute: typeof SupplierBidsIndexRoute
   SupplierOffersIndexRoute: typeof SupplierOffersIndexRoute
+  SupplierProfitIndexRoute: typeof SupplierProfitIndexRoute
   SupplierBidsRfqIdSubmitRoute: typeof SupplierBidsRfqIdSubmitRoute
   SupplierBidsBoardRfqIdRoute: typeof SupplierBidsBoardRfqIdRoute
   SupplierBidsCounterCounterIdRoute: typeof SupplierBidsCounterCounterIdRoute
@@ -3066,6 +3989,7 @@ interface SupplierRouteRouteChildren {
 
 const SupplierRouteRouteChildren: SupplierRouteRouteChildren = {
   SupplierDashboardRoute: SupplierDashboardRoute,
+  SupplierFinanceRoute: SupplierFinanceRoute,
   SupplierLoadingRoute: SupplierLoadingRouteWithChildren,
   SupplierOrdersRoute: SupplierOrdersRouteWithChildren,
   SupplierPricingRoute: SupplierPricingRouteWithChildren,
@@ -3077,6 +4001,7 @@ const SupplierRouteRouteChildren: SupplierRouteRouteChildren = {
   SupplierInventoryAbcXyzRoute: SupplierInventoryAbcXyzRoute,
   SupplierInventoryBatchesRoute: SupplierInventoryBatchesRouteWithChildren,
   SupplierInventoryDocumentsRoute: SupplierInventoryDocumentsRouteWithChildren,
+  SupplierInventoryForecastRoute: SupplierInventoryForecastRoute,
   SupplierInventoryMapRoute: SupplierInventoryMapRoute,
   SupplierInventoryRebalanceRoute: SupplierInventoryRebalanceRoute,
   SupplierInventoryStockRoute: SupplierInventoryStockRoute,
@@ -3084,8 +4009,11 @@ const SupplierRouteRouteChildren: SupplierRouteRouteChildren = {
     SupplierInventoryStocktakesRouteWithChildren,
   SupplierInventoryTransfersRoute: SupplierInventoryTransfersRouteWithChildren,
   SupplierInventoryWarehousesRoute: SupplierInventoryWarehousesRoute,
+  SupplierOffersOfferIdRoute: SupplierOffersOfferIdRoute,
+  SupplierProfitOrderIdRoute: SupplierProfitOrderIdRoute,
   SupplierBidsIndexRoute: SupplierBidsIndexRoute,
   SupplierOffersIndexRoute: SupplierOffersIndexRoute,
+  SupplierProfitIndexRoute: SupplierProfitIndexRoute,
   SupplierBidsRfqIdSubmitRoute: SupplierBidsRfqIdSubmitRoute,
   SupplierBidsBoardRfqIdRoute: SupplierBidsBoardRfqIdRoute,
   SupplierBidsCounterCounterIdRoute: SupplierBidsCounterCounterIdRoute,

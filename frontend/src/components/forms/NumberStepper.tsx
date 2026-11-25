@@ -161,7 +161,7 @@ export function NumberStepper({
           aria-invalid={invalid || undefined}
           aria-describedby={[describedByProp, message || helper ? messageId : null].filter(Boolean).join(' ') || undefined}
           disabled={disabled}
-          value={draft ?? (value === undefined ? '' : String(value))}
+          value={draft ?? (value === undefined ? '' : String(value).replace('.', ','))}
           onChange={e => setDraft(e.target.value.replace(/[^\d,.-]/g, ''))}
           onBlur={commitDraft}
           onKeyDown={e => {

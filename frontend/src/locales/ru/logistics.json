@@ -217,7 +217,11 @@
     },
     "nav": {
       "planner": "Route planning",
-      "routes": "Routes"
+      "routes": "Routes",
+      "dashboard": "Dashboard",
+      "fleet": "Fleet",
+      "drivers": "Drivers",
+      "docks": "Docks"
     },
     "common": {
       "duration": "{{h}} h {{m}} min",
@@ -292,7 +296,8 @@
         "parties": "{{sender}} → {{receiver}}",
         "huWeight": "{{hu}} · {{weight}}",
         "emptyTitle": "No shipments ready for planning",
-        "emptyBody": "Shipments appear in the pool once the seller's warehouse confirms readiness."
+        "emptyBody": "Shipments appear in the pool once the seller's warehouse confirms readiness.",
+        "openAll": "Whole pool"
       },
       "history": {
         "title": "Run history",
@@ -598,6 +603,508 @@
       "keep": "Back",
       "notFoundTitle": "Trip not found",
       "notFoundBody": "Trip {{id}} does not exist or you have no access to it."
+    },
+    "opsStatus": {
+      "risk": {
+        "LOW": "Low",
+        "MEDIUM": "Medium",
+        "HIGH": "High"
+      },
+      "riskLower": {
+        "LOW": "low",
+        "MEDIUM": "medium",
+        "HIGH": "high"
+      },
+      "pool": {
+        "AWAITING_READINESS": "Waiting for goods",
+        "READY_FOR_PLANNING": "In pool",
+        "PLANNED": "Planned"
+      },
+      "vehicle": {
+        "AVAILABLE": "Available",
+        "ON_ROUTE": "On route",
+        "SERVICE": "Service",
+        "serviceUntil": "Service until {{date}}"
+      },
+      "driver": {
+        "ACTIVE": "Active",
+        "ON_ROUTE": "On route",
+        "INVITED": "Invited"
+      },
+      "document": {
+        "ISSUED": "Issued",
+        "SIGNED": "Signed",
+        "DONE": "Done",
+        "APPROVED": "Approved",
+        "DELIVERED": "Delivered"
+      },
+      "transfer": {
+        "INSERTED": "Inserted",
+        "IN_POOL": "In pool",
+        "NOT_INSERTABLE": "Not insertable"
+      },
+      "dock": {
+        "waiting": "Waiting (until {{time}})",
+        "infeasible": "Infeasible window"
+      },
+      "live": {
+        "onTime": "On time",
+        "late": "+{{min}} min",
+        "noGps": "No GPS"
+      }
+    },
+    "reports": {
+      "title": "Logistics reports",
+      "subtitle": "Completed trips only · {{period}}",
+      "periodRange": "{{month}} ({{from}}–{{to}})",
+      "period": "Period",
+      "exportCsv": "Export CSV",
+      "exporting": "Downloading…",
+      "csvFile": "logistics-report-{{month}}",
+      "kpi": {
+        "label": "Logistics KPIs",
+        "savings": "Savings vs solo trips",
+        "savingsComparison": "{{runs}} · {{trips}}",
+        "runs_one": "{{count}} run",
+        "runs_other": "{{count}} runs",
+        "savedKm": "Km saved",
+        "savedKmComparison": "vs naive assignment",
+        "fill": "Average fill",
+        "fillComparison": "weight; LDM {{ldm}}",
+        "otif": "OTIF",
+        "otifComparison": "on time, in full",
+        "pp": "{{value}} pp"
+      },
+      "cost": {
+        "title": "Plan cost vs solo trips",
+        "subtitle": "monthly, PLN",
+        "plan": "Optimised plan",
+        "solo": "Solo trips"
+      },
+      "emptyRuns": {
+        "title": "Empty running",
+        "subtitle": "% of km without load"
+      },
+      "runs": {
+        "title": "Planning runs",
+        "label": "Planning runs in the period",
+        "col": {
+          "run": "Run",
+          "date": "Date",
+          "trips": "Trips",
+          "shipments": "Shipments",
+          "cost": "Cost",
+          "savings": "Savings",
+          "status": "Status"
+        },
+        "savingsValue": "{{value}} ({{share}})",
+        "completed": "Completed",
+        "open": "Open planning result"
+      },
+      "empty": "No completed trips in the period",
+      "emptyBody": "The report covers trips completed in the selected month only.",
+      "noDataTitle": "Not enough data",
+      "noDataBody": "KPIs will appear after the first completed trips."
+    },
+    "pool": {
+      "title": "Shipment pool",
+      "subtitle": "Shipments ready for planning · next run {{time}} (in {{countdown}})",
+      "run": "Run planning",
+      "label": "Shipment pool",
+      "itemLabel": "shipments",
+      "search": "Search shipment, seller, buyer",
+      "date": "Date",
+      "seller": "Seller",
+      "risk": "Risk",
+      "all": "All",
+      "view": "View: {{name}}",
+      "viewLabel": "List view",
+      "views": {
+        "all": "All",
+        "ready": "To plan",
+        "waiting": "Waiting for goods",
+        "planned": "Planned"
+      },
+      "col": {
+        "shipment": "Shipment",
+        "route": "Route",
+        "load": "Load",
+        "window": "Window",
+        "status": "Status",
+        "risk": "Risk"
+      },
+      "parties": "{{sender}} → {{receiver}}",
+      "load": "{{hu}} HU · {{weight}}",
+      "units": "Handling units (HU)",
+      "unitsPending": "HUs appear once the seller has picked the goods.",
+      "unit": "{{kind}} · {{weight}}",
+      "expand": "Show HUs",
+      "collapse": "Hide HUs",
+      "showAtRisk": "At-risk shipments",
+      "empty": "The pool is empty",
+      "emptyFiltered": "No shipments match the filters"
+    },
+    "live": {
+      "title": "Live map",
+      "subtitle": "Vehicle positions refreshed every 10 s · {{time}}",
+      "showTable": "Show as table",
+      "showMap": "Show map",
+      "mapLabel": "Map of vehicles on route",
+      "vehicles": "Vehicles on route",
+      "vehicleTitle": "{{trip}} · {{plate}}",
+      "progress": "stop {{stop}} of {{stops}} · ETA {{eta}}",
+      "noSignal": "no signal for {{min}} min",
+      "legend": "{{stops}} · {{km}}",
+      "stops_one": "{{count}} stop",
+      "stops_other": "{{count}} stops",
+      "openTrip": "Open trip {{trip}}",
+      "bannerTitle": "No GPS signal for over 5 min",
+      "bannerBody": "{{trips}} · last position {{time}}.",
+      "empty": "No vehicles on route"
+    },
+    "fleetList": {
+      "title": "Fleet",
+      "subtitle": "{{vehicles}} · {{depots}}",
+      "vehicles_one": "{{count}} vehicle",
+      "vehicles_other": "{{count}} vehicles",
+      "depots_one": "{{count}} depot",
+      "depots_other": "{{count}} depots",
+      "types": "Vehicle types",
+      "depotsLink": "Depots",
+      "add": "Add vehicle",
+      "label": "Fleet vehicles",
+      "col": {
+        "plate": "Plate",
+        "type": "Type",
+        "depot": "Depot",
+        "status": "Status",
+        "nextTrip": "Next trip"
+      },
+      "nextTrip": "{{trip}} · {{date}}",
+      "today": "today",
+      "open": "Open",
+      "edit": "Edit",
+      "empty": "No vehicles",
+      "emptyBody": "Add the first vehicle to plan trips."
+    },
+    "vehicle": {
+      "back": "Fleet",
+      "meta": "{{description}} · {{type}} · depot {{depot}}",
+      "edit": "Edit",
+      "kpiLabel": "Vehicle KPIs",
+      "trips": "Trips ({{month}})",
+      "tripsWeek": "{{count}} this week",
+      "km": "Mileage",
+      "fill": "Fill",
+      "fillComparison": "average",
+      "co2": "CO₂",
+      "co2Comparison": "{{value}} kg/km",
+      "recent": "Recent trips",
+      "recentLabel": "Recent trips of the vehicle",
+      "recentEmpty": "The vehicle has no trips yet",
+      "col": {
+        "trip": "Trip",
+        "date": "Date",
+        "route": "Route",
+        "km": "km",
+        "fill": "Fill"
+      },
+      "params": "Type parameters",
+      "payload": "Payload",
+      "pallets": "Pallet places",
+      "ldm": "LDM",
+      "seal": "Seal",
+      "sealRequired": "required",
+      "sealOptional": "not required",
+      "rate": "Rate",
+      "rateValue": "{{km}}/km + {{hour}}/h",
+      "notFoundTitle": "Vehicle not found",
+      "notFoundBody": "Vehicle {{id}} does not exist or was removed from the fleet."
+    },
+    "vehicleDialog": {
+      "title": "Vehicle",
+      "titleEdit": "Vehicle {{plate}}",
+      "description": "New platform fleet vehicle",
+      "descriptionEdit": "Change the plate, type or depot",
+      "plate": "Registration number",
+      "platePlaceholder": "e.g. WGM 3305P",
+      "type": "Vehicle type",
+      "typePlaceholder": "Choose a type",
+      "depot": "Depot",
+      "depotPlaceholder": "Choose a depot",
+      "submit": "Save",
+      "toast": "Vehicle saved",
+      "plateRequired": "Enter the registration number",
+      "plateInvalid": "Use a format like WGM 3305P",
+      "typeRequired": "Choose the vehicle type",
+      "depotRequired": "Choose a depot",
+      "plateTaken": "Vehicle {{plate}} is already in the fleet",
+      "plateTakenBody": "Check the number or edit the existing vehicle."
+    },
+    "vehicleTypes": {
+      "back": "Fleet",
+      "title": "Vehicle types",
+      "subtitle": "Parameters used by the route optimiser (VRP)",
+      "label": "Vehicle types",
+      "col": {
+        "type": "Type",
+        "payload": "Payload",
+        "pallets": "Pallets",
+        "ldm": "LDM",
+        "profile": "Routing profile",
+        "rate": "Rate",
+        "co2": "CO₂/km",
+        "seal": "Seal"
+      },
+      "yes": "yes",
+      "perKm": "{{value}}/km",
+      "edit": "Edit type",
+      "optionalNote": "CONTAINER 40HC — optional, used for port transport only."
+    },
+    "vehicleTypeDialog": {
+      "title": "Vehicle type: {{type}}",
+      "description": "The change applies to the next planning runs",
+      "payload": "Payload",
+      "pallets": "Pallet places",
+      "ldm": "LDM",
+      "profile": "Routing profile (GraphHopper)",
+      "ratePerKm": "Rate per km",
+      "ratePerHour": "Rate per hour",
+      "co2": "CO₂ per km",
+      "seal": "Seal required",
+      "submit": "Save",
+      "toast": "Type saved",
+      "positive": "Enter a value above zero"
+    },
+    "driverList": {
+      "title": "Drivers",
+      "subtitle": "Accounts with the DRIVER role — sign-in in the mobile app",
+      "add": "Add driver",
+      "label": "Drivers",
+      "col": {
+        "name": "Driver",
+        "phone": "Phone",
+        "depot": "Depot",
+        "status": "Status",
+        "nextTrip": "Next trip"
+      },
+      "openTrip": "Open trip",
+      "resend": "Resend invitation",
+      "resent": "Invitation resent",
+      "empty": "No drivers",
+      "emptyBody": "Invite a driver — they sign in in the mobile app."
+    },
+    "driverDialog": {
+      "title": "Driver",
+      "description": "We will send an invitation to the driver app",
+      "name": "Full name",
+      "phone": "Phone",
+      "email": "Email",
+      "depot": "Depot",
+      "depotPlaceholder": "Choose a depot",
+      "submit": "Invite driver",
+      "toast": "Invitation sent",
+      "nameRequired": "Enter the full name",
+      "phoneInvalid": "Phone in the format +48 600 000 000",
+      "emailInvalid": "Enter a valid email address",
+      "emailTaken": "An account with this email already exists",
+      "emailTakenBody": "Driver {{email}} is already invited or active."
+    },
+    "depots": {
+      "title": "Depots",
+      "subtitle": "Where trips start and end",
+      "add": "Add depot",
+      "label": "Fleet depots",
+      "mapLabel": "Map of fleet depots",
+      "col": {
+        "code": "Code",
+        "address": "Address",
+        "vehicles": "Vehicles"
+      },
+      "edit": "Edit",
+      "empty": "No depots"
+    },
+    "depotDialog": {
+      "title": "Depot",
+      "titleEdit": "Depot {{code}}",
+      "description": "New fleet depot",
+      "descriptionEdit": "Change the name, address or coordinates",
+      "name": "Name",
+      "namePlaceholder": "e.g. POZ1 · Poznań",
+      "address": "Address",
+      "addressPlaceholder": "street, postcode, city",
+      "coordinates": "Coordinates",
+      "coordinatesHint": "Filled in automatically from the address",
+      "submit": "Save",
+      "toast": "Depot saved",
+      "nameRequired": "Enter the depot name",
+      "addressRequired": "Enter the address",
+      "coordinatesInvalid": "Coordinates in the format 52.3842, 16.8754",
+      "codeTaken": "Depot {{code}} already exists"
+    },
+    "docks": {
+      "title": "Docks and slots",
+      "subtitle": "Loading slots for {{date}} · warehouses confirm until {{time}}",
+      "remind": "Remind seller",
+      "reminded": "Reminder sent",
+      "remindedBody": "Warehouses with slots to confirm: {{count}}",
+      "nothingToRemind": "All slots are confirmed",
+      "timelineLabel": "Dock plan for {{date}}",
+      "selected": "Slot {{ref}}",
+      "slotFree": "Slot without a document",
+      "dock": "Dock",
+      "time": "Time",
+      "status": "Status",
+      "close": "Close",
+      "label": "Slots proposed to warehouses",
+      "col": {
+        "warehouse": "Warehouse",
+        "dock": "Dock",
+        "time": "Time",
+        "trip": "Trip",
+        "status": "Status"
+      },
+      "remindedAt": "reminded {{time}}",
+      "openTrip": "Open trip",
+      "infeasibleTitle": "Infeasible window (422 DOCK_SLOT_INFEASIBLE)",
+      "infeasibleBody": "The chosen window clashes with another trip at the dock: {{trips}}. Propose another time to the seller.",
+      "empty": "No slots for this day"
+    },
+    "transfers": {
+      "back": "Route planning",
+      "title": "Pool transfers",
+      "subtitle": "Inter-warehouse transfers waiting for free space in trips · run #{{number}} at {{time}}",
+      "kpiLabel": "Pool transfers — summary",
+      "inPool": "In pool",
+      "inPoolComparison": "{{ldm}} LDM in total",
+      "insertedToday": "Inserted today",
+      "revenue": "Transfer revenue",
+      "notInsertable": "Not insertable",
+      "notInsertableComparison": "no trip",
+      "label": "Pool transfers",
+      "col": {
+        "transfer": "Transfer",
+        "route": "Route",
+        "load": "Load",
+        "due": "Due",
+        "trip": "Trip",
+        "price": "Price",
+        "status": "Status"
+      },
+      "load": "{{pallets}} · {{weight}}",
+      "tripInserted": "{{trip}} · stop {{from}} → {{to}}",
+      "tripProposal": "proposal: {{trip}}",
+      "expand": "Show details",
+      "collapse": "Hide details",
+      "insertedDetail": "Inserted {{time}} into trip {{trip}} (stops {{from}} → {{to}}). The price is added to the return leg.",
+      "proposalDetail": "Proposed for trip {{trip}} in run #{{number}} — it is inserted if delivery windows do not get worse.",
+      "notInsertableTitle": "No return trip on this date",
+      "notInsertableBody": "Choose a later date or move it with a regular trip.",
+      "note": "A transfer is inserted only if it does not worsen customers' delivery windows and fits the capacity — otherwise it stays in the pool until the next run.",
+      "bannerTitle": "The transfer cannot be inserted (TRANSFER_NOT_INSERTABLE)",
+      "bannerBody": "{{numbers}}: no return trip on this date.",
+      "empty": "No transfers in the pool"
+    },
+    "atRisk": {
+      "title": "At-risk shipments",
+      "subtitle": "Lateness risk: time slack within the delivery window",
+      "label": "At-risk shipments",
+      "col": {
+        "shipment": "Shipment",
+        "receiver": "Receiver",
+        "window": "Window",
+        "slack": "Slack",
+        "risk": "Risk",
+        "cause": "Cause"
+      },
+      "slack": "{{value}} min",
+      "action": "Action",
+      "openTrip": "Open trip",
+      "notified": "notified {{time}}",
+      "empty": "No at-risk shipments",
+      "emptyBody": "All shipments fit their delivery windows."
+    },
+    "riskAction": {
+      "title": "Action for the shipment",
+      "description": "{{number}} · {{receiver}} · {{risk}} risk",
+      "action": "Action",
+      "options": {
+        "NOTIFY": "Notify the buyer",
+        "NOTIFYHint": "email + app",
+        "SHIFT_WINDOW": "Shift the window",
+        "SHIFT_WINDOWHint": "to {{from}}–{{to}}",
+        "REPLAN": "Replan",
+        "REPLANHint": "for {{date}}"
+      },
+      "message": "Message to the buyer",
+      "defaults": {
+        "NOTIFY": "The delivery from {{sender}} may be late — we will let you know the new time.",
+        "SHIFT_WINDOW": "The delivery from {{sender}} will be late — new window {{from}}–{{to}}.",
+        "REPLAN": "The delivery from {{sender}} moves to {{date}}."
+      },
+      "submit": "Execute",
+      "toast": {
+        "NOTIFY": "Buyer notified",
+        "SHIFT_WINDOW": "Delivery window shifted",
+        "REPLAN": "The shipment returns to the pool for {{date}}"
+      },
+      "messageMax": "500 characters at most"
+    },
+    "documents": {
+      "backTrip": "Trip {{trip}}",
+      "back": "Trips",
+      "title": "Transport documents",
+      "subtitleTrip": "{{trip}} · {{date}}",
+      "subtitleAll": "All trips · CMR, load plans, WZ, packing lists, PoD",
+      "downloadAll": "Download all (ZIP)",
+      "downloading": "Downloading…",
+      "label": "Transport documents",
+      "col": {
+        "document": "Document",
+        "kind": "Kind",
+        "stage": "Stage / stop",
+        "created": "Created",
+        "status": "Status",
+        "trip": "Trip"
+      },
+      "wholeTrip": "whole trip",
+      "stage": "{{seq}} · {{name}}",
+      "kinds": {
+        "CMR": "CMR consignment note",
+        "LOAD_PLAN": "Load plan (LIFO)",
+        "WZ": "Goods issue note WZ",
+        "PACKING_LIST": "Packing list",
+        "POD": "Proof of delivery"
+      },
+      "preview": "Preview",
+      "download": "Download PDF",
+      "previewBody": "Trip {{trip}} · {{stage}}",
+      "empty": "No documents",
+      "emptyBody": "Documents are created when the plan is approved and at later stages of the trip."
+    },
+    "hubs": {
+      "title": "Cross-dock hubs",
+      "planned": "Planned feature",
+      "body": "Cross-dock hubs will be available in the next version. The HUB_OPERATOR role is already defined.",
+      "back": "Back",
+      "import": "Import CSV",
+      "bannerTitle": "Not available in this version",
+      "bannerBody": "Cross-dock hubs will arrive in the next release."
+    },
+    "planSettings": {
+      "back": "Dashboard",
+      "title": "Planning settings",
+      "subtitle": "Read only — changing parameters requires a configuration deployment",
+      "section": "Parameters",
+      "runTime": "Run time",
+      "runTimeValue": "daily at {{time}}",
+      "cutOff": "Order cut-off",
+      "margin": "Transport margin m",
+      "dShare": "Savings share for the buyer d_share",
+      "fill": "Forecast fill rate ŝ",
+      "timeLimit": "Optimiser time limit",
+      "timeLimitValue": "{{value}} s",
+      "formula": "Delivery price formula: P = C_solo − d_share × (C_solo − C_alloc) × (1 + m)."
     }
   },
   "ops": {

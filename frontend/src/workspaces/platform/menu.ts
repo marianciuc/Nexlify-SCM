@@ -1,19 +1,30 @@
-import { Activity, BadgeCheck, BarChart3, Layers, LayoutDashboard, Settings, Users } from 'lucide-react';
+import { Banknote, BadgeCheck, Layers, LayoutGrid, MessageSquareWarning, ShieldAlert } from 'lucide-react';
 import { createElement } from 'react';
 
 import { MenuItemType, type Item } from '../types';
 
 /**
- * Platforma sidebar (Figma Sidebar on page 07: Pulpit · Ryzyko · Weryfikacja KYB · Spory · Katalog master ·
- * Rozliczenia). Items are filtered per role by `route:<url>` (screen registry 82). Ryzyko, Spory and
- * Rozliczenia are added with their screens; the legacy items below stay until phase 5.
+ * Platforma sidebar = Figma Sidebar on page 07, in this order: Pulpit · Ryzyko · Weryfikacja KYB · Spory ·
+ * Katalog master · Rozliczenia. Items are filtered per role by `route:<url>` (screen registry 82).
+ * Screens without a sidebar item (Firmy, Dziennik audytu, Analityka, Role, Ustawienia) are reached from the
+ * Pulpit (SCR-700) and from record links; catalog sub-screens (duplikaty, atrybuty, produkty) mark
+ * "Katalog master" active.
  */
 export const platformMenu: Item[] = [
   {
-    title: 'nav.admin.dashboard',
+    title: 'admin.nav.dashboard',
     url: '/admin',
+    exact: true,
     type: MenuItemType.ITEM,
-    icon: createElement(LayoutDashboard, { size: 16 }),
+    icon: createElement(LayoutGrid, { size: 16 }),
+  },
+  // Ryzyko = SCR-605/606/607 (FIN MOD), page 06.
+  {
+    title: 'finance.nav.risk',
+    url: '/admin/risk',
+    permission: 'route:/admin/risk/reviews',
+    type: MenuItemType.ITEM,
+    icon: createElement(ShieldAlert, { size: 16 }),
   },
   {
     title: 'admin.nav.kyb',
@@ -22,33 +33,23 @@ export const platformMenu: Item[] = [
     icon: createElement(BadgeCheck, { size: 16 }),
   },
   {
+    title: 'admin.nav.disputes',
+    url: '/admin/disputes',
+    type: MenuItemType.ITEM,
+    icon: createElement(MessageSquareWarning, { size: 16 }),
+  },
+  {
     title: 'admin.nav.catalog',
     url: '/admin/catalog/moderation',
+    activeFor: ['/admin/catalog'],
     type: MenuItemType.ITEM,
     icon: createElement(Layers, { size: 16 }),
   },
+  // Rozliczenia = SCR-601…604, 608 (FIN), page 06.
   {
-    title: 'nav.admin.analytics',
-    url: '/admin/analytics',
+    title: 'finance.nav.settlements',
+    url: '/admin/finance',
     type: MenuItemType.ITEM,
-    icon: createElement(BarChart3, { size: 16 }),
-  },
-  {
-    title: 'nav.admin.tenants',
-    url: '/admin/users',
-    type: MenuItemType.ITEM,
-    icon: createElement(Users, { size: 16 }),
-  },
-  {
-    title: 'nav.admin.audit',
-    url: '/admin/system-audit',
-    type: MenuItemType.ITEM,
-    icon: createElement(Activity, { size: 16 }),
-  },
-  {
-    title: 'nav.admin.settings',
-    url: '/admin/settings',
-    type: MenuItemType.ITEM,
-    icon: createElement(Settings, { size: 16 }),
+    icon: createElement(Banknote, { size: 16 }),
   },
 ];

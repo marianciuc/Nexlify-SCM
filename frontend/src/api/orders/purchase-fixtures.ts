@@ -218,13 +218,13 @@ function invoicesFor(goodsNet: string, deliveryNet: string, paid: boolean): Purc
 function seedOrder(
   number: string,
   status: OrderStatus,
-  sellerKey: 'seller-chempol' | 'seller-pakserwis',
+  sellerKey: 'seller-chempol' | 'seller-pakserwis' | 'seller-folmax',
   lines: PurchaseOrderLine[],
   placedDaysAgo: number,
   extra: Partial<PurchaseOrder> = {}
 ): PurchaseOrder {
   const sellerOffer = masterProductsFixtures.all().flatMap((p) => p.offers).find((o) => o.seller.id === sellerKey)!;
-  const deliveryNet = QUOTE_PROFILES[sellerKey]!.price;
+  const deliveryNet = (QUOTE_PROFILES[sellerKey] ?? DEFAULT_PROFILE).price;
   const t = totals(lines, deliveryNet);
   const paid = !['SUBMITTED', 'RESERVED', 'AWAITING_PAYMENT', 'PAYMENT_FAILED', 'CANCELLED', 'CANCELLED_OUT_OF_STOCK'].includes(status);
   const placedAt = at(-placedDaysAgo, 11, 24);
@@ -261,8 +261,41 @@ function seedOrders(): PurchaseOrder[] {
   );
   const completed = seedOrder('ZAM/2026/11/0128', 'COMPLETED', 'seller-pakserwis', [line('karton-klapowy-600--seller-pakserwis', 200)], 14);
   const orders = [delivered, shipped, completed].map((o) => withHistoryUpTo(o, o.status));
+  orders.push(...historicOrders());
   invoiceSeq = 127;
   return orders;
+}
+
+/**
+ * Older orders for SCR-107 / SCR-109 / SCR-122 (wave 3): ZAM/2026/11/0117 is the order of the buyer's resolved
+ * dispute in the shared dispute store (api/disputes: SPR/2026/11/0004, credit note FK/2026/11/00003); plus an
+ * overdue, partially paid order and a cancelled one. Numbers stay below 0142 (the Figma checkout order) and the
+ * orders are placed ≥ 14 days ago so SCR-106 still opens the latest checkout.
+ */
+function historicOrders(): PurchaseOrder[] {
+  const hoursAfter = (iso: string, hours: number) => new Date(Date.parse(iso) + hours * HOUR).toISOString();
+
+  const corrected = withHistoryUpTo(seedOrder('ZAM/2026/11/0117', 'COMPLETED', 'seller-chempol', [line('rekawice-nitrylowe-m--seller-chempol', 30)], 14), 'COMPLETED');
+  corrected.seller = { id: 'seller-elektrohurt', name: 'Elektro-Hurt Kraków', city: 'Kraków', nip: '6762451188', score: 81 };
+  corrected.dispute = { number: 'SPR/2026/11/0004', status: 'RESOLVED_CREDIT', reason: 'other', offerId: 'rekawice-nitrylowe-m--seller-chempol', quantity: 30 };
+
+  const overdue = seedOrder('ZAM/2026/11/0112', 'AWAITING_PAYMENT', 'seller-folmax', [line('paleta-eur-epal--seller-folmax', 30)], 16);
+  const firstPart = '1000.00';
+  overdue.paidGross = firstPart;
+  overdue.invoices = overdue.invoices.map((inv) => (inv.kind === 'GOODS' ? { ...inv, paid: firstPart, status: 'PARTIALLY_PAID' as const } : inv));
+  overdue.history = [
+    { status: 'SUBMITTED', at: overdue.placedAt, note: BUYER_USER },
+    { status: 'AWAITING_PAYMENT', at: hoursAfter(overdue.placedAt, 0.1), note: overdue.seller.name },
+  ];
+
+  const cancelled = seedOrder('ZAM/2026/10/0098', 'CANCELLED', 'seller-folmax', [line('folia-stretch-23--seller-folmax', 200)], 28, { cancelReason: 'betterOffer' });
+  cancelled.invoices = cancelled.invoices.map((inv) => ({ ...inv, status: 'CANCELLED' as const }));
+  cancelled.history = [
+    { status: 'SUBMITTED', at: cancelled.placedAt, note: BUYER_USER },
+    { status: 'CANCELLED', at: hoursAfter(cancelled.placedAt, 5), note: BUYER_USER },
+  ];
+
+  return [corrected, overdue, cancelled];
 }
 
 const PATH: OrderStatus[] = ['SUBMITTED', 'PAID', 'IN_PROCESSING', 'SHIPPED', 'DELIVERED', 'COMPLETED'];
@@ -394,7 +427,8 @@ export function reserveSubmitted(groupId: string, afterMs = 1500): void {
   setTimeout(() => {
     // update() patches every match.
     purchaseOrdersFixtures.update(
-      (o) => o.checkoutGroupId === groupId && o.status === 'SUBMITTED',
+      // Orders held for risk review (PF-09) stay SUBMITTED until FIN/MOD decides (SCR-606).
+      (o) => o.checkoutGroupId === groupId && o.status === 'SUBMITTED' && !o.riskReview,
       (o) => ({ ...o, status: 'RESERVED' })
     );
   }, afterMs);

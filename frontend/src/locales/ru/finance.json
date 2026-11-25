@@ -1,1 +1,385 @@
-{}
+{
+  "finance": {
+    "nav": {
+      "risk": "Risk",
+      "settlements": "Settlements",
+      "queueCrumb": "Review queue",
+      "companiesCrumb": "Company scores",
+      "commissionsCrumb": "Commission accruals",
+      "ratesCrumb": "Commission rates",
+      "transfersCrumb": "Bank transfers",
+      "refundsCrumb": "Manual refunds"
+    },
+    "common": {
+      "exportCsv": "Export CSV",
+      "all": "All",
+      "clearFilters": "Clear filters",
+      "rowActions": "Actions",
+      "loadError": "Could not load data",
+      "filteredEmptyTitle": "No results",
+      "filteredEmptyDescription": "Change or clear the filters.",
+      "view": "View",
+      "downloading": "Downloading…",
+      "saveErrorTitle": "Could not save",
+      "saveErrorDescription": "Try again. Error ID: {{id}}",
+      "saveErrorDescriptionNoId": "Try again in a moment.",
+      "period": "Period",
+      "periodValue": "Period: {{period}}"
+    },
+    "tier": {
+      "buyer": "Tier {{tier}}"
+    },
+    "kyb": {
+      "LOW": "LOW",
+      "MEDIUM": "MEDIUM",
+      "HIGH": "HIGH"
+    },
+    "overview": {
+      "title": "Platform finance",
+      "subtitle": "Aggregated data · {{period}} (until {{date}})",
+      "subtitleEmpty": "Aggregated data · {{period}}",
+      "csvFile": "platform-finance",
+      "kpi": {
+        "label": "Platform financial indicators",
+        "gmv": "GMV",
+        "vsPrevious": "vs {{month}}",
+        "revenue": "Platform revenue",
+        "revenueNote": "commission + logistics margin",
+        "takeRate": "Take rate",
+        "takeRateTarget": "target {{from}}–{{to}} %",
+        "invoices": "COMMISSION invoices",
+        "invoicesToIssue": "{{count}} to issue"
+      },
+      "chart": {
+        "title": "Platform revenue",
+        "description": "commission vs logistics margin · 6 months",
+        "commission": "Commission",
+        "logistics": "Logistics margin",
+        "other": "Other fees"
+      },
+      "shortcuts": {
+        "title": "Shortcuts",
+        "accruals": "Commission accruals",
+        "accrualsDescription": "{{count}} accruals · {{pending}} pending",
+        "rates": "Commission rates",
+        "ratesDescription": "{{count}} categories · last change {{date}}",
+        "transfers": "Bank transfers",
+        "transfersDescription": "{{count}} unassigned inflows",
+        "transfersNone": "All settled",
+        "refunds": "Manual refunds",
+        "refundsDescription": "{{count}} to execute",
+        "refundsNone": "No refunds to execute"
+      },
+      "empty": {
+        "title": "No transactions in this period"
+      }
+    },
+    "commissions": {
+      "title": "Commission accruals",
+      "subtitle": "Commission accrued on delivery, invoiced in bulk on the 1st of the month",
+      "tableLabel": "Commission accruals",
+      "itemLabel": "accruals",
+      "csvFile": "commission-accruals",
+      "searchPlaceholder": "Search order, seller, invoice",
+      "seller": "Seller",
+      "status": "Status",
+      "columns": {
+        "order": "Order",
+        "seller": "Seller",
+        "orderNet": "Net value",
+        "rate": "Rate",
+        "commission": "Commission",
+        "invoice": "Invoice",
+        "status": "Status"
+      },
+      "statusLabel": {
+        "ACCRUED": "Accrued",
+        "INVOICED": "Invoiced",
+        "CORRECTION": "Correction"
+      },
+      "openInvoice": "Show invoice",
+      "viewToInvoice": "To invoice",
+      "openOrder": "Copy order number",
+      "copied": "Order number copied",
+      "invoiceType": "COMMISSION invoice",
+      "empty": {
+        "title": "No accruals"
+      }
+    },
+    "rates": {
+      "title": "Commission rates",
+      "subtitle": "A rate applies from its date — orders placed earlier are settled at the old rate",
+      "change": "Change rate",
+      "changeFor": "Change rate: {{category}}",
+      "tableLabel": "Commission rates by category",
+      "columns": {
+        "category": "Category",
+        "rate": "Rate",
+        "from": "From",
+        "status": "Status"
+      },
+      "statusLabel": {
+        "ACTIVE": "Active",
+        "SCHEDULED": "Scheduled"
+      },
+      "history": {
+        "title": "Change history",
+        "change": "{{category}} · {{from}} → {{to}}",
+        "done": "{{date}} · {{user}}",
+        "scheduled": "from {{date}} · scheduled",
+        "empty": "No rate changes"
+      },
+      "dialog": {
+        "title": "Change commission rate",
+        "description": "Applies to orders placed from the selected date",
+        "category": "Category",
+        "categoryPlaceholder": "Select a category",
+        "categoryRequired": "Select a category.",
+        "rate": "New rate (%)",
+        "rateHint": "Currently {{rate}}",
+        "rateRange": "Rate from 0 to 30 %.",
+        "rateSame": "The new rate equals the current one.",
+        "validFrom": "Valid from",
+        "validFromRequired": "Select a date.",
+        "validFromPast": "The date cannot be earlier than today.",
+        "notice": "Sellers in this category ({{count}}) will be notified 7 days before the change.",
+        "submit": "Save",
+        "saved": "Rate saved"
+      }
+    },
+    "transfers": {
+      "title": "Bank transfers",
+      "subtitle": "Inflows from the MT940 statement · last import {{date}}",
+      "subtitleNoImport": "Inflows from the MT940 statement",
+      "tableLabel": "Statement inflows",
+      "kpi": {
+        "label": "Statement inflows",
+        "unassigned": "Unassigned",
+        "assigned": "Assigned (7 days)",
+        "overpayments": "Overpayments"
+      },
+      "columns": {
+        "date": "Date",
+        "account": "Sender account",
+        "sender": "Sender",
+        "amount": "Amount",
+        "invoice": "Suggested invoice",
+        "status": "Status"
+      },
+      "statusLabel": {
+        "TO_ASSIGN": "To assign",
+        "NO_MATCH": "No match",
+        "ASSIGNED": "Assigned"
+      },
+      "assign": "Assign to invoice",
+      "assignDialog": {
+        "title": "Assign inflow to invoice",
+        "description": "{{sender}} · {{amount}} · {{date}}",
+        "invoice": "Invoice",
+        "invoicePlaceholder": "Select an invoice",
+        "invoiceRequired": "Select an invoice.",
+        "invoiceOption": "{{number}} · {{buyer}} · {{amount}}",
+        "mismatch": "The transfer amount differs from the invoice amount",
+        "mismatchDescription": "The difference is booked as the buyer's over- or underpayment.",
+        "submit": "Assign",
+        "done": "Inflow assigned to invoice {{invoice}}"
+      },
+      "errors": {
+        "TRANSFER_ALREADY_ASSIGNED": {
+          "title": "The inflow is already assigned",
+          "description": "Someone assigned it a moment ago. Refresh the list."
+        }
+      },
+      "empty": {
+        "title": "All settled"
+      }
+    },
+    "refunds": {
+      "title": "Manual refunds",
+      "subtitle": "Stripe refunds after dispute decisions and cancellations",
+      "tableLabel": "Manual refunds",
+      "note": "A refund is executed only after confirmation in a dialog — the operation is irreversible.",
+      "columns": {
+        "number": "Refund",
+        "basis": "Basis",
+        "buyer": "Buyer",
+        "amount": "Amount",
+        "method": "Method",
+        "status": "Status"
+      },
+      "cancelled": "{{number}} · cancelled",
+      "card": "card •••• {{last4}}",
+      "statusLabel": {
+        "TO_DO": "To execute",
+        "REFUNDED": "Refunded"
+      },
+      "execute": "Execute refund",
+      "confirm": {
+        "title": "Execute a refund of {{amount}}?",
+        "description": "{{buyer}} will be refunded to card •••• {{last4}} ({{basis}}). This cannot be undone.",
+        "submit": "Execute refund",
+        "cancel": "Don't execute"
+      },
+      "done": "Refund {{number}} executed",
+      "errors": {
+        "REFUND_ALREADY_DONE": {
+          "title": "The refund was already executed",
+          "description": "Refresh the list to see the current status."
+        }
+      },
+      "empty": {
+        "title": "No refunds"
+      }
+    },
+    "risk": {
+      "queue": {
+        "title": "Risk review queue",
+        "subtitle": "Orders held by rules R1–R8 · SLA 4 h · automatic cancellation after 24 h",
+        "tableLabel": "Orders to review",
+        "kpi": {
+          "label": "Review queue",
+          "inQueue": "In queue",
+          "overdue": "{{count}} past SLA",
+          "median": "Average decision time",
+          "days7": "7 days",
+          "approved": "Approved (7 days)",
+          "approvedOf": "{{approved}} of {{total}}",
+          "held": "Value on hold",
+          "heldOrders_one": "{{count}} order",
+          "heldOrders_other": "{{count}} orders",
+          "heldOrders_few": "{{count}} orders",
+          "heldOrders_many": "{{count}} orders"
+        },
+        "columns": {
+          "order": "Order",
+          "buyer": "Buyer",
+          "tier": "Tier",
+          "rules": "Rules",
+          "amount": "Amount",
+          "sla": "SLA",
+          "status": "Status"
+        },
+        "statusLabel": {
+          "PENDING": "To review",
+          "OVERDUE": "SLA exceeded",
+          "APPROVED": "Approved",
+          "REJECTED": "Rejected"
+        },
+        "open": "Open review",
+        "empty": {
+          "title": "No orders to review"
+        }
+      },
+      "detail": {
+        "back": "Queue",
+        "title": "Review {{number}}",
+        "scoreChip": "Tier {{tier}} · {{score}} / 100",
+        "meta": "{{buyer}} · {{seller}} · {{amount}} gross",
+        "companyProfile": "Company profile",
+        "approve": "Approve order",
+        "reject": "Reject order",
+        "notFoundTitle": "Review not found",
+        "notFoundDescription": "Review {{id}} does not exist or has been closed.",
+        "loadError": "Could not load the review",
+        "sla": {
+          "title": "{{time}} left to decide",
+          "description": "Without a decision within 24 h the order is cancelled automatically ({{date}}).",
+          "overdueTitle": "SLA exceeded",
+          "overdueDescription": "The order has been waiting {{time}} — urgent decision.",
+          "autoCancelTitle": "Automatic cancellation in {{time}}",
+          "autoCancelDescription": "Without a decision the order is cancelled on {{date}}."
+        },
+        "decided": {
+          "APPROVED": "Order approved {{date}} · {{user}}",
+          "REJECTED": "Order rejected {{date}} · {{user}}"
+        },
+        "score": {
+          "title": "Risk assessment",
+          "tableLabel": "Assessment factors",
+          "factor": "Factor",
+          "value": "Value",
+          "impact": "Impact"
+        },
+        "rules": {
+          "title": "Rules that fired",
+          "item": "{{code}} · {{label}}",
+          "CRITICAL": "Critical",
+          "HIGH": "High"
+        },
+        "buyer": {
+          "title": "Buyer",
+          "company": "Company",
+          "nip": "Tax ID",
+          "creditLimit": "Trade credit limit",
+          "debt": "Outstanding",
+          "paymentMethod": "Payment method"
+        }
+      },
+      "approve": {
+        "title": "Approve order",
+        "description": "{{number}} · {{buyer}} · {{amount}}",
+        "condition": "Condition",
+        "conditions": {
+          "NONE": "No conditions",
+          "PREPAYMENT": "Prepayment only (card or transfer before shipping)"
+        },
+        "comment": "Comment",
+        "commentPlaceholder": "E.g. the customer confirmed the seasonal order by phone.",
+        "commentRequired": "Enter a comment for the decision.",
+        "notice": "The order returns to fulfilment — the seller receives the OrderApproved notification.",
+        "submit": "Approve",
+        "done": "Order approved"
+      },
+      "reject": {
+        "title": "Reject order",
+        "description": "{{number}} · the buyer and the seller will be notified",
+        "reason": "Reason",
+        "reasonPlaceholder": "Select a reason",
+        "reasonRequired": "Select a reason.",
+        "reasons": {
+          "CREDIT_LIMIT": "Trade credit limit exceeded",
+          "PAYMENT_DELAYS": "Payment arrears",
+          "SUSPECTED_FRAUD": "Suspected abuse",
+          "OTHER": "Other reason"
+        },
+        "message": "Message to the buyer",
+        "messageDefault": "The order exceeds your trade credit limit. Contact us to raise the limit or pay in advance.",
+        "messageRequired": "Enter a message to the buyer.",
+        "warningTitle": "This decision cannot be undone",
+        "warningDescription": "The order will be cancelled and the payment hold released.",
+        "submit": "Reject",
+        "done": "Order rejected"
+      },
+      "errors": {
+        "RISK_REVIEW_ALREADY_DECIDED": {
+          "title": "A decision was already made",
+          "description": "Someone else closed this review. Go back to the queue."
+        }
+      },
+      "companies": {
+        "title": "Company risk scores",
+        "subtitle": "Buyer tier A–D, KYB level and seller S_s · recalculated nightly",
+        "tableLabel": "Company risk scores",
+        "searchPlaceholder": "Search company or tax ID",
+        "change": "Change",
+        "change7": "Change: 7 days",
+        "change30": "Change: 30 days",
+        "changeAll": "Change: any",
+        "columns": {
+          "company": "Company",
+          "tier": "Tier",
+          "kyb": "KYB",
+          "sellerScore": "S_s",
+          "scoreChange": "Score change",
+          "updated": "Updated"
+        },
+        "new": "new",
+        "openProfile": "Company profile",
+        "viewAttention": "Needs attention",
+        "empty": {
+          "title": "No risk scores"
+        }
+      }
+    }
+  }
+}

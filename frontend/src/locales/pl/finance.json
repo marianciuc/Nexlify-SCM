@@ -1,1 +1,385 @@
-{}
+{
+  "finance": {
+    "nav": {
+      "risk": "Ryzyko",
+      "settlements": "Rozliczenia",
+      "queueCrumb": "Kolejka weryfikacji",
+      "companiesCrumb": "Oceny firm",
+      "commissionsCrumb": "Naliczenia prowizji",
+      "ratesCrumb": "Stawki prowizji",
+      "transfersCrumb": "Płatności przelewem",
+      "refundsCrumb": "Zwroty ręczne"
+    },
+    "common": {
+      "exportCsv": "Eksport CSV",
+      "all": "Wszystkie",
+      "clearFilters": "Wyczyść filtry",
+      "rowActions": "Działania",
+      "loadError": "Nie udało się wczytać danych",
+      "filteredEmptyTitle": "Brak wyników",
+      "filteredEmptyDescription": "Zmień lub wyczyść filtry.",
+      "view": "Widok",
+      "downloading": "Pobieranie…",
+      "saveErrorTitle": "Nie udało się zapisać",
+      "saveErrorDescription": "Spróbuj ponownie. Identyfikator błędu: {{id}}",
+      "saveErrorDescriptionNoId": "Spróbuj ponownie za chwilę.",
+      "period": "Okres",
+      "periodValue": "Okres: {{period}}"
+    },
+    "tier": {
+      "buyer": "Tier {{tier}}"
+    },
+    "kyb": {
+      "LOW": "LOW",
+      "MEDIUM": "MEDIUM",
+      "HIGH": "HIGH"
+    },
+    "overview": {
+      "title": "Finanse platformy",
+      "subtitle": "Dane zagregowane · {{period}} (do {{date}})",
+      "subtitleEmpty": "Dane zagregowane · {{period}}",
+      "csvFile": "finanse-platformy",
+      "kpi": {
+        "label": "Wskaźniki finansowe platformy",
+        "gmv": "GMV",
+        "vsPrevious": "vs {{month}}",
+        "revenue": "Przychód platformy",
+        "revenueNote": "prowizja + marża logistyki",
+        "takeRate": "Take rate",
+        "takeRateTarget": "cel {{from}}–{{to}} %",
+        "invoices": "Faktury COMMISSION",
+        "invoicesToIssue": "{{count}} do wystawienia"
+      },
+      "chart": {
+        "title": "Przychód platformy",
+        "description": "prowizja vs marża logistyki · 6 miesięcy",
+        "commission": "Prowizja",
+        "logistics": "Marża logistyki",
+        "other": "Pozostałe opłaty"
+      },
+      "shortcuts": {
+        "title": "Na skróty",
+        "accruals": "Naliczenia prowizji",
+        "accrualsDescription": "{{count}} naliczeń · {{pending}} oczekuje",
+        "rates": "Stawki prowizji",
+        "ratesDescription": "{{count}} kategorii · ostatnia zmiana {{date}}",
+        "transfers": "Płatności przelewem",
+        "transfersDescription": "{{count}} nieprzypisane wpływy",
+        "transfersNone": "Wszystko rozliczone",
+        "refunds": "Zwroty ręczne",
+        "refundsDescription": "{{count}} do wykonania",
+        "refundsNone": "Brak zwrotów do wykonania"
+      },
+      "empty": {
+        "title": "Brak transakcji w okresie"
+      }
+    },
+    "commissions": {
+      "title": "Naliczenia prowizji",
+      "subtitle": "Prowizja naliczana przy dostarczeniu, fakturowana zbiorczo 1. dnia miesiąca",
+      "tableLabel": "Naliczenia prowizji",
+      "itemLabel": "naliczeń",
+      "csvFile": "naliczenia-prowizji",
+      "searchPlaceholder": "Szukaj zamówienia, sprzedawcy, faktury",
+      "seller": "Sprzedawca",
+      "status": "Status",
+      "columns": {
+        "order": "Zamówienie",
+        "seller": "Sprzedawca",
+        "orderNet": "Wartość netto",
+        "rate": "Stawka",
+        "commission": "Prowizja",
+        "invoice": "Faktura",
+        "status": "Status"
+      },
+      "statusLabel": {
+        "ACCRUED": "Naliczono",
+        "INVOICED": "Zafakturowano",
+        "CORRECTION": "Korekta"
+      },
+      "openInvoice": "Pokaż fakturę",
+      "viewToInvoice": "Do zafakturowania",
+      "openOrder": "Kopiuj numer zamówienia",
+      "copied": "Skopiowano numer zamówienia",
+      "invoiceType": "Faktura COMMISSION",
+      "empty": {
+        "title": "Brak naliczeń"
+      }
+    },
+    "rates": {
+      "title": "Stawki prowizji",
+      "subtitle": "Stawka obowiązuje od daty — zamówienia złożone wcześniej rozliczane po starej stawce",
+      "change": "Zmień stawkę",
+      "changeFor": "Zmień stawkę: {{category}}",
+      "tableLabel": "Stawki prowizji wg kategorii",
+      "columns": {
+        "category": "Kategoria",
+        "rate": "Stawka",
+        "from": "Od",
+        "status": "Status"
+      },
+      "statusLabel": {
+        "ACTIVE": "Aktywna",
+        "SCHEDULED": "Zaplanowana"
+      },
+      "history": {
+        "title": "Historia zmian",
+        "change": "{{category}} · {{from}} → {{to}}",
+        "done": "{{date}} · {{user}}",
+        "scheduled": "od {{date}} · zaplanowana",
+        "empty": "Brak zmian stawek"
+      },
+      "dialog": {
+        "title": "Zmień stawkę prowizji",
+        "description": "Zmiana dotyczy zamówień złożonych od wybranej daty",
+        "category": "Kategoria",
+        "categoryPlaceholder": "Wybierz kategorię",
+        "categoryRequired": "Wybierz kategorię.",
+        "rate": "Nowa stawka (%)",
+        "rateHint": "Obecnie {{rate}}",
+        "rateRange": "Stawka od 0 do 30 %.",
+        "rateSame": "Nowa stawka jest taka sama jak obecna.",
+        "validFrom": "Obowiązuje od",
+        "validFromRequired": "Wybierz datę.",
+        "validFromPast": "Data nie może być wcześniejsza niż dziś.",
+        "notice": "Sprzedawcy z tej kategorii ({{count}}) dostaną powiadomienie 7 dni przed zmianą.",
+        "submit": "Zapisz",
+        "saved": "Zapisano stawkę"
+      }
+    },
+    "transfers": {
+      "title": "Płatności przelewem",
+      "subtitle": "Wpływy z wyciągu MT940 · ostatni import {{date}}",
+      "subtitleNoImport": "Wpływy z wyciągu MT940",
+      "tableLabel": "Wpływy z wyciągu",
+      "kpi": {
+        "label": "Wpływy z wyciągu",
+        "unassigned": "Nieprzypisane",
+        "assigned": "Przypisane (7 dni)",
+        "overpayments": "Nadpłaty"
+      },
+      "columns": {
+        "date": "Data",
+        "account": "Rachunek nadawcy",
+        "sender": "Nadawca",
+        "amount": "Kwota",
+        "invoice": "Sugerowana faktura",
+        "status": "Status"
+      },
+      "statusLabel": {
+        "TO_ASSIGN": "Do przypisania",
+        "NO_MATCH": "Brak dopasowania",
+        "ASSIGNED": "Przypisano"
+      },
+      "assign": "Przypisz do faktury",
+      "assignDialog": {
+        "title": "Przypisz wpływ do faktury",
+        "description": "{{sender}} · {{amount}} · {{date}}",
+        "invoice": "Faktura",
+        "invoicePlaceholder": "Wybierz fakturę",
+        "invoiceRequired": "Wybierz fakturę.",
+        "invoiceOption": "{{number}} · {{buyer}} · {{amount}}",
+        "mismatch": "Kwota przelewu różni się od kwoty faktury",
+        "mismatchDescription": "Różnica zostanie zaksięgowana jako nadpłata lub niedopłata kupującego.",
+        "submit": "Przypisz",
+        "done": "Przypisano wpływ do faktury {{invoice}}"
+      },
+      "errors": {
+        "TRANSFER_ALREADY_ASSIGNED": {
+          "title": "Wpływ jest już przypisany",
+          "description": "Ktoś przypisał go przed chwilą. Odśwież listę."
+        }
+      },
+      "empty": {
+        "title": "Wszystko rozliczone"
+      }
+    },
+    "refunds": {
+      "title": "Zwroty ręczne",
+      "subtitle": "Zwroty Stripe po decyzjach w sporach i anulowaniach",
+      "tableLabel": "Zwroty ręczne",
+      "note": "Zwrot wykonywany jest dopiero po potwierdzeniu w oknie dialogowym — operacja nieodwracalna.",
+      "columns": {
+        "number": "Zwrot",
+        "basis": "Podstawa",
+        "buyer": "Kupujący",
+        "amount": "Kwota",
+        "method": "Metoda",
+        "status": "Status"
+      },
+      "cancelled": "{{number}} · anulowane",
+      "card": "karta •••• {{last4}}",
+      "statusLabel": {
+        "TO_DO": "Do wykonania",
+        "REFUNDED": "Zwrócono"
+      },
+      "execute": "Wykonaj zwrot",
+      "confirm": {
+        "title": "Wykonać zwrot {{amount}}?",
+        "description": "{{buyer}} otrzyma zwrot na kartę •••• {{last4}} ({{basis}}). Operacji nie można cofnąć.",
+        "submit": "Wykonaj zwrot",
+        "cancel": "Nie wykonuj"
+      },
+      "done": "Zwrot {{number}} wykonany",
+      "errors": {
+        "REFUND_ALREADY_DONE": {
+          "title": "Zwrot został już wykonany",
+          "description": "Odśwież listę, aby zobaczyć aktualny status."
+        }
+      },
+      "empty": {
+        "title": "Brak zwrotów"
+      }
+    },
+    "risk": {
+      "queue": {
+        "title": "Kolejka weryfikacji ryzyka",
+        "subtitle": "Zamówienia wstrzymane przez reguły R1–R8 · SLA 4 godz. · automatyczne anulowanie po 24 godz.",
+        "tableLabel": "Zamówienia do weryfikacji",
+        "kpi": {
+          "label": "Kolejka weryfikacji",
+          "inQueue": "W kolejce",
+          "overdue": "{{count}} po SLA",
+          "median": "Średni czas decyzji",
+          "days7": "7 dni",
+          "approved": "Zatwierdzone (7 dni)",
+          "approvedOf": "{{approved}} z {{total}}",
+          "held": "Wartość wstrzymana",
+          "heldOrders_one": "{{count}} zamówienie",
+          "heldOrders_few": "{{count}} zamówienia",
+          "heldOrders_many": "{{count}} zamówień",
+          "heldOrders_other": "{{count}} zamówienia"
+        },
+        "columns": {
+          "order": "Zamówienie",
+          "buyer": "Kupujący",
+          "tier": "Tier",
+          "rules": "Reguły",
+          "amount": "Kwota",
+          "sla": "SLA",
+          "status": "Status"
+        },
+        "statusLabel": {
+          "PENDING": "Do weryfikacji",
+          "OVERDUE": "SLA przekroczone",
+          "APPROVED": "Zatwierdzone",
+          "REJECTED": "Odrzucone"
+        },
+        "open": "Otwórz weryfikację",
+        "empty": {
+          "title": "Brak zamówień do weryfikacji"
+        }
+      },
+      "detail": {
+        "back": "Kolejka",
+        "title": "Weryfikacja {{number}}",
+        "scoreChip": "Tier {{tier}} · {{score}} / 100",
+        "meta": "{{buyer}} · {{seller}} · {{amount}} brutto",
+        "companyProfile": "Profil firmy",
+        "approve": "Zatwierdź zamówienie",
+        "reject": "Odrzuć zamówienie",
+        "notFoundTitle": "Nie znaleziono weryfikacji",
+        "notFoundDescription": "Weryfikacja {{id}} nie istnieje lub została już zamknięta.",
+        "loadError": "Nie udało się wczytać weryfikacji",
+        "sla": {
+          "title": "Do decyzji zostało {{time}}",
+          "description": "Po 24 godz. bez decyzji zamówienie zostanie automatycznie anulowane ({{date}}).",
+          "overdueTitle": "SLA przekroczone",
+          "overdueDescription": "Zamówienie czeka {{time}} — decyzja pilna.",
+          "autoCancelTitle": "Automatyczne anulowanie za {{time}}",
+          "autoCancelDescription": "Bez decyzji zamówienie zostanie anulowane {{date}}."
+        },
+        "decided": {
+          "APPROVED": "Zamówienie zatwierdzone {{date}} · {{user}}",
+          "REJECTED": "Zamówienie odrzucone {{date}} · {{user}}"
+        },
+        "score": {
+          "title": "Ocena ryzyka",
+          "tableLabel": "Czynniki oceny",
+          "factor": "Czynnik",
+          "value": "Wartość",
+          "impact": "Wpływ"
+        },
+        "rules": {
+          "title": "Reguły, które zadziałały",
+          "item": "{{code}} · {{label}}",
+          "CRITICAL": "Krytyczna",
+          "HIGH": "Wysoka"
+        },
+        "buyer": {
+          "title": "Kupujący",
+          "company": "Firma",
+          "nip": "NIP",
+          "creditLimit": "Limit kupiecki",
+          "debt": "Zadłużenie",
+          "paymentMethod": "Metoda płatności"
+        }
+      },
+      "approve": {
+        "title": "Zatwierdź zamówienie",
+        "description": "{{number}} · {{buyer}} · {{amount}}",
+        "condition": "Warunek",
+        "conditions": {
+          "NONE": "Bez warunków",
+          "PREPAYMENT": "Tylko przedpłata (karta lub przelew przed wysyłką)"
+        },
+        "comment": "Komentarz",
+        "commentPlaceholder": "Np. klient potwierdził telefonicznie zamówienie sezonowe.",
+        "commentRequired": "Wpisz komentarz do decyzji.",
+        "notice": "Zamówienie wróci do realizacji — sprzedawca dostanie powiadomienie OrderApproved.",
+        "submit": "Zatwierdź",
+        "done": "Zamówienie zatwierdzone"
+      },
+      "reject": {
+        "title": "Odrzuć zamówienie",
+        "description": "{{number}} · kupujący i sprzedawca dostaną powiadomienie",
+        "reason": "Powód",
+        "reasonPlaceholder": "Wybierz powód",
+        "reasonRequired": "Wybierz powód.",
+        "reasons": {
+          "CREDIT_LIMIT": "Przekroczony limit kupiecki",
+          "PAYMENT_DELAYS": "Zaległości w płatnościach",
+          "SUSPECTED_FRAUD": "Podejrzenie nadużycia",
+          "OTHER": "Inny powód"
+        },
+        "message": "Wiadomość do kupującego",
+        "messageDefault": "Zamówienie przekracza limit kupiecki. Skontaktuj się z nami, aby zwiększyć limit lub zapłać z góry.",
+        "messageRequired": "Wpisz wiadomość do kupującego.",
+        "warningTitle": "Tej decyzji nie można cofnąć",
+        "warningDescription": "Zamówienie zostanie anulowane, a blokada płatności zwolniona.",
+        "submit": "Odrzuć",
+        "done": "Zamówienie odrzucone"
+      },
+      "errors": {
+        "RISK_REVIEW_ALREADY_DECIDED": {
+          "title": "Decyzja została już podjęta",
+          "description": "Inna osoba zamknęła tę weryfikację. Wróć do kolejki."
+        }
+      },
+      "companies": {
+        "title": "Oceny ryzyka firm",
+        "subtitle": "Tier kupującego A–D, poziom KYB i S_s sprzedawcy · przeliczane co noc",
+        "tableLabel": "Oceny ryzyka firm",
+        "searchPlaceholder": "Szukaj firmy lub NIP",
+        "change": "Zmiana",
+        "change7": "Zmiana: 7 dni",
+        "change30": "Zmiana: 30 dni",
+        "changeAll": "Zmiana: dowolna",
+        "columns": {
+          "company": "Firma",
+          "tier": "Tier",
+          "kyb": "KYB",
+          "sellerScore": "S_s",
+          "scoreChange": "Zmiana wyniku",
+          "updated": "Aktualizacja"
+        },
+        "new": "nowy",
+        "openProfile": "Profil firmy",
+        "viewAttention": "Wymaga uwagi",
+        "empty": {
+          "title": "Brak ocen ryzyka"
+        }
+      }
+    }
+  }
+}

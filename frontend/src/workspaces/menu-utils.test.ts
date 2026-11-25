@@ -21,7 +21,14 @@ describe('workspace menus', () => {
     const planner = toAccessSubject({ roles: ['LOGISTICS_PLANNER'], companyCapabilities: ['PLATFORM', 'CARRY'] });
     const dispatcher = toAccessSubject({ roles: ['LOGISTICS_OPERATOR'], companyCapabilities: ['PLATFORM', 'CARRY'] });
     const urls = (s: typeof planner) => filterMenu(WORKSPACE_MENUS.logistics, s).map((i) => i.url);
-    expect(urls(planner)).toContain('/logistics/settings');
-    expect(urls(dispatcher)).not.toContain('/logistics/settings'); // SCR-418 is PLN only
+    expect(urls(planner)).toContain('/logistics/planner');
+    expect(urls(dispatcher)).not.toContain('/logistics/planner'); // SCR-402 is PLN only
+  });
+
+  it('an exact item (platform Pulpit at /admin) does not match sub-paths', () => {
+    const items = [...WORKSPACE_MENUS.platform];
+    expect(findActiveItemKey(items, '/admin')).toBe('/admin');
+    expect(findActiveItemKey(items, '/admin/audit')).toBeNull();
+    expect(findActiveItemKey(items, '/admin/catalog/duplicates/p1')).toBe('/admin/catalog/moderation');
   });
 });

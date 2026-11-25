@@ -65,6 +65,12 @@ export const INITIAL_SELLER_OFFERS = (): SellerOffer[] => [
     marginPct: 18.6,
     available: 1280,
     priceSource: 'MARKUP_RULE',
+    // Quantity tiers shown on SCR-203 / edited in DLG-201 (W3-seller).
+    tiers: [
+      { minQty: 1, unitPrice: '17.20' },
+      { minQty: 200, unitPrice: '16.90' },
+      { minQty: 400, unitPrice: '16.60' },
+    ],
     attributes: FOIL_ATTRS_23,
     updatedAt: at(-1, -3),
   }),

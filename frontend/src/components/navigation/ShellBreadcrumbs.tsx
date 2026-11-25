@@ -48,11 +48,13 @@ export function useShellCrumbs(workspace: WorkspaceId): Crumb[] {
     if (active) crumbs.push({ label: t(active.title), href: active.url });
 
     const prefix = active?.url ?? def.prefix;
+    // Sub-screens reached through `activeFor` (e.g. /admin/catalog/duplicates under "Katalog master") keep their crumb.
+    const prefixes = [prefix, ...(active?.activeFor ?? [])];
     for (const match of matches) {
       const label = match.staticData?.crumb?.label;
       if (!label || !KEY_LIKE.test(label) || !i18n.exists(label)) continue;
       // Only routes below the section (the section itself is already the menu item).
-      if (active && (match.pathname.replace(/\/$/, '') === active.url || !match.pathname.startsWith(prefix))) continue;
+      if (active && (match.pathname.replace(/\/$/, '') === active.url || !prefixes.some((p) => match.pathname.startsWith(p)))) continue;
       if (!active && match.pathname.replace(/\/$/, '') === def.prefix) continue;
       crumbs.push({ label: t(label), href: match.pathname });
     }

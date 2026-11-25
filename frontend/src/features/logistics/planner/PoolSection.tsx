@@ -1,5 +1,6 @@
+import { Link, useNavigate } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import { Copy, PackageCheck } from 'lucide-react';
+import { Copy, List, PackageCheck } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -10,6 +11,7 @@ import { ActionsCell, MonoCell, NumberCell, TextCell } from '@/components/data/D
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { Section } from '@/components/layout/Section';
 import { toast } from '@/components/overlays';
+import { buttonVariants } from '@/components/ui/button-variants';
 import { formatDeliveryWindow, formatNumber, formatQuantity } from '@/lib/format';
 
 const col = createColumnHelper<PoolShipment>();
@@ -31,6 +33,7 @@ export interface PoolSectionProps {
 /** SCR-402 "Pula przesyłek": shipments READY_FOR_PLANNING for the pool date (82: seller, receiver, window, HU, weight, LDM). */
 export function PoolSection({ shipments, loading, error, onRetry, dateLabel }: PoolSectionProps) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(PAGE_SIZES[0]!);
 
@@ -110,18 +113,32 @@ export function PoolSection({ shipments, loading, error, onRetry, dateLabel }: P
                   toast.success(t('logistics.common.copied', { value: c.row.original.number }));
                 },
               },
+              {
+                label: t('logistics.planner.pool.openAll'),
+                icon: List,
+                onSelect: () => void navigate({ to: '/logistics/pool' }),
+              },
             ]}
           />
         ),
       }),
     ],
-    [t]
+    [t, navigate]
   );
 
   const rows = shipments.slice((page - 1) * pageSize, page * pageSize);
 
   return (
-    <Section title={t('logistics.planner.pool.title')} contentClassName='pt-3'>
+    <Section
+      title={t('logistics.planner.pool.title')}
+      contentClassName='pt-3'
+      actions={
+        <Link to='/logistics/pool' className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+          <List aria-hidden />
+          {t('logistics.planner.pool.openAll')}
+        </Link>
+      }
+    >
       <DataTable
         label={t('logistics.planner.pool.label', { date: dateLabel })}
         columns={columns}

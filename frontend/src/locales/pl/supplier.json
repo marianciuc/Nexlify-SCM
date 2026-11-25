@@ -829,7 +829,9 @@
         "counter": "Kontrpropozycja",
         "submit": "Oferta w zapytaniu",
         "newProduct": "Nowy produkt",
-        "proposals": "Zgłoszenia produktów"
+        "proposals": "Zgłoszenia produktów",
+        "markup": "Reguły narzutu",
+        "contracts": "Umowy cenowe"
       },
       "common": {
         "pieces": "szt.",
@@ -1510,6 +1512,895 @@
         "empty": "Brak zgłoszeń",
         "emptyText": "Zgłoszenia nowych produktów do katalogu pojawią się tutaj.",
         "itemLabel": "zgłoszeń"
+      },
+      "stage": {
+        "risk": "Wstrzymane (ryzyko)",
+        "new": "Nowe",
+        "toPick": "Do kompletacji",
+        "ready": "Gotowe do odbioru",
+        "shipped": "W drodze",
+        "delivered": "Doręczone",
+        "completed": "Zakończone",
+        "disputed": "Spór",
+        "cancelled": "Anulowane"
+      },
+      "reports": {
+        "label": "Raporty sprzedawcy",
+        "profit": "Rentowność",
+        "score": "Ocena sprzedawcy",
+        "abc": "Analiza ABC/XYZ",
+        "forecast": "Prognoza popytu",
+        "finance": "Finanse"
+      },
+      "orderDetail": {
+        "back": "Zamówienia",
+        "notFound": "Nie znaleziono zamówienia",
+        "meta": "{{buyer}} · złożone {{placed}} · dostawa {{window}}",
+        "cancel": "Anuluj",
+        "profit": "Rentowność zamówienia",
+        "pick": "Realizuj (kompletacja)",
+        "respond": "Odpowiedz na spór",
+        "asideLabel": "Rozliczenie, dokumenty i kupujący",
+        "banner": {
+          "risk": {
+            "title": "Wstrzymane — weryfikacja ryzyka",
+            "text": "Zamówienie czeka na decyzję zespołu ryzyka platformy. Nie kompletuj towaru do czasu zatwierdzenia."
+          },
+          "reserved": {
+            "title": "Zarezerwowane — czeka na płatność",
+            "text": "Towar zarezerwowany; kompletacja po opłaceniu."
+          },
+          "paid": {
+            "title": "Zamówienie opłacone — przekaż do kompletacji",
+            "text": "Płatność {{amount}} przyjęta {{paidAt}}. Gotowość do odbioru do {{readyBy}} (cut-off), aby zdążyć na kurs D+1."
+          },
+          "queued": {
+            "title": "Opłacone — do realizacji",
+            "text": "Zamówienie trafiło do kolejki kompletacji SZC1."
+          },
+          "ready": {
+            "title": "Gotowe do odbioru",
+            "text": "Towar skompletowany i oznaczony etykietami — odbiór kursem {{trip}}."
+          },
+          "shipped": {
+            "title": "W drodze",
+            "text": "Przesyłka {{shipment}} jedzie kursem {{trip}}."
+          },
+          "delivered": {
+            "title": "Doręczone",
+            "text": "Doręczono {{date}}. Kupujący ma 72 godz. na zgłoszenie sporu."
+          },
+          "disputed": {
+            "title": "Spór otwarty",
+            "text": "Kupujący zgłosił uszkodzenie ({{dispute}}) — odpowiedz w 48 godz."
+          },
+          "responded": {
+            "title": "Odpowiedź wysłana",
+            "text": "Spór {{dispute}} jest w rozpatrzeniu — moderator wyda decyzję."
+          },
+          "cancelled": {
+            "title": "Zamówienie anulowane",
+            "text": "Zamówienie zostało anulowane; rezerwacja partii zwolniona.",
+            "bySeller": "Anulowane przez sprzedawcę: {{reason}} — „{{message}}”"
+          }
+        },
+        "settlement": {
+          "title": "Rozliczenie",
+          "goods": "Towar netto",
+          "commission": "Prowizja platformy ({{pct}} %)",
+          "cogs": "Koszt sprzedaży (COGS)",
+          "profit": "Zysk zamówienia",
+          "margin": "Marża"
+        },
+        "documents": {
+          "title": "Dokumenty",
+          "wz": {
+            "DRAFT": "wydanie zewnętrzne · szkic",
+            "APPROVED": "wydanie zewnętrzne · zatwierdzone"
+          },
+          "wzType": "Wydanie zewnętrzne (WZ)",
+          "invoice": "faktura · KSeF",
+          "invoiceType": "Faktura VAT",
+          "sent": "Wysłana"
+        },
+        "buyer": {
+          "title": "Kupujący",
+          "company": "Firma",
+          "nip": "NIP",
+          "delivery": "Dostawa"
+        },
+        "lines": {
+          "title": "Pozycje",
+          "product": "Produkt",
+          "quantity": "Ilość",
+          "price": "Cena",
+          "source": "Źródło ceny",
+          "batches": "Rezerwacja (partie FEFO)",
+          "net": "Wartość netto"
+        },
+        "timeline": {
+          "title": "Przebieg",
+          "submitted": "Złożone",
+          "paid": "Opłacone",
+          "awaitingPayment": "czeka na płatność (48 godz.)",
+          "pick": "Do kompletacji",
+          "pickMeta": "SZC1 · Piotr Zieliński",
+          "pickup": "Odbiór",
+          "trip": "kurs {{trip}}",
+          "delivery": "Doręczenie",
+          "window": "okno {{from}}–{{to}}"
+        }
+      },
+      "cancel": {
+        "title": "Anulować zamówienie?",
+        "subtitle": "{{order}} · {{buyer}} · {{net}} netto",
+        "reason": "Powód",
+        "reasons": {
+          "outOfStock": "Brak towaru na stanie",
+          "priceError": "Błąd w cenie",
+          "cannotDeliver": "Nie zdążymy z realizacją",
+          "buyerRequest": "Na prośbę kupującego",
+          "other": "Inny powód"
+        },
+        "message": "Wiadomość do kupującego",
+        "messageMin": "Napisz co najmniej 10 znaków — kupujący zobaczy tę wiadomość.",
+        "required": "Wybierz powód",
+        "warningTitle": "Anulowanie obniży ocenę sprzedawcy",
+        "warningText": "Wskaźnik realizacji S_s spadnie o ok. 1,5 pkt. Kupujący otrzyma pełny zwrot.",
+        "keep": "Nie anuluj",
+        "submit": "Anuluj zamówienie",
+        "toast": "Zamówienie anulowane"
+      },
+      "disputeResponse": {
+        "title": "Odpowiedź na spór",
+        "subtitle": "{{dispute}} · {{order}} · {{buyer}} · {{reason}} {{qty}} · {{value}}",
+        "reasons": {
+          "shortage": "brak",
+          "damage": "uszkodzenie",
+          "mismatch": "niezgodność",
+          "other": "inne"
+        },
+        "claimTitle": "Zgłoszenie kupującego",
+        "line": "Pozycja",
+        "quantity": "Ilość",
+        "pod": "PoD",
+        "position": "Stanowisko",
+        "positions": {
+          "credit": {
+            "title": "Korekta faktury",
+            "text": "Przyjmuję, zwrot {{value}}"
+          },
+          "reship": {
+            "title": "Ponowna wysyłka",
+            "text": "Przyjmuję, {{qty}} w kolejnym kursie"
+          },
+          "reject": {
+            "title": "Nie przyjmuję",
+            "text": "Wymaga dowodów"
+          }
+        },
+        "comment": "Komentarz",
+        "commentMin": "Napisz co najmniej 10 znaków.",
+        "evidence": "Dowody (zdjęcia, dokument wydania)",
+        "evidenceTitle": "Dodaj dowody",
+        "evidenceText": "Odrzucenie sporu wymaga zdjęć lub dokumentu wydania.",
+        "submit": "Wyślij odpowiedź",
+        "toast": "Wysłano odpowiedź"
+      },
+      "apiErrors": {
+        "generic": {
+          "title": "Nie udało się wykonać operacji",
+          "text": "Spróbuj ponownie za chwilę. Identyfikator błędu: {{id}}."
+        },
+        "ORDER_INVALID_TRANSITION": {
+          "title": "Nie można już anulować (409 ORDER_INVALID_TRANSITION)",
+          "text": "Kierowca odebrał towar — zamiast anulowania uzgodnij zwrot z kupującym."
+        },
+        "DISPUTE_NOT_OPEN": {
+          "title": "Spór nie jest otwarty",
+          "text": "Spór został już rozpatrzony lub zamknięty."
+        },
+        "MARGIN_BELOW_MIN": {
+          "title": "Marża poniżej minimum (422 MARGIN_BELOW_MIN)",
+          "text": "Marża {{margin}} jest niższa niż 5 %. Podnieś cenę albo poproś administratora firmy o wyjątek."
+        },
+        "TIERS_NOT_MONOTONIC": {
+          "title": "Progi cenowe są niespójne (422 TIERS_NOT_MONOTONIC)",
+          "text": "Cena przy większej ilości nie może być wyższa niż przy mniejszej."
+        },
+        "PACKAGING_INVALID": {
+          "title": "Nieprawidłowe opakowanie (422 PACKAGING_INVALID)",
+          "text": "Wielokrotność musi być dzielnikiem minimalnej ilości, a liczby sztuk w kartonie i kartonów na palecie — większe od zera."
+        },
+        "PAYMENT_AMOUNT_EXCEEDS_BALANCE": {
+          "title": "Kwota przekracza saldo (422 PAYMENT_AMOUNT_EXCEEDS_BALANCE)",
+          "text": "Do zapłaty zostało {{balance}}. Wpisz kwotę nie większą."
+        },
+        "NOT_FOUND": {
+          "title": "Nie znaleziono",
+          "text": "Rekord został usunięty lub nie jest już dostępny."
+        }
+      },
+      "home": {
+        "greeting": "Dzień dobry, {{name}}",
+        "subtitle": "{{date}} · cut-off wysyłek 14:00",
+        "noFinance": {
+          "title": "Ukryto dane o marży",
+          "text": "Twoja rola nie obejmuje finansów — marża i koszty nie są widoczne."
+        },
+        "newSeller": {
+          "title": "Za mało zamówień do oceny",
+          "text": "Ocena S_s pojawi się po 5 zrealizowanych zamówieniach."
+        },
+        "kpi": {
+          "label": "Wskaźniki sprzedaży",
+          "toFulfil": "Do realizacji dziś",
+          "cutoff": "do 14:00",
+          "rfqs": "Zapytania ofertowe",
+          "endingToday_one": "{{count}} kończy się dziś",
+          "endingToday_few": "{{count}} kończą się dziś",
+          "endingToday_many": "{{count}} kończy się dziś",
+          "endingToday_other": "{{count}} kończy się dziś",
+          "margin": "Marża 30 dni",
+          "pp": "+{{value}} pp",
+          "profit": "zysk {{amount}}",
+          "score": "Ocena sprzedawcy",
+          "scoreValue": "{{score}} / 100",
+          "noScore": "Za mało danych",
+          "otif": "OTIF {{value}}"
+        },
+        "today": {
+          "title": "Do realizacji dziś",
+          "order": "Zamówienie",
+          "buyer": "Kupujący",
+          "lines": "Pozycje",
+          "trip": "Kurs",
+          "status": "Status",
+          "empty": "Na dziś nie ma zamówień do kompletacji"
+        },
+        "chart": {
+          "title": "Sprzedaż netto",
+          "description": "ostatnie 6 miesięcy · zł",
+          "series": "Zamówienia"
+        },
+        "lowStock": {
+          "title": "Niski stan",
+          "low": "{{wh}} · {{qty}} szt. dostępne (punkt {{point}})",
+          "coverage": "{{wh}} · {{days}} dni pokrycia",
+          "lowChip": "Niski stan",
+          "rebalanceChip": "Rebalansowanie"
+        },
+        "rfqs": {
+          "title": "Zapytania ofertowe",
+          "caption": "{{buyer}} · do {{deadline}}",
+          "noBid": "Bez oferty",
+          "empty": "Brak otwartych zapytań"
+        }
+      },
+      "offer": {
+        "back": "Oferty",
+        "loadingTitle": "Oferta",
+        "notFound": "Nie znaleziono oferty",
+        "meta": "GTIN {{gtin}} · {{warehouses}} · {{status}}",
+        "statusText": {
+          "DRAFT": "szkic oferty",
+          "ACTIVE": "oferta aktywna",
+          "PAUSED": "oferta wstrzymana",
+          "ARCHIVED": "oferta zarchiwizowana"
+        },
+        "pause": "Wstrzymaj ofertę",
+        "resume": "Wznów ofertę",
+        "savePrice": "Zapisz cenę",
+        "saved": "Zapisano cenę",
+        "override": "Nadpisz minimalną marżę",
+        "overrideLocked": "Kierownik sprzedaży nie może nadpisać marży — przycisk widzi tylko właściciel lub dyrektor finansowy.",
+        "editTiers": "Edytuj progi cenowe",
+        "banner": {
+          "belowMin": {
+            "title": "Marża {{margin}} jest poniżej minimum {{min}} %"
+          },
+          "low": {
+            "title": "Marża {{margin}} — blisko minimum",
+            "text": "Minimum {{min}} %. Sprawdź koszt partii przed publikacją."
+          },
+          "packaging": "Wielokrotność musi być dzielnikiem minimalnej ilości."
+        },
+        "tabs": {
+          "label": "Sekcje oferty",
+          "price": "Cena",
+          "availability": "Dostępność",
+          "packaging": "Opakowanie",
+          "history": "Historia"
+        },
+        "price": {
+          "title": "Cena",
+          "base": "Cena bazowa netto",
+          "mode": "Tryb ceny",
+          "modes": {
+            "manual": "Ręczna",
+            "rule": "Reguła narzutu"
+          },
+          "ruleHint": "Narzut {{markup}} % od kosztu partii {{cost}}",
+          "invalid": "Wpisz cenę większą od zera"
+        },
+        "channels": {
+          "title": "Aktywne cenniki i umowy",
+          "priceListName": "Cennik „{{name}}”",
+          "contractName": "Umowa · {{name}}",
+          "priceListCaption": "{{price}} · {{buyers}}",
+          "buyers_one": "{{count}} kupujący",
+          "buyers_few": "{{count}} kupujących",
+          "buyers_many": "{{count}} kupujących",
+          "buyers_other": "{{count}} kupujących",
+          "allBuyers": "wszyscy kupujący",
+          "contractCaption": "{{price}} od {{qty}} {{unit}} · do {{to}}",
+          "priceList": "Cennik",
+          "contract": "Umowa",
+          "empty": "Oferta nie jest w żadnym cenniku ani umowie.",
+          "goToPricing": "Cenniki i umowy"
+        },
+        "margin": {
+          "title": "Marża",
+          "on": {
+            "priceList": "Marża w cenniku",
+            "contract": "Marża na umowie"
+          },
+          "base": "Marża ceny bazowej",
+          "cost": "Średni koszt partii",
+          "minimum": "Minimum (polityka)",
+          "privacy": "Marża jest widoczna tylko dla Ciebie — kupujący widzą wyłącznie cenę i jej źródło.",
+          "hidden": "Twoja rola nie obejmuje finansów — marża i koszt partii są ukryte."
+        },
+        "availability": {
+          "title": "Stany w magazynach",
+          "warehouse": "Magazyn",
+          "available": "Dostępne",
+          "reserved": "Zarezerwowane",
+          "terms": "Warunki sprzedaży",
+          "moq": "Minimalna ilość (MOQ)",
+          "multiple": "Wielokrotność",
+          "lead": "Czas przygotowania",
+          "policy": "Polityka partii"
+        },
+        "packaging": {
+          "title": "Opakowanie",
+          "description": "Profil opakowania wpływa na wycenę dostawy i planowanie kursów.",
+          "perCarton": "Sztuk w kartonie",
+          "perPallet": "Kartonów na palecie",
+          "cartons": "kartonów",
+          "weight": "Waga brutto sztuki",
+          "dimensions": "Wymiary sztuki",
+          "save": "Zapisz opakowanie",
+          "saved": "Zapisano opakowanie"
+        },
+        "history": {
+          "title": "Historia cen",
+          "at": "Data",
+          "event": "Zmiana",
+          "source": "Źródło ceny",
+          "by": "Kto",
+          "price": "Cena netto",
+          "events": {
+            "created": "Utworzenie oferty",
+            "manual": "Cena ręczna",
+            "rule": "Przeliczenie regułą narzutu",
+            "tiers": "Zmiana progów cenowych",
+            "override": "Cena z nadpisaniem marży"
+          }
+        }
+      },
+      "tiers": {
+        "title": "Progi cenowe",
+        "subtitle": "{{product}} · cena bazowa {{price}}",
+        "lowestMargin": "Marża na najniższej cenie",
+        "costNote": "Koszt partii: {{cost}} · minimum {{min}} %.",
+        "submit": "Zapisz progi",
+        "toast": "Zapisano progi"
+      },
+      "override": {
+        "title": "Nadpisanie marży",
+        "subtitle": "{{product}} · cena {{price}} · marża {{margin}} (minimum {{min}} %)",
+        "reason": "Powód",
+        "reasons": {
+          "CLEARANCE": "CLEARANCE — wyprzedaż",
+          "EXPIRING_BATCH": "EXPIRING_BATCH — partia z krótkim terminem",
+          "STRATEGIC": "STRATEGIC — cena strategiczna"
+        },
+        "validUntil": "Ważne do",
+        "dateRequired": "Wybierz datę",
+        "comment": "Komentarz",
+        "commentMin": "Opisz powód (co najmniej 10 znaków) — trafi do dziennika audytu.",
+        "after": "Marża po nadpisaniu",
+        "audit": "Wyjątek zapisany w dzienniku audytu.",
+        "roleNote": "Kierownik sprzedaży nie może nadpisać marży — przycisk widzi tylko właściciel lub dyrektor finansowy.",
+        "notAllowed": {
+          "title": "Ustawienie niedostępne dla Twojej roli",
+          "text": "Wyjątki od minimalnej marży może zatwierdzić tylko administrator firmy."
+        },
+        "submit": "Zatwierdź nadpisanie",
+        "toast": "Cena zapisana z nadpisaniem marży"
+      },
+      "orders": {
+        "title": "Zamówienia sprzedaży",
+        "subtitle": "Kwoty netto · tier kupującego nie jest widoczny dla sprzedawcy",
+        "toFulfil": "Do realizacji ({{count}})",
+        "export": "Eksport CSV",
+        "downloading": "Pobieranie…",
+        "search": "Szukaj zamówienia lub kupującego",
+        "tabs": {
+          "label": "Status zamówień",
+          "all": "Wszystkie",
+          "new": "Nowe",
+          "active": "W realizacji",
+          "done": "Zakończone",
+          "cancelled": "Anulowane"
+        },
+        "filters": {
+          "ready": "Data gotowości",
+          "readyOptions": {
+            "today": "Dziś",
+            "tomorrow": "Jutro",
+            "later": "Później"
+          },
+          "buyer": "Kupujący",
+          "status": "Status"
+        },
+        "view": "Widok: {{view}}",
+        "views": {
+          "all": "Wszystkie",
+          "action": "Wymaga działania"
+        },
+        "table": {
+          "label": "Zamówienia sprzedaży",
+          "number": "Zamówienie",
+          "buyer": "Kupujący",
+          "status": "Status",
+          "net": "Netto",
+          "ready": "Gotowość",
+          "shipment": "Przesyłka"
+        },
+        "open": "Otwórz zamówienie",
+        "pick": "Realizuj (kompletacja)",
+        "profit": "Rentowność zamówienia",
+        "empty": "Brak zamówień",
+        "emptyText": "Zamówienia kupujących pojawią się tutaj, gdy ktoś kupi Twoje oferty.",
+        "emptyFiltered": "Brak zamówień spełniających kryteria",
+        "itemLabel": "zamówień"
+      },
+      "pricing": {
+        "title": "Cenniki",
+        "subtitle": "Kolejność ustalania ceny: umowa → cennik → próg ilościowy → cena bazowa",
+        "precedence": "Kolejność ustalania ceny",
+        "markupLink": "Reguły narzutu",
+        "contractsLink": "Umowy cenowe",
+        "new": "Nowy cennik",
+        "edit": "Edytuj cennik",
+        "allBuyers": "wszyscy",
+        "from": "od {{date}}",
+        "status": {
+          "ACTIVE": "Aktywny",
+          "DRAFT": "Szkic",
+          "EXPIRED": "Wygasł"
+        },
+        "table": {
+          "label": "Cenniki",
+          "name": "Cennik",
+          "buyers": "Kupujący",
+          "period": "Okres",
+          "items": "Pozycje",
+          "status": "Status"
+        },
+        "empty": "Brak cenników",
+        "emptyText": "Cenniki ustalają ceny dla wybranych kupujących — mają pierwszeństwo przed progami i ceną bazową."
+      },
+      "priceList": {
+        "title": "Cennik",
+        "subtitle": "Nowy cennik dla wybranej grupy kupujących",
+        "editSubtitle": "Edycja cennika „{{name}}”",
+        "name": "Nazwa",
+        "nameRequired": "Podaj nazwę cennika",
+        "buyers": "Kupujący",
+        "buyersHint": "Bez wyboru cennik obowiązuje wszystkich kupujących.",
+        "from": "Od",
+        "to": "Do",
+        "items": "Pozycje cennika",
+        "offer": "Oferta",
+        "basePrice": "Cena bazowa",
+        "listPrice": "Cena w cenniku",
+        "priceFor": "Cena w cenniku: {{product}}",
+        "margin": "Marża",
+        "remove": "Usuń {{product}} z cennika",
+        "noItems": "Dodaj oferty do cennika.",
+        "add": "Dodaj ofertę",
+        "violation": "{{product}}: marża {{margin}} jest poniżej minimum 5 %. Podnieś cenę do {{price}} lub nadpisz marżę.",
+        "submit": "Zapisz cennik",
+        "toast": "Zapisano cennik"
+      },
+      "markup": {
+        "back": "Cenniki",
+        "title": "Reguły narzutu",
+        "subtitle": "Cena = koszt partii × (1 + narzut), z zaokrągleniem i minimalną marżą",
+        "recalculate": "Przelicz ceny",
+        "recalculated_one": "Przeliczono {{count}} ofertę",
+        "recalculated_few": "Przeliczono {{count}} oferty",
+        "recalculated_many": "Przeliczono {{count}} ofert",
+        "recalculated_other": "Przeliczono {{count}} oferty",
+        "new": "Nowa reguła",
+        "edit": "Edytuj regułę",
+        "roundingTo": "do {{step}}",
+        "example": "koszt {{cost}} → cena {{price}}",
+        "scope": {
+          "all": "Wszystko (domyślna)",
+          "category": "Kategoria: {{name}}",
+          "product": "Produkt: {{name}}"
+        },
+        "table": {
+          "label": "Reguły narzutu",
+          "scope": "Zakres",
+          "markup": "Narzut",
+          "minMargin": "Min. marża",
+          "rounding": "Zaokrąglenie",
+          "example": "Przykład",
+          "offers": "Oferty"
+        },
+        "empty": "Brak reguł — ceny ustalasz ręcznie",
+        "emptyText": "Reguła wylicza cenę z kosztu partii i pilnuje minimalnej marży po każdej dostawie."
+      },
+      "markupRule": {
+        "title": "Reguła narzutu",
+        "scope": "Zakres",
+        "markup": "Narzut",
+        "minMargin": "Minimalna marża",
+        "minError": "Minimalna marża nie może być niższa niż {{min}} %",
+        "rounding": "Zaokrąglenie",
+        "preview": "Podgląd",
+        "cost": "Koszt partii",
+        "price": "Cena po narzucie",
+        "margin": "Marża",
+        "offers": "Objęte oferty",
+        "submit": "Zapisz regułę",
+        "toast": "Zapisano regułę"
+      },
+      "contracts": {
+        "title": "Umowy cenowe",
+        "subtitle": "Indywidualne ceny dla kupujących — mają pierwszeństwo przed cennikami",
+        "new": "Nowa umowa",
+        "open": "Otwórz umowę",
+        "status": {
+          "ACTIVE": "Aktywna",
+          "SCHEDULED": "Od {{date}}",
+          "ENDED": "Zakończona"
+        },
+        "table": {
+          "label": "Umowy cenowe",
+          "buyer": "Kupujący",
+          "product": "Produkt",
+          "price": "Cena",
+          "minQty": "Od ilości",
+          "period": "Okres",
+          "status": "Status"
+        },
+        "empty": "Brak umów",
+        "emptyText": "Umowa ustala cenę produktu dla jednego kupującego od wybranej ilości."
+      },
+      "contract": {
+        "title": "Umowa cenowa",
+        "subtitle": "Cena obowiązuje tylko wybranego kupującego",
+        "editSubtitle": "Umowa {{number}} — zmiana okresu lub ceny produktu",
+        "buyer": "Kupujący",
+        "buyerPlaceholder": "Wybierz firmę",
+        "buyerSearch": "Szukaj firmy",
+        "product": "Produkt",
+        "productPlaceholder": "Wybierz produkt",
+        "price": "Cena netto",
+        "minQty": "Od ilości",
+        "from": "Od",
+        "to": "Do",
+        "required": "Pole wymagane",
+        "costNote": "Koszt partii {{cost}} · minimum 5 %.",
+        "submit": "Zapisz umowę",
+        "toast": "Zapisano umowę"
+      },
+      "contractDetail": {
+        "back": "Umowy cenowe",
+        "title": "Umowa {{number}}",
+        "notFound": "Nie znaleziono umowy",
+        "edit": "Edytuj",
+        "end": "Zakończ umowę",
+        "lines": {
+          "title": "Pozycje umowy",
+          "product": "Produkt",
+          "price": "Cena",
+          "minQty": "Od ilości",
+          "listPrice": "Cena katalogowa"
+        },
+        "orders": {
+          "title": "Zamówienia po umowie",
+          "order": "Zamówienie",
+          "date": "Data",
+          "net": "Netto",
+          "savings": "Oszczędność kupującego",
+          "empty": "Kupujący nie złożył jeszcze zamówień po cenach z umowy."
+        },
+        "history": {
+          "title": "Historia zmian",
+          "created": "Utworzono umowę",
+          "lineAdded": "Dodano pozycję {{subject}}",
+          "updated": "Zmieniono pozycję {{subject}}",
+          "ended": "Zakończono umowę"
+        },
+        "endDialog": {
+          "title": "Zakończyć umowę {{number}}?",
+          "text": "{{buyer}} od jutra kupi po cenach z cenników i progów. Zamówienia już złożone zachowują ceny z umowy.",
+          "keep": "Nie kończ",
+          "toast": "Umowa zakończona"
+        }
+      },
+      "profit": {
+        "title": "Rentowność",
+        "subtitle": "Zysk = przychód netto − koszt partii (FIFO/FEFO z PZ) − prowizja platformy",
+        "periods": {
+          "30d": "Ostatnie 30 dni",
+          "90d": "Ostatnie 90 dni",
+          "month": "Bieżący miesiąc"
+        },
+        "periodsShort": {
+          "30d": "30 dni",
+          "90d": "90 dni",
+          "month": "ten miesiąc"
+        },
+        "kpi": {
+          "label": "Wyniki okresu",
+          "revenue": "Przychód netto",
+          "cogs": "Koszt własny (COGS)",
+          "cogsHint": "z partii",
+          "commission": "Prowizja",
+          "profit": "Zysk",
+          "margin": "marża {{margin}}"
+        },
+        "chart": {
+          "title": "Zysk dzienny",
+          "description": "{{period}} · zł",
+          "current": "Bieżący okres",
+          "previous": "Poprzedni okres"
+        },
+        "table": {
+          "title": "Zamówienia",
+          "order": "Zamówienie",
+          "buyer": "Kupujący",
+          "revenue": "Przychód",
+          "cogs": "COGS",
+          "commission": "Prowizja",
+          "profit": "Zysk",
+          "margin": "Marża"
+        },
+        "openOrder": "Rentowność zamówienia",
+        "empty": "Brak sprzedaży w okresie",
+        "emptyText": "Zmień okres albo wróć, gdy zrealizujesz pierwsze zamówienia.",
+        "noFinance": {
+          "title": "Brak uprawnień do danych finansowych",
+          "text": "Raport wymaga roli z dostępem do marży i kosztów (właściciel, dyrektor finansowy, kierownik sprzedaży).",
+          "role": "Właściciel / Finanse firmy"
+        }
+      },
+      "orderProfit": {
+        "back": "Zamówienie",
+        "title": "Rentowność {{order}}",
+        "adjustedChip": "Koszt skorygowany PZK",
+        "meta": "{{buyer}} · koszt sprzedaży z partii FEFO (koszt jednostkowy z PZ)",
+        "kpi": {
+          "label": "Wynik zamówienia",
+          "revenue": "Przychód netto",
+          "lines_one": "{{count}} pozycja",
+          "lines_few": "{{count}} pozycje",
+          "lines_many": "{{count}} pozycji",
+          "lines_other": "{{count}} pozycji",
+          "cogs": "Koszt sprzedaży",
+          "afterPzk": "po korekcie PZK/{{doc}}",
+          "fromBatches": "z partii FEFO",
+          "commission": "Prowizja",
+          "commissionHint": "{{pct}} % wartości towaru",
+          "profit": "Zysk",
+          "marginWas": "marża (było {{was}})",
+          "margin": "marża"
+        },
+        "table": {
+          "title": "Rozbicie po pozycjach",
+          "description": "Kliknij partię, aby zobaczyć jej ślad",
+          "line": "Pozycja / partia",
+          "quantity": "Ilość",
+          "revenue": "Przychód",
+          "unitCost": "Koszt jedn.",
+          "cogs": "COGS",
+          "commission": "Prowizja",
+          "profit": "Zysk",
+          "total": "Razem"
+        },
+        "adjusted": {
+          "title": "Koszt skorygowany korektą {{doc}}",
+          "text": "Dopłata za transport do {{receipt}} podniosła koszt partii {{batch}} o {{unit}}/szt. — koszt sprzedaży tego zamówienia wzrósł o {{delta}}."
+        },
+        "delivery": "Dostawa ({{amount}} netto) jest przychodem platformy i nie wchodzi do rentowności sprzedawcy."
+      },
+      "abc": {
+        "title": "Analiza ABC/XYZ",
+        "subtitle": "ABC — udział w przychodzie (80/15/5 %) · XYZ — zmienność popytu (CV) · 90 dni",
+        "share": {
+          "A": "80 % przychodu",
+          "B": "15 %",
+          "C": "5 %"
+        },
+        "demand": {
+          "X": "stały popyt",
+          "Y": "sezonowy",
+          "Z": "nieregularny"
+        },
+        "matrix": {
+          "title": "Macierz",
+          "label": "Macierz ABC/XYZ — kliknij komórkę, aby filtrować produkty",
+          "clear": "Wyczyść filtr",
+          "cell": "Komórka {{cell}}: {{count}} prod.",
+          "products": "{{count}} prod."
+        },
+        "table": {
+          "title": "Produkty",
+          "filtered": "Filtr: {{cell}}",
+          "product": "Produkt",
+          "revenue": "Przychód 90 dni",
+          "demand": "Popyt"
+        },
+        "openOffer": "Otwórz ofertę",
+        "empty": "Za mało danych sprzedażowych (min. 90 dni)",
+        "emptyText": "Masz {{days}} dni historii sprzedaży. Klasyfikacja pojawi się po 90 dniach."
+      },
+      "forecast": {
+        "back": "Raporty",
+        "title": "Prognoza popytu",
+        "subtitle": "Funkcja planowana — dostępna w kolejnej wersji",
+        "banner": {
+          "title": "Funkcja niedostępna w tej wersji",
+          "text": "Prognoza z przedziałem ufności powstanie, gdy zgromadzimy co najmniej 12 miesięcy historii sprzedaży. Poniżej podgląd układu.",
+          "textS1": "Prognoza popytu pojawi się w kolejnym wydaniu."
+        },
+        "chart": {
+          "title": "Prognoza sprzedaży · {{product}}",
+          "description": "podgląd układu · dane niedostępne",
+          "emptyTitle": "Za mało danych",
+          "emptyText": "Wykres pojawi się po pierwszych 5 zamówieniach."
+        }
+      },
+      "score": {
+        "title": "Ocena sprzedawcy",
+        "badge": "{{score}} / 100 · {{band}}",
+        "bands": {
+          "veryGood": "Bardzo dobra",
+          "good": "Dobra",
+          "warning": "Ostrzeżenie",
+          "excluded": "Wyłączony z rankingów"
+        },
+        "new": "NEW · za mało zamówień",
+        "subtitle": "S_s — ostatnie {{days}} dni · {{count}} zamówień",
+        "howTo": "Jak poprawić ocenę?",
+        "weight": "Waga {{weight}} %",
+        "componentScore": "{{name}}: {{score}} pkt",
+        "componentsLabel": "Składowe oceny",
+        "components": {
+          "otif": {
+            "title": "OTIF",
+            "detail": "{{count}} z {{total}} na czas i w komplecie"
+          },
+          "disputes": {
+            "title": "Spory",
+            "detail": "{{count}} spory · {{accepted}} uznany"
+          },
+          "cancellations": {
+            "title": "Anulowania",
+            "detail": "{{count}} anulowanie przez sprzedawcę"
+          }
+        },
+        "state": {
+          "new": {
+            "title": "Nowy sprzedawca",
+            "text": "Ocena S_s pojawi się po 5 zrealizowanych zamówieniach — do tego czasu oferty mają odznakę NEW."
+          },
+          "low": {
+            "title": "Ocena poniżej 60",
+            "text": "Popraw terminowość — przy wyniku < 40 oferty wypadną z rankingów."
+          },
+          "excluded": {
+            "title": "Wyłączony z rankingów",
+            "text": "S_s {{score}} < 40 — oferty nie są promowane w porównaniach do czasu poprawy."
+          }
+        },
+        "thresholds": {
+          "title": "Progi oceny",
+          "text": "Poniżej 60 — ostrzeżenie i niższa pozycja w porównaniu ofert; poniżej 40 — oferty wyłączone z rankingów do czasu poprawy. Nowi sprzedawcy (< 5 zamówień) mają odznakę NEW."
+        },
+        "tips": {
+          "title": "Jak poprawić ocenę",
+          "otif": "Oznaczaj zamówienia jako gotowe do odbioru przed cut-off 14:00 — kurs D+1 dowiezie je w oknie.",
+          "disputes": "Dołączaj zdjęcia palet i dokument WZ — spory z dowodami częściej kończą się na Twoją korzyść.",
+          "cancellations": "Utrzymuj aktualne stany i punkty zamawiania, aby nie anulować z braku towaru.",
+          "stock": "Akceptuj propozycje rebalansowania między magazynami, gdy pokrycie spada poniżej 7 dni."
+        },
+        "chart": {
+          "title": "Ocena w czasie",
+          "description": "ostatnie 6 miesięcy"
+        }
+      },
+      "finance": {
+        "title": "Finanse",
+        "subtitle": "Faktury za towar, płatności kupujących, prowizja platformy i wypłaty",
+        "register": "Zarejestruj przelew",
+        "kpi": {
+          "label": "Finanse sprzedawcy",
+          "receivables": "Należności",
+          "invoices_one": "{{count}} faktura",
+          "invoices_few": "{{count}} faktury",
+          "invoices_many": "{{count}} faktur",
+          "invoices_other": "{{count}} faktury",
+          "inflow": "Wpływy (ten miesiąc)",
+          "vsPrevious": "vs poprzedni miesiąc",
+          "commission": "Prowizja platformy",
+          "ofInflow": "od wpływów",
+          "payout": "Najbliższa wypłata"
+        },
+        "tabs": {
+          "label": "Dokumenty finansowe",
+          "invoices": "Faktury",
+          "payments": "Płatności",
+          "payouts": "Wypłaty"
+        },
+        "invoices": {
+          "number": "Faktura / zamówienie",
+          "buyer": "Kupujący",
+          "gross": "Brutto",
+          "paid": "Zapłacono",
+          "method": "Metoda",
+          "commission": "Prowizja",
+          "status": "Status",
+          "show": "Pokaż fakturę"
+        },
+        "payments": {
+          "date": "Data",
+          "invoice": "Faktura",
+          "reference": "Referencja",
+          "amount": "Kwota"
+        },
+        "payouts": {
+          "date": "Data wypłaty",
+          "invoices": "Faktury",
+          "paid": "Wypłacona",
+          "planned": "Zaplanowana"
+        },
+        "methods": {
+          "STRIPE": "Karta (Stripe)",
+          "TRANSFER": "Przelew",
+          "CORRECTION": "Korekta"
+        },
+        "status": {
+          "PAID": "Opłacona",
+          "ISSUED": "Oczekuje",
+          "PARTIALLY_PAID": "Częściowo",
+          "CORRECTED": "Korekta"
+        },
+        "correctionType": "Faktura korygująca",
+        "empty": "Brak faktur",
+        "emptyText": "Faktury za towar pojawią się po pierwszym opłaconym zamówieniu."
+      },
+      "transfer": {
+        "title": "Zarejestruj przelew",
+        "subtitle": "Płatność z wyciągu bankowego do faktury wystawionej przez ChemPol S.A.",
+        "invoice": "Faktura",
+        "invoicePlaceholder": "Wybierz fakturę",
+        "amount": "Kwota",
+        "tooMuch": "Kwota przekracza saldo faktury ({{balance}})",
+        "bookedAt": "Data zaksięgowania",
+        "reference": "Referencja z wyciągu",
+        "rest": "Pozostanie do zapłaty",
+        "statusAfter": "Status po zapisie",
+        "submit": "Zarejestruj",
+        "toast": "Zarejestrowano płatność {{amount}}"
       }
     }
   }

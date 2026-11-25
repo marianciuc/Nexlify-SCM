@@ -21,7 +21,7 @@ export function filterMenu(items: Item[], subject: AccessSubject): Item[] {
 
 function matchScore(item: Item, pathname: string, search: Record<string, unknown> | string | undefined): number {
   const url = item.url.length > 1 ? item.url.replace(/\/$/, '') : item.url;
-  const pathMatches = pathname === url || (url !== '/' && pathname.startsWith(`${url}/`));
+  const pathMatches = pathname === url || (!item.exact && url !== '/' && pathname.startsWith(`${url}/`));
   if (!pathMatches) {
     const alias = (item.activeFor ?? []).find((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
     return alias ? alias.length * 10 : -1;

@@ -311,7 +311,9 @@
       "invoices": "Invoices",
       "claims": "Disputes",
       "contracts": "Price agreements",
-      "settings": "Settings"
+      "settings": "Settings",
+      "finance": "Finance",
+      "priceHistory": "Price history"
     },
     "totals": {
       "summary": "Summary",
@@ -1781,6 +1783,555 @@
           "exported": "Award protocol downloaded",
           "price": "Net price",
           "net": "Net value"
+        }
+      }
+    },
+    "dashboard": {
+      "title": "Good morning, {{name}}",
+      "subtitle": "{{company}} · last {{days}} days",
+      "period": "Period",
+      "periodValue": "{{days}} days",
+      "toCatalog": "Go to catalogue",
+      "kpi": {
+        "label": "Purchasing KPIs",
+        "toPay": "To pay",
+        "inTransit": "In transit",
+        "savings": "Delivery savings",
+        "savingsHint": "vs solo delivery",
+        "otif": "OTIF",
+        "otifHint": "{{onTime}} of {{total}} deliveries",
+        "noData": "Not enough data",
+        "inTransitNone": "no shipments in transit",
+        "nextDelivery": "delivery {{window}}",
+        "savingsToggle": "Show savings by order",
+        "invoices_one": "{{count}} invoice",
+        "invoices_few": "{{count}} invoices",
+        "invoices_many": "{{count}} invoices",
+        "invoices_other": "{{count}} invoices",
+        "invoicesOverdue_one": "{{count}} invoice · {{overdue}} overdue",
+        "invoicesOverdue_few": "{{count}} invoices · {{overdue}} overdue",
+        "invoicesOverdue_many": "{{count}} invoices · {{overdue}} overdue",
+        "invoicesOverdue_other": "{{count}} invoices · {{overdue}} overdue"
+      },
+      "noDataBanner": {
+        "title": "Not enough data",
+        "description": "KPIs appear after your first fulfilled orders."
+      },
+      "empty": {
+        "title": "No data for this period",
+        "description": "Change the date range or place your first order in the catalogue."
+      },
+      "savings": {
+        "title": "Delivery savings by order",
+        "description": "Σ(C_solo − delivery price) for orders in the period",
+        "order": "Order",
+        "seller": "Seller",
+        "value": "Savings",
+        "empty": "No delivered orders in the period"
+      },
+      "chart": {
+        "title": "Order value",
+        "description": "last 6 months · net",
+        "series": "Orders"
+      },
+      "recent": {
+        "title": "Recent orders",
+        "order": "Order",
+        "seller": "Seller",
+        "gross": "Gross value",
+        "status": "Status",
+        "all": "All orders"
+      },
+      "attention": {
+        "title": "Needs attention",
+        "empty": "Nothing is waiting for your decision.",
+        "overdue": "Overdue invoice",
+        "rfq": "RFQ — award",
+        "confirm": "Confirm receipt",
+        "pay": "Pay order",
+        "rfqMeta": "{{number}} · {{bids}}",
+        "confirmMeta": "{{number}} · delivered {{date}}",
+        "payMeta": "{{number}} · {{seller}} · {{amount}}",
+        "decision": "To decide",
+        "until": "By {{date}}",
+        "payUntil": "by {{time}}",
+        "days_one": "{{count}} day",
+        "days_few": "{{count}} days",
+        "days_many": "{{count}} days",
+        "days_other": "{{count}} days"
+      },
+      "lead": {
+        "title": "Lead time",
+        "average": "Average",
+        "fastest": "Fastest seller",
+        "seller": "Lead time {{seller}}",
+        "noData": "n/a (not enough data)",
+        "value": "{{seller}} · {{days}}",
+        "days": "{{value}} days"
+      }
+    },
+    "ordersList": {
+      "title": "Orders",
+      "subtitle": "Gross amounts · one order per seller from each cart",
+      "exportCsv": "Export CSV",
+      "downloading": "Downloading…",
+      "csvFile": "orders",
+      "tabs": {
+        "label": "Order groups",
+        "active": "Active",
+        "delivered": "Delivered",
+        "disputes": "Disputes",
+        "cancelled": "Cancelled",
+        "all": "All"
+      },
+      "search": "Search order, seller, product…",
+      "filters": {
+        "period": "Period",
+        "periodValue": "Period: {{value}}",
+        "periods": {
+          "7": "7 days",
+          "30": "30 days",
+          "90": "90 days",
+          "all": "all time"
+        },
+        "seller": "Seller",
+        "sellerValue": "Seller: {{value}}",
+        "status": "Status",
+        "statusValue": "Status: {{value}}",
+        "all": "All",
+        "view": "View",
+        "viewValue": "View: {{value}}",
+        "viewAll": "All",
+        "viewAction": "Needs action"
+      },
+      "table": {
+        "label": "Orders list",
+        "order": "Order",
+        "seller": "Seller",
+        "date": "Date",
+        "status": "Status",
+        "gross": "Gross",
+        "paid": "Paid",
+        "delivery": "Delivery",
+        "eta": "ETA {{time}}"
+      },
+      "actions": {
+        "open": "Open",
+        "pay": "Pay",
+        "track": "Track shipment",
+        "invoices": "Invoices",
+        "dispute": "Dispute",
+        "cancel": "Cancel order"
+      },
+      "empty": "You don't have any orders yet",
+      "emptyText": "Orders from the cart and from RFQ awards appear here.",
+      "emptyFiltered": "No orders match the filters",
+      "toCatalog": "Go to catalogue",
+      "itemLabel": "orders"
+    },
+    "invoiceList": {
+      "title": "Invoices",
+      "subtitle": "Goods invoices are issued by the seller, transport invoices by the platform operator",
+      "exportCsv": "Export CSV",
+      "downloading": "Downloading…",
+      "csvFile": "invoices",
+      "paySelected": "Pay selected",
+      "selectFirst": "Select invoices to pay",
+      "oneOrder": "Select invoices of one order",
+      "oneOrderText": "A payment covers the goods and transport invoices of one order.",
+      "notPayable": "These invoices cannot be paid now",
+      "kpi": {
+        "label": "Invoice summary",
+        "toPay": "To pay",
+        "overdue": "Overdue",
+        "paidIn": "Paid in {{month}}",
+        "monthsIn": {
+          "1": "January",
+          "2": "February",
+          "3": "March",
+          "4": "April",
+          "5": "May",
+          "6": "June",
+          "7": "July",
+          "8": "August",
+          "9": "September",
+          "10": "October",
+          "11": "November",
+          "12": "December"
+        },
+        "corrections": "Corrections",
+        "overdueSince": "for {{days}} days",
+        "noneOverdue": "nothing overdue",
+        "invoices_one": "{{count}} invoice",
+        "invoices_few": "{{count}} invoices",
+        "invoices_many": "{{count}} invoices",
+        "invoices_other": "{{count}} invoices",
+        "payments_one": "{{count}} payment",
+        "payments_few": "{{count}} payments",
+        "payments_many": "{{count}} payments",
+        "payments_other": "{{count}} payments",
+        "documents_one": "{{count}} document",
+        "documents_few": "{{count}} documents",
+        "documents_many": "{{count}} documents",
+        "documents_other": "{{count}} documents"
+      },
+      "search": "Search by invoice or order number…",
+      "filters": {
+        "status": "Status",
+        "statusValue": "Status: {{value}}",
+        "kind": "Type",
+        "kindValue": "Type: {{value}}",
+        "issuer": "Issuer",
+        "issuerValue": "Issuer: {{value}}",
+        "all": "All",
+        "allLower": "all",
+        "view": "View",
+        "viewValue": "View: {{value}}",
+        "viewAll": "All",
+        "viewToPay": "To pay"
+      },
+      "kinds": {
+        "GOODS": "Goods",
+        "TRANSPORT": "Transport",
+        "CORRECTION": "Correction"
+      },
+      "table": {
+        "label": "Invoices list",
+        "number": "Number / order",
+        "issuer": "Issuer",
+        "gross": "Gross",
+        "paid": "Paid",
+        "balance": "Balance",
+        "due": "Due",
+        "status": "Status",
+        "kind": "Type",
+        "order": "Order"
+      },
+      "actions": {
+        "open": "Open",
+        "pay": "Pay order",
+        "pdf": "Download PDF",
+        "transfer": "Bank transfer details",
+        "order": "Order"
+      },
+      "empty": "No invoices",
+      "emptyText": "Invoices appear after your first order.",
+      "emptyFiltered": "No invoices match the filters",
+      "itemLabel": "invoices"
+    },
+    "invoice": {
+      "back": "Invoices",
+      "notFound": "Invoice not found",
+      "meta": "{{type}} · {{issuer}} · for order",
+      "types": {
+        "GOODS": "VAT invoice",
+        "TRANSPORT": "VAT invoice (transport)",
+        "CORRECTION": "Correction invoice"
+      },
+      "pdf": "Preview PDF",
+      "transfer": "Pay by transfer",
+      "payStripe": "Pay (Stripe)",
+      "documentType": "VAT invoice",
+      "correctionType": "Correction invoice",
+      "downloading": "Downloading…",
+      "banner": {
+        "partial": {
+          "title": "Invoice partially paid",
+          "description": "Paid {{paid}} of {{gross}} · {{balance}} left."
+        },
+        "overdue": {
+          "title": "Invoice overdue",
+          "description": "Due date {{date}} passed · {{days}} days overdue."
+        },
+        "corrected": {
+          "title": "Invoice corrected",
+          "description": "Correction {{number}} for {{amount}}."
+        },
+        "cancelled": {
+          "title": "Invoice cancelled",
+          "description": "Invoice cancelled together with the order — nothing to pay."
+        },
+        "correction": {
+          "title": "Correction invoice",
+          "description": "Corrects invoice {{number}} after the dispute was resolved."
+        }
+      },
+      "lines": {
+        "title": "Lines",
+        "no": "No.",
+        "name": "Name",
+        "quantity": "Quantity",
+        "unitPrice": "Net price",
+        "vat": "VAT",
+        "net": "Net value",
+        "total": "Total"
+      },
+      "payments": {
+        "title": "Payments",
+        "date": "Date",
+        "method": "Method",
+        "reference": "Reference",
+        "amount": "Amount",
+        "status": "Status",
+        "empty": "No payments",
+        "booked": "Booked",
+        "pending": "Pending",
+        "methods": {
+          "card": "Card (Stripe)",
+          "p24": "Przelewy24",
+          "transfer": "Bank transfer"
+        }
+      },
+      "corrections": {
+        "title": "Corrections",
+        "number": "Number",
+        "date": "Date",
+        "amount": "Amount",
+        "dispute": "Dispute"
+      },
+      "settlement": {
+        "title": "Settlement",
+        "net": "Net",
+        "vat": "VAT 23 %",
+        "gross": "Gross",
+        "paid": "Paid",
+        "balance": "Balance",
+        "due": "Due",
+        "dueIn": "{{date}} (in {{days}} days)",
+        "dueToday": "{{date}} (today)",
+        "duePast": "{{date}} ({{days}} days overdue)"
+      },
+      "issuer": {
+        "title": "Issuer",
+        "company": "Company",
+        "nip": "NIP",
+        "issued": "Issue date",
+        "sale": "Sale date",
+        "ksef": "KSeF",
+        "corrects": "Corrects"
+      },
+      "partialHint": "You can pay any part of the balance by card."
+    },
+    "transfer": {
+      "title": "Bank transfer details",
+      "description": "The issuer books the transfer — the status changes once booked (usually 1 business day).",
+      "recipient": "Recipient",
+      "account": "Account number",
+      "amount": "Amount",
+      "transferTitle": "Transfer title",
+      "copyAccount": "Copy account number",
+      "copyTitle": "Copy transfer title",
+      "copied": "Copied",
+      "accountCopied": "The account number is in the clipboard.",
+      "titleCopied": "The transfer title is in the clipboard.",
+      "copyFailed": "Couldn't copy — select the text manually.",
+      "close": "Close",
+      "nothingToPay": "This invoice has no balance to pay."
+    },
+    "disputes": {
+      "title": "Disputes",
+      "subtitle": "Shortage, damage and delay claims · the moderator decides within 3 business days",
+      "table": {
+        "label": "Disputes list",
+        "dispute": "Dispute",
+        "order": "Order",
+        "reason": "Reason",
+        "status": "Status",
+        "resolution": "Resolution",
+        "updated": "Updated"
+      },
+      "reasonValue": "{{reason}} · {{quantity}} {{unit}}",
+      "actions": {
+        "open": "Open",
+        "order": "Order"
+      },
+      "empty": "No disputes",
+      "emptyText": "Open a dispute from the order page within 72 h of delivery."
+    },
+    "dispute": {
+      "title": "Dispute {{number}}",
+      "notFound": "Dispute not found",
+      "meta": "{{order}} · {{seller}} · {{reason}} {{quantity}} {{unit}} · {{amount}}",
+      "correction": "Correction invoice",
+      "addComment": "Add comment",
+      "banner": {
+        "OPEN": {
+          "title": "Dispute status: Open",
+          "description": "The seller has 48 h to respond."
+        },
+        "UNDER_REVIEW": {
+          "title": "Dispute status: Under review",
+          "description": "The moderator is reviewing the evidence — decision within 3 business days."
+        },
+        "RESOLVED_ACCEPTED": {
+          "title": "Dispute resolved — accepted",
+          "description": "The seller accepted the claim without a correction."
+        },
+        "RESOLVED_CREDIT": {
+          "title": "Dispute resolved — credit note",
+          "description": "Correction {{number}} issued for {{amount}}."
+        },
+        "RESOLVED_REFUND": {
+          "title": "Dispute resolved — refund",
+          "description": "Refund of {{amount}} to card •••• 4242 within 3–5 days."
+        }
+      },
+      "timeline": {
+        "title": "Dispute history",
+        "opened": "Opened",
+        "sellerReply": "Seller response",
+        "review": "Under review",
+        "resolved": "Resolved",
+        "credit": "Correction issued",
+        "refund": "Refund ordered",
+        "accepted": "Closed",
+        "awaitingSeller": "awaiting response (48 h)",
+        "moderator": "moderator {{name}}",
+        "decision": "decision: {{decision}}",
+        "pending": "pending",
+        "decisions": {
+          "RESOLVED_ACCEPTED": "accepted",
+          "RESOLVED_CREDIT": "credit note",
+          "RESOLVED_REFUND": "refund"
+        }
+      },
+      "messages": {
+        "title": "Messages",
+        "empty": "No messages",
+        "roles": {
+          "buyer": "buyer",
+          "seller": "seller",
+          "moderator": "moderator"
+        }
+      },
+      "claim": {
+        "title": "Claim",
+        "reason": "Reason",
+        "line": "Line",
+        "quantity": "Quantity",
+        "amount": "Amount",
+        "amountValue": "{{amount}} gross",
+        "decision": "Decision",
+        "noDecision": "pending"
+      },
+      "evidence": {
+        "title": "Evidence",
+        "pod": "PoD",
+        "podValue": "signed by {{name}}, {{photos}} photos",
+        "noPod": "no PoD",
+        "shortage": "Shortage in PoD",
+        "shortageYes": "yes — noted by the driver",
+        "shortageNo": "no",
+        "photos": "Buyer's photos",
+        "showPod": "Show PoD"
+      },
+      "comment": {
+        "title": "Add comment",
+        "description": "The seller and the moderator of dispute {{number}} will see the comment.",
+        "label": "Comment",
+        "placeholder": "Describe what changed or add details…",
+        "photos": "Photos (optional)",
+        "submit": "Add comment",
+        "min": "Enter at least 5 characters.",
+        "toast": "Comment added",
+        "closed": "The dispute is resolved — new comments are disabled."
+      }
+    },
+    "agreements": {
+      "title": "Price agreements",
+      "subtitle": "Prices negotiated with sellers — applied automatically in the cart",
+      "table": {
+        "label": "Price agreements",
+        "seller": "Seller",
+        "product": "Product",
+        "price": "Price",
+        "minQuantity": "From qty",
+        "period": "Period",
+        "status": "Status"
+      },
+      "status": {
+        "ACTIVE": "Active",
+        "EXPIRED": "Expired"
+      },
+      "expiring_one": "Expires in {{count}} day",
+      "expiring_few": "Expires in {{count}} days",
+      "expiring_many": "Expires in {{count}} days",
+      "expiring_other": "Expires in {{count}} days",
+      "actions": {
+        "details": "Details",
+        "hide": "Hide details",
+        "product": "Product page"
+      },
+      "details": {
+        "number": "Agreement number",
+        "catalogPrice": "Catalogue price",
+        "saving": "Saving vs price list",
+        "signedBy": "Signed by",
+        "terms": "Terms"
+      },
+      "note": "An agreement price takes precedence over the price list and tiers — the cart labels it “agreement”.",
+      "empty": "No price agreements",
+      "emptyText": "Agreements are set up by the seller — signed prices appear here."
+    },
+    "finance": {
+      "title": "Purchasing finance",
+      "subtitle": "Amounts to pay, payment window and your credit tier",
+      "kpi": {
+        "label": "Purchasing finance",
+        "toPay": "To pay",
+        "overdue": "Overdue",
+        "window": "Payment window",
+        "windowValue": "{{hours}} h",
+        "windowHint": "tier {{tier}}",
+        "limit": "Credit limit",
+        "limitValue": "Unavailable",
+        "limitHint": "in this version",
+        "noneOverdue": "nothing overdue",
+        "invoices_one": "{{count}} invoice",
+        "invoices_few": "{{count}} invoices",
+        "invoices_many": "{{count}} invoices",
+        "invoices_other": "{{count}} invoices",
+        "overdueHint_one": "{{count}} invoice · {{days}} days",
+        "overdueHint_few": "{{count}} invoices · {{days}} days",
+        "overdueHint_many": "{{count}} invoices · {{days}} days",
+        "overdueHint_other": "{{count}} invoices · {{days}} days"
+      },
+      "tierD": {
+        "title": "Orders require verification",
+        "description": "Risk tier D: every order goes through verification (up to 4 h)."
+      },
+      "table": {
+        "title": "Invoices to pay",
+        "label": "Invoices to pay",
+        "invoice": "Invoice",
+        "seller": "Seller",
+        "amount": "Amount",
+        "due": "Due",
+        "status": "Status",
+        "today": "today, {{time}}",
+        "empty": "All invoices are paid"
+      },
+      "actions": {
+        "pay": "Pay",
+        "open": "Invoice"
+      },
+      "tier": {
+        "title": "Your tier",
+        "kyb": "KYB verification",
+        "kybValue": "{{risk}} · {{state}}",
+        "verified": "verified",
+        "notVerified": "not verified",
+        "level": "Buyer tier",
+        "window": "Payment window",
+        "windowValue": "{{hours}} h (C/D: 24 h)",
+        "hint": "The tier depends on payment punctuality and order history. Only the risk team sees the detailed factors.",
+        "explain": "What does my tier mean?",
+        "explainHide": "Hide explanation",
+        "levels": {
+          "A": "A — 48 h payment window, no extra verification.",
+          "B": "B — 48 h payment window, spot checks of large orders.",
+          "C": "C — 24 h payment window, orders above the limit are verified.",
+          "D": "D — 24 h payment window, every order is verified."
         }
       }
     }

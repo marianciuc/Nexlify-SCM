@@ -8,7 +8,7 @@ import type { OperationError } from '@/components/overlays/FormDialog';
  * Known API codes are looked up under `{scope}.errors.{CODE}`; anything else gets the generic copy with the
  * correlation id.
  */
-export function operationError(t: TFunction, error: unknown, scope: 'admin.verification' | 'admin.moderation'): OperationError | null {
+export function operationError(t: TFunction, error: unknown, scope: `admin.${string}`): OperationError | null {
   if (!error) return null;
   if (isApiError(error)) {
     const key = `${scope}.errors.${error.code}`;

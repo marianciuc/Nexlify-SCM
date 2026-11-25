@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { sumMoney } from '@/api/catalog/offers-pricing';
+import { gross23, lineNet, sumMoney, vat23 } from '@/api/catalog/offers-pricing';
+import { registerDispute } from '@/api/disputes/fixtures';
 import { fixtureScenario, isScenario } from '@/api/fixture-scenario';
 import { fixtureId, fixtureResponse } from '@/api/fixture-store';
 import { fixturesEnabled } from '@/api/fixtures-mode';
@@ -10,6 +11,7 @@ import { useTenantId } from '@/api/tenant';
 import type { OrderStatus } from '@/types/scm-domain';
 
 import {
+  BUYER_COMPANY,
   DELIVERY_LOCATIONS,
   DEMO_NEXT_STATUS,
   QUOTE_CHANGE_SURCHARGE,
@@ -123,6 +125,11 @@ export function usePlaceOrdersMutation() {
             };
           })
         );
+        if (scenario === 'riskReview' && orders[0]) {
+          // PF-09: the first order is held for manual risk review (tier D) — persisted so SCR-605 lists it.
+          purchaseOrdersFixtures.update((o) => o.id === orders[0]!.id, (o) => ({ ...o, riskReview: true }));
+          orders[0] = { ...orders[0], riskReview: true };
+        }
         reserveSubmitted(groupId);
         return { checkoutGroupId: groupId, orders };
       });
@@ -225,7 +232,12 @@ function useOrderMutation<TInput extends { orderId: string }>(
         return updated;
       });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.purchasing.orders(tenant) }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.purchasing.orders(tenant) }),
+        // Shared dispute store (DLG-106 registers there).
+        queryClient.invalidateQueries({ queryKey: ['disputes'] }),
+      ]),
   });
 }
 
@@ -280,13 +292,52 @@ export function useOpenDisputeMutation() {
       if (!order) return undefined;
       if (order.dispute || isScenario('disputeExists')) throw fixtureError(409, 'DISPUTE_EXISTS');
       if (order.status !== 'DELIVERED' || isScenario('disputeClosed')) throw fixtureError(409, 'DISPUTE_WINDOW_CLOSED');
-      const number = `SPR/2026/11/${String(9 + Math.floor(Math.random() * 90)).padStart(4, '0')}`;
+      const claimed = order.lines.find((l) => l.offerId === input.offerId);
+      const claimGross = claimed ? gross23(lineNet(claimed.unitPrice, input.quantity)) : '0.00';
+      const goods = order.invoices.find((i) => i.kind === 'GOODS');
+      // Shared dispute store (api/disputes) — the moderator queue SCR-723 and the buyer SCR-122/123 read it.
+      const created = registerDispute({
+        orderId: order.id,
+        orderNumber: order.number,
+        buyer: { companyId: 'cmp-nowak', name: BUYER_COMPANY },
+        seller: { companyId: `cmp-${order.seller.id.replace(/^seller-/, '')}`, name: order.seller.name },
+        reason: input.reason,
+        description: input.description,
+        quantity: input.quantity,
+        claimAmount: claimGross,
+        photos: input.attachments.length,
+        invoice:
+          goods && claimed
+            ? {
+                number: goods.number,
+                totalGross: goods.gross,
+                line: {
+                  name: claimed.productName,
+                  quantity: input.quantity,
+                  unitPriceNet: claimed.unitPrice,
+                  vatRate: 23,
+                  net: lineNet(claimed.unitPrice, input.quantity),
+                  vat: vat23(lineNet(claimed.unitPrice, input.quantity)),
+                  gross: claimGross,
+                },
+              }
+            : undefined,
+      });
       return purchaseOrdersFixtures.update(
         (o) => o.id === input.orderId,
         (o) => ({
           ...o,
           status: 'DISPUTED',
-          dispute: { number, status: 'OPEN', reason: input.reason },
+          dispute: {
+            number: created.number,
+            status: 'OPEN',
+            reason: input.reason,
+            openedAt: created.openedAt,
+            offerId: input.offerId,
+            quantity: input.quantity,
+            description: input.description,
+            claimGross,
+          },
           history: [...o.history, { status: 'DISPUTED' as OrderStatus, at: new Date().toISOString(), note: o.placedBy }],
         })
       );

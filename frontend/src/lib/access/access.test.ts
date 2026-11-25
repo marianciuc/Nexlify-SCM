@@ -47,8 +47,8 @@ describe('workspaces', () => {
   });
 
   it('lands each role on a route it may open', () => {
-    expect(getDefaultLandingPath(subject(['PURCHASER'], ['BUY']))).toBe('/buyer/catalog');
-    expect(getDefaultLandingPath(subject(['COMPANY_FINANCE'], ['BUY']))).toBe('/buyer/orders');
+    expect(getDefaultLandingPath(subject(['PURCHASER'], ['BUY']))).toBe('/buyer/dashboard');
+    expect(getDefaultLandingPath(subject(['COMPANY_FINANCE'], ['BUY']))).toBe('/buyer/dashboard');
     expect(getDefaultLandingPath(subject(['SALES_MANAGER'], ['SELL']))).toBe('/supplier/dashboard');
     expect(getDefaultLandingPath(subject(['WAREHOUSE_OPERATOR'], ['SELL']))).toBe('/supplier/inventory/stock');
     expect(getDefaultLandingPath(subject(['LOGISTICS_OPERATOR'], ['PLATFORM', 'CARRY']))).toBe('/logistics/map');

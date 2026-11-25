@@ -217,7 +217,11 @@
     },
     "nav": {
       "planner": "Planowanie tras",
-      "routes": "Trasy"
+      "routes": "Trasy",
+      "dashboard": "Pulpit",
+      "fleet": "Flota",
+      "drivers": "Kierowcy",
+      "docks": "Rampy"
     },
     "common": {
       "duration": "{{h}} godz. {{m}} min",
@@ -302,7 +306,8 @@
         "parties": "{{sender}} → {{receiver}}",
         "huWeight": "{{hu}} · {{weight}}",
         "emptyTitle": "Brak przesyłek gotowych do planowania",
-        "emptyBody": "Przesyłki pojawią się w puli, gdy magazyn sprzedawcy potwierdzi gotowość."
+        "emptyBody": "Przesyłki pojawią się w puli, gdy magazyn sprzedawcy potwierdzi gotowość.",
+        "openAll": "Cała pula"
       },
       "history": {
         "title": "Historia przebiegów",
@@ -610,6 +615,516 @@
       "keep": "Wróć",
       "notFoundTitle": "Nie znaleziono kursu",
       "notFoundBody": "Kurs {{id}} nie istnieje albo nie masz do niego dostępu."
+    },
+    "opsStatus": {
+      "risk": {
+        "LOW": "Niskie",
+        "MEDIUM": "Średnie",
+        "HIGH": "Wysokie"
+      },
+      "riskLower": {
+        "LOW": "niskie",
+        "MEDIUM": "średnie",
+        "HIGH": "wysokie"
+      },
+      "pool": {
+        "AWAITING_READINESS": "Czeka na towar",
+        "READY_FOR_PLANNING": "W puli",
+        "PLANNED": "Zaplanowana"
+      },
+      "vehicle": {
+        "AVAILABLE": "Dostępny",
+        "ON_ROUTE": "W trasie",
+        "SERVICE": "Serwis",
+        "serviceUntil": "Serwis do {{date}}"
+      },
+      "driver": {
+        "ACTIVE": "Aktywny",
+        "ON_ROUTE": "W trasie",
+        "INVITED": "Zaproszony"
+      },
+      "document": {
+        "ISSUED": "Wystawiony",
+        "SIGNED": "Podpisany",
+        "DONE": "Wykonany",
+        "APPROVED": "Zatwierdzony",
+        "DELIVERED": "Dostarczony"
+      },
+      "transfer": {
+        "INSERTED": "Wstawione",
+        "IN_POOL": "W puli",
+        "NOT_INSERTABLE": "Nie do wstawienia"
+      },
+      "dock": {
+        "waiting": "Czeka (do {{time}})",
+        "infeasible": "Okno niewykonalne"
+      },
+      "live": {
+        "onTime": "Na czas",
+        "late": "+{{min}} min",
+        "noGps": "Brak GPS"
+      }
+    },
+    "reports": {
+      "title": "Raporty logistyki",
+      "subtitle": "Tylko zrealizowane kursy · {{period}}",
+      "periodRange": "{{month}} ({{from}}–{{to}})",
+      "period": "Okres",
+      "exportCsv": "Eksport CSV",
+      "exporting": "Pobieranie…",
+      "csvFile": "raport-logistyki-{{month}}",
+      "kpi": {
+        "label": "Wskaźniki logistyki",
+        "savings": "Oszczędność vs kursy solo",
+        "savingsComparison": "{{runs}} · {{trips}}",
+        "runs_one": "{{count}} przebieg",
+        "runs_few": "{{count}} przebiegi",
+        "runs_many": "{{count}} przebiegów",
+        "runs_other": "{{count}} przebiegu",
+        "savedKm": "Zaoszczędzone km",
+        "savedKmComparison": "vs naiwny przydział",
+        "fill": "Średnie wypełnienie",
+        "fillComparison": "masa; LDM {{ldm}}",
+        "otif": "OTIF",
+        "otifComparison": "dostawy w oknie, kompletne",
+        "pp": "{{value}} pp"
+      },
+      "cost": {
+        "title": "Koszt planu vs kursy solo",
+        "subtitle": "miesięcznie, zł",
+        "plan": "Plan zoptymalizowany",
+        "solo": "Kursy solo"
+      },
+      "emptyRuns": {
+        "title": "Puste przebiegi",
+        "subtitle": "% km bez ładunku"
+      },
+      "runs": {
+        "title": "Przebiegi planowania",
+        "label": "Przebiegi planowania w okresie",
+        "col": {
+          "run": "Przebieg",
+          "date": "Data",
+          "trips": "Kursy",
+          "shipments": "Przesyłki",
+          "cost": "Koszt",
+          "savings": "Oszczędność",
+          "status": "Status"
+        },
+        "savingsValue": "{{value}} ({{share}})",
+        "completed": "Zrealizowany",
+        "open": "Otwórz wynik planowania"
+      },
+      "empty": "Brak zrealizowanych kursów w okresie",
+      "emptyBody": "Raport obejmuje tylko kursy zakończone w wybranym miesiącu.",
+      "noDataTitle": "Za mało danych",
+      "noDataBody": "KPI pojawią się po pierwszych zrealizowanych kursach."
+    },
+    "pool": {
+      "title": "Pula przesyłek",
+      "subtitle": "Przesyłki gotowe do planowania · następny przebieg {{time}} (za {{countdown}})",
+      "run": "Uruchom planowanie",
+      "label": "Pula przesyłek",
+      "itemLabel": "przesyłek",
+      "search": "Szukaj przesyłki, sprzedawcy, kupującego",
+      "date": "Data",
+      "seller": "Sprzedawca",
+      "risk": "Ryzyko",
+      "all": "Wszystkie",
+      "view": "Widok: {{name}}",
+      "viewLabel": "Widok listy",
+      "views": {
+        "all": "Wszystkie",
+        "ready": "Do planowania",
+        "waiting": "Czeka na towar",
+        "planned": "Zaplanowane"
+      },
+      "col": {
+        "shipment": "Przesyłka",
+        "route": "Trasa",
+        "load": "Ładunek",
+        "window": "Okno",
+        "status": "Status",
+        "risk": "Ryzyko"
+      },
+      "parties": "{{sender}} → {{receiver}}",
+      "load": "{{hu}} HU · {{weight}}",
+      "units": "Jednostki ładunkowe (HU)",
+      "unitsPending": "HU pojawią się po kompletacji u sprzedawcy.",
+      "unit": "{{kind}} · {{weight}}",
+      "expand": "Pokaż HU",
+      "collapse": "Ukryj HU",
+      "showAtRisk": "Przesyłki zagrożone",
+      "empty": "Pula jest pusta",
+      "emptyFiltered": "Brak przesyłek dla wybranych filtrów"
+    },
+    "live": {
+      "title": "Mapa na żywo",
+      "subtitle": "Pozycje pojazdów odświeżane co 10 s · {{time}}",
+      "showTable": "Pokaż jako tabelę",
+      "showMap": "Pokaż mapę",
+      "mapLabel": "Mapa pojazdów w trasie",
+      "vehicles": "Pojazdy w trasie",
+      "vehicleTitle": "{{trip}} · {{plate}}",
+      "progress": "przyst. {{stop}} z {{stops}} · ETA {{eta}}",
+      "noSignal": "brak sygnału {{min}} min",
+      "legend": "{{stops}} · {{km}}",
+      "stops_one": "{{count}} przystanek",
+      "stops_few": "{{count}} przystanki",
+      "stops_many": "{{count}} przystanków",
+      "stops_other": "{{count}} przystanku",
+      "openTrip": "Otwórz kurs {{trip}}",
+      "bannerTitle": "Brak sygnału GPS ponad 5 min",
+      "bannerBody": "{{trips}} · ostatnia pozycja {{time}}.",
+      "empty": "Brak pojazdów w trasie"
+    },
+    "fleetList": {
+      "title": "Flota",
+      "subtitle": "{{vehicles}} · {{depots}}",
+      "vehicles_one": "{{count}} pojazd",
+      "vehicles_few": "{{count}} pojazdy",
+      "vehicles_many": "{{count}} pojazdów",
+      "vehicles_other": "{{count}} pojazdu",
+      "depots_one": "{{count}} baza",
+      "depots_few": "{{count}} bazy",
+      "depots_many": "{{count}} baz",
+      "depots_other": "{{count}} bazy",
+      "types": "Typy pojazdów",
+      "depotsLink": "Bazy",
+      "add": "Dodaj pojazd",
+      "label": "Pojazdy floty",
+      "col": {
+        "plate": "Numer",
+        "type": "Typ",
+        "depot": "Baza",
+        "status": "Status",
+        "nextTrip": "Najbliższy kurs"
+      },
+      "nextTrip": "{{trip}} · {{date}}",
+      "today": "dziś",
+      "open": "Otwórz",
+      "edit": "Edytuj",
+      "empty": "Brak pojazdów",
+      "emptyBody": "Dodaj pierwszy pojazd, aby planować kursy."
+    },
+    "vehicle": {
+      "back": "Flota",
+      "meta": "{{description}} · {{type}} · baza {{depot}}",
+      "edit": "Edytuj",
+      "kpiLabel": "Wskaźniki pojazdu",
+      "trips": "Kursy ({{month}})",
+      "tripsWeek": "{{count}} w tym tygodniu",
+      "km": "Przebieg",
+      "fill": "Wypełnienie",
+      "fillComparison": "średnio",
+      "co2": "CO₂",
+      "co2Comparison": "{{value}} kg/km",
+      "recent": "Ostatnie kursy",
+      "recentLabel": "Ostatnie kursy pojazdu",
+      "recentEmpty": "Pojazd nie miał jeszcze kursów",
+      "col": {
+        "trip": "Kurs",
+        "date": "Data",
+        "route": "Trasa",
+        "km": "km",
+        "fill": "Wypełnienie"
+      },
+      "params": "Parametry typu",
+      "payload": "Ładowność",
+      "pallets": "Miejsca paletowe",
+      "ldm": "LDM",
+      "seal": "Plomba",
+      "sealRequired": "wymagana",
+      "sealOptional": "niewymagana",
+      "rate": "Stawka",
+      "rateValue": "{{km}}/km + {{hour}}/godz.",
+      "notFoundTitle": "Nie znaleziono pojazdu",
+      "notFoundBody": "Pojazd {{id}} nie istnieje lub został usunięty z floty."
+    },
+    "vehicleDialog": {
+      "title": "Pojazd",
+      "titleEdit": "Pojazd {{plate}}",
+      "description": "Nowy pojazd floty platformy",
+      "descriptionEdit": "Zmiana numeru, typu lub bazy pojazdu",
+      "plate": "Numer rejestracyjny",
+      "platePlaceholder": "np. WGM 3305P",
+      "type": "Typ pojazdu",
+      "typePlaceholder": "Wybierz typ",
+      "depot": "Baza",
+      "depotPlaceholder": "Wybierz bazę",
+      "submit": "Zapisz",
+      "toast": "Zapisano pojazd",
+      "plateRequired": "Wpisz numer rejestracyjny",
+      "plateInvalid": "Numer w formacie np. WGM 3305P",
+      "typeRequired": "Wybierz typ pojazdu",
+      "depotRequired": "Wybierz bazę",
+      "plateTaken": "Pojazd {{plate}} jest już we flocie",
+      "plateTakenBody": "Sprawdź numer albo edytuj istniejący pojazd."
+    },
+    "vehicleTypes": {
+      "back": "Flota",
+      "title": "Typy pojazdów",
+      "subtitle": "Parametry używane przez optymalizator tras (VRP)",
+      "label": "Typy pojazdów",
+      "col": {
+        "type": "Typ",
+        "payload": "Ładowność",
+        "pallets": "Palety",
+        "ldm": "LDM",
+        "profile": "Profil trasy",
+        "rate": "Stawka",
+        "co2": "CO₂/km",
+        "seal": "Plomba"
+      },
+      "yes": "tak",
+      "perKm": "{{value}}/km",
+      "edit": "Edytuj typ",
+      "optionalNote": "CONTAINER 40HC — opcjonalny, używany tylko dla przewozów z portu."
+    },
+    "vehicleTypeDialog": {
+      "title": "Typ pojazdu: {{type}}",
+      "description": "Zmiana wpłynie na następne przebiegi planowania",
+      "payload": "Ładowność",
+      "pallets": "Miejsca paletowe",
+      "ldm": "LDM",
+      "profile": "Profil trasy (GraphHopper)",
+      "ratePerKm": "Stawka za km",
+      "ratePerHour": "Stawka za godzinę",
+      "co2": "CO₂ na km",
+      "seal": "Plomba wymagana",
+      "submit": "Zapisz",
+      "toast": "Zapisano typ",
+      "positive": "Podaj wartość większą od zera"
+    },
+    "driverList": {
+      "title": "Kierowcy",
+      "subtitle": "Konta z rolą DRIVER — logowanie w aplikacji mobilnej",
+      "add": "Dodaj kierowcę",
+      "label": "Kierowcy",
+      "col": {
+        "name": "Kierowca",
+        "phone": "Telefon",
+        "depot": "Baza",
+        "status": "Status",
+        "nextTrip": "Najbliższy kurs"
+      },
+      "openTrip": "Otwórz kurs",
+      "resend": "Wyślij zaproszenie ponownie",
+      "resent": "Wysłano zaproszenie ponownie",
+      "empty": "Brak kierowców",
+      "emptyBody": "Zaproś kierowcę — zaloguje się w aplikacji mobilnej."
+    },
+    "driverDialog": {
+      "title": "Kierowca",
+      "description": "Wyślemy zaproszenie do aplikacji kierowcy",
+      "name": "Imię i nazwisko",
+      "phone": "Telefon",
+      "email": "E-mail",
+      "depot": "Baza",
+      "depotPlaceholder": "Wybierz bazę",
+      "submit": "Zaproś kierowcę",
+      "toast": "Wysłano zaproszenie",
+      "nameRequired": "Wpisz imię i nazwisko",
+      "phoneInvalid": "Telefon w formacie +48 600 000 000",
+      "emailInvalid": "Wpisz poprawny adres e-mail",
+      "emailTaken": "Konto z tym adresem już istnieje",
+      "emailTakenBody": "Kierowca {{email}} jest już zaproszony lub aktywny."
+    },
+    "depots": {
+      "title": "Bazy (depoty)",
+      "subtitle": "Miejsca startu i końca kursów",
+      "add": "Dodaj bazę",
+      "label": "Bazy floty",
+      "mapLabel": "Mapa baz floty",
+      "col": {
+        "code": "Kod",
+        "address": "Adres",
+        "vehicles": "Pojazdy"
+      },
+      "edit": "Edytuj",
+      "empty": "Brak baz"
+    },
+    "depotDialog": {
+      "title": "Baza",
+      "titleEdit": "Baza {{code}}",
+      "description": "Nowa baza floty",
+      "descriptionEdit": "Zmiana nazwy, adresu lub współrzędnych",
+      "name": "Nazwa",
+      "namePlaceholder": "np. POZ1 · Poznań",
+      "address": "Adres",
+      "addressPlaceholder": "ulica, kod, miasto",
+      "coordinates": "Współrzędne",
+      "coordinatesHint": "Uzupełniane automatycznie z adresu",
+      "submit": "Zapisz",
+      "toast": "Zapisano bazę",
+      "nameRequired": "Wpisz nazwę bazy",
+      "addressRequired": "Wpisz adres",
+      "coordinatesInvalid": "Współrzędne w formacie 52.3842, 16.8754",
+      "codeTaken": "Baza {{code}} już istnieje"
+    },
+    "docks": {
+      "title": "Doki i sloty",
+      "subtitle": "Sloty załadunku na {{date}} · potwierdzenie przez magazyny do {{time}}",
+      "remind": "Przypomnij sprzedawcy",
+      "reminded": "Wysłano przypomnienie",
+      "remindedBody": "Magazyny ze slotami do potwierdzenia: {{count}}",
+      "nothingToRemind": "Wszystkie sloty są potwierdzone",
+      "timelineLabel": "Plan ramp na {{date}}",
+      "selected": "Slot {{ref}}",
+      "slotFree": "Slot bez dokumentu",
+      "dock": "Rampa",
+      "time": "Godzina",
+      "status": "Status",
+      "close": "Zamknij",
+      "label": "Sloty proponowane magazynom",
+      "col": {
+        "warehouse": "Magazyn",
+        "dock": "Rampa",
+        "time": "Godzina",
+        "trip": "Kurs",
+        "status": "Status"
+      },
+      "remindedAt": "przypomniano {{time}}",
+      "openTrip": "Otwórz kurs",
+      "infeasibleTitle": "Okno niewykonalne (422 DOCK_SLOT_INFEASIBLE)",
+      "infeasibleBody": "Wybrane okno koliduje z innym kursem na rampie: {{trips}}. Zaproponuj sprzedawcy inną godzinę.",
+      "empty": "Brak slotów na ten dzień"
+    },
+    "transfers": {
+      "back": "Planowanie tras",
+      "title": "Przesunięcia w puli",
+      "subtitle": "Przesunięcia międzymagazynowe czekające na wolne miejsce w kursach · przebieg #{{number}} o {{time}}",
+      "kpiLabel": "Przesunięcia w puli — podsumowanie",
+      "inPool": "W puli",
+      "inPoolComparison": "{{ldm}} LDM łącznie",
+      "insertedToday": "Wstawione dziś",
+      "revenue": "Przychód z przesunięć",
+      "notInsertable": "Nie do wstawienia",
+      "notInsertableComparison": "brak kursu",
+      "label": "Przesunięcia w puli",
+      "col": {
+        "transfer": "Przesunięcie",
+        "route": "Trasa",
+        "load": "Ładunek",
+        "due": "Termin",
+        "trip": "Kurs",
+        "price": "Cena",
+        "status": "Status"
+      },
+      "load": "{{pallets}} · {{weight}}",
+      "tripInserted": "{{trip}} · przyst. {{from}} → {{to}}",
+      "tripProposal": "propozycja: {{trip}}",
+      "expand": "Pokaż szczegóły",
+      "collapse": "Ukryj szczegóły",
+      "insertedDetail": "Wstawione {{time}} do kursu {{trip}} (przystanki {{from}} → {{to}}). Cena doliczona do kursu powrotnego.",
+      "proposalDetail": "Zaproponowane do kursu {{trip}} w przebiegu #{{number}} — zostanie wstawione, jeśli nie pogorszy okien dostaw.",
+      "notInsertableTitle": "Brak kursu powrotnego w tym terminie",
+      "notInsertableBody": "Wybierz późniejszą datę lub przesuń przez zwykły kurs.",
+      "note": "Przesunięcie jest wstawiane tylko wtedy, gdy nie pogarsza okien dostaw klientów i mieści się w ładowności — inaczej zostaje w puli do następnego przebiegu.",
+      "bannerTitle": "Przesunięcia nie da się wstawić (TRANSFER_NOT_INSERTABLE)",
+      "bannerBody": "{{numbers}}: brak kursu powrotnego w tym terminie.",
+      "empty": "Brak przesunięć w puli"
+    },
+    "atRisk": {
+      "title": "Przesyłki zagrożone",
+      "subtitle": "Ryzyko spóźnienia: zapas czasu (slack) w oknie dostawy",
+      "label": "Przesyłki zagrożone",
+      "col": {
+        "shipment": "Przesyłka",
+        "receiver": "Odbiorca",
+        "window": "Okno",
+        "slack": "Slack",
+        "risk": "Ryzyko",
+        "cause": "Przyczyna"
+      },
+      "slack": "{{value}} min",
+      "action": "Działanie",
+      "openTrip": "Otwórz kurs",
+      "notified": "powiadomiono {{time}}",
+      "empty": "Brak zagrożonych przesyłek",
+      "emptyBody": "Wszystkie przesyłki mieszczą się w oknach dostawy."
+    },
+    "riskAction": {
+      "title": "Działanie dla przesyłki",
+      "description": "{{number}} · {{receiver}} · ryzyko {{risk}}",
+      "action": "Działanie",
+      "options": {
+        "NOTIFY": "Powiadom kupującego",
+        "NOTIFYHint": "e-mail + aplikacja",
+        "SHIFT_WINDOW": "Przesuń okno",
+        "SHIFT_WINDOWHint": "na {{from}}–{{to}}",
+        "REPLAN": "Przeplanuj",
+        "REPLANHint": "na {{date}}"
+      },
+      "message": "Wiadomość do kupującego",
+      "defaults": {
+        "NOTIFY": "Dostawa od {{sender}} może się opóźnić — poinformujemy o nowej godzinie.",
+        "SHIFT_WINDOW": "Dostawa od {{sender}} opóźni się — nowe okno {{from}}–{{to}}.",
+        "REPLAN": "Dostawa od {{sender}} zostanie przeniesiona na {{date}}."
+      },
+      "submit": "Wykonaj",
+      "toast": {
+        "NOTIFY": "Powiadomiono kupującego",
+        "SHIFT_WINDOW": "Przesunięto okno dostawy",
+        "REPLAN": "Przesyłka wróci do puli na {{date}}"
+      },
+      "messageMax": "Maksymalnie 500 znaków"
+    },
+    "documents": {
+      "backTrip": "Kurs {{trip}}",
+      "back": "Kursy",
+      "title": "Dokumenty przewozowe",
+      "subtitleTrip": "{{trip}} · {{date}}",
+      "subtitleAll": "Wszystkie kursy · CMR, plany załadunku, WZ, listy pakowe, PoD",
+      "downloadAll": "Pobierz wszystkie (ZIP)",
+      "downloading": "Pobieranie…",
+      "label": "Dokumenty przewozowe",
+      "col": {
+        "document": "Dokument",
+        "kind": "Rodzaj",
+        "stage": "Etap / przystanek",
+        "created": "Utworzono",
+        "status": "Status",
+        "trip": "Kurs"
+      },
+      "wholeTrip": "cały kurs",
+      "stage": "{{seq}} · {{name}}",
+      "kinds": {
+        "CMR": "List przewozowy CMR",
+        "LOAD_PLAN": "Plan załadunku (LIFO)",
+        "WZ": "Wydanie zewnętrzne WZ",
+        "PACKING_LIST": "List pakowy",
+        "POD": "Potwierdzenie doręczenia"
+      },
+      "preview": "Podgląd",
+      "download": "Pobierz PDF",
+      "previewBody": "Kurs {{trip}} · {{stage}}",
+      "empty": "Brak dokumentów",
+      "emptyBody": "Dokumenty powstają po zatwierdzeniu planu i na kolejnych etapach kursu."
+    },
+    "hubs": {
+      "title": "Huby przeładunkowe",
+      "planned": "Funkcja planowana",
+      "body": "Huby przeładunkowe (cross-dock) będą dostępne w kolejnej wersji. Rola HUB_OPERATOR jest już zdefiniowana.",
+      "back": "Wróć",
+      "import": "Importuj CSV",
+      "bannerTitle": "Funkcja niedostępna w tej wersji",
+      "bannerBody": "Huby cross-dock pojawią się w kolejnym wydaniu."
+    },
+    "planSettings": {
+      "back": "Pulpit",
+      "title": "Ustawienia planowania",
+      "subtitle": "Tylko do odczytu — zmiana parametrów wymaga wdrożenia konfiguracji",
+      "section": "Parametry",
+      "runTime": "Godzina przebiegu",
+      "runTimeValue": "codziennie {{time}}",
+      "cutOff": "Cut-off zamówień",
+      "margin": "Marża transportowa m",
+      "dShare": "Udział oszczędności dla kupującego d_share",
+      "fill": "Prognozowany wskaźnik wypełnienia ŝ",
+      "timeLimit": "Limit czasu optymalizatora",
+      "timeLimitValue": "{{value}} s",
+      "formula": "Formuła ceny dostawy: P = C_solo − d_share × (C_solo − C_alloc) × (1 + m)."
     }
   },
   "ops": {
