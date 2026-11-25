@@ -93,8 +93,8 @@ export function DatePicker(props: DatePickerProps) {
           data-slot='date-picker'
           data-type={props.mode}
           className={cn(
-            'flex h-9 w-full min-w-50 items-center gap-2 rounded-md border border-input bg-background px-3 text-left type-body shadow-xs outline-none transition-[color,box-shadow]',
-            'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30',
+            'flex h-9 w-full min-w-50 items-center gap-2 rounded-md border border-input bg-card px-3 text-left type-body outline-none transition-[color,box-shadow]',
+            'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30',
             'aria-invalid:border-destructive aria-invalid:ring-destructive/20',
             text ? 'text-foreground' : 'text-muted-foreground',
             className

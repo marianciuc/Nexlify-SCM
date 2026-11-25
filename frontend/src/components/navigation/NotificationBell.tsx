@@ -30,7 +30,7 @@ export function NotificationBell() {
       >
         <Bell aria-hidden />
         {unreadCount > 0 && (
-          <span aria-hidden className='absolute top-1.5 right-2 size-2 rounded-full bg-destructive ring-2 ring-background' />
+          <span aria-hidden className='absolute top-1.5 right-2 size-2 rounded-full bg-destructive ring-2 ring-card' />
         )}
       </Button>
       <NotificationsPanel open={open} onOpenChange={setOpen} />

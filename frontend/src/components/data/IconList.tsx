@@ -42,7 +42,7 @@ export function IconListItem({
     <>
       <span
         aria-hidden
-        className='flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground'
+        className='flex size-8 shrink-0 items-center justify-center rounded-sm border border-border bg-card text-muted-foreground'
       >
         <Icon className='size-4' />
       </span>
@@ -68,7 +68,7 @@ export function IconListItem({
           {...target}
           className={cn(
             base,
-            '-mx-2 rounded-md px-2 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring'
+            '-mx-2 rounded-sm px-2 outline-none transition-colors duration-[140ms] hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
           )}
         >
           {body}

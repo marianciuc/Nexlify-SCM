@@ -27,27 +27,27 @@ function PresetBlock({ preset }: { preset: LoadingStatePreset }) {
   switch (preset) {
     case 'row':
       return (
-        <div className='flex items-center gap-4 border-b border-border px-4 py-3'>
+        <div className='flex h-10 items-center gap-4 border-b border-border px-3'>
           <Bone className='size-4' />
           <Bone className='h-3 w-[120px]' />
           <Bone className='hidden h-3 w-[200px] sm:block' />
-          <Bone className='h-5 w-[72px] rounded-full' />
+          <Bone className='h-5 w-[72px]' />
           <Bone className='ml-auto h-3 w-[80px]' />
         </div>
       );
     case 'card':
       return (
-        <div className='flex flex-col gap-2 rounded-lg border border-border bg-card p-5'>
-          <Bone className='h-3 w-24' />
-          <Bone className='h-7 w-[140px]' />
+        <div className='flex flex-col gap-2 rounded-lg border border-border bg-card px-4 py-3.5'>
+          <Bone className='h-2.5 w-24' />
+          <Bone className='h-8 w-[140px]' />
           <Bone className='h-2.5 w-full max-w-[200px]' />
         </div>
       );
     case 'chart':
       return (
-        <div className='flex h-[180px] items-end gap-3 rounded-lg border border-border p-4'>
+        <div className='flex h-[180px] items-end gap-3 rounded-lg border border-border bg-card p-4'>
           {CHART_BARS.map((h, i) => (
-            <Bone key={i} className={cn('w-6', h)} />
+            <Bone key={i} className={cn('w-6 rounded-[1px]', h)} />
           ))}
         </div>
       );
@@ -75,8 +75,8 @@ export function LoadingState({ preset = 'text', count = 1, label, className }: L
       role='status'
       aria-busy='true'
       className={cn(
-        preset === 'card' && count > 1 ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-4' : 'flex flex-col',
-        preset !== 'row' && 'gap-4',
+        preset === 'card' && count > 1 ? 'grid gap-3 sm:grid-cols-2 lg:grid-cols-4' : 'flex flex-col',
+        preset !== 'row' && 'gap-3',
         className
       )}
     >

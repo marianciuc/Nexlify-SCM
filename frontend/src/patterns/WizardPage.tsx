@@ -29,7 +29,7 @@ export interface WizardPageProps {
 export function WizardPage({ header, steps, onStepSelect, notice, children, summary, footer, guard, className }: WizardPageProps) {
   const { dialog } = useUnsavedChangesGuard(guard ?? { when: false });
   return (
-    <div data-slot='wizard-page' className={cn('flex min-w-0 flex-col gap-6', className)}>
+    <div data-slot='wizard-page' className={cn('flex min-w-0 flex-col gap-5', className)}>
       <PageHeader type='list' {...header} />
       <WizardStepper steps={steps} onStepSelect={onStepSelect} />
       {notice}

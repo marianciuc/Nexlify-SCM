@@ -29,8 +29,8 @@ export function RadioCard({ title, description, icon: Icon, aside, className, ..
     <RadioGroupPrimitive.Item
       data-slot='radio-card'
       className={cn(
-        'group/radio-card flex w-full items-start gap-3 rounded-lg border border-border bg-card px-4 py-3 text-left outline-none transition-colors',
-        'hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        'group/radio-card flex w-full items-start gap-3 rounded-md border border-border bg-card px-4 py-3 text-left outline-none transition-colors duration-[140ms] data-[state=checked]:border-primary',
+        'hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
         'data-[state=checked]:border-primary data-[state=checked]:bg-accent data-[state=checked]:ring-1 data-[state=checked]:ring-primary data-[state=checked]:ring-inset',
         'disabled:cursor-not-allowed disabled:opacity-50',
         className

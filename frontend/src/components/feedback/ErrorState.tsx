@@ -24,7 +24,7 @@ export interface ErrorStateProps {
   onBack?: () => void;
   /** Replaces the default action button(s) (e.g. a router Link styled as a button). */
   action?: React.ReactNode;
-  /** `page` (default, 64 px circle) or `inline` (inside a table/card). */
+  /** `page` (default, 48 px swatch tile) or `inline` (inside a table/card). */
   size?: 'page' | 'inline';
   className?: string;
 }
@@ -32,25 +32,25 @@ export interface ErrorStateProps {
 const META: Record<ErrorStateType, { icon: LucideIcon; circle: string; titleKey: string; textKey: string }> = {
   error: {
     icon: TriangleAlert,
-    circle: 'bg-status-danger-bg text-status-danger-fg',
+    circle: 'bg-status-danger-bg text-status-danger-fg [--swatch:var(--status-danger-border)]',
     titleKey: 'components.error.errorTitle',
     textKey: 'components.error.errorText',
   },
   noPermission: {
     icon: Lock,
-    circle: 'bg-status-neutral-bg text-status-neutral-fg',
+    circle: 'bg-card text-status-neutral-fg [--swatch:var(--status-neutral-border)]',
     titleKey: 'components.error.noPermissionTitle',
     textKey: 'components.error.noPermissionText',
   },
   offline: {
     icon: WifiOff,
-    circle: 'bg-status-warning-bg text-status-warning-fg',
+    circle: 'bg-status-warning-bg text-status-warning-fg [--swatch:var(--status-warning-border)]',
     titleKey: 'components.error.offlineTitle',
     textKey: 'components.error.offlineText',
   },
   notFound: {
     icon: Search,
-    circle: 'bg-status-neutral-bg text-status-neutral-fg',
+    circle: 'bg-card text-status-neutral-fg [--swatch:var(--status-neutral-border)]',
     titleKey: 'components.error.notFoundTitle',
     textKey: 'components.error.notFoundText',
   },
@@ -122,17 +122,17 @@ export function ErrorState({
       <div
         aria-hidden
         className={cn(
-          'flex shrink-0 items-center justify-center rounded-full',
-          isPage ? 'size-16' : 'size-10',
+          'swatch-outline flex shrink-0 items-center justify-center rounded-sm',
+          isPage ? 'mb-1 size-12' : 'size-8',
           meta.circle
         )}
       >
-        <Icon className={isPage ? 'size-7' : 'size-5'} />
+        <Icon className={isPage ? 'size-5' : 'size-4'} />
       </div>
-      <p className='type-heading-3 text-foreground'>{title ?? t(meta.titleKey)}</p>
-      <p className='type-body text-muted-foreground'>{text}</p>
+      <p className={cn('text-foreground', isPage ? 'type-heading-3' : 'type-body-strong')}>{title ?? t(meta.titleKey)}</p>
+      <p className={cn('text-muted-foreground', isPage ? 'type-body' : 'type-caption')}>{text}</p>
       {type === 'error' && correlationId && (
-        <div className='flex items-center gap-1.5 rounded-sm bg-muted py-1 pr-1 pl-2'>
+        <div className='flex items-center gap-1.5 rounded-sm border border-border bg-muted py-0.5 pr-0.5 pl-2'>
           <span className='type-mono select-all text-muted-foreground'>
             {t('components.error.correlationId', { id: correlationId })}
           </span>

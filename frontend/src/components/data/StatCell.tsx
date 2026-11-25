@@ -20,11 +20,11 @@ export interface StatCellProps {
 
 const TONE: Record<StatTone, string> = {
   neutral: 'border-border bg-card text-muted-foreground',
-  info: 'border-status-info-border bg-status-info-bg text-status-info-fg',
-  progress: 'border-status-progress-border bg-status-progress-bg text-status-progress-fg',
-  success: 'border-status-success-border bg-status-success-bg text-status-success-fg',
-  warning: 'border-status-warning-border bg-status-warning-bg text-status-warning-fg',
-  danger: 'border-status-danger-border bg-status-danger-bg text-status-danger-fg',
+  info: 'border-status-info-border/45 bg-status-info-bg text-status-info-fg',
+  progress: 'border-status-progress-border/45 bg-status-progress-bg text-status-progress-fg',
+  success: 'border-status-success-border/45 bg-status-success-bg text-status-success-fg',
+  warning: 'border-status-warning-border/45 bg-status-warning-bg text-status-warning-fg',
+  danger: 'border-status-danger-border/45 bg-status-danger-bg text-status-danger-fg',
 };
 
 /**
@@ -34,10 +34,10 @@ const TONE: Record<StatTone, string> = {
 export function StatCell({ label, value, sublabel, icon: Icon, tone = 'neutral', className }: StatCellProps) {
   const blank = value === null || value === undefined || value === '';
   return (
-    <div data-slot='stat-cell' data-tone={tone} className={cn('flex min-w-0 flex-col gap-1 rounded-lg border p-4', TONE[tone], className)}>
+    <div data-slot='stat-cell' data-tone={tone} className={cn('flex min-w-0 flex-col gap-1 rounded-lg border px-4 py-3', TONE[tone], className)}>
       <div className='flex items-center justify-between gap-2'>
-        <span className='type-caption-strong min-w-0 truncate'>{label}</span>
-        {Icon && <Icon aria-hidden className='size-4 shrink-0' />}
+        <span className='type-label min-w-0 truncate'>{label}</span>
+        {Icon && <Icon aria-hidden className='size-3.5 shrink-0' />}
       </div>
       <span className='type-heading-2 tabular-nums text-foreground'>{blank ? EMPTY_VALUE : value}</span>
       {sublabel && <span className='type-caption text-muted-foreground'>{sublabel}</span>}

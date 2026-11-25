@@ -75,16 +75,18 @@ export function ConfirmDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={next => (pending ? undefined : onOpenChange(next))}>
-      <AlertDialogContent data-slot='confirm-dialog' data-type={type} className='gap-0 rounded-xl p-0 shadow-xl sm:max-w-110'>
+      <AlertDialogContent data-slot='confirm-dialog' data-type={type} className='gap-0 rounded-lg p-0 shadow-lg sm:max-w-110'>
         <AlertDialogHeader className='flex-row items-start gap-4 space-y-0 px-6 pt-6 text-left'>
           <span
             aria-hidden='true'
             className={cn(
-              'flex size-10 shrink-0 items-center justify-center rounded-full',
-              destructive ? 'bg-status-danger-bg text-status-danger-fg' : 'bg-status-info-bg text-status-info-fg'
+              'swatch-outline flex size-9 shrink-0 items-center justify-center rounded-sm',
+              destructive
+                ? 'bg-status-danger-bg text-status-danger-fg [--swatch:var(--status-danger-border)]'
+                : 'bg-status-info-bg text-status-info-fg [--swatch:var(--status-info-border)]'
             )}
           >
-            <Icon className='size-5' />
+            <Icon className='size-4.5' />
           </span>
           <div className='grid gap-1.5'>
             <AlertDialogTitle className='type-heading-3'>{title}</AlertDialogTitle>
@@ -92,7 +94,7 @@ export function ConfirmDialog({
             {children}
           </div>
         </AlertDialogHeader>
-        <AlertDialogFooter className='gap-2 p-6 sm:space-x-0'>
+        <AlertDialogFooter className='mt-6 gap-2 border-t border-border bg-muted/40 px-6 py-4 sm:space-x-0'>
           <AlertDialogCancel disabled={pending} className='mt-0' onClick={onCancel}>
             {cancelLabel ?? t('dialog.back')}
           </AlertDialogCancel>

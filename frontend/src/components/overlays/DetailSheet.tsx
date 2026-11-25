@@ -69,7 +69,7 @@ export function DetailSheet({
           {children}
         </div>
         {footer ? (
-          <SheetFooter className='mt-0 flex-row justify-end gap-2 border-t bg-background px-6 py-4'>{footer}</SheetFooter>
+          <SheetFooter className='mt-0 flex-row justify-end gap-2 border-t bg-muted/40 px-6 py-4'>{footer}</SheetFooter>
         ) : null}
       </SheetContent>
     </Sheet>

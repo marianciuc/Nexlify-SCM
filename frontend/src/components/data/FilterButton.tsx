@@ -30,13 +30,13 @@ export function FilterButton({
       variant='outline'
       size='sm'
       data-active={active || undefined}
-      className={cn('bg-background text-sm', active && 'border-primary/40', className)}
+      className={cn('bg-card text-sm', active && 'border-foreground/40', className)}
       {...props}
     >
       <Icon aria-hidden className='size-4' />
       {label}
       {active && (
-        <span className='rounded-full bg-primary px-1.5 text-xs leading-4 font-medium tabular-nums text-primary-foreground'>
+        <span className='rounded-sm bg-foreground px-1 font-mono text-xs leading-4 tabular-nums text-background'>
           {selectedCount}
         </span>
       )}

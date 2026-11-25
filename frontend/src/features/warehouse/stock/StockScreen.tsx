@@ -209,6 +209,7 @@ export function StockScreen() {
       <ListPage<StockLevel>
         header={{
           title: t('warehouse.stock.title'),
+          count: query.isLoading || query.isError ? undefined : formatNumber(filtered.length),
           subtitle: t('warehouse.stock.subtitle'),
           actions: (
             <>

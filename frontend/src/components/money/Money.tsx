@@ -78,7 +78,11 @@ export function Money({
         layout === 'stack' && (align === 'end' ? 'items-end text-right' : 'items-start text-left'),
         className
     );
-    const amountClass = cn(size === 'default' && 'type-body-strong text-foreground', emphasize && 'font-semibold');
+    // Amounts are JetBrains Mono, tabular, slashed zero (type-mono); `inherit` keeps the caller's size.
+    const amountClass = cn(
+        size === 'default' ? 'type-mono-strong text-foreground' : 'font-mono [font-variant-numeric:tabular-nums_slashed-zero]',
+        emphasize && 'font-semibold'
+    );
     const captionClass = 'type-caption text-muted-foreground';
 
     if (format === 'Hidden') {
@@ -105,7 +109,7 @@ export function Money({
                     {money(amount)} {taxBasisLabel('net')}
                 </span>
                 <span className={captionClass}>+ {formatVat(vatRate, vat, {currency})}</span>
-                <span className="type-caption-strong text-foreground">
+                <span className="font-mono text-xs font-medium text-foreground [font-variant-numeric:tabular-nums_slashed-zero]">
                     {money(gross)} {taxBasisLabel('gross')}
                 </span>
             </span>
@@ -122,7 +126,7 @@ export function Money({
                 {delta !== undefined ? (
                     <span
                         className={cn(
-                            'inline-flex items-center gap-0.5 type-caption-strong',
+                            'inline-flex items-center gap-0.5 font-mono text-xs font-medium [font-variant-numeric:tabular-nums_slashed-zero]',
                             bad ? 'text-status-danger-fg' : 'text-status-success-fg'
                         )}
                     >

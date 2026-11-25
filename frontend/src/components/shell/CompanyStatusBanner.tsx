@@ -33,7 +33,7 @@ export interface CompanyStatusBannerProps {
 }
 
 /**
- * Company status strip under the topbar (SCR-009 S1–S3, vault 85 §6 "co + co zrobić"). Renders nothing
+ * Company status plate under the topbar (full border + status tint, no side stripe) (SCR-009 S1–S3, vault 85 §6 "co + co zrobić"). Renders nothing
  * for VERIFIED / REJECTED and for a re-verification deadline further than 14 days away.
  */
 export function CompanyStatusBanner({ status, reverificationDueAt, verificationHref, now = new Date(), className }: CompanyStatusBannerProps) {
@@ -51,7 +51,7 @@ export function CompanyStatusBanner({ status, reverificationDueAt, verificationH
   const action = key === 'NOT_VERIFIED' || key === 'REVERIFICATION_DUE' ? verificationHref : null;
 
   return (
-    <Alert tone={tone} layout='banner' data-company-status={key} className={cn('shrink-0', className)}>
+    <Alert tone={tone} layout='banner' data-company-status={key} className={cn('shrink-0 rounded-lg border px-4 sm:px-4', className)}>
       <Icon aria-hidden />
       <AlertTitle className='line-clamp-none'>{t(`shell.companyBanner.${key}.title`, values)}</AlertTitle>
       <AlertDescription>{t(`shell.companyBanner.${key}.text`, values)}</AlertDescription>

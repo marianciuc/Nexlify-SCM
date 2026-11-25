@@ -9,7 +9,7 @@ export interface KeyValueItem {
   key?: string;
   label: React.ReactNode;
   value: React.ReactNode;
-  /** Plex Mono for document numbers / codes. */
+  /** JetBrains Mono for document numbers / codes. */
   mono?: boolean;
   /** Draws a divider above the row (Figma groups in "Warunki", "Marża"). */
   separated?: boolean;
@@ -70,8 +70,8 @@ export function KeyValueList({
         >
           <dt
             className={cn(
-              'type-body text-muted-foreground',
-              variant === 'card' && 'min-w-0 flex-1'
+              'type-label text-muted-foreground',
+              variant === 'card' ? 'min-w-0 flex-1' : 'shrink-0'
             )}
           >
             {item.label}
@@ -83,7 +83,8 @@ export function KeyValueList({
                 ? 'type-heading-3 tabular-nums'
                 : item.mono
                   ? 'type-mono'
-                  : 'type-body-strong',
+                  : 'type-body',
+              'min-w-0 break-words',
               density === 'flush' && 'tabular-nums',
               valueClassName
             )}

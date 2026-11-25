@@ -34,11 +34,11 @@ export function Section({
   const headingId = React.useId();
   const hasHeader = Boolean(title ?? description ?? actions);
   return (
-    <Card className={cn('overflow-hidden rounded-xl shadow-xs', className)}>
+    <Card className={cn('gap-0 overflow-hidden rounded-lg py-0 shadow-none', className)}>
       <section aria-labelledby={title ? headingId : undefined} className='flex flex-col' {...props}>
         {hasHeader && (
-          <div className='flex items-start gap-3 px-5 pt-5'>
-            <div className='flex min-w-0 flex-1 flex-col gap-1'>
+          <div className='flex items-center gap-3 border-b border-border px-4 py-3'>
+            <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
               {title && (
                 <h2 id={headingId} className='type-heading-3 text-card-foreground'>
                   {title}
@@ -49,9 +49,9 @@ export function Section({
             {actions && <div className='flex shrink-0 items-center gap-2'>{actions}</div>}
           </div>
         )}
-        <div className={cn(flush ? (hasHeader ? 'pt-4' : '') : 'px-5 py-4', contentClassName)}>{children}</div>
+        <div className={cn(flush ? '' : 'px-4 py-4', contentClassName)}>{children}</div>
         {footer && (
-          <div className='flex flex-wrap items-center justify-end gap-2 border-t border-border px-5 py-3'>
+          <div className='flex flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/40 px-4 py-2.5'>
             {footer}
           </div>
         )}

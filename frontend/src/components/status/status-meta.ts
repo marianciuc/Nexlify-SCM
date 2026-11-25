@@ -362,3 +362,55 @@ export function getStatusMeta<M extends StatusMachine>(machine: M, status: strin
 export function statusCodes<M extends StatusMachine>(machine: M): StatusCode<M>[] {
     return Object.keys(STATUS_META[machine]) as StatusCode<M>[];
 }
+
+// ------------------------------------------------------------------------------- swatch form (RAL brief)
+
+/** Swatch form = state (never colour alone): solid done/live · hatched pending · outline idle · struck cancelled. */
+export type SwatchForm = 'solid' | 'hatched' | 'outline' | 'struck';
+
+const STRUCK_CODE = /CANCEL|VOID|REJECT|EXPIR|WITHDRAW|REVOKED/;
+
+/** Tone → swatch form; a muted status whose code means cancelled/void/rejected/expired/withdrawn is struck. */
+export function swatchForm(tone: StatusTone, code?: string): SwatchForm {
+    switch (tone) {
+        case 'success':
+        case 'info':
+        case 'danger':
+            return 'solid';
+        case 'progress':
+        case 'warning':
+            return 'hatched';
+        case 'muted':
+            return code && STRUCK_CODE.test(code.toUpperCase()) ? 'struck' : 'outline';
+        default:
+            return 'outline';
+    }
+}
+
+/** Utility class per swatch form (defined in styles.css). */
+export const SWATCH_FORM_CLASS: Record<SwatchForm, string> = {
+    solid: 'swatch-solid',
+    hatched: 'swatch-hatched',
+    outline: 'swatch-outline',
+    struck: 'swatch-struck',
+};
+
+/**
+ * Small-tile hatch (≤ 16 px): the `swatch-hatched` utility's 2/3 px rhythm blurs to a tint at 1x, so tiles draw
+ * 2 px stripes on a 6 px period over a clear ground — two to three stripes that stay legible.
+ */
+export const SWATCH_TILE_HATCH = {
+    backgroundColor: 'transparent',
+    backgroundImage: 'repeating-linear-gradient(45deg, var(--swatch, currentColor) 0 1.5px, transparent 1.5px 3.5px)',
+} as const;
+
+/** Enamel CSS custom property per tone (the swatch tile colour). */
+export const TONE_SWATCH: Record<StatusTone, string> = {
+    neutral: 'var(--status-neutral-border)',
+    info: 'var(--status-info-border)',
+    progress: 'var(--status-progress-border)',
+    warning: 'var(--status-warning-border)',
+    success: 'var(--status-success-border)',
+    danger: 'var(--status-danger-border)',
+    muted: 'var(--status-muted-border)',
+};

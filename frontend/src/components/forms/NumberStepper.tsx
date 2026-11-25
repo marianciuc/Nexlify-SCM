@@ -133,7 +133,7 @@ export function NumberStepper({
     <div data-slot='number-stepper' data-size={size} className={cn('inline-flex flex-col gap-1', className)} {...props}>
       <div
         className={cn(
-          'inline-flex w-fit items-stretch overflow-hidden rounded-md border bg-background shadow-xs',
+          'inline-flex w-fit items-stretch overflow-hidden rounded-md border bg-card',
           invalid ? 'border-destructive' : 'border-input',
           disabled && 'opacity-50'
         )}

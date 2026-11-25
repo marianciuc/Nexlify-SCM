@@ -197,7 +197,7 @@ export function FileUpload({
             handleFiles(e.dataTransfer.files);
           }}
           className={cn(
-            'flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed px-4 py-5 text-center outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50',
+            'flex cursor-pointer flex-col items-center gap-2 rounded-md border border-dashed px-4 py-5 text-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
             dragOver ? 'border-2 border-primary bg-accent' : 'border-input bg-background hover:bg-accent/50',
             ariaInvalid && !dragOver && 'border-destructive',
             disabled && 'cursor-not-allowed opacity-50'
@@ -261,7 +261,7 @@ function FileRow({
   return (
     <li
       data-state={item.status === 'uploading' ? 'Uploading' : item.status === 'done' ? 'Done' : 'Error'}
-      className={cn('grid gap-2 rounded-lg border bg-background px-4 py-3', error ? 'border-destructive' : 'border-input')}
+      className={cn('grid gap-2 rounded-md border bg-card px-4 py-3', error ? 'border-destructive' : 'border-input')}
     >
       <div className='flex items-center gap-2'>
         {error ? (

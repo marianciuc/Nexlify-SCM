@@ -73,6 +73,9 @@ function TodayContent({ trip }: { trip: DriverTrip }) {
   }
 
   const openStop = (stop: DriverStop) => nav.stop(stop.id, stop.type);
+  // Before the run starts nothing is in progress: the first stop reads "Następny" (no stop action) and the
+  // bottom bar's "Rozpocznij kurs" is the one primary. Once started, the current stop's action is the primary
+  // and the bottom bar drops to the secondary "Zakończ kurs" (primary only when every stop is closed).
   const planned = trip.status === 'PLANNED';
   const allClosed = !current && done === stops.length;
 
@@ -157,7 +160,7 @@ function TodayContent({ trip }: { trip: DriverTrip }) {
             <li key={stop.id}>
               <StopCard
                 type={stop.type}
-                state={stop.status}
+                state={planned && stop.status === 'current' ? 'upcoming' : stop.status}
                 sequence={stop.sequence}
                 name={fmt.stopName(stop)}
                 address={stop.address}

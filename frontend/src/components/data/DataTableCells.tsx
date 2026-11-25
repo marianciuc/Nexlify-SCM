@@ -36,7 +36,7 @@ export function TextCell({ children, className, title }: CellProps & { title?: s
 }
 TextCell.displayName = 'TextCell';
 
-/** Mono — document numbers, NIP, SSCC, GTIN (Plex Mono 13/20). */
+/** Mono — document numbers, NIP, SSCC, GTIN (JetBrains Mono 13/20, slashed zero). */
 export function MonoCell({ children, className }: CellProps) {
   return (
     <span className={cn('type-mono block truncate', className)}>{isBlank(children) ? EMPTY_VALUE : children}</span>
@@ -47,7 +47,7 @@ MonoCell.displayName = 'MonoCell';
 /** Number — already formatted via `lib/format` (money, quantity); right-aligned tabular figures. */
 export function NumberCell({ children, className }: CellProps) {
   return (
-    <span className={cn('block text-right whitespace-nowrap tabular-nums', className)}>
+    <span className={cn('type-mono block text-right whitespace-nowrap', className)}>
       {isBlank(children) ? EMPTY_VALUE : children}
     </span>
   );

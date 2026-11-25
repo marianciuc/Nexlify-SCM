@@ -10,6 +10,8 @@ export type PageHeaderType = 'list' | 'detail';
 export interface PageHeaderProps {
   /** Already-translated title (H1, one per page) or any inline element. */
   title: React.ReactNode;
+  /** Item count shown beside the title in muted mono (e.g. `148`). Format it with `lib/format`. */
+  count?: React.ReactNode;
   /** List: one-line description under the title. */
   subtitle?: React.ReactNode;
   /** Right-aligned actions: max one primary (default) + secondary (outline) + ⋯ menu (Figma PageHeader). */
@@ -29,7 +31,7 @@ export interface PageHeaderProps {
   onBack?: () => void;
   /** Detail: custom back control (e.g. a router Link with `buttonVariants`) — replaces `onBack`. */
   backButton?: React.ReactNode;
-  /** Detail: document numbers are shown in Plex Mono. */
+  /** Detail: document numbers are shown in JetBrains Mono. */
   monoTitle?: boolean;
   className?: string;
 }
@@ -41,6 +43,7 @@ export interface PageHeaderProps {
  */
 export function PageHeader({
   title,
+  count,
   subtitle,
   actions,
   eyebrow,
@@ -61,11 +64,11 @@ export function PageHeader({
     <header
       data-slot='page-header'
       data-type={resolvedType}
-      className={cn('flex flex-col gap-4 md:flex-row md:items-start md:justify-between', className)}
+      className={cn('flex flex-col gap-3 md:flex-row md:items-end md:justify-between', className)}
     >
-      <div className='flex min-w-0 flex-1 flex-col gap-1.5'>
+      <div className='flex min-w-0 flex-1 flex-col gap-1'>
         {eyebrow}
-        <div className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2'>
+        <div className='flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-2'>
           {hasBack &&
             (backButton ?? (
               <Button
@@ -74,7 +77,7 @@ export function PageHeader({
                 size='icon-sm'
                 onClick={onBack}
                 aria-label={t('components.pageHeader.back')}
-                className='-my-1 shrink-0 [&_svg]:size-4'
+                className='-my-1 shrink-0 self-center [&_svg]:size-4'
               >
                 <ArrowLeft aria-hidden />
               </Button>
@@ -82,18 +85,23 @@ export function PageHeader({
           <h1
             className={cn(
               'type-heading-1 min-w-0 break-words text-foreground',
-              monoTitle && 'font-mono font-medium tracking-tight'
+              monoTitle && 'font-mono font-medium tracking-tight [font-variant-numeric:tabular-nums_slashed-zero]'
             )}
           >
             {title}
           </h1>
-          {status}
+          {count !== undefined && count !== null && count !== '' ? (
+            <span data-slot='page-header-count' className='type-mono text-muted-foreground'>
+              {count}
+            </span>
+          ) : null}
+          {status ? <span className='inline-flex self-center'>{status}</span> : null}
         </div>
         {subtitle && <p className='type-body text-muted-foreground'>{subtitle}</p>}
         {metaItems.length > 0 && (
           <div
             className={cn(
-              'type-body flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground',
+              'type-caption flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground',
               hasBack && 'md:pl-11'
             )}
           >

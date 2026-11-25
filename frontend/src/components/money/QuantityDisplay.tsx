@@ -26,11 +26,11 @@ export function QuantityDisplay({
     return (
         <span
             data-slot="quantity"
-            className={cn('tabular-nums whitespace-nowrap', emphasize && 'font-semibold', className)}
+            className={cn('font-mono whitespace-nowrap [font-variant-numeric:tabular-nums_slashed-zero]', emphasize && 'font-semibold', className)}
             {...props}
         >
             {formatNumber(amount, {maximumFractionDigits, minimumFractionDigits})}
-            {unit ? <span className="ml-1 text-muted-foreground">{unit}</span> : null}
+            {unit ? <span className="ml-1 font-sans text-muted-foreground">{unit}</span> : null}
         </span>
     );
 }

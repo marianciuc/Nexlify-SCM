@@ -6,18 +6,21 @@ import { cn } from '@/lib/utils';
 export interface BrandLockupProps {
   /** Hide the wordmark + SCM tag (collapsed sidebar, 64 px). */
   compact?: boolean;
+  /** Ground: `light` (ink wordmark, default) or `rail` (white wordmark on the RAL 5010 rail / auth panel). */
+  tone?: 'light' | 'rail';
   className?: string;
 }
 
-/** Figma Brand/Logo `Lockup SCM` (7:18): mark 32 + "Nexlify" (20/28 semibold, −2 %) + mono SCM tag. */
-export function BrandLockup({ compact, className }: BrandLockupProps) {
+/** Brand lockup: fan-deck mark (RAL 1003 · 5015 · 6024) + "Nexlify" (Barlow 700, −2 %) + mono SCM tag. */
+export function BrandLockup({ compact, tone = 'light', className }: BrandLockupProps) {
+  const onRail = tone === 'rail';
   return (
-    <span data-slot='brand-lockup' className={cn('inline-flex items-center gap-2.5', className)}>
-      <NexlifyIcon size={32} />
+    <span data-slot='brand-lockup' data-tone={tone} className={cn('inline-flex items-center gap-2.5', className)}>
+      <NexlifyIcon size={22} />
       {!compact && (
         <>
-          <span className='text-xl leading-7 font-semibold tracking-[-0.02em] text-foreground'>Nexlify</span>
-          <span className='type-mono-strong rounded-sm border border-border px-1.5 py-px text-muted-foreground'>SCM</span>
+          <span className={cn('text-xl leading-6 font-bold tracking-[-0.02em]', onRail ? 'text-sidebar-accent-foreground' : 'text-foreground')}>Nexlify</span>
+          <span className={cn('font-mono text-[0.625rem] leading-none font-medium', onRail ? 'text-sidebar-foreground/70' : 'text-muted-foreground')}>SCM</span>
         </>
       )}
     </span>

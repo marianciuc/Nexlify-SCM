@@ -39,7 +39,7 @@ export function DataTableHeaderCell({
   const icon = onSort ? (
     <Icon
       aria-hidden
-      className={cn('size-3.5 shrink-0', sort === 'none' ? 'text-muted-foreground' : 'text-foreground')}
+      className={cn('size-3 shrink-0', sort === 'none' ? 'text-muted-foreground' : 'text-foreground')}
     />
   ) : null;
   const content = (
@@ -50,7 +50,7 @@ export function DataTableHeaderCell({
     </>
   );
   const base = cn(
-    'type-caption-strong inline-flex max-w-full items-center gap-1 text-muted-foreground',
+    'type-label inline-flex max-w-full items-center gap-1 text-muted-foreground',
     align === 'right' && 'justify-end',
     className
   );
@@ -62,7 +62,7 @@ export function DataTableHeaderCell({
       aria-label={label ? t('components.dataTable.sortBy', { column: label }) : undefined}
       className={cn(
         base,
-        '-mx-1 cursor-pointer rounded-sm px-1 py-0.5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+        '-mx-1 cursor-pointer rounded-sm px-1 py-0.5 transition-colors duration-[140ms] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
       )}
     >
       {content}

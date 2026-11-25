@@ -25,7 +25,7 @@ export interface MobileDrawerProps {
 export function MobileDrawer({ open, onOpenChange, title, description, footer, children, className }: MobileDrawerProps) {
   return (
     <Drawer open={open} onOpenChange={onOpenChange} direction='bottom'>
-      <DrawerContent data-slot='mobile-drawer' className={cn('mx-auto max-w-lg rounded-t-xl', className)}>
+      <DrawerContent data-slot='mobile-drawer' className={cn('mx-auto max-w-lg rounded-t-lg', className)}>
         <DrawerHeader className='gap-1 px-5 pt-4 text-left group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left'>
           <DrawerTitle className='type-heading-2'>{title}</DrawerTitle>
           {description ? <DrawerDescription className='type-body-lg'>{description}</DrawerDescription> : null}

@@ -40,7 +40,7 @@ export interface DataTableProps<TData> {
   data: TData[];
   /** Stable row id (defaults to the row index). Needed for selection that survives refetches. */
   getRowId?: (row: TData, index: number) => string;
-  /** Figma Table/Cell `Density`: comfortable 48 px (default) / compact 36 px. */
+  /** Figma Table/Cell `Density`: comfortable 40 px (default) / compact 32 px. */
   density?: DataTableDensity;
   /** Adds the checkbox column with "select all" (indeterminate when partial). */
   selectable?: boolean;
@@ -209,7 +209,7 @@ export function DataTable<TData>({
   const rows = table.getRowModel().rows;
   const visibleColumns = table.getVisibleLeafColumns();
   const errorInfo: DataTableErrorInfo | null = error ? (error === true ? {} : error) : null;
-  const rowHeight = density === 'compact' ? 'h-9' : 'h-12';
+  const rowHeight = density === 'compact' ? 'h-8' : 'h-10';
 
   const stateNode = errorInfo ? (
     <ErrorState
@@ -256,7 +256,7 @@ export function DataTable<TData>({
       aria-busy={loading || undefined}
       containerClassName={cn(maxHeight && 'max-h-(--dt-max-h) overflow-auto')}
     >
-      <TableHeader className={cn(stickyHeader && 'sticky top-0 z-10', '[&_tr]:border-b-0')}>
+      <TableHeader className={cn(stickyHeader && 'sticky top-0 z-10', 'bg-muted [&_tr]:border-b [&_tr]:border-border')}>
         {table.getHeaderGroups().map((group) => (
           <TableRow key={group.id} className='hover:bg-transparent'>
             {group.headers.map((header) => {
@@ -271,7 +271,7 @@ export function DataTable<TData>({
                   aria-sort={canSort ? (sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : 'none') : undefined}
                   style={meta?.width ? { width: meta.width } : undefined}
                   className={cn(
-                    'h-10 bg-muted px-3',
+                    'h-9 bg-muted px-3',
                     align === 'right' && 'text-right',
                     meta?.type === 'checkbox' && 'pr-0',
                     meta?.headerClassName
@@ -336,8 +336,8 @@ export function DataTable<TData>({
                   onClick={onRowClick ? handleRowClick(row) : undefined}
                   onKeyDown={onRowClick ? handleRowKey(row) : undefined}
                   className={cn(
-                    'hover:bg-muted data-[state=selected]:bg-accent',
-                    onRowClick && 'cursor-pointer focus-visible:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
+                    'transition-colors duration-[140ms] hover:bg-accent/40 data-[state=selected]:bg-accent data-[state=selected]:hover:bg-accent',
+                    onRowClick && 'cursor-pointer focus-visible:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
                   )}
                 >
                   {row.getVisibleCells().map((cell) => {
@@ -349,7 +349,7 @@ export function DataTable<TData>({
                           rowHeight,
                           'px-3 py-0',
                           alignOf(cell.column) === 'right' && 'text-right',
-                          meta?.type === 'number' && 'tabular-nums',
+                          meta?.type === 'number' && 'font-mono text-[0.8125rem] tabular-nums [font-variant-numeric:tabular-nums_slashed-zero]',
                           meta?.type === 'mono' && 'type-mono',
                           meta?.type === 'checkbox' && 'pr-0',
                           meta?.cellClassName
@@ -361,7 +361,7 @@ export function DataTable<TData>({
                   })}
                 </TableRow>
                 {subRow !== null ? (
-                  <TableRow data-slot='data-table-subrow' className='bg-muted/40 hover:bg-muted/40'>
+                  <TableRow data-slot='data-table-subrow' className='bg-muted/50 hover:bg-muted/50'>
                     <TableCell colSpan={visibleColumns.length} className='whitespace-normal px-3 py-3'>
                       {subRow}
                     </TableCell>
@@ -378,14 +378,14 @@ export function DataTable<TData>({
     <div className='flex flex-col gap-3'>
       {loading ? (
         Array.from({ length: Math.min(loadingRows, 3) }, (_, i) => (
-          <Card key={i} aria-hidden className='gap-2 rounded-xl p-4'>
+          <Card key={i} aria-hidden className='gap-2 rounded-lg p-4'>
             <Skeleton className='h-3 w-1/2 rounded-sm bg-muted' />
             <Skeleton className='h-3 w-3/4 rounded-sm bg-muted' />
             <Skeleton className='h-3 w-1/3 rounded-sm bg-muted' />
           </Card>
         ))
       ) : stateNode ? (
-        <Card className='rounded-xl'>{stateNode}</Card>
+        <Card className='rounded-lg'>{stateNode}</Card>
       ) : (
         <ul aria-label={label} className='flex flex-col gap-3'>
           {rows.map((row) => (
@@ -418,7 +418,7 @@ export function DataTable<TData>({
           style={maxHeight ? ({ '--dt-max-h': maxHeight } as React.CSSProperties) : undefined}
         >
           {desktop}
-          {footer && <div className={cn(variant === 'card' && 'border-t border-border px-4 py-3')}>{footer}</div>}
+          {footer && <div className={cn(variant === 'card' && 'border-t border-border px-4 py-2.5')}>{footer}</div>}
         </div>
       </div>
       <div className='md:hidden'>
@@ -460,7 +460,7 @@ function DataTableMobileCard<TData>({ row, selectable, selectLabel, onClick, onK
       tabIndex={onClick ? 0 : undefined}
       onClick={onClick}
       onKeyDown={onKeyDown}
-      className='gap-3 rounded-xl p-4'
+      className='gap-3 rounded-lg p-4'
     >
       <div className='flex items-start gap-3'>
         {selectable && (
@@ -487,8 +487,8 @@ function DataTableMobileCard<TData>({ row, selectable, selectLabel, onClick, onK
         <dl className='grid grid-cols-[auto_1fr] gap-x-4 gap-y-1'>
           {fields.map((cell) => (
             <React.Fragment key={cell.id}>
-              <dt className='type-caption text-muted-foreground'>{cellLabel(cell)}</dt>
-              <dd className={cn('type-body min-w-0 text-right', type(cell) === 'number' && 'tabular-nums', type(cell) === 'mono' && 'type-mono')}>
+              <dt className='type-label self-center text-muted-foreground'>{cellLabel(cell)}</dt>
+              <dd className={cn('type-body min-w-0 text-right', type(cell) === 'number' && 'type-mono', type(cell) === 'mono' && 'type-mono')}>
                 {render(cell)}
               </dd>
             </React.Fragment>

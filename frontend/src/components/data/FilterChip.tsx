@@ -18,7 +18,7 @@ export function FilterChip({ label, onRemove, className }: FilterChipProps) {
     <span
       data-slot='filter-chip'
       className={cn(
-        'type-caption-strong inline-flex max-w-full items-center gap-1.5 rounded-full bg-secondary py-0.5 pr-1 pl-2.5 text-secondary-foreground',
+        'type-caption-strong inline-flex h-6 max-w-full items-center gap-1 rounded-sm border border-border bg-card pr-0.5 pl-2 text-foreground',
         className
       )}
     >
@@ -27,7 +27,7 @@ export function FilterChip({ label, onRemove, className }: FilterChipProps) {
         type='button'
         onClick={onRemove}
         aria-label={t('components.filterBar.removeFilter', { label })}
-        className='inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+        className='inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-[140ms] hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
       >
         <X aria-hidden className='size-3' />
       </button>

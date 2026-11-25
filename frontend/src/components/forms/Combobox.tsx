@@ -99,8 +99,8 @@ export function Combobox(props: ComboboxProps) {
           data-slot='combobox'
           data-mode={props.multiple ? 'Multi' : 'Single'}
           className={cn(
-            'flex min-h-9 w-full items-center gap-2 rounded-md border border-input bg-background px-3 py-1 text-left type-body shadow-xs outline-none transition-[color,box-shadow]',
-            'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30',
+            'flex min-h-9 w-full items-center gap-2 rounded-md border border-input bg-card px-3 py-1 text-left type-body outline-none transition-[color,box-shadow]',
+            'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30',
             'aria-invalid:border-destructive aria-expanded:border-ring',
             className
           )}

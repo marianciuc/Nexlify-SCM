@@ -6,8 +6,10 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * Figma `Tabs` (13:833) styles. `default` keeps the original shadcn segmented look;
- * `line` = detail-page sections (underline primary), `pill` = view switch inside a card.
+ * Figma `Tabs` (13:833) styles, RAL restyle. `default` and `line` are underline tabs: the active tab carries a
+ * 2 px signal-yellow marker (current-selection colour) and foreground text; `line` spans the full width for
+ * detail-page sections. `pill` = segmented view switch inside a card (white plate on a muted track).
+ * All triggers are semibold so switching tabs never reflows the label width.
  */
 type TabsVariant = 'default' | 'line' | 'pill';
 
@@ -16,16 +18,17 @@ const TabsVariantContext = React.createContext<TabsVariant>('default');
 const Tabs = TabsPrimitive.Root;
 
 const listVariantClass: Record<TabsVariant, string> = {
-  default: 'inline-flex h-9 items-center justify-center rounded-lg bg-muted p-1 text-muted-foreground',
-  line: 'flex h-auto w-full items-center justify-start gap-6 overflow-x-auto border-b border-border text-muted-foreground',
-  pill: 'inline-flex h-auto max-w-full items-center gap-0.5 overflow-x-auto rounded-lg bg-muted p-[3px] text-muted-foreground',
+  default:
+    'inline-flex h-9 max-w-full items-stretch justify-start gap-5 overflow-x-auto border-b border-border text-muted-foreground',
+  line: 'flex h-auto w-full items-stretch justify-start gap-6 overflow-x-auto border-b border-border text-muted-foreground',
+  pill: 'inline-flex h-auto max-w-full items-center gap-0.5 overflow-x-auto rounded-md border border-border bg-muted p-[3px] text-muted-foreground',
 };
 
 const triggerVariantClass: Record<TabsVariant, string> = {
   default:
-    'rounded-md px-3 py-1 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs',
-  line: '-mb-px h-10 shrink-0 gap-1.5 rounded-none border-b-2 border-transparent px-1 hover:text-foreground data-[state=active]:border-primary data-[state=active]:text-foreground',
-  pill: 'h-8 shrink-0 gap-1.5 rounded-md px-3 hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs',
+    '-mb-px shrink-0 gap-1.5 rounded-none border-b-2 border-transparent px-0.5 hover:border-border hover:text-foreground data-[state=active]:border-signal data-[state=active]:text-foreground',
+  line: '-mb-px h-10 shrink-0 gap-1.5 rounded-none border-b-2 border-transparent px-1 hover:border-border hover:text-foreground data-[state=active]:border-signal data-[state=active]:text-foreground',
+  pill: 'h-8 shrink-0 gap-1.5 rounded-sm border border-transparent px-3 hover:text-foreground data-[state=active]:border-border data-[state=active]:bg-card data-[state=active]:text-foreground',
 };
 
 const TabsList = React.forwardRef<
@@ -52,7 +55,7 @@ const TabsTrigger = React.forwardRef<
     <TabsPrimitive.Trigger
       ref={ref}
       className={cn(
-        'group/tab inline-flex items-center justify-center whitespace-nowrap text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
+        'group/tab inline-flex items-center justify-center whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,border-color,background-color] duration-[var(--dur-base)] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
         triggerVariantClass[variant],
         className
       )}
@@ -62,13 +65,13 @@ const TabsTrigger = React.forwardRef<
 });
 TabsTrigger.displayName = TabsPrimitive.Trigger.displayName;
 
-/** Counter badge inside a `TabsTrigger` (Figma Tabs/Item `count`): muted, primary when the tab is active. */
+/** Counter plate inside a `TabsTrigger` (Figma Tabs/Item `count`): muted, inverted ink when the tab is active. */
 function TabsCount({ className, ...props }: React.ComponentProps<'span'>) {
   return (
     <span
       data-slot='tabs-count'
       className={cn(
-        'inline-flex min-w-5 justify-center rounded-full bg-muted px-1.5 text-xs leading-4 font-medium tabular-nums text-muted-foreground group-data-[state=active]/tab:bg-primary group-data-[state=active]/tab:text-primary-foreground',
+        'inline-flex min-w-5 justify-center rounded-sm bg-muted px-1.5 font-mono text-xs leading-4 font-medium tabular-nums text-muted-foreground transition-[background-color,color] duration-[var(--dur-base)] ease-[var(--ease-out)] group-data-[state=active]/tab:bg-foreground group-data-[state=active]/tab:text-background',
         className
       )}
       {...props}

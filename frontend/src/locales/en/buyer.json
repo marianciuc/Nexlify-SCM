@@ -1608,7 +1608,16 @@
       "emptyText": "Orders from the cart and from RFQ awards appear here.",
       "emptyFiltered": "No orders match the filters",
       "toCatalog": "Go to catalogue",
-      "itemLabel": "orders"
+      "itemLabel": "orders",
+      "chain": {
+        "label": "Order chain",
+        "submitted": "Submitted",
+        "payment": "To pay",
+        "paid": "Paid",
+        "processing": "Picking",
+        "shipped": "In transit",
+        "delivered": "Delivered"
+      }
     },
     "invoiceList": {
       "title": "Invoices",

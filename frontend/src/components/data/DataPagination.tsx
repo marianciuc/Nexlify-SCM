@@ -81,7 +81,7 @@ export function DataPagination({
         disabled={disabled}
         onClick={() => onPageChange(dir === 'prev' ? current - 1 : current + 1)}
         aria-label={dir === 'prev' ? t('components.pagination.previous') : t('components.pagination.next')}
-        className='bg-background [&_svg]:size-4'
+        className='rounded-sm bg-card [&_svg]:size-4'
       >
         {dir === 'prev' ? <ChevronLeft aria-hidden /> : <ChevronRight aria-hidden />}
       </Button>
@@ -94,7 +94,7 @@ export function DataPagination({
       data-type={type}
       className={cn('flex flex-wrap items-center gap-x-4 gap-y-2', className)}
     >
-      <p className='type-body min-w-0 flex-1 text-muted-foreground' aria-live='polite'>
+      <p className='type-body min-w-0 flex-1 text-muted-foreground tabular-nums' aria-live='polite'>
         {range}
         {itemLabel ? ` ${itemLabel}` : ''}
       </p>
@@ -105,7 +105,7 @@ export function DataPagination({
             {t('components.pagination.pageSize')}
           </span>
           <Select value={String(pageSize)} onValueChange={(v) => onPageSizeChange(Number(v))}>
-            <SelectTrigger size='sm' className='w-16 bg-background px-2' aria-labelledby={sizeLabelId}>
+            <SelectTrigger size='sm' className='w-16 bg-card px-2 font-mono text-xs' aria-labelledby={sizeLabelId}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -129,14 +129,16 @@ export function DataPagination({
                   <PaginationItem key={token} className='hidden sm:list-item'>
                     <Button
                       type='button'
-                      variant={token === current ? 'outline' : 'ghost'}
+                      variant='outline'
                       size='icon-sm'
                       aria-current={token === current ? 'page' : undefined}
                       aria-label={t('components.pagination.goTo', { page: token })}
                       onClick={() => onPageChange(token)}
                       className={cn(
-                        'text-sm font-medium tabular-nums',
-                        token === current ? 'bg-background text-foreground' : 'text-muted-foreground'
+                        'rounded-sm font-mono text-xs tabular-nums',
+                        token === current
+                          ? 'border-foreground bg-foreground text-background hover:bg-foreground/90 hover:text-background'
+                          : 'bg-card text-foreground'
                       )}
                     >
                       {token}
@@ -144,17 +146,17 @@ export function DataPagination({
                   </PaginationItem>
                 ) : (
                   <PaginationItem key={token} aria-hidden className='hidden sm:list-item'>
-                    <span className='flex size-8 items-center justify-center text-sm font-medium text-muted-foreground'>…</span>
+                    <span className='flex size-8 items-center justify-center font-mono text-xs text-muted-foreground'>…</span>
                   </PaginationItem>
                 )
               )}
               <PaginationItem className='sm:hidden'>
-                <span className='type-body px-1 tabular-nums'>{pageText}</span>
+                <span className='type-mono px-1'>{pageText}</span>
               </PaginationItem>
             </>
           ) : (
             <PaginationItem>
-              <span className='type-body px-1 tabular-nums'>{pageText}</span>
+              <span className='type-mono px-1'>{pageText}</span>
             </PaginationItem>
           )}
           <PaginationItem>{arrow('next')}</PaginationItem>

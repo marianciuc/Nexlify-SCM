@@ -28,7 +28,7 @@ export function useRoleSummary(kind: 'short' | 'long' = 'short'): string {
     .join(kind === 'short' ? ' · ' : ', ');
 }
 
-function MenuItems() {
+function MenuItems({ roles }: { roles?: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.userData);
@@ -42,6 +42,7 @@ function MenuItems() {
         <span className='type-body-strong truncate'>{displayName(user)}</span>
         {user?.email ? <span className='type-caption truncate text-muted-foreground'>{user.email}</span> : null}
         {user?.companyName ? <span className='type-caption truncate text-muted-foreground'>{user.companyName}</span> : null}
+        {roles ? <span className='type-label mt-1 truncate text-muted-foreground'>{roles}</span> : null}
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
       <DropdownMenuItem asChild>
@@ -66,8 +67,11 @@ function MenuItems() {
 }
 
 export interface UserMenuProps {
-  /** `sidebar` = Figma Sidebar footer (avatar, name, roles, ⋮); `icon` = ⋮ button (MobileHeader). */
-  variant?: 'sidebar' | 'icon';
+  /**
+   * `sidebar` = rail footer (avatar, name, roles, ⋮); `icon` = ⋮ button (MobileHeader);
+   * `avatar` = topbar initials plate (34 px, rounded-sm, jet-black enamel).
+   */
+  variant?: 'sidebar' | 'icon' | 'avatar';
   className?: string;
 }
 
@@ -77,6 +81,27 @@ export function UserMenu({ variant = 'sidebar', className }: UserMenuProps) {
   const user = useAuthStore((state) => state.userData);
   const roles = useRoleSummary('short');
   const name = displayName(user);
+
+  if (variant === 'avatar') {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          aria-label={t('shell.userMenu.open', { name })}
+          data-slot='user-avatar'
+          className={cn(
+            'type-body-strong flex size-9 shrink-0 items-center justify-center rounded-sm bg-foreground text-background outline-none',
+            'transition-colors duration-(--dur-fast) hover:bg-foreground/85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[state=open]:ring-2 data-[state=open]:ring-signal',
+            className
+          )}
+        >
+          {initials(user)}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align='end' className='w-64'>
+          <MenuItems roles={roles} />
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
 
   if (variant === 'icon') {
     return (
@@ -105,21 +130,21 @@ function SidebarUserButton({ name, roles, initialsText, className }: { name: str
       <DropdownMenuTrigger
         aria-label={t('shell.userMenu.open', { name })}
         className={cn(
-          'flex w-full items-center gap-2.5 rounded-md p-1 text-left outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+          'flex w-full items-center gap-2.5 rounded-sm p-1 text-left outline-none transition-colors duration-(--dur-fast) hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[state=open]:bg-sidebar-accent',
           collapsed && 'justify-center',
           className
         )}
       >
-        <Avatar className='size-8'>
-          <AvatarFallback className='type-caption-strong bg-secondary text-secondary-foreground'>{initialsText}</AvatarFallback>
+        <Avatar className='size-8 rounded-sm'>
+          <AvatarFallback className='type-caption-strong rounded-sm bg-sidebar-accent-foreground text-sidebar'>{initialsText}</AvatarFallback>
         </Avatar>
         {!collapsed && (
           <>
             <span className='flex min-w-0 flex-1 flex-col'>
-              <span className='type-body-strong truncate text-sidebar-foreground'>{name}</span>
-              {roles ? <span className='type-caption truncate text-muted-foreground'>{roles}</span> : null}
+              <span className='type-body-strong truncate text-sidebar-accent-foreground'>{name}</span>
+              {roles ? <span className='type-caption truncate text-sidebar-foreground/70'>{roles}</span> : null}
             </span>
-            <EllipsisVertical aria-hidden className='size-4 shrink-0 text-muted-foreground' />
+            <EllipsisVertical aria-hidden className='size-4 shrink-0 text-sidebar-foreground/70' />
           </>
         )}
       </DropdownMenuTrigger>

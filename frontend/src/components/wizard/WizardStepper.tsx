@@ -23,14 +23,15 @@ export interface WizardStepperStepProps {
   onSelect?: (index: number) => void;
 }
 
+/** Swatch plate per state: done solid · current hatched · todo outline · error solid danger. */
 const MARKER: Record<WizardStepState, string> = {
-  done: 'bg-primary text-primary-foreground',
-  current: 'border-2 border-primary bg-background text-primary',
-  todo: 'border border-border bg-background text-muted-foreground',
-  error: 'border border-destructive bg-status-danger-bg text-destructive',
+  done: 'swatch-solid text-primary-foreground [--swatch:var(--primary)]',
+  current: 'swatch-hatched text-foreground [--swatch:var(--primary)]',
+  todo: 'swatch-outline text-muted-foreground [--swatch:var(--border)]',
+  error: 'swatch-solid text-background [--swatch:var(--status-danger-border)]',
 };
 
-/** One step: marker (✓ / number / !) + label + state line. */
+/** One step: square swatch marker (✓ / number / !) + label + state line; current carries the signal marker. */
 export function WizardStepperStep({ step, index, onSelect }: WizardStepperStepProps) {
   const { t } = useTranslation();
   const hint = step.hint ?? t(`form.wizard.${step.state}`);
@@ -40,12 +41,18 @@ export function WizardStepperStep({ step, index, onSelect }: WizardStepperStepPr
     <>
       <span
         aria-hidden='true'
-        className={cn('flex size-7 shrink-0 items-center justify-center rounded-full type-caption-strong', MARKER[step.state])}
+        data-form={step.state === 'done' || step.state === 'error' ? 'solid' : step.state === 'current' ? 'hatched' : 'outline'}
+        className={cn(
+          'relative flex size-7 shrink-0 items-center justify-center rounded-sm font-mono text-xs font-medium tabular-nums',
+          MARKER[step.state]
+        )}
       >
         {step.state === 'done' ? (
-          <Check className='size-3.5' />
+          <Check className='size-3.5' strokeWidth={3} />
         ) : step.state === 'error' ? (
-          <CircleAlert className='size-3.5' />
+          <CircleAlert className='size-3.5' strokeWidth={2.5} />
+        ) : step.state === 'current' ? (
+          <span className='flex size-4.5 items-center justify-center bg-card'>{index + 1}</span>
         ) : (
           index + 1
         )}
@@ -73,13 +80,20 @@ export function WizardStepperStep({ step, index, onSelect }: WizardStepperStepPr
     <button
       type='button'
       onClick={() => onSelect?.(index)}
-      className='-m-1 flex items-center gap-2.5 rounded-md p-1 outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50'
+      className='-m-1 flex items-center gap-2.5 rounded-sm p-1 outline-none transition-colors duration-[140ms] hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
       aria-label={typeof step.label === 'string' ? t('form.wizard.goTo', { label: step.label }) : undefined}
     >
       {body}
     </button>
   ) : (
-    <span className='flex items-center gap-2.5' aria-current={step.state === 'current' ? 'step' : undefined}>
+    <span
+      className={cn(
+        'relative flex items-center gap-2.5',
+        // Current step = the 2px signal-yellow selection marker under the plate.
+        step.state === 'current' && 'after:absolute after:inset-x-0 after:-bottom-1.5 after:h-0.5 after:bg-signal'
+      )}
+      aria-current={step.state === 'current' ? 'step' : undefined}
+    >
       {body}
     </span>
   );
@@ -113,7 +127,7 @@ export function WizardStepper({ steps, onStepSelect, className, ...props }: Wiza
             {index > 0 ? (
               <li
                 aria-hidden='true'
-                className={cn('h-0.5 min-w-4 flex-1 rounded-full', index <= currentIndex ? 'bg-primary' : 'bg-border')}
+                className={cn('h-px min-w-4 flex-1', index <= currentIndex ? 'h-0.5 bg-primary' : 'bg-border')}
               />
             ) : null}
             <li className='shrink-0'>
@@ -125,11 +139,11 @@ export function WizardStepper({ steps, onStepSelect, className, ...props }: Wiza
       <div className='grid gap-2 md:hidden'>
         <p className='flex items-baseline justify-between gap-2'>
           <span className='type-body-strong text-foreground'>{current?.label}</span>
-          <span className='type-caption text-muted-foreground'>
+          <span className='type-mono text-muted-foreground'>
             {t('form.wizard.progress', { current: currentIndex + 1, total: steps.length })}
           </span>
         </p>
-        <Progress value={((currentIndex + 1) / Math.max(steps.length, 1)) * 100} className='h-1.5 bg-muted' aria-hidden='true' />
+        <Progress value={((currentIndex + 1) / Math.max(steps.length, 1)) * 100} className='h-1 rounded-none bg-muted' aria-hidden='true' />
       </div>
     </nav>
   );

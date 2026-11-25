@@ -53,15 +53,16 @@ export function GlobalSearch({ className }: { className?: string }) {
         onClick={() => setOpen(true)}
         aria-label={t('shell.search.open')}
         className={cn(
-          'flex h-9 items-center gap-2 rounded-md border border-input bg-background px-2.5 text-muted-foreground shadow-xs outline-none',
-          'hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
-          'size-9 justify-center lg:w-70 lg:justify-start',
+          'flex h-9 items-center gap-2 rounded-md border border-border bg-background px-2.5 text-muted-foreground outline-none',
+          'transition-colors duration-(--dur-fast) ease-(--ease-out) hover:border-input hover:text-foreground',
+          'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+          'size-9 justify-center lg:w-80 lg:justify-start xl:w-95',
           className
         )}
       >
         <Search aria-hidden className='size-4 shrink-0' />
         <span className='type-body hidden flex-1 truncate text-left lg:inline'>{t('shell.search.placeholder')}</span>
-        <kbd className='type-caption-strong hidden rounded-sm border border-border bg-muted px-1.5 lg:inline'>⌘K</kbd>
+        <kbd className='hidden rounded-sm border border-border bg-card px-1.5 py-0.5 font-mono text-[0.625rem] leading-none font-medium text-muted-foreground lg:inline'>⌘K</kbd>
       </button>
       <CommandDialog open={open} onOpenChange={setOpen} title={t('shell.search.title')} description={t('shell.search.placeholder')}>
         <CommandInput placeholder={t('shell.search.placeholder')} />

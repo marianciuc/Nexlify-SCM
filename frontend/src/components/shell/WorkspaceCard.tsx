@@ -18,7 +18,10 @@ export interface WorkspaceCardProps {
   className?: string;
 }
 
-/** Figma WorkspaceCard (22:3634): accent tile 40 + name + scope + "Otwórz →"; Hover = 2 px ws border + shadow. */
+/**
+ * WorkspaceCard (22:3634) as an enamel swatch card: workspace tile + RAL code, name, scope, "Otwórz →".
+ * Hover / focus = border in the workspace enamel (no lift); Disabled = outline swatch + the reason.
+ */
 export function WorkspaceCard({ workspace, to, disabledReason, onOpen, className }: WorkspaceCardProps) {
   const { t } = useTranslation();
   const def = WORKSPACES[workspace];
@@ -28,8 +31,17 @@ export function WorkspaceCard({ workspace, to, disabledReason, onOpen, className
 
   const body = (
     <>
-      <span aria-hidden className={cn('flex size-10 items-center justify-center rounded-lg text-white', accent.bg, disabled && 'opacity-50')}>
-        <Icon className='size-5' />
+      <span aria-hidden className='flex w-full items-center gap-3'>
+        <span
+          className={cn(
+            'flex size-10 items-center justify-center rounded-sm',
+            disabled ? 'swatch-outline text-muted-foreground' : [accent.bg, accent.fg]
+          )}
+          style={disabled ? ({ '--swatch': accent.swatch } as React.CSSProperties) : undefined}
+        >
+          <Icon className='size-5' />
+        </span>
+        <span className='type-label ml-auto text-muted-foreground'>RAL {accent.ral}</span>
       </span>
       <span className='flex flex-col gap-1'>
         <span className='type-heading-3 text-card-foreground'>{t(`${def.i18nKey}.title`)}</span>
@@ -46,7 +58,7 @@ export function WorkspaceCard({ workspace, to, disabledReason, onOpen, className
     </>
   );
 
-  const base = 'flex h-full flex-col items-start gap-3 rounded-xl border bg-card p-5 text-left';
+  const base = 'flex h-full flex-col items-start gap-3 rounded-lg border bg-card p-5 text-left';
 
   if (disabled) {
     return (
@@ -64,7 +76,7 @@ export function WorkspaceCard({ workspace, to, disabledReason, onOpen, className
       onClick={() => onOpen?.(workspace)}
       className={cn(
         base,
-        'border-border outline-none transition-[border-color,box-shadow] hover:border-(--ws-accent) hover:shadow-md hover:ring-1 hover:ring-(--ws-accent) focus-visible:border-(--ws-accent) focus-visible:shadow-md focus-visible:ring-1 focus-visible:ring-(--ws-accent)',
+        'border-border outline-none transition-[border-color,box-shadow] duration-(--dur-fast) ease-(--ease-out) hover:border-(--ws-accent) hover:ring-1 hover:ring-(--ws-accent) focus-visible:border-(--ws-accent) focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
         className
       )}
       style={{ '--ws-accent': `var(--${def.marker})` } as React.CSSProperties}

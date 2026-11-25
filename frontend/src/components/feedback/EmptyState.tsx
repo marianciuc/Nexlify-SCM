@@ -7,9 +7,9 @@ import { cn } from '@/lib/utils';
 export type EmptyStateSize = 'page' | 'inline';
 
 export interface EmptyStateProps {
-  /** Figma EmptyState `Size`: Page (64 px circle, 480 wide) or Inline (40 px circle, inside tables/cards). */
+  /** Figma EmptyState `Size`: Page (48 px swatch tile, 480 wide) or Inline (32 px tile, inside tables/cards). */
   size?: EmptyStateSize;
-  /** Lucide icon shown in the muted circle. Defaults to Inbox. */
+  /** Lucide icon shown in the outline swatch tile. Defaults to Inbox. */
   icon?: LucideIcon;
   /** What will be here (85 §6). Defaults to a generic "nothing here yet". */
   title?: React.ReactNode;
@@ -45,15 +45,15 @@ export function EmptyState({
       <div
         aria-hidden
         className={cn(
-          'flex shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground',
-          isPage ? 'size-16' : 'size-10'
+          'swatch-outline flex shrink-0 items-center justify-center rounded-sm text-muted-foreground [--swatch:var(--status-neutral-border)]',
+          isPage ? 'mb-1 size-12' : 'size-8'
         )}
       >
-        <Icon className={isPage ? 'size-7' : 'size-5'} />
+        <Icon className={isPage ? 'size-5' : 'size-4'} />
       </div>
-      <p className='type-heading-3 text-foreground'>{title ?? t('components.empty.title')}</p>
+      <p className={cn('text-foreground', isPage ? 'type-heading-3' : 'type-body-strong')}>{title ?? t('components.empty.title')}</p>
       {(description ?? !title) && (
-        <p className='type-body text-muted-foreground'>{description ?? t('components.empty.text')}</p>
+        <p className={cn('text-muted-foreground', isPage ? 'type-body' : 'type-caption')}>{description ?? t('components.empty.text')}</p>
       )}
       {actions && <div className='flex flex-wrap items-center justify-center gap-2'>{actions}</div>}
     </div>

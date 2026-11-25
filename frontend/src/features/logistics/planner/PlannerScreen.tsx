@@ -61,6 +61,7 @@ export function PlannerScreen({ date, onDateChange }: PlannerScreenProps) {
       <DashboardPage
         header={{
           title: t('logistics.planner.title'),
+          count: pool.isLoading || pool.isError ? undefined : formatNumber(shipments.length),
           subtitle: (
             <>
               {t('logistics.planner.subtitlePrefix')}{' '}

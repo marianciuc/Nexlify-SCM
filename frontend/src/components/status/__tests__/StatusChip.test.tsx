@@ -10,12 +10,16 @@ beforeAll(() => initTestI18n('pl'));
 afterEach(cleanup);
 
 describe('StatusChip', () => {
-  it('renders an icon and the Polish label for a machine status', () => {
+  it('renders the swatch tile (form = non-colour signal) and the Polish label for a machine status', () => {
     const { container } = render(<StatusChip machine='order' status='AWAITING_PAYMENT' />);
     expect(screen.getByText('Oczekuje na płatność')).toBeTruthy();
     const chip = container.querySelector('[data-slot="status-chip"]')!;
     expect(chip.getAttribute('data-tone')).toBe('warning');
-    expect(chip.querySelector('svg')).not.toBeNull();
+    expect(chip.getAttribute('data-form')).toBe('hatched');
+    const tile = chip.querySelector('[data-slot="swatch-tile"]')!;
+    expect(tile.getAttribute('data-form')).toBe('hatched');
+    // The hatch must read: no icon over a pending pattern.
+    expect(tile.querySelector('svg')).toBeNull();
   });
 
   it('always renders icon + text for an ad-hoc tone chip', () => {

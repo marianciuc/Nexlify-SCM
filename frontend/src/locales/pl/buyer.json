@@ -1628,7 +1628,16 @@
       "emptyText": "Zamówienia z koszyka i z przydziałów zapytań pojawią się tutaj.",
       "emptyFiltered": "Brak zamówień dla wybranych filtrów",
       "toCatalog": "Przejdź do katalogu",
-      "itemLabel": "zamówień"
+      "itemLabel": "zamówień",
+      "chain": {
+        "label": "Łańcuch zamówień",
+        "submitted": "Złożone",
+        "payment": "Do zapłaty",
+        "paid": "Opłacone",
+        "processing": "Kompletacja",
+        "shipped": "W drodze",
+        "delivered": "Dostarczone"
+      }
     },
     "invoiceList": {
       "title": "Faktury",

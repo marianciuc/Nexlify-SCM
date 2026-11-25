@@ -23,10 +23,10 @@ export interface ListPageProps<TData> {
 /** PAT-02 List page (25:1369): PageHeader + FilterBar + DataTable + Pagination. Composition only. */
 export function ListPage<TData>({ header, above, filters, table, pagination, className }: ListPageProps<TData>) {
   return (
-    <div data-slot='list-page' className={cn('flex min-w-0 flex-col gap-6', className)}>
+    <div data-slot='list-page' className={cn('flex min-w-0 flex-col gap-5', className)}>
       <PageHeader type='list' {...header} />
       {above}
-      <div className='flex min-w-0 flex-col gap-4'>
+      <div className='flex min-w-0 flex-col gap-3'>
         {filters ? <FilterBar {...filters} /> : null}
         <DataTable {...table} footer={table.footer ?? (pagination ? <DataPagination type='full' {...pagination} /> : undefined)} />
       </div>

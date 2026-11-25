@@ -77,7 +77,7 @@ export function DocumentNumber({value, type, copy = true, href, className, ...pr
         >
             <Icon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
             {href ? (
-                <a href={href} className="type-mono-strong underline-offset-4 hover:underline">
+                <a href={href} className="type-mono-strong text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
                     {value}
                 </a>
             ) : (
@@ -89,7 +89,7 @@ export function DocumentNumber({value, type, copy = true, href, className, ...pr
                     onClick={onCopy}
                     aria-label={t('form.document.copy', {number: value})}
                     title={t('form.document.copy', {number: value})}
-                    className="inline-flex rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex rounded-sm p-0.5 text-muted-foreground outline-none transition-colors duration-[140ms] hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                     <Copy aria-hidden="true" className="size-3.5" />
                 </button>

@@ -28,7 +28,7 @@ export interface SettingsPageProps {
 /** PAT-06 Settings (26:3024): settings nav 220 + card sections + footer actions. */
 export function SettingsPage({ header, nav, activeId, navLabel, children, footer, className }: SettingsPageProps) {
   return (
-    <div data-slot='settings-page' className={cn('flex min-w-0 flex-col gap-6', className)}>
+    <div data-slot='settings-page' className={cn('flex min-w-0 flex-col gap-5', className)}>
       <PageHeader type='list' {...header} />
       <div className={cn('grid min-w-0 gap-6', nav && 'lg:grid-cols-[220px_minmax(0,1fr)]')}>
         {nav ? (
@@ -36,8 +36,8 @@ export function SettingsPage({ header, nav, activeId, navLabel, children, footer
             {nav.map((item) => {
               const active = item.id === activeId;
               const cls = cn(
-                'type-body shrink-0 rounded-md px-3 py-2 text-left whitespace-nowrap outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
-                active ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground'
+                'type-body shrink-0 rounded-sm px-3 py-2 text-left whitespace-nowrap outline-none transition-colors duration-[140ms] hover:bg-accent/40 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                active ? 'bg-accent font-medium text-foreground' : 'text-muted-foreground'
               );
               return item.to ? (
                 <Link key={item.id} to={item.to} aria-current={active ? 'page' : undefined} className={cls}>

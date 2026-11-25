@@ -3,7 +3,7 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 interface CardProps extends React.ComponentProps<'div'> {
-  /** Figma Card State=Hover: the whole card is clickable — shadow md on hover, focus ring. */
+  /** Figma Card State=Hover: the whole card is clickable — border darkens on hover (flat, no shadow), focus ring. */
   interactive?: boolean;
   /** Figma Card State=Selected: 2 px primary border (1 px border + 1 px inset ring, no layout shift). */
   selected?: boolean;
@@ -16,9 +16,9 @@ function Card({ className, interactive, selected, ...props }: CardProps) {
       data-interactive={interactive || undefined}
       data-selected={selected || undefined}
       className={cn(
-        'bg-card text-card-foreground flex flex-col rounded-lg border border-border transition-colors',
+        'bg-card text-card-foreground flex flex-col rounded-lg border border-border transition-[border-color,background-color] duration-[var(--dur-fast)] ease-[var(--ease-out)]',
         interactive &&
-          'cursor-pointer shadow-xs transition-[box-shadow,border-color] duration-150 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+          'cursor-pointer hover:border-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
         selected && 'border-primary ring-1 ring-inset ring-primary',
         className
       )}
@@ -41,7 +41,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot='card-title'
-      className={cn('leading-none font-semibold text-foreground', className)}
+      className={cn('type-heading-3 text-foreground', className)}
       {...props}
     />
   );
@@ -51,7 +51,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot='card-description'
-      className={cn('text-muted-foreground text-xs leading-relaxed', className)}
+      className={cn('type-caption text-muted-foreground', className)}
       {...props}
     />
   );

@@ -93,7 +93,7 @@ export function StateFrame({
           action={resolvedActions}
         />
         {type === 'noPermission' && permissionHint && hintOpen ? (
-          <p id={hintId} className='type-body mx-auto max-w-[480px] rounded-md bg-muted px-4 py-3 text-muted-foreground'>
+          <p id={hintId} className='type-body mx-auto max-w-[480px] rounded-md border border-border bg-muted px-4 py-3 text-muted-foreground'>
             {permissionHint}
           </p>
         ) : null}

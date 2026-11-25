@@ -43,7 +43,7 @@ export function DetailPage({
   className,
 }: DetailPageProps) {
   return (
-    <div data-slot='detail-page' className={cn('flex min-w-0 flex-col gap-6', className)}>
+    <div data-slot='detail-page' className={cn('flex min-w-0 flex-col gap-5', className)}>
       <PageHeader type='detail' {...header} />
       {state ? (
         <StateFrame loadingPreset='card' loadingCount={3} {...state} />

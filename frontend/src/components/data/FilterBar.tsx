@@ -102,7 +102,7 @@ export function FilterBar({
             aria-label={t('components.filterBar.searchLabel')}
             prefix={<Search aria-hidden />}
             containerClassName='w-full sm:w-[280px]'
-            className='bg-background'
+            className='bg-card'
           />
         )}
         {filters}

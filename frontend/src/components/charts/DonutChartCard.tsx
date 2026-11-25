@@ -4,7 +4,7 @@ import { Cell, Pie, PieChart } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
 import { formatPercent } from '@/lib/format';
 
-import { chartColorVar, type ChartColor } from './chart-types';
+import { CHART_RAL, CHART_TOOLTIP_CLASS, CHART_TOOLTIP_LABEL_CLASS, chartColorVar, type ChartColor } from './chart-types';
 import { ChartCard, type ChartCardProps } from './ChartCard';
 
 export interface DonutSlice {
@@ -50,6 +50,8 @@ export function DonutChartCard({
               <ChartTooltip
                 content={
                   <ChartTooltipContent
+                    className={CHART_TOOLTIP_CLASS}
+                    labelClassName={CHART_TOOLTIP_LABEL_CLASS}
                     nameKey='key'
                     hideLabel
                     formatter={valueFormatter ? (v) => valueFormatter(Number(v)) : undefined}
@@ -62,7 +64,8 @@ export function DonutChartCard({
                 nameKey='key'
                 innerRadius='62%'
                 outerRadius='100%'
-                strokeWidth={0}
+                stroke='var(--card)'
+                strokeWidth={1.5}
                 startAngle={90}
                 endAngle={-270}
                 isAnimationActive={false}
@@ -75,7 +78,7 @@ export function DonutChartCard({
           </ChartContainer>
           {(centerValue ?? centerLabel) && (
             <div className='pointer-events-none absolute inset-0 flex flex-col items-center justify-center'>
-              {centerValue && <span className='type-kpi tabular-nums text-foreground'>{centerValue}</span>}
+              {centerValue && <span className='type-kpi text-foreground'>{centerValue}</span>}
               {centerLabel && <span className='type-caption text-muted-foreground'>{centerLabel}</span>}
             </div>
           )}
@@ -83,10 +86,17 @@ export function DonutChartCard({
         <ul className='flex flex-col gap-2'>
           {slices.map((s, i) => (
             <li key={s.key} className='type-body flex items-center gap-2 whitespace-nowrap text-foreground'>
-              <span aria-hidden className='size-2 shrink-0 rounded-full' style={{ backgroundColor: chartColorVar(colorOf(s, i)) }} />
+              <span
+                aria-hidden
+                className='swatch-solid size-3 shrink-0 rounded-[1px]'
+                style={{ '--swatch': chartColorVar(colorOf(s, i)) } as React.CSSProperties}
+              />
               <span>
-                {s.label} <span className='tabular-nums'>{share(s.value)}</span>
+                {s.label} <span className='type-mono text-muted-foreground'>{share(s.value)}</span>
                 {valueFormatter && <span className='sr-only'> ({valueFormatter(s.value)})</span>}
+              </span>
+              <span aria-hidden className='type-label text-muted-foreground/70'>
+                {CHART_RAL[colorOf(s, i)]}
               </span>
             </li>
           ))}

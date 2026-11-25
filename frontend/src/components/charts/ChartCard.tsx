@@ -6,7 +6,7 @@ import { ErrorState } from '@/components/feedback/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
-import { chartColorVar, type ChartColor } from './chart-types';
+import { CHART_RAL, chartColorVar, type ChartColor } from './chart-types';
 
 export interface ChartLegendEntry {
   label: React.ReactNode;
@@ -20,7 +20,7 @@ export interface ChartCardProps {
   description?: React.ReactNode;
   /** Right side of the header (period select, export). */
   actions?: React.ReactNode;
-  /** Legend under the plot (8 px squares + caption). Donut renders its own legend. */
+  /** Legend under the plot (10 px enamel squares + caption). Donut renders its own legend. */
   legend?: ChartLegendEntry[];
   /** Figma Chart Type=Empty — "Za mało danych" in a muted plot area. */
   empty?: boolean;
@@ -37,14 +37,21 @@ export interface ChartCardProps {
   className?: string;
 }
 
-/** Legend row (Figma Chart `legend`). */
+/** Legend row (Figma Chart `legend`): solid enamel swatch, series label, the enamel's RAL code. */
 function ChartLegendRow({ items }: { items: ChartLegendEntry[] }) {
   return (
     <ul className='flex flex-wrap items-center gap-x-4 gap-y-1'>
       {items.map((item, i) => (
-        <li key={i} className='type-caption flex items-center gap-1.5 text-muted-foreground'>
-          <span aria-hidden className='size-2 shrink-0 rounded-full' style={{ backgroundColor: chartColorVar(item.color) }} />
-          {item.label}
+        <li key={i} data-slot='chart-legend-item' className='type-caption flex items-center gap-1.5 text-muted-foreground'>
+          <span
+            aria-hidden
+            className='swatch-solid size-3 shrink-0 rounded-[1px]'
+            style={{ '--swatch': chartColorVar(item.color) } as React.CSSProperties}
+          />
+          <span className='text-foreground'>{item.label}</span>
+          <span aria-hidden className='type-label text-muted-foreground/70'>
+            {CHART_RAL[item.color]}
+          </span>
         </li>
       ))}
     </ul>
@@ -80,13 +87,13 @@ export function ChartCard({
       <div role='status' aria-busy='true' className='flex items-end gap-3 px-10' style={{ height }}>
         <span className='sr-only'>{t('components.chart.loading')}</span>
         {[45, 60, 35, 80, 55, 95, 70, 50].map((h, i) => (
-          <Skeleton key={i} className='flex-1 rounded-sm bg-muted' style={{ height: `${h}%` }} />
+          <Skeleton key={i} className='flex-1 rounded-[1px] bg-muted' style={{ height: `${h}%` }} />
         ))}
       </div>
     );
   } else if (error) {
     body = (
-      <div className='flex items-center justify-center rounded-lg bg-muted/40' style={{ minHeight: height }}>
+      <div className='flex items-center justify-center rounded-md border border-border bg-muted/40' style={{ minHeight: height }}>
         <ErrorState size='inline' type='error' correlationId={correlationId} onRetry={onRetry} />
       </div>
     );
@@ -94,10 +101,12 @@ export function ChartCard({
     body = (
       <div
         role='status'
-        className='flex flex-col items-center justify-center gap-1.5 rounded-lg bg-muted px-6 text-center'
+        className='flex flex-col items-center justify-center gap-1.5 rounded-md border border-dashed border-border bg-muted/50 px-6 text-center'
         style={{ height }}
       >
-        <EmptyIcon aria-hidden className='size-6 text-muted-foreground' />
+        <span aria-hidden className='swatch-outline mb-1 flex size-8 items-center justify-center rounded-sm text-muted-foreground [--swatch:var(--status-neutral-border)]'>
+          <EmptyIcon className='size-4' />
+        </span>
         <p className='type-body-strong text-foreground'>{emptyTitle ?? t('components.chart.emptyTitle')}</p>
         <p className='type-caption text-muted-foreground'>{emptyText ?? t('components.chart.emptyText')}</p>
       </div>
@@ -110,7 +119,7 @@ export function ChartCard({
     <section
       aria-labelledby={headingId}
       data-slot='chart-card'
-      className={cn('flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-5 text-card-foreground shadow-xs', className)}
+      className={cn('flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground', className)}
     >
       <div className='flex items-start gap-3'>
         <div className='flex min-w-0 flex-1 flex-col gap-0.5'>

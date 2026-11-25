@@ -47,6 +47,7 @@ function PaginationLink({ className, isActive, size = 'icon', ...props }: Pagina
           variant: isActive ? 'outline' : 'ghost',
           size,
         }),
+        'data-[active=true]:border-foreground data-[active=true]:font-semibold',
         className
       )}
       {...props}

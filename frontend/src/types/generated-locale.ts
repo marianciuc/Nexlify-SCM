@@ -4112,6 +4112,16 @@ export interface TranslationKeys_Buyer_OrdersList_Actions {
   cancel: string;
 }
 
+export interface TranslationKeys_Buyer_OrdersList_Chain {
+  label: string;
+  submitted: string;
+  payment: string;
+  paid: string;
+  processing: string;
+  shipped: string;
+  delivered: string;
+}
+
 export interface TranslationKeys_Buyer_OrdersList {
   title: string;
   subtitle: string;
@@ -4128,6 +4138,7 @@ export interface TranslationKeys_Buyer_OrdersList {
   emptyFiltered: string;
   toCatalog: string;
   itemLabel: string;
+  chain: TranslationKeys_Buyer_OrdersList_Chain;
 }
 
 export interface TranslationKeys_Buyer_InvoiceList_Kpi_MonthsIn {
@@ -15333,6 +15344,13 @@ export type TranslationPath =
   | 'buyer.ordersList.emptyFiltered'
   | 'buyer.ordersList.toCatalog'
   | 'buyer.ordersList.itemLabel'
+  | 'buyer.ordersList.chain.label'
+  | 'buyer.ordersList.chain.submitted'
+  | 'buyer.ordersList.chain.payment'
+  | 'buyer.ordersList.chain.paid'
+  | 'buyer.ordersList.chain.processing'
+  | 'buyer.ordersList.chain.shipped'
+  | 'buyer.ordersList.chain.delivered'
   | 'buyer.invoiceList.title'
   | 'buyer.invoiceList.subtitle'
   | 'buyer.invoiceList.exportCsv'

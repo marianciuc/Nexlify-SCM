@@ -51,7 +51,8 @@ export function Notice({
       tone={tone}
       layout={layout}
       className={cn(
-        layout === 'banner' && 'rounded-md border-x border-t',
+        'rounded-md',
+        layout === 'banner' && 'border-x border-t',
         align === 'center' && 'items-center',
         className
       )}
@@ -85,7 +86,7 @@ export function InfoNote({
     <p
       data-slot='info-note'
       className={cn(
-        'type-caption flex items-start gap-2 rounded-md bg-muted px-3 py-2.5 text-muted-foreground',
+        'type-caption flex items-start gap-2 rounded-md border border-border bg-muted px-3 py-2.5 text-muted-foreground',
         className
       )}
     >

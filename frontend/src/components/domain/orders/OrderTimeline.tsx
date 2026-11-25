@@ -91,29 +91,30 @@ const STATE_SR: Record<TimelineStepState, string> = {
   Failed: 'domain.timeline.failed',
 };
 
+/**
+ * Square enamel swatch per state (form = state, never colour alone):
+ * done solid · current hatched · upcoming outline · failed solid danger with ×.
+ */
 function Dot({ state }: { state: TimelineStepState }) {
+  const base = 'flex size-5 shrink-0 items-center justify-center rounded-sm';
   if (state === 'Done') {
     return (
-      <span className='flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground'>
+      <span data-form='solid' className={cn(base, 'swatch-solid text-primary-foreground [--swatch:var(--primary)]')}>
         <Check aria-hidden='true' className='size-3' strokeWidth={3} />
       </span>
     );
   }
   if (state === 'Current') {
-    return (
-      <span className='flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-background'>
-        <span className='size-2 rounded-full bg-primary' />
-      </span>
-    );
+    return <span data-form='hatched' className={cn(base, 'swatch-hatched [--swatch:var(--primary)]')} />;
   }
   if (state === 'Failed') {
     return (
-      <span className='flex size-6 shrink-0 items-center justify-center rounded-full border border-status-danger-fg bg-status-danger-bg text-status-danger-fg'>
+      <span data-form='solid' className={cn(base, 'swatch-solid text-background [--swatch:var(--status-danger-border)]')}>
         <X aria-hidden='true' className='size-3' strokeWidth={3} />
       </span>
     );
   }
-  return <span className='block size-6 shrink-0 rounded-full border border-border bg-background' />;
+  return <span data-form='outline' className={cn(base, 'swatch-outline bg-card [--swatch:var(--border)]')} />;
 }
 
 const LABEL_CLASS: Record<TimelineStepState, string> = {
@@ -149,14 +150,14 @@ export function OrderTimeline({ steps, orientation = 'Vertical', className, ...p
             <li key={s.key} data-state={s.state} aria-current={s.state === 'Current' ? 'step' : undefined} className='flex gap-3'>
               <div className='flex flex-col items-center' aria-hidden='true'>
                 <Dot state={s.state} />
-                {!last ? <span className={cn('min-h-8 w-0.5 flex-1', filled ? 'bg-primary' : 'bg-border')} /> : null}
+                {!last ? <span className={cn('min-h-8 flex-1', filled ? 'w-0.5 bg-primary' : 'w-px bg-border')} /> : null}
               </div>
-              <div className={cn('flex min-w-0 flex-1 flex-col gap-0.5 pt-0.5', !last && 'pb-3')}>
+              <div className={cn('flex min-w-0 flex-1 flex-col gap-0.5', !last && 'pb-3')}>
                 <span className={cn('type-body', LABEL_CLASS[s.state])}>
                   {s.label}
                   {sr}
                 </span>
-                {s.meta ? <span className='type-caption text-muted-foreground'>{s.meta}</span> : null}
+                {s.meta ? <span className='type-caption text-muted-foreground tabular-nums'>{s.meta}</span> : null}
               </div>
             </li>
           );
@@ -172,7 +173,7 @@ export function OrderTimeline({ steps, orientation = 'Vertical', className, ...p
                 {sr}
               </span>
             </li>
-            {!last ? <li aria-hidden='true' role='presentation' className={cn('mx-2 mt-[11px] h-0.5 min-w-4 flex-1', filled ? 'bg-primary' : 'bg-border')} /> : null}
+            {!last ? <li aria-hidden='true' role='presentation' className={cn('mx-2 min-w-4 flex-1', filled ? 'mt-[9px] h-0.5 bg-primary' : 'mt-[9.5px] h-px bg-border')} /> : null}
           </React.Fragment>
         );
       })}

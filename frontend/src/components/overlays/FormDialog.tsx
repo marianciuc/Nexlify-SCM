@@ -105,7 +105,7 @@ export function FormDialog({
           aria-busy={submitting || undefined}
         >
           {error ? (
-            <Alert variant='destructive' className='border-status-danger-border bg-status-danger-bg text-status-danger-fg'>
+            <Alert variant='destructive' className='rounded-md border-status-danger-border bg-status-danger-bg text-status-danger-fg'>
               <CircleAlert aria-hidden='true' />
               <AlertTitle className='line-clamp-none'>{error.title}</AlertTitle>
               {error.description ? (
@@ -115,7 +115,7 @@ export function FormDialog({
           ) : null}
           {children}
         </form>
-        <DialogFooter className='items-center gap-2 px-6 py-6 sm:space-x-0'>
+        <DialogFooter className='mt-4 items-center gap-2 border-t border-border bg-muted/40 px-6 py-4 sm:space-x-0'>
           {footerStart ? <div className='mr-auto flex items-center gap-2'>{footerStart}</div> : null}
           <DialogClose asChild>
             <Button type='button' variant='outline' disabled={submitting}>

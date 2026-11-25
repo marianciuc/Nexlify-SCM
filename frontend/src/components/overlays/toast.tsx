@@ -24,11 +24,11 @@ const TONE_ICON: Record<ToastTone, React.ReactNode> = {
 
 /** Shared classes: description in muted caption, action as outline sm button (Figma). */
 const CLASS_NAMES: ExternalToast['classNames'] = {
-    toast: 'gap-3 rounded-lg border-border shadow-lg',
+    toast: 'gap-3 !rounded-md border-border !bg-card shadow-lg',
     title: 'type-body-strong',
     description: '!text-muted-foreground type-caption',
     actionButton:
-        '!h-8 !rounded-md !border !border-border !bg-background !px-3 !text-sm !font-medium !text-foreground hover:!bg-accent',
+        '!h-8 !rounded-md !border !border-border !bg-card !px-3 !text-sm !font-medium !text-foreground hover:!bg-accent focus-visible:!ring-2 focus-visible:!ring-ring focus-visible:!ring-offset-2',
 };
 
 export const AUTO_HIDE_MS = 4000;

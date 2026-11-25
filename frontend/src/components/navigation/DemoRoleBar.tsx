@@ -238,16 +238,13 @@ export const DemoRoleBar: React.FC = () => {
             <div className="fixed bottom-4 right-4 z-[9999] pointer-events-auto">
                 <button
                     onClick={() => setIsMinimized(false)}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-950/90 text-white border border-slate-700 shadow-2xl backdrop-blur-md text-xs hover:bg-slate-900 transition-all"
+                    className="flex h-8 items-center gap-2 rounded-md border border-basalt-700 bg-basalt-950 px-3 text-basalt-50 shadow-lg outline-none transition-colors hover:bg-basalt-900 focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2"
                 >
-                    <span className="relative flex h-2 w-2">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-                    </span>
-                    <span className="font-bold font-mono text-[10px] uppercase tracking-wider text-slate-300">
+                    <span aria-hidden className="size-2.5 rounded-sm swatch-solid [--swatch:var(--signal)]" />
+                    <span className="type-label text-basalt-200">
                         Demo · {activeRole.shortLabel}
                     </span>
-                    <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
+                    <ChevronUp aria-hidden className="h-3.5 w-3.5 text-basalt-400" />
                 </button>
             </div>
         );
@@ -256,12 +253,12 @@ export const DemoRoleBar: React.FC = () => {
     return (
         <aside
             aria-label="Demo role selector"
-            className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[9999] pointer-events-auto transition-all duration-300"
+            className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[9999] pointer-events-auto"
         >
-            <div className="flex items-center gap-2 p-1.5 px-3 rounded-full bg-slate-950/92 backdrop-blur-xl border border-slate-700/80 shadow-2xl text-white">
-                <div className="hidden sm:flex items-center gap-1.5 pr-2 border-r border-slate-800 text-xs font-semibold">
-                    <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-                    <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider">
+            <div className="flex items-center gap-2 rounded-lg border border-basalt-700 bg-basalt-950 p-1.5 px-2 text-basalt-50 shadow-lg">
+                <div className="hidden sm:flex items-center gap-1.5 pr-2 border-r border-basalt-800">
+                    <Sparkles aria-hidden className="h-3.5 w-3.5 text-signal" />
+                    <span className="type-label text-basalt-200">
                         Demo
                     </span>
                 </div>
@@ -276,15 +273,15 @@ export const DemoRoleBar: React.FC = () => {
                                 key={role.id}
                                 onClick={() => handleSwitchRole(role)}
                                 title={`${role.persona} · ${role.roles.join(', ')} · ${role.company.name} [${role.hotkey}]`}
-                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
+                                className={`flex h-8 items-center gap-1.5 rounded-md px-2.5 type-caption-strong outline-none transition-colors focus-visible:ring-2 focus-visible:ring-signal ${
                                     isActive
-                                        ? 'bg-emerald-600 text-white shadow-lg ring-2 ring-white/30 scale-105'
-                                        : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
+                                        ? 'bg-signal text-signal-foreground'
+                                        : 'text-basalt-200 hover:bg-basalt-800 hover:text-basalt-50'
                                 }`}
                             >
-                                <Icon className="h-3.5 w-3.5" />
+                                <Icon aria-hidden className="h-3.5 w-3.5" />
                                 <span>{role.shortLabel}</span>
-                                <span className="hidden md:inline-block text-[9px] font-mono opacity-70 bg-black/30 px-1 py-0.5 rounded">
+                                <span className="hidden md:inline-block font-mono text-[10px] leading-none opacity-70 border border-current/40 px-1 py-0.5 rounded-sm">
                                     {role.hotkey}
                                 </span>
                             </button>
@@ -292,17 +289,17 @@ export const DemoRoleBar: React.FC = () => {
                     })}
                 </div>
 
-                <div className="hidden lg:flex items-center gap-1.5 pl-2 border-l border-slate-800 text-[10px] text-slate-400 font-mono truncate max-w-xs">
-                    <Building2 className="h-3 w-3 text-slate-400 shrink-0" />
+                <div className="hidden lg:flex items-center gap-1.5 pl-2 border-l border-basalt-800 type-caption text-basalt-400 truncate max-w-xs">
+                    <Building2 aria-hidden className="h-3 w-3 shrink-0" />
                     <span className="truncate">{activeRole.company.name}</span>
                 </div>
 
                 <button
                     onClick={() => setIsMinimized(true)}
-                    className="p-1.5 rounded-full hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
+                    className="flex size-8 items-center justify-center rounded-md text-basalt-400 outline-none transition-colors hover:bg-basalt-800 hover:text-basalt-50 focus-visible:ring-2 focus-visible:ring-signal"
                     title="Minimize"
                 >
-                    <ChevronDown className="h-3.5 w-3.5" />
+                    <ChevronDown aria-hidden className="h-3.5 w-3.5" />
                 </button>
             </div>
         </aside>
