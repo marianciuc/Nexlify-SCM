@@ -17,11 +17,10 @@ import { toast } from '@/components/overlays/toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { formatMoney } from '@/lib/format';
+import { formatMoney, fromIsoDay, toIsoDay } from '@/lib/format';
 
 import { MarginChip, pct, sellerErrorCopy, useCanSeeMoney } from '../common/sales';
 
-import { fromIsoDay, toIsoDay } from './format';
 
 const parse = (v: string) => Number(v.replace(/\s/g, '').replace(',', '.'));
 

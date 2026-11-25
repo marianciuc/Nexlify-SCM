@@ -5,17 +5,17 @@ import { useTranslation } from 'react-i18next';
 import { useSellerScorecardQuery } from '@/api/analytics/seller-queries';
 import type { ScoreComponent } from '@/api/analytics/seller-types';
 import { LineChartCard } from '@/components/charts/LineChartCard';
+import { Notice } from '@/components/feedback/Notice';
 import { Section } from '@/components/layout/Section';
 import { sellerLevel } from '@/components/status/tier-levels';
 import { TierBadge } from '@/components/status/TierBadge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { formatNumber } from '@/lib/format';
+import { formatMonthShort, formatNumber } from '@/lib/format';
 import { DashboardPage } from '@/patterns/DashboardPage';
 import { StateFrame } from '@/patterns/StateFrame';
 
-import { Notice } from '../common';
-import { formatMonthShort, pct, ReportsNav } from '../common/sales';
+import { pct, ReportsNav } from '../common/sales';
 
 const scoreBand = (score: number) => (score >= 80 ? 'veryGood' : score >= 60 ? 'good' : score >= 40 ? 'warning' : 'excluded');
 

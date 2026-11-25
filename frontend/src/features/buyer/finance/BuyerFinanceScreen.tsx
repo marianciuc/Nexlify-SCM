@@ -11,16 +11,16 @@ import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, type RowAction } from '@/components/data/DataTableCells';
 import { KpiCard } from '@/components/data/KpiCard';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
-import { formatDate, formatMoney, formatTime } from '@/lib/format';
+import { daysSince, formatDate, formatMoney, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { DashboardPage } from '@/patterns/DashboardPage';
 
-import { daysSince, isOpenInvoice, usePayOrderDialog } from '../invoices/shared';
-import { HintBox, Notice } from '../shared/Notice';
+import { isOpenInvoice, usePayOrderDialog } from '../invoices/shared';
 
 const sameDay = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
 
@@ -84,7 +84,7 @@ export function BuyerFinanceScreen() {
   return (
     <DashboardPage
       header={{ title: t('buyer.finance.title'), subtitle: t('buyer.finance.subtitle') }}
-      above={p?.tier === 'D' ? <Notice tone='warning' title={t('buyer.finance.tierD.title')} description={t('buyer.finance.tierD.description')} /> : null}
+      above={p?.tier === 'D' ? <Notice align='center' tone='warning' title={t('buyer.finance.tierD.title')} description={t('buyer.finance.tierD.description')} /> : null}
       kpiLabel={t('buyer.finance.kpi.label')}
       kpis={
         <>
@@ -152,9 +152,9 @@ export function BuyerFinanceScreen() {
               { id: 'window', label: t('buyer.finance.tier.window'), value: p ? t('buyer.finance.tier.windowValue', { hours: p.paymentWindowHours }) : '—' },
             ]}
           />
-          <HintBox icon={CircleHelp} className='mt-3'>
+          <InfoNote icon={CircleHelp} className='mt-3'>
             {t('buyer.finance.tier.hint')}
-          </HintBox>
+          </InfoNote>
           <Button variant='link' size='sm' className='mt-2 h-auto px-0' aria-expanded={explain} onClick={() => setExplain((v) => !v)}>
             {explain ? t('buyer.finance.tier.explainHide') : t('buyer.finance.tier.explain')}
             <ChevronDown aria-hidden className={cn('transition-transform', explain && 'rotate-180')} />

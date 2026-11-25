@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, Check, Clock, Gavel, Info, RefreshCw, Store } from 'lucide-react';
+import { Check, Clock, Gavel, Info, RefreshCw, Store } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -27,20 +27,20 @@ import {
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { AwardAllocationRow } from '@/components/domain/rfq/AwardAllocationRow';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import type { ComboboxOption } from '@/components/forms/Combobox';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
-import { backLinkClass, BackLink, InfoNote, Notice } from '@/features/supplier/common';
 import { formatDateTime, formatMoney } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 import { StateFrame } from '@/patterns/StateFrame';
 
-import { HintBox, Notice as InlineNotice } from '../shared/Notice';
 import { Amount, TotalsList } from '../shared/TotalsList';
 
 import { canCompare, rfqErrorCopy, rfqPageState } from './shared';
@@ -116,10 +116,7 @@ export function AwardScreen({ requestId }: { requestId: string }) {
       <DetailPage
         header={{
           eyebrow: (
-            <Link to='/buyer/requests/$requestId/compare' params={param} className={backLinkClass}>
-              <ArrowLeft aria-hidden className='size-4' />
-              {t('buyer.rfq.compare.title')}
-            </Link>
+            <BackLink to='/buyer/requests/$requestId/compare' params={param}>{t('buyer.rfq.compare.title')}</BackLink>
           ),
           title: t('buyer.rfq.award.title'),
           subtitle: [rfq.title, rfq.number, t(`buyer.rfq.award.mode.${mode}`)].join(' · '),
@@ -190,9 +187,9 @@ export function AwardScreen({ requestId }: { requestId: string }) {
                   ]}
                 />
               </Section>
-              <HintBox icon={Clock}>
+              <InfoNote icon={Clock}>
                 {rfq.deliveryRequote ? t('buyer.rfq.award.quoteNoteFresh', { date: formatDateTime(rfq.deliveryRequote.at).replace(/\.\d{4}/, '') }) : t('buyer.rfq.award.quoteNote')}
-              </HintBox>
+              </InfoNote>
             </>
           ) : undefined
         }
@@ -244,7 +241,7 @@ export function AwardScreen({ requestId }: { requestId: string }) {
               })}
             </Section>
             {firstUnmapped ? (
-              <InlineNotice
+              <Notice align='center'
                 tone='danger'
                 className='items-start'
                 title={t('buyer.rfq.award.unmapped.title')}

@@ -1,7 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
 import {
-  ArrowLeft,
   Boxes,
   CircleDot,
   ClipboardList,
@@ -36,24 +35,28 @@ import { CostAllocationTable } from '@/components/domain/warehouse/CostAllocatio
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
 import { Money } from '@/components/money/Money';
+import { BackLink } from '@/components/navigation/BackLink';
 import { ConfirmDialog } from '@/components/overlays/ConfirmDialog';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { PdfViewerDialog } from '@/components/shell/PdfViewerDialog';
+import { StatusChip } from '@/components/status/StatusChip';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
-import { formatDate, formatDateTime, formatMoney, formatNumber, formatQuantity } from '@/lib/format';
+import {
+  formatDate,
+  formatDateTime,
+  formatMoney,
+  formatNumber,
+  formatQuantity,
+} from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
 import { staticColumns } from '../shared/columns';
 import { DocumentListItem } from '../shared/DocumentListItem';
 
-import {
-  DocStatusChip,
-  documentTarget,
-  DOCUMENTS_PATH,
-} from './doc-meta';
+import { documentTarget, DOCUMENTS_PATH } from './doc-meta';
 
 const col = createColumnHelper<StockDocLine>();
 
@@ -83,10 +86,7 @@ export function DocumentDetailScreen({ docId }: { docId: string }) {
   const query = useStockDocumentQuery(docId);
 
   const back = (
-    <Link to={DOCUMENTS_PATH} className={buttonVariants({ variant: 'link', className: 'h-auto self-start px-0' })}>
-      <ArrowLeft aria-hidden />
-      {t('warehouse.stockDocs.back')}
-    </Link>
+    <BackLink to={DOCUMENTS_PATH} variant='link'>{t('warehouse.stockDocs.back')}</BackLink>
   );
 
   if (!query.data) {
@@ -181,7 +181,7 @@ function DocumentDetail({ doc, back }: { doc: StockDocumentDetail; back: React.R
           eyebrow: back,
           title: number,
           monoTitle: true,
-          status: <DocStatusChip status={doc.status} size='md' />,
+          status: <StatusChip machine='warehouseDocument' status={doc.status} size='md' />,
           subtitle,
           actions: (
             <>
@@ -254,7 +254,7 @@ function DocumentDetail({ doc, back }: { doc: StockDocumentDetail; back: React.R
                       icon={TYPE_ICON[rel.type]}
                       title={rel.number}
                       caption={relatedCaption(rel)}
-                      chip={<DocStatusChip status={rel.status} />}
+                      chip={<StatusChip machine='warehouseDocument' status={rel.status} />}
                       onOpen={() => void navigate(documentTarget(rel))}
                     />
                   ))}

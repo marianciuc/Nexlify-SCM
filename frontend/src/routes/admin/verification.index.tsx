@@ -9,7 +9,14 @@ import { KpiCard } from '@/components/data/KpiCard';
 import { KpiGrid } from '@/components/data/KpiGrid';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { Button } from '@/components/ui/button';
-import { KYB_STATUS_FILTERS, filterKybCases, kybCsv, parseKybQueueSearch, useKybColumns, type KybQueueSearch } from '@/features/platform/verification/kyb-queue';
+import {
+  KYB_STATUS_FILTERS,
+  filterKybCases,
+  kybCsv,
+  parseKybQueueSearch,
+  useKybColumns,
+  type KybQueueSearch,
+} from '@/features/platform/verification/kyb-queue';
 import { downloadCsv } from '@/lib/csv';
 import { formatNumber } from '@/lib/format';
 import { ListPage } from '@/patterns';
@@ -60,12 +67,7 @@ function KybQueuePage() {
   }));
   const statusOptions = KYB_STATUS_FILTERS.map((code) => ({
     value: code,
-    label:
-      code === 'BLOCKING'
-        ? t('admin.verification.status.blockingFlag')
-        : code === 'NEEDS_INFO'
-          ? t('admin.verification.status.NEEDS_INFO')
-          : t(`status.kyb.${code}`),
+    label: t(`status.kyb.${code === 'BLOCKING' ? 'BLOCKING_FLAG' : code}`),
   }));
 
   return (

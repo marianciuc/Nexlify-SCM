@@ -10,12 +10,12 @@ import {
 } from '@/api/driver';
 import { Field } from '@/components/forms/FormField';
 import { NumberStepper } from '@/components/forms/NumberStepper';
+import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { MobilePage } from '@/patterns/MobileShell';
 
 import { DriverStateScreen } from '../components/DriverStateScreen';
-import { KvCard } from '../components/KvCard';
 import { useDriverFormat } from '../format';
 import { useDriverBanner, useDriverNav } from '../hooks';
 import { driverToast } from '../toast';
@@ -115,8 +115,9 @@ function FinishContent({ trip }: { trip: DriverTrip }) {
           </AlertDescription>
         </Alert>
       )}
-      <KvCard
-        rows={[
+      <KeyValueList
+        variant='card'
+        items={[
           {
             key: 'delivered',
             label: t('driver.finish.delivered'),

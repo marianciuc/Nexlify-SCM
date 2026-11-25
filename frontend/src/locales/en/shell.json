@@ -1,163 +1,30 @@
 {
-  "menu": {
-    "settingsMenu": {
-      "profile": "Profile Settings",
-      "account": "Account Settings",
-      "security": "Security Settings",
-      "system": "System Settings",
-      "integration": "Integration Settings",
-      "backup": "Backup & Recovery"
-    },
-    "dashboard": "Dashboard",
-    "settings": "Settings",
-    "profile": "Profile",
-    "back": "Back",
-    "reports": "Reports",
-    "analytics": "Analytics",
-    "orders": {
-      "root": "Orders",
-      "all": "All Orders",
-      "create": "Create Order",
-      "tracking": "Order Tracking",
-      "approval": "Order Approval"
-    },
-    "warehouse": {
-      "root": "Warehouse",
-      "create": "Create Warehouse",
-      "directory": "Warehouse Directory",
-      "inventory": "Inventory",
-      "receiving": "Receiving",
-      "shipping": "Shipping"
-    },
-    "logistics": {
-      "root": "Logistics",
-      "carriers": "Carriers",
-      "delivery": "Delivery Options",
-      "tracking": "Shipment Tracking",
-      "calculator": "Cost Calculator",
-      "performance": "Performance"
-    },
-    "suppliers": {
-      "root": "Suppliers",
-      "directory": "Supplier Directory",
-      "catalog": "Product Catalog",
-      "ratings": "Supplier Ratings",
-      "contracts": "Contract Management"
-    },
-    "finance": {
-      "root": "Finance",
-      "invoicing": "Invoicing",
-      "payments": "Payments",
-      "reports": "Financial Reports",
-      "credit": "Credit Management",
-      "history": "Payment History"
-    },
-    "communication": {
-      "root": "Communication",
-      "messages": "Messages",
-      "notifications": "Notifications"
-    },
-    "users": {
-      "root": "Users",
-      "employees": "Employee Management",
-      "roles": "Role Assignment",
-      "verification": "Company Verification"
-    },
-    "admin": {
-      "root": "Administration",
-      "system": "System Configuration",
-      "users": "User Management",
-      "analytics": "System Analytics",
-      "security": "Security Settings"
-    },
-    "about": "About"
-  },
   "nav": {
-    "sections": "Workspace sections",
     "buyer": {
-      "catalog": "Catalog",
-      "cart": "Cart",
       "orders": "Orders",
-      "orderDetail": "Order details",
       "invoices": "Invoices",
-      "rfq": "RFQ tenders",
-      "contracts": "Contracts & SLA",
-      "claims": "Returns & claims",
-      "settings": "Settings"
+      "rfq": "RFQ tenders"
     },
     "supplier": {
-      "dashboard": "Dashboard",
-      "products": "Products & stock",
-      "warehouseMap": "Warehouse map",
-      "transfers": "Stock transfers",
-      "abcXyz": "ABC/XYZ matrix",
       "fulfillment": "Order picking",
-      "pricing": "Pricing & contracts",
-      "rfq": "Open RFQs",
-      "scorecard": "Quality scorecard",
-      "settings": "Settings",
-      "skuDetail": "SKU card",
-      "orders": "Sales orders"
+      "pricing": "Pricing & contracts"
     },
     "logistics": {
-      "map": "Fleet map",
-      "routes": "Routes",
-      "planner": "Route planner",
-      "fleet": "Fleet",
-      "drivers": "Drivers",
-      "ecmr": "e-CMR waybills",
-      "settings": "Settings",
-      "routeDetail": "Route"
-    },
-    "admin": {
-      "analytics": "Analytics",
-      "tenants": "Tenants",
-      "kyc": "KYC verification",
-      "audit": "System audit",
-      "settings": "Settings",
-      "tenantDetail": "Organization profile",
-      "dashboard": "Platform dashboard"
+      "fleet": "Fleet"
     },
     "driver": {
       "today": "My trip today"
-    },
-    "company": {
-      "onboarding": "Getting started"
     }
   },
   "header": {
     "skipToContent": "Skip to main content",
-    "toggleSidebar": "Toggle sidebar",
-    "cart": "Cart",
-    "cartWithCount": "Cart · {{count}}",
-    "cartAria": "Shopping cart: {{count}} units",
-    "openCartAria": "Open cart, {{count}} items",
     "theme": "Theme",
     "themeLight": "Light",
     "themeDark": "Dark",
     "themeSystem": "System",
-    "language": "Interface language",
-    "languageCurrent": "Current language: {{name}}",
-    "notifications": "Notifications",
-    "unreadCount": "{{count}} unread",
-    "noNotifications": "No new notifications",
-    "markAllRead": "Mark all as read",
-    "clearAll": "Clear",
-    "connected": "Connected",
-    "disconnected": "Disconnected",
-    "userMenu": "User profile: {{name}}",
-    "settingsAndCompany": "Profile & company settings",
-    "activeOrg": "Active organization",
-    "logout": "Sign out",
-    "login": "Sign in"
+    "languageCurrent": "Current language: {{name}}"
   },
   "workspace": {
-    "switcher": {
-      "label": "Switch workspace",
-      "current": "Current: {{title}}",
-      "clickToChange": "Click to switch view",
-      "quickLinks": "Quick links"
-    },
     "buyer": {
       "title": "Procurement",
       "shortTitle": "Procurement",
@@ -206,7 +73,6 @@
       "selectRow": "Select row",
       "rowActions": "Row actions",
       "sortBy": "Sort by: {{column}}",
-      "loading": "Loading data…",
       "emptyTitle": "No data",
       "emptyText": "There are no items here yet."
     },
@@ -244,9 +110,7 @@
     },
     "empty": {
       "title": "Nothing here yet",
-      "text": "Once there is data, you will see it here.",
-      "filteredTitle": "No results",
-      "filteredText": "Change the search criteria or clear the filters."
+      "text": "Once there is data, you will see it here."
     },
     "error": {
       "errorTitle": "Something went wrong",
@@ -269,11 +133,7 @@
       "label": "Loading…"
     },
     "pageHeader": {
-      "back": "Back",
-      "moreActions": "More actions"
-    },
-    "alert": {
-      "dismiss": "Dismiss message"
+      "back": "Back"
     }
   },
   "shell": {
@@ -478,7 +338,6 @@
       "download": "Download PDF"
     },
     "toasts": {
-      "copiedId": "ID copied",
       "markedRead": "Marked as read",
       "settingsSaved": "Settings saved",
       "exportRequested": "Export in preparation — we will send an e-mail",
@@ -521,8 +380,7 @@
       "subtitleNoCompany": "{{name}} — available workspaces follow from your roles",
       "open": "Open",
       "needsCapability": "The “{{title}}” workspace becomes available after adding the {{capability}} capability in the company profile.",
-      "remember": "We will remember your choice — next time you go straight to the last workspace.",
-      "redirecting": "Opening the “{{title}}” workspace…"
+      "remember": "We will remember your choice — next time you go straight to the last workspace."
     },
     "landing": {
       "eyebrow": "B2B wholesale marketplace with its own logistics",

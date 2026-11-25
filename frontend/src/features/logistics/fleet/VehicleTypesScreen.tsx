@@ -5,11 +5,12 @@ import { useTranslation } from 'react-i18next';
 
 import { useVehicleTypesQuery, type VehicleTypeSpec } from '@/api/logistics';
 import { ActionsCell, MonoCell, NumberCell, TextCell } from '@/components/data/DataTableCells';
+import { InfoNote } from '@/components/feedback/Notice';
+import { BackLink } from '@/components/navigation/BackLink';
 import { useUrlDialog } from '@/components/overlays';
 import { EMPTY_VALUE, formatMoney, formatNumber, formatQuantity } from '@/lib/format';
 import { ListPage } from '@/patterns';
 
-import { BackLink, OpsNote } from '../shared/BackLink';
 
 import { VehicleTypeDialog } from './VehicleTypeDialog';
 
@@ -113,7 +114,7 @@ export function VehicleTypesScreen() {
           onRowClick: edit,
         }}
       />
-      {types.some(type => type.optional) ? <OpsNote icon={Info}>{t('logistics.vehicleTypes.optionalNote')}</OpsNote> : null}
+      {types.some(type => type.optional) ? <InfoNote icon={Info}>{t('logistics.vehicleTypes.optionalNote')}</InfoNote> : null}
       <VehicleTypeDialog type={editing} open={dialog.open} onOpenChange={dialog.onOpenChange} />
     </div>
   );

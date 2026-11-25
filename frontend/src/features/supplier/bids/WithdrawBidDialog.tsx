@@ -2,11 +2,13 @@ import { Clock, Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { useWithdrawBidMutation, type SellerBid } from '@/api/rfq';
+import { InfoNote } from '@/components/feedback/Notice';
+import { KeyValueList } from '@/components/layout/KeyValueList';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
+import { apiErrorCode } from '@/lib/api-error-copy';
 import { formatMoney, formatTime, formatWeekdayDate } from '@/lib/format';
 
-import { apiErrorCode, InfoNote, KeyValueList } from '../common';
 
 /** DLG-213 Wycofaj ofertę (84 DLG-213.01 Wycofaj ofertę → toast, .02 Nie wycofuj). */
 export function WithdrawBidDialog({
@@ -60,7 +62,7 @@ export function WithdrawBidDialog({
         });
       }}
     >
-      <KeyValueList
+      <KeyValueList density='flush'
         items={[
           { label: t('supplier.sales.withdraw.deadline'), value: deadline ? `${formatWeekdayDate(deadline)}, ${formatTime(deadline)}` : '—' },
           { label: t('supplier.sales.withdraw.after'), value: t('supplier.sales.withdraw.afterValue') },

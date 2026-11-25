@@ -4,15 +4,22 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useSellerOffersQuery, useSellerWarehousesQuery, type BatchPolicy } from '@/api/catalog';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms/FormField';
 import { NumberStepper } from '@/components/forms/NumberStepper';
+import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
-import { InfoNote, KeyValueList, Notice } from '../common';
 
 import { CatalogWizardPage, useCatalogWizard } from './wizard-context';
 
@@ -85,7 +92,7 @@ export function OfferStep() {
         product ? (
           <Section title={t('supplier.sales.offerStep.catalog')}>
             <div className='flex flex-col gap-4'>
-              <KeyValueList
+              <KeyValueList density='flush'
                 items={[
                   { label: t('supplier.sales.offerStep.name'), value: product.name },
                   { label: t('supplier.sales.offerStep.gtin'), value: <span className='font-mono'>{product.gtin}</span> },

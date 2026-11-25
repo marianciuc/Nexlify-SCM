@@ -7,11 +7,11 @@ import { useExecuteRefundMutation, useManualRefundsQuery, type ManualRefund } fr
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { ActionsCell, MonoCell, NumberCell, TextCell } from '@/components/data/DataTableCells';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { InfoNote } from '@/components/feedback/Notice';
 import { ConfirmDialog } from '@/components/overlays/ConfirmDialog';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { StatusChip } from '@/components/status/StatusChip';
-import { HintBox } from '@/features/buyer/shared/Notice';
 import { useCan } from '@/lib/access';
 import { formatMoney } from '@/lib/format';
 import { ListPage } from '@/patterns';
@@ -128,7 +128,7 @@ export function RefundsScreen() {
           empty: <EmptyState size='page' title={t('finance.refunds.empty.title')} />,
         }}
       />
-      {empty ? null : <HintBox icon={ShieldCheck}>{t('finance.refunds.note')}</HintBox>}
+      {empty ? null : <InfoNote icon={ShieldCheck}>{t('finance.refunds.note')}</InfoNote>}
       {selected ? (
         <ConfirmDialog
           open={confirm.open}

@@ -18,6 +18,7 @@ import { useStockLevelsQuery, type StockLevel } from '@/api/warehouse';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { ActionsCell, NumberCell, StatusCell, TextCell } from '@/components/data/DataTableCells';
 import { DataTableColumnsMenu } from '@/components/data/DataTableColumnsMenu';
+import { FacetFilter } from '@/components/data/FacetMenu';
 import type { ActiveFilter } from '@/components/data/FilterBar';
 import { FilterBar } from '@/components/data/FilterBar';
 import { FilterButton } from '@/components/data/FilterButton';
@@ -29,7 +30,6 @@ import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -304,23 +304,18 @@ export function StockScreen() {
                       </DropdownMenuRadioGroup>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <FilterButton
-                        icon={TriangleAlert}
-                        label={t('warehouse.stock.filters.lowOnly')}
-                        selectedCount={lowOnly ? 1 : 0}
-                      />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align='start'>
-                      <DropdownMenuCheckboxItem
-                        checked={lowOnly}
-                        onCheckedChange={v => setLowOnly(Boolean(v))}
-                      >
-                        {t('warehouse.stock.filters.lowOnlyOption', { count: lowCount })}
-                      </DropdownMenuCheckboxItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <FacetFilter
+                    icon={TriangleAlert}
+                    label={t('warehouse.stock.filters.lowOnly')}
+                    options={[
+                      {
+                        value: 'low',
+                        label: t('warehouse.stock.filters.lowOnlyOption', { count: lowCount }),
+                      },
+                    ]}
+                    selected={lowOnly ? ['low'] : []}
+                    onChange={next => setLowOnly(next.length > 0)}
+                  />
                 </>
               }
               trailing={<DataTableColumnsMenu table={table} />}

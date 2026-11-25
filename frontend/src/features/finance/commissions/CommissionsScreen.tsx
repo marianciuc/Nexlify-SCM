@@ -1,9 +1,13 @@
 import { createColumnHelper } from '@tanstack/react-table';
-import { Check, CircleDot, Copy, Download, FileDiff, FileText, Hourglass, ListFilter } from 'lucide-react';
+import { CircleDot, Copy, Download, FileText, ListFilter } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { COMMISSION_PERIODS, useCommissionAccrualsQuery, type CommissionAccrual, type CommissionStatus } from '@/api/finance';
+import {
+  COMMISSION_PERIODS,
+  useCommissionAccrualsQuery,
+  type CommissionAccrual,
+} from '@/api/finance';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { ActionsCell, MonoCell, NumberCell, TextCell } from '@/components/data/DataTableCells';
 import { DataTableColumnsMenu } from '@/components/data/DataTableColumnsMenu';
@@ -40,11 +44,6 @@ export const parseCommissionsSearch = (s: Record<string, unknown>): CommissionsS
   view: s.view === 'toInvoice' ? 'toInvoice' : undefined,
 });
 
-const STATUS_META: Record<CommissionStatus, { tone: 'success' | 'warning' | 'info'; icon: typeof Check }> = {
-  INVOICED: { tone: 'success', icon: Check },
-  ACCRUED: { tone: 'warning', icon: Hourglass },
-  CORRECTION: { tone: 'info', icon: FileDiff },
-};
 
 const periodLabel = (period: string) => {
   const [y, m] = period.split('-').map(Number);
@@ -124,11 +123,7 @@ export function CommissionsScreen({ search, onSearch }: { search: CommissionsSea
       }),
       column.accessor('status', {
         header: t('finance.commissions.columns.status'),
-        cell: (info) => {
-          const status: CommissionStatus = info.getValue();
-          const meta = STATUS_META[status];
-          return <StatusChip tone={meta.tone} icon={meta.icon} label={t(`finance.commissions.statusLabel.${status}`)} />;
-        },
+        cell: (info) => <StatusChip machine='commission' status={info.getValue()} />,
         enableSorting: false,
         meta: { type: 'status', width: '150px', mobile: 'trailing', label: t('finance.commissions.columns.status') },
       }),
@@ -165,7 +160,7 @@ export function CommissionsScreen({ search, onSearch }: { search: CommissionsSea
     downloadCsv(
       `${t('finance.commissions.csvFile')}-${period}`,
       (['order', 'seller', 'orderNet', 'rate', 'commission', 'invoice', 'status'] as const).map((k) => t(`finance.commissions.columns.${k}`)),
-      rows.map((r) => [r.orderNumber, r.sellerName, r.orderNet, r.rate, r.commission, r.invoiceNumber ?? '', t(`finance.commissions.statusLabel.${r.status}`)])
+      rows.map((r) => [r.orderNumber, r.sellerName, r.orderNet, r.rate, r.commission, r.invoiceNumber ?? '', t(`status.commission.${r.status}`)])
     );
   };
 
@@ -231,7 +226,7 @@ export function CommissionsScreen({ search, onSearch }: { search: CommissionsSea
                     label={t('finance.commissions.status')}
                     renderTriggerLabel={(o) => (o ? `${t('finance.commissions.status')}: ${String(o.label)}` : t('finance.commissions.status'))}
                     allLabel={t('finance.common.all')}
-                    options={(['ACCRUED', 'INVOICED', 'CORRECTION'] as const).map((s) => ({ value: s, label: t(`finance.commissions.statusLabel.${s}`) }))}
+                    options={(['ACCRUED', 'INVOICED', 'CORRECTION'] as const).map((s) => ({ value: s, label: t(`status.commission.${s}`) }))}
                     value={search.status ?? ''}
                     onValueChange={(status) => onSearch({ status: status || undefined })}
                   />

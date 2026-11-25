@@ -1,6 +1,4 @@
-import { Link } from '@tanstack/react-router';
 import {
-  ArrowLeft,
   CircleAlert,
   CircleCheck,
   FileText,
@@ -25,13 +23,13 @@ import { HuScanList, type HuScanItem } from '@/components/domain/warehouse/HuSca
 import { Field } from '@/components/forms/FormField';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { PdfViewerDialog } from '@/components/shell/PdfViewerDialog';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { buttonVariants } from '@/components/ui/button-variants';
 import { Input } from '@/components/ui/input';
 import { formatDate, formatTime } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
@@ -43,9 +41,6 @@ import { ScanDialog } from '../shared/ScanDialog';
 
 import { LoadingSignaturesDialog } from './LoadingSignaturesDialog';
 
-const DOC_STATUS_TONE = { READY: 'success', TO_SIGN: 'neutral', SIGNED: 'success' } as const;
-const DOC_STATUS_ICON = { READY: CircleCheck, TO_SIGN: PenLine, SIGNED: CircleCheck } as const;
-
 /** SCR-319 Załadunek — slot (84 SCR-319.01–.05, DLG-207, DLG-010, DLG-316). */
 export function LoadingSlotScreen({ slotId }: { slotId: string }) {
   const { t } = useTranslation();
@@ -53,13 +48,9 @@ export function LoadingSlotScreen({ slotId }: { slotId: string }) {
   const booking = query.data?.bookings.find(b => b.id === slotId && b.tripNo);
 
   const back = (
-    <Link
-      to='/supplier/loading'
-      className={buttonVariants({ variant: 'link', className: 'h-auto self-start px-0' })}
-    >
-      <ArrowLeft aria-hidden />
+    <BackLink to='/supplier/loading' variant='link'>
       {t('warehouse.slot.back')}
-    </Link>
+    </BackLink>
   );
 
   if (!booking || !query.data) {
@@ -268,13 +259,7 @@ function SlotContent({
                       mono
                       title={doc.number}
                       caption={t(`warehouse.slot.docCaption.${doc.kind}`, { order: doc.caption })}
-                      chip={
-                        <StatusChip
-                          tone={DOC_STATUS_TONE[doc.status]}
-                          icon={DOC_STATUS_ICON[doc.status]}
-                          label={t(`warehouse.slot.docStatus.${doc.status}`)}
-                        />
-                      }
+                      chip={<StatusChip machine='loadingDocument' status={doc.status} />}
                       onOpen={() => setPreview(doc)}
                     />
                   ))}

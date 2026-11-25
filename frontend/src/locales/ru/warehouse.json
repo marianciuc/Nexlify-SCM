@@ -1,34 +1,5 @@
 {
   "warehouse": {
-    "title": "Управление складами",
-    "createWarehouse": "Создать склад",
-    "warehouseList": "Каталог складов",
-    "warehouseSettings": "Настройки склада",
-    "locationManagement": "Управление локациями",
-    "staffAssignment": "Назначение персонала",
-    "performanceAnalytics": "Аналитика производительности",
-    "basicInfo": "Базовая информация",
-    "locationDetails": "Детали локации",
-    "capacityConfiguration": "Конфигурация мощности",
-    "equipmentSetup": "Настройка оборудования",
-    "integrationSetup": "Настройка интеграции",
-    "operationalTesting": "Операционное тестирование",
-    "goLive": "Запуск",
-    "types": {
-      "distributionCenter": "Распределительный центр",
-      "regionalWarehouse": "Региональный склад",
-      "localDepot": "Местное депо",
-      "specializedStorage": "Специальное хранение",
-      "crossDockFacility": "Кросс-док терминал"
-    },
-    "warehouseName": "Название склада",
-    "warehouseType": "Тип склада",
-    "address": "Адрес",
-    "gpsCoordinates": "GPS координаты",
-    "storageZones": "Зоны хранения",
-    "capacityLimits": "Лимиты мощности",
-    "assignManager": "Назначить менеджера",
-    "operationalStaff": "Операционный персонал",
     "nav": {
       "dispatches": "Goods issues (WZ)",
       "stock": "Stock & batches",
@@ -36,9 +7,7 @@
       "receipts": "Receipts (PZ)",
       "stocktakes": "Stocktaking",
       "warehouses": "Warehouses",
-      "batches": "Batches",
-      "transfers": "Transfers",
-      "rebalance": "Rebalancing"
+      "transfers": "Transfers"
     },
     "crumbs": {
       "loading": "Loadings",
@@ -446,11 +415,6 @@
         "CMR": "CMR",
         "PACKING_LIST": "Packing list"
       },
-      "docStatus": {
-        "READY": "Ready",
-        "TO_SIGN": "To sign",
-        "SIGNED": "Signed"
-      },
       "foreignAlert": {
         "title": "Foreign pallet scanned",
         "description": "SSCC …{{tail}} is not part of trip {{trip}}. Move it to the buffer zone."
@@ -559,13 +523,6 @@
       "tableLabel": "Batch list",
       "empty": "No batches match the filters",
       "downloading": "Downloading…",
-      "status": {
-        "ACTIVE": "Active",
-        "AVAILABLE": "Available",
-        "EXPIRING": "Expiring soon",
-        "BLOCKED": "Blocked",
-        "CONSUMED": "Consumed"
-      },
       "columns": {
         "batch": "Batch",
         "product": "Product",
@@ -1142,14 +1099,6 @@
         "approve": "Approve differences",
         "saved": "Saved",
         "archived": "Lines are archived with the INW document."
-      },
-      "line": {
-        "PENDING": "To count",
-        "MATCH": "Match",
-        "TOLERANCE": "Within tolerance",
-        "RECOUNT": "Recount needed",
-        "RESERVED": "Reservation",
-        "CONFIRMED": "Difference confirmed"
       },
       "post": {
         "title": "Approve stocktake",

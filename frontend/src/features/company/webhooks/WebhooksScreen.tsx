@@ -1,6 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import { Ban, Check, Copy, History, KeyRound, Pencil, Plus, RefreshCw, Save, Send, type LucideIcon } from 'lucide-react';
+import { Copy, History, KeyRound, Pencil, Plus, RefreshCw, Save, Send } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -23,6 +23,7 @@ import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, MonoCell, TextCell } from '@/components/data/DataTableCells';
 import { WebhookDeliveryRow, type WebhookDeliveryState } from '@/components/domain/platform';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -31,22 +32,22 @@ import { ConfirmDialog } from '@/components/overlays/ConfirmDialog';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
-import { StatusChip, type StatusTone } from '@/components/status';
+import { StatusChip } from '@/components/status';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { InfoNote, Notice } from '@/features/supplier/common';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { StateFrame } from '@/patterns';
 
 import { CheckRow, InfoDialog, companyError, useCopyToClipboard } from '../common';
 
-const STATUS_CHIP: Record<WebhookStatus, { tone: StatusTone; icon: LucideIcon }> = {
-  ACTIVE: { tone: 'success', icon: Check },
-  RETRYING: { tone: 'warning', icon: RefreshCw },
-  DISABLED: { tone: 'neutral', icon: Ban },
-};
 
 export const DELIVERY_STATE: Record<WebhookDelivery['status'], WebhookDeliveryState> = { DELIVERED: 'Success', RETRYING: 'Retrying', FAILED: 'Failed' };
 
@@ -96,10 +97,7 @@ export function WebhooksScreen() {
       }),
       column.accessor('status', {
         header: t('company.webhooks.columns.status'),
-        cell: (info) => {
-          const chip = STATUS_CHIP[info.getValue() as WebhookStatus];
-          return <StatusChip tone={chip.tone} icon={chip.icon} label={t(`company.webhooks.status.${info.getValue()}`)} data-webhook-status={info.getValue()} />;
-        },
+        cell: (info) => <StatusChip machine='webhook' status={info.getValue() as WebhookStatus} data-webhook-status={info.getValue()} />,
         enableSorting: false,
         meta: { type: 'status', width: '140px', mobile: 'trailing' },
       }),

@@ -1,6 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import { ArrowLeft, PackageSearch } from 'lucide-react';
+import { PackageSearch } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -10,8 +10,8 @@ import { DataTable } from '@/components/data/DataTable';
 import { NumberCell, TextCell } from '@/components/data/DataTableCells';
 import { BatchTraceGraph, type TraceNode } from '@/components/domain/warehouse/BatchTraceGraph';
 import { Section } from '@/components/layout/Section';
-import { backLinkClass } from '@/features/supplier/common';
-import { formatDate, formatQuantity } from '@/lib/format';
+import { BackAnchor } from '@/components/navigation/BackLink';
+import { formatDayMonth, formatQuantity } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
 import { staticColumns } from '../shared/columns';
@@ -25,7 +25,6 @@ interface TraceLine {
 }
 
 const col = createColumnHelper<TraceLine>();
-const dayMonth = (iso: string) => formatDate(iso).slice(0, 5);
 const mono = 'type-mono block truncate text-foreground hover:text-primary hover:underline';
 
 /** SCR-305 Śledzenie zamówienia wstecz (84 SCR-305.01 Partia → SCR-304, .02 Dokument PZ → SCR-310). */
@@ -47,10 +46,7 @@ export function OrderTraceScreen({ orderId }: { orderId: string }) {
 
   const back = (
     // SCR-214 Zamówienie sprzedaży lives in the Sprzedaż workspace.
-    <a href={orderHref(orderId)} className={backLinkClass}>
-      <ArrowLeft aria-hidden className='size-4' />
-      {orderId}
-    </a>
+    <BackAnchor href={orderHref(orderId)}>{orderId}</BackAnchor>
   );
   const title = t('warehouse.orderTrace.title');
 
@@ -93,7 +89,7 @@ export function OrderTraceScreen({ orderId }: { orderId: string }) {
     id: 'issue',
     kind: 'WZ',
     number: first.movement.documentNo,
-    caption: t('warehouse.orderTrace.node.issue', { date: dayMonth(first.movement.at) }),
+    caption: t('warehouse.orderTrace.node.issue', { date: formatDayMonth(first.movement.at) }),
     onSelect: () => openDocument(first.movement.documentNo),
   };
   const receipts = [...new Map(lines.map(l => [l.batch.receiptNo, l.batch])).values()];
@@ -109,7 +105,7 @@ export function OrderTraceScreen({ orderId }: { orderId: string }) {
       id: `pz-${b.receiptNo}`,
       kind: 'PZ',
       number: b.receiptNo,
-      caption: t('warehouse.orderTrace.node.receipt', { date: dayMonth(b.receivedAt) }),
+      caption: t('warehouse.orderTrace.node.receipt', { date: formatDayMonth(b.receivedAt) }),
       onSelect: () => openDocument(b.receiptNo),
     })),
   ];

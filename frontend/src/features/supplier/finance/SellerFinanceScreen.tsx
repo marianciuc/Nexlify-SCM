@@ -1,8 +1,22 @@
-import { Banknote, CalendarDays, CircleCheck, CircleDashed, Download, Eye, FileText, Hourglass, Percent, ReceiptText, TrendingUp } from 'lucide-react';
+import {
+  Banknote,
+  CalendarDays,
+  CircleCheck,
+  Download,
+  Eye,
+  Percent,
+  ReceiptText,
+  TrendingUp,
+} from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useSellerFinanceQuery, type SellerInvoice, type SellerInvoiceStatus, type SellerPayment, type SellerPayout } from '@/api/billing/seller-finance';
+import {
+  useSellerFinanceQuery,
+  type SellerInvoice,
+  type SellerPayment,
+  type SellerPayout,
+} from '@/api/billing/seller-finance';
 import { toGrosze } from '@/api/catalog/offers-pricing';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
@@ -12,7 +26,6 @@ import { EmptyState } from '@/components/feedback/EmptyState';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { PdfViewerDialog } from '@/components/shell/PdfViewerDialog';
-import type { StatusTone } from '@/components/status/status-meta';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsCount, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -25,12 +38,6 @@ import { pct, ReportsNav } from '../common/sales';
 import { RegisterTransferDialog } from './RegisterTransferDialog';
 
 type Tab = 'invoices' | 'payments' | 'payouts';
-const STATUS: Record<SellerInvoiceStatus, { tone: StatusTone; icon: typeof CircleCheck }> = {
-  PAID: { tone: 'success', icon: CircleCheck },
-  ISSUED: { tone: 'info', icon: Hourglass },
-  PARTIALLY_PAID: { tone: 'warning', icon: CircleDashed },
-  CORRECTED: { tone: 'neutral', icon: FileText },
-};
 const signed = (v: string) => (toGrosze(v) > 0 ? `+${formatMoney(v)}` : formatMoney(v));
 
 /** SCR-226 Finanse sprzedawcy. 84: .01 → DLG-214, .02 Faktura → DLG-010, .03 Eksport CSV. */
@@ -88,10 +95,7 @@ export function SellerFinanceScreen() {
         id: 'status',
         header: t('supplier.sales.finance.invoices.status'),
         meta: { label: t('supplier.sales.finance.invoices.status'), width: '130px', mobile: 'trailing', headerClassName: 'pl-6', cellClassName: 'pl-6' },
-        cell: ({ row }) => {
-          const s = STATUS[row.original.status];
-          return <StatusChip tone={s.tone} icon={s.icon} label={t(`supplier.sales.finance.status.${row.original.status}`)} />;
-        },
+        cell: ({ row }) => <StatusChip machine='sellerInvoice' status={row.original.status} />,
       },
       {
         id: 'actions',
@@ -148,7 +152,7 @@ export function SellerFinanceScreen() {
     downloadCsv(
       'finanse-faktury.csv',
       ['Faktura', 'Zamówienie', 'Kupujący', 'Brutto', 'Zapłacono', 'Metoda', 'Prowizja', 'Status'],
-      finance.invoices.map((i) => [i.number, i.orderNumber ?? '', i.buyer, i.gross, i.paid, t(`supplier.sales.finance.methods.${i.method}`), i.commission ?? '', t(`supplier.sales.finance.status.${i.status}`)].map((v) => String(v).replace(/^(-?\d+)\.(\d{2})$/, '$1,$2'))),
+      finance.invoices.map((i) => [i.number, i.orderNumber ?? '', i.buyer, i.gross, i.paid, t(`supplier.sales.finance.methods.${i.method}`), i.commission ?? '', t(`status.sellerInvoice.${i.status}`)].map((v) => String(v).replace(/^(-?\d+)\.(\d{2})$/, '$1,$2'))),
     );
   };
 

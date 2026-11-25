@@ -2,7 +2,14 @@ import { Truck } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { isValidGtin, normalizeGtin, useCatalogSearchQuery, type CatalogProduct, type NewProductDraft } from '@/api/catalog';
+import {
+  isValidGtin,
+  normalizeGtin,
+  useCatalogSearchQuery,
+  type CatalogProduct,
+  type NewProductDraft,
+} from '@/api/catalog';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { FileUpload } from '@/components/forms/FileUpload';
 import { Field } from '@/components/forms/FormField';
 import { NumberStepper } from '@/components/forms/NumberStepper';
@@ -10,10 +17,15 @@ import { Section } from '@/components/layout/Section';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { formatNumber } from '@/lib/format';
 
-import { InfoNote, Notice } from '../common';
 
 import { CATEGORY_OPTIONS, UNIT_OPTIONS } from './draft';
 import { GtinExistsDialog } from './GtinExistsDialog';

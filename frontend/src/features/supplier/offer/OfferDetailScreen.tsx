@@ -4,28 +4,41 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { marginPct, MIN_MARGIN_PCT, WARN_MARGIN_PCT } from '@/api/catalog/seller-pricing-math';
-import { marginViolations, useOfferDetailQuery, useSaveOfferPriceMutation } from '@/api/catalog/seller-pricing-queries';
+import {
+  marginViolations,
+  useOfferDetailQuery,
+  useSaveOfferPriceMutation,
+} from '@/api/catalog/seller-pricing-queries';
 import type { OfferDetail, PriceMode } from '@/api/catalog/seller-pricing-types';
 import { useChangeOfferStatusMutation } from '@/api/catalog/seller-queries';
 import { isApiError } from '@/api/http';
+import { IconList, IconListItem } from '@/components/data/IconList';
 import { MarginMeter } from '@/components/domain/orders/MarginMeter';
 import { TierPriceTable } from '@/components/domain/orders/TierPriceTable';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms/FormField';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
+import { useCrumbLabel } from '@/components/navigation/crumb-label';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCan } from '@/lib/access';
 import { formatMoney } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
-import { BackLink, InfoNote, Notice } from '../common';
-import { IconList, IconListItem, pct, useCanSeeMoney } from '../common/sales';
+import { pct, useCanSeeMoney } from '../common/sales';
 import { PauseOfferDialog } from '../offers/PauseOfferDialog';
 
 import { MarginOverrideDialog } from './MarginOverrideDialog';
@@ -47,6 +60,7 @@ export function OfferDetailScreen({ offerId }: { offerId: string }) {
   const navigate = useNavigate();
   const query = useOfferDetailQuery(offerId);
   const detail = query.data;
+  useCrumbLabel(detail?.offer.productName);
   const back = <BackLink to='/supplier/offers'>{t('supplier.sales.offer.back')}</BackLink>;
 
   if (!detail) {
@@ -271,7 +285,7 @@ function OfferDetailContent({ detail, back }: { detail: OfferDetail; back: React
               {detail.channels.length ? (
                 <IconList label={t('supplier.sales.offer.channels.title')}>
                   {detail.channels.map((c) => (
-                    <IconListItem
+                    <IconListItem truncate
                       key={`${c.kind}-${c.id}`}
                       icon={c.kind === 'priceList' ? Tag : FileText}
                       href={c.kind === 'contract' ? `/supplier/pricing/contracts/${encodeURIComponent(c.id)}` : '/supplier/pricing'}

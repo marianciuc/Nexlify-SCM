@@ -5,13 +5,19 @@ import { useTranslation } from 'react-i18next';
 
 import { WAREHOUSE_NAMES } from '@/api/warehouse/batches';
 import { STOCKTAKE_ZONES, useStartStocktakeMutation } from '@/api/warehouse/stocktakes';
+import { InfoNote } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms/FormField';
 import { SwitchField } from '@/components/forms/SwitchField';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
 import { displayName } from '@/components/shell/session-helpers';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { InfoNote } from '@/features/supplier/common';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import useAuthStore from '@/service/auth/auth-store';
 
 import { useWarehouseError } from '../shared/errors';

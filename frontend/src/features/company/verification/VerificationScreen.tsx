@@ -1,5 +1,5 @@
 import { createColumnHelper } from '@tanstack/react-table';
-import { CircleCheck, CircleDashed, CircleX, FilePlus2, FileUp, History, Send, Upload, type LucideIcon } from 'lucide-react';
+import { FilePlus2, History, Send, Upload } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -18,16 +18,28 @@ import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, TextCell } from '@/components/data/DataTableCells';
 import { RegistryCheckCard } from '@/components/domain/platform';
-import { Field, FileUpload, formatFileSize, type FileRejection, type UploadItem } from '@/components/forms';
+import { InfoNote, Notice, type NoticeTone } from '@/components/feedback/Notice';
+import {
+  Field,
+  FileUpload,
+  formatFileSize,
+  type FileRejection,
+  type UploadItem,
+} from '@/components/forms';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
 import { FormDialog, type OperationError } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
-import { StatusChip, type StatusTone } from '@/components/status';
+import { StatusChip } from '@/components/status';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { InfoNote, Notice, type NoticeTone } from '@/features/supplier/common';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { formatDate, formatDateTime, formatNip } from '@/lib/format';
 import { DetailPage } from '@/patterns';
 
@@ -43,13 +55,6 @@ const BANNER_TONE: Record<CompanyVerificationStatus, NoticeTone> = {
   BLOCKED: 'warning',
 };
 
-const DOC_CHIP: Record<CompanyDocumentStatus, { tone: StatusTone; icon: LucideIcon }> = {
-  ACCEPTED: { tone: 'success', icon: CircleCheck },
-  UPLOADED: { tone: 'info', icon: FileUp },
-  REJECTED: { tone: 'danger', icon: CircleX },
-  MISSING: { tone: 'warning', icon: CircleDashed },
-  OPTIONAL: { tone: 'neutral', icon: CircleDashed },
-};
 
 const DOC_TYPES: CompanyDocumentType[] = ['KRS_EXTRACT', 'POWER_OF_ATTORNEY', 'BANK_CONFIRMATION'];
 const hasFile = (d: CompanyDocument) => d.status === 'UPLOADED' || d.status === 'ACCEPTED';
@@ -101,10 +106,7 @@ export function VerificationScreen() {
       }),
       column.accessor('status', {
         header: t('company.verification.documents.columns.status'),
-        cell: (info) => {
-          const chip = DOC_CHIP[info.getValue() as CompanyDocumentStatus];
-          return <StatusChip tone={chip.tone} icon={chip.icon} label={t(`company.verification.documents.status.${info.getValue()}`)} />;
-        },
+        cell: (info) => <StatusChip machine='companyDocument' status={info.getValue() as CompanyDocumentStatus} />,
         enableSorting: false,
         meta: { type: 'status', width: '150px', mobile: 'trailing' },
       }),

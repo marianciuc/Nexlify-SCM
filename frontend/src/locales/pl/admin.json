@@ -507,10 +507,6 @@
         "INITIAL": "Pierwsza weryfikacja",
         "REVERIFICATION": "Ponowna (12 mies.)"
       },
-      "status": {
-        "NEEDS_INFO": "Uzupełnienie",
-        "blockingFlag": "Wynik blokujący"
-      },
       "capability": {
         "BUY": "zakupy (BUY)",
         "SELL": "sprzedaż (SELL)"
@@ -1054,11 +1050,6 @@
       }
     },
     "catalogAdmin": {
-      "pairStatus": {
-        "PENDING": "Do decyzji",
-        "DIFFERENT": "Różne",
-        "MERGED": "Scalone"
-      },
       "lifecycle": {
         "ACTIVE": "Aktywny",
         "PHASING_OUT": "Wycofywany",
@@ -1316,12 +1307,7 @@
         "filteredDescription": "Zmień lub wyczyść filtry, aby zobaczyć więcej firm."
       },
       "kyb": {
-        "VERIFIED": "Zweryfikowana",
         "REVERIFICATION_DUE": "Reweryfikacja",
-        "BLOCKED": "Zablokowana",
-        "PENDING": "W weryfikacji",
-        "REJECTED": "Odrzucona",
-        "NOT_VERIFIED": "Niezweryfikowana",
         "reverificationDue": "Reweryfikacja do {{date}}"
       },
       "staff": {
@@ -1438,12 +1424,6 @@
         "shortage": "Brak",
         "mismatch": "Niezgodność",
         "other": "Inne"
-      },
-      "chip": {
-        "OPEN": "Otwarty",
-        "UNDER_REVIEW": "W analizie",
-        "OVERDUE": "SLA przekroczone",
-        "RESOLVED": "Rozstrzygnięty"
       },
       "filters": {
         "status": "Status",

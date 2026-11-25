@@ -9,13 +9,12 @@ import type { PriceAgreement } from '@/api/orders/buyer-docs-types';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { ActionsCell } from '@/components/data/DataTableCells';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { InfoNote } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { StatusChip } from '@/components/status/StatusChip';
-import { formatDate, formatMoney, formatNumber, formatQuantity } from '@/lib/format';
+import { daysUntil, formatDate, formatMoney, formatNumber, formatQuantity } from '@/lib/format';
 import { ListPage } from '@/patterns/ListPage';
 
-import { daysUntil } from '../invoices/shared';
-import { HintBox } from '../shared/Notice';
 
 /**
  * SCR-124 Umowy cenowe (Figma 121:67324; E1 132:14965) — read only. 84: .01 row → expand details,
@@ -101,7 +100,7 @@ export function PriceAgreementsScreen() {
           empty: <EmptyState size='page' title={t('buyer.agreements.empty')} description={t('buyer.agreements.emptyText')} />,
         }}
       />
-      {agreements.length ? <HintBox icon={Tag}>{t('buyer.agreements.note')}</HintBox> : null}
+      {agreements.length ? <InfoNote icon={Tag}>{t('buyer.agreements.note')}</InfoNote> : null}
     </div>
   );
 }

@@ -1,5 +1,12 @@
-import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, Check, CreditCard, FastForward, Map as MapIcon, MessageSquareWarning, XCircle } from 'lucide-react';
+import { useNavigate } from '@tanstack/react-router';
+import {
+  Check,
+  CreditCard,
+  FastForward,
+  Map as MapIcon,
+  MessageSquareWarning,
+  XCircle,
+} from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -12,27 +19,32 @@ import {
 } from '@/api/orders/purchase-queries';
 import type { PurchaseOrder } from '@/api/orders/purchase-types';
 import { CountdownTimer } from '@/components/domain/orders/CountdownTimer';
+import { Notice } from '@/components/feedback/Notice';
+import { BackLink } from '@/components/navigation/BackLink';
 import { ConfirmDialog } from '@/components/overlays/ConfirmDialog';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { PdfViewerDialog } from '@/components/shell/PdfViewerDialog';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
-import { buttonVariants } from '@/components/ui/button-variants';
 import { Tabs, TabsCount, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatDateTime, formatMoney } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { DetailPage } from '@/patterns/DetailPage';
 import type { OrderStatus } from '@/types/scm-domain';
 
 import { orderWindowLabel } from '../checkout/PlacedScreen';
 import { PayOrderDialog } from '../payment/PayOrderDialog';
-import { Notice } from '../shared/Notice';
 
 import { CancelOrderDialog } from './CancelOrderDialog';
 import { DISPUTE_WINDOW_MS, DisputeDialog } from './DisputeDialog';
 import { OrderAside } from './OrderAside';
-import { OrderDeliveryTab, OrderDisputeTab, OrderInvoicesTab, OrderOverviewTab, OrderLinesTable } from './OrderTabs';
+import {
+  OrderDeliveryTab,
+  OrderDisputeTab,
+  OrderInvoicesTab,
+  OrderOverviewTab,
+  OrderLinesTable,
+} from './OrderTabs';
 import { PodDialog } from './PodDialog';
 import { TrackingSheet } from './TrackingSheet';
 
@@ -58,10 +70,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   const advance = useAdvanceOrderDemoMutation();
 
   const back = (
-    <Link to='/buyer/orders' className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'h-auto self-start px-0 has-[>svg]:px-0')}>
-      <ArrowLeft aria-hidden />
-      {t('buyer.order.back')}
-    </Link>
+    <BackLink to='/buyer/orders' variant='link'>{t('buyer.order.back')}</BackLink>
   );
 
   if (!order) {
@@ -166,7 +175,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
         {tab === 'dispute' ? <OrderDisputeTab order={order} onOpenDispute={status === 'DELIVERED' ? dispute.openDialog : undefined} /> : null}
       </div>
       {canAdvanceDemo(status) ? (
-        <Notice
+        <Notice align='center'
           tone='neutral'
           title={t('buyer.order.demo.title')}
           description={t('buyer.order.demo.description')}
@@ -233,10 +242,10 @@ function StatusBanner({
 }) {
   const { t } = useTranslation();
   const s = order.status;
-  if (order.riskReview) return <Notice tone='info' title={t('buyer.order.banner.risk.title')} description={t('buyer.order.banner.risk.description')} />;
+  if (order.riskReview) return <Notice align='center' tone='info' title={t('buyer.order.banner.risk.title')} description={t('buyer.order.banner.risk.description')} />;
   if (s === 'RESERVED' || s === 'AWAITING_PAYMENT')
     return (
-      <Notice
+      <Notice align='center'
         tone='warning'
         title={t('buyer.order.banner.awaiting.title')}
         description={
@@ -254,7 +263,7 @@ function StatusBanner({
     );
   if (s === 'PAYMENT_FAILED')
     return (
-      <Notice
+      <Notice align='center'
         tone='danger'
         title={t('buyer.order.banner.failed.title')}
         description={t('buyer.order.banner.failed.description')}
@@ -266,10 +275,10 @@ function StatusBanner({
       />
     );
   if (s === 'PAID' || s === 'IN_PROCESSING')
-    return <Notice tone='success' title={t(`buyer.order.banner.${s === 'PAID' ? 'paid' : 'processing'}.title`)} description={t(`buyer.order.banner.${s === 'PAID' ? 'paid' : 'processing'}.description`)} />;
+    return <Notice align='center' tone='success' title={t(`buyer.order.banner.${s === 'PAID' ? 'paid' : 'processing'}.title`)} description={t(`buyer.order.banner.${s === 'PAID' ? 'paid' : 'processing'}.description`)} />;
   if (s === 'SHIPPED')
     return (
-      <Notice
+      <Notice align='center'
         tone='info'
         title={t('buyer.order.banner.shipped.title')}
         description={t('buyer.order.banner.shipped.description', { window: orderWindowLabel(order) })}
@@ -282,7 +291,7 @@ function StatusBanner({
     );
   if (s === 'DELIVERED')
     return (
-      <Notice
+      <Notice align='center'
         tone='info'
         title={t('buyer.order.banner.delivered.title', { at: formatDateTime(order.shipment?.deliveredAt) })}
         description={t('buyer.order.banner.delivered.description', { deadline: disputeDeadline ? formatDateTime(disputeDeadline) : '—' })}
@@ -297,12 +306,12 @@ function StatusBanner({
     );
   if (s === 'DISPUTED')
     return (
-      <Notice tone='warning' title={t('buyer.order.banner.disputed.title')} description={t('buyer.order.banner.disputed.description', { number: order.dispute?.number ?? '' })} />
+      <Notice align='center' tone='warning' title={t('buyer.order.banner.disputed.title')} description={t('buyer.order.banner.disputed.description', { number: order.dispute?.number ?? '' })} />
     );
-  if (s === 'COMPLETED') return <Notice tone='success' title={t('buyer.order.banner.completed.title')} description={t('buyer.order.banner.completed.description')} />;
+  if (s === 'COMPLETED') return <Notice align='center' tone='success' title={t('buyer.order.banner.completed.title')} description={t('buyer.order.banner.completed.description')} />;
   if (s === 'CANCELLED' || s === 'CANCELLED_OUT_OF_STOCK')
     return (
-      <Notice
+      <Notice align='center'
         tone='neutral'
         title={t(`buyer.order.banner.${s === 'CANCELLED' ? 'cancelled' : 'outOfStock'}.title`)}
         description={

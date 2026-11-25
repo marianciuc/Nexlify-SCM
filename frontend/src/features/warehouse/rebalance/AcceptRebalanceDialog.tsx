@@ -5,9 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { isApiError } from '@/api/http';
 import { useAcceptRebalanceMutation, type RebalanceProposal } from '@/api/warehouse/rebalance';
 import { nextTransferNumber } from '@/api/warehouse/transfers';
+import { InfoNote } from '@/components/feedback/Notice';
+import { KeyValueList } from '@/components/layout/KeyValueList';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
-import { InfoNote, KeyValueList } from '@/features/supplier/common';
 import { formatMoney, formatQuantity } from '@/lib/format';
 
 import { useWarehouseError } from '../shared/errors';
@@ -67,7 +68,7 @@ export function AcceptRebalanceDialog({ proposal, open, onOpenChange, onStale }:
       submitting={mutation.isPending}
       error={toError(mutation.error)}
     >
-      <KeyValueList
+      <KeyValueList density='flush'
         items={[
           { label: t('warehouse.rebalance.accept.benefit'), value: formatMoney(proposal.benefit) },
           { label: t('warehouse.rebalance.price'), value: formatMoney(proposal.price) },

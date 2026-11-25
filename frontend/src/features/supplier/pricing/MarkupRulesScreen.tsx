@@ -3,19 +3,23 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { applyMarkup } from '@/api/catalog/seller-pricing-math';
-import { offersPerRule, useMarkupRulesQuery, useRecalculatePricesMutation } from '@/api/catalog/seller-pricing-queries';
+import {
+  offersPerRule,
+  useMarkupRulesQuery,
+  useRecalculatePricesMutation,
+} from '@/api/catalog/seller-pricing-queries';
 import type { MarkupRule } from '@/api/catalog/seller-pricing-types';
 import { useSellerOffersQuery } from '@/api/catalog/seller-queries';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { ActionsCell } from '@/components/data/DataTableCells';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { BackLink } from '@/components/navigation/BackLink';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { Button } from '@/components/ui/button';
 import { formatMoney, formatNumber } from '@/lib/format';
 import { ListPage } from '@/patterns/ListPage';
 
-import { BackLink } from '../common';
 
 import { ruleScopeLabel } from './format';
 import { MarkupRuleDialog } from './MarkupRuleDialog';

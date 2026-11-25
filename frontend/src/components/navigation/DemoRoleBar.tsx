@@ -14,8 +14,8 @@ import {
     Warehouse,
 } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
-import { toast } from 'sonner';
 
+import { toast } from '@/components/overlays/toast';
 import { useLocale } from '@/hooks/useLocale';
 import type { Capability, Role, WorkspaceId } from '@/lib/access';
 import useAuthStore from '@/service/auth/auth-store';

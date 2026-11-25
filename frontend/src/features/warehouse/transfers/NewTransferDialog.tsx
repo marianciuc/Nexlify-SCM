@@ -10,14 +10,12 @@ import { NumberStepper } from '@/components/forms/NumberStepper';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { formatMoney } from '@/lib/format';
+import { formatMoney, toIsoDay } from '@/lib/format';
 
 import { useWarehouseError } from '../shared/errors';
 
 const CITY: Record<string, string> = { SZC1: 'Szczecin', WAW1: 'Warszawa' };
 const WAREHOUSES = Object.keys(CITY);
-const isoDate = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const inDays = (n: number) => {
   const d = new Date();
   d.setDate(d.getDate() + n);
@@ -93,7 +91,7 @@ export function NewTransferDialog({ open, onOpenChange }: NewTransferDialogProps
     setSubmitted(true);
     if (!selected || !neededBy || quantity < 1 || quantityError) return;
     mutation.mutate(
-      { from, to, productName: selected.name, quantity, neededBy: isoDate(neededBy) },
+      { from, to, productName: selected.name, quantity, neededBy: toIsoDay(neededBy) },
       {
         onSuccess: () => {
           toast.success(t('warehouse.transfers.newDialog.sent'));

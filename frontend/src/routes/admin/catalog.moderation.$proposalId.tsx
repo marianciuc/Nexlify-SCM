@@ -1,14 +1,18 @@
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, Check, CircleX, Merge } from 'lucide-react';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { Check, CircleX, Merge } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { isApiError } from '@/api/http';
 import { isProposalOpen, useProposalQuery } from '@/api/platform';
+import { BackLink } from '@/components/navigation/BackLink';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
-import { buttonVariants } from '@/components/ui/button-variants';
-import { ApproveProductDialog, LinkProductDialog, RejectProposalDialog } from '@/features/platform/moderation/ProposalDialogs';
+import {
+  ApproveProductDialog,
+  LinkProductDialog,
+  RejectProposalDialog,
+} from '@/features/platform/moderation/ProposalDialogs';
 import {
   ProposalBanners,
   ProposalComparisonSection,
@@ -16,7 +20,6 @@ import {
   ProposalPhotosSection,
 } from '@/features/platform/moderation/ProposalSections';
 import { formatDateTime } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { DetailPage } from '@/patterns';
 
 /** SCR-702 Zgłoszenie — przegląd — `/admin/catalog/moderation/$proposalId`, role CAT (vault 82) + DLG-701/702/703. */
@@ -39,13 +42,7 @@ function ProposalReviewPage() {
   const backToQueue = () => void navigate({ to: '/admin/catalog/moderation', search: {} });
 
   const back = (
-    <Link
-      to='/admin/catalog/moderation'
-      className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-3 w-fit text-primary hover:text-primary')}
-    >
-      <ArrowLeft aria-hidden />
-      {t('admin.moderation.detail.back')}
-    </Link>
+    <BackLink to='/admin/catalog/moderation' variant='ghost'>{t('admin.moderation.detail.back')}</BackLink>
   );
 
   if (!proposal) {

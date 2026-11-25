@@ -16,6 +16,7 @@ import {
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { MonoCell, NumberCell } from '@/components/data/DataTableCells';
+import { InfoNote } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms/FormField';
 import { Section } from '@/components/layout/Section';
 import { Money } from '@/components/money/Money';
@@ -208,16 +209,12 @@ export function CorrectionForm({ input, update }: CorrectionFormProps) {
       </Section>
 
       {[...orders.entries()].map(([orderNo, value]) => (
-        <p
-          key={orderNo}
-          className='type-caption flex items-start gap-2 rounded-md bg-muted px-3 py-2.5 text-muted-foreground'
-        >
-          <TrendingDown aria-hidden className='size-4 shrink-0' />
+        <InfoNote key={orderNo} icon={TrendingDown} iconClassName='mt-0'>
           {t('warehouse.stockDocs.pzk.orderNote', {
             order: orderNo,
             amount: `${value >= 0 ? '+' : '−'}${formatMoney(Math.abs(value).toFixed(2))}`,
           })}
-        </p>
+        </InfoNote>
       ))}
     </>
   );

@@ -1,34 +1,5 @@
 {
   "warehouse": {
-    "title": "Warehouse management",
-    "createWarehouse": "Create warehouse",
-    "warehouseList": "Warehouse directory",
-    "warehouseSettings": "Warehouse settings",
-    "locationManagement": "Location management",
-    "staffAssignment": "Staff assignment",
-    "performanceAnalytics": "Performance analytics",
-    "basicInfo": "Basic information",
-    "locationDetails": "Location details",
-    "capacityConfiguration": "Capacity configuration",
-    "equipmentSetup": "Equipment setup",
-    "integrationSetup": "Integration setup",
-    "operationalTesting": "Operational testing",
-    "goLive": "Go live",
-    "types": {
-      "distributionCenter": "Distribution center",
-      "regionalWarehouse": "Regional warehouse",
-      "localDepot": "Local depot",
-      "specializedStorage": "Specialized storage",
-      "crossDockFacility": "Cross-dock facility"
-    },
-    "warehouseName": "Warehouse name",
-    "warehouseType": "Warehouse type",
-    "address": "Address",
-    "gpsCoordinates": "GPS coordinates",
-    "storageZones": "Storage zones",
-    "capacityLimits": "Capacity limits",
-    "assignManager": "Assign manager",
-    "operationalStaff": "Operational staff",
     "nav": {
       "dispatches": "Goods issues (WZ)",
       "stock": "Stock & batches",
@@ -36,9 +7,7 @@
       "receipts": "Receipts (PZ)",
       "stocktakes": "Stocktaking",
       "warehouses": "Warehouses",
-      "batches": "Batches",
-      "transfers": "Transfers",
-      "rebalance": "Rebalancing"
+      "transfers": "Transfers"
     },
     "crumbs": {
       "loading": "Loadings",
@@ -436,11 +405,6 @@
         "CMR": "CMR",
         "PACKING_LIST": "Packing list"
       },
-      "docStatus": {
-        "READY": "Ready",
-        "TO_SIGN": "To sign",
-        "SIGNED": "Signed"
-      },
       "foreignAlert": {
         "title": "Foreign pallet scanned",
         "description": "SSCC …{{tail}} is not part of trip {{trip}}. Move it to the buffer zone."
@@ -547,13 +511,6 @@
       "tableLabel": "Batch list",
       "empty": "No batches match the filters",
       "downloading": "Downloading…",
-      "status": {
-        "ACTIVE": "Active",
-        "AVAILABLE": "Available",
-        "EXPIRING": "Expiring soon",
-        "BLOCKED": "Blocked",
-        "CONSUMED": "Consumed"
-      },
       "columns": {
         "batch": "Batch",
         "product": "Product",
@@ -1126,14 +1083,6 @@
         "approve": "Approve differences",
         "saved": "Saved",
         "archived": "Lines are archived with the INW document."
-      },
-      "line": {
-        "PENDING": "To count",
-        "MATCH": "Match",
-        "TOLERANCE": "Within tolerance",
-        "RECOUNT": "Recount needed",
-        "RESERVED": "Reservation",
-        "CONFIRMED": "Difference confirmed"
       },
       "post": {
         "title": "Approve stocktake",

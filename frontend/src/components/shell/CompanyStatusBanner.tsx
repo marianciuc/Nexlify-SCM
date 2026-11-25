@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import type { CompanyVerificationStatus } from '@/api/account';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button-variants';
-import { formatDate } from '@/lib/format';
+import { daysUntil, formatDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 type BannerStatus = 'NOT_VERIFIED' | 'PENDING' | 'REVERIFICATION_DUE' | 'BLOCKED';
@@ -32,10 +32,6 @@ export interface CompanyStatusBannerProps {
   className?: string;
 }
 
-function daysUntil(iso: string, now: Date): number {
-  return Math.max(0, Math.ceil((Date.parse(iso) - now.getTime()) / 86_400_000));
-}
-
 /**
  * Company status strip under the topbar (SCR-009 S1–S3, vault 85 §6 "co + co zrobić"). Renders nothing
  * for VERIFIED / REJECTED and for a re-verification deadline further than 14 days away.
@@ -47,7 +43,7 @@ export function CompanyStatusBanner({ status, reverificationDueAt, verificationH
   let days = 0;
   if (key === 'REVERIFICATION_DUE') {
     if (!reverificationDueAt) return null;
-    days = daysUntil(reverificationDueAt, now);
+    days = Math.max(0, daysUntil(reverificationDueAt, now));
     if (days > REVERIFICATION_WARNING_DAYS) return null;
   }
   const { tone, icon: Icon } = BANNER[key];

@@ -1,30 +1,43 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, CircleDot, CreditCard, FileText } from 'lucide-react';
+import { CircleDot, CreditCard, FileText } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isApiError } from '@/api/http';
 import { useBuyerInvoiceQuery } from '@/api/orders/buyer-docs-queries';
-import type { BuyerInvoice, BuyerInvoiceCorrection, BuyerInvoiceLine, BuyerInvoicePayment } from '@/api/orders/buyer-docs-types';
+import type {
+  BuyerInvoice,
+  BuyerInvoiceCorrection,
+  BuyerInvoiceLine,
+  BuyerInvoicePayment,
+} from '@/api/orders/buyer-docs-types';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { PdfViewerDialog } from '@/components/shell/PdfViewerDialog';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
-import { buttonVariants } from '@/components/ui/button-variants';
 import { Separator } from '@/components/ui/separator';
-import { formatDate, formatDateTime, formatMoney, formatNip, formatNumber, formatQuantity } from '@/lib/format';
-import { cn } from '@/lib/utils';
+import {
+  daysSince,
+  daysUntil,
+  formatDate,
+  formatDateTime,
+  formatMoney,
+  formatNip,
+  formatNumber,
+  formatQuantity,
+} from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
-import { HintBox, Notice } from '../shared/Notice';
 
-import { daysSince, daysUntil, isOpenInvoice, usePayOrderDialog } from './shared';
+import { isOpenInvoice, usePayOrderDialog } from './shared';
 import { TransferDetailsDialog } from './TransferDetailsDialog';
 
 type LineRow = BuyerInvoiceLine & { no: number };
@@ -44,10 +57,7 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
   const [pdf, setPdf] = React.useState<{ number: string; type: string; date?: string } | null>(null);
 
   const back = (
-    <Link to='/buyer/invoices' className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'h-auto self-start px-0 has-[>svg]:px-0')}>
-      <ArrowLeft aria-hidden />
-      {t('buyer.invoice.back')}
-    </Link>
+    <BackLink to='/buyer/invoices' variant='link'>{t('buyer.invoice.back')}</BackLink>
   );
 
   if (!invoice) {
@@ -114,7 +124,7 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
         <>
           <Settlement invoice={invoice} />
           <Issuer invoice={invoice} />
-          {open && invoice.status !== 'CANCELLED' ? <HintBox>{t('buyer.invoice.partialHint')}</HintBox> : null}
+          {open && invoice.status !== 'CANCELLED' ? <InfoNote>{t('buyer.invoice.partialHint')}</InfoNote> : null}
         </>
       }
       asideLabel={t('buyer.invoice.settlement.title')}
@@ -144,14 +154,14 @@ function InvoiceBanner({ invoice }: { invoice: BuyerInvoice }) {
   const { t } = useTranslation();
   const correction = invoice.corrections[0];
   if (invoice.kind === 'CORRECTION')
-    return <Notice tone='info' title={t('buyer.invoice.banner.correction.title')} description={t('buyer.invoice.banner.correction.description', { number: invoice.correctsNumber ?? '' })} />;
-  if (invoice.status === 'CANCELLED') return <Notice tone='warning' title={t('buyer.invoice.banner.cancelled.title')} description={t('buyer.invoice.banner.cancelled.description')} />;
+    return <Notice align='center' tone='info' title={t('buyer.invoice.banner.correction.title')} description={t('buyer.invoice.banner.correction.description', { number: invoice.correctsNumber ?? '' })} />;
+  if (invoice.status === 'CANCELLED') return <Notice align='center' tone='warning' title={t('buyer.invoice.banner.cancelled.title')} description={t('buyer.invoice.banner.cancelled.description')} />;
   if (invoice.status === 'OVERDUE' && invoice.dueAt)
-    return <Notice tone='warning' title={t('buyer.invoice.banner.overdue.title')} description={t('buyer.invoice.banner.overdue.description', { date: formatDate(invoice.dueAt), days: daysSince(invoice.dueAt) })} />;
-  if (correction) return <Notice tone='info' title={t('buyer.invoice.banner.corrected.title')} description={t('buyer.invoice.banner.corrected.description', { number: correction.number, amount: formatMoney(correction.gross) })} />;
+    return <Notice align='center' tone='warning' title={t('buyer.invoice.banner.overdue.title')} description={t('buyer.invoice.banner.overdue.description', { date: formatDate(invoice.dueAt), days: daysSince(invoice.dueAt) })} />;
+  if (correction) return <Notice align='center' tone='info' title={t('buyer.invoice.banner.corrected.title')} description={t('buyer.invoice.banner.corrected.description', { number: correction.number, amount: formatMoney(correction.gross) })} />;
   if (invoice.status === 'PARTIALLY_PAID')
     return (
-      <Notice
+      <Notice align='center'
         tone='warning'
         title={t('buyer.invoice.banner.partial.title')}
         description={t('buyer.invoice.banner.partial.description', { paid: formatMoney(invoice.paid), gross: formatMoney(invoice.gross), balance: formatMoney(invoice.balance) })}

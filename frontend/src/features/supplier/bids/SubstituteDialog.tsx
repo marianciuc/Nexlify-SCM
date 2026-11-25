@@ -6,12 +6,18 @@ import type { SellerOffer } from '@/api/catalog';
 import type { BidSubstitute } from '@/api/rfq';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
+import { CountedTextarea } from '@/components/forms/CountedTextarea';
 import { Field } from '@/components/forms/FormField';
 import { FormDialog } from '@/components/overlays/FormDialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { formatMoney, formatQuantity } from '@/lib/format';
 
-import { CountedTextarea } from '../common';
 
 interface CompareRow {
   key: string;

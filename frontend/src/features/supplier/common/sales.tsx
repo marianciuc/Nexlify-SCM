@@ -4,51 +4,17 @@
  */
 import { Link, useRouterState } from '@tanstack/react-router';
 import type { TFunction } from 'i18next';
-import {
-  BadgeCheck,
-  CircleCheck,
-  CircleX,
-  Inbox,
-  PackageCheck,
-  PackageOpen,
-  ShieldAlert,
-  TrendingDown,
-  TrendingUp,
-  Truck,
-  TriangleAlert,
-  type LucideIcon,
-} from 'lucide-react';
+import { TrendingDown, TrendingUp, TriangleAlert } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { MIN_MARGIN_PCT, WARN_MARGIN_PCT } from '@/api/catalog/seller-pricing-math';
 import { isScenario } from '@/api/fixture-scenario';
-import { isApiError } from '@/api/http';
-import type { SalesStage } from '@/api/orders/sales-types';
-import type { StatusTone } from '@/components/status/status-meta';
 import { StatusChip } from '@/components/status/StatusChip';
 import { useCan, useAccessSubject, can } from '@/lib/access';
-import { formatNumber, intlLocale, TIME_ZONE } from '@/lib/format';
+import { apiErrorCopy } from '@/lib/api-error-copy';
+import { formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
-
-/** Seller-side stage → chip (SCR-213: Nowe, Do kompletacji, Gotowe do odbioru, W drodze, Wstrzymane (ryzyko) …). */
-const STAGE_CHIP: Record<SalesStage, { tone: StatusTone; icon: LucideIcon }> = {
-  risk: { tone: 'danger', icon: ShieldAlert },
-  new: { tone: 'warning', icon: Inbox },
-  toPick: { tone: 'info', icon: PackageOpen },
-  ready: { tone: 'success', icon: PackageCheck },
-  shipped: { tone: 'progress', icon: Truck },
-  delivered: { tone: 'success', icon: CircleCheck },
-  completed: { tone: 'muted', icon: BadgeCheck },
-  disputed: { tone: 'danger', icon: TriangleAlert },
-  cancelled: { tone: 'muted', icon: CircleX },
-};
-
-export function SalesStageChip({ stage, size }: { stage: SalesStage; size?: 'sm' | 'md' }) {
-  const { t } = useTranslation();
-  const chip = STAGE_CHIP[stage];
-  return <StatusChip tone={chip.tone} icon={chip.icon} size={size} label={t(`supplier.sales.stage.${stage}`)} />;
-}
 
 /** Margin as a traffic-light chip (≥ 10 % green, 5–10 % amber, < 5 % red) — same rule as SCR-202. */
 export function MarginChip({ value }: { value: number }) {
@@ -68,56 +34,6 @@ export const pct = (value: number, digits = 1) =>
  */
 export function useCanSeeMoney(): boolean {
   return useCan('profit.view') && !isScenario('noFinance');
-}
-
-/** Icon tile + title + caption + trailing chip — list rows in cards (Niski stan, Dokumenty, Historia zmian). */
-export function IconListItem({
-  icon: Icon,
-  title,
-  caption,
-  trailing,
-  href,
-  className,
-}: {
-  icon: LucideIcon;
-  title: React.ReactNode;
-  caption?: React.ReactNode;
-  trailing?: React.ReactNode;
-  href?: string;
-  className?: string;
-}) {
-  const body = (
-    <>
-      <span aria-hidden className='flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground'>
-        <Icon className='size-4' />
-      </span>
-      <span className='flex min-w-0 flex-1 flex-col'>
-        <span className='type-body-strong truncate text-foreground'>{title}</span>
-        {caption ? <span className='type-caption truncate text-muted-foreground'>{caption}</span> : null}
-      </span>
-      {trailing ? <span className='shrink-0'>{trailing}</span> : null}
-    </>
-  );
-  const base = cn('flex min-w-0 items-center gap-3 py-3', className);
-  return (
-    <li className='border-b border-border last:border-b-0'>
-      {href ? (
-        <Link to={href} className={cn(base, 'rounded-sm hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none')}>
-          {body}
-        </Link>
-      ) : (
-        <div className={base}>{body}</div>
-      )}
-    </li>
-  );
-}
-
-export function IconList({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
-  return (
-    <ul aria-label={label} className={cn('flex flex-col', className)}>
-      {children}
-    </ul>
-  );
 }
 
 const REPORTS = [
@@ -170,19 +86,12 @@ export interface SellerErrorCopy {
  * has copy (vault 85 §5), otherwise the generic text with the correlation id.
  */
 export function sellerErrorCopy(t: TFunction, error: unknown, params: Record<string, unknown> = {}): SellerErrorCopy {
-  const code = isApiError(error) ? error.code : 'UNKNOWN';
-  const key = `supplier.sales.apiErrors.${code}`;
-  if (isApiError(error) && t(`${key}.title`, { defaultValue: '' })) {
-    return { code, title: t(`${key}.title`, params), description: t(`${key}.text`, params) };
-  }
-  const correlationId = isApiError(error) ? error.correlationId : undefined;
-  return { code, title: t('supplier.sales.apiErrors.generic.title'), description: t('supplier.sales.apiErrors.generic.text', { id: correlationId ?? '—' }) };
+  const { code, title, description } = apiErrorCopy(t, error, {
+    scope: 'supplier.sales.apiErrors',
+    textKey: 'text',
+    params,
+    generic: { title: 'supplier.sales.apiErrors.generic.title', description: 'supplier.sales.apiErrors.generic.text' },
+  });
+  return { code, title, description };
 }
 
-/** `2026-11` → `lis` (chart axis). */
-export function formatMonthShort(id: string): string {
-  return new Intl.DateTimeFormat(intlLocale(), { month: 'short', timeZone: TIME_ZONE }).format(new Date(`${id}-15T12:00:00Z`)).replace(/\.$/, '');
-}
-
-/** Compact chart axis: `100 k`. */
-export const compactAxis = (value: number) => (Math.abs(value) >= 1000 ? `${formatNumber(Math.round(value / 1000))}\u00a0k` : formatNumber(value));

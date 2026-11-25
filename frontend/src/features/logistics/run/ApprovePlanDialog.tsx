@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { isApiError } from '@/api/http';
 import { useApprovePlanMutation, type PlanningRun } from '@/api/logistics';
+import { InfoNote } from '@/components/feedback/Notice';
 import { FormDialog, toast, type OperationError } from '@/components/overlays';
 import { formatDelta } from '@/lib/format';
 
@@ -97,10 +98,9 @@ export function ApprovePlanDialog({ run, open, onOpenChange }: ApprovePlanDialog
           </div>
         ))}
       </dl>
-      <p className='type-caption flex items-start gap-2 rounded-md bg-muted px-3 py-2.5 text-muted-foreground'>
-        <Lock aria-hidden className='mt-0.5 size-3.5 shrink-0' />
+      <InfoNote icon={Lock} iconClassName='mt-0.5 size-3.5'>
         {t('logistics.approve.lockNote')}
-      </p>
+      </InfoNote>
     </FormDialog>
   );
 }

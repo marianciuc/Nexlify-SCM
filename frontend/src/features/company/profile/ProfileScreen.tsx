@@ -8,21 +8,26 @@ import {
   useChangeBankAccountMutation,
   useCompanyProfileQuery,
   useUpdateCompanyProfileMutation,
-  type BankWhitelistState,
   type CompanyProfile,
   type UpdateCompanyProfileInput,
 } from '@/api/company';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { Field, SwitchField } from '@/components/forms';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
-import { StatusChip, type StatusTone } from '@/components/status';
+import { StatusChip } from '@/components/status';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { InfoNote, Notice } from '@/features/supplier/common';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useAccessSubject } from '@/lib/access';
 import { formatIban, formatNip } from '@/lib/format';
 import { DetailPage } from '@/patterns';
@@ -30,7 +35,6 @@ import { DetailPage } from '@/patterns';
 import { companyError } from '../common';
 
 const PAYMENT_TERMS = [7, 14, 21, 30, 45, 60];
-const WHITELIST_TONE: Record<BankWhitelistState, StatusTone> = { MATCH: 'success', CHECKING: 'warning', MISMATCH: 'danger' };
 
 type FormState = UpdateCompanyProfileInput;
 type FormErrors = Partial<Record<keyof FormState, string>>;
@@ -134,7 +138,7 @@ export function ProfileScreen() {
                     id: 'whitelist',
                     label: t('company.profile.bank.whitelist'),
                     value: (
-                      <StatusChip tone={WHITELIST_TONE[profile.bank.whitelist]} label={t(`company.profile.bank.state.${profile.bank.whitelist}`)} data-whitelist={profile.bank.whitelist} />
+                      <StatusChip machine='bankWhitelist' status={profile.bank.whitelist} data-whitelist={profile.bank.whitelist} />
                     ),
                   },
                 ]}

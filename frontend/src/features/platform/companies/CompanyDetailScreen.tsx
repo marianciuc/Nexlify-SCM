@@ -1,7 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
 import {
-  ArrowLeft,
   CircleCheck,
   FileText,
   Gavel,
@@ -20,22 +19,27 @@ import { useTranslation } from 'react-i18next';
 
 import { isApiError } from '@/api/http';
 import { isReverificationDueSoon, useCompanyQuery } from '@/api/platform/companies-queries';
-import type { CompanyKybEvent, CompanyStaffMember, PlatformCompany } from '@/api/platform/companies-types';
+import type {
+  CompanyKybEvent,
+  CompanyStaffMember,
+  PlatformCompany,
+} from '@/api/platform/companies-types';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { TextCell } from '@/components/data/DataTableCells';
+import { IconList, IconListItem } from '@/components/data/IconList';
 import { KpiCard } from '@/components/data/KpiCard';
 import { KpiGrid } from '@/components/data/KpiGrid';
+import { Notice } from '@/components/feedback/Notice';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
+import { useCrumbLabel } from '@/components/navigation/crumb-label';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
-import { Notice } from '@/features/buyer/shared/Notice';
-import { IconList, IconListItem } from '@/features/finance/common';
 import { useCan } from '@/lib/access';
 import { EMPTY_VALUE, formatDate, formatDateTime, formatNip, formatNumber } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { DetailPage } from '@/patterns';
 
 import { BlockCompanyDialog } from './BlockCompanyDialog';
@@ -85,6 +89,7 @@ export function CompanyDetailScreen({ companyId }: { companyId: string }) {
   const blockDialog = useUrlDialog('DLG-714');
   const canBlock = useCan('company.block');
   const company = query.data;
+  useCrumbLabel(company?.name);
 
   const staffColumns = React.useMemo<DataTableColumn<CompanyStaffMember>[]>(
     () => [
@@ -111,10 +116,7 @@ export function CompanyDetailScreen({ companyId }: { companyId: string }) {
   );
 
   const back = (
-    <Link to='/admin/companies' className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-3 w-fit text-primary hover:text-primary')}>
-      <ArrowLeft aria-hidden />
-      {t('admin.companies.detail.back')}
-    </Link>
+    <BackLink to='/admin/companies' variant='ghost'>{t('admin.companies.detail.back')}</BackLink>
   );
 
   if (!company) {
@@ -177,13 +179,13 @@ export function CompanyDetailScreen({ companyId }: { companyId: string }) {
         above={
           <>
             {blocked ? (
-              <Notice
+              <Notice align='center'
                 tone='warning'
                 title={t('admin.companies.detail.blockedTitle')}
                 description={t('admin.companies.detail.blockedDescription', { date: formatDate(company.block!.blockedAt) })}
               />
             ) : reverifyBanner ? (
-              <Notice
+              <Notice align='center'
                 tone='warning'
                 title={t('admin.companies.detail.reverifyTitle')}
                 description={t('admin.companies.detail.reverifyDescription', { date: formatDate(company.reverifyAt!) })}

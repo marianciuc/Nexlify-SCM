@@ -8,8 +8,10 @@ import { useSalesOrdersQuery } from '@/api/orders/sales-queries';
 import type { SalesOrder, SalesStage, SalesTab } from '@/api/orders/sales-types';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { ActionsCell, type RowAction } from '@/components/data/DataTableCells';
+import { ChoiceMenu, FacetFilter } from '@/components/data/FacetMenu';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { toast } from '@/components/overlays/toast';
+import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { Tabs, TabsCount, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -17,8 +19,7 @@ import { downloadCsv } from '@/lib/csv';
 import { EMPTY_VALUE, formatDate, formatMoney } from '@/lib/format';
 import { ListPage } from '@/patterns/ListPage';
 
-import { ChoiceMenu, FacetFilter } from '../common';
-import { SalesStageChip, useCanSeeMoney } from '../common/sales';
+import { useCanSeeMoney } from '../common/sales';
 
 const PAGE_SIZE = 20;
 const TABS: SalesTab[] = ['all', 'new', 'active', 'done', 'cancelled'];
@@ -96,7 +97,7 @@ export function SalesOrdersScreen() {
         id: 'status',
         header: t('supplier.sales.orders.table.status'),
         meta: { label: t('supplier.sales.orders.table.status'), width: '190px', mobile: 'trailing' },
-        cell: ({ row }) => <SalesStageChip stage={row.original.stage} />,
+        cell: ({ row }) => <StatusChip machine='salesStage' status={row.original.stage} />,
       },
       {
         id: 'net',
@@ -156,7 +157,7 @@ export function SalesOrdersScreen() {
         t('supplier.sales.orders.table.ready'),
         t('supplier.sales.orders.table.shipment'),
       ],
-      rows.map((o) => [o.number, o.buyer.name, t(`supplier.sales.stage.${o.stage}`), o.goodsNet.replace('.', ','), o.readyBy ? formatDate(o.readyBy) : '', o.shipment?.number ?? '']),
+      rows.map((o) => [o.number, o.buyer.name, t(`status.salesStage.${o.stage}`), o.goodsNet.replace('.', ','), o.readyBy ? formatDate(o.readyBy) : '', o.shipment?.number ?? '']),
     );
   };
 
@@ -216,7 +217,7 @@ export function SalesOrdersScreen() {
                   />
                   <FacetFilter
                     label={t('supplier.sales.orders.filters.status')}
-                    options={STAGES.map((s) => ({ value: s, label: t(`supplier.sales.stage.${s}`) }))}
+                    options={STAGES.map((s) => ({ value: s, label: t(`status.salesStage.${s}`) }))}
                     selected={stages}
                     onChange={(v) => (setStages(v), setPage(1))}
                   />

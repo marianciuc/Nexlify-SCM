@@ -1,6 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import { ArrowLeft, ImageIcon, Layers, MessageSquarePlus, ShoppingCart } from 'lucide-react';
+import { ImageIcon, Layers, MessageSquarePlus, ShoppingCart } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -13,21 +13,22 @@ import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, NumberCell, TextCell } from '@/components/data/DataTableCells';
 import { formatWindowDay } from '@/components/domain/orders/DeliveryWindowOption';
 import { TierPriceTable } from '@/components/domain/orders/TierPriceTable';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Section } from '@/components/layout/Section';
 import { PriceSourceTag } from '@/components/money/PriceSourceTag';
+import { BackLink } from '@/components/navigation/BackLink';
+import { useCrumbLabel } from '@/components/navigation/crumb-label';
 import { sellerLevel } from '@/components/status/tier-levels';
 import { TierBadge } from '@/components/status/TierBadge';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { Card } from '@/components/ui/card';
 import { formatMoney, formatNumber, formatQuantity } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { StateFrame } from '@/patterns/StateFrame';
 
 import { AddToCartDialog } from '../cart/AddToCartDialog';
-import { HintBox, Notice } from '../shared/Notice';
 
 const columnHelper = createColumnHelper<ProductOffer>();
 
@@ -43,6 +44,7 @@ export function ProductScreen({ masterProductId, mergedFrom }: ProductScreenProp
   const navigate = useNavigate();
   const query = useMasterProductQuery(masterProductId);
   const product = query.data;
+  useCrumbLabel(product?.name);
   const [adding, setAdding] = React.useState<ProductOffer | null>(null);
   const [showTiers, setShowTiers] = React.useState(false);
 
@@ -123,10 +125,7 @@ export function ProductScreen({ masterProductId, mergedFrom }: ProductScreenProp
   );
 
   const back = (
-    <Link to='/buyer/catalog' className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'h-auto self-start px-0 has-[>svg]:px-0')}>
-      <ArrowLeft aria-hidden />
-      {t('buyer.product.back')}
-    </Link>
+    <BackLink to='/buyer/catalog' variant='link'>{t('buyer.product.back')}</BackLink>
   );
 
   if (query.isError) {
@@ -162,10 +161,10 @@ export function ProductScreen({ masterProductId, mergedFrom }: ProductScreenProp
         subtitle={`GTIN ${product.gtin} · ${product.categoryPath.join(' › ')}`}
       />
       {mergedFrom ? (
-        <Notice tone='info' title={t('buyer.product.merged.title')} description={t('buyer.product.merged.description', { name: product.name, from: mergedFrom })} />
+        <Notice align='center' tone='info' title={t('buyer.product.merged.title')} description={t('buyer.product.merged.description', { name: product.name, from: mergedFrom })} />
       ) : null}
       {product.status === 'PROVISIONAL' ? (
-        <Notice tone='info' title={t('buyer.product.provisional.title')} description={t('buyer.product.provisional.description')} />
+        <Notice align='center' tone='info' title={t('buyer.product.provisional.title')} description={t('buyer.product.provisional.description')} />
       ) : null}
       {offers.length === 0 ? (
         <StateFrame
@@ -203,7 +202,7 @@ export function ProductScreen({ masterProductId, mergedFrom }: ProductScreenProp
                   getRowId={(o) => o.id}
                   density='compact'
                 />
-                <HintBox>{t('buyer.product.priorityHint')}</HintBox>
+                <InfoNote>{t('buyer.product.priorityHint')}</InfoNote>
               </div>
             </Section>
             {showTiers ? (

@@ -2,25 +2,19 @@ import { Plus, ScanBarcode } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  OFFER_OPTIONS,
-  offerFor,
-  suggestBatchNo,
-  useIssuableBatchesQuery,
-  type StockDocFormType,
-  type StockDocLineInput,
-} from '@/api/warehouse/documents';
+import { OFFER_OPTIONS, offerFor, suggestBatchNo, useIssuableBatchesQuery, type StockDocFormType, type StockDocLineInput } from '@/api/warehouse/documents';
+import { InfoNote } from '@/components/feedback/Notice';
 import { DatePicker } from '@/components/forms/DatePicker';
 import { Field } from '@/components/forms/FormField';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { formatMoney, formatNumber } from '@/lib/format';
+import { formatMoney, formatNumber, toIsoDay } from '@/lib/format';
 
 import { ScanDialog } from '../shared/ScanDialog';
 
-import { parseDecimal, toIsoDate } from './form-model';
+import { parseDecimal } from './form-model';
 
 export interface DocumentLineDialogProps {
   open: boolean;
@@ -118,7 +112,7 @@ export function DocumentLineDialog({
       gtin: source?.gtin ?? batch?.gtin,
       unit: source?.unit ?? line?.unit ?? 'szt.',
       batchNo: batchNo.trim(),
-      expiresAt: receipt ? (expiresAt ? toIsoDate(expiresAt) : null) : (batch?.expiresAt ?? line?.expiresAt ?? null),
+      expiresAt: receipt ? (expiresAt ? toIsoDay(expiresAt) : null) : (batch?.expiresAt ?? line?.expiresAt ?? null),
       quantity: qty!,
       price: receipt ? unitPrice!.toFixed(2) : (batch?.unitCost ?? line!.price),
       weightKgPerUnit: source?.weightKgPerUnit ?? line?.weightKgPerUnit ?? 1,
@@ -265,10 +259,7 @@ export function DocumentLineDialog({
             />
           </Field>
         ) : null}
-        <p className='type-caption flex items-start gap-2 rounded-md bg-muted px-3 py-2.5 text-muted-foreground'>
-          <ScanBarcode aria-hidden className='size-4 shrink-0' />
-          {t(`warehouse.stockDocs.line.${receipt ? 'hintReceipt' : 'hintIssue'}`)}
-        </p>
+        <InfoNote icon={ScanBarcode} iconClassName='mt-0'>{t(`warehouse.stockDocs.line.${receipt ? 'hintReceipt' : 'hintIssue'}`)}</InfoNote>
       </FormDialog>
       <ScanDialog
         open={scanOpen}

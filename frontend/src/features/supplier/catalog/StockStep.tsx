@@ -4,19 +4,23 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useSellerWarehousesQuery } from '@/api/catalog';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { DatePicker } from '@/components/forms/DatePicker';
 import { Field } from '@/components/forms/FormField';
 import { Section } from '@/components/layout/Section';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-
-import { InfoNote, Notice } from '../common';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { fromIsoDay, toIsoDay } from '@/lib/format';
 
 import { CatalogWizardPage, useCatalogWizard } from './wizard-context';
 
-const isoDate = (date: Date | undefined) =>
-  date ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}` : '';
 
 /** SCR-210 Nowy produkt — stany (84 .01 Dalej: podsumowanie, .02 Przyjmę towar później, .03 Wstecz). X1 422 WAREHOUSE_REQUIRED → SCR-805. */
 export function StockStep() {
@@ -119,8 +123,8 @@ export function StockStep() {
             <Field label={t('supplier.sales.stockStep.expiry')}>
               <DatePicker
                 mode='single'
-                value={stock.expiry ? new Date(`${stock.expiry}T12:00:00`) : undefined}
-                onChange={(date) => setStock({ expiry: isoDate(date) })}
+                value={stock.expiry ? fromIsoDay(stock.expiry) : undefined}
+                onChange={(date) => setStock({ expiry: date ? toIsoDay(date) : '' })}
               />
             </Field>
             <Field label={t('supplier.sales.stockStep.location')}>

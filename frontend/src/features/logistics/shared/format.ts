@@ -3,17 +3,18 @@ import { useTranslation } from 'react-i18next';
 
 import type { PlanStop, PlanTrip } from '@/api/logistics';
 import type { MapRoute } from '@/components/domain/logistics';
-import { formatDate, formatMoney, formatNumber, formatTime, formatWeekdayDate } from '@/lib/format';
+import {
+  formatDate,
+  formatDayMonth,
+  formatMoney,
+  formatNumber,
+  formatTime,
+  formatWeekdayDate,
+  fromIsoDay,
+  toIsoDay,
+} from '@/lib/format';
 
 const capitalize = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
-
-/** Local calendar day `YYYY-MM-DD` of a date (browser zone; fixtures are Europe/Warsaw). */
-const dayKey = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-/** ISO date `2026-11-20` → Date at local noon (no zone drift). */
-export const isoDateToDate = (iso: string) => new Date(`${iso}T12:00:00`);
-export const dateToIso = (d: Date) => dayKey(d);
 
 /** Logistics copy helpers shared by the planner, the run result and trips. */
 export function useLogisticsFormat() {
@@ -34,11 +35,11 @@ export function useLogisticsFormat() {
       /** `9 860 zł` (whole złoty in KPIs and lists). */
       money: (value: number) => formatMoney(value, { trimZeros: true }),
       /** `czw., 20 lis 2026` */
-      planDate: (iso: string) => formatWeekdayDate(isoDateToDate(iso)),
+      planDate: (iso: string) => formatWeekdayDate(fromIsoDay(iso)),
       /** `Czw., 20 lis 2026` at the start of a sentence. */
-      planDateTitle: (iso: string) => capitalize(formatWeekdayDate(isoDateToDate(iso))),
+      planDateTitle: (iso: string) => capitalize(formatWeekdayDate(fromIsoDay(iso))),
       /** `20.11.2026` */
-      shortDate: (iso: string) => formatDate(isoDateToDate(iso)),
+      shortDate: (iso: string) => formatDate(fromIsoDay(iso)),
       /** `wczoraj 15:00`, `dziś 09:12`, `13.11 15:00` */
       runTime: (iso: string) => {
         const d = new Date(iso);
@@ -46,9 +47,9 @@ export function useLogisticsFormat() {
         const today = new Date();
         const yesterday = new Date(today);
         yesterday.setDate(today.getDate() - 1);
-        if (dayKey(d) === dayKey(today)) return t('logistics.common.today', { time });
-        if (dayKey(d) === dayKey(yesterday)) return t('logistics.common.yesterday', { time });
-        return t('logistics.common.dateTime', { date: formatDate(d).slice(0, 5), time });
+        if (toIsoDay(d) === toIsoDay(today)) return t('logistics.common.today', { time });
+        if (toIsoDay(d) === toIsoDay(yesterday)) return t('logistics.common.yesterday', { time });
+        return t('logistics.common.dateTime', { date: formatDayMonth(d), time });
       },
       stopName: (stop: Pick<PlanStop, 'kind' | 'company'>) =>
         t('logistics.common.stopName', {

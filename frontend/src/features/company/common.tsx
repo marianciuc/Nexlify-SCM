@@ -2,11 +2,22 @@ import type { TFunction } from 'i18next';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { isApiError } from '@/api/http';
-import { DIALOG_SIZE_CLASS, type DialogSize, type OperationError } from '@/components/overlays/FormDialog';
+import {
+  DIALOG_SIZE_CLASS,
+  type DialogSize,
+  type OperationError,
+} from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { operationErrorCopy } from '@/lib/api-error-copy';
 import { cn } from '@/lib/utils';
 
 /**
@@ -14,18 +25,14 @@ import { cn } from '@/lib/utils';
  * under `company.errors.<CODE>`; anything else gets the generic text with the correlation id.
  */
 export function companyError(t: TFunction, error: unknown): OperationError | null {
-  if (!error) return null;
-  if (isApiError(error)) {
-    const key = `company.errors.${error.code}`;
-    if (t(`${key}.title`, { defaultValue: '' })) return { title: t(`${key}.title`), description: t(`${key}.description`) };
-    return {
-      title: t('company.errors.generic.title'),
-      description: error.correlationId
-        ? t('company.errors.generic.descriptionWithId', { id: error.correlationId })
-        : t('company.errors.generic.description'),
-    };
-  }
-  return { title: t('company.errors.generic.title'), description: t('company.errors.generic.description') };
+  return operationErrorCopy(t, error, {
+    scope: 'company.errors',
+    generic: {
+      title: 'company.errors.generic.title',
+      description: 'company.errors.generic.description',
+      descriptionWithId: 'company.errors.generic.descriptionWithId',
+    },
+  });
 }
 
 /** Clipboard copy with the "Skopiowano…" toast (DLG-809, DLG-814). */

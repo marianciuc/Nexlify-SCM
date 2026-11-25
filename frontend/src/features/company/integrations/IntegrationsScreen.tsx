@@ -1,6 +1,17 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import { ArrowRight, ArrowUpRight, Ban, Check, Columns3, Copy, FileSpreadsheet, FileText, KeyRound, Plus, Upload } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Columns3,
+  Copy,
+  FileSpreadsheet,
+  FileText,
+  KeyRound,
+  Plus,
+  Upload,
+} from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -18,6 +29,7 @@ import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, MonoCell, TextCell } from '@/components/data/DataTableCells';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { Notice } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Section } from '@/components/layout/Section';
@@ -27,8 +39,13 @@ import { StatusChip } from '@/components/status';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Notice } from '@/features/supplier/common';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { StateFrame } from '@/patterns';
 
@@ -40,15 +57,6 @@ const TYPES: ConnectionType[] = ['CSV_API', 'JSON_API', 'CSV'];
 const SCOPES: IntegrationScope[] = ['OFFERS', 'RECEIPTS', 'ORDERS'];
 
 const column = createColumnHelper<IntegrationConnection>();
-
-export function ConnectionStatusChip({ status, size }: { status: IntegrationConnection['status']; size?: 'sm' | 'md' }) {
-  const { t } = useTranslation();
-  return status === 'ACTIVE' ? (
-    <StatusChip tone='success' icon={Check} size={size} label={t('company.integrations.status.ACTIVE')} data-connection-status={status} />
-  ) : (
-    <StatusChip tone='neutral' icon={Ban} size={size} label={t('company.integrations.status.REVOKED')} data-connection-status={status} />
-  );
-}
 
 /** SCR-806 Integracje (`/company/integrations`, OWN) with DLG-808 → DLG-809 and DLG-810. */
 export function IntegrationsScreen() {
@@ -102,7 +110,7 @@ export function IntegrationsScreen() {
       }),
       column.accessor('status', {
         header: t('company.integrations.connections.columns.status'),
-        cell: (info) => <ConnectionStatusChip status={info.getValue()} />,
+        cell: (info) => <StatusChip machine='integrationConnection' status={info.getValue()} data-connection-status={info.getValue()} />,
         enableSorting: false,
         meta: { type: 'status', width: '140px', mobile: 'trailing' },
       }),

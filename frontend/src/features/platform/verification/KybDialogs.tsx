@@ -1,21 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CircleAlert, Info } from 'lucide-react';
+import { CircleAlert } from 'lucide-react';
 import * as React from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 
-import {
-  kybScore,
-  kybTierOf,
-  useApproveKybMutation,
-  useRejectKybMutation,
-  useRequestKybInfoMutation,
-  type KybCase,
-  type KybDocument,
-  type KybRejectReason,
-  type KybRiskTier,
-} from '@/api/platform';
+import { kybScore, kybTierOf, useApproveKybMutation, useRejectKybMutation, useRequestKybInfoMutation, type KybCase, type KybDocument, type KybRejectReason, type KybRiskTier } from '@/api/platform';
+import { InfoNote } from '@/components/feedback/Notice';
 import { FormField, FormFieldCheckbox, FormFieldSelect, FormFieldTextarea } from '@/components/forms/common';
 import { DatePicker } from '@/components/forms/DatePicker';
 import { FormDialog } from '@/components/overlays/FormDialog';
@@ -350,10 +341,7 @@ export function RejectCaseDialog({ kybCase, open, onOpenChange, onDone }: KybDia
           maxLength={NOTE_MAX}
           showCount
         />
-        <p className='type-caption flex items-start gap-2 rounded-md bg-muted px-3 py-2.5 text-muted-foreground'>
-          <Info aria-hidden className='mt-px size-4 shrink-0' />
-          {t('admin.verification.reject.note')}
-        </p>
+        <InfoNote>{t('admin.verification.reject.note')}</InfoNote>
       </Form>
     </FormDialog>
   );

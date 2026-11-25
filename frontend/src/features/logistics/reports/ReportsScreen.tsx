@@ -18,7 +18,7 @@ import { StatusChip } from '@/components/status/StatusChip';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { downloadCsv } from '@/lib/csv';
-import { formatDate, formatMoney, formatNumber, intlLocale } from '@/lib/format';
+import { formatDate, formatDayMonth, formatMoney, formatNumber, intlLocale } from '@/lib/format';
 import { DashboardPage, StateFrame } from '@/patterns';
 
 /** `76 %`, `96,4 %`, `−32 %` (spaced percent as in Figma and the planner). */
@@ -121,7 +121,7 @@ export function ReportsScreen() {
     ? t('logistics.reports.periodRange', {
         month: months.long(month),
         from: '1',
-        to: formatDate(`${report.to}T12:00:00`).slice(0, 5),
+        to: formatDayMonth(`${report.to}T12:00:00`),
       })
     : months.long(month);
 

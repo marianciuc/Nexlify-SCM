@@ -1,21 +1,33 @@
-import { Link } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import { ArrowLeft, Save } from 'lucide-react';
+import { Save } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useConnectionQuery, useFieldMappingQuery, useSaveFieldMappingMutation, type FieldMappingRow } from '@/api/company';
+import {
+  useConnectionQuery,
+  useFieldMappingQuery,
+  useSaveFieldMappingMutation,
+  type FieldMappingRow,
+} from '@/api/company';
 import { isApiError } from '@/api/http';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { MonoCell, TextCell } from '@/components/data/DataTableCells';
+import { Notice } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
+import { useCrumbLabel } from '@/components/navigation/crumb-label';
 import { toast } from '@/components/overlays/toast';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Notice, backLinkClass } from '@/features/supplier/common';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { formatNumber } from '@/lib/format';
 import { DetailPage, type StateFrameProps } from '@/patterns';
 
@@ -38,6 +50,7 @@ const column = createColumnHelper<FieldMappingRow>();
 export function MappingScreen({ connectionId }: { connectionId: string }) {
   const { t } = useTranslation();
   const connectionQuery = useConnectionQuery(connectionId);
+  useCrumbLabel(connectionQuery.data?.name);
   const mappingQuery = useFieldMappingQuery(connectionId);
   const save = useSaveFieldMappingMutation();
   const mapping = mappingQuery.data;
@@ -100,10 +113,7 @@ export function MappingScreen({ connectionId }: { connectionId: string }) {
 
   const connectionName = connectionQuery.data?.name ?? t('company.crumbs.connection');
   const back = (
-    <Link to='/company/integrations/$connectionId' params={{ connectionId }} className={backLinkClass}>
-      <ArrowLeft aria-hidden className='size-4' />
-      {connectionName}
-    </Link>
+    <BackLink to='/company/integrations/$connectionId' params={{ connectionId }}>{connectionName}</BackLink>
   );
   const failed = mappingQuery.isError || connectionQuery.isError;
   const notFound = [mappingQuery.error, connectionQuery.error].some((e) => isApiError(e) && e.status === 404);

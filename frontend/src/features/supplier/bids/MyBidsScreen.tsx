@@ -7,15 +7,16 @@ import { useCounterOffersQuery, useSellerBidsQuery, useSellerRfqsQuery, type Bid
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { ActionsCell, type RowAction } from '@/components/data/DataTableCells';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { Notice } from '@/components/feedback/Notice';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
+import { StatusChip } from '@/components/status/StatusChip';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { Tabs, TabsCount, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { EMPTY_VALUE, formatDate, formatMoney, formatTime } from '@/lib/format';
+import { EMPTY_VALUE, formatDate, formatDayMonth, formatMoney, formatTime } from '@/lib/format';
 import { ListPage } from '@/patterns/ListPage';
 
-import { Notice } from '../common';
 
-import { BidResultChip, BidStatusChip } from './bid-cells';
+import { BidResultChip } from './bid-cells';
 import { WithdrawBidDialog } from './WithdrawBidDialog';
 
 type Tab = 'all' | 'active' | 'countered' | 'finished';
@@ -83,7 +84,7 @@ export function MyBidsScreen() {
         id: 'status',
         header: t('supplier.sales.myBids.table.status'),
         meta: { label: t('supplier.sales.myBids.table.status'), width: '190px', mobile: 'trailing' },
-        cell: ({ row }) => <BidStatusChip status={row.original.status} />,
+        cell: ({ row }) => <StatusChip machine='bid' status={row.original.status} />,
       },
       {
         id: 'value',
@@ -185,7 +186,7 @@ export function MyBidsScreen() {
                       }),
                     )
                     .join('; '),
-                  due: `${formatDate(openCounter.counter.dueAt).slice(0, 5)}, ${formatTime(openCounter.counter.dueAt)}`,
+                  due: `${formatDayMonth(openCounter.counter.dueAt)}, ${formatTime(openCounter.counter.dueAt)}`,
                 })}
               </Notice>
             ) : null}

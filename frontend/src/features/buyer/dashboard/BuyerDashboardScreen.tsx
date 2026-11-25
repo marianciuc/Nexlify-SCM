@@ -15,23 +15,22 @@ import { DataTable } from '@/components/data/DataTable';
 import { FacetMenu } from '@/components/data/FacetMenu';
 import { KpiCard } from '@/components/data/KpiCard';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { Notice } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
 import { StatusChip } from '@/components/status/StatusChip';
 import { buttonVariants } from '@/components/ui/button-variants';
-import { formatDate, formatDelta, formatMoney, formatNumber } from '@/lib/format';
+import { daysSince, formatDayMonth, formatDelta, formatMoney, formatMonthName, formatNumber, formatThousands } from '@/lib/format';
 import { DashboardPage } from '@/patterns/DashboardPage';
 import useAuthStore from '@/service/auth/auth-store';
 
 import { orderWindowLabel } from '../checkout/PlacedScreen';
-import { daysSince, isOpenInvoice, KPI_LINK, monthName } from '../invoices/shared';
+import { isOpenInvoice, KPI_LINK } from '../invoices/shared';
 import { DISPUTE_WINDOW_MS } from '../order/DisputeDialog';
-import { Notice } from '../shared/Notice';
 
 import { AttentionList, type AttentionItem } from './AttentionList';
 
 const PERIODS: DashboardPeriod[] = ['7', '30', '90'];
-const thousands = (v: number) => (v === 0 ? '0' : `${formatNumber(v / 1000)} k`);
 
 /**
  * SCR-101 Pulpit zakupów (Figma 103:9288; E1 131:2733, S1 131:2980). 84: .01 period, .02 Do zapłaty → SCR-109,
@@ -114,9 +113,9 @@ export function BuyerDashboardScreen() {
             id: `ord-${o.id}`,
             icon: PackageCheck,
             title: t('buyer.dashboard.attention.confirm'),
-            description: t('buyer.dashboard.attention.confirmMeta', { number: o.number, date: formatDate(delivered).slice(0, 5) }),
+            description: t('buyer.dashboard.attention.confirmMeta', { number: o.number, date: formatDayMonth(delivered) }),
             chip: (
-              <StatusChip tone='info' icon={PackageCheck} label={t('buyer.dashboard.attention.until', { date: formatDate(Date.parse(delivered) + DISPUTE_WINDOW_MS).slice(0, 5) })} />
+              <StatusChip tone='info' icon={PackageCheck} label={t('buyer.dashboard.attention.until', { date: formatDayMonth(Date.parse(delivered) + DISPUTE_WINDOW_MS) })} />
             ),
             link: { to: '/buyer/orders/$orderId', params: { orderId: o.id }, search: { dialog: 'DLG-105' } },
           };
@@ -128,7 +127,7 @@ export function BuyerDashboardScreen() {
   return (
     <DashboardPage
       header={header}
-      above={noData ? <Notice tone='warning' title={t('buyer.dashboard.noDataBanner.title')} description={t('buyer.dashboard.noDataBanner.description')} /> : null}
+      above={noData ? <Notice align='center' tone='warning' title={t('buyer.dashboard.noDataBanner.title')} description={t('buyer.dashboard.noDataBanner.description')} /> : null}
       kpiLabel={t('buyer.dashboard.kpi.label')}
       kpis={
         <>
@@ -202,10 +201,10 @@ export function BuyerDashboardScreen() {
             loading={analytics.isLoading}
             error={analytics.isError}
             onRetry={() => void analytics.refetch()}
-            data={(a?.months ?? []).map((m) => ({ month: monthName(`${m.month}-15T12:00:00Z`, 'short'), value: m.value }))}
+            data={(a?.months ?? []).map((m) => ({ month: formatMonthName(m.month, 'short'), value: m.value }))}
             categoryKey='month'
             series={[{ key: 'value', label: t('buyer.dashboard.chart.series'), color: 1 }]}
-            axisFormatter={thousands}
+            axisFormatter={formatThousands}
             valueFormatter={(v) => formatMoney(v, { trimZeros: true })}
           />
           <RecentOrders orders={orders.data ?? []} loading={orders.isLoading} />

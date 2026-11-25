@@ -1,6 +1,16 @@
 import { Link } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import { Check, MapPin, MapPinned, Pencil, Plus, Star, TriangleAlert, Truck, Warehouse } from 'lucide-react';
+import {
+  Check,
+  MapPin,
+  MapPinned,
+  Pencil,
+  Plus,
+  Star,
+  TriangleAlert,
+  Truck,
+  Warehouse,
+} from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -17,6 +27,7 @@ import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, TextCell } from '@/components/data/DataTableCells';
 import { MapPanel } from '@/components/domain/logistics';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Section } from '@/components/layout/Section';
@@ -27,8 +38,13 @@ import { StatusChip } from '@/components/status';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { InfoNote, Notice } from '@/features/supplier/common';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useCan } from '@/lib/access';
 import { DetailPage } from '@/patterns';
 

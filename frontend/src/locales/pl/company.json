@@ -1,23 +1,4 @@
 {
-  "employee": {
-    "title": "Zarządzanie pracownikami",
-    "createEmployee": "Dodaj pracownika",
-    "teamOverview": "Przegląd zespołu",
-    "roleAssignment": "Przypisywanie ról",
-    "accessControl": "Kontrola dostępu",
-    "invite": "Zaproś pracownika",
-    "invitationSent": "Wysłano zaproszenie",
-    "employeeCreated": "Utworzono konto pracownika",
-    "selectRole": "Wybierz rolę pracownika",
-    "assignToWarehouse": "Przypisz do magazynu",
-    "permissions": "Uprawnienia",
-    "status": {
-      "active": "Aktywny",
-      "inactive": "Nieaktywny",
-      "pending": "Oczekuje",
-      "invited": "Zaproszony"
-    }
-  },
   "company": {
     "menu": {
       "onboarding": "Pierwsze kroki",
@@ -42,9 +23,6 @@
       "notFoundTitle": "Nie znaleziono",
       "notFoundDescription": "Rekord nie istnieje albo nie masz do niego dostępu.",
       "close": "Zamknij",
-      "edit": "Edytuj",
-      "details": "Szczegóły",
-      "tableActions": "Akcje",
       "downloading": "Pobieranie: {{name}}"
     },
     "errors": {
@@ -216,11 +194,6 @@
         "iban": "IBAN",
         "bank": "Bank",
         "whitelist": "Biała lista VAT",
-        "state": {
-          "MATCH": "Zgodny",
-          "CHECKING": "Sprawdzanie",
-          "MISMATCH": "Niezgodny"
-        },
         "change": "Zmień rachunek bankowy",
         "note": "Zmiana rachunku wymaga ponownego sprawdzenia na Białej liście. Do tego czasu sprzedaż jest wstrzymana.",
         "checking": "Sprawdzamy nowy rachunek na Białej liście — sprzedaż jest wstrzymana do potwierdzenia."
@@ -312,13 +285,6 @@
           "POWER_OF_ATTORNEY_short": "Pełnomocnictwo",
           "BANK_CONFIRMATION": "Zaświadczenie o rachunku bankowym"
         },
-        "status": {
-          "ACCEPTED": "Przyjęty",
-          "UPLOADED": "Przesłany",
-          "REJECTED": "Odrzucony",
-          "MISSING": "Wymagany",
-          "OPTIONAL": "Opcjonalny"
-        },
         "upload": "Prześlij plik",
         "replace": "Prześlij ponownie"
       },
@@ -328,7 +294,6 @@
         "description": "PDF, JPG lub PNG, maksymalnie 10 MB",
         "type": "Typ dokumentu",
         "file": "Plik dokumentu",
-        "fileRequired": "Dodaj plik",
         "submit": "Prześlij",
         "uploaded": "Przesłano dokument",
         "tooLarge": {
@@ -395,15 +360,6 @@
         "WAREHOUSE_SUPERVISOR": "dokumenty magazynowe, rampy, korekty"
       },
       "financeBadge": "dostęp do danych finansowych",
-      "status": {
-        "ACTIVE": "Aktywny",
-        "ACTIVE_f": "Aktywna",
-        "INVITED": "Zaproszony",
-        "INVITED_f": "Zaproszona",
-        "INVITED_hours": "{{label}} · {{hours}} godz.",
-        "DEACTIVATED": "Dezaktywowany",
-        "DEACTIVATED_f": "Dezaktywowana"
-      },
       "actions": {
         "roles": "Zmień role",
         "deactivate": "Dezaktywuj",
@@ -589,10 +545,6 @@
         "RECEIPTS": "Przyjęcia",
         "ORDERS": "Zamówienia"
       },
-      "status": {
-        "ACTIVE": "Aktywne",
-        "REVOKED": "Unieważniony"
-      },
       "recent": {
         "title": "Ostatnie importy",
         "empty": "Brak importów — użyj „Importuj plik”.",
@@ -604,8 +556,7 @@
       },
       "importStatus": {
         "withErrors": "Z błędami ({{count}})",
-        "withErrorsShort": "Z błędami",
-        "done": "Zakończony"
+        "withErrorsShort": "Z błędami"
       },
       "newDialog": {
         "title": "Nowe połączenie",
@@ -640,7 +591,6 @@
         "fileMeta_few": "{{size}} · {{formattedCount}} wiersze",
         "fileMeta_many": "{{size}} · {{formattedCount}} wierszy",
         "fileMeta_other": "{{size}} · {{formattedCount}} wierszy",
-        "fileRequired": "Dodaj plik do importu",
         "key": "Idempotency-Key",
         "keyHint": "Ten sam klucz = ten sam import, bez duplikatów",
         "dryRun": "Tylko sprawdź (dry-run)",
@@ -823,11 +773,6 @@
         "status": "Status"
       },
       "lastDelivery": "{{date}} · {{code}}",
-      "status": {
-        "ACTIVE": "Aktywny",
-        "RETRYING": "Ponawianie",
-        "DISABLED": "Wyłączony"
-      },
       "actions": {
         "test": "Wyślij test",
         "log": "Log dostaw",
@@ -904,7 +849,6 @@
       "emptyTitle": "Brak dostaw",
       "emptyFilteredTitle": "Brak dostaw dla tych filtrów",
       "clearFilters": "Wyczyść filtry",
-      "itemLabel": "dostaw",
       "filters": {
         "search": "Szukaj po zdarzeniu lub URL",
         "status": "Status",
@@ -928,14 +872,7 @@
         "duration": "Czas odp.",
         "status": "Status"
       },
-      "attempt": "{{attempt}} z {{max}}",
-      "status": {
-        "DELIVERED": "Dostarczono",
-        "RETRYING": "Ponawianie {{time}}",
-        "RETRYING_plain": "Ponawianie",
-        "FAILED": "Błąd"
-      },
-      "selectRow": "Zaznacz dostawę {{event}} z {{time}}"
+      "attempt": "{{attempt}} z {{max}}"
     },
     "exports": {
       "title": "Eksporty",

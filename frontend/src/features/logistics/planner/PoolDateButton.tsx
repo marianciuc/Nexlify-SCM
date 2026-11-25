@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { currentLanguage } from '@/lib/format';
+import { currentLanguage, fromIsoDay, toIsoDay } from '@/lib/format';
 
-import { dateToIso, isoDateToDate, useLogisticsFormat } from '../shared/format';
+import { useLogisticsFormat } from '../shared/format';
 
 const LOCALE = { pl, en: enGB, ru } as const;
 
@@ -38,11 +38,11 @@ export function PoolDateButton({
         <Calendar
           mode='single'
           locale={LOCALE[currentLanguage()]}
-          selected={isoDateToDate(date)}
-          defaultMonth={isoDateToDate(date)}
+          selected={fromIsoDay(date)}
+          defaultMonth={fromIsoDay(date)}
           onSelect={day => {
             if (!day) return;
-            onChange(dateToIso(day));
+            onChange(toIsoDay(day));
             setOpen(false);
           }}
           autoFocus

@@ -3,10 +3,11 @@ import { useTranslation } from 'react-i18next';
 
 import { isScenario } from '@/api/fixture-scenario';
 import { ChartCard } from '@/components/charts/ChartCard';
+import { Notice } from '@/components/feedback/Notice';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
 import { DashboardPage } from '@/patterns/DashboardPage';
 
-import { BackLink, Notice } from '../common';
 import { ReportsNav } from '../common/sales';
 
 /**

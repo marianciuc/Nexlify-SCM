@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
-import { isApiError } from '@/api/http';
 import { apiErrorParams } from '@/api/warehouse';
 import type { OperationError } from '@/components/overlays/FormDialog';
+import { apiErrorCopy } from '@/lib/api-error-copy';
 
 const KNOWN = new Set([
   'HU_UNKNOWN',
@@ -29,17 +29,23 @@ export interface WarehouseErrorText extends OperationError {
   description: string;
 }
 
+export const WAREHOUSE_GENERIC_ERROR = {
+  title: 'warehouse.errors.generic.title',
+  description: 'warehouse.errors.generic.description',
+} as const;
+
 /** API error → Polish copy from 85 §5 (`warehouse.errors.{CODE}`); unknown codes fall back to the 5xx text. */
 export function useWarehouseError() {
   const { t } = useTranslation();
   return (error: unknown, extra: Record<string, string> = {}): WarehouseErrorText | null => {
     if (!error) return null;
-    const code = isApiError(error) && KNOWN.has(error.code) ? error.code : 'generic';
-    const params = { ...apiErrorParams(error), ...extra };
-    return {
-      code,
-      title: t(`warehouse.errors.${code}.title`, params),
-      description: t(`warehouse.errors.${code}.description`, params),
-    };
+    const { code, title, description } = apiErrorCopy(t, error, {
+      scope: 'warehouse.errors',
+      known: KNOWN,
+      params: { ...apiErrorParams(error), ...extra },
+      generic: WAREHOUSE_GENERIC_ERROR,
+      fallbackCode: 'generic',
+    });
+    return { code, title, description };
   };
 }

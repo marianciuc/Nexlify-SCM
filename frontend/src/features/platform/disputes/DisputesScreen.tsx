@@ -16,7 +16,7 @@ import { KpiGrid } from '@/components/data/KpiGrid';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuthContext';
-import { EMPTY_VALUE, formatDate, formatMoney, formatNumber, formatTime } from '@/lib/format';
+import { EMPTY_VALUE, formatDayMonth, formatMoney, formatNumber, formatTime } from '@/lib/format';
 import { ListPage } from '@/patterns';
 
 import { DisputeStatusChip } from './dispute-ui';
@@ -41,7 +41,7 @@ export const parseDisputesSearch = (s: Record<string, unknown>): DisputesSearch 
 const HOUR = 3600 * 1000;
 const REASONS = ['damage', 'shortage', 'mismatch', 'other'] as const;
 /** "22.11, 14:05" (Figma SCR-723 "Termin SLA"). */
-export const shortDateTime = (iso: string) => `${formatDate(iso).slice(0, 5)}, ${formatTime(iso)}`;
+export const shortDateTime = (iso: string) => `${formatDayMonth(iso)}, ${formatTime(iso)}`;
 
 const column = createColumnHelper<Dispute>();
 

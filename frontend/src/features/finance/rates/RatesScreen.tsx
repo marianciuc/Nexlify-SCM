@@ -7,6 +7,7 @@ import { useCommissionRateChangesQuery, useCommissionRatesQuery, type Commission
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, NumberCell, TextCell } from '@/components/data/DataTableCells';
+import { IconList, IconListItem } from '@/components/data/IconList';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Section } from '@/components/layout/Section';
@@ -17,7 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useCan } from '@/lib/access';
 import { formatDate } from '@/lib/format';
 
-import { IconList, IconListItem, formatRate } from '../common';
+import { formatRate } from '../common';
 
 import { RateDialog } from './RateDialog';
 

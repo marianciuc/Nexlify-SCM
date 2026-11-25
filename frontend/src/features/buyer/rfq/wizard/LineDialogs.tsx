@@ -1,4 +1,4 @@
-import { CircleCheck, CircleX, Download, FileText, Info, Upload } from 'lucide-react';
+import { Download, FileText, Info, Upload } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -9,6 +9,8 @@ import { fixtureId } from '@/api/fixture-store';
 import { catalogLine, marketOf, parseDecimalInput, type BuyerRfqLine } from '@/api/rfq';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
+import { InfoNote } from '@/components/feedback/Notice';
+import { CountedTextarea } from '@/components/forms/CountedTextarea';
 import { FileUpload, type UploadItem } from '@/components/forms/FileUpload';
 import { Field } from '@/components/forms/FormField';
 import { NumberStepper } from '@/components/forms/NumberStepper';
@@ -16,15 +18,33 @@ import { KeyValueList } from '@/components/layout/KeyValueList';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CountedTextarea, InfoNote } from '@/features/supplier/common';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { downloadCsv } from '@/lib/csv';
 import { EMPTY_VALUE, formatMoney, formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-import { CSV_TEMPLATE_HEADER, CSV_TEMPLATE_ROWS, importableRows, parseRfqCsv, type CsvImportRow } from './csv-import';
+import {
+  CSV_TEMPLATE_HEADER,
+  CSV_TEMPLATE_ROWS,
+  importableRows,
+  parseRfqCsv,
+  type CsvImportRow,
+} from './csv-import';
 
 const priceInput = (value: string | null) => (value ? value.replace('.', ',') : '');
 
@@ -247,12 +267,6 @@ export function DescriptiveLineDialog({ open, onOpenChange, line, onSubmit, cate
   );
 }
 
-const CSV_STATUS = {
-  MATCHED: { tone: 'success', icon: CircleCheck },
-  DESCRIPTIVE: { tone: 'info', icon: FileText },
-  NO_QUANTITY: { tone: 'danger', icon: CircleX },
-  NO_NAME: { tone: 'danger', icon: CircleX },
-} as const;
 
 /** DLG-112 Import pozycji z CSV. 84: .01 Pobierz szablon, .02 Importuj, .03 Anuluj. X: row errors (table). */
 export function ImportCsvDialog({
@@ -312,7 +326,7 @@ export function ImportCsvDialog({
         header: t('buyer.rfq.csvDialog.table.status'),
         meta: { label: t('buyer.rfq.csvDialog.table.status'), width: '140px', type: 'status', mobile: 'trailing' },
         cell: ({ row }) => (
-          <StatusChip tone={CSV_STATUS[row.original.status].tone} icon={CSV_STATUS[row.original.status].icon} label={t(`buyer.rfq.csvDialog.status.${row.original.status}`)} />
+          <StatusChip machine='csvLine' status={row.original.status} />
         ),
       },
     ],

@@ -1,54 +1,6 @@
 {
   "common": {
-    "loading": "Loading...",
-    "error": "Error",
-    "success": "Success",
-    "cancel": "Cancel",
-    "save": "Save",
-    "delete": "Delete",
-    "edit": "Edit",
-    "add": "Add",
-    "search": "Search",
-    "filter": "Filter",
-    "filters": "Filters",
-    "clear": "Clear",
-    "clearAll": "Clear all",
-    "apply": "Apply",
-    "close": "Close",
-    "back": "Back",
-    "next": "Next",
-    "previous": "Back",
-    "yes": "Yes",
-    "no": "No",
-    "all": "All",
-    "more": "More",
-    "showMore": "Show more",
-    "showLess": "Show less",
-    "actions": "Actions",
-    "details": "Details",
-    "open": "Open",
-    "expand": "Expand",
-    "collapse": "Collapse",
-    "sort": "Sort",
-    "select": "Select",
-    "name": "Name",
-    "date": "Date",
-    "status": "Status",
-    "quantity": "Quantity",
-    "price": "Price",
-    "total": "Total",
-    "saveDraft": "Save draft",
-    "days": "d",
-    "tons": "t",
-    "administrator": "administrator",
-    "notFound": "Not found"
-  },
-  "forms": {
-    "validation": {
-      "required": "This field is required",
-      "email": "Enter a valid email",
-      "minLength": "Minimum {{count}} characters"
-    }
+    "success": "Success"
   },
   "status": {
     "order": {
@@ -135,7 +87,8 @@
       "PARTIALLY_ACCEPTED": "Partially accepted",
       "REJECTED": "Rejected",
       "WITHDRAWN": "Withdrawn",
-      "EXPIRED": "Expired"
+      "EXPIRED": "Expired",
+      "DRAFT": "Draft"
     },
     "masterProduct": {
       "PROVISIONAL": "Unverified",
@@ -180,7 +133,9 @@
       "VERIFIED": "Verified",
       "REJECTED": "Rejected",
       "BLOCKED": "Blocked",
-      "REVERIFICATION_DUE": "Re-verification due"
+      "REVERIFICATION_DUE": "Re-verification due",
+      "NEEDS_INFO": "Awaiting documents",
+      "BLOCKING_FLAG": "Blocking result"
     },
     "import": {
       "RECEIVED": "Received",
@@ -202,6 +157,156 @@
       "DRAFT": "Draft",
       "POSTED": "Posted",
       "CANCELLED": "Reversed"
+    },
+    "deliveryRisk": {
+      "LOW": "Low",
+      "MEDIUM": "Medium",
+      "HIGH": "High"
+    },
+    "vehicle": {
+      "AVAILABLE": "Available",
+      "ON_ROUTE": "On route",
+      "SERVICE": "Service",
+      "serviceUntil": "Service until {{date}}"
+    },
+    "fleetDriver": {
+      "ACTIVE": "Active",
+      "ON_ROUTE": "On route",
+      "INVITED": "Invited"
+    },
+    "transportDocument": {
+      "ISSUED": "Issued",
+      "SIGNED": "Signed",
+      "DONE": "Done",
+      "APPROVED": "Approved",
+      "DELIVERED": "Delivered"
+    },
+    "poolTransfer": {
+      "INSERTED": "Inserted",
+      "IN_POOL": "In pool",
+      "NOT_INSERTABLE": "Not insertable"
+    },
+    "tripStop": {
+      "PENDING": "Pending",
+      "PICKED_UP": "Picked up",
+      "DELIVERED": "PoD",
+      "DELIVERY_FAILED": "Not delivered"
+    },
+    "salesStage": {
+      "risk": "On hold (risk)",
+      "new": "New",
+      "toPick": "To pick",
+      "ready": "Ready for pick-up",
+      "shipped": "In transit",
+      "delivered": "Delivered",
+      "completed": "Completed",
+      "disputed": "Dispute",
+      "cancelled": "Cancelled"
+    },
+    "sellerInvoice": {
+      "PAID": "Paid",
+      "ISSUED": "Awaiting",
+      "PARTIALLY_PAID": "Partial",
+      "CORRECTED": "Correction"
+    },
+    "priceList": {
+      "ACTIVE": "Active",
+      "DRAFT": "Draft",
+      "EXPIRED": "Expired"
+    },
+    "contract": {
+      "ACTIVE": "Active",
+      "SCHEDULED": "From {{date}}",
+      "ENDED": "Ended"
+    },
+    "commission": {
+      "ACCRUED": "Accrued",
+      "INVOICED": "Invoiced",
+      "CORRECTION": "Correction"
+    },
+    "bankTransfer": {
+      "TO_ASSIGN": "To assign",
+      "NO_MATCH": "No match",
+      "ASSIGNED": "Assigned"
+    },
+    "stocktakeLine": {
+      "PENDING": "To count",
+      "MATCH": "Match",
+      "TOLERANCE": "Within tolerance",
+      "RECOUNT": "Recount needed",
+      "RESERVED": "Reservation",
+      "CONFIRMED": "Difference confirmed"
+    },
+    "batch": {
+      "ACTIVE": "Active",
+      "AVAILABLE": "Available",
+      "EXPIRING": "Expiring soon",
+      "BLOCKED": "Blocked",
+      "CONSUMED": "Consumed"
+    },
+    "loadingDocument": {
+      "READY": "Ready",
+      "TO_SIGN": "To sign",
+      "SIGNED": "Signed"
+    },
+    "disputeQueue": {
+      "OPEN": "Open",
+      "UNDER_REVIEW": "Under review",
+      "OVERDUE": "SLA exceeded",
+      "RESOLVED": "Resolved"
+    },
+    "duplicatePair": {
+      "PENDING": "To decide",
+      "DIFFERENT": "Different",
+      "MERGED": "Merged"
+    },
+    "rfqSeller": {
+      "INVITED": "Invited",
+      "CATEGORY": "From category",
+      "OUT": "Out of reach",
+      "BELOW": "Below threshold {{min}}"
+    },
+    "csvLine": {
+      "MATCHED": "Matched",
+      "DESCRIPTIVE": "Descriptive",
+      "NO_QUANTITY": "No quantity",
+      "NO_NAME": "No name"
+    },
+    "companyDocument": {
+      "ACCEPTED": "Accepted",
+      "UPLOADED": "Uploaded",
+      "REJECTED": "Rejected",
+      "MISSING": "Required",
+      "OPTIONAL": "Optional"
+    },
+    "bankWhitelist": {
+      "MATCH": "Match",
+      "CHECKING": "Checking",
+      "MISMATCH": "Mismatch"
+    },
+    "employee": {
+      "ACTIVE": "Active",
+      "ACTIVE_f": "Active",
+      "INVITED": "Invited",
+      "INVITED_f": "Invited",
+      "INVITED_hours": "{{label}} · {{hours}} h",
+      "DEACTIVATED": "Deactivated",
+      "DEACTIVATED_f": "Deactivated"
+    },
+    "webhook": {
+      "ACTIVE": "Active",
+      "RETRYING": "Retrying",
+      "DISABLED": "Disabled"
+    },
+    "webhookDelivery": {
+      "DELIVERED": "Delivered",
+      "RETRYING": "Retrying {{time}}",
+      "RETRYING_plain": "Retrying",
+      "FAILED": "Failed"
+    },
+    "integrationConnection": {
+      "ACTIVE": "Active",
+      "REVOKED": "Revoked"
     }
   },
   "tier": {
@@ -243,14 +348,11 @@
     "close": "Close",
     "undo": "Undo",
     "retry": "Retry",
-    "dismiss": "Dismiss notification",
     "operationError": "The operation failed"
   },
   "form": {
     "required": "required",
-    "optional": "optional",
     "locked": "Setting locked",
-    "loading": "Loading…",
     "stepper": {
       "decrement": "Decrease quantity",
       "increment": "Increase quantity",
@@ -298,8 +400,6 @@
       "goTo": "Go back to step {{label}}"
     },
     "money": {
-      "net": "net",
-      "gross": "gross",
       "hidden": "no permission",
       "hiddenLabel": "Amount hidden — no permission",
       "vsReference": "vs {{reference}}"

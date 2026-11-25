@@ -15,11 +15,11 @@ import {
 } from '@/components/data/DataTableCells';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { useUrlDialog } from '@/components/overlays';
+import { StatusChip } from '@/components/status/StatusChip';
 import { formatDeliveryWindow, formatNumber, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { ListPage } from '@/patterns';
 
-import { RiskChip } from '../shared/OpsStatusChip';
 
 import { RiskActionDialog } from './RiskActionDialog';
 
@@ -75,7 +75,7 @@ export function AtRiskScreen() {
         meta: { type: 'status', width: '130px', mobile: 'trailing' },
         cell: c => (
           <StatusCell>
-            <RiskChip risk={c.getValue()} />
+            <StatusChip machine='deliveryRisk' status={c.getValue()} />
           </StatusCell>
         ),
       }),

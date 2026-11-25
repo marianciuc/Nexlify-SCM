@@ -499,10 +499,6 @@
         "INITIAL": "First verification",
         "REVERIFICATION": "Re-verification (12 mo.)"
       },
-      "status": {
-        "NEEDS_INFO": "Awaiting documents",
-        "blockingFlag": "Blocking result"
-      },
       "capability": {
         "BUY": "purchasing (BUY)",
         "SELL": "selling (SELL)"
@@ -1044,11 +1040,6 @@
       }
     },
     "catalogAdmin": {
-      "pairStatus": {
-        "PENDING": "To decide",
-        "DIFFERENT": "Different",
-        "MERGED": "Merged"
-      },
       "lifecycle": {
         "ACTIVE": "Active",
         "PHASING_OUT": "Phasing out",
@@ -1304,12 +1295,7 @@
         "filteredDescription": "Change or clear the filters to see more companies."
       },
       "kyb": {
-        "VERIFIED": "Verified",
         "REVERIFICATION_DUE": "Re-verification",
-        "BLOCKED": "Blocked",
-        "PENDING": "In verification",
-        "REJECTED": "Rejected",
-        "NOT_VERIFIED": "Not verified",
         "reverificationDue": "Re-verify by {{date}}"
       },
       "staff": {
@@ -1424,12 +1410,6 @@
         "shortage": "Shortage",
         "mismatch": "Mismatch",
         "other": "Other"
-      },
-      "chip": {
-        "OPEN": "Open",
-        "UNDER_REVIEW": "Under review",
-        "OVERDUE": "SLA exceeded",
-        "RESOLVED": "Resolved"
       },
       "filters": {
         "status": "Status",

@@ -3,12 +3,12 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useChangeOfferStatusMutation, type SellerOffer } from '@/api/catalog';
+import { InfoNote } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms/FormField';
 import { RadioCard, RadioCardGroup } from '@/components/forms/RadioCard';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
 
-import { InfoNote } from '../common';
 
 /** DLG-203 Wstrzymaj lub archiwizuj ofertę (84 DLG-203.01 Wstrzymaj, .02 Archiwizuj, .03 Anuluj). */
 export function PauseOfferDialog({ offer, open, onOpenChange }: { offer: SellerOffer | null; open: boolean; onOpenChange: (open: boolean) => void }) {

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { usePaymentQuery } from '@/api/billing/payments-queries';
 import { usePurchaseOrderQuery } from '@/api/orders/purchase-queries';
+import { Notice } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
@@ -14,7 +15,6 @@ import { formatDateTime, formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { StateFrame } from '@/patterns/StateFrame';
 
-import { Notice } from '../shared/Notice';
 
 import { PayOrderDialog } from './PayOrderDialog';
 
@@ -40,7 +40,7 @@ export function PaymentResultScreen({ paymentId }: { paymentId: string }) {
   if (payment.isPending || !p || p.status === 'PENDING' || p.status === 'PROCESSING') {
     return (
       <div className='flex flex-col gap-6'>
-        <Notice tone='info' title={t('buyer.paymentResult.waiting.title')} description={t('buyer.paymentResult.waiting.description')} />
+        <Notice align='center' tone='info' title={t('buyer.paymentResult.waiting.title')} description={t('buyer.paymentResult.waiting.description')} />
         <StateFrame type='loading' loadingPreset='card' loadingCount={1} />
         <StateFrame type='loading' loadingPreset='row' loadingCount={2} />
       </div>
@@ -56,11 +56,11 @@ export function PaymentResultScreen({ paymentId }: { paymentId: string }) {
   return (
     <div className='flex flex-col gap-6'>
       {success && p.partial ? (
-        <Notice tone='success' title={t('buyer.paymentResult.partial.title')} description={t('buyer.paymentResult.partial.description', { invoice: p.invoiceNumber, amount: formatMoney(p.amount) })} />
+        <Notice align='center' tone='success' title={t('buyer.paymentResult.partial.title')} description={t('buyer.paymentResult.partial.description', { invoice: p.invoiceNumber, amount: formatMoney(p.amount) })} />
       ) : failed ? (
-        <Notice tone='danger' title={t('buyer.paymentResult.failed.title')} description={t('buyer.paymentResult.failed.banner')} />
+        <Notice align='center' tone='danger' title={t('buyer.paymentResult.failed.title')} description={t('buyer.paymentResult.failed.banner')} />
       ) : !success ? (
-        <Notice tone='warning' title={t('buyer.paymentResult.cancelled.title')} description={t('buyer.paymentResult.cancelled.banner')} />
+        <Notice align='center' tone='warning' title={t('buyer.paymentResult.cancelled.title')} description={t('buyer.paymentResult.cancelled.banner')} />
       ) : null}
       <Card className='mx-auto w-full max-w-100 gap-0 rounded-lg p-0 shadow-none'>
         <section aria-labelledby='scr112-title' className='flex flex-col items-center gap-2 px-6 pt-14 pb-12 text-center'>

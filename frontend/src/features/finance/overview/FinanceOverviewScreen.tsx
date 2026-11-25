@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { usePlatformFinanceQuery, type PlatformFinanceSummary } from '@/api/finance';
 import { BarChartCard } from '@/components/charts/BarChartCard';
 import { FacetMenu } from '@/components/data/FacetMenu';
+import { IconList, IconListItem } from '@/components/data/IconList';
 import { KpiCard } from '@/components/data/KpiCard';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
@@ -12,27 +13,19 @@ import { Section } from '@/components/layout/Section';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { downloadCsv } from '@/lib/csv';
-import { formatDate, formatDelta, formatMoney, formatNumber, intlLocale } from '@/lib/format';
+import { formatDayMonth, formatDelta, formatMoney, formatMonthName, formatNumber, formatThousands } from '@/lib/format';
 import { DashboardPage } from '@/patterns';
 
-import { IconList, IconListItem } from '../common';
 
 /** Periods of the "Okres" switch (84 SCR-601.04), newest first. */
 export const FINANCE_PERIODS = ['2026-11', '2026-10', '2026-09'] as const;
 
-const monthName = (period: string, style: 'long' | 'short' = 'long') => {
-  const [y, m] = period.split('-').map(Number);
-  return new Intl.DateTimeFormat(intlLocale(), { month: style, timeZone: 'UTC' })
-    .format(new Date(Date.UTC(y!, m! - 1, 15)))
-    .replace('.', '');
-};
-const periodLabel = (period: string) => `${monthName(period)} ${period.slice(0, 4)}`;
+const periodLabel = (period: string) => `${formatMonthName(period)} ${period.slice(0, 4)}`;
 const previousPeriod = (period: string) => {
   const [y, m] = period.split('-').map(Number);
   const d = new Date(Date.UTC(y!, m! - 2, 15));
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 };
-const thousands = (v: number) => (v === 0 ? '0' : `${formatNumber(v / 1000)} k`);
 const wholeMoney = (v: string | number) => formatMoney(v, { trimZeros: true });
 
 /** SCR-601 Finanse platformy (Figma 109:1107): KPIs, revenue chart, shortcuts; E "Brak transakcji w okresie". */
@@ -56,7 +49,7 @@ export function FinanceOverviewScreen({ period, onPeriodChange }: { period: stri
       header={{
         title: t('finance.overview.title'),
         subtitle: data
-          ? t('finance.overview.subtitle', { period: periodLabel(period), date: formatDate(data.asOf).slice(0, 5) })
+          ? t('finance.overview.subtitle', { period: periodLabel(period), date: formatDayMonth(data.asOf) })
           : t('finance.overview.subtitleEmpty', { period: periodLabel(period) }),
         actions: (
           <>
@@ -95,7 +88,7 @@ export function FinanceOverviewScreen({ period, onPeriodChange }: { period: stri
 
 function OverviewKpis({ data, loading, period }: { data: PlatformFinanceSummary | null | undefined; loading: boolean; period: string }) {
   const { t } = useTranslation();
-  const vsPrevious = t('finance.overview.kpi.vsPrevious', { month: monthName(previousPeriod(period)) });
+  const vsPrevious = t('finance.overview.kpi.vsPrevious', { month: formatMonthName(previousPeriod(period)) });
   const pp = (v: number) => `${formatNumber(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace('-', '−')}\u00a0pp`;
   return (
     <>
@@ -148,7 +141,7 @@ function OverviewKpis({ data, loading, period }: { data: PlatformFinanceSummary 
 function RevenueChart({ data, loading }: { data: PlatformFinanceSummary | null | undefined; loading: boolean }) {
   const { t } = useTranslation();
   const rows = React.useMemo(
-    () => (data?.months ?? []).map((m) => ({ month: monthName(m.month, 'short'), commission: m.commission, logistics: m.logisticsMargin, other: m.other })),
+    () => (data?.months ?? []).map((m) => ({ month: formatMonthName(m.month, 'short'), commission: m.commission, logistics: m.logisticsMargin, other: m.other })),
     [data]
   );
   return (
@@ -164,7 +157,7 @@ function RevenueChart({ data, loading }: { data: PlatformFinanceSummary | null |
         { key: 'logistics', label: t('finance.overview.chart.logistics'), color: 2 },
         { key: 'other', label: t('finance.overview.chart.other'), color: 3 },
       ]}
-      axisFormatter={thousands}
+      axisFormatter={formatThousands}
       valueFormatter={(v) => wholeMoney(v)}
     />
   );
@@ -185,7 +178,7 @@ function Shortcuts({ data }: { data: PlatformFinanceSummary | null | undefined }
         <IconListItem
           icon={Percent}
           title={t('finance.overview.shortcuts.rates')}
-          description={s ? t('finance.overview.shortcuts.ratesDescription', { count: s.rateCategories, date: formatDate(s.lastRateChange).slice(0, 5) }) : null}
+          description={s ? t('finance.overview.shortcuts.ratesDescription', { count: s.rateCategories, date: formatDayMonth(s.lastRateChange) }) : null}
           link={{ to: '/admin/finance/rates' }}
         />
         <IconListItem

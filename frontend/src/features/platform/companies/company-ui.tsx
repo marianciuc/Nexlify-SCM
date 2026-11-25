@@ -1,20 +1,10 @@
-import { CircleCheck, CircleX, Hourglass, Lock, RefreshCw, ShieldQuestion, type LucideIcon } from 'lucide-react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 import { companyKybCode } from '@/api/platform/companies-queries';
 import type { PlatformCompany } from '@/api/platform/companies-types';
-import type { StatusTone } from '@/components/status/status-meta';
 import { StatusChip, type StatusChipSize } from '@/components/status/StatusChip';
-import { EMPTY_VALUE, formatDate } from '@/lib/format';
-
-const KYB_CHIP: Record<ReturnType<typeof companyKybCode>, [StatusTone, LucideIcon]> = {
-  VERIFIED: ['success', CircleCheck],
-  REVERIFICATION_DUE: ['warning', RefreshCw],
-  BLOCKED: ['danger', Lock],
-  PENDING: ['warning', Hourglass],
-  REJECTED: ['danger', CircleX],
-  NOT_VERIFIED: ['neutral', ShieldQuestion],
-};
+import { EMPTY_VALUE, formatDayMonth } from '@/lib/format';
 
 /**
  * KYB chip of a company (SCR-721 column "KYB": Zweryfikowana / Reweryfikacja / Zablokowana). In the SCR-722
@@ -23,12 +13,16 @@ const KYB_CHIP: Record<ReturnType<typeof companyKybCode>, [StatusTone, LucideIco
 export function CompanyKybChip({ company, size = 'sm', withDue = false }: { company: PlatformCompany; size?: StatusChipSize; withDue?: boolean }) {
   const { t } = useTranslation();
   const code = companyKybCode(company);
-  const [tone, icon] = KYB_CHIP[code];
   const label =
     withDue && code === 'REVERIFICATION_DUE' && company.reverifyAt
-      ? t('admin.companies.kyb.reverificationDue', { date: formatDate(company.reverifyAt).slice(0, 5) })
-      : t(`admin.companies.kyb.${code}`);
-  return <StatusChip tone={tone} icon={icon} size={size} label={label} />;
+      ? t('admin.companies.kyb.reverificationDue', { date: formatDayMonth(company.reverifyAt) })
+      : companyKybLabel(t, code);
+  return <StatusChip machine='kyb' status={code} size={size} label={label} />;
+}
+
+/** KYB label of the SCR-721 list: the `kyb` registry label, shortened to "Reweryfikacja" in the table (Figma). */
+export function companyKybLabel(t: TFunction, code: ReturnType<typeof companyKybCode>): string {
+  return code === 'REVERIFICATION_DUE' ? t('admin.companies.kyb.REVERIFICATION_DUE') : t(`status.kyb.${code}`);
 }
 
 /** "A · S_s 94" / "D · —" (SCR-721 column "Tier · S_s"). */

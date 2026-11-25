@@ -1,6 +1,14 @@
 import { useNavigate } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import { ChevronDown, ChevronUp, Copy, Inbox, ListFilter, Route as RouteIcon, TriangleAlert } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Inbox,
+  ListFilter,
+  Route as RouteIcon,
+  TriangleAlert,
+} from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -24,7 +32,6 @@ import { ListPage } from '@/patterns';
 
 import { useStartRun } from '../planner/useStartRun';
 import { useLogisticsFormat } from '../shared/format';
-import { RiskChip } from '../shared/OpsStatusChip';
 
 type View = 'all' | 'ready' | 'waiting' | 'planned';
 const VIEW_STATUS: Record<View, PoolListShipment['status'] | null> = {
@@ -150,7 +157,7 @@ export function PoolScreen() {
         meta: { type: 'status', width: '120px' },
         cell: c => (
           <StatusCell>
-            <RiskChip risk={c.getValue()} />
+            <StatusChip machine='deliveryRisk' status={c.getValue()} />
           </StatusCell>
         ),
       }),
@@ -204,7 +211,7 @@ export function PoolScreen() {
       ? [
           {
             id: 'risk',
-            label: `${t('logistics.pool.risk')}: ${t(`logistics.opsStatus.risk.${risk}`)}`,
+            label: `${t('logistics.pool.risk')}: ${t(`status.deliveryRisk.${risk}`)}`,
             onRemove: () => setRisk(''),
           },
         ]
@@ -287,7 +294,7 @@ export function PoolScreen() {
                   allLabel={t('logistics.pool.all')}
                   value={risk}
                   onValueChange={setRisk}
-                  options={RISKS.map(r => ({ value: r, label: t(`logistics.opsStatus.risk.${r}`) }))}
+                  options={RISKS.map(r => ({ value: r, label: t(`status.deliveryRisk.${r}`) }))}
                 />
               </>
             }

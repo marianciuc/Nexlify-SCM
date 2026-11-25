@@ -1,9 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-import { WarehousesScreen } from '@/features/warehouse/warehouses/WarehousesScreen';
-
-/** SCR-301 Magazyny (+ DLG-301 via `?dialog=DLG-301`). */
+/** Legacy URL of SCR-301 Magazyny — vault 82 puts it at `/supplier/inventory/map` (search such as `?dialog=` is kept). */
 export const Route = createFileRoute('/supplier/inventory/warehouses')({
-  component: WarehousesScreen,
-  staticData: { crumb: { label: 'warehouse.warehouses.crumb' } },
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: '/supplier/inventory/map', search: search as never, replace: true });
+  },
 });

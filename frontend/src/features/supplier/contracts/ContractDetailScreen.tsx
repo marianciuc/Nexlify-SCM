@@ -14,8 +14,10 @@ import { SELLER_BUYERS } from '@/api/orders/sales-fixtures';
 import { useSalesOrdersQuery } from '@/api/orders/sales-queries';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
+import { IconList, IconListItem } from '@/components/data/IconList';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
 import { ConfirmDialog } from '@/components/overlays/ConfirmDialog';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
@@ -23,8 +25,6 @@ import { Button } from '@/components/ui/button';
 import { formatDate, formatDateTime, formatMoney, formatQuantity } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
-import { BackLink } from '../common';
-import { IconList, IconListItem } from '../common/sales';
 import { periodLabel } from '../pricing/format';
 
 import { ContractDialog } from './ContractDialog';
@@ -148,7 +148,7 @@ export function ContractDetailScreen({ contractId }: { contractId: string }) {
         <Section title={t('supplier.sales.contractDetail.history.title')} contentClassName='py-1'>
           <IconList label={t('supplier.sales.contractDetail.history.title')}>
             {contract.history.map((h, i) => (
-              <IconListItem
+              <IconListItem truncate
                 key={`${h.at}-${i}`}
                 icon={HISTORY_ICON[h.event]}
                 title={t(`supplier.sales.contractDetail.history.${h.event}`, { subject: h.subject ?? '' })}

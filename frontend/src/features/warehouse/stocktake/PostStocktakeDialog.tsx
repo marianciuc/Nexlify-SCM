@@ -2,10 +2,15 @@ import { Lock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { isApiError } from '@/api/http';
-import { stocktakeTotals, usePostStocktakeMutation, type Stocktake } from '@/api/warehouse/stocktakes';
+import {
+  stocktakeTotals,
+  usePostStocktakeMutation,
+  type Stocktake,
+} from '@/api/warehouse/stocktakes';
+import { Notice } from '@/components/feedback/Notice';
+import { KeyValueList } from '@/components/layout/KeyValueList';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
-import { KeyValueList, Notice } from '@/features/supplier/common';
 import { formatMoney, formatQuantity } from '@/lib/format';
 
 import { useWarehouseError } from '../shared/errors';
@@ -64,7 +69,7 @@ export function PostStocktakeDialog({ stocktake, open, onOpenChange, onShortageR
       submitting={mutation.isPending}
       error={toError(mutation.error)}
     >
-      <KeyValueList
+      <KeyValueList density='flush'
         items={[
           {
             label: t('warehouse.stocktake.post.shortages'),

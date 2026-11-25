@@ -1,18 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Info, TriangleAlert } from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
 import * as React from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 
-import {
-  useApproveProposalMutation,
-  useCatalogCategoryOptionsQuery,
-  useLinkProposalMutation,
-  useRejectProposalMutation,
-  type ProductProposal,
-  type ProposalRejectReason,
-} from '@/api/platform';
+import { useApproveProposalMutation, useCatalogCategoryOptionsQuery, useLinkProposalMutation, useRejectProposalMutation, type ProductProposal, type ProposalRejectReason } from '@/api/platform';
+import { InfoNote } from '@/components/feedback/Notice';
 import { FormFieldInput, FormFieldSelect, FormFieldTextarea } from '@/components/forms/common';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { FormDialog } from '@/components/overlays/FormDialog';
@@ -34,15 +28,6 @@ interface ProposalDialogProps {
 const COMMENT_MAX = 500;
 /** Decimal litres with "," or "." (e.g. 10, 2,5). */
 const LITRES = /^\d{1,4}([.,]\d{1,3})?$/;
-
-function InfoNote({ children }: { children: React.ReactNode }) {
-  return (
-    <p className='type-caption flex items-start gap-2 rounded-md bg-muted px-3 py-2.5 text-muted-foreground'>
-      <Info aria-hidden className='mt-px size-4 shrink-0' />
-      {children}
-    </p>
-  );
-}
 
 // -------------------------------------------------------------------------------- DLG-701 approve
 

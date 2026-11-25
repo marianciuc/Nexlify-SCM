@@ -1,10 +1,22 @@
-import { Link } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import { ArrowLeft, CircleDashed, Download, Info, ListCollapse, Plus, RefreshCw, TriangleAlert } from 'lucide-react';
+import {
+  CircleDashed,
+  Download,
+  Info,
+  ListCollapse,
+  Plus,
+  RefreshCw,
+  TriangleAlert,
+} from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { isImportRunning, useImportJobQuery, type ImportJob, type ImportRowIssue } from '@/api/company';
+import {
+  isImportRunning,
+  useImportJobQuery,
+  type ImportJob,
+  type ImportRowIssue,
+} from '@/api/company';
 import { isApiError } from '@/api/http';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
@@ -12,13 +24,15 @@ import { ActionsCell, MonoCell, TextCell } from '@/components/data/DataTableCell
 import { KpiCard } from '@/components/data/KpiCard';
 import { KpiGrid } from '@/components/data/KpiGrid';
 import { ImportReport, importReportState } from '@/components/domain/platform';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
+import { useCrumbLabel } from '@/components/navigation/crumb-label';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { StatusChip } from '@/components/status';
 import { Button } from '@/components/ui/button';
-import { BackLink, InfoNote, Notice, backLinkClass } from '@/features/supplier/common';
 import { downloadCsv } from '@/lib/csv';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { DetailPage, type StateFrameProps } from '@/patterns';
@@ -37,6 +51,7 @@ export function ImportReportScreen({ jobId }: { jobId: string }) {
   const rowDialog = useUrlDialog('DLG-811');
   const [issueRow, setIssueRow] = React.useState<number | null>(null);
   const job = query.data;
+  useCrumbLabel(job && t('company.importReport.title', { id: job.id }));
 
   const openIssue = React.useCallback(
     (issue: ImportRowIssue) => {
@@ -124,10 +139,7 @@ export function ImportReportScreen({ jobId }: { jobId: string }) {
       <DetailPage
         header={{
           eyebrow: (
-            <Link to='/company/integrations/$connectionId' params={{ connectionId: job.connectionId }} className={backLinkClass}>
-              <ArrowLeft aria-hidden className='size-4' />
-              {job.connectionName}
-            </Link>
+            <BackLink to='/company/integrations/$connectionId' params={{ connectionId: job.connectionId }}>{job.connectionName}</BackLink>
           ),
           title: t('company.importReport.title', { id: job.id }),
           status: <StatusChip machine='import' status={job.status} size='md' data-import-status={job.status} />,

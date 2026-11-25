@@ -3,12 +3,19 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAskRfqQuestionMutation, type SellerRfq } from '@/api/rfq';
+import { InfoNote } from '@/components/feedback/Notice';
+import { CountedTextarea } from '@/components/forms/CountedTextarea';
 import { Field } from '@/components/forms/FormField';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
-import { CountedTextarea, InfoNote } from '../common';
 
 const ALL = '__all__';
 

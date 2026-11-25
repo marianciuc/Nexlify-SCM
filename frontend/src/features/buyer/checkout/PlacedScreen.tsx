@@ -12,6 +12,7 @@ import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, NumberCell, StatusCell, TextCell } from '@/components/data/DataTableCells';
 import { CountdownTimer } from '@/components/domain/orders/CountdownTimer';
 import { formatWindowDay } from '@/components/domain/orders/DeliveryWindowOption';
+import { Notice } from '@/components/feedback/Notice';
 import { DetailLayout } from '@/components/layout/DetailLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Section } from '@/components/layout/Section';
@@ -24,7 +25,6 @@ import { formatDateTime, formatMoney, formatTime } from '@/lib/format';
 import { StateFrame } from '@/patterns/StateFrame';
 
 import { PayOrderDialog } from '../payment/PayOrderDialog';
-import { Notice } from '../shared/Notice';
 import { TotalsList } from '../shared/TotalsList';
 
 const columnHelper = createColumnHelper<PurchaseOrder>();
@@ -184,17 +184,17 @@ export function PlacedScreen({ groupId }: { groupId?: string }) {
     <div className='flex min-w-0 flex-col gap-6'>
       {header}
       {risk ? (
-        <Notice tone='info' title={t('buyer.placed.risk.title')} description={t('buyer.placed.risk.description', { order: risk.number })} />
+        <Notice align='center' tone='info' title={t('buyer.placed.risk.title')} description={t('buyer.placed.risk.description', { order: risk.number })} />
       ) : outOfStock ? (
-        <Notice
+        <Notice align='center'
           tone='warning'
           title={t('buyer.placed.outOfStock.title')}
           description={t('buyer.placed.outOfStock.description', { order: outOfStock.number, seller: outOfStock.seller.name })}
         />
       ) : submitted ? (
-        <Notice tone='info' title={t('buyer.placed.reserving.title')} description={t('buyer.placed.reserving.description')} />
+        <Notice align='center' tone='info' title={t('buyer.placed.reserving.title')} description={t('buyer.placed.reserving.description')} />
       ) : (
-        <Notice tone='success' title={t('buyer.placed.reserved.title')} description={t('buyer.placed.reserved.description', { deadline: formatDateTime(deadline) })} />
+        <Notice align='center' tone='success' title={t('buyer.placed.reserved.title')} description={t('buyer.placed.reserved.description', { deadline: formatDateTime(deadline) })} />
       )}
       <DataTable
         label={t('buyer.placed.title')}

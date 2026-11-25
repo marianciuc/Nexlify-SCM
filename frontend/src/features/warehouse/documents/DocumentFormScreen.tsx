@@ -1,5 +1,5 @@
-import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, Check, Lock, Save } from 'lucide-react';
+import { useNavigate } from '@tanstack/react-router';
+import { Check, Lock, Save } from 'lucide-react';
 import * as React from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -18,24 +18,21 @@ import {
   type StockDocLineInput,
   type StockDocument,
 } from '@/api/warehouse/documents';
+import { BackLink } from '@/components/navigation/BackLink';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { useUnsavedChangesGuard } from '@/components/shell/useUnsavedChangesGuard';
+import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
-import { buttonVariants } from '@/components/ui/button-variants';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/useAuthContext';
 import { DetailPage } from '@/patterns/DetailPage';
 
+import { OperationErrorBanner } from '../shared/OperationErrorBanner';
+
 import { AdditionalCostDialog } from './AdditionalCostDialog';
 import { CorrectionForm } from './CorrectionForm';
-import {
-  DocStatusChip,
-  DocumentErrorBanner,
-  DOCUMENTS_PATH,
-  NEW_DOCUMENT_PATH,
-  useDocumentError,
-} from './doc-meta';
+import { DOCUMENTS_PATH, NEW_DOCUMENT_PATH, useDocumentError } from './doc-meta';
 import { DocumentLineDialog } from './DocumentLineDialog';
 import { DEMO_SCENARIOS, emptyInput, parseDecimal } from './form-model';
 import { InternalDocumentForm } from './InternalDocumentForm';
@@ -99,10 +96,7 @@ export function DocumentFormScreen({ type, draftId, pzId }: DocumentFormScreenPr
   const draft = useStockDocumentQuery(loadId);
 
   const back = (
-    <Link to={DOCUMENTS_PATH} className={buttonVariants({ variant: 'link', className: 'h-auto self-start px-0' })}>
-      <ArrowLeft aria-hidden />
-      {t('warehouse.stockDocs.back')}
-    </Link>
+    <BackLink to={DOCUMENTS_PATH} variant='link'>{t('warehouse.stockDocs.back')}</BackLink>
   );
 
   if (loadId && !draft.data) {
@@ -219,7 +213,7 @@ function DocumentForm({ initial }: { initial: StockDocInput }) {
       <DetailPage
         header={{
           title: t(`warehouse.stockDocs.form.title.${type}`),
-          status: internal ? undefined : <DocStatusChip status='DRAFT' size='md' />,
+          status: internal ? undefined : <StatusChip machine='warehouseDocument' status='DRAFT' size='md' />,
           subtitle:
             type === 'PZK'
               ? input.refDocNo
@@ -241,7 +235,7 @@ function DocumentForm({ initial }: { initial: StockDocInput }) {
             </>
           ),
         }}
-        above={<DocumentErrorBanner error={banner} />}
+        above={<OperationErrorBanner error={banner} />}
         tabs={
           internal ? (
             <Tabs

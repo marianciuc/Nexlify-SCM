@@ -1,5 +1,21 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { CircleCheck, CircleDashed, CircleX, ClipboardList, Clock, Columns2, Eye, FastForward, Gavel, Inbox, MessagesSquare, Send, Store, TimerOff, TriangleAlert } from 'lucide-react';
+import {
+  CircleCheck,
+  CircleDashed,
+  CircleX,
+  ClipboardList,
+  Clock,
+  Columns2,
+  Eye,
+  FastForward,
+  Gavel,
+  Inbox,
+  MessagesSquare,
+  Send,
+  Store,
+  TimerOff,
+  TriangleAlert,
+} from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -23,20 +39,34 @@ import { KpiCard } from '@/components/data/KpiCard';
 import { KpiGrid } from '@/components/data/KpiGrid';
 import { CountdownTimer } from '@/components/domain/orders/CountdownTimer';
 import { OrderTimeline, type TimelineStep } from '@/components/domain/orders/OrderTimeline';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
+import { CountedTextarea } from '@/components/forms/CountedTextarea';
 import { Field } from '@/components/forms/FormField';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { BackLink, CountedTextarea, InfoNote, Notice } from '@/features/supplier/common';
-import { EMPTY_VALUE, formatDateTime, formatMoney, formatQuantity, formatTime, formatWeekdayDate } from '@/lib/format';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  EMPTY_VALUE,
+  formatDateTime,
+  formatMoney,
+  formatQuantity,
+  formatTime,
+  formatWeekdayDate,
+} from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
-import { Notice as InlineNotice } from '../shared/Notice';
 
 import { canCompare, rfqErrorCopy, rfqPageState } from './shared';
 
@@ -247,7 +277,7 @@ export function RequestDetailScreen({ requestId }: { requestId: string }) {
           )}
         </Section>
         {canCloseRfqDemo(rfq) ? (
-          <InlineNotice
+          <Notice align='center'
             tone='neutral'
             title={t('buyer.rfq.detail.demo.title')}
             description={t('buyer.rfq.detail.demo.description')}
@@ -432,7 +462,7 @@ function CancelRequestDialog({ rfq, open, onOpenChange }: { rfq: BuyerRfq; open:
       <Field label={t('buyer.rfq.cancelDialog.message')}>
         <CountedTextarea maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} />
       </Field>
-      <InlineNotice
+      <Notice align='center'
         tone='warning'
         className='items-start'
         title={t('buyer.rfq.cancelDialog.warningTitle')}

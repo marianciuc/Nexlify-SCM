@@ -4,12 +4,18 @@ import { useTranslation } from 'react-i18next';
 
 import { isApiError } from '@/api/http';
 import { useRejectRebalanceMutation } from '@/api/warehouse/rebalance';
+import { InfoNote } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms/FormField';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { InfoNote } from '@/features/supplier/common';
 import { formatQuantity } from '@/lib/format';
 
 import { useWarehouseError } from '../shared/errors';

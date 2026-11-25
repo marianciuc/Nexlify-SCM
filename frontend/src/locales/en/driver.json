@@ -1,7 +1,6 @@
 {
   "driver": {
     "nav": {
-      "today": "My trip today",
       "map": "Route map",
       "documents": "Trip documents",
       "finish": "Finish trip"
@@ -15,8 +14,7 @@
       "km": "{{km}} km",
       "loadError": "Could not load the trip.",
       "photosRequired": "Add at least 1 photo.",
-      "callTo": "Call: {{name}}",
-      "more": "More"
+      "callTo": "Call: {{name}}"
     },
     "today": {
       "title": "My trip today",
@@ -41,9 +39,7 @@
       "finishedBody": "That's all for today. Trip documents are still available.",
       "gpsTitle": "No GPS access",
       "gpsBody": "Turn on location so the dispatcher can see your trip.",
-      "started": "Trip {{number}} started",
-      "notStartedTitle": "Start the trip first",
-      "notStartedBody": "Enter the odometer reading and check the vehicle."
+      "started": "Trip {{number}} started"
     },
     "start": {
       "title": "Start trip",
@@ -84,7 +80,6 @@
       "failedTitle": "Not delivered",
       "sealLabel": "Seal number",
       "sealPlaceholder": "Enter the seal number",
-      "sealEdit": "Seal: {{number}}. Change",
       "partial": "Partial pickup",
       "scan": "Scan HU",
       "finishPickup": "Finish pickup",

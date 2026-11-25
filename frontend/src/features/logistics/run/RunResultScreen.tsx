@@ -1,6 +1,5 @@
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import {
-  ArrowLeft,
   Check,
   CircleX,
   Columns3,
@@ -17,6 +16,7 @@ import { isRunInProgress, usePlanningRunQuery } from '@/api/logistics';
 import { KpiCard } from '@/components/data/KpiCard';
 import { KpiGrid } from '@/components/data/KpiGrid';
 import { MapPanel } from '@/components/domain/logistics';
+import { BackLink } from '@/components/navigation/BackLink';
 import { useUrlDialog } from '@/components/overlays';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
@@ -65,15 +65,7 @@ export function RunResultScreen({
   const run = query.data;
   const routes = React.useMemo(() => tripsToMapRoutes(run?.trips ?? []), [run?.trips]);
 
-  const backLink = (
-    <Link
-      to='/logistics/planner'
-      className='type-body-strong inline-flex w-fit items-center gap-1.5 rounded-sm text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring'
-    >
-      <ArrowLeft aria-hidden className='size-4' />
-      {t('logistics.run.back')}
-    </Link>
-  );
+  const backLink = <BackLink to='/logistics/planner'>{t('logistics.run.back')}</BackLink>;
 
   if (query.isLoading || query.isError || !run) {
     return (

@@ -1,8 +1,9 @@
-import { CircleAlert, CircleCheck, Info, MapPin } from 'lucide-react';
+import { CircleCheck, MapPin } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useArriveMutation, type DriverStop } from '@/api/driver';
+import { Notice } from '@/components/feedback/Notice';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { formatTime } from '@/lib/format';
@@ -30,15 +31,7 @@ export function StopStatusAlert({
   const arrive = useArriveMutation();
 
   if (override) {
-    const Icon =
-      override.tone === 'danger' ? CircleAlert : override.tone === 'success' ? CircleCheck : Info;
-    return (
-      <Alert tone={override.tone}>
-        <Icon aria-hidden />
-        <AlertTitle>{override.title}</AlertTitle>
-        <AlertDescription>{override.body}</AlertDescription>
-      </Alert>
-    );
+    return <Notice tone={override.tone} title={override.title} description={override.body} />;
   }
 
   if (stop.arrivedAt) {

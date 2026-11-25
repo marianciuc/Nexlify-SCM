@@ -1,9 +1,9 @@
 import * as React from 'react';
 import type { Control, FieldPath, FieldValues } from 'react-hook-form';
 
+import { CountedTextarea } from '@/components/forms/CountedTextarea';
 import { FormField } from '@/components/forms/FormField';
 import { Textarea } from '@/components/ui/textarea';
-import { cn } from '@/lib/utils';
 
 export interface FormFieldTextareaProps<
   TFieldValues extends FieldValues = FieldValues,
@@ -49,24 +49,11 @@ export function FormFieldTextarea<
       labelClassName={labelClassName}
       render={({ field }) =>
         showCount && props.maxLength ? (
-          <CountedTextarea {...field} {...props} disabled={disabled} rows={rows} value={field.value ?? ''} />
+          <CountedTextarea {...field} {...props} maxLength={props.maxLength} disabled={disabled} rows={rows} value={field.value ?? ''} />
         ) : (
           <Textarea {...field} {...props} disabled={disabled} rows={rows} value={field.value ?? ''} />
         )
       }
     />
-  );
-}
-
-/** Textarea + live "n / max" counter; forwards the Slot props (id, aria-*) to the textarea itself. */
-function CountedTextarea({ className, ...props }: React.ComponentProps<'textarea'>) {
-  const length = String(props.value ?? '').length;
-  return (
-    <div className='relative'>
-      <Textarea {...props} className={cn('pb-6', className)} />
-      <span aria-hidden='true' className='pointer-events-none absolute right-3 bottom-1.5 type-caption text-muted-foreground tabular-nums'>
-        {length} / {props.maxLength}
-      </span>
-    </div>
   );
 }

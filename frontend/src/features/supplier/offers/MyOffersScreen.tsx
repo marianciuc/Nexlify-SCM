@@ -1,50 +1,31 @@
 import { Link, useRouter } from '@tanstack/react-router';
-import {
-  Eye,
-  FileStack,
-  Hourglass,
-  Pause,
-  PackageX,
-  Pencil,
-  Percent,
-  Play,
-  Plus,
-  Tag,
-  TrendingDown,
-  TrendingUp,
-  TriangleAlert,
-  Upload,
-} from 'lucide-react';
+import { Eye, FileStack, Hourglass, Pause, PackageX, Pencil, Percent, Play, Plus, Tag, TriangleAlert, Upload } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useChangeOfferStatusMutation, useSellerOfferSummaryQuery, useSellerOffersQuery, type SellerOffer } from '@/api/catalog';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { ActionsCell, type RowAction } from '@/components/data/DataTableCells';
+import { FacetFilter } from '@/components/data/FacetMenu';
 import { KpiCard } from '@/components/data/KpiCard';
 import { KpiGrid } from '@/components/data/KpiGrid';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { Notice } from '@/components/feedback/Notice';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
-import { formatMoney, formatNumber, formatQuantity } from '@/lib/format';
+import { daysUntil, formatMoney, formatQuantity } from '@/lib/format';
 import { ListPage } from '@/patterns/ListPage';
 
-import { daysUntil, FacetFilter, Notice } from '../common';
+
+import { MarginChip } from '../common/sales';
 
 import { PauseOfferDialog } from './PauseOfferDialog';
 
 const PAGE_SIZE = 20;
 const SOURCE_ICON = { PRICE_LIST: Tag, MARKUP_RULE: Percent, MANUAL: Pencil } as const;
-
-function MarginChip({ value }: { value: number }) {
-  const label = `${formatNumber(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
-  if (value >= 10) return <StatusChip tone='success' icon={TrendingUp} label={label} />;
-  if (value >= 5) return <StatusChip tone='warning' icon={TrendingDown} label={label} />;
-  return <StatusChip tone='danger' icon={TriangleAlert} label={label} />;
-}
 
 /** SCR-202 Moje oferty (PF-03 step 1). 84: .01 Dodaj produkt → SCR-206, .02 row → SCR-203, .03 → DLG-203, .04 → SCR-806, .05 filtr. */
 export function MyOffersScreen() {
@@ -102,7 +83,7 @@ export function MyOffersScreen() {
               <span className='type-caption truncate text-muted-foreground'>
                 {t('supplier.sales.offers.table.gtin', { gtin: o.gtin })}
                 {o.masterStatus === 'PROVISIONAL' && o.provisionalUntil
-                  ? ` · ${t('supplier.sales.offers.table.expires', { days: t('supplier.sales.common.days', { count: daysUntil(o.provisionalUntil) }) })}`
+                  ? ` · ${t('supplier.sales.offers.table.expires', { days: t('supplier.sales.common.days', { count: Math.max(0, daysUntil(o.provisionalUntil)) }) })}`
                   : ''}
               </span>
             </div>
@@ -216,7 +197,7 @@ export function MyOffersScreen() {
                 <Notice
                   tone='warning'
                   layout='banner'
-                  title={t('supplier.sales.offers.provisionalTitle', { days: t('supplier.sales.common.days', { count: daysUntil(soonest.provisionalUntil) }) })}
+                  title={t('supplier.sales.offers.provisionalTitle', { days: t('supplier.sales.common.days', { count: Math.max(0, daysUntil(soonest.provisionalUntil)) }) })}
                 >
                   {t('supplier.sales.offers.provisionalText')}
                 </Notice>

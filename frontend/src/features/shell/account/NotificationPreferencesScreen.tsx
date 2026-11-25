@@ -3,6 +3,7 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useNotificationPreferencesQuery, useSaveNotificationPreferencesMutation, type NotificationPreferences } from '@/api/account';
+import { InfoNote } from '@/components/feedback/Notice';
 import { SwitchField } from '@/components/forms/SwitchField';
 import { toast } from '@/components/overlays/toast';
 import { NotificationPreferencesMatrix } from '@/components/shell/NotificationPreferencesMatrix';
@@ -43,10 +44,7 @@ export function NotificationPreferencesScreen() {
           <SwitchField label={t('shell.preferences.sound')} checked={value.sound} onCheckedChange={(sound) => setDraft({ ...value, sound })} />
           <SwitchField label={t('shell.preferences.digest')} checked={value.dailyDigest} onCheckedChange={(dailyDigest) => setDraft({ ...value, dailyDigest })} />
         </div>
-        <p className='type-caption flex items-start gap-2 rounded-md bg-muted px-3 py-2.5 text-muted-foreground'>
-          <Lock aria-hidden className='mt-px size-4 shrink-0' />
-          {t('shell.preferences.lockedNote')}
-        </p>
+        <InfoNote icon={Lock}>{t('shell.preferences.lockedNote')}</InfoNote>
       </>
     );
 

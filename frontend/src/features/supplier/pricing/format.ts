@@ -7,14 +7,6 @@ export function periodLabel(from: string, to: string | null, t: TFunction): stri
   return to ? `${formatDate(from)} – ${formatDate(to)}` : t('supplier.sales.pricing.from', { date: formatDate(from) });
 }
 
-/** `Date` → `YYYY-MM-DD` in local time (DatePicker values → API dates). */
-export function toIsoDay(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
-
-/** `YYYY-MM-DD` → local noon `Date` (no timezone edge). */
-export const fromIsoDay = (day: string): Date => new Date(`${day.slice(0, 10)}T12:00:00`);
-
 /** "Kategoria: Chemia" / "Produkt: Folia stretch …" / "Wszystko (domyślna)". */
 export function ruleScopeLabel(
   rule: { scope: 'category' | 'product' | 'all'; target: string | null },

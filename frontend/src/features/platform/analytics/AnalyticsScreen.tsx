@@ -1,6 +1,14 @@
 import { useNavigate } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import { ArrowUpRight, Calendar, Download, Leaf, PackageCheck, Route as RouteIcon, Truck } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Calendar,
+  Download,
+  Leaf,
+  PackageCheck,
+  Route as RouteIcon,
+  Truck,
+} from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -20,15 +28,14 @@ import { ActionsCell, NumberCell, TextCell } from '@/components/data/DataTableCe
 import { FacetMenu } from '@/components/data/FacetMenu';
 import { KpiCard } from '@/components/data/KpiCard';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { Notice } from '@/components/feedback/Notice';
 import { Section } from '@/components/layout/Section';
 import { toast } from '@/components/overlays/toast';
 import { Button } from '@/components/ui/button';
-import { Notice } from '@/features/buyer/shared/Notice';
 import { downloadCsv } from '@/lib/csv';
-import { EMPTY_VALUE, formatDelta, formatMoney, formatNumber, formatPercent } from '@/lib/format';
+import { EMPTY_VALUE, formatDelta, formatMoney, formatMonth, formatMonthName, formatMonthShort, formatNumber, formatPercent } from '@/lib/format';
 import { DashboardPage } from '@/patterns';
 
-import { formatMonth, formatMonthName, formatMonthShort } from './months';
 
 const column = createColumnHelper<SellerScoreRow>();
 
@@ -152,7 +159,7 @@ export function AnalyticsScreen({ period, onPeriodChange }: { period: string; on
       }}
       above={
         k?.insufficientData ? (
-          <Notice tone='warning' title={t('admin.platformAnalytics.insufficientData')} />
+          <Notice align='center' tone='warning' title={t('admin.platformAnalytics.insufficientData')} />
         ) : null
       }
       kpiLabel={t('admin.platformAnalytics.kpi.label')}

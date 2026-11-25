@@ -2,19 +2,14 @@ import { Info, Truck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { WAREHOUSE_NAMES } from '@/api/warehouse/batches';
-import {
-  ISSUE_REASONS,
-  RECEIPT_REASONS,
-  TRANSFER_TRANSPORTS,
-  WAREHOUSE_CODES,
-  type StockDocInput,
-} from '@/api/warehouse/documents';
+import { ISSUE_REASONS, RECEIPT_REASONS, TRANSFER_TRANSPORTS, WAREHOUSE_CODES, type StockDocInput } from '@/api/warehouse/documents';
+import { InfoNote } from '@/components/feedback/Notice';
 import { DatePicker } from '@/components/forms/DatePicker';
 import { Field } from '@/components/forms/FormField';
 import { Section } from '@/components/layout/Section';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { fromIsoDay, toIsoDay } from '@/lib/format';
 
-import { fromIsoDate, toIsoDate } from './form-model';
 import { LinesSection, type LinesController } from './LinesTable';
 
 export interface InternalDocumentFormProps {
@@ -103,8 +98,8 @@ export function InternalDocumentForm({ input, update, lines }: InternalDocumentF
           <Field label={t(`warehouse.stockDocs.internal.date.${type}`)}>
             <DatePicker
               mode='single'
-              value={fromIsoDate(input.date)}
-              onChange={date => date && update({ date: toIsoDate(date) })}
+              value={input.date ? fromIsoDay(input.date) : undefined}
+              onChange={date => date && update({ date: toIsoDay(date) })}
             />
           </Field>
           {type === 'MM' ? (
@@ -131,10 +126,7 @@ export function InternalDocumentForm({ input, update, lines }: InternalDocumentF
 
       <LinesSection variant='plain' {...lines} />
 
-      <p className='type-caption flex items-start gap-2 rounded-md bg-muted px-3 py-2.5 text-muted-foreground'>
-        <NoteIcon aria-hidden className='size-4 shrink-0' />
-        {t(`warehouse.stockDocs.internal.note.${type}`)}
-      </p>
+      <InfoNote icon={NoteIcon} iconClassName='mt-0'>{t(`warehouse.stockDocs.internal.note.${type}`)}</InfoNote>
     </>
   );
 }

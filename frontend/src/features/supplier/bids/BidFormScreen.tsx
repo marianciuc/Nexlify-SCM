@@ -1,32 +1,24 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, ArrowLeftRight, Ban, RotateCcw, Save, Send, Trash2 } from 'lucide-react';
+import { ArrowLeftRight, Ban, RotateCcw, Save, Send, Trash2 } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useSellerOffersQuery, useSellerWarehousesQuery, type SellerOffer } from '@/api/catalog';
-import {
-  bidLinesValue,
-  deliveryQuoteFor,
-  fromCents,
-  parseDecimalInput,
-  toCents,
-  useSaveBidMutation,
-  useSellerBidsQuery,
-  useSellerRfqQuery,
-  type BidLinePayload,
-  type BidSubstitute,
-  type SellerBid,
-  type SellerRfq,
-} from '@/api/rfq';
+import { bidLinesValue, deliveryQuoteFor, fromCents, parseDecimalInput, toCents, useSaveBidMutation, useSellerBidsQuery, useSellerRfqQuery, type BidLinePayload, type BidSubstitute, type SellerBid, type SellerRfq } from '@/api/rfq';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell } from '@/components/data/DataTableCells';
 import { QuoteBreakdown } from '@/components/domain/orders/QuoteBreakdown';
+import { Notice } from '@/components/feedback/Notice';
+import { CountedTextarea } from '@/components/forms/CountedTextarea';
 import { DatePicker } from '@/components/forms/DatePicker';
 import { Field } from '@/components/forms/FormField';
 import { DetailLayout } from '@/components/layout/DetailLayout';
+import { KeyValueList } from '@/components/layout/KeyValueList';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
+import { useCrumbLabel } from '@/components/navigation/crumb-label';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { StatusChip } from '@/components/status/StatusChip';
@@ -34,12 +26,11 @@ import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { formatDate, formatMoney, formatNumber, formatTime, formatWeekdayDate } from '@/lib/format';
+import { apiErrorCode } from '@/lib/api-error-copy';
+import { formatDayMonth, formatMoney, formatNumber, formatTime, formatWeekdayDate } from '@/lib/format';
 import { StateFrame } from '@/patterns/StateFrame';
 
-import { apiErrorCode, backLinkClass, CountedTextarea, KeyValueList, Notice } from '../common';
 
-import { BidStatusChip } from './bid-cells';
 import { SubstituteDialog, type SubstituteTarget } from './SubstituteDialog';
 
 interface FormLine extends BidLinePayload {
@@ -229,6 +220,7 @@ export function BidFormScreen({ rfqId }: { rfqId: string }) {
   const substituteDialog = useUrlDialog('DLG-212');
 
   const rfq = rfqQuery.data;
+  useCrumbLabel(rfq?.number);
   const offers = React.useMemo(() => offersQuery.data ?? [], [offersQuery.data]);
   const bid = bidsQuery.data?.find((b) => b.rfqId === rfqId && b.status !== 'WITHDRAWN');
   const ready = Boolean(rfq && offersQuery.data && bidsQuery.data);
@@ -356,13 +348,10 @@ export function BidFormScreen({ rfqId }: { rfqId: string }) {
         <PageHeader
           type='detail'
           eyebrow={
-            <Link to='/supplier/bids/board/$rfqId' params={{ rfqId: rfq.id }} className={backLinkClass}>
-              <ArrowLeft aria-hidden className='size-4' />
-              {rfq.number}
-            </Link>
+            <BackLink to='/supplier/bids/board/$rfqId' params={{ rfqId: rfq.id }}>{rfq.number}</BackLink>
           }
           title={t('supplier.sales.bidForm.title')}
-          status={bid ? <BidStatusChip status={bid.status} size='md' /> : undefined}
+          status={bid ? <StatusChip machine='bid' status={bid.status} size='md' /> : undefined}
           meta={t('supplier.sales.bidForm.meta', { title: rfq.title, buyer: rfq.buyerName, deadline: deadlineText })}
           actions={
             <>
@@ -397,7 +386,7 @@ export function BidFormScreen({ rfqId }: { rfqId: string }) {
           </Notice>
         ) : !readOnly ? (
           <Notice tone='info' title={t('supplier.sales.bidForm.infoTitle')}>
-            {t('supplier.sales.bidForm.infoText', { deadline: `${formatDate(rfq.deadline).slice(0, 5)}, ${formatTime(rfq.deadline)}` })}
+            {t('supplier.sales.bidForm.infoText', { deadline: `${formatDayMonth(rfq.deadline)}, ${formatTime(rfq.deadline)}` })}
           </Notice>
         ) : null}
 
@@ -432,7 +421,7 @@ export function BidFormScreen({ rfqId }: { rfqId: string }) {
                 />
               ) : null}
               <Section aria-label={t('supplier.sales.bidForm.totals.label')}>
-                <KeyValueList
+                <KeyValueList density='flush'
                   items={[
                     { label: t('supplier.sales.bidForm.totals.lines'), value: formatMoney(linesValue) },
                     { label: t('supplier.sales.bidForm.totals.delivery'), value: formatMoney(delivery?.total ?? '0') },

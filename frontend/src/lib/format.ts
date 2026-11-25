@@ -175,6 +175,14 @@ export function formatKpi<T extends DecimalInput>(value: T, formatter: (v: NonNu
     return formatter(value as NonNullable<T>);
 }
 
+/** Chart axis in thousands: `12,5 k` (`0` stays `0`). */
+export const formatThousands = (value: number, options: LocaleOption = {}) =>
+    value === 0 ? '0' : `${formatNumber(value / 1000, options)} k`;
+
+/** Compact chart axis: `100 k` from 1 000 up, plain number below. */
+export const formatCompactAxis = (value: number, options: LocaleOption = {}) =>
+    Math.abs(value) >= 1000 ? `${formatNumber(Math.round(value / 1000), options)}\u00a0k` : formatNumber(value, options);
+
 // ------------------------------------------------------------------------------------------------ dates
 
 export type DateInput = Date | string | number | null | undefined;
@@ -184,6 +192,28 @@ function toDate(value: DateInput): Date | null {
     const d = value instanceof Date ? value : new Date(value);
     return Number.isNaN(d.getTime()) ? null : d;
 }
+
+const DAY_MS = 86_400_000;
+
+/** Whole days from now to `value` (ceil; negative = past; `0` for no date). */
+export function daysUntil(value: DateInput, now: Date | number = Date.now()): number {
+    const d = toDate(value);
+    return d ? Math.ceil((d.getTime() - Number(now)) / DAY_MS) : 0;
+}
+
+/** Whole days from `value` to now (floor, ≥ 0; `0` for no date). */
+export function daysSince(value: DateInput, now: Date | number = Date.now()): number {
+    const d = toDate(value);
+    return d ? Math.max(0, Math.floor((Number(now) - d.getTime()) / DAY_MS)) : 0;
+}
+
+/** `Date` → `YYYY-MM-DD` in local time (DatePicker values → API dates). */
+export function toIsoDay(date: Date): string {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+/** `YYYY-MM-DD` → `Date` at local noon (no time-zone drift around midnight). */
+export const fromIsoDay = (day: string): Date => new Date(`${day.slice(0, 10)}T12:00:00`);
 
 const dfCache = new Map<string, Intl.DateTimeFormat>();
 function df(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
@@ -205,6 +235,12 @@ function formatWith(value: DateInput, options: Intl.DateTimeFormatOptions, lng?:
 export const formatDate = (value: DateInput, {lng}: LocaleOption = {}) =>
     formatWith(value, {day: '2-digit', month: '2-digit', year: 'numeric'}, lng);
 
+/** `16.11` (day + month, tables and chips). */
+export const formatDayMonth = (value: DateInput, options: LocaleOption = {}) => {
+    const text = formatDate(value, options);
+    return text === EMPTY_VALUE ? text : text.slice(0, 5);
+};
+
 /** `pon., 16 lis 2026` */
 export const formatWeekdayDate = (value: DateInput, {lng}: LocaleOption = {}) =>
     formatWith(value, {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'}, lng);
@@ -218,6 +254,23 @@ export function formatDateTime(value: DateInput, options: LocaleOption = {}): st
     const d = toDate(value);
     return d ? `${formatDate(d, options)}, ${formatTime(d, options)}` : EMPTY_VALUE;
 }
+
+/** `2026-11` (or an ISO date) → mid-month Date (no time-zone edge at the month boundary). */
+const monthDate = (id: string) => new Date(`${id.slice(0, 7)}-15T12:00:00Z`);
+
+/** `2026-11` → `listopad 2026` (`Listopad 2026` with `capitalize`). */
+export function formatMonth(id: string, {capitalize = false, lng}: LocaleOption & {capitalize?: boolean} = {}): string {
+    const text = df(intlLocale(lng), {month: 'long', year: 'numeric'}).format(monthDate(id));
+    return capitalize ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+}
+
+/** `2026-11` → `listopad` (in sentences) or `lis` (`short`, chart axes). */
+export function formatMonthName(id: string, style: 'long' | 'short' = 'long', {lng}: LocaleOption = {}): string {
+    return df(intlLocale(lng), {month: style}).format(monthDate(id)).replace(/\.$/, '');
+}
+
+/** `2026-11` → `lis` (chart axis). */
+export const formatMonthShort = (id: string, options: LocaleOption = {}) => formatMonthName(id, 'short', options);
 
 /** Delivery window `16.11, 10:00–12:00` (en dash, no spaces). Different days: `16.11, 22:00 – 17.11, 06:00`. */
 export function formatDeliveryWindow(start: DateInput, end: DateInput, {lng}: LocaleOption = {}): string {

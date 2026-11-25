@@ -10,6 +10,7 @@ import type { ProductOffer } from '@/api/catalog/offers-types';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, NumberCell, TextCell } from '@/components/data/DataTableCells';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { DetailLayout } from '@/components/layout/DetailLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Section } from '@/components/layout/Section';
@@ -17,11 +18,10 @@ import { toast } from '@/components/overlays/toast';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
-import { formatDate, formatMoney, formatNumber, formatQuantity } from '@/lib/format';
+import { formatDayMonth, formatMoney, formatNumber, formatQuantity } from '@/lib/format';
 import { StateFrame } from '@/patterns/StateFrame';
 import { groupCartBySeller, useCartStore, type CartItem, type SellerCartGroup } from '@/service/cart/cart-store';
 
-import { HintBox, Notice } from '../shared/Notice';
 import { TotalsList } from '../shared/TotalsList';
 
 import { AddToCartDialog } from './AddToCartDialog';
@@ -152,14 +152,14 @@ export function CartScreen() {
     <div className='flex min-w-0 flex-col gap-6'>
       {header}
       {unavailable.length ? (
-        <Notice
+        <Notice align='center'
           tone='warning'
           title={t('buyer.basket.unavailable.title')}
           description={t('buyer.basket.unavailable.description', { seller: unavailable[0]!.sellerName })}
         />
       ) : null}
       {priceChanges.length ? (
-        <Notice
+        <Notice align='center'
           tone='warning'
           title={t('buyer.basket.priceChanged.title')}
           description={
@@ -203,7 +203,7 @@ export function CartScreen() {
                 <ArrowRight aria-hidden />
                 {t('buyer.basket.toCheckout')}
               </Button>
-              <HintBox>{t('buyer.basket.reservationHint')}</HintBox>
+              <InfoNote>{t('buyer.basket.reservationHint')}</InfoNote>
             </div>
           </Section>
         }
@@ -232,7 +232,7 @@ function SellerGroupSection({ group, columns }: { group: SellerCartGroup; column
       description={t('buyer.basket.sellerMeta', {
         city: group.sellerCity,
         score: formatNumber(group.sellerScore),
-        date: formatDate(group.deliveryFrom).slice(0, 5),
+        date: formatDayMonth(group.deliveryFrom),
       })}
       actions={group.sellerVerified ? <StatusChip tone='success' icon={ShieldCheck} label={t('buyer.basket.verified')} /> : null}
     >

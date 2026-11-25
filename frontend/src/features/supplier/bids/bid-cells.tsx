@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { SellerBid } from '@/api/rfq';
 import { StatusChip } from '@/components/status/StatusChip';
-import { EMPTY_VALUE, formatDate } from '@/lib/format';
+import { EMPTY_VALUE, formatDayMonth } from '@/lib/format';
 
 const HOUR = 3_600_000;
 
@@ -46,14 +46,8 @@ export function BidResultChip({ bid, deadline, counterDue }: { bid: SellerBid; d
   }
   if (bid.orderNumber) return <StatusChip tone='success' icon={PackageCheck} label={bid.orderNumber} className='font-mono' />;
   if ((bid.status === 'SUBMITTED' || bid.status === 'DRAFT' || bid.status === 'SHORTLISTED') && deadline) {
-    return <StatusChip tone='neutral' icon={Clock} label={t('supplier.sales.myBids.table.deadline', { date: formatDate(deadline).slice(0, 5) })} />;
+    return <StatusChip tone='neutral' icon={Clock} label={t('supplier.sales.myBids.table.deadline', { date: formatDayMonth(deadline) })} />;
   }
   return <StatusChip tone='muted' label={EMPTY_VALUE} />;
 }
 
-/** Bid status (81 `bid` machine); a seller-side draft is shown as "Szkic". */
-export function BidStatusChip({ status, size }: { status: SellerBid['status']; size?: 'sm' | 'md' }) {
-  const { t } = useTranslation();
-  if (status === 'DRAFT') return <StatusChip tone='neutral' label={t('status.offer.DRAFT')} size={size} />;
-  return <StatusChip machine='bid' status={status} size={size} />;
-}

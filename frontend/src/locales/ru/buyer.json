@@ -1,307 +1,5 @@
 {
   "buyer": {
-    "home": {
-      "chooseWorkspace": "Выберите рабочее пространство",
-      "platformName": "Платформа управления цепочками поставок",
-      "platformDesc": "Откройте область, соответствующую вашей роли. Доступные функции зависят от прав аккаунта.",
-      "footerNote": "После входа вы увидите только области, доступные для вашего аккаунта."
-    },
-    "pageTitle": {
-      "catalog": "Каталог товаров",
-      "catalogSubtitle": "Поиск позиций и добавление нужного количества в заказ",
-      "cart": "Корзина",
-      "cartSubtitle": "Проверьте количество, минимальную партию и стоимость перед оформлением",
-      "orders": "Заказы",
-      "ordersSubtitle": "Жизненный цикл заявок, резервирование остатков и отслеживание отгрузок для {{tenant}}",
-      "invoices": "Счета-фактуры",
-      "invoicesSubtitle": "Суммы и статусы счетов из биллинга",
-      "rfq": "Запросы цен (RFQ)",
-      "rfqSubtitle": "Тендеры на закупку и управление предложениями",
-      "contracts": "Контракты и SLA",
-      "contractsSubtitle": "Долгосрочные обязательства по объёмам закупок, фиксированные шкалы скидок и автоматический контроль штрафов SLA",
-      "claims": "Претензии и рекламации (RMA)",
-      "claimsSubtitle": "Официальные рекламации по актам расхождений, возврат брака и корректировочные фактуры (Faktura Korygująca)",
-      "settings": "Настройки закупщика",
-      "settingsSubtitle": "Параметры вашего аккаунта покупателя",
-      "checkout": "Оформление заказа",
-      "productDetail": "Карточка товара"
-    },
-    "catalog": {
-      "demoNotice": "Демонстрационные данные: остатки и цены приведены для примера.",
-      "cachedNotice": "Показаны сохранённые данные каталога. Остатки могут быть неактуальны.",
-      "searchPlaceholder": "SKU, наименование, бренд, производитель или категория",
-      "searchLabel": "Поиск товаров",
-      "clearSearch": "Очистить поиск",
-      "categoriesToggle": "Категории",
-      "categoriesHide": "Скрыть категории",
-      "moreFilters": "Фильтры",
-      "viewTable": "Таблица",
-      "viewTableTitle": "Табличный вид (B2B сравнение)",
-      "viewGrid": "Сетка",
-      "viewGridTitle": "Карточки товаров",
-      "found": "Найдено",
-      "items": "товаров",
-      "empty": {
-        "title": "Товары не найдены",
-        "description": "По вашему запросу нет совпадений. Попробуйте изменить формулировку поиска или сбросить активные фильтры.",
-        "reset": "Сбросить фильтры"
-      },
-      "category": {
-        "title": "Категории продукции",
-        "searchPlaceholder": "Поиск категории...",
-        "all": "Все категории"
-      },
-      "filters": {
-        "activeFilters": "Активные фильтры:",
-        "category": "Категория",
-        "brand": "Бренд",
-        "manufacturer": "Завод",
-        "stock": "Наличие",
-        "search": "Поиск",
-        "removeCategory": "Удалить фильтр категории",
-        "removeBrand": "Удалить фильтр бренда",
-        "removeManufacturer": "Удалить фильтр завода",
-        "removeStock": "Удалить фильтр наличия",
-        "clearSearch": "Очистить поисковый запрос",
-        "stockAll": "Любое наличие",
-        "stockIn": "В наличии",
-        "stockLow": "Мало на складе",
-        "stockOut": "Нет в наличии",
-        "stockGroupLabel": "Наличие товара"
-      },
-      "table": {
-        "caption": "Каталог товаров и условий закупки",
-        "sku": "SKU / Артикул",
-        "item": "Наименование и категория",
-        "brandMfr": "Бренд / Изготовитель",
-        "stock": "Наличие",
-        "price": "Цена нетто",
-        "moq": "MOQ",
-        "qty": "Партия",
-        "action": "Действие",
-        "leadTime": "Срок: {{days}} дн.",
-        "qtyLabel": "Количество {{name}}, минимум {{min}} {{unit}}"
-      },
-      "card": {
-        "specLink": "Спецификация и скидки от объёма →"
-      },
-      "stock": {
-        "in": "В наличии",
-        "low": "Мало",
-        "out": "Нет в наличии"
-      },
-      "errors": {
-        "noSupplier": "Для этой позиции поставщик пока не указан. Добавление в заказ недоступно.",
-        "moqBelow": "Минимальное количество для {{sku}}: {{min}} {{unit}}"
-      },
-      "actions": {
-        "addToCart": "Добавить",
-        "addToCartAria": "Добавить {{name}} в корзину",
-        "cannotAdd": "Нельзя добавить {{name}}: не указан поставщик",
-        "cannotAddTitle": "У товара не указан поставщик, добавить его в заказ нельзя",
-        "noSupplierNote": "Поставщик не указан",
-        "addedSuccess": "Добавлено в корзину: {{qty}} {{unit}} ({{name}})"
-      }
-    },
-    "orders": {
-      "title": "Заказы",
-      "subtitle": "Жизненный цикл заявок, резервирование остатков и отслеживание отгрузок для {{tenant}}",
-      "createOrder": "Создать наряд (PO)",
-      "filters": {
-        "all": "Все заказы",
-        "submitted": "Поданы",
-        "reserved": "Резерв склада",
-        "paid": "Оплачены",
-        "shipped": "В пути",
-        "completed": "Доставлены"
-      },
-      "status": {
-        "DRAFT": "Черновик",
-        "SUBMITTED": "Подан",
-        "RESERVED": "Резерв",
-        "AWAITING_PAYMENT": "Ожидает оплаты",
-        "PAID": "Оплачен",
-        "IN_PROCESSING": "В обработке",
-        "SHIPPED": "Отгружен",
-        "DELIVERED": "Доставлен",
-        "COMPLETED": "Завершён",
-        "CANCELLED_OUT_OF_STOCK": "Отменён (нет остатков)",
-        "PAYMENT_FAILED": "Ошибка оплаты",
-        "DISPUTED": "Спор",
-        "CANCELLED": "Отменён"
-      },
-      "table": {
-        "number": "Номер",
-        "customer": "Заказчик",
-        "destination": "Пункт доставки",
-        "amount": "Сумма брутто",
-        "status": "Статус",
-        "actions": "Действия",
-        "advance": "Далее",
-        "advanceTitle": "Продвинуть статус",
-        "details": "Детали"
-      },
-      "create": {
-        "title": "Создать заказ",
-        "subtitle": "Укажите адрес доставки, заказчика и позиции заявки",
-        "customerLabel": "Заказчик / Юрлицо",
-        "customerPlaceholder": "Silesia Distribution Sp. z o.o.",
-        "destinationLabel": "Пункт доставки",
-        "destinationPlaceholder": "Логистический центр (Ramp 4)",
-        "itemsTitle": "Позиции заказа ({{count}})",
-        "addItem": "Добавить позицию",
-        "itemName": "Наименование",
-        "itemSku": "Артикул",
-        "qty": "Количество",
-        "unitPrice": "Цена за ед.",
-        "lineTotal": "Сумма",
-        "removeItem": "Удалить позицию",
-        "totalLabel": "Расчётная сумма брутто:",
-        "cancel": "Отмена",
-        "submit": "Создать заказ ({{count}} поз.)",
-        "submitShort": "Создать заказ",
-        "errors": {
-          "skuRequired": "Артикул обязателен",
-          "nameRequired": "Наименование обязательно",
-          "qtyMin": "Минимум 1",
-          "priceMin": "Цена должна быть больше 0",
-          "customerRequired": "Укажите заказчика",
-          "destinationRequired": "Укажите пункт доставки",
-          "minOneItem": "Нужна хотя бы одна позиция"
-        }
-      }
-    },
-    "invoices": {
-      "netAmount": "Сумма нетто",
-      "netHint": "Без учёта НДС",
-      "vatAmount": "Выделенный НДС 23% (MPP)",
-      "vatHint": "По данным выставленных счетов",
-      "grossDebt": "Общая задолженность (Брутто)",
-      "grossHint": "Итоговая сумма к расчёту",
-      "issuedInvoices": "Выставленные счета (Faktury VAT)",
-      "empty": "Счетов пока нет",
-      "paid": "Оплачен",
-      "unpaid": "К оплате",
-      "overdue": "Просрочен",
-      "unknown": "Неизвестно",
-      "table": {
-        "number": "Номер фактуры",
-        "buyer": "Покупатель и NIP",
-        "net": "Нетто",
-        "vat": "НДС (23%)",
-        "gross": "Брутто",
-        "dueDate": "Срок оплаты",
-        "status": "Статус"
-      }
-    },
-    "invoiceDetail": {
-      "backToInvoices": "К счетам",
-      "orderRef": "Заказ {{number}}",
-      "loading": "Загружаем счёт…",
-      "error": "Не удалось загрузить счёт. Попробуйте обновить страницу.",
-      "notFound": "Счёт не найден. Вернитесь к реестру и выберите доступный счёт.",
-      "print": "Печать / сохранить PDF",
-      "unpaidNotice": "Онлайн-оплата пока недоступна. Статус счёта изменится после подтверждения платёжной системой.",
-      "detailsTitle": "Данные счёта",
-      "buyer": "Покупатель",
-      "buyerNip": "NIP покупателя",
-      "issueDate": "Выставлен",
-      "dueDate": "Срок оплаты",
-      "amountsTitle": "Суммы",
-      "amount": "Сумма",
-      "net": "Сумма без НДС",
-      "vat": "НДС (23%)",
-      "gross": "Итого"
-    },
-    "settings": {
-      "title": "Профиль организации",
-      "subtitle": "Реквизиты юрлица (NIP), торговый кредит и уведомления о доставке.",
-      "identityTitle": "Юридические реквизиты и налоговые данные",
-      "companyName": "Юридическое наименование компании",
-      "nip": "Налоговый номер (NIP)",
-      "krs": "Номер в судебном реестре (KRS)",
-      "city": "Город юридической регистрации",
-      "notificationsTitle": "Уведомления об отгрузках и логистике",
-      "wsLabel": "Онлайн-уведомления трекинга через WebSockets",
-      "wsDesc": "Оповещение в реальном времени при приближении автопоезда к терминалу разгрузки (<10 км).",
-      "emailLabel": "Автоматическая отправка фактур VAT и e-CMR",
-      "emailDesc": "Электронная рассылка фактур и накладных в бухгалтерию сразу после отправки.",
-      "save": "Сохранить настройки",
-      "savedToast": "Настройки организации и параметры доставки успешно сохранены!",
-      "validation": {
-        "companyName": "Укажите наименование компании",
-        "nip": "Укажите корректный 10-значный NIP",
-        "krs": "Укажите номер KRS",
-        "city": "Укажите город"
-      },
-      "kyc": {
-        "verified": "Верифицировано",
-        "pending": "Ожидает аудит",
-        "rejected": "Отклонено",
-        "verifiedDesc": "NIP {{nip}} верифицирован в реестре Минфина (GUS / REGON).",
-        "pendingTitle": "Заявка KYC на аудите комплаенс",
-        "pendingDesc": "Регистрационные данные поданы и ожидают решения комплаенс-офицера платформы.",
-        "rejectedTitle": "Верификация KYC требует уточнения данных",
-        "rejectedReason": "Причина: {{reason}}",
-        "rejectedDefault": "Несоответствие банковского счета Белому списку Минфина.",
-        "creditLimit": "Активный лимит:",
-        "requestIncrease": "Запросить повышение лимита",
-        "resubmit": "Подать исправленное досье"
-      }
-    },
-    "contracts": {
-      "demoNotice": "Демонстрационные данные соглашений. Действия по созданию и скачиванию договоров пока недоступны.",
-      "print": "Печать",
-      "volumeProgress": "Прогресс исполнения объёмных обязательств (цель: {{target}} {{unit}})",
-      "units": "шт.",
-      "discount": "Согласованная скидка",
-      "discountOf": "от прайса",
-      "slaLeadTime": "Гарантия SLA (lead time)",
-      "leadTimeMax": "До {{days}} раб. дней",
-      "slaPenalty": "Неустойка SLA",
-      "penaltyPerDay": "{{percent}}% авто-кредит/день задержки",
-      "validity": "Срок действия",
-      "status": {
-        "active": "Активен",
-        "pendingRenewal": "Требует продления",
-        "completed": "Завершён"
-      }
-    },
-    "claims": {
-      "reportCta": "Заявить расхождение (RMA)",
-      "modalTitle": "Оформление акта рекламации (RMA)",
-      "modalDesc": "Подача официального акта о расхождении по качеству или количеству. Уведомление будет направлено поставщику с переводом заказа в арбитраж.",
-      "settlementUnderReview": "На рассмотрении (ожидание Faktura Koryguująca)",
-      "submitSuccess": "Акт рекламации подан",
-      "submit": "Подать рекламацию (RMA)",
-      "reasons": {
-        "DAMAGED_CARGO": "Повреждение груза / бой упаковки при разгрузке",
-        "MISSING_QUANTITY": "Недостача / нехватка мест по накладной WZ",
-        "QUALITY_DEFECT": "Производственный брак / несоответствие спецификации",
-        "WRONG_ITEM": "Пересортица / несоответствие артикула (SKU)"
-      },
-      "form": {
-        "orderLabel": "Заказ на закупку (PO)",
-        "reasonLabel": "Категория расхождения",
-        "amountLabel": "Требуемая компенсация (PLN)",
-        "notesLabel": "Детальное описание и доказательства",
-        "notesPlaceholder": "Опишите повреждения упаковки, сорванные пломбы, нехватку паллет или фотофиксацию при разгрузке..."
-      },
-      "table": {
-        "claimNumber": "Акт RMA №",
-        "orderNumber": "Заказ PO",
-        "supplier": "Поставщик",
-        "reason": "Суть расхождения",
-        "amount": "Сумма компенсации",
-        "date": "Дата акта",
-        "status": "Статус",
-        "settlement": "Решение"
-      },
-      "status": {
-        "approved": "Кредит-нота утверждена",
-        "underReview": "На рассмотрении"
-      }
-    },
     "menu": {
       "dashboard": "Dashboard",
       "catalog": "Catalog",
@@ -311,7 +9,6 @@
       "invoices": "Invoices",
       "claims": "Disputes",
       "contracts": "Price agreements",
-      "settings": "Settings",
       "finance": "Finance",
       "priceHistory": "Price history"
     },
@@ -1268,12 +965,6 @@
           "MATCHED": "Row {{row}}.",
           "DESCRIPTIVE": "Row {{row}}."
         },
-        "status": {
-          "MATCHED": "Matched",
-          "DESCRIPTIVE": "Descriptive",
-          "NO_QUANTITY": "No quantity",
-          "NO_NAME": "No name"
-        },
         "table": {
           "label": "Import preview",
           "row": "Row",
@@ -1317,12 +1008,6 @@
           "view": "View: {{value}}",
           "viewAll": "All",
           "viewInvited": "Invited"
-        },
-        "state": {
-          "INVITED": "Invited",
-          "CATEGORY": "From category",
-          "OUT": "Out of reach",
-          "BELOW": "Below threshold {{min}}"
         },
         "table": {
           "label": "Sellers",
@@ -1848,13 +1533,10 @@
         "overdue": "Overdue invoice",
         "rfq": "RFQ — award",
         "confirm": "Confirm receipt",
-        "pay": "Pay order",
         "rfqMeta": "{{number}} · {{bids}}",
         "confirmMeta": "{{number}} · delivered {{date}}",
-        "payMeta": "{{number}} · {{seller}} · {{amount}}",
         "decision": "To decide",
         "until": "By {{date}}",
-        "payUntil": "by {{time}}",
         "days_one": "{{count}} day",
         "days_few": "{{count}} days",
         "days_many": "{{count}} days",
@@ -1912,8 +1594,7 @@
         "status": "Status",
         "gross": "Gross",
         "paid": "Paid",
-        "delivery": "Delivery",
-        "eta": "ETA {{time}}"
+        "delivery": "Delivery"
       },
       "actions": {
         "open": "Open",
@@ -2140,7 +1821,6 @@
         "resolution": "Resolution",
         "updated": "Updated"
       },
-      "reasonValue": "{{reason}} · {{quantity}} {{unit}}",
       "actions": {
         "open": "Open",
         "order": "Order"
@@ -2233,8 +1913,7 @@
         "photos": "Photos (optional)",
         "submit": "Add comment",
         "min": "Enter at least 5 characters.",
-        "toast": "Comment added",
-        "closed": "The dispute is resolved — new comments are disabled."
+        "toast": "Comment added"
       }
     },
     "agreements": {

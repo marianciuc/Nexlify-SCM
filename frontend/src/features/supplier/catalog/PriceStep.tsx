@@ -4,15 +4,24 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { marginPct, parseDecimalInput } from '@/api/rfq';
-import { MARGIN_MINIMUM, marginBlocksSave, MarginMeter } from '@/components/domain/orders/MarginMeter';
-import { TierPriceTableField, validateTiers, type PriceTier } from '@/components/domain/orders/TierPriceTable';
+import {
+  MARGIN_MINIMUM,
+  marginBlocksSave,
+  MarginMeter,
+} from '@/components/domain/orders/MarginMeter';
+import {
+  TierPriceTableField,
+  validateTiers,
+  type PriceTier,
+} from '@/components/domain/orders/TierPriceTable';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms/FormField';
 import { RadioCard, RadioCardGroup } from '@/components/forms/RadioCard';
+import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
 import { Input } from '@/components/ui/input';
 import { formatNumber } from '@/lib/format';
 
-import { InfoNote, KeyValueList, Notice } from '../common';
 
 import { CatalogWizardPage, useCatalogWizard } from './wizard-context';
 
@@ -105,7 +114,7 @@ export function PriceStep() {
           <Section title={t('supplier.sales.priceStep.margin')}>
             <div className='flex flex-col gap-4'>
               <MarginMeter percent={baseMargin ?? 0} className='max-w-none' />
-              <KeyValueList
+              <KeyValueList density='flush'
                 items={[
                   { label: t('supplier.sales.priceStep.marginBase'), value: baseMargin === null ? '—' : pct(baseMargin) },
                   { label: t('supplier.sales.priceStep.marginTop'), value: topMargin === null ? '—' : pct(topMargin) },

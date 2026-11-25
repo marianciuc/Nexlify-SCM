@@ -12,6 +12,7 @@ import type { CategoryAttribute } from '@/api/platform/catalog-admin-types';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, TextCell } from '@/components/data/DataTableCells';
+import { IconList, IconListItem } from '@/components/data/IconList';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { LoadingState } from '@/components/feedback/LoadingState';
 import { Section } from '@/components/layout/Section';
@@ -21,7 +22,6 @@ import { Button } from '@/components/ui/button';
 import { EMPTY_VALUE, formatNumber } from '@/lib/format';
 import { DetailPage } from '@/patterns';
 
-import { IconList, IconListItem } from '../../finance/common';
 
 import { AttributeDialog } from './AttributeDialog';
 import { RequirementChip } from './common';

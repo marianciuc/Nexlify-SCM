@@ -1,172 +1,589 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-async function signInAs(page: import('@playwright/test').Page, role: string) {
-  await page.addInitScript((roles) => {
-    localStorage.setItem('access_token', 'e2e-local-token');
-    localStorage.setItem('user_data', JSON.stringify({
-      id: 'e2e-user', email: 'e2e@example.test', firstName: 'Test', lastName: 'User', roles,
-    }));
-  }, [role]);
+import {
+  content,
+  expectSameDocument,
+  menuLink,
+  navigate,
+  openRow,
+  row,
+  startDemo,
+  switchPersona,
+  takePhoto,
+  uploadPdf,
+} from './helpers';
+
+/**
+ * Prototype flows (vault 80-Design/84 §3, Figma page "Prototype") end to end in fixture mode
+ * (`VITE_FIXTURES=true`), Polish UI. Each test is one browser context: personas switch through the DemoRoleBar
+ * and screens open with client-side navigation, so the in-memory fixture store carries state across roles.
+ *
+ * Cross-role hand-offs that the fixtures do not wire yet are documented as `test.fixme` at the bottom.
+ */
+
+// Multi-persona flows with simulated fixture latency: well above the 30 s default.
+test.describe.configure({ timeout: 120_000 });
+
+const FOLIA = 'Folia stretch 23 µm, 500 mm, 2,4 kg';
+/** The next purchase-order number in the fixtures — the demo order of the Figma prototype. */
+const NEW_ORDER = 'ZAM/2026/11/0142';
+const NEW_ORDER_PATH = `/buyer/orders/${encodeURIComponent(NEW_ORDER)}`;
+
+// ---------- shared steps ----------
+
+/** SCR-102 → DLG-101 → SCR-104: 400 szt. of stretch film (MOQ tier 17,20 zł) in the cart. */
+async function addFoliaToCart(page: Page): Promise<void> {
+  await page.getByRole('button', { name: `Dodaj do koszyka — ${FOLIA}` }).click();
+  const dialog = page.getByRole('dialog', { name: 'Dodaj do koszyka' });
+  await expect(dialog.getByRole('spinbutton', { name: 'Ilość (szt.)' })).toHaveValue('400');
+  await expect(dialog).toContainText('6 880,00 zł');
+  await dialog.getByRole('button', { name: 'Dodaj do koszyka' }).click();
+  await expect(page.getByRole('link', { name: 'Koszyk (1)' })).toBeVisible();
 }
 
-test('demo sign-in takes a supplier to the supplier workspace', async ({ page }) => {
-  await page.goto('/auth/login');
-  await page.locator('input[type="email"]').fill('supplier@example.test');
-  await page.locator('input[type="password"]').fill('admin');
-  await page.locator('form button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/supplier\/dashboard/);
+/** SCR-105 Złóż zamówienia → SCR-106: one order for ChemPol. */
+async function placeOrder(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Złóż zamówienia' }).click();
+  await expect(page.getByRole('heading', { name: 'Zamówienia złożone', level: 1 })).toBeVisible();
+  await expect(row(page, NEW_ORDER)).toContainText('ChemPol S.A.');
+}
+
+/** Buyer checkout of the demo order; `scenario` is the fixture scenario of the checkout screen (PF-09). */
+async function buyerCheckout(page: Page, scenario?: 'riskReview'): Promise<void> {
+  await addFoliaToCart(page);
+  if (scenario) {
+    await navigate(page, `/buyer/checkout?scenario=${scenario}`);
+  } else {
+    await page.getByRole('link', { name: 'Koszyk (1)' }).click();
+    await expect(row(page.getByRole('table', { name: 'ChemPol S.A.' }), FOLIA)).toContainText('6 880,00 zł');
+    await page.getByRole('button', { name: 'Przejdź do zamówienia' }).click();
+  }
+  await expect(page.getByRole('heading', { name: 'Zamówienie', level: 1 })).toBeVisible();
+  await placeOrder(page);
+}
+
+// ---------- PF-01 ----------
+
+test('PF-01 golden path: KYB approval → order → payment → fulfilment → planning → delivery → receipt', async ({ page }) => {
+  test.setTimeout(240_000);
+
+  // VER · SCR-711 → SCR-712 → DLG-712: approve the buyer company.
+  await startDemo(page, 'Weryfikacja');
+  await menuLink(page, 'Weryfikacja KYB').click();
+  const kybTable = page.getByRole('table', { name: 'Wnioski o weryfikację firm' });
+  await expect(row(kybTable, 'Hurtownia Bracia Nowak')).toContainText('W weryfikacji');
+  await openRow(kybTable, 'Hurtownia Bracia Nowak');
+  await expect(page.getByRole('heading', { name: 'Hurtownia Bracia Nowak sp. j.', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: /^Zatwierdź/ }).click();
+  const approveKyb = page.getByRole('dialog', { name: 'Zatwierdzić Hurtownia Bracia Nowak?' });
+  await expect(approveKyb.getByRole('checkbox', { name: 'Zakupy (BUY)' })).toBeChecked();
+  await approveKyb.getByRole('button', { name: 'Zatwierdź', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/verification$/);
+  await expect(row(kybTable, 'Hurtownia Bracia Nowak')).toContainText('Zweryfikowana');
+
+  // BUY · SCR-102 → DLG-101 → SCR-104 → SCR-105 (DLG-102) → SCR-106.
+  await switchPersona(page, 'Zakupy');
+  await expect(page.getByRole('heading', { name: 'Katalog produktów', level: 1 })).toBeVisible();
+  await addFoliaToCart(page);
+  await page.getByRole('link', { name: 'Koszyk (1)' }).click();
+  await page.getByRole('button', { name: 'Przejdź do zamówienia' }).click();
+  await page.getByRole('button', { name: 'Szczegóły kosztu dostawy' }).click();
+  const deliveryCost = page.getByRole('dialog', { name: 'Koszt dostawy — szczegóły' });
+  await expect(deliveryCost).toContainText('80,00 zł');
+  await deliveryCost.getByRole('button', { name: 'Zamknij' }).click();
+  await expect(page.getByRole('complementary', { name: 'Podsumowanie' })).toContainText('8 560,80 zł');
+  await placeOrder(page);
+  await expect(row(page, NEW_ORDER)).toContainText('Zarezerwowane');
+
+  // DLG-108 → SCR-111 Stripe (test) → SCR-112 → SCR-108.
+  await page.getByRole('button', { name: 'Opłać teraz' }).click();
+  const pay = page.getByRole('dialog', { name: 'Opłać zamówienie' });
+  await expect(pay.getByRole('radio', { name: /^Całość 8 560,80 zł/ })).toBeChecked();
+  await pay.getByRole('button', { name: 'Przejdź do płatności' }).click();
+  const stripe = page.getByRole('form', { name: 'Płatność Stripe (tryb testowy)' });
+  await expect(stripe).toContainText(NEW_ORDER);
+  await stripe.getByRole('button', { name: 'Zapłać', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Płatność przyjęta', level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(content(page)).toContainText('Opłacona');
+  await page.getByRole('button', { name: 'Przejdź do zamówienia' }).click();
+  await expect(page.getByRole('heading', { name: NEW_ORDER, level: 1 })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Zamówienie opłacone' })).toBeVisible();
+
+  // SAL · OrderPaid → SCR-214: the seller sees the paid order with its FEFO reservation.
+  await switchPersona(page, 'Sprzedaż');
+  await menuLink(page, 'Zamówienia').click();
+  const salesOrders = page.getByRole('table', { name: 'Zamówienia sprzedaży' });
+  await expect(row(salesOrders, NEW_ORDER)).toContainText('Do kompletacji');
+  await openRow(salesOrders, NEW_ORDER);
+  await expect(page.getByRole('heading', { name: NEW_ORDER, level: 1 })).toBeVisible();
+  await expect(row(page.getByRole('table', { name: 'Pozycje' }), FOLIA)).toContainText('F-2611-07 · 400');
+  await expect(page.getByRole('link', { name: 'Realizuj (kompletacja)' })).toBeVisible();
+
+  // WOP · SCR-316 → SCR-317 → DLG-314: pick, pack one HU, ready for planning.
+  await switchPersona(page, 'Magazyn');
+  await menuLink(page, 'Wydania WZ').click();
+  await expect(page.getByRole('heading', { name: 'Do realizacji', level: 1 })).toBeVisible();
+  await openRow(page.getByRole('table', { name: 'Zamówienia do realizacji' }), NEW_ORDER);
+  await expect(page.getByRole('heading', { name: `Kompletacja ${NEW_ORDER}`, level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Gotowe do odbioru' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Potwierdź pobranie (skan)' }).click();
+  const pickDialog = page.getByRole('dialog', { name: 'Potwierdź pobranie' });
+  const pickButtons = pickDialog.getByRole('button', { name: 'Pobierz' });
+  await expect(pickButtons).toHaveCount(3);
+  for (let left = 3; left > 0; left--) {
+    await pickButtons.first().click();
+    await expect(pickButtons).toHaveCount(left - 1);
+  }
+  await expect(pickDialog).toContainText('Wszystkie pozycje pobrane.');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('complementary', { name: 'Podsumowanie' })).toContainText('3 z 3 pobrane');
+  await page.getByRole('button', { name: 'Utwórz jednostkę (HU)' }).click();
+  await expect(page.getByRole('table', { name: 'Jednostki (HU)' })).toContainText('Paleta EUR');
+  await page.getByRole('button', { name: 'Gotowe do odbioru' }).click();
+  await page
+    .getByRole('dialog', { name: 'Potwierdzić gotowość do odbioru?' })
+    .getByRole('button', { name: 'Potwierdź', exact: true })
+    .click();
+  await expect(page.getByRole('status').filter({ hasText: 'READY_FOR_PLANNING' })).toBeVisible();
+  await page.getByRole('link', { name: 'Do realizacji' }).click();
+  await page.getByRole('tab', { name: /^Gotowe/ }).click();
+  await expect(row(page.getByRole('table', { name: 'Zamówienia do realizacji' }), NEW_ORDER)).toContainText(
+    'Gotowe do planowania'
+  );
+
+  // PLN · SCR-402 → SCR-403 → DLG-403.
+  await switchPersona(page, 'Logistyka');
+  await expect(page.getByRole('heading', { name: 'Planowanie tras', level: 1 })).toBeVisible();
+  await expect(row(page, 'DST/2026/11/0087')).toContainText('ChemPol S.A. → Hurtownia Bracia Nowak');
+  await page.getByRole('button', { name: 'Uruchom planowanie' }).click();
+  await expect(page.getByRole('heading', { name: /^Wynik planowania #\d+$/, level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Zatwierdź plan' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('list', { name: 'Kursy planu' })).toContainText('TR-0412');
+  await page.getByRole('button', { name: 'Zatwierdź plan' }).click();
+  const approvePlan = page.getByRole('dialog', { name: /^Zatwierdzić plan #\d+\?$/ });
+  await expect(approvePlan).toContainText('Powstaną 4 kursy');
+  await approvePlan.getByRole('button', { name: 'Zatwierdź', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Plan zatwierdzony' })).toBeVisible();
+
+  // DRV · SCR-501 → SCR-502 (pickup) → SCR-501 → SCR-504 → SCR-505 (PoD).
+  await switchPersona(page, 'Kierowca');
+  await expect(page.getByRole('heading', { name: 'Kurs TR-0412', level: 1 })).toBeVisible();
+  const stops = page.getByRole('region', { name: 'Przystanki' });
+  await expect(stops).toContainText('0 z 5 ukończonych');
+  await page.getByRole('button', { name: 'Rozpocznij kurs' }).click();
+  await page.getByRole('dialog', { name: 'Rozpocznij kurs' }).getByRole('button', { name: 'Rozpocznij', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Odbiór · SZC1', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Jestem na miejscu' }).click();
+  await page.getByRole('button', { name: 'Skanuj HU' }).click();
+  // The scanner progress bar has no aria-valuenow (see report) — the header subtitle carries the count.
+  const scanned = page.getByRole('banner');
+  await expect(scanned).toContainText('Odbiór · SZC1 · 7 z 9');
+  await page.getByRole('button', { name: 'Symuluj skan (demo)' }).click();
+  await expect(scanned).toContainText('Odbiór · SZC1 · 8 z 9');
+  await page.getByRole('button', { name: 'Symuluj skan (demo)' }).click();
+  await expect(scanned).toContainText('Odbiór · SZC1 · 9 z 9');
+  await page.getByRole('button', { name: 'Gotowe', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Zeskanowano 9 z 9' })).toBeVisible();
+  await page.getByRole('button', { name: 'Numer plomby' }).click();
+  const seal = page.getByRole('dialog', { name: 'Plomba' });
+  await takePhoto(page, seal);
+  await seal.getByRole('button', { name: 'Zapisz plombę' }).click();
+  await expect(page.getByRole('button', { name: 'Numer plomby' })).toContainText('PL-2026-118842');
+  await page.getByRole('button', { name: 'Zakończ odbiór' }).click();
+  await expect(stops).toContainText('1 z 5 ukończonych');
+  await expect(stops.getByRole('button', { name: /^Przystanek 1 .*Załadowano/ })).toBeVisible();
+
+  await stops.getByRole('button', { name: /^Przystanek 3 Hurtownia Bracia Nowak/ }).click();
+  await expect(page.getByRole('heading', { name: 'Dostawa · Hurtownia Bracia Nowak', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Jestem na miejscu' }).click();
+  await page.getByRole('button', { name: 'Skanuj HU' }).click();
+  await expect(scanned).toContainText('0 z 2');
+  await page.getByRole('button', { name: 'Symuluj skan (demo)' }).click();
+  await expect(scanned).toContainText('1 z 2');
+  await page.getByRole('button', { name: 'Symuluj skan (demo)' }).click();
+  await expect(scanned).toContainText('2 z 2');
+  await page.getByRole('button', { name: 'Gotowe', exact: true }).click();
+  await page.getByRole('button', { name: 'Potwierdzenie doręczenia' }).click();
+  await expect(page.getByRole('heading', { name: 'Potwierdzenie doręczenia', level: 1 })).toBeVisible();
+  await page.getByRole('textbox', { name: 'Imię i nazwisko odbiorcy' }).fill('Jan Nowak');
+  // Keyboard alternative of the signature pad (visible on focus).
+  await page.getByRole('button', { name: 'Podpisz wpisanym imieniem' }).focus();
+  await page.keyboard.press('Enter');
+  await takePhoto(page, content(page));
+  await page.getByRole('button', { name: 'Zatwierdź doręczenie' }).click();
+  await expect(stops).toContainText('2 z 5 ukończonych');
+  await expect(stops.getByRole('button', { name: /^Przystanek 3 Hurtownia Bracia Nowak.*Doręczone/ })).toBeVisible();
+
+  // BUY · ShipmentDelivered → SCR-108 → DLG-105. Fulfilment, planning and the driver run on their own seeds
+  // (see the fixme tests below), so the buyer order advances with the demo control of SCR-108.
+  await switchPersona(page, 'Zakupy');
+  await navigate(page, NEW_ORDER_PATH);
+  await expect(page.getByRole('heading', { name: NEW_ORDER, level: 1 })).toBeVisible();
+  const header = content(page);
+  for (const next of ['W realizacji', 'W drodze', 'Doręczone']) {
+    await page.getByRole('button', { name: 'Symuluj następny etap' }).click();
+    await expect(header.getByText(next, { exact: true }).first()).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Potwierdź odbiór' }).click();
+  const receipt = page.getByRole('alertdialog', { name: `Potwierdzić odbiór ${NEW_ORDER}?` });
+  await receipt.getByRole('button', { name: 'Potwierdzam odbiór' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Zamówienie zakończone' })).toBeVisible();
+  await expect(header.getByText('Zakończone', { exact: true }).first()).toBeVisible();
+  await expectSameDocument(page);
 });
 
-test('route planner reports API failure and shows real calculated metrics on success', async ({ page }) => {
-  await signInAs(page, 'CARRIER');
-  await page.route('**/routes/calculate**', (route) => route.fulfill({
-    status: 503,
-    contentType: 'application/json',
-    body: JSON.stringify({ message: 'Service unavailable' }),
-  }));
-  await page.goto('/logistics/routes/planner');
-  await page.getByLabel('Откуда', { exact: true }).fill('Warszawa DC');
-  await page.getByLabel('Куда', { exact: true }).fill('Gdańsk Port');
-  await page.getByRole('button', { name: 'Рассчитать маршрут' }).click();
-  await expect(page.getByRole('alert')).toContainText('Не удалось рассчитать маршрут');
+// ---------- PF-02 ----------
 
-  await page.unroute('**/routes/calculate**');
-  await page.route('**/routes/calculate**', (route) => route.fulfill({
-    status: 200,
-    contentType: 'application/json',
-    body: JSON.stringify({ distanceKm: 120.5, timeMinutes: 105, estimatedCostPln: 640, co2EmissionsKg: 22.4 }),
-  }));
-  await page.getByRole('button', { name: 'Рассчитать маршрут' }).click();
-  await expect(page.getByRole('region', { name: 'Результат расчёта' })).toContainText('120,5 км');
-  await expect(page.getByRole('region', { name: 'Результат расчёта' })).toContainText('640 PLN');
+test('PF-02 RFQ: wizard → publish → seller bid → compare → counter → seller answer → award → order', async ({ page }) => {
+  test.setTimeout(180_000);
+  // Seller lists cache for 30 s and buyer mutations invalidate only the buyer tenant's keys: the fake clock lets
+  // the test skip that window instead of waiting (see report — stale seller view after a buyer action).
+  await page.clock.install();
+  await startDemo(page, 'Zakupy');
+  const title = 'Folia stretch — test e2e';
+
+  // BUY · SCR-113 → SCR-114…117 → SCR-118.
+  await navigate(page, '/buyer/requests');
+  await page.getByRole('link', { name: 'Nowe zapytanie' }).click();
+  await page.getByRole('textbox', { name: 'Nazwa zapytania (wymagane)' }).fill(title);
+  await page.getByRole('button', { name: 'Termin składania ofert (wymagane)' }).click();
+  const calendar = page.getByRole('dialog');
+  await calendar.getByRole('button', { name: 'Przejdź do następnego miesiąca' }).click();
+  await calendar.getByRole('gridcell').getByRole('button', { name: /, 15 / }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Dalej: pozycje' }).click();
+
+  await page.getByRole('button', { name: 'Dodaj z katalogu' }).click();
+  const fromCatalog = page.getByRole('dialog', { name: 'Dodaj z katalogu' });
+  await fromCatalog.getByRole('option', { name: new RegExp(`^${FOLIA}`) }).click();
+  await fromCatalog.getByRole('spinbutton', { name: 'Ilość (szt.)' }).fill('800');
+  await fromCatalog.getByRole('textbox', { name: 'Cena docelowa netto' }).fill('17,00');
+  await fromCatalog.getByRole('button', { name: 'Dodaj pozycję' }).click();
+  await expect(row(page.getByRole('table', { name: 'Pozycje zapytania' }), FOLIA)).toContainText('800 szt.');
+  await page.getByRole('button', { name: 'Dalej: sprzedawcy' }).click();
+  await expect(row(page.getByRole('table', { name: 'Sprzedawcy' }), 'ChemPol S.A.')).toContainText('Z kategorii');
+  await page.getByRole('button', { name: 'Dalej: podsumowanie' }).click();
+  await expect(page.getByRole('heading', { name: 'Podsumowanie zapytania', level: 1 })).toBeVisible();
+  await expect(content(page)).toContainText('13 600,00 zł');
+  await page.getByRole('button', { name: 'Opublikuj zapytanie' }).click();
+  await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Zapytanie opublikowane' })).toBeVisible();
+  const rfqNumber = (await content(page).getByText(/ZO\/2026\/\d{2}\/\d{4}/).first().innerText()).match(
+    /ZO\/2026\/\d{2}\/\d{4}/
+  )![0];
+
+  // SAL · RfqPublished → SCR-217 → SCR-218 → SCR-219 → SCR-220.
+  await switchPersona(page, 'Sprzedaż');
+  await menuLink(page, 'Przetargi').click();
+  await openRow(page.getByRole('table', { name: 'Zapytania ofertowe dla mnie' }), title);
+  await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Złóż ofertę' }).click();
+  await page.getByRole('textbox', { name: `Cena netto — ${FOLIA}` }).fill('16,90');
+  await expect(page.getByRole('complementary', { name: 'Podsumowanie oferty' })).toContainText('13 904,00 zł');
+  await page.getByRole('button', { name: 'Wyślij ofertę' }).click();
+  const myBids = page.getByRole('table', { name: 'Moje oferty w zapytaniach' });
+  await expect(row(myBids, title)).toContainText('Złożona');
+  await expect(row(myBids, title)).toContainText('13 904,00 zł');
+
+  // BUY · SCR-118 (demo: close bidding) → SCR-119 → DLG-115.
+  await switchPersona(page, 'Zakupy');
+  await navigate(page, '/buyer/requests');
+  await openRow(page.getByRole('table', { name: 'Zapytania ofertowe' }), title);
+  await page.getByRole('button', { name: 'Zakończ zbieranie ofert' }).click();
+  await page.getByRole('button', { name: 'Porównaj oferty' }).click();
+  await expect(page.getByRole('heading', { name: 'Porównanie ofert', level: 1 })).toBeVisible();
+  const grid = page.getByRole('grid', { name: `Porównanie ofert — ${title}` });
+  await expect(grid.getByRole('gridcell', { name: /^16,90 zł — najlepsza oferta w wierszu/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Kontrpropozycja' }).click();
+  const counter = page.getByRole('dialog', { name: 'Kontrpropozycja dla ChemPol S.A.' });
+  await counter.getByRole('textbox', { name: `Twoja cena — ${FOLIA}` }).fill('16,50');
+  await counter.getByRole('button', { name: 'Wyślij kontrpropozycję' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Negocjacje z ChemPol S.A.' })).toContainText('16,50 zł');
+
+  // SAL · CounterOffered → SCR-221 → SCR-220.
+  await page.clock.fastForward('00:31');
+  await switchPersona(page, 'Sprzedaż');
+  await navigate(page, '/supplier/bids');
+  await expect(row(myBids, title)).toContainText('Kontrpropozycja');
+  await page
+    .getByRole('status')
+    .filter({ hasText: 'Folia stretch: 16,50 zł zamiast 16,90 zł' })
+    .getByRole('link', { name: 'Odpowiedz na kontrpropozycję' })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Odpowiedź na kontrpropozycję', level: 1 })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: `Odpowiedź — ${FOLIA}` })).toContainText('Przyjmij');
+  await page.getByRole('button', { name: 'Wyślij odpowiedź' }).click();
+  await expect(row(myBids, title)).toContainText('13 584,00 zł');
+
+  // BUY · SCR-119 → SCR-120 → DLG-117 → SCR-121 → SCR-108.
+  await switchPersona(page, 'Zakupy');
+  await navigate(page, '/buyer/requests');
+  await openRow(page.getByRole('table', { name: 'Zapytania ofertowe' }), title);
+  await expect(page.getByRole('region', { name: 'Oferty' }).getByRole('listitem').filter({ hasText: 'ChemPol S.A.' })).toContainText(
+    'landed 13 584,00 zł'
+  );
+  await page.getByRole('button', { name: 'Porównaj oferty' }).click();
+  await page.getByRole('button', { name: 'Przejdź do przydziału' }).click();
+  await expect(page.getByRole('heading', { name: 'Przydział zapytania', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Przydziel', exact: true }).click();
+  const award = page.getByRole('dialog', { name: 'Potwierdź przydział' });
+  await expect(row(award, 'ChemPol S.A.')).toContainText('16 708,32 zł');
+  await award.getByRole('button', { name: 'Przydziel i utwórz zamówienia' }).click();
+  await expect(page.getByRole('heading', { name: 'Przydział zakończony', level: 1 })).toBeVisible();
+  await expect(content(page)).toContainText(rfqNumber);
+  const awarded = page.getByRole('table', { name: 'Zamówienia z przydziału' });
+  await expect(row(awarded, NEW_ORDER)).toContainText('Zarezerwowane');
+  await row(awarded, NEW_ORDER).getByRole('cell').nth(1).click();
+  await expect(page.getByRole('heading', { name: NEW_ORDER, level: 1 })).toBeVisible();
+  await expect(content(page)).toContainText('16 708,32 zł');
+
+  await navigate(page, '/buyer/orders');
+  await expect(row(page.getByRole('table', { name: 'Lista zamówień' }), NEW_ORDER)).toContainText('ChemPol S.A.');
+  await expectSameDocument(page);
 });
 
-test('a new buyer reaches checkout with an empty basket and a clear next step', async ({ page }) => {
-  await signInAs(page, 'BUYER');
-  await page.goto('/buyer/checkout');
-  await expect(page.getByRole('heading', { name: 'Корзина пуста' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /перейти в каталог/i })).toBeVisible();
+// ---------- PF-03 ----------
+
+test.describe('PF-03 new product', () => {
+  test('seller wizard → proposal is selling as provisional', async ({ page }) => {
+    const name = 'ChemPol Odtłuszczacz e2e 20 l';
+    await startDemo(page, 'Sprzedaż');
+
+    // SCR-202 → SCR-206 → SCR-208 (DRW-201) → SCR-209 → SCR-210 → SCR-211 → SCR-212.
+    await menuLink(page, 'Oferty').click();
+    await page.getByRole('link', { name: 'Dodaj produkt' }).click();
+    await page.getByRole('button', { name: 'Nie ma go w katalogu — zgłoś nowy' }).click();
+    await expect(page.getByRole('heading', { name: 'Zgłoszenie nowego produktu', level: 1 })).toBeVisible();
+    await page.getByRole('button', { name: 'Podobne produkty' }).click();
+    const similar = page.getByRole('dialog', { name: 'Podobne produkty' });
+    await expect(similar.getByRole('heading', { name: 'Środek czyszczący ChemPol Pro 5 l' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(similar).toBeHidden();
+    await page.getByRole('textbox', { name: 'Nazwa (wymagane)' }).fill(name);
+    await page.getByRole('button', { name: 'Dalej: ceny' }).click();
+    await expect(page.getByRole('heading', { name: 'Ceny', level: 1 })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Marża' })).toContainText('22,4 %');
+    await page.getByRole('button', { name: 'Dalej: stany' }).click();
+    // The warehouse list loads async; "Dalej" before that answers 422 WAREHOUSE_REQUIRED (see report).
+    await expect(content(page).getByText(/utworzy szkic przyjęcia PZ\/SZC1/)).toBeVisible();
+    await page.getByRole('button', { name: 'Dalej: podsumowanie' }).click();
+    await expect(page.getByRole('heading', { name: 'Podsumowanie', level: 1 })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Produkt' })).toContainText(name);
+    await page.getByRole('button', { name: 'Wyślij', exact: true }).click();
+
+    await expect(page.getByRole('heading', { name: 'Zgłoszenia produktów', level: 1 })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Wysłano zgłoszenie' })).toContainText(name);
+    await expect(row(page.getByRole('table', { name: 'Zgłoszenia produktów' }), name)).toContainText('Tymczasowy');
+    await expectSameDocument(page);
+  });
+
+  test('moderator approves a provisional product as new (seed PRP-2026-0187)', async ({ page }) => {
+    await startDemo(page, 'Katalog');
+
+    // SCR-701 → SCR-702 → DLG-701 → SCR-701.
+    await menuLink(page, 'Moderacja katalogu').click();
+    const queue = page.getByRole('table', { name: 'Zgłoszenia produktów do moderacji' });
+    await expect(row(queue, 'ChemPol Odtłuszczacz przemysłowy Pro 10 l')).toContainText('Sprzedaż tymczasowa');
+    await openRow(queue, 'ChemPol Odtłuszczacz przemysłowy Pro 10 l');
+    await expect(page.getByRole('heading', { name: 'ChemPol Odtłuszczacz przemysłowy Pro 10 l', level: 1 })).toBeVisible();
+    await expect(row(page.getByRole('table', { name: 'Porównanie zgłoszenia z kandydatami' }), 'Środek czyszczący ChemPol Pro 5 l')).toContainText('0,78');
+    await page.getByRole('button', { name: 'Zatwierdź jako nowy produkt' }).click();
+    const approve = page.getByRole('dialog', { name: 'Zatwierdzić jako nowy produkt?' });
+    await expect(approve.getByRole('textbox', { name: 'Nazwa w katalogu (wymagane)' })).toHaveValue(
+      'ChemPol Odtłuszczacz przemysłowy Pro, 10 l'
+    );
+    await approve.getByRole('button', { name: 'Zatwierdź', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/catalog\/moderation$/);
+    await expect(row(queue, 'ChemPol Odtłuszczacz przemysłowy Pro, 10 l')).toContainText('Zatwierdzone');
+    await expectSameDocument(page);
+  });
 });
 
-test('buyer can search by SKU/name, edit MOQ quantity, and add the result to the cart', async ({ page }) => {
-  await signInAs(page, 'BUYER');
-  await page.goto('/buyer/catalog');
-  const search = page.getByRole('searchbox', { name: 'Поиск товаров' });
-  await search.fill('EPAL');
-  await expect(page).toHaveURL(/q=EPAL/);
+// ---------- PF-04 ----------
 
-  const product = page.getByRole('row').filter({ hasText: 'SKU-PAL-01' });
-  await expect(product).toBeVisible();
-  const quantity = product.getByRole('spinbutton');
-  await quantity.fill('37');
-  await product.getByRole('button', { name: 'Добавить' }).click();
-  await expect(page.getByRole('link', { name: /открыть корзину, 1/i })).toBeVisible();
-  await page.getByRole('link', { name: /открыть корзину, 1/i }).click();
-  await expect(page.getByRole('spinbutton', { name: /количество epal/i })).toHaveValue('37');
+test('PF-04 company verification: documents → submit → officer queue → approval → company verified', async ({ page }) => {
+  await startDemo(page, 'Firma');
+
+  // OWN · SCR-801 → SCR-803 (unverified company) → DLG-802 → DLG-803.
+  await navigate(page, '/company/verification?scenario=notVerified');
+  await expect(page.getByRole('heading', { name: 'Weryfikacja firmy', level: 1 })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Firma niezweryfikowana' })).toBeVisible();
+  const documents = page.getByRole('table', { name: 'Dokumenty weryfikacji' });
+  await expect(row(documents, 'Pełnomocnictwo dla reprezentanta')).toContainText('Wymagany');
+  await expect(page.getByRole('button', { name: 'Wyślij do weryfikacji' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Dodaj dokument' }).click();
+  const addDocument = page.getByRole('dialog', { name: 'Dodaj dokument' });
+  await uploadPdf(page, addDocument.getByRole('button', { name: /^Plik dokumentu/ }), 'pelnomocnictwo.pdf');
+  await addDocument.getByRole('button', { name: 'Prześlij' }).click();
+  await expect(row(documents, 'Pełnomocnictwo dla reprezentanta')).toContainText('pelnomocnictwo.pdf');
+  await page.getByRole('button', { name: 'Wyślij do weryfikacji' }).click();
+  const submit = page.getByRole('dialog', { name: 'Wysłać wniosek o weryfikację?' });
+  await expect(submit.getByRole('button', { name: 'Wyślij', exact: true })).toBeDisabled();
+  await submit.getByRole('checkbox', { name: /Wyrażam zgodę/ }).check();
+  await submit.getByRole('button', { name: 'Wyślij', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Wniosek w weryfikacji' })).toBeVisible();
+
+  // VER · KybSubmitted → SCR-711 → SCR-712 (DLG-711 preview) → DLG-712.
+  await switchPersona(page, 'Weryfikacja');
+  await menuLink(page, 'Weryfikacja KYB').click();
+  const kybTable = page.getByRole('table', { name: 'Wnioski o weryfikację firm' });
+  await expect(row(kybTable, 'Hurtownia Bracia Nowak')).toContainText('W weryfikacji');
+  await expect(row(kybTable, 'Hurtownia Bracia Nowak')).toContainText('zostało 1 d 0 h');
+  await openRow(kybTable, 'Hurtownia Bracia Nowak');
+  await page.getByRole('button', { name: 'Poproś o uzupełnienie' }).click();
+  await expect(page.getByRole('dialog', { name: 'Poproś o uzupełnienie' })).toContainText('Brakujące dokumenty');
+  await page.getByRole('dialog', { name: 'Poproś o uzupełnienie' }).getByRole('button', { name: 'Anuluj' }).click();
+  await page.getByRole('button', { name: /^Zatwierdź/ }).click();
+  await page
+    .getByRole('dialog', { name: 'Zatwierdzić Hurtownia Bracia Nowak?' })
+    .getByRole('button', { name: 'Zatwierdź', exact: true })
+    .click();
+  await expect(row(kybTable, 'Hurtownia Bracia Nowak')).toContainText('Zweryfikowana');
+
+  // OWN · CompanyVerified → SCR-803 / SCR-801.
+  await switchPersona(page, 'Firma');
+  await menuLink(page, 'Weryfikacja firmy').click();
+  await expect(page.getByRole('status').filter({ hasText: 'Firma zweryfikowana' })).toBeVisible();
+  await expect(content(page).getByText('Zweryfikowana', { exact: true }).first()).toBeVisible();
+  await expectSameDocument(page);
 });
 
-test('catalog adapts between table and compact list across viewport sizes', async ({ page }) => {
-  await signInAs(page, 'BUYER');
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/buyer/catalog');
-  await page.getByRole('searchbox', { name: 'Поиск товаров' }).fill('SKU-PAL-01');
-  const tableToggle = page.getByRole('button', { name: /таблица/i });
-  const productLink = page.getByRole('link', { name: /EPAL Euro-Pallet Standard/ });
-  const productAction = page.getByRole('button', { name: /Добавить EPAL Euro-Pallet Standard.*в корзину/ });
+// ---------- PF-05 ----------
 
-  for (const width of [1440, 1280, 1024, 768, 390]) {
-    await page.setViewportSize({ width, height: 900 });
-    await expect(page.getByRole('searchbox', { name: 'Поиск товаров' })).toBeVisible();
-    if (width > 1100) {
-      await expect(tableToggle).toBeVisible();
-      await expect(page.getByRole('row').filter({ hasText: 'SKU-PAL-01' })).toBeVisible();
-    } else {
-      await expect(tableToggle).not.toBeVisible();
-      await expect(productLink).toBeVisible();
-      await expect(productAction).toBeVisible();
-    }
+test('PF-05 warehouse: PZ with additional cost → batch trace → stock increases', async ({ page }) => {
+  await startDemo(page, 'Magazyn');
+  const stock = page.getByRole('table', { name: 'Stany magazynowe' });
+  const foliaSzc1 = stock.getByRole('row', { name: new RegExp(`^${FOLIA} SZC1 `) });
+  await expect(foliaSzc1.getByRole('cell').nth(2)).toHaveText('412');
+
+  // SCR-306 → SCR-307 (DLG-305, DLG-306) → DLG-307 → SCR-310.
+  await menuLink(page, 'Przyjęcia PZ').click();
+  await page.getByRole('button', { name: 'Nowy dokument' }).click();
+  await page.getByRole('menuitem', { name: /^PZ/ }).click();
+  await expect(page.getByRole('heading', { name: 'Przyjęcie zewnętrzne (PZ)', level: 1 })).toBeVisible();
+  await page.getByRole('region', { name: 'Nagłówek PZ' }).getByRole('combobox').nth(1).click();
+  await page.getByRole('option', { name: 'Stretch-Pol sp. z o.o.' }).click();
+  await page.getByRole('textbox', { name: 'Nr dokumentu dostawcy' }).fill('FV 2001/11/2026');
+
+  await page.getByRole('region', { name: 'Pozycje' }).getByRole('button', { name: 'Dodaj pozycję' }).first().click();
+  const line = page.getByRole('dialog', { name: 'Pozycja PZ' });
+  await line.getByRole('combobox').first().click();
+  await page.getByRole('option', { name: FOLIA }).click();
+  await line.getByRole('textbox', { name: 'Ilość (wymagane)' }).fill('200');
+  await line.getByRole('textbox', { name: 'Cena zakupu netto (wymagane)' }).fill('12,50');
+  await line.getByRole('textbox', { name: 'Numer partii (wymagane)' }).fill('F-E2E-01');
+  await line.getByRole('button', { name: 'Dodaj', exact: true }).click();
+  await expect(row(page.getByRole('table', { name: 'Pozycje' }), FOLIA)).toContainText('2 500,00 zł');
+
+  await page.getByRole('button', { name: 'Dodaj koszt dodatkowy' }).click();
+  const cost = page.getByRole('dialog', { name: 'Koszt dodatkowy' });
+  await cost.getByRole('textbox', { name: 'Kwota netto (wymagane)' }).fill('100');
+  await cost.getByRole('button', { name: 'Dodaj koszt' }).click();
+  // Landed unit cost 12,50 + 100,00 / 200 = 13,00 zł.
+  await expect(row(page.getByRole('table', { name: 'Pozycje' }), FOLIA)).toContainText('13,00 zł');
+  await expect(page.getByRole('region', { name: 'Podsumowanie' })).toContainText('2 600,00 zł');
+
+  await page.getByRole('button', { name: 'Zatwierdź dokument' }).click();
+  const confirm = page.getByRole('alertdialog', { name: 'Zatwierdzić dokument PZ?' });
+  await expect(confirm).toContainText('PZ/SZC1/2026/11/0043');
+  await confirm.getByRole('button', { name: 'Zatwierdź', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'PZ/SZC1/2026/11/0043', level: 1 })).toBeVisible();
+  await expect(content(page).getByText('Zatwierdzony', { exact: true })).toBeVisible();
+
+  // SCR-310 → SCR-304 batch trace.
+  await page.getByRole('region', { name: 'Pozycje' }).getByRole('link', { name: 'F-E2E-01' }).click();
+  await expect(page.getByRole('heading', { name: 'Partia F-E2E-01', level: 1 })).toBeVisible();
+  const summary = page.getByRole('group', { name: 'Podsumowanie partii' });
+  await expect(summary).toContainText('PZ/SZC1/2026/11/0043');
+  await expect(summary).toContainText('13,00 zł');
+  await expect(row(page.getByRole('table', { name: 'Ruchy partii' }), 'PZ/SZC1/2026/11/0043')).toContainText('+200');
+
+  // Stock 412 + 200.
+  await menuLink(page, 'Stany i partie').click();
+  await expect(foliaSzc1.getByRole('cell').nth(2)).toHaveText('612');
+  await expectSameDocument(page);
+});
+
+// ---------- PF-09 ----------
+
+test.describe('PF-09 risk review', () => {
+  for (const decision of ['approve', 'reject'] as const) {
+    test(`tier D order held → finance ${decision === 'approve' ? 'approves' : 'rejects'} → buyer order status`, async ({ page }) => {
+      await startDemo(page, 'Zakupy');
+
+      // BUY · SCR-105 → SCR-106 (order held: RISK_REVIEW).
+      await buyerCheckout(page, 'riskReview');
+      await expect(row(page, NEW_ORDER)).toContainText('Weryfikacja ryzyka');
+      await expect(page.getByRole('button', { name: 'Opłać teraz' })).toBeDisabled();
+
+      // FIN · OrderRiskReview → SCR-605 → SCR-606 → DLG-603 / DLG-604.
+      await switchPersona(page, 'Finanse');
+      await menuLink(page, 'Ryzyko').click();
+      const queue = page.getByRole('table', { name: 'Zamówienia do weryfikacji' });
+      await expect(row(queue, NEW_ORDER)).toContainText('Hurtownia Bracia Nowak');
+      await expect(row(queue, NEW_ORDER)).toContainText('Do weryfikacji');
+      await openRow(queue, NEW_ORDER);
+      await expect(page.getByRole('heading', { name: `Weryfikacja ${NEW_ORDER}`, level: 1 })).toBeVisible();
+      await expect(page.getByRole('list', { name: 'Reguły, które zadziałały' })).toContainText('R1 · tier kupującego D');
+
+      if (decision === 'approve') {
+        await page.getByRole('button', { name: 'Zatwierdź zamówienie' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Zatwierdź zamówienie' });
+        await dialog.getByRole('textbox', { name: 'Komentarz (wymagane)' }).fill('Klient potwierdził zamówienie telefonicznie.');
+        await dialog.getByRole('button', { name: 'Zatwierdź', exact: true }).click();
+      } else {
+        await page.getByRole('button', { name: 'Odrzuć zamówienie' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Odrzuć zamówienie' });
+        await expect(dialog.getByRole('alert')).toContainText('Tej decyzji nie można cofnąć');
+        await dialog.getByRole('button', { name: 'Odrzuć', exact: true }).click();
+      }
+      await expect(page).toHaveURL(/\/admin\/risk\/reviews$/);
+      await expect(row(queue, NEW_ORDER)).toHaveCount(0);
+
+      // BUY · SCR-108 status after the decision.
+      await switchPersona(page, 'Zakupy');
+      await navigate(page, NEW_ORDER_PATH);
+      await expect(page.getByRole('heading', { name: NEW_ORDER, level: 1 })).toBeVisible();
+      const expected = decision === 'approve' ? 'Zarezerwowane' : 'Anulowane';
+      await expect(content(page).getByText(expected, { exact: true }).first()).toBeVisible({ timeout: 10_000 });
+      await expectSameDocument(page);
+    });
   }
 });
 
-test('buyer creates and publishes an RFQ with its line item through the API', async ({ page }) => {
-  await signInAs(page, 'BUYER');
-  let createdPayload: Record<string, unknown> | undefined;
-  await page.route('**/api/v1/rfq', async (route) => {
-    if (route.request().method() !== 'POST') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ content: [] }) });
-    createdPayload = route.request().postDataJSON();
-    await route.fulfill({
-      status: 201,
-      contentType: 'application/json',
-      body: JSON.stringify({ id: 'e2e-rfq', rfqNumber: 'RFQ-E2E-1', status: 'DRAFT', items: [{ id: 'e2e-line-1' }] }),
-    });
+// ---------- hand-offs not wired in fixture mode (documented gaps) ----------
+
+test.describe('cross-role hand-offs not wired in fixtures', () => {
+  test.fixme('PF-01: warehouse fulfilment shows the buyer order lines (SCR-316/317 use their own seed)', async ({ page }) => {
+    // After a buyer pays NEW_ORDER (1 line, 400 szt.), SCR-316 should list it with "1 · 400 szt.";
+    // today it shows the warehouse seed order with the same number (3 lines · 520 szt. · 486 kg).
+    await startDemo(page, 'Zakupy');
+    await buyerCheckout(page);
+    await switchPersona(page, 'Magazyn');
+    await menuLink(page, 'Wydania WZ').click();
+    await expect(row(page, NEW_ORDER)).toContainText('1 · 400 szt.');
   });
-  await page.route('**/api/v1/rfq/e2e-rfq/publish', (route) => route.fulfill({
-    status: 200,
-    contentType: 'application/json',
-    body: JSON.stringify({ id: 'e2e-rfq', rfqNumber: 'RFQ-E2E-1', status: 'OPEN' }),
-  }));
 
-  await page.goto('/buyer/requests/new');
-  await page.getByLabel('Наименование тендера:').fill('Закупка упаковки');
-  await page.getByLabel('Логистический хаб назначения:').fill('ул. Тестовая 10, Gdańsk');
-  await page.getByLabel('Срок подачи предложений:').fill('2026-10-20');
-  await page.getByLabel('Item name 1').fill('Европоддон EPAL');
-  await page.getByLabel('SKU code item 1').fill('SKU-E2E-PAL');
-  await page.getByLabel('Quantity item 1').fill('25');
-  await page.getByLabel('Target price item 1').fill('40');
-  await page.getByRole('button', { name: /опубликовать тендер/i }).click();
-  await expect(page).toHaveURL(/\/buyer\/requests$/);
-  expect(createdPayload).toMatchObject({
-    title: 'Закупка упаковки',
-    budgetAmount: 1000,
-    items: [{ sku: 'SKU-E2E-PAL', productName: 'Европоддон EPAL', quantity: 25, unitOfMeasure: 'pcs' }],
+  test.fixme('PF-01: DLG-314 "gotowe do odbioru" moves the seller order (SCR-214) to "Gotowe do odbioru"', async ({ page }) => {
+    await startDemo(page, 'Magazyn');
+    // …pick + DLG-314 for NEW_ORDER, then as Sprzedaż:
+    await switchPersona(page, 'Sprzedaż');
+    await menuLink(page, 'Zamówienia').click();
+    await expect(row(page, NEW_ORDER)).toContainText('Gotowe do odbioru');
   });
-});
 
-test('buyer can complete checkout choices with keyboard and creates an order through the API', async ({ page }) => {
-  await signInAs(page, 'BUYER');
-  await page.addInitScript(() => {
-    localStorage.setItem('nexlify-buyer-cart', JSON.stringify({
-      state: { items: [{
-        sku: 'SKU-E2E-1', name: 'E2E paper', category: 'Paper', unitPrice: 10, quantity: 2, moq: 1,
-        unit: 'pcs', vendorId: 'vendor-e2e', vendorName: 'Test supplier', vendorNip: '0000000000',
-        weightKg: 1, volumeM3: 0.1,
-      }] }, version: 0,
-    }));
+  test.fixme('PF-01: ShipmentReady adds the shipment to the planner pool; plan approval and PoD advance the buyer order', async ({ page }) => {
+    // The planner pool (SCR-402) is a static seed of 26 shipments and the driver trip TR-0412 is its own seed;
+    // the buyer order only reaches "W drodze"/"Doręczone" through the SCR-108 demo control.
+    await startDemo(page, 'Zakupy');
+    await navigate(page, NEW_ORDER_PATH);
+    await expect(content(page).getByText('Doręczone', { exact: true })).toBeVisible();
   });
-  let submittedOrder: Record<string, unknown> | undefined;
-  await page.route('**/api/v1/orders', async (route) => {
-    if (route.request().method() === 'POST') {
-      submittedOrder = route.request().postDataJSON();
-      await route.fulfill({
-        status: 201,
-        contentType: 'application/json',
-        body: JSON.stringify({ id: 'e2e-order', orderNumber: 'ORD-E2E-1', status: 'DRAFT', totalAmount: 24.6 }),
-      });
-      return;
-    }
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ content: [] }) });
+
+  test.fixme('PF-03: the seller proposal reaches the moderation queue and the decision reaches the seller', async ({ page }) => {
+    // SCR-701 lists only its seed; approving PRP-2026-0187 does not change SCR-212 of the seller.
+    await startDemo(page, 'Katalog');
+    await menuLink(page, 'Moderacja katalogu').click();
+    await expect(row(page, 'ChemPol Odtłuszczacz e2e 20 l')).toBeVisible();
   });
-  await page.goto('/buyer/checkout');
-
-  await page.getByLabel('Адрес склада или точки приёмки').fill('ul. Testowa 10');
-  await page.getByLabel('Город').fill('Gdańsk');
-  await page.getByRole('button', { name: /перейти к условиям доставки/i }).click();
-
-  const incoterms = page.locator('input[name="incoterms"]');
-  await incoterms.first().focus();
-  await page.keyboard.press('ArrowDown');
-  await expect(incoterms.nth(1)).toBeChecked();
-  await page.getByLabel(/нужен гидроборт/i).check();
-  await page.getByRole('button', { name: /к условиям оплаты/i }).click();
-
-  const payment = page.locator('input[name="payment-method"]');
-  await payment.first().focus();
-  await page.keyboard.press('ArrowDown');
-  await expect(payment.nth(1)).toBeChecked();
-  await page.getByRole('button', { name: /проверить заказ/i }).click();
-  await page.getByRole('button', { name: /создать заказ/i }).click();
-  await expect(page).toHaveURL(/\/buyer\/orders/);
-  expect(submittedOrder).toMatchObject({ deliveryCity: 'Gdańsk', deliveryAddress: 'ul. Testowa 10' });
-  expect((submittedOrder?.notes as string)).toContain('EXW');
 });

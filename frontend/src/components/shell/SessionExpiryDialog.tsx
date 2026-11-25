@@ -1,7 +1,8 @@
-import { Info, LogOut, RefreshCw } from 'lucide-react';
+import { LogOut, RefreshCw } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { InfoNote } from '@/components/feedback/Notice';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Progress } from '@/components/ui/progress';
@@ -48,10 +49,7 @@ export function SessionExpiryDialog({ open, secondsLeft, totalSeconds, onExtend,
             className='h-1.5 bg-muted *:data-[slot=progress-indicator]:bg-warning'
           />
         </div>
-        <p className='type-caption flex items-start gap-2 rounded-md bg-muted px-3 py-2.5 text-muted-foreground'>
-          <Info aria-hidden className='mt-px size-4 shrink-0' />
-          {t('shell.session.note')}
-        </p>
+        <InfoNote>{t('shell.session.note')}</InfoNote>
         <DialogFooter className='gap-2 sm:space-x-0'>
           <Button variant='ghost' onClick={onLogout}>
             <LogOut aria-hidden />

@@ -1,5 +1,5 @@
-import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, Clock, Gavel, Map, PenLine, UserCheck } from 'lucide-react';
+import { useNavigate } from '@tanstack/react-router';
+import { Clock, Gavel, Map, PenLine, UserCheck } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -7,20 +7,19 @@ import { isDisputeOpen, useAssignDisputeMutation, useDisputeQuery } from '@/api/
 import type { Dispute } from '@/api/disputes/types';
 import { isApiError } from '@/api/http';
 import type { PurchaseOrder } from '@/api/orders/purchase-types';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { Button } from '@/components/ui/button';
-import { buttonVariants } from '@/components/ui/button-variants';
 import { Separator } from '@/components/ui/separator';
 import { PodDialog } from '@/features/buyer/order/PodDialog';
-import { HintBox, Notice } from '@/features/buyer/shared/Notice';
 import { useMinuteTick } from '@/features/platform/common/sla';
 import { useAuth } from '@/hooks/useAuthContext';
 import { useCan } from '@/lib/access';
 import { formatDate, formatDateTime, formatMoney, formatNumber } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { DetailPage } from '@/patterns';
 
 import { DisputeStatusChip } from './dispute-ui';
@@ -71,10 +70,7 @@ export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
   const backToQueue = () => void navigate({ to: '/admin/disputes' });
 
   const back = (
-    <Link to='/admin/disputes' className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-3 w-fit text-primary hover:text-primary')}>
-      <ArrowLeft aria-hidden />
-      {t('admin.disputes.detail.back')}
-    </Link>
+    <BackLink to='/admin/disputes' variant='ghost'>{t('admin.disputes.detail.back')}</BackLink>
   );
 
   if (!dispute) {
@@ -115,15 +111,15 @@ export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
 
   const banner =
     dispute.status === 'OPEN' ? (
-      <Notice tone='info' title={t('admin.disputes.detail.banner.statusOpen')} description={t('admin.disputes.detail.banner.openDescription')} />
+      <Notice align='center' tone='info' title={t('admin.disputes.detail.banner.statusOpen')} description={t('admin.disputes.detail.banner.openDescription')} />
     ) : dispute.status === 'UNDER_REVIEW' ? (
-      <Notice
+      <Notice align='center'
         tone='info'
         title={t('admin.disputes.detail.banner.statusReview')}
         description={t('admin.disputes.detail.banner.reviewDescription', { name: dispute.assignee ?? '—' })}
       />
     ) : dispute.resolution ? (
-      <Notice
+      <Notice align='center'
         tone='success'
         title={t('admin.disputes.detail.banner.resolved')}
         description={t(`admin.disputes.detail.banner.resolved_${dispute.resolution.decision}`, {
@@ -211,7 +207,7 @@ export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
                 </p>
               </div>
             </Section>
-            <HintBox>{t('admin.disputes.detail.hint')}</HintBox>
+            <InfoNote>{t('admin.disputes.detail.hint')}</InfoNote>
           </>
         }
         asideLabel={t('admin.disputes.detail.correction')}

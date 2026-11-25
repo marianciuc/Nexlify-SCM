@@ -4,6 +4,7 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { fixturesEnabled } from '@/api/fixtures-mode';
+import { InfoNote } from '@/components/feedback/Notice';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
@@ -108,10 +109,7 @@ function LoginRedirectPage() {
         </p>
       ) : null}
 
-      <p className='type-caption flex items-start gap-2 rounded-md bg-muted px-3 py-2.5 text-muted-foreground'>
-        <Lock aria-hidden className='mt-px size-4 shrink-0' />
-        {t('auth.redirect.note')}
-      </p>
+      <InfoNote icon={Lock}>{t('auth.redirect.note')}</InfoNote>
 
       <div className='flex flex-wrap items-center justify-end gap-2'>
         <Link to='/' className={buttonVariants({ variant: 'ghost' })}>

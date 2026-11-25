@@ -4,12 +4,19 @@ import { useTranslation } from 'react-i18next';
 
 import { findCatalogProductByGtin, isValidGtin } from '@/api/catalog';
 import { ScannerView } from '@/components/domain/driver/ScannerView';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { DIALOG_SIZE_CLASS } from '@/components/overlays/FormDialog';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 
-import { InfoNote, Notice } from '../common';
 
 const GTIN_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'];
 

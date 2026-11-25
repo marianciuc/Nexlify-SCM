@@ -4,7 +4,12 @@ import { Building2, CircleDot, Download, ListFilter } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { companyKybCode, isReverificationDueSoon, useCompaniesQuery, useCompaniesStatsQuery } from '@/api/platform/companies-queries';
+import {
+  companyKybCode,
+  isReverificationDueSoon,
+  useCompaniesQuery,
+  useCompaniesStatsQuery,
+} from '@/api/platform/companies-queries';
 import type { PlatformCompany } from '@/api/platform/companies-types';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { ActionsCell, MonoCell, StatusCell, TextCell } from '@/components/data/DataTableCells';
@@ -17,7 +22,7 @@ import { downloadCsv } from '@/lib/csv';
 import { EMPTY_VALUE, formatDate, formatNip } from '@/lib/format';
 import { ListPage } from '@/patterns';
 
-import { CompanyKybChip, capabilitiesText, tierScoreText } from './company-ui';
+import { CompanyKybChip, capabilitiesText, companyKybLabel, tierScoreText } from './company-ui';
 
 /** URL state of SCR-721 (FilterBar "Stan w URL"). */
 export interface CompaniesListSearch {
@@ -136,7 +141,7 @@ export function CompaniesScreen({ search, onSearch }: { search: CompaniesListSea
     downloadCsv(
       t('admin.companies.csvFile'),
       header,
-      rows.map((c) => [c.name, formatNip(c.nip), capabilitiesText(c), t(`admin.companies.kyb.${companyKybCode(c)}`), tierScoreText(c), c.reverifyAt ? formatDate(c.reverifyAt) : ''])
+      rows.map((c) => [c.name, formatNip(c.nip), capabilitiesText(c), companyKybLabel(t, companyKybCode(c)), tierScoreText(c), c.reverifyAt ? formatDate(c.reverifyAt) : ''])
     );
   };
 
@@ -193,7 +198,7 @@ export function CompaniesScreen({ search, onSearch }: { search: CompaniesListSea
                   label={t('admin.companies.filters.kyb')}
                   renderTriggerLabel={facetTrigger(t('admin.companies.filters.kyb'))}
                   allLabel={t('admin.platform.all')}
-                  options={KYB_FILTERS.map((code) => ({ value: code, label: t(`admin.companies.kyb.${code}`) }))}
+                  options={KYB_FILTERS.map((code) => ({ value: code, label: companyKybLabel(t, code) }))}
                   value={search.kyb ?? ''}
                   onValueChange={(kyb) => onSearch({ kyb: kyb || undefined })}
                 />

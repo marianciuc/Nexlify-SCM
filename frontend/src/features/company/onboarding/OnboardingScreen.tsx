@@ -3,12 +3,17 @@ import { ArrowRight, CircleCheck, CircleDashed, Clock, Lock, type LucideIcon } f
 import { useTranslation } from 'react-i18next';
 
 import type { CompanyVerificationStatus } from '@/api/account';
-import { useCompanyAddressesQuery, useCompanyProfileQuery, useCompanyVerificationQuery, useEmployeesQuery } from '@/api/company';
+import {
+  useCompanyAddressesQuery,
+  useCompanyProfileQuery,
+  useCompanyVerificationQuery,
+  useEmployeesQuery,
+} from '@/api/company';
+import { Notice } from '@/components/feedback/Notice';
 import { Section } from '@/components/layout/Section';
 import { StatusChip, type StatusTone } from '@/components/status';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { Progress } from '@/components/ui/progress';
-import { Notice } from '@/features/supplier/common';
 import { useAccessSubject, can } from '@/lib/access';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { DashboardPage, StateFrame } from '@/patterns';

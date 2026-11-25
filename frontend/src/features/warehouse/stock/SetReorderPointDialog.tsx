@@ -3,6 +3,7 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useSetReorderPointMutation, type StockLevel } from '@/api/warehouse';
+import { InfoNote } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms/FormField';
 import { NumberStepper } from '@/components/forms/NumberStepper';
 import { FormDialog } from '@/components/overlays/FormDialog';
@@ -109,10 +110,9 @@ export function SetReorderPointDialog({ stock, open, onOpenChange }: SetReorderP
           </p>
         ) : null}
       </fieldset>
-      <p className='type-caption flex items-center gap-2 rounded-md bg-muted px-3 py-2.5 text-muted-foreground'>
-        <Bell aria-hidden className='size-4 shrink-0' />
+      <InfoNote icon={Bell} iconClassName='mt-0' className='items-center'>
         {t('warehouse.reorder.hint', { count: threshold, available })}
-      </p>
+      </InfoNote>
     </FormDialog>
   );
 }

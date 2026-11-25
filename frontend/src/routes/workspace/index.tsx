@@ -1,17 +1,10 @@
 import { Navigate, createFileRoute, redirect } from '@tanstack/react-router';
-import { Info } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { InfoNote } from '@/components/feedback/Notice';
 import { displayName, rememberWorkspace } from '@/components/shell/session-helpers';
 import { WorkspaceCard } from '@/components/shell/WorkspaceCard';
-import {
-  WORKSPACES,
-  WORKSPACE_ORDER,
-  accessibleWorkspaces,
-  getWorkspaceLanding,
-  useAccessSubject,
-  type WorkspaceId,
-} from '@/lib/access';
+import { WORKSPACES, WORKSPACE_ORDER, accessibleWorkspaces, getWorkspaceLanding, useAccessSubject, type WorkspaceId } from '@/lib/access';
 import { AuthLayout } from '@/patterns/AuthLayout';
 import { StateFrame } from '@/patterns/StateFrame';
 import useAuthStore from '@/service/auth/auth-store';
@@ -73,10 +66,7 @@ function WorkspacePickerPage() {
         </ul>
       )}
       {blocked.map(({ id, missing }) => (
-        <p key={id} className='type-caption flex items-start gap-2 rounded-md bg-muted px-3 py-2.5 text-muted-foreground'>
-          <Info aria-hidden className='mt-px size-4 shrink-0' />
-          {t('shell.workspacePicker.needsCapability', { title: t(`${WORKSPACES[id].i18nKey}.title`), capability: missing.join(', ') })}
-        </p>
+        <InfoNote key={id}>{t('shell.workspacePicker.needsCapability', { title: t(`${WORKSPACES[id].i18nKey}.title`), capability: missing.join(', ') })}</InfoNote>
       ))}
     </AuthLayout>
   );

@@ -20,31 +20,32 @@ import { KpiCard } from '@/components/data/KpiCard';
 import { KpiGrid } from '@/components/data/KpiGrid';
 import { BatchTraceGraph, type TraceNode } from '@/components/domain/warehouse/BatchTraceGraph';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { BackLink } from '@/features/supplier/common';
 import { downloadCsv } from '@/lib/csv';
 import {
   formatDate,
   formatDateTime,
+  formatDayMonth,
   formatMoney,
   formatNumber,
   formatQuantity,
 } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
+import { documentHref } from '../documents/doc-meta';
 import { staticColumns } from '../shared/columns';
 
-import { BatchStatusChip, documentHref, orderHref, useCanSuperviseBatches } from './batch-model';
+import { BatchStatusChip, orderHref, useCanSuperviseBatches } from './batch-model';
 import { BlockBatchDialog } from './BlockBatchDialog';
 import { RecallBatchDialog } from './RecallBatchDialog';
 
 const col = createColumnHelper<BatchMovement>();
 const signed = (value: number) =>
   `${value > 0 ? '+' : value < 0 ? '−' : ''}${formatNumber(Math.abs(value))}`;
-const dayMonth = (iso: string) => formatDate(iso).slice(0, 5);
 
 /** SCR-304 Partia — śledzenie (84 SCR-304.01–.05, DLG-303, DLG-304; S1 BLOCKED, S2 CONSUMED). */
 export function BatchTraceScreen({ batchId }: { batchId: string }) {
@@ -91,7 +92,7 @@ function BatchTraceContent({ batch, back }: { batch: Batch; back: React.ReactNod
     id: 'origin',
     kind: 'PZ',
     number: batch.receiptNo,
-    caption: t('warehouse.batches.trace.node.receipt', { date: dayMonth(batch.receivedAt) }),
+    caption: t('warehouse.batches.trace.node.receipt', { date: formatDayMonth(batch.receivedAt) }),
     onSelect: () => openDocument(batch.receiptNo),
   };
   const self: TraceNode = {

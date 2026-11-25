@@ -8,6 +8,7 @@ import type { PaymentMethod } from '@/api/billing/payments-types';
 import { fromGrosze, toGrosze } from '@/api/catalog/offers-pricing';
 import { newIdempotencyKey } from '@/api/http';
 import type { PurchaseOrder } from '@/api/orders/purchase-types';
+import { InfoNote } from '@/components/feedback/Notice';
 import { RadioCard, RadioCardGroup } from '@/components/forms/RadioCard';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { Button } from '@/components/ui/button';
@@ -16,7 +17,6 @@ import { Label } from '@/components/ui/label';
 import { formatMoney } from '@/lib/format';
 
 import { apiErrorCopy, errorCodeLabel, type ApiErrorCopy } from '../shared/api-error';
-import { HintBox } from '../shared/Notice';
 import { TotalsList } from '../shared/TotalsList';
 
 export const MIN_PARTIAL_PAYMENT = '100.00';
@@ -151,7 +151,7 @@ export function PayOrderDialog({ open, onOpenChange, order }: PayOrderDialogProp
           <RadioCard value='transfer' icon={Banknote} title={t('buyer.pay.methods.transfer')} description={t('buyer.pay.methods.transferHint')} />
         </RadioCardGroup>
       </fieldset>
-      <HintBox icon={Lock}>{t('buyer.pay.stripeHint')}</HintBox>
+      <InfoNote icon={Lock}>{t('buyer.pay.stripeHint')}</InfoNote>
     </FormDialog>
   );
 }

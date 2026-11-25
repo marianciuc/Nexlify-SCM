@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import { useSellerCancelOrderMutation } from '@/api/orders/sales-queries';
 import type { SalesOrder, SellerCancelReason } from '@/api/orders/sales-types';
+import { Notice } from '@/components/feedback/Notice';
 import { FormFieldSelect } from '@/components/forms/common/FormFieldSelect';
 import { FormFieldTextarea } from '@/components/forms/common/FormFieldTextarea';
 import { FormDialog } from '@/components/overlays/FormDialog';
@@ -14,7 +15,6 @@ import { toast } from '@/components/overlays/toast';
 import { Form } from '@/components/ui/form';
 import { formatMoney } from '@/lib/format';
 
-import { Notice } from '../common';
 import { sellerErrorCopy, type SellerErrorCopy } from '../common/sales';
 
 const REASONS: SellerCancelReason[] = ['outOfStock', 'priceError', 'cannotDeliver', 'buyerRequest', 'other'];

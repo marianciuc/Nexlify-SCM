@@ -3,38 +3,29 @@ import { Check, Info, Lock, Pencil, Send, X } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  counterFinalPrice,
-  counterInRange,
-  counterOfferMargin,
-  fromCents,
-  toCents,
-  marginPct,
-  parseDecimalInput,
-  useAnswerCounterMutation,
-  useCounterOfferQuery,
-  useSellerBidsQuery,
-  type CounterAnswer,
-  type CounterLine,
-  type CounterLineAnswer,
-} from '@/api/rfq';
+import { counterFinalPrice, counterInRange, counterOfferMargin, fromCents, toCents, marginPct, parseDecimalInput, useAnswerCounterMutation, useCounterOfferQuery, useSellerBidsQuery, type CounterAnswer, type CounterLine, type CounterLineAnswer } from '@/api/rfq';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { CountdownTimer } from '@/components/domain/orders/CountdownTimer';
 import { MarginMeter } from '@/components/domain/orders/MarginMeter';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
+import { CountedTextarea } from '@/components/forms/CountedTextarea';
 import { Field } from '@/components/forms/FormField';
 import { DetailLayout } from '@/components/layout/DetailLayout';
+import { KeyValueList } from '@/components/layout/KeyValueList';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
+import { useCrumbLabel } from '@/components/navigation/crumb-label';
 import { toast } from '@/components/overlays/toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { formatDate, formatMoney, formatNumber, formatTime } from '@/lib/format';
+import { apiErrorCode } from '@/lib/api-error-copy';
+import { formatDate, formatDayMonth, formatMoney, formatNumber, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { StateFrame } from '@/patterns/StateFrame';
 
-import { apiErrorCode, BackLink, CountedTextarea, InfoNote, KeyValueList, Notice } from '../common';
 
 interface AnswerState extends CounterLineAnswer {
   priceText: string;
@@ -104,6 +95,7 @@ export function CounterResponseScreen({ counterId }: { counterId: string }) {
   const bids = useSellerBidsQuery();
   const answer = useAnswerCounterMutation();
   const counter = query.data;
+  useCrumbLabel(counter?.rfqTitle);
 
   const [answers, setAnswers] = React.useState<AnswerState[] | null>(null);
   const [comment, setComment] = React.useState('');
@@ -179,7 +171,7 @@ export function CounterResponseScreen({ counterId }: { counterId: string }) {
   const current = answers ?? [];
   const margin = counterOfferMargin(counter, current);
   const bid = bids.data?.find((b) => b.id === counter.bidId);
-  const due = `${formatDate(counter.dueAt).slice(0, 5)}, ${formatTime(counter.dueAt)}`;
+  const due = `${formatDayMonth(counter.dueAt)}, ${formatTime(counter.dueAt)}`;
   const range = counter.lines.find((l) => current.find((a) => a.rfqLineId === l.rfqLineId)?.answer === 'NEW_PRICE') ?? counter.lines[0]!;
   const serverCode = apiErrorCode(answer.error);
   const code = counter.status === 'EXPIRED' ? 'COUNTER_EXPIRED' : (localError ?? serverCode);
@@ -249,7 +241,7 @@ export function CounterResponseScreen({ counterId }: { counterId: string }) {
               <Section title={t('supplier.sales.counter.margin.title')}>
                 <div className='flex flex-col gap-4'>
                   <MarginMeter percent={margin.pct} className='max-w-none' label={t('supplier.sales.counter.margin.label')} />
-                  <KeyValueList
+                  <KeyValueList density='flush'
                     items={[
                       ...counter.lines.map((l) => ({
                         key: l.rfqLineId,

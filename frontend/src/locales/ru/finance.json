@@ -78,7 +78,6 @@
       "title": "Commission accruals",
       "subtitle": "Commission accrued on delivery, invoiced in bulk on the 1st of the month",
       "tableLabel": "Commission accruals",
-      "itemLabel": "accruals",
       "csvFile": "commission-accruals",
       "searchPlaceholder": "Search order, seller, invoice",
       "seller": "Seller",
@@ -91,11 +90,6 @@
         "commission": "Commission",
         "invoice": "Invoice",
         "status": "Status"
-      },
-      "statusLabel": {
-        "ACCRUED": "Accrued",
-        "INVOICED": "Invoiced",
-        "CORRECTION": "Correction"
       },
       "openInvoice": "Show invoice",
       "viewToInvoice": "To invoice",
@@ -165,11 +159,6 @@
         "amount": "Amount",
         "invoice": "Suggested invoice",
         "status": "Status"
-      },
-      "statusLabel": {
-        "TO_ASSIGN": "To assign",
-        "NO_MATCH": "No match",
-        "ASSIGNED": "Assigned"
       },
       "assign": "Assign to invoice",
       "assignDialog": {

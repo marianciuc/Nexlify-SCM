@@ -3,7 +3,10 @@ import type { TFunction } from 'i18next';
 import { isApiError } from '@/api/http';
 import type { BuyerRfq } from '@/api/rfq';
 import type { OperationError } from '@/components/overlays/FormDialog';
+import { apiErrorCopy } from '@/lib/api-error-copy';
 import type { StateFrameProps } from '@/patterns/StateFrame';
+
+import { BUYER_GENERIC_ERROR } from '../shared/api-error';
 
 /** Route search shared by the request screens: URL overlays and fixture scenarios. */
 export interface RfqRouteSearch {
@@ -42,20 +45,10 @@ export interface RfqErrorCopy extends OperationError {
 /** "Oferta wygasła (409 BID_EXPIRED)" + what to do. Unknown codes fall back to the generic 5xx text. */
 export function rfqErrorCopy(t: TFunction, error: unknown, params: Record<string, unknown> = {}): RfqErrorCopy | null {
   if (!error) return null;
-  if (isApiError(error) && KNOWN.has(error.code)) {
-    const detail = error.detail && error.detail !== error.code ? error.detail : undefined;
-    return {
-      code: error.code,
-      title: t('buyer.rfq.errors.withCode', { title: t(`buyer.rfq.errors.${error.code}.title`), status: error.status, code: error.code }),
-      description: t(`buyer.rfq.errors.${error.code}.description`, { name: detail ?? '', ...params }),
-    };
-  }
-  const correlationId = isApiError(error) ? error.correlationId : undefined;
-  return {
-    code: isApiError(error) ? error.code : 'UNKNOWN',
-    title: t('buyer.errors.generic.title'),
-    description: t('buyer.errors.generic.description', { correlationId: correlationId ?? '—' }),
-  };
+  const detail = isApiError(error) && error.detail && error.detail !== error.code ? error.detail : undefined;
+  const copy = apiErrorCopy(t, error, { scope: 'buyer.rfq.errors', known: KNOWN, params: { name: detail ?? '', ...params }, generic: BUYER_GENERIC_ERROR });
+  if (!KNOWN.has(copy.code) || !isApiError(error)) return copy;
+  return { ...copy, title: t('buyer.rfq.errors.withCode', { title: copy.title, status: error.status, code: error.code }) };
 }
 
 /** Whole-page state of a request screen (loading / error / not found). */

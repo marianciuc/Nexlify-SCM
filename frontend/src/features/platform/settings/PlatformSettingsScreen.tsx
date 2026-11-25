@@ -5,7 +5,7 @@ import { usePlatformSettingsQuery } from '@/api/platform/admin-ops-queries';
 import type { PlatformSettings } from '@/api/platform/admin-ops-types';
 import { KeyValueList, type KeyValueItem } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
-import { BackLink } from '@/features/logistics/shared/BackLink';
+import { BackLink } from '@/components/navigation/BackLink';
 import { formatMoney, formatNumber } from '@/lib/format';
 import { SettingsPage, StateFrame } from '@/patterns';
 

@@ -3,18 +3,12 @@ import { Pencil, Percent, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { WAREHOUSE_NAMES } from '@/api/warehouse/batches';
-import {
-  allocationRows,
-  documentTotals,
-  SUPPLIER_OPTIONS,
-  WAREHOUSE_CODES,
-  type StockDocCost,
-  type StockDocInput,
-} from '@/api/warehouse/documents';
+import { allocationRows, documentTotals, SUPPLIER_OPTIONS, WAREHOUSE_CODES, type StockDocCost, type StockDocInput } from '@/api/warehouse/documents';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, TextCell } from '@/components/data/DataTableCells';
 import { CostAllocationTable } from '@/components/domain/warehouse/CostAllocationTable';
+import { InfoNote } from '@/components/feedback/Notice';
 import { DatePicker } from '@/components/forms/DatePicker';
 import { Field } from '@/components/forms/FormField';
 import { DetailLayout } from '@/components/layout/DetailLayout';
@@ -25,12 +19,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
-import { formatMoney } from '@/lib/format';
+import { formatMoney, fromIsoDay, toIsoDay } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 import { staticColumns } from '../shared/columns';
 
-import { fromIsoDate, toIsoDate } from './form-model';
 import { LinesSection, type LinesController } from './LinesTable';
 
 export interface ReceiptFormProps {
@@ -134,8 +127,8 @@ export function ReceiptForm({ input, update, lines, onAddCost, onEditCost, onRem
           <Field label={t('warehouse.stockDocs.receipt.date')}>
             <DatePicker
               mode='single'
-              value={fromIsoDate(input.date)}
-              onChange={date => date && update({ date: toIsoDate(date) })}
+              value={input.date ? fromIsoDay(input.date) : undefined}
+              onChange={date => date && update({ date: toIsoDay(date) })}
             />
           </Field>
         </div>
@@ -179,10 +172,7 @@ export function ReceiptForm({ input, update, lines, onAddCost, onEditCost, onRem
                 ]}
               />
             </Section>
-            <p className='type-caption flex items-start gap-2 rounded-md bg-muted px-3 py-2.5 text-muted-foreground'>
-              <Percent aria-hidden className='size-4 shrink-0' />
-              {t('warehouse.stockDocs.summary.note')}
-            </p>
+            <InfoNote icon={Percent} iconClassName='mt-0'>{t('warehouse.stockDocs.summary.note')}</InfoNote>
           </>
         }
       >

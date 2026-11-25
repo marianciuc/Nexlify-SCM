@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next';
 
 import { useDriverTripQuery, type DriverTrip } from '@/api/driver';
 import { MapPanel, type MapDelivery } from '@/components/domain/logistics';
+import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { MobilePage } from '@/patterns/MobileShell';
 
 import { DriverStateScreen } from '../components/DriverStateScreen';
-import { KvCard } from '../components/KvCard';
 import { useDriverFormat } from '../format';
 import { useDriverBanner, useDriverNav, useGeolocationDenied } from '../hooks';
 
@@ -110,8 +110,9 @@ function MapContent({ trip }: { trip: DriverTrip }) {
         label={t('driver.map.label', { number: trip.number })}
       />
       {next ? (
-        <KvCard
-          rows={[
+        <KeyValueList
+          variant='card'
+          items={[
             {
               key: 'next',
               label: t('driver.map.next'),

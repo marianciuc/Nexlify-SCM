@@ -1,13 +1,20 @@
 import { Eye, Hourglass, Merge } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { proposalOutcome, useSellerWarehousesQuery, useSubmitNewProductMutation, type SubmitNewProductResult } from '@/api/catalog';
+import {
+  proposalOutcome,
+  useSellerWarehousesQuery,
+  useSubmitNewProductMutation,
+  type SubmitNewProductResult,
+} from '@/api/catalog';
+import { Notice } from '@/components/feedback/Notice';
+import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
 import { StatusChip } from '@/components/status/StatusChip';
+import { apiErrorCode } from '@/lib/api-error-copy';
 import { EMPTY_VALUE, formatMoney, formatQuantity } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-import { apiErrorCode, KeyValueList, Notice } from '../common';
 
 import { CatalogWizardPage, useCatalogWizard } from './wizard-context';
 
@@ -72,7 +79,7 @@ export function ReviewStep({ onSubmitted }: { onSubmitted: (result: SubmitNewPro
       }
     >
       <Section title={t('supplier.sales.review.product')}>
-        <KeyValueList
+        <KeyValueList density='flush'
           items={[
             { label: t('supplier.sales.review.name'), value: master?.name ?? draft.product.name },
             { label: t('supplier.sales.review.gtin'), value: <span className='font-mono font-normal'>{master?.gtin ?? draft.product.gtin}</span> },

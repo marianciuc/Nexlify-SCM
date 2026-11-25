@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, Banknote, Layers, Percent, ShieldOff, TrendingUp, Truck } from 'lucide-react';
+import { Banknote, Layers, Percent, ShieldOff, TrendingUp, Truck } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,13 +11,14 @@ import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { KpiCard } from '@/components/data/KpiCard';
 import { KpiGrid } from '@/components/data/KpiGrid';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
 import { StatusChip } from '@/components/status/StatusChip';
 import { EMPTY_VALUE, formatMoney, formatQuantity } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { DetailPage } from '@/patterns/DetailPage';
 
-import { backLinkClass, InfoNote, Notice } from '../common';
 import { pct, useCanSeeMoney } from '../common/sales';
 
 type Row = ProfitRow & { total?: boolean };
@@ -30,10 +31,7 @@ export function OrderProfitScreen({ orderId }: { orderId: string }) {
   const query = useSalesOrderQuery(orderId);
   const order = query.data;
   const back = (
-    <Link to='/supplier/orders/$orderId' params={{ orderId }} className={backLinkClass}>
-      <ArrowLeft aria-hidden className='size-4' />
-      {t('supplier.sales.orderProfit.back')}
-    </Link>
+    <BackLink to='/supplier/orders/$orderId' params={{ orderId }}>{t('supplier.sales.orderProfit.back')}</BackLink>
   );
 
   const columns = React.useMemo<DataTableColumn<Row>[]>(

@@ -8,15 +8,24 @@ import { useSellerBidsQuery, useSellerRfqQuery, type SellerRfqLine } from '@/api
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { CountdownTimer } from '@/components/domain/orders/CountdownTimer';
+import { Notice } from '@/components/feedback/Notice';
+import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
+import { useCrumbLabel } from '@/components/navigation/crumb-label';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
-import { formatDate, formatMoney, formatQuantity, formatTime, formatWeekdayDate } from '@/lib/format';
+import {
+  formatDate,
+  formatMoney,
+  formatQuantity,
+  formatTime,
+  formatWeekdayDate,
+} from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
-import { BackLink, KeyValueList, Notice } from '../common';
 
 import { AskQuestionDialog } from './AskQuestionDialog';
 
@@ -29,6 +38,7 @@ export function RfqDetailScreen({ rfqId }: { rfqId: string }) {
   const bids = useSellerBidsQuery();
   const askDialog = useUrlDialog('DLG-211');
   const rfq = rfqQuery.data;
+  useCrumbLabel(rfq?.number);
 
   const myBid = bids.data?.find((b) => b.rfqId === rfqId && b.status !== 'WITHDRAWN');
   const closed = rfq ? rfq.status !== 'PUBLISHED' || new Date(rfq.deadline).getTime() <= Date.now() : false;
@@ -127,7 +137,7 @@ export function RfqDetailScreen({ rfqId }: { rfqId: string }) {
           rfq ? (
             <>
               <Section title={t('supplier.sales.rfq.terms.title')}>
-                <KeyValueList
+                <KeyValueList density='flush'
                   items={[
                     { label: t('supplier.sales.rfq.terms.buyer'), value: rfq.buyerName },
                     { label: t('supplier.sales.rfq.terms.address'), value: rfq.deliveryAddress },

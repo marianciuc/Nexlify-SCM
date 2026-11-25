@@ -1,307 +1,5 @@
 {
   "buyer": {
-    "home": {
-      "chooseWorkspace": "Wybierz przestrzeń roboczą",
-      "platformName": "Platforma do zarządzania łańcuchem dostaw",
-      "platformDesc": "Otwórz obszar odpowiadający twojej roli. Dostępne funkcje zależą od uprawnień konta.",
-      "footerNote": "Po zalogowaniu zobaczysz tylko obszary dostępne dla twojego konta."
-    },
-    "pageTitle": {
-      "catalog": "Katalog",
-      "catalogSubtitle": "Wyszukaj produkty i dodaj potrzebną ilość do zamówienia",
-      "cart": "Koszyk",
-      "cartSubtitle": "Sprawdź ilości, MOQ i ceny przed złożeniem zamówienia",
-      "orders": "Zamówienia",
-      "ordersSubtitle": "Cykl życia zamówienia, rezerwacja zapasów i śledzenie przesyłek dla {{tenant}}",
-      "invoices": "Faktury",
-      "invoicesSubtitle": "Kwoty i statusy faktur z rozliczeń",
-      "rfq": "Zapytania ofertowe",
-      "rfqSubtitle": "Zapytania ofertowe i zarządzanie ofertami",
-      "contracts": "Umowy i SLA",
-      "contractsSubtitle": "Długoterminowe zobowiązania wolumenowe, stałe progi rabatowe i automatyczna kontrola kar SLA",
-      "claims": "Zwroty i RMA",
-      "claimsSubtitle": "Oficjalne zgłoszenia niezgodności, zwrot wadliwego towaru i faktury korygujące",
-      "settings": "Ustawienia kupującego",
-      "settingsSubtitle": "Preferencje twojego konta kupującego",
-      "checkout": "Składanie zamówienia",
-      "productDetail": "Szczegóły produktu"
-    },
-    "catalog": {
-      "demoNotice": "Dane demonstracyjne: stany i ceny pokazano poglądowo.",
-      "cachedNotice": "Wyświetlane są zapisane dane katalogu. Stany magazynowe mogą być nieaktualne.",
-      "searchPlaceholder": "SKU, nazwa, marka, producent lub kategoria",
-      "searchLabel": "Szukaj produktów",
-      "clearSearch": "Wyczyść wyszukiwanie",
-      "categoriesToggle": "Kategorie",
-      "categoriesHide": "Ukryj kategorie",
-      "moreFilters": "Filtry",
-      "viewTable": "Tabela",
-      "viewTableTitle": "Widok tabeli (porównanie B2B)",
-      "viewGrid": "Siatka",
-      "viewGridTitle": "Karty produktów",
-      "found": "Znaleziono",
-      "items": "produktów",
-      "empty": {
-        "title": "Nie znaleziono produktów",
-        "description": "Brak wyników dla wyszukiwania. Zmień sformułowanie lub skorzystaj z zapisanych wyników.",
-        "reset": "Wyczyść filtry"
-      },
-      "category": {
-        "title": "Kategorie produktów",
-        "searchPlaceholder": "Szukaj kategorii...",
-        "all": "Wszystkie kategorie"
-      },
-      "filters": {
-        "activeFilters": "Aktywne filtry:",
-        "category": "Kategoria",
-        "brand": "Marka",
-        "manufacturer": "Producent",
-        "stock": "Stan",
-        "search": "Wyszukiwanie",
-        "removeCategory": "Usuń filtr kategorii",
-        "removeBrand": "Usuń filtr marki",
-        "removeManufacturer": "Usuń filtr producenta",
-        "removeStock": "Usuń filtr stanu",
-        "clearSearch": "Wyczyść frazę wyszukiwania",
-        "stockAll": "Dowolny stan",
-        "stockIn": "Dostępny",
-        "stockLow": "Niski stan",
-        "stockOut": "Niedostępny",
-        "stockGroupLabel": "Stan magazynowy"
-      },
-      "table": {
-        "caption": "Produkty z katalogu i warunki zakupu",
-        "sku": "SKU",
-        "item": "Produkt i kategoria",
-        "brandMfr": "Marka / producent",
-        "stock": "Stan",
-        "price": "Cena netto",
-        "moq": "MOQ",
-        "qty": "Partia",
-        "action": "Akcja",
-        "leadTime": "Realizacja: {{days}} dni",
-        "qtyLabel": "Ilość {{name}}, minimum {{min}} {{unit}}"
-      },
-      "card": {
-        "specLink": "Specyfikacja i rabaty ilościowe"
-      },
-      "stock": {
-        "in": "Dostępny",
-        "low": "Niski",
-        "out": "Niedostępny"
-      },
-      "errors": {
-        "noSupplier": "Ten produkt nie ma przypisanego dostawcy. Nie można dodać go do zamówienia.",
-        "moqBelow": "Minimalna ilość dla {{sku}}: {{min}} {{unit}}"
-      },
-      "actions": {
-        "addToCart": "Dodaj do koszyka",
-        "addToCartAria": "Dodaj {{name}} do koszyka",
-        "cannotAdd": "Nie można dodać {{name}}: brak dostawcy",
-        "cannotAddTitle": "Ten produkt nie ma przypisanego dostawcy, nie można dodać go do zamówienia",
-        "noSupplierNote": "Brak dostawcy",
-        "addedSuccess": "Dodano do koszyka: {{qty}} {{unit}} ({{name}})"
-      }
-    },
-    "orders": {
-      "title": "Zamówienia",
-      "subtitle": "Cykl życia zamówienia, rezerwacja zapasów i śledzenie przesyłek dla {{tenant}}",
-      "createOrder": "Utwórz zamówienie",
-      "filters": {
-        "all": "Wszystkie zamówienia",
-        "submitted": "Złożone",
-        "reserved": "Zarezerwowane",
-        "paid": "Opłacone",
-        "shipped": "Wysłane",
-        "completed": "Doręczone"
-      },
-      "status": {
-        "DRAFT": "Szkic",
-        "SUBMITTED": "Złożone",
-        "RESERVED": "Zarezerwowane",
-        "AWAITING_PAYMENT": "Oczekuje na płatność",
-        "PAID": "Opłacone",
-        "IN_PROCESSING": "W realizacji",
-        "SHIPPED": "Wysłane",
-        "DELIVERED": "Doręczone",
-        "COMPLETED": "Zrealizowane",
-        "CANCELLED_OUT_OF_STOCK": "Anulowane (brak towaru)",
-        "PAYMENT_FAILED": "Płatność nieudana",
-        "DISPUTED": "W sporze",
-        "CANCELLED": "Anulowane"
-      },
-      "table": {
-        "number": "Nr zamówienia",
-        "customer": "Klient",
-        "destination": "Miejsce dostawy",
-        "amount": "Kwota brutto",
-        "status": "Status",
-        "actions": "Akcje",
-        "advance": "Następny status",
-        "advanceTitle": "Przejdź do następnego statusu",
-        "details": "Szczegóły"
-      },
-      "create": {
-        "title": "Utwórz zamówienie",
-        "subtitle": "Określ miejsce dostawy, klienta i pozycje zamówienia",
-        "customerLabel": "Klient / zamawiający",
-        "customerPlaceholder": "Silesia Distribution Sp. z o.o.",
-        "destinationLabel": "Miejsce dostawy",
-        "destinationPlaceholder": "Centrum logistyczne (rampa 4)",
-        "itemsTitle": "Pozycje zamówienia ({{count}})",
-        "addItem": "Dodaj pozycję",
-        "itemName": "Nazwa produktu",
-        "itemSku": "SKU",
-        "qty": "Ilość",
-        "unitPrice": "Cena jednostkowa",
-        "lineTotal": "Wartość pozycji",
-        "removeItem": "Usuń pozycję",
-        "totalLabel": "Wyliczona suma brutto:",
-        "cancel": "Nie twórz",
-        "submit": "Utwórz zamówienie ({{count}})",
-        "submitShort": "Utwórz zamówienie",
-        "errors": {
-          "skuRequired": "Podaj SKU",
-          "nameRequired": "Podaj nazwę produktu",
-          "qtyMin": "Minimum 1",
-          "priceMin": "Cena musi być większa od zera",
-          "customerRequired": "Podaj klienta",
-          "destinationRequired": "Podaj miejsce dostawy",
-          "minOneItem": "Dodaj co najmniej jedną pozycję"
-        }
-      }
-    },
-    "invoices": {
-      "netAmount": "Suma netto",
-      "netHint": "Bez VAT",
-      "vatAmount": "VAT 23% (MPP)",
-      "vatHint": "Według wystawionych faktur",
-      "grossDebt": "Łączne zadłużenie (brutto)",
-      "grossHint": "Ostateczna kwota rozliczenia",
-      "issuedInvoices": "Wystawione faktury VAT",
-      "empty": "Nie ma jeszcze faktur",
-      "paid": "Opłacona",
-      "unpaid": "Nieopłacona",
-      "overdue": "Przeterminowana",
-      "unknown": "Nieznany",
-      "table": {
-        "number": "Nr faktury",
-        "buyer": "Nabywca i NIP",
-        "net": "Netto",
-        "vat": "VAT (23%)",
-        "gross": "Brutto",
-        "dueDate": "Termin płatności",
-        "status": "Status"
-      }
-    },
-    "invoiceDetail": {
-      "backToInvoices": "Wróć do faktur",
-      "orderRef": "Zamówienie {{number}}",
-      "loading": "Wczytywanie faktury...",
-      "error": "Nie udało się wczytać faktury. Odśwież stronę.",
-      "notFound": "Nie znaleziono faktury. Wróć do rejestru i wybierz dostępną fakturę.",
-      "print": "Drukuj / zapisz PDF",
-      "unpaidNotice": "Płatność online nie jest jeszcze dostępna. Status faktury zmieni się po potwierdzeniu przez system płatności.",
-      "detailsTitle": "Dane faktury",
-      "buyer": "Nabywca",
-      "buyerNip": "NIP nabywcy",
-      "issueDate": "Data wystawienia",
-      "dueDate": "Termin płatności",
-      "amountsTitle": "Kwoty",
-      "amount": "Kwota",
-      "net": "Kwota netto",
-      "vat": "VAT (23%)",
-      "gross": "Suma brutto"
-    },
-    "settings": {
-      "title": "Profil firmy",
-      "subtitle": "Dane podmiotu (NIP), kredyt kupiecki i powiadomienia o dostawach.",
-      "identityTitle": "Dane rejestrowe i podatkowe",
-      "companyName": "Pełna nazwa firmy",
-      "nip": "NIP",
-      "krs": "Numer KRS",
-      "city": "Miejscowość rejestracji",
-      "notificationsTitle": "Powiadomienia o przesyłkach i logistyce",
-      "wsLabel": "Powiadomienia o śledzeniu w czasie rzeczywistym (WebSockets)",
-      "wsDesc": "Alert, gdy ciężarówka zbliża się do terminalu rozładunku (<10 km).",
-      "emailLabel": "Automatyczne wysyłanie faktur VAT i e-CMR",
-      "emailDesc": "Faktury i listy przewozowe są wysyłane e-mailem do księgowości zaraz po nadaniu.",
-      "save": "Zapisz ustawienia",
-      "savedToast": "Zapisano profil firmy i ustawienia dostaw.",
-      "validation": {
-        "companyName": "Podaj nazwę firmy",
-        "nip": "Podaj prawidłowy 10-cyfrowy NIP",
-        "krs": "Podaj numer KRS",
-        "city": "Podaj miejscowość"
-      },
-      "kyc": {
-        "verified": "Zweryfikowana",
-        "pending": "W trakcie weryfikacji",
-        "rejected": "Odrzucona",
-        "verifiedDesc": "NIP {{nip}} jest zweryfikowany w rejestrze MF (GUS / REGON).",
-        "pendingTitle": "Wniosek o weryfikację firmy w trakcie sprawdzania",
-        "pendingDesc": "Dane rejestrowe zostały przesłane i czekają na decyzję zespołu ds. zgodności platformy.",
-        "rejectedTitle": "Weryfikacja firmy wymaga wyjaśnień",
-        "rejectedReason": "Powód: {{reason}}",
-        "rejectedDefault": "Rachunek bankowy nie figuruje na białej liście Ministerstwa Finansów.",
-        "creditLimit": "Aktywny limit kredytowy:",
-        "requestIncrease": "Poproś o zwiększenie limitu",
-        "resubmit": "Wyślij poprawione dokumenty"
-      }
-    },
-    "contracts": {
-      "demoNotice": "Dane demonstracyjne umów. Tworzenie i pobieranie nie są jeszcze dostępne.",
-      "print": "Drukuj umowę",
-      "volumeProgress": "Realizacja zobowiązania wolumenowego (cel: {{target}} {{unit}})",
-      "units": "szt.",
-      "discount": "Uzgodniony rabat",
-      "discountOf": "od ceny katalogowej",
-      "slaLeadTime": "Czas realizacji SLA",
-      "leadTimeMax": "Do {{days}} dni roboczych",
-      "slaPenalty": "Kara SLA",
-      "penaltyPerDay": "{{percent}}% automatycznego uznania za dzień opóźnienia",
-      "validity": "Okres obowiązywania",
-      "status": {
-        "active": "Aktywna",
-        "pendingRenewal": "Oczekuje na odnowienie",
-        "completed": "Zakończona"
-      }
-    },
-    "claims": {
-      "reportCta": "Zgłoś niezgodność (RMA)",
-      "modalTitle": "Zgłoś reklamację RMA",
-      "modalDesc": "Zgłoś oficjalnie niezgodność jakościową lub ilościową. Dostawca zostanie powiadomiony, a zamówienie przekazane do arbitrażu.",
-      "settlementUnderReview": "W rozpatrywaniu (oczekuje na fakturę korygującą)",
-      "submitSuccess": "Wysłano reklamację RMA",
-      "submit": "Wyślij reklamację RMA",
-      "reasons": {
-        "DAMAGED_CARGO": "Uszkodzony ładunek / zniszczone opakowanie przy rozładunku",
-        "MISSING_QUANTITY": "Brak ilości względem dokumentu dostawy",
-        "QUALITY_DEFECT": "Wada produkcyjna / niezgodność ze specyfikacją",
-        "WRONG_ITEM": "Niewłaściwe SKU / pomieszana partia"
-      },
-      "form": {
-        "orderLabel": "Zamówienie",
-        "reasonLabel": "Kategoria niezgodności",
-        "amountLabel": "Żądana rekompensata (PLN)",
-        "notesLabel": "Szczegółowy opis i dowody",
-        "notesPlaceholder": "Opisz uszkodzenie opakowania, zerwane plomby, brakujące palety lub dokumentację zdjęciową z rozładunku..."
-      },
-      "table": {
-        "claimNumber": "Nr RMA",
-        "orderNumber": "Zamówienie",
-        "supplier": "Dostawca",
-        "reason": "Powód",
-        "amount": "Rekompensata",
-        "date": "Zgłoszono",
-        "status": "Status",
-        "settlement": "Rozstrzygnięcie"
-      },
-      "status": {
-        "approved": "Zatwierdzono notę uznaniową",
-        "underReview": "W rozpatrywaniu"
-      }
-    },
     "menu": {
       "dashboard": "Pulpit",
       "catalog": "Katalog",
@@ -311,7 +9,6 @@
       "invoices": "Faktury",
       "claims": "Spory",
       "contracts": "Umowy cenowe",
-      "settings": "Ustawienia",
       "finance": "Finanse",
       "priceHistory": "Historia cen"
     },
@@ -1288,12 +985,6 @@
           "MATCHED": "Wiersz {{row}}.",
           "DESCRIPTIVE": "Wiersz {{row}}."
         },
-        "status": {
-          "MATCHED": "Dopasowano",
-          "DESCRIPTIVE": "Opisowa",
-          "NO_QUANTITY": "Brak ilości",
-          "NO_NAME": "Brak nazwy"
-        },
         "table": {
           "label": "Podgląd importu",
           "row": "Wiersz",
@@ -1337,12 +1028,6 @@
           "view": "Widok: {{value}}",
           "viewAll": "Wszystkie",
           "viewInvited": "Zaproszeni"
-        },
-        "state": {
-          "INVITED": "Zaproszony",
-          "CATEGORY": "Z kategorii",
-          "OUT": "Poza zasięgiem",
-          "BELOW": "Poniżej progu {{min}}"
         },
         "table": {
           "label": "Sprzedawcy",
@@ -1868,13 +1553,10 @@
         "overdue": "Faktura po terminie",
         "rfq": "Zapytanie ofertowe — przydział",
         "confirm": "Potwierdź odbiór",
-        "pay": "Opłać zamówienie",
         "rfqMeta": "{{number}} · {{bids}}",
         "confirmMeta": "{{number}} · doręczone {{date}}",
-        "payMeta": "{{number}} · {{seller}} · {{amount}}",
         "decision": "Do decyzji",
         "until": "Do {{date}}",
-        "payUntil": "do {{time}}",
         "days_one": "{{count}} dzień",
         "days_few": "{{count}} dni",
         "days_many": "{{count}} dni",
@@ -1932,8 +1614,7 @@
         "status": "Status",
         "gross": "Brutto",
         "paid": "Zapłacono",
-        "delivery": "Dostawa",
-        "eta": "ETA {{time}}"
+        "delivery": "Dostawa"
       },
       "actions": {
         "open": "Otwórz",
@@ -2160,7 +1841,6 @@
         "resolution": "Rozstrzygnięcie",
         "updated": "Zmiana"
       },
-      "reasonValue": "{{reason}} · {{quantity}} {{unit}}",
       "actions": {
         "open": "Otwórz",
         "order": "Zamówienie"
@@ -2253,8 +1933,7 @@
         "photos": "Zdjęcia (opcjonalnie)",
         "submit": "Dodaj komentarz",
         "min": "Wpisz co najmniej 5 znaków.",
-        "toast": "Dodano komentarz",
-        "closed": "Spór jest rozstrzygnięty — nowe komentarze są wyłączone."
+        "toast": "Dodano komentarz"
       }
     },
     "agreements": {

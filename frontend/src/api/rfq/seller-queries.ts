@@ -101,8 +101,6 @@ export function useAskRfqQuestionMutation(rfqId: string) {
   const queryClient = useQueryClient();
   const tenant = useTenantId();
   return useMutation({
-    // Business errors (409/422) are final; the global mutation retry would only delay the alert.
-    retry: false,
     mutationFn: async ({ text, lineId }: { text: string; lineId: string | null }) => {
       if (!fixturesEnabled()) {
         // TODO(api): RFQ Q&A endpoint (REQ-046).
@@ -158,8 +156,6 @@ export function useSaveBidMutation() {
   const queryClient = useQueryClient();
   const tenant = useTenantId();
   return useMutation({
-    // Business errors (409/422) are final; the global mutation retry would only delay the alert.
-    retry: false,
     mutationFn: async (payload: SaveBidPayload): Promise<SellerBid> => {
       if (!fixturesEnabled()) {
         // TODO(api): line-level bid payload; the current endpoint accepts the legacy SubmitBidPayload.
@@ -205,8 +201,6 @@ export function useWithdrawBidMutation() {
   const queryClient = useQueryClient();
   const tenant = useTenantId();
   return useMutation({
-    // Business errors (409/422) are final; the global mutation retry would only delay the alert.
-    retry: false,
     mutationFn: async (bidId: string) => {
       if (!fixturesEnabled()) {
         // TODO(api): bid withdrawal.
@@ -279,8 +273,6 @@ export function useAnswerCounterMutation() {
   const queryClient = useQueryClient();
   const tenant = useTenantId();
   return useMutation({
-    // Business errors (409/422) are final; the global mutation retry would only delay the alert.
-    retry: false,
     mutationFn: async (payload: AnswerCounterPayload) => {
       if (!fixturesEnabled()) {
         // TODO(api): counter answer endpoint.

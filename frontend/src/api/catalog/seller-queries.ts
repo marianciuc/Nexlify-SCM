@@ -68,8 +68,6 @@ export function useChangeOfferStatusMutation() {
   const queryClient = useQueryClient();
   const tenant = useTenantId();
   return useMutation({
-    // Business errors (409/422) are final; the global mutation retry would only delay the alert.
-    retry: false,
     mutationFn: async ({ offerId, action }: { offerId: string; action: 'pause' | 'archive' | 'resume' }) => {
       if (!fixturesEnabled()) {
         // TODO(api): offer lifecycle endpoints.
@@ -267,8 +265,6 @@ export function useSubmitNewProductMutation() {
   const queryClient = useQueryClient();
   const tenant = useTenantId();
   return useMutation({
-    // Business errors (409/422) are final; the global mutation retry would only delay the alert.
-    retry: false,
     mutationFn: async (draft: NewProductDraft): Promise<SubmitNewProductResult> => {
       if (fixturesEnabled()) return fixtureResponse(() => fixtureSubmit(draft));
       // TODO(api): POST /catalog/proposals or /seller/offers depending on the mode.

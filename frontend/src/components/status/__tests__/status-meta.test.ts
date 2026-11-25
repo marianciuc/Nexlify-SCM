@@ -4,7 +4,13 @@ import en from '@/locales/en/common.json';
 import pl from '@/locales/pl/common.json';
 import ru from '@/locales/ru/common.json';
 
-import { STATUS_MACHINES, STATUS_META, STATUS_TONES, statusCodes } from '../status-meta';
+import {
+  STATUS_MACHINES,
+  STATUS_META,
+  STATUS_TONES,
+  statusCodes,
+  VAULT_MACHINES,
+} from '../status-meta';
 
 type Json = { [key: string]: Json | string };
 const lookup = (json: Json, path: string): unknown =>
@@ -34,7 +40,8 @@ const EXPECTED_MACHINES = [
 
 describe('status-meta registry', () => {
   it('covers every state machine from vault 81 §3', () => {
-    expect([...STATUS_MACHINES].sort()).toEqual([...EXPECTED_MACHINES].sort());
+    expect([...VAULT_MACHINES].sort()).toEqual([...EXPECTED_MACHINES].sort());
+    expect(STATUS_MACHINES).toEqual(expect.arrayContaining(EXPECTED_MACHINES));
   });
 
   it.each(STATUS_MACHINES)('%s: every status has a tone, an icon and a label key present in pl/en/ru', machine => {

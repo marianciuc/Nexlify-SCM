@@ -1,13 +1,11 @@
-import { Link } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { NewProductDraft } from '@/api/catalog';
+import { BackLink } from '@/components/navigation/BackLink';
 import type { UnsavedChangesGuardOptions } from '@/components/shell/useUnsavedChangesGuard';
 import { WizardPage, type WizardPageProps } from '@/patterns/WizardPage';
 
-import { backLinkClass } from '../common';
 
 import { stepNumber, wizardSteps, type NewProductStep } from './draft';
 
@@ -45,10 +43,7 @@ export function CatalogWizardPage({
     <WizardPage
       header={{
         eyebrow: (
-          <Link to='/supplier/catalog/new' search={{ step: backTo }} className={backLinkClass}>
-            <ArrowLeft aria-hidden className='size-4' />
-            {back}
-          </Link>
+          <BackLink to='/supplier/catalog/new' search={{ step: backTo }}>{back}</BackLink>
         ),
         title,
         subtitle: `${t('supplier.sales.wizard.step', { current: stepNumber(step), total: 4 })} · ${subtitle}`,

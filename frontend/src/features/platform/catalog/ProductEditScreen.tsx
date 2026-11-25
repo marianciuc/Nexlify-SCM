@@ -1,5 +1,5 @@
-import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, Check, Layers, Merge, Package, Pencil, Plus } from 'lucide-react';
+import { useNavigate } from '@tanstack/react-router';
+import { Check, Layers, Merge, Package, Pencil, Plus } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,22 +11,28 @@ import {
   useUpdateMasterProductMutation,
 } from '@/api/platform/catalog-admin-queries';
 import type { MasterProductAdmin, ProductHistoryKind } from '@/api/platform/catalog-admin-types';
+import { IconList, IconListItem } from '@/components/data/IconList';
 import { Field } from '@/components/forms/FormField';
 import { NumberStepper } from '@/components/forms/NumberStepper';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
+import { useCrumbLabel } from '@/components/navigation/crumb-label';
 import { ConfirmDialog } from '@/components/overlays/ConfirmDialog';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { Button } from '@/components/ui/button';
-import { buttonVariants } from '@/components/ui/button-variants';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { formatDate, formatNumber } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { DetailPage } from '@/patterns';
 
-import { IconList, IconListItem } from '../../finance/common';
 
 import { ProductLifecycleChip } from './common';
 
@@ -101,14 +107,8 @@ function ProductForm({ product }: { product: MasterProductAdmin }) {
   };
 
   const back = (
-    <Link
-      to='/admin/catalog/products'
-      search={{}}
-      className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-3 w-fit text-primary hover:text-primary')}
-    >
-      <ArrowLeft aria-hidden />
-      {t('admin.catalogAdmin.product.back')}
-    </Link>
+    <BackLink to='/admin/catalog/products'
+      search={{}} variant='ghost'>{t('admin.catalogAdmin.product.back')}</BackLink>
   );
 
   const showVolume = product.volumeL !== null;
@@ -230,6 +230,7 @@ export function ProductEditScreen({ productId }: { productId: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const query = useMasterProductQuery(productId);
+  useCrumbLabel(query.data?.name);
   if (query.data) return <ProductForm product={query.data} />;
   const notFound = query.isError && isApiError(query.error) && query.error.status === 404;
   return (
@@ -237,14 +238,8 @@ export function ProductEditScreen({ productId }: { productId: string }) {
       header={{
         title: productId,
         eyebrow: (
-          <Link
-            to='/admin/catalog/products'
-            search={{}}
-            className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-3 w-fit text-primary hover:text-primary')}
-          >
-            <ArrowLeft aria-hidden />
-            {t('admin.catalogAdmin.product.back')}
-          </Link>
+          <BackLink to='/admin/catalog/products'
+            search={{}} variant='ghost'>{t('admin.catalogAdmin.product.back')}</BackLink>
         ),
       }}
       state={

@@ -1,16 +1,49 @@
-import { Ban, Bell, Box, ChevronDown, ClipboardList, EyeOff, FileText, Globe, Info, ListFilter, ListOrdered, Mail, Plus, Send, Settings, Tag, Truck, Upload, UserPlus, Users } from 'lucide-react';
+import {
+  Ban,
+  Bell,
+  Box,
+  ChevronDown,
+  ClipboardList,
+  EyeOff,
+  FileText,
+  Globe,
+  Info,
+  ListFilter,
+  ListOrdered,
+  Mail,
+  Plus,
+  Send,
+  Settings,
+  Tag,
+  Truck,
+  Upload,
+  UserPlus,
+  Users,
+} from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DELIVERY_LOCATIONS } from '@/api/orders/purchase-fixtures';
-import { MIN_SELLER_RELIABILITY, rfqReach, targetTotal, topCategory, type BuyerRfqLine, type BuyerRfqParams, type BuyerRfqScope, type RfqSellerCandidate, type SaveRfqDraftPayload } from '@/api/rfq';
+import {
+  MIN_SELLER_RELIABILITY,
+  rfqReach,
+  targetTotal,
+  topCategory,
+  type BuyerRfqLine,
+  type BuyerRfqParams,
+  type BuyerRfqScope,
+  type RfqSellerCandidate,
+  type SaveRfqDraftPayload,
+} from '@/api/rfq';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell } from '@/components/data/DataTableCells';
+import { ChoiceMenu, FacetFilter } from '@/components/data/FacetMenu';
 import { FilterBar } from '@/components/data/FilterBar';
 import { KpiCard } from '@/components/data/KpiCard';
 import { KpiGrid } from '@/components/data/KpiGrid';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { DatePicker } from '@/components/forms/DatePicker';
 import { Field } from '@/components/forms/FormField';
 import { RadioCard, RadioCardGroup } from '@/components/forms/RadioCard';
@@ -20,14 +53,31 @@ import { Section } from '@/components/layout/Section';
 import { StatusChip } from '@/components/status/StatusChip';
 import { TierBadge } from '@/components/status/TierBadge';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ChoiceMenu, FacetFilter, InfoNote } from '@/features/supplier/common';
-import { EMPTY_VALUE, formatDate, formatMoney, formatNip, formatQuantity, formatTime, formatWeekdayDate } from '@/lib/format';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  EMPTY_VALUE,
+  formatDate,
+  formatMoney,
+  formatNip,
+  formatQuantity,
+  formatTime,
+  formatWeekdayDate,
+} from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-import { HintBox, Notice } from '../../shared/Notice';
 import { shortLineName } from '../shared';
 
 export type WizardDraft = SaveRfqDraftPayload & { number?: string; deliveryBy?: string | null };
@@ -126,7 +176,7 @@ export function HowItWorks() {
           </li>
         ))}
       </ol>
-      <HintBox icon={EyeOff}>{t('buyer.rfq.wizard.how.note')}</HintBox>
+      <InfoNote icon={EyeOff}>{t('buyer.rfq.wizard.how.note')}</InfoNote>
     </Section>
   );
 }
@@ -221,7 +271,7 @@ export function LinesStep({
         ),
       },
     ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
     [t, onEdit, onRemove],
   );
 
@@ -265,7 +315,7 @@ export function LinesStep({
         <DataTable label={t('buyer.rfq.lines.table.label')} columns={columns} data={draft.lines} getRowId={(l) => l.id} />
       </Section>
       {descriptive.length ? (
-        <Notice
+        <Notice align='center'
           tone='info'
           title={t('buyer.rfq.lines.descriptiveTitle')}
           description={t('buyer.rfq.lines.descriptiveText', { names: descriptive.map((l) => l.name).join(', ') })}
@@ -302,12 +352,6 @@ export function sellerRows(draft: WizardDraft, sellers: ReadonlyArray<RfqSellerC
   });
 }
 
-const SELLER_STATE = {
-  INVITED: { tone: 'info', icon: Mail },
-  CATEGORY: { tone: 'neutral', icon: Tag },
-  OUT: { tone: 'muted', icon: Ban },
-  BELOW: { tone: 'muted', icon: Ban },
-} as const;
 
 /** SCR-116 Nowe zapytanie — sprzedawcy. 84: .01 Zaproś sprzedawcę, .02 Usuń zaproszenie. S: "tylko zaproszeni" without invitations. */
 export function SellersStep({
@@ -400,9 +444,9 @@ export function SellersStep({
         meta: { label: t('buyer.rfq.sellers.table.status'), width: '170px', type: 'status', mobile: 'trailing' },
         cell: ({ row }) => (
           <StatusChip
-            tone={SELLER_STATE[row.original.state].tone}
-            icon={SELLER_STATE[row.original.state].icon}
-            label={t(`buyer.rfq.sellers.state.${row.original.state}`, { min: MIN_SELLER_RELIABILITY })}
+            machine='rfqSeller'
+            status={row.original.state}
+            label={t(`status.rfqSeller.${row.original.state}`, { min: MIN_SELLER_RELIABILITY })}
           />
         ),
       },
@@ -422,7 +466,7 @@ export function SellersStep({
         ),
       },
     ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
     [t, onToggle],
   );
 
@@ -581,7 +625,7 @@ export function SummaryStep({ draft }: { draft: WizardDraft }) {
         </div>
       </Section>
       {warnings.length ? (
-        <Notice tone='warning' title={t('buyer.rfq.summary.warningsTitle', { count: warnings.length })} description={warnings.join(' ')} className='items-start' />
+        <Notice align='center' tone='warning' title={t('buyer.rfq.summary.warningsTitle', { count: warnings.length })} description={warnings.join(' ')} className='items-start' />
       ) : null}
     </>
   );
@@ -624,7 +668,7 @@ export function SummaryAside({ draft }: { draft: WizardDraft }) {
           />
         </div>
       </Section>
-      <HintBox icon={Bell}>{t('buyer.rfq.summary.notify', { count: reach })}</HintBox>
+      <InfoNote icon={Bell}>{t('buyer.rfq.summary.notify', { count: reach })}</InfoNote>
     </>
   );
 }

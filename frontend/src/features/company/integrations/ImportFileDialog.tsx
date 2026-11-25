@@ -3,13 +3,31 @@ import { Upload } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useConnectionsQuery, useStartImportMutation, type ImportJob, type IntegrationScope } from '@/api/company';
-import { Field, FileUpload, SwitchField, formatFileSize, type FileRejection, type UploadItem } from '@/components/forms';
+import {
+  useConnectionsQuery,
+  useStartImportMutation,
+  type ImportJob,
+  type IntegrationScope,
+} from '@/api/company';
+import { Notice } from '@/components/feedback/Notice';
+import {
+  Field,
+  FileUpload,
+  SwitchField,
+  formatFileSize,
+  type FileRejection,
+  type UploadItem,
+} from '@/components/forms';
 import { FormDialog, type OperationError } from '@/components/overlays/FormDialog';
 import { StatusChip } from '@/components/status';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Notice } from '@/features/supplier/common';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { formatNumber } from '@/lib/format';
 
 import { companyError } from '../common';

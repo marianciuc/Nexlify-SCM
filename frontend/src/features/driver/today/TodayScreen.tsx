@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useDriverTripQuery, type DriverStop, type DriverTrip } from '@/api/driver';
 import { UserMenu } from '@/components/auth/UserMenu';
 import { StopCard } from '@/components/domain/driver';
+import { KeyValueList } from '@/components/layout/KeyValueList';
 import { useUrlDialog } from '@/components/overlays';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -12,7 +13,6 @@ import { MobilePage } from '@/patterns/MobileShell';
 import { StateFrame } from '@/patterns/StateFrame';
 
 import { DriverStateScreen } from '../components/DriverStateScreen';
-import { KvCard } from '../components/KvCard';
 import { useDriverFormat } from '../format';
 import { useDriverBanner, useDriverNav, useGeolocationDenied } from '../hooks';
 
@@ -119,8 +119,9 @@ function TodayContent({ trip }: { trip: DriverTrip }) {
           <AlertDescription>{t('driver.today.gpsBody')}</AlertDescription>
         </Alert>
       ) : null}
-      <KvCard
-        rows={[
+      <KeyValueList
+        variant='card'
+        items={[
           {
             key: 'vehicle',
             label: t('driver.today.vehicle'),

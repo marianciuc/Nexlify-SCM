@@ -257,8 +257,6 @@ function useInvalidatePlanning() {
 export function useSavePlanningParamsMutation() {
   const invalidate = useInvalidatePlanning();
   return useMutation({
-    // 409 / 422 are final answers; the shared default would retry them (lib/query-client).
-    retry: false,
     mutationFn: (params: PlanningParams) =>
       fixtureResponse(() => planningParamsFixtures.set([{ id: 'params', ...params }])),
     onSuccess: invalidate,
@@ -269,8 +267,6 @@ export function useSavePlanningParamsMutation() {
 export function useStartPlanningRunMutation() {
   const invalidate = useInvalidatePlanning();
   return useMutation({
-    // 409 / 422 are final answers; the shared default would retry them (lib/query-client).
-    retry: false,
     mutationFn: ({ date }: { date: string }) =>
       fixtureResponse((): PlanningRun => {
         advanceRuns();
@@ -326,8 +322,6 @@ function requireProposed(runId: string): PlanningRun {
 export function useApprovePlanMutation() {
   const invalidate = useInvalidatePlanning();
   return useMutation({
-    // 409 / 422 are final answers; the shared default would retry them (lib/query-client).
-    retry: false,
     mutationFn: ({ runId }: { runId: string }) =>
       fixtureResponse(() => {
         const run = requireProposed(runId);
@@ -376,8 +370,6 @@ export function useApprovePlanMutation() {
 export function useRejectPlanMutation() {
   const invalidate = useInvalidatePlanning();
   return useMutation({
-    // 409 / 422 are final answers; the shared default would retry them (lib/query-client).
-    retry: false,
     mutationFn: ({ runId, reason, comment }: { runId: string; reason: string; comment: string }) =>
       fixtureResponse(() => {
         requireProposed(runId);
@@ -394,8 +386,6 @@ export function useRejectPlanMutation() {
 export function useAssignTripMutation() {
   const invalidate = useInvalidatePlanning();
   return useMutation({
-    // 409 / 422 are final answers; the shared default would retry them (lib/query-client).
-    retry: false,
     mutationFn: ({
       runId,
       tripId,
@@ -453,8 +443,6 @@ export function useAssignTripMutation() {
 export function useReorderStopMutation() {
   const invalidate = useInvalidatePlanning();
   return useMutation({
-    // 409 / 422 are final answers; the shared default would retry them (lib/query-client).
-    retry: false,
     mutationFn: ({
       runId,
       tripId,
@@ -508,8 +496,6 @@ export function useReorderStopMutation() {
 export function useCancelTripMutation() {
   const invalidate = useInvalidatePlanning();
   return useMutation({
-    // 409 / 422 are final answers; the shared default would retry them (lib/query-client).
-    retry: false,
     mutationFn: ({ tripId }: { tripId: string }) =>
       fixtureResponse(() => {
         const trip = tripFixtures.find(t => t.id === tripId);

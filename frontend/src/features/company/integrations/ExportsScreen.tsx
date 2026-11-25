@@ -3,19 +3,31 @@ import { Check, Download } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useCreateExportMutation, useExportsQuery, type ExportFormat, type ExportJob, type ExportKind } from '@/api/company';
+import {
+  useCreateExportMutation,
+  useExportsQuery,
+  type ExportFormat,
+  type ExportJob,
+  type ExportKind,
+} from '@/api/company';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, NumberCell, TextCell } from '@/components/data/DataTableCells';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { Notice } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Section } from '@/components/layout/Section';
 import { toast } from '@/components/overlays/toast';
 import { StatusChip } from '@/components/status';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Notice } from '@/features/supplier/common';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { downloadCsv } from '@/lib/csv';
 import { currentLanguage, formatDateTime, formatNumber, intlLocale } from '@/lib/format';
 import { StateFrame } from '@/patterns';

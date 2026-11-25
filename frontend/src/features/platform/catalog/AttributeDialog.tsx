@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, Info } from 'lucide-react';
+import { Check } from 'lucide-react';
 import * as React from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import { useSaveCategoryAttributeMutation } from '@/api/platform/catalog-admin-queries';
 import type { CatalogAdminCategory, CategoryAttribute, CategoryAttributeType } from '@/api/platform/catalog-admin-types';
+import { InfoNote } from '@/components/feedback/Notice';
 import { FormFieldCheckbox, FormFieldInput, FormFieldSelect, FormFieldTextarea } from '@/components/forms/common';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
@@ -156,10 +157,7 @@ export function AttributeDialog({
         ) : null}
         <FormFieldCheckbox control={form.control} name='required' label={t('admin.catalogAdmin.attributeDialog.required')} />
         <FormFieldCheckbox control={form.control} name='filterable' label={t('admin.catalogAdmin.attributeDialog.filterable')} />
-        <p className='type-caption flex items-start gap-2 rounded-md bg-muted px-3 py-2.5 text-muted-foreground'>
-          <Info aria-hidden className='mt-px size-4 shrink-0' />
-          {t('admin.catalogAdmin.attributeDialog.note', { count: category.productCount, products: formatNumber(category.productCount) })}
-        </p>
+        <InfoNote>{t('admin.catalogAdmin.attributeDialog.note', { count: category.productCount, products: formatNumber(category.productCount) })}</InfoNote>
       </Form>
     </FormDialog>
   );

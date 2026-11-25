@@ -6,16 +6,20 @@ import { useTranslation } from 'react-i18next';
 import { useDisputeStatsQuery } from '@/api/disputes';
 import { useRiskReviewsQuery } from '@/api/finance';
 import { isKybCaseOpen, useKybCasesQuery, useModerationStatsQuery } from '@/api/platform';
-import { ANALYTICS_PERIODS, useGmvTrendQuery, useNewCompaniesSeriesQuery, usePlatformKpisQuery } from '@/api/platform/admin-ops-queries';
+import {
+  ANALYTICS_PERIODS,
+  useGmvTrendQuery,
+  useNewCompaniesSeriesQuery,
+  usePlatformKpisQuery,
+} from '@/api/platform/admin-ops-queries';
 import { BarChartCard } from '@/components/charts/BarChartCard';
 import { LineChartCard } from '@/components/charts/LineChartCard';
 import { KpiCard } from '@/components/data/KpiCard';
+import { Notice } from '@/components/feedback/Notice';
 import { Button } from '@/components/ui/button';
-import { Notice } from '@/features/buyer/shared/Notice';
-import { formatMonthName, formatMonthShort } from '@/features/platform/analytics/months';
 import { useAuth } from '@/hooks/useAuthContext';
 import { can, useAccessSubject } from '@/lib/access';
-import { formatDelta, formatMoney, formatNumber, formatPercent } from '@/lib/format';
+import { formatDelta, formatMoney, formatMonthName, formatMonthShort, formatNumber, formatPercent } from '@/lib/format';
 import { DashboardPage } from '@/patterns';
 
 import { QueueCard } from './QueueCard';
@@ -141,7 +145,7 @@ export function PlatformDashboardScreen() {
       above={
         <>
           {limited ? (
-            <Notice tone='info' title={t('admin.dashboard.limitedTitle')} description={t('admin.dashboard.limitedText')} />
+            <Notice align='center' tone='info' title={t('admin.dashboard.limitedTitle')} description={t('admin.dashboard.limitedText')} />
           ) : null}
           {visible.length > 0 ? (
             <div className='grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4' aria-label={t('admin.dashboard.queuesLabel')} role='group'>

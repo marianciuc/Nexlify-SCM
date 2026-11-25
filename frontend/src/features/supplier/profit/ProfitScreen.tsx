@@ -9,18 +9,19 @@ import { LineChartCard } from '@/components/charts/LineChartCard';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell } from '@/components/data/DataTableCells';
+import { ChoiceMenu } from '@/components/data/FacetMenu';
 import { KpiCard } from '@/components/data/KpiCard';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { Notice } from '@/components/feedback/Notice';
 import { Section } from '@/components/layout/Section';
 import { toast } from '@/components/overlays/toast';
 import { Button } from '@/components/ui/button';
 import { downloadCsv } from '@/lib/csv';
-import { formatDate, formatMoney } from '@/lib/format';
+import { formatCompactAxis, formatDate, formatDayMonth, formatMoney } from '@/lib/format';
 import { DashboardPage } from '@/patterns/DashboardPage';
 import { StateFrame } from '@/patterns/StateFrame';
 
-import { ChoiceMenu, Notice } from '../common';
-import { compactAxis, pct, ReportsNav, useCanSeeMoney } from '../common/sales';
+import { pct, ReportsNav, useCanSeeMoney } from '../common/sales';
 
 const PERIODS: ProfitPeriod[] = ['30d', '90d', 'month'];
 /** KPI amounts are rounded to złoty (Figma "115 420 zł"). */
@@ -161,14 +162,14 @@ export function ProfitScreen({ period, onPeriodChange }: { period: ProfitPeriod;
             loading={loading}
             error={query.isError}
             onRetry={() => void query.refetch()}
-            data={(report?.trend ?? []).map((p) => ({ day: formatDate(p.label).slice(0, 5), current: p.current, previous: p.previous }))}
+            data={(report?.trend ?? []).map((p) => ({ day: formatDayMonth(p.label), current: p.current, previous: p.previous }))}
             categoryKey='day'
             series={[
               { key: 'current', label: t('supplier.sales.profit.chart.current'), color: 1 },
               { key: 'previous', label: t('supplier.sales.profit.chart.previous'), color: 2 },
             ]}
             valueFormatter={(v) => formatMoney(v)}
-            axisFormatter={compactAxis}
+            axisFormatter={formatCompactAxis}
           />
           <Section title={t('supplier.sales.profit.table.title')} contentClassName='pt-3'>
             <DataTable

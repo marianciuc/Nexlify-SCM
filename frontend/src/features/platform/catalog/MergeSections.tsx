@@ -8,6 +8,7 @@ import type { DuplicateCard, DuplicatePair, MergeAttributeKey, MergeProductsInpu
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { TextCell } from '@/components/data/DataTableCells';
+import { IconList, IconListItem } from '@/components/data/IconList';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
 import { FormDialog } from '@/components/overlays/FormDialog';
@@ -17,7 +18,6 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { EMPTY_VALUE, formatMoney, formatNumber } from '@/lib/format';
 
-import { IconList, IconListItem } from '../../finance/common';
 
 import { catalogError } from './common';
 

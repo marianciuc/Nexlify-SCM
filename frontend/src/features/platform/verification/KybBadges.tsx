@@ -1,4 +1,3 @@
-import { Ban, MailQuestion } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { isKybCaseOpen, kybScore, type KybCase } from '@/api/platform';
@@ -12,14 +11,8 @@ import { TierBadge } from '@/components/status/TierBadge';
  * blocking registry flag ("Wynik blokujący", 37 §5) and a pending document request ("Uzupełnienie", DLG-711).
  */
 export function KybCaseStatusChip({ kybCase, size }: { kybCase: KybCase; size?: StatusChipSize }) {
-  const { t } = useTranslation();
-  if (kybCase.blockingFlag && isKybCaseOpen(kybCase)) {
-    return <StatusChip tone='danger' icon={Ban} size={size} label={t('admin.verification.status.blockingFlag')} />;
-  }
-  if (kybCase.status === 'NEEDS_INFO') {
-    return <StatusChip tone='info' icon={MailQuestion} size={size} label={t('admin.verification.status.NEEDS_INFO')} />;
-  }
-  return <StatusChip machine='kyb' status={kybCase.status} size={size} />;
+  const status = kybCase.blockingFlag && isKybCaseOpen(kybCase) ? 'BLOCKING_FLAG' : kybCase.status;
+  return <StatusChip machine='kyb' status={status} size={size} />;
 }
 
 /** KYB risk tier (TierBadge scale kyb). `withScore` adds "· 12 pkt" and the factor list in the ⓘ popover. */

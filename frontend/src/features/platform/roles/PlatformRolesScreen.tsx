@@ -9,10 +9,10 @@ import type { PlatformStaffMember } from '@/api/platform/admin-ops-types';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { ActionsCell, StatusCell, TextCell } from '@/components/data/DataTableCells';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { Notice } from '@/components/feedback/Notice';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
-import { Notice } from '@/features/buyer/shared/Notice';
 import { ListPage } from '@/patterns';
 
 import { PLATFORM_ROLES, usePlatformRoleName } from './role-names';
@@ -125,7 +125,7 @@ export function PlatformRolesScreen({ search }: { search: RolesSearch }) {
           empty: <EmptyState size='inline' title={t('admin.roles.emptyTitle')} />,
         }}
       />
-      <Notice tone='info' title={t('admin.roles.sod.title')} description={t('admin.roles.sod.description')} />
+      <Notice align='center' tone='info' title={t('admin.roles.sod.title')} description={t('admin.roles.sod.description')} />
       <InviteStaffDialog open={inviteDialog.open} onOpenChange={inviteDialog.onOpenChange} />
       <StaffRolesDialog open={search.dialog === 'DLG-732' && Boolean(rolesMember)} onOpenChange={closeRoles} member={rolesMember} />
     </div>

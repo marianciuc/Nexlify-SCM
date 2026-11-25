@@ -1,21 +1,33 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Award, ChevronDown, EyeOff, ListFilter, Gavel, Globe, Inbox, Mail, Send, Tag } from 'lucide-react';
+import {
+  Award,
+  ChevronDown,
+  EyeOff,
+  ListFilter,
+  Gavel,
+  Globe,
+  Inbox,
+  Mail,
+  Send,
+  Tag,
+} from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useSellerRfqBoardQuery, useSellerRfqSummaryQuery, type SellerRfq } from '@/api/rfq';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { ActionsCell } from '@/components/data/DataTableCells';
+import { ChoiceMenu, FacetFilter } from '@/components/data/FacetMenu';
 import { KpiCard } from '@/components/data/KpiCard';
 import { KpiGrid } from '@/components/data/KpiGrid';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { InfoNote } from '@/components/feedback/Notice';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { formatMoney, formatTime, formatWeekdayDate } from '@/lib/format';
 import { ListPage } from '@/patterns/ListPage';
 
-import { ChoiceMenu, FacetFilter, InfoNote } from '../common';
 
 import { RemainingChip } from './bid-cells';
 

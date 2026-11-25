@@ -10,7 +10,13 @@ import { KeyValueList } from '@/components/layout/KeyValueList';
 import { FormDialog, type OperationError } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { formatMoney } from '@/lib/format';
 
 import { sellerErrorCopy } from '../common/sales';
@@ -144,7 +150,7 @@ export function RegisterTransferDialog({
               {
                 id: 'status',
                 label: t('supplier.sales.transfer.statusAfter'),
-                value: rest === null || tooMuch ? '—' : t(`supplier.sales.finance.status.${rest === 0 ? 'PAID' : 'PARTIALLY_PAID'}`),
+                value: rest === null || tooMuch ? '—' : t(`status.sellerInvoice.${rest === 0 ? 'PAID' : 'PARTIALLY_PAID'}`),
               },
             ]}
           />

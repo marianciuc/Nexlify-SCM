@@ -1,55 +1,31 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import {
-  CircleDot,
-  Download,
-  ExternalLink,
-  Inbox,
-  ListFilter,
-  Lock,
-  Pencil,
-  Percent,
-  Plus,
-} from 'lucide-react';
+import { CircleDot, Download, ExternalLink, Inbox, ListFilter, Lock, Pencil, Percent, Plus } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { WAREHOUSE_NAMES } from '@/api/warehouse/batches';
-import {
-  useStockDocumentsQuery,
-  type StockDocFormType,
-  type StockDocStatus,
-  type StockDocument,
-} from '@/api/warehouse/documents';
+import { useStockDocumentsQuery, type StockDocFormType, type StockDocStatus, type StockDocument } from '@/api/warehouse/documents';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { ActionsCell, MonoCell, NumberCell, StatusCell, TextCell } from '@/components/data/DataTableCells';
 import { DataTableColumnsMenu } from '@/components/data/DataTableColumnsMenu';
 import { FacetMenu } from '@/components/data/FacetMenu';
 import { FilterBar } from '@/components/data/FilterBar';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { InfoNote } from '@/components/feedback/Notice';
 import { Money } from '@/components/money/Money';
 import { toast } from '@/components/overlays/toast';
+import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { downloadCsv } from '@/lib/csv';
-import { formatDate, formatNumber } from '@/lib/format';
+import { formatDate, formatMonth, formatNumber } from '@/lib/format';
 import { ListPage } from '@/patterns/ListPage';
 
 import { staticColumns } from '../shared/columns';
 
-import {
-  DocStatusChip,
-  documentTarget,
-  formatMonth,
-  NEW_DOCUMENT_PATH,
-  typeLabel,
-} from './doc-meta';
+import { documentTarget, NEW_DOCUMENT_PATH, typeLabel } from './doc-meta';
 
 const col = createColumnHelper<StockDocument>();
 const TYPES = ['PZ', 'PZK', 'WZ', 'MM', 'RW', 'PW', 'INW'] as const;
@@ -160,7 +136,7 @@ export function DocumentsListScreen() {
       meta: { type: 'status', label: t('warehouse.stockDocs.list.columns.status'), width: '170px' },
       cell: info => (
         <StatusCell>
-          <DocStatusChip status={info.getValue()} />
+          <StatusChip machine='warehouseDocument' status={info.getValue()} />
         </StatusCell>
       ),
     }),
@@ -323,10 +299,7 @@ export function DocumentsListScreen() {
         ),
       }}
     />
-      <p className='type-caption flex items-start gap-2 rounded-md bg-muted px-3 py-2.5 text-muted-foreground'>
-        <Lock aria-hidden className='size-4 shrink-0' />
-        {t('warehouse.stockDocs.list.note')}
-      </p>
+      <InfoNote icon={Lock} iconClassName='mt-0'>{t('warehouse.stockDocs.list.note')}</InfoNote>
     </div>
   );
 }

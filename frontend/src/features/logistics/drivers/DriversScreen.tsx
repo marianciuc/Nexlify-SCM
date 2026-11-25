@@ -5,14 +5,20 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useFleetDriversQuery, type FleetDriver } from '@/api/logistics';
-import { ActionsCell, MonoCell, StatusCell, TextCell, type RowAction } from '@/components/data/DataTableCells';
+import {
+  ActionsCell,
+  MonoCell,
+  StatusCell,
+  TextCell,
+  type RowAction,
+} from '@/components/data/DataTableCells';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { toast, useUrlDialog } from '@/components/overlays';
+import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { EMPTY_VALUE } from '@/lib/format';
 import { ListPage } from '@/patterns';
 
-import { DriverStatusChip } from '../shared/OpsStatusChip';
 
 import { DriverDialog } from './DriverDialog';
 
@@ -47,7 +53,7 @@ export function DriversScreen() {
         meta: { type: 'status', width: '150px', mobile: 'trailing' },
         cell: c => (
           <StatusCell>
-            <DriverStatusChip status={c.getValue()} />
+            <StatusChip machine='fleetDriver' status={c.getValue()} />
           </StatusCell>
         ),
       }),

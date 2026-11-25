@@ -2,12 +2,13 @@ import { Info } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { usePlanningSettingsQuery } from '@/api/logistics';
+import { InfoNote } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
 import { formatNumber } from '@/lib/format';
 import { SettingsPage, StateFrame } from '@/patterns';
 
-import { BackLink, OpsNote } from '../shared/BackLink';
 import { useLogisticsFormat } from '../shared/format';
 
 /** SCR-418 Ustawienia planowania (/logistics/settings): margin m, d_share, ŝ, run time, cut-off — read only (82). */
@@ -47,7 +48,7 @@ export function PlanningSettingsScreen() {
               ]}
             />
           </Section>
-          <OpsNote icon={Info}>{t('logistics.planSettings.formula')}</OpsNote>
+          <InfoNote icon={Info}>{t('logistics.planSettings.formula')}</InfoNote>
         </>
       )}
     </SettingsPage>

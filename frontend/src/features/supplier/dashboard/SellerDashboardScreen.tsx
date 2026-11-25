@@ -10,16 +10,17 @@ import { useSellerBidsQuery, useSellerRfqBoardQuery } from '@/api/rfq/seller-que
 import { BarChartCard } from '@/components/charts/BarChartCard';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
+import { IconList, IconListItem } from '@/components/data/IconList';
 import { KpiCard } from '@/components/data/KpiCard';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { Notice } from '@/components/feedback/Notice';
 import { Section } from '@/components/layout/Section';
 import { StatusChip } from '@/components/status/StatusChip';
-import { formatDate, formatMoney, formatNumber, formatTime, formatWeekdayDate } from '@/lib/format';
+import { formatCompactAxis, formatDayMonth, formatMoney, formatMonthShort, formatNumber, formatTime, formatWeekdayDate } from '@/lib/format';
 import { DashboardPage } from '@/patterns/DashboardPage';
 import useAuthStore from '@/service/auth/auth-store';
 
-import { Notice } from '../common';
-import { compactAxis, formatMonthShort, IconList, IconListItem, pct, SalesStageChip, useCanSeeMoney } from '../common/sales';
+import { pct, useCanSeeMoney } from '../common/sales';
 
 const KPI_LINK = 'block rounded-xl transition-shadow hover:shadow-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none [&>[data-slot=kpi-card]]:h-full';
 const sameDay = (a: string, b: Date) => new Date(a).toDateString() === b.toDateString();
@@ -53,7 +54,7 @@ export function SellerDashboardScreen() {
       { id: 'buyer', header: t('supplier.sales.home.today.buyer'), meta: { label: t('supplier.sales.home.today.buyer'), mobile: 'subtitle' }, cell: ({ row }) => <span className='block truncate'>{row.original.buyer.name}</span> },
       { id: 'lines', header: t('supplier.sales.home.today.lines'), meta: { label: t('supplier.sales.home.today.lines'), type: 'number', width: '80px' }, cell: ({ row }) => row.original.lines.length },
       { id: 'trip', header: t('supplier.sales.home.today.trip'), meta: { label: t('supplier.sales.home.today.trip'), width: '90px', headerClassName: 'pl-6', cellClassName: 'pl-6' }, cell: ({ row }) => row.original.pickupTrip ?? '—' },
-      { id: 'status', header: t('supplier.sales.home.today.status'), meta: { label: t('supplier.sales.home.today.status'), width: '170px', mobile: 'trailing' }, cell: ({ row }) => <SalesStageChip stage={row.original.stage} /> },
+      { id: 'status', header: t('supplier.sales.home.today.status'), meta: { label: t('supplier.sales.home.today.status'), width: '170px', mobile: 'trailing' }, cell: ({ row }) => <StatusChip machine='salesStage' status={row.original.stage} /> },
     ],
     [t],
   );
@@ -152,14 +153,14 @@ export function SellerDashboardScreen() {
             categoryKey='month'
             series={[{ key: 'net', label: t('supplier.sales.home.chart.series'), color: 1 }]}
             valueFormatter={(v) => formatMoney(v)}
-            axisFormatter={compactAxis}
+            axisFormatter={formatCompactAxis}
           />
         </div>
         <div className='flex min-w-0 flex-col gap-6'>
           <Section title={t('supplier.sales.home.lowStock.title')} contentClassName='py-1'>
             <IconList label={t('supplier.sales.home.lowStock.title')}>
               {(lowStock.data ?? []).map((item) => (
-                <IconListItem
+                <IconListItem truncate
                   key={item.offerId}
                   icon={Package}
                   href={item.kind === 'low' ? '/supplier/inventory/stock' : '/supplier/inventory/rebalance'}
@@ -188,14 +189,14 @@ export function SellerDashboardScreen() {
                 {openRfqs.slice(0, 4).map((rfq) => {
                   const bid = (bids.data ?? []).find((b) => b.rfqId === rfq.id && b.status !== 'WITHDRAWN');
                   return (
-                    <IconListItem
+                    <IconListItem truncate
                       key={rfq.id}
                       icon={Gavel}
                       href={`/supplier/bids/board/${encodeURIComponent(rfq.id)}`}
                       title={rfq.title}
                       caption={t('supplier.sales.home.rfqs.caption', {
                         buyer: rfq.buyerName,
-                        deadline: sameDay(rfq.deadline, now) ? formatTime(rfq.deadline) : formatDate(rfq.deadline).slice(0, 5),
+                        deadline: sameDay(rfq.deadline, now) ? formatTime(rfq.deadline) : formatDayMonth(rfq.deadline),
                       })}
                       trailing={
                         bid && bid.status !== 'DRAFT' ? (

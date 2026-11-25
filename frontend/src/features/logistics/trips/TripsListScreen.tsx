@@ -21,21 +21,13 @@ import {
   TextCell,
 } from '@/components/data/DataTableCells';
 import { DataTableColumnsMenu } from '@/components/data/DataTableColumnsMenu';
+import { ChoiceMenu, FacetFilter } from '@/components/data/FacetMenu';
 import { FilterBar, type ActiveFilter } from '@/components/data/FilterBar';
-import { FilterButton } from '@/components/data/FilterButton';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { statusCodes } from '@/components/status/status-meta';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { ListPage } from '@/patterns';
 
 import { useLogisticsFormat } from '../shared/format';
@@ -53,45 +45,6 @@ const progressOf = (trip: Trip) => {
   const done = trip.stops.filter(s => s.status !== 'PENDING').length;
   return trip.stops.length ? done / trip.stops.length : 0;
 };
-
-function toggle<T>(list: T[], value: T): T[] {
-  return list.includes(value) ? list.filter(v => v !== value) : [...list, value];
-}
-
-/** Facet dropdown with checkbox options (FilterButton as trigger). */
-function Facet<T extends string>({
-  label,
-  icon,
-  options,
-  selected,
-  onChange,
-}: {
-  label: string;
-  icon?: typeof CalendarDays;
-  options: { value: T; label: string }[];
-  selected: T[];
-  onChange: (next: T[]) => void;
-}) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <FilterButton label={label} icon={icon} selectedCount={selected.length} />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align='start'>
-        {options.map(o => (
-          <DropdownMenuCheckboxItem
-            key={o.value}
-            checked={selected.includes(o.value)}
-            onCheckedChange={() => onChange(toggle(selected, o.value))}
-            onSelect={e => e.preventDefault()}
-          >
-            {o.label}
-          </DropdownMenuCheckboxItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
 
 /** SCR-405 Kursy (/logistics/routes): trips with date, vehicle, driver, status, stops, progress (82). */
 export function TripsListScreen() {
@@ -276,7 +229,7 @@ export function TripsListScreen() {
             }}
             filters={
               <>
-                <Facet
+                <FacetFilter
                   label={
                     dates.length || !dateRange
                       ? t('logistics.kursy.date')
@@ -287,13 +240,13 @@ export function TripsListScreen() {
                   selected={dates}
                   onChange={setDates}
                 />
-                <Facet
+                <FacetFilter
                   label={t('logistics.kursy.status')}
                   options={statusCodes('trip').map(s => ({ value: s, label: statusLabel(s) }))}
                   selected={statuses}
                   onChange={setStatuses}
                 />
-                <Facet
+                <FacetFilter
                   label={t('logistics.kursy.depot')}
                   icon={Warehouse}
                   options={depotOptions}
@@ -304,24 +257,22 @@ export function TripsListScreen() {
             }
             trailing={
               <>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
+                <ChoiceMenu
+                  menuLabel={t('logistics.kursy.viewLabel')}
+                  value={view}
+                  onChange={setView}
+                  options={(Object.keys(VIEW_STATUSES) as View[]).map(v => ({
+                    value: v,
+                    label: t(`logistics.kursy.views.${v}`),
+                  }))}
+                  trigger={
                     <Button variant='ghost' size='sm' className='text-sm'>
                       <ListFilter aria-hidden />
                       {t('logistics.kursy.view', { name: t(`logistics.kursy.views.${view}`) })}
                       <ChevronDown aria-hidden />
                     </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align='end' aria-label={t('logistics.kursy.viewLabel')}>
-                    <DropdownMenuRadioGroup value={view} onValueChange={v => setView(v as View)}>
-                      {(Object.keys(VIEW_STATUSES) as View[]).map(v => (
-                        <DropdownMenuRadioItem key={v} value={v}>
-                          {t(`logistics.kursy.views.${v}`)}
-                        </DropdownMenuRadioItem>
-                      ))}
-                    </DropdownMenuRadioGroup>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                  }
+                />
                 <DataTableColumnsMenu table={table} />
               </>
             }

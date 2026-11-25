@@ -18,6 +18,8 @@ import {
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { QuoteBreakdown } from '@/components/domain/orders/QuoteBreakdown';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
+import { CountedTextarea } from '@/components/forms/CountedTextarea';
 import { Field } from '@/components/forms/FormField';
 import { SliderField } from '@/components/forms/SliderField';
 import { KeyValueList } from '@/components/layout/KeyValueList';
@@ -26,11 +28,22 @@ import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CountedTextarea, InfoNote } from '@/features/supplier/common';
-import { formatDate, formatDateTime, formatMoney, formatNumber, formatPercent, formatQuantity } from '@/lib/format';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  formatDate,
+  formatDateTime,
+  formatMoney,
+  formatNumber,
+  formatPercent,
+  formatQuantity,
+} from '@/lib/format';
 
-import { Notice } from '../shared/Notice';
 
 import { briefLineName, rfqErrorCopy } from './shared';
 
@@ -88,7 +101,7 @@ export function WeightsSheet({ rfq, open, onOpenChange }: { rfq: BuyerRfq; open:
     >
       <div className='flex flex-col gap-5'>
         {!valid ? (
-          <Notice
+          <Notice align='center'
             tone='danger'
             className='items-start'
             title={t('buyer.rfq.weights.sumTitle', { sum: decimal(sum) })}
@@ -109,7 +122,7 @@ export function WeightsSheet({ rfq, open, onOpenChange }: { rfq: BuyerRfq; open:
             <span className='type-caption text-muted-foreground'>{t('buyer.rfq.weights.default', { value: decimal(DEFAULT_WEIGHTS[key]) })}</span>
           </div>
         ))}
-        {rfqErrorCopy(t, evaluate.error) ? <Notice tone='danger' title={rfqErrorCopy(t, evaluate.error)!.title} description={rfqErrorCopy(t, evaluate.error)!.description} /> : null}
+        {rfqErrorCopy(t, evaluate.error) ? <Notice align='center' tone='danger' title={rfqErrorCopy(t, evaluate.error)!.title} description={rfqErrorCopy(t, evaluate.error)!.description} /> : null}
       </div>
     </DetailSheet>
   );
@@ -355,7 +368,7 @@ export function CounterDialog({ rfq, bid, open, onOpenChange }: { rfq: BuyerRfq;
           </SelectContent>
         </Select>
       </Field>
-      {!hasError ? <Notice tone='warning' className='items-start' title={t('buyer.rfq.counterDialog.oneRoundTitle')} description={t('buyer.rfq.counterDialog.oneRoundText')} /> : null}
+      {!hasError ? <Notice align='center' tone='warning' className='items-start' title={t('buyer.rfq.counterDialog.oneRoundTitle')} description={t('buyer.rfq.counterDialog.oneRoundText')} /> : null}
     </FormDialog>
   );
 }

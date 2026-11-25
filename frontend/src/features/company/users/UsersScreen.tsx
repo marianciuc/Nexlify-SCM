@@ -1,5 +1,5 @@
 import { createColumnHelper } from '@tanstack/react-table';
-import { Ban, Check, Info, KeyRound, Mail, RotateCcw, Save, Send, ShieldCheck, UserPlus, type LucideIcon } from 'lucide-react';
+import { Ban, Info, KeyRound, RotateCcw, Save, Send, ShieldCheck, UserPlus } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,30 +11,30 @@ import {
   useUpdateEmployeeRolesMutation,
   type CompanyRole,
   type Employee,
-  type EmployeeStatus,
 } from '@/api/company';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { ActionsCell, TextCell } from '@/components/data/DataTableCells';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { InfoNote } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
-import { StatusChip, type StatusTone } from '@/components/status';
+import { StatusChip } from '@/components/status';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { InfoNote } from '@/features/supplier/common';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { ListPage } from '@/patterns';
 
 import { CheckRow, companyError } from '../common';
 
-const STATUS_CHIP: Record<EmployeeStatus, { tone: StatusTone; icon: LucideIcon }> = {
-  ACTIVE: { tone: 'success', icon: Check },
-  INVITED: { tone: 'info', icon: Mail },
-  DEACTIVATED: { tone: 'neutral', icon: Ban },
-};
 
 /** Roles offered in the dialogs (OWNER is a registry fact, not assignable). */
 const INVITE_ROLES: CompanyRole[] = ['BUYER', 'FINANCE', 'SALES', 'WAREHOUSE_OPERATOR', 'WAREHOUSE_SUPERVISOR'];
@@ -84,16 +84,15 @@ export function UsersScreen() {
         header: t('company.users.columns.status'),
         cell: (info) => {
           const employee = info.row.original;
-          const chip = STATUS_CHIP[employee.status];
-          const label = t(`company.users.status.${employee.status}`, { context: employee.form === 'f' ? 'f' : undefined });
+          const label = t(`status.employee.${employee.status}`, { context: employee.form === 'f' ? 'f' : undefined });
           return (
             <StatusChip
-              tone={chip.tone}
-              icon={chip.icon}
+              machine='employee'
+              status={employee.status}
               data-status={employee.status}
               label={
                 employee.status === 'INVITED' && employee.inviteExpiresInHours
-                  ? t('company.users.status.INVITED_hours', { label, hours: employee.inviteExpiresInHours })
+                  ? t('status.employee.INVITED_hours', { label, hours: employee.inviteExpiresInHours })
                   : label
               }
             />

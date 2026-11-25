@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router';
-import { ArrowLeft, Check, SlidersHorizontal } from 'lucide-react';
+import { Check, SlidersHorizontal } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -10,11 +9,12 @@ import {
   type RebalanceSide,
   type RebalanceThresholds,
 } from '@/api/warehouse/rebalance';
+import { Notice } from '@/components/feedback/Notice';
+import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { Button } from '@/components/ui/button';
-import { buttonVariants } from '@/components/ui/button-variants';
-import { KeyValueList, Notice } from '@/features/supplier/common';
 import { formatDateTime, formatMoney, formatQuantity } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { DetailPage } from '@/patterns/DetailPage';
@@ -45,13 +45,7 @@ export function RebalanceScreen() {
   };
 
   const back = (
-    <Link
-      to='/supplier/inventory/transfers'
-      className={buttonVariants({ variant: 'link', className: 'h-auto self-start px-0' })}
-    >
-      <ArrowLeft aria-hidden />
-      {t('warehouse.rebalance.back')}
-    </Link>
+    <BackLink to='/supplier/inventory/transfers' variant='link'>{t('warehouse.rebalance.back')}</BackLink>
   );
 
   return (
@@ -168,7 +162,7 @@ function ProposalCard({
 
   return (
     <Section title={proposal.productName} className='h-full'>
-      <KeyValueList
+      <KeyValueList density='flush'
         items={[
           { label: t('warehouse.rebalance.donor'), value: side(proposal.donor) },
           {

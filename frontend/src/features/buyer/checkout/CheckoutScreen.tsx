@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, Check, Clock, Plus, ShoppingCart } from 'lucide-react';
+import { Check, Clock, Plus, ShoppingCart } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -12,22 +12,28 @@ import {
   usePlaceOrdersMutation,
 } from '@/api/orders/purchase-queries';
 import type { SellerDeliveryQuote } from '@/api/orders/purchase-types';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { DetailLayout } from '@/components/layout/DetailLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
 import { ConfirmDialog } from '@/components/overlays/ConfirmDialog';
 import { toast } from '@/components/overlays/toast';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { formatMoney } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { StateFrame } from '@/patterns/StateFrame';
 import { useCartStore } from '@/service/cart/cart-store';
 
 import { apiErrorCopy, errorCodeLabel, type ApiErrorCopy } from '../shared/api-error';
-import { HintBox, Notice } from '../shared/Notice';
 import { TotalsList } from '../shared/TotalsList';
 
 import { DeliveryCostDialog } from './DeliveryCostDialog';
@@ -89,10 +95,7 @@ export function CheckoutScreen() {
     <PageHeader
       type='list'
       eyebrow={
-        <Link to='/buyer/cart' className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'h-auto self-start px-0 has-[>svg]:px-0')}>
-          <ArrowLeft aria-hidden />
-          {t('buyer.checkoutPage.back')}
-        </Link>
+        <BackLink to='/buyer/cart' variant='link'>{t('buyer.checkoutPage.back')}</BackLink>
       }
       title={t('buyer.checkoutPage.title')}
       subtitle={t('buyer.checkoutPage.subtitle')}
@@ -126,12 +129,12 @@ export function CheckoutScreen() {
     <div className='flex min-w-0 flex-col gap-6'>
       {header}
       {loadingQuote ? (
-        <Notice tone='info' title={t('buyer.checkoutPage.quoting.title')} description={t('buyer.checkoutPage.quoting.description', { count: sellers })} />
+        <Notice align='center' tone='info' title={t('buyer.checkoutPage.quoting.title')} description={t('buyer.checkoutPage.quoting.description', { count: sellers })} />
       ) : null}
       {error ? (
-        <Notice tone='danger' title={`${error.title} (${errorCodeLabel(error)})`} description={error.description} />
+        <Notice align='center' tone='danger' title={`${error.title} (${errorCodeLabel(error)})`} description={error.description} />
       ) : allFallback ? (
-        <Notice tone='warning' title={t('buyer.checkoutPage.fallback.title')} description={t('buyer.checkoutPage.fallback.description')} />
+        <Notice align='center' tone='warning' title={t('buyer.checkoutPage.fallback.title')} description={t('buyer.checkoutPage.fallback.description')} />
       ) : null}
       {quote.isError ? (
         <StateFrame type='error' description={apiErrorCopy(t, quote.error).description} onRetry={() => void quote.refetch()} />
@@ -155,7 +158,7 @@ export function CheckoutScreen() {
                     { id: 'gross', label: t('buyer.totals.gross'), value: formatMoney(q.totalGross) },
                   ]}
                 />
-                <HintBox icon={Clock}>{t('buyer.checkoutPage.ordersHint', { count: q.quotes.length })}</HintBox>
+                <InfoNote icon={Clock}>{t('buyer.checkoutPage.ordersHint', { count: q.quotes.length })}</InfoNote>
                 <Button className='self-start' loading={place.isPending} onClick={() => void submit()}>
                   <Check aria-hidden />
                   {t('buyer.checkoutPage.submit')}

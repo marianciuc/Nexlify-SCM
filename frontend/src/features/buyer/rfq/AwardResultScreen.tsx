@@ -1,22 +1,29 @@
-import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, Download, Gavel, TrendingDown, TrendingUp } from 'lucide-react';
+import { useNavigate } from '@tanstack/react-router';
+import { Download, Gavel, TrendingDown, TrendingUp } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { PurchaseOrder } from '@/api/orders/purchase-types';
-import { deviationPct, fromCents, toCents, useBuyerRfqQuery, useRfqAwardOrdersQuery } from '@/api/rfq';
+import {
+  deviationPct,
+  fromCents,
+  toCents,
+  useBuyerRfqQuery,
+  useRfqAwardOrdersQuery,
+} from '@/api/rfq';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell } from '@/components/data/DataTableCells';
 import { KpiCard } from '@/components/data/KpiCard';
 import { KpiGrid } from '@/components/data/KpiGrid';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { Notice } from '@/components/feedback/Notice';
 import { Section } from '@/components/layout/Section';
 import { DocumentNumber } from '@/components/money/DocumentNumber';
+import { BackLink } from '@/components/navigation/BackLink';
 import { toast } from '@/components/overlays/toast';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
-import { backLinkClass, BackLink, Notice } from '@/features/supplier/common';
 import { downloadCsv } from '@/lib/csv';
 import { formatDateTime, formatDelta, formatMoney } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
@@ -108,10 +115,7 @@ export function AwardResultScreen({ requestId }: { requestId: string }) {
     <DetailPage
       header={{
         eyebrow: (
-          <Link to='/buyer/requests/$requestId' params={param} className={backLinkClass}>
-            <ArrowLeft aria-hidden className='size-4' />
-            {rfq.number}
-          </Link>
+          <BackLink to='/buyer/requests/$requestId' params={param}>{rfq.number}</BackLink>
         ),
         title: t('buyer.rfq.result.title'),
         status: award ? <StatusChip machine='rfq' status='AWARDED' size='md' label={t('buyer.rfq.status.AWARDED')} /> : undefined,

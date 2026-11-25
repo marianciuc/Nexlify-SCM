@@ -1,7 +1,5 @@
-import { Link } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
 import {
-  ArrowLeft,
   CircleCheck,
   PackageCheck,
   Plus,
@@ -31,13 +29,13 @@ import {
 } from '@/components/data/DataTableCells';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { PdfViewerDialog } from '@/components/shell/PdfViewerDialog';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { buttonVariants } from '@/components/ui/button-variants';
 import { Progress } from '@/components/ui/progress';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { formatCountdown, formatDate, formatNumber, formatTime } from '@/lib/format';
@@ -66,14 +64,9 @@ export function PickingScreen({ orderId }: { orderId: string }) {
   const order = query.data?.find(o => o.id === orderId);
 
   const back = (
-    <Link
-      to='/supplier/orders'
-      search={{ view: 'fulfillment' }}
-      className={buttonVariants({ variant: 'link', className: 'h-auto self-start px-0' })}
-    >
-      <ArrowLeft aria-hidden />
+    <BackLink to='/supplier/orders' search={{ view: 'fulfillment' }} variant='link'>
       {t('warehouse.picking.back')}
-    </Link>
+    </BackLink>
   );
 
   if (!order) {

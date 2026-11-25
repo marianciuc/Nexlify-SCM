@@ -2,21 +2,28 @@ import { CircleCheck, CircleDashed, Info, Package, ScanBarcode, Search } from 'l
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { isValidGtin, normalizeGtin, useCatalogSearchQuery, type CatalogMatch, type CatalogProduct } from '@/api/catalog';
+import {
+  isValidGtin,
+  normalizeGtin,
+  useCatalogSearchQuery,
+  type CatalogMatch,
+  type CatalogProduct,
+} from '@/api/catalog';
 import { fixturesEnabled } from '@/api/fixtures-mode';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { LoadingState } from '@/components/feedback/LoadingState';
+import { Notice } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms/FormField';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatNumber } from '@/lib/format';
 
-import { BackLink, Notice } from '../common';
 
 import { ScannerDialog } from './ScannerDialog';
 

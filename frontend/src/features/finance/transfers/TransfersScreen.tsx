@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createColumnHelper } from '@tanstack/react-table';
-import { Banknote, BadgeCheck, Check, CircleX, ExternalLink, Link2 } from 'lucide-react';
+import { Banknote, BadgeCheck, ExternalLink, Link2 } from 'lucide-react';
 import * as React from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -12,31 +12,32 @@ import {
   useBankTransferStatsQuery,
   useBankTransfersQuery,
   type BankTransfer,
-  type BankTransferStatus,
 } from '@/api/finance';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { ActionsCell, MonoCell, NumberCell, TextCell } from '@/components/data/DataTableCells';
 import { KpiCard } from '@/components/data/KpiCard';
 import { KpiGrid } from '@/components/data/KpiGrid';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { Notice } from '@/components/feedback/Notice';
 import { FormFieldSelect } from '@/components/forms/common';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Form } from '@/components/ui/form';
-import { Notice } from '@/features/buyer/shared/Notice';
 import { useCan } from '@/lib/access';
-import { EMPTY_VALUE, formatDate, formatDateTime, formatIban, formatMoney, formatNumber } from '@/lib/format';
+import {
+  EMPTY_VALUE,
+  formatDate,
+  formatDateTime,
+  formatIban,
+  formatMoney,
+  formatNumber,
+} from '@/lib/format';
 import { ListPage } from '@/patterns';
 
 import { financeOperationError } from '../errors';
 
-const STATUS_META: Record<BankTransferStatus, { tone: 'warning' | 'danger' | 'success'; icon: typeof Check }> = {
-  TO_ASSIGN: { tone: 'warning', icon: ExternalLink },
-  NO_MATCH: { tone: 'danger', icon: CircleX },
-  ASSIGNED: { tone: 'success', icon: Check },
-};
 
 const toGrosze = (amount: string) => Math.round(Number(amount) * 100);
 
@@ -98,11 +99,7 @@ export function TransfersScreen() {
       }),
       column.accessor('status', {
         header: t('finance.transfers.columns.status'),
-        cell: (info) => {
-          const status: BankTransferStatus = info.getValue();
-          const meta = STATUS_META[status];
-          return <StatusChip tone={meta.tone} icon={meta.icon} label={t(`finance.transfers.statusLabel.${status}`)} />;
-        },
+        cell: (info) => <StatusChip machine='bankTransfer' status={info.getValue()} />,
         enableSorting: false,
         meta: { type: 'status', width: '170px', mobile: 'trailing', label: t('finance.transfers.columns.status') },
       }),
@@ -241,7 +238,7 @@ function AssignTransferDialog({ transfer, open, onOpenChange }: { transfer: Bank
           }))}
         />
         {invoice && toGrosze(invoice.gross) !== toGrosze(transfer.amount) ? (
-          <Notice tone='warning' title={t('finance.transfers.assignDialog.mismatch')} description={t('finance.transfers.assignDialog.mismatchDescription')} />
+          <Notice align='center' tone='warning' title={t('finance.transfers.assignDialog.mismatch')} description={t('finance.transfers.assignDialog.mismatchDescription')} />
         ) : null}
       </Form>
     </FormDialog>

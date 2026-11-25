@@ -8,14 +8,15 @@ import type { DataTableColumn } from '@/components/data/data-table-types';
 import { ActionsCell, type RowAction } from '@/components/data/DataTableCells';
 import { OrderTimeline } from '@/components/domain/orders/OrderTimeline';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { Notice } from '@/components/feedback/Notice';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
-import { EMPTY_VALUE, formatDate, formatDateTime } from '@/lib/format';
+import { daysUntil, EMPTY_VALUE, formatDate, formatDateTime } from '@/lib/format';
 import { ListPage } from '@/patterns/ListPage';
 
-import { BackLink, daysUntil, Notice } from '../common';
 
 const PAGE_SIZE = 20;
 
@@ -79,7 +80,7 @@ export function ProposalsScreen({ sent }: { sent?: string }) {
         meta: { label: t('supplier.sales.proposals.table.expires'), width: '150px' },
         cell: ({ row }) =>
           row.original.status === 'PROVISIONAL_CREATED' && row.original.expiresAt
-            ? t('supplier.sales.proposals.table.expiresIn', { days: t('supplier.sales.common.days', { count: daysUntil(row.original.expiresAt) }) })
+            ? t('supplier.sales.proposals.table.expiresIn', { days: t('supplier.sales.common.days', { count: Math.max(0, daysUntil(row.original.expiresAt)) }) })
             : EMPTY_VALUE,
       },
       {

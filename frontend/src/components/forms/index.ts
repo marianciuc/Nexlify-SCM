@@ -6,3 +6,4 @@ export * from './Combobox';
 export * from './RadioCard';
 export * from './SwitchField';
 export * from './SliderField';
+export * from './CountedTextarea';

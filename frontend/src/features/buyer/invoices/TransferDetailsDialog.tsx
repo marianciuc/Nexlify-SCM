@@ -3,14 +3,21 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { BuyerInvoice } from '@/api/orders/buyer-docs-types';
+import { Notice } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { DIALOG_SIZE_CLASS } from '@/components/overlays/FormDialog';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { formatIban, formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-import { Notice } from '../shared/Notice';
 
 export interface TransferDetailsDialogProps {
   open: boolean;
@@ -63,7 +70,7 @@ export function TransferDetailsDialog({ open, onOpenChange, invoice }: TransferD
               { id: 'title', label: t('buyer.transfer.transferTitle'), value: title, mono: true },
             ]}
           />
-          {Number(invoice.balance) <= 0 ? <Notice tone='neutral' title={t('buyer.transfer.nothingToPay')} /> : null}
+          {Number(invoice.balance) <= 0 ? <Notice align='center' tone='neutral' title={t('buyer.transfer.nothingToPay')} /> : null}
           <div className='flex flex-wrap gap-2'>
             <Button variant='outline' onClick={() => void copy('account')}>
               <Copy aria-hidden />
@@ -76,9 +83,9 @@ export function TransferDetailsDialog({ open, onOpenChange, invoice }: TransferD
           </div>
           <div aria-live='polite'>
             {copied === 'failed' ? (
-              <Notice tone='warning' title={t('buyer.transfer.copyFailed')} />
+              <Notice align='center' tone='warning' title={t('buyer.transfer.copyFailed')} />
             ) : copied ? (
-              <Notice tone='success' title={t('buyer.transfer.copied')} description={t(copied === 'account' ? 'buyer.transfer.accountCopied' : 'buyer.transfer.titleCopied')} />
+              <Notice align='center' tone='success' title={t('buyer.transfer.copied')} description={t(copied === 'account' ? 'buyer.transfer.accountCopied' : 'buyer.transfer.titleCopied')} />
             ) : null}
           </div>
         </div>

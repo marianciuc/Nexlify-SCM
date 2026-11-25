@@ -1,23 +1,27 @@
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, Merge, X } from 'lucide-react';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { Merge, X } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isApiError } from '@/api/http';
-import { useDismissPairMutation, useDuplicatePairQuery } from '@/api/platform/catalog-admin-queries';
+import {
+  useDismissPairMutation,
+  useDuplicatePairQuery,
+} from '@/api/platform/catalog-admin-queries';
 import type { MergeAttributeKey, MergeSide } from '@/api/platform/catalog-admin-types';
+import { BackLink } from '@/components/navigation/BackLink';
+import { useCrumbLabel } from '@/components/navigation/crumb-label';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
+import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
-import { buttonVariants } from '@/components/ui/button-variants';
-import { PairStatusChip, ScoreChip } from '@/features/platform/catalog/common';
+import { ScoreChip } from '@/features/platform/catalog/common';
 import {
   MergeComparisonTable,
   MergeConfirmDialog,
   MergeOffersSections,
   type MergeChoices,
 } from '@/features/platform/catalog/MergeSections';
-import { cn } from '@/lib/utils';
 import { DetailPage } from '@/patterns';
 
 /** SCR-704 Scalanie produktów — `/admin/catalog/duplicates/$pairId`, role CAT (vault 82) + DLG-704 (`?dialog=DLG-704`). */
@@ -40,17 +44,12 @@ function MergePage() {
   const [choices, setChoices] = React.useState<MergeChoices>({});
   const onChoose = React.useCallback((key: MergeAttributeKey, side: MergeSide) => setChoices((prev) => ({ ...prev, [key]: side })), []);
   const pair = query.data;
+  useCrumbLabel(pair && `${pair.a.name} ↔ ${pair.b.name}`);
   const backToList = () => void navigate({ to: '/admin/catalog/duplicates', search: {} });
 
   const back = (
-    <Link
-      to='/admin/catalog/duplicates'
-      search={{}}
-      className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-3 w-fit text-primary hover:text-primary')}
-    >
-      <ArrowLeft aria-hidden />
-      {t('admin.catalogAdmin.merge.back')}
-    </Link>
+    <BackLink to='/admin/catalog/duplicates'
+      search={{}} variant='ghost'>{t('admin.catalogAdmin.merge.back')}</BackLink>
   );
 
   if (!pair) {
@@ -97,7 +96,7 @@ function MergePage() {
         header={{
           eyebrow: back,
           title: t('admin.catalogAdmin.merge.title'),
-          status: pending ? <ScoreChip score={pair.score} /> : <PairStatusChip status={pair.status} size='md' />,
+          status: pending ? <ScoreChip score={pair.score} /> : <StatusChip machine='duplicatePair' status={pair.status} size='md' />,
           meta: t('admin.catalogAdmin.merge.subtitle'),
           actions: (
             <>

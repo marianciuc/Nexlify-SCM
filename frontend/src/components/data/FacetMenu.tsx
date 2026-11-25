@@ -3,6 +3,7 @@ import * as React from 'react';
 
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -83,3 +84,71 @@ export function FacetMenu({
   );
 }
 FacetMenu.displayName = 'FacetMenu';
+
+/** Multi-select facet of a FilterBar: FilterButton with a count + checkbox menu (`Status (2)`). */
+export function FacetFilter<T extends string = string>({
+  label,
+  icon,
+  options,
+  selected,
+  onChange,
+}: {
+  label: React.ReactNode;
+  icon?: LucideIcon;
+  options: ReadonlyArray<{ value: T; label: React.ReactNode }>;
+  selected: ReadonlyArray<T>;
+  onChange: (next: T[]) => void;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <FilterButton label={label} icon={icon} selectedCount={selected.length} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align='start' className='min-w-48'>
+        {options.map((option) => (
+          <DropdownMenuCheckboxItem
+            key={option.value}
+            checked={selected.includes(option.value)}
+            onSelect={(event) => event.preventDefault()}
+            onCheckedChange={(checked) =>
+              onChange(checked ? [...selected, option.value] : selected.filter((value) => value !== option.value))
+            }
+          >
+            {option.label}
+          </DropdownMenuCheckboxItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** Single-choice menu behind any trigger element (trailing "Widok: Wszystkie" / "Sortuj" controls). */
+export function ChoiceMenu<T extends string = string>({
+  trigger,
+  options,
+  value,
+  onChange,
+  menuLabel,
+}: {
+  trigger: React.ReactElement;
+  options: ReadonlyArray<{ value: T; label: React.ReactNode }>;
+  value: T;
+  onChange: (value: T) => void;
+  /** Accessible name of the menu. */
+  menuLabel?: string;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+      <DropdownMenuContent align='end' className='min-w-48' aria-label={menuLabel}>
+        <DropdownMenuRadioGroup value={value} onValueChange={(next) => onChange(next as T)}>
+          {options.map((option) => (
+            <DropdownMenuRadioItem key={option.value} value={option.value}>
+              {option.label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

@@ -4,26 +4,33 @@ import { ArrowUpRight, Ban, Columns3, ShieldCheck, Upload } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useConnectionQuery, useImportJobsQuery, useRevokeConnectionKeyMutation, type ImportJob } from '@/api/company';
+import {
+  useConnectionQuery,
+  useImportJobsQuery,
+  useRevokeConnectionKeyMutation,
+  type ImportJob,
+} from '@/api/company';
 import { isApiError } from '@/api/http';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, NumberCell, TextCell } from '@/components/data/DataTableCells';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { InfoNote } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
+import { useCrumbLabel } from '@/components/navigation/crumb-label';
 import { ConfirmDialog } from '@/components/overlays/ConfirmDialog';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
+import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
-import { BackLink, InfoNote } from '@/features/supplier/common';
 import { formatDate, formatDateTime, formatNumber } from '@/lib/format';
 import { DetailPage, type StateFrameProps } from '@/patterns';
 
 import { companyError } from '../common';
 
 import { ImportFileDialog, ImportStatusChip } from './ImportFileDialog';
-import { ConnectionStatusChip } from './IntegrationsScreen';
 
 const column = createColumnHelper<ImportJob>();
 
@@ -32,6 +39,7 @@ export function ConnectionScreen({ connectionId }: { connectionId: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const connectionQuery = useConnectionQuery(connectionId);
+  useCrumbLabel(connectionQuery.data?.name);
   const importsQuery = useImportJobsQuery(connectionId);
   const revoke = useRevokeConnectionKeyMutation();
   const importDialog = useUrlDialog('DLG-810');
@@ -118,7 +126,7 @@ export function ConnectionScreen({ connectionId }: { connectionId: string }) {
         header={{
           eyebrow: back,
           title: connection.name,
-          status: <ConnectionStatusChip status={connection.status} size='md' />,
+          status: <StatusChip machine='integrationConnection' status={connection.status} size='md' data-connection-status={connection.status} />,
           subtitle: t('company.connection.meta', {
             type: t(`company.integrations.type.${connection.type}`),
             date: formatDate(connection.createdAt),

@@ -1,5 +1,3 @@
-import { Link, type LinkProps } from '@tanstack/react-router';
-import type { LucideIcon } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -7,7 +5,6 @@ import type { BuyerTier, KybRisk } from '@/api/finance';
 import { buyerTierLevel } from '@/components/status/tier-levels';
 import { TierBadge } from '@/components/status/TierBadge';
 import { formatNumber } from '@/lib/format';
-import { cn } from '@/lib/utils';
 
 const NBSP = '\u00a0';
 
@@ -50,47 +47,3 @@ export function KybRiskBadge({ risk }: { risk: KybRisk }) {
   return <TierBadge scale='kyb' level={level} label={t(`finance.kyb.${risk}`)} />;
 }
 
-export interface IconListItemProps {
-  icon: LucideIcon;
-  title: React.ReactNode;
-  description?: React.ReactNode;
-  trailing?: React.ReactNode;
-  /** Router link target — renders the whole row as a link. */
-  link?: LinkProps;
-}
-
-/** Card list row: 32 px muted icon tile, title, caption, optional trailing chip (Na skróty, Historia zmian, Reguły). */
-export function IconListItem({ icon: Icon, title, description, trailing, link }: IconListItemProps) {
-  const body = (
-    <>
-      <span aria-hidden className='flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground'>
-        <Icon className='size-4' />
-      </span>
-      <span className='flex min-w-0 flex-1 flex-col'>
-        <span className='type-body-strong text-foreground'>{title}</span>
-        {description ? <span className='type-caption text-muted-foreground'>{description}</span> : null}
-      </span>
-      {trailing}
-    </>
-  );
-  const className = 'flex items-center gap-3 py-3';
-  return (
-    <li className='border-b border-border last:border-b-0'>
-      {link ? (
-        <Link {...link} className={cn(className, '-mx-2 rounded-md px-2 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring')}>
-          {body}
-        </Link>
-      ) : (
-        <div className={className}>{body}</div>
-      )}
-    </li>
-  );
-}
-
-export function IconList({ children, label }: { children: React.ReactNode; label?: string }) {
-  return (
-    <ul aria-label={label} className='flex flex-col'>
-      {children}
-    </ul>
-  );
-}

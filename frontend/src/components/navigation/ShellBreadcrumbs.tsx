@@ -11,7 +11,16 @@ import {
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 import { WORKSPACES, getWorkspaceLanding, useAccessSubject, type WorkspaceId } from '@/lib/access';
-import { WORKSPACE_MENUS, filterMenu, findActiveItemKey, menuItemKey, MenuItemType, type Item } from '@/workspaces';
+import {
+  WORKSPACE_MENUS,
+  filterMenu,
+  findActiveItemKey,
+  menuItemKey,
+  MenuItemType,
+  type Item,
+} from '@/workspaces';
+
+import { normalizeCrumbPath, useCrumbLabelStore } from './crumb-label';
 
 export interface Crumb {
   label: string;
@@ -35,6 +44,7 @@ export function useShellCrumbs(workspace: WorkspaceId): Crumb[] {
   const subject = useAccessSubject();
   const location = useRouterState({ select: (s) => s.location });
   const matches = useMatches();
+  const labels = useCrumbLabelStore((s) => s.labels);
 
   return React.useMemo(() => {
     const def = WORKSPACES[workspace];
@@ -65,12 +75,12 @@ export function useShellCrumbs(workspace: WorkspaceId): Crumb[] {
     if (record && (!active || location.pathname.replace(/\/$/, '') !== active.url)) {
       const decoded = decodeURIComponent(record);
       if (crumbs.length && crumbs[crumbs.length - 1]!.href === deepest!.pathname) crumbs.pop();
-      crumbs.push({ label: decoded, href: deepest!.pathname });
+      crumbs.push({ label: labels[normalizeCrumbPath(deepest!.pathname)] ?? decoded, href: deepest!.pathname });
     }
 
     const deduped = crumbs.filter((crumb, i) => i === 0 || crumb.label !== crumbs[i - 1]!.label);
     return deduped.map((crumb, i) => (i === deduped.length - 1 ? { label: crumb.label } : crumb));
-  }, [i18n, location.pathname, location.search, matches, subject, t, workspace]);
+  }, [i18n, labels, location.pathname, location.search, matches, subject, t, workspace]);
 }
 
 /** Topbar breadcrumbs; the last item is the current page (no link). */

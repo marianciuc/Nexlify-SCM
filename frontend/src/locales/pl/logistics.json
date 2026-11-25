@@ -1,220 +1,5 @@
 {
   "logistics": {
-    "fleet": {
-      "title": "Flota",
-      "subtitle": "Pojazdy, ładowność i stan techniczny",
-      "actions": {
-        "addVehicle": "Dodaj pojazd",
-        "passport": "Karta pojazdu",
-        "passportAria": "Otwórz kartę pojazdu"
-      },
-      "searchLabel": "Szukaj pojazdów",
-      "searchPlaceholder": "Rejestracja, model lub kierowca…",
-      "searchClear": "Wyczyść wyszukiwanie",
-      "clearAll": "Wyczyść filtry",
-      "filter": {
-        "ariaLabel": "Filtruj według typu pojazdu",
-        "all": "Wszystkie",
-        "heavy": "Ciężarówki",
-        "medium": "Furgony"
-      },
-      "stats": {
-        "total": "Pojazdy",
-        "totalHelper": "we flocie",
-        "active": "W trasie",
-        "activeHelper": "aktywne teraz",
-        "depot": "W bazie",
-        "depotHelper": "gotowe do wysłania",
-        "maintenance": "Serwis",
-        "maintenanceHelper": "zaplanowany przegląd",
-        "payload": "Ładowność",
-        "volumeHelper": "pojemność"
-      },
-      "table": {
-        "plate": "Rejestracja",
-        "model": "Model",
-        "type": "Typ",
-        "driver": "Kierowca",
-        "payload": "Ładunek",
-        "volume": "Objętość",
-        "inspection": "Termin przeglądu",
-        "status": "Status"
-      },
-      "status": {
-        "active": "W trasie",
-        "depot": "W bazie",
-        "maintenance": "W serwisie"
-      },
-      "payloadAria": "Ładunek względem ładowności",
-      "empty": {
-        "title": "Nie znaleziono pojazdów",
-        "subtitle": "Zmień filtry lub wyczyść wyszukiwanie"
-      }
-    },
-    "drivers": {
-      "title": "Kierowcy",
-      "subtitle": "Prawa jazdy (kod 95), uprawnienia ADR oraz czas pracy i odpoczynku z tachografu cyfrowego",
-      "searchLabel": "Szukaj kierowców",
-      "searchPlaceholder": "Imię i nazwisko, prawo jazdy lub pojazd…",
-      "searchClear": "Wyczyść wyszukiwanie",
-      "clearAll": "Wyczyść filtry",
-      "filter": {
-        "ariaLabel": "Filtruj według statusu kierowcy",
-        "all": "Wszyscy",
-        "onRoute": "W trasie",
-        "resting": "Odpoczynek",
-        "offShift": "Poza zmianą"
-      },
-      "stats": {
-        "total": "Kierowcy",
-        "totalHelper": "w rejestrze",
-        "onRoute": "W trasie",
-        "onRouteHelper": "aktywni teraz",
-        "resting": "Odpoczynek",
-        "restingHelper": "pauza wg tachografu",
-        "adr": "Z uprawnieniami ADR",
-        "adrHelper": "towary niebezpieczne"
-      },
-      "status": {
-        "onRoute": "W trasie",
-        "resting": "Odpoczynek",
-        "offShift": "Poza zmianą"
-      },
-      "adr": {
-        "yes": "Uprawnienia ADR",
-        "no": "Ładunki zwykłe"
-      },
-      "table": {
-        "name": "Kierowca",
-        "license": "Prawo jazdy / kwalifikacje",
-        "phone": "Telefon",
-        "vehicle": "Przypisany pojazd",
-        "hours": "Jazda dzisiaj",
-        "rest": "Pozostały odpoczynek",
-        "adr": "ADR",
-        "status": "Status"
-      },
-      "empty": {
-        "title": "Nie znaleziono kierowców",
-        "subtitle": "Zmień filtry lub wyczyść wyszukiwanie"
-      }
-    },
-    "ecmr": {
-      "title": "Listy przewozowe e-CMR",
-      "subtitle": "Elektroniczne listy przewozowe z kryptograficznym potwierdzeniem doręczenia podpisem na ekranie",
-      "table": {
-        "number": "Numer e-CMR",
-        "order": "Zamówienie",
-        "route": "Odbiorca / miasto",
-        "vehicle": "Przewoźnik / pojazd",
-        "issued": "Wystawiono",
-        "delivered": "Doręczono",
-        "status": "Status"
-      },
-      "status": {
-        "signed": "Podpisany (PoD)",
-        "pending": "Czeka na rozładunek"
-      },
-      "actions": {
-        "sign": "Podpisz PoD",
-        "signAria": "Podpisz potwierdzenie doręczenia (PoD) dla e-CMR {{cmr}}",
-        "print": "Drukuj e-CMR",
-        "printAria": "Drukuj e-CMR {{cmr}}"
-      },
-      "signDialog": {
-        "title": "Potwierdzenie doręczenia (PoD) podpisem na ekranie",
-        "body": "Potwierdź przekazanie ładunku dla e-CMR {{cmr}} (zamówienie {{order}}).",
-        "signerLabel": "Osoba upoważniona po stronie odbiorcy",
-        "signerPlaceholder": "Imię i nazwisko (np. Jan Kowalski)",
-        "pinLabel": "PIN przekazania ładunku",
-        "pinPlaceholder": "4-cyfrowy PIN",
-        "notesLabel": "Stan ładunku i uwagi do odbioru",
-        "notesDefault": "Ładunek nieuszkodzony, plomba sprawdzona, przyjęto pełną liczbę palet.",
-        "handshakeLabel": "Podpis cyfrowy",
-        "handshakePlaceholder": "Pole podpisu cyfrowego",
-        "handshakeHelper": "Potwierdzenie doręczenia ze znacznikiem czasu SHA-256",
-        "confirm": "Zatwierdź doręczenie",
-        "validation": {
-          "signerNameRequired": "Podaj imię i nazwisko odbiorcy",
-          "recipientPinRequired": "Wpisz 4-cyfrowy PIN odbiorcy"
-        }
-      },
-      "empty": {
-        "title": "Nie znaleziono listów przewozowych",
-        "subtitle": "Nowe dokumenty e-CMR pojawią się tutaj po wysłaniu przesyłek"
-      }
-    },
-    "map": {
-      "title": "Mapa floty i kalkulator tras",
-      "subtitle": "Śledzenie przesyłek na żywo, optymalizacja tras z wieloma przystankami i kontrola wysyłek",
-      "calculator": {
-        "title": "Kalkulator tras",
-        "originLabel": "Magazyn / hub nadania",
-        "destinationLabel": "Miasto / terminal docelowy",
-        "submit": "Oblicz optymalną trasę",
-        "distance": "Dystans (OSM)",
-        "duration": "Czas w drodze",
-        "cost": "Paliwo i opłaty drogowe",
-        "co2": "Emisja CO₂",
-        "validation": {
-          "originRequired": "Wybierz magazyn nadania",
-          "destinationRequired": "Wybierz miejsce docelowe"
-        }
-      },
-      "shipments": {
-        "title": "Aktywne przesyłki i manifesty",
-        "count": "Przesyłki: {{count}}",
-        "table": {
-          "tracking": "Numer przesyłki",
-          "carrier": "Przewoźnik i pojazd",
-          "route": "Trasa",
-          "distance": "Dystans",
-          "status": "Status",
-          "eta": "Przewidywany przyjazd"
-        },
-        "actions": {
-          "dispatch": "Wyślij przesyłkę",
-          "dispatchAria": "Wyślij przesyłkę {{tracking}}"
-        }
-      },
-      "status": {
-        "inTransit": "W drodze",
-        "delivered": "Doręczona",
-        "planned": "Zaplanowana",
-        "dispatched": "Wysłana"
-      },
-      "dispatchToast": "Wysłano pojazd z cyfrowym manifestem e-CMR"
-    },
-    "settings": {
-      "title": "Ustawienia floty i tras (TMS)",
-      "subtitle": "Ograniczenia pojazdów, współczynniki emisji GLEC i koszty paliwa do optymalizacji tras",
-      "routingTitle": "Profile silnika wyznaczania tras",
-      "routingDescription": "Ograniczenia stosowane przez silnik GraphHopper przy każdej optymalizacji tras.",
-      "profileLabel": "Profil ograniczeń pojazdu",
-      "profile": {
-        "heavy": "truck_heavy_40t — wysokość mostów > 4,0 m, masa < 40 t",
-        "van": "delivery_van_3_5t — dozwolone ulice miejskie, bez dróg płatnych"
-      },
-      "maxDriveHoursLabel": "Maksymalny ciągły czas jazdy (godz.)",
-      "fuelPriceLabel": "Bazowa cena oleju napędowego (PLN / l)",
-      "co2FactorLabel": "Współczynnik emisji CO₂ wg GLEC (kg CO₂ / l)",
-      "save": "Zapisz konfigurację TMS",
-      "savedToast": "Zapisano parametry tras i floty",
-      "kyc": {
-        "verified": "Zweryfikowany",
-        "pending": "Weryfikacja w toku",
-        "fallbackCarrier": "Vistula Trans Sp. z o.o.",
-        "verifiedBody": "Sprawdzono białą listę VAT i licencję na międzynarodowy transport drogowy; przewoźnik ma dostęp do operacji e-CMR.",
-        "pendingBody": "Uprawnienia przewoźnika i rejestracja rachunku MPP czekają na akceptację działu zgodności.",
-        "submitLicense": "Prześlij dokumenty licencji"
-      },
-      "validation": {
-        "driveHoursMin": "Wartość musi wynosić co najmniej 1 godz.",
-        "driveHoursMax": "Wartość nie może przekraczać 24 godz.",
-        "fuelPricePositive": "Cena paliwa musi być większa od zera",
-        "co2Positive": "Współczynnik CO₂ musi być większy od zera"
-      }
-    },
     "nav": {
       "planner": "Planowanie tras",
       "routes": "Trasy",
@@ -258,11 +43,6 @@
         "TRUCK": "TRUCK",
         "VAN": "VAN"
       },
-      "vehicleTypeLong": {
-        "SEMI": "naczepa",
-        "TRUCK": "solówka",
-        "VAN": "bus"
-      },
       "copyNumber": "Kopiuj numer",
       "copied": "Skopiowano {{value}}",
       "conflictTitle": "Ktoś zmienił te dane w międzyczasie",
@@ -271,7 +51,6 @@
     },
     "planner": {
       "title": "Planowanie tras",
-      "subtitle": "Pula przesyłek na {{date}} · automatyczny przebieg o 15:00",
       "subtitlePrefix": "Pula przesyłek na",
       "subtitleSuffix": "· automatyczny przebieg o 15:00",
       "changeDate": "Zmień datę planowania (obecnie {{date}})",
@@ -514,7 +293,6 @@
       "subtitle": "Wszystkie kursy floty platformy",
       "liveMap": "Mapa na żywo",
       "label": "Lista kursów",
-      "itemLabel": "kursów",
       "search": "Szukaj kursu, pojazdu, kierowcy",
       "date": "Data",
       "dateValue": "Data: {{value}}",
@@ -545,8 +323,7 @@
         "status": "Status: {{value}}",
         "date": "Data: {{value}}",
         "depot": "Baza: {{value}}"
-      },
-      "allDates": "Wszystkie dni"
+      }
     },
     "kurs": {
       "back": "Trasy",
@@ -577,12 +354,6 @@
           "actual": "Faktycznie",
           "status": "Status"
         }
-      },
-      "stopStatus": {
-        "PENDING": "Oczekuje",
-        "PICKED_UP": "Odebrano",
-        "DELIVERED": "PoD",
-        "DELIVERY_FAILED": "Niedoręczono"
       },
       "showPod": "Pokaż PoD",
       "pod": {
@@ -617,11 +388,6 @@
       "notFoundBody": "Kurs {{id}} nie istnieje albo nie masz do niego dostępu."
     },
     "opsStatus": {
-      "risk": {
-        "LOW": "Niskie",
-        "MEDIUM": "Średnie",
-        "HIGH": "Wysokie"
-      },
       "riskLower": {
         "LOW": "niskie",
         "MEDIUM": "średnie",
@@ -631,29 +397,6 @@
         "AWAITING_READINESS": "Czeka na towar",
         "READY_FOR_PLANNING": "W puli",
         "PLANNED": "Zaplanowana"
-      },
-      "vehicle": {
-        "AVAILABLE": "Dostępny",
-        "ON_ROUTE": "W trasie",
-        "SERVICE": "Serwis",
-        "serviceUntil": "Serwis do {{date}}"
-      },
-      "driver": {
-        "ACTIVE": "Aktywny",
-        "ON_ROUTE": "W trasie",
-        "INVITED": "Zaproszony"
-      },
-      "document": {
-        "ISSUED": "Wystawiony",
-        "SIGNED": "Podpisany",
-        "DONE": "Wykonany",
-        "APPROVED": "Zatwierdzony",
-        "DELIVERED": "Dostarczony"
-      },
-      "transfer": {
-        "INSERTED": "Wstawione",
-        "IN_POOL": "W puli",
-        "NOT_INSERTABLE": "Nie do wstawienia"
       },
       "dock": {
         "waiting": "Czeka (do {{time}})",
@@ -712,8 +455,7 @@
           "status": "Status"
         },
         "savingsValue": "{{value}} ({{share}})",
-        "completed": "Zrealizowany",
-        "open": "Otwórz wynik planowania"
+        "completed": "Zrealizowany"
       },
       "empty": "Brak zrealizowanych kursów w okresie",
       "emptyBody": "Raport obejmuje tylko kursy zakończone w wybranym miesiącu.",
@@ -768,11 +510,6 @@
       "vehicleTitle": "{{trip}} · {{plate}}",
       "progress": "przyst. {{stop}} z {{stops}} · ETA {{eta}}",
       "noSignal": "brak sygnału {{min}} min",
-      "legend": "{{stops}} · {{km}}",
-      "stops_one": "{{count}} przystanek",
-      "stops_few": "{{count}} przystanki",
-      "stops_many": "{{count}} przystanków",
-      "stops_other": "{{count}} przystanku",
       "openTrip": "Otwórz kurs {{trip}}",
       "bannerTitle": "Brak sygnału GPS ponad 5 min",
       "bannerBody": "{{trips}} · ostatnia pozycja {{time}}.",
@@ -1150,20 +887,13 @@
         "stop": "Przystanek",
         "name": "Nazwa",
         "vehicle": "Pojazd",
-        "position": "Położenie",
         "eta": "ETA",
         "details": "Szczegóły"
       }
     },
     "legend": {
       "show": "Pokaż trasę {{name}}",
-      "hide": "Ukryj trasę {{name}}",
-      "hidden": "ukryta",
-      "summary": "{{stops}} · {{distance}}",
-      "stops_one": "{{count}} przystanek",
-      "stops_few": "{{count}} przystanki",
-      "stops_many": "{{count}} przystanków",
-      "stops_other": "{{count}} przystanku"
+      "hide": "Ukryj trasę {{name}}"
     },
     "load": {
       "metric": {

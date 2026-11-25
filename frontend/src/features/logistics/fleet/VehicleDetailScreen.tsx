@@ -13,12 +13,13 @@ import { KpiGrid } from '@/components/data/KpiGrid';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
+import { useCrumbLabel } from '@/components/navigation/crumb-label';
 import { useUrlDialog } from '@/components/overlays';
 import { Button } from '@/components/ui/button';
 import { formatMoney, formatNumber, formatQuantity, intlLocale } from '@/lib/format';
 import { DetailPage } from '@/patterns';
 
-import { BackLink } from '../shared/BackLink';
 import { useLogisticsFormat } from '../shared/format';
 import { VehicleStatusChip } from '../shared/OpsStatusChip';
 
@@ -34,6 +35,7 @@ export function VehicleDetailScreen({ vehicleId }: { vehicleId: string }) {
   const query = useVehicleQuery(vehicleId);
   const dialog = useUrlDialog('DLG-406');
   const v = query.data;
+  useCrumbLabel(v?.plate);
 
   const columns = React.useMemo(
     () => [

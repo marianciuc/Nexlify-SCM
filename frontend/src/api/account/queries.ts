@@ -65,8 +65,6 @@ export function useSaveNotificationPreferencesMutation() {
   const queryClient = useQueryClient();
   const userId = useAuthStore((state) => state.userData?.id);
   return useMutation({
-    // Business errors (TAX_ID_TAKEN, 429…) are final answers — never retried silently.
-    retry: false,
     mutationFn: async (next: NotificationPreferences) => {
       if (!fixturesEnabled()) {
         return http<NotificationPreferences>('/api/v1/notifications/preferences', { method: 'PUT', body: next });
@@ -95,8 +93,6 @@ export function useSessionsQuery() {
 /** DLG-002: GDPR export (NFR-007) — the link arrives by e-mail. TODO(api): POST /api/v1/users/me/export. */
 export function useRequestDataExportMutation() {
   return useMutation({
-    // Business errors (TAX_ID_TAKEN, 429…) are final answers — never retried silently.
-    retry: false,
     mutationFn: async () => {
       if (fixturesEnabled()) return fixtureResponse({ requested: true });
       return http<{ requested: boolean }>('/api/v1/users/me/export', { method: 'POST' });
@@ -107,8 +103,6 @@ export function useRequestDataExportMutation() {
 /** SCR-005 step 1: registry lookup. TODO(api): GET /api/v1/companies/validate-tax-id?nip= (note 37). */
 export function useTaxIdLookupMutation() {
   return useMutation({
-    // Business errors (TAX_ID_TAKEN, 429…) are final answers — never retried silently.
-    retry: false,
     mutationFn: async (rawNip: string): Promise<TaxIdLookup> => {
       const nip = normalizeNip(rawNip);
       if (!fixturesEnabled()) return http<TaxIdLookup>('/api/v1/companies/validate-tax-id', { query: { nip }, auth: false });
@@ -130,8 +124,6 @@ export function useTaxIdLookupMutation() {
 /** SCR-005 submit. Real API: POST /api/v1/companies/register (CreateCompanyRequest; admin fields TODO(api)). */
 export function useRegisterCompanyMutation() {
   return useMutation({
-    // Business errors (TAX_ID_TAKEN, 429…) are final answers — never retried silently.
-    retry: false,
     mutationFn: async (input: RegisterCompanyInput): Promise<RegisterCompanyResult> => {
       const nip = normalizeNip(input.nip);
       if (!fixturesEnabled()) {
@@ -174,8 +166,6 @@ export function useInvitationQuery(token: string) {
 
 export function useSetPasswordMutation() {
   return useMutation({
-    // Business errors (TAX_ID_TAKEN, 429…) are final answers — never retried silently.
-    retry: false,
     mutationFn: async ({ token, password }: { token: string; password: string }) => {
       if (!fixturesEnabled()) {
         return http(`/api/v1/auth/invitations/${encodeURIComponent(token)}/password`, {

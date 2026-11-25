@@ -4,7 +4,10 @@ import { ArrowUpRight, CircleDot, ListFilter, X } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useDismissPairMutation, useDuplicatePairsQuery } from '@/api/platform/catalog-admin-queries';
+import {
+  useDismissPairMutation,
+  useDuplicatePairsQuery,
+} from '@/api/platform/catalog-admin-queries';
 import type { DuplicatePair } from '@/api/platform/catalog-admin-types';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { ActionsCell, NumberCell, TextCell } from '@/components/data/DataTableCells';
@@ -13,10 +16,11 @@ import { FacetMenu } from '@/components/data/FacetMenu';
 import { FilterBar } from '@/components/data/FilterBar';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { toast } from '@/components/overlays/toast';
+import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { ListPage } from '@/patterns';
 
-import { PairStatusChip, formatScore } from './common';
+import { formatScore } from './common';
 
 /** URL state of SCR-703 (FilterBar "Stan w URL"). */
 export interface DuplicatesSearch {
@@ -120,7 +124,7 @@ export function DuplicatesScreen({ search, onSearch }: { search: DuplicatesSearc
       }),
       column.accessor('status', {
         header: t('admin.catalogAdmin.duplicates.columns.status'),
-        cell: (info) => <PairStatusChip status={info.getValue()} />,
+        cell: (info) => <StatusChip machine='duplicatePair' status={info.getValue()} />,
         enableSorting: false,
         meta: { type: 'status', width: '128px', mobile: 'trailing' },
       }),
@@ -228,7 +232,7 @@ export function DuplicatesScreen({ search, onSearch }: { search: DuplicatesSearc
                   renderTriggerLabel={(o) => `${t('admin.catalogAdmin.filters.view')}: ${String(o?.label ?? t('admin.platform.all'))}`}
                   options={[
                     { value: 'all', label: t('admin.platform.all') },
-                    { value: 'pending', label: t('admin.catalogAdmin.pairStatus.PENDING') },
+                    { value: 'pending', label: t('status.duplicatePair.PENDING') },
                   ]}
                   value={search.view ?? 'all'}
                   onValueChange={(view) => onSearch({ view: view === 'pending' ? 'pending' : undefined })}

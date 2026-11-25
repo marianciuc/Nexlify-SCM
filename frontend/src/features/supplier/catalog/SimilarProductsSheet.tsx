@@ -2,11 +2,12 @@ import { Check, Info, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { CatalogMatch, CatalogProduct } from '@/api/catalog';
+import { InfoNote } from '@/components/feedback/Notice';
+import { KeyValueList } from '@/components/layout/KeyValueList';
 import { DetailSheet } from '@/components/overlays/DetailSheet';
 import { Button } from '@/components/ui/button';
 import { formatNumber } from '@/lib/format';
 
-import { InfoNote, KeyValueList } from '../common';
 
 import { SimilarityChip } from './FindStep';
 
@@ -43,7 +44,7 @@ export function SimilarProductsSheet({
         {matches.map((m) => (
           <article key={m.product.id} className='flex flex-col gap-3 rounded-lg border border-border bg-card p-5'>
             <h3 className='type-heading-3 text-foreground'>{m.product.name}</h3>
-            <KeyValueList
+            <KeyValueList density='flush'
               items={[
                 {
                   label: t('supplier.sales.similar.score'),

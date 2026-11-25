@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router';
-import { ArrowLeft, Ban, Check, TriangleAlert } from 'lucide-react';
+import { Ban, Check, TriangleAlert } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,15 +10,22 @@ import {
   type WarehouseTransfer,
 } from '@/api/warehouse/transfers';
 import { OrderTimeline } from '@/components/domain/orders/OrderTimeline';
+import { Notice } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
 import { ConfirmDialog } from '@/components/overlays/ConfirmDialog';
 import { toast } from '@/components/overlays/toast';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
-import { buttonVariants } from '@/components/ui/button-variants';
-import { Notice } from '@/features/supplier/common';
-import { formatAmount, formatDate, formatDateTime, formatMoney, formatQuantity, formatTime } from '@/lib/format';
+import {
+  formatAmount,
+  formatDate,
+  formatDateTime,
+  formatMoney,
+  formatQuantity,
+  formatTime,
+} from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
 import { useWarehouseError } from '../shared/errors';
@@ -39,13 +45,7 @@ export function TransferDetailScreen({ transferId }: { transferId: string }) {
   const [cancelOpen, setCancelOpen] = React.useState(false);
 
   const back = (
-    <Link
-      to='/supplier/inventory/transfers'
-      className={buttonVariants({ variant: 'link', className: 'h-auto self-start px-0' })}
-    >
-      <ArrowLeft aria-hidden />
-      {t('warehouse.transfers.detail.back')}
-    </Link>
+    <BackLink to='/supplier/inventory/transfers' variant='link'>{t('warehouse.transfers.detail.back')}</BackLink>
   );
 
   const transfer = query.data;

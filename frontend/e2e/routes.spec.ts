@@ -41,7 +41,7 @@ const routes: Array<{ path: string; role: Role }> = [
     '/supplier/bids/counter/ctr-0018', '/supplier/offers', '/supplier/catalog/new?step=find',
     '/supplier/catalog/new?step=proposal', '/supplier/catalog/proposals', '/supplier/offers/off-fs-23-500', '/supplier/pricing/markup',
     '/supplier/pricing/contracts', '/supplier/pricing/contracts/UM%2F2026%2F04', '/supplier/orders/ZAM%2F2026%2F11%2F0137',
-    '/supplier/profit', '/supplier/profit/ZAM%2F2026%2F11%2F0140', '/supplier/inventory/forecast', '/supplier/finance', '/supplier/edi',
+    '/supplier/profit', '/supplier/profit/ZAM%2F2026%2F11%2F0140', '/supplier/inventory/forecast', '/supplier/finance',
     '/supplier/inventory/abc-xyz', '/supplier/orders',
     '/supplier/pricing', '/supplier/pricing/contract-demo', '/supplier/products',
     '/supplier/products/SKU-PAL-01', '/supplier/products/new', '/supplier/scorecard', '/supplier/settings',

@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import { isApiError } from '@/api/http';
 import { useRejectPlanMutation, type PlanningRun } from '@/api/logistics';
+import { InfoNote } from '@/components/feedback/Notice';
 import { FormFieldSelect, FormFieldTextarea } from '@/components/forms/common';
 import { FormDialog, toast, type OperationError } from '@/components/overlays';
 import { Form } from '@/components/ui/form';
@@ -107,10 +108,9 @@ export function RejectPlanDialog({ run, open, onOpenChange }: RejectPlanDialogPr
             {comment.length} / {COMMENT_MAX}
           </p>
         </div>
-        <p className='type-caption flex items-center gap-2 rounded-md bg-muted px-3 py-2.5 text-muted-foreground'>
-          <Clock aria-hidden className='size-3.5 shrink-0' />
+        <InfoNote icon={Clock} iconClassName='mt-0 size-3.5' className='items-center'>
           {t('logistics.reject.note')}
-        </p>
+        </InfoNote>
       </Form>
     </FormDialog>
   );

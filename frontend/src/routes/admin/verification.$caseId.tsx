@@ -1,13 +1,13 @@
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, Check, CircleX, Mail } from 'lucide-react';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { Check, CircleX, Mail } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { isApiError } from '@/api/http';
 import { isKybCaseOpen, useKybCaseQuery, useRecheckRegistriesMutation } from '@/api/platform';
+import { BackLink } from '@/components/navigation/BackLink';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { Button } from '@/components/ui/button';
-import { buttonVariants } from '@/components/ui/button-variants';
 import { CompanyBlockAction } from '@/features/platform/companies/BlockCompanyDialog';
 import { KybCaseStatusChip, KybTierBadge } from '@/features/platform/verification/KybBadges';
 import {
@@ -17,9 +17,12 @@ import {
   KybRegistriesSection,
   KybRiskSection,
 } from '@/features/platform/verification/KybCaseSections';
-import { ApproveCompanyDialog, RejectCaseDialog, RequestInfoDialog } from '@/features/platform/verification/KybDialogs';
+import {
+  ApproveCompanyDialog,
+  RejectCaseDialog,
+  RequestInfoDialog,
+} from '@/features/platform/verification/KybDialogs';
 import { formatDateTime, formatNip } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { DetailPage } from '@/patterns';
 
 /** SCR-712 Wniosek KYB — `/admin/verification/$caseId`, role VER (vault 82) + DLG-711/712/713. */
@@ -43,10 +46,7 @@ function KybCasePage() {
   const backToQueue = () => void navigate({ to: '/admin/verification', search: {} });
 
   const back = (
-    <Link to='/admin/verification' className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-3 w-fit text-primary hover:text-primary')}>
-      <ArrowLeft aria-hidden />
-      {t('admin.verification.detail.back')}
-    </Link>
+    <BackLink to='/admin/verification' variant='ghost'>{t('admin.verification.detail.back')}</BackLink>
   );
 
   const notFound = caseQuery.isError && isApiError(caseQuery.error) && caseQuery.error.status === 404;

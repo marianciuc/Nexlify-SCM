@@ -78,7 +78,6 @@
       "title": "Naliczenia prowizji",
       "subtitle": "Prowizja naliczana przy dostarczeniu, fakturowana zbiorczo 1. dnia miesiąca",
       "tableLabel": "Naliczenia prowizji",
-      "itemLabel": "naliczeń",
       "csvFile": "naliczenia-prowizji",
       "searchPlaceholder": "Szukaj zamówienia, sprzedawcy, faktury",
       "seller": "Sprzedawca",
@@ -91,11 +90,6 @@
         "commission": "Prowizja",
         "invoice": "Faktura",
         "status": "Status"
-      },
-      "statusLabel": {
-        "ACCRUED": "Naliczono",
-        "INVOICED": "Zafakturowano",
-        "CORRECTION": "Korekta"
       },
       "openInvoice": "Pokaż fakturę",
       "viewToInvoice": "Do zafakturowania",
@@ -165,11 +159,6 @@
         "amount": "Kwota",
         "invoice": "Sugerowana faktura",
         "status": "Status"
-      },
-      "statusLabel": {
-        "TO_ASSIGN": "Do przypisania",
-        "NO_MATCH": "Brak dopasowania",
-        "ASSIGNED": "Przypisano"
       },
       "assign": "Przypisz do faktury",
       "assignDialog": {

@@ -17,18 +17,27 @@ import {
   type BuyerRfq,
   type BuyerRfqLine,
 } from '@/api/rfq';
+import { Notice } from '@/components/feedback/Notice';
+import { BackLink } from '@/components/navigation/BackLink';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { Button } from '@/components/ui/button';
 import type { WizardStep } from '@/components/wizard/WizardStepper';
-import { BackLink, Notice } from '@/features/supplier/common';
 import { StateFrame } from '@/patterns/StateFrame';
 import { WizardPage } from '@/patterns/WizardPage';
 
 import { rfqErrorCopy } from '../shared';
 
 import { AddFromCatalogDialog, DescriptiveLineDialog, ImportCsvDialog } from './LineDialogs';
-import { HowItWorks, LinesStep, ParamsStep, SellersStep, SummaryAside, SummaryStep, type WizardDraft } from './steps';
+import {
+  HowItWorks,
+  LinesStep,
+  ParamsStep,
+  SellersStep,
+  SummaryAside,
+  SummaryStep,
+  type WizardDraft,
+} from './steps';
 
 export type WizardStepNumber = 1 | 2 | 3 | 4;
 const STEP_IDS = ['params', 'lines', 'sellers', 'summary'] as const;

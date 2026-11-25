@@ -6,14 +6,14 @@ import { useTranslation } from 'react-i18next';
 import { useKursQuery, useTransportDocumentsQuery, type TransportDocument } from '@/api/logistics';
 import { ActionsCell, MonoCell, StatusCell, TextCell } from '@/components/data/DataTableCells';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { BackLink } from '@/components/navigation/BackLink';
 import { toast, useUrlDialog } from '@/components/overlays';
 import { PdfViewerDialog } from '@/components/shell/PdfViewerDialog';
+import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { ListPage } from '@/patterns';
 
-import { BackLink } from '../shared/BackLink';
-import { DocumentStatusChip } from '../shared/OpsStatusChip';
 
 const col = createColumnHelper<TransportDocument>();
 
@@ -84,7 +84,7 @@ export function DocumentsScreen({ tripId }: { tripId?: string }) {
         meta: { type: 'status', width: '150px', mobile: 'trailing' },
         cell: c => (
           <StatusCell>
-            <DocumentStatusChip status={c.getValue()} />
+            <StatusChip machine='transportDocument' status={c.getValue()} />
           </StatusCell>
         ),
       }),

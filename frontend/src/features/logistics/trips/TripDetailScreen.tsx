@@ -1,7 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
 import {
-  ArrowLeft,
   Ban,
   CircleCheck,
   CircleX,
@@ -15,21 +14,15 @@ import {
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  useCancelTripMutation,
-  useKursQuery,
-  type Trip,
-  type TripStop,
-  type TripStopStatus,
-} from '@/api/logistics';
+import { useCancelTripMutation, useKursQuery, type Trip, type TripStop } from '@/api/logistics';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, StatusCell, TextCell } from '@/components/data/DataTableCells';
 import { KpiCard } from '@/components/data/KpiCard';
 import { KpiGrid } from '@/components/data/KpiGrid';
 import { MapPanel } from '@/components/domain/logistics';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
 import { ConfirmDialog, toast } from '@/components/overlays';
-import type { StatusTone } from '@/components/status/status-meta';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -42,13 +35,6 @@ import { useLogisticsFormat } from '../shared/format';
 import { TripPodCard } from './TripPodCard';
 
 const col = createColumnHelper<TripStop>();
-
-const STOP_TONE: Record<TripStopStatus, StatusTone> = {
-  PENDING: 'neutral',
-  PICKED_UP: 'success',
-  DELIVERED: 'success',
-  DELIVERY_FAILED: 'danger',
-};
 
 const inWindow = (s: TripStop) => s.actual !== null && s.actual <= s.windowTo;
 
@@ -103,10 +89,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
         meta: { type: 'status', width: '120px', mobile: 'trailing' },
         cell: c => (
           <StatusCell>
-            <StatusChip
-              tone={STOP_TONE[c.getValue()]}
-              label={t(`logistics.kurs.stopStatus.${c.getValue()}`)}
-            />
+            <StatusChip machine='tripStop' status={c.getValue()} />
           </StatusCell>
         ),
       }),
@@ -131,15 +114,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
     [t, fmt]
   );
 
-  const backLink = (
-    <Link
-      to='/logistics/routes'
-      className='type-body-strong inline-flex w-fit items-center gap-1.5 rounded-sm text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring'
-    >
-      <ArrowLeft aria-hidden className='size-4' />
-      {t('logistics.kurs.back')}
-    </Link>
-  );
+  const backLink = <BackLink to='/logistics/routes'>{t('logistics.kurs.back')}</BackLink>;
 
   if (query.isLoading || query.isError || !trip) {
     return (

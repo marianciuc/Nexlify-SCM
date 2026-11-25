@@ -1,8 +1,9 @@
-import { History, Info, KeyRound, UserRound } from 'lucide-react';
+import { History, KeyRound, UserRound } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useRequestDataExportMutation } from '@/api/account';
+import { InfoNote } from '@/components/feedback/Notice';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
 
@@ -49,10 +50,7 @@ export function GdprExportDialog({ open, onOpenChange, subject }: GdprExportDial
           { id: 'activity', icon: History, label: t('shell.gdpr.activity'), caption: t('shell.gdpr.activityCaption') },
         ]}
       />
-      <p className='type-caption flex items-start gap-2 rounded-md bg-muted px-3 py-2.5 text-muted-foreground'>
-        <Info aria-hidden className='mt-px size-4 shrink-0' />
-        {t('shell.gdpr.note')}
-      </p>
+      <InfoNote>{t('shell.gdpr.note')}</InfoNote>
     </FormDialog>
   );
 }

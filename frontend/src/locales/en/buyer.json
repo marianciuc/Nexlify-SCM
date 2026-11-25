@@ -1,307 +1,5 @@
 {
   "buyer": {
-    "home": {
-      "chooseWorkspace": "Choose a workspace",
-      "platformName": "Supply chain management platform",
-      "platformDesc": "Open the area that matches your role. Available features depend on your account permissions.",
-      "footerNote": "After signing in, you will see only the areas available for your account."
-    },
-    "pageTitle": {
-      "catalog": "Catalog",
-      "catalogSubtitle": "Search items and add the right quantity to your order",
-      "cart": "Cart",
-      "cartSubtitle": "Verify quantities, MOQ and pricing before checkout",
-      "orders": "Orders",
-      "ordersSubtitle": "Purchase order lifecycle, stock reservation and shipment tracking for {{tenant}}",
-      "invoices": "Invoices",
-      "invoicesSubtitle": "Invoice amounts and statuses from billing",
-      "rfq": "RFQ tenders",
-      "rfqSubtitle": "Procurement tenders and offer management",
-      "contracts": "Contracts & SLA",
-      "contractsSubtitle": "Long-term volume commitments, fixed discount ladders and automatic SLA penalty control",
-      "claims": "Returns & RMA",
-      "claimsSubtitle": "Official discrepancy claims, return of defective goods and corrective invoices",
-      "settings": "Buyer settings",
-      "settingsSubtitle": "Your buyer account preferences",
-      "checkout": "Checkout",
-      "productDetail": "Product detail"
-    },
-    "catalog": {
-      "demoNotice": "Demo data: stock and prices are shown for illustration.",
-      "cachedNotice": "Showing cached catalog data. Stock may be out of date.",
-      "searchPlaceholder": "SKU, name, brand, manufacturer or category",
-      "searchLabel": "Search items",
-      "clearSearch": "Clear search",
-      "categoriesToggle": "Categories",
-      "categoriesHide": "Hide categories",
-      "moreFilters": "Filters",
-      "viewTable": "Table",
-      "viewTableTitle": "Table view (B2B comparison)",
-      "viewGrid": "Grid",
-      "viewGridTitle": "Product cards",
-      "found": "Found",
-      "items": "items",
-      "empty": {
-        "title": "No items found",
-        "description": "No matches for your search. Try adjusting the wording or a cached result.",
-        "reset": "Reset filters"
-      },
-      "category": {
-        "title": "Product categories",
-        "searchPlaceholder": "Search category...",
-        "all": "All categories"
-      },
-      "filters": {
-        "activeFilters": "Active filters:",
-        "category": "Category",
-        "brand": "Brand",
-        "manufacturer": "Manufacturer",
-        "stock": "Stock",
-        "search": "Search",
-        "removeCategory": "Remove category filter",
-        "removeBrand": "Remove brand filter",
-        "removeManufacturer": "Remove manufacturer filter",
-        "removeStock": "Remove stock filter",
-        "clearSearch": "Clear search query",
-        "stockAll": "Any stock",
-        "stockIn": "In stock",
-        "stockLow": "Low stock",
-        "stockOut": "Out of stock",
-        "stockGroupLabel": "Stock status"
-      },
-      "table": {
-        "caption": "Catalog items and procurement terms",
-        "sku": "SKU",
-        "item": "Item & category",
-        "brandMfr": "Brand / Manufacturer",
-        "stock": "Stock",
-        "price": "Net price",
-        "moq": "MOQ",
-        "qty": "Batch",
-        "action": "Action",
-        "leadTime": "Lead: {{days}} d.",
-        "qtyLabel": "Quantity {{name}}, minimum {{min}} {{unit}}"
-      },
-      "card": {
-        "specLink": "Specification & volume discounts →"
-      },
-      "stock": {
-        "in": "In stock",
-        "low": "Low",
-        "out": "Out of stock"
-      },
-      "errors": {
-        "noSupplier": "No supplier is set for this item. Adding to order is not available.",
-        "moqBelow": "Minimum quantity for {{sku}}: {{min}} {{unit}}"
-      },
-      "actions": {
-        "addToCart": "Add",
-        "addToCartAria": "Add {{name}} to cart",
-        "cannotAdd": "Cannot add {{name}}: supplier missing",
-        "cannotAddTitle": "No supplier assigned to this item, cannot add to order",
-        "noSupplierNote": "No supplier",
-        "addedSuccess": "Added to cart: {{qty}} {{unit}} ({{name}})"
-      }
-    },
-    "orders": {
-      "title": "Orders",
-      "subtitle": "Purchase order lifecycle, stock reservation and shipment tracking for {{tenant}}",
-      "createOrder": "Create PO",
-      "filters": {
-        "all": "All orders",
-        "submitted": "Submitted",
-        "reserved": "Stock reserved",
-        "paid": "Paid",
-        "shipped": "Shipped",
-        "completed": "Delivered"
-      },
-      "status": {
-        "DRAFT": "Draft",
-        "SUBMITTED": "Submitted",
-        "RESERVED": "Reserved",
-        "AWAITING_PAYMENT": "Awaiting payment",
-        "PAID": "Paid",
-        "IN_PROCESSING": "In processing",
-        "SHIPPED": "Shipped",
-        "DELIVERED": "Delivered",
-        "COMPLETED": "Completed",
-        "CANCELLED_OUT_OF_STOCK": "Cancelled (no stock)",
-        "PAYMENT_FAILED": "Payment failed",
-        "DISPUTED": "Disputed",
-        "CANCELLED": "Cancelled"
-      },
-      "table": {
-        "number": "Order #",
-        "customer": "Customer",
-        "destination": "Destination",
-        "amount": "Gross amount",
-        "status": "Status",
-        "actions": "Actions",
-        "advance": "Next",
-        "advanceTitle": "Advance status",
-        "details": "Details"
-      },
-      "create": {
-        "title": "Create order",
-        "subtitle": "Set the delivery destination, customer and line items",
-        "customerLabel": "Customer / Ordering party",
-        "customerPlaceholder": "Silesia Distribution Sp. z o.o.",
-        "destinationLabel": "Delivery destination",
-        "destinationPlaceholder": "Logistics center (Ramp 4)",
-        "itemsTitle": "Order line items ({{count}})",
-        "addItem": "Add item",
-        "itemName": "Item name",
-        "itemSku": "SKU",
-        "qty": "Quantity",
-        "unitPrice": "Unit price",
-        "lineTotal": "Line total",
-        "removeItem": "Remove item",
-        "totalLabel": "Calculated gross total:",
-        "cancel": "Cancel",
-        "submit": "Create order ({{count}})",
-        "submitShort": "Create order",
-        "errors": {
-          "skuRequired": "SKU is required",
-          "nameRequired": "Item name is required",
-          "qtyMin": "Minimum 1",
-          "priceMin": "Price must be positive",
-          "customerRequired": "Customer is required",
-          "destinationRequired": "Delivery destination is required",
-          "minOneItem": "At least one item is required"
-        }
-      }
-    },
-    "invoices": {
-      "netAmount": "Net total",
-      "netHint": "VAT exclusive",
-      "vatAmount": "VAT 23% (MPP)",
-      "vatHint": "Per issued invoices",
-      "grossDebt": "Total debt (Gross)",
-      "grossHint": "Final settlement amount",
-      "issuedInvoices": "Issued invoices (Faktury VAT)",
-      "empty": "No invoices yet",
-      "paid": "Paid",
-      "unpaid": "Unpaid",
-      "overdue": "Overdue",
-      "unknown": "Unknown",
-      "table": {
-        "number": "Invoice #",
-        "buyer": "Buyer & NIP",
-        "net": "Net",
-        "vat": "VAT (23%)",
-        "gross": "Gross",
-        "dueDate": "Due date",
-        "status": "Status"
-      }
-    },
-    "invoiceDetail": {
-      "backToInvoices": "Back to invoices",
-      "orderRef": "Order {{number}}",
-      "loading": "Loading invoice...",
-      "error": "Failed to load invoice. Try refreshing the page.",
-      "notFound": "Invoice not found. Go back to the register and select an available invoice.",
-      "print": "Print / save PDF",
-      "unpaidNotice": "Online payment is not available yet. The invoice status will change after confirmation by the payment system.",
-      "detailsTitle": "Invoice data",
-      "buyer": "Buyer",
-      "buyerNip": "Buyer NIP",
-      "issueDate": "Issued",
-      "dueDate": "Due date",
-      "amountsTitle": "Amounts",
-      "amount": "Amount",
-      "net": "Net amount",
-      "vat": "VAT (23%)",
-      "gross": "Gross total"
-    },
-    "settings": {
-      "title": "Organization profile",
-      "subtitle": "Legal entity data (NIP), trade credit and delivery notifications.",
-      "identityTitle": "Legal identity & tax data",
-      "companyName": "Legal company name",
-      "nip": "Tax ID (NIP)",
-      "krs": "Court register number (KRS)",
-      "city": "City of registration",
-      "notificationsTitle": "Shipment & logistics notifications",
-      "wsLabel": "Real-time tracking notifications (WebSockets)",
-      "wsDesc": "Alert when the truck approaches the unloading terminal (<10 km).",
-      "emailLabel": "Automatic VAT invoices and e-CMR delivery",
-      "emailDesc": "Invoices and waybills are emailed to accounting right after dispatch.",
-      "save": "Save settings",
-      "savedToast": "Organization profile and delivery settings saved.",
-      "validation": {
-        "companyName": "Company name is required",
-        "nip": "Enter a valid 10-digit NIP",
-        "krs": "KRS number is required",
-        "city": "City is required"
-      },
-      "kyc": {
-        "verified": "Verified",
-        "pending": "Pending audit",
-        "rejected": "Rejected",
-        "verifiedDesc": "NIP {{nip}} is verified in the MF register (GUS / REGON).",
-        "pendingTitle": "KYC application under compliance audit",
-        "pendingDesc": "Registration data submitted and awaiting the platform compliance officer's decision.",
-        "rejectedTitle": "KYC verification requires clarification",
-        "rejectedReason": "Reason: {{reason}}",
-        "rejectedDefault": "Bank account does not match the Ministry of Finance white list.",
-        "creditLimit": "Active credit limit:",
-        "requestIncrease": "Request limit increase",
-        "resubmit": "Submit corrected dossier"
-      }
-    },
-    "contracts": {
-      "demoNotice": "Demo contract data. Create and download actions are not yet available.",
-      "print": "Print",
-      "volumeProgress": "Volume commitment progress (target: {{target}} {{unit}})",
-      "units": "u",
-      "discount": "Agreed discount",
-      "discountOf": "off list",
-      "slaLeadTime": "SLA lead time",
-      "leadTimeMax": "Up to {{days}} business days",
-      "slaPenalty": "SLA penalty",
-      "penaltyPerDay": "{{percent}}% auto-credit/day of delay",
-      "validity": "Validity",
-      "status": {
-        "active": "Active",
-        "pendingRenewal": "Pending renewal",
-        "completed": "Completed"
-      }
-    },
-    "claims": {
-      "reportCta": "Report discrepancy (RMA)",
-      "modalTitle": "File an RMA claim",
-      "modalDesc": "File an official quality or quantity discrepancy. The supplier will be notified and the order moved to arbitration.",
-      "settlementUnderReview": "Under review (awaiting corrective invoice)",
-      "submitSuccess": "RMA claim submitted",
-      "submit": "Submit RMA claim",
-      "reasons": {
-        "DAMAGED_CARGO": "Damaged cargo / broken packaging at unloading",
-        "MISSING_QUANTITY": "Missing quantity per delivery note",
-        "QUALITY_DEFECT": "Manufacturing defect / specification mismatch",
-        "WRONG_ITEM": "Wrong SKU / mixed lot"
-      },
-      "form": {
-        "orderLabel": "Purchase order (PO)",
-        "reasonLabel": "Discrepancy category",
-        "amountLabel": "Compensation requested (PLN)",
-        "notesLabel": "Detailed description and evidence",
-        "notesPlaceholder": "Describe packaging damage, broken seals, missing pallets or photographic evidence captured at unloading..."
-      },
-      "table": {
-        "claimNumber": "RMA #",
-        "orderNumber": "PO",
-        "supplier": "Supplier",
-        "reason": "Reason",
-        "amount": "Compensation",
-        "date": "Filed",
-        "status": "Status",
-        "settlement": "Resolution"
-      },
-      "status": {
-        "approved": "Credit note approved",
-        "underReview": "Under review"
-      }
-    },
     "menu": {
       "dashboard": "Dashboard",
       "catalog": "Catalog",
@@ -311,7 +9,6 @@
       "invoices": "Invoices",
       "claims": "Disputes",
       "contracts": "Price agreements",
-      "settings": "Settings",
       "finance": "Finance",
       "priceHistory": "Price history"
     },
@@ -1268,12 +965,6 @@
           "MATCHED": "Row {{row}}.",
           "DESCRIPTIVE": "Row {{row}}."
         },
-        "status": {
-          "MATCHED": "Matched",
-          "DESCRIPTIVE": "Descriptive",
-          "NO_QUANTITY": "No quantity",
-          "NO_NAME": "No name"
-        },
         "table": {
           "label": "Import preview",
           "row": "Row",
@@ -1317,12 +1008,6 @@
           "view": "View: {{value}}",
           "viewAll": "All",
           "viewInvited": "Invited"
-        },
-        "state": {
-          "INVITED": "Invited",
-          "CATEGORY": "From category",
-          "OUT": "Out of reach",
-          "BELOW": "Below threshold {{min}}"
         },
         "table": {
           "label": "Sellers",
@@ -1848,13 +1533,10 @@
         "overdue": "Overdue invoice",
         "rfq": "RFQ — award",
         "confirm": "Confirm receipt",
-        "pay": "Pay order",
         "rfqMeta": "{{number}} · {{bids}}",
         "confirmMeta": "{{number}} · delivered {{date}}",
-        "payMeta": "{{number}} · {{seller}} · {{amount}}",
         "decision": "To decide",
         "until": "By {{date}}",
-        "payUntil": "by {{time}}",
         "days_one": "{{count}} day",
         "days_few": "{{count}} days",
         "days_many": "{{count}} days",
@@ -1912,8 +1594,7 @@
         "status": "Status",
         "gross": "Gross",
         "paid": "Paid",
-        "delivery": "Delivery",
-        "eta": "ETA {{time}}"
+        "delivery": "Delivery"
       },
       "actions": {
         "open": "Open",
@@ -2140,7 +1821,6 @@
         "resolution": "Resolution",
         "updated": "Updated"
       },
-      "reasonValue": "{{reason}} · {{quantity}} {{unit}}",
       "actions": {
         "open": "Open",
         "order": "Order"
@@ -2233,8 +1913,7 @@
         "photos": "Photos (optional)",
         "submit": "Add comment",
         "min": "Enter at least 5 characters.",
-        "toast": "Comment added",
-        "closed": "The dispute is resolved — new comments are disabled."
+        "toast": "Comment added"
       }
     },
     "agreements": {

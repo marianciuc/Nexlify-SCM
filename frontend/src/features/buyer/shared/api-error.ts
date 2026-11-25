@@ -1,7 +1,6 @@
 import type { TFunction } from 'i18next';
 
-import { isApiError } from '@/api/http';
-import type { OperationError } from '@/components/overlays/FormDialog';
+import { apiErrorCopy as sharedApiErrorCopy, type ApiErrorCopy } from '@/lib/api-error-copy';
 
 /** Codes with copy in `buyer.errors.*` (vault 85 §5). */
 const KNOWN = new Set([
@@ -19,35 +18,15 @@ const KNOWN = new Set([
   'CATALOG_SKU_INACTIVE',
 ]);
 
-export interface ApiErrorCopy extends OperationError {
-  code: string;
-  status?: number;
-  correlationId?: string;
-}
+export type { ApiErrorCopy } from '@/lib/api-error-copy';
+export { errorCodeLabel } from '@/lib/api-error-copy';
+
+export const BUYER_GENERIC_ERROR = { title: 'buyer.errors.generic.title', description: 'buyer.errors.generic.description' } as const;
 
 /**
  * Title + text for an API error ("what happened" + "why / what to do"). Unknown codes fall back to the
  * 5xx text with the correlation id. The code is shown under the title like in the Figma X frames.
  */
 export function apiErrorCopy(t: TFunction, error: unknown, params: Record<string, unknown> = {}): ApiErrorCopy {
-  if (isApiError(error) && KNOWN.has(error.code)) {
-    return {
-      code: error.code,
-      status: error.status,
-      correlationId: error.correlationId,
-      title: t(`buyer.errors.${error.code}.title`, params),
-      description: t(`buyer.errors.${error.code}.description`, params),
-    };
-  }
-  const correlationId = isApiError(error) ? error.correlationId : undefined;
-  return {
-    code: isApiError(error) ? error.code : 'UNKNOWN',
-    status: isApiError(error) ? error.status : undefined,
-    correlationId,
-    title: t('buyer.errors.generic.title'),
-    description: t('buyer.errors.generic.description', { correlationId: correlationId ?? '—' }),
-  };
+  return sharedApiErrorCopy(t, error, { scope: 'buyer.errors', known: KNOWN, params, generic: BUYER_GENERIC_ERROR });
 }
-
-/** "409 DELIVERY_QUOTE_CHANGED" label under / next to the title. */
-export const errorCodeLabel = (copy: ApiErrorCopy) => [copy.status, copy.code].filter(Boolean).join(' ');

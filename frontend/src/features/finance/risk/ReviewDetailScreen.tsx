@@ -1,6 +1,17 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import { AlarmClock, ArrowLeft, Ban, Building2, Check, Clock, Scale, ShieldAlert, ShieldCheck, ShieldQuestion, TriangleAlert } from 'lucide-react';
+import {
+  AlarmClock,
+  Ban,
+  Building2,
+  Check,
+  Clock,
+  Scale,
+  ShieldAlert,
+  ShieldCheck,
+  ShieldQuestion,
+  TriangleAlert,
+} from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -10,22 +21,23 @@ import { isApiError } from '@/api/http';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { NumberCell, TextCell } from '@/components/data/DataTableCells';
+import { IconList, IconListItem } from '@/components/data/IconList';
 import { RiskFactorList } from '@/components/domain/platform/RiskFactorList';
+import { Notice } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
-import { Notice } from '@/features/buyer/shared/Notice';
 import { useMinuteTick } from '@/features/platform/common/sla';
 import { useCan } from '@/lib/access';
 import { formatDateTime, formatMoney, formatNip, formatNumber } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { DetailPage } from '@/patterns';
 
-import { IconList, IconListItem, useDuration } from '../common';
+import { useDuration } from '../common';
 
 import { ApproveReviewDialog, RejectReviewDialog } from './ReviewDialogs';
 import { isReviewOpen, reviewTiming } from './risk-review';
@@ -52,10 +64,7 @@ export function ReviewDetailScreen({ reviewId }: { reviewId: string }) {
   const backToQueue = () => void navigate({ to: '/admin/risk/reviews' });
 
   const back = (
-    <Link to='/admin/risk/reviews' className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-3 w-fit text-primary hover:text-primary')}>
-      <ArrowLeft aria-hidden />
-      {t('finance.risk.detail.back')}
-    </Link>
+    <BackLink to='/admin/risk/reviews' variant='ghost'>{t('finance.risk.detail.back')}</BackLink>
   );
 
   const review = query.data;
@@ -137,7 +146,7 @@ function ReviewBanner({ review }: { review: RiskReview }) {
   if (!isReviewOpen(review)) {
     const approved = review.status === 'APPROVED';
     return (
-      <Notice
+      <Notice align='center'
         tone={approved ? 'success' : 'danger'}
         title={t(`finance.risk.detail.decided.${review.status as 'APPROVED' | 'REJECTED'}`, {
           date: review.decision ? formatDateTime(review.decision.at) : '',

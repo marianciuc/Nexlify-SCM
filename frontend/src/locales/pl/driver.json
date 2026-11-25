@@ -1,7 +1,6 @@
 {
   "driver": {
     "nav": {
-      "today": "Mój kurs dziś",
       "map": "Mapa trasy",
       "documents": "Dokumenty kursu",
       "finish": "Zakończ kurs"
@@ -15,8 +14,7 @@
       "km": "{{km}} km",
       "loadError": "Nie udało się wczytać kursu.",
       "photosRequired": "Dodaj co najmniej 1 zdjęcie.",
-      "callTo": "Zadzwoń: {{name}}",
-      "more": "Więcej"
+      "callTo": "Zadzwoń: {{name}}"
     },
     "today": {
       "title": "Mój kurs dziś",
@@ -43,9 +41,7 @@
       "finishedBody": "Na dziś to wszystko. Dokumenty kursu są nadal dostępne.",
       "gpsTitle": "Brak dostępu do GPS",
       "gpsBody": "Włącz lokalizację, aby dyspozytor widział Twój kurs.",
-      "started": "Rozpoczęto kurs {{number}}",
-      "notStartedTitle": "Najpierw rozpocznij kurs",
-      "notStartedBody": "Wpisz stan licznika i sprawdź pojazd."
+      "started": "Rozpoczęto kurs {{number}}"
     },
     "start": {
       "title": "Rozpocznij kurs",
@@ -86,7 +82,6 @@
       "failedTitle": "Niedoręczone",
       "sealLabel": "Numer plomby",
       "sealPlaceholder": "Wpisz numer plomby",
-      "sealEdit": "Plomba: {{number}}. Zmień",
       "partial": "Odbiór częściowy",
       "scan": "Skanuj HU",
       "finishPickup": "Zakończ odbiór",

@@ -4,13 +4,13 @@ import { useTranslation } from 'react-i18next';
 
 import { useSealCheckMutation, type DriverStop, type DriverTrip } from '@/api/driver';
 import { HuScanList } from '@/components/domain/warehouse';
+import { KeyValueList } from '@/components/layout/KeyValueList';
 import { useUrlDialog } from '@/components/overlays';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { formatTime } from '@/lib/format';
 import { MobilePage } from '@/patterns/MobileShell';
 
-import { KvCard } from '../components/KvCard';
 import { useDriverFormat } from '../format';
 import { useDriverBanner, useDriverNav } from '../hooks';
 
@@ -101,8 +101,9 @@ export function DeliveryScreen({ trip, stop }: { trip: DriverTrip; stop: DriverS
         )
       }
     >
-      <KvCard
-        rows={[
+      <KeyValueList
+        variant='card'
+        items={[
           { key: 'address', label: t('driver.stop.address'), value: stop.address },
           ...(stop.contact
             ? [

@@ -1,28 +1,30 @@
 import { createColumnHelper } from '@tanstack/react-table';
 import type { RowSelectionState } from '@tanstack/react-table';
-import { Check, CircleX, ListFilter, RefreshCw, type LucideIcon } from 'lucide-react';
+import { ListFilter, RefreshCw } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { WEBHOOK_EVENTS, useResendDeliveryMutation, useWebhookDeliveriesQuery, type WebhookDelivery, type WebhookDeliveryStatus } from '@/api/company';
+import {
+  WEBHOOK_EVENTS,
+  useResendDeliveryMutation,
+  useWebhookDeliveriesQuery,
+  type WebhookDelivery,
+  type WebhookDeliveryStatus,
+} from '@/api/company';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { ActionsCell, MonoCell, NumberCell, TextCell } from '@/components/data/DataTableCells';
 import { FacetMenu } from '@/components/data/FacetMenu';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { BackLink } from '@/components/navigation/BackLink';
+import { useCrumbLabel } from '@/components/navigation/crumb-label';
 import { toast } from '@/components/overlays/toast';
-import { StatusChip, type StatusTone } from '@/components/status';
+import { StatusChip } from '@/components/status';
 import { Button } from '@/components/ui/button';
-import { BackLink } from '@/features/supplier/common';
 import { formatDateTime, formatNumber, formatTime } from '@/lib/format';
 import { ListPage } from '@/patterns';
 
 import { companyError } from '../common';
 
-const STATUS_CHIP: Record<WebhookDeliveryStatus, { tone: StatusTone; icon: LucideIcon }> = {
-  DELIVERED: { tone: 'success', icon: Check },
-  RETRYING: { tone: 'warning', icon: RefreshCw },
-  FAILED: { tone: 'danger', icon: CircleX },
-};
 const STATUSES: WebhookDeliveryStatus[] = ['DELIVERED', 'RETRYING', 'FAILED'];
 const PERIOD_DAYS: Record<string, number> = { '1': 1, '7': 7, '30': 30 };
 
@@ -32,6 +34,7 @@ const column = createColumnHelper<WebhookDelivery>();
 export function DeliveryLogScreen({ webhookId }: { webhookId: string }) {
   const { t } = useTranslation();
   const query = useWebhookDeliveriesQuery(webhookId);
+  useCrumbLabel(t('company.crumbs.deliveryLog'));
   const resend = useResendDeliveryMutation();
   const [q, setQ] = React.useState('');
   const [status, setStatus] = React.useState('');
@@ -115,14 +118,13 @@ export function DeliveryLogScreen({ webhookId }: { webhookId: string }) {
         header: t('company.deliveryLog.columns.status'),
         cell: (info) => {
           const d = info.row.original;
-          const chip = STATUS_CHIP[d.status];
           const label =
             d.status === 'RETRYING'
               ? d.nextAttemptAt
-                ? t('company.deliveryLog.status.RETRYING', { time: formatTime(d.nextAttemptAt) })
-                : t('company.deliveryLog.status.RETRYING_plain')
-              : t(`company.deliveryLog.status.${d.status}`);
-          return <StatusChip tone={chip.tone} icon={chip.icon} label={label} data-delivery-status={d.status} />;
+                ? t('status.webhookDelivery.RETRYING', { time: formatTime(d.nextAttemptAt) })
+                : t('status.webhookDelivery.RETRYING_plain')
+              : undefined;
+          return <StatusChip machine='webhookDelivery' status={d.status} label={label} data-delivery-status={d.status} />;
         },
         enableSorting: false,
         meta: { type: 'status', width: '170px', mobile: 'trailing' },
@@ -175,7 +177,7 @@ export function DeliveryLogScreen({ webhookId }: { webhookId: string }) {
               label={t('company.deliveryLog.filters.status')}
               renderTriggerLabel={(o) => (o ? `${t('company.deliveryLog.filters.status')}: ${String(o.label)}` : t('company.deliveryLog.filters.statusAll'))}
               allLabel={t('company.deliveryLog.filters.all')}
-              options={STATUSES.map((s) => ({ value: s, label: t(s === 'RETRYING' ? 'company.deliveryLog.status.RETRYING_plain' : `company.deliveryLog.status.${s}`) }))}
+              options={STATUSES.map((s) => ({ value: s, label: t(s === 'RETRYING' ? 'status.webhookDelivery.RETRYING_plain' : `status.webhookDelivery.${s}`) }))}
               value={status}
               onValueChange={setStatus}
             />

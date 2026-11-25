@@ -4,13 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { useShipmentTrackingQuery } from '@/api/orders/purchase-queries';
 import type { TrackingStop } from '@/api/orders/purchase-types';
 import { MapPanel } from '@/components/domain/logistics/MapPanel';
+import { Notice } from '@/components/feedback/Notice';
 import { DetailSheet } from '@/components/overlays/DetailSheet';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { formatTime } from '@/lib/format';
 import { StateFrame } from '@/patterns/StateFrame';
 
-import { Notice } from '../shared/Notice';
 
 const STOP_ICON = { pickup: Package, stop: CircleCheck, destination: MapPin } as const;
 
@@ -49,9 +49,9 @@ export function TrackingSheet({ open, onOpenChange, orderId }: TrackingSheetProp
       ) : (
         <div className='flex flex-col gap-4'>
           {data.tilesUnavailable ? (
-            <Notice tone='warning' title={t('buyer.tracking.tilesTitle')} description={t('buyer.tracking.tilesDescription')} />
+            <Notice align='center' tone='warning' title={t('buyer.tracking.tilesTitle')} description={t('buyer.tracking.tilesDescription')} />
           ) : data.delay ? (
-            <Notice
+            <Notice align='center'
               tone='warning'
               title={t('buyer.tracking.delayTitle', { from: formatTime(data.delay.newStart), to: formatTime(data.delay.newEnd) })}
               description={t('buyer.tracking.delayDescription', {
@@ -61,7 +61,7 @@ export function TrackingSheet({ open, onOpenChange, orderId }: TrackingSheetProp
               })}
             />
           ) : (
-            <Notice tone='success' title={t('buyer.tracking.onTime', { time: formatTime(data.eta) })} />
+            <Notice align='center' tone='success' title={t('buyer.tracking.onTime', { time: formatTime(data.eta) })} />
           )}
           <MapPanel
             mode={data.tilesUnavailable ? 'tilesUnavailable' : 'single'}

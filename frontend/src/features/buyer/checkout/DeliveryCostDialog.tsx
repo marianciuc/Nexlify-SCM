@@ -2,16 +2,24 @@ import { SlidersHorizontal, TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { SellerDeliveryQuote } from '@/api/orders/purchase-types';
+import { InfoNote } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { DIALOG_SIZE_CLASS } from '@/components/overlays/FormDialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import { formatMoney, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-import { HintBox } from '../shared/Notice';
 import { TotalsList } from '../shared/TotalsList';
 
 export interface DeliveryCostDialogProps {
@@ -76,7 +84,7 @@ export function DeliveryCostDialog({ open, onOpenChange, quote, buyerName }: Del
               },
             ]}
           />
-          <HintBox icon={SlidersHorizontal}>{t('buyer.costDialog.hint')}</HintBox>
+          <InfoNote icon={SlidersHorizontal}>{t('buyer.costDialog.hint')}</InfoNote>
         </div>
         <DialogFooter className='px-6 py-6'>
           <DialogClose asChild>

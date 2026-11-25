@@ -8,15 +8,6 @@ export function parseDecimal(text: string): number | null {
   return Number(cleaned);
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
-
-/** Local calendar date of a picker value → `2026-11-12`. */
-export const toIsoDate = (date: Date) =>
-  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-
-/** ISO date → picker value at local noon (no day shift across time zones). */
-export const fromIsoDate = (iso: string | undefined) => (iso ? new Date(`${iso}T12:00:00`) : undefined);
-
 export const todayIso = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw' }).format(new Date());
 

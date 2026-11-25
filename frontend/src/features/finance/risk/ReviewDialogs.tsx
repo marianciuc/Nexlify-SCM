@@ -5,12 +5,16 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 
-import { useApproveRiskReviewMutation, useRejectRiskReviewMutation, type RiskReview } from '@/api/finance';
+import {
+  useApproveRiskReviewMutation,
+  useRejectRiskReviewMutation,
+  type RiskReview,
+} from '@/api/finance';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { FormFieldSelect, FormFieldTextarea } from '@/components/forms/common';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
 import { Form } from '@/components/ui/form';
-import { HintBox, Notice } from '@/features/buyer/shared/Notice';
 import { formatMoney } from '@/lib/format';
 
 import { financeOperationError } from '../errors';
@@ -93,7 +97,7 @@ export function ApproveReviewDialog({ review, open, onOpenChange, onDone }: Revi
           maxLength={TEXT_MAX}
           showCount
         />
-        <HintBox icon={Info}>{t('finance.risk.approve.notice')}</HintBox>
+        <InfoNote icon={Info}>{t('finance.risk.approve.notice')}</InfoNote>
       </Form>
     </FormDialog>
   );
@@ -168,7 +172,7 @@ export function RejectReviewDialog({ review, open, onOpenChange, onDone }: Revie
           maxLength={TEXT_MAX}
           showCount
         />
-        <Notice tone='danger' title={t('finance.risk.reject.warningTitle')} description={t('finance.risk.reject.warningDescription')} />
+        <Notice align='center' tone='danger' title={t('finance.risk.reject.warningTitle')} description={t('finance.risk.reject.warningDescription')} />
       </Form>
     </FormDialog>
   );

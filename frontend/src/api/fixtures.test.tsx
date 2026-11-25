@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resetAllFixtures } from './fixture-store';
 import { FIXTURES_OVERRIDE_KEY, fixturesEnabled, setFixturesOverride } from './fixtures-mode';
-import { useCreateClaimMutation, useClaimsQuery, useOrdersQuery } from './orders';
+import { useConfirmReceiptMutation, usePurchaseOrdersQuery } from './orders/purchase-queries';
 
 function wrapper() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -39,7 +39,7 @@ describe('fixtures mode', () => {
 
   it('surfaces API errors instead of falling back to fixtures', async () => {
     global.fetch = vi.fn().mockResolvedValue(new Response('', { status: 500 }));
-    const { result } = renderHook(() => useOrdersQuery(), { wrapper: wrapper() });
+    const { result } = renderHook(() => usePurchaseOrdersQuery(), { wrapper: wrapper() });
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.data).toBeUndefined();
   });
@@ -49,18 +49,18 @@ describe('fixtures mode', () => {
     global.fetch = vi.fn();
     const Wrapper = wrapper();
     const { result } = renderHook(
-      () => ({ claims: useClaimsQuery(), orders: useOrdersQuery(), create: useCreateClaimMutation() }),
+      () => ({ orders: usePurchaseOrdersQuery(), confirm: useConfirmReceiptMutation() }),
       { wrapper: Wrapper },
     );
-    await waitFor(() => expect(result.current.claims.isSuccess && result.current.orders.isSuccess).toBe(true));
-    const before = result.current.claims.data!.length;
-    const orderNumber = result.current.orders.data![0]!.orderNumber;
+    await waitFor(() => expect(result.current.orders.isSuccess).toBe(true));
+    const delivered = result.current.orders.data!.find((o) => o.status === 'DELIVERED');
+    expect(delivered).toBeDefined();
+    const orderId = delivered!.id;
 
-    await act(() => result.current.create.mutateAsync({ orderNumber, reason: 'Uszkodzona paleta' }));
+    await act(() => result.current.confirm.mutateAsync({ orderId }));
 
-    await waitFor(() => expect(result.current.claims.data!.length).toBe(before + 1));
     await waitFor(() =>
-      expect(result.current.orders.data!.find((o) => o.orderNumber === orderNumber)?.status).toBe('DISPUTED'),
+      expect(result.current.orders.data!.find((o) => o.id === orderId)?.status).toBe('COMPLETED'),
     );
     expect(global.fetch).not.toHaveBeenCalled();
   });

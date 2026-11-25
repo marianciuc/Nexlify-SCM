@@ -10,12 +10,12 @@ import { useSellerOffersQuery } from '@/api/catalog/seller-queries';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { ActionsCell } from '@/components/data/DataTableCells';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { BackLink } from '@/components/navigation/BackLink';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { Button } from '@/components/ui/button';
 import { formatMoney, formatQuantity } from '@/lib/format';
 import { ListPage } from '@/patterns/ListPage';
 
-import { BackLink } from '../common';
 import { periodLabel } from '../pricing/format';
 
 import { ContractDialog } from './ContractDialog';

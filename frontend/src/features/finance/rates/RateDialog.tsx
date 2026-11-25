@@ -6,13 +6,14 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 
 import { useSetCommissionRateMutation, type CommissionRate } from '@/api/finance';
+import { InfoNote } from '@/components/feedback/Notice';
 import { FormField, FormFieldSelect } from '@/components/forms/common';
 import { DatePicker } from '@/components/forms/DatePicker';
 import { NumberStepper } from '@/components/forms/NumberStepper';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
 import { Form } from '@/components/ui/form';
-import { HintBox } from '@/features/buyer/shared/Notice';
+import { toIsoDay } from '@/lib/format';
 
 import { formatRate } from '../common';
 import { financeOperationError } from '../errors';
@@ -22,7 +23,6 @@ const startOfToday = () => {
   d.setHours(0, 0, 0, 0);
   return d;
 };
-const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const firstOfNextMonth = () => {
   const d = startOfToday();
   return new Date(d.getFullYear(), d.getMonth() + 1, 1);
@@ -79,7 +79,7 @@ export function RateDialog({ open, onOpenChange, rates, categoryId }: RateDialog
 
   const submit = form.handleSubmit(async (values) => {
     try {
-      await save.mutateAsync({ categoryId: values.categoryId, rate: values.rate, validFrom: isoDay(values.validFrom) });
+      await save.mutateAsync({ categoryId: values.categoryId, rate: values.rate, validFrom: toIsoDay(values.validFrom) });
       toast.success(t('finance.rates.dialog.saved'));
       onOpenChange(false);
     } catch {
@@ -129,7 +129,7 @@ export function RateDialog({ open, onOpenChange, rates, categoryId }: RateDialog
             <DatePicker mode='single' value={field.value} onChange={field.onChange} disabledDays={{ before: startOfToday() }} />
           )}
         />
-        {selected ? <HintBox icon={Bell}>{t('finance.rates.dialog.notice', { count: selected.sellerCount })}</HintBox> : null}
+        {selected ? <InfoNote icon={Bell}>{t('finance.rates.dialog.notice', { count: selected.sellerCount })}</InfoNote> : null}
       </Form>
     </FormDialog>
   );

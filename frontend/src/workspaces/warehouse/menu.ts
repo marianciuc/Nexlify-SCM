@@ -58,7 +58,7 @@ export const warehouseMenu: Item[] = [
   },
   {
     title: 'warehouse.nav.warehouses',
-    url: '/supplier/inventory/warehouses',
+    url: '/supplier/inventory/map',
     type: MenuItemType.ITEM,
     icon: createElement(Warehouse, { size: 16 }),
   },

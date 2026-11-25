@@ -1,5 +1,5 @@
-import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, Building2, CircleDot, MessagesSquare, PenLine, ShieldCheck, User } from 'lucide-react';
+import { useNavigate } from '@tanstack/react-router';
+import { Building2, CircleDot, MessagesSquare, PenLine, ShieldCheck, User } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -8,20 +8,19 @@ import { useBuyerDisputeQuery } from '@/api/orders/buyer-docs-queries';
 import type { BuyerDispute, DisputeMessage } from '@/api/orders/buyer-docs-types';
 import { OrderTimeline, type TimelineStep } from '@/components/domain/orders/OrderTimeline';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { Notice } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { PdfViewerDialog } from '@/components/shell/PdfViewerDialog';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
-import { buttonVariants } from '@/components/ui/button-variants';
-import { formatDate, formatDateTime, formatMoney, formatQuantity, formatTime } from '@/lib/format';
-import { cn } from '@/lib/utils';
+import { formatDate, formatDateTime, formatDayMonth, formatMoney, formatQuantity, formatTime } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
 import { PodDialog } from '../order/PodDialog';
-import { Notice } from '../shared/Notice';
 
 import { DisputeCommentDialog } from './DisputeCommentDialog';
 
@@ -65,18 +64,15 @@ export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
 
   const { dispute, order } = data;
   const amount = dispute.resolutionGross ?? dispute.claimGross;
-  const backClass = cn(buttonVariants({ variant: 'link', size: 'sm' }), 'h-auto self-start px-0 has-[>svg]:px-0');
   // 84 SCR-123.03 → SCR-108; without the order in this account's store, back goes to the disputes list.
   const back = dispute.hasOrder ? (
-    <Link to='/buyer/orders/$orderId' params={{ orderId: dispute.orderId }} className={backClass}>
-      <ArrowLeft aria-hidden />
+    <BackLink to='/buyer/orders/$orderId' params={{ orderId: dispute.orderId }} variant='link'>
       {dispute.orderNumber}
-    </Link>
+    </BackLink>
   ) : (
-    <Link to='/buyer/claims' className={backClass}>
-      <ArrowLeft aria-hidden />
+    <BackLink to='/buyer/claims' variant='link'>
       {dispute.orderNumber}
-    </Link>
+    </BackLink>
   );
 
   return (
@@ -179,7 +175,7 @@ function DisputeBanner({ dispute }: { dispute: BuyerDispute }) {
   const { t } = useTranslation();
   const resolved = RESOLVED.has(dispute.status);
   return (
-    <Notice
+    <Notice align='center'
       tone={resolved ? 'success' : 'info'}
       title={t(`buyer.dispute.banner.${dispute.status}.title`)}
       description={t(`buyer.dispute.banner.${dispute.status}.description`, {
@@ -256,7 +252,7 @@ function Messages({ messages }: { messages: DisputeMessage[] }) {
                   <span className='type-caption text-muted-foreground'>{m.text}</span>
                 </span>
                 <time dateTime={m.at} className='type-body-strong shrink-0 tabular-nums'>
-                  {`${formatDate(m.at).slice(0, 5)}, ${formatTime(m.at)}`}
+                  {`${formatDayMonth(m.at)}, ${formatTime(m.at)}`}
                 </time>
               </li>
             );

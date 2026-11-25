@@ -1,163 +1,30 @@
 {
-  "menu": {
-    "settingsMenu": {
-      "profile": "Настройки профиля",
-      "account": "Настройки аккаунта",
-      "security": "Настройки безопасности",
-      "system": "Системные настройки",
-      "integration": "Настройки интеграции",
-      "backup": "Резервное копирование и восстановление"
-    },
-    "dashboard": "Панель управления",
-    "settings": "Настройки",
-    "profile": "Профиль",
-    "back": "Назад",
-    "reports": "Отчеты",
-    "analytics": "Аналитика",
-    "orders": {
-      "root": "Заказы",
-      "all": "Все заказы",
-      "create": "Создать заказ",
-      "tracking": "Отслеживание заказов",
-      "approval": "Подтверждение заказов"
-    },
-    "warehouse": {
-      "root": "Склад",
-      "create": "Создать склад",
-      "directory": "Каталог складов",
-      "inventory": "Запасы",
-      "receiving": "Прием",
-      "shipping": "Отгрузка"
-    },
-    "logistics": {
-      "root": "Логистика",
-      "carriers": "Перевозчики",
-      "delivery": "Варианты доставки",
-      "tracking": "Отслеживание отгрузок",
-      "calculator": "Калькулятор стоимости",
-      "performance": "Производительность"
-    },
-    "suppliers": {
-      "root": "Поставщики",
-      "directory": "Каталог поставщиков",
-      "catalog": "Каталог продуктов",
-      "ratings": "Рейтинги поставщиков",
-      "contracts": "Управление контрактами"
-    },
-    "finance": {
-      "root": "Финансы",
-      "invoicing": "Выставление счетов",
-      "payments": "Платежи",
-      "reports": "Финансовые отчеты",
-      "credit": "Управление кредитами",
-      "history": "История платежей"
-    },
-    "communication": {
-      "root": "Коммуникация",
-      "messages": "Сообщения",
-      "notifications": "Уведомления"
-    },
-    "users": {
-      "root": "Пользователи",
-      "employees": "Управление сотрудниками",
-      "roles": "Назначение ролей",
-      "verification": "Верификация компаний"
-    },
-    "admin": {
-      "root": "Администрирование",
-      "system": "Конфигурация системы",
-      "users": "Управление пользователями",
-      "analytics": "Системная аналитика",
-      "security": "Настройки безопасности"
-    },
-    "about": "О нас"
-  },
   "nav": {
-    "sections": "Разделы рабочего пространства",
     "buyer": {
-      "catalog": "Каталог",
-      "cart": "Корзина",
       "orders": "Заказы",
-      "orderDetail": "Карточка заказа",
       "invoices": "Счета-фактуры",
-      "rfq": "Запросы цен (RFQ)",
-      "contracts": "Контракты и SLA",
-      "claims": "Возвраты и рекламации",
-      "settings": "Настройки"
+      "rfq": "Запросы цен (RFQ)"
     },
     "supplier": {
-      "dashboard": "Сводка",
-      "products": "Товары и остатки",
-      "warehouseMap": "Карта склада",
-      "transfers": "Перемещения",
-      "abcXyz": "Матрица ABC/XYZ",
       "fulfillment": "Сборка заказов",
-      "pricing": "Цены и контракты",
-      "rfq": "Открытые RFQ",
-      "scorecard": "Качество",
-      "settings": "Настройки",
-      "skuDetail": "Карточка SKU",
-      "orders": "Sales orders"
+      "pricing": "Цены и контракты"
     },
     "logistics": {
-      "map": "Карта транспорта",
-      "routes": "Маршруты",
-      "planner": "Планирование",
-      "fleet": "Автопарк",
-      "drivers": "Водители",
-      "ecmr": "Электронные накладные",
-      "settings": "Настройки",
-      "routeDetail": "Маршрут"
-    },
-    "admin": {
-      "analytics": "Аналитика",
-      "tenants": "Организации",
-      "kyc": "Верификация (KYC)",
-      "audit": "Системный аудит",
-      "settings": "Настройки",
-      "tenantDetail": "Профиль организации",
-      "dashboard": "Platform dashboard"
+      "fleet": "Автопарк"
     },
     "driver": {
       "today": "My trip today"
-    },
-    "company": {
-      "onboarding": "Getting started"
     }
   },
   "header": {
     "skipToContent": "Перейти к основному содержимому",
-    "toggleSidebar": "Переключить боковое меню",
-    "cart": "Корзина",
-    "cartWithCount": "Корзина · {{count}}",
-    "cartAria": "Корзина покупок: {{count}} ед.",
-    "openCartAria": "Открыть корзину, {{count}} позиций",
     "theme": "Тема оформления",
     "themeLight": "Светлая",
     "themeDark": "Тёмная",
     "themeSystem": "Системная",
-    "language": "Выбор языка интерфейса",
-    "languageCurrent": "Текущий язык: {{name}}",
-    "notifications": "Уведомления",
-    "unreadCount": "{{count}} непрочтённых",
-    "noNotifications": "Нет новых уведомлений",
-    "markAllRead": "Отметить все как прочитанные",
-    "clearAll": "Очистить",
-    "connected": "Подключено",
-    "disconnected": "Нет соединения",
-    "userMenu": "Профиль пользователя: {{name}}",
-    "settingsAndCompany": "Настройки профиля и компании",
-    "activeOrg": "Активная организация",
-    "logout": "Выйти из системы",
-    "login": "Вход в систему"
+    "languageCurrent": "Текущий язык: {{name}}"
   },
   "workspace": {
-    "switcher": {
-      "label": "Сменить рабочее пространство",
-      "current": "Текущий: {{title}}",
-      "clickToChange": "Нажмите для смены вида",
-      "quickLinks": "Быстрый переход"
-    },
     "buyer": {
       "title": "Закупки",
       "shortTitle": "Закупки",
@@ -206,7 +73,6 @@
       "selectRow": "Select row",
       "rowActions": "Row actions",
       "sortBy": "Sort by: {{column}}",
-      "loading": "Loading data…",
       "emptyTitle": "No data",
       "emptyText": "There are no items here yet."
     },
@@ -246,9 +112,7 @@
     },
     "empty": {
       "title": "Nothing here yet",
-      "text": "Once there is data, you will see it here.",
-      "filteredTitle": "No results",
-      "filteredText": "Change the search criteria or clear the filters."
+      "text": "Once there is data, you will see it here."
     },
     "error": {
       "errorTitle": "Something went wrong",
@@ -271,11 +135,7 @@
       "label": "Loading…"
     },
     "pageHeader": {
-      "back": "Back",
-      "moreActions": "More actions"
-    },
-    "alert": {
-      "dismiss": "Dismiss message"
+      "back": "Back"
     }
   },
   "shell": {
@@ -486,7 +346,6 @@
       "download": "Download PDF"
     },
     "toasts": {
-      "copiedId": "ID copied",
       "markedRead": "Marked as read",
       "settingsSaved": "Settings saved",
       "exportRequested": "Export in preparation — we will send an e-mail",
@@ -529,8 +388,7 @@
       "subtitleNoCompany": "{{name}} — available workspaces follow from your roles",
       "open": "Open",
       "needsCapability": "The “{{title}}” workspace becomes available after adding the {{capability}} capability in the company profile.",
-      "remember": "We will remember your choice — next time you go straight to the last workspace.",
-      "redirecting": "Opening the “{{title}}” workspace…"
+      "remember": "We will remember your choice — next time you go straight to the last workspace."
     },
     "landing": {
       "eyebrow": "B2B wholesale marketplace with its own logistics",

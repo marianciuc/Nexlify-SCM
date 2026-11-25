@@ -1,6 +1,15 @@
 import { useNavigate } from '@tanstack/react-router';
 import type { RowSelectionState } from '@tanstack/react-table';
-import { AlarmClock, Banknote, CircleCheck, CircleDot, CreditCard, Download, FileDiff, ListFilter } from 'lucide-react';
+import {
+  AlarmClock,
+  Banknote,
+  CircleCheck,
+  CircleDot,
+  CreditCard,
+  Download,
+  FileDiff,
+  ListFilter,
+} from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -21,10 +30,10 @@ import { statusCodes } from '@/components/status/status-meta';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { downloadCsv } from '@/lib/csv';
-import { EMPTY_VALUE, formatDate, formatMoney } from '@/lib/format';
+import { daysSince, EMPTY_VALUE, formatDate, formatMoney } from '@/lib/format';
 import { ListPage } from '@/patterns/ListPage';
 
-import { daysSince, isOpenInvoice, usePayOrderDialog } from './shared';
+import { isOpenInvoice, usePayOrderDialog } from './shared';
 
 const PAGE_SIZE = 20;
 const KINDS: BuyerInvoiceKind[] = ['GOODS', 'TRANSPORT', 'CORRECTION'];

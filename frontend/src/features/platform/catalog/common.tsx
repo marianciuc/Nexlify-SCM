@@ -1,25 +1,18 @@
 import type { TFunction } from 'i18next';
-import { Check, Merge, Minus, Package, X } from 'lucide-react';
+import { Check, Merge, Minus, Package } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { isApiError } from '@/api/http';
 import { productLifecycle } from '@/api/platform/catalog-admin-queries';
-import type { DuplicatePairStatus, MasterProductAdmin } from '@/api/platform/catalog-admin-types';
+import type { MasterProductAdmin } from '@/api/platform/catalog-admin-types';
 import type { OperationError } from '@/components/overlays/FormDialog';
 import { StatusChip, type StatusChipSize } from '@/components/status/StatusChip';
+import { operationErrorCopy } from '@/lib/api-error-copy';
 import { formatNumber } from '@/lib/format';
+
+import { PLATFORM_GENERIC_ERROR } from '../common/errors';
 
 /** Similarity score "0,88". */
 export const formatScore = (score: number) => formatNumber(score, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-/** SCR-703 pair status: Do decyzji (warning) / Różne (muted) / Scalone (success). */
-export function PairStatusChip({ status, size = 'sm' }: { status: DuplicatePairStatus; size?: StatusChipSize }) {
-  const { t } = useTranslation();
-  const label = t(`admin.catalogAdmin.pairStatus.${status}`);
-  if (status === 'PENDING') return <StatusChip tone='warning' icon={Merge} label={label} size={size} />;
-  if (status === 'DIFFERENT') return <StatusChip tone='muted' icon={X} label={label} size={size} />;
-  return <StatusChip tone='success' label={label} size={size} />;
-}
 
 /** Score chip of the SCR-704 header ("Wynik 0,88"). */
 export function ScoreChip({ score }: { score: number }) {
@@ -52,16 +45,5 @@ export function RequirementChip({ required }: { required: boolean }) {
 
 /** Mutation error → FormDialog Alert; known codes under `admin.catalogAdmin.errors.{CODE}`. */
 export function catalogError(t: TFunction, error: unknown): OperationError | null {
-  if (!error) return null;
-  if (isApiError(error)) {
-    const key = `admin.catalogAdmin.errors.${error.code}`;
-    if (t(`${key}.title`, { defaultValue: '' })) return { title: t(`${key}.title`), description: t(`${key}.description`) };
-    return {
-      title: t('admin.platform.errors.saveTitle'),
-      description: error.correlationId
-        ? t('admin.platform.errors.saveDescription', { id: error.correlationId })
-        : t('admin.platform.errors.saveDescriptionNoId'),
-    };
-  }
-  return { title: t('admin.platform.errors.saveTitle'), description: t('admin.platform.errors.saveDescriptionNoId') };
+  return operationErrorCopy(t, error, { scope: 'admin.catalogAdmin.errors', generic: PLATFORM_GENERIC_ERROR });
 }

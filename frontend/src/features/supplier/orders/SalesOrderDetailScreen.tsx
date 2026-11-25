@@ -9,22 +9,24 @@ import { SELLER_CANCELLABLE, useSalesOrderQuery } from '@/api/orders/sales-queri
 import type { SalesOrder, SalesOrderLine } from '@/api/orders/sales-types';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
+import { IconList, IconListItem } from '@/components/data/IconList';
 import { OrderTimeline, type TimelineStep } from '@/components/domain/orders/OrderTimeline';
+import { Notice, type NoticeTone } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
 import { PriceSourceTag } from '@/components/money/PriceSourceTag';
+import { BackLink } from '@/components/navigation/BackLink';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { PdfViewerDialog } from '@/components/shell/PdfViewerDialog';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
-import { formatDate, formatDateTime, formatDeliveryWindow, formatMoney, formatNip, formatQuantity, formatTime } from '@/lib/format';
+import { formatDateTime, formatDayMonth, formatDeliveryWindow, formatMoney, formatNip, formatQuantity, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { DetailPage } from '@/patterns/DetailPage';
 
-import { BackLink, Notice, type NoticeTone } from '../common';
-import { IconList, IconListItem, pct, useCanSeeMoney } from '../common/sales';
+import { pct, useCanSeeMoney } from '../common/sales';
 
 import { DisputeResponseDialog } from './DisputeResponseDialog';
 import { SellerCancelDialog } from './SellerCancelDialog';
@@ -225,7 +227,7 @@ function DocumentRow({
   onOpen: () => void;
 }) {
   return (
-    <IconListItem
+    <IconListItem truncate
       icon={icon}
       title={
         <button type='button' onClick={onOpen} className='type-mono truncate text-left text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none'>
@@ -315,8 +317,8 @@ function StageBanner({ order, onRespond }: { order: SalesOrder; onRespond?: () =
       return order.status === 'PAID' && paidAt
         ? make('info', 'paid', {
             amount: formatMoney(Number(order.paidGross) > 0 ? order.paidGross : order.totalGross),
-            paidAt: `${formatDate(paidAt).slice(0, 5)}, ${formatTime(paidAt)}`,
-            readyBy: order.readyBy ? `${formatDate(order.readyBy).slice(0, 5)}, ${formatTime(order.readyBy)}` : '',
+            paidAt: `${formatDayMonth(paidAt)}, ${formatTime(paidAt)}`,
+            readyBy: order.readyBy ? `${formatDayMonth(order.readyBy)}, ${formatTime(order.readyBy)}` : '',
           })
         : make('info', 'queued');
     case 'ready':
@@ -391,7 +393,7 @@ function timelineSteps(order: SalesOrder, t: TFn): TimelineStep[] {
       state: stepState(isShipped, order.stage === 'ready'),
       meta: shipped
         ? `${formatDateTime(shipped.at)} · ${t('supplier.sales.orderDetail.timeline.trip', { trip: order.shipment?.trip ?? order.pickupTrip ?? '' })}`
-        : `${t('supplier.sales.orderDetail.timeline.trip', { trip: order.pickupTrip ?? 'TR-0412' })} · ${formatDate(order.window.start).slice(0, 5)}`,
+        : `${t('supplier.sales.orderDetail.timeline.trip', { trip: order.pickupTrip ?? 'TR-0412' })} · ${formatDayMonth(order.window.start)}`,
     },
     {
       key: 'delivery',
@@ -408,11 +410,11 @@ function timelineSteps(order: SalesOrder, t: TFn): TimelineStep[] {
     const cut = stop < 0 ? steps.length : stop;
     return [
       ...steps.slice(0, cut),
-      { key: 'cancelled', label: t('supplier.sales.stage.cancelled'), state: 'Failed', meta: cancelled ? `${formatDateTime(cancelled.at)} · ${cancelled.note}` : undefined },
+      { key: 'cancelled', label: t('status.salesStage.cancelled'), state: 'Failed', meta: cancelled ? `${formatDateTime(cancelled.at)} · ${cancelled.note}` : undefined },
     ];
   }
   if (order.stage === 'disputed') {
-    steps.push({ key: 'disputed', label: t('supplier.sales.stage.disputed'), state: 'Failed', meta: order.dispute?.number });
+    steps.push({ key: 'disputed', label: t('status.salesStage.disputed'), state: 'Failed', meta: order.dispute?.number });
   }
   return steps;
 }

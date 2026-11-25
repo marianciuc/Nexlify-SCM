@@ -1,21 +1,45 @@
 import { createColumnHelper } from '@tanstack/react-table';
-import { Banknote, Boxes, ChevronDown, ChevronUp, CircleAlert, Inbox, Info, Route as RouteIcon, TriangleAlert } from 'lucide-react';
+import {
+  Banknote,
+  Boxes,
+  ChevronDown,
+  ChevronUp,
+  CircleAlert,
+  Inbox,
+  Info,
+  Route as RouteIcon,
+  TriangleAlert,
+} from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isScenario } from '@/api/fixture-scenario';
 import { OPS_TODAY, usePoolTransfersQuery, type PoolTransfer } from '@/api/logistics';
-import { ActionsCell, MonoCell, NumberCell, StatusCell, TextCell } from '@/components/data/DataTableCells';
+import {
+  ActionsCell,
+  MonoCell,
+  NumberCell,
+  StatusCell,
+  TextCell,
+} from '@/components/data/DataTableCells';
 import { KpiCard } from '@/components/data/KpiCard';
 import { KpiGrid } from '@/components/data/KpiGrid';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { InfoNote } from '@/components/feedback/Notice';
+import { BackLink } from '@/components/navigation/BackLink';
+import { StatusChip } from '@/components/status/StatusChip';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { EMPTY_VALUE, formatMoney, formatNumber, formatQuantity, formatTime, intlLocale } from '@/lib/format';
+import {
+  EMPTY_VALUE,
+  formatMoney,
+  formatNumber,
+  formatQuantity,
+  formatTime,
+  intlLocale,
+} from '@/lib/format';
 import { ListPage } from '@/patterns';
 
-import { BackLink, OpsNote } from '../shared/BackLink';
 import { useLogisticsFormat } from '../shared/format';
-import { TransferStatusChip } from '../shared/OpsStatusChip';
 
 const col = createColumnHelper<PoolTransfer>();
 
@@ -100,7 +124,7 @@ export function TransfersScreen() {
         meta: { type: 'status', width: '170px', mobile: 'trailing' },
         cell: c => (
           <StatusCell>
-            <TransferStatusChip status={c.getValue()} />
+            <StatusChip machine='poolTransfer' status={c.getValue()} />
           </StatusCell>
         ),
       }),
@@ -228,7 +252,7 @@ export function TransfersScreen() {
           empty: <EmptyState size='inline' icon={Inbox} title={t('logistics.transfers.empty')} />,
         }}
       />
-      <OpsNote icon={Info}>{t('logistics.transfers.note')}</OpsNote>
+      <InfoNote icon={Info}>{t('logistics.transfers.note')}</InfoNote>
     </div>
   );
 }

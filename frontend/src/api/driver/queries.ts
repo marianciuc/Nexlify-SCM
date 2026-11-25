@@ -122,8 +122,6 @@ function useDriverMutation<TVars, TResult>(type: string, run: (vars: TVars) => T
     },
     // Offline-first: the local store already changed, never pause the mutation on a lost connection.
     networkMode: 'always',
-    // Business errors (SEAL_REQUIRED, HU_MISSING, STOPS_OPEN) are final — never retry them.
-    retry: false,
     onSuccess: () => client.invalidateQueries({ queryKey: driverKeys.trip(tenant) }),
   });
 }

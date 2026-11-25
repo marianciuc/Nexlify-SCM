@@ -10,6 +10,7 @@ import { useOverrideMarginMutation } from '@/api/catalog/seller-pricing-queries'
 import type { MarginOverrideReason } from '@/api/catalog/seller-pricing-types';
 import type { SellerOffer } from '@/api/catalog/seller-types';
 import { MarginMeter } from '@/components/domain/orders/MarginMeter';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { FormFieldSelect } from '@/components/forms/common/FormFieldSelect';
 import { FormFieldTextarea } from '@/components/forms/common/FormFieldTextarea';
 import { DatePicker } from '@/components/forms/DatePicker';
@@ -20,7 +21,6 @@ import { Form } from '@/components/ui/form';
 import { useCan } from '@/lib/access';
 import { formatMoney } from '@/lib/format';
 
-import { InfoNote, Notice } from '../common';
 import { pct, sellerErrorCopy, type SellerErrorCopy } from '../common/sales';
 
 const REASONS: MarginOverrideReason[] = ['CLEARANCE', 'EXPIRING_BATCH', 'STRATEGIC'];

@@ -191,7 +191,7 @@ export function BatchesScreen() {
           {
             id: 'status',
             label: t('warehouse.batches.filters.statusChip', {
-              value: t(`warehouse.batches.status.${status}`),
+              value: t(`status.batch.${status}`),
             }),
             onRemove: () => setStatus(''),
           },
@@ -280,7 +280,7 @@ export function BatchesScreen() {
                     allLabel={t('warehouse.batches.filters.all')}
                     options={STATUSES.map(code => ({
                       value: code,
-                      label: t(`warehouse.batches.status.${code}`),
+                      label: t(`status.batch.${code}`),
                     }))}
                     value={status}
                     onValueChange={setStatus}

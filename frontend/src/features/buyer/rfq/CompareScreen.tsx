@@ -1,5 +1,17 @@
-import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowDown, ArrowLeft, ArrowUp, CircleCheck, Gavel, Info, MessagesSquare, Percent, ShieldCheck, SlidersHorizontal, Timer, TriangleAlert } from 'lucide-react';
+import { useNavigate } from '@tanstack/react-router';
+import {
+  ArrowDown,
+  ArrowUp,
+  CircleCheck,
+  Gavel,
+  Info,
+  MessagesSquare,
+  Percent,
+  ShieldCheck,
+  SlidersHorizontal,
+  Timer,
+  TriangleAlert,
+} from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -27,14 +39,21 @@ import {
   type BuyerBid,
   type BuyerRfq,
 } from '@/api/rfq';
-import { cellKey, ComparisonMatrix, type MatrixOffer, type MatrixRow, type MatrixSupplier } from '@/components/domain/rfq/ComparisonMatrix';
+import {
+  cellKey,
+  ComparisonMatrix,
+  type MatrixOffer,
+  type MatrixRow,
+  type MatrixSupplier,
+} from '@/components/domain/rfq/ComparisonMatrix';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
+import { BackLink, backLinkClass } from '@/components/navigation/BackLink';
 import { toast } from '@/components/overlays/toast';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { backLinkClass, BackLink, InfoNote, Notice } from '@/features/supplier/common';
 import { formatDateTime, formatDelta, formatMoney, formatQuantity } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 import { StateFrame } from '@/patterns/StateFrame';
@@ -216,10 +235,7 @@ export function CompareScreen({ requestId, dialog, sellerId }: { requestId: stri
       <DetailPage
         header={{
           eyebrow: (
-            <Link to='/buyer/requests/$requestId' params={param} className={backLinkClass}>
-              <ArrowLeft aria-hidden className='size-4' />
-              {rfq.number}
-            </Link>
+            <BackLink to='/buyer/requests/$requestId' params={param}>{rfq.number}</BackLink>
           ),
           title: t('buyer.rfq.compare.title'),
           status: <StatusChip machine='rfq' status={rfq.status} size='md' label={t(`buyer.rfq.status.${rfq.status}`)} />,

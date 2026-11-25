@@ -1,23 +1,4 @@
 {
-  "employee": {
-    "title": "Employee management",
-    "createEmployee": "Create employee",
-    "teamOverview": "Team overview",
-    "roleAssignment": "Role assignment",
-    "accessControl": "Access control",
-    "invite": "Invite employee",
-    "invitationSent": "Invitation sent successfully",
-    "employeeCreated": "Employee account created",
-    "selectRole": "Select employee role",
-    "assignToWarehouse": "Assign to warehouse",
-    "permissions": "Permissions",
-    "status": {
-      "active": "Active",
-      "inactive": "Inactive",
-      "pending": "Pending",
-      "invited": "Invited"
-    }
-  },
   "company": {
     "menu": {
       "onboarding": "Getting started",
@@ -42,9 +23,6 @@
       "notFoundTitle": "Not found",
       "notFoundDescription": "This record doesn't exist or you don't have access to it.",
       "close": "Close",
-      "edit": "Edit",
-      "details": "Details",
-      "tableActions": "Actions",
       "downloading": "Downloading: {{name}}"
     },
     "errors": {
@@ -212,11 +190,6 @@
         "iban": "IBAN",
         "bank": "Bank",
         "whitelist": "VAT White List",
-        "state": {
-          "MATCH": "Match",
-          "CHECKING": "Checking",
-          "MISMATCH": "Mismatch"
-        },
         "change": "Change bank account",
         "note": "Changing the account requires a new White List check. Sales are paused until then.",
         "checking": "We're checking the new account against the White List — sales are paused until it's confirmed."
@@ -308,13 +281,6 @@
           "POWER_OF_ATTORNEY_short": "Power of attorney",
           "BANK_CONFIRMATION": "Bank account confirmation"
         },
-        "status": {
-          "ACCEPTED": "Accepted",
-          "UPLOADED": "Uploaded",
-          "REJECTED": "Rejected",
-          "MISSING": "Required",
-          "OPTIONAL": "Optional"
-        },
         "upload": "Upload file",
         "replace": "Upload again"
       },
@@ -324,7 +290,6 @@
         "description": "PDF, JPG or PNG, 10 MB maximum",
         "type": "Document type",
         "file": "Document file",
-        "fileRequired": "Add a file",
         "submit": "Upload",
         "uploaded": "Document uploaded",
         "tooLarge": {
@@ -389,15 +354,6 @@
         "WAREHOUSE_SUPERVISOR": "warehouse documents, docks, adjustments"
       },
       "financeBadge": "access to financial data",
-      "status": {
-        "ACTIVE": "Active",
-        "ACTIVE_f": "Active",
-        "INVITED": "Invited",
-        "INVITED_f": "Invited",
-        "INVITED_hours": "{{label}} · {{hours}} h",
-        "DEACTIVATED": "Deactivated",
-        "DEACTIVATED_f": "Deactivated"
-      },
       "actions": {
         "roles": "Change roles",
         "deactivate": "Deactivate",
@@ -577,10 +533,6 @@
         "RECEIPTS": "Receipts",
         "ORDERS": "Orders"
       },
-      "status": {
-        "ACTIVE": "Active",
-        "REVOKED": "Revoked"
-      },
       "recent": {
         "title": "Recent imports",
         "empty": "No imports — use “Import file”.",
@@ -590,8 +542,7 @@
       },
       "importStatus": {
         "withErrors": "With errors ({{count}})",
-        "withErrorsShort": "With errors",
-        "done": "Completed"
+        "withErrorsShort": "With errors"
       },
       "newDialog": {
         "title": "New connection",
@@ -624,7 +575,6 @@
         "file": "Import file",
         "fileMeta_one": "{{size}} · {{formattedCount}} row",
         "fileMeta_other": "{{size}} · {{formattedCount}} rows",
-        "fileRequired": "Add a file to import",
         "key": "Idempotency-Key",
         "keyHint": "Same key = same import, no duplicates",
         "dryRun": "Validate only (dry-run)",
@@ -807,11 +757,6 @@
         "status": "Status"
       },
       "lastDelivery": "{{date}} · {{code}}",
-      "status": {
-        "ACTIVE": "Active",
-        "RETRYING": "Retrying",
-        "DISABLED": "Disabled"
-      },
       "actions": {
         "test": "Send test",
         "log": "Delivery log",
@@ -886,7 +831,6 @@
       "emptyTitle": "No deliveries",
       "emptyFilteredTitle": "No deliveries match these filters",
       "clearFilters": "Clear filters",
-      "itemLabel": "deliveries",
       "filters": {
         "search": "Search by event or URL",
         "status": "Status",
@@ -910,14 +854,7 @@
         "duration": "Resp. time",
         "status": "Status"
       },
-      "attempt": "{{attempt}} of {{max}}",
-      "status": {
-        "DELIVERED": "Delivered",
-        "RETRYING": "Retrying {{time}}",
-        "RETRYING_plain": "Retrying",
-        "FAILED": "Failed"
-      },
-      "selectRow": "Select delivery {{event}} from {{time}}"
+      "attempt": "{{attempt}} of {{max}}"
     },
     "exports": {
       "title": "Exports",

@@ -1,17 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import {
-  ArrowLeft,
-  ArrowLeftRight,
-  Check,
-  CircleCheck,
-  CircleDashed,
-  FileDiff,
-  type LucideIcon,
-  RefreshCw,
-  Save,
-  TriangleAlert,
-} from 'lucide-react';
+import { ArrowLeftRight, Check, CircleCheck, RefreshCw, Save } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -23,21 +12,26 @@ import {
   useSaveStocktakeCountsMutation,
   useStocktakeQuery,
   type StocktakeLine,
-  type StocktakeLineState,
 } from '@/api/warehouse/stocktakes';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
-import { ActionsCell, MonoCell, NumberCell, StatusCell, TextCell, type RowAction } from '@/components/data/DataTableCells';
+import {
+  ActionsCell,
+  MonoCell,
+  NumberCell,
+  StatusCell,
+  TextCell,
+  type RowAction,
+} from '@/components/data/DataTableCells';
+import { Notice } from '@/components/feedback/Notice';
 import { Section } from '@/components/layout/Section';
+import { BackLink } from '@/components/navigation/BackLink';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
-import type { StatusTone } from '@/components/status/status-meta';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
-import { buttonVariants } from '@/components/ui/button-variants';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
-import { Notice } from '@/features/supplier/common';
 import { formatNumber } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
@@ -48,15 +42,6 @@ import { OperationErrorBanner } from '../shared/OperationErrorBanner';
 import { PostStocktakeDialog } from './PostStocktakeDialog';
 import { signed, stocktakeScope } from './stocktake-model';
 
-/** Derived line state → chip (not an API machine, so it is not in the 81 §3 registry). */
-const LINE_CHIP: Record<StocktakeLineState, [StatusTone, LucideIcon]> = {
-  PENDING: ['neutral', CircleDashed],
-  MATCH: ['success', Check],
-  TOLERANCE: ['success', Check],
-  RECOUNT: ['warning', RefreshCw],
-  RESERVED: ['danger', TriangleAlert],
-  CONFIRMED: ['warning', FileDiff],
-};
 
 const col = createColumnHelper<StocktakeLine>();
 
@@ -74,13 +59,7 @@ export function StocktakeSheetScreen({ stocktakeId }: { stocktakeId: string }) {
   const [shortage, setShortage] = React.useState(() => isScenario('shortageReserved'));
 
   const back = (
-    <Link
-      to='/supplier/inventory/stocktakes'
-      className={buttonVariants({ variant: 'link', className: 'h-auto self-start px-0' })}
-    >
-      <ArrowLeft aria-hidden />
-      {t('warehouse.stocktake.sheet.back')}
-    </Link>
+    <BackLink to='/supplier/inventory/stocktakes' variant='link'>{t('warehouse.stocktake.sheet.back')}</BackLink>
   );
 
   const stocktake = query.data;
@@ -208,11 +187,9 @@ export function StocktakeSheetScreen({ stocktakeId }: { stocktakeId: string }) {
       header: t('warehouse.stocktake.sheet.columns.status'),
       meta: { type: 'status', label: t('warehouse.stocktake.sheet.columns.status'), width: '200px' },
       cell: ({ row }) => {
-        const state = stocktakeLineState(row.original);
-        const [tone, icon] = LINE_CHIP[state];
         return (
           <StatusCell>
-            <StatusChip tone={tone} icon={icon} label={t(`warehouse.stocktake.line.${state}`)} />
+            <StatusChip machine='stocktakeLine' status={stocktakeLineState(row.original)} />
           </StatusCell>
         );
       },

@@ -153,8 +153,6 @@ export function useApproveKybMutation() {
         )!;
       });
     },
-    // Business errors (422) must surface at once; decisions are not blindly retried.
-    retry: false,
     onSuccess: invalidate,
   });
 }
@@ -185,8 +183,6 @@ export function useRequestKybInfoMutation() {
         )!;
       });
     },
-    // Business errors (422) must surface at once; decisions are not blindly retried.
-    retry: false,
     onSuccess: invalidate,
   });
 }
@@ -215,8 +211,6 @@ export function useRejectKybMutation() {
         )!;
       });
     },
-    // Business errors (422) must surface at once; decisions are not blindly retried.
-    retry: false,
     onSuccess: invalidate,
   });
 }
@@ -257,8 +251,6 @@ export function useRecheckRegistriesMutation() {
         )!;
       }, 900);
     },
-    // Business errors (422) must surface at once; decisions are not blindly retried.
-    retry: false,
     onSuccess: invalidate,
   });
 }
@@ -367,8 +359,6 @@ export function useApproveProposalMutation() {
         )!;
       });
     },
-    // Business errors (422) must surface at once; decisions are not blindly retried.
-    retry: false,
     onSuccess: invalidate,
   });
 }
@@ -397,8 +387,6 @@ export function useLinkProposalMutation() {
         )!;
       });
     },
-    // Business errors (422) must surface at once; decisions are not blindly retried.
-    retry: false,
     onSuccess: invalidate,
   });
 }
@@ -426,8 +414,6 @@ export function useRejectProposalMutation() {
         )!;
       });
     },
-    // Business errors (422) must surface at once; decisions are not blindly retried.
-    retry: false,
     onSuccess: invalidate,
   });
 }

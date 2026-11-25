@@ -3,6 +3,7 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useBlockBatchMutation, type Batch } from '@/api/warehouse/batches';
+import { InfoNote } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms/FormField';
 import { NumberStepper } from '@/components/forms/NumberStepper';
 import { RadioCard, RadioCardGroup } from '@/components/forms/RadioCard';
@@ -161,10 +162,9 @@ export function BlockBatchDialog({ batch, open, onOpenChange }: BlockBatchDialog
           placeholder={t('warehouse.batches.block.notePlaceholder')}
         />
       </Field>
-      <p className='type-caption flex items-start gap-2 rounded-md bg-muted px-3 py-2.5 text-muted-foreground'>
-        <Lock aria-hidden className='mt-0.5 size-4 shrink-0' />
+      <InfoNote icon={Lock} iconClassName='mt-0.5'>
         {t('warehouse.batches.block.hint')}
-      </p>
+      </InfoNote>
     </FormDialog>
   );
 }

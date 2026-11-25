@@ -7,7 +7,7 @@ import { Field } from '@/components/forms/FormField';
 import { RadioCard, RadioCardGroup } from '@/components/forms/RadioCard';
 import { FormDialog, toast, type OperationError } from '@/components/overlays';
 import { Textarea } from '@/components/ui/textarea';
-import { formatDate } from '@/lib/format';
+import { formatDayMonth } from '@/lib/format';
 
 const MESSAGE_MAX = 500;
 const ACTIONS: { id: AtRiskAction; icon: typeof Mail }[] = [
@@ -34,7 +34,7 @@ export function RiskActionDialog({ shipment, open, onOpenChange }: RiskActionDia
   const [touched, setTouched] = React.useState(false);
   const [error, setError] = React.useState<OperationError | null>(null);
 
-  const replanDate = shipment ? formatDate(`${shipment.replanDate}T12:00:00`).slice(0, 5) : '';
+  const replanDate = shipment ? formatDayMonth(`${shipment.replanDate}T12:00:00`) : '';
   const defaultMessage = React.useCallback(
     (a: AtRiskAction) =>
       shipment
