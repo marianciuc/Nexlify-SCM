@@ -2,6 +2,8 @@ package com.marianciuc.nexifly.inventory;
 
 import java.util.UUID;
 
+import com.marianciuc.nexifly.commons.test.TestJwts;
+
 import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,7 +19,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Full-context integration tests against a Testcontainers PostgreSQL with all migrations and the {@code local}
- * seed (demo tenants). Requests go through the real gateway-headers filter. Kafka listeners and the outbox relay
+ * seed (demo tenants). Requests go through the real resource-server chain with test-key JWTs. Kafka listeners and the outbox relay
  * are off; outbox rows can be asserted in the {@code outbox_events} table.
  *
  * <p>One container and one Spring context are shared by every subclass (do not add {@code @MockitoBean} etc. that
@@ -56,13 +58,10 @@ public abstract class IntegrationTestBase {
     @Autowired
     protected MockMvc mvc;
 
-    /** Request with gateway identity headers of {@code company} and the given roles. */
+    /** Request with a Keycloak-shaped test JWT ({@link TestJwts}) of {@code company} and the given roles. */
     protected static MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder builder, UUID company,
                                                       String roles, String capabilities) {
-        return builder.header("X-User-Id", USER.toString())
-                .header("X-Tenant-Id", company.toString())
-                .header("X-User-Roles", roles)
-                .header("X-Company-Capabilities", capabilities)
+        return builder.header("Authorization", TestJwts.bearer(USER.toString(), company.toString(), roles, capabilities))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON);
     }

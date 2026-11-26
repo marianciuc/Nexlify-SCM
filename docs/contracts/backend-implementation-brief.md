@@ -9,7 +9,7 @@ Goal: the real backend serves the existing frontend so it works with `VITE_FIXTU
 - Skills to use: `java-springboot`, `springboot-patterns`, `java-junit`, `spring-boot-event-driven-patterns`, `spring-boot-saga-pattern` (orders), `postgresql-table-design`.
 
 ## Conventions (decided)
-- Identity: the gateway authenticates and forwards `X-User-Id`, `X-Tenant-Id` (company id), `X-User-Roles`, `X-Company-Capabilities`, `X-Correlation-Id`. `platform-commons` turns them into a Spring Security Authentication with `ROLE_<role>`. Use `@PreAuthorize` with roles from vault note 03 §5.1, and `TenantGuard` for ownership (foreign data → 404).
+- Identity (ADR-005): the gateway resolves the opaque token and forwards `Authorization: Bearer <Keycloak access JWT>` + `X-Correlation-Id`; every service is an OAuth2 resource server via `platform-commons` (claims `user_id`, `company_id`, `capabilities`, `realm_access.roles` → `CurrentUser` + `ROLE_<role>`). `X-User-*` headers are ignored. Tests use `TestJwts` from the commons test fixtures (see `backend/README.md`). Use `@PreAuthorize` with roles from vault note 03 §5.1, and `TenantGuard` for ownership (foreign data → 404).
 - Errors: throw `platform-commons` `DomainException` subclasses with codes `<DOMAIN>_<REASON>` (e.g. `ORDER_INVALID_TRANSITION`). Migrate the service's own `GlobalExceptionHandler`/custom exceptions to commons so every error carries `code` + `correlationId`.
 - Pagination: commons page envelope `{content, page, size, totalElements, totalPages}`. Money: commons `Money` → `{"amount":"12.34","currency":"PLN"}` unless the TS type says otherwise (then follow TS).
 - Events: only via commons `OutboxWriter` in the same transaction; consumers idempotent via `IdempotentConsumer`, dispatch by envelope `eventType`. Write only to your own `<domain>-events` topic (orders additionally owns `*-commands`). Topic names/event types from note 06.
@@ -34,5 +34,5 @@ Users are seeded by the users lane; other lanes reference company ids only. If f
 ## Definition of done for a lane
 1. Every path in the map for your service is implemented with the exact TS shape (or listed as deliberately deferred with reason).
 2. `./gradlew test` green: unit tests for domain logic/FSM + `@WebMvcTest` or Testcontainers integration tests for controllers (shape checks against the TS fields).
-3. Service boots against compose with profile `local` and seeded data; smoke `curl` of 3–5 key endpoints with identity headers succeeds (report the output briefly).
+3. Service boots against compose with profile `local` and seeded data; smoke `curl` of 3–5 key endpoints through the gateway (opaque token from `/auth/login`) succeeds (report the output briefly).
 4. Final report ≤ 300 words: implemented/deferred paths, events produced/consumed, decisions, verification output, open issues for other lanes.

@@ -3,8 +3,9 @@ kind: Kustomization
 resources:
   - deployment.yaml
   - service.yaml
-# realm-export.json is a git-ignored copy of Configuration/keycloak/realm-export.json made by
-# k8s/scripts/prepare.sh (kustomize does not load files outside its root, symlinks included).
+# realm-export.json is a git-ignored realm template rendered from Configuration/keycloak/realm-export.json by
+# k8s/scripts/prepare.sh (client secrets as markers, filled by the render-realm initContainer; kustomize does not
+# load files outside its root, symlinks included).
 configMapGenerator:
   - name: keycloak-realm
     files:

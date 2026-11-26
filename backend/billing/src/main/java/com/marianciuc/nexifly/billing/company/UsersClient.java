@@ -28,13 +28,15 @@ public class UsersClient {
     private final boolean enabled;
 
     /**
-     * Identity propagation/signing (caller's identity inside a request, system identity in consumers/jobs) and the
-     * timeouts ({@code nexlify.http.*}) come from the platform-commons {@link InternalRestClients}.
+     * Always the system identity (SYSTEM_INTERNAL client-credentials JWT): the billing profile is read for any
+     * company (the counterparty of an invoice, from Kafka consumers, jobs and the public Stripe webhook), and users
+     * only grants it to SYSTEM_INTERNAL / platform roles. Timeouts ({@code nexlify.http.*}) come from the
+     * platform-commons {@link InternalRestClients}.
      */
     public UsersClient(BillingProperties props, JsonMapper json, InternalRestClients clients) {
         String base = props.users().baseUrl();
         this.enabled = base != null && !base.isBlank();
-        this.rest = clients.forService(enabled ? base : "http://localhost");
+        this.rest = clients.forServiceAsSystem(enabled ? base : "http://localhost");
         this.json = json;
     }
 

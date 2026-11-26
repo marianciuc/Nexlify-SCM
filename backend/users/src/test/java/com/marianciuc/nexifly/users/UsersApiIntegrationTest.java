@@ -1,9 +1,17 @@
 package com.marianciuc.nexifly.users;
 
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.lessThanOrEqualTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.startsWith;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -11,25 +19,32 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import com.marianciuc.nexifly.commons.test.TestJwts;
+import java.util.Set;
+
+import com.marianciuc.nexifly.users.auth.KeycloakAdminClient;
+import com.marianciuc.nexifly.users.auth.SessionStore;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
  * Contract tests against the seeded demo data (profile {@code local}): field names and enum values must match the
- * frontend TS types listed in docs/contracts/frontend-api-map.md §2. Identity headers are trusted unsigned here
- * (test opt-out of platform-commons); the gateway-side signing is covered by the gateway tests.
+ * frontend TS types listed in docs/contracts/frontend-api-map.md §2. Identity = a Keycloak-shaped JWT
+ * ({@link TestJwts}, ADR-005), as forwarded by the gateway; Keycloak itself is faked ({@link TestKeycloak}).
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
-@Import(TestContainers.class)
+@Import({TestContainers.class, TestKeycloak.class})
 class UsersApiIntegrationTest {
 
     static final String PLATFORM = "00000000-0000-0000-0000-000000000001";
@@ -42,11 +57,16 @@ class UsersApiIntegrationTest {
 
     @Autowired
     MockMvc mvc;
+    @Autowired
+    StringRedisTemplate redis;
+    @Autowired
+    TestKeycloak.FakeKeycloakClient keycloak;
+    @Autowired
+    KeycloakAdminClient keycloakAdmin;
 
     static MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder b, String userId, String tenant, String roles,
                                             String caps) {
-        return b.header("X-User-Id", userId).header("X-Tenant-Id", tenant).header("X-User-Roles", roles)
-                .header("X-Company-Capabilities", caps);
+        return b.header("Authorization", TestJwts.bearer(userId, tenant, roles, caps));
     }
 
     static MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder b, String body) {
@@ -61,7 +81,7 @@ class UsersApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.access_token", startsWith("opq_acc_")))
                 .andExpect(jsonPath("$.refresh_token", startsWith("opq_ref_")))
-                .andExpect(jsonPath("$.expires_in").value(900))
+                .andExpect(jsonPath("$.expires_in", allOf(greaterThan(200), lessThanOrEqualTo(300))))
                 .andExpect(jsonPath("$.user.id").value(PURCHASER))
                 .andExpect(jsonPath("$.user.email").value("purchaser@baltyk.pl"))
                 .andExpect(jsonPath("$.user.firstName").value("Joanna"))
@@ -96,20 +116,86 @@ class UsersApiIntegrationTest {
     }
 
     @Test
-    void meAndSessionsUseTheBearerSession() throws Exception {
+    void meAndSessionsUseTheSessionJwtAndLogoutRevokesIt() throws Exception {
         String body = mvc.perform(json(post("/api/v1/auth/login"), "{\"email\":\"finance@baltyk.pl\",\"password\":\"Demo1234!\"}")
                         .header("User-Agent", "Mozilla/5.0 (Macintosh; Mac OS X) Chrome/131"))
+                .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         String access = JsonPath.read(body, "$.access_token");
-        String userId = JsonPath.read(body, "$.user.id");
-        mvc.perform(as(get("/api/v1/auth/me"), userId, BALTYK, "COMPANY_FINANCE", "BUY").header("Authorization", "Bearer " + access))
+        // what the gateway forwards: the session's Keycloak JWT
+        String jwt = sessionJwt(access);
+        mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + jwt))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").value("finance@baltyk.pl"));
-        mvc.perform(as(get("/api/v1/auth/sessions"), userId, BALTYK, "COMPANY_FINANCE", "BUY").header("Authorization", "Bearer " + access))
+                .andExpect(jsonPath("$.email").value("finance@baltyk.pl"))
+                .andExpect(jsonPath("$.companyCapabilities[0]").value("BUY"));
+        mvc.perform(get("/api/v1/auth/sessions").header("Authorization", "Bearer " + jwt))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.current == true)].kind").value(hasItem("desktop")))
                 .andExpect(jsonPath("$[0].device").exists());
-        mvc.perform(get("/api/v1/auth/logout").header("Authorization", "Bearer " + access)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/auth/logout").header("Authorization", "Bearer " + jwt)).andExpect(status().isNoContent());
+        assertThat(redis.hasKey(SessionStore.ACCESS_KEY + access)).isFalse();
+        assertThat(keycloak.loggedOut).isNotEmpty();
+    }
+
+    @Test
+    void loginStoresVerifiedKeycloakJwtInTheRedisSession() throws Exception {
+        String body = mvc.perform(json(post("/api/v1/auth/login"), "{\"email\":\"purchaser@baltyk.pl\",\"password\":\"Demo1234!\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        Jwt jwt = TestJwts.decode(sessionJwt(JsonPath.read(body, "$.access_token")));
+        assertThat(jwt.getClaimAsString("user_id")).isEqualTo(PURCHASER);
+        assertThat(jwt.getClaimAsString("company_id")).isEqualTo(BALTYK);
+        assertThat(jwt.getClaimAsStringList("capabilities")).containsExactly("BUY");
+        Long ttl = redis.getExpire(SessionStore.ACCESS_KEY + JsonPath.read(body, "$.access_token"));
+        assertThat(ttl).isBetween(1L, 300L);
+    }
+
+    @Test
+    void refreshRotatesTheKeycloakJwtToo() throws Exception {
+        String body = mvc.perform(json(post("/api/v1/auth/login"), "{\"email\":\"sales@agropol.pl\",\"password\":\"Demo1234!\"}"))
+                .andReturn().getResponse().getContentAsString();
+        String firstJwt = sessionJwt(JsonPath.read(body, "$.access_token"));
+        String refreshed = mvc.perform(json(post("/api/v1/auth/refresh"), "{\"refresh_token\":\"" + JsonPath.read(body, "$.refresh_token") + "\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String secondJwt = sessionJwt(JsonPath.read(refreshed, "$.access_token"));
+        assertThat(secondJwt).isNotEqualTo(firstJwt);
+        assertThat(TestJwts.decode(secondJwt).getClaimAsString("sid")).isEqualTo(TestJwts.decode(firstJwt).getClaimAsString("sid"));
+        assertThat(redis.hasKey(SessionStore.ACCESS_KEY + JsonPath.read(body, "$.access_token"))).isFalse();
+    }
+
+    @Test
+    void staleKeycloakClaimsAreSyncedAndRefreshedOnLogin() throws Exception {
+        keycloak.staleOnce.add("warehouse@agropol.pl");
+        String body = mvc.perform(json(post("/api/v1/auth/login"), "{\"email\":\"warehouse@agropol.pl\",\"password\":\"Demo1234!\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(TestJwts.decode(sessionJwt(JsonPath.read(body, "$.access_token"))).getClaimAsStringList("capabilities"))
+                .containsExactly("SELL");
+        verify(keycloakAdmin, atLeastOnce()).updateUser(eq("kc-user"), any());
+        verify(keycloakAdmin, atLeastOnce()).setRealmRoles(eq("kc-user"), eq(Set.of("WAREHOUSE_OPERATOR")));
+    }
+
+    @Test
+    void forgedExpiredOrHeaderOnlyIdentityIsRejected() throws Exception {
+        mvc.perform(get("/api/v1/companies/me").header("Authorization",
+                        TestJwts.builder().userId(PURCHASER).companyId(BALTYK).roles("PURCHASER").signedWithForeignKey().bearer()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+        mvc.perform(get("/api/v1/companies/me").header("Authorization",
+                        TestJwts.builder().userId(PURCHASER).companyId(BALTYK).roles("PURCHASER").expired().bearer()))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/companies/me").header("X-User-Id", PURCHASER).header("X-Tenant-Id", BALTYK)
+                        .header("X-User-Roles", "PURCHASER").header("X-Company-Capabilities", "BUY"))
+                .andExpect(status().isUnauthorized());
+        // a valid token wins over spoofed headers: tenant comes from the company_id claim
+        mvc.perform(as(get("/api/v1/companies/me"), PURCHASER, BALTYK, "PURCHASER", "BUY")
+                        .header("X-Tenant-Id", "00000000-0000-0000-0000-000000000020"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.companyId").value(BALTYK));
+    }
+
+    private String sessionJwt(String opaqueAccess) throws Exception {
+        String raw = redis.opsForValue().get(SessionStore.ACCESS_KEY + opaqueAccess);
+        assertThat(raw).isNotNull();
+        return JsonPath.read(raw, "$.keycloakJwt");
     }
 
     @Test
@@ -292,6 +378,19 @@ class UsersApiIntegrationTest {
                 .andExpect(jsonPath("$.address.city").value("Gdańsk"))
                 .andExpect(jsonPath("$.verified").value(true));
         mvc.perform(as(get("/api/v1/companies/" + BALTYK + "/billing-profile"), PURCHASER, "00000000-0000-0000-0000-000000000020",
+                        "PURCHASER", "BUY"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void locationsByCompanyIdForSystemAndOwnCompanyOnly() throws Exception {
+        mvc.perform(as(get("/api/v1/companies/" + BALTYK + "/locations"), "00000000-0000-0000-0000-00000000000b", "",
+                        "SYSTEM_INTERNAL", ""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").exists());
+        mvc.perform(as(get("/api/v1/companies/" + BALTYK + "/locations"), PURCHASER, BALTYK, "PURCHASER", "BUY"))
+                .andExpect(status().isOk());
+        mvc.perform(as(get("/api/v1/companies/" + BALTYK + "/locations"), PURCHASER, "00000000-0000-0000-0000-000000000020",
                         "PURCHASER", "BUY"))
                 .andExpect(status().isForbidden());
     }

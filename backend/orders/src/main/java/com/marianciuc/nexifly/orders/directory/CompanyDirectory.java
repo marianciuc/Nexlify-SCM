@@ -9,7 +9,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
-import com.marianciuc.nexifly.commons.context.TenantContext;
 import com.marianciuc.nexifly.commons.http.InternalRestClients;
 import com.marianciuc.nexifly.orders.config.OrdersProperties;
 import com.marianciuc.nexifly.orders.domain.entity.CompanyDirectoryEn;
@@ -22,7 +21,7 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * Company names/status (projection {@code company_directory}) and buyer delivery locations (users
- * {@code GET /api/v1/companies/me/locations}, best effort).
+ * {@code GET /api/v1/companies/{id}/locations}, best effort).
  */
 @Service
 public class CompanyDirectory {
@@ -69,8 +68,7 @@ public class CompanyDirectory {
      */
     public Optional<String> defaultLocationId(UUID buyerCompanyId) {
         try {
-            if (!buyerCompanyId.equals(TenantContext.companyId().orElse(null))) return Optional.empty();
-            JsonNode list = users.get().uri("/api/v1/companies/me/locations").retrieve().body(JsonNode.class);
+            JsonNode list = locationsOf(buyerCompanyId);
             if (list == null) return Optional.empty();
             JsonNode items = list.has("content") ? list.path("content") : list;
             String first = null;
@@ -92,12 +90,7 @@ public class CompanyDirectory {
     /** Buyer location; when users is unreachable a minimal snapshot with the id is used. */
     public Views.DeliveryLocation location(UUID buyerCompanyId, String locationId) {
         try {
-            // "me" = the caller's tenant: only valid inside the buyer request (InternalRestClients propagates it);
-            // consumers/schedulers use the location snapshot stored on the order instead.
-            if (!buyerCompanyId.equals(TenantContext.companyId().orElse(null))) {
-                throw new IllegalStateException("locations lookup outside the buyer request");
-            }
-            JsonNode list = users.get().uri("/api/v1/companies/me/locations").retrieve().body(JsonNode.class);
+            JsonNode list = locationsOf(buyerCompanyId);
             if (list != null) {
                 JsonNode items = list.has("content") ? list.path("content") : list;
                 for (JsonNode n : items) {
@@ -124,5 +117,14 @@ public class CompanyDirectory {
         CompanyDirectoryEn buyer = repo.findById(buyerCompanyId).orElse(null);
         return new Views.DeliveryLocation(locationId, "Adres dostawy",
                 buyer == null ? "" : buyer.getAddress(), buyer == null ? "" : buyer.getCity(), true);
+    }
+
+    /**
+     * Locations by company id (users {@code GET /companies/{id}/locations}): a buyer request propagates the buyer's
+     * JWT (allowed for its own company), an ERP import or consumer uses the {@code nexlify-internal} token
+     * ({@code SYSTEM_INTERNAL}); anyone else gets 403 and the caller falls back to the snapshot.
+     */
+    private JsonNode locationsOf(UUID companyId) {
+        return users.get().uri("/api/v1/companies/{id}/locations", companyId).retrieve().body(JsonNode.class);
     }
 }

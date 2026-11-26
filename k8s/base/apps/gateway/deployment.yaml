@@ -53,11 +53,6 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.name
-            - name: NEXLIFY_INTERNAL_SECRET
-              valueFrom:
-                secretKeyRef:
-                  name: nexlify-secrets
-                  key: NEXLIFY_INTERNAL_SECRET
             - name: REDIS_PASSWORD
               valueFrom:
                 secretKeyRef:

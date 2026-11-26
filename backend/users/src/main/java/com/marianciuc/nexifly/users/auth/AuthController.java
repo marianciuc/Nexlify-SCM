@@ -2,10 +2,12 @@ package com.marianciuc.nexifly.users.auth;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.marianciuc.nexifly.commons.context.TenantContext;
+import com.marianciuc.nexifly.commons.security.GatewayAuthenticationToken;
 import com.marianciuc.nexifly.users.company.EmployeeService;
 import com.marianciuc.nexifly.users.company.dto.InvitationInfo;
 import jakarta.validation.Valid;
@@ -14,6 +16,8 @@ import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,8 +27,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * {@code /api/v1/auth} (map §2, §1.6). Login, exchange-code, refresh and the invitation endpoints are public at the
- * gateway; {@code me}, {@code sessions} need the identity the gateway injects when a valid token is sent.
+ * {@code /api/v1/auth} (map §2, §1.6). Login, exchange-code, refresh, logout and the invitation endpoints are public;
+ * {@code me}, {@code sessions} need the session's Keycloak JWT, which the gateway forwards for a valid opaque token
+ * (ADR-005). Password login exists only with {@code nexlify.auth.password-login.enabled} (else 404).
  */
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -72,21 +77,22 @@ public class AuthController {
     /** The frontend calls logout with GET (fire-and-forget); POST is kept for API clients. */
     @RequestMapping(value = "/logout", method = {org.springframework.web.bind.annotation.RequestMethod.GET,
             org.springframework.web.bind.annotation.RequestMethod.POST})
-    public ResponseEntity<Void> logout(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authz) {
-        auth.logout(bearer(authz));
+    public ResponseEntity<Void> logout() {
+        auth.logout(TenantContext.current().orElse(null), currentJwt().orElse(null));
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
-    public AuthUser me(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authz) {
-        return auth.me(bearer(authz), TenantContext.require().userId());
+    public AuthUser me() {
+        return auth.me(TenantContext.require().userId());
     }
 
     @GetMapping("/sessions")
     @PreAuthorize("isAuthenticated()")
-    public List<UserSessionDto> sessions(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authz) {
-        return auth.sessionsOf(TenantContext.require().userId(), bearer(authz));
+    public List<UserSessionDto> sessions() {
+        return auth.sessionsOf(TenantContext.require().userId(),
+                currentJwt().map(j -> j.getClaimAsString("sid")).orElse(null));
     }
 
     @GetMapping("/invitations/{token}")
@@ -100,10 +106,9 @@ public class AuthController {
         return Map.of("ok", true);
     }
 
-    static String bearer(String header) {
-        if (header == null || !header.regionMatches(true, 0, "Bearer ", 0, 7)) {
-            return null;
-        }
-        return header.substring(7).trim();
+    /** The verified access token of the request (set by the commons resource server). */
+    static Optional<Jwt> currentJwt() {
+        return SecurityContextHolder.getContext().getAuthentication() instanceof GatewayAuthenticationToken token
+                ? token.jwt() : Optional.empty();
     }
 }

@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * Analytics read API (note 13 §5). Company views are always scoped to the caller's tenant ({@code X-Tenant-Id});
+ * Analytics read API (note 13 §5). Company views are always scoped to the caller's tenant (JWT claim {@code company_id});
  * platform views are aggregates only. Roles per note 03 §5.1.
  */
 @RestController

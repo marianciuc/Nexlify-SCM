@@ -5,8 +5,10 @@
 #   backend/scripts/dev-up.sh --no-build      # reuse the jars in <svc>/build/libs
 #   backend/scripts/dev-up.sh orders billing  # (re)start only these services (built unless --no-build)
 #
-# Every service and the gateway get the same NEXLIFY_INTERNAL_SECRET, so the gateway's HMAC X-Internal-Auth is
-# verified for real (no allow-insecure fallback). Logs: backend/.run/<svc>.log, pids: backend/.run/<svc>.pid.
+# ADR-005: the gateway forwards the session's Keycloak JWT, every service verifies it against the dev Keycloak
+# (NEXLIFY_SECURITY_JWT_JWK_SET_URI / NEXLIFY_SECURITY_JWT_ISSUER, defaults localhost:9090). Service-to-service
+# calls outside a request use the client-credentials token of `nexlify-internal` (NEXLIFY_INTERNAL_CLIENT_SECRET,
+# dev value from Configuration/keycloak/realm-export.json). Logs: backend/.run/<svc>.log, pids: backend/.run/<svc>.pid.
 # Stop with backend/scripts/dev-down.sh. Requires: docker compose -f Configuration/compose.yml up -d (infra).
 set -euo pipefail
 
@@ -14,7 +16,10 @@ BACKEND="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUN="$BACKEND/.run"
 mkdir -p "$RUN"
 
-export NEXLIFY_INTERNAL_SECRET="${NEXLIFY_INTERNAL_SECRET:-nexlify-dev-internal-secret}"
+# Dev-only defaults (the dev realm's values); override via env for anything but the local compose stack.
+export NEXLIFY_INTERNAL_CLIENT_SECRET="${NEXLIFY_INTERNAL_CLIENT_SECRET:-nexlify-internal-dev-secret}"
+export NEXLIFY_SECURITY_JWT_JWK_SET_URI="${NEXLIFY_SECURITY_JWT_JWK_SET_URI:-http://localhost:9090/realms/nexlify/protocol/openid-connect/certs}"
+export NEXLIFY_SECURITY_JWT_ISSUER="${NEXLIFY_SECURITY_JWT_ISSUER:-http://localhost:9090/realms/nexlify}"
 export SPRING_PROFILES_ACTIVE="${SPRING_PROFILES_ACTIVE:-local}"
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-240}"
 JAVA_OPTS="${JAVA_OPTS:--Xms128m -Xmx512m -XX:TieredStopAtLevel=1}"

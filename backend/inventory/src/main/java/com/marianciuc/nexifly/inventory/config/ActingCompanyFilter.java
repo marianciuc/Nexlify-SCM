@@ -16,8 +16,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 /**
  * System clients (integration imports) call with the system identity and name the company they act for in
  * {@code X-Acting-Company-Id} (note 03 §5). The header is honoured ONLY for an authenticated caller with role
- * {@code SYSTEM_INTERNAL} (identity headers are signed by the gateway/commons client); it becomes the tenant of
- * the request. For any other caller the header is ignored.
+ * {@code SYSTEM_INTERNAL}, proven by a verified Keycloak JWT (ADR-005: the {@code nexlify-internal} service account);
+ * it becomes the tenant of the request. For any other caller (and any unauthenticated one) the header is ignored;
+ * the gateway strips it from client requests anyway.
  */
 public class ActingCompanyFilter extends OncePerRequestFilter {
 
@@ -38,9 +39,12 @@ public class ActingCompanyFilter extends OncePerRequestFilter {
                 response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid " + HEADER);
                 return;
             }
-            CurrentUser actingUser = new CurrentUser(user.userId(), company, user.roles(), user.capabilities());
+            CurrentUser actingUser = new CurrentUser(user.userId(), company, user.roles(), user.capabilities(),
+                    user.email());
+            // keep the verified system JWT so downstream calls inside this request still carry it
+            var jwt = auth instanceof GatewayAuthenticationToken token ? token.jwt().orElse(null) : null;
             var context = SecurityContextHolder.createEmptyContext();
-            context.setAuthentication(new GatewayAuthenticationToken(actingUser, auth.getAuthorities()));
+            context.setAuthentication(new GatewayAuthenticationToken(actingUser, auth.getAuthorities(), jwt));
             SecurityContextHolder.setContext(context);
         }
         chain.doFilter(request, response);

@@ -13,7 +13,3 @@ logistics:
   reports:
     # Local stand has no GraphHopper: count FALLBACK runs in the report KPIs (ADR-013 excludes them otherwise).
     include-fallback-runs: true
-nexlify:
-  security:
-    # Local stand only: trust gateway headers without X-Internal-Auth (commons refuses this outside dev).
-    allow-insecure-dev: true

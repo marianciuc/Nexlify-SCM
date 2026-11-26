@@ -2,6 +2,7 @@ package com.marianciuc.nexifly.logistic.web;
 
 import java.util.List;
 
+import com.marianciuc.nexifly.commons.autoconfigure.NexlifyJwtAutoConfiguration;
 import com.marianciuc.nexifly.commons.autoconfigure.NexlifySecurityAutoConfiguration;
 import com.marianciuc.nexifly.commons.autoconfigure.NexlifyWebAutoConfiguration;
 import com.marianciuc.nexifly.logistic.common.Json;
@@ -17,13 +18,14 @@ import com.marianciuc.nexifly.logistic.web.dto.DriverDtos;
 import com.marianciuc.nexifly.logistic.web.dto.OpsDtos;
 import com.marianciuc.nexifly.logistic.web.dto.PlanningDtos;
 import com.marianciuc.nexifly.commons.error.ConflictException;
+import com.marianciuc.nexifly.commons.test.TestJwtDecoderAutoConfiguration;
+import com.marianciuc.nexifly.commons.test.TestJwts;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -32,7 +34,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -42,8 +43,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Web slice: TS field names, role checks, problem codes (frontend-api-map §11). */
 @WebMvcTest(controllers = {OperationsController.class, PlanningController.class, DriverController.class})
 @Import({SecurityConfig.class, LogisticsProblemAdvice.class, Json.class})
-@ImportAutoConfiguration({NexlifySecurityAutoConfiguration.class, NexlifyWebAutoConfiguration.class})
-@TestPropertySource(properties = "nexlify.security.allow-insecure-dev=true")
+@ImportAutoConfiguration({TestJwtDecoderAutoConfiguration.class, NexlifyJwtAutoConfiguration.class,
+        NexlifySecurityAutoConfiguration.class, NexlifyWebAutoConfiguration.class})
 class ControllerSliceTest {
 
     @Autowired
@@ -62,9 +63,8 @@ class ControllerSliceTest {
     DriverService drivers;
 
     private static MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder req, String role) {
-        return req.header("X-User-Id", "11111111-1111-1111-1111-111111111111")
-                .header("X-Tenant-Id", "00000000-0000-0000-0000-000000000001")
-                .header("X-User-Roles", role);
+        return req.header("Authorization", TestJwts.bearer("11111111-1111-1111-1111-111111111111",
+                "00000000-0000-0000-0000-000000000001", role, "CARRY"));
     }
 
     @Test
@@ -119,10 +119,12 @@ class ControllerSliceTest {
     void driverEventReturnsTripAndScan() throws Exception {
         DriverDtos.DriverTrip trip = new DriverDtos.DriverTrip("id", "TR-0412", "2026-11-26", "ZS 4521K", "SEMI",
                 "PL4402117", "SZC1", "06:00", 618, 640, "IN_PROGRESS", 412300, null, null, null, 412300, List.of(), List.of());
-        when(drivers.handle(isNull(), eq("TR-0412"), any())).thenReturn(new DriverDtos.DriverEventResult(trip,
+        // e-mail comes from the JWT claim (TestJwts default), a client X-User-Email header is ignored
+        when(drivers.handle(eq("test@nexlify.test"), eq("TR-0412"), any())).thenReturn(new DriverDtos.DriverEventResult(trip,
                 new DriverDtos.DriverScanResult(false, null, "HU_WRONG_STOP", "00359012340000008910", 2)));
 
         mvc.perform(as(post("/api/v1/logistics/driver/trips/TR-0412/events"), "DRIVER")
+                        .header("X-User-Email", "spoofed@evil.test")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"id\":\"act-1\",\"type\":\"HU_SCANNED\",\"payload\":{\"stopId\":\"s\",\"sscc\":\"x\"}}"))
                 .andExpect(status().isOk())

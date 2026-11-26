@@ -1,8 +1,4 @@
 # Local development against Configuration/compose.yml only.
-nexlify:
-  security:
-    # dev only: trust X-User-* headers without the gateway HMAC (commons rule)
-    allow-insecure-dev: true
 spring:
   flyway:
     # dev only: demo notifications for the seeded users (db/seed/R__notification_demo_seed.sql)

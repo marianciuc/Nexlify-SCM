@@ -10,10 +10,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.marianciuc.nexifly.commons.autoconfigure.NexlifyJwtAutoConfiguration;
 import com.marianciuc.nexifly.commons.autoconfigure.NexlifySecurityAutoConfiguration;
 import com.marianciuc.nexifly.commons.autoconfigure.NexlifyTimeAutoConfiguration;
 import com.marianciuc.nexifly.commons.autoconfigure.NexlifyWebAutoConfiguration;
 import com.marianciuc.nexifly.commons.error.ValidationException;
+import com.marianciuc.nexifly.commons.test.TestJwtDecoderAutoConfiguration;
+import com.marianciuc.nexifly.commons.test.TestJwts;
 import com.marianciuc.nexifly.integration.config.SecurityConfig;
 import com.marianciuc.nexifly.integration.connection.ConnectionController;
 import com.marianciuc.nexifly.integration.connection.ConnectionDtos.CreatedConnection;
@@ -56,8 +59,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @WebMvcTest(controllers = {ConnectionController.class, ImportController.class, WebhookController.class,
         ExportController.class})
 @Import(SecurityConfig.class)
-@ImportAutoConfiguration({NexlifyWebAutoConfiguration.class, NexlifySecurityAutoConfiguration.class,
-        NexlifyTimeAutoConfiguration.class})
+@ImportAutoConfiguration({NexlifyWebAutoConfiguration.class, TestJwtDecoderAutoConfiguration.class,
+        NexlifyJwtAutoConfiguration.class, NexlifySecurityAutoConfiguration.class, NexlifyTimeAutoConfiguration.class})
 class ControllersWebTest {
 
     private static final String TENANT = "00000000-0000-0000-0000-000000000020";
@@ -75,10 +78,7 @@ class ControllersWebTest {
     ExportService exports;
 
     private static MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder b, String roles) {
-        return b.header("X-User-Id", UUID.randomUUID().toString())
-                .header("X-Tenant-Id", TENANT)
-                .header("X-User-Roles", roles)
-                .header("X-Company-Capabilities", "SELL")
+        return b.header("Authorization", TestJwts.bearer(UUID.randomUUID().toString(), TENANT, roles, "SELL"))
                 .header("Idempotency-Key", UUID.randomUUID().toString());
     }
 
@@ -134,6 +134,13 @@ class ControllersWebTest {
     @Test
     void anonymousIsRejected() throws Exception {
         mvc.perform(get("/api/v1/webhooks")).andExpect(status().isUnauthorized());
+        // ADR-005: client-sent identity headers mean nothing, forged tokens are rejected
+        mvc.perform(get("/api/v1/integrations/connections").header("X-User-Id", UUID.randomUUID().toString())
+                        .header("X-Tenant-Id", TENANT).header("X-User-Roles", "COMPANY_ADMIN"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/integrations/connections").header("Authorization", TestJwts.builder()
+                        .companyId(TENANT).roles("COMPANY_ADMIN").signedWithForeignKey().bearer()))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

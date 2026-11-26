@@ -1,5 +1,7 @@
 plugins {
     id 'java-library'
+    // TestJwts + a test JwtDecoder for consumers: testImplementation testFixtures('com.marianciuc.nexifly:platform-commons')
+    id 'java-test-fixtures'
     id 'io.spring.dependency-management' version '1.1.7'
 }
 
@@ -33,6 +35,11 @@ dependencies {
     implementation "net.javacrumbs.shedlock:shedlock-spring:${shedlockVersion}"
     implementation "net.javacrumbs.shedlock:shedlock-provider-jdbc-template:${shedlockVersion}"
 
+    // ADR-005: every service is an OAuth2 resource server (Keycloak JWKS). Exported to consumers, so a service needs
+    // no extra dependency (main code may use Jwt / JwtDecoder, e.g. notification's STOMP authentication).
+    api 'org.springframework.security:spring-security-oauth2-resource-server'
+    api 'org.springframework.security:spring-security-oauth2-jose'
+
     // Provided by the consuming service (every service already has these starters).
     compileOnly 'org.springframework.boot:spring-boot-autoconfigure'
     compileOnly 'org.springframework.boot:spring-boot-starter-webmvc'
@@ -63,6 +70,12 @@ dependencies {
     testImplementation 'org.testcontainers:testcontainers-postgresql'
     testImplementation 'org.testcontainers:testcontainers-kafka'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+dependencies {
+    testFixturesApi 'org.springframework.security:spring-security-oauth2-jose'
+    testFixturesImplementation 'org.springframework.boot:spring-boot-autoconfigure'
+    testFixturesImplementation 'org.springframework.security:spring-security-oauth2-resource-server'
 }
 
 tasks.named('test') {

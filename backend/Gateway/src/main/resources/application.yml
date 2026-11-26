@@ -175,12 +175,6 @@ spring:
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
 
-# HMAC key for X-Internal-Auth (shared with every service). No default: startup fails without it (fail closed);
-# profile `local` provides a dev value.
-nexlify:
-  security:
-    internal-secret: ${NEXLIFY_INTERNAL_SECRET:}
-
 # SpringDoc OpenAPI configuration
 springdoc:
   api-docs:

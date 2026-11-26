@@ -15,7 +15,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import com.marianciuc.nexifly.commons.error.NotFoundException;
-import com.marianciuc.nexifly.commons.security.GatewayHeaders;
+import com.marianciuc.nexifly.commons.test.TestJwts;
 import com.marianciuc.nexifly.commons.testapp.ContainersSupport;
 import com.marianciuc.nexifly.commons.testapp.TestApplication;
 import org.junit.jupiter.api.Test;
@@ -98,7 +98,7 @@ class IdempotencyKeyFilterTest extends ContainersSupport {
     private static MockHttpServletRequestBuilder postAs(String url, String user, String key, String json) {
         MockHttpServletRequestBuilder builder = post(url).contentType(MediaType.APPLICATION_JSON).content(json)
                 .header(IdempotencyKeyFilter.HEADER, key);
-        return user == null ? builder : builder.header(GatewayHeaders.USER_ID, user);
+        return user == null ? builder : builder.header("Authorization", TestJwts.builder().userId(user).bearer());
     }
 
     @Test
@@ -153,7 +153,7 @@ class IdempotencyKeyFilterTest extends ContainersSupport {
         String key = UUID.randomUUID().toString();
         int before = controller.calls.get();
         for (int i = 0; i < 2; i++) {
-            mvc.perform(get("/idem/orders").header(GatewayHeaders.USER_ID, user)
+            mvc.perform(get("/idem/orders").header("Authorization", TestJwts.builder().userId(user).bearer())
                             .header(IdempotencyKeyFilter.HEADER, key))
                     .andExpect(status().isOk())
                     .andExpect(header().doesNotExist(IdempotencyKeyFilter.REPLAYED_HEADER));

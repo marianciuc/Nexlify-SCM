@@ -11,9 +11,9 @@
   "duplicateEmailsAllowed": false,
   "resetPasswordAllowed": true,
   "editUsernameAllowed": false,
-  "accessTokenLifespan": 3600,
-  "ssoSessionIdleTimeout": 86400,
-  "ssoSessionMaxLifespan": 604800,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
   "roles": {
     "realm": [
       {
@@ -111,6 +111,12 @@
         "description": "Canonical role (vault 03 §2)",
         "composite": false,
         "clientRole": false
+      },
+      {
+        "name": "SYSTEM_INTERNAL",
+        "description": "Service-to-service identity (client credentials of nexlify-internal); honours X-Acting-Company-Id",
+        "composite": false,
+        "clientRole": false
       }
     ]
   },
@@ -118,7 +124,7 @@
     {
       "clientId": "application-client",
       "name": "Nexlify Application Client",
-      "description": "Client for Web Frontend, Gateway and Microservices",
+      "description": "SPA SSO (Authorization Code + PKCE, code exchanged by users), password grant for local/test, users service account (Keycloak admin API sync)",
       "enabled": true,
       "clientAuthenticatorType": "client-secret",
       "secret": "v8lNkDJFwbcrMsTe7TZ5OQVE3gTYqd2f",
@@ -140,30 +146,174 @@
         "http://localhost:8090"
       ],
       "attributes": {
-        "access.token.lifespan": "3600",
+        "access.token.lifespan": "300",
         "client.secret.creation.time": "1710000000",
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "http://localhost:3000/*##http://localhost:5173/*"
       },
       "defaultClientScopes": [
         "web-origins",
-        "role_list",
+        "acr",
+        "basic",
         "profile",
-        "roles",
         "email"
+      ],
+      "protocolMappers": [
+        {
+          "name": "user_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "nexlify_user_id",
+            "claim.name": "user_id",
+            "jsonType.label": "String",
+            "multivalued": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "aggregate.attrs": "false"
+          }
+        },
+        {
+          "name": "company_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "company_id",
+            "claim.name": "company_id",
+            "jsonType.label": "String",
+            "multivalued": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "aggregate.attrs": "false"
+          }
+        },
+        {
+          "name": "capabilities",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "company_capabilities",
+            "claim.name": "capabilities",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "aggregate.attrs": "false"
+          }
+        },
+        {
+          "name": "realm roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "realm_access.roles",
+            "multivalued": "true",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "email",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "email",
+            "claim.name": "email",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "optionalClientScopes": [
+        "offline_access"
       ]
     },
     {
-      "clientId": "gateway",
-      "name": "API Gateway Client",
+      "clientId": "nexlify-internal",
+      "name": "Nexlify service-to-service",
+      "description": "Client credentials of every backend service outside a user request (ADR-005). Dev secret only; set NEXLIFY_INTERNAL_CLIENT_SECRET elsewhere.",
       "enabled": true,
       "clientAuthenticatorType": "client-secret",
-      "secret": "gateway-secret-nexlify-2026",
+      "secret": "nexlify-internal-dev-secret",
       "standardFlowEnabled": false,
-      "directAccessGrantsEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
       "publicClient": false,
-      "protocol": "openid-connect"
+      "protocol": "openid-connect",
+      "attributes": {
+        "access.token.lifespan": "300",
+        "client.secret.creation.time": "1764100000"
+      },
+      "protocolMappers": [
+        {
+          "name": "user_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "user_id",
+            "claim.value": "00000000-0000-0000-0000-00000000000b",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "company_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "company_id",
+            "claim.value": "00000000-0000-0000-0000-000000000001",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "realm roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "realm_access.roles",
+            "multivalued": "true",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "acr",
+        "basic"
+      ],
+      "optionalClientScopes": []
     }
   ],
   "users": [
@@ -183,7 +333,19 @@
       ],
       "realmRoles": [
         "PLATFORM_ADMIN"
-      ]
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000001"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "company_capabilities": [
+          "PLATFORM",
+          "CARRY"
+        ]
+      }
     },
     {
       "username": "moderator@nexlify.pl",
@@ -201,7 +363,19 @@
       ],
       "realmRoles": [
         "PLATFORM_MODERATOR"
-      ]
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000002"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "company_capabilities": [
+          "PLATFORM",
+          "CARRY"
+        ]
+      }
     },
     {
       "username": "verification@nexlify.pl",
@@ -219,7 +393,19 @@
       ],
       "realmRoles": [
         "VERIFICATION_OFFICER"
-      ]
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000003"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "company_capabilities": [
+          "PLATFORM",
+          "CARRY"
+        ]
+      }
     },
     {
       "username": "catalog@nexlify.pl",
@@ -237,7 +423,19 @@
       ],
       "realmRoles": [
         "CATALOG_MODERATOR"
-      ]
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000004"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "company_capabilities": [
+          "PLATFORM",
+          "CARRY"
+        ]
+      }
     },
     {
       "username": "planner@nexlify.pl",
@@ -255,7 +453,19 @@
       ],
       "realmRoles": [
         "LOGISTICS_PLANNER"
-      ]
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000005"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "company_capabilities": [
+          "PLATFORM",
+          "CARRY"
+        ]
+      }
     },
     {
       "username": "logistics@nexlify.pl",
@@ -273,7 +483,19 @@
       ],
       "realmRoles": [
         "LOGISTICS_OPERATOR"
-      ]
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000006"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "company_capabilities": [
+          "PLATFORM",
+          "CARRY"
+        ]
+      }
     },
     {
       "username": "hub@nexlify.pl",
@@ -291,7 +513,19 @@
       ],
       "realmRoles": [
         "HUB_OPERATOR"
-      ]
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000007"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "company_capabilities": [
+          "PLATFORM",
+          "CARRY"
+        ]
+      }
     },
     {
       "username": "driver@nexlify.pl",
@@ -309,7 +543,19 @@
       ],
       "realmRoles": [
         "DRIVER"
-      ]
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000008"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "company_capabilities": [
+          "PLATFORM",
+          "CARRY"
+        ]
+      }
     },
     {
       "username": "finance@nexlify.pl",
@@ -327,7 +573,19 @@
       ],
       "realmRoles": [
         "FINANCE_OFFICER"
-      ]
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000009"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "company_capabilities": [
+          "PLATFORM",
+          "CARRY"
+        ]
+      }
     },
     {
       "username": "admin@baltyk.pl",
@@ -345,7 +603,18 @@
       ],
       "realmRoles": [
         "COMPANY_ADMIN"
-      ]
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000011"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000010"
+        ],
+        "company_capabilities": [
+          "BUY"
+        ]
+      }
     },
     {
       "username": "purchaser@baltyk.pl",
@@ -363,7 +632,18 @@
       ],
       "realmRoles": [
         "PURCHASER"
-      ]
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000012"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000010"
+        ],
+        "company_capabilities": [
+          "BUY"
+        ]
+      }
     },
     {
       "username": "finance@baltyk.pl",
@@ -381,7 +661,18 @@
       ],
       "realmRoles": [
         "COMPANY_FINANCE"
-      ]
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000013"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000010"
+        ],
+        "company_capabilities": [
+          "BUY"
+        ]
+      }
     },
     {
       "username": "admin@agropol.pl",
@@ -399,7 +690,18 @@
       ],
       "realmRoles": [
         "COMPANY_ADMIN"
-      ]
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000021"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000020"
+        ],
+        "company_capabilities": [
+          "SELL"
+        ]
+      }
     },
     {
       "username": "sales@agropol.pl",
@@ -417,7 +719,18 @@
       ],
       "realmRoles": [
         "SALES_MANAGER"
-      ]
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000022"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000020"
+        ],
+        "company_capabilities": [
+          "SELL"
+        ]
+      }
     },
     {
       "username": "warehouse@agropol.pl",
@@ -435,7 +748,18 @@
       ],
       "realmRoles": [
         "WAREHOUSE_OPERATOR"
-      ]
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000023"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000020"
+        ],
+        "company_capabilities": [
+          "SELL"
+        ]
+      }
     },
     {
       "username": "supervisor@agropol.pl",
@@ -452,8 +776,20 @@
         }
       ],
       "realmRoles": [
-        "WAREHOUSE_SUPERVISOR"
-      ]
+        "WAREHOUSE_SUPERVISOR",
+        "WAREHOUSE_OPERATOR"
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000024"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000020"
+        ],
+        "company_capabilities": [
+          "SELL"
+        ]
+      }
     },
     {
       "username": "finance@agropol.pl",
@@ -471,7 +807,18 @@
       ],
       "realmRoles": [
         "COMPANY_FINANCE"
-      ]
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000025"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000020"
+        ],
+        "company_capabilities": [
+          "SELL"
+        ]
+      }
     },
     {
       "username": "admin@megatrade.pl",
@@ -489,7 +836,19 @@
       ],
       "realmRoles": [
         "COMPANY_ADMIN"
-      ]
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000031"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000030"
+        ],
+        "company_capabilities": [
+          "BUY",
+          "SELL"
+        ]
+      }
     },
     {
       "username": "purchaser@megatrade.pl",
@@ -507,7 +866,19 @@
       ],
       "realmRoles": [
         "PURCHASER"
-      ]
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000032"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000030"
+        ],
+        "company_capabilities": [
+          "BUY",
+          "SELL"
+        ]
+      }
     },
     {
       "username": "sales@megatrade.pl",
@@ -525,7 +896,19 @@
       ],
       "realmRoles": [
         "SALES_MANAGER"
-      ]
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000033"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000030"
+        ],
+        "company_capabilities": [
+          "BUY",
+          "SELL"
+        ]
+      }
     },
     {
       "username": "warehouse@megatrade.pl",
@@ -543,7 +926,137 @@
       ],
       "realmRoles": [
         "WAREHOUSE_OPERATOR"
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000034"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000030"
+        ],
+        "company_capabilities": [
+          "BUY",
+          "SELL"
+        ]
+      }
+    },
+    {
+      "username": "admin@braci-nowak.pl",
+      "email": "admin@braci-nowak.pl",
+      "firstName": "Jan",
+      "lastName": "Nowak",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "COMPANY_ADMIN"
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000041"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000040"
+        ],
+        "company_capabilities": []
+      }
+    },
+    {
+      "username": "admin@pomorzebud.pl",
+      "email": "admin@pomorzebud.pl",
+      "firstName": "Karol",
+      "lastName": "Pomorski",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "COMPANY_ADMIN"
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000051"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000050"
+        ],
+        "company_capabilities": []
+      }
+    },
+    {
+      "username": "admin@likwidator.pl",
+      "email": "admin@likwidator.pl",
+      "firstName": "Zenon",
+      "lastName": "Kowal",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "COMPANY_ADMIN"
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000061"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000060"
+        ],
+        "company_capabilities": []
+      }
+    },
+    {
+      "username": "service-account-nexlify-internal",
+      "enabled": true,
+      "serviceAccountClientId": "nexlify-internal",
+      "realmRoles": [
+        "SYSTEM_INTERNAL"
       ]
+    },
+    {
+      "username": "service-account-application-client",
+      "enabled": true,
+      "serviceAccountClientId": "application-client",
+      "realmRoles": [],
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "view-realm"
+        ]
+      }
     }
-  ]
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\": [{\"name\": \"username\", \"displayName\": \"${username}\", \"validations\": {\"length\": {\"min\": 3, \"max\": 255}, \"username-prohibited-characters\": {}, \"up-username-not-idn-homograph\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"email\", \"displayName\": \"${email}\", \"validations\": {\"email\": {}, \"length\": {\"max\": 255}}, \"required\": {\"roles\": [\"user\"]}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"firstName\", \"displayName\": \"${firstName}\", \"validations\": {\"length\": {\"max\": 255}, \"person-name-prohibited-characters\": {}}, \"required\": {\"roles\": [\"user\"]}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"lastName\", \"displayName\": \"${lastName}\", \"validations\": {\"length\": {\"max\": 255}, \"person-name-prohibited-characters\": {}}, \"required\": {\"roles\": [\"user\"]}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"nexlify_user_id\", \"displayName\": \"Nexlify user id\", \"validations\": {\"length\": {\"max\": 36}}, \"permissions\": {\"view\": [\"admin\"], \"edit\": [\"admin\"]}, \"multivalued\": false, \"annotations\": {\"source\": \"users service (sync)\"}}, {\"name\": \"company_id\", \"displayName\": \"Company id\", \"validations\": {\"length\": {\"max\": 36}}, \"permissions\": {\"view\": [\"admin\"], \"edit\": [\"admin\"]}, \"multivalued\": false, \"annotations\": {\"source\": \"users service (sync)\"}}, {\"name\": \"company_capabilities\", \"displayName\": \"Company capabilities\", \"permissions\": {\"view\": [\"admin\"], \"edit\": [\"admin\"]}, \"multivalued\": true, \"annotations\": {\"source\": \"users service (sync)\"}}], \"groups\": [{\"name\": \"user-metadata\", \"displayHeader\": \"User metadata\", \"displayDescription\": \"Attributes, which refer to user metadata\"}]}"
+          ]
+        }
+      }
+    ]
+  },
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0
 }

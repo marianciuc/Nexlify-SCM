@@ -5,8 +5,11 @@ import com.marianciuc.nexifly.analytics.service.BuyerAnalyticsService;
 import com.marianciuc.nexifly.analytics.service.PlatformAnalyticsService;
 import com.marianciuc.nexifly.analytics.service.RiskScoreService;
 import com.marianciuc.nexifly.analytics.service.SellerAnalyticsService;
+import com.marianciuc.nexifly.commons.autoconfigure.NexlifyJwtAutoConfiguration;
 import com.marianciuc.nexifly.commons.autoconfigure.NexlifySecurityAutoConfiguration;
 import com.marianciuc.nexifly.commons.autoconfigure.NexlifyWebAutoConfiguration;
+import com.marianciuc.nexifly.commons.test.TestJwtDecoderAutoConfiguration;
+import com.marianciuc.nexifly.commons.test.TestJwts;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
@@ -29,7 +32,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Shape checks against the TS types and role checks (note 03 §5.1, T-AN-05). */
 @WebMvcTest(controllers = {AnalyticsController.class, RiskController.class})
 @Import(SecurityConfig.class)
-@ImportAutoConfiguration({NexlifySecurityAutoConfiguration.class, NexlifyWebAutoConfiguration.class})
+@ImportAutoConfiguration({TestJwtDecoderAutoConfiguration.class, NexlifyJwtAutoConfiguration.class,
+        NexlifySecurityAutoConfiguration.class, NexlifyWebAutoConfiguration.class})
 class AnalyticsControllerTest {
 
     static final UUID TENANT = UUID.fromString("00000000-0000-0000-0000-000000000010");
@@ -46,10 +50,7 @@ class AnalyticsControllerTest {
     RiskScoreService risk;
 
     static MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder request, String roles, String caps) {
-        return request.header("X-User-Id", UUID.randomUUID().toString())
-                .header("X-Tenant-Id", TENANT.toString())
-                .header("X-User-Roles", roles)
-                .header("X-Company-Capabilities", caps);
+        return request.header("Authorization", TestJwts.bearer(UUID.randomUUID().toString(), TENANT.toString(), roles, caps));
     }
 
     @Test
@@ -75,7 +76,25 @@ class AnalyticsControllerTest {
     void sellerCannotReadBuyerDashboardAndAnonymousIsRejected() throws Exception {
         mvc.perform(as(get("/api/v1/analytics/buyer"), "SALES_MANAGER", "SELL"))
                 .andExpect(status().isForbidden());
-        mvc.perform(get("/api/v1/analytics/buyer")).andExpect(status().is4xxClientError());
+        mvc.perform(get("/api/v1/analytics/buyer")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/analytics/buyer").header("Authorization", TestJwts.builder()
+                        .companyId(TENANT).roles("PURCHASER").signedWithForeignKey().bearer()))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/analytics/buyer").header("Authorization", TestJwts.builder()
+                        .companyId(TENANT).roles("PURCHASER").expired().bearer()))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void tenantComesFromTheJwtNotFromHeaders() throws Exception { // ADR-005: a spoofed X-Tenant-Id is ignored
+        UUID foreign = UUID.fromString("00000000-0000-0000-0000-000000000099");
+        when(buyer.dashboard(eq(TENANT), any())).thenReturn(new Dto.BuyerDashboardAnalytics("30", true, "0.00", null,
+                List.of(), null, 0, 0, null, null, List.of(), List.of()));
+        mvc.perform(as(get("/api/v1/analytics/buyer").param("period", "30"), "PURCHASER", "BUY")
+                        .header("X-Tenant-Id", foreign.toString()))
+                .andExpect(status().isOk());
+        org.mockito.Mockito.verify(buyer).dashboard(eq(TENANT), any());
+        org.mockito.Mockito.verify(buyer, org.mockito.Mockito.never()).dashboard(eq(foreign), any());
     }
 
     @Test

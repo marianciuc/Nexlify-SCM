@@ -12,8 +12,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * REST needs the gateway identity (commons {@code GatewayHeadersAuthenticationFilter} is added to this chain by the
- * commons customizer). {@code /ws/**} is open at HTTP level: the STOMP CONNECT frame is authenticated by
+ * REST needs a verified Keycloak JWT (the commons customizer makes this chain an OAuth2 resource server, ADR-005). {@code /ws/**} is open at HTTP level: the STOMP CONNECT frame is authenticated by
  * {@code StompAuthChannelInterceptor} (note 12 §3).
  */
 @Configuration

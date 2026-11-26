@@ -23,6 +23,34 @@ spec:
         runAsUser: 1000
         runAsGroup: 0
         seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        # Realm template (ConfigMap, rendered by k8s/scripts/prepare.sh) -> realm with the client secrets of
+        # application-client / nexlify-internal taken from nexlify-secrets. Import runs only into an empty realm.
+        - name: render-realm
+          image: quay.io/keycloak/keycloak:26.0.0
+          command:
+            - /bin/bash
+            - -ec
+            - |
+              realm="$(cat /realm-template/realm-export.json)"
+              [ -n "$KEYCLOAK_CLIENT_SECRET" ] && [ -n "$NEXLIFY_INTERNAL_CLIENT_SECRET" ] || { echo "client secrets missing" >&2; exit 1; }
+              realm="${realm//__KEYCLOAK_CLIENT_SECRET__/$KEYCLOAK_CLIENT_SECRET}"
+              realm="${realm//__NEXLIFY_INTERNAL_CLIENT_SECRET__/$NEXLIFY_INTERNAL_CLIENT_SECRET}"
+              printf '%s\n' "$realm" > /realm/realm-export.json
+          env:
+            - name: KEYCLOAK_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: nexlify-secrets, key: KEYCLOAK_CLIENT_SECRET } }
+            - name: NEXLIFY_INTERNAL_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: nexlify-secrets, key: NEXLIFY_INTERNAL_CLIENT_SECRET } }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 64Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: realm-template, mountPath: /realm-template, readOnly: true }
+            - { name: realm, mountPath: /realm }
       containers:
         - name: keycloak
           image: quay.io/keycloak/keycloak:26.0.0
@@ -33,11 +61,13 @@ spec:
             - { name: KC_DB_USERNAME, value: keycloak }
             - name: KC_DB_PASSWORD
               valueFrom: { secretKeyRef: { name: nexlify-secrets, key: KEYCLOAK_DB_PASSWORD } }
-            - { name: KC_HOSTNAME, value: "http://auth.nexlify.localhost" }   # fixes `iss` for every token
+            # Hostname v2: the frontend URL fixes `iss` = http://auth.nexlify.localhost/realms/nexlify (what every
+            # service checks, NEXLIFY_SECURITY_JWT_ISSUER) even for tokens fetched over http://keycloak:8080.
+            - { name: KC_HOSTNAME, value: "http://auth.nexlify.localhost" }
             - { name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC, value: "true" }        # services use http://keycloak:8080
             - { name: KC_HTTP_ENABLED, value: "true" }
             - { name: KC_HTTP_PORT, value: "8080" }
-            - { name: KC_PROXY_HEADERS, value: xforwarded }
+            - { name: KC_PROXY_HEADERS, value: xforwarded }                   # behind Traefik
             - { name: KC_HEALTH_ENABLED, value: "true" }
             - { name: KC_METRICS_ENABLED, value: "true" }
             - { name: KC_BOOTSTRAP_ADMIN_USERNAME, value: admin }
@@ -66,5 +96,7 @@ spec:
           volumeMounts:
             - { name: realm, mountPath: /opt/keycloak/data/import, readOnly: true }
       volumes:
-        - name: realm
+        - name: realm-template
           configMap: { name: keycloak-realm }
+        - name: realm
+          emptyDir: { sizeLimit: 16Mi }

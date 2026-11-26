@@ -58,17 +58,16 @@ spec:
                 secretKeyRef:
                   name: nexlify-secrets
                   key: SVC_USERS_PASSWORD
-            - name: NEXLIFY_INTERNAL_SECRET
+            - name: NEXLIFY_INTERNAL_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
                   name: nexlify-secrets
-                  key: NEXLIFY_INTERNAL_SECRET
+                  key: NEXLIFY_INTERNAL_CLIENT_SECRET
             - name: KEYCLOAK_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
                   name: nexlify-secrets
                   key: KEYCLOAK_CLIENT_SECRET
-                  optional: true
             - name: REDIS_PASSWORD
               valueFrom:
                 secretKeyRef:

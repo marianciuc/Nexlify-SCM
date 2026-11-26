@@ -2,6 +2,7 @@ package com.marianciuc.nexifly.users.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -15,6 +16,7 @@ import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
+import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.users.config.UsersProperties;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -23,7 +25,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Back-channel calls to Keycloak: PKCE verifier on the code exchange (ADR-022) and RP logout. */
+/** Back-channel calls to Keycloak: PKCE code exchange (ADR-022), password and refresh grants, RP logout. */
 class KeycloakClientTest {
 
     private record Call(String path, Map<String, String> form) {
@@ -38,9 +40,18 @@ class KeycloakClientTest {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/realms/nexlify/protocol/openid-connect/token", ex -> {
             record(ex);
+            String grant = calls.getLast().form().get("grant_type");
+            if ("password".equals(grant) && !"Demo1234!".equals(calls.getLast().form().get("password"))) {
+                respond(ex, 401, "{\"error\":\"invalid_grant\",\"error_description\":\"Invalid user credentials\"}");
+                return;
+            }
+            if ("refresh_token".equals(grant) && !"rt".equals(calls.getLast().form().get("refresh_token"))) {
+                respond(ex, 400, "{\"error\":\"invalid_grant\",\"error_description\":\"Token is not active\"}");
+                return;
+            }
             String idToken = "x." + Base64.getUrlEncoder().withoutPadding()
                     .encodeToString("{\"email\":\"purchaser@baltyk.pl\"}".getBytes(StandardCharsets.UTF_8)) + ".y";
-            respond(ex, 200, "{\"id_token\":\"" + idToken + "\",\"access_token\":\"at\",\"refresh_token\":\"rt\"}");
+            respond(ex, 200, "{\"id_token\":\"" + idToken + "\",\"access_token\":\"at\",\"refresh_token\":\"rt2\",\"expires_in\":300}");
         });
         server.createContext("/realms/nexlify/protocol/openid-connect/logout", ex -> {
             record(ex);
@@ -63,7 +74,8 @@ class KeycloakClientTest {
         KeycloakClient.SsoIdentity id = client.exchangeCode("c1", "http://localhost:3000/auth/callback", "v".repeat(43));
 
         assertThat(id.email()).isEqualTo("purchaser@baltyk.pl");
-        assertThat(id.refreshToken()).isEqualTo("rt");
+        assertThat(id.refreshToken()).isEqualTo("rt2");
+        assertThat(id.expiresIn()).isEqualTo(300);
         assertThat(calls).singleElement().satisfies(c -> assertThat(c.form())
                 .containsEntry("grant_type", "authorization_code")
                 .containsEntry("code", "c1")
@@ -75,6 +87,33 @@ class KeycloakClientTest {
         client.exchangeCode("c1", "http://localhost:3000/auth/callback", null);
 
         assertThat(calls).singleElement().satisfies(c -> assertThat(c.form()).doesNotContainKey("code_verifier"));
+    }
+
+    @Test
+    void passwordGrantReturnsTokensAndMapsRejectionToInvalidCredentials() {
+        KeycloakClient.KeycloakTokens tokens = client.passwordGrant("purchaser@baltyk.pl", "Demo1234!");
+
+        assertThat(tokens.accessToken()).isEqualTo("at");
+        assertThat(tokens.refreshToken()).isEqualTo("rt2");
+        assertThat(calls.getLast().form()).containsEntry("grant_type", "password")
+                .containsEntry("username", "purchaser@baltyk.pl").containsEntry("client_secret", "secret");
+        assertThatThrownBy(() -> client.passwordGrant("purchaser@baltyk.pl", "nope"))
+                .isInstanceOf(DomainException.class).hasFieldOrPropertyWithValue("code", "AUTH_INVALID_CREDENTIALS");
+    }
+
+    @Test
+    void refreshGrantRotatesAndMapsRejectionToRefreshInvalid() {
+        assertThat(client.refresh("rt").refreshToken()).isEqualTo("rt2");
+        assertThat(calls.getLast().form()).containsEntry("grant_type", "refresh_token");
+        assertThatThrownBy(() -> client.refresh("stale"))
+                .isInstanceOf(DomainException.class).hasFieldOrPropertyWithValue("code", "AUTH_REFRESH_INVALID");
+    }
+
+    @Test
+    void keycloakDownIs503() {
+        server.stop(0);
+        assertThatThrownBy(() -> client.passwordGrant("a@b.pl", "x"))
+                .isInstanceOf(DomainException.class).hasFieldOrPropertyWithValue("code", "SSO_UNAVAILABLE");
     }
 
     @Test

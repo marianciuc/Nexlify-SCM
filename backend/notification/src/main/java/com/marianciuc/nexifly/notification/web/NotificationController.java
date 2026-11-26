@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * In-app notifications of the caller (frontend-api-map §7). The user comes from the gateway identity
- * ({@code X-User-Id} injected and signed by the gateway, parsed by platform-commons) — never from the browser.
+ * (claim {@code user_id} of the verified Keycloak JWT, platform-commons) — never from client headers.
  */
 @RestController
 @RequestMapping("/api/v1/notifications")

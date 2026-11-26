@@ -23,6 +23,7 @@ import com.marianciuc.nexifly.billing.company.CompanyProfileRepository;
 import com.marianciuc.nexifly.billing.invoice.DocumentNumbers;
 import com.marianciuc.nexifly.billing.invoice.InvoiceService;
 import com.marianciuc.nexifly.billing.messaging.BillingMessageListener;
+import com.marianciuc.nexifly.commons.test.TestJwts;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -112,8 +113,7 @@ class BillingFlowIntegrationTest {
     // ------------------------------------------------------------------------------------------ helpers
 
     static MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder b, UUID tenant, String roles) {
-        return b.header("X-User-Id", UUID.randomUUID().toString()).header("X-Tenant-Id", tenant.toString())
-                .header("X-User-Roles", roles).header("X-Company-Capabilities", "BUY,SELL");
+        return b.header("Authorization", TestJwts.bearer(UUID.randomUUID().toString(), tenant.toString(), roles, "BUY,SELL"));
     }
 
     String envelope(String type, Object payload) {
@@ -247,6 +247,16 @@ class BillingFlowIntegrationTest {
         simulate(retry, "success");
         assertThat(invoices(orderId)).extracting(m -> m.get("status")).containsExactly("PAID", "PAID");
         assertThat(events(orderId, "PaymentFailed")).isZero();
+    }
+
+    @Test
+    void foreignTenantSeesPaymentAs404_andNoTokenIs401() throws Exception { // ADR-005: tenant from the JWT claim
+        UUID orderId = issue("ZAM/IT/0012");
+        String paymentId = pay(orderId, "100.00");
+        mvc.perform(as(get("/api/v1/payments/{id}", paymentId), UUID.randomUUID(), "PURCHASER"))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/payments/{id}", paymentId)).andExpect(status().isUnauthorized());
+        mvc.perform(as(get("/api/v1/payments/{id}", paymentId), BUYER, "PURCHASER")).andExpect(status().isOk());
     }
 
     @Test

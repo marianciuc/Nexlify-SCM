@@ -15,6 +15,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import com.marianciuc.nexifly.commons.test.TestJwts;
+
 import com.marianciuc.nexifly.orders.support.FakeOfferCatalog;
 import com.marianciuc.nexifly.orders.support.IntegrationTest;
 
@@ -27,14 +29,12 @@ import tools.jackson.databind.JsonNode;
 @AutoConfigureMockMvc
 class OrderImportIT extends IntegrationTest {
 
-    static final String SYSTEM_USER = "00000000-0000-0000-0000-00000000000b";
-
     @Autowired
     MockMvc mvc;
 
     MockHttpServletRequestBuilder system(UUID acting, String body) {
-        MockHttpServletRequestBuilder b = post("/api/v1/orders/imports").header("X-User-Id", SYSTEM_USER)
-                .header("X-User-Roles", "SYSTEM_INTERNAL").contentType(MediaType.APPLICATION_JSON).content(body);
+        MockHttpServletRequestBuilder b = post("/api/v1/orders/imports").header("Authorization", TestJwts.system())
+                .contentType(MediaType.APPLICATION_JSON).content(body);
         if (acting != null) b.header("X-Acting-Company-Id", acting.toString());
         return b;
     }
@@ -105,9 +105,9 @@ class OrderImportIT extends IntegrationTest {
     // ------------------------------------------------------------------ T3: buyer submits a reviewed draft
 
     MockHttpServletRequestBuilder submit(UUID orderId, UUID tenant, String roles) {
-        return post("/api/v1/orders/{id}/submit", orderId).header("X-User-Id", UUID.randomUUID().toString())
-                .header("X-Tenant-Id", tenant.toString()).header("X-User-Roles", roles)
-                .header("X-User-Email", "joanna@test").contentType(MediaType.APPLICATION_JSON);
+        return post("/api/v1/orders/{id}/submit", orderId).header("Authorization", TestJwts.builder()
+                        .companyId(tenant).roles(roles.split(",")).email("joanna@test").bearer())
+                .contentType(MediaType.APPLICATION_JSON);
     }
 
     UUID importDraft(UUID buyer, String ref) throws Exception {
@@ -125,8 +125,8 @@ class OrderImportIT extends IntegrationTest {
         UUID buyer = UUID.randomUUID();
         UUID orderId = importDraft(buyer, "ERP-D1");
         // the buyer sees the review flag on the draft
-        JsonNode draft = call(get("/api/v1/orders/{id}", orderId).header("X-User-Id", UUID.randomUUID().toString())
-                .header("X-Tenant-Id", buyer.toString()).header("X-User-Roles", "PURCHASER"), 200);
+        JsonNode draft = call(get("/api/v1/orders/{id}", orderId)
+                .header("Authorization", TestJwts.bearer(UUID.randomUUID().toString(), buyer.toString(), "PURCHASER", "BUY")), 200);
         assertThat(draft.path("importFlags").get(0).asString()).isEqualTo("PRICE_MISMATCH");
         // stale draft prices must not survive the submit: server re-prices (64.50 × 12 = 774.00)
         jdbc.update("UPDATE orders.order_lines SET unit_price_net = 1.00, line_net = 12.00 WHERE order_id = ?", orderId);
@@ -183,11 +183,11 @@ class OrderImportIT extends IntegrationTest {
                 {"externalRef":"ERP-X","deliveryLocationId":"loc-main","lines":[{"offerId":"%s","quantity":10}]}
                 """.formatted(FakeOfferCatalog.NPK);
         // an end user cannot import, even with the header
-        call(post("/api/v1/orders/imports").header("X-User-Id", UUID.randomUUID().toString())
-                .header("X-Tenant-Id", buyer.toString()).header("X-User-Roles", "PURCHASER")
+        call(post("/api/v1/orders/imports")
+                .header("Authorization", TestJwts.bearer(UUID.randomUUID().toString(), buyer.toString(), "PURCHASER", "BUY"))
                 .header("X-Acting-Company-Id", buyer.toString())
                 .contentType(MediaType.APPLICATION_JSON).content(ok), 403);
-        // system identity without an acting company → 401 (no tenant)
+        // system identity without an acting company → 401 (the platform company never becomes the buyer)
         call(system(null, ok), 401);
         // buyerCompanyId must be the acting company
         JsonNode mismatch = call(system(buyer, """

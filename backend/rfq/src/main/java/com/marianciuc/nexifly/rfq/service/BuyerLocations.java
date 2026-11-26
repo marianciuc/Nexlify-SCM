@@ -1,6 +1,5 @@
 package com.marianciuc.nexifly.rfq.service;
 
-import com.marianciuc.nexifly.commons.context.TenantContext;
 import com.marianciuc.nexifly.commons.http.InternalRestClients;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,10 +12,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Buyer delivery locations from users ({@code GET /api/v1/companies/me/locations}, the same source orders uses).
- * "me" is the caller's tenant: {@link InternalRestClients} propagates and re-signs the buyer's identity, so the lookup
- * is only valid inside the buyer's own request. The default location is the one with {@code kind = DEFAULT}
- * (users {@code CompanyAddress}), else the first one. Best effort: empty when users is unreachable or has none.
+ * Buyer delivery locations from users ({@code GET /api/v1/companies/{id}/locations}, the same source orders uses).
+ * Inside the buyer's request {@link InternalRestClients#forService} forwards the buyer's JWT (allowed for its own
+ * company); outside a request it uses the {@code nexlify-internal} token ({@code SYSTEM_INTERNAL}). The default
+ * location is the one with {@code kind = DEFAULT} (users {@code CompanyAddress}), else the first one. Best effort:
+ * empty when users is unreachable, refuses (403) or has none.
  */
 @Component
 public class BuyerLocations {
@@ -31,11 +31,8 @@ public class BuyerLocations {
     }
 
     public Optional<String> defaultLocationId(UUID buyerCompanyId) {
-        if (!buyerCompanyId.equals(TenantContext.companyId().orElse(null))) {
-            return Optional.empty();
-        }
         try {
-            JsonNode list = users.get().uri("/api/v1/companies/me/locations").retrieve().body(JsonNode.class);
+            JsonNode list = users.get().uri("/api/v1/companies/{id}/locations", buyerCompanyId).retrieve().body(JsonNode.class);
             if (list == null) {
                 return Optional.empty();
             }

@@ -31,9 +31,12 @@ import com.marianciuc.nexifly.billing.payment.gateway.StripeWebhookVerifier;
 import com.marianciuc.nexifly.billing.web.dto.FinanceDtos;
 import com.marianciuc.nexifly.billing.web.dto.InvoiceDtos;
 import com.marianciuc.nexifly.billing.web.dto.PaymentDtos;
+import com.marianciuc.nexifly.commons.autoconfigure.NexlifyJwtAutoConfiguration;
 import com.marianciuc.nexifly.commons.autoconfigure.NexlifySecurityAutoConfiguration;
 import com.marianciuc.nexifly.commons.autoconfigure.NexlifyTimeAutoConfiguration;
 import com.marianciuc.nexifly.commons.autoconfigure.NexlifyWebAutoConfiguration;
+import com.marianciuc.nexifly.commons.test.TestJwtDecoderAutoConfiguration;
+import com.marianciuc.nexifly.commons.test.TestJwts;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
@@ -67,7 +70,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         StripeWebhookController.class, CreditProfileController.class})
 @Import(SecurityConfig.class)
 @ImportAutoConfiguration({NexlifyTimeAutoConfiguration.class, NexlifyWebAutoConfiguration.class,
-        NexlifySecurityAutoConfiguration.class})
+        TestJwtDecoderAutoConfiguration.class, NexlifyJwtAutoConfiguration.class, NexlifySecurityAutoConfiguration.class})
 class ControllerShapeTest {
 
     static final String BUYER = "00000000-0000-0000-0000-000000000010";
@@ -95,8 +98,7 @@ class ControllerShapeTest {
     CreditProfileService creditProfile;
 
     static MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder b, String tenant, String roles, String caps) {
-        return b.header("X-User-Id", "11111111-1111-1111-1111-111111111111").header("X-Tenant-Id", tenant)
-                .header("X-User-Roles", roles).header("X-Company-Capabilities", caps);
+        return b.header("Authorization", TestJwts.bearer("11111111-1111-1111-1111-111111111111", tenant, roles, caps));
     }
 
     Set<String> keys(JsonNode node) {
@@ -198,6 +200,33 @@ class ControllerShapeTest {
     @Test
     void unauthenticatedIs401() throws Exception {
         mvc.perform(get("/api/v1/billing/invoices")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void forgedExpiredOrWrongIssuerTokenIs401() throws Exception { // ADR-005
+        for (String token : List.of(
+                TestJwts.builder().companyId(BUYER).roles("PURCHASER").signedWithForeignKey().bearer(),
+                TestJwts.builder().companyId(BUYER).roles("PURCHASER").expired().bearer(),
+                TestJwts.builder().companyId(BUYER).roles("PURCHASER").issuer("http://evil/realms/nexlify").bearer())) {
+            mvc.perform(get("/api/v1/billing/invoices").header("Authorization", token))
+                    .andExpect(status().isUnauthorized());
+        }
+        verifyNoInteractions(views);
+    }
+
+    @Test
+    void identityHeadersWithoutTokenAreIgnored() throws Exception { // ADR-005: X-User-* mean nothing
+        mvc.perform(get("/api/v1/billing/invoices").header("X-User-Id", "11111111-1111-1111-1111-111111111111")
+                        .header("X-Tenant-Id", BUYER).header("X-User-Roles", "PURCHASER"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void simulateNeedsAToken() throws Exception {
+        mvc.perform(post("/api/v1/payments/{id}/simulate", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"outcome\":\"success\"}"))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(payments);
     }
 
     @Test

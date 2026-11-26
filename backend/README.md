@@ -57,8 +57,9 @@ backend/scripts/dev-down.sh            # stop everything (or: dev-down.sh orders
 cd frontend && VITE_FIXTURES=false VITE_API_URL=http://localhost:8090 pnpm dev   # UI on :3000 against the gateway
 ```
 
-- All services and the gateway get the same `NEXLIFY_INTERNAL_SECRET` (default `nexlify-dev-internal-secret`, override
-  via env), so the gateway's HMAC `X-Internal-Auth` is verified on every hop (no unsigned-header dev fallback).
+- Every service verifies Keycloak JWTs against the dev realm (`NEXLIFY_SECURITY_JWT_JWK_SET_URI`,
+  `NEXLIFY_SECURITY_JWT_ISSUER`) and gets `NEXLIFY_INTERNAL_CLIENT_SECRET` (default `nexlify-internal-dev-secret`, the
+  dev realm's value) for system calls; override via env. There is no HMAC secret any more (ADR-005).
 - Logs: `backend/.run/<svc>.log` (build output `<svc>.build.log`), pids `backend/.run/<svc>.pid`. Runtime JDK per
   service = its Gradle toolchain version via `/usr/libexec/java_home -v <n>` (`NEXLIFY_JAVA_HOME` forces one JDK). `HEALTH_TIMEOUT` (s, default 240), `JAVA_OPTS` are honoured.
 - Start order users → orders → inventory → logistic → billing → notification → analytics → rfq → integration → Gateway;
@@ -111,7 +112,9 @@ service's own `V1…`. On a database that already has service migrations applied
 | :-- | :-- | :-- |
 | Errors | `DomainException(code, httpStatus, detail)` + `NotFoundException`, `ConflictException`, `ValidationException` (422), `ForbiddenException`; `ProblemDetailAdvice` renders RFC 9457 with `code`, `errors[{field,code,message}]`, `correlationId` (Bean Validation → 400 `VALIDATION_FAILED`, `@PreAuthorize` denial → 401/403, unknown → 500 `INTERNAL_ERROR`) | `nexlify.web.enabled` |
 | Request context | `CorrelationIdFilter` (`X-Correlation-Id` → MDC `correlationId` → response header); `TenantContext.current()/require()/requireCompanyId()`; `TenantGuard.requireSameTenant(ownerCompanyId)` / `requireOwned(...)` / `requireEitherSide(...)` (foreign tenant → 404), `requireCapability("SELL")` (403) | `nexlify.web.enabled` |
-| Security | `GatewayHeadersAuthenticationFilter` is added to every `SecurityFilterChain` via a `Customizer<HttpSecurity>` bean: `X-User-Id`, `X-Tenant-Id`, `X-User-Roles` (→ `ROLE_*`), `X-Company-Capabilities` become an `Authentication` whose principal is `CurrentUser`; `@EnableMethodSecurity` is on, so `@PreAuthorize("hasRole('PURCHASER')")` works. If `NEXLIFY_INTERNAL_SECRET` (or `nexlify.security.internal-secret`) is set, headers are trusted only with a matching `X-Internal-Auth`. The gateway is the trust boundary and must strip these headers from external requests. | `nexlify.security.enabled` |
+| Security (ADR-005) | Every `SecurityFilterChain` becomes an OAuth2 **resource server** (a `Customizer<HttpSecurity>` bean adds `oauth2ResourceServer(jwt)`): signature via Keycloak JWKS, `iss`/`exp` checked, identity **only from claims** → `GatewayAuthenticationToken` with a `CurrentUser(userId, companyId, roles, capabilities, email)` principal and `ROLE_*` authorities; `@EnableMethodSecurity` is on. Bad/forged/expired/wrong-issuer token → 401 `UNAUTHENTICATED`. `X-User-*` headers mean nothing. Same `JwtDecoder` bean for non-HTTP entry points (STOMP). Config: `nexlify.security.jwt.jwk-set-uri` / `.issuer` (env `NEXLIFY_SECURITY_JWT_JWK_SET_URI` / `NEXLIFY_SECURITY_JWT_ISSUER`, defaults = dev Keycloak `localhost:9090`) | `nexlify.security.enabled` |
+| Service-to-service HTTP | `InternalRestClients.forService(url)` / `builder()`: inside a request the caller's JWT is forwarded; outside a request (consumers, schedulers) the cached client-credentials token of `nexlify-internal` (role `SYSTEM_INTERNAL`); an anonymous request sends no token. `forServiceAsSystem(url)` / `systemBuilder()` always use the system token (e.g. with `X-Acting-Company-Id`). Config `nexlify.internal.client-id` (`nexlify-internal`), `client-secret` (env `NEXLIFY_INTERNAL_CLIENT_SECRET`), `token-uri` (env `NEXLIFY_INTERNAL_TOKEN_URI`), timeouts `nexlify.http.internal.*` | — |
+| Test fixtures | `testImplementation testFixtures('com.marianciuc.nexifly:platform-commons')`: `TestJwts.bearer(userId, companyId, "ROLE_A,ROLE_B", "BUY")` (drop-in for the old identity headers), `TestJwts.system()`, `TestJwts.builder()…expired()/signedWithForeignKey()/issuer(…)/without("user_id")`, `TestJwts.authentication(…)` for unit tests; a test `JwtDecoder` for the fixed test key is auto-configured when no `nexlify.security.jwt.jwk-set-uri` is set | — |
 | Outbox | `OutboxWriter.write(aggregateType, aggregateId, topic, eventType, payload)` inside the business transaction; `OutboxRelay` publishes envelope v1 JSON (`eventId, eventType, eventVersion, occurredAt, producer, aggregateType, aggregateId, correlationId, causationId, tenantId, payload`) with its own String/String producer, every 500 ms under ShedLock `outbox-relay`, in write order | `nexlify.messaging.enabled`, `nexlify.outbox.relay.enabled`, `nexlify.outbox.{batch-size,max-attempts,send-timeout}` |
 | Idempotent consumer | `IdempotentConsumer.runOnce(eventId, consumerGroup, () -> …)`: marker in `processed_events` + handler in one transaction; duplicate → no-op | `nexlify.messaging.enabled` |
 | Idempotency-Key (HTTP) | `IdempotencyKeyFilter` replays the stored response for a repeated `Idempotency-Key` per user+method+path (409 while in flight, 422 on a different body). Store: Redis when a `StringRedisTemplate` exists, else `JdbcIdempotencyStore` (table `idempotency_keys`, created lazily on the first request, i.e. after Flyway — no `baseline-version` tricks needed) | `nexlify.idempotency.enabled` |
@@ -122,41 +125,49 @@ Tables used by commons are accessed with unqualified names, so the connection mu
 
 ## Identity, gateway auth and demo logins (identity lane)
 
-### Phantom Token flow
-1. `POST /api/v1/auth/login` `{email, password}` (or `POST /api/v1/auth/exchange-code` `{code, redirectUri}` for Keycloak SSO)
-   → `{access_token: "opq_acc_…", refresh_token: "opq_ref_…", expires_in: 900, token_type, user:{id, email, firstName,
-   lastName, companyId, companyName, roles[], companyCapabilities[], securityScopes[]}}`.
-2. users stores the session in Redis: `opaque:access:<token>` (JSON identity, TTL 15 min), `opaque:refresh:<token>`
-   (TTL 24 h, rotated on every `POST /auth/refresh {refresh_token}`), `opaque:user:<userId>` (set of the user's sessions).
-3. The gateway (`:8090`) **strips** every client `X-User-*`, `X-Tenant-Id`, `X-Company-Capabilities`, `X-Internal-Auth`,
-   `X-Environment` header, resolves the Bearer token in Redis and injects `X-User-Id`, `X-Tenant-Id`, `X-User-Roles`,
-   `X-Company-Capabilities`, `X-User-Email`, `X-Correlation-Id` (UUID) and the HMAC `X-Internal-Auth`.
-   JWTs and unknown tokens on protected paths → 401 ProblemDetail (`AUTH_TOKEN_MISSING|AUTH_TOKEN_INVALID|AUTH_SESSION_EXPIRED`).
-4. Public (no token): `POST /auth/login|refresh|exchange-code`, `/auth/logout`, `/auth/invitations/**`,
+### Phantom Token flow (ADR-005)
+1. `POST /api/v1/auth/exchange-code` `{code, redirectUri, codeVerifier}` (Keycloak SSO, Authorization Code + PKCE) or,
+   only with `nexlify.auth.password-login.enabled=true` (profiles `local`, `test`; else 404
+   `AUTH_PASSWORD_LOGIN_DISABLED`), `POST /api/v1/auth/login` `{email, password}` (Keycloak direct grant)
+   → `{access_token: "opq_acc_…", refresh_token: "opq_ref_…", expires_in: ≤300, token_type, user:{…}}`.
+2. users verifies the Keycloak access JWT (its own `JwtDecoder`), checks that the claims carry the DB identity (else it
+   syncs Keycloak and refreshes once, else 503 `AUTH_IDENTITY_SYNC_FAILED`) and stores the session in Redis:
+   `opaque:access:<token>` (JSON incl. `keycloakJwt`, `keycloakSessionId`; TTL = min(5 min, JWT `exp`)),
+   `opaque:refresh:<token>` (30 min, holds the Keycloak refresh token), `opaque:user:<userId>` (session set).
+   `POST /auth/refresh {refresh_token}` rotates both opaque tokens **and** the Keycloak tokens (realm
+   `revokeRefreshToken=true`); a reused refresh token → 401 `AUTH_REFRESH_INVALID`.
+3. The gateway (`:8090`) **strips** the client's `Authorization` and every `X-User-*`, `X-Tenant-Id`,
+   `X-Company-Capabilities`, `X-Internal-Auth`, `X-Environment`, `X-Acting-Company-Id`, `X-Auth-Token-Type` header,
+   resolves the opaque token in Redis and forwards `Authorization: Bearer <session JWT>` + `X-Correlation-Id`.
+   Client JWTs and unknown tokens on protected paths → 401 ProblemDetail (`AUTH_TOKEN_MISSING|AUTH_TOKEN_INVALID|AUTH_SESSION_EXPIRED`).
+4. Every service (users included) is a resource server (platform-commons): `user_id`, `company_id`,
+   `capabilities`, `realm_access.roles`, `email` claims → `CurrentUser`; `@PreAuthorize` + `TenantGuard` unchanged.
+5. Public (no token): `POST /auth/login|refresh|exchange-code`, `/auth/logout` (with a valid session the gateway
+   forwards its JWT, users revokes the session by the JWT's `sid`), `/auth/invitations/**`,
    `GET /companies/validate-tax-id`, `POST /companies/register`, `POST /billing/webhooks/**`, `/ws/**`, `/actuator/health`.
-   Only `health` is exposed from actuator. CORS: `http://localhost:3000` (and `:5173`).
-5. WebSocket: `ws://localhost:8090/ws/connect` → notification. The browser cannot send headers on the handshake, so
-   notification must validate `Authorization: Bearer opq_acc_…` from the STOMP CONNECT frame by reading
-   `opaque:access:<token>` from Redis (JSON fields `userId, companyId, roles, companyCapabilities, email`).
+   CORS: `http://localhost:3000` (and `:5173`).
+6. WebSocket: `ws://localhost:8090/ws/connect` → notification. The STOMP CONNECT frame carries the opaque token;
+   notification reads `opaque:access:<token>` and authenticates the `keycloakJwt` of that session with the commons
+   `JwtDecoder` (never from the session's identity fields).
 
-### Gateway → service trust (`NEXLIFY_INTERNAL_SECRET`)
-- `X-Internal-Auth = v1.<epochSeconds>.<base64url(HMAC-SHA256(secret, userId|tenantId|roles|capabilities|epochSeconds))>`,
-  verified by platform-commons with ±60 s skew. Set the **same** `NEXLIFY_INTERNAL_SECRET` on the gateway and every service.
-- Fail closed: the gateway refuses to start without a secret; a service without a secret refuses to start unless
-  `nexlify.security.allow-insecure-dev=true`, which platform-commons switches on automatically only for profiles
-  `local`/`test` and Spring Boot tests (loud WARN; unsigned headers are then trusted). Gateway profile `local` uses the
-  dev secret `nexlify-dev-internal-secret` unless the env var is set.
-- Service-to-service HTTP: inject `com.marianciuc.nexifly.commons.http.InternalRestClients` and call
-  `clients.forService(baseUrl)` (or `clients.builder()`). Inside a request it propagates and re-signs the caller's
-  identity + correlation id; outside a request (schedulers, consumers) it uses the system identity
-  `00000000-0000-0000-0000-00000000000b` / role `SYSTEM_INTERNAL`. Timeouts: `nexlify.http.internal.connect-timeout` (2 s),
-  `read-timeout` (5 s). Never set `X-User-*`/`X-Internal-Auth` by hand.
+### Keycloak (`Configuration/keycloak/realm-export.json`)
+- User profile declares `nexlify_user_id`, `company_id`, `company_capabilities` (admin-only); `application-client`
+  maps them to `user_id`, `company_id`, `capabilities` plus `realm_access.roles` and `email`. Access token 5 min, SSO
+  idle (= Keycloak refresh) 30 min.
+- users is the source of truth: `KeycloakSync` writes attributes, realm roles and the enabled flag through the admin
+  API (service account of `application-client`: realm-management `manage-users`, `view-users`, `query-users`,
+  `view-realm`) on every `UserInvited`, `UserRolesChanged`, `CompanyVerified|Blocked|Unblocked` (consumer group
+  `users-keycloak-sync` on `user-events`; failures are retried 1/2/4 s and parked in `user-events.DLT` with an ERROR
+  log), synchronously with the password on invitation acceptance, and as self-healing at login/refresh.
+- `nexlify-internal`: confidential client, service account with realm role `SYSTEM_INTERNAL`, hard-coded claims
+  `user_id=00000000-0000-0000-0000-00000000000b`, `company_id=00000000-0000-0000-0000-000000000001`. Dev secret
+  `nexlify-internal-dev-secret` (set `NEXLIFY_INTERNAL_CLIENT_SECRET` in every service; `dev-up.sh` does it).
+- Seeded users = the users seed (same ids, companies, roles, effective capabilities; password `Demo1234!`).
+  The realm is imported only into an empty Keycloak: see "Keycloak re-import" above.
+- k8s: Keycloak must run with `KC_HOSTNAME` so `iss` equals the public issuer; services fetch JWKS over the internal URL.
 
 ```bash
-# run locally (same secret for gateway and services)
-export NEXLIFY_INTERNAL_SECRET=nexlify-dev-internal-secret
-cd backend/users   && SPRING_PROFILES_ACTIVE=local ./gradlew bootRun     # :8081, applies db/seed
-cd backend/Gateway && SPRING_PROFILES_ACTIVE=local ./gradlew bootRun     # :8090
+backend/scripts/dev-up.sh users Gateway
 curl -s -X POST localhost:8090/api/v1/auth/login -H 'Content-Type: application/json' \
      -d '{"email":"purchaser@baltyk.pl","password":"Demo1234!"}'
 ```
@@ -197,9 +208,9 @@ NIPs: see "Canonical demo identity" below.
 Invitation demo (SCR-008): `http://localhost:3000/auth/set-password?token=demo-invite-baltyk`.
 Frontend fixtures use their own ids/NIPs (e.g. "Hurtownia Bracia Nowak" `5261042837`, which fails the NIP checksum);
 the seed keeps the names but uses the ids and valid NIPs above.
-Keycloak SSO: `Configuration/keycloak/realm-export.json` holds the canonical roles and the same users/passwords; it is
-imported only into an empty Keycloak (`docker compose … rm -sf keycloak` + drop the `keycloak` DB to re-import).
-SSO logins are mapped to local accounts by e-mail.
+Keycloak: `Configuration/keycloak/realm-export.json` holds the canonical roles and the same users/passwords/attributes;
+it is imported only into an empty Keycloak (see "Keycloak re-import"). Keycloak logins are mapped to local accounts by
+e-mail, Keycloak verifies the password.
 
 ### Canonical demo identity (seed data, F-41)
 

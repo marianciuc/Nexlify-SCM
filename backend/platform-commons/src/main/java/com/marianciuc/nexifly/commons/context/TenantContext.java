@@ -33,7 +33,7 @@ public final class TenantContext {
     public static UUID requireCompanyId() {
         UUID companyId = require().companyId();
         if (companyId == null) {
-            throw new DomainException(ErrorCodes.AUTH_REQUIRED, HttpStatus.UNAUTHORIZED, "Tenant (X-Tenant-Id) required");
+            throw new DomainException(ErrorCodes.AUTH_REQUIRED, HttpStatus.UNAUTHORIZED, "Tenant (JWT claim company_id) required");
         }
         return companyId;
     }

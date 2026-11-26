@@ -1,9 +1,7 @@
 package com.marianciuc.nexifly.gateway.filters;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.marianciuc.nexifly.gateway.config.GatewaySecurityProperties;
 import com.marianciuc.nexifly.gateway.domain.SessionData;
-import com.marianciuc.nexifly.gateway.security.InternalAuthSigner;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
@@ -21,22 +19,24 @@ import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 import java.nio.charset.StandardCharsets;
-import java.time.Clock;
+import java.util.Locale;
 import java.util.List;
 import java.util.Optional;
 
 /**
- * Phantom Token edge filter (vault 31 §2/§4, WP-03).
+ * Phantom Token edge filter (vault 31 §2/§4, ADR-005).
  * <ol>
  *   <li>Always strips client-supplied identity headers ({@code X-User-*}, {@code X-Tenant-Id},
- *       {@code X-Company-Capabilities}, {@code X-Internal-Auth}, …) — the client value is never trusted.</li>
- *   <li>Resolves {@code Authorization: Bearer opq_acc_…} in Redis ({@code opaque:access:<token>}, written by users) and
- *       injects {@code X-User-Id}, {@code X-Tenant-Id}, {@code X-User-Roles}, {@code X-Company-Capabilities},
- *       {@code X-User-Email} plus the HMAC {@code X-Internal-Auth} ({@link InternalAuthSigner}).</li>
- *   <li>Protected {@code /api/**} paths without a valid opaque token → 401 ProblemDetail. JWTs ({@code eyJ…}) are
- *       rejected (the old unverified {@code passThroughJwt} branch is gone).</li>
- *   <li>Public paths (login, refresh, code exchange, invitations, NIP lookup, registration, Stripe webhooks, /ws) pass
- *       without a token; when a valid token is present the identity is still injected (e.g. logout).</li>
+ *       {@code X-Company-Capabilities}, {@code X-Internal-Auth}, {@code X-Environment}, {@code X-Acting-Company-Id},
+ *       {@code X-Auth-Token-Type}) and the client's {@code Authorization} header — nothing the client asserts about
+ *       its identity reaches a service.</li>
+ *   <li>Resolves {@code Authorization: Bearer opq_acc_…} in Redis ({@code opaque:access:<token>}, written by users)
+ *       and forwards {@code Authorization: Bearer <Keycloak access JWT>} of that session plus
+ *       {@code X-Correlation-Id}. Services verify the JWT themselves (JWKS, {@code iss}, {@code exp}); no HMAC.</li>
+ *   <li>Protected {@code /api/**} paths without a valid opaque token → 401 ProblemDetail. Client JWTs
+ *       ({@code eyJ…}) are rejected: the SPA only ever holds opaque tokens.</li>
+ *   <li>Public paths (login, refresh, code exchange, logout, invitations, NIP lookup, registration, Stripe webhooks,
+ *       /ws) pass without a token; when a valid token is present the session JWT is still forwarded (logout).</li>
  * </ol>
  */
 @Component
@@ -46,10 +46,11 @@ public class OpaqueTokenGlobalFilter implements GlobalFilter, Ordered {
     public static final String ACCESS_TOKEN_PREFIX = "opq_acc_";
     public static final String REDIS_ACCESS_PREFIX = "opaque:access:";
 
-    /** Headers only the gateway may set. */
+    /** Client headers that are never forwarded (plus every {@code X-User-*} header and {@code Authorization}). */
     static final List<String> STRIPPED_HEADERS = List.of(
             "X-User-Id", "X-Tenant-Id", "X-User-Roles", "X-Company-Capabilities", "X-User-Email",
             "X-Internal-Auth", "X-Environment", "X-Auth-Token-Type", "X-Acting-Company-Id");
+    private static final String USER_HEADER_PREFIX = "x-user-";
 
     private record PublicRoute(HttpMethod method, String path, boolean prefix) {
         boolean matches(HttpMethod m, String p) {
@@ -68,14 +69,10 @@ public class OpaqueTokenGlobalFilter implements GlobalFilter, Ordered {
             new PublicRoute(HttpMethod.POST, "/api/v1/billing/webhooks/", true));
 
     private final ReactiveStringRedisTemplate redis;
-    private final GatewaySecurityProperties props;
-    private final Clock clock;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public OpaqueTokenGlobalFilter(ReactiveStringRedisTemplate redis, GatewaySecurityProperties props, Clock clock) {
+    public OpaqueTokenGlobalFilter(ReactiveStringRedisTemplate redis) {
         this.redis = redis;
-        this.props = props;
-        this.clock = clock;
     }
 
     @Override
@@ -85,7 +82,7 @@ public class OpaqueTokenGlobalFilter implements GlobalFilter, Ordered {
         boolean api = path.startsWith("/api/");
         boolean isPublic = !api || isPublic(request.getMethod(), path);
 
-        ServerHttpRequest stripped = request.mutate().headers(h -> STRIPPED_HEADERS.forEach(h::remove)).build();
+        ServerHttpRequest stripped = request.mutate().headers(OpaqueTokenGlobalFilter::strip).build();
         ServerWebExchange sanitized = exchange.mutate().request(stripped).build();
 
         Optional<String> token = bearer(request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION));
@@ -130,32 +127,32 @@ public class OpaqueTokenGlobalFilter implements GlobalFilter, Ordered {
         }
     }
 
+    /** Removes every client identity header and the client's Authorization (the opaque token stays at the edge). */
+    static void strip(HttpHeaders headers) {
+        STRIPPED_HEADERS.forEach(headers::remove);
+        headers.remove(HttpHeaders.AUTHORIZATION);
+        List<String> userHeaders = headers.headerNames().stream()
+                .filter(n -> n.toLowerCase(Locale.ROOT).startsWith(USER_HEADER_PREFIX))
+                .toList();
+        userHeaders.forEach(headers::remove);
+    }
+
+    /** Phantom Token: the session's Keycloak access JWT replaces the opaque token. */
     private ServerWebExchange withIdentity(ServerWebExchange exchange, SessionData s) {
-        String userId = s.userId().toString();
-        String tenantId = s.companyId() == null ? "" : s.companyId().toString();
-        String roles = String.join(",", s.roles());
-        String caps = String.join(",", s.companyCapabilities());
-        String signature = InternalAuthSigner.sign(props.internalSecret(), userId, tenantId, roles, caps,
-                clock.instant().getEpochSecond());
-        ServerHttpRequest req = exchange.getRequest().mutate().headers(h -> {
-            h.set("X-User-Id", userId);
-            if (!tenantId.isEmpty()) {
-                h.set("X-Tenant-Id", tenantId);
-            }
-            h.set("X-User-Roles", roles);
-            h.set("X-Company-Capabilities", caps);
-            if (s.email() != null) {
-                h.set("X-User-Email", s.email());
-            }
-            h.set("X-Internal-Auth", signature);
-        }).build();
+        ServerHttpRequest req = exchange.getRequest().mutate()
+                .headers(h -> h.setBearerAuth(s.keycloakJwt()))
+                .build();
         return exchange.mutate().request(req).build();
     }
 
     private Optional<SessionData> parse(String payload) {
         try {
             SessionData s = objectMapper.readValue(payload, SessionData.class);
-            return s.userId() == null ? Optional.empty() : Optional.of(s);
+            if (s.userId() == null || s.keycloakJwt() == null || s.keycloakJwt().isBlank()) {
+                // sessions issued before ADR-005 carry no JWT: treat as expired, the client logs in again
+                return Optional.empty();
+            }
+            return Optional.of(s);
         } catch (Exception e) {
             log.warn("Malformed session payload: {}", e.getMessage());
             return Optional.empty();

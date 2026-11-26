@@ -14,11 +14,9 @@ public class RateLimiterConfig {
     @Bean
     @Primary
     public KeyResolver tenantKeyResolver() {
+        // Keyed by the opaque token (a session), else the client IP. Never by client-sent identity headers such as
+        // X-Tenant-Id: the client controls them and could rotate them to escape the limit.
         return exchange -> {
-            String tenantId = exchange.getRequest().getHeaders().getFirst("X-Tenant-Id");
-            if (tenantId != null && !tenantId.isBlank()) {
-                return Mono.just(tenantId);
-            }
             String authHeader = exchange.getRequest().getHeaders().getFirst("Authorization");
             if (authHeader != null && authHeader.startsWith("Bearer opq_acc_")) {
                 return Mono.just(authHeader.substring(7));

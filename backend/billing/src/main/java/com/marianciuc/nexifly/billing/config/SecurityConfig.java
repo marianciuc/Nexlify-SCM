@@ -14,7 +14,7 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.firewall.StrictHttpFirewall;
 
 /**
- * Stateless; identity comes from gateway headers (platform-commons filter). The Stripe webhook is public and
+ * Stateless OAuth2 resource server (ADR-005, added by platform-commons): identity only from the Keycloak JWT claims. The Stripe webhook is public and
  * authenticated by its signature only (vault 11 §9).
  *
  * <p>Invoice ids on the wire are the human numbers ({@code FV/2026/11/00127}); the frontend sends them

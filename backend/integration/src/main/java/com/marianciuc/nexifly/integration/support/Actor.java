@@ -2,10 +2,7 @@ package com.marianciuc.nexifly.integration.support;
 
 import com.marianciuc.nexifly.commons.context.CurrentUser;
 import com.marianciuc.nexifly.commons.context.TenantContext;
-import jakarta.servlet.http.HttpServletRequest;
 import java.util.UUID;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 /** Caller helpers on top of commons {@link TenantContext}. */
 public final class Actor {
@@ -21,20 +18,12 @@ public final class Actor {
         return TenantContext.require();
     }
 
-    /** Display name for audit columns: gateway-injected e-mail when present, else the user id. */
+    /** Display name for audit columns: the e-mail claim of the caller's JWT when present, else the user id. */
     public static String displayName() {
-        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
-            HttpServletRequest request = attrs.getRequest();
-            String name = request.getHeader("X-User-Name");
-            if (name != null && !name.isBlank()) {
-                return name.trim();
-            }
-            String email = request.getHeader("X-User-Email");
-            if (email != null && !email.isBlank()) {
-                return email.trim();
-            }
+        CurrentUser user = TenantContext.current().orElse(null);
+        if (user == null || user.userId() == null) {
+            return "system";
         }
-        UUID userId = TenantContext.current().map(CurrentUser::userId).orElse(null);
-        return userId == null ? "system" : userId.toString();
+        return user.email() != null && !user.email().isBlank() ? user.email().trim() : user.userId().toString();
     }
 }

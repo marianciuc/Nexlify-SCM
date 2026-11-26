@@ -27,9 +27,8 @@ Allocations drive `CreateShipments.pickups[]` (grouped by `warehouseId`) — ple
 ## Synchronous pricing call (orders → inventory, REST, used by checkout/quote)
 
 orders prices every line on the server (note 08 I2 / note 35). It calls
-`GET {INVENTORY_SERVICE_URL:http://localhost:8083}/api/v1/catalog/offers?ids=<offerId>,<offerId>` with the internal identity headers
-`X-User-Id: 00000000-0000-0000-0000-000000000000`, `X-Tenant-Id: <buyer company id>`, `X-User-Roles: SYSTEM_INTERNAL`,
-`X-Company-Capabilities: BUY`, `X-Correlation-Id`, and `X-Internal-Auth: $NEXLIFY_INTERNAL_SECRET` when set (timeout 2 s).
+`GET {INVENTORY_SERVICE_URL:http://localhost:8083}/api/v1/catalog/offers?ids=<offerId>,<offerId>` with a bearer JWT (ADR-005): the buyer's JWT inside the checkout request, else the `nexlify-internal`
+client-credentials token (`SYSTEM_INTERNAL`), plus `X-Correlation-Id` (timeout 2 s).
 Expected response: array of `catalog/offers-types.ts:ProductOffer` (`id, masterProductId, seller{id,name,city,nip,score}, status, tiers[{minQty, unitPrice}], priceSource, moq, step, stock, unit, deliveryFrom, weightKg`).
 **Optional extra fields orders reads when present** (please add them, they are compatible): `productName`, `gtin`, `vatRate` (default 23),
 `commissionRatePct` (default 3), `unitCostEstimate` (decimal string), `warehouseId` (suggested pickup warehouse).

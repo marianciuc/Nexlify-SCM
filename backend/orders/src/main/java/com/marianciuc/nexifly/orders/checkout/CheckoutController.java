@@ -44,11 +44,10 @@ public class CheckoutController {
     @PostMapping
     @PreAuthorize(Roles.BUYER)
     public ResponseEntity<Views.PlaceOrdersResult> place(@RequestBody CheckoutService.PlaceOrdersRequest body,
-            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestHeader(value = "X-User-Email", required = false) String email) {
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
         CurrentUser user = TenantContext.require();
         TenantContext.requireCompanyId();
-        CheckoutService.PlaceResult r = checkout.place(user, body, idempotencyKey, placedBy(user, email));
+        CheckoutService.PlaceResult r = checkout.place(user, body, idempotencyKey, placedBy(user, user.email()));
         return ResponseEntity.status(r.created() ? HttpStatus.CREATED : HttpStatus.OK).body(r.body());
     }
 

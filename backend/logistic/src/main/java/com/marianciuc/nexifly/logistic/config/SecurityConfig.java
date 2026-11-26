@@ -10,7 +10,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
 /**
- * Stateless chain; identity comes from the gateway headers (platform-commons filter is added through its
+ * Stateless chain; identity comes from the verified Keycloak JWT (platform-commons resource server is added through its
  * {@code Customizer<HttpSecurity>}). Fine-grained rules are {@code @PreAuthorize} on the controllers.
  */
 @Configuration

@@ -1,7 +1,10 @@
 package com.marianciuc.nexifly.users.company;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
+
+import com.marianciuc.nexifly.users.company.dto.CompanyDtos.CompanyAddress;
 
 import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.users.domain.Company;
@@ -14,7 +17,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Service-to-service read of invoice requisites (vault 11 §4.1, used by billing). Callers: a signed system identity
+ * Service-to-service read of invoice requisites (vault 11 §4.1, used by billing). Callers: a verified system token
  * with role {@code SYSTEM_INTERNAL}, platform staff, or the company itself.
  */
 @RestController
@@ -28,15 +31,33 @@ public class InternalCompanyController {
                                  boolean blocked) {
     }
 
-    private final CompanyRepository companies;
+    private static final String READERS =
+            "hasAnyRole('SYSTEM_INTERNAL','PLATFORM_ADMIN','FINANCE_OFFICER','VERIFICATION_OFFICER','PLATFORM_MODERATOR')"
+                    + " or (isAuthenticated() and principal.companyId() == #companyId)";
 
-    public InternalCompanyController(CompanyRepository companies) {
+    private final CompanyRepository companies;
+    private final LocationService locations;
+
+    public InternalCompanyController(CompanyRepository companies, LocationService locations) {
         this.companies = companies;
+        this.locations = locations;
+    }
+
+    /**
+     * Delivery locations of a company by id, for service-to-service callers that act for a company other than their
+     * own token's tenant (orders ERP import, RFQ award outside the buyer request). Same shape as
+     * {@code GET /companies/me/locations}.
+     */
+    @GetMapping("/api/v1/companies/{companyId}/locations")
+    @PreAuthorize(READERS)
+    @Transactional(readOnly = true)
+    public List<CompanyAddress> locations(@PathVariable UUID companyId) {
+        companies.findById(companyId).orElseThrow(() -> new NotFoundException("COMPANY_NOT_FOUND", "Company not found"));
+        return locations.list(companyId);
     }
 
     @GetMapping("/api/v1/companies/{companyId}/billing-profile")
-    @PreAuthorize("hasAnyRole('SYSTEM_INTERNAL','PLATFORM_ADMIN','FINANCE_OFFICER','VERIFICATION_OFFICER','PLATFORM_MODERATOR')"
-            + " or (isAuthenticated() and principal.companyId() == #companyId)")
+    @PreAuthorize(READERS)
     @Transactional(readOnly = true)
     public BillingProfile billingProfile(@PathVariable UUID companyId) {
         Company c = companies.findById(companyId)

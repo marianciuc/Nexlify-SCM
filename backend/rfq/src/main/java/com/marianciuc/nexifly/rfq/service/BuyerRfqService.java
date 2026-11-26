@@ -75,7 +75,7 @@ public class BuyerRfqService {
     static final String LEGACY_LOCATION = "loc-main";
 
     /**
-     * The buyer's real default delivery location: users {@code /companies/me/locations} (kind DEFAULT), else the
+     * The buyer's real default delivery location: users {@code /companies/{id}/locations} (kind DEFAULT), else the
      * location projected for the company; none → 422 {@code RFQ_DELIVERY_LOCATION_MISSING}.
      */
     String defaultLocation(UUID buyer) {

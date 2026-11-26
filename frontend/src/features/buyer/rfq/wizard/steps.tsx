@@ -23,7 +23,8 @@ import {
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { DELIVERY_LOCATIONS } from '@/api/orders/purchase-fixtures';
+import { useDeliveryLocationsQuery } from '@/api/orders/purchase-queries';
+import type { DeliveryLocation } from '@/api/orders/purchase-types';
 import {
   MIN_SELLER_RELIABILITY,
   rfqReach,
@@ -79,6 +80,16 @@ import {
 import { cn } from '@/lib/utils';
 
 import { shortLineName } from '../shared';
+
+/** The buyer's default delivery location (first of `/companies/me/locations`, as the RFQ service uses); undefined while loading. */
+const useDefaultDeliveryLocation = (): DeliveryLocation | undefined => useDeliveryLocationsQuery().data?.[0];
+/** Address without the "ul." prefix; the city is appended unless the address already ends with it. */
+const locationLabel = (location: DeliveryLocation | undefined) => {
+  if (!location) return EMPTY_VALUE;
+  const street = location.address.replace(/^ul\.\s*/, '');
+  const city = location.city.replace(/^\d{2}-\d{3}\s*/, '');
+  return !city || street.endsWith(city) ? street : `${street}, ${city}`;
+};
 
 export type WizardDraft = SaveRfqDraftPayload & { number?: string; deliveryBy?: string | null };
 
@@ -200,7 +211,7 @@ export function LinesStep({
   onRemove: (line: BuyerRfqLine) => void;
 }) {
   const { t } = useTranslation();
-  const location = DELIVERY_LOCATIONS[0]!;
+  const location = useDefaultDeliveryLocation();
   const descriptive = draft.lines.filter((l) => l.source === 'DESCRIPTIVE');
 
   const columns = React.useMemo<DataTableColumn<BuyerRfqLine>[]>(
@@ -305,8 +316,8 @@ export function LinesStep({
       <Section
         title={t('buyer.rfq.lines.title', { count: draft.lines.length })}
         description={t('buyer.rfq.lines.delivery', {
-          name: location.name,
-          address: `${location.address}, ${location.city}`,
+          name: location?.name ?? EMPTY_VALUE,
+          address: locationLabel(location),
           date: draft.deliveryBy ? formatDate(draft.deliveryBy) : EMPTY_VALUE,
         })}
         actions={<div className='hidden flex-wrap items-center justify-end gap-2 md:flex'>{addButtons}</div>}
@@ -573,18 +584,22 @@ export function SellersStep({
 // ------------------------------------------------------------------------------------------ step 4
 
 /** Warnings shown before publication (82 SCR-117: line without a target price, descriptive lines). */
-export function summaryWarnings(draft: WizardDraft, t: (key: string, options?: Record<string, unknown>) => string): string[] {
+export function summaryWarnings(
+  draft: WizardDraft,
+  t: (key: string, options?: Record<string, unknown>) => string,
+  location?: DeliveryLocation,
+): string[] {
   return [
     ...draft.lines.filter((l) => l.source === 'DESCRIPTIVE').map((l) => t('buyer.rfq.summary.warnings.descriptive', { name: l.name })),
     ...draft.lines.filter((l) => !l.targetPrice).map((l) => t('buyer.rfq.summary.warnings.noTarget', { name: l.name })),
-    ...(DELIVERY_LOCATIONS[0]!.hasGeo ? [] : [t('buyer.rfq.summary.warnings.noGeo')]),
+    ...(!location || location.hasGeo ? [] : [t('buyer.rfq.summary.warnings.noGeo')]),
   ];
 }
 
 /** SCR-117 Nowe zapytanie — podsumowanie (main column). X: 403 COMPANY_NOT_VERIFIED (banner above). */
 export function SummaryStep({ draft }: { draft: WizardDraft }) {
   const { t } = useTranslation();
-  const warnings = summaryWarnings(draft, t);
+  const warnings = summaryWarnings(draft, t, useDefaultDeliveryLocation());
   const columns = React.useMemo<DataTableColumn<BuyerRfqLine>[]>(
     () => [
       {
@@ -635,7 +650,7 @@ export function SummaryStep({ draft }: { draft: WizardDraft }) {
 export function SummaryAside({ draft }: { draft: WizardDraft }) {
   const { t } = useTranslation();
   const { params } = draft;
-  const location = DELIVERY_LOCATIONS[0]!;
+  const location = useDefaultDeliveryLocation();
   const yesNo = (value: boolean) => t(value ? 'buyer.rfq.common.yes' : 'buyer.rfq.common.no');
   const reach = rfqReach(params.scope, draft.lines, draft.invitedSellerIds);
   return (
@@ -663,7 +678,7 @@ export function SummaryAside({ draft }: { draft: WizardDraft }) {
               { label: t('buyer.rfq.summary.params.substitutes'), value: params.substitutesAllowed ? t('buyer.rfq.summary.params.substitutesYes') : yesNo(false) },
               { label: t('buyer.rfq.summary.params.award'), value: t(params.awardPerLine ? 'buyer.rfq.summary.params.perLine' : 'buyer.rfq.summary.params.whole') },
               ...(params.earlyAward ? [{ label: t('buyer.rfq.summary.params.early'), value: yesNo(true) }] : []),
-              { label: t('buyer.rfq.summary.params.address'), value: `${location.address.replace(/^ul\.\s*/, '')}, ${location.city.replace(/^\d{2}-\d{3}\s*/, '')}` },
+              { label: t('buyer.rfq.summary.params.address'), value: locationLabel(location) },
             ]}
           />
         </div>

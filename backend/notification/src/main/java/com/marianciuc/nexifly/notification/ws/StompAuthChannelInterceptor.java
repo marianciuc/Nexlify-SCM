@@ -17,7 +17,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 
 /**
- * STOMP security (note 12 §3, §8, F-08): CONNECT needs a valid opaque token (or a gateway-signed handshake identity),
+ * STOMP security (note 12 §3, §8, F-08): CONNECT needs a valid opaque token (resolved to the session JWT and verified, or a JWT-verified handshake identity),
  * otherwise the frame is rejected and the client receives STOMP ERROR; SUBSCRIBE only to {@code /user/**}
  * (per-user destinations — no broadcast topics); SEND to the application is not offered.
  */

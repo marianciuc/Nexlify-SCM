@@ -7,42 +7,58 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 /**
- * Factory for service-to-service {@link RestClient}s: {@link InternalAuthInterceptor} (identity + signature +
- * correlation id) and the {@code nexlify.http.internal.*} timeouts. Starts from Boot's {@code RestClient.Builder}
- * when the service has one (message converters, observation), else {@link RestClient#builder()}.
+ * Factory for service-to-service {@link RestClient}s: bearer token + correlation id ({@link InternalAuthInterceptor})
+ * and the {@code nexlify.http.internal.*} timeouts. Starts from Boot's {@code RestClient.Builder} when the service
+ * has one (message converters, observation), else {@link RestClient#builder()}.
  *
  * <pre>{@code
- * RestClient inventory = internalRestClients.forService("http://inventory:8080");
- * StockDto stock = inventory.get().uri("/api/v1/stock/{sku}", sku).retrieve().body(StockDto.class);
+ * RestClient inventory = internalRestClients.forService("http://inventory:8083");     // caller's JWT / system
+ * RestClient orders = internalRestClients.forServiceAsSystem("http://orders:8082");   // always SYSTEM_INTERNAL
  * }</pre>
  */
 public class InternalRestClients {
 
     private final Supplier<RestClient.Builder> builders;
-    private final InternalAuthInterceptor interceptor;
+    private final InternalAuthInterceptor propagating;
+    private final InternalAuthInterceptor system;
     private final InternalHttpProperties properties;
 
-    public InternalRestClients(Supplier<RestClient.Builder> builders, InternalAuthInterceptor interceptor,
+    public InternalRestClients(Supplier<RestClient.Builder> builders, InternalTokenProvider tokens,
                                InternalHttpProperties properties) {
         this.builders = builders;
-        this.interceptor = interceptor;
+        this.propagating = new InternalAuthInterceptor(tokens, InternalAuthInterceptor.Mode.PROPAGATE);
+        this.system = new InternalAuthInterceptor(tokens, InternalAuthInterceptor.Mode.SYSTEM);
         this.properties = properties;
     }
 
-    /** Ready client for {@code baseUrl}. */
+    /** Client for {@code baseUrl} that propagates the caller's JWT (system token outside a request). */
     public RestClient forService(String baseUrl) {
         return builder().baseUrl(baseUrl).build();
     }
 
-    /** Fresh builder with the interceptor and timeouts already applied, for lanes that need more customization. */
+    /** Client for {@code baseUrl} that always authenticates as the system identity ({@code SYSTEM_INTERNAL}). */
+    public RestClient forServiceAsSystem(String baseUrl) {
+        return systemBuilder().baseUrl(baseUrl).build();
+    }
+
+    /** Fresh builder (propagating mode) with timeouts applied, for lanes that need more customization. */
     public RestClient.Builder builder() {
-        HttpClient httpClient = HttpClient.newBuilder().connectTimeout(properties.connectTimeout()).build();
-        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
-        factory.setReadTimeout(properties.readTimeout());
-        return builders.get().requestFactory(factory).requestInterceptor(interceptor);
+        return base().requestInterceptor(propagating);
+    }
+
+    /** Fresh builder that always uses the system identity. */
+    public RestClient.Builder systemBuilder() {
+        return base().requestInterceptor(system);
     }
 
     public InternalAuthInterceptor interceptor() {
-        return interceptor;
+        return propagating;
+    }
+
+    private RestClient.Builder base() {
+        HttpClient httpClient = HttpClient.newBuilder().connectTimeout(properties.connectTimeout()).build();
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
+        factory.setReadTimeout(properties.readTimeout());
+        return builders.get().requestFactory(factory);
     }
 }

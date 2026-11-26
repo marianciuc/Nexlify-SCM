@@ -58,11 +58,11 @@ spec:
                 secretKeyRef:
                   name: nexlify-secrets
                   key: SVC_INVENTORY_PASSWORD
-            - name: NEXLIFY_INTERNAL_SECRET
+            - name: NEXLIFY_INTERNAL_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
                   name: nexlify-secrets
-                  key: NEXLIFY_INTERNAL_SECRET
+                  key: NEXLIFY_INTERNAL_CLIENT_SECRET
           startupProbe:
             httpGet: { path: /actuator/health/liveness, port: http }
             periodSeconds: 5

@@ -1,0 +1,5 @@
+# Profile `test`: password login (Keycloak direct grant) allowed for automated tests (ADR-022).
+nexlify:
+  auth:
+    password-login:
+      enabled: true

@@ -7,7 +7,9 @@ import java.util.UUID;
 
 /**
  * Value of {@code opaque:access:<opq_acc_…>} in Redis, written by the users service
- * ({@code users/.../auth/SessionData.java}). Only the identity fields are read here.
+ * ({@code users/.../auth/SessionData.java}, same JSON field names). The gateway needs only {@code userId} (session
+ * sanity) and {@code keycloakJwt}, the Keycloak access token it forwards downstream (Phantom Token, ADR-005); the
+ * identity fields are kept for logging.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record SessionData(
@@ -15,7 +17,8 @@ public record SessionData(
         String email,
         UUID companyId,
         List<String> roles,
-        List<String> companyCapabilities
+        List<String> companyCapabilities,
+        String keycloakJwt
 ) {
     public SessionData {
         roles = roles == null ? List.of() : roles;

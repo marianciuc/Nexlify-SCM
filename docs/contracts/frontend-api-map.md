@@ -61,13 +61,14 @@ Plus 1 STOMP endpoint + 3 topic subscriptions — §13.
 | Header | Sent when | Value |
 |---|---|---|
 | `Authorization` | always unless `auth:false` | `Bearer <accessToken>` (opaque `opq_acc_…` or a JWT) |
-| `X-Tenant-Id` | always unless `auth:false` | `userData.companyId` (from the login/exchange response `user.companyId`), else the dev env-switcher tenant |
+| `X-Tenant-Id` | always unless `auth:false` | `userData.companyId`; informational only — the gateway strips it and services take the tenant from the JWT claim `company_id` |
 | `Idempotency-Key` | every non-GET | UUID; explicit per-click key for checkout, order payment, imports |
 | `X-Environment` | only `openapi-fetch` client (auth calls) | `development` etc. |
 
-Gateway behaviour (backend fact, `Gateway/.../OpaqueTokenGlobalFilter.java`): for opaque tokens it **strips** client `X-Tenant-Id`/`X-User-Id`
-and injects `X-User-Id`, `X-Tenant-Id` (= session companyId), `X-User-Roles`, `X-User-Email`, `X-Environment` from Redis. Services must
-trust the injected headers, not the client's. Public (unauthenticated at gateway) prefixes: `/api/v1/auth/`, `/ws/`, `/api/v1/billing/webhooks`,
+Gateway behaviour (ADR-005, `Gateway/.../OpaqueTokenGlobalFilter.java`): it resolves the opaque token in Redis, **strips** the client's
+`Authorization`, `X-User-*`, `X-Tenant-Id`, `X-Company-Capabilities`, `X-Acting-Company-Id`, `X-Environment`, and forwards
+`Authorization: Bearer <Keycloak access JWT>` + `X-Correlation-Id`. Every service is an OAuth2 resource server (JWKS, `iss`, `exp`);
+identity comes only from JWT claims (`user_id`, `company_id`, `capabilities`, `realm_access.roles`, `email`). Public (unauthenticated at gateway) prefixes: `/api/v1/auth/`, `/ws/`, `/api/v1/billing/webhooks`,
 docs/actuator.
 
 `auth:false` calls (no Authorization, no tenant): `GET /companies/validate-tax-id`, `POST /companies/register`,

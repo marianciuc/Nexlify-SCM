@@ -1,108 +1,127 @@
 package com.marianciuc.nexifly.commons.http;
 
 import java.io.IOException;
-import java.time.Clock;
-import java.util.Collection;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.TreeSet;
 
 import com.marianciuc.nexifly.commons.context.CorrelationId;
-import com.marianciuc.nexifly.commons.context.CurrentUser;
-import com.marianciuc.nexifly.commons.security.GatewayHeaders;
-import com.marianciuc.nexifly.commons.security.InternalAuthSigner;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.client.ClientHttpRequestExecution;
 import org.springframework.http.client.ClientHttpRequestInterceptor;
 import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.util.ClassUtils;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
- * Service-to-service identity propagation. Inside a request with a {@link CurrentUser} it forwards that user's
- * gateway headers; elsewhere (schedulers, Kafka consumers) it uses the {@linkplain #SYSTEM_USER_ID system identity}
- * with role {@value #SYSTEM_ROLE} (→ {@code ROLE_SYSTEM_INTERNAL} on the receiving side). Always sets
- * {@code X-Correlation-Id}. With a secret the headers are signed with {@link InternalAuthSigner} over the exact
- * values sent; any {@code X-Internal-Auth} already on the request is removed first. Without a secret the headers
- * go unsigned, which only receivers running with {@code nexlify.security.allow-insecure-dev=true} accept; if the
- * opt-out is off as well, every call fails fast with {@link IllegalStateException} (fail-closed).
+ * Service-to-service authentication (ADR-005). Always sets {@code X-Correlation-Id} and replaces any
+ * {@code Authorization} header:
+ * <ul>
+ *   <li>{@link Mode#PROPAGATE} (default): inside an HTTP request the caller's verified bearer JWT is forwarded, so
+ *       the receiver sees the same user. Inside a request without a caller token (public endpoint) no token is
+ *       sent - an anonymous caller never borrows the system identity. Outside a request (Kafka consumers,
+ *       schedulers, saga timeouts) the {@code nexlify-internal} client-credentials token is used.</li>
+ *   <li>{@link Mode#SYSTEM}: always the {@code nexlify-internal} token (role {@code SYSTEM_INTERNAL}), e.g. for
+ *       calls that carry {@code X-Acting-Company-Id}.</li>
+ * </ul>
  */
 public class InternalAuthInterceptor implements ClientHttpRequestInterceptor {
 
-    public static final String SYSTEM_USER_ID = "00000000-0000-0000-0000-00000000000b";
-    public static final String SYSTEM_ROLE = "SYSTEM_INTERNAL";
+    public enum Mode { PROPAGATE, SYSTEM }
 
     private static final boolean SECURITY_PRESENT = ClassUtils.isPresent(
             "org.springframework.security.core.context.SecurityContextHolder",
             InternalAuthInterceptor.class.getClassLoader());
 
-    private final String secret;
-    private final boolean allowUnsigned;
-    private final Clock clock;
+    private final InternalTokenProvider tokens;
+    private final Mode mode;
 
-    /**
-     * @param secret        shared HMAC secret; blank = send unsigned
-     * @param allowUnsigned whether unsigned sending is allowed (the {@code allow-insecure-dev} opt-out)
-     * @param clock         clock for the signature timestamp
-     */
-    public InternalAuthInterceptor(String secret, boolean allowUnsigned, Clock clock) {
-        this.secret = secret == null || secret.isBlank() ? null : secret;
-        this.allowUnsigned = allowUnsigned;
-        this.clock = Objects.requireNonNull(clock, "clock");
+    public InternalAuthInterceptor(InternalTokenProvider tokens, Mode mode) {
+        this.tokens = Objects.requireNonNull(tokens, "tokens");
+        this.mode = Objects.requireNonNull(mode, "mode");
     }
 
-    public boolean isSigning() {
-        return secret != null;
+    public Mode mode() {
+        return mode;
     }
 
     @Override
     public ClientHttpResponse intercept(HttpRequest request, byte[] body, ClientHttpRequestExecution execution)
             throws IOException {
-        if (secret == null && !allowUnsigned) {
-            throw new IllegalStateException("Internal HTTP call refused: no nexlify.security.internal-secret "
-                    + "(NEXLIFY_INTERNAL_SECRET) configured and nexlify.security.allow-insecure-dev is not true");
-        }
         HttpHeaders headers = request.getHeaders();
-        headers.remove(GatewayHeaders.INTERNAL_AUTH);
-        Optional<CurrentUser> user = SECURITY_PRESENT ? SecurityUser.current() : Optional.empty();
-
-        String userId = user.map(u -> u.userId().toString()).orElse(SYSTEM_USER_ID);
-        String tenantId = user.map(CurrentUser::companyId).map(Object::toString).orElse(null);
-        String roles = user.map(u -> csv(u.roles())).orElse(SYSTEM_ROLE);
-        String caps = user.map(u -> csv(u.capabilities())).orElse(null);
-
-        set(headers, GatewayHeaders.USER_ID, userId);
-        set(headers, GatewayHeaders.TENANT_ID, tenantId);
-        set(headers, GatewayHeaders.USER_ROLES, roles);
-        set(headers, GatewayHeaders.COMPANY_CAPABILITIES, caps);
         headers.set(CorrelationId.HEADER, CorrelationId.currentOrNew().toString());
-        if (secret != null) {
-            headers.set(GatewayHeaders.INTERNAL_AUTH, InternalAuthSigner.sign(secret,
-                    headers.getFirst(GatewayHeaders.USER_ID), headers.getFirst(GatewayHeaders.TENANT_ID),
-                    headers.getFirst(GatewayHeaders.USER_ROLES), headers.getFirst(GatewayHeaders.COMPANY_CAPABILITIES),
-                    clock.instant().getEpochSecond()));
-        }
-        return execution.execute(request, body);
-    }
-
-    /** Sets or removes, so a stale caller-supplied value can never be sent next to a signature over another one. */
-    private static void set(HttpHeaders headers, String name, String value) {
-        if (value == null || value.isEmpty()) {
-            headers.remove(name);
+        boolean system = false;
+        String bearer;
+        if (mode == Mode.SYSTEM) {
+            bearer = tokens.accessToken();
+            system = true;
         } else {
-            headers.set(name, value);
+            Optional<String> caller = callerBearer();
+            if (caller.isPresent()) {
+                bearer = caller.get();
+            } else if (RequestContextHolder.getRequestAttributes() == null) {
+                bearer = tokens.accessToken();
+                system = true;
+            } else {
+                bearer = null;
+            }
         }
+        if (bearer == null) {
+            headers.remove(HttpHeaders.AUTHORIZATION);
+        } else {
+            headers.setBearerAuth(bearer);
+        }
+        ClientHttpResponse response = execution.execute(request, body);
+        if (system && response.getStatusCode().isSameCodeAs(HttpStatus.UNAUTHORIZED)) {
+            tokens.invalidate();
+        }
+        return response;
     }
 
-    private static String csv(Collection<String> values) {
-        return String.join(",", new TreeSet<>(values));
+    /** Bearer token of the current caller: the verified JWT of the authentication, else the request's header. */
+    static Optional<String> callerBearer() {
+        if (SECURITY_PRESENT) {
+            Optional<String> fromAuthentication = SecurityToken.current();
+            if (fromAuthentication.isPresent()) {
+                return fromAuthentication;
+            }
+            if (!SecurityToken.authenticated()) {
+                return Optional.empty();
+            }
+        }
+        // Authenticated, but the authentication was derived (e.g. an acting-company copy without the Jwt): the
+        // request's own Authorization header is the token that authenticated it.
+        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+        if (attributes instanceof ServletRequestAttributes servlet) {
+            String header = servlet.getRequest().getHeader(HttpHeaders.AUTHORIZATION);
+            if (header != null && header.regionMatches(true, 0, "Bearer ", 0, 7) && header.length() > 7) {
+                return Optional.of(header.substring(7).trim());
+            }
+        }
+        return Optional.empty();
     }
 
-    private static final class SecurityUser {
+    private static final class SecurityToken {
 
-        static Optional<CurrentUser> current() {
+        static Optional<String> current() {
             var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-            return auth != null && auth.getPrincipal() instanceof CurrentUser user ? Optional.of(user) : Optional.empty();
+            if (auth instanceof com.marianciuc.nexifly.commons.security.GatewayAuthenticationToken gateway) {
+                return gateway.jwt().map(org.springframework.security.oauth2.jwt.Jwt::getTokenValue);
+            }
+            if (auth instanceof org.springframework.security.oauth2.server.resource.authentication
+                    .AbstractOAuth2TokenAuthenticationToken<?> oauth) {
+                return Optional.of(oauth.getToken().getTokenValue());
+            }
+            return Optional.empty();
+        }
+
+        static boolean authenticated() {
+            var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            return auth != null && auth.isAuthenticated()
+                    && !(auth instanceof org.springframework.security.authentication.AnonymousAuthenticationToken);
         }
     }
 }

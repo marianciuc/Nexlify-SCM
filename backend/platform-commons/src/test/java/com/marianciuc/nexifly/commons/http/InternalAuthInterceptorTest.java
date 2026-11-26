@@ -5,37 +5,72 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.headerDoesNotExist;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.marianciuc.nexifly.commons.context.CorrelationId;
 import com.marianciuc.nexifly.commons.context.CurrentUser;
 import com.marianciuc.nexifly.commons.security.GatewayAuthenticationToken;
-import com.marianciuc.nexifly.commons.security.GatewayHeaders;
-import com.marianciuc.nexifly.commons.security.InternalAuthSigner;
+import com.marianciuc.nexifly.commons.test.TestJwts;
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
+import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
+/** Bearer propagation inside a request, client-credentials system token outside one (ADR-005). */
 class InternalAuthInterceptorTest {
 
-    private static final long NOW = 1_700_000_000L;
-    private static final Clock CLOCK = Clock.fixed(Instant.ofEpochSecond(NOW), ZoneOffset.UTC);
-    private static final String SECRET = "test-secret";
+    private HttpServer keycloak;
+    private final AtomicInteger tokenCalls = new AtomicInteger();
+    private volatile String lastTokenForm;
+    private InternalTokenProvider tokens;
+
+    @BeforeEach
+    void startKeycloakStub() throws IOException {
+        keycloak = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        keycloak.createContext("/realms/nexlify/protocol/openid-connect/token", ex -> {
+            lastTokenForm = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            byte[] body = ("{\"access_token\":\"system-" + tokenCalls.incrementAndGet()
+                    + "\",\"expires_in\":300,\"token_type\":\"Bearer\"}").getBytes(StandardCharsets.UTF_8);
+            ex.getResponseHeaders().add("Content-Type", "application/json");
+            ex.sendResponseHeaders(200, body.length);
+            ex.getResponseBody().write(body);
+            ex.close();
+        });
+        keycloak.start();
+        tokens = provider("internal-secret");
+    }
+
+    private InternalTokenProvider provider(String secret) {
+        return new InternalTokenProvider(new InternalTokenProperties("nexlify-internal", secret,
+                "http://127.0.0.1:" + keycloak.getAddress().getPort() + "/realms/nexlify/protocol/openid-connect/token",
+                Duration.ofSeconds(30)), Clock.systemUTC());
+    }
 
     @AfterEach
     void clear() {
+        keycloak.stop(0);
         SecurityContextHolder.clearContext();
+        RequestContextHolder.resetRequestAttributes();
         MDC.clear();
     }
 
@@ -49,45 +84,57 @@ class InternalAuthInterceptorTest {
     }
 
     @Test
-    void outsideRequestSignsSystemIdentityAndReplacesForgedSignature() {
-        Setup s = setup(new InternalAuthInterceptor(SECRET, false, CLOCK));
-        String expected = InternalAuthSigner.sign(SECRET, InternalAuthInterceptor.SYSTEM_USER_ID, null,
-                "SYSTEM_INTERNAL", null, NOW);
-        s.server().expect(requestTo("http://inventory/stock"))
-                .andExpect(header(GatewayHeaders.USER_ID, InternalAuthInterceptor.SYSTEM_USER_ID))
-                .andExpect(header(GatewayHeaders.USER_ROLES, "SYSTEM_INTERNAL"))
-                .andExpect(headerDoesNotExist(GatewayHeaders.TENANT_ID))
-                .andExpect(headerDoesNotExist(GatewayHeaders.COMPANY_CAPABILITIES))
-                .andExpect(header(GatewayHeaders.INTERNAL_AUTH, expected))
-                .andExpect(header(CorrelationId.HEADER, org.hamcrest.Matchers.matchesPattern("[0-9a-f-]{36}")))
-                .andRespond(withSuccess());
+    void outsideRequestUsesCachedClientCredentialsToken() {
+        Setup s = setup(new InternalAuthInterceptor(tokens, InternalAuthInterceptor.Mode.PROPAGATE));
+        for (int i = 0; i < 2; i++) {
+            s.server().expect(requestTo("http://inventory/stock"))
+                    .andExpect(header("Authorization", "Bearer system-1"))
+                    .andExpect(header(CorrelationId.HEADER, org.hamcrest.Matchers.matchesPattern("[0-9a-f-]{36}")))
+                    .andRespond(withSuccess());
+        }
 
-        s.client().get().uri("/stock")
-                .header(GatewayHeaders.INTERNAL_AUTH, "v1.1.forged")
-                .header(GatewayHeaders.TENANT_ID, UUID.randomUUID().toString())
-                .retrieve().toBodilessEntity();
+        s.client().get().uri("/stock").header("Authorization", "Bearer forged").retrieve().toBodilessEntity();
+        s.client().get().uri("/stock").retrieve().toBodilessEntity();
+
         s.server().verify();
+        assertThat(tokenCalls).hasValue(1);
+        assertThat(lastTokenForm).contains("grant_type=client_credentials", "client_id=nexlify-internal",
+                "client_secret=internal-secret");
     }
 
     @Test
-    void insideRequestPropagatesCurrentUserSignedAndCorrelationId() {
-        UUID user = UUID.randomUUID();
-        UUID company = UUID.randomUUID();
-        CurrentUser current = new CurrentUser(user, company, Set.of("PURCHASER", "COMPANY_ADMIN"), Set.of("BUY"));
-        SecurityContextHolder.getContext().setAuthentication(new GatewayAuthenticationToken(current,
-                List.of(new SimpleGrantedAuthority("ROLE_PURCHASER"))));
+    void insideRequestPropagatesTheCallersJwtAndCorrelationId() {
+        String jwt = TestJwts.token(UUID.randomUUID(), UUID.randomUUID(), List.of("PURCHASER"), List.of("BUY"));
+        SecurityContextHolder.getContext().setAuthentication(
+                new com.marianciuc.nexifly.commons.security.JwtCurrentUserConverter().convert(TestJwts.decode(jwt)));
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
         UUID correlation = UUID.randomUUID();
         MDC.put(CorrelationId.MDC_KEY, correlation.toString());
 
-        Setup s = setup(new InternalAuthInterceptor(SECRET, false, CLOCK));
+        Setup s = setup(new InternalAuthInterceptor(tokens, InternalAuthInterceptor.Mode.PROPAGATE));
         s.server().expect(requestTo("http://inventory/stock"))
-                .andExpect(header(GatewayHeaders.USER_ID, user.toString()))
-                .andExpect(header(GatewayHeaders.TENANT_ID, company.toString()))
-                .andExpect(header(GatewayHeaders.USER_ROLES, "COMPANY_ADMIN,PURCHASER"))
-                .andExpect(header(GatewayHeaders.COMPANY_CAPABILITIES, "BUY"))
+                .andExpect(header("Authorization", "Bearer " + jwt))
                 .andExpect(header(CorrelationId.HEADER, correlation.toString()))
-                .andExpect(header(GatewayHeaders.INTERNAL_AUTH, InternalAuthSigner.sign(SECRET, user.toString(),
-                        company.toString(), "COMPANY_ADMIN,PURCHASER", "BUY", NOW)))
+                .andRespond(withSuccess());
+
+        s.client().get().uri("/stock").retrieve().toBodilessEntity();
+        s.server().verify();
+        assertThat(tokenCalls).hasValue(0);
+    }
+
+    @Test
+    void derivedAuthenticationFallsBackToTheRequestHeader() {
+        // e.g. the acting-company filters replace the authentication with a copy that has no Jwt
+        CurrentUser acting = new CurrentUser(TestJwts.SYSTEM_USER_ID, UUID.randomUUID(), Set.of("SYSTEM_INTERNAL"), Set.of());
+        SecurityContextHolder.getContext().setAuthentication(new GatewayAuthenticationToken(acting,
+                List.of(new SimpleGrantedAuthority("ROLE_SYSTEM_INTERNAL"))));
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("Authorization", "Bearer incoming-system-jwt");
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+
+        Setup s = setup(new InternalAuthInterceptor(tokens, InternalAuthInterceptor.Mode.PROPAGATE));
+        s.server().expect(requestTo("http://inventory/stock"))
+                .andExpect(header("Authorization", "Bearer incoming-system-jwt"))
                 .andRespond(withSuccess());
 
         s.client().get().uri("/stock").retrieve().toBodilessEntity();
@@ -95,30 +142,45 @@ class InternalAuthInterceptorTest {
     }
 
     @Test
-    void withoutSecretUnderOptOutSendsUnsignedIdentity() {
-        InternalAuthInterceptor interceptor = new InternalAuthInterceptor("", true, CLOCK);
-        assertThat(interceptor.isSigning()).isFalse();
-        Setup s = setup(interceptor);
+    void anonymousRequestNeverBorrowsTheSystemIdentity() {
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
+        Setup s = setup(new InternalAuthInterceptor(tokens, InternalAuthInterceptor.Mode.PROPAGATE));
         s.server().expect(requestTo("http://inventory/stock"))
-                .andExpect(header(GatewayHeaders.USER_ID, InternalAuthInterceptor.SYSTEM_USER_ID))
-                .andExpect(header(GatewayHeaders.USER_ROLES, "SYSTEM_INTERNAL"))
-                .andExpect(headerDoesNotExist(GatewayHeaders.INTERNAL_AUTH))
+                .andExpect(headerDoesNotExist("Authorization"))
                 .andRespond(withSuccess());
 
-        s.client().get().uri("/stock").header(GatewayHeaders.INTERNAL_AUTH, "v1.1.stale")
-                .retrieve().toBodilessEntity();
+        s.client().get().uri("/stock").header("Authorization", "Bearer client-supplied").retrieve().toBodilessEntity();
+        s.server().verify();
+        assertThat(tokenCalls).hasValue(0);
+    }
+
+    @Test
+    void systemModeAlwaysUsesTheServiceAccountAndRenewsAfter401() {
+        String jwt = TestJwts.token(UUID.randomUUID(), UUID.randomUUID(), List.of("PURCHASER"), List.of("BUY"));
+        SecurityContextHolder.getContext().setAuthentication(
+                new com.marianciuc.nexifly.commons.security.JwtCurrentUserConverter().convert(TestJwts.decode(jwt)));
+        Setup s = setup(new InternalAuthInterceptor(tokens, InternalAuthInterceptor.Mode.SYSTEM));
+        s.server().expect(requestTo("http://inventory/stock"))
+                .andExpect(header("Authorization", "Bearer system-1"))
+                .andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+        s.server().expect(requestTo("http://inventory/stock"))
+                .andExpect(header("Authorization", "Bearer system-2"))
+                .andRespond(withSuccess());
+
+        catchThrowable(() -> s.client().get().uri("/stock").retrieve().toBodilessEntity());
+        s.client().get().uri("/stock").retrieve().toBodilessEntity();
         s.server().verify();
     }
 
     @Test
-    void withoutSecretAndWithoutOptOutCallsFailClosed() {
-        Setup s = setup(new InternalAuthInterceptor(null, false, CLOCK));
+    void withoutClientSecretSystemCallsFailClosed() {
+        Setup s = setup(new InternalAuthInterceptor(provider(""), InternalAuthInterceptor.Mode.PROPAGATE));
         Throwable thrown = catchThrowable(() -> s.client().get().uri("/stock").retrieve().toBodilessEntity());
-        assertThat(thrown).isNotNull();
         Throwable root = thrown;
-        while (!(root instanceof IllegalStateException) && root.getCause() != null) {
+        while (root != null && !(root instanceof IllegalStateException) && root.getCause() != null) {
             root = root.getCause();
         }
-        assertThat(root).isInstanceOf(IllegalStateException.class).hasMessageContaining("internal-secret");
+        assertThat(root).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("NEXLIFY_INTERNAL_CLIENT_SECRET");
     }
 }

@@ -252,3 +252,14 @@ FROM shipments s, generate_series(1, s.hu_count) g
 WHERE s.id::text LIKE '54000000-%'
   AND hu.id = md5('hu-' || s.id::text || '-' || g)::uuid
   AND hu.sscc <> pg_temp.seed_sscc(s.number, g);
+
+-- Runtime numbers (NumberSequences: DST/<yyyy>/<mm> from 101, CMR|PLZ|…/<yyyy>/<mm> from 301) must never reuse a
+-- seeded human number: the seeded DST/2026/11/0111 collided with the 11th live shipment (duplicate key on
+-- shipments.number, logistics-commands → DLT). Lift every sequence above the highest seeded number. Idempotent.
+INSERT INTO number_sequences (seq_key, value)
+SELECT regexp_replace(number, '/[0-9]+$', ''), max(substring(number FROM '[0-9]+$')::bigint)
+FROM (SELECT number FROM shipments WHERE id::text LIKE '54000000-%'
+      UNION ALL
+      SELECT number FROM transport_documents WHERE id::text LIKE '5a000000-%') seeded
+GROUP BY 1
+ON CONFLICT (seq_key) DO UPDATE SET value = GREATEST(number_sequences.value, EXCLUDED.value);

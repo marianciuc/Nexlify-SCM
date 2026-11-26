@@ -2,6 +2,7 @@ package com.marianciuc.nexifly.users.auth;
 
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -19,7 +20,8 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Phantom-token session store in Redis (vault 31 §2). Keys:
  * <ul>
- *   <li>{@code opaque:access:<opq_acc_…>} → {@link SessionData} JSON, TTL = access TTL (read by the gateway)</li>
+ *   <li>{@code opaque:access:<opq_acc_…>} → {@link SessionData} JSON incl. the Keycloak access JWT, TTL ≤ JWT
+ *       lifetime (read by the gateway, which forwards the JWT)</li>
  *   <li>{@code opaque:refresh:<opq_ref_…>} → {@link RefreshData} JSON, TTL = refresh TTL</li>
  *   <li>{@code opaque:user:<userId>} → set of the user's refresh tokens (session list, logout-all on block)</li>
  * </ul>
@@ -51,23 +53,29 @@ public class SessionStore {
     /** Refresh-token record; also the session list entry. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record RefreshData(String sessionId, UUID userId, String accessToken, String device, Instant createdAt,
-                              String keycloakRefreshToken) {
+                              String keycloakRefreshToken, String keycloakSessionId) {
     }
 
     public record Issued(String accessToken, String refreshToken, SessionData session) {
     }
 
-    public Issued issue(SessionData identity, String sessionId, Instant createdAt, String keycloakRefreshToken) {
+    /**
+     * Stores a new opaque pair.
+     *
+     * @param identity             session identity incl. the Keycloak access JWT and its {@code sid}
+     * @param accessTtl            opaque access lifetime; never longer than the JWT (the gateway forwards the JWT)
+     * @param keycloakRefreshToken Keycloak refresh token used for the next rotation
+     */
+    public Issued issue(SessionData identity, String sessionId, Instant createdAt, String keycloakRefreshToken,
+                        Duration accessTtl) {
         String access = token(ACCESS_PREFIX);
         String refresh = token(REFRESH_PREFIX);
         String sid = sessionId != null ? sessionId : UUID.randomUUID().toString();
         Instant created = createdAt != null ? createdAt : clock.instant();
-        SessionData session = new SessionData(sid, identity.userId(), identity.email(), identity.firstName(),
-                identity.lastName(), identity.companyId(), identity.companyName(), identity.roles(),
-                identity.companyCapabilities(), identity.securityScopes(), identity.environment(),
-                identity.keycloakJwt(), identity.device(), created);
-        redis.opsForValue().set(ACCESS_KEY + access, json.writeValueAsString(session), props.accessTtl());
-        RefreshData rd = new RefreshData(sid, identity.userId(), access, identity.device(), created, keycloakRefreshToken);
+        SessionData session = identity.withSession(sid, created, identity.keycloakJwt(), identity.keycloakSessionId());
+        redis.opsForValue().set(ACCESS_KEY + access, json.writeValueAsString(session), accessTtl);
+        RefreshData rd = new RefreshData(sid, identity.userId(), access, identity.device(), created, keycloakRefreshToken,
+                identity.keycloakSessionId());
         redis.opsForValue().set(REFRESH_KEY + refresh, json.writeValueAsString(rd), props.refreshTtl());
         String userKey = USER_KEY + identity.userId();
         redis.opsForSet().add(userKey, refresh);
@@ -99,26 +107,25 @@ public class SessionStore {
     }
 
     /**
-     * Logout of the session that owns {@code accessToken}.
+     * Logout of the session of {@code userId} whose Keycloak session is {@code keycloakSessionId} (the request was
+     * authenticated with that session's JWT, forwarded by the gateway).
      *
-     * @return the Keycloak refresh token of an SSO session, so the caller can end it in Keycloak too
+     * @return the Keycloak refresh token, so the caller can end the Keycloak session too
      */
-    public Optional<String> revokeByAccessToken(String accessToken) {
-        Optional<SessionData> session = byAccessToken(accessToken);
-        if (session.isEmpty()) {
+    public Optional<String> revokeByKeycloakSession(UUID userId, String keycloakSessionId) {
+        if (userId == null || keycloakSessionId == null) {
             return Optional.empty();
         }
-        UUID userId = session.get().userId();
         String keycloakRefresh = null;
-        redis.delete(ACCESS_KEY + accessToken);
         for (String refresh : members(userId)) {
             String raw = redis.opsForValue().get(REFRESH_KEY + refresh);
             if (raw == null) {
                 continue;
             }
             RefreshData rd = json.readValue(raw, RefreshData.class);
-            if (accessToken.equals(rd.accessToken())) {
+            if (keycloakSessionId.equals(rd.keycloakSessionId())) {
                 keycloakRefresh = rd.keycloakRefreshToken();
+                redis.delete(ACCESS_KEY + rd.accessToken());
                 redis.delete(REFRESH_KEY + refresh);
                 redis.opsForSet().remove(USER_KEY + userId, refresh);
             }

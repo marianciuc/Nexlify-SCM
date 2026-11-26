@@ -29,7 +29,7 @@ public class OutboxWriter {
         this.producer = producer;
     }
 
-    /** Version 1, tenant taken from the current request ({@code X-Tenant-Id}) when present. */
+    /** Version 1, tenant taken from the current principal (JWT claim {@code company_id}) when present. */
     public UUID write(String aggregateType, UUID aggregateId, String topic, String eventType, Object payload) {
         return write(aggregateType, aggregateId, topic, eventType, 1,
                 TenantContext.companyId().orElse(null), payload);

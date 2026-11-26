@@ -19,6 +19,7 @@ import { fixturesEnabled } from '@/api/fixtures-mode';
 import { toast } from '@/components/overlays/toast';
 import { useLocale } from '@/hooks/useLocale';
 import type { Capability, Role, WorkspaceId } from '@/lib/access';
+import { queryClient } from '@/lib/query-client';
 import useAuthStore from '@/service/auth/auth-store';
 import useEnvironmentStore from '@/service/env/environment-store';
 
@@ -225,7 +226,15 @@ export const DemoRoleBar: React.FC = () => {
         DEMO_ROLES[0]!;
 
     const handleSwitchRole = (role: DemoRoleConfig) => {
-        void applyDemoPersona(role).then(
+        // Leave the current role's screen first: otherwise its mounted queries refetch under the new identity
+        // and answer 403 before the redirect to the new role's start route.
+        void navigate({ to: '/' })
+            .then(async () => {
+                await queryClient.cancelQueries();
+                queryClient.clear();
+                await applyDemoPersona(role);
+            })
+            .then(
             () => {
                 const user = useAuthStore.getState().userData;
                 navigate({ to: role.targetRoute });

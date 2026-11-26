@@ -12,7 +12,6 @@ import com.marianciuc.nexifly.commons.idempotency.IdempotencyProperties;
 import com.marianciuc.nexifly.commons.idempotency.IdempotencyStore;
 import com.marianciuc.nexifly.commons.idempotency.JdbcIdempotencyStore;
 import com.marianciuc.nexifly.commons.idempotency.RedisIdempotencyStore;
-import com.marianciuc.nexifly.commons.security.GatewayHeaders;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -64,16 +63,15 @@ public class NexlifyIdempotencyAutoConfiguration {
     }
 
     /**
-     * The authenticated gateway user. Without Spring Security on the classpath, falls back to the raw
-     * {@code X-User-Id} header; with it, unauthenticated requests are not deduplicated.
+     * The authenticated user (JWT principal). Unauthenticated requests, and services without Spring Security, are
+     * not deduplicated: a client-sent identity header is never trusted.
      */
     static Function<HttpServletRequest, Optional<String>> userResolver() {
         if (ClassUtils.isPresent("org.springframework.security.core.context.SecurityContextHolder",
                 NexlifyIdempotencyAutoConfiguration.class.getClassLoader())) {
             return SecurityUser::resolve;
         }
-        return request -> Optional.ofNullable(request.getHeader(GatewayHeaders.USER_ID))
-                .map(String::trim).filter(s -> !s.isEmpty());
+        return request -> Optional.empty();
     }
 
     private static final class SecurityUser {

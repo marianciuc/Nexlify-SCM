@@ -8,10 +8,6 @@ spring:
 server:
   port: 0
 
-nexlify:
-  security:
-    internal-secret: test-secret
-
 springdoc:
   api-docs:
     enabled: true

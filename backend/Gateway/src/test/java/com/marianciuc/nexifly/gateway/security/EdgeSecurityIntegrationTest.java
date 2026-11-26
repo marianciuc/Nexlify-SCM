@@ -1,7 +1,6 @@
 package com.marianciuc.nexifly.gateway.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -14,7 +13,6 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.marianciuc.nexifly.gateway.GatewayApplication;
-import com.marianciuc.nexifly.gateway.config.GatewaySecurityProperties;
 import reactor.netty.DisposableServer;
 import reactor.netty.http.server.HttpServer;
 import org.junit.jupiter.api.AfterAll;
@@ -35,7 +33,8 @@ import org.mockito.Mockito;
 import reactor.core.publisher.Mono;
 
 /**
- * T-GW-01/02/03 (vault 31 §8): header stripping and injection, 401 without/with a bad token, routing of every
+ * T-GW-01/02/03 (vault 31 §8, ADR-005): header stripping, opaque → {@code Bearer <session JWT>}, 401 without/with a
+ * bad token, routing of every
  * prefix to its owner (incl. the specific overrides), encoded slashes, closed actuator. Downstream services are
  * tiny JDK HTTP servers that echo what they received; Redis is mocked.
  */
@@ -45,11 +44,17 @@ import reactor.core.publisher.Mono;
 class EdgeSecurityIntegrationTest {
 
     private static final String TOKEN = "opq_acc_valid-token";
+    private static final String LEGACY_TOKEN = "opq_acc_session-without-jwt";
+    /** Opaque to the gateway: it never parses or verifies the JWT, services do. */
+    private static final String SESSION_JWT = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiMTAwMDAwMDAifQ.c2ln";
     private static final String SESSION = """
             {"sessionId":"s1","userId":"10000000-0000-0000-0000-000000000012","email":"purchaser@baltyk.pl",
              "firstName":"Joanna","lastName":"Wiśniewska","companyId":"00000000-0000-0000-0000-000000000010",
              "companyName":"Hurtownia Bałtyk","roles":["PURCHASER"],"companyCapabilities":["BUY"],
-             "securityScopes":["MOD_001_001"],"environment":"development"}""";
+             "securityScopes":["MOD_001_001"],"environment":"development","keycloakJwt":"%s",
+             "device":null,"createdAt":"2026-11-26T10:00:00Z","keycloakSessionId":"kc-sid-1"}""".formatted(SESSION_JWT);
+    private static final String LEGACY_SESSION = """
+            {"sessionId":"s0","userId":"10000000-0000-0000-0000-000000000012","roles":["PURCHASER"]}""";
 
     private static final Map<String, DisposableServer> SERVERS = new ConcurrentHashMap<>();
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -92,6 +97,7 @@ class EdgeSecurityIntegrationTest {
         when(redis.opsForValue()).thenReturn(ops);
         when(ops.get(anyString())).thenReturn(Mono.empty());
         when(ops.get(eq("opaque:access:" + TOKEN))).thenReturn(Mono.just(SESSION));
+        when(ops.get(eq("opaque:access:" + LEGACY_TOKEN))).thenReturn(Mono.just(LEGACY_SESSION));
     }
 
     // ------------------------------------------------------------------------------------ authentication
@@ -119,25 +125,32 @@ class EdgeSecurityIntegrationTest {
     }
 
     @Test
-    void spoofedIdentityHeadersAreReplacedBySessionIdentityAndSigned() throws Exception {
+    void opaqueTokenIsReplacedBySessionJwtAndSpoofedHeadersAreStripped() throws Exception {
         Map<String, Object> seen = call(web.get().uri("/api/v1/companies/me")
                 .header("Authorization", "Bearer " + TOKEN)
                 .header("X-User-Id", "99999999-9999-9999-9999-999999999999")
+                .header("X-User-Whatever", "x")
                 .header("X-Tenant-Id", "00000000-0000-0000-0000-000000000020")
                 .header("X-User-Roles", "PLATFORM_ADMIN")
                 .header("X-Company-Capabilities", "PLATFORM")
+                .header("X-Acting-Company-Id", "00000000-0000-0000-0000-000000000020")
+                .header("X-Environment", "production")
+                .header("X-Auth-Token-Type", "jwt")
                 .header("X-Internal-Auth", "forged"));
         Map<String, String> h = headers(seen);
         assertThat(seen.get("service")).isEqualTo("users");
-        assertThat(h.get("x-user-id")).isEqualTo("10000000-0000-0000-0000-000000000012");
-        assertThat(h.get("x-tenant-id")).isEqualTo("00000000-0000-0000-0000-000000000010");
-        assertThat(h.get("x-user-roles")).isEqualTo("PURCHASER");
-        assertThat(h.get("x-company-capabilities")).isEqualTo("BUY");
+        assertThat(h.get("authorization")).isEqualTo("Bearer " + SESSION_JWT);
         assertThat(h.get("x-correlation-id")).hasSize(36);
-        String sig = h.get("x-internal-auth");
-        long ts = Long.parseLong(sig.split("\\.")[1]);
-        assertThat(sig).isEqualTo(InternalAuthSigner.sign("test-secret", h.get("x-user-id"), h.get("x-tenant-id"),
-                h.get("x-user-roles"), h.get("x-company-capabilities"), ts));
+        assertThat(h).doesNotContainKeys("x-user-id", "x-user-whatever", "x-tenant-id", "x-user-roles",
+                "x-company-capabilities", "x-acting-company-id", "x-environment", "x-auth-token-type",
+                "x-internal-auth", "x-user-email");
+    }
+
+    @Test
+    void sessionWithoutJwtIsTreatedAsExpired() {
+        web.get().uri("/api/v1/orders").header("Authorization", "Bearer " + LEGACY_TOKEN).exchange()
+                .expectStatus().isUnauthorized()
+                .expectBody().jsonPath("$.code").isEqualTo("AUTH_SESSION_EXPIRED");
     }
 
     @Test
@@ -148,7 +161,25 @@ class EdgeSecurityIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).bodyValue("{}"));
         Map<String, String> h = headers(seen);
         assertThat(seen.get("service")).isEqualTo("users");
-        assertThat(h).doesNotContainKeys("x-user-id", "x-internal-auth", "x-tenant-id");
+        assertThat(h).doesNotContainKeys("x-user-id", "x-internal-auth", "x-tenant-id", "authorization");
+    }
+
+    @Test
+    void publicPathNeverForwardsAClientTokenItCannotResolve() throws Exception {
+        Map<String, Object> stale = call(web.post().uri("/api/v1/auth/refresh")
+                .header("Authorization", "Bearer opq_acc_expired")
+                .contentType(MediaType.APPLICATION_JSON).bodyValue("{}"));
+        assertThat(headers(stale)).doesNotContainKey("authorization");
+        Map<String, Object> jwt = call(web.post().uri("/api/v1/auth/login")
+                .header("Authorization", "Bearer eyJhbGciOiJub25lIn0.e30.")
+                .contentType(MediaType.APPLICATION_JSON).bodyValue("{}"));
+        assertThat(headers(jwt)).doesNotContainKey("authorization");
+    }
+
+    @Test
+    void logoutWithValidSessionForwardsTheSessionJwt() throws Exception {
+        Map<String, Object> seen = call(web.get().uri("/api/v1/auth/logout").header("Authorization", "Bearer " + TOKEN));
+        assertThat(headers(seen).get("authorization")).isEqualTo("Bearer " + SESSION_JWT);
     }
 
     @Test
@@ -217,18 +248,6 @@ class EdgeSecurityIntegrationTest {
     void actuatorIsClosedExceptHealth() {
         web.get().uri("/actuator/env").exchange().expectStatus().value(s -> assertThat(s).isIn(401, 403, 404));
         web.get().uri("/actuator/health").exchange().expectStatus().isOk();
-    }
-
-    @Test
-    void missingSecretFailsClosed() {
-        assertThatThrownBy(() -> new GatewaySecurityProperties(" ")).isInstanceOf(IllegalStateException.class);
-    }
-
-    @Test
-    void signerMatchesCommonsTestVector() {
-        assertThat(InternalAuthSigner.sign("test-secret", "11111111-1111-1111-1111-111111111111",
-                "00000000-0000-0000-0000-000000000010", "PURCHASER", "BUY", 1700000000L))
-                .isEqualTo("v1.1700000000.5XxeNbZn_QMDnfmElhIR8LR6qCQ-2hRCX-GqyWSmcRw");
     }
 
     // ------------------------------------------------------------------------------------ helpers

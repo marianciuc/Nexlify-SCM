@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -81,11 +80,10 @@ public class OrderController {
      */
     @PostMapping("/{orderId}/submit")
     @PreAuthorize(Roles.BUYER)
-    public Object submit(@PathVariable UUID orderId,
-                         @RequestHeader(value = "X-User-Email", required = false) String email) {
+    public Object submit(@PathVariable UUID orderId) {
         CurrentUser user = TenantContext.require();
         TenantContext.requireCompanyId();
-        return checkout.submitDraft(user, orderId, email);
+        return checkout.submitDraft(user, orderId, user.email());
     }
 
     @PatchMapping("/{orderId}/confirm")

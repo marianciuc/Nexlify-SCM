@@ -21,6 +21,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import com.marianciuc.nexifly.commons.test.TestJwts;
+
 import com.marianciuc.nexifly.orders.support.FakeOfferCatalog;
 import com.marianciuc.nexifly.orders.support.IntegrationTest;
 
@@ -28,7 +30,7 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * Controller shape tests against the frontend TS types (map §4) + IDOR, idempotency, error codes. Real Spring
- * MVC + security filter chain + PostgreSQL; identity via gateway headers.
+ * MVC + security filter chain + PostgreSQL; identity via a Keycloak-shaped bearer JWT ({@code TestJwts}).
  */
 @AutoConfigureMockMvc
 class OrdersApiIT extends IntegrationTest {
@@ -47,10 +49,9 @@ class OrdersApiIT extends IntegrationTest {
     MockMvc mvc;
 
     MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder b, UUID tenant, String roles) {
-        b.header("X-User-Id", UUID.randomUUID().toString()).header("X-User-Roles", roles)
-                .header("X-User-Email", "anna@test").contentType(MediaType.APPLICATION_JSON);
-        if (tenant != null) b.header("X-Tenant-Id", tenant.toString());
-        return b;
+        return b.header("Authorization", TestJwts.builder().userId(UUID.randomUUID()).companyId(tenant)
+                        .roles(roles.split(",")).email("anna@test").bearer())
+                .contentType(MediaType.APPLICATION_JSON);
     }
 
     JsonNode call(MockHttpServletRequestBuilder b, int expectedStatus) throws Exception {

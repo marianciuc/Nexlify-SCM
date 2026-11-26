@@ -14,8 +14,8 @@ import org.springframework.security.web.firewall.HttpFirewall;
 import org.springframework.security.web.firewall.StrictHttpFirewall;
 
 /**
- * The gateway is the trust boundary: platform-commons adds the gateway-headers filter to this chain and enables
- * {@code @PreAuthorize}. Every controller method carries its own role expression; {@code /api/**} additionally
+ * ADR-005: platform-commons makes this chain an OAuth2 resource server (Keycloak JWT, identity from claims only)
+ * and enables {@code @PreAuthorize}; {@link ActingCompanyFilter} runs after authentication. Every controller method carries its own role expression; {@code /api/**} additionally
  * requires an identity.
  */
 @Configuration

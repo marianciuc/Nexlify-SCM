@@ -10,7 +10,8 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.http.HttpStatus;
 
 /**
- * The gateway is the trust boundary; platform-commons turns its identity headers into an Authentication.
+ * OAuth2 resource server (ADR-005, added by platform-commons): the Keycloak JWT is verified and its claims become
+ * the Authentication.
  * Business endpoints require it; role checks are {@code @PreAuthorize} on the controllers (note 03 §5.1).
  */
 @Configuration

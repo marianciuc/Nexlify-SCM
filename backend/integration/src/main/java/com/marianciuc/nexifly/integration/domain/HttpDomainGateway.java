@@ -26,22 +26,25 @@ import org.springframework.web.util.UriUtils;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** {@link DomainGateway} over RestClient. Calls carry the SYSTEM_INTEGRATION identity and the acting company. */
+/** {@link DomainGateway} over RestClient. Imports carry the SYSTEM_INTERNAL identity and the acting company; exports the caller's JWT. */
 @Component
 public class HttpDomainGateway implements DomainGateway {
 
     private static final Logger log = LoggerFactory.getLogger(HttpDomainGateway.class);
 
-    private final RestClient client;
+    /** Imports: always SYSTEM_INTERNAL, the only identity for which domains honour {@code X-Acting-Company-Id}. */
+    private final RestClient systemClient;
+    /** Exports: run inside the user's request, so the caller's JWT is propagated (own-tenant reads). */
+    private final RestClient userClient;
     private final IntegrationProperties props;
     private final JsonMapper json;
 
     public HttpDomainGateway(IntegrationProperties props, JsonMapper json, InternalRestClients internalRestClients) {
         this.props = props;
         this.json = json;
-        // commons client: signs the identity headers (X-Internal-Auth) and propagates the caller or the system
-        // identity (SYSTEM_INTERNAL outside requests); JDK HttpClient never follows redirects by default
-        this.client = internalRestClients.builder().build();
+        // commons clients (ADR-005): bearer JWT + correlation id; JDK HttpClient never follows redirects by default
+        this.systemClient = internalRestClients.systemBuilder().build();
+        this.userClient = internalRestClients.builder().build();
     }
 
     @Override
@@ -92,7 +95,7 @@ public class HttpDomainGateway implements DomainGateway {
 
     private DomainResult call(HttpMethod method, String url, Object body, ActingCompany acting, String idemKey) {
         try {
-            return client.method(method)
+            return systemClient.method(method)
                     .uri(URI.create(url))
                     .headers(h -> identity(h, acting, idemKey))
                     .contentType(MediaType.APPLICATION_JSON)
@@ -134,7 +137,7 @@ public class HttpDomainGateway implements DomainGateway {
             case "STOCK" -> props.inventoryUrl() + "/api/v1/inventory/stock-levels";
             default -> throw new IllegalArgumentException(exportKind);
         };
-        String text = client.get().uri(URI.create(url))
+        String text = userClient.get().uri(URI.create(url))
                 .headers(h -> identity(h, acting, null))
                 .accept(MediaType.APPLICATION_JSON)
                 .retrieve()
@@ -166,9 +169,8 @@ public class HttpDomainGateway implements DomainGateway {
     }
 
     /**
-     * Identity, correlation id and signature are set by the commons {@code InternalAuthInterceptor}; this adds only
-     * the company the import acts for (note 03 §5: SYSTEM_* clients use {@code X-Acting-Company-Id}) and the
-     * idempotency key.
+     * Bearer token and correlation id are set by the commons {@code InternalAuthInterceptor}; this adds only the
+     * company the import acts for (note 03 §5: honoured only for SYSTEM_INTERNAL principals) and the idempotency key.
      */
     private void identity(HttpHeaders h, ActingCompany acting, String idemKey) {
         h.set("X-Acting-Company-Id", acting.companyId().toString());

@@ -34,8 +34,9 @@ spring:
 
 nexlify:
   users:
-    access-ttl: 15m
-    refresh-ttl: 24h
+    # note 31 §2: opaque access ≤ Keycloak access JWT (5 min, capped by its exp), refresh = Keycloak SSO idle (30 min)
+    access-ttl: 5m
+    refresh-ttl: 30m
     invite-ttl: 72h
     kyb-sla: 24h
     frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:3000}
@@ -43,11 +44,15 @@ nexlify:
       url: ${KEYCLOAK_URL:http://localhost:9090}
       realm: ${KEYCLOAK_REALM:nexlify}
       client-id: ${KEYCLOAK_CLIENT_ID:application-client}
-      # Secret only from the environment (blank → SSO code exchange answers 503 SSO_NOT_CONFIGURED).
+      # Secret only from the environment (blank → login / code exchange answer 503 SSO_NOT_CONFIGURED).
       client-secret: ${KEYCLOAK_CLIENT_SECRET:}
-  # Gateway → service trust: HMAC secret shared with the gateway (platform-commons verifies X-Internal-Auth).
-  security:
-    internal-secret: ${NEXLIFY_INTERNAL_SECRET:}
+  # ADR-022: password login (Keycloak direct grant) only in the `local` and `test` profiles; elsewhere 404.
+  auth:
+    password-login:
+      enabled: false
+  # Resource server (platform-commons): JWKS + issuer come from NEXLIFY_SECURITY_JWT_JWK_SET_URI /
+  # NEXLIFY_SECURITY_JWT_ISSUER (defaults: dev Keycloak on localhost:9090); system token secret from
+  # NEXLIFY_INTERNAL_CLIENT_SECRET.
 
 management:
   endpoints:

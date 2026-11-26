@@ -14,7 +14,7 @@ public final class ErrorCodes {
     public static final String RATE_LIMITED = "RATE_LIMITED";
     public static final String DEPENDENCY_UNAVAILABLE = "DEPENDENCY_UNAVAILABLE";
     public static final String INTERNAL_ERROR = "INTERNAL_ERROR";
-    /** 401: gateway identity headers present but {@code X-Internal-Auth} missing, invalid or stale. */
+    /** 401: bearer JWT missing, malformed, expired, wrongly signed or from another issuer (ADR-005). */
     public static final String UNAUTHENTICATED = "UNAUTHENTICATED";
     /** 422: {@code Idempotency-Key} reused with a different request body. */
     public static final String IDEMPOTENCY_KEY_REUSED = "IDEMPOTENCY_KEY_REUSED";

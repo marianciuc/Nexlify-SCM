@@ -16,6 +16,7 @@ import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.commons.error.FieldViolation;
 import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.commons.error.ValidationException;
+import com.marianciuc.nexifly.users.auth.KeycloakSync;
 import com.marianciuc.nexifly.users.auth.SessionStore;
 import com.marianciuc.nexifly.users.company.dto.CompanyDtos.Employee;
 import com.marianciuc.nexifly.users.company.dto.CompanyDtos.InviteEmployee;
@@ -55,9 +56,12 @@ public class EmployeeService {
     private final UserEvents events;
     private final UsersProperties props;
     private final Clock clock;
+    private final KeycloakSync keycloakSync;
 
     public EmployeeService(AppUserRepository users, CompanyRepository companies, SessionStore sessions,
-                           PasswordEncoder encoder, AuditLog audit, UserEvents events, UsersProperties props, Clock clock) {
+                           PasswordEncoder encoder, AuditLog audit, UserEvents events, UsersProperties props, Clock clock,
+                           KeycloakSync keycloakSync) {
+        this.keycloakSync = keycloakSync;
         this.users = users;
         this.companies = companies;
         this.sessions = sessions;
@@ -178,6 +182,8 @@ public class EmployeeService {
         u.setInviteToken(null);
         u.setInviteExpiresAt(null);
         u.setUpdatedAt(clock.instant());
+        // Keycloak verifies passwords (ADR-005): attributes, roles and the password are synced before commit.
+        keycloakSync.activate(u, password);
     }
 
     /** Creates an INVITED user and logs the set-password link (mail delivery belongs to notification). */

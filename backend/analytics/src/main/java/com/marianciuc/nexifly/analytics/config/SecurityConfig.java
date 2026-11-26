@@ -8,7 +8,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * Stateless chain. Identity comes from the gateway headers (platform-commons adds its filter to every chain);
+ * Stateless chain. platform-commons makes it an OAuth2 resource server (ADR-005): identity only from JWT claims;
  * role checks are {@code @PreAuthorize} on the controllers.
  */
 @Configuration

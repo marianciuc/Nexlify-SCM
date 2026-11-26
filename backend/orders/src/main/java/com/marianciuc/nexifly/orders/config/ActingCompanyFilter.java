@@ -18,7 +18,8 @@ import jakarta.servlet.http.HttpServletResponse;
 /**
  * System clients (integration ERP imports) call with the system identity and name the company they act for in
  * {@code X-Acting-Company-Id} (note 03 §5, note 08 §8). The header is honoured ONLY for an authenticated caller with
- * role {@code SYSTEM_INTERNAL} (identity headers are HMAC-signed by the commons client); it becomes the tenant of the
+ * role {@code SYSTEM_INTERNAL}, i.e. a verified {@code nexlify-internal} client-credentials JWT (ADR-005; the gateway
+ * strips the header from client requests); it becomes the tenant of the
  * request, so TenantContext/TenantGuard work unchanged. For any other caller the header is ignored.
  */
 public class ActingCompanyFilter extends OncePerRequestFilter {
@@ -42,7 +43,9 @@ public class ActingCompanyFilter extends OncePerRequestFilter {
             }
             CurrentUser actingUser = new CurrentUser(user.userId(), company, user.roles(), user.capabilities());
             var context = SecurityContextHolder.createEmptyContext();
-            context.setAuthentication(new GatewayAuthenticationToken(actingUser, auth.getAuthorities()));
+            // keep the verified system JWT so downstream calls still authenticate as SYSTEM_INTERNAL
+            var jwt = auth instanceof GatewayAuthenticationToken g ? g.jwt().orElse(null) : null;
+            context.setAuthentication(new GatewayAuthenticationToken(actingUser, auth.getAuthorities(), jwt));
             SecurityContextHolder.setContext(context);
         }
         chain.doFilter(request, response);

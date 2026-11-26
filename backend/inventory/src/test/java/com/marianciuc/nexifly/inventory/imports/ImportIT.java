@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.UUID;
 
+import com.marianciuc.nexifly.commons.test.TestJwts;
 import com.marianciuc.nexifly.inventory.IntegrationTestBase;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -13,11 +14,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 /** Integration-service imports: system identity + X-Acting-Company-Id (honoured only for SYSTEM_INTERNAL). */
 class ImportIT extends IntegrationTestBase {
 
-    static final UUID SYSTEM_USER = UUID.fromString("00000000-0000-0000-0000-000000000000");
-
     static MockHttpServletRequestBuilder system(MockHttpServletRequestBuilder b, UUID acting) {
-        return b.header("X-User-Id", SYSTEM_USER.toString())
-                .header("X-User-Roles", "SYSTEM_INTERNAL")
+        return b.header("Authorization", TestJwts.system())
                 .header("X-Acting-Company-Id", acting.toString())
                 .contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON);
     }

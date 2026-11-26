@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * {@code /api/v1/companies/me/**}: the tenant is always the gateway-injected {@code X-Tenant-Id} (map §14.5), so a
+ * {@code /api/v1/companies/me/**}: the tenant is always the verified JWT claim {@code company_id} (map §14.5), so a
  * foreign company is unreachable by construction; employee/location ids of another tenant → 404.
  */
 @RestController

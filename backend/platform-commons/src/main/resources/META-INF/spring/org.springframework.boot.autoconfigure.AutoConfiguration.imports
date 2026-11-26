@@ -1,5 +1,6 @@
 com.marianciuc.nexifly.commons.autoconfigure.NexlifyTimeAutoConfiguration
 com.marianciuc.nexifly.commons.autoconfigure.NexlifyWebAutoConfiguration
+com.marianciuc.nexifly.commons.autoconfigure.NexlifyJwtAutoConfiguration
 com.marianciuc.nexifly.commons.autoconfigure.NexlifySecurityAutoConfiguration
 com.marianciuc.nexifly.commons.autoconfigure.NexlifyMessagingAutoConfiguration
 com.marianciuc.nexifly.commons.autoconfigure.NexlifyIdempotencyAutoConfiguration

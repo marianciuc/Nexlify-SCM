@@ -2,7 +2,7 @@ package com.marianciuc.nexifly.inventory.common;
 
 /**
  * {@code @PreAuthorize} expressions for the inventory endpoints (vault note 03 §5.1, ADR-031).
- * Ownership (🔒own) is enforced separately with the caller's tenant ({@code X-Tenant-Id}).
+ * Ownership (🔒own) is enforced separately with the caller's tenant (JWT claim {@code company_id}).
  */
 public final class Roles {
 

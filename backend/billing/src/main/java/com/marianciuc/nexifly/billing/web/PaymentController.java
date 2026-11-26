@@ -6,6 +6,7 @@ import com.marianciuc.nexifly.billing.common.Amounts;
 import com.marianciuc.nexifly.billing.payment.OrderPayment;
 import com.marianciuc.nexifly.billing.payment.PaymentService;
 import com.marianciuc.nexifly.billing.web.dto.PaymentDtos;
+import com.marianciuc.nexifly.commons.context.TenantContext;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -32,8 +33,8 @@ public class PaymentController {
     @PreAuthorize("hasAnyRole('PURCHASER','COMPANY_ADMIN','COMPANY_FINANCE')")
     public ResponseEntity<PaymentDtos.OrderPayment> create(@PathVariable String orderId,
                                                            @Valid @RequestBody PaymentDtos.CreatePaymentInput input,
-                                                           @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-                                                           @RequestHeader(value = "X-User-Email", required = false) String email) {
+                                                           @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+        String email = TenantContext.require().email();
         PaymentService.Created created = payments.createOrderPayment(orderId, Amounts.parse(input.amount(), "amount"),
                 input.method(), idempotencyKey, email);
         return ResponseEntity.status(created.replayed() ? HttpStatus.OK : HttpStatus.CREATED)

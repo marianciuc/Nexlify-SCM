@@ -1,5 +1,2 @@
-# Profile `local`: dev compose stack. Dev-only HMAC key; set the SAME value in every service
-# (NEXLIFY_INTERNAL_SECRET) to have them verify signatures, or leave it unset there (profile `local` opt-out).
-nexlify:
-  security:
-    internal-secret: ${NEXLIFY_INTERNAL_SECRET:nexlify-dev-internal-secret}
+# Profile `local`: dev compose stack. Nothing gateway-specific any more: since ADR-005 the gateway forwards the
+# session's Keycloak access JWT (no HMAC secret); services verify it against Keycloak themselves.

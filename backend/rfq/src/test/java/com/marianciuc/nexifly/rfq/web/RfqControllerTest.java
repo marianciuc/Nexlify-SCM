@@ -1,7 +1,10 @@
 package com.marianciuc.nexifly.rfq.web;
 
+import com.marianciuc.nexifly.commons.autoconfigure.NexlifyJwtAutoConfiguration;
 import com.marianciuc.nexifly.commons.autoconfigure.NexlifySecurityAutoConfiguration;
 import com.marianciuc.nexifly.commons.autoconfigure.NexlifyWebAutoConfiguration;
+import com.marianciuc.nexifly.commons.test.TestJwtDecoderAutoConfiguration;
+import com.marianciuc.nexifly.commons.test.TestJwts;
 import com.marianciuc.nexifly.rfq.config.SecurityConfig;
 import com.marianciuc.nexifly.rfq.domain.Bid;
 import com.marianciuc.nexifly.rfq.domain.Rfq;
@@ -35,7 +38,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Shape checks against buyer-types.ts / seller-types.ts and role checks (note 03 §5.1). */
 @WebMvcTest(controllers = RfqController.class)
 @Import(SecurityConfig.class)
-@ImportAutoConfiguration({NexlifySecurityAutoConfiguration.class, NexlifyWebAutoConfiguration.class})
+@ImportAutoConfiguration({TestJwtDecoderAutoConfiguration.class, NexlifyJwtAutoConfiguration.class,
+        NexlifySecurityAutoConfiguration.class, NexlifyWebAutoConfiguration.class})
 class RfqControllerTest {
 
     static final UUID BUYER = UUID.fromString("00000000-0000-0000-0000-000000000010");
@@ -52,8 +56,7 @@ class RfqControllerTest {
     RfqStore store;
 
     static MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder r, UUID tenant, String roles, String caps) {
-        return r.header("X-User-Id", UUID.randomUUID().toString()).header("X-Tenant-Id", tenant.toString())
-                .header("X-User-Roles", roles).header("X-Company-Capabilities", caps);
+        return r.header("Authorization", TestJwts.bearer(UUID.randomUUID().toString(), tenant.toString(), roles, caps));
     }
 
     Rfq rfq() {
@@ -173,7 +176,7 @@ class RfqControllerTest {
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORBIDDEN_ROLE"));
         mvc.perform(as(get("/api/v1/rfq/bids/mine"), BUYER, "PURCHASER", "BUY")).andExpect(status().isForbidden());
         mvc.perform(as(get("/api/v1/rfq/board/open"), BUYER, "WAREHOUSE_OPERATOR", "SELL")).andExpect(status().isForbidden());
-        mvc.perform(get("/api/v1/rfq")).andExpect(status().is4xxClientError());
+        mvc.perform(get("/api/v1/rfq")).andExpect(status().isUnauthorized());
         when(store.findRfqByNumber(any())).thenReturn(Optional.empty());
         mvc.perform(as(get("/api/v1/rfq/ZO-1"), BUYER, "PURCHASER", "BUY"))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NOT_FOUND"));
@@ -182,5 +185,27 @@ class RfqControllerTest {
         foreign.setBuyerCompanyId(UUID.randomUUID());
         when(store.findRfq(foreign.getId())).thenReturn(Optional.of(foreign));
         mvc.perform(as(get("/api/v1/rfq/" + foreign.getId()), BUYER, "PURCHASER", "BUY")).andExpect(status().isNotFound());
+    }
+
+    /** ADR-005: identity only from a verified Keycloak JWT; client identity headers are ignored. */
+    @Test
+    void tokensAreVerified() throws Exception {
+        mvc.perform(get("/api/v1/rfq/summary")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/rfq/summary").header("Authorization", TestJwts.builder().companyId(BUYER)
+                .roles("PURCHASER").capabilities("BUY").signedWithForeignKey().bearer()))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/rfq/summary").header("Authorization", TestJwts.builder().companyId(BUYER)
+                .roles("PURCHASER").capabilities("BUY").expired().bearer()))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/rfq/summary").header("Authorization", TestJwts.builder().companyId(BUYER)
+                .roles("PURCHASER").capabilities("BUY").issuer("http://evil.example/realms/nexlify").bearer()))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/rfq/summary").header("X-User-Id", UUID.randomUUID().toString())
+                        .header("X-Tenant-Id", BUYER.toString()).header("X-User-Roles", "PURCHASER")
+                        .header("X-Company-Capabilities", "BUY"))
+                .andExpect(status().isUnauthorized());
+        // valid seller token + forged role header stays a seller
+        mvc.perform(as(get("/api/v1/rfq/summary"), SELLER, "SALES_MANAGER", "SELL").header("X-User-Roles", "PURCHASER"))
+                .andExpect(status().isForbidden());
     }
 }

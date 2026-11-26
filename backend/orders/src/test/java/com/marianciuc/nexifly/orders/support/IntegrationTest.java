@@ -31,7 +31,6 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @SpringBootTest(properties = {
         "nexlify.outbox.relay.enabled=false",
-        "nexlify.security.allow-insecure-dev=true",
         "spring.kafka.listener.auto-startup=false",
         "spring.kafka.admin.auto-create=false",
         "spring.kafka.bootstrap-servers=localhost:1",

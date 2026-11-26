@@ -13,6 +13,9 @@ import { expect, test, type Page } from '@playwright/test';
  * docs/superpowers/b7-screens (they depend on the planning day and are driven manually / by API).
  */
 const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
+// Every page.goto is a full reload: the SPA first restores the session (POST /auth/refresh rotates the opaque tokens
+// and refreshes the Keycloak tokens, ~1–2.5 s) before any data query, so first-paint assertions get a longer budget.
+const AFTER_RELOAD = { timeout: 20_000 };
 const PASSWORD = process.env.E2E_PASSWORD ?? 'Demo1234!';
 
 test.skip(process.env.E2E_REAL_BACKEND !== '1', 'set E2E_REAL_BACKEND=1 (needs dev-up.sh + vite with VITE_FIXTURES=false)');
@@ -47,7 +50,7 @@ test('purchaser buys from two sellers and pays both orders', async ({ page }) =>
   await addToCart(page, 'Paleta EUR 1200×800'); // Mega-Trade
 
   await page.goto('/buyer/cart');
-  await expect(page.getByText(/2 pozycje od 2 sprzedawców/)).toBeVisible();
+  await expect(page.getByText(/2 pozycje od 2 sprzedawców/)).toBeVisible(AFTER_RELOAD);
   await page.getByRole('button', { name: 'Przejdź do zamówienia' }).click();
   const placed = page.waitForResponse((r) => r.request().method() === 'POST' && /\/api\/v1\/checkout$/.test(r.url()));
   await page.getByRole('button', { name: 'Złóż zamówienia' }).click();
@@ -72,7 +75,7 @@ test('purchaser buys from two sellers and pays both orders', async ({ page }) =>
   await page.goto('/buyer/orders');
   for (const number of numbers) {
     const row = page.getByRole('row', { name: new RegExp(number.replace(/\//g, '\\/')) });
-    await expect(row).toBeVisible();
+    await expect(row).toBeVisible(AFTER_RELOAD);
     await expect(row).not.toContainText('Do zapłaty');
   }
   expect(failures, 'no 5xx from the gateway').toEqual([]);

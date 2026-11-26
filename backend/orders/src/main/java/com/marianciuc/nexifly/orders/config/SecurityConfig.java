@@ -3,18 +3,17 @@ package com.marianciuc.nexifly.orders.config;
 import org.springframework.boot.tomcat.TomcatConnectorCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.firewall.HttpFirewall;
 import org.springframework.security.web.firewall.StrictHttpFirewall;
 
 /**
- * Stateless chain: identity comes from the gateway headers (platform-commons adds the filter to this chain),
+ * Stateless chain, OAuth2 resource server (ADR-005): platform-commons makes this chain validate the Keycloak access JWT
+ * ({@code Authorization: Bearer}) and builds the principal from its claims only (401 ProblemDetail otherwise);
  * authorization is done with {@code @PreAuthorize} and TenantGuard. Actuator and API docs are public.
  */
 @Configuration
@@ -27,7 +26,6 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 // integration imports: system identity + X-Acting-Company-Id → tenant of the request
                 .addFilterAfter(new ActingCompanyFilter(), AnonymousAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth

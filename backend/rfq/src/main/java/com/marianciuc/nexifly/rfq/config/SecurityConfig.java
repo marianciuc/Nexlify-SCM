@@ -10,8 +10,8 @@ import org.springframework.security.web.firewall.HttpFirewall;
 import org.springframework.security.web.firewall.StrictHttpFirewall;
 
 /**
- * Stateless chain. Identity comes from the gateway headers (platform-commons adds its filter to every chain);
- * role checks are {@code @PreAuthorize} on the controller.
+ * Stateless chain. ADR-005: platform-commons makes it an OAuth2 resource server (identity only from the Keycloak
+ * JWT claims); role checks are {@code @PreAuthorize} on the controller.
  */
 @Configuration
 public class SecurityConfig {
