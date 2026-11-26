@@ -11,7 +11,7 @@ import org.springframework.cloud.client.discovery.DiscoveryClient;
 import org.springframework.stereotype.Service;
 
 /**
- * Service for discovering microservices registered in Consul. This service is responsible for
+ * Service for discovering microservices known to the Spring Cloud DiscoveryClient (simple discovery). This service is responsible for
  * finding all available services that should be included in the aggregated OpenAPI documentation.
  */
 @Service
@@ -33,7 +33,7 @@ public class ServiceDiscoveryService {
     }
 
     try {
-      logVerboseMessage("Discovering API services from Consul");
+      logVerboseMessage("Discovering API services from DiscoveryClient");
 
       List<String> allServices = discoveryClient.getServices();
       logVerboseMessage("Found {} total services: {}", allServices.size(), allServices);

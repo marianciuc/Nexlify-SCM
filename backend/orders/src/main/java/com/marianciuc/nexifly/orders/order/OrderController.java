@@ -1,0 +1,95 @@
+package com.marianciuc.nexifly.orders.order;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.marianciuc.nexifly.commons.context.CurrentUser;
+import com.marianciuc.nexifly.commons.context.TenantContext;
+import com.marianciuc.nexifly.orders.dispute.DisputeService;
+import com.marianciuc.nexifly.orders.web.Roles;
+
+/**
+ * Orders (frontend {@code purchase-queries.ts}, {@code sales-queries.ts}). {@code role=seller} selects the seller
+ * projection ({@code SalesOrder}); otherwise the buyer projection ({@code PurchaseOrder}). Lists are bare arrays.
+ */
+@RestController
+@RequestMapping("/api/v1/orders")
+public class OrderController {
+
+    private final OrderService orders;
+    private final DisputeService disputes;
+
+    public OrderController(OrderService orders, DisputeService disputes) {
+        this.orders = orders;
+        this.disputes = disputes;
+    }
+
+    @GetMapping
+    public List<?> list(@RequestParam(required = false) String role) {
+        CurrentUser user = TenantContext.require();
+        if ("seller".equalsIgnoreCase(role)) {
+            TenantContext.requireCompanyId();
+            return orders.sellerOrders(user);
+        }
+        if (user.companyId() == null && !OrderService.isPlatform(user)) TenantContext.requireCompanyId();
+        return orders.buyerOrders(user);
+    }
+
+    @GetMapping("/{orderId}")
+    public Object get(@PathVariable UUID orderId, @RequestParam(required = false) String role) {
+        CurrentUser user = TenantContext.require();
+        if ("seller".equalsIgnoreCase(role)) {
+            return orders.sellerOrder(orderId);
+        }
+        return orders.buyerOrder(user, orderId);
+    }
+
+    public record CancelBody(String reason, String message, String actor) {
+    }
+
+    /** Buyer: {@code {reason}} → PurchaseOrder; seller: {@code {reason, message, actor:'SELLER'}} → 204. */
+    @PostMapping("/{orderId}/cancel")
+    @PreAuthorize(Roles.BUYER_OR_SELLER)
+    public ResponseEntity<?> cancel(@PathVariable UUID orderId, @RequestBody(required = false) CancelBody body) {
+        CurrentUser user = TenantContext.require();
+        CancelBody b = body == null ? new CancelBody(null, null, null) : body;
+        if ("SELLER".equalsIgnoreCase(b.actor())) {
+            orders.cancelBySeller(user, orderId, b.reason(), b.message());
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.ok(orders.cancelByBuyer(user, orderId, b.reason()));
+    }
+
+    @PatchMapping("/{orderId}/confirm")
+    @PreAuthorize(Roles.BUYER)
+    public Object confirm(@PathVariable UUID orderId) {
+        return orders.confirmReceipt(TenantContext.require(), orderId);
+    }
+
+    @PostMapping("/{orderId}/disputes")
+    @PreAuthorize(Roles.BUYER)
+    public Object openDispute(@PathVariable UUID orderId, @RequestBody DisputeService.OpenDisputeInput body) {
+        return disputes.open(TenantContext.require(), orderId, body);
+    }
+
+    public record DisputeResponseBody(String position, String comment, List<String> attachments) {
+    }
+
+    @PostMapping("/{orderId}/dispute/response")
+    @PreAuthorize(Roles.SELLER)
+    public ResponseEntity<Void> disputeResponse(@PathVariable UUID orderId, @RequestBody DisputeResponseBody body) {
+        disputes.sellerResponse(TenantContext.require(), orderId, body.position(), body.comment(), body.attachments());
+        return ResponseEntity.noContent().build();
+    }
+}

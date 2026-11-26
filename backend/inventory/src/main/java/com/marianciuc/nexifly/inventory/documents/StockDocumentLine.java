@@ -1,0 +1,51 @@
+package com.marianciuc.nexifly.inventory.documents;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.UUID;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
+
+/** Document line; {@code batchId} links the line to the batch (cost layer) it received into / issued from. */
+@Entity
+@Table(name = "stock_document_lines")
+@Getter
+@Setter
+public class StockDocumentLine {
+
+    @Id
+    private UUID id;
+    @Column(name = "document_id")
+    private UUID documentId;
+    @Column(name = "line_no")
+    private int lineNo;
+    @Column(name = "line_key")
+    private String lineKey;
+    @Column(name = "offer_id")
+    private UUID offerId;
+    @Column(name = "batch_id")
+    private UUID batchId;
+    @Column(name = "product_name")
+    private String productName = "";
+    @Column(name = "short_name")
+    private String shortName = "";
+    private String gtin;
+    private String unit = "szt.";
+    @Column(name = "batch_no")
+    private String batchNo = "";
+    @Column(name = "expires_at")
+    private LocalDate expiresAt;
+    private int quantity;
+    private BigDecimal price = BigDecimal.ZERO;
+    @Column(name = "weight_kg_per_unit")
+    private BigDecimal weightKgPerUnit = BigDecimal.ZERO;
+    private BigDecimal allocated = BigDecimal.ZERO;
+    @Column(name = "unit_cost")
+    private BigDecimal unitCost = BigDecimal.ZERO;
+    private BigDecimal value = BigDecimal.ZERO;
+}

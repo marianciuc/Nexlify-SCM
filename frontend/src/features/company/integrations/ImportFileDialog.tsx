@@ -8,6 +8,7 @@ import {
   useStartImportMutation,
   type ImportJob,
   type IntegrationScope,
+  type StartImportInput,
 } from '@/api/company';
 import { Notice } from '@/components/feedback/Notice';
 import {
@@ -51,12 +52,34 @@ export function ImportStatusChip({ job, withCount = false }: { job: Pick<ImportJ
 interface SelectedFile {
   item: UploadItem;
   rows: number;
+  /** What the import job receives (svc-integration parses the file server-side). */
+  payload: Pick<StartImportInput, 'content' | 'contentBase64' | 'encoding'>;
 }
 
-const todayKey = (kind: IntegrationScope, sequence: number) => {
-  const date = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(new Date());
-  return `imp-${date}-${KIND_SLUG[kind]}-${String(sequence).padStart(2, '0')}`;
-};
+/** UTF-8 text when the bytes decode cleanly, otherwise base64 for a server-side windows-1250 decode (Polish ERPs). */
+async function readImportFile(file: File): Promise<{ text: string | null; payload: SelectedFile['payload'] }> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    return { text, payload: { content: text } };
+  } catch {
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return { text: null, payload: { contentBase64: btoa(binary), encoding: 'windows-1250' } };
+  }
+}
+
+/**
+ * Default Idempotency-Key: readable (date + kind) and unique per dialog session — the per-tab sequence restarts
+ * after a reload, so a time stamp keeps a new file from colliding with an earlier job's key (409/422).
+ */
+const todayKey = (kind: IntegrationScope, sequence: number, opened: Date = new Date()) => {
+  const date = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(opened);
+  const time = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    .format(opened)
+    .replace(/:/g, '');
+  return `imp-${date}-${KIND_SLUG[kind]}-${time}-${String(sequence).padStart(2, '0')}`;
+}
 
 export interface ImportFileDialogProps {
   open: boolean;
@@ -110,15 +133,17 @@ export function ImportFileDialog({ open, onOpenChange, connectionId }: ImportFil
     if (!picked) return;
     setRejection(null);
     let rows = Math.max(1, Math.round(picked.size / 330));
-    if (/\.csv$/i.test(picked.name)) {
-      try {
-        const text = await picked.text();
-        rows = Math.max(0, text.split(/\r?\n/).filter((line) => line.trim()).length - 1);
-      } catch {
-        // keep the size-based estimate
+    let payload: SelectedFile['payload'] = {};
+    try {
+      const read = await readImportFile(picked);
+      payload = read.payload;
+      if (read.text !== null && /\.csv$/i.test(picked.name)) {
+        rows = Math.max(0, read.text.split(/\r?\n/).filter((line) => line.trim()).length - 1);
       }
+    } catch {
+      // keep the size-based estimate; the service rejects the job with IMPORT_CONTENT_MISSING
     }
-    setFile({ item: { id: `${picked.name}-${picked.size}`, name: picked.name, size: picked.size, status: 'done', progress: 100 }, rows });
+    setFile({ item: { id: `${picked.name}-${picked.size}`, name: picked.name, size: picked.size, status: 'done', progress: 100 }, rows, payload });
   };
 
   const onRejected = (_file: File, reason: FileRejection) => {
@@ -150,7 +175,7 @@ export function ImportFileDialog({ open, onOpenChange, connectionId }: ImportFil
       onSubmit={() => {
         if (!connection || !file) return;
         start.mutate(
-          { connectionId: connection.id, kind, fileName: file.item.name, sizeBytes: file.item.size, rows: file.rows, idempotencyKey: key.trim(), dryRun },
+          { connectionId: connection.id, kind, fileName: file.item.name, sizeBytes: file.item.size, rows: file.rows, idempotencyKey: key.trim(), dryRun, ...file.payload },
           { onSuccess: (job) => void navigate({ to: '/company/integrations/imports/$jobId', params: { jobId: job.id }, search: {} }) }
         );
       }}

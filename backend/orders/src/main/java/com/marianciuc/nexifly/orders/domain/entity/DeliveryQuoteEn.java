@@ -1,0 +1,34 @@
+package com.marianciuc.nexifly.orders.domain.entity;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.UUID;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+/** Delivery quote shown at checkout (valid 30 min, note 08 §4). */
+@Entity
+@Table(name = "delivery_quotes")
+@Getter
+@Setter
+@NoArgsConstructor
+public class DeliveryQuoteEn {
+    @Id
+    private UUID id;
+    private UUID buyerCompanyId;
+    private UUID sellerCompanyId;
+    private String locationId;
+    private BigDecimal priceNet;
+    private BigDecimal soloCostNet;
+    private String vehicle;
+    private boolean fallback;
+    private LocalDate earliestDate;
+    private Instant validUntil;
+    private Instant createdAt;
+}

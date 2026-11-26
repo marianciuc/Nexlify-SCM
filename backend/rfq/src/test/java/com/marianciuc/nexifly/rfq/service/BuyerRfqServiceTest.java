@@ -1,0 +1,164 @@
+package com.marianciuc.nexifly.rfq.service;
+
+import com.marianciuc.nexifly.commons.error.DomainException;
+import com.marianciuc.nexifly.rfq.domain.Award;
+import com.marianciuc.nexifly.rfq.domain.Bid;
+import com.marianciuc.nexifly.rfq.domain.Directory.Company;
+import com.marianciuc.nexifly.rfq.domain.Rfq;
+import com.marianciuc.nexifly.rfq.store.DirectoryStore;
+import com.marianciuc.nexifly.rfq.store.RfqStore;
+import com.marianciuc.nexifly.rfq.web.Dto;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.time.Clock;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import static com.marianciuc.nexifly.rfq.service.RfqFixtures.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/** Award (I11, note 23 §6), counter-offer round (I10), evaluation weights — T-RFQ-*. */
+class BuyerRfqServiceTest {
+
+    RfqStore store = mock(RfqStore.class);
+    DirectoryStore directory = mock(DirectoryStore.class);
+    RfqEvents events = mock(RfqEvents.class);
+    List<Award> saved = new ArrayList<>();
+    BuyerRfqService service;
+    Rfq rfq;
+    Bid bidA;
+    Bid bidB;
+
+    @BeforeEach
+    void setUp() {
+        service = new BuyerRfqService(store, directory, new RfqViews(store, directory), events,
+                Clock.fixed(NOW, ZoneOffset.UTC), JsonMapper.builder().build());
+        rfq = closedRfq(true);
+        bidA = bid(rfq, A, Bid.SUBMITTED, "L1", "17.20", 400, "L2", "12.50", 100, "L3", "149.00", 30);
+        bidB = bid(rfq, B, Bid.SUBMITTED, "L1", "16.60", 400, "L2", "11.40", 100);
+        when(store.findRfqForUpdate(rfq.getId())).thenReturn(Optional.of(rfq));
+        when(store.findRfq(rfq.getId())).thenReturn(Optional.of(rfq));
+        when(store.bidsOfRfq(rfq.getId())).thenReturn(List.of(bidA, bidB));
+        when(store.awardsOfRfq(rfq.getId())).thenAnswer(i -> saved);
+        org.mockito.Mockito.doAnswer(i -> saved.add(i.getArgument(0))).when(store).saveAward(any());
+        when(directory.companies(any())).thenReturn(Map.of(A, seller(A, "Agro-Pol", false), B, seller(B, "Mega-Trade", false)));
+        when(directory.companyOrUnknown(any())).thenAnswer(i -> Company.unknown(i.getArgument(0)));
+        when(directory.offers(any())).thenReturn(Map.of());
+        when(directory.products(any())).thenReturn(Map.of());
+    }
+
+    Dto.AwardRfqPayload payload(String mode, Rfq.PlanLine... plan) {
+        return new Dto.AwardRfqPayload(rfq.getId().toString(), List.of(plan), mode);
+    }
+
+    @Test
+    void perLineAwardCreatesOneAwardAndOneRfqAwardedPerSeller() {
+        Dto.AwardRfqResult result = service.award(buyerUser(), rfq.getId(), payload("PerItem",
+                plan("L1", A, 400, null), plan("L2", B, 100, null), plan("L3", A, 30, UUID.randomUUID().toString())));
+
+        assertThat(saved).hasSize(2);
+        verify(events, times(2)).awarded(eq(rfq), any(Award.class), eq("PerItem"));
+        Award toA = saved.stream().filter(a -> a.getSellerCompanyId().equals(A)).findFirst().orElseThrow();
+        assertThat(toA.getLines()).extracting(Award.Line::rfqLineId).containsExactly("L1", "L3");
+        assertThat(toA.getGoodsNet()).isEqualTo("11350.00");  // 400 × 17,20 + 30 × 149,00
+        assertThat(toA.getStatus()).isEqualTo(Award.PENDING_ORDER);
+        assertThat(rfq.getStatus()).isEqualTo(Rfq.AWARDED);
+        assertThat(bidA.getStatus()).isEqualTo(Bid.PARTIALLY_ACCEPTED);
+        assertThat(bidB.getStatus()).isEqualTo(Bid.PARTIALLY_ACCEPTED);
+        assertThat(result.orders()).hasSize(2).allSatisfy(o -> assertThat(o.status()).isEqualTo("SUBMITTED"));
+        assertThat(result.rfq().award().targetNet()).isEqualTo("12700.00");
+        assertThat(result.rfq().award().bestWholeSeller()).isEqualTo("Agro-Pol");
+    }
+
+    @Test
+    void wholeAwardAcceptsTheWinnerAndRejectsTheOtherBid() {
+        service.award(buyerUser(), rfq.getId(), payload("Total",
+                plan("L1", A, 400, null), plan("L2", A, 100, null), plan("L3", A, 30, UUID.randomUUID().toString())));
+        assertThat(saved).hasSize(1);
+        assertThat(bidA.getStatus()).isEqualTo(Bid.ACCEPTED);
+        assertThat(bidB.getStatus()).isEqualTo(Bid.REJECTED);
+    }
+
+    @Test
+    void awardValidationErrors() {
+        assertCode(() -> service.award(buyerUser(), rfq.getId(), payload("PerItem", plan("L3", A, 30, null))),
+                "FREE_TEXT_UNMAPPED");
+        assertCode(() -> service.award(buyerUser(), rfq.getId(), payload("PerItem", plan("L1", A, 401, null))),
+                "AWARD_QTY_EXCEEDED");
+        assertCode(() -> service.award(buyerUser(), rfq.getId(), payload("PerItem", plan("L1", A, 300, null),
+                plan("L1", B, 200, null))), "AWARD_QTY_EXCEEDED");
+        assertCode(() -> service.award(buyerUser(), rfq.getId(), payload("PerItem")), "AWARD_EMPTY");
+        bidB.setValidUntil(NOW.minusSeconds(1));
+        assertCode(() -> service.award(buyerUser(), rfq.getId(), payload("PerItem", plan("L1", B, 400, null))),
+                "BID_EXPIRED");
+        when(directory.companies(any())).thenReturn(Map.of(A, seller(A, "Agro-Pol", true)));
+        assertCode(() -> service.award(buyerUser(), rfq.getId(), payload("PerItem", plan("L1", A, 400, null))),
+                "SELLER_BLOCKED");
+        verify(events, never()).awarded(any(), any(), anyString());
+    }
+
+    @Test
+    void splitNotAllowedWithoutPerLineAward() {
+        rfq.setAwardPerLine(false);
+        assertCode(() -> service.award(buyerUser(), rfq.getId(), payload("PerItem", plan("L1", A, 400, null),
+                plan("L2", B, 100, null))), "SPLIT_NOT_ALLOWED");
+    }
+
+    @Test
+    void awardBeforeDeadlineOnlyWithEarlyAward() {
+        rfq.setStatus(Rfq.PUBLISHED);
+        assertCode(() -> service.award(buyerUser(), rfq.getId(), payload("Total", plan("L1", A, 400, null))),
+                "RFQ_INVALID_TRANSITION");
+    }
+
+    @Test
+    void foreignTenderIsNotFound() {
+        assertCode(() -> service.award(new com.marianciuc.nexifly.commons.context.CurrentUser(UUID.randomUUID(), B,
+                java.util.Set.of("PURCHASER"), java.util.Set.of("BUY")), rfq.getId(), payload("Total")), "NOT_FOUND");
+    }
+
+    @Test
+    void singleCounterRound() {
+        when(store.findBid(rfq.getId(), A)).thenReturn(Optional.of(bidA));
+        service.sendCounter(BUYER, rfq.getId(), new Dto.SendCounterPayload(rfq.getId().toString(), A.toString(),
+                List.of(new Dto.CounterLinePrice("L2", "12.00")), "", 48));
+        assertThat(rfq.getStatus()).isEqualTo(Rfq.NEGOTIATING);
+        assertThat(bidA.getStatus()).isEqualTo(Bid.COUNTERED);
+        verify(events).counterSent(eq(rfq), any());
+        rfq.setStatus(Rfq.CLOSED);
+        assertCode(() -> service.sendCounter(BUYER, rfq.getId(), new Dto.SendCounterPayload(rfq.getId().toString(),
+                A.toString(), List.of(new Dto.CounterLinePrice("L1", "17.00")), "", 48)), "COUNTER_ROUND_USED");
+    }
+
+    @Test
+    void counterPriceMustBeBelowTheOffer() {
+        when(store.findBid(rfq.getId(), A)).thenReturn(Optional.of(bidA));
+        assertCode(() -> service.sendCounter(BUYER, rfq.getId(), new Dto.SendCounterPayload(rfq.getId().toString(),
+                A.toString(), List.of(new Dto.CounterLinePrice("L2", "12.50")), "", 48)), "COUNTER_PRICE_INVALID");
+    }
+
+    @Test
+    void weightsMustSumToOne() {
+        var patch = JsonMapper.builder().build().readTree("{\"weights\":{\"price\":0.7,\"leadTime\":0.15,\"completeness\":0.15,\"reliability\":0.1}}");
+        assertCode(() -> service.patchEvaluation(BUYER, rfq.getId(), patch), "RFQ_WEIGHTS_SUM_INVALID");
+    }
+
+    static void assertCode(org.assertj.core.api.ThrowableAssert.ThrowingCallable call, String code) {
+        assertThatThrownBy(call).isInstanceOf(DomainException.class).extracting("code").isEqualTo(code);
+    }
+}

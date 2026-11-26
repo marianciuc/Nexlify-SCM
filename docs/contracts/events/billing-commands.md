@@ -1,0 +1,33 @@
+# Topic `billing-commands` (writer: orders only; reader: billing) + expected `billing-events` replies
+
+Conventions (envelope, key = orderId, money, idempotency): see `order-events.md` §0.
+aggregateType = `Order`, aggregateId = orderId. Consumer group at billing: `billing`.
+
+## Commands (orders → billing)
+
+| eventType | Natural idempotency key | payload | Reply |
+|---|---|---|---|
+| `IssueInvoices` | `orderId + kind` | `orderId*`, `orderNumber*`, `seller*{companyId*}`, `buyer*{companyId*}`, `lines*[{offerId*, productId, sku, name*, qty*, unit, unitPriceNet*: money, vatRate*, lineNet*: money, lineVat*: money}]`, `delivery*{priceNet*: money, vatRate*}`, `goodsNet*: money`, `vat*: money`, `totalGross*: money`, `commission{ratePct, net: money}`, `saleDate*: date`, `paymentDueAt*: ts`, `expectedInvoiceKinds*[GOODS\|TRANSPORT]` | `InvoiceIssued` once per kind in `expectedInvoiceKinds` |
+| `CancelInvoices` | `orderId` | `orderId*`, `reason*` | `InvoiceCancelled` per cancelled invoice |
+| `IssueCreditNote` | `orderId + disputeId` (or `orderId` + reason `ORDER_CANCELLED` for full cancel) | `orderId*`, `invoiceKind*` (`GOODS`), `amountGross*: money`, `reason*` (`DISPUTE_CREDIT\|DISPUTE_REFUND\|ORDER_CANCELLED`), `disputeId`, `disputeNumber` (human `SPR/yyyy/mm/nnnn`, null outside disputes) | `CreditNoteIssued` |
+| `RefundPayment` | `orderId + reason` | `orderId*`, `amount*: money` (gross), `reason*` | `RefundCompleted` (for reasons containing `DISPUTE` billing creates a manual finance task, so the reply may come days later; orders does not wait on it — see below) |
+
+`expectedInvoiceKinds` is `["GOODS","TRANSPORT"]`, or `["GOODS"]` when `delivery.priceNet` is 0. COMMISSION invoices (seller ← platform)
+are billing's business and are **not** awaited by the saga.
+
+## Replies orders consumes from `billing-events` (producer: billing, key = orderId)
+
+| eventType | payload (orders reads these fields) | orders reaction |
+|---|---|---|
+| `InvoiceIssued` | `orderId*`, `invoiceId*`, `invoiceNumber*`, `kind*` (`GOODS\|TRANSPORT\|COMMISSION`), `issuerCompanyId`, `buyerCompanyId`, `gross*: money`, `dueAt` | stores invoice ref; when all expected kinds arrived: RESERVED → AWAITING_PAYMENT. COMMISSION ignored. Order cancelled → `CancelInvoices` |
+| `PaymentReceived` | `orderId*`, `invoiceId*`, `paymentId*`, `method`, `amount*: money`, `invoicePaid*: money`, `invoiceBalance*: money` | updates order `paidGross` and invoice paid; PAYMENT_FAILED → AWAITING_PAYMENT |
+| `OrderPaymentCompleted` | `orderId*`, `paidTotal*: money`, `completedAt*` | AWAITING_PAYMENT/PAYMENT_FAILED → PAID → IN_PROCESSING; sends `ConfirmReservation` + `CreateShipments` |
+| `PaymentFailed` | `orderId*`, `invoiceId`, `paymentId`, `failureCode`, `failureMessage` | AWAITING_PAYMENT → PAYMENT_FAILED (deadline unchanged) |
+| `InvoiceCancelled` | `orderId*`, `invoiceId*` | invoice ref status CANCELLED |
+| `CreditNoteIssued` | `orderId*`, `creditNoteId*`, `creditNoteNumber`, `invoiceId`, `gross*: money` | number shown on the dispute (`creditNoteNumber`) |
+| `RefundCompleted` | `orderId*`, `amount*: money`, `stripeRefundId` | logged; saga COMPENSATING → DONE |
+| `InvoiceOverdue` | `orderId*`, `invoiceId*`, `balance*`, `daysOverdue*` | ignored by saga (risk projection only) |
+
+Note: `POST /api/v1/orders/{orderId}/payments` (frontend) belongs to billing; orders does not implement it.
+
+**Dispute refunds:** `RefundPayment{reason: DISPUTE_REFUND}` is fire-and-forget for the saga: the order is CANCELLED and the saga DONE immediately; a later `RefundCompleted` is only logged. Only cancellation refunds (`PAYMENT_TIMEOUT`, buyer/seller cancel) are tracked in the COMPENSATING step with its 10 min resend/alert timeout.

@@ -1,1 +1,7 @@
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
 rootProject.name = 'logistic'
+
+// Shared cross-cutting module (composite build, no publishing): ../platform-commons
+includeBuild('../platform-commons')

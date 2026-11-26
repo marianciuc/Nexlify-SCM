@@ -1,8 +1,9 @@
 package com.marianciuc.nexifly.gateway.filters;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.marianciuc.nexifly.gateway.config.GatewaySecurityProperties;
 import com.marianciuc.nexifly.gateway.domain.SessionData;
-import lombok.RequiredArgsConstructor;
+import com.marianciuc.nexifly.gateway.security.InternalAuthSigner;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
@@ -10,6 +11,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.server.reactive.ServerHttpRequest;
@@ -19,182 +21,176 @@ import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
+import java.time.Clock;
 import java.util.List;
-import java.util.UUID;
+import java.util.Optional;
 
 /**
- * Global filter for handling Opaque Reference Tokens.
- * Validates opaque tokens (opq_acc_...) against Redis and injects verified tenant context
- * (X-User-Id, X-User-Roles, X-Environment, X-Tenant-Id) for downstream microservices.
- * Strips any incoming spoofed authentication headers from client requests.
+ * Phantom Token edge filter (vault 31 §2/§4, WP-03).
+ * <ol>
+ *   <li>Always strips client-supplied identity headers ({@code X-User-*}, {@code X-Tenant-Id},
+ *       {@code X-Company-Capabilities}, {@code X-Internal-Auth}, …) — the client value is never trusted.</li>
+ *   <li>Resolves {@code Authorization: Bearer opq_acc_…} in Redis ({@code opaque:access:<token>}, written by users) and
+ *       injects {@code X-User-Id}, {@code X-Tenant-Id}, {@code X-User-Roles}, {@code X-Company-Capabilities},
+ *       {@code X-User-Email} plus the HMAC {@code X-Internal-Auth} ({@link InternalAuthSigner}).</li>
+ *   <li>Protected {@code /api/**} paths without a valid opaque token → 401 ProblemDetail. JWTs ({@code eyJ…}) are
+ *       rejected (the old unverified {@code passThroughJwt} branch is gone).</li>
+ *   <li>Public paths (login, refresh, code exchange, invitations, NIP lookup, registration, Stripe webhooks, /ws) pass
+ *       without a token; when a valid token is present the identity is still injected (e.g. logout).</li>
+ * </ol>
  */
 @Component
 @Slf4j
-@RequiredArgsConstructor
 public class OpaqueTokenGlobalFilter implements GlobalFilter, Ordered {
 
-    private static final String ACCESS_TOKEN_PREFIX = "opq_acc_";
-    private static final String REDIS_OPAQUE_PREFIX = "opaque:access:";
-    private static final String REDIS_LEGACY_PREFIX = "session:acc:";
+    public static final String ACCESS_TOKEN_PREFIX = "opq_acc_";
+    public static final String REDIS_ACCESS_PREFIX = "opaque:access:";
 
-    private static final List<String> PUBLIC_PATH_PREFIXES = List.of(
-            "/api/v1/auth/",
-            "/v3/api-docs",
-            "/swagger-ui",
-            "/actuator",
-            "/fallback",
-            "/webjars",
-            "/ws/",
-            "/api/v1/billing/webhooks"
-    );
+    /** Headers only the gateway may set. */
+    static final List<String> STRIPPED_HEADERS = List.of(
+            "X-User-Id", "X-Tenant-Id", "X-User-Roles", "X-Company-Capabilities", "X-User-Email",
+            "X-Internal-Auth", "X-Environment", "X-Auth-Token-Type", "X-Acting-Company-Id");
 
-    private final ReactiveStringRedisTemplate redisTemplate;
+    private record PublicRoute(HttpMethod method, String path, boolean prefix) {
+        boolean matches(HttpMethod m, String p) {
+            return (method == null || method.equals(m)) && (prefix ? p.startsWith(path) : p.equals(path));
+        }
+    }
+
+    private static final List<PublicRoute> PUBLIC = List.of(
+            new PublicRoute(HttpMethod.POST, "/api/v1/auth/login", false),
+            new PublicRoute(HttpMethod.POST, "/api/v1/auth/refresh", false),
+            new PublicRoute(HttpMethod.POST, "/api/v1/auth/exchange-code", false),
+            new PublicRoute(null, "/api/v1/auth/logout", false),
+            new PublicRoute(null, "/api/v1/auth/invitations/", true),
+            new PublicRoute(HttpMethod.GET, "/api/v1/companies/validate-tax-id", false),
+            new PublicRoute(HttpMethod.POST, "/api/v1/companies/register", false),
+            new PublicRoute(HttpMethod.POST, "/api/v1/billing/webhooks/", true));
+
+    private final ReactiveStringRedisTemplate redis;
+    private final GatewaySecurityProperties props;
+    private final Clock clock;
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    public OpaqueTokenGlobalFilter(ReactiveStringRedisTemplate redis, GatewaySecurityProperties props, Clock clock) {
+        this.redis = redis;
+        this.props = props;
+        this.clock = clock;
+    }
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         ServerHttpRequest request = exchange.getRequest();
         String path = request.getPath().value();
+        boolean api = path.startsWith("/api/");
+        boolean isPublic = !api || isPublic(request.getMethod(), path);
 
-        // Allow public and Swagger paths
-        if (isPublicPath(path)) {
-            return chain.filter(exchange);
+        ServerHttpRequest stripped = request.mutate().headers(h -> STRIPPED_HEADERS.forEach(h::remove)).build();
+        ServerWebExchange sanitized = exchange.mutate().request(stripped).build();
+
+        Optional<String> token = bearer(request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION));
+        if (token.isEmpty()) {
+            return isPublic ? chain.filter(sanitized)
+                    : unauthorized(exchange, "AUTH_TOKEN_MISSING", "Opaque Bearer token required");
         }
-
-        // Check Authorization header for /api/** endpoints
-        if (path.startsWith("/api/")) {
-            String authHeader = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
-
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                log.warn("Missing or invalid Authorization header on protected route: {}", path);
-                return unauthorizedResponse(exchange, "Missing or invalid Authorization header. Opaque Bearer token required.");
-            }
-
-            String token = authHeader.substring(7).trim();
-
-            if (token.startsWith(ACCESS_TOKEN_PREFIX)) {
-                return validateOpaqueTokenAndForward(exchange, chain, token, path);
-            } else if (token.startsWith("eyJ")) {
-                // Support direct JWT in development / fallback scenarios
-                return passThroughJwt(exchange, chain, token, path);
-            } else {
-                log.warn("Unrecognized token format on protected route: {}", path);
-                return unauthorizedResponse(exchange, "Invalid token format. Opaque reference token expected.");
-            }
+        String value = token.get();
+        if (!value.startsWith(ACCESS_TOKEN_PREFIX)) {
+            return isPublic ? chain.filter(sanitized)
+                    : unauthorized(exchange, "AUTH_TOKEN_INVALID", "Opaque access token expected");
         }
-
-        return chain.filter(exchange);
-    }
-
-    private Mono<Void> validateOpaqueTokenAndForward(ServerWebExchange exchange, GatewayFilterChain chain, String token, String path) {
-        String key = REDIS_OPAQUE_PREFIX + token;
-        String legacyKey = REDIS_LEGACY_PREFIX + token;
-
-        return redisTemplate.opsForValue().get(key)
-                .switchIfEmpty(redisTemplate.opsForValue().get(legacyKey))
-                .flatMap(payload -> {
-                    SessionData session = parseSession(payload, token);
-                    if (session == null) {
-                        log.warn("Failed to parse session data for token: {}", token.substring(0, Math.min(16, token.length())));
-                        return unauthorizedResponse(exchange, "Malformed session data.");
-                    }
-
-                    // Security: Strip client-supplied security headers before injecting verified values
-                    ServerHttpRequest mutatedRequest = exchange.getRequest().mutate()
-                            .headers(headers -> {
-                                headers.remove("X-User-Id");
-                                headers.remove("X-Tenant-Id");
-                                headers.remove("X-User-Roles");
-                                headers.remove("X-Environment");
-                                headers.remove("X-User-Email");
-                                headers.remove("X-Auth-Token-Type");
-                            })
-                            .header("X-Auth-Token-Type", "OPAQUE")
-                            .header("X-User-Id", session.userId() != null ? session.userId().toString() : "")
-                            .header("X-Tenant-Id", session.companyId() != null ? session.companyId().toString() : "default-b2b-tenant")
-                            .header("X-User-Roles", session.roles() != null ? String.join(",", session.roles()) : "")
-                            .header("X-Environment", session.environment() != null ? session.environment() : "development")
-                            .header("X-User-Email", session.email() != null ? session.email() : "")
-                            .build();
-
-                    log.debug("Opaque token validated for user: {}, route: {}", session.email(), path);
-                    return chain.filter(exchange.mutate().request(mutatedRequest).build());
-                })
-                .switchIfEmpty(Mono.defer(() -> {
-                    log.warn("Opaque token not found or expired in Redis: {}... for path: {}", token.substring(0, Math.min(16, token.length())), path);
-                    return unauthorizedResponse(exchange, "Session expired or invalid token.");
-                }))
+        // Resolve the session first (Optional, never empty) and only then run the chain: chain.filter() completes
+        // empty, so it must not sit upstream of a switchIfEmpty.
+        return redis.opsForValue().get(REDIS_ACCESS_PREFIX + value)
+                .map(this::parse)
+                .defaultIfEmpty(Optional.empty())
+                .map(Lookup::found)
                 .onErrorResume(ex -> {
-                    log.error("Error communicating with Redis during token validation: {}", ex.getMessage());
-                    return unauthorizedResponse(exchange, "Authentication service temporarily unavailable.");
+                    log.error("Token validation failed on {}: {}", path, ex.toString());
+                    return Mono.just(Lookup.UNAVAILABLE);
+                })
+                .flatMap(lookup -> {
+                    if (lookup.session() != null) {
+                        return chain.filter(withIdentity(sanitized, lookup.session()));
+                    }
+                    if (isPublic) {
+                        return chain.filter(sanitized);
+                    }
+                    return lookup == Lookup.UNAVAILABLE
+                            ? problem(exchange, HttpStatus.SERVICE_UNAVAILABLE, "AUTH_UNAVAILABLE",
+                                    "Authentication store unavailable")
+                            : unauthorized(exchange, "AUTH_SESSION_EXPIRED", "Session expired or invalid token");
                 });
     }
 
-    private Mono<Void> passThroughJwt(ServerWebExchange exchange, GatewayFilterChain chain, String token, String path) {
-        ServerHttpRequest request = exchange.getRequest();
-        String tenantId = request.getHeaders().getFirst("X-Tenant-Id");
-        String environment = request.getHeaders().getFirst("X-Environment");
+    private record Lookup(SessionData session) {
+        static final Lookup UNAVAILABLE = new Lookup(null);
 
-        ServerHttpRequest mutatedRequest = request.mutate()
-                .headers(headers -> {
-                    headers.remove("X-User-Id");
-                    headers.remove("X-User-Roles");
-                })
-                .header("X-Auth-Token-Type", "JWT")
-                .header("X-Tenant-Id", tenantId != null ? tenantId : "default-b2b-tenant")
-                .header("X-Environment", environment != null ? environment : "development")
-                .build();
-
-        return chain.filter(exchange.mutate().request(mutatedRequest).build());
+        static Lookup found(Optional<SessionData> s) {
+            return new Lookup(s.orElse(null));
+        }
     }
 
-    private SessionData parseSession(String payload, String token) {
-        if (payload == null || payload.isBlank()) {
-            return null;
-        }
+    private ServerWebExchange withIdentity(ServerWebExchange exchange, SessionData s) {
+        String userId = s.userId().toString();
+        String tenantId = s.companyId() == null ? "" : s.companyId().toString();
+        String roles = String.join(",", s.roles());
+        String caps = String.join(",", s.companyCapabilities());
+        String signature = InternalAuthSigner.sign(props.internalSecret(), userId, tenantId, roles, caps,
+                clock.instant().getEpochSecond());
+        ServerHttpRequest req = exchange.getRequest().mutate().headers(h -> {
+            h.set("X-User-Id", userId);
+            if (!tenantId.isEmpty()) {
+                h.set("X-Tenant-Id", tenantId);
+            }
+            h.set("X-User-Roles", roles);
+            h.set("X-Company-Capabilities", caps);
+            if (s.email() != null) {
+                h.set("X-User-Email", s.email());
+            }
+            h.set("X-Internal-Auth", signature);
+        }).build();
+        return exchange.mutate().request(req).build();
+    }
 
+    private Optional<SessionData> parse(String payload) {
         try {
-            if (payload.trim().startsWith("{")) {
-                return objectMapper.readValue(payload, SessionData.class);
-            }
-
-            // Fallback: legacy pipe format: userId|email|firstName|lastName|companyId|companyName|jwt
-            String[] parts = payload.split("\\|", 7);
-            if (parts.length >= 6) {
-                return new SessionData(
-                        UUID.fromString(parts[0]),
-                        parts[1],
-                        parts[2],
-                        parts[3],
-                        UUID.fromString(parts[4]),
-                        parts[5],
-                        List.of("ADMIN", "USER"),
-                        List.of("MOD_001_001", "MOD_001_002"),
-                        "development",
-                        parts.length > 6 ? parts[6] : null
-                );
-            }
+            SessionData s = objectMapper.readValue(payload, SessionData.class);
+            return s.userId() == null ? Optional.empty() : Optional.of(s);
         } catch (Exception e) {
-            log.warn("Session parsing exception: {}", e.getMessage());
+            log.warn("Malformed session payload: {}", e.getMessage());
+            return Optional.empty();
         }
-        return null;
     }
 
-    private boolean isPublicPath(String path) {
-        return PUBLIC_PATH_PREFIXES.stream().anyMatch(path::startsWith);
+    static boolean isPublic(HttpMethod method, String path) {
+        return PUBLIC.stream().anyMatch(r -> r.matches(method, path));
     }
 
-    private Mono<Void> unauthorizedResponse(ServerWebExchange exchange, String message) {
+    private static Optional<String> bearer(String header) {
+        if (header == null || header.length() < 8 || !header.regionMatches(true, 0, "Bearer ", 0, 7)) {
+            return Optional.empty();
+        }
+        String token = header.substring(7).trim();
+        return token.isEmpty() ? Optional.empty() : Optional.of(token);
+    }
+
+    private Mono<Void> unauthorized(ServerWebExchange exchange, String code, String detail) {
+        return problem(exchange, HttpStatus.UNAUTHORIZED, code, detail);
+    }
+
+    private Mono<Void> problem(ServerWebExchange exchange, HttpStatus status, String code, String detail) {
         ServerHttpResponse response = exchange.getResponse();
-        response.setStatusCode(HttpStatus.UNAUTHORIZED);
-        response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
-
-        String body = String.format("{\"error\":\"UNAUTHORIZED\",\"message\":\"%s\",\"status\":401}", message);
+        response.setStatusCode(status);
+        response.getHeaders().setContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        String correlationId = Optional.ofNullable(exchange.getRequest().getHeaders().getFirst("X-Correlation-Id")).orElse("");
+        String body = "{\"type\":\"about:blank\",\"title\":\"" + status.getReasonPhrase() + "\",\"status\":" + status.value()
+                + ",\"code\":\"" + code + "\",\"detail\":\"" + detail + "\",\"instance\":\""
+                + exchange.getRequest().getPath().value().replace("\"", "") + "\",\"correlationId\":\"" + correlationId + "\"}";
         DataBuffer buffer = response.bufferFactory().wrap(body.getBytes(StandardCharsets.UTF_8));
         return response.writeWith(Mono.just(buffer));
     }
 
+    /** After the correlation-id filter (HIGHEST_PRECEDENCE), before routing. */
     @Override
     public int getOrder() {
         return Ordered.HIGHEST_PRECEDENCE + 5;

@@ -1,0 +1,2 @@
+org.springframework.boot.EnvironmentPostProcessor=\
+com.marianciuc.nexifly.commons.autoconfigure.InsecureDevEnvironmentPostProcessor

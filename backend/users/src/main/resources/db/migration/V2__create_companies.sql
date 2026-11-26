@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS user_db.companies (
+CREATE TABLE IF NOT EXISTS users.companies (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     legal_name VARCHAR(255) NOT NULL,
     trade_name VARCHAR(255),
@@ -23,6 +23,6 @@ CREATE TABLE IF NOT EXISTS user_db.companies (
     CONSTRAINT chk_tax_id_nip CHECK (tax_id ~ '^[0-9]{10}$')
 );
 
-CREATE INDEX IF NOT EXISTS idx_companies_tax_id ON user_db.companies(tax_id);
-CREATE INDEX IF NOT EXISTS idx_companies_verification_status ON user_db.companies(verification_status);
-CREATE INDEX IF NOT EXISTS idx_companies_org_type ON user_db.companies(organization_type);
+CREATE INDEX IF NOT EXISTS idx_companies_tax_id ON users.companies(tax_id);
+CREATE INDEX IF NOT EXISTS idx_companies_verification_status ON users.companies(verification_status);
+CREATE INDEX IF NOT EXISTS idx_companies_org_type ON users.companies(organization_type);

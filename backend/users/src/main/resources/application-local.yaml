@@ -1,0 +1,13 @@
+# Profile `local`: dev compose stack (Configuration/compose.yml) + demo seed (db/seed).
+# Dev-only defaults; every value can be overridden by the same env variable as in application.yaml.
+spring:
+  datasource:
+    password: ${SPRING_DATASOURCE_PASSWORD:svc_users}
+  flyway:
+    locations: classpath:db/migration,classpath:db/commons,classpath:db/seed
+
+nexlify:
+  users:
+    keycloak:
+      # Dev realm client secret from Configuration/keycloak/realm-export.json (not a production secret).
+      client-secret: ${KEYCLOAK_CLIENT_SECRET:v8lNkDJFwbcrMsTe7TZ5OQVE3gTYqd2f}

@@ -3,10 +3,13 @@
  *
  * Every driver action is applied locally at once and, while the device is offline, appended to a small queue
  * persisted in localStorage. When the network returns the queue is flushed in order.
- * TODO(api): flushing posts each action to the driver endpoints once they exist; in fixture mode the local
- * store already holds the result, so a flush only drains the queue (with a short "Syncing" phase).
+ * With fixtures off a flush posts each action to `POST /api/v1/logistics/driver/events` in order (the action `id`
+ * dedupes replays server-side); in fixture mode the local store already holds the result, so a flush only drains
+ * the queue (with a short "Syncing" phase).
  */
 import { fixtureId } from '@/api/fixture-store';
+import { fixturesEnabled } from '@/api/fixtures-mode';
+import { http, isApiError } from '@/api/http';
 
 import type { DriverQueuedAction } from './types';
 
@@ -69,7 +72,14 @@ export async function flushDriverQueue(): Promise<void> {
   if (!queue.length) return;
   flushing = true;
   emit({ phase: 'syncing', pending: queue.length });
-  // TODO(api): POST each queued action (queue[i].type → endpoint) and drop it only after a 2xx.
+  if (!fixturesEnabled()) {
+    await replayQueue(queue);
+    flushing = false;
+    const left = readQueue().length;
+    if (left) emit({ phase: isOnline() ? 'idle' : 'offline', pending: left });
+    else emit({ phase: 'synced', pending: 0, syncedAt: new Date().toISOString() });
+    return;
+  }
   await new Promise(resolve => setTimeout(resolve, SYNC_DELAY_MS));
   flushing = false;
   if (!isOnline()) {
@@ -78,6 +88,30 @@ export async function flushDriverQueue(): Promise<void> {
   }
   writeQueue([]);
   emit({ phase: 'synced', pending: 0, syncedAt: new Date().toISOString() });
+}
+
+/**
+ * Posts queued actions in order and drops each one after a 2xx. A business rejection (4xx) is dropped too — the
+ * trip refetch shows the server state; a network error stops the replay (the rest stays queued).
+ */
+async function replayQueue(queue: DriverQueuedAction[]): Promise<void> {
+  const remaining = [...queue];
+  while (remaining.length) {
+    const action = remaining[0]!;
+    const payload = (action.payload ?? {}) as Record<string, unknown>;
+    try {
+      await http('/api/v1/logistics/driver/events', {
+        method: 'POST',
+        idempotencyKey: action.id,
+        body: { id: action.id, type: action.type, tripId: payload.tripId, payload, queuedAt: action.queuedAt },
+      });
+    } catch (error) {
+      const rejected = isApiError(error) && error.status >= 400 && error.status < 500;
+      if (!rejected) break;
+    }
+    remaining.shift();
+    writeQueue(remaining);
+  }
 }
 
 /** Record an action. Online → nothing to queue (the request is sent directly); offline → persisted. */

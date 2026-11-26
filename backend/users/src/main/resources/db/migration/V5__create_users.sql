@@ -1,7 +1,7 @@
-CREATE TABLE IF NOT EXISTS user_db.users (
+CREATE TABLE IF NOT EXISTS users.users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     keycloak_id VARCHAR(100) UNIQUE,
-    company_id UUID REFERENCES user_db.companies(id) ON DELETE SET NULL,
+    company_id UUID REFERENCES users.companies(id) ON DELETE SET NULL,
     email VARCHAR(255) NOT NULL UNIQUE,
     first_name VARCHAR(100) NOT NULL,
     last_name VARCHAR(100) NOT NULL,
@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS user_db.users (
     deleted_reason TEXT
 );
 
-CREATE INDEX IF NOT EXISTS idx_users_email ON user_db.users(email);
-CREATE INDEX IF NOT EXISTS idx_users_keycloak_id ON user_db.users(keycloak_id);
-CREATE INDEX IF NOT EXISTS idx_users_company_id ON user_db.users(company_id);
-CREATE INDEX IF NOT EXISTS idx_users_account_status ON user_db.users(account_status);
+CREATE INDEX IF NOT EXISTS idx_users_email ON users.users(email);
+CREATE INDEX IF NOT EXISTS idx_users_keycloak_id ON users.users(keycloak_id);
+CREATE INDEX IF NOT EXISTS idx_users_company_id ON users.users(company_id);
+CREATE INDEX IF NOT EXISTS idx_users_account_status ON users.users(account_status);

@@ -65,7 +65,18 @@ export function useCompleteStripePaymentMutation() {
   const tenant = useTenantId();
   return useMutation({
     mutationFn: async ({ paymentId, outcome, cardNumber }: { paymentId: string; outcome: StripeOutcome; cardNumber?: string }) => {
-      if (!fixturesEnabled()) throw new Error('The Stripe Checkout page is simulated in fixture mode only');
+      if (!fixturesEnabled()) {
+        // Billing's FAKE gateway (profile local) plays Stripe: the simulated page posts the outcome, billing books it
+        // and emits OrderPaymentCompleted / PaymentFailed. 404 with a real Stripe gateway.
+        const digits = cardNumber?.replace(/\s/g, '');
+        const declined = outcome === 'success' && digits === STRIPE_DECLINED_CARD;
+        const result = await http<OrderPayment>(`/api/v1/payments/${encodeURIComponent(paymentId)}/simulate`, {
+          method: 'POST',
+          body: { outcome: declined ? 'failed' : outcome, cardLast4: digits && /^\d{4,}$/.test(digits) ? digits.slice(-4) : undefined },
+        });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.purchasing.orders(tenant) });
+        return result;
+      }
       return fixtureResponse(() => {
         const declined = outcome === 'success' && cardNumber?.replace(/\s/g, '') === STRIPE_DECLINED_CARD;
         const finalOutcome: StripeOutcome = declined ? 'failed' : outcome;

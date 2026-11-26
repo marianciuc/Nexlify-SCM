@@ -226,6 +226,11 @@ export interface StartImportInput {
   rows?: number;
   idempotencyKey: string;
   dryRun: boolean;
+  /** File text when it decodes as UTF-8 (CSV/JSON). */
+  content?: string;
+  /** Raw bytes (base64) when the file is not UTF-8, decoded server-side with `encoding` (e.g. windows-1250). */
+  contentBase64?: string;
+  encoding?: string;
 }
 
 export interface FieldMappingRow {

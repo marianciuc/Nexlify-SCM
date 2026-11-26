@@ -20,6 +20,7 @@ import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
 import { StatusChip } from '@/components/status/StatusChip';
 import { buttonVariants } from '@/components/ui/button-variants';
+import { useCan } from '@/lib/access/use-can';
 import { daysSince, formatDayMonth, formatDelta, formatMoney, formatMonthName, formatNumber, formatThousands } from '@/lib/format';
 import { DashboardPage } from '@/patterns/DashboardPage';
 import useAuthStore from '@/service/auth/auth-store';
@@ -39,12 +40,14 @@ const PERIODS: DashboardPeriod[] = ['7', '30', '90'];
 export function BuyerDashboardScreen() {
   const { t } = useTranslation();
   const firstName = useAuthStore((s) => s.userData?.firstName) || 'Anna';
+  const companyName = useAuthStore((s) => s.userData?.companyName) || BUYER_COMPANY;
   const [period, setPeriod] = React.useState<DashboardPeriod>('30');
   const [showSavings, setShowSavings] = React.useState(false);
   const orders = usePurchaseOrdersQuery();
   const invoices = useBuyerInvoicesQuery();
   const analytics = useBuyerAnalyticsQuery(period);
-  const rfqs = useBuyerRfqsQuery();
+  const canRfq = useCan('route:/buyer/requests');
+  const rfqs = useBuyerRfqsQuery({ enabled: canRfq });
 
   const a = analytics.data;
   const open = (invoices.data ?? []).filter(isOpenInvoice);
@@ -60,7 +63,7 @@ export function BuyerDashboardScreen() {
   );
   const header = {
     title: t('buyer.dashboard.title', { name: firstName }),
-    subtitle: t('buyer.dashboard.subtitle', { company: BUYER_COMPANY, days: period }),
+    subtitle: t('buyer.dashboard.subtitle', { company: companyName, days: period }),
     actions: (
       <>
         <FacetMenu

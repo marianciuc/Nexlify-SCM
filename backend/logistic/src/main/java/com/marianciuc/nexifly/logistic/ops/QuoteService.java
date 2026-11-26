@@ -1,0 +1,199 @@
+package com.marianciuc.nexifly.logistic.ops;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import com.marianciuc.nexifly.logistic.common.Json;
+import com.marianciuc.nexifly.logistic.common.TimeSupport;
+import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
+import com.marianciuc.nexifly.logistic.domain.DeliveryQuoteEn;
+import com.marianciuc.nexifly.logistic.domain.Enums.HuKind;
+import com.marianciuc.nexifly.logistic.domain.PickupPointEn;
+import com.marianciuc.nexifly.logistic.domain.repo.DeliveryQuoteRepository;
+import com.marianciuc.nexifly.logistic.domain.repo.DepotRepository;
+import com.marianciuc.nexifly.logistic.domain.repo.PickupPointRepository;
+import com.marianciuc.nexifly.logistic.domain.repo.ShipmentRepository;
+import com.marianciuc.nexifly.logistic.domain.repo.VehicleTypeRepository;
+import com.marianciuc.nexifly.logistic.load.HuSpec;
+import com.marianciuc.nexifly.logistic.load.LoadResult;
+import com.marianciuc.nexifly.logistic.messaging.LogisticsEventPublisher;
+import com.marianciuc.nexifly.logistic.routing.Gazetteer;
+import com.marianciuc.nexifly.logistic.routing.GeoPoint;
+import com.marianciuc.nexifly.logistic.tariff.SoloCostEstimator;
+import com.marianciuc.nexifly.logistic.tariff.TariffCalculator;
+import com.marianciuc.nexifly.logistic.tariff.TariffService;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * Checkout delivery quote without VRP (vault 21 §7, ADR-025): C_solo for the smallest feasible vehicle from the
+ * nearest depot, P = C_solo · (1 + m) · (1 − d_share · ŝ), valid 30 min; referenced later by
+ * {@code CreateShipments.quoteId}. Contract with the orders lane:
+ * {@code {sellerCompanyId, buyerCompanyId, pickupWarehouseId, lines[{offerId, qty, weightKg}], dropOff{locationId},
+ * totalWeightKg}} → {@code {quoteId, priceNet, soloCostNet, vehicleType, quoteSource, …}}.
+ */
+@Service
+public class QuoteService {
+
+    private final DeliveryQuoteRepository quotes;
+    private final PickupPointRepository pickupPoints;
+    private final ShipmentRepository shipments;
+    private final VehicleTypeRepository types;
+    private final DepotRepository depots;
+    private final SoloCostEstimator estimator;
+    private final TariffService tariff;
+    private final Gazetteer gazetteer;
+    private final LogisticsProperties props;
+    private final Json json;
+    private final Clock clock;
+    private final boolean graphHopper;
+
+    public QuoteService(DeliveryQuoteRepository quotes, PickupPointRepository pickupPoints, ShipmentRepository shipments,
+                        VehicleTypeRepository types, DepotRepository depots, SoloCostEstimator estimator,
+                        TariffService tariff, Gazetteer gazetteer, LogisticsProperties props, Json json, Clock clock,
+                        @Value("${logistics.graphhopper.enabled:false}") boolean graphHopper) {
+        this.quotes = quotes;
+        this.pickupPoints = pickupPoints;
+        this.shipments = shipments;
+        this.types = types;
+        this.depots = depots;
+        this.estimator = estimator;
+        this.tariff = tariff;
+        this.gazetteer = gazetteer;
+        this.props = props;
+        this.json = json;
+        this.clock = clock;
+        this.graphHopper = graphHopper;
+    }
+
+    @Transactional
+    public Map<String, Object> quote(JsonNode req) {
+        UUID seller = uuid(req.path("sellerCompanyId"));
+        UUID buyer = uuid(req.path("buyerCompanyId"));
+        UUID warehouseId = uuid(req.path("pickupWarehouseId"));
+        PickupPointEn pickup = warehouseId == null ? null : pickupPoints.findById(warehouseId).orElse(null);
+        if (pickup == null && seller != null) {
+            pickup = pickupPoints.findByOwnerCompanyIdOrderByCode(seller).stream().findFirst().orElse(null);
+        }
+        GeoPoint from = pickup == null ? Gazetteer.POLAND_CENTRE : new GeoPoint(pickup.getLat(), pickup.getLng());
+        boolean estimated = pickup == null;
+
+        JsonNode dropOff = req.path("dropOff");
+        GeoPoint to;
+        if (dropOff.path("lat").isNumber() && (dropOff.path("lon").isNumber() || dropOff.path("lng").isNumber())) {
+            to = new GeoPoint(dropOff.path("lat").asDouble(),
+                    dropOff.has("lon") ? dropOff.path("lon").asDouble() : dropOff.path("lng").asDouble());
+        } else {
+            UUID locationId = uuid(dropOff.path("locationId"));
+            to = gazetteer.geocode(dropOff.path("address").asString(""))
+                    .or(() -> locationId == null ? java.util.Optional.empty()
+                            : shipments.findFirstByDropoffLocationIdOrderByCreatedAtDesc(locationId)
+                            .map(s -> new GeoPoint(s.getDropoffLat(), s.getDropoffLng())))
+                    .or(() -> buyer == null ? java.util.Optional.empty()
+                            : shipments.findFirstByBuyerCompanyIdOrderByCreatedAtDesc(buyer)
+                            .map(s -> new GeoPoint(s.getDropoffLat(), s.getDropoffLng())))
+                    .orElse(null);
+            if (to == null) {
+                to = Gazetteer.POLAND_CENTRE;
+                estimated = true;
+            }
+        }
+
+        double weight = req.path("totalWeightKg").asDouble(0);
+        if (weight <= 0) {
+            for (JsonNode line : req.path("lines")) {
+                weight += line.path("weightKg").asDouble(0);
+            }
+        }
+        LoadResult load = loadByWeight(Math.max(1, weight));
+        var est = estimator.estimate(load, load.units().size(), from, to, types.findAllByOrderBySortOrder(),
+                depots.findByCarrierCompanyIdOrderByCode(props.carrierCompanyId()));
+        BigDecimal s = tariff.forecastFill(props.carrierCompanyId());
+        BigDecimal price = TariffCalculator.price(est.cost(), tariff.margin(), tariff.dShare(), s);
+        Instant now = clock.instant();
+        BigDecimal fixed = est.type().getFixedCost();
+        BigDecimal kmPart = est.type().getRatePerKm().multiply(BigDecimal.valueOf(est.km())).setScale(2, java.math.RoundingMode.HALF_UP);
+        BigDecimal drivePart = est.type().getRatePerHour().multiply(BigDecimal.valueOf(est.driveMinutes() / 60)).setScale(2, java.math.RoundingMode.HALF_UP);
+        BigDecimal servicePart = est.cost().subtract(fixed).subtract(kmPart).subtract(drivePart);
+        BigDecimal withMargin = est.cost().multiply(BigDecimal.ONE.add(tariff.margin())).setScale(2, java.math.RoundingMode.HALF_UP);
+        Map<String, Object> breakdown = new LinkedHashMap<>();
+        breakdown.put("fixed", LogisticsEventPublisher.money(fixed));
+        breakdown.put("distance", LogisticsEventPublisher.money(kmPart));
+        breakdown.put("driving", LogisticsEventPublisher.money(drivePart));
+        breakdown.put("service", LogisticsEventPublisher.money(servicePart));
+        breakdown.put("margin", LogisticsEventPublisher.money(withMargin.subtract(est.cost())));
+        breakdown.put("consolidationDiscount", LogisticsEventPublisher.money(withMargin.subtract(price)));
+        breakdown.put("m", tariff.margin());
+        breakdown.put("dShare", tariff.dShare());
+        breakdown.put("forecastFill", s);
+
+        DeliveryQuoteEn q = new DeliveryQuoteEn();
+        q.setId(UUID.randomUUID());
+        q.setSellerCompanyId(seller);
+        q.setVehicleTypeCode(est.type().getCode());
+        q.setDepotCode(est.depot().getCode());
+        q.setKm(est.km());
+        q.setMinutes((int) Math.round(est.totalMinutes()));
+        q.setSoloCost(est.cost());
+        q.setPriceNet(price);
+        q.setBreakdown(json.write(breakdown));
+        q.setValidUntil(now.plus(Duration.ofMinutes(30)));
+        q.setCreatedAt(now);
+        quotes.save(q);
+
+        LocalDate today = TimeSupport.today(clock);
+        LocalTime cutOff = LocalTime.parse(props.planning().cutOff());
+        LocalDate earliest = now.atZone(TimeSupport.ZONE).toLocalTime().isBefore(cutOff)
+                ? TimeSupport.nextWorkday(today) : TimeSupport.nextWorkday(TimeSupport.nextWorkday(today));
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("quoteId", q.getId());
+        result.put("priceNet", LogisticsEventPublisher.money(price));
+        result.put("soloCostNet", LogisticsEventPublisher.money(est.cost()));
+        result.put("vehicleType", est.type().getCode());
+        result.put("quoteSource", graphHopper && !estimated ? "GRAPHHOPPER" : "FALLBACK");
+        result.put("km", est.km());
+        result.put("transitMinutes", (int) Math.round(est.totalMinutes()));
+        result.put("depot", est.depot().getCode());
+        result.put("breakdown", breakdown);
+        result.put("validUntil", q.getValidUntil());
+        result.put("earliestDeliveryDate", earliest.toString());
+        return result;
+    }
+
+    /** Weight-only load (the quote has no packaging): parcels ≤ 150 kg, else EUR pallets of ≤ 600 kg. */
+    static LoadResult loadByWeight(double weightKg) {
+        List<HuSpec> units = new ArrayList<>();
+        if (weightKg <= 150) {
+            units.add(new HuSpec(HuKind.PARCELS, 600, 400, 600, weightKg, false, 1));
+        } else {
+            int n = (int) Math.ceil(weightKg / 600.0);
+            for (int i = 0; i < n; i++) {
+                units.add(new HuSpec(HuKind.EUR, 1200, 800, 1400, Math.round(weightKg / n * 10) / 10.0, false, 1));
+            }
+        }
+        return LoadResult.of(units);
+    }
+
+    private static UUID uuid(JsonNode node) {
+        if (node == null || node.isNull() || node.isMissingNode()) {
+            return null;
+        }
+        try {
+            return UUID.fromString(node.asString());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+}

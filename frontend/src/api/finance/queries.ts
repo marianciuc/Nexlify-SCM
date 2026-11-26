@@ -248,9 +248,11 @@ export function useExecuteRefundMutation() {
 
 // ---------------------------------------------------------------------------------- SCR-605 / SCR-606
 
-export function useRiskReviewsQuery() {
+/** `enabled: false` when the caller's roles cannot open the queue (no 403 from a hidden dashboard card). */
+export function useRiskReviewsQuery(options: { enabled?: boolean } = {}) {
   return useQuery<RiskReview[]>({
     queryKey: financeKeys.riskReviews(),
+    enabled: options.enabled ?? true,
     queryFn: () => {
       if (!fixturesEnabled()) return http<RiskReview[]>('/api/v1/risk/reviews');
       return fixtureResponse(() => {

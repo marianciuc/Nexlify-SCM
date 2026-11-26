@@ -82,9 +82,11 @@ export function useDisputeQuery(id: string) {
 }
 
 /** SCR-723 KPIs + SCR-700 "Spory" card: open, overdue, amount in dispute, credits this month. */
-export function useDisputeStatsQuery() {
+/** `enabled: false` when the caller's roles cannot open the queue (no 403 from a hidden dashboard card). */
+export function useDisputeStatsQuery(options: { enabled?: boolean } = {}) {
   return useQuery<DisputeStats>({
     queryKey: disputeKeys.stats(),
+    enabled: options.enabled ?? true,
     queryFn: () =>
       fixturesEnabled()
         ? fixtureResponse(() => {

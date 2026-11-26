@@ -1,0 +1,9 @@
+# Dev-only profile: demo data for the shared demo tenants (backend implementation brief).
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/commons,classpath:db/seed
+
+nexlify:
+  integration:
+    import:
+      retry-delays: 500ms,1s

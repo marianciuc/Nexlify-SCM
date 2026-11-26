@@ -1,0 +1,19 @@
+# Local dev profile: demo seed data (db/seed), haversine matrix (no GraphHopper container).
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/commons,classpath:db/seed
+logistics:
+  graphhopper:
+    enabled: false
+  routing:
+    # No GraphHopper locally: intercity averages instead of the spec's 60/50 km/h urban fallback, otherwise no D+1
+    # route between the western depots/warehouses and the Tricity buyers fits a 10 h shift.
+    fallback-van-kmh: 80
+    fallback-truck-kmh: 70
+  reports:
+    # Local stand has no GraphHopper: count FALLBACK runs in the report KPIs (ADR-013 excludes them otherwise).
+    include-fallback-runs: true
+nexlify:
+  security:
+    # Local stand only: trust gateway headers without X-Internal-Auth (commons refuses this outside dev).
+    allow-insecure-dev: true

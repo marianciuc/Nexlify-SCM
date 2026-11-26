@@ -3,6 +3,8 @@ import * as React from 'react';
 
 import { emitFixtureEvent } from '@/api/fixture-bridge';
 import { fixtureId, fixtureResponse } from '@/api/fixture-store';
+import { fixturesEnabled } from '@/api/fixtures-mode';
+import { http, isApiError, newIdempotencyKey } from '@/api/http';
 import { useTenantId } from '@/api/tenant';
 
 import { DRIVER_LOCKED_HU, DRIVER_NAME, driverTripFixtures } from './fixtures';
@@ -22,8 +24,9 @@ import type {
   DriverTrip,
 } from './types';
 
-// TODO(api): the logistic service has no driver endpoints yet (trip of the day, stop events, PoD) —
-// every hook below works on fixtures; actions taken offline are queued (see offline-queue.ts).
+// With fixtures off the hooks call the logistic service: `GET /api/v1/logistics/driver/trip/today` and event-style
+// actions `POST /api/v1/logistics/driver/events {id, type, tripId, payload}` (the server dedupes on `id`); actions taken
+// offline are queued and replayed in order (see offline-queue.ts). Fixture mode works on the local store.
 
 export const driverKeys = {
   trip: (tenant: string | undefined) => ['driver', tenant, 'trip'] as const,
@@ -56,7 +59,12 @@ export function useDriverTripQuery() {
   const tenant = useTenantId();
   return useQuery<DriverTrip | null>({
     queryKey: driverKeys.trip(tenant),
-    queryFn: () => fixtureResponse(() => driverTripFixtures.all()[0] ?? null),
+    queryFn: async () => {
+      if (!fixturesEnabled()) {
+        return (await http<DriverTrip | null>('/api/v1/logistics/driver/trip/today')) ?? null;
+      }
+      return fixtureResponse(() => driverTripFixtures.all()[0] ?? null);
+    },
     staleTime: 30 * 1000,
   });
 }
@@ -111,12 +119,71 @@ function closeStop(
   };
 }
 
-/** Shared mutation plumbing: fixture write + offline queue + cache refresh. */
-function useDriverMutation<TVars, TResult>(type: string, run: (vars: TVars) => TResult) {
+/** Server answer to a driver event. */
+export interface DriverEventResult {
+  trip: DriverTrip;
+  scan?: DriverScanResult;
+}
+
+const DRIVER_ERROR_CODES: DriverErrorCode[] = ['SEAL_REQUIRED', 'HU_MISSING', 'STOPS_OPEN', 'TRIP_NOT_STARTED', 'NOT_FOUND'];
+
+/** Business errors keep the `DriverActionError` contract (detail = JSON object of the problem, e.g. `{count}`). */
+function toDriverError(error: unknown): unknown {
+  if (!isApiError(error)) return error;
+  const code = error.code === 'DRIVER_NOT_FOUND' ? 'NOT_FOUND' : error.code;
+  if (!DRIVER_ERROR_CODES.includes(code as DriverErrorCode)) return error;
+  let detail: Record<string, unknown> | undefined;
+  try {
+    const parsed: unknown = JSON.parse(error.detail);
+    detail = parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : undefined;
+  } catch {
+    detail = undefined;
+  }
+  return new DriverActionError(code as DriverErrorCode, detail);
+}
+
+function isOffline(): boolean {
+  return typeof navigator !== 'undefined' && !navigator.onLine;
+}
+
+/** Real API: post the event; offline → queue it and keep the cached trip (replayed by the offline queue). */
+async function sendDriverEvent(
+  type: string,
+  vars: unknown,
+  cached: DriverTrip | null | undefined
+): Promise<DriverEventResult> {
+  const payload = vars as Record<string, unknown>;
+  if (isOffline()) {
+    recordDriverAction(type, { ...payload, tripId: cached?.id });
+    if (!cached) throw new DriverActionError('NOT_FOUND');
+    return { trip: cached };
+  }
+  try {
+    return await http<DriverEventResult>('/api/v1/logistics/driver/events', {
+      method: 'POST',
+      body: { id: newIdempotencyKey(), type, tripId: cached?.id, payload: vars },
+    });
+  } catch (error) {
+    throw toDriverError(error);
+  }
+}
+
+/** Shared mutation plumbing: fixture write (or server event) + offline queue + cache refresh. */
+function useDriverMutation<TVars, TResult>(
+  type: string,
+  run: (vars: TVars) => TResult,
+  fromServer: (result: DriverEventResult) => TResult = result => result.trip as unknown as TResult
+) {
   const client = useQueryClient();
   const tenant = useTenantId();
   return useMutation<TResult, Error, TVars>({
     mutationFn: async vars => {
+      if (!fixturesEnabled()) {
+        const cached = client.getQueryData<DriverTrip | null>(driverKeys.trip(tenant));
+        const result = await sendDriverEvent(type, vars, cached);
+        client.setQueryData(driverKeys.trip(tenant), result.trip);
+        return fromServer(result);
+      }
       const result = await fixtureResponse(() => run(vars), 150);
       recordDriverAction(type, vars);
       return result;
@@ -191,7 +258,13 @@ export function useScanHuMutation() {
         );
       }
       return result;
-    }
+    },
+    (result): DriverScanResult =>
+      result.scan ?? {
+        ok: false,
+        code: 'HU_DUPLICATE',
+        sscc: '',
+      }
   );
 }
 

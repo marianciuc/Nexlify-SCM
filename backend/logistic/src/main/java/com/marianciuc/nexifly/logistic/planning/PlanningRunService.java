@@ -1,0 +1,495 @@
+package com.marianciuc.nexifly.logistic.planning;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.concurrent.Executor;
+
+import com.marianciuc.nexifly.logistic.common.Json;
+import com.marianciuc.nexifly.logistic.common.LogisticsErrors;
+import com.marianciuc.nexifly.logistic.common.TimeSupport;
+import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
+import com.marianciuc.nexifly.logistic.domain.DriverEn;
+import com.marianciuc.nexifly.logistic.domain.Enums.DocumentKind;
+import com.marianciuc.nexifly.logistic.domain.Enums.DocumentStatus;
+import com.marianciuc.nexifly.logistic.domain.Enums.RunStatus;
+import com.marianciuc.nexifly.logistic.domain.Enums.RunTrigger;
+import com.marianciuc.nexifly.logistic.domain.Enums.ShipmentKind;
+import com.marianciuc.nexifly.logistic.domain.Enums.ShipmentStatus;
+import com.marianciuc.nexifly.logistic.domain.Enums.StopKind;
+import com.marianciuc.nexifly.logistic.domain.Enums.TripStatus;
+import com.marianciuc.nexifly.logistic.domain.PlanningParamsEn;
+import com.marianciuc.nexifly.logistic.domain.PlanningRunEn;
+import com.marianciuc.nexifly.logistic.domain.ShipmentEn;
+import com.marianciuc.nexifly.logistic.domain.TripEn;
+import com.marianciuc.nexifly.logistic.domain.TripStopEn;
+import com.marianciuc.nexifly.logistic.domain.VehicleEn;
+import com.marianciuc.nexifly.logistic.domain.VehicleTypeEn;
+import com.marianciuc.nexifly.logistic.domain.repo.DriverRepository;
+import com.marianciuc.nexifly.logistic.domain.repo.PlanningParamsRepository;
+import com.marianciuc.nexifly.logistic.domain.repo.PlanningRunRepository;
+import com.marianciuc.nexifly.logistic.domain.repo.ShipmentRepository;
+import com.marianciuc.nexifly.logistic.domain.repo.TripRepository;
+import com.marianciuc.nexifly.logistic.domain.repo.TripStopRepository;
+import com.marianciuc.nexifly.logistic.domain.repo.VehicleRepository;
+import com.marianciuc.nexifly.logistic.domain.repo.VehicleTypeRepository;
+import com.marianciuc.nexifly.logistic.messaging.LogisticsEventPublisher;
+import com.marianciuc.nexifly.logistic.ops.DockService;
+import com.marianciuc.nexifly.logistic.ops.DocumentService;
+import com.marianciuc.nexifly.logistic.tariff.TariffCalculator;
+import com.marianciuc.nexifly.logistic.trip.ConstraintViolationException;
+import com.marianciuc.nexifly.logistic.trip.TripEditing;
+import com.marianciuc.nexifly.logistic.web.dto.PlanningDtos;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+/** Route planner use cases (SCR-402…406, DLG-401…405, flow 45). */
+@Service
+public class PlanningRunService {
+
+    private static final EnumSet<TripStatus> ACTIVE_TRIPS = EnumSet.of(TripStatus.DRAFT, TripStatus.APPROVED,
+            TripStatus.IN_PROGRESS);
+
+    private final PlanningRunRepository runs;
+    private final PlanningParamsRepository paramsRepo;
+    private final ShipmentRepository shipments;
+    private final TripRepository trips;
+    private final TripStopRepository stops;
+    private final VehicleRepository vehicles;
+    private final VehicleTypeRepository types;
+    private final DriverRepository drivers;
+    private final PlanningRunWorker worker;
+    private final PlanningViews views;
+    private final TripEditing editing;
+    private final DockService docks;
+    private final DocumentService documents;
+    private final LogisticsEventPublisher events;
+    private final LogisticsProperties props;
+    private final Executor executor;
+    private final JdbcTemplate jdbc;
+    private final Json json;
+    private final Clock clock;
+
+    public PlanningRunService(PlanningRunRepository runs, PlanningParamsRepository paramsRepo,
+                              ShipmentRepository shipments, TripRepository trips, TripStopRepository stops,
+                              VehicleRepository vehicles, VehicleTypeRepository types, DriverRepository drivers,
+                              PlanningRunWorker worker, PlanningViews views, TripEditing editing, DockService docks,
+                              DocumentService documents, LogisticsEventPublisher events, LogisticsProperties props,
+                              @Qualifier("planningExecutor") Executor executor, JdbcTemplate jdbc, Json json,
+                              Clock clock) {
+        this.runs = runs;
+        this.paramsRepo = paramsRepo;
+        this.shipments = shipments;
+        this.trips = trips;
+        this.stops = stops;
+        this.vehicles = vehicles;
+        this.types = types;
+        this.drivers = drivers;
+        this.worker = worker;
+        this.views = views;
+        this.editing = editing;
+        this.docks = docks;
+        this.documents = documents;
+        this.events = events;
+        this.props = props;
+        this.executor = executor;
+        this.jdbc = jdbc;
+        this.json = json;
+        this.clock = clock;
+    }
+
+    private UUID carrier() {
+        return props.carrierCompanyId();
+    }
+
+    // ------------------------------------------------------------------------------------------- queries
+
+    @Transactional(readOnly = true)
+    public List<PlanningDtos.PoolShipment> pool(LocalDate date) {
+        return shipments.findByCarrierCompanyIdAndStatusAndPoolDateOrderByNumber(carrier(),
+                        ShipmentStatus.READY_FOR_PLANNING, date).stream()
+                .map(s -> new PlanningDtos.PoolShipment(s.getId().toString(), s.getNumber(), s.getSenderName(),
+                        s.getReceiverName(), lane(s), s.getPoolDate().toString(),
+                        s.getWindowFrom().atZone(TimeSupport.ZONE).toLocalDate().toString(),
+                        s.getWindowFrom().toString(), s.getWindowTo().toString(), s.getHuCount(), s.getWeightKg(),
+                        s.getLdm(), s.getStatus().name(), s.getOrderNumber()))
+                .toList();
+    }
+
+    static String lane(ShipmentEn s) {
+        String from = com.marianciuc.nexifly.logistic.routing.Gazetteer.cityOf(s.getPickupAddress()).orElse(s.getSenderName());
+        String to = s.getDropoffCity().isBlank() ? s.getReceiverName() : s.getDropoffCity();
+        return from + " → " + to;
+    }
+
+    @Transactional(readOnly = true)
+    public List<PlanningDtos.PlanningRun> runs() {
+        return runs.findByCarrierCompanyIdOrderByIdDesc(carrier()).stream().map(views::run).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PlanningDtos.PlanningRun run(String runId) {
+        return views.run(find(runId));
+    }
+
+    PlanningRunEn find(String runId) {
+        try {
+            return runs.findById(Long.parseLong(runId)).filter(r -> r.getCarrierCompanyId().equals(carrier()))
+                    .orElseThrow(() -> LogisticsErrors.notFound("Planning run " + runId));
+        } catch (NumberFormatException e) {
+            throw LogisticsErrors.notFound("Planning run " + runId);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public PlanningDtos.PlanningFleet fleet(LocalDate date) {
+        List<TripEn> dayTrips = trips.findByCarrierCompanyIdAndTripDateAndStatusIn(carrier(), date, ACTIVE_TRIPS);
+        Map<String, VehicleTypeEn> typeByCode = new LinkedHashMap<>();
+        types.findAll().forEach(t -> typeByCode.put(t.getCode(), t));
+        List<PlanningDtos.FleetVehicleOption> v = vehicles.findByCarrierCompanyIdOrderByPlate(carrier()).stream()
+                .map(x -> new PlanningDtos.FleetVehicleOption(x.getPlate(), typeByCode.get(x.getTypeCode()).getPlanClass(),
+                        x.getDescription(), dayTrips.stream().filter(t -> x.getId().equals(t.getVehicleId()))
+                        .map(TripEn::getNumber).findFirst().orElse(null)))
+                .toList();
+        List<PlanningDtos.DriverOption> d = drivers.findByCarrierCompanyIdOrderByName(carrier()).stream()
+                .map(x -> new PlanningDtos.DriverOption(x.getSlug(), x.getName(), dayTrips.stream()
+                        .filter(t -> x.getId().equals(t.getDriverId())).map(TripEn::getNumber).findFirst().orElse(null)))
+                .toList();
+        return new PlanningDtos.PlanningFleet(v, d);
+    }
+
+    @Transactional(readOnly = true)
+    public PlanningDtos.PlanningParams params() {
+        return paramsRepo.findById(carrier()).map(this::toDto).orElseGet(this::defaultParams);
+    }
+
+    private PlanningDtos.PlanningParams defaultParams() {
+        return new PlanningDtos.PlanningParams(props.planning().timeLimitS(), "SZC1+WAW1+POZ1+GDA1",
+                List.of("SEMI", "TRUCK", "VAN"), true);
+    }
+
+    private PlanningDtos.PlanningParams toDto(PlanningParamsEn p) {
+        return new PlanningDtos.PlanningParams(p.getTimeLimitS(), p.getDepot(),
+                List.of(p.getVehicleTypes().split(",")), p.isIncludeBackhauls());
+    }
+
+    @Transactional
+    public PlanningDtos.PlanningParams saveParams(PlanningDtos.PlanningParams input) {
+        List<String> classes = input.vehicleTypes().stream().filter(c -> List.of("SEMI", "TRUCK", "VAN").contains(c)).toList();
+        if (classes.isEmpty()) {
+            throw LogisticsErrors.unprocessable("VEHICLE_TYPES_REQUIRED", "Select at least one vehicle class");
+        }
+        PlanningParamsEn p = paramsRepo.findById(carrier()).orElseGet(() -> {
+            PlanningParamsEn n = new PlanningParamsEn();
+            n.setCarrierCompanyId(carrier());
+            return n;
+        });
+        p.setTimeLimitS(input.timeLimitS());
+        p.setDepot(input.depot());
+        p.setVehicleTypes(String.join(",", classes));
+        p.setIncludeBackhauls(input.includeBackhauls());
+        paramsRepo.save(p);
+        return toDto(p);
+    }
+
+    // ------------------------------------------------------------------------------------------- run lifecycle
+
+    /** "Uruchom planowanie": 409 PLANNING_RUN_EXISTS when the date has an open run, 422 POOL_EMPTY. */
+    @Transactional
+    public PlanningDtos.PlanningRun start(LocalDate date, RunTrigger trigger) {
+        // Serialise starts per carrier (two clicks / scheduler and dispatcher at once).
+        jdbc.queryForObject("SELECT pg_advisory_xact_lock(hashtext(?))", Object.class, "planning-" + carrier());
+        List<PlanningRunEn> open = runs.findByCarrierCompanyIdAndDeliveryDateAndStatusIn(carrier(), date,
+                EnumSet.of(RunStatus.QUEUED, RunStatus.MATRIX, RunStatus.SOLVING, RunStatus.PROPOSED));
+        if (!open.isEmpty()) {
+            throw LogisticsErrors.conflict("PLANNING_RUN_EXISTS", String.valueOf(open.get(0).getId()));
+        }
+        PlanningDtos.PlanningParams params = params();
+        long poolSize = shipments.findByCarrierCompanyIdAndStatusAndPoolDateOrderByNumber(carrier(),
+                        ShipmentStatus.READY_FOR_PLANNING, date).stream()
+                .filter(s -> s.getKind() == ShipmentKind.ORDER || params.includeBackhauls()).count();
+        if (poolSize == 0) {
+            throw LogisticsErrors.unprocessable("POOL_EMPTY", date.toString());
+        }
+        PlanningRunEn run = new PlanningRunEn();
+        run.setId(runs.nextId());
+        run.setCarrierCompanyId(carrier());
+        run.setDeliveryDate(date);
+        run.setStatus(RunStatus.QUEUED);
+        run.setTrigger(trigger);
+        run.setParams(json.write(params));
+        run.setShipmentsCount((int) poolSize);
+        run.setProgress(0);
+        run.setCreatedAt(clock.instant());
+        runs.save(run);
+        long id = run.getId();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                executor.execute(() -> worker.execute(id));
+            }
+        });
+        return views.run(run);
+    }
+
+    /** Daily run after the cut-off (flow 45), off by default ({@code logistics.planning.scheduler-enabled}). */
+    @Scheduled(cron = "0 0 15 * * MON-FRI", zone = "Europe/Warsaw")
+    public void scheduledRun() {
+        if (!props.planning().schedulerEnabled()) {
+            return;
+        }
+        try {
+            start(TimeSupport.nextWorkday(TimeSupport.today(clock)), RunTrigger.SCHEDULED);
+        } catch (RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger(getClass()).info("Scheduled planning run skipped: {}", e.getMessage());
+        }
+    }
+
+    /** DLG-403: run → APPROVED, trips APPROVED, shipments PLANNED, dock slots + documents, events. */
+    @Transactional
+    public PlanningDtos.ApproveResult approve(String runId) {
+        PlanningRunEn run = find(runId);
+        run.requireProposed();
+        Instant now = clock.instant();
+        run.setStatus(RunStatus.APPROVED);
+        run.setDecidedAt(now);
+        List<TripEn> runTrips = trips.findByRunIdOrderByRouteSlot(run.getId()).stream()
+                .filter(t -> t.getStatus() == TripStatus.DRAFT).toList();
+        List<Map<String, Object>> tripsDetail = new ArrayList<>();
+        int planned = 0;
+        for (TripEn trip : runTrips) {
+            trip.transitionTo(TripStatus.APPROVED);
+            List<TripStopEn> tripStops = stops.findByTripIdOrderBySeq(trip.getId());
+            Map<String, ShipmentEn> byId = views.shipmentsOf(tripStops);
+            List<ShipmentEn> onTrip = new ArrayList<>(byId.values());
+            List<BigDecimal> alloc = TariffCalculator.allocate(trip.getPlannedCost(),
+                    onTrip.stream().map(s -> s.getSoloCost() == null ? BigDecimal.ONE : s.getSoloCost()).toList());
+            for (int i = 0; i < onTrip.size(); i++) {
+                ShipmentEn s = onTrip.get(i);
+                TripStopEn pickup = stopOf(tripStops, s, StopKind.PICKUP);
+                TripStopEn delivery = stopOf(tripStops, s, StopKind.DELIVERY);
+                s.transitionTo(ShipmentStatus.PLANNED, now);
+                s.setTripId(trip.getId());
+                s.setPlanningRunId(run.getId());
+                s.setAllocatedCost(alloc.get(i));
+                s.setPickupEta(pickup == null ? null : TimeSupport.at(trip.getTripDate(), pickup.getEta()));
+                s.setDeliveryEta(delivery == null ? null : TimeSupport.at(trip.getTripDate(), delivery.getEta()));
+                Map<String, Object> extra = new LinkedHashMap<>();
+                extra.put("tripId", trip.getId());
+                extra.put("tripNumber", trip.getNumber());
+                extra.put("planningRunId", String.valueOf(run.getId()));
+                extra.put("deliveryDate", trip.getTripDate().toString());
+                extra.put("pickupEta", s.getPickupEta());
+                extra.put("deliveryEta", s.getDeliveryEta());
+                extra.put("allocatedCostNet", LogisticsEventPublisher.money(alloc.get(i)));
+                extra.put("soloCostNet", LogisticsEventPublisher.money(s.getSoloCost()));
+                events.shipmentEvent("ShipmentPlanned", s, extra);
+                planned++;
+            }
+            docks.createForTrip(trip, tripStops, byId);
+            documents.issue(trip, DocumentKind.CMR, null, null, DocumentStatus.ISSUED);
+            documents.issue(trip, DocumentKind.LOAD_PLAN, tripStops.isEmpty() ? null : tripStops.get(0), null,
+                    DocumentStatus.ISSUED);
+            VehicleTypeEn type = types.findById(trip.getVehicleTypeCode()).orElseThrow();
+            Map<String, Object> detail = new LinkedHashMap<>();
+            detail.put("tripId", trip.getId());
+            detail.put("tripNumber", trip.getNumber());
+            detail.put("vehicleType", type.getCode());
+            detail.put("depotId", trip.getDepotCode());
+            detail.put("shipments", onTrip.size());
+            detail.put("sellers", onTrip.stream().map(ShipmentEn::getSellerCompanyId).filter(Objects::nonNull).distinct().count());
+            detail.put("plannedKm", trip.getPlannedKm());
+            detail.put("emptyKm", emptyKm(trip, tripStops));
+            detail.put("plannedCost", LogisticsEventPublisher.money(trip.getPlannedCost()));
+            detail.put("peakFill", Map.of("weight", ratio(trip.getPeakWeightKg(), type.getPayloadKg()),
+                    "floor", ratio(trip.getPeakLdm(), type.getLdm()), "volume", ratio(trip.getPeakLdm(), type.getLdm())));
+            detail.put("co2Kg", Math.round(trip.getPlannedKm() * type.getCo2PerKm() * 10) / 10.0);
+            tripsDetail.add(detail);
+        }
+        // Not planned: back in the pool with priority (vault 21 §6).
+        PlanningDtos.PlanningRun view = views.run(run);
+        List<String> unassignedNumbers = view.unassigned().stream().map(PlanningDtos.UnassignedShipment::number).toList();
+        unassignedNumbers.forEach(n -> shipments.findByNumber(n).ifPresent(s -> s.setCarryOver(s.getCarryOver() + 1)));
+
+        BigDecimal savings = TariffCalculator.savings(run.getSoloCost(), run.getPlanCost());
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("planningRunId", String.valueOf(run.getId()));
+        payload.put("deliveryDate", run.getDeliveryDate().toString());
+        payload.put("shipments", planned);
+        payload.put("trips", runTrips.size());
+        payload.put("unassigned", unassignedNumbers.size());
+        payload.put("soloCostTotal", LogisticsEventPublisher.money(run.getSoloCost()));
+        payload.put("planCostTotal", LogisticsEventPublisher.money(run.getPlanCost()));
+        payload.put("savings", LogisticsEventPublisher.money(savings));
+        payload.put("savingsPct", TariffCalculator.savingsShare(run.getSoloCost(), run.getPlanCost()));
+        payload.put("kmTotal", run.getPlanKm());
+        payload.put("kmSolo", run.getNaiveKm());
+        payload.put("co2KgTotal", run.getCo2Kg());
+        payload.put("co2KgSolo", run.getNaiveCo2Kg());
+        payload.put("solveMillis", run.getSolveMillis());
+        payload.put("matrixSource", run.getMatrixSource().name());
+        payload.put("tripsDetail", tripsDetail);
+        events.publish("PlanningRunCompleted", "PlanningRun", LogisticsEventPublisher.runAggregateId(run.getId()), payload);
+        return new PlanningDtos.ApproveResult(String.valueOf(run.getId()), runTrips.size());
+    }
+
+    private static double ratio(double value, double capacity) {
+        return capacity <= 0 ? 0 : Math.round(value / capacity * 1000) / 1000.0;
+    }
+
+    /** Empty running: depot → first stop and last stop → depot. */
+    public static double emptyKm(TripEn trip, List<TripStopEn> tripStops) {
+        if (tripStops.isEmpty()) {
+            return 0;
+        }
+        double legs = tripStops.stream().mapToDouble(TripStopEn::getLegKm).sum();
+        double back = Math.max(0, trip.getPlannedKm() - legs);
+        return Math.round((tripStops.get(0).getLegKm() + back) * 10) / 10.0;
+    }
+
+    private TripStopEn stopOf(List<TripStopEn> tripStops, ShipmentEn s, StopKind kind) {
+        return tripStops.stream().filter(t -> t.getKind() == kind
+                && json.strings(t.getShipmentIds()).contains(s.getId().toString())).findFirst().orElse(null);
+    }
+
+    /** DLG-402: run → REJECTED; the draft trips are dropped, shipments stay in the pool. */
+    @Transactional
+    public PlanningDtos.PlanningRun reject(String runId, String reason, String comment) {
+        PlanningRunEn run = find(runId);
+        run.requireProposed();
+        run.setStatus(RunStatus.REJECTED);
+        run.setRejectReason(reason);
+        run.setRejectComment(comment);
+        run.setDecidedAt(clock.instant());
+        trips.findByRunIdOrderByRouteSlot(run.getId()).stream()
+                .filter(t -> t.getStatus() == TripStatus.DRAFT)
+                .forEach(t -> t.setStatus(TripStatus.CANCELLED));
+        return views.run(run);
+    }
+
+    // ------------------------------------------------------------------------------------------- trips
+
+    public TripEn trip(String number) {
+        return trips.findByNumber(number).filter(t -> t.getCarrierCompanyId().equals(carrier()))
+                .orElseThrow(() -> LogisticsErrors.notFound("Trip " + number));
+    }
+
+    @Transactional(readOnly = true)
+    public List<PlanningDtos.Trip> trips() {
+        return views.trips(trips.findByCarrierCompanyIdAndStatusNotOrderByTripDateDescNumberAsc(carrier(),
+                TripStatus.DRAFT).stream().filter(t -> t.getRunId() == null || isKurs(t)).toList());
+    }
+
+    /** Cancelled drafts of rejected runs are not kursy. */
+    private boolean isKurs(TripEn t) {
+        return t.getStatus() != TripStatus.CANCELLED || runs.findById(t.getRunId())
+                .map(r -> r.getStatus() == RunStatus.APPROVED).orElse(true);
+    }
+
+    @Transactional(readOnly = true)
+    public PlanningDtos.Trip tripView(String number) {
+        return views.trip(trip(number));
+    }
+
+    /** DLG-405: 409 VEHICLE_ALREADY_ASSIGNED (detail JSON {plate, date, trip}) when the vehicle is busy that day. */
+    @Transactional
+    public PlanningDtos.AssignTripResult assign(String tripNumber, PlanningDtos.AssignTripRequest input) {
+        TripEn trip = trip(tripNumber);
+        if (trip.getStatus() != TripStatus.DRAFT && trip.getStatus() != TripStatus.APPROVED) {
+            throw LogisticsErrors.conflict("TRIP_NOT_ASSIGNABLE", trip.getStatus().name());
+        }
+        String plate = input.plate().trim().toUpperCase().replaceAll("\\s+", " ");
+        VehicleEn vehicle = vehicles.findByPlate(plate).filter(v -> v.getCarrierCompanyId().equals(carrier()))
+                .orElseThrow(() -> LogisticsErrors.notFound("Vehicle " + plate));
+        trips.findByCarrierCompanyIdAndTripDateAndStatusIn(carrier(), trip.getTripDate(), ACTIVE_TRIPS).stream()
+                .filter(t -> !t.getId().equals(trip.getId()) && vehicle.getId().equals(t.getVehicleId()))
+                .filter(t -> t.getStatus() != TripStatus.DRAFT || Objects.equals(t.getRunId(), trip.getRunId()))
+                .findFirst()
+                .ifPresent(clash -> {
+                    throw LogisticsErrors.conflict("VEHICLE_ALREADY_ASSIGNED", json.write(Map.of("plate", plate,
+                            "date", TimeSupport.dayMonth(trip.getTripDate()), "trip", clash.getNumber())));
+                });
+        trip.setVehicleId(vehicle.getId());
+        trip.setPlate(vehicle.getPlate());
+        trip.setVehicleTypeCode(vehicle.getTypeCode());
+        trip.setVehicleDescription(vehicle.getDescription());
+        if (input.driver() != null && !input.driver().isBlank()) {
+            DriverEn driver = drivers.findByCarrierCompanyIdOrderByName(carrier()).stream()
+                    .filter(d -> d.getName().equalsIgnoreCase(input.driver().trim()) || d.getSlug().equals(input.driver()))
+                    .findFirst().orElseThrow(() -> LogisticsErrors.notFound("Driver " + input.driver()));
+            trip.setDriverId(driver.getId());
+            trip.setDriverName(driver.getName());
+        }
+        return new PlanningDtos.AssignTripResult(trip.getNumber(), trip.getDriverName(), trip.getPlate());
+    }
+
+    /** DRW-401.02: move a stop one place; 422 CONSTRAINT_VIOLATION when a window or the pickup order breaks. */
+    @Transactional
+    public PlanningDtos.PlanTrip reorder(String runId, String tripNumber, int index, String direction) {
+        PlanningRunEn run = find(runId);
+        run.requireProposed();
+        TripEn trip = trip(tripNumber);
+        if (!Objects.equals(trip.getRunId(), run.getId())) {
+            throw LogisticsErrors.notFound("Trip " + tripNumber);
+        }
+        List<TripStopEn> list = new ArrayList<>(stops.findByTripIdOrderBySeq(trip.getId()));
+        int upper = "up".equalsIgnoreCase(direction) ? index - 1 : index;
+        if (upper >= 0 && upper + 1 < list.size()) {
+            TripStopEn later = list.get(upper);
+            TripStopEn earlier = list.get(upper + 1);
+            list.set(upper, earlier);
+            list.set(upper + 1, later);
+            var violation = editing.retime(trip, list, true);
+            if (violation.isPresent()) {
+                var v = violation.get();
+                throw new ConstraintViolationException(new PlanningDtos.ConstraintViolation(v.position(),
+                        v.company(), earlier.getCompany(), later.getCompany(), v.eta(), v.windowFrom(), v.windowTo(),
+                        v.lateMin()));
+            }
+            for (int i = 0; i < list.size(); i++) {
+                list.get(i).setSeq(i + 1);
+            }
+        }
+        return views.planTrip(trip, list, views.shipmentsOf(list));
+    }
+
+    /** SCR-406.03: DRAFT/APPROVED → CANCELLED; shipments return to the pool, dock slots are cancelled. */
+    @Transactional
+    public PlanningDtos.Trip cancel(String tripNumber) {
+        TripEn trip = trip(tripNumber);
+        trip.transitionTo(TripStatus.CANCELLED);
+        Instant now = clock.instant();
+        for (ShipmentEn s : shipments.findByTripId(trip.getId())) {
+            if (s.getStatus() == ShipmentStatus.PLANNED) {
+                s.transitionTo(ShipmentStatus.READY_FOR_PLANNING, now);
+                s.setTripId(null);
+                s.setPickupEta(null);
+                s.setDeliveryEta(null);
+                LocalDate today = TimeSupport.today(clock);
+                if (s.getPoolDate().isBefore(today)) {
+                    s.setPoolDate(today);
+                }
+            }
+        }
+        docks.cancelForTrip(trip.getId());
+        return views.trip(trip);
+    }
+
+    public LocalTime runTime() {
+        return LocalTime.parse(props.planning().runTime());
+    }
+}

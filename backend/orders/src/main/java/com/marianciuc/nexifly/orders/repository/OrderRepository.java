@@ -1,20 +1,35 @@
 package com.marianciuc.nexifly.orders.repository;
 
-import com.marianciuc.nexifly.orders.domain.entity.OrderEn;
-import com.marianciuc.nexifly.orders.domain.enums.OrderStatus;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-@Repository
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+import com.marianciuc.nexifly.orders.domain.OrderStatus;
+import com.marianciuc.nexifly.orders.domain.entity.OrderEn;
+
 public interface OrderRepository extends JpaRepository<OrderEn, UUID> {
+
+    List<OrderEn> findByBuyerCompanyIdOrderByPlacedAtDesc(UUID buyerCompanyId);
+
+    List<OrderEn> findBySellerCompanyIdOrderByPlacedAtDesc(UUID sellerCompanyId);
+
+    List<OrderEn> findAllByOrderByPlacedAtDesc();
+
+    List<OrderEn> findByCheckoutGroupIdOrderByOrderNumberAsc(UUID checkoutGroupId);
+
     Optional<OrderEn> findByOrderNumber(String orderNumber);
-    Page<OrderEn> findByCustomerId(UUID customerId, Pageable pageable);
-    Page<OrderEn> findBySupplierId(UUID supplierId, Pageable pageable);
-    Page<OrderEn> findByStatus(OrderStatus status, Pageable pageable);
-    long countByStatus(OrderStatus status);
+
+    Optional<OrderEn> findByRfqAwardId(UUID rfqAwardId);
+
+    long countByBuyerCompanyIdAndStatusIn(UUID buyerCompanyId, Collection<OrderStatus> statuses);
+
+    @Query(value = "SELECT nextval('orders.order_number_seq')", nativeQuery = true)
+    long nextOrderNumber();
+
+    @Query(value = "SELECT nextval('orders.dispute_number_seq')", nativeQuery = true)
+    long nextDisputeNumber();
 }

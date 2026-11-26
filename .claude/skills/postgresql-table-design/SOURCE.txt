@@ -1,0 +1,5 @@
+skill: postgresql-table-design
+source_repo: https://github.com/wshobson/agents
+source_path: plugins/database-design/skills/postgresql-table-design/
+commit: 9c61ab243def98f72da12abd41cfcf5bcd91af9d
+license: MIT (repo license on GitHub)

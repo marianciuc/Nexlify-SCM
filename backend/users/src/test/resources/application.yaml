@@ -3,22 +3,63 @@ server:
 
 spring:
   application:
-    name: users-test
+    name: users
   datasource:
-    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=PostgreSQL
-    driver-class-name: org.h2.Driver
-    username: sa
-    password: ""
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify?currentSchema=users}
+    username: ${SPRING_DATASOURCE_USERNAME:svc_users}
+    # No default: the dev value lives in application-local.yaml, real values come from the Secret.
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    locations: classpath:db/migration,classpath:db/commons
+    baseline-on-migrate: true
+    schemas: users
+    default-schema: users
+    create-schemas: true
   jpa:
     hibernate:
-      ddl-auto: create-drop
-    show-sql: false
-  cloud:
-    consul:
-      enabled: false
-      config:
-        enabled: false
-      discovery:
-        enabled: false
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: users
+    open-in-view: false
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
+nexlify:
+  users:
+    access-ttl: 15m
+    refresh-ttl: 24h
+    invite-ttl: 72h
+    kyb-sla: 24h
+    frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:3000}
+    keycloak:
+      url: ${KEYCLOAK_URL:http://localhost:9090}
+      realm: ${KEYCLOAK_REALM:nexlify}
+      client-id: ${KEYCLOAK_CLIENT_ID:application-client}
+      # Secret only from the environment (blank → SSO code exchange answers 503 SSO_NOT_CONFIGURED).
+      client-secret: ${KEYCLOAK_CLIENT_SECRET:}
+  # Gateway → service trust: HMAC secret shared with the gateway (platform-commons verifies X-Internal-Auth).
+  security:
+    internal-secret: ${NEXLIFY_INTERNAL_SECRET:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+# ---- test overrides (Testcontainers provide datasource + redis via @ServiceConnection) -------------------------------
+---
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/commons,classpath:db/seed
+nexlify:
+  outbox:
+    relay:
+      enabled: false

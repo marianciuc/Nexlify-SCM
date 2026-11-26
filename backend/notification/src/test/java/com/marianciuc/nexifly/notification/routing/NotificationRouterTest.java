@@ -1,0 +1,116 @@
+package com.marianciuc.nexifly.notification.routing;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.UUID;
+
+import com.marianciuc.nexifly.notification.config.NotificationProperties;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
+
+/** T-NOT-01: matrix of note 12 §2 → recipients (company + roles), category and e-mail flag. */
+class NotificationRouterTest {
+
+    static final UUID PLATFORM = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    static final UUID BUYER = UUID.fromString("00000000-0000-0000-0000-000000000010");
+    static final UUID SELLER = UUID.fromString("00000000-0000-0000-0000-000000000020");
+
+    private final JsonMapper json = JsonMapper.builder().build();
+    private final NotificationRouter router = new NotificationRouter(
+            new NotificationProperties(null, null, true, null, PLATFORM));
+
+    private DomainEvent event(String topic, String type, String payload) {
+        return new DomainEvent(UUID.randomUUID(), topic, type, SELLER, json.readTree(payload));
+    }
+
+    @Test
+    void orderSubmittedGoesToSellerSalesAndWarehouseWithEmail() {
+        List<NotificationIntent> out = router.route(event("order-events", "OrderSubmitted", """
+                {"orderId":"%s","orderNumber":"ZAM/2026/11/0142","buyerCompanyId":"%s","sellerCompanyId":"%s"}
+                """.formatted(UUID.randomUUID(), BUYER, SELLER)));
+        assertThat(out).singleElement().satisfies(i -> {
+            assertThat(i.companyId()).isEqualTo(SELLER);
+            assertThat(i.roles()).containsExactlyInAnyOrder("SALES_MANAGER", "WAREHOUSE_OPERATOR");
+            assertThat(i.type()).isEqualTo("ORDER");
+            assertThat(i.category()).isEqualTo("orders");
+            assertThat(i.email()).isTrue();
+            assertThat(i.title()).contains("ZAM/2026/11/0142");
+            assertThat(i.href()).isEqualTo("/supplier/orders");
+        });
+    }
+
+    @Test
+    void statusChangeNotifiesBothSidesAndMailsOnlyDelivered() {
+        String tpl = """
+                {"orderId":"%s","orderNumber":"ZAM/1","from":"%s","to":"%s","buyerCompanyId":"%s","sellerCompanyId":"%s"}""";
+        List<NotificationIntent> delivered = router.route(event("order-events", "OrderStatusChanged",
+                tpl.formatted(UUID.randomUUID(), "SHIPPED", "DELIVERED", BUYER, SELLER)));
+        assertThat(delivered).extracting(NotificationIntent::companyId).containsExactly(BUYER, SELLER);
+        assertThat(delivered).allMatch(NotificationIntent::email);
+
+        List<NotificationIntent> reserved = router.route(event("order-events", "OrderStatusChanged",
+                tpl.formatted(UUID.randomUUID(), "SUBMITTED", "RESERVED", BUYER, SELLER)));
+        assertThat(reserved).hasSize(2).noneMatch(NotificationIntent::email);
+
+        assertThat(router.route(event("order-events", "OrderStatusChanged",
+                tpl.formatted(UUID.randomUUID(), "RESERVED", "AWAITING_PAYMENT", BUYER, SELLER)))).isEmpty();
+    }
+
+    @Test
+    void invoiceIssuedIsATransactionalInvoiceMailForTheBuyerWithoutAmounts() {
+        List<NotificationIntent> out = router.route(event("billing-events", "InvoiceIssued", """
+                {"orderId":"%s","invoiceNumber":"FV/2026/11/0001","kind":"GOODS","issuerCompanyId":"%s",
+                 "buyerCompanyId":"%s","gross":{"amount":"1230.00","currency":"PLN"}}""".formatted(UUID.randomUUID(), SELLER, BUYER)));
+        assertThat(out).singleElement().satisfies(i -> {
+            assertThat(i.companyId()).isEqualTo(BUYER);
+            assertThat(i.category()).isEqualTo("invoices");
+            assertThat(i.type()).isEqualTo("PAYMENT");
+            assertThat(i.email()).isTrue();
+            assertThat(i.title() + i.message()).doesNotContain("1230");
+        });
+    }
+
+    @Test
+    void deliveryFailedAlertsBuyerSellerAndPlatformDispatch() {
+        List<NotificationIntent> out = router.route(event("logistics-events", "ShipmentDeliveryFailed", """
+                {"orderId":"%s","shipmentId":"%s","shipmentNumber":"DST/2026/11/0087","stage":"DELIVERY",
+                 "reason":"NO_RECIPIENT","attempt":1,"willRetry":true,"buyerCompanyId":"%s","sellerCompanyId":"%s"}
+                """.formatted(UUID.randomUUID(), UUID.randomUUID(), BUYER, SELLER)));
+        assertThat(out).extracting(NotificationIntent::companyId).containsExactly(BUYER, SELLER, PLATFORM);
+        assertThat(out).allMatch(i -> i.type().equals("ALERT") && i.category().equals("risk") && i.email());
+        assertThat(out.get(2).roles()).containsExactly("LOGISTICS_OPERATOR");
+    }
+
+    @Test
+    void cancelledStageAndLowRiskProduceNothing() {
+        assertThat(router.route(event("logistics-events", "ShipmentDeliveryFailed", """
+                {"orderId":"%s","stage":"CANCELLED","buyerCompanyId":"%s"}""".formatted(UUID.randomUUID(), BUYER))))
+                .isEmpty();
+        assertThat(router.route(event("logistics-events", "DeliveryRiskChanged", """
+                {"shipmentNumber":"DST/1","risk":"MEDIUM","buyerCompanyId":"%s"}""".formatted(BUYER)))).isEmpty();
+    }
+
+    @Test
+    void planningRunGoesToPlatformPlanners() {
+        List<NotificationIntent> out = router.route(event("logistics-events", "PlanningRunCompleted", """
+                {"planningRunId":"1188","trips":3,"unassigned":1}"""));
+        assertThat(out).singleElement().satisfies(i -> {
+            assertThat(i.companyId()).isEqualTo(PLATFORM);
+            assertThat(i.roles()).containsExactlyInAnyOrder("LOGISTICS_OPERATOR", "LOGISTICS_PLANNER");
+            assertThat(i.message()).contains("nieprzypisane");
+        });
+    }
+
+    @Test
+    void logisticsEventWithoutPartiesDoesNotFallBackToCarrierTenant() {
+        List<NotificationIntent> out = router.route(new DomainEvent(UUID.randomUUID(), "logistics-events",
+                "ShipmentPickedUp", PLATFORM, json.readTree("{\"shipmentNumber\":\"DST/1\"}")));
+        assertThat(out).isEmpty();
+    }
+
+    @Test
+    void unknownEventIsIgnored() {
+        assertThat(router.route(event("order-events", "SomethingElse", "{}"))).isEmpty();
+    }
+}

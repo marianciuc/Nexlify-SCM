@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { PLANNING_DEFAULT_DATE } from '@/api/logistics';
+import { planningDefaultDate } from '@/api/logistics';
 import { PlannerScreen } from '@/features/logistics/planner/PlannerScreen';
 
 interface PlannerSearch {
@@ -20,7 +20,7 @@ export const Route = createFileRoute('/logistics/planner/')({
 });
 
 function PlannerPage() {
-  const { date = PLANNING_DEFAULT_DATE } = Route.useSearch();
+  const { date = planningDefaultDate() } = Route.useSearch();
   const navigate = Route.useNavigate();
   return (
     <PlannerScreen

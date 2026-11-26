@@ -39,16 +39,17 @@ class StompWebSocketService {
                 useNotificationStore.getState().setConnected(true);
                 // toast.success('Connected to real-time SCM event bus (STOMP)');
 
-                // Subscribe to broadcast topics
-                this.client?.subscribe('/topic/notifications', (message: IMessage) => {
+                // Per-user destinations only: the notification service rejects broadcast `/topic/**`
+                // subscriptions (F-08) and resolves `/user/...` to this session's user.
+                this.client?.subscribe('/user/topic/notifications', (message: IMessage) => {
                     this.handleIncomingNotification(message);
                 });
 
-                this.client?.subscribe('/topic/orders', (message: IMessage) => {
+                this.client?.subscribe('/user/topic/orders', (message: IMessage) => {
                     this.handleIncomingNotification(message, 'ORDER');
                 });
 
-                this.client?.subscribe('/topic/alerts', (message: IMessage) => {
+                this.client?.subscribe('/user/topic/alerts', (message: IMessage) => {
                     this.handleIncomingNotification(message, 'ALERT');
                 });
             },
@@ -85,7 +86,7 @@ class StompWebSocketService {
                 title,
                 message: body,
                 type,
-                referenceId: data.orderId || data.shipmentId || data.rfqId,
+                referenceId: data.referenceId || data.orderId || data.shipmentId || data.rfqId,
             });
 
             toast.info(title, {

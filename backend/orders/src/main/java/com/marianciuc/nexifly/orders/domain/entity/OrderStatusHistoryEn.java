@@ -1,44 +1,53 @@
 package com.marianciuc.nexifly.orders.domain.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.jpa.domain.support.AuditingEntityListener;
-
 import java.time.Instant;
 import java.util.UUID;
 
+import com.marianciuc.nexifly.orders.domain.OrderStatus;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
 @Entity
-@Table(name = "order_status_history", schema = "orders")
-@EntityListeners(AuditingEntityListener.class)
+@Table(name = "order_status_history")
 @Getter
 @Setter
-@Builder
 @NoArgsConstructor
-@AllArgsConstructor
 public class OrderStatusHistoryEn {
-
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
-
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "order_id", nullable = false)
+    @JoinColumn(name = "order_id")
     private OrderEn order;
-
-    @Column(name = "old_status")
-    private String oldStatus;
-
-    @Column(name = "new_status", nullable = false)
-    private String newStatus;
-
-    @Column(name = "changed_by")
-    private UUID changedBy;
-
-    @Column(name = "reason")
+    @Enumerated(EnumType.STRING)
+    private OrderStatus fromStatus;
+    @Enumerated(EnumType.STRING)
+    private OrderStatus toStatus;
+    private String changedBy;
+    private String note;
     private String reason;
+    private Instant changedAt;
 
-    @CreatedDate
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
+    static OrderStatusHistoryEn of(OrderEn order, OrderStatus from, OrderStatus to, String by, String note,
+                                   String reason, Instant at) {
+        OrderStatusHistoryEn h = new OrderStatusHistoryEn();
+        h.id = UUID.randomUUID();
+        h.order = order;
+        h.fromStatus = from;
+        h.toStatus = to;
+        h.changedBy = by == null ? "SYSTEM" : by;
+        h.note = note == null ? "" : note;
+        h.reason = reason;
+        h.changedAt = at;
+        return h;
+    }
 }

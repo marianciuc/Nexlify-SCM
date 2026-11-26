@@ -1,0 +1,5 @@
+skill: k8s-manifest-generator
+source_repo: https://github.com/wshobson/agents
+source_path: plugins/kubernetes-operations/skills/k8s-manifest-generator/
+commit: 9c61ab243def98f72da12abd41cfcf5bcd91af9d
+license: MIT (repo license on GitHub)

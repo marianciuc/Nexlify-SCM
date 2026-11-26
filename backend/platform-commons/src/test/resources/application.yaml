@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: commons-test
+  flyway:
+    locations: classpath:db/commons
+    schemas: test_svc
+    default-schema: test_svc
+    create-schemas: true
+  datasource:
+    hikari:
+      schema: test_svc
+nexlify:
+  outbox:
+    relay:
+      initial-delay-ms: 3600000   # tests call relayBatch() directly

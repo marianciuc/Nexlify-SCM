@@ -13,7 +13,7 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
-  PLANNING_DEFAULT_DATE,
+  planningDefaultDate,
   usePlanningSettingsQuery,
   usePoolListQuery,
   type PoolListShipment,
@@ -227,7 +227,7 @@ export function PoolScreen() {
   };
 
   const runTime = settings.data?.runTime ?? '15:00';
-  const planDate = date || dates.find(d => all.some(s => s.poolDate === d && s.status === 'READY_FOR_PLANNING')) || PLANNING_DEFAULT_DATE;
+  const planDate = date || dates.find(d => all.some(s => s.poolDate === d && s.status === 'READY_FOR_PLANNING')) || planningDefaultDate();
   const readyCount = all.filter(s => s.poolDate === planDate && s.status === 'READY_FOR_PLANNING').length;
 
   return (

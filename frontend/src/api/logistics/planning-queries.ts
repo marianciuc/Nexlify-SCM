@@ -1,15 +1,17 @@
 /**
- * Route planner hooks (SCR-402…406, DLG-401…405). TODO(api): the logistic service has no planner/trip
- * endpoints yet — fixtures only. Fixture mutations update the stores and invalidate `['planning', tenant]`.
+ * Route planner hooks (SCR-402…406, DLG-401…405). With fixtures off they call the logistic service
+ * (`/api/v1/logistics/planning/**`, `/trips/**`); fixture mutations update the stores. Both invalidate `['planning', tenant]`.
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { emitFixtureEvent } from '@/api/fixture-bridge';
 import { fixtureResponse } from '@/api/fixture-store';
-import { ApiError } from '@/api/http';
+import { fixturesEnabled } from '@/api/fixtures-mode';
+import { ApiError, http, isApiError } from '@/api/http';
 import { useTenantId } from '@/api/tenant';
 
 import {
+  PLANNING_DEFAULT_DATE,
   PLANNING_DRIVERS,
   PLANNING_FLEET,
   RESULT_TOTALS,
@@ -29,6 +31,7 @@ import type {
   PlanningRun,
   PlanningRunStatus,
   PlanStop,
+  PlanTrip,
   PoolShipment,
   Trip,
 } from './planning-types';
@@ -59,6 +62,37 @@ export class ConstraintViolationError extends ApiError {
       detail: `Stop ${violation.position} late by ${violation.lateMin} min`,
     });
     this.violation = violation;
+  }
+}
+
+// ------------------------------------------------------------------------------------------- real API
+
+const LOGISTICS = '/api/v1/logistics';
+const enc = encodeURIComponent;
+
+/** 404 → `null` for the `… | null` queries. */
+async function orNull<T>(request: Promise<T>): Promise<T | null> {
+  try {
+    return await request;
+  } catch (error) {
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
+  }
+}
+
+/** The server sends the violated constraint as JSON `detail` of the 422 CONSTRAINT_VIOLATION. */
+async function withConstraintViolation<T>(request: Promise<T>): Promise<T> {
+  try {
+    return await request;
+  } catch (error) {
+    if (isApiError(error) && error.code === 'CONSTRAINT_VIOLATION') {
+      try {
+        throw new ConstraintViolationError(JSON.parse(error.detail) as ConstraintViolation);
+      } catch (parsed) {
+        if (parsed instanceof ConstraintViolationError) throw parsed;
+      }
+    }
+    throw error;
   }
 }
 
@@ -145,6 +179,18 @@ const toHhmm = (minutes: number) =>
 /** Extra driving when a stop is moved later by hand (fixture rule for the 422 demo, Figma DLG-404: +117 min). */
 const MANUAL_DETOUR_MIN = 117;
 
+/**
+ * Default planning day: the fixture day in fixture mode, otherwise D+1 in Europe/Warsaw (the nightly run plans the
+ * next day's pool, vault 38).
+ */
+export function planningDefaultDate(now: Date = new Date()): string {
+  if (fixturesEnabled()) return PLANNING_DEFAULT_DATE;
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(now);
+  const next = new Date(`${today}T12:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return next.toISOString().slice(0, 10);
+}
+
 // ------------------------------------------------------------------------------------------- queries
 
 export function usePlanningPoolQuery(date: string) {
@@ -152,7 +198,9 @@ export function usePlanningPoolQuery(date: string) {
   return useQuery<PoolShipment[]>({
     queryKey: planningKeys.pool(tenant, date),
     queryFn: () =>
-      fixtureResponse(() =>
+      !fixturesEnabled()
+        ? http<PoolShipment[]>(`${LOGISTICS}/planning/pool`, { query: { date } })
+        : fixtureResponse(() =>
         poolFixtures.all().filter(s => s.status === 'READY_FOR_PLANNING' && s.poolDate === date)
       ),
     placeholderData: keepPreviousData,
@@ -164,7 +212,9 @@ export function usePlanningRunsQuery() {
   return useQuery<PlanningRun[]>({
     queryKey: planningKeys.runs(tenant),
     queryFn: () =>
-      fixtureResponse(() => {
+      !fixturesEnabled()
+        ? http<PlanningRun[]>(`${LOGISTICS}/planning/runs`)
+        : fixtureResponse(() => {
         advanceRuns();
         return runsFixtures.all().sort((a, b) => b.number - a.number);
       }),
@@ -177,7 +227,9 @@ export function usePlanningRunQuery(runId: string) {
   return useQuery<PlanningRun | null>({
     queryKey: planningKeys.run(tenant, runId),
     queryFn: () =>
-      fixtureResponse(() => {
+      !fixturesEnabled()
+        ? orNull(http<PlanningRun>(`${LOGISTICS}/planning/runs/${enc(runId)}`))
+        : fixtureResponse(() => {
         advanceRuns();
         return runsFixtures.find(r => r.id === runId) ?? null;
       }),
@@ -200,7 +252,9 @@ export function usePlanningFleetQuery(date: string) {
   return useQuery<PlanningFleet>({
     queryKey: planningKeys.fleet(tenant, date),
     queryFn: () =>
-      fixtureResponse(() => {
+      !fixturesEnabled()
+        ? http<PlanningFleet>(`${LOGISTICS}/planning/fleet`, { query: { date } })
+        : fixtureResponse(() => {
         const trips = tripFixtures.all().filter(t => t.date === date && t.status !== 'CANCELLED');
         return {
           vehicles: PLANNING_FLEET.map(v => ({
@@ -221,7 +275,9 @@ export function usePlanningParamsQuery() {
   return useQuery<PlanningParams>({
     queryKey: planningKeys.params(tenant),
     queryFn: () =>
-      fixtureResponse(() => {
+      !fixturesEnabled()
+        ? http<PlanningParams>(`${LOGISTICS}/planning/params`)
+        : fixtureResponse(() => {
         const params = currentParams();
         return params;
       }),
@@ -234,7 +290,9 @@ export function useKursyQuery() {
   return useQuery<Trip[]>({
     queryKey: planningKeys.trips(tenant),
     queryFn: () =>
-      fixtureResponse(() =>
+      !fixturesEnabled()
+        ? http<Trip[]>(`${LOGISTICS}/trips`)
+        : fixtureResponse(() =>
         tripFixtures.all().sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
       ),
   });
@@ -244,7 +302,12 @@ export function useKursQuery(tripId: string) {
   const tenant = useTenantId();
   return useQuery<Trip | null>({
     queryKey: planningKeys.trip(tenant, tripId),
-    queryFn: () => fixtureResponse(() => tripFixtures.find(t => t.id === tripId) ?? null),
+    // DocumentsScreen passes '' until a trip is chosen: no `/trips/` call without an id.
+    enabled: Boolean(tripId),
+    queryFn: () =>
+      !fixturesEnabled()
+        ? orNull(http<Trip>(`${LOGISTICS}/trips/${enc(tripId)}`))
+        : fixtureResponse(() => tripFixtures.find(t => t.id === tripId) ?? null),
   });
 }
 
@@ -260,7 +323,9 @@ export function useSavePlanningParamsMutation() {
   const invalidate = useInvalidatePlanning();
   return useMutation({
     mutationFn: (params: PlanningParams) =>
-      fixtureResponse(() => planningParamsFixtures.set([{ id: 'params', ...params }])),
+      !fixturesEnabled()
+        ? http<PlanningParams>(`${LOGISTICS}/planning/params`, { method: 'PUT', body: params }).then(() => undefined)
+        : fixtureResponse(() => planningParamsFixtures.set([{ id: 'params', ...params }])),
     onSuccess: invalidate,
   });
 }
@@ -270,7 +335,9 @@ export function useStartPlanningRunMutation() {
   const invalidate = useInvalidatePlanning();
   return useMutation({
     mutationFn: ({ date }: { date: string }) =>
-      fixtureResponse((): PlanningRun => {
+      !fixturesEnabled()
+        ? http<PlanningRun>(`${LOGISTICS}/planning/runs`, { method: 'POST', body: { date } })
+        : fixtureResponse((): PlanningRun => {
         advanceRuns();
         const open = runsFixtures.find(r => r.date === date && ACTIVE.includes(r.status));
         if (open) {
@@ -326,7 +393,11 @@ export function useApprovePlanMutation() {
   const invalidate = useInvalidatePlanning();
   return useMutation({
     mutationFn: ({ runId }: { runId: string }) =>
-      fixtureResponse(() => {
+      !fixturesEnabled()
+        ? http<{ runId: string; trips: number }>(`${LOGISTICS}/planning/runs/${enc(runId)}/approve`, {
+            method: 'POST',
+          })
+        : fixtureResponse(() => {
         const run = requireProposed(runId);
         runsFixtures.update(
           r => r.id === runId,
@@ -384,7 +455,12 @@ export function useRejectPlanMutation() {
   const invalidate = useInvalidatePlanning();
   return useMutation({
     mutationFn: ({ runId, reason, comment }: { runId: string; reason: string; comment: string }) =>
-      fixtureResponse(() => {
+      !fixturesEnabled()
+        ? http<PlanningRun>(`${LOGISTICS}/planning/runs/${enc(runId)}/reject`, {
+            method: 'POST',
+            body: { reason, comment },
+          })
+        : fixtureResponse(() => {
         requireProposed(runId);
         return runsFixtures.update(
           r => r.id === runId,
@@ -410,7 +486,12 @@ export function useAssignTripMutation() {
       driver: string;
       plate: string;
     }) =>
-      fixtureResponse(() => {
+      !fixturesEnabled()
+        ? http<{ tripId: string; driver: string; plate: string }>(`${LOGISTICS}/trips/${enc(tripId)}/assignment`, {
+            method: 'POST',
+            body: { runId, driver, plate },
+          })
+        : fixtureResponse(() => {
         const run = runId ? runsFixtures.find(r => r.id === runId) : undefined;
         const date = run?.date ?? tripFixtures.find(t => t.id === tripId)?.date ?? '';
         const clash =
@@ -467,7 +548,14 @@ export function useReorderStopMutation() {
       index: number;
       direction: 'up' | 'down';
     }) =>
-      fixtureResponse(() => {
+      !fixturesEnabled()
+        ? withConstraintViolation(
+            http<PlanTrip>(`${LOGISTICS}/planning/runs/${enc(runId)}/trips/${enc(tripId)}/reorder`, {
+              method: 'POST',
+              body: { index, direction },
+            })
+          )
+        : fixtureResponse(() => {
         const run = requireProposed(runId);
         const trip = run.trips.find(t => t.id === tripId);
         if (!trip) throw new ApiError({ status: 404, code: 'NOT_FOUND', detail: tripId });
@@ -510,7 +598,9 @@ export function useCancelTripMutation() {
   const invalidate = useInvalidatePlanning();
   return useMutation({
     mutationFn: ({ tripId }: { tripId: string }) =>
-      fixtureResponse(() => {
+      !fixturesEnabled()
+        ? http<Trip>(`${LOGISTICS}/trips/${enc(tripId)}/cancel`, { method: 'POST' })
+        : fixtureResponse(() => {
         const trip = tripFixtures.find(t => t.id === tripId);
         if (!trip || (trip.status !== 'DRAFT' && trip.status !== 'APPROVED')) {
           throw new ApiError({

@@ -53,9 +53,11 @@ const unprocessable = (code: string, detail: string) => new ApiError({ status: 4
 
 // ------------------------------------------------------------------------------------------------ KYB
 
-export function useKybCasesQuery() {
+/** `enabled: false` when the caller's roles cannot open the queue (no 403 from a hidden dashboard card). */
+export function useKybCasesQuery(options: { enabled?: boolean } = {}) {
   return useQuery<KybCase[]>({
     queryKey: queryKeys.platform.kybCases(),
+    enabled: options.enabled ?? true,
     queryFn: () =>
       fixturesEnabled() ? fixtureResponse(() => kybCasesFixtures.all()) : http<KybCase[]>('/api/v1/verification/cases'),
     staleTime: 30 * 1000,
@@ -294,9 +296,11 @@ export function useProposalQuery(proposalId: string) {
   });
 }
 
-export function useModerationStatsQuery() {
+/** `enabled: false` when the caller's roles cannot open the queue (no 403 from a hidden dashboard card). */
+export function useModerationStatsQuery(options: { enabled?: boolean } = {}) {
   return useQuery<ModerationStats>({
     queryKey: queryKeys.platform.moderationStats(),
+    enabled: options.enabled ?? true,
     queryFn: () =>
       fixturesEnabled()
         ? fixtureResponse(() => {

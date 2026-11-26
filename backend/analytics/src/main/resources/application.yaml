@@ -5,27 +5,16 @@ spring:
   application:
     name: analytics-service
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify-db}
-    username: ${SPRING_DATASOURCE_USERNAME:postgres}
-    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
-  jpa:
-    hibernate:
-      ddl-auto: validate
-    open-in-view: false
-    properties:
-      hibernate:
-        default_schema: analytics
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify?currentSchema=analytics}
+    username: ${SPRING_DATASOURCE_USERNAME:svc_analytics}
+    password: ${SPRING_DATASOURCE_PASSWORD:svc_analytics}  # dev default (compose); real value from Secret
   flyway:
     enabled: true
     schemas: analytics
-    locations: classpath:db/migration
+    locations: classpath:db/migration,classpath:db/commons
     default-schema: analytics
     create-schemas: true
     baseline-on-migrate: true
-  data:
-    redis:
-      host: ${REDIS_HOST:localhost}
-      port: ${REDIS_PORT:6379}
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:
@@ -33,17 +22,20 @@ spring:
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      missing-topics-fatal: false
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
-  cloud:
-    consul:
-      enabled: false
-      discovery:
-        enabled: false
-
 management:
   endpoints:
     web:
       exposure:
         include: health,info,metrics
+
+nexlify:
+  analytics:
+    # Topics projected into the analytics read model (note 13 §2). user-events feeds the company dimension.
+    topics: order-events,billing-events,logistics-events,inventory-events,rfq-events,user-events
+    consumer-group: analytics-projections
+    risk-job-cron: "0 0 3 * * *"

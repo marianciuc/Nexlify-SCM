@@ -1,6 +1,6 @@
-CREATE TABLE IF NOT EXISTS user_db.authentication_logs (
+CREATE TABLE IF NOT EXISTS users.authentication_logs (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID REFERENCES user_db.users(id) ON DELETE SET NULL,
+    user_id UUID REFERENCES users.users(id) ON DELETE SET NULL,
     username VARCHAR(255),
     ip VARCHAR(100) NOT NULL,
     user_agent VARCHAR(500),
@@ -11,5 +11,5 @@ CREATE TABLE IF NOT EXISTS user_db.authentication_logs (
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE INDEX IF NOT EXISTS idx_auth_logs_user_id ON user_db.authentication_logs(user_id);
-CREATE INDEX IF NOT EXISTS idx_auth_logs_created_at ON user_db.authentication_logs(created_at);
+CREATE INDEX IF NOT EXISTS idx_auth_logs_user_id ON users.authentication_logs(user_id);
+CREATE INDEX IF NOT EXISTS idx_auth_logs_created_at ON users.authentication_logs(created_at);

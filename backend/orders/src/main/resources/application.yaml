@@ -5,13 +5,13 @@ spring:
   application:
     name: orders
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify-db}
-    username: ${SPRING_DATASOURCE_USERNAME:postgres}
-    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify?currentSchema=orders}
+    username: ${SPRING_DATASOURCE_USERNAME:svc_orders}
+    password: ${SPRING_DATASOURCE_PASSWORD:svc_orders}  # dev default (compose); real value from Secret
     driver-class-name: org.postgresql.Driver
   flyway:
     enabled: ${FLYWAY_ENABLED:true}
-    locations: classpath:db/migration
+    locations: classpath:db/migration,classpath:db/commons
     baseline-on-migrate: true
     schemas: orders
     default-schema: orders
@@ -21,31 +21,43 @@ spring:
       ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:validate}
     properties:
       hibernate:
-        format_sql: true
         default_schema: orders
     open-in-view: false
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
-      properties:
-        spring.json.add.type.headers: false
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
     consumer:
-      group-id: order-service
+      group-id: orders-saga
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-  cloud:
-    consul:
-      enabled: ${SPRING_CLOUD_CONSUL_ENABLED:false}
-      host: ${SPRING_CLOUD_CONSUL_HOST:localhost}
-      port: ${SPRING_CLOUD_CONSUL_PORT:8500}
-      discovery:
-        enabled: ${SPRING_CLOUD_CONSUL_DISCOVERY_ENABLED:false}
-        service-name: orders
-        instance-id: ${spring.application.name}:${random.value}
-        prefer-ip-address: true
+
+nexlify:
+  orders:
+    payment-window-hours: 48
+    reservation-timeout: 5m
+    invoicing-timeout: 5m
+    compensation-timeout: 10m
+    closing-timeout: 72h
+    risk-review-timeout: 24h
+    dispute-window: 72h
+    max-command-attempts: 3
+    quote-validity: 30m
+    quote-change-tolerance-pct: 5
+    commission-rate-pct: 3
+    commission-min-per-order: "1.00"
+    saga-timeout-job-delay: 30s
+    inventory-url: ${INVENTORY_SERVICE_URL:http://localhost:8083}
+    logistics-url: ${LOGISTIC_SERVICE_URL:http://localhost:8084}
+    users-url: ${USERS_SERVICE_URL:http://localhost:8081}
+    logistics-quotes-enabled: ${ORDERS_LOGISTICS_QUOTES_ENABLED:true}
+    http-timeout: 2s
+  http:
+    internal:
+      connect-timeout: 2s
+      read-timeout: 2s
 
 management:
   endpoints:

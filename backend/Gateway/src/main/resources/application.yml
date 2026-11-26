@@ -4,80 +4,97 @@ spring:
   application:
     name: gateway
   cloud:
-    consul:
-      enabled: ${CONSUL_ENABLED:true}
-      host: ${CONSUL_HOST:localhost}
-      port: ${CONSUL_PORT:8500}
-      discovery:
-        enabled: ${CONSUL_DISCOVERY_ENABLED:true}
-        register: ${CONSUL_REGISTER:false}
-        fail-fast: false
-        instance-id: ${spring.application.name}:${random.value}
-        service-name: ${spring.application.name}
-        healthCheckPath: /actuator/health
-        healthCheckInterval: 15s
-      config:
-        enabled: ${CONSUL_CONFIG_ENABLED:false}
-        fail-fast: false
-        format: yaml
-        data-key: application.yml
     gateway:
       server:
         webflux:
-          discovery:
-            locator:
-              enabled: true
+          # Route order: more specific paths first (lower `order`). Ownership per docs/contracts/frontend-api-map.md.
           routes:
-            - id: user-service-auth
-              uri: ${USER_SERVICE_URL:http://localhost:8081}
-              predicates:
-                - Path=/api/v1/auth/**
-
-            - id: user-service-api
-              uri: ${USER_SERVICE_URL:http://localhost:8081}
-              predicates:
-                - Path=/api/v1/users/**, /api/v1/companies/**, /api/v1/locations/**, /api/v1/employers/**, /api/v1/onboarding/**, /api/security-scopes/**
-
-            - id: order-service-api
-              uri: ${ORDER_SERVICE_URL:http://localhost:8082}
-              predicates:
-                - Path=/api/v1/orders/**
-
-            - id: inventory-service-api
-              uri: ${INVENTORY_SERVICE_URL:http://localhost:8083}
-              predicates:
-                - Path=/api/v1/inventory/**
-
-            - id: logistics-service-api
-              uri: ${LOGISTICS_SERVICE_URL:http://localhost:8084}
-              predicates:
-                - Path=/api/v1/logistics/**
-
-            - id: billing-service-api
+            # ---- specific overrides --------------------------------------------------------------------
+            - id: billing-order-payments
+              order: 1
               uri: ${BILLING_SERVICE_URL:http://localhost:8085}
               predicates:
-                - Path=/api/v1/billing/**
-
-            - id: rfq-service-api
-              uri: ${RFQ_SERVICE_URL:http://localhost:8088}
+                - Path=/api/v1/orders/*/payments, /api/v1/orders/*/payments/**
+            - id: billing-credit-profile
+              order: 1
+              uri: ${BILLING_SERVICE_URL:http://localhost:8085}
               predicates:
-                - Path=/api/v1/rfq/**
-
-            - id: analytics-service-api
+                - Path=/api/v1/companies/me/credit-profile
+            - id: billing-platform-finance
+              order: 1
+              uri: ${BILLING_SERVICE_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/v1/platform/finance/**
+            - id: analytics-risk-companies
+              order: 1
               uri: ${ANALYTICS_SERVICE_URL:http://localhost:8087}
               predicates:
-                - Path=/api/v1/analytics/**
+                - Path=/api/v1/risk/companies/**
 
-            - id: notification-service-api
+            # ---- owning services -----------------------------------------------------------------------
+            - id: users-api
+              order: 10
+              uri: ${USER_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/auth/**, /api/v1/users/**, /api/v1/companies/**, /api/v1/verification/**, /api/v1/admin/**, /api/v1/audit/**, /api/v1/platform/**
+
+            - id: orders-api
+              order: 10
+              uri: ${ORDER_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/orders/**, /api/v1/checkout/**, /api/v1/disputes/**, /api/v1/risk/**
+
+            - id: inventory-api
+              order: 10
+              uri: ${INVENTORY_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/inventory/**, /api/v1/catalog/**, /api/v1/seller/**, /api/v1/pricing/**, /api/v1/warehouses/**, /api/v1/fulfillment/**
+
+            - id: logistics-api
+              order: 10
+              uri: ${LOGISTICS_SERVICE_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/v1/logistics/**, /api/v1/geo/**, /api/v1/dock-slots/**
+
+            - id: billing-api
+              order: 10
+              uri: ${BILLING_SERVICE_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/v1/billing/**, /api/v1/payments/**
+
+            - id: notification-api
+              order: 10
               uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8086}
               predicates:
                 - Path=/api/v1/notifications/**
 
-            - id: integration-service-api
+            - id: analytics-api
+              order: 10
+              uri: ${ANALYTICS_SERVICE_URL:http://localhost:8087}
+              predicates:
+                - Path=/api/v1/analytics/**
+
+            - id: rfq-api
+              order: 10
+              uri: ${RFQ_SERVICE_URL:http://localhost:8088}
+              predicates:
+                - Path=/api/v1/rfq/**
+
+            - id: integration-api
+              order: 10
               uri: ${INTEGRATION_SERVICE_URL:http://localhost:8089}
               predicates:
-                - Path=/api/v1/integration/**
+                - Path=/api/v1/integration/**, /api/v1/integrations/**, /api/v1/imports/**, /api/v1/webhooks/**, /api/v1/exports/**
 
+            # STOMP endpoint ws://<gateway>/ws/connect (map §13). Public at the edge: the browser cannot send headers on
+            # the WS handshake; notification validates the opaque token from the STOMP CONNECT frame against Redis.
+            - id: notification-ws
+              order: 10
+              uri: ${NOTIFICATION_SERVICE_WS_URL:ws://localhost:8086}
+              predicates:
+                - Path=/ws/**
+
+            # ---- API docs (dev) ------------------------------------------------------------------------
             - id: user-service-openapi
               uri: ${USER_SERVICE_URL:http://localhost:8081}
               predicates:
@@ -141,40 +158,28 @@ spring:
               filters:
                 - RewritePath=/integration-service/(?<remaining>.*), /${remaining}
 
-            - id: user-service-actuator
-              uri: ${USER_SERVICE_URL:http://localhost:8081}
-              predicates:
-                - Path=/user-service/actuator/**
-              filters:
-                - RewritePath=/user-service/(?<remaining>.*), /${remaining}
-
-            - id: notification-service-ws
-              uri: ${NOTIFICATION_SERVICE_WS_URL:ws://localhost:8086}
-              predicates:
-                - Path=/ws/**
-
-            # Fallback route
-            - id: fallback
-              uri: lb://gateway
-              predicates:
-                - Path=/fallback/**
           globalcors:
             cors-configurations:
               '[/**]':
                 allowedOrigins:
                   - "http://localhost:3000"
                   - "http://localhost:5173"
-                allowedMethods: "*"
-                allowedHeaders: "*"
+                allowedMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+                allowedHeaders: [Authorization, Content-Type, Accept, Idempotency-Key, X-Correlation-Id, X-Tenant-Id, X-Environment]
+                exposedHeaders: [X-Correlation-Id, Idempotency-Replayed, Retry-After, Location]
                 allowCredentials: true
                 maxAge: 3600
-  config:
-    import: 'optional:consul:'
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
+# HMAC key for X-Internal-Auth (shared with every service). No default: startup fails without it (fail closed);
+# profile `local` provides a dev value.
+nexlify:
   security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:9090/realms/nexlify}
+    internal-secret: ${NEXLIFY_INTERNAL_SECRET:}
 
 # SpringDoc OpenAPI configuration
 springdoc:
@@ -225,7 +230,6 @@ gateway:
     aggregation:
       enabled: true
       excluded-services:
-        - consul
         - keycloak
         - gateway
       static-service-urls:
@@ -247,10 +251,10 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health
   endpoint:
     health:
-      show-details: always
+      show-details: never
   tracing:
     enabled: false
   zipkin:

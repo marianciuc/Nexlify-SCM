@@ -23,25 +23,38 @@ public class RequestResponseLoggingGlobalFilter implements GlobalFilter, Ordered
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         ServerHttpRequest request = exchange.getRequest();
 
+        // Client value is kept only if it is a UUID (services parse it as one); otherwise a new id is generated.
         String correlationId = Optional.ofNullable(request.getHeaders().getFirst(CORRELATION_ID_HEADER))
-                .filter(id -> !id.isBlank())
-                .orElse("req-" + UUID.randomUUID().toString().substring(0, 8));
+                .filter(RequestResponseLoggingGlobalFilter::isUuid)
+                .orElseGet(() -> UUID.randomUUID().toString());
 
         ServerHttpRequest mutatedRequest = request.mutate()
-                .header(CORRELATION_ID_HEADER, correlationId)
+                .headers(h -> h.set(CORRELATION_ID_HEADER, correlationId))
                 .build();
 
         exchange.getResponse().getHeaders().add(CORRELATION_ID_HEADER, correlationId);
 
         long startTime = System.currentTimeMillis();
-        log.info("[{}] --> {} {}", correlationId, request.getMethod(), request.getURI());
+        log.info("[{}] --> {} {}", correlationId, request.getMethod(), request.getURI().getRawPath());
 
         return chain.filter(exchange.mutate().request(mutatedRequest).build())
                 .doFinally(signalType -> {
                     long duration = System.currentTimeMillis() - startTime;
                     HttpStatusCode status = exchange.getResponse().getStatusCode();
-                    log.info("[{}] <-- {} {} ({} ms)", correlationId, status != null ? status.value() : "-", request.getURI(), duration);
+                    log.info("[{}] <-- {} {} ({} ms)", correlationId, status != null ? status.value() : "-", request.getURI().getRawPath(), duration);
                 });
+    }
+
+    static boolean isUuid(String value) {
+        if (value == null || value.isBlank()) {
+            return false;
+        }
+        try {
+            UUID.fromString(value.trim());
+            return value.trim().length() == 36;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     @Override

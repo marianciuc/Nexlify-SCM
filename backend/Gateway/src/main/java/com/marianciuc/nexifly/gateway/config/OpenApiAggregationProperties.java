@@ -23,11 +23,11 @@ public class OpenApiAggregationProperties {
    * Services to exclude from OpenAPI aggregation. These services will not appear in the aggregated
    * documentation.
    */
-  private Set<String> excludedServices = Set.of("consul", "keycloak", "gateway");
+  private Set<String> excludedServices = Set.of("keycloak", "gateway");
 
   /**
    * Static service URLs mapping (service-name -> baseUrl) used as fallback or for direct access
-   * when Consul discovery is not available. Example: "user-service" -> "http://localhost:8081"
+   * when the DiscoveryClient (Spring Cloud simple discovery) knows no instances. Example: "user-service" -> "http://localhost:8081"
    */
   private Map<String, String> staticServiceUrls = new LinkedHashMap<>();
 

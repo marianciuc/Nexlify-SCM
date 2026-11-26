@@ -1,6 +1,6 @@
-CREATE TABLE IF NOT EXISTS user_db.company_locations (
+CREATE TABLE IF NOT EXISTS users.company_locations (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    company_id UUID NOT NULL REFERENCES user_db.companies(id) ON DELETE CASCADE,
+    company_id UUID NOT NULL REFERENCES users.companies(id) ON DELETE CASCADE,
     location_name VARCHAR(255) NOT NULL,
     location_type VARCHAR(50) NOT NULL,
     street VARCHAR(255) NOT NULL,
@@ -15,4 +15,4 @@ CREATE TABLE IF NOT EXISTS user_db.company_locations (
     updated_at TIMESTAMPTZ
 );
 
-CREATE INDEX IF NOT EXISTS idx_locations_company_id ON user_db.company_locations(company_id);
+CREATE INDEX IF NOT EXISTS idx_locations_company_id ON users.company_locations(company_id);

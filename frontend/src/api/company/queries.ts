@@ -551,7 +551,7 @@ export function useStartImportMutation() {
   return useMutation({
     mutationFn: (input: StartImportInput) => {
       if (!fixturesEnabled()) {
-        // TODO(api): multipart upload of the file itself.
+        // The file travels as `content` (UTF-8 text) or `contentBase64` + `encoding` (svc-integration parses it).
         return http<ImportJob>('/api/v1/imports', { method: 'POST', body: input, idempotencyKey: input.idempotencyKey });
       }
       return fixtureResponse(() => {

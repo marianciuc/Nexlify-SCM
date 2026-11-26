@@ -1,0 +1,44 @@
+package com.marianciuc.nexifly.inventory.stock;
+
+import java.util.List;
+
+import com.marianciuc.nexifly.inventory.common.Roles;
+import com.marianciuc.nexifly.inventory.stock.WarehouseDtos.LowStockItem;
+import com.marianciuc.nexifly.inventory.stock.WarehouseDtos.ReorderPointInput;
+import com.marianciuc.nexifly.inventory.stock.WarehouseDtos.StockLevel;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+public class StockLevelController {
+
+    private final StockLevelService service;
+
+    public StockLevelController(StockLevelService service) {
+        this.service = service;
+    }
+
+    @GetMapping("/api/v1/inventory/stock-levels")
+    @PreAuthorize(Roles.STOCK_READ)
+    public List<StockLevel> levels() {
+        return service.levels();
+    }
+
+    @PutMapping("/api/v1/inventory/stock-levels/{id}/reorder-point")
+    @PreAuthorize(Roles.WAREHOUSE_WRITE)
+    public ResponseEntity<Void> reorderPoint(@PathVariable String id, @RequestBody ReorderPointInput input) {
+        service.setReorderPoint(id, input);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/api/v1/inventory/stock/low")
+    @PreAuthorize(Roles.STOCK_READ)
+    public List<LowStockItem> low() {
+        return service.low();
+    }
+}

@@ -1,6 +1,7 @@
 import {decodeJwt} from 'jose';
 import {create} from 'zustand';
 
+import {fixturesEnabled} from '@/api/fixtures-mode';
 import {withOAuthState} from '@/components/auth/oidc-state';
 import {SecurityScope, type SchemaCredentialsRequest, type SchemaTokenPair} from '@/types/api';
 
@@ -168,11 +169,16 @@ const useAuthStore = create<AuthState>((set, get) => ({
             };
         }
 
+        // Opaque tokens carry no exp claim: the server's expires_in (seconds) is authoritative.
+        const expiresIn = Number(response.expires_in);
         set({
             userData,
             accessToken: response.access_token,
             isAuthenticated: true,
             userScope: DEFAULT_SCOPES,
+            ...(Number.isFinite(expiresIn) && expiresIn > 0 && response.access_token.split('.').length !== 3
+                ? {accessTokenExpirationDate: new Date(Date.now() + expiresIn * 1000)}
+                : {}),
         });
 
         localStorage.setItem(STORAGE_ACCESS_TOKEN_KEY, response.access_token);
@@ -197,7 +203,12 @@ const useAuthStore = create<AuthState>((set, get) => ({
             }
             throw new Error((response as any).error ? JSON.stringify((response as any).error) : 'Login failed');
         } catch (error) {
-            // Standalone Demo Mode Fallback if backend gateway is offline
+            // Standalone demo fallback — fixture mode only. Against the real gateway fabricated tokens are
+            // rejected (401), so a failed login must surface as an error.
+            if (!fixturesEnabled()) {
+                get().clearAuth();
+                throw error;
+            }
             const email = (credentials.email || '').toLowerCase().trim();
             const password = credentials.password || '';
 
@@ -274,9 +285,13 @@ const useAuthStore = create<AuthState>((set, get) => ({
     logout: () => {
         const token = get().accessToken;
         if (token) {
+            // clearAuth() runs before the lazy import resolves, so the token is passed explicitly — otherwise the
+            // request leaves without Authorization and the server cannot revoke the session.
             import('@/service/api/apiClient').then(({default: apiClient}) => {
-                (apiClient as any).GET('/api/v1/auth/logout', {}).catch(() => {});
-            });
+                (apiClient as any)
+                    .GET('/api/v1/auth/logout', {headers: {Authorization: `Bearer ${token}`}})
+                    .catch(() => {});
+            }).catch(() => {});
         }
         get().clearAuth();
     },
@@ -343,14 +358,12 @@ const useAuthStore = create<AuthState>((set, get) => ({
 
     addAuthHeader: async (request: Request): Promise<Request> => {
         const {accessToken} = get();
-        if (!accessToken) return request;
+        if (!accessToken || request.headers.has('Authorization')) return request;
 
-        return new Request(request, {
-            headers: {
-                ...request.headers,
-                Authorization: `Bearer ${accessToken}`,
-            },
-        });
+        // Copy the existing headers (spreading a Headers object yields nothing) and add the bearer token.
+        const headers = new Headers(request.headers);
+        headers.set('Authorization', `Bearer ${accessToken}`);
+        return new Request(request, {headers});
     },
 
     init: async () => {

@@ -1,0 +1,7 @@
+com.marianciuc.nexifly.commons.autoconfigure.NexlifyTimeAutoConfiguration
+com.marianciuc.nexifly.commons.autoconfigure.NexlifyWebAutoConfiguration
+com.marianciuc.nexifly.commons.autoconfigure.NexlifySecurityAutoConfiguration
+com.marianciuc.nexifly.commons.autoconfigure.NexlifyMessagingAutoConfiguration
+com.marianciuc.nexifly.commons.autoconfigure.NexlifyIdempotencyAutoConfiguration
+com.marianciuc.nexifly.commons.autoconfigure.NexlifyKafkaErrorHandlingAutoConfiguration
+com.marianciuc.nexifly.commons.autoconfigure.NexlifyInternalHttpAutoConfiguration

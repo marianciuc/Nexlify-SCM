@@ -1,0 +1,220 @@
+package com.marianciuc.nexifly.inventory.documents;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import jakarta.persistence.EntityManager;
+
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.marianciuc.nexifly.inventory.stock.Batch;
+import com.marianciuc.nexifly.inventory.stock.BatchMovement;
+import com.marianciuc.nexifly.inventory.stock.BatchRepository;
+import com.marianciuc.nexifly.inventory.stock.StockLevelSetting;
+import com.marianciuc.nexifly.inventory.stock.StockLevelSettingRepository;
+
+/**
+ * Every quantity/cost change of a batch goes through here: rows are locked first with
+ * {@link BatchRepository#lockByOfferIds} (same statement and id order as the saga reservation code → no deadlocks),
+ * and each change appends a batch-card line ({@link BatchMovement}) with the balance after it.
+ */
+@Component
+public class StockLedger {
+
+    public static final String DEFAULT_LOCATION = "PRZYJĘCIA";
+
+    private final BatchRepository batches;
+    private final StockLevelSettingRepository levels;
+    private final EntityManager em;
+    private final NamedParameterJdbcTemplate jdbc;
+
+    public StockLedger(BatchRepository batches, StockLevelSettingRepository levels, EntityManager em,
+                       NamedParameterJdbcTemplate jdbc) {
+        this.batches = batches;
+        this.levels = levels;
+        this.em = em;
+        this.jdbc = jdbc;
+    }
+
+    /** Locked batches of the offers (all warehouses), ordered by id. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Locked lockOffers(Collection<UUID> offerIds) {
+        if (offerIds.isEmpty()) {
+            return new Locked(new ArrayList<>());
+        }
+        return new Locked(new ArrayList<>(batches.lockByOfferIds(new LinkedHashSet<>(offerIds))));
+    }
+
+    /** Set of locked batches; batches created during the operation are added so later lines can merge into them. */
+    public static final class Locked {
+        private final List<Batch> rows;
+
+        Locked(List<Batch> rows) {
+            this.rows = rows;
+        }
+
+        public Optional<Batch> byId(UUID id) {
+            return rows.stream().filter(b -> b.getId().equals(id)).findFirst();
+        }
+
+        public Optional<Batch> byKey(UUID warehouseId, UUID offerId, String batchNo) {
+            return rows.stream().filter(b -> b.getWarehouseId().equals(warehouseId) && b.getOfferId().equals(offerId)
+                    && b.getBatchNo().equals(batchNo)).findFirst();
+        }
+
+        public List<Batch> inWarehouse(UUID warehouseId, UUID offerId) {
+            return rows.stream().filter(b -> b.getWarehouseId().equals(warehouseId) && b.getOfferId().equals(offerId))
+                    .toList();
+        }
+
+        void add(Batch batch) {
+            rows.add(batch);
+        }
+    }
+
+    /** Booking context shared by the movements of one document. */
+    public record Booking(String documentNo, String documentType, Instant at, String target, String targetShort) {
+    }
+
+    /** Receipt into a batch (PZ, PW, MM+): merges into the existing (warehouse, offer, batchNo) row or creates it. */
+    public record Receipt(UUID sellerCompanyId, UUID offerId, UUID warehouseId, String batchNo, LocalDate expiresAt,
+                          String location, int quantity, BigDecimal unitCost, String receiptNo, String supplierName) {
+    }
+
+    public Batch receive(Locked locked, Receipt r, Booking booking) {
+        Optional<Batch> existing = locked.byKey(r.warehouseId(), r.offerId(), r.batchNo());
+        Batch batch;
+        if (existing.isPresent()) {
+            batch = existing.get();
+            int newOnHand = batch.getOnHand() + r.quantity();
+            if (newOnHand > 0) {
+                BigDecimal value = batch.getUnitCost().multiply(BigDecimal.valueOf(batch.getOnHand()))
+                        .add(r.unitCost().multiply(BigDecimal.valueOf(r.quantity())));
+                batch.setUnitCost(batch.getOnHand() <= 0 ? r.unitCost()
+                        : value.divide(BigDecimal.valueOf(newOnHand), 4, RoundingMode.HALF_UP));
+            }
+            batch.setReceived(batch.getReceived() + r.quantity());
+            batch.setOnHand(newOnHand);
+            if (batch.getExpiresAt() == null) {
+                batch.setExpiresAt(r.expiresAt());
+            }
+            batch.refreshStatus();
+        } else {
+            batch = new Batch();
+            batch.setId(UUID.randomUUID());
+            batch.setSellerCompanyId(r.sellerCompanyId());
+            batch.setOfferId(r.offerId());
+            batch.setWarehouseId(r.warehouseId());
+            batch.setBatchNo(r.batchNo());
+            batch.setReceiptNo(r.receiptNo());
+            batch.setReceivedAt(booking.at());
+            batch.setSupplierName(r.supplierName() == null ? "" : r.supplierName());
+            batch.setExpiresAt(r.expiresAt());
+            batch.setLocation(r.location() == null || r.location().isBlank() ? DEFAULT_LOCATION : r.location());
+            batch.setReceived(r.quantity());
+            batch.setOnHand(r.quantity());
+            batch.setUnitCost(r.unitCost().setScale(4, RoundingMode.HALF_UP));
+            batch.refreshStatus();
+            em.persist(batch);
+            locked.add(batch);
+        }
+        ensureLevelRow(r.offerId(), r.warehouseId());
+        movement(batch, booking, r.quantity(), r.unitCost());
+        return batch;
+    }
+
+    /** Issue from a locked batch (WZ, RW, MM−); the caller checked {@code quantity ≤ available}. */
+    public BatchMovement issue(Batch batch, int quantity, Booking booking) {
+        batch.setOnHand(batch.getOnHand() - quantity);
+        batch.refreshStatus();
+        return movement(batch, booking, -quantity, batch.getUnitCost());
+    }
+
+    /**
+     * Signed stocktake/storno adjustment of on-hand. A shortage first consumes the blocked quantity, never the reserved
+     * one (the caller rejects shortages that would cut into reservations).
+     */
+    public BatchMovement adjust(Batch batch, int delta, Booking booking, boolean alsoReceived) {
+        int onHand = batch.getOnHand() + delta;
+        batch.setOnHand(onHand);
+        if (alsoReceived) {
+            batch.setReceived(Math.max(0, batch.getReceived() + delta));
+        }
+        if (batch.getReserved() + batch.getBlocked() > onHand) {
+            batch.setBlocked(Math.max(0, onHand - batch.getReserved()));
+        }
+        if (batch.getBlocked() == 0) {
+            batch.setBlockReason(null);
+        }
+        batch.refreshStatus();
+        return movement(batch, booking, delta, batch.getUnitCost());
+    }
+
+    /** Cost-only change (PZK): quantity 0 on the batch card. */
+    public BatchMovement revalue(Batch batch, BigDecimal newUnitCost, Booking booking) {
+        batch.setUnitCost(newUnitCost.setScale(4, RoundingMode.HALF_UP));
+        return movement(batch, booking, 0, batch.getUnitCost());
+    }
+
+    public BatchMovement movement(Batch batch, Booking booking, int quantity, BigDecimal unitCost) {
+        BatchMovement m = new BatchMovement();
+        m.setId(UUID.randomUUID());
+        m.setBatchId(batch.getId());
+        m.setAt(booking.at());
+        m.setDocumentNo(booking.documentNo());
+        m.setDocumentType(booking.documentType());
+        m.setTarget(trim(booking.target(), 255));
+        m.setTargetShort(trim(booking.targetShort(), 128));
+        m.setQuantity(quantity);
+        m.setBalanceAfter(batch.getOnHand());
+        m.setUnitCost(unitCost == null ? BigDecimal.ZERO : unitCost.setScale(4, RoundingMode.HALF_UP));
+        em.persist(m);
+        return m;
+    }
+
+    /**
+     * Keeps {@code offers.unit_cost} = weighted average cost of the on-hand batches (all warehouses); offers without
+     * stock keep their last cost. Plain SQL so the catalog entity's optimistic version is not bumped.
+     */
+    public void refreshOfferCosts(Collection<UUID> offerIds) {
+        if (offerIds.isEmpty()) {
+            return;
+        }
+        em.flush();
+        jdbc.update("""
+                UPDATE offers o SET unit_cost = s.avg_cost
+                FROM (SELECT offer_id, ROUND(SUM(on_hand * unit_cost) / SUM(on_hand), 4) AS avg_cost
+                      FROM batches WHERE offer_id IN (:ids) GROUP BY offer_id HAVING SUM(on_hand) > 0) s
+                WHERE o.id = s.offer_id
+                """, new MapSqlParameterSource("ids", new LinkedHashSet<>(offerIds)));
+    }
+
+    private void ensureLevelRow(UUID offerId, UUID warehouseId) {
+        if (levels.findByOfferIdAndWarehouseId(offerId, warehouseId).isEmpty()) {
+            StockLevelSetting s = new StockLevelSetting();
+            s.setId(UUID.randomUUID());
+            s.setOfferId(offerId);
+            s.setWarehouseId(warehouseId);
+            em.persist(s);
+        }
+    }
+
+    private static String trim(String value, int max) {
+        if (value == null) {
+            return "";
+        }
+        return value.length() <= max ? value : value.substring(0, max);
+    }
+}

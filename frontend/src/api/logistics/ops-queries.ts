@@ -1,13 +1,14 @@
 /**
- * Logistics operation hooks (SCR-401, 404, 407–418, DLG-406…410). TODO(api): no logistic-service endpoints yet —
- * fixtures only. Fixture mutations update the stores and invalidate `['logisticsOps', tenant]`; the pool and
+ * Logistics operation hooks (SCR-401, 404, 407–418, DLG-406…410). With fixtures off they call the logistic service
+ * (`/api/v1/logistics/**`). Fixture mutations update the stores and invalidate `['logisticsOps', tenant]`; the pool and
  * documents are derived from the planner stores (`planning-fixtures`) so approvals show up here too.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { isScenario } from '@/api/fixture-scenario';
 import { fixtureResponse } from '@/api/fixture-store';
-import { ApiError } from '@/api/http';
+import { fixturesEnabled } from '@/api/fixtures-mode';
+import { ApiError, http } from '@/api/http';
 import { useTenantId } from '@/api/tenant';
 
 import {
@@ -72,6 +73,9 @@ const opsKeys = {
   settings: (tenant: string | undefined) => ['logisticsOps', tenant, 'settings'] as const,
 };
 
+const LOGISTICS = '/api/v1/logistics';
+const enc = encodeURIComponent;
+
 function useInvalidateOps() {
   const queryClient = useQueryClient();
   const tenant = useTenantId();
@@ -86,7 +90,9 @@ export function useLogisticsReportQuery(month: string) {
   return useQuery<LogisticsReport>({
     queryKey: opsKeys.report(tenant, month),
     queryFn: () =>
-      fixtureResponse(() => {
+      !fixturesEnabled()
+        ? http<LogisticsReport>(`${LOGISTICS}/reports`, { query: { month } })
+        : fixtureResponse(() => {
         const base = REPORTS.find(r => r.month === month) ?? REPORTS[REPORTS.length - 1]!;
         const empty = REPORTS[REPORTS.length - 1]!;
         if (isScenario('empty')) return { ...empty, month };
@@ -127,7 +133,9 @@ export function usePoolListQuery() {
   return useQuery<PoolListShipment[]>({
     queryKey: opsKeys.pool(tenant),
     queryFn: () =>
-      fixtureResponse(() => {
+      !fixturesEnabled()
+        ? http<PoolListShipment[]>(`${LOGISTICS}/pool`)
+        : fixtureResponse(() => {
         if (isScenario('empty')) return [];
         const planned: PoolListShipment[] = poolFixtures.all().map(s => ({
           id: s.id,
@@ -163,7 +171,9 @@ export function useLiveVehiclesQuery() {
   return useQuery<LiveVehicle[]>({
     queryKey: opsKeys.live(tenant),
     queryFn: () =>
-      fixtureResponse(() => {
+      !fixturesEnabled()
+        ? http<LiveVehicle[]>(`${LOGISTICS}/vehicles/live`)
+        : fixtureResponse(() => {
         const now = Date.now();
         const tick = Math.floor(now / 10_000) % 30;
         return LIVE_SEED.map(({ signalAgeS, ...v }) => {
@@ -186,7 +196,10 @@ export function useVehicleTypesQuery() {
   const tenant = useTenantId();
   return useQuery<VehicleTypeSpec[]>({
     queryKey: opsKeys.vehicleTypes(tenant),
-    queryFn: () => fixtureResponse(() => vehicleTypesFixtures.all()),
+    queryFn: () =>
+      !fixturesEnabled()
+        ? http<VehicleTypeSpec[]>(`${LOGISTICS}/vehicle-types`)
+        : fixtureResponse(() => vehicleTypesFixtures.all()),
   });
 }
 
@@ -195,7 +208,10 @@ export function useVehiclesQuery() {
   const tenant = useTenantId();
   return useQuery<FleetVehicle[]>({
     queryKey: opsKeys.vehicles(tenant),
-    queryFn: () => fixtureResponse(() => (isScenario('empty') ? [] : vehiclesFixtures.all())),
+    queryFn: () =>
+      !fixturesEnabled()
+        ? http<FleetVehicle[]>(`${LOGISTICS}/vehicles`)
+        : fixtureResponse(() => (isScenario('empty') ? [] : vehiclesFixtures.all())),
   });
 }
 
@@ -205,7 +221,9 @@ export function useVehicleQuery(vehicleId: string) {
   return useQuery<VehicleDetail>({
     queryKey: opsKeys.vehicle(tenant, vehicleId),
     queryFn: () =>
-      fixtureResponse(() => {
+      !fixturesEnabled()
+        ? http<VehicleDetail>(`${LOGISTICS}/vehicles/${enc(vehicleId)}`)
+        : fixtureResponse(() => {
         const v = vehiclesFixtures.find(x => x.id === vehicleId);
         if (!v) throw new ApiError({ status: 404, code: 'NOT_FOUND', detail: vehicleId });
         const type = vehicleTypesFixtures.find(t => t.code === v.typeCode)!;
@@ -246,7 +264,12 @@ export function useSaveVehicleMutation() {
   const invalidate = useInvalidateOps();
   return useMutation({
     mutationFn: (input: VehicleInput) =>
-      fixtureResponse((): FleetVehicle => {
+      !fixturesEnabled()
+        ? http<FleetVehicle>(input.id ? `${LOGISTICS}/vehicles/${enc(input.id)}` : `${LOGISTICS}/vehicles`, {
+            method: input.id ? 'PUT' : 'POST',
+            body: input,
+          })
+        : fixtureResponse((): FleetVehicle => {
         const plate = input.plate.trim().toUpperCase().replace(/\s+/g, ' ');
         if (!PLATE.test(plate)) throw new ApiError({ status: 422, code: 'INVALID_PLATE', detail: plate });
         const id = plateId(plate);
@@ -281,7 +304,9 @@ export function useSaveVehicleTypeMutation() {
   const invalidate = useInvalidateOps();
   return useMutation({
     mutationFn: (input: VehicleTypeSpec) =>
-      fixtureResponse(() => {
+      !fixturesEnabled()
+        ? http<VehicleTypeSpec>(`${LOGISTICS}/vehicle-types/${enc(input.code)}`, { method: 'PUT', body: input })
+        : fixtureResponse(() => {
         const saved = vehicleTypesFixtures.update(
           t => t.code === input.code,
           t => ({ ...t, ...input })
@@ -298,7 +323,10 @@ export function useFleetDriversQuery() {
   const tenant = useTenantId();
   return useQuery<FleetDriver[]>({
     queryKey: opsKeys.drivers(tenant),
-    queryFn: () => fixtureResponse(() => (isScenario('empty') ? [] : driversFixtures.all())),
+    queryFn: () =>
+      !fixturesEnabled()
+        ? http<FleetDriver[]>(`${LOGISTICS}/drivers`)
+        : fixtureResponse(() => (isScenario('empty') ? [] : driversFixtures.all())),
   });
 }
 
@@ -307,7 +335,9 @@ export function useInviteDriverMutation() {
   const invalidate = useInvalidateOps();
   return useMutation({
     mutationFn: (input: DriverInviteInput) =>
-      fixtureResponse((): FleetDriver => {
+      !fixturesEnabled()
+        ? http<FleetDriver>(`${LOGISTICS}/drivers/invitations`, { method: 'POST', body: input })
+        : fixtureResponse((): FleetDriver => {
         const email = input.email.trim().toLowerCase();
         if (driversFixtures.find(d => d.email.toLowerCase() === email))
           throw new ApiError({ status: 409, code: 'EMAIL_TAKEN', detail: email });
@@ -333,7 +363,9 @@ export function useDepotsQuery() {
   return useQuery<(Depot & { vehicles: number })[]>({
     queryKey: opsKeys.depots(tenant),
     queryFn: () =>
-      fixtureResponse(() => {
+      !fixturesEnabled()
+        ? http<(Depot & { vehicles: number })[]>(`${LOGISTICS}/depots`)
+        : fixtureResponse(() => {
         const vehicles = vehiclesFixtures.all();
         return depotsFixtures
           .all()
@@ -367,7 +399,12 @@ export function useSaveDepotMutation() {
   const invalidate = useInvalidateOps();
   return useMutation({
     mutationFn: (input: DepotInput) =>
-      fixtureResponse((): Depot => {
+      !fixturesEnabled()
+        ? http<Depot>(input.code ? `${LOGISTICS}/depots/${enc(input.code)}` : `${LOGISTICS}/depots`, {
+            method: input.code ? 'PUT' : 'POST',
+            body: input,
+          })
+        : fixtureResponse((): Depot => {
         const name = input.name.trim();
         const code = (name.split('·')[0] ?? name).trim().toUpperCase().replace(/\s+/g, '');
         const clash = depotsFixtures.find(d => d.code === code && d.code !== input.code);
@@ -390,7 +427,9 @@ export function useDockBoardQuery() {
   return useQuery<DockBoard>({
     queryKey: opsKeys.docks(tenant),
     queryFn: () =>
-      fixtureResponse(() => ({
+      !fixturesEnabled()
+        ? http<DockBoard>(`${LOGISTICS}/dock-board`)
+        : fixtureResponse(() => ({
         date: OPS_TODAY,
         deadline: '18:00',
         docks: DOCK_DOCKS,
@@ -408,7 +447,9 @@ export function useRemindDockSlotsMutation() {
   const invalidate = useInvalidateOps();
   return useMutation({
     mutationFn: () =>
-      fixtureResponse((): DockReminderResult => {
+      !fixturesEnabled()
+        ? http<DockReminderResult>(`${LOGISTICS}/dock-board/remind`, { method: 'POST' })
+        : fixtureResponse((): DockReminderResult => {
         const now = new Date().toISOString();
         const pending = dockConfirmationFixtures.all().filter(c => c.status === 'PROPOSED');
         const infeasible = pending.filter(c => c.infeasible).map(c => c.tripId);
@@ -438,7 +479,9 @@ export function usePoolTransfersQuery() {
   return useQuery<TransfersOverview>({
     queryKey: opsKeys.transfers(tenant),
     queryFn: () =>
-      fixtureResponse(() => {
+      !fixturesEnabled()
+        ? http<TransfersOverview>(`${LOGISTICS}/pool/transfers`)
+        : fixtureResponse(() => {
         const transfers = transferFixtures.all();
         const inserted = transfers.filter(t => t.status === 'INSERTED');
         return {
@@ -458,7 +501,9 @@ export function useAtRiskQuery() {
   return useQuery<AtRiskShipment[]>({
     queryKey: opsKeys.atRisk(tenant),
     queryFn: () =>
-      fixtureResponse(() =>
+      !fixturesEnabled()
+        ? http<AtRiskShipment[]>(`${LOGISTICS}/shipments/at-risk`)
+        : fixtureResponse(() =>
         isScenario('empty') ? [] : atRiskFixtures.all().sort((a, b) => a.slackMin - b.slackMin)
       ),
   });
@@ -474,8 +519,13 @@ const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 export function useAtRiskActionMutation() {
   const invalidate = useInvalidateOps();
   return useMutation({
-    mutationFn: ({ id, action }: AtRiskActionInput) =>
-      fixtureResponse(() => {
+    mutationFn: ({ id, action, message }: AtRiskActionInput) =>
+      !fixturesEnabled()
+        ? http<{ action: AtRiskActionInput['action']; shipment: AtRiskShipment }>(
+            `${LOGISTICS}/shipments/${enc(id)}/at-risk-actions`,
+            { method: 'POST', body: { id, action, message } }
+          )
+        : fixtureResponse(() => {
         const item = atRiskFixtures.find(s => s.id === id);
         if (!item) throw new ApiError({ status: 404, code: 'NOT_FOUND', detail: id });
         if (action === 'NOTIFY') {
@@ -595,7 +645,9 @@ export function useTransportDocumentsQuery(tripId: string) {
   return useQuery<TransportDocument[]>({
     queryKey: opsKeys.documents(tenant, tripId),
     queryFn: () =>
-      fixtureResponse(() => {
+      !fixturesEnabled()
+        ? http<TransportDocument[]>(`${LOGISTICS}/documents`, { query: { tripId } })
+        : fixtureResponse(() => {
         if (isScenario('empty')) return [];
         const trips = tripFixtures.all().filter(t => !tripId || t.id === tripId);
         return trips
@@ -612,6 +664,9 @@ export function usePlanningSettingsQuery() {
   const tenant = useTenantId();
   return useQuery<PlanningSettings>({
     queryKey: opsKeys.settings(tenant),
-    queryFn: () => fixtureResponse(() => PLANNING_SETTINGS),
+    queryFn: () =>
+      !fixturesEnabled()
+        ? http<PlanningSettings>(`${LOGISTICS}/planning/settings`)
+        : fixtureResponse(() => PLANNING_SETTINGS),
   });
 }

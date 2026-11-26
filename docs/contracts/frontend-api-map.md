@@ -1,0 +1,704 @@
+# Frontend ↔ Backend API contract map
+
+Source of truth: the React frontend (`frontend/src/api/**`, `frontend/src/service/**`) as of branch `dev` (commit 9a4e033).
+Purpose: tell backend implementers exactly which endpoints, shapes and conventions the existing UI calls when fixture mode is off
+(`VITE_FIXTURES=false`). Every table row was extracted from a real `http(...)` / `apiClient.*` call (225 `http()` call sites + 3 auth calls via
+`openapi-fetch`), except the two rows marked "TODO only" (taken from `TODO(api)` comments) and section 11 (fixture-only hooks with no path yet, clearly marked as *proposed*).
+
+Conventions used in this document:
+
+- Type references are `file:TypeName`, relative to `frontend/src/api/` unless prefixed (`types/api.ts` = `frontend/src/types/api.ts`).
+- Query function references are `file#hookName`, relative to `frontend/src/api/`.
+- "Body" is the JSON the frontend sends; when the hook strips the id from its input it is written `Omit<X,'id'>`, inline literals are
+  written `{a, b}`.
+- `IK` = the frontend sends an `Idempotency-Key` header. **Every non-GET request carries one** (auto-generated UUID per call; reused
+  on the 401→refresh→retry cycle). `IK*` = the key is generated once per user click and passed explicitly, so a retried click reuses it —
+  the backend MUST dedupe these.
+- `[]|Page` = the hook accepts either a bare array or a Spring `Page` (`{content: T[]}`) via `pageContent()`. Everything else typed `T[]`
+  expects a **bare JSON array**.
+- Backend status: **E** = endpoint exists with the same method+path; **N** = near-match exists (different method/path/shape, listed);
+  **–** = nothing exists. **G!** = the gateway has no route for this path prefix today (see §1.7).
+
+---
+
+## 0. Counts
+
+| Owning service | Distinct METHOD+path called by the UI | Exists (E) | Near (N) | Missing |
+|---|---:|---:|---:|---:|
+| users (8081) | 43 | 3 | 17 | 23 |
+| inventory (8083) | 93 | 0 | 15 | 78 |
+| orders (8082) | 20 (+1 TODO-only) | 0 | 3 | 17 |
+| billing (8085) | 16 | 0 | 5 | 11 |
+| logistic (8084) | 2 | 1 | 0 | 1 |
+| notification (8086) | 5 | 2 | 3 | 0 |
+| analytics (8087) | 12 | 0 | 2 | 10 |
+| rfq (8088) | 25 | 5 | 5 | 15 |
+| integration (8089) | 19 (+1 TODO-only) | 0 | 3 | 16 |
+| **Total** | **235** (+2 TODO-only) | **11** | **53** | **171** |
+
+Distinct = METHOD + path template with literal action segments (`/seller/offers/{id}/pause` and `/resume` count separately). A path that two hooks call with different response types is counted once — see §14.
+"Near" = some controller covers the use case under a different method/path/shape; it still needs work.
+
+Plus 46 fixture-only hooks (logistics planning 14, logistics ops 19, driver app 13) that have **no path** in the frontend yet — §11.
+Plus 1 STOMP endpoint + 3 topic subscriptions — §13.
+
+---
+
+## 1. Cross-cutting conventions (observed in the frontend)
+
+### 1.1 Transport (`frontend/src/api/http.ts`)
+- Base URL: `VITE_API_URL` (the gateway, `http://localhost:8090` in dev). In dev an environment switcher may override it
+  (`service/env/environment-store.ts#getBaseUrl`).
+- Every request: `Accept: application/json, application/problem+json`; JSON body → `Content-Type: application/json`.
+- Default method: `POST` if a body is given, else `GET`. Methods used: GET, POST, PUT, PATCH (no DELETE anywhere).
+- Query params: `undefined`/`null`/`''` are dropped; arrays are sent as repeated keys (`?a=1&a=2`). One exception: `catalog/offers?ids=a,b,c`
+  (comma-joined). Some paths embed the query in the string (`/analytics/platform/kpis?period=…`, `/catalog/products?scope=admin`,
+  `/inventory/batches?warehouse=…`).
+- `204` → `undefined`; empty 200 body → `undefined`. Mutations that the UI types as `void` (marked "—" in the tables) can return 204.
+- No `DELETE`: deactivation/cancel/revoke are all `POST …/{action}` (command-style sub-resources).
+
+### 1.2 Headers
+| Header | Sent when | Value |
+|---|---|---|
+| `Authorization` | always unless `auth:false` | `Bearer <accessToken>` (opaque `opq_acc_…` or a JWT) |
+| `X-Tenant-Id` | always unless `auth:false` | `userData.companyId` (from the login/exchange response `user.companyId`), else the dev env-switcher tenant |
+| `Idempotency-Key` | every non-GET | UUID; explicit per-click key for checkout, order payment, imports |
+| `X-Environment` | only `openapi-fetch` client (auth calls) | `development` etc. |
+
+Gateway behaviour (backend fact, `Gateway/.../OpaqueTokenGlobalFilter.java`): for opaque tokens it **strips** client `X-Tenant-Id`/`X-User-Id`
+and injects `X-User-Id`, `X-Tenant-Id` (= session companyId), `X-User-Roles`, `X-User-Email`, `X-Environment` from Redis. Services must
+trust the injected headers, not the client's. Public (unauthenticated at gateway) prefixes: `/api/v1/auth/`, `/ws/`, `/api/v1/billing/webhooks`,
+docs/actuator.
+
+`auth:false` calls (no Authorization, no tenant): `GET /companies/validate-tax-id`, `POST /companies/register`,
+`GET /auth/invitations/{token}`, `POST /auth/invitations/{token}/password`.
+
+### 1.3 Errors — RFC 7807 ProblemDetail
+`toApiError()` reads (in order of preference):
+- `code` ← `body.code` ?? `body.errorCode` ?? `body.title` ?? `HTTP_<status>` — **the UI branches on `code`** (e.g. `COMPANY_NOT_VERIFIED`,
+  `ORDER_INVALID_TRANSITION`, `DELIVERY_QUOTE_CHANGED`, `VEHICLE_ALREADY_ASSIGNED`, `TAX_ID_TAKEN`, `EMAIL_TAKEN`, `DOCK_SLOT_LOCKED`,
+  `HU_UNKNOWN`, `HU_WRONG_STOP`, `COUNTER_ROUND_USED`, `BID_EXPIRED`, `FREE_TEXT_UNMAPPED`, `SELLER_BLOCKED`, `SPLIT_NOT_ALLOWED`,
+  `RFQ_DEADLINE_TOO_SOON`, `ORDER_RISK_TOO_MANY_UNPAID`, `GEO_MISSING`, `ATTRIBUTE_EXISTS`, `CONSTRAINT_VIOLATION`, `DISPUTE_NOT_OPEN`,
+  `TOO_MANY_REQUESTS`, `NOT_FOUND`).
+- `detail` ← `body.detail` ?? `body.message` ?? statusText. Some UIs parse `detail` as data (e.g. `VEHICLE_ALREADY_ASSIGNED` detail is JSON).
+- `errors[]` ← `{field | pointer, code, message | detail}` for field-level validation (forms map `field` to inputs).
+- `correlationId` ← `body.correlationId` ?? `body.traceId` ?? header `X-Correlation-Id` ?? `X-Request-Id`.
+- Extra problem properties used by specific screens: `DELIVERY_QUOTE_CHANGED` 409 carries `changes: [{sellerId, sellerName, oldPrice, newPrice}]`
+  (`orders/purchase-queries.ts#DeliveryQuoteChangedError`); `CONSTRAINT_VIOLATION` 422 carries a `ConstraintViolation`
+  (`logistics/planning-types.ts`); pricing 422 margin violations parsed by `catalog/seller-pricing-queries.ts#marginViolations`.
+- Status 0 / `NETWORK_ERROR` = fetch failed. 401 triggers one refresh + retry.
+
+Backend today: every service has a `GlobalExceptionHandler` returning `ProblemDetail` with `timestamp` but **no `code` property** — add
+`problem.setProperty("code", "<UPPER_SNAKE>")` (and `errors`, `correlationId`) everywhere.
+
+### 1.4 Pagination
+- Most list hooks expect a **bare array** `T[]` (no paging params sent). Only these send `page/size` and accept `[]|Page`:
+  `GET /seller/offers?page=0&size=20`, `GET /rfq/board/open?page=0&size=20`, `GET /rfq/seller?page=0&size=50`, `GET /rfq?page=0&size=50`.
+- `[]|Page` (no params) also: `/catalog/proposals/mine`, `/seller/warehouses`, `/rfq/bids/mine`, `/rfq/counters/mine`, `/notifications`.
+- Page envelope read: only `content` (Spring `Page<T>` serialization is fine). `totalElements` etc. are ignored.
+- Catalog search has its own envelope: `catalog/offers-types.ts:CatalogPage {items, totalProducts, totalSellers, categories, sellers}`.
+- Backend controllers today return `Page<T>` from `GET /orders`, `/notifications`, `/billing/invoices`, integration lists → for hooks typed
+  `T[]` either return an array or the frontend must wrap with `pageContent()` (flag per row).
+
+### 1.5 Data formats
+- **Money**: decimal **strings**, 2 dp, PLN, e.g. `"48300.00"` (`finance/types.ts` header; `catalog/seller-types.ts`; `orders/*-types.ts`;
+  `disputes/types.ts` = gross). Net vs gross is stated per field in the JSDoc — read it. Exceptions: logistics planning/ops costs are
+  `number` (net PLN) in `logistics/*-types.ts`; warehouse stock documents use integer **grosze** internally (`warehouse/documents.ts#allocateGrosze`)
+  but the DTO fields are decimal strings. Percentages are percent points as `number` (`22.4`), not fractions; RFQ score weights are fractions (sum = 1, 422 otherwise).
+- **Dates**: ISO-8601 strings. Timestamps `2026-05-14T09:30:00Z` (`…At` fields); dates `YYYY-MM-DD` (pool/planning date, `validUntil`,
+  `reverifyAt`); months `YYYY-MM` (logistics report, period selectors). Delivery windows `{start, end}` ISO date-times.
+- **Enums**: `UPPER_SNAKE_CASE` strings everywhere in DTOs (`OrderStatus` in `frontend/src/types/scm-domain.ts`: `SUBMITTED`, `RESERVED`,
+  `AWAITING_PAYMENT`, `PAID`, `IN_PROCESSING`, …; `PENDING`, `NEEDS_INFO`, `IN_REVIEW`, `PROVISIONAL_CREATED`, …). Lower-case exceptions
+  exist only in UI-local unions (e.g. offer action path segment `pause|archive|resume`, `sealCheck: 'mismatch'`, `DashboardPeriod`/`ProfitPeriod`
+  values — check the type), and in the auth token pair (`access_token`, `refresh_token`, `expires_in` — snake_case) and the
+  company-register body (`tax_id`).
+- **IDs**: opaque strings (UUIDs fine). Human numbers are separate fields (`number`, e.g. `SPR/2026/05/0001`, `ZAM/…`, `DST/…`).
+  `GET /rfq/{idOrNumber}` accepts either id or human number.
+- JSON property casing: camelCase (except the auth/register cases above).
+
+### 1.6 Auth flow (`frontend/src/service/auth/auth-store.ts`, `routes/auth/*`, `service/api/apiClient.ts`)
+| Step | Call | Body | Response |
+|---|---|---|---|
+| Password login (SCR-001) | `POST /api/v1/auth/login` | `types/api.ts:CredentialsRequest {email, password}` | `types/api.ts:TokenPair {access_token, refresh_token, expires_in}` **plus optional `user`** object |
+| Keycloak SSO | browser → `http://localhost:9090/realms/nexlify/protocol/openid-connect/auth?client_id=application-client&redirect_uri=<origin>/auth/callback&response_type=code&scope=openid profile email&state=…` | — | — |
+| Code exchange (SCR-004) | `POST /api/v1/auth/exchange-code` | `{code, redirectUri}` | `TokenPair & {user}` |
+| Refresh (on any 401, single-flight) | `POST /api/v1/auth/refresh` | `{refresh_token}` | `TokenPair & {user?}` |
+| Logout | **`GET`** `/api/v1/auth/logout` (fire-and-forget) | — | ignored |
+
+`user` object fields consumed: `id, email, firstName, lastName, companyName, companyId, roles[], companyCapabilities[]` (alias `companyCaps`),
+`securityScopes[]`. **This is the only place the UI learns `companyId`/roles** — `/auth/me` is referenced in comments but **never called**.
+If `user` is absent the UI decodes a JWT (`sub, email, given_name, family_name, realm_access.roles`) and has no `companyId` → no `X-Tenant-Id`.
+Roles are canonical codes (`PURCHASER`, `SALES_MANAGER`, `WAREHOUSE_OPERATOR`, `PLATFORM_ADMIN`, …; `lib/access/roles.ts` normalises `ROLE_` prefix/case).
+Capabilities: `BUY | SELL | PLATFORM | CARRY`.
+Tokens stored in `localStorage` (`access_token`, `refresh_token`, `user_data`); STOMP reads `access_token` from there.
+Demo fallback: if login fails and email contains `admin|manager|supplier`, the UI fabricates `opq_acc_demo_*` tokens — these will be rejected by the gateway.
+
+### 1.7 Gateway routing gaps (backend fact, `Gateway/src/main/resources/application.yml`)
+Routed today: `/api/v1/auth/**`, `/users/**`, `/companies/**`, `/locations/**`, `/employers/**`, `/onboarding/**` → users;
+`/orders/**` → orders; `/inventory/**` → inventory; `/logistics/**` → logistic; `/billing/**` → billing; `/rfq/**` → rfq;
+`/analytics/**` → analytics; `/notifications/**` → notification; `/integration/**` (singular!) → integration; `/ws/**` → notification (ws).
+**Not routed** (frontend calls them): `/catalog`, `/seller`, `/pricing`, `/warehouses`, `/fulfillment`, `/dock-slots`, `/checkout`,
+`/disputes`, `/risk`, `/payments`, `/platform`, `/admin`, `/audit`, `/verification`, `/geo`, `/integrations` (plural), `/imports`,
+`/webhooks`, `/exports`. Add routes (or rewrite filters) alongside each implementation.
+
+---
+
+## 2. users (8081) — `com.marianciuc.nexifly.users`
+
+Workspaces: all (auth), company admin (`routes/company`, `/settings`), platform admin (`routes/admin`), buyer checkout (locations).
+
+| METHOD | Path | Query | Request body | Response | Frontend fn | Status / notes |
+|---|---|---|---|---|---|---|
+| POST | /api/v1/auth/login | – | `types/api.ts:CredentialsRequest` | `types/api.ts:TokenPair` + `user` (§1.6) | `service/auth/auth-store.ts#login` | **E** AuthController. Must add `user` object |
+| POST | /api/v1/auth/exchange-code | – | `{code, redirectUri}` | `TokenPair` + `user` | `auth-store.ts#loginWithCode` | **E** |
+| POST | /api/v1/auth/refresh | – | `{refresh_token}` | `TokenPair` (+`user`) | `auth-store.ts#refreshToken` | **E** |
+| GET | /api/v1/auth/logout | – | – | ignored | `auth-store.ts#logout` | **N** backend is `POST /logout` — align (frontend GET) |
+| GET | /api/v1/auth/sessions | – | – | `account/types.ts:UserSession[]` | `account/queries.ts#useSessionsQuery` | – SCR profile. Path is gateway-public (`/auth/`) → service must authenticate itself |
+| GET | /api/v1/auth/invitations/{token} | – | – (auth:false) | `account/types.ts:InvitationInfo` | `account/queries.ts#useInvitationQuery` | – SCR-008 |
+| POST | /api/v1/auth/invitations/{token}/password | – | `{password}` (auth:false) | — | `account/queries.ts#useSetPasswordMutation` | – IK |
+| POST | /api/v1/users/me/export | – | – | `{requested: boolean}` | `account/queries.ts#useRequestDataExportMutation` | – GDPR export (DLG-002) |
+| GET | /api/v1/companies/validate-tax-id | `nip` | – (auth:false) | `account/types.ts:TaxIdLookup` | `account/queries.ts#useTaxIdLookupMutation` | **N** `GET /api/v1/onboarding/validate-tax-id` |
+| POST | /api/v1/companies/register | – | `{name, tax_id, email, address:{street}, admin:{name, phone}, capabilities:['BUY'(,'SELL')]}` (built from `account/types.ts:RegisterCompanyInput`) | `account/types.ts:RegisterCompanyResult {companyId, email}` | `account/queries.ts#useRegisterCompanyMutation` | **N** generated client lists `/companies/register`; controller has `POST /onboarding/company`. Errors 409 `TAX_ID_TAKEN`/`EMAIL_TAKEN` (field), 429 |
+| GET | /api/v1/companies/me | – | – | `account/types.ts:CompanyStatus` | `account/queries.ts#useCompanyStatusQuery` | **N** `GET /companies/{id}`. Verification banner SCR-009 |
+| GET | /api/v1/companies/me/profile | – | – | `company/types.ts:CompanyProfile` | `company/queries.ts#useCompanyProfileQuery` | **N** `GET /companies/{id}` |
+| PUT | /api/v1/companies/me/profile | – | `company/types.ts:UpdateCompanyProfileInput` | `CompanyProfile` | `company/queries.ts#useUpdateCompanyProfileMutation` | **N** `PUT /companies/{id}` |
+| PUT | /api/v1/companies/me/bank-account | – | `company/types.ts:ChangeBankAccountInput` | `CompanyProfile` | `company/queries.ts#useChangeBankAccountMutation` | – IBAN validated client-side (`company/iban.ts`) |
+| GET | /api/v1/companies/me/verification | – | – | `company/types.ts:CompanyVerification` | `company/queries.ts#useCompanyVerificationQuery` | – |
+| POST | /api/v1/companies/me/verification/documents | – | `company/types.ts:UploadCompanyDocumentInput` (JSON metadata, not multipart) | `CompanyVerification` | `company/queries.ts#useUploadCompanyDocumentMutation` | – |
+| POST | /api/v1/companies/me/verification/submit | – | – | `CompanyVerification` | `company/queries.ts#useSubmitVerificationMutation` | – |
+| GET | /api/v1/companies/me/users | – | – | `company/types.ts:Employee[]` | `company/queries.ts#useEmployeesQuery` | **N** `GET /companies/{companyId}/employees` |
+| POST | /api/v1/companies/me/users/invitations | – | `company/types.ts:InviteEmployeeInput` | `Employee` | `company/queries.ts#useInviteEmployeeMutation` | **N** `POST /companies/{companyId}/employees` |
+| PUT | /api/v1/companies/me/users/{employeeId}/roles | – | `{roles: company/types.ts:CompanyRole[]}` | `Employee` | `company/queries.ts#useUpdateEmployeeRolesMutation` | – |
+| POST | /api/v1/companies/me/users/{employeeId}/activate | – | – | `Employee` | `company/queries.ts#useSetEmployeeActiveMutation` | **N** `PATCH /companies/{companyId}/employees/{id}/status` |
+| POST | /api/v1/companies/me/users/{employeeId}/deactivate | – | – | `Employee` | same | **N** (as above) |
+| GET | /api/v1/companies/me/locations | – | – | **two shapes**: `orders/purchase-types.ts:DeliveryLocation[]` (checkout) and `company/types.ts:CompanyAddress[]` (settings) | `orders/purchase-queries.ts#useDeliveryLocationsQuery`, `company/queries.ts#useCompanyAddressesQuery` | **N** `GET /companies/{companyId}/locations`. Return a superset (CompanyAddress + `address`, `hasGeo`) |
+| POST | /api/v1/companies/me/locations | – | `company/types.ts:SaveAddressInput` | `CompanyAddress` | `company/queries.ts#useSaveAddressMutation` | **N** `POST /companies/{companyId}/locations` |
+| PUT | /api/v1/companies/me/locations/{id} | – | `SaveAddressInput` | `CompanyAddress` | `company/queries.ts#useSaveAddressMutation` | – |
+| POST | /api/v1/companies/me/locations/{addressId}/default | – | – | `CompanyAddress` | `company/queries.ts#useSetDefaultAddressMutation` | – |
+| GET | /api/v1/companies/me/credit-profile | – | – | `orders/buyer-docs-types.ts:BuyerCreditProfile` | `orders/buyer-docs-queries.ts#useBuyerCreditProfileQuery` | **N** `GET /companies/{companyId}/credit-limit`. Tier only, no factors. Ownership ambiguous (billing/credit) — §14 |
+| GET | /api/v1/verification/cases | – | – | `platform/types.ts:KybCase[]` | `platform/queries.ts#useKybCasesQuery` | – admin KYB queue (`routes/admin/verification.*`) |
+| GET | /api/v1/verification/cases/stats | – | – | `platform/types.ts:KybQueueStats` | `platform/queries.ts#useKybStatsQuery` | – (route must precede `/{caseId}`) |
+| GET | /api/v1/verification/cases/{caseId} | – | – | `KybCase` | `platform/queries.ts#useKybCaseQuery` | – |
+| PATCH | /api/v1/verification/cases/{caseId}/decision | – | approve: `{decision:'APPROVE', capabilities, tier, reverifyAt, comment}` (from `platform/types.ts:ApproveKybInput`); reject: `{decision:'REJECT', reason, comment}` (from `RejectKybInput`) | `KybCase` | `platform/queries.ts#useApproveKybMutation`, `#useRejectKybMutation` | **N** `PATCH /companies/{id}/verify` |
+| POST | /api/v1/verification/cases/{caseId}/info-request | – | `{documents, message, dueInDays}` (`platform/types.ts:RequestKybInfoInput`) | `KybCase` | `platform/queries.ts#useRequestKybInfoMutation` | – |
+| POST | /api/v1/verification/cases/{caseId}/recheck | – | – | `KybCase` | `platform/queries.ts#useRecheckRegistriesMutation` | – registry re-check |
+| GET | /api/v1/admin/companies | – | – | `platform/companies-types.ts:PlatformCompany[]` | `platform/companies-queries.ts#useCompaniesQuery` | **N** `GET /companies` (Page?) |
+| GET | /api/v1/admin/companies/stats | – | – | `platform/companies-types.ts:CompaniesStats` | `platform/companies-queries.ts#useCompaniesStatsQuery` | – |
+| GET | /api/v1/admin/companies/{companyId} | – | – | `PlatformCompany` | `platform/companies-queries.ts#useCompanyQuery` | **N** `GET /companies/{id}` |
+| POST | /api/v1/admin/companies/{companyId}/block | – | `{reason, note}` (`BlockCompanyInput`) | `PlatformCompany` | `platform/companies-queries.ts#useBlockCompanyMutation` | **N** `PATCH /companies/{id}/block` |
+| POST | /api/v1/admin/companies/{companyId}/unblock | – | `{note}` (`UnblockCompanyInput`) | `PlatformCompany` | `platform/companies-queries.ts#useUnblockCompanyMutation` | – |
+| GET | /api/v1/audit/entries | – | – | `platform/admin-ops-types.ts:AuditEntry[]` | `platform/admin-ops-queries.ts#useAuditEntriesQuery` | – comment says "svc-audit"; no such service → users (§14) |
+| GET | /api/v1/platform/staff | – | – | `platform/admin-ops-types.ts:PlatformStaffMember[]` | `platform/admin-ops-queries.ts#usePlatformStaffQuery` | – `routes/admin/roles.tsx` |
+| POST | /api/v1/platform/staff/invitations | – | `platform/admin-ops-types.ts:InviteStaffInput` | `PlatformStaffMember` | `platform/admin-ops-queries.ts#useInviteStaffMutation` | – SoD rules client-side (`sodConflict`) — enforce server-side too |
+| PUT | /api/v1/platform/staff/{staffId}/roles | – | `{roles}` (`UpdateStaffRolesInput`) | `PlatformStaffMember` | `platform/admin-ops-queries.ts#useUpdateStaffRolesMutation` | – |
+| GET | /api/v1/platform/settings | – | – | `platform/admin-ops-types.ts:PlatformSettings` | `platform/admin-ops-queries.ts#usePlatformSettingsQuery` | – read model, ownership ambiguous (§14) |
+
+**Type files to read:** `types/api.ts` (CredentialsRequest, TokenPair), `service/auth/auth-store.ts` (User), `api/account/types.ts`,
+`api/company/types.ts`, `api/platform/types.ts` (KYB part), `api/platform/companies-types.ts`, `api/platform/admin-ops-types.ts`
+(AuditEntry, PlatformStaffMember, PlatformSettings), `api/orders/purchase-types.ts` (DeliveryLocation), `api/orders/buyer-docs-types.ts`
+(BuyerCreditProfile), `lib/access/roles.ts` + `lib/access/can.ts` (role/capability codes).
+
+**Existing controllers:** `AuthController` (`/api/v1/auth`: POST login, refresh, logout, register, exchange-code; GET me),
+`CompaniesController` (`/api/v1/companies`: GET /, GET /{id}, PUT /{id}, PATCH /{id}/verify, PATCH /{id}/block), `EmployersController`
+(`/api/v1/companies/{companyId}/employees`: GET, POST, PATCH /{employeeId}/status), `LocationsController` (`/api/v1/companies/{companyId}/locations`: GET, POST),
+`CreditLimitsController` (`/api/v1/companies/{companyId}/credit-limit`: GET, POST, GET /check), `OnboardingController`
+(`/api/v1/onboarding`: POST /company, GET /validate-tax-id), `UsersController` (`/api/v1/users`: GET /{id}, DELETE /{id}).
+Recommended: add `/me` aliases that resolve `companyId` from the gateway-injected `X-Tenant-Id`.
+
+---
+
+## 3. inventory (8083) — `com.marianciuc.nexifly.inventory`
+
+Workspaces: buyer catalog (`routes/buyer/catalog*`), supplier offers/pricing/warehouse (`routes/supplier/**`), platform catalog admin
+(`routes/admin/catalog.*`). All rows below are **G!** except `/api/v1/inventory/**`.
+
+### 3.1 Buyer catalog
+| METHOD | Path | Query | Request body | Response | Frontend fn | Status / notes |
+|---|---|---|---|---|---|---|
+| GET | /api/v1/catalog/master-products | `q, category, seller, availability(now), sort(relevance\|priceAsc\|priceDesc)` (`catalog/offers-types.ts:CatalogFilters`) | – | `catalog/offers-types.ts:CatalogPage` | `catalog/offers-queries.ts#useCatalogQuery` | **N** `GET /inventory/products`. Custom envelope with facets |
+| GET | /api/v1/catalog/master-products/{masterProductId} | – | – | `catalog/offers-types.ts:MasterProduct` (with `offers[]`) | `catalog/offers-queries.ts#useMasterProductQuery` | **N** `GET /inventory/products/{id}` |
+| GET | /api/v1/catalog/offers | `ids` (comma-joined) | – | `MasterProduct['offers']` (array of offers) | `catalog/offers-queries.ts#useOffersByIdQuery` | – cart refresh. TODO mentions `POST /catalog/offers:batchGet` alternative |
+| GET | /api/v1/pricing/agreements | `role=buyer` | – | `orders/buyer-docs-types.ts:PriceAgreement[]` | `orders/buyer-docs-queries.ts#usePriceAgreementsQuery` | – buyer "Umowy" (`routes/buyer/contracts.tsx`) = seller contracts seen from the buyer |
+
+### 3.2 Seller offers, proposals, pricing
+| METHOD | Path | Query | Request body | Response | Frontend fn | Status / notes |
+|---|---|---|---|---|---|---|
+| GET | /api/v1/seller/offers | `page=0, size=20` | – | `catalog/seller-types.ts:SellerOffer` `[]\|Page` | `catalog/seller-queries.ts#useSellerOffersQuery` | – |
+| GET | /api/v1/seller/offers/summary | – | – | `catalog/seller-types.ts:SellerOfferSummary` | `catalog/seller-queries.ts#useSellerOfferSummaryQuery` | – |
+| POST | /api/v1/seller/offers | – | `catalog/seller-types.ts:NewProductDraft` (when `mode==='offer'`) | `catalog/seller-types.ts:SubmitNewProductResult` | `catalog/seller-queries.ts#useSubmitNewProductMutation` | – offer on an existing master product |
+| GET | /api/v1/seller/offers/{offerId} | – | – | `catalog/seller-pricing-types.ts:OfferDetail` | `catalog/seller-pricing-queries.ts#useOfferDetailQuery` | – |
+| POST | /api/v1/seller/offers/{offerId}/pause | – | – | `SellerOffer` | `catalog/seller-queries.ts#useChangeOfferStatusMutation` | – → `PAUSED` |
+| POST | /api/v1/seller/offers/{offerId}/archive | – | – | `SellerOffer` | same | – → `ARCHIVED` |
+| POST | /api/v1/seller/offers/{offerId}/resume | – | – | `SellerOffer` | same | – → `ACTIVE` |
+| PUT | /api/v1/seller/offers/{offerId}/price | – | `Omit<seller-pricing-types.ts:SaveOfferPriceInput,'offerId'>` = `{mode, netPrice}` | `SellerOffer` | `catalog/seller-pricing-queries.ts#useSaveOfferPriceMutation` | – 422 margin violations |
+| PUT | /api/v1/seller/offers/{offerId}/tiers | – | `{tiers}` (`SaveTiersInput.tiers`) | `SellerOffer` | `#useSaveOfferTiersMutation` | – |
+| POST | /api/v1/seller/offers/{offerId}/margin-override | – | `Omit<OverrideMarginInput,'offerId'>` = `{netPrice, reason, validUntil, comment}` | `SellerOffer` | `#useOverrideMarginMutation` | – audited |
+| PUT | /api/v1/seller/offers/{offerId}/packaging | – | `Omit<SavePackagingInput,'offerId'>` = `{moq, multiple, packaging}` | `SellerOffer` | `#useSavePackagingMutation` | – |
+| GET | /api/v1/seller/price-lists | – | – | `seller-pricing-types.ts:PriceList[]` | `#usePriceListsQuery` | – |
+| POST | /api/v1/seller/price-lists | – | `Omit<PriceList,'id'>` | `PriceList` | `#useSavePriceListMutation` | – |
+| PUT | /api/v1/seller/price-lists/{id} | – | `PriceList` (id included in body too) | `PriceList` | `#useSavePriceListMutation` | – |
+| GET | /api/v1/seller/markup-rules | – | – | `seller-pricing-types.ts:MarkupRule[]` | `#useMarkupRulesQuery` | – |
+| POST | /api/v1/seller/markup-rules | – | `Omit<MarkupRule,'id'>` | `MarkupRule` | `#useSaveMarkupRuleMutation` | – |
+| PUT | /api/v1/seller/markup-rules/{id} | – | `MarkupRule` | `MarkupRule` | `#useSaveMarkupRuleMutation` | – |
+| POST | /api/v1/seller/markup-rules:reprice | – | – | `number` (offers repriced) | `#useRecalculatePricesMutation` | – Google-style custom verb; Spring needs `"/markup-rules:reprice"` mapping |
+| GET | /api/v1/seller/contracts | – | – | `seller-pricing-types.ts:PriceContract[]` | `#useContractsQuery` | – |
+| GET | /api/v1/seller/contracts/{contractId} | – | – | `PriceContract` | `#useContractQuery` | – |
+| POST | /api/v1/seller/contracts | – | `seller-pricing-types.ts:SaveContractInput` | `PriceContract` | `#useSaveContractMutation` | – |
+| PUT | /api/v1/seller/contracts/{id} | – | `SaveContractInput` | `PriceContract` | `#useSaveContractMutation` | – |
+| POST | /api/v1/seller/contracts/{id}/end | – | – | `PriceContract` | `#useEndContractMutation` | – |
+| GET | /api/v1/catalog/master/search | `gtin, q` | – | `catalog/seller-types.ts:CatalogSearchResult` | `catalog/seller-queries.ts#useCatalogSearchQuery` | – GTIN/name dedupe before proposing |
+| GET | /api/v1/catalog/proposals/mine | – | – | `catalog/seller-types.ts:ProductProposal` `[]\|Page` | `catalog/seller-queries.ts#useProductProposalsQuery` | – seller view of own proposals |
+| POST | /api/v1/catalog/proposals | – | `NewProductDraft` (when `mode!=='offer'`) | `SubmitNewProductResult` | `catalog/seller-queries.ts#useSubmitNewProductMutation` | – emits `ProductProposed` |
+
+`*-pricing-queries.ts#` = `catalog/seller-pricing-queries.ts`.
+
+### 3.3 Platform catalog admin (moderation, duplicates, attributes, products)
+| METHOD | Path | Query | Request body | Response | Frontend fn | Status / notes |
+|---|---|---|---|---|---|---|
+| GET | /api/v1/catalog/proposals | – | – | `platform/types.ts:ProductProposal[]` | `platform/queries.ts#useModerationQueueQuery` | – admin shape ≠ seller shape (§14) |
+| GET | /api/v1/catalog/proposals/stats | – | – | `platform/types.ts:ModerationStats` | `platform/queries.ts#useModerationStatsQuery` | – |
+| GET | /api/v1/catalog/proposals/{proposalId} | – | – | `platform/types.ts:ProductProposal` | `platform/queries.ts#useProposalQuery` | – |
+| POST | /api/v1/catalog/proposals/{proposalId}/approve | – | `{name, categoryId, attributes:{volumeL}}` (from `ApproveProposalInput`) | `ProductProposal` | `platform/queries.ts#useApproveProposalMutation` | – |
+| POST | /api/v1/catalog/proposals/{proposalId}/link | – | `{masterProductId}` (from `LinkProposalInput.targetProductId`) | `ProductProposal` | `platform/queries.ts#useLinkProposalMutation` | – |
+| POST | /api/v1/catalog/proposals/{proposalId}/reject | – | `{reason, comment}` (`RejectProposalInput`) | `ProductProposal` | `platform/queries.ts#useRejectProposalMutation` | – |
+| GET | /api/v1/catalog/categories/leaves | – | – | `platform/types.ts:CatalogCategoryOption[]` | `platform/queries.ts#useCatalogCategoryOptionsQuery` | **N** `GET /inventory/categories` / `/tree` |
+| GET | /api/v1/catalog/categories | – | – | `platform/catalog-admin-types.ts:CatalogAdminCategory[]` | `platform/catalog-admin-queries.ts#useCatalogAdminCategoriesQuery` | **N** `GET /inventory/categories/tree` |
+| GET | /api/v1/catalog/categories/attribute-counts | – | – | `Record<string, number>` (categoryId → count) | `#useCategoryAttributeCountsQuery` | – |
+| GET | /api/v1/catalog/categories/{categoryId}/attributes | – | – | `catalog-admin-types.ts:CategoryAttribute[]` | `#useCategoryAttributesQuery` | – |
+| POST | /api/v1/catalog/categories/{categoryId}/attributes | – | `Omit<SaveCategoryAttributeInput,'categoryId'\|'attributeId'>` | `CategoryAttribute` | `#useSaveCategoryAttributeMutation` | – 409 `ATTRIBUTE_EXISTS` |
+| PUT | /api/v1/catalog/categories/{categoryId}/attributes/{attributeId} | – | same | `CategoryAttribute` | `#useSaveCategoryAttributeMutation` | – |
+| GET | /api/v1/catalog/duplicates | – | – | `catalog-admin-types.ts:DuplicatePair[]` | `#useDuplicatePairsQuery` | – |
+| GET | /api/v1/catalog/duplicates/{pairId} | – | – | `DuplicatePair` | `#useDuplicatePairQuery` | – |
+| POST | /api/v1/catalog/duplicates/{pairId}/merge | – | `{choices}` (`MergeProductsInput.choices`) | `DuplicatePair` | `#useMergeProductsMutation` | – vault mentions `POST /catalog/products/{id}/merge` instead |
+| POST | /api/v1/catalog/duplicates/{pairId}/dismiss | – | – | `DuplicatePair` | `#useDismissPairMutation` | – |
+| GET | /api/v1/catalog/products | `scope=admin` | – | `catalog-admin-types.ts:MasterProductAdmin[]` | `#useMasterProductsQuery` | **N** `GET /inventory/products` |
+| GET | /api/v1/catalog/products/{productId} | – | – | `MasterProductAdmin` | `#useMasterProductQuery` | **N** `GET /inventory/products/{id}` |
+| PATCH | /api/v1/catalog/products/{productId} | – | `Omit<UpdateMasterProductInput,'productId'>` | `MasterProductAdmin` | `#useUpdateMasterProductMutation` | **N** `PUT /inventory/products/{id}` |
+| POST | /api/v1/catalog/products/{productId}/discontinue | – | – | `MasterProductAdmin` | `#useDiscontinueMasterProductMutation` | – |
+
+`#` here = `platform/catalog-admin-queries.ts`.
+
+### 3.4 Warehouse (supplier workspace: stock, batches, documents, stocktakes, transfers, rebalance, fulfilment, loading)
+| METHOD | Path | Query | Request body | Response | Frontend fn | Status / notes |
+|---|---|---|---|---|---|---|
+| GET | /api/v1/warehouses | – | – | `warehouse/warehouses.ts:SellerWarehouse[]` | `warehouse/warehouses.ts#useSellerWarehousesQuery` | **N** `GET /inventory/warehouses` |
+| POST | /api/v1/warehouses | – | `warehouse/warehouses.ts:SellerWarehouseInput` | `SellerWarehouse` | `warehouse/warehouses.ts#useSaveSellerWarehouseMutation` | **N** `POST /inventory/warehouses` |
+| PUT | /api/v1/warehouses/{id} | – | `SellerWarehouseInput` | `SellerWarehouse` | same | **N** `PUT /inventory/warehouses/{id}` |
+| GET | /api/v1/seller/warehouses | – | – | `catalog/seller-types.ts:SellerWarehouse` `[]\|Page` (different, slimmer type) | `catalog/seller-queries.ts#useSellerWarehousesQuery` | – duplicate of `/warehouses` (§14) |
+| GET | /api/v1/inventory/stock-levels | – | – | `warehouse/types.ts:StockLevel[]` | `warehouse/queries.ts#useStockLevelsQuery` | **N** `GET /inventory/items` |
+| PUT | /api/v1/inventory/stock-levels/{id}/reorder-point | – | `{reorderPoint, notify}` (`warehouse/queries.ts:ReorderPointInput`) | — | `warehouse/queries.ts#useSetReorderPointMutation` | – |
+| GET | /api/v1/inventory/stock/low | – | – | `analytics/seller-types.ts:LowStockItem[]` | `analytics/seller-queries.ts#useSellerLowStockQuery` | – seller dashboard. TODO comment says `/inventory/stock?belowReorderPoint=true` (§14) |
+| GET | /api/v1/inventory/batches | `warehouse` (optional, warehouse code) | – | `warehouse/batches.ts:Batch[]` | `warehouse/batches.ts#useBatchesQuery`, `warehouse/documents.ts#useDocumentBatchesQuery`, `#useIssuableBatchesQuery` | – |
+| GET | /api/v1/inventory/batches/{batchId} | – | – | `Batch` | `warehouse/batches.ts#useBatchQuery` | – |
+| POST | /api/v1/inventory/batches/{id}/block | – | `{quantity, reason, note}` (`BlockBatchInput`) | — | `warehouse/batches.ts#useBlockBatchMutation` | – |
+| GET | /api/v1/inventory/documents | – | – | `warehouse/documents.ts:StockDocument[]` | `warehouse/documents.ts#useStockDocumentsQuery` | – PZ/WZ/MM/… |
+| GET | /api/v1/inventory/documents/{docId} | – | – | `warehouse/documents.ts:StockDocumentDetail` | `#useStockDocumentQuery` | – |
+| PUT | /api/v1/inventory/documents/drafts | – | `warehouse/documents.ts:StockDocInput` (upsert; `id` optional inside) | `StockDocument` | `#useSaveStockDocumentDraftMutation` | – |
+| POST | /api/v1/inventory/documents | – | `StockDocInput` | `StockDocument` | `#usePostStockDocumentMutation` | – posts (books) the document |
+| POST | /api/v1/inventory/documents/{id}/cancel | – | `{reason?}` | — | `#useCancelStockDocumentMutation` | – |
+| GET | /api/v1/inventory/stocktakes | – | – | `warehouse/stocktakes.ts:Stocktake[]` | `warehouse/stocktakes.ts#useStocktakesQuery` | – |
+| GET | /api/v1/inventory/stocktakes/{id} | – | – | `Stocktake` | `#useStocktakeQuery` | – |
+| POST | /api/v1/inventory/stocktakes | – | `StartStocktakeInput` | `Stocktake` | `#useStartStocktakeMutation` | – |
+| PUT | /api/v1/inventory/stocktakes/{id}/counts | – | `{counts}` (`SaveCountsInput.counts`) | `Stocktake` | `#useSaveStocktakeCountsMutation` | – |
+| POST | /api/v1/inventory/stocktakes/{id}/recount | – | `{lineId?}` | `Stocktake` | `#useRecountStocktakeMutation` | – |
+| POST | /api/v1/inventory/stocktakes/{id}/lines/{lineId}/move-reservation | – | – | `Stocktake` | `#useMoveStocktakeReservationMutation` | – |
+| POST | /api/v1/inventory/stocktakes/{id}/post | – | – | `Stocktake` | `#usePostStocktakeMutation` | – |
+| GET | /api/v1/inventory/transfers | – | – | `warehouse/transfers.ts:WarehouseTransfer[]` | `warehouse/transfers.ts#useWarehouseTransfersQuery` | **N** `GET /inventory/transfers` exists (shape/paging differ) |
+| GET | /api/v1/inventory/transfers/{id} | – | – | `WarehouseTransfer` | `#useWarehouseTransferQuery` | **N** exists (shape) |
+| POST | /api/v1/inventory/transfers | – | `CreateTransferInput` | `WarehouseTransfer` | `#useCreateTransferMutation` | **N** exists (shape) |
+| POST | /api/v1/inventory/transfers/{id}/receive | – | `{receivedQuantity, note}` | `WarehouseTransfer` | `#useReceiveTransferMutation` | **N** `PATCH /{id}/complete` |
+| POST | /api/v1/inventory/transfers/{id}/cancel | – | – | `WarehouseTransfer` | `#useCancelTransferMutation` | – (backend has PATCH `/confirm` too, unused) |
+| GET | /api/v1/inventory/rebalance/proposals | – | – | `warehouse/rebalance.ts:RebalanceProposal[]` | `warehouse/rebalance.ts#useRebalanceProposalsQuery` | – |
+| POST | /api/v1/inventory/rebalance/proposals/{id}/accept | – | – | `WarehouseTransfer` | `#useAcceptRebalanceMutation` | – creates an MM transfer |
+| POST | /api/v1/inventory/rebalance/proposals/{id}/reject | – | `{reason, comment}` | — | `#useRejectRebalanceMutation` | – |
+| GET | /api/v1/inventory/rebalance/thresholds | – | – | `RebalanceThresholds` | `#useRebalanceThresholdsQuery` | – |
+| PUT | /api/v1/inventory/rebalance/thresholds | – | `RebalanceThresholds` | — | `#useSaveRebalanceThresholdsMutation` | – |
+| GET | /api/v1/fulfillment/orders | – | – | `warehouse/types.ts:FulfillmentOrder[]` | `warehouse/queries.ts#useFulfillmentOrdersQuery` | – picking queue (SCR-316/317). Ownership: §14 |
+| POST | /api/v1/fulfillment/orders/{orderId}/picks | – | `{orderId, lineId, quantity}` | `FulfillmentOrder` | `warehouse/queries.ts#useConfirmPickMutation` | – first pick → order `IN_PROCESSING` |
+| POST | /api/v1/fulfillment/orders/{orderId}/batch-change | – | `{orderId, lineId, batchNo, reason}` | `FulfillmentOrder` | `#useChangeBatchMutation` | – |
+| POST | /api/v1/fulfillment/orders/{orderId}/handling-units | – | `{orderId}` | `FulfillmentOrder` | `#useCreateHandlingUnitMutation` | – SSCC generation |
+| POST | /api/v1/fulfillment/orders/{orderId}/ready | – | `{orderId}` | `FulfillmentOrder` | `#useMarkReadyMutation` | – emits ShipmentReady → logistics pool |
+| GET | /api/v1/dock-slots/today | – | – | `warehouse/types.ts:LoadingDay` | `warehouse/queries.ts#useLoadingDayQuery` | – (SCR-319). Ownership: §14 |
+| POST | /api/v1/dock-slots/confirm | – | input object of the hook | `LoadingDay` | `#useConfirmDockSlotsMutation` | – 409 `DOCK_SLOT_LOCKED` |
+| POST | /api/v1/dock-slots/{slotId}/change-request | – | `{slotId, start, end, …}` | `LoadingDay` | `#useRequestDockSlotChangeMutation` | – DLG-315 |
+| POST | /api/v1/dock-slots/{slotId}/start | – | `{slotId}` | `LoadingDay` | `#useStartLoadingMutation` | – CONFIRMED → IN_LOADING |
+| POST | /api/v1/dock-slots/{slotId}/scans | – | `{slotId, code}` | `LoadingDay` | `#useScanHuMutation` | – 422 `HU_UNKNOWN` / `HU_WRONG_STOP` (UI refetches on error) |
+| POST | /api/v1/dock-slots/{slotId}/complete | – | `warehouse/queries.ts:CompleteLoadingInput` | `LoadingDay` | `#useCompleteLoadingMutation` | – LOADED/SHORT_LOADED, posts WZ, signs CMR |
+
+Note: fulfilment and dock-slot mutations send the **whole hook input** as body (ids included).
+
+**Type files to read:** `api/catalog/offers-types.ts`, `api/catalog/seller-types.ts`, `api/catalog/seller-pricing-types.ts`,
+`api/catalog/offers-pricing.ts` + `seller-pricing-math.ts` (price/margin math the server must reproduce), `api/catalog/gtin.ts`,
+`api/platform/types.ts` (ProductProposal, ModerationStats, CatalogCategoryOption + inputs), `api/platform/catalog-admin-types.ts`,
+`api/warehouse/types.ts`, `warehouse/batches.ts`, `warehouse/documents.ts`, `warehouse/stocktakes.ts`, `warehouse/transfers.ts`,
+`warehouse/rebalance.ts`, `warehouse/warehouses.ts`, `warehouse/queries.ts` (ReorderPointInput, CompleteLoadingInput),
+`api/orders/buyer-docs-types.ts` (PriceAgreement), `api/analytics/seller-types.ts` (LowStockItem).
+(Warehouse types live inside the hook files, not `*-types.ts`.)
+
+**Existing controllers** (all under `/api/v1/inventory`): `WarehouseController` (`/warehouses`: GET, GET /{id}, GET /coordinates, POST, PUT /{id}),
+`CategoryController` (`/categories`: GET, GET /tree, GET /{id}, GET /slug/{slug}, POST, PUT /{id}, DELETE /{id}),
+`ProductController` (`/products`: GET, GET /{id}, GET /sku/{sku}, POST, PUT /{id}, DELETE /{id}), `BrandController` (`/brands`: GET, GET /{id}, POST),
+`ManufacturerController` (`/manufacturers`: GET, GET /{id}, POST), `InventoryController` (GET /items, GET /items/{id}, POST /reserve, POST /release),
+`TransferController` (`/transfers`: POST, GET /{id}, GET, PATCH /{id}/confirm, PATCH /{id}/complete).
+
+---
+
+## 4. orders (8082) — `com.marianciuc.nexifly.orders`
+
+Workspaces: buyer (`routes/buyer/{cart,checkout,orders,claims}`), supplier sales, platform admin disputes/risk.
+
+| METHOD | Path | Query | Request body | Response | Frontend fn | Status / notes |
+|---|---|---|---|---|---|---|
+| POST | /api/v1/checkout/quote | – | `{lines: orders/purchase-types.ts:PurchaseLineInput[], locationId}` | `orders/purchase-types.ts:CheckoutQuote` | `orders/purchase-queries.ts#useCheckoutQuoteQuery` | – **G!** A *query* done via POST (still sends IK). Calls logistics for delivery quote; cached 30 min |
+| POST | /api/v1/checkout | – | `orders/purchase-types.ts:PlaceOrdersInput` | `orders/purchase-queries.ts:PlaceOrdersResult {checkoutGroupId, orders: PurchaseOrder[]}` | `orders/purchase-queries.ts#usePlaceOrdersMutation` | – **G!** **IK*** (per click). One order per seller. Errors 409 `DELIVERY_QUOTE_CHANGED` (+`changes`), 422 `ORDER_RISK_TOO_MANY_UNPAID`, 422 `GEO_MISSING`, 403 `COMPANY_NOT_VERIFIED`. Re-submit with `acceptChangedQuote:true` |
+| GET | /api/v1/checkout/{groupId}/orders | – | – | `PurchaseOrder[]` | `orders/purchase-queries.ts#useCheckoutGroupQuery` | – **G!** polled while reserving |
+| GET | /api/v1/orders | `role=buyer` | – | `orders/purchase-types.ts:PurchaseOrder[]` | `orders/purchase-queries.ts#usePurchaseOrdersQuery` | **N** `GET /orders` exists (returns `Page<OrderResponse>`, filters customerId/supplierId/status). Needs buyer projection + array |
+| GET | /api/v1/orders | `role=seller` | – | `orders/sales-types.ts:SalesOrder[]` | `orders/sales-queries.ts#useSalesOrdersQuery` | **N** same endpoint; seller projection (buyer, batches, profit) |
+| GET | /api/v1/orders/{orderId} | (`role=seller` for seller) | – | buyer: `PurchaseOrder`; seller: `SalesOrder` | `orders/purchase-queries.ts#usePurchaseOrderQuery`, `orders/sales-queries.ts#useSalesOrderQuery` | **N** `GET /orders/{id}` exists (shape) |
+| POST | /api/v1/orders/{orderId}/cancel | – | buyer: `{reason: CancelReason}`; seller: `{reason: SellerCancelReason, message, actor:'SELLER'}` | buyer: `PurchaseOrder`; seller: — | `orders/purchase-queries.ts#useCancelOrderMutation`, `orders/sales-queries.ts#useSellerCancelOrderMutation` | **N** backend `PATCH /{id}/cancel`. 409 `ORDER_INVALID_TRANSITION` |
+| PATCH | /api/v1/orders/{orderId}/confirm | – | – | `PurchaseOrder` | `orders/purchase-queries.ts#useConfirmReceiptMutation` | – buyer confirms receipt |
+| POST | /api/v1/orders/{orderId}/disputes | – | `orders/purchase-types.ts:OpenDisputeInput {orderId, reason, offerId, quantity, description, attachments[]}` | `PurchaseOrder` | `orders/purchase-queries.ts#useOpenDisputeMutation` | – creates a Dispute (number `SPR/yyyy/mm/nnnn`) |
+| POST | /api/v1/orders/{orderId}/dispute/response | – | `{position: DisputePosition, comment, attachments[]}` | — | `orders/sales-queries.ts#useDisputeResponseMutation` | – seller answer → dispute `UNDER_REVIEW`. TODO suggests `POST /disputes/{number}/seller-response` (§14) |
+| GET | /api/v1/orders/{id}/trace | – | – | (batch trace, derived in UI) | `features/warehouse/batches/OrderTraceScreen.tsx` (TODO only, no call yet) | – proposed |
+| GET | /api/v1/disputes | admin: `buyerCompanyId, sellerCompanyId, orderId` (`disputes/types.ts:DisputesFilter`); buyer: `role=buyer` | – | admin: `disputes/types.ts:Dispute[]`; buyer: `orders/buyer-docs-types.ts:BuyerDispute[]` | `disputes/queries.ts#useDisputesQuery`, `orders/buyer-docs-queries.ts#useBuyerDisputesQuery` | – **G!** two projections on one path (§14) |
+| GET | /api/v1/disputes/stats | – | – | `disputes/types.ts:DisputeStats` | `disputes/queries.ts#useDisputeStatsQuery` | – **G!** |
+| GET | /api/v1/disputes/{id} | – | – | admin: `Dispute`; buyer: `orders/buyer-docs-types.ts:BuyerDisputeDetail` (with order + PoD) | `disputes/queries.ts#useDisputeQuery`, `orders/buyer-docs-queries.ts#useBuyerDisputeQuery` | – **G!** |
+| POST | /api/v1/disputes/{disputeId}/assign | – | `{assignee}` | `Dispute` | `disputes/queries.ts#useAssignDisputeMutation` | – **G!** |
+| POST | /api/v1/disputes/{disputeId}/resolution | – | `{decision, amount, justification}` (`disputes/types.ts:ResolveDisputeInput`) | `Dispute` | `disputes/queries.ts#useResolveDisputeMutation` | – **G!** may trigger refund/credit note in billing |
+| POST | /api/v1/disputes/{disputeId}/messages | – | `{text}` | `orders/buyer-docs-types.ts:DisputeMessage` | `orders/buyer-docs-queries.ts#useAddDisputeCommentMutation` | – **G!** |
+| GET | /api/v1/risk/reviews | – | – | `finance/types.ts:RiskReview[]` | `finance/queries.ts#useRiskReviewsQuery` | – **G!** comment assigns to svc-orders (PF-09 orders held for manual review) |
+| GET | /api/v1/risk/reviews/stats | – | – | `finance/types.ts:RiskQueueStats` | `finance/queries.ts#useRiskQueueStatsQuery` | – **G!** |
+| GET | /api/v1/risk/reviews/{reviewId} | – | – | `RiskReview` | `finance/queries.ts#useRiskReviewQuery` | – **G!** |
+| POST | /api/v1/risk/reviews/{reviewId}/approve | – | `{condition, comment}` (`ApproveRiskReviewInput`) | `RiskReview` | `finance/queries.ts#useApproveRiskReviewMutation` | – **G!** |
+| POST | /api/v1/risk/reviews/{reviewId}/reject | – | `{reason, message}` (`RejectRiskReviewInput`) | `RiskReview` | `finance/queries.ts#useRejectRiskReviewMutation` | – **G!** |
+
+(`POST /orders/{orderId}/payments` is listed under billing, §5 — it is routed to orders by the gateway today.)
+
+**Type files to read:** `api/orders/purchase-types.ts`, `api/orders/sales-types.ts`, `api/orders/buyer-docs-types.ts` (BuyerDispute,
+BuyerDisputeDetail, DisputeMessage), `api/disputes/types.ts`, `api/finance/types.ts` (RiskReview*, inputs), `frontend/src/types/scm-domain.ts`
+(OrderStatus), `api/catalog/offers-pricing.ts` (gross23/vat23/lineNet — totals math), `orders/purchase-queries.ts` (PlaceOrdersResult,
+DeliveryQuoteChangedError).
+
+**Existing controllers:** `OrderController` (`/api/v1/orders`: GET (Page, customerId/supplierId/status/page/size), GET /{id}, POST,
+POST /{id}/submit, PATCH /{id}/cancel, GET /stats). Uses `X-Tenant-Id`.
+
+---
+
+## 5. billing (8085) — `com.marianciuc.nexifly.billing`
+
+Workspaces: buyer invoices/payments (`routes/buyer/{invoices,finance,payments.return}`, `buyer_.payments.stripe.tsx`), supplier finance,
+platform finance (`routes/admin/finance.*`).
+
+| METHOD | Path | Query | Request body | Response | Frontend fn | Status / notes |
+|---|---|---|---|---|---|---|
+| GET | /api/v1/billing/invoices | `role=buyer, view=buyer` | – | `orders/buyer-docs-types.ts:BuyerInvoice[]` | `orders/buyer-docs-queries.ts#useBuyerInvoicesQuery` | **N** `GET /billing/invoices` exists (Page, old Invoice shape) |
+| GET | /api/v1/billing/invoices/{invoiceId} | – | – | `BuyerInvoice` (with lines, payments, corrections) | `orders/buyer-docs-queries.ts#useBuyerInvoiceQuery` | **N** exists (shape) |
+| POST | /api/v1/billing/invoices/{invoiceId}/payments | – | `billing/seller-finance.ts:RegisterTransferInput` (body includes `invoiceId`, `amount`, `bookedAt`, `reference`) | `billing/seller-finance.ts:SellerPayment` | `billing/seller-finance.ts#useRegisterTransferMutation` | **N** `POST /invoices/{id}/pay` |
+| GET | /api/v1/billing/seller/finance | – | – | `billing/seller-finance.ts:SellerFinance` | `billing/seller-finance.ts#useSellerFinanceQuery` | – aggregate (invoices, payments, payouts); TODO mentions split `/billing/seller/invoices\|payments\|payouts` |
+| POST | /api/v1/orders/{orderId}/payments | – | `billing/payments-types.ts:CreatePaymentInput {orderId, amount, method}` | `billing/payments-types.ts:OrderPayment` | `billing/payments-queries.ts#useCreatePaymentMutation` | **N** `POST /billing/invoices/{id}/payment-intent`. **IK***. Path under `/orders` → gateway sends to orders (§14) |
+| GET | /api/v1/payments/{paymentId} | – | – | `OrderPayment` | `billing/payments-queries.ts#usePaymentQuery` | – **G!** polled until terminal status (Stripe webhook updates) |
+| GET | /api/v1/platform/finance/summary | `period` | – | `finance/types.ts:PlatformFinanceSummary` | `finance/queries.ts#usePlatformFinanceQuery` | **N** `GET /billing/stats`. **G!** |
+| GET | /api/v1/platform/finance/commissions | – | – | `finance/types.ts:CommissionAccrual[]` | `finance/queries.ts#useCommissionAccrualsQuery` | – **G!** |
+| GET | /api/v1/platform/finance/rates | – | – | `finance/types.ts:CommissionRate[]` | `finance/queries.ts#useCommissionRatesQuery` | – **G!** |
+| POST | /api/v1/platform/finance/rates | – | `finance/types.ts:SetCommissionRateInput` | `CommissionRate` | `finance/queries.ts#useSetCommissionRateMutation` | – **G!** |
+| GET | /api/v1/platform/finance/rates/history | – | – | `finance/types.ts:CommissionRateChange[]` | `finance/queries.ts#useCommissionRateChangesQuery` | – **G!** |
+| GET | /api/v1/platform/finance/transfers | – | – | `finance/types.ts:BankTransfer[]` | `finance/queries.ts#useBankTransfersQuery` | – **G!** unmatched bank transfers |
+| GET | /api/v1/platform/finance/transfers/stats | – | – | `finance/types.ts:BankTransferStats` | `finance/queries.ts#useBankTransferStatsQuery` | – **G!** |
+| POST | /api/v1/platform/finance/transfers/{transferId}/assign | – | `{invoiceNumber}` (`AssignTransferInput`) | `BankTransfer` | `finance/queries.ts#useAssignTransferMutation` | – **G!** |
+| GET | /api/v1/platform/finance/refunds | – | – | `finance/types.ts:ManualRefund[]` | `finance/queries.ts#useManualRefundsQuery` | – **G!** |
+| POST | /api/v1/platform/finance/refunds/{refundId}/execute | – | – | `ManualRefund` | `finance/queries.ts#useExecuteRefundMutation` | – **G!** |
+
+Stripe: `useCompleteStripePaymentMutation` is fixture-only (simulated checkout page); the real flow is Stripe Checkout + `POST /api/v1/billing/webhooks/stripe` (exists, gateway-public).
+The UI treats `OrderPayment.status` as the source of truth and polls `GET /payments/{id}`.
+
+**Type files to read:** `api/billing/payments-types.ts` (OrderPayment, CreatePaymentInput, PaymentMethod, StripeOutcome),
+`api/billing/seller-finance.ts` (SellerFinance, SellerPayment, RegisterTransferInput), `api/orders/buyer-docs-types.ts` (BuyerInvoice),
+`api/finance/types.ts` (platform finance part).
+
+**Existing controllers:** `BillingController` (`/api/v1/billing`: GET /invoices (Page), GET /invoices/{id}, GET /invoices/order/{orderId},
+POST /invoices, POST /invoices/{id}/pay, POST /invoices/{id}/payment-intent, POST /credit-notes, GET /credit-notes, GET /stats,
+POST /payments/charge), `StripeWebhookController` (POST /api/v1/billing/webhooks/stripe).
+
+---
+
+## 6. logistic (8084) — `com.marianciuc.nexifly.logistic`
+
+| METHOD | Path | Query | Request body | Response | Frontend fn | Status / notes |
+|---|---|---|---|---|---|---|
+| GET | /api/v1/logistics/shipments/{orderId}/tracking | – | – | `orders/purchase-types.ts:ShipmentTracking` | `orders/purchase-queries.ts#useShipmentTrackingQuery` | **E** `TrackingController` (verify response shape). Keyed by **orderId** |
+| GET | /api/v1/geo/geocode | `city, street` | – | `{lat: number, lng: number} \| null` | `company/queries.ts#useGeocodeAddressMutation` | – **G!** address pin in company locations. Ownership ambiguous (§14) |
+
+Everything else in the logistics workspace (`routes/logistics/**`) and the driver app (`routes/driver/**`) is **fixture-only — see §11**.
+
+**Type files to read:** `api/orders/purchase-types.ts` (ShipmentTracking), `api/logistics/planning-types.ts`, `api/logistics/ops-types.ts`,
+`api/driver/types.ts`, `api/fixture-bridge.ts` (domain events the fixtures simulate: `order.paid`, `shipment.ready`, `trips.approved`,
+`stop.pickedUp`, `stop.delivered`).
+
+**Existing controllers** (all `/api/v1/logistics`): `FleetController` (GET /fleet, GET /drivers), `TrackingController`
+(POST /vehicles/{id}/location, GET /shipments/{orderId}/tracking), `LogisticsController` (GET /shipments, GET /shipments/{id},
+PATCH /shipments/{id}/dispatch, POST /routes/calculate, POST /optimize-routes), `RouteController` (GET /routes, GET /routes/{id}, POST /routes,
+PATCH /routes/{id}/dispatch, PATCH /routes/{id}/stops/{stopId}/deliver, GET /reports/fuel).
+
+---
+
+## 7. notification (8086) — `com.marianciuc.nexifly.notification`
+
+| METHOD | Path | Query | Request body | Response | Frontend fn | Status / notes |
+|---|---|---|---|---|---|---|
+| GET | /api/v1/notifications | – | – | `notifications/types.ts:AppNotification` `[]\|Page` | `notifications/queries.ts#useNotificationsQuery` | **E** (Page). Merged with STOMP live items by `id` |
+| POST | /api/v1/notifications/{id}/read | – | – | — | `notifications/queries.ts#useMarkNotificationReadMutation` | **N** backend `PATCH /{id}/read` |
+| POST | /api/v1/notifications/read-all | – | – | — | `notifications/queries.ts#useMarkAllNotificationsReadMutation` | **E** |
+| GET | /api/v1/notifications/preferences | – | – | `account/types.ts:NotificationPreferences` | `account/queries.ts#useNotificationPreferencesQuery` | **N** backend `GET /settings` (`UserNotificationSettingsDto` shape differs) |
+| PUT | /api/v1/notifications/preferences | – | `NotificationPreferences` | `NotificationPreferences` | `account/queries.ts#useSaveNotificationPreferencesMutation` | **N** backend `PUT /settings` |
+
+`AppNotification` = `service/websocket/notification-store.ts:AppNotification` (`id, title, message, type ('ORDER'|'PAYMENT'|'ALERT'|…), read, timestamp, referenceId`)
++ `source?`, `href?`. Notifications are per **user** (`X-User-Id`), not per tenant.
+
+**Type files to read:** `api/notifications/types.ts`, `service/websocket/notification-store.ts`, `api/account/types.ts` (NotificationPreferences).
+
+**Existing controllers:** `NotificationController` (`/api/v1/notifications`: GET (Page), GET /unread-count, PATCH /{id}/read, POST /read-all,
+GET /settings, PUT /settings) — reads `X-User-Id`. STOMP config in `config/WebSocketConfig.java` (§13).
+
+---
+
+## 8. analytics (8087) — `com.marianciuc.nexifly.analytics`
+
+| METHOD | Path | Query | Request body | Response | Frontend fn | Status / notes |
+|---|---|---|---|---|---|---|
+| GET | /api/v1/analytics/platform/kpis | `period` (in path string) | – | `platform/admin-ops-types.ts:PlatformKpis` | `platform/admin-ops-queries.ts#usePlatformKpisQuery` | **N** `GET /analytics/kpi` |
+| GET | /api/v1/analytics/platform/gmv-outcome | – | – | `GmvOutcomePoint[]` | `#useGmvOutcomeQuery` | – |
+| GET | /api/v1/analytics/platform/category-shares | `period` | – | `CategoryShares` | `#useCategorySharesQuery` | – |
+| GET | /api/v1/analytics/platform/seller-scores | – | – | `SellerScoreRow[]` | `#useSellerScoresQuery` | – |
+| GET | /api/v1/analytics/platform/gmv-trend | – | – | `GmvTrendPoint[]` | `#useGmvTrendQuery` | **N** `GET /analytics/trends` |
+| GET | /api/v1/analytics/platform/new-companies | – | – | `NewCompaniesPoint[]` | `#useNewCompaniesSeriesQuery` | – |
+| GET | /api/v1/analytics/buyer | `period` (`DashboardPeriod`) | – | `orders/buyer-docs-types.ts:BuyerDashboardAnalytics` | `orders/buyer-docs-queries.ts#useBuyerAnalyticsQuery` | – OTIF, lead time, savings Σ(C_solo − P_delivery) (existing `/otif`, `/lead-time` are partial inputs) |
+| GET | /api/v1/analytics/seller/profit | `period` (`ProfitPeriod`) | – | `analytics/seller-types.ts:ProfitReport` | `analytics/seller-queries.ts#useProfitReportQuery` | – |
+| GET | /api/v1/analytics/seller/abc-xyz | – | – | `AbcXyzReport` | `analytics/seller-queries.ts#useAbcXyzQuery` | – (`/abc-analysis` is a partial near-match) |
+| GET | /api/v1/analytics/seller/scorecard | – | – | `SellerScorecard` | `analytics/seller-queries.ts#useSellerScorecardQuery` | – |
+| GET | /api/v1/analytics/seller/sales | `months=6` | – | `SalesTrendPoint[]` | `analytics/seller-queries.ts#useSellerSalesTrendQuery` | – |
+| GET | /api/v1/risk/companies | – | – | `finance/types.ts:CompanyRiskScore[]` | `finance/queries.ts#useCompanyRiskScoresQuery` | – **G!** comment assigns to analytics, but path is `/risk` (§14) |
+
+`#` = `platform/admin-ops-queries.ts`; platform types from `platform/admin-ops-types.ts`.
+
+**Type files to read:** `api/platform/admin-ops-types.ts` (analytics part), `api/analytics/seller-types.ts`, `api/orders/buyer-docs-types.ts`
+(BuyerDashboardAnalytics, DashboardPeriod), `api/finance/types.ts` (CompanyRiskScore).
+
+**Existing controllers:** `AnalyticsController` (`/api/v1/analytics`: GET /kpi, /otif, /lead-time, /abc-analysis, /turnover, /trends). Uses `X-Tenant-Id`.
+
+---
+
+## 9. rfq (8088) — `com.marianciuc.nexifly.rfq`
+
+Workspaces: buyer RFQ wizard/evaluation (`routes/buyer/rfq*`), supplier RFQ board/bids/counters.
+
+| METHOD | Path | Query | Request body | Response | Frontend fn | Status / notes |
+|---|---|---|---|---|---|---|
+| GET | /api/v1/rfq | `page=0, size=50` | – | `rfq/buyer-types.ts:BuyerRfq` `[]\|Page` | `rfq/buyer-queries.ts#useBuyerRfqsQuery` | **E** (legacy shape; buyer projection with bids/landed totals pending) |
+| POST | /api/v1/rfq | – | `rfq/buyer-types.ts:SaveRfqDraftPayload` (no id) | `BuyerRfq` | `rfq/buyer-queries.ts#useSaveRfqDraftMutation` | **N** `POST /rfq` exists (creates, not draft) |
+| PUT | /api/v1/rfq/{id} | – | `SaveRfqDraftPayload` (with id) | `BuyerRfq` | same | – wizard autosave after each step |
+| GET | /api/v1/rfq/summary | – | – | `BuyerRfqSummary` | `rfq/buyer-queries.ts#useBuyerRfqSummaryQuery` | **N** `GET /rfq/stats` |
+| GET | /api/v1/rfq/sellers | – | – | `RfqSellerCandidate[]` | `rfq/buyer-queries.ts#useRfqSellerCandidatesQuery` | – invited-seller picker |
+| GET | /api/v1/rfq/{idOrNumber} | – | – | buyer: `BuyerRfq`; seller: `rfq/seller-types.ts:SellerRfq` | `rfq/buyer-queries.ts#useBuyerRfqQuery`, `rfq/seller-queries.ts#useSellerRfqQuery` | **E** `GET /rfq/{id}` (accept human number too; two projections, §14). Seller may use `/{id}/public` |
+| POST | /api/v1/rfq/{id}/publish | – | – | `BuyerRfq` | `rfq/buyer-queries.ts#usePublishRfqMutation` | **E**. 403 `COMPANY_NOT_VERIFIED`, 422 `RFQ_DEADLINE_TOO_SOON` |
+| POST | /api/v1/rfq/{id}/cancel | – | `rfq/buyer-types.ts:CancelRfqPayload` | `BuyerRfq` | `rfq/buyer-queries.ts#useCancelRfqMutation` | **E** (add reason + message) |
+| POST | /api/v1/rfq/{rfqId}/questions | – | `{text, lineId: string\|null}` | — | `rfq/seller-queries.ts#useAskRfqQuestionMutation` | – seller Q&A |
+| POST | /api/v1/rfq/{rfqId}/questions/{questionId}/answer | – | `{answer}` | `BuyerRfq` | `rfq/buyer-queries.ts#useAnswerRfqQuestionMutation` | – visible to all invited sellers |
+| PATCH | /api/v1/rfq/{rfqId}/evaluation | – | `rfq/buyer-types.ts:RfqEvaluationPatch` | `BuyerRfq` | `rfq/buyer-queries.ts#useRfqEvaluationMutation` | – weights must sum to 1 (422); server recalculates scores |
+| POST | /api/v1/rfq/{rfqId}/counters | – | `rfq/buyer-types.ts:SendCounterPayload` | `BuyerRfq` | `rfq/buyer-queries.ts#useSendRfqCounterMutation` | – 409 `COUNTER_ROUND_USED` |
+| POST | /api/v1/rfq/{rfqId}/award/quote | – | `{plan: AwardPlanLine[]}` | `DeliveryRequoteRow[]` | `rfq/buyer-queries.ts#useRfqRequoteMutation` | – calls logistics delivery quote |
+| POST | /api/v1/rfq/{rfqId}/award/quote/accept | – | `{rows: DeliveryRequoteRow[]}` | `BuyerRfq` | `rfq/buyer-queries.ts#useAcceptRfqRequoteMutation` | – |
+| POST | /api/v1/rfq/{rfqId}/award | – | `rfq/buyer-types.ts:AwardRfqPayload` (line-level) | `rfq/buyer-queries.ts:AwardRfqResult {rfq, orders: PurchaseOrder[]}` | `rfq/buyer-queries.ts#useAwardRfqMutation` | **N** `POST /{id}/award/{bidId}` (whole bid). Creates orders in orders svc. 422 `FREE_TEXT_UNMAPPED`/`SELLER_BLOCKED`/`SPLIT_NOT_ALLOWED`, 409 `BID_EXPIRED` |
+| GET | /api/v1/rfq/{id}/award/orders | – | – | `orders/purchase-types.ts:PurchaseOrder[]` | `rfq/buyer-queries.ts#useRfqAwardOrdersQuery` | – polled while reserving |
+| GET | /api/v1/rfq/board/open | `page=0, size=20` | – | `rfq/seller-types.ts:SellerRfq` `[]\|Page` | `rfq/seller-queries.ts#useSellerRfqBoardQuery` | **N** `GET /rfq/board` (buyer shape; seller projection with scope/matches pending) |
+| GET | /api/v1/rfq/seller | `page=0, size=50` | – | `SellerRfq` `[]\|Page` | `rfq/seller-queries.ts#useSellerRfqsQuery` | – RFQs the seller is invited to / bid on |
+| GET | /api/v1/rfq/seller/summary | – | – | `SellerRfqBoardSummary` | `rfq/seller-queries.ts#useSellerRfqSummaryQuery` | – |
+| POST | /api/v1/rfq/{rfqId}/bids | – | `rfq/seller-types.ts:SaveBidPayload` (line-level) | `SellerBid` | `rfq/seller-queries.ts#useSaveBidMutation` | **E** (legacy `SubmitBidPayload`; upgrade to line-level) |
+| GET | /api/v1/rfq/bids/mine | – | – | `SellerBid` `[]\|Page` | `rfq/seller-queries.ts#useSellerBidsQuery` | **N** `GET /rfq/my-bids` |
+| POST | /api/v1/rfq/bids/{bidId}/withdraw | – | – | — | `rfq/seller-queries.ts#useWithdrawBidMutation` | – |
+| GET | /api/v1/rfq/counters/mine | – | – | `rfq/seller-types.ts:CounterOffer` `[]\|Page` | `rfq/seller-queries.ts#useCounterOffersQuery` | – |
+| GET | /api/v1/rfq/counters/{counterId} | – | – | `rfq/seller-queries.ts:CounterOfferView` | `rfq/seller-queries.ts#useCounterOfferQuery` | – |
+| POST | /api/v1/rfq/counters/{counterId}/answer | – | `rfq/seller-types.ts:AnswerCounterPayload` | — | `rfq/seller-queries.ts#useAnswerCounterMutation` | – |
+
+Route-order caveat for Spring: literal segments (`/summary`, `/sellers`, `/seller`, `/board/open`, `/bids/mine`, `/counters/mine`) collide with `/{id}`.
+
+**Type files to read:** `api/rfq/buyer-types.ts`, `api/rfq/seller-types.ts`, `api/rfq/buyer-math.ts` + `seller-math.ts` (landed cost,
+score and margin formulas), `rfq/seller-queries.ts` (CounterOfferView, DeliveryQuote), `rfq/buyer-queries.ts` (AwardRfqResult),
+`api/orders/purchase-types.ts` (PurchaseOrder).
+
+**Existing controllers:** `RfqController` (`/api/v1/rfq`: POST, GET, GET /{id}, POST /{id}/publish, POST /{id}/award/{bidId}, POST /{id}/cancel,
+GET /{id}/bids, GET /board, GET /{id}/public, POST /{id}/bids, GET /my-bids, GET /stats). Uses `X-Tenant-Id`.
+
+---
+
+## 10. integration (8089) — `com.marianciuc.nexifly.integration`
+
+Workspace: company integrations (`routes/company/integrations*`, `features/company/integrations/*`). All rows **G!** (gateway routes only
+singular `/api/v1/integration/**`).
+
+| METHOD | Path | Query | Request body | Response | Frontend fn | Status / notes |
+|---|---|---|---|---|---|---|
+| GET | /api/v1/integrations/connections | – | – | `company/types.ts:IntegrationConnection[]` | `company/queries.ts#useConnectionsQuery` | – API keys / ERP connections |
+| GET | /api/v1/integrations/connections/{connectionId} | – | – | `IntegrationConnection` | `#useConnectionQuery` | – |
+| POST | /api/v1/integrations/connections | – | `company/types.ts:CreateConnectionInput` | `company/types.ts:CreatedConnection` (secret shown once) | `#useCreateConnectionMutation` | – |
+| POST | /api/v1/integrations/connections/{connectionId}/revoke | – | – | `IntegrationConnection` | `#useRevokeConnectionKeyMutation` | – |
+| GET | /api/v1/integrations/connections/{connectionId}/mapping | – | – | `company/types.ts:FieldMapping` | `#useFieldMappingQuery` | – |
+| PUT | /api/v1/integrations/connections/{connectionId}/mapping | – | `FieldMapping` | `FieldMapping` | `#useSaveFieldMappingMutation` | – |
+| GET | /api/v1/integrations/summary | – | – | `company/types.ts:IntegrationsSummary` | `#useIntegrationsSummaryQuery` | – |
+| GET | /api/v1/imports | `connectionId` (optional) | – | `company/types.ts:ImportJob[]` | `#useImportJobsQuery` | **N** `GET /integration/imports/company/{companyId}` (Page) |
+| GET | /api/v1/imports/{jobId} | – | – | `ImportJob` | `#useImportJobQuery` | **N** `GET /integration/imports/{id}`; polled while running |
+| POST | /api/v1/imports | – | `company/types.ts:StartImportInput` (JSON metadata: `connectionId, kind, fileName, sizeBytes, rows?, idempotencyKey`) | `ImportJob` | `#useStartImportMutation` | **N** `POST /integration/imports/catalog` (multipart!). **IK*** = `input.idempotencyKey` (§14: file upload) |
+| GET | /api/v1/webhooks | – | – | `company/types.ts:Webhook[]` | `#useWebhooksQuery` | – |
+| POST | /api/v1/webhooks | – | `company/types.ts:SaveWebhookInput` | `Webhook` | `#useSaveWebhookMutation` | – reject private/loopback URLs (client check `isForbiddenWebhookUrl`; enforce server-side — SSRF) |
+| PUT | /api/v1/webhooks/{id} | – | `SaveWebhookInput` | `Webhook` | `#useSaveWebhookMutation` | – |
+| POST | /api/v1/webhooks/{webhookId}/test | – | `{event: WebhookEvent}` | `company/types.ts:WebhookTestResult` | `#useTestWebhookMutation` | – |
+| POST | /api/v1/webhooks/{webhookId}/secret/rotate | – | – | `{secret: string}` | `#useRotateWebhookSecretMutation` | – |
+| GET | /api/v1/webhooks/deliveries | `webhookId` (omitted = all) | – | `company/types.ts:WebhookDelivery[]` | `#useWebhookDeliveriesQuery` | – |
+| POST | /api/v1/webhooks/deliveries/{deliveryId}/resend | – | – | `WebhookDelivery` | `#useResendDeliveryMutation` | – |
+| GET | /api/v1/exports | – | – | `company/types.ts:ExportJob[]` | `#useExportsQuery` | – |
+| POST | /api/v1/exports | – | `company/types.ts:CreateExportInput` | `ExportJob` | `#useCreateExportMutation` | – |
+| GET | /api/v1/exports/{id}/file | – | – | file download (CSV) | `features/company/integrations/ExportsScreen.tsx` (TODO only) | – proposed |
+
+`#` = `company/queries.ts`.
+
+**Type files to read:** `api/company/types.ts` (integration part: IntegrationConnection … CreateExportInput, IntegrationScope, WebhookEvent).
+
+**Existing controllers:** `EdiController` (`/api/v1/integration/edi`: POST /inbound, GET /{id}, GET, GET /order/{orderNumber}),
+`BatchImportController` (`/api/v1/integration/imports`: POST /catalog (multipart), GET /{id}, GET /company/{companyId}).
+
+---
+
+## 11. Fixture-only hooks (no frontend path yet — *proposed* contracts)
+
+These hooks never call `http()`; they return fixtures unconditionally (`TODO(api): no endpoints yet`). When the backend implements them, the
+frontend hook must gain an `http()` branch. Paths below are **suggestions** (consistent with existing `/api/v1/logistics` controllers),
+the types are the real contract.
+
+### 11.1 logistic — route planner (`api/logistics/planning-queries.ts`, types `logistics/planning-types.ts`)
+| Hook | Kind | Input | Output | Suggested endpoint |
+|---|---|---|---|---|
+| usePlanningPoolQuery(date) | query | `date` (YYYY-MM-DD) | `PoolShipment[]` | GET /api/v1/logistics/planning/pool?date= |
+| usePlanningRunsQuery | query | – | `PlanningRun[]` | GET /api/v1/logistics/planning/runs |
+| usePlanningRunQuery(runId) | query (polls while QUEUED/MATRIX/SOLVING) | – | `PlanningRun \| null` | GET /api/v1/logistics/planning/runs/{runId} |
+| usePlanningFleetQuery(date) | query | date | `planning-queries.ts:PlanningFleet` | GET /api/v1/logistics/planning/fleet?date= |
+| usePlanningParamsQuery | query | – | `PlanningParams` | GET /api/v1/logistics/planning/params |
+| useSavePlanningParamsMutation | mutation | `PlanningParams` | `PlanningParams` | PUT /api/v1/logistics/planning/params |
+| useStartPlanningRunMutation | mutation | `{date}` | `PlanningRun` | POST /api/v1/logistics/planning/runs |
+| useApprovePlanMutation | mutation | `{runId}` | run/trips (emits TripsApproved) | POST /api/v1/logistics/planning/runs/{runId}/approve |
+| useRejectPlanMutation | mutation | `{runId, reason, comment}` | run | POST /api/v1/logistics/planning/runs/{runId}/reject |
+| useKursyQuery | query | – | `Trip[]` | GET /api/v1/logistics/trips |
+| useKursQuery(tripId) | query | – | `Trip \| null` | GET /api/v1/logistics/trips/{tripId} |
+| useAssignTripMutation | mutation | `{runId\|null, tripId, driver, plate, …}` | run/trip; 409 `VEHICLE_ALREADY_ASSIGNED` (detail JSON `{plate,date,trip}`) | POST /api/v1/logistics/trips/{tripId}/assignment |
+| useReorderStopMutation | mutation | `{runId, tripId, index, direction:'up'\|'down'}` | run; 422 `CONSTRAINT_VIOLATION` (+`ConstraintViolation`) | POST /api/v1/logistics/planning/runs/{runId}/trips/{tripId}/reorder |
+| useCancelTripMutation | mutation | `{tripId}` | trip | POST /api/v1/logistics/trips/{tripId}/cancel |
+
+### 11.2 logistic — operations (`api/logistics/ops-queries.ts`, types `logistics/ops-types.ts`)
+| Hook | Kind | Input | Output | Suggested endpoint (near-match) |
+|---|---|---|---|---|
+| useLogisticsReportQuery(month) | query | `YYYY-MM` | `LogisticsReport` | GET /logistics/reports?month= (near `/reports/fuel`) |
+| usePoolListQuery | query | – | `PoolListShipment[]` | GET /logistics/shipments?status=READY_FOR_PLANNING (near `GET /shipments`) |
+| useLiveVehiclesQuery | query | – | `LiveVehicle[]` | GET /logistics/vehicles/live (fed by `POST /vehicles/{id}/location`) |
+| useVehicleTypesQuery | query | – | `VehicleTypeSpec[]` | GET /logistics/vehicle-types |
+| useSaveVehicleTypeMutation | mutation | `VehicleTypeSpec` | – | PUT /logistics/vehicle-types/{code} |
+| useVehiclesQuery | query | – | `FleetVehicle[]` | GET /logistics/vehicles (near `GET /fleet`) |
+| useVehicleQuery(id) | query | – | `VehicleDetail` | GET /logistics/vehicles/{id} |
+| useSaveVehicleMutation | mutation | `VehicleInput` | – | POST/PUT /logistics/vehicles[/{id}] |
+| useFleetDriversQuery | query | – | `FleetDriver[]` | GET /logistics/drivers (**N** exists) |
+| useInviteDriverMutation | mutation | `DriverInviteInput` | – | POST /logistics/drivers/invitations |
+| useDepotsQuery | query | – | `(Depot & {vehicles:number})[]` | GET /logistics/depots |
+| useSaveDepotMutation | mutation | `DepotInput` | – | POST/PUT /logistics/depots[/{id}] |
+| useDockBoardQuery | query | – | `DockBoard` | GET /logistics/dock-board (pairs with warehouse `/dock-slots`) |
+| useRemindDockSlotsMutation | mutation | – | – | POST /logistics/dock-board/remind |
+| usePoolTransfersQuery | query | – | `ops-queries.ts:TransfersOverview` | GET /logistics/pool/transfers |
+| useAtRiskQuery | query | – | `AtRiskShipment[]` | GET /logistics/shipments/at-risk |
+| useAtRiskActionMutation | mutation | `AtRiskActionInput {id, action}` | – | POST /logistics/shipments/{id}/at-risk-actions |
+| useTransportDocumentsQuery(tripId) | query | – | `TransportDocument[]` (CMR/WZ) | GET /logistics/trips/{tripId}/documents |
+| usePlanningSettingsQuery | query | – | `PlanningSettings` | GET /logistics/planning/settings |
+
+### 11.3 logistic — driver app (`api/driver/queries.ts`, types `driver/types.ts`, offline queue `driver/offline-queue.ts`)
+One trip of the day + stop events. Offline actions are queued in `localStorage` and replayed in order; each queued action has
+`{id, type, payload, queuedAt}` → the backend should accept an **event-style** endpoint and dedupe on the action `id`.
+
+| Hook | Event type | Vars | Suggested endpoint |
+|---|---|---|---|
+| useDriverTripQuery | – | – → `DriverTrip \| null` | GET /api/v1/logistics/driver/trip/today |
+| useStartTripMutation | TRIP_STARTED | `{odometer, checklist[]}` | POST /api/v1/logistics/driver/trips/{tripId}/events |
+| useArriveMutation | STOP_ARRIVED | `{stopId}` | same, or POST …/stops/{stopId}/events |
+| useScanHuMutation | HU_SCANNED | `{stopId, sscc}` → `DriverScanResult` | same |
+| useSaveSealMutation | SEAL_RECORDED | `{stopId, number, photos}` | same |
+| usePartialPickupMutation | PICKUP_PARTIAL | `{stopId, reason: DriverPartialReason, comment}` | same |
+| useFinishPickupMutation | PICKUP_FINISHED | `{stopId}` | same (emits `stop.pickedUp`) |
+| useSealCheckMutation | SEAL_CHECKED | `{stopId}` | same |
+| useSealMismatchMutation | SEAL_MISMATCH | `{stopId, number, comment, photos}` | same |
+| useFailedDeliveryMutation | DELIVERY_FAILED | `{stopId, reason: DriverFailureReason, comment, photos}` | same |
+| useAddDamageMutation | POD_DAMAGE_ADDED | `{stopId, damage: Omit<DriverDamage,'id'>}` | same |
+| useConfirmDeliveryMutation | DELIVERED | `{stopId, signerName, photos}` | same (PoD; emits `stop.delivered`; **N** `PATCH /routes/{id}/stops/{stopId}/deliver`) |
+| useFinishTripMutation | TRIP_FINISHED | `{odometer}` | same |
+Errors: `SEAL_REQUIRED`, `HU_MISSING`, `STOPS_OPEN`, `TRIP_NOT_STARTED`, `NOT_FOUND`. Photos are counts only (no upload API yet).
+
+### 11.4 Demo-only (do not implement)
+`rfq/buyer-queries.ts#useCloseRfqDemoMutation`, `orders/purchase-queries.ts#useAdvanceOrderDemoMutation`,
+`billing/payments-queries.ts#useCompleteStripePaymentMutation` (simulated Stripe page) — fixture mode only; they reject when fixtures are off.
+
+---
+
+## 12. Fixture plumbing that implies backend events
+
+`api/fixture-bridge.ts` simulates Kafka hand-offs between domains; the real backend must produce the same effects:
+`order.placed` (checkout / RFQ award) · `order.paid` → seller fulfilment queue · `fulfilment.started` (first pick: PAID→IN_PROCESSING) ·
+`shipment.ready` → planner pool (READY_FOR_PLANNING) · `trips.approved` → driver trips + dock slots · `stop.pickedUp` · `stop.delivered` (PoD) ·
+`proposal.submitted` → moderation queue · `proposal.decided` (APPROVED/LINKED/REJECTED) → seller offer.
+`api/query-keys.ts` scopes caches by tenant; after cross-role actions the UI invalidates the `['purchasing']` root, i.e. it expects buyer and
+seller projections of the same order to be consistent on refetch.
+
+---
+
+## 13. WebSocket / STOMP (`frontend/src/service/websocket/stomp-client.ts`)
+
+- Library `@stomp/stompjs` ^7.3, native WebSocket (no SockJS on the client).
+- URL: `ws://<host of getBaseUrl()>/ws/connect` (falls back to `ws://localhost:8090/ws/connect`). Always `ws://` — no `wss://` for https.
+- CONNECT headers: `Authorization: Bearer <localStorage.access_token>` (only if present). Heartbeat 15 s in/out, reconnect delay 10 s.
+- Started once by `components/navigation/NotificationBell.tsx`.
+- Subscriptions (all broadcast topics):
+  - `/topic/notifications` → type from payload, default `ALERT`
+  - `/topic/orders` → default type `ORDER`
+  - `/topic/alerts` → default type `ALERT`
+- Payload read: `title ?? eventName`, `message ?? description`, `type`, `referenceId ← orderId ?? shipmentId ?? rfqId`. Non-JSON bodies are shown raw.
+  Items go into `service/websocket/notification-store.ts` and are merged with `GET /notifications` history by `id` (`useNotificationFeed`).
+- Backend today (`notification/.../config/WebSocketConfig.java`): endpoint `/ws/connect` (SockJS + raw), simple broker `/topic`, `/queue`,
+  app prefix `/app`, user prefix `/user`; principal taken from STOMP native header **`X-User-Id`** on CONNECT. Per-user notifications are sent with
+  `convertAndSendToUser(userId, "/queue/notifications", NotificationResponse)` → client must subscribe to **`/user/queue/notifications`**, which
+  the frontend does **not** do. Broadcasts use `/topic/{destinationTopic}`. Gateway routes `/ws/**` to `ws://localhost:8086` and treats `/ws/` as public
+  (no token validation) → the notification service must validate the Bearer token itself (or the gateway must inject `X-User-Id`).
+  Broadcasting order events on `/topic/orders` leaks across tenants — prefer user/tenant-scoped destinations.
+
+---
+
+## 14. Ambiguities and mismatches to resolve
+
+1. **Same path, two response shapes**: `GET /companies/me/locations` (DeliveryLocation vs CompanyAddress), `GET /orders` & `/orders/{id}`
+   (`role=buyer` PurchaseOrder vs `role=seller` SalesOrder), `GET /disputes` & `/disputes/{id}` (admin Dispute vs buyer BuyerDispute/Detail —
+   buyer list sends `role=buyer`, detail sends nothing), `GET /rfq/{id}` (BuyerRfq vs SellerRfq, no discriminator param), `/catalog/proposals/mine`
+   vs `/catalog/proposals` (two `ProductProposal` types), `/seller/warehouses` vs `/warehouses` (two `SellerWarehouse` types). Decide: role from
+   token/capabilities vs explicit `role` param.
+2. **Gateway not routing** 19 path prefixes the UI uses (§1.7), incl. `/integrations` vs routed `/integration`.
+3. **Ownership calls**: `POST /orders/{orderId}/payments` (billing semantics, orders path); `/companies/me/credit-profile` (users has
+   CreditLimitsController, guidance says credit→billing); `/risk/reviews*` (code comment: orders) vs `/risk/companies` (comment: analytics) under one
+   prefix; `/audit/entries` ("svc-audit" doesn't exist → users?); `/platform/settings` (config read model); `/geo/geocode` (logistic vs users);
+   `/fulfillment/*` and `/dock-slots/*` (warehouse execution → inventory, but dock slots are produced by logistics planning); `/pricing/agreements`
+   (inventory pricing vs orders contracts).
+4. **Method mismatches with existing code**: logout GET vs POST; order cancel POST vs PATCH; notification read POST vs PATCH; transfer receive
+   vs `PATCH /complete`; KYB decision `PATCH /verification/cases/{id}/decision` vs `PATCH /companies/{id}/verify`; preferences vs `/settings`.
+5. **`/me` vs `{companyId}`**: frontend uses `/companies/me/**`; backend uses `/companies/{companyId}/**`. Resolve `me` from gateway `X-Tenant-Id`.
+6. **Auth user payload**: `/auth/me` is never called; `companyId`, roles, capabilities only come from the `user` object in login/exchange/refresh
+   responses. Backend `TokenPair` has no `user` → UI ends up without tenant. Either add `user` or make the frontend call `/auth/me`.
+7. **`/api/v1/auth/**` is gateway-public** but `/auth/sessions` needs auth.
+8. **ProblemDetail lacks `code`**; UI logic depends on it (§1.3). No service implements `Idempotency-Key` dedupe (no references in backend).
+9. **Pagination**: most hooks expect bare arrays while existing list endpoints return `Page<T>` — pick one per endpoint (or wrap with `pageContent`).
+10. **Uploads**: verification documents and imports send JSON metadata only (`fileName`, `sizeBytes`); no multipart/presigned-URL flow exists in the
+    UI, while `BatchImportController` is multipart. Export download `GET /exports/{id}/file` and order trace `GET /orders/{id}/trace` are TODO-only.
+11. **Custom verbs / literals**: `/seller/markup-rules:reprice`; TODO alternatives `POST /catalog/offers:batchGet`, `/inventory/stock?belowReorderPoint=true`
+    (UI uses `/inventory/stock/low`), `/disputes/{number}/seller-response` (UI uses `/orders/{id}/dispute/response`), `/catalog/products/{id}/merge`
+    (UI uses `/catalog/duplicates/{id}/merge`).
+12. **Logistics/driver** (~45 hooks, §11) have no frontend paths at all — contract is types only; paths must be agreed and the hooks wired.
+13. **STOMP**: user queue not subscribed, `X-User-Id` vs `Authorization` on CONNECT, `ws://` hard-coded, public `/ws/` route (§13).
+14. **Register body** is snake_case (`tax_id`) and includes `admin`, `capabilities` not in the backend `CreateCompanyRequest`.

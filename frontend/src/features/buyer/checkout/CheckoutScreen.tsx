@@ -31,6 +31,7 @@ import {
 } from '@/components/ui/select';
 import { formatMoney } from '@/lib/format';
 import { StateFrame } from '@/patterns/StateFrame';
+import useAuthStore from '@/service/auth/auth-store';
 import { useCartStore } from '@/service/cart/cart-store';
 
 import { apiErrorCopy, errorCodeLabel, type ApiErrorCopy } from '../shared/api-error';
@@ -41,6 +42,7 @@ import { SellerDeliveryCard } from './SellerDeliveryCard';
 
 /** SCR-105 Zamówienie (checkout) — 84 SCR-105.01–06, DLG-102, DLG-103. */
 export function CheckoutScreen() {
+  const buyerName = useAuthStore((s) => s.userData?.companyName) || BUYER_COMPANY;
   const { t } = useTranslation();
   const navigate = useNavigate();
   const items = useCartStore((s) => s.items);
@@ -200,7 +202,7 @@ export function CheckoutScreen() {
           ))}
         </DetailLayout>
       )}
-      <DeliveryCostDialog open={Boolean(details)} onOpenChange={(o) => !o && setDetails(null)} quote={details} buyerName={BUYER_COMPANY} />
+      <DeliveryCostDialog open={Boolean(details)} onOpenChange={(o) => !o && setDetails(null)} quote={details} buyerName={buyerName} />
       <ConfirmDialog
         open={Boolean(changed)}
         onOpenChange={(o) => !o && setChanged(null)}

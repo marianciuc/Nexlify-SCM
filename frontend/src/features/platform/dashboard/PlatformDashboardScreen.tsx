@@ -52,10 +52,10 @@ export function PlatformDashboardScreen() {
   const limited = visible.length < QUEUES.length;
 
   const period = ANALYTICS_PERIODS[0];
-  const kyb = useKybCasesQuery();
-  const moderation = useModerationStatsQuery();
-  const disputeStats = useDisputeStatsQuery();
-  const risk = useRiskReviewsQuery();
+  const kyb = useKybCasesQuery({ enabled: canSee('/admin/verification') });
+  const moderation = useModerationStatsQuery({ enabled: canSee('/admin/catalog/moderation') });
+  const disputeStats = useDisputeStatsQuery({ enabled: canSee('/admin/disputes') });
+  const risk = useRiskReviewsQuery({ enabled: canSee('/admin/risk/reviews') });
   const kpis = usePlatformKpisQuery(period);
   const gmvTrend = useGmvTrendQuery();
   const newCompanies = useNewCompaniesSeriesQuery();

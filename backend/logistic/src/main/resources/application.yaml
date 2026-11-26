@@ -3,47 +3,67 @@ server:
 
 spring:
   application:
-    name: logistic-service
+    name: logistic
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify-db}
-    username: ${SPRING_DATASOURCE_USERNAME:postgres}
-    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify?currentSchema=logistic}
+    username: ${SPRING_DATASOURCE_USERNAME:svc_logistic}
+    password: ${SPRING_DATASOURCE_PASSWORD:svc_logistic}  # dev default (compose); real value from Secret
   jpa:
     hibernate:
       ddl-auto: validate
     open-in-view: false
     properties:
       hibernate:
-        default_schema: logistics
+        default_schema: logistic
   flyway:
     enabled: true
-    schemas: logistics
-    locations: classpath:db/migration
-    default-schema: logistics
+    schemas: logistic
+    locations: classpath:db/migration,classpath:db/commons
+    default-schema: logistic
     create-schemas: true
     baseline-on-migrate: true
-  data:
-    redis:
-      host: ${REDIS_HOST:localhost}
-      port: ${REDIS_PORT:6379}
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: false
+      fail-on-null-for-primitives: false
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:
-      group-id: logistic-service
+      group-id: logistic
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
-  cloud:
-    consul:
-      enabled: false
-      discovery:
-        enabled: false
+    listener:
+      missing-topics-fatal: false
 
-graphhopper:
-  base-url: ${GRAPHHOPPER_BASE_URL:http://localhost:8989}
+# Logistics parameters (vault 21, ADR-025). Tariff values are the accepted design parameters.
+logistics:
+  carrier-company-id: ${LOGISTICS_CARRIER_COMPANY_ID:00000000-0000-0000-0000-000000000001}
+  tariff:
+    margin: 0.10
+    d-share: 0.5
+    forecast-fill: 0.25
+  planning:
+    run-time: "15:00"
+    cut-off: "14:00"
+    time-limit-s: 60
+    max-time-limit-s: 30
+    max-iterations: 2000
+    shift-start: "06:00"
+    shift-hours: 10
+    scheduler-enabled: ${LOGISTICS_PLANNING_SCHEDULER:false}
+  graphhopper:
+    enabled: ${GRAPHHOPPER_ENABLED:false}
+    base-url: ${GRAPHHOPPER_BASE_URL:http://localhost:8989}
+    timeout-ms: 2000
+    threads: 8
+  shipments:
+    auto-ready: ${LOGISTICS_AUTO_READY:false}
+  driver:
+    min-position-interval-s: 10
 
 management:
   endpoints:

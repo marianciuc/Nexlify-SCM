@@ -1,77 +1,42 @@
+# Development infrastructure only (the demo stand is k3d + Kustomize, vault note 19). Consul was removed:
+# services reach each other through env URLs (*_SERVICE_URL) and, in Kubernetes, through DNS.
+#   docker compose -f Configuration/compose.yml up -d postgres kafka redis mailpit keycloak
+name: nexlify
+
 services:
 
-  ## Consul ##
-  consul-server:
-    image: hashicorp/consul:1.15
-    container_name: consul-server
-    environment:
-      - CONSUL_BIND_INTERFACE=eth0
-    ports:
-      - "8500:8500"
-      - "8600:8600/udp"
-    volumes:
-      - consul_data:/consul/data
-    command: agent -server -data-dir=/consul/data -bootstrap-expect=1 -ui -client 0.0.0.0
-    restart: always
-    networks:
-      - nexlify-network
-
-  ## Redis ##
-  redis:
-    image: redis:7.2-alpine
-    container_name: redis-server
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis_data:/data
-    restart: always
-    networks:
-      - nexlify-network
-
-  ## PostgreSQL ##
+  ## PostgreSQL 16: database `nexlify` (schema + role svc_<svc> per service) and database `keycloak` ##
   postgres:
-    image: postgres:16.1
-    container_name: nexlify-db
+    image: postgres:16.4
+    container_name: nexlify-postgres
     ports:
       - "5432:5432"
     environment:
-      POSTGRES_DB: nexlify-db
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: postgres
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-keycloak}
+      SVC_USERS_PASSWORD: ${SVC_USERS_PASSWORD:-svc_users}
+      SVC_ORDERS_PASSWORD: ${SVC_ORDERS_PASSWORD:-svc_orders}
+      SVC_INVENTORY_PASSWORD: ${SVC_INVENTORY_PASSWORD:-svc_inventory}
+      SVC_LOGISTIC_PASSWORD: ${SVC_LOGISTIC_PASSWORD:-svc_logistic}
+      SVC_BILLING_PASSWORD: ${SVC_BILLING_PASSWORD:-svc_billing}
+      SVC_NOTIFICATION_PASSWORD: ${SVC_NOTIFICATION_PASSWORD:-svc_notification}
+      SVC_ANALYTICS_PASSWORD: ${SVC_ANALYTICS_PASSWORD:-svc_analytics}
+      SVC_RFQ_PASSWORD: ${SVC_RFQ_PASSWORD:-svc_rfq}
+      SVC_INTEGRATION_PASSWORD: ${SVC_INTEGRATION_PASSWORD:-svc_integration}
     volumes:
-      - postgres-data:/var/lib/postgresql/data
-    restart: always
-    networks:
-      - nexlify-network
+      - nexlify-postgres:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d nexlify"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    networks: [nexlify]
 
-  ## Keycloak 26.x IAM with Realm Auto-import ##
-  keycloak:
-    image: quay.io/keycloak/keycloak:26.0.0
-    container_name: nexlify-keycloak
-    command: start-dev --import-realm
-    ports:
-      - "9090:8080"
-    environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
-      KC_DB: postgres
-      KC_DB_URL: jdbc:postgresql://nexlify-db:5432/nexlify-db
-      KC_DB_USERNAME: postgres
-      KC_DB_PASSWORD: postgres
-      KC_DB_SCHEMA: public
-      KC_HEALTH_ENABLED: "true"
-      KC_METRICS_ENABLED: "true"
-      KC_HTTP_PORT: 8080
-    volumes:
-      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
-      - ./keycloak/themes:/opt/keycloak/themes:ro
-    restart: always
-    networks:
-      - nexlify-network
-    depends_on:
-      - postgres
-
-  ## Apache Kafka (KRaft mode) ##
+  ## Apache Kafka 3.7 (KRaft, single node). Host clients: localhost:9092; containers: kafka:29092 ##
   kafka:
     image: apache/kafka:3.7.0
     container_name: nexlify-kafka
@@ -80,32 +45,94 @@ services:
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_LISTENERS: PLAINTEXT://:9092,INTERNAL://:29092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,INTERNAL://kafka:29092
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,INTERNAL:PLAINTEXT
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_NUM_PARTITIONS: 3
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+      start_period: 15s
+    restart: unless-stopped
+    networks: [nexlify]
+
+  ## Redis (gateway phantom-token store, users) ##
+  redis:
+    image: redis:7.2-alpine
+    container_name: nexlify-redis
+    ports:
+      - "6379:6379"
     volumes:
-      - kafka_data:/var/lib/kafka/data
-    restart: always
-    networks:
-      - nexlify-network
+      - nexlify-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    networks: [nexlify]
+
+  ## Keycloak 26 with realm auto-import (own database `keycloak`). Console: http://localhost:9090 ##
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.0
+    container_name: nexlify-keycloak
+    command: start-dev --import-realm
+    ports:
+      - "9090:8080"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-keycloak}
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "true"
+      KC_HTTP_PORT: 8080
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+      - ./keycloak/themes:/opt/keycloak/themes:ro
+    healthcheck:
+      # /health/ready is served on the management port 9000; the image has no curl, so bash /dev/tcp is used
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000; printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; grep -q UP <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [nexlify]
+
+  ## Mailpit: SMTP localhost:1025, web UI http://localhost:8025 ##
+  mailpit:
+    image: axllent/mailpit:v1.21
+    container_name: nexlify-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8025/livez"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    networks: [nexlify]
 
 networks:
-  nexlify-network:
+  nexlify:
     driver: bridge
 
 volumes:
-  redis_data:
-    driver: local
-  consul_data:
-    driver: local
-  postgres-data:
-    driver: local
-  kafka_data:
-    driver: local
+  nexlify-postgres:
+  nexlify-redis:

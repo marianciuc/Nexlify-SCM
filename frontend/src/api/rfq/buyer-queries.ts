@@ -62,11 +62,13 @@ function invalidateAll(queryClient: QueryClient, tenant: Tenant) {
 const path = (id: string) => `/api/v1/rfq/${encodeURIComponent(id)}`;
 
 /** SCR-113: my requests, newest first. `?scenario=empty` shows the empty state in fixture mode. */
-export function useBuyerRfqsQuery() {
+/** `enabled: false` for roles without the RFQ screens (e.g. COMPANY_FINANCE on the buyer dashboard). */
+export function useBuyerRfqsQuery(options: { enabled?: boolean } = {}) {
   const tenant = useTenantId();
   const scenario = fixtureScenario();
   return useQuery<BuyerRfq[]>({
     queryKey: keys.list(tenant, scenario),
+    enabled: options.enabled ?? true,
     queryFn: async () => {
       if (fixturesEnabled()) return fixtureResponse(() => (scenario === 'empty' ? [] : listBuyerRfqs()));
       // TODO(api): the endpoint returns the legacy RFQ shape; the buyer projection (bids, landed totals) is pending.

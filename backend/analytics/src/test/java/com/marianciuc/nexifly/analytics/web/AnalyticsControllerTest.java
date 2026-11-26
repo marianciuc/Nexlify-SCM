@@ -1,0 +1,133 @@
+package com.marianciuc.nexifly.analytics.web;
+
+import com.marianciuc.nexifly.analytics.config.SecurityConfig;
+import com.marianciuc.nexifly.analytics.service.BuyerAnalyticsService;
+import com.marianciuc.nexifly.analytics.service.PlatformAnalyticsService;
+import com.marianciuc.nexifly.analytics.service.RiskScoreService;
+import com.marianciuc.nexifly.analytics.service.SellerAnalyticsService;
+import com.marianciuc.nexifly.commons.autoconfigure.NexlifySecurityAutoConfiguration;
+import com.marianciuc.nexifly.commons.autoconfigure.NexlifyWebAutoConfiguration;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import java.util.List;
+import java.util.UUID;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Shape checks against the TS types and role checks (note 03 §5.1, T-AN-05). */
+@WebMvcTest(controllers = {AnalyticsController.class, RiskController.class})
+@Import(SecurityConfig.class)
+@ImportAutoConfiguration({NexlifySecurityAutoConfiguration.class, NexlifyWebAutoConfiguration.class})
+class AnalyticsControllerTest {
+
+    static final UUID TENANT = UUID.fromString("00000000-0000-0000-0000-000000000010");
+
+    @Autowired
+    MockMvc mvc;
+    @MockitoBean
+    BuyerAnalyticsService buyer;
+    @MockitoBean
+    SellerAnalyticsService seller;
+    @MockitoBean
+    PlatformAnalyticsService platform;
+    @MockitoBean
+    RiskScoreService risk;
+
+    static MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder request, String roles, String caps) {
+        return request.header("X-User-Id", UUID.randomUUID().toString())
+                .header("X-Tenant-Id", TENANT.toString())
+                .header("X-User-Roles", roles)
+                .header("X-Company-Capabilities", caps);
+    }
+
+    @Test
+    void buyerDashboardShape() throws Exception {
+        when(buyer.dashboard(eq(TENANT), eq("30"))).thenReturn(new Dto.BuyerDashboardAnalytics("30", false, "70.00", null,
+                List.of(new Dto.SavingsByOrder("o1", "ZAM/1", "Agro-Pol", "70.00")), 96.0, 24, 25, 2.4,
+                new Dto.FastestSeller("Agro-Pol", 1.8), List.of(), List.of(new Dto.MonthValue("2026-11", 90000))));
+        mvc.perform(as(get("/api/v1/analytics/buyer").param("period", "30"), "PURCHASER", "BUY"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.period").value("30"))
+                .andExpect(jsonPath("$.empty").value(false))
+                .andExpect(jsonPath("$.savings").value("70.00"))
+                .andExpect(jsonPath("$.savingsDeltaPct").isEmpty())
+                .andExpect(jsonPath("$.savingsByOrder[0].orderNumber").value("ZAM/1"))
+                .andExpect(jsonPath("$.otifPct").value(96.0))
+                .andExpect(jsonPath("$.otifOnTime").value(24))
+                .andExpect(jsonPath("$.fastestSeller.days").value(1.8))
+                .andExpect(jsonPath("$.noDataSellers").isArray())
+                .andExpect(jsonPath("$.months[0].month").value("2026-11"));
+    }
+
+    @Test
+    void sellerCannotReadBuyerDashboardAndAnonymousIsRejected() throws Exception {
+        mvc.perform(as(get("/api/v1/analytics/buyer"), "SALES_MANAGER", "SELL"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/analytics/buyer")).andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    void warehouseOperatorHasNoProfit() throws Exception {
+        mvc.perform(as(get("/api/v1/analytics/seller/profit"), "WAREHOUSE_OPERATOR", "SELL"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").exists());
+    }
+
+    @Test
+    void scorecardShape() throws Exception {
+        when(seller.scorecard(TENANT)).thenReturn(new Dto.SellerScorecard(92.0, 214, 90, List.of(
+                new Dto.ScoreComponent("otif", 96, 60, 96, 206, 214, null),
+                new Dto.ScoreComponent("disputes", 1.4, 20, 98.6, 3, 214, 1)),
+                List.of(new Dto.ProfitTrendPoint("2026-11", 92, 85))));
+        mvc.perform(as(get("/api/v1/analytics/seller/scorecard"), "SALES_MANAGER", "SELL"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.score").value(92.0))
+                .andExpect(jsonPath("$.windowDays").value(90))
+                .andExpect(jsonPath("$.components[0].id").value("otif"))
+                .andExpect(jsonPath("$.components[0].accepted").doesNotExist())
+                .andExpect(jsonPath("$.components[1].accepted").value(1))
+                .andExpect(jsonPath("$.history[0].previous").value(85.0));
+    }
+
+    @Test
+    void platformKpisShapeForAdmin() throws Exception {
+        when(platform.kpis(any())).thenReturn(new Dto.PlatformKpis("2026-11", "48210.00", -32.0, null, null, 0.952, 0.8,
+                612, null, null, "1840000.00", 14.0, 186, 12, true));
+        mvc.perform(as(get("/api/v1/analytics/platform/kpis").param("period", "2026-11"), "PLATFORM_ADMIN", "PLATFORM"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.period").value("2026-11"))
+                .andExpect(jsonPath("$.buyerSavings").value("48210.00"))
+                .andExpect(jsonPath("$.fillRate").isEmpty())
+                .andExpect(jsonPath("$.gmv").value("1840000.00"))
+                .andExpect(jsonPath("$.insufficientData").value(true));
+        mvc.perform(as(get("/api/v1/analytics/platform/kpis"), "PURCHASER", "BUY"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void riskCompaniesShape() throws Exception {
+        when(risk.companyScores()).thenReturn(List.of(new Dto.CompanyRiskScore(TENANT.toString(), "Hurtownia Bałtyk",
+                "5833104512", "A", "LOW", null, new Dto.ScoreChange(79, 82), false, "2026-11-26")));
+        mvc.perform(as(get("/api/v1/risk/companies"), "FINANCE_OFFICER", "PLATFORM"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].buyerTier").value("A"))
+                .andExpect(jsonPath("$[0].sellerScore").isEmpty())
+                .andExpect(jsonPath("$[0].scoreChange.to").value(82.0))
+                .andExpect(jsonPath("$[0].isNew").value(false))
+                .andExpect(jsonPath("$[0].updatedAt").value("2026-11-26"));
+        mvc.perform(as(get("/api/v1/risk/companies"), "PLATFORM_ADMIN", "PLATFORM"))
+                .andExpect(status().isForbidden());
+    }
+}

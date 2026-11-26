@@ -9,8 +9,6 @@ For further reference, please consider the following sections:
 * [Create an OCI image](https://docs.spring.io/spring-boot/4.0.8/gradle-plugin/packaging-oci-image.html)
 * [Spring Boot Actuator](https://docs.spring.io/spring-boot/4.0.8/reference/actuator/index.html)
 * [Reactive Gateway](https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway-server-webflux.html)
-* [Consul Configuration](https://docs.spring.io/spring-cloud-consul/reference/)
-* [Consul Discovery](https://docs.spring.io/spring-cloud-consul/reference/discovery.html)
 * [Spring Configuration Processor](https://docs.spring.io/spring-boot/4.0.8/specification/configuration-metadata/annotation-processor.html)
 * [Spring Boot DevTools](https://docs.spring.io/spring-boot/4.0.8/reference/using/devtools.html)
 * [OAuth2 Resource Server](https://docs.spring.io/spring-boot/4.0.8/reference/web/spring-security.html#web.security.oauth2.server)

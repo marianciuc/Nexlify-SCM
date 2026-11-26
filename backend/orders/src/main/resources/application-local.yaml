@@ -1,0 +1,4 @@
+# Local demo profile: adds the dev-only seed (repeatable migration, idempotent inserts).
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/commons,classpath:db/seed

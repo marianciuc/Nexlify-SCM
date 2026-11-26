@@ -17,60 +17,100 @@
   "roles": {
     "realm": [
       {
-        "name": "ADMIN",
-        "description": "System Administrator with full access to all SCM modules"
+        "name": "COMPANY_ADMIN",
+        "description": "Canonical role (vault 03 §2)",
+        "composite": false,
+        "clientRole": false
       },
       {
-        "name": "ROLE_ADMIN",
-        "description": "Spring Security mapped admin role"
+        "name": "PURCHASER",
+        "description": "Canonical role (vault 03 §2)",
+        "composite": false,
+        "clientRole": false
       },
       {
-        "name": "USER",
-        "description": "Standard B2B platform user"
+        "name": "SALES_MANAGER",
+        "description": "Canonical role (vault 03 §2)",
+        "composite": false,
+        "clientRole": false
       },
       {
-        "name": "ROLE_USER",
-        "description": "Spring Security mapped user role"
+        "name": "WAREHOUSE_OPERATOR",
+        "description": "Canonical role (vault 03 §2)",
+        "composite": false,
+        "clientRole": false
       },
       {
-        "name": "SUPPLIER",
-        "description": "Supplier role for order fulfillment and catalog management"
+        "name": "WAREHOUSE_SUPERVISOR",
+        "description": "Canonical role (vault 03 §2)",
+        "composite": false,
+        "clientRole": false
       },
       {
-        "name": "CUSTOMER",
-        "description": "Buyer/Customer role for placing orders and RFQ tenders"
+        "name": "COMPANY_FINANCE",
+        "description": "Canonical role (vault 03 §2)",
+        "composite": false,
+        "clientRole": false
       },
       {
-        "name": "WAREHOUSE_MANAGER",
-        "description": "Warehouse and inventory manager"
+        "name": "PLATFORM_ADMIN",
+        "description": "Canonical role (vault 03 §2)",
+        "composite": false,
+        "clientRole": false
+      },
+      {
+        "name": "VERIFICATION_OFFICER",
+        "description": "Canonical role (vault 03 §2)",
+        "composite": false,
+        "clientRole": false
+      },
+      {
+        "name": "CATALOG_MODERATOR",
+        "description": "Canonical role (vault 03 §2)",
+        "composite": false,
+        "clientRole": false
+      },
+      {
+        "name": "LOGISTICS_PLANNER",
+        "description": "Canonical role (vault 03 §2)",
+        "composite": false,
+        "clientRole": false
       },
       {
         "name": "LOGISTICS_OPERATOR",
-        "description": "Logistics and dispatch operator"
+        "description": "Canonical role (vault 03 §2)",
+        "composite": false,
+        "clientRole": false
       },
       {
-        "name": "MOD_001_001",
-        "description": "Core Administration & Analytics Module scope"
+        "name": "HUB_OPERATOR",
+        "description": "Canonical role (vault 03 §2)",
+        "composite": false,
+        "clientRole": false
       },
       {
-        "name": "MOD_001_002",
-        "description": "User & Company Profile Management scope"
+        "name": "DRIVER",
+        "description": "Canonical role (vault 03 §2)",
+        "composite": false,
+        "clientRole": false
       },
       {
-        "name": "MOD_002_001",
-        "description": "Order Management & FSM transitions scope"
+        "name": "FINANCE_OFFICER",
+        "description": "Canonical role (vault 03 §2)",
+        "composite": false,
+        "clientRole": false
       },
       {
-        "name": "MOD_003_001",
-        "description": "Warehouse & Stock Reservations scope"
+        "name": "PLATFORM_MODERATOR",
+        "description": "Canonical role (vault 03 §2)",
+        "composite": false,
+        "clientRole": false
       },
       {
-        "name": "MOD_004_001",
-        "description": "Logistics & GraphHopper VRP routing scope"
-      },
-      {
-        "name": "MOD_005_001",
-        "description": "Billing & Polish Faktura VAT scope"
+        "name": "INTEGRATION_CLIENT",
+        "description": "Canonical role (vault 03 §2)",
+        "composite": false,
+        "clientRole": false
       }
     ]
   },
@@ -125,74 +165,381 @@
   ],
   "users": [
     {
-      "username": "admin@nexlify.com",
-      "email": "admin@nexlify.com",
-      "firstName": "Admin",
-      "lastName": "Nexlify",
+      "username": "admin@nexlify.pl",
+      "email": "admin@nexlify.pl",
+      "firstName": "Adam",
+      "lastName": "Nowicki",
       "enabled": true,
       "emailVerified": true,
       "credentials": [
         {
           "type": "password",
-          "value": "admin123",
+          "value": "Demo1234!",
           "temporary": false
         }
       ],
       "realmRoles": [
-        "ADMIN",
-        "ROLE_ADMIN",
-        "USER",
-        "ROLE_USER",
-        "MOD_001_001",
-        "MOD_001_002",
-        "MOD_002_001",
-        "MOD_003_001",
-        "MOD_004_001",
-        "MOD_005_001"
+        "PLATFORM_ADMIN"
       ]
     },
     {
-      "username": "manager@nexlify.com",
-      "email": "manager@nexlify.com",
-      "firstName": "Warehouse",
-      "lastName": "Manager",
+      "username": "moderator@nexlify.pl",
+      "email": "moderator@nexlify.pl",
+      "firstName": "Monika",
+      "lastName": "Wrona",
       "enabled": true,
       "emailVerified": true,
       "credentials": [
         {
           "type": "password",
-          "value": "manager123",
+          "value": "Demo1234!",
           "temporary": false
         }
       ],
       "realmRoles": [
-        "WAREHOUSE_MANAGER",
-        "USER",
-        "ROLE_USER",
-        "MOD_001_001",
-        "MOD_003_001"
+        "PLATFORM_MODERATOR"
       ]
     },
     {
-      "username": "supplier@nexlify.com",
-      "email": "supplier@nexlify.com",
-      "firstName": "Apex",
-      "lastName": "Supplier",
+      "username": "verification@nexlify.pl",
+      "email": "verification@nexlify.pl",
+      "firstName": "Weronika",
+      "lastName": "Kos",
       "enabled": true,
       "emailVerified": true,
       "credentials": [
         {
           "type": "password",
-          "value": "supplier123",
+          "value": "Demo1234!",
           "temporary": false
         }
       ],
       "realmRoles": [
-        "SUPPLIER",
-        "USER",
-        "ROLE_USER",
-        "MOD_001_001",
-        "MOD_002_001"
+        "VERIFICATION_OFFICER"
+      ]
+    },
+    {
+      "username": "catalog@nexlify.pl",
+      "email": "catalog@nexlify.pl",
+      "firstName": "Cezary",
+      "lastName": "Lis",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CATALOG_MODERATOR"
+      ]
+    },
+    {
+      "username": "planner@nexlify.pl",
+      "email": "planner@nexlify.pl",
+      "firstName": "Paweł",
+      "lastName": "Kurek",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "LOGISTICS_PLANNER"
+      ]
+    },
+    {
+      "username": "logistics@nexlify.pl",
+      "email": "logistics@nexlify.pl",
+      "firstName": "Dorota",
+      "lastName": "Sowa",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "LOGISTICS_OPERATOR"
+      ]
+    },
+    {
+      "username": "hub@nexlify.pl",
+      "email": "hub@nexlify.pl",
+      "firstName": "Henryk",
+      "lastName": "Bąk",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "HUB_OPERATOR"
+      ]
+    },
+    {
+      "username": "driver@nexlify.pl",
+      "email": "driver@nexlify.pl",
+      "firstName": "Damian",
+      "lastName": "Wilk",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "DRIVER"
+      ]
+    },
+    {
+      "username": "finance@nexlify.pl",
+      "email": "finance@nexlify.pl",
+      "firstName": "Filip",
+      "lastName": "Zając",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "FINANCE_OFFICER"
+      ]
+    },
+    {
+      "username": "admin@baltyk.pl",
+      "email": "admin@baltyk.pl",
+      "firstName": "Marek",
+      "lastName": "Bałtycki",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "COMPANY_ADMIN"
+      ]
+    },
+    {
+      "username": "purchaser@baltyk.pl",
+      "email": "purchaser@baltyk.pl",
+      "firstName": "Joanna",
+      "lastName": "Wiśniewska",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "PURCHASER"
+      ]
+    },
+    {
+      "username": "finance@baltyk.pl",
+      "email": "finance@baltyk.pl",
+      "firstName": "Ewa",
+      "lastName": "Morska",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "COMPANY_FINANCE"
+      ]
+    },
+    {
+      "username": "admin@agropol.pl",
+      "email": "admin@agropol.pl",
+      "firstName": "Piotr",
+      "lastName": "Rolny",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "COMPANY_ADMIN"
+      ]
+    },
+    {
+      "username": "sales@agropol.pl",
+      "email": "sales@agropol.pl",
+      "firstName": "Anna",
+      "lastName": "Zielińska",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "SALES_MANAGER"
+      ]
+    },
+    {
+      "username": "warehouse@agropol.pl",
+      "email": "warehouse@agropol.pl",
+      "firstName": "Krzysztof",
+      "lastName": "Polak",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "WAREHOUSE_OPERATOR"
+      ]
+    },
+    {
+      "username": "supervisor@agropol.pl",
+      "email": "supervisor@agropol.pl",
+      "firstName": "Barbara",
+      "lastName": "Nowak",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "WAREHOUSE_SUPERVISOR"
+      ]
+    },
+    {
+      "username": "finance@agropol.pl",
+      "email": "finance@agropol.pl",
+      "firstName": "Grzegorz",
+      "lastName": "Kwiat",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "COMPANY_FINANCE"
+      ]
+    },
+    {
+      "username": "admin@megatrade.pl",
+      "email": "admin@megatrade.pl",
+      "firstName": "Tomasz",
+      "lastName": "Megowski",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "COMPANY_ADMIN"
+      ]
+    },
+    {
+      "username": "purchaser@megatrade.pl",
+      "email": "purchaser@megatrade.pl",
+      "firstName": "Katarzyna",
+      "lastName": "Duda",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "PURCHASER"
+      ]
+    },
+    {
+      "username": "sales@megatrade.pl",
+      "email": "sales@megatrade.pl",
+      "firstName": "Robert",
+      "lastName": "Handel",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "SALES_MANAGER"
+      ]
+    },
+    {
+      "username": "warehouse@megatrade.pl",
+      "email": "warehouse@megatrade.pl",
+      "firstName": "Łukasz",
+      "lastName": "Skład",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "WAREHOUSE_OPERATOR"
       ]
     }
   ]

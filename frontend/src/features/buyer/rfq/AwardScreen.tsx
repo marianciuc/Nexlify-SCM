@@ -4,7 +4,8 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isApiError } from '@/api/http';
-import { DELIVERY_LOCATIONS } from '@/api/orders/purchase-fixtures';
+import { useDeliveryLocationsQuery } from '@/api/orders/purchase-queries';
+import type { DeliveryLocation } from '@/api/orders/purchase-types';
 import {
   bestWhole,
   bidLineFor,
@@ -45,10 +46,10 @@ import { Amount, TotalsList } from '../shared/TotalsList';
 
 import { canCompare, rfqErrorCopy, rfqPageState } from './shared';
 
-const locationLabel = () => {
-  const location = DELIVERY_LOCATIONS[0]!;
-  return `${location.address.replace(/^ul\.\s*/, '')}, ${location.city.replace(/^\d{2}-\d{3}\s*/, '')}`;
-};
+const cityOf = (location: DeliveryLocation | undefined) => (location?.city ?? '').replace(/^\d{2}-\d{3}\s*/, '');
+/** The buyer's default delivery location (first of `/companies/me/locations`); '' while loading. */
+const locationLabel = (location: DeliveryLocation | undefined) =>
+  location ? `${location.address.replace(/^ul\.\s*/, '')}, ${cityOf(location)}` : '';
 const signed = (cents: number) => `${cents > 0 ? '+' : cents < 0 ? '−' : ''}${formatMoney(fromCents(Math.abs(cents)))}`;
 
 /**
@@ -59,6 +60,7 @@ export function AwardScreen({ requestId }: { requestId: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const query = useBuyerRfqQuery(requestId);
+  const deliveryLocation = useDeliveryLocationsQuery().data?.[0];
   const award = useAwardRfqMutation();
   const confirmDialog = useUrlDialog('DLG-117');
   const requoteDialog = useUrlDialog('DLG-116');
@@ -167,7 +169,7 @@ export function AwardScreen({ requestId }: { requestId: string }) {
                       <div className='flex min-w-0 flex-1 flex-col'>
                         <span className='type-body-strong truncate text-foreground'>{order.sellerName}</span>
                         <span className='type-caption truncate text-muted-foreground'>
-                          {t('buyer.rfq.common.lines', { count: order.lines.length })} · {locationLabel()}
+                          {t('buyer.rfq.common.lines', { count: order.lines.length })} · {locationLabel(deliveryLocation)}
                         </span>
                       </div>
                       <div className='flex shrink-0 flex-col items-end'>
@@ -305,13 +307,14 @@ function ConfirmAwardDialog({
   onConfirm: () => void;
 }) {
   const { t } = useTranslation();
+  const deliveryLocation = useDeliveryLocationsQuery().data?.[0];
   const columns = React.useMemo<DataTableColumn<PlanOrder>[]>(
     () => [
       {
         id: 'seller',
         header: t('buyer.rfq.confirmDialog.table.seller'),
         meta: { label: t('buyer.rfq.confirmDialog.table.seller'), mobile: 'title' },
-        cell: ({ row }) => `${row.original.sellerName} · ${DELIVERY_LOCATIONS[0]!.city.replace(/^\d{2}-\d{3}\s*/, '')}`,
+        cell: ({ row }) => `${row.original.sellerName} · ${cityOf(deliveryLocation)}`,
       },
       {
         id: 'lines',
@@ -326,7 +329,7 @@ function ConfirmAwardDialog({
         cell: ({ row }) => <span className='type-body-strong tabular-nums'>{formatMoney(row.original.gross)}</span>,
       },
     ],
-    [t],
+    [t, deliveryLocation],
   );
   const winners = new Set(summary.orders.map((o) => o.sellerId));
   const others = rfq.bids.filter((b) => !winners.has(b.sellerId)).map((b) => b.sellerName);

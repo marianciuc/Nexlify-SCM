@@ -11,7 +11,7 @@ import { useNotificationStore } from '@/service/websocket/notification-store';
 import { notificationsFixtures } from './fixtures';
 import type { AppNotification } from './types';
 
-// TODO(api): verify paths against the notification service (note 12 §3).
+// Real API: notification service (note 12 §6) — GET returns the commons page envelope, read-state via POST.
 
 /** Notification history (REST); live updates arrive over STOMP (see {@link useNotificationFeed}). */
 export function useNotificationsQuery() {

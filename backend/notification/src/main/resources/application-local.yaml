@@ -1,0 +1,5 @@
+# Local development against Configuration/compose.yml only.
+nexlify:
+  security:
+    # dev only: trust X-User-* headers without the gateway HMAC (commons rule)
+    allow-insecure-dev: true

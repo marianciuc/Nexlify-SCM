@@ -40,9 +40,9 @@ class ServiceDiscoveryServiceTest {
     // Arrange
     when(properties.isEnabled()).thenReturn(true);
     when(properties.isVerboseLogging()).thenReturn(false);
-    when(properties.getExcludedServices()).thenReturn(Set.of("gateway", "consul", "keycloak"));
+    when(properties.getExcludedServices()).thenReturn(Set.of("gateway", "redis", "keycloak"));
 
-    List<String> allServices = List.of("user-service", "gateway", "consul", "order-service");
+    List<String> allServices = List.of("user-service", "gateway", "redis", "order-service");
     when(discoveryClient.getServices()).thenReturn(allServices);
 
     // Act
@@ -54,7 +54,7 @@ class ServiceDiscoveryServiceTest {
     assertTrue(apiServices.contains("user-service"));
     assertTrue(apiServices.contains("order-service"));
     assertFalse(apiServices.contains("gateway"));
-    assertFalse(apiServices.contains("consul"));
+    assertFalse(apiServices.contains("redis"));
 
     System.out.println("[DEBUG_LOG] Successfully discovered services: " + apiServices);
 
@@ -134,10 +134,10 @@ class ServiceDiscoveryServiceTest {
     // Arrange
     when(properties.isEnabled()).thenReturn(true);
     when(properties.isVerboseLogging()).thenReturn(true);
-    when(properties.getExcludedServices()).thenReturn(Set.of("gateway", "consul", "keycloak"));
+    when(properties.getExcludedServices()).thenReturn(Set.of("gateway", "redis", "keycloak"));
 
     List<String> allServices =
-        List.of("user-service", "gateway", "consul", "keycloak", "order-service");
+        List.of("user-service", "gateway", "redis", "keycloak", "order-service");
     when(discoveryClient.getServices()).thenReturn(allServices);
 
     // Act
@@ -151,7 +151,7 @@ class ServiceDiscoveryServiceTest {
 
     // Verify excluded services are not included
     assertFalse(apiServices.contains("gateway"));
-    assertFalse(apiServices.contains("consul"));
+    assertFalse(apiServices.contains("redis"));
     assertFalse(apiServices.contains("keycloak"));
 
     System.out.println(

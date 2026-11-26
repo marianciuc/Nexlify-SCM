@@ -1,0 +1,362 @@
+package com.marianciuc.nexifly.orders.checkout;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.marianciuc.nexifly.commons.context.CurrentUser;
+import com.marianciuc.nexifly.orders.config.OrdersProperties;
+import com.marianciuc.nexifly.orders.delivery.DeliveryQuoteService;
+import com.marianciuc.nexifly.orders.directory.CompanyDirectory;
+import com.marianciuc.nexifly.orders.domain.OrderErrors;
+import com.marianciuc.nexifly.orders.domain.OrderStatus;
+import com.marianciuc.nexifly.orders.domain.SagaStep;
+import com.marianciuc.nexifly.orders.domain.entity.CheckoutGroupEn;
+import com.marianciuc.nexifly.orders.domain.entity.CompanyDirectoryEn;
+import com.marianciuc.nexifly.orders.domain.entity.DeliveryQuoteEn;
+import com.marianciuc.nexifly.orders.domain.entity.OrderEn;
+import com.marianciuc.nexifly.orders.domain.entity.OrderLineEn;
+import com.marianciuc.nexifly.orders.domain.entity.OrderSagaEn;
+import com.marianciuc.nexifly.orders.order.OrderViewMapper;
+import com.marianciuc.nexifly.orders.pricing.OfferInfo;
+import com.marianciuc.nexifly.orders.pricing.PricedLine;
+import com.marianciuc.nexifly.orders.pricing.PricingService;
+import com.marianciuc.nexifly.orders.repository.CheckoutGroupRepository;
+import com.marianciuc.nexifly.orders.repository.CompanyRiskRepository;
+import com.marianciuc.nexifly.orders.repository.OrderRepository;
+import com.marianciuc.nexifly.orders.repository.OrderSagaRepository;
+import com.marianciuc.nexifly.orders.risk.RiskPolicy;
+import com.marianciuc.nexifly.orders.risk.RiskReviewService;
+import com.marianciuc.nexifly.orders.saga.OrderSagaOrchestrator;
+import com.marianciuc.nexifly.orders.web.Views;
+
+/**
+ * Checkout (ADR-009, note 08 §4/§4.1): server prices, split per seller, delivery quote per seller, RiskPolicy,
+ * one transaction creating the checkout group, N orders, N sagas and the outbox rows. Idempotent by
+ * {@code (buyer, Idempotency-Key)}: the same body returns the same orders, a different body → 409.
+ */
+@Service
+public class CheckoutService {
+
+    private static final Set<String> NOT_VERIFIED = Set.of("NOT_VERIFIED", "PENDING", "REJECTED", "BLOCKED");
+
+    private final PricingService pricing;
+    private final DeliveryQuoteService delivery;
+    private final CompanyDirectory directory;
+    private final CompanyRiskRepository risks;
+    private final CheckoutGroupRepository groups;
+    private final OrderRepository orders;
+    private final OrderSagaRepository sagas;
+    private final OrderSagaOrchestrator saga;
+    private final RiskReviewService riskReviews;
+    private final OrderViewMapper views;
+    private final OrdersProperties props;
+    private final Clock clock;
+
+    public CheckoutService(PricingService pricing, DeliveryQuoteService delivery, CompanyDirectory directory,
+                           CompanyRiskRepository risks, CheckoutGroupRepository groups, OrderRepository orders,
+                           OrderSagaRepository sagas, OrderSagaOrchestrator saga, RiskReviewService riskReviews,
+                           OrderViewMapper views, OrdersProperties props, Clock clock) {
+        this.pricing = pricing;
+        this.delivery = delivery;
+        this.directory = directory;
+        this.risks = risks;
+        this.groups = groups;
+        this.orders = orders;
+        this.sagas = sagas;
+        this.saga = saga;
+        this.riskReviews = riskReviews;
+        this.views = views;
+        this.props = props;
+        this.clock = clock;
+    }
+
+    public record LineInput(String offerId, int quantity) {
+    }
+
+    public record QuoteRequest(List<LineInput> lines, String locationId) {
+    }
+
+    public record PlaceOrdersRequest(String locationId, List<LineInput> lines, Map<String, String> windows,
+                                     List<String> quoteIds, Boolean acceptChangedQuote) {
+    }
+
+    // ------------------------------------------------------------------------------------- quote
+
+    @Transactional
+    public Views.CheckoutQuote quote(CurrentUser user, QuoteRequest req) {
+        UUID buyer = user.companyId();
+        List<PricedLine> priced = pricing.price(buyer, toInput(req.lines()));
+        Map<UUID, List<PricedLine>> bySeller = groupBySeller(priced);
+        List<Views.SellerDeliveryQuote> quotes = new ArrayList<>();
+        BigDecimal goodsNet = BigDecimal.ZERO;
+        BigDecimal deliveryNet = BigDecimal.ZERO;
+        BigDecimal vat = BigDecimal.ZERO;
+        for (Map.Entry<UUID, List<PricedLine>> e : bySeller.entrySet()) {
+            List<PricedLine> lines = e.getValue();
+            OfferInfo any = lines.getFirst().offer();
+            DeliveryQuoteEn q = delivery.quote(buyer, e.getKey(), req.locationId() == null ? "" : req.locationId(), lines);
+            quotes.add(delivery.view(q, any.sellerName(), any.sellerCity(), lines.size()));
+            Totals t = totals(lines, q.getPriceNet());
+            goodsNet = goodsNet.add(t.goodsNet);
+            deliveryNet = deliveryNet.add(q.getPriceNet());
+            vat = vat.add(t.vat);
+        }
+        BigDecimal totalNet = goodsNet.add(deliveryNet);
+        return new Views.CheckoutQuote(quotes, Views.money(goodsNet), Views.money(deliveryNet), Views.money(totalNet),
+                Views.money(vat), Views.money(totalNet.add(vat)));
+    }
+
+    // ------------------------------------------------------------------------------------- place
+
+    @Transactional
+    public PlaceResult place(CurrentUser user, PlaceOrdersRequest req, String idempotencyKey, String placedBy) {
+        UUID buyer = user.companyId();
+        String hash = hash(req);
+        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+            Optional<CheckoutGroupEn> existing = groups.findByBuyerCompanyIdAndIdempotencyKey(buyer, idempotencyKey);
+            if (existing.isPresent()) {
+                if (!existing.get().getRequestHash().equals(hash)) {
+                    throw OrderErrors.conflict(OrderErrors.IDEMPOTENCY_CONFLICT,
+                            "Idempotency-Key reused with a different request body");
+                }
+                return new PlaceResult(result(existing.get().getId()), false);
+            }
+        }
+        Optional<CompanyDirectoryEn> buyerInfo = directory.find(buyer);
+        if (buyerInfo.isPresent() && NOT_VERIFIED.contains(buyerInfo.get().getStatus())) {
+            throw OrderErrors.forbidden(OrderErrors.COMPANY_NOT_VERIFIED, "Buyer company is not verified");
+        }
+        if (req.locationId() == null || req.locationId().isBlank()) {
+            throw OrderErrors.unprocessable(OrderErrors.GEO_MISSING, "Delivery location is required");
+        }
+        Views.DeliveryLocation location = directory.location(buyer, req.locationId());
+        if (!location.hasGeo()) {
+            throw OrderErrors.unprocessable(OrderErrors.GEO_MISSING, "Delivery location has no coordinates");
+        }
+
+        List<PricedLine> priced = pricing.price(buyer, toInput(req.lines()));
+        Map<UUID, List<PricedLine>> bySeller = groupBySeller(priced);
+
+        // quotes: reuse the ones the buyer saw, re-quote expired/missing ones, 409 on a > 5 % change
+        boolean accept = Boolean.TRUE.equals(req.acceptChangedQuote());
+        Map<UUID, DeliveryQuoteEn> seen = new LinkedHashMap<>();
+        for (String id : req.quoteIds() == null ? List.<String>of() : req.quoteIds()) {
+            try {
+                delivery.find(UUID.fromString(id)).filter(q -> q.getBuyerCompanyId().equals(buyer))
+                        .ifPresent(q -> seen.put(q.getSellerCompanyId(), q));
+            } catch (IllegalArgumentException ignored) {
+                // not one of ours
+            }
+        }
+        Map<UUID, DeliveryQuoteEn> chosen = new LinkedHashMap<>();
+        List<DeliveryQuoteChangedException.Change> changes = new ArrayList<>();
+        for (Map.Entry<UUID, List<PricedLine>> e : bySeller.entrySet()) {
+            DeliveryQuoteEn old = seen.get(e.getKey());
+            if (old != null && delivery.isValid(old) && old.getLocationId().equals(req.locationId())) {
+                chosen.put(e.getKey(), old);
+                continue;
+            }
+            DeliveryQuoteEn fresh = delivery.quote(buyer, e.getKey(), req.locationId(), e.getValue());
+            chosen.put(e.getKey(), fresh);
+            if (old != null && !accept && changedBeyondTolerance(old.getPriceNet(), fresh.getPriceNet())) {
+                changes.add(new DeliveryQuoteChangedException.Change(e.getKey().toString(),
+                        e.getValue().getFirst().offer().sellerName(), Views.money(old.getPriceNet()),
+                        Views.money(fresh.getPriceNet())));
+            }
+        }
+        if (!changes.isEmpty()) {
+            throw new DeliveryQuoteChangedException(changes);
+        }
+
+        // risk per order (R4 rejects the whole checkout)
+        RiskPolicy.BuyerRisk buyerRisk = risks.findById(buyer)
+                .map(r -> new RiskPolicy.BuyerRisk(r.getTier(), r.getScore() == null ? null : r.getScore().intValue(),
+                        r.getAgeDays(), r.getComputedAt()))
+                .orElse(null);
+        long unpaid = orders.countByBuyerCompanyIdAndStatusIn(buyer,
+                EnumSet.of(OrderStatus.AWAITING_PAYMENT, OrderStatus.PAYMENT_FAILED));
+        Instant now = clock.instant();
+
+        CheckoutGroupEn group = new CheckoutGroupEn();
+        group.setId(UUID.randomUUID());
+        group.setBuyerCompanyId(buyer);
+        group.setCreatedByUserId(user.userId());
+        group.setIdempotencyKey(idempotencyKey == null || idempotencyKey.isBlank() ? null : idempotencyKey);
+        group.setRequestHash(hash);
+        group.setCreatedAt(now);
+        groups.save(group);
+
+        for (Map.Entry<UUID, List<PricedLine>> e : bySeller.entrySet()) {
+            List<PricedLine> lines = e.getValue();
+            DeliveryQuoteEn quote = chosen.get(e.getKey());
+            Totals t = totals(lines, quote.getPriceNet());
+            OfferInfo sellerOffer = lines.getFirst().offer();
+            RiskPolicy.Result risk = RiskPolicy.evaluate(buyerRisk, unpaid, t.totalGross,
+                    sellerOffer.sellerScore(), now);
+            if (risk.decision() == RiskPolicy.Decision.REJECT) {
+                throw OrderErrors.unprocessable(OrderErrors.ORDER_RISK_TOO_MANY_UNPAID,
+                        "Too many unpaid orders (" + unpaid + ") for risk tier " + risk.effectiveTier());
+            }
+            boolean review = risk.decision() == RiskPolicy.Decision.MANUAL_REVIEW;
+            directory.rememberSeller(sellerOffer);
+
+            OrderEn order = OrderEn.create(UUID.randomUUID(), saga.nextOrderNumber(now),
+                    review ? OrderStatus.DRAFT : OrderStatus.SUBMITTED, now,
+                    user.userId() == null ? "SYSTEM" : user.userId().toString(), placedBy);
+            order.setCheckoutGroupId(group.getId());
+            order.setBuyerCompanyId(buyer);
+            order.setSellerCompanyId(e.getKey());
+            order.setCreatedByUserId(user.userId());
+            order.setPlacedBy(placedBy);
+            order.setGoodsNet(t.goodsNet);
+            order.setVatAmount(t.vat);
+            order.setDeliveryPriceNet(quote.getPriceNet());
+            order.setTotalGross(t.totalGross);
+            order.setCommissionNet(pricing.orderCommission(lines));
+            order.setDeliveryLocationId(location.id());
+            order.setLocationName(location.name());
+            order.setLocationAddress(location.address());
+            order.setLocationCity(location.city());
+            order.setLocationHasGeo(location.hasGeo());
+            order.setLocationLat(location.lat());
+            order.setLocationLon(location.lon());
+            Instant[] window = delivery.resolveWindow(quote,
+                    req.windows() == null ? null : req.windows().get(e.getKey().toString()));
+            order.setDeliveryWindowFrom(window[0]);
+            order.setDeliveryWindowTo(window[1]);
+            order.setDeliveryQuoteId(quote.getId().toString());
+            order.setQuoteSource(quote.isFallback() ? "FALLBACK" : "GRAPHHOPPER");
+            order.setSellerName(sellerOffer.sellerName());
+            order.setSellerCity(sellerOffer.sellerCity());
+            order.setSellerNip(sellerOffer.sellerNip());
+            order.setSellerScore(sellerOffer.sellerScore());
+            CompanyDirectoryEn b = buyerInfo.orElse(null);
+            order.setBuyerName(b == null ? "" : b.getName());
+            order.setBuyerLegalName(b == null ? "" : b.getLegalName());
+            order.setBuyerNip(b == null ? "" : b.getNip());
+            order.setBuyerAddress(b == null ? "" : (b.getAddress() + (b.getCity().isBlank() ? "" : ", " + b.getCity())));
+            order.setPaymentWindowHours((short) risk.paymentWindowHours());
+            order.setPaymentDueAt(now.plus(Duration.ofHours(risk.paymentWindowHours())));
+            order.setRiskTier(risk.effectiveTier());
+            order.setRiskReview(review);
+            int no = 1;
+            for (PricedLine pl : lines) order.addLine(line(pl, no++));
+            orders.save(order);
+
+            OrderSagaEn s = OrderSagaEn.start(order.getId(), review ? SagaStep.RISK_REVIEW : SagaStep.RESERVING,
+                    null, now);
+            s.setExpectedInvoiceKinds(String.join(",", OrderSagaOrchestrator.expectedInvoiceKinds(order)));
+            if (review) {
+                s.setDeadlineAt(now.plus(props.riskReviewTimeout()));
+                sagas.save(s);
+                riskReviews.hold(order, risk, buyerRisk);
+            } else {
+                saga.startReservation(order, s);
+            }
+        }
+        return new PlaceResult(result(group.getId()), true);
+    }
+
+    public record PlaceResult(Views.PlaceOrdersResult body, boolean created) {
+    }
+
+    @Transactional(readOnly = true)
+    public List<Views.PurchaseOrder> groupOrders(UUID buyer, UUID groupId) {
+        CheckoutGroupEn group = groups.findById(groupId).filter(g -> g.getBuyerCompanyId().equals(buyer))
+                .orElseThrow(OrderErrors::orderNotFound);
+        return orders.findByCheckoutGroupIdOrderByOrderNumberAsc(group.getId()).stream().map(views::purchase).toList();
+    }
+
+    // ------------------------------------------------------------------------------------- helpers
+
+    private Views.PlaceOrdersResult result(UUID groupId) {
+        return new Views.PlaceOrdersResult(groupId.toString(),
+                orders.findByCheckoutGroupIdOrderByOrderNumberAsc(groupId).stream().map(views::purchase).toList());
+    }
+
+    private record Totals(BigDecimal goodsNet, BigDecimal vat, BigDecimal totalGross) {
+    }
+
+    /** I3: totalGross = Σ(lineNet + lineVat) + delivery × 1.23, rounded per line HALF_UP. */
+    static Totals totals(List<PricedLine> lines, BigDecimal deliveryNet) {
+        BigDecimal goodsNet = lines.stream().map(PricedLine::lineNet).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal goodsVat = lines.stream().map(PricedLine::lineVat).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal deliveryVat = PricingService.vat(deliveryNet, PricingService.VAT_23);
+        BigDecimal vat = goodsVat.add(deliveryVat).setScale(2, RoundingMode.HALF_UP);
+        return new Totals(goodsNet.setScale(2, RoundingMode.HALF_UP), vat,
+                goodsNet.add(deliveryNet).add(vat).setScale(2, RoundingMode.HALF_UP));
+    }
+
+    private boolean changedBeyondTolerance(BigDecimal oldPrice, BigDecimal newPrice) {
+        if (oldPrice.signum() == 0) return newPrice.signum() != 0;
+        BigDecimal pct = newPrice.subtract(oldPrice).abs().multiply(new BigDecimal("100"))
+                .divide(oldPrice, 4, RoundingMode.HALF_UP);
+        return pct.compareTo(props.quoteChangeTolerancePct()) > 0;
+    }
+
+    private static OrderLineEn line(PricedLine pl, int no) {
+        OrderLineEn l = new OrderLineEn();
+        l.setId(UUID.randomUUID());
+        l.setLineNo(no);
+        l.setOfferId(pl.offer().id());
+        l.setMasterProductId(pl.offer().masterProductId());
+        l.setProductName(pl.offer().productName());
+        l.setGtin(pl.offer().gtin());
+        l.setQuantity(pl.quantity());
+        l.setUnit(pl.offer().unit());
+        l.setUnitPriceNet(pl.unitPriceNet());
+        l.setPriceSource(pl.priceSource());
+        l.setVatRate(pl.vatRate());
+        l.setLineNet(pl.lineNet());
+        l.setLineVat(pl.lineVat());
+        l.setCommissionRatePct(pl.commissionRatePct());
+        l.setCommissionNet(pl.commissionNet());
+        l.setUnitCostEstimate(pl.offer().unitCostEstimate());
+        return l;
+    }
+
+    private static Map<UUID, List<PricedLine>> groupBySeller(List<PricedLine> priced) {
+        return priced.stream().collect(Collectors.groupingBy(p -> p.offer().sellerId(), LinkedHashMap::new,
+                Collectors.toList()));
+    }
+
+    private static List<PricingService.LineInput> toInput(List<LineInput> lines) {
+        return lines == null ? List.of()
+                : lines.stream().map(l -> new PricingService.LineInput(l.offerId(), l.quantity())).toList();
+    }
+
+    private static String hash(PlaceOrdersRequest req) {
+        TreeMap<String, Integer> lines = new TreeMap<>();
+        if (req.lines() != null) req.lines().forEach(l -> lines.merge(String.valueOf(l.offerId()), l.quantity(), Integer::sum));
+        String canonical = req.locationId() + "|" + lines + "|"
+                + new TreeMap<>(req.windows() == null ? Map.of() : req.windows()) + "|"
+                + (req.quoteIds() == null ? List.of() : req.quoteIds().stream().sorted().toList()) + "|"
+                + Boolean.TRUE.equals(req.acceptChangedQuote());
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(canonical.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}
