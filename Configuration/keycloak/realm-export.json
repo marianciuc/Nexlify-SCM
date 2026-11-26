@@ -132,15 +132,18 @@
         "http://localhost:3000/*",
         "http://localhost:8080/*",
         "http://localhost:8090/*",
-        "http://localhost:5173/*",
-        "*"
+        "http://localhost:5173/*"
       ],
       "webOrigins": [
-        "*"
+        "http://localhost:3000",
+        "http://localhost:5173",
+        "http://localhost:8090"
       ],
       "attributes": {
         "access.token.lifespan": "3600",
-        "client.secret.creation.time": "1710000000"
+        "client.secret.creation.time": "1710000000",
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:3000/*##http://localhost:5173/*"
       },
       "defaultClientScopes": [
         "web-origins",

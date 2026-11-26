@@ -28,6 +28,7 @@ public class BillingEventPublisher {
     public void invoiceIssued(Invoice inv) {
         Map<String, Object> p = new LinkedHashMap<>();
         p.put("orderId", inv.getOrderId());
+        p.put("orderNumber", inv.getOrderNumber());
         p.put("invoiceId", inv.getId());
         p.put("invoiceNumber", inv.getNumber());
         p.put("kind", inv.getKind().name());
@@ -44,7 +45,10 @@ public class BillingEventPublisher {
     public void paymentReceived(Invoice inv, Payment payment) {
         Map<String, Object> p = new LinkedHashMap<>();
         p.put("orderId", inv.getOrderId());
+        p.put("orderNumber", inv.getOrderNumber());
         p.put("invoiceId", inv.getId());
+        p.put("invoiceNumber", inv.getNumber());
+        p.put("issuerCompanyId", inv.getIssuerCompanyId());
         p.put("paymentId", payment.getId());
         p.put("method", payment.getMethod().name());
         p.put("amount", money(payment.getAmount()));
@@ -53,17 +57,23 @@ public class BillingEventPublisher {
         write("Order", orderKey(inv), BillingTopics.PAYMENT_RECEIVED, inv.getBuyerCompanyId(), p);
     }
 
-    public void orderPaymentCompleted(UUID orderId, UUID buyerCompanyId, BigDecimal paidTotal, Instant completedAt) {
+    public void orderPaymentCompleted(UUID orderId, String orderNumber, UUID sellerCompanyId, UUID buyerCompanyId,
+                                      BigDecimal paidTotal, Instant completedAt) {
         Map<String, Object> p = new LinkedHashMap<>();
         p.put("orderId", orderId);
+        p.put("orderNumber", orderNumber);
+        p.put("sellerCompanyId", sellerCompanyId);
+        p.put("buyerCompanyId", buyerCompanyId);
         p.put("paidTotal", money(paidTotal));
         p.put("completedAt", completedAt);
         write("Order", orderId, BillingTopics.ORDER_PAYMENT_COMPLETED, buyerCompanyId, p);
     }
 
-    public void paymentFailed(UUID orderId, UUID buyerCompanyId, UUID invoiceId, UUID paymentId, String failureCode) {
+    public void paymentFailed(UUID orderId, String orderNumber, UUID buyerCompanyId, UUID invoiceId, UUID paymentId,
+                              String failureCode) {
         Map<String, Object> p = new LinkedHashMap<>();
         p.put("orderId", orderId);
+        p.put("orderNumber", orderNumber);
         p.put("invoiceId", invoiceId);
         p.put("paymentId", paymentId);
         p.put("failureCode", failureCode);
@@ -74,7 +84,9 @@ public class BillingEventPublisher {
     public void invoiceOverdue(Invoice inv, long daysOverdue) {
         Map<String, Object> p = new LinkedHashMap<>();
         p.put("orderId", inv.getOrderId());
+        p.put("orderNumber", inv.getOrderNumber());
         p.put("invoiceId", inv.getId());
+        p.put("invoiceNumber", inv.getNumber());
         p.put("balance", money(inv.balance()));
         p.put("daysOverdue", daysOverdue);
         write("Order", orderKey(inv), BillingTopics.INVOICE_OVERDUE, inv.getBuyerCompanyId(), p);

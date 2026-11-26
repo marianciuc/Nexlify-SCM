@@ -33,8 +33,8 @@ function MenuItems({ roles }: { roles?: string }) {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.userData);
   const logout = () => {
-    useAuthStore.getState().logout();
-    void navigate({ to: '/' });
+    // Leave the protected route first: clearing the session on it would make the guard start a new sign-in.
+    void navigate({ to: '/' }).finally(() => useAuthStore.getState().logout());
   };
   return (
     <>

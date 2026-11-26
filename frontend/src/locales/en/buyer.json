@@ -518,8 +518,18 @@
         "outOfStock": {
           "title": "Cancelled — out of stock",
           "description": "The seller had no stock. Money returns in 3–5 days."
+        },
+        "draft": {
+          "title": "ERP import awaits your review",
+          "description": "Check the lines and prices. On submit we re-price with the current price list and reserve the goods.",
+          "flags": {
+            "PRICE_MISMATCH": "ERP prices differ from the price list by more than 0.5 %.",
+            "REVIEW": "The ERP flagged this order for manual review."
+          }
         }
-      }
+      },
+      "submitDraft": "Submit order",
+      "submitted": "Order submitted"
     },
     "cancelDialog": {
       "title": "Cancel the order?",

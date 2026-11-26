@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.marianciuc.nexifly.commons.context.CurrentUser;
+import com.marianciuc.nexifly.commons.context.TenantGuard;
 import com.marianciuc.nexifly.orders.config.OrdersProperties;
 import com.marianciuc.nexifly.orders.delivery.DeliveryQuoteService;
 import com.marianciuc.nexifly.orders.directory.CompanyDirectory;
@@ -70,12 +71,13 @@ public class CheckoutService {
     private final RiskReviewService riskReviews;
     private final OrderViewMapper views;
     private final OrdersProperties props;
+    private final TenantGuard guard;
     private final Clock clock;
 
     public CheckoutService(PricingService pricing, DeliveryQuoteService delivery, CompanyDirectory directory,
                            CompanyRiskRepository risks, CheckoutGroupRepository groups, OrderRepository orders,
                            OrderSagaRepository sagas, OrderSagaOrchestrator saga, RiskReviewService riskReviews,
-                           OrderViewMapper views, OrdersProperties props, Clock clock) {
+                           OrderViewMapper views, OrdersProperties props, TenantGuard guard, Clock clock) {
         this.pricing = pricing;
         this.delivery = delivery;
         this.directory = directory;
@@ -87,6 +89,7 @@ public class CheckoutService {
         this.riskReviews = riskReviews;
         this.views = views;
         this.props = props;
+        this.guard = guard;
         this.clock = clock;
     }
 
@@ -207,77 +210,225 @@ public class CheckoutService {
         groups.save(group);
 
         for (Map.Entry<UUID, List<PricedLine>> e : bySeller.entrySet()) {
-            List<PricedLine> lines = e.getValue();
-            DeliveryQuoteEn quote = chosen.get(e.getKey());
-            Totals t = totals(lines, quote.getPriceNet());
-            OfferInfo sellerOffer = lines.getFirst().offer();
-            RiskPolicy.Result risk = RiskPolicy.evaluate(buyerRisk, unpaid, t.totalGross,
-                    sellerOffer.sellerScore(), now);
-            if (risk.decision() == RiskPolicy.Decision.REJECT) {
-                throw OrderErrors.unprocessable(OrderErrors.ORDER_RISK_TOO_MANY_UNPAID,
-                        "Too many unpaid orders (" + unpaid + ") for risk tier " + risk.effectiveTier());
-            }
-            boolean review = risk.decision() == RiskPolicy.Decision.MANUAL_REVIEW;
-            directory.rememberSeller(sellerOffer);
-
-            OrderEn order = OrderEn.create(UUID.randomUUID(), saga.nextOrderNumber(now),
-                    review ? OrderStatus.DRAFT : OrderStatus.SUBMITTED, now,
-                    user.userId() == null ? "SYSTEM" : user.userId().toString(), placedBy);
-            order.setCheckoutGroupId(group.getId());
-            order.setBuyerCompanyId(buyer);
-            order.setSellerCompanyId(e.getKey());
-            order.setCreatedByUserId(user.userId());
-            order.setPlacedBy(placedBy);
-            order.setGoodsNet(t.goodsNet);
-            order.setVatAmount(t.vat);
-            order.setDeliveryPriceNet(quote.getPriceNet());
-            order.setTotalGross(t.totalGross);
-            order.setCommissionNet(pricing.orderCommission(lines));
-            order.setDeliveryLocationId(location.id());
-            order.setLocationName(location.name());
-            order.setLocationAddress(location.address());
-            order.setLocationCity(location.city());
-            order.setLocationHasGeo(location.hasGeo());
-            order.setLocationLat(location.lat());
-            order.setLocationLon(location.lon());
-            Instant[] window = delivery.resolveWindow(quote,
-                    req.windows() == null ? null : req.windows().get(e.getKey().toString()));
-            order.setDeliveryWindowFrom(window[0]);
-            order.setDeliveryWindowTo(window[1]);
-            order.setDeliveryQuoteId(quote.getId().toString());
-            order.setQuoteSource(quote.isFallback() ? "FALLBACK" : "GRAPHHOPPER");
-            order.setSellerName(sellerOffer.sellerName());
-            order.setSellerCity(sellerOffer.sellerCity());
-            order.setSellerNip(sellerOffer.sellerNip());
-            order.setSellerScore(sellerOffer.sellerScore());
-            CompanyDirectoryEn b = buyerInfo.orElse(null);
-            order.setBuyerName(b == null ? "" : b.getName());
-            order.setBuyerLegalName(b == null ? "" : b.getLegalName());
-            order.setBuyerNip(b == null ? "" : b.getNip());
-            order.setBuyerAddress(b == null ? "" : (b.getAddress() + (b.getCity().isBlank() ? "" : ", " + b.getCity())));
-            order.setPaymentWindowHours((short) risk.paymentWindowHours());
-            order.setPaymentDueAt(now.plus(Duration.ofHours(risk.paymentWindowHours())));
-            order.setRiskTier(risk.effectiveTier());
-            order.setRiskReview(review);
-            int no = 1;
-            for (PricedLine pl : lines) order.addLine(line(pl, no++));
-            orders.save(order);
-
-            OrderSagaEn s = OrderSagaEn.start(order.getId(), review ? SagaStep.RISK_REVIEW : SagaStep.RESERVING,
-                    null, now);
-            s.setExpectedInvoiceKinds(String.join(",", OrderSagaOrchestrator.expectedInvoiceKinds(order)));
-            if (review) {
-                s.setDeadlineAt(now.plus(props.riskReviewTimeout()));
-                sagas.save(s);
-                riskReviews.hold(order, risk, buyerRisk);
-            } else {
-                saga.startReservation(order, s);
-            }
+            createSellerOrder(new NewOrder(buyer, e.getKey(), user.userId(),
+                    user.userId() == null ? "SYSTEM" : user.userId().toString(), placedBy, "CHECKOUT", group.getId(),
+                    e.getValue(), chosen.get(e.getKey()), location,
+                    req.windows() == null ? null : req.windows().get(e.getKey().toString()), buyerInfo.orElse(null),
+                    buyerRisk, unpaid, null, Set.of()));
         }
         return new PlaceResult(result(group.getId()), true);
     }
 
     public record PlaceResult(Views.PlaceOrdersResult body, boolean created) {
+    }
+
+    /**
+     * Everything one seller order needs; shared by checkout and the ERP import (note 08 T1/T2) so both create
+     * orders through the same path (server prices, RiskPolicy, saga start).
+     *
+     * @param importFlags non-empty only for imports that need a buyer review (T2: DRAFT, no saga)
+     */
+    public record NewOrder(UUID buyer, UUID seller, UUID createdByUserId, String changedBy, String placedBy,
+                           String source, UUID checkoutGroupId, List<PricedLine> lines, DeliveryQuoteEn quote,
+                           Views.DeliveryLocation location, String windowInput, CompanyDirectoryEn buyerInfo,
+                           RiskPolicy.BuyerRisk buyerRisk, long unpaid, String externalRef, Set<String> importFlags) {
+    }
+
+    /**
+     * Creates and persists one order for one seller. RiskPolicy R4 → 422; manual review → DRAFT held for finance
+     * (saga RISK_REVIEW); import review flags → DRAFT without saga (T2); otherwise SUBMITTED and the saga starts
+     * (T1: outbox OrderSubmitted + ReserveStock). Must run inside the caller's transaction.
+     */
+    public OrderEn createSellerOrder(NewOrder n) {
+        Instant now = clock.instant();
+        List<PricedLine> lines = n.lines();
+        DeliveryQuoteEn quote = n.quote();
+        Totals t = totals(lines, quote.getPriceNet());
+        OfferInfo sellerOffer = lines.getFirst().offer();
+        RiskPolicy.Result risk = RiskPolicy.evaluate(n.buyerRisk(), n.unpaid(), t.totalGross,
+                sellerOffer.sellerScore(), now);
+        if (risk.decision() == RiskPolicy.Decision.REJECT) {
+            throw OrderErrors.unprocessable(OrderErrors.ORDER_RISK_TOO_MANY_UNPAID,
+                    "Too many unpaid orders (" + n.unpaid() + ") for risk tier " + risk.effectiveTier());
+        }
+        boolean review = risk.decision() == RiskPolicy.Decision.MANUAL_REVIEW;
+        boolean importReview = n.importFlags() != null && !n.importFlags().isEmpty();
+        directory.rememberSeller(sellerOffer);
+
+        Views.DeliveryLocation location = n.location();
+        OrderEn order = OrderEn.create(UUID.randomUUID(), saga.nextOrderNumber(now),
+                review || importReview ? OrderStatus.DRAFT : OrderStatus.SUBMITTED, now, n.changedBy(), n.placedBy());
+        order.setSource(n.source());
+        order.setCheckoutGroupId(n.checkoutGroupId());
+        order.setBuyerCompanyId(n.buyer());
+        order.setSellerCompanyId(n.seller());
+        order.setCreatedByUserId(n.createdByUserId());
+        order.setPlacedBy(n.placedBy());
+        order.setGoodsNet(t.goodsNet);
+        order.setVatAmount(t.vat);
+        order.setDeliveryPriceNet(quote.getPriceNet());
+        order.setTotalGross(t.totalGross);
+        order.setCommissionNet(pricing.orderCommission(lines));
+        order.setDeliveryLocationId(location.id());
+        order.setLocationName(location.name());
+        order.setLocationAddress(location.address());
+        order.setLocationCity(location.city());
+        order.setLocationHasGeo(location.hasGeo());
+        order.setLocationLat(location.lat());
+        order.setLocationLon(location.lon());
+        Instant[] window = delivery.resolveWindow(quote, n.windowInput());
+        order.setDeliveryWindowFrom(window[0]);
+        order.setDeliveryWindowTo(window[1]);
+        order.setDeliveryQuoteId(quote.getId().toString());
+        order.setQuoteSource(quote.isFallback() ? "FALLBACK" : "GRAPHHOPPER");
+        order.setSellerName(sellerOffer.sellerName());
+        order.setSellerCity(sellerOffer.sellerCity());
+        order.setSellerNip(sellerOffer.sellerNip());
+        order.setSellerScore(sellerOffer.sellerScore());
+        CompanyDirectoryEn b = n.buyerInfo();
+        order.setBuyerName(b == null ? "" : b.getName());
+        order.setBuyerLegalName(b == null ? "" : b.getLegalName());
+        order.setBuyerNip(b == null ? "" : b.getNip());
+        order.setBuyerAddress(b == null ? "" : (b.getAddress() + (b.getCity().isBlank() ? "" : ", " + b.getCity())));
+        order.setPaymentWindowHours((short) risk.paymentWindowHours());
+        order.setPaymentDueAt(now.plus(Duration.ofHours(risk.paymentWindowHours())));
+        order.setRiskTier(risk.effectiveTier());
+        order.setRiskReview(review);
+        order.setExternalRef(n.externalRef());
+        order.setImportFlags(importReview ? String.join(",", new java.util.TreeSet<>(n.importFlags())) : null);
+        int no = 1;
+        for (PricedLine pl : lines) order.addLine(line(pl, no++));
+        orders.save(order);
+
+        if (review) {
+            OrderSagaEn s = OrderSagaEn.start(order.getId(), SagaStep.RISK_REVIEW, null, now);
+            s.setExpectedInvoiceKinds(String.join(",", OrderSagaOrchestrator.expectedInvoiceKinds(order)));
+            s.setDeadlineAt(now.plus(props.riskReviewTimeout()));
+            sagas.save(s);
+            riskReviews.hold(order, risk, n.buyerRisk());
+        } else if (!importReview) {
+            OrderSagaEn s = OrderSagaEn.start(order.getId(), SagaStep.RESERVING, null, now);
+            s.setExpectedInvoiceKinds(String.join(",", OrderSagaOrchestrator.expectedInvoiceKinds(order)));
+            saga.startReservation(order, s);
+        }
+        return order;
+    }
+
+    // ------------------------------------------------------------------------------------- submit draft (T3)
+
+    /**
+     * T3 DRAFT → SUBMITTED (note 08 §3/§7 {@code POST /orders/{id}/submit}): the buyer submits an ERP import held
+     * for review ({@code PRICE_MISMATCH}/{@code REVIEW}). Guard "as T1": the order is re-priced server-side
+     * (catalog / price agreement, same quantities), delivery is re-quoted, RiskPolicy is evaluated again; the
+     * review flags are cleared and the saga starts exactly as at checkout (outbox OrderSubmitted + ReserveStock).
+     * A RiskPolicy manual review keeps the order in DRAFT, now held for finance (saga RISK_REVIEW). Foreign order →
+     * 404; not a DRAFT, or a DRAFT already held for risk review (finance decides) → 409 ORDER_INVALID_TRANSITION.
+     */
+    @Transactional
+    public Views.PurchaseOrder submitDraft(CurrentUser user, UUID orderId, String submittedBy) {
+        OrderEn order = guard.requireOwned(orders.findById(orderId), OrderEn::getBuyerCompanyId);
+        if (order.getStatus() != OrderStatus.DRAFT) {
+            throw OrderErrors.conflict(OrderErrors.ORDER_INVALID_TRANSITION,
+                    "Only a draft can be submitted (status " + order.getStatus() + ")");
+        }
+        if (order.isRiskReview()) {
+            throw OrderErrors.conflict(OrderErrors.ORDER_INVALID_TRANSITION,
+                    "Draft is held for risk review; finance decides");
+        }
+        UUID buyer = order.getBuyerCompanyId();
+        Optional<CompanyDirectoryEn> buyerInfo = directory.find(buyer);
+        if (buyerInfo.isPresent() && NOT_VERIFIED.contains(buyerInfo.get().getStatus())) {
+            throw OrderErrors.forbidden(OrderErrors.COMPANY_NOT_VERIFIED, "Buyer company is not verified");
+        }
+        String locationId = order.getDeliveryLocationId();
+        if (locationId == null || locationId.isBlank()) {
+            throw OrderErrors.unprocessable(OrderErrors.GEO_MISSING, "Delivery location is required");
+        }
+        Views.DeliveryLocation location = directory.location(buyer, locationId);
+        if (!location.hasGeo()) {
+            throw OrderErrors.unprocessable(OrderErrors.GEO_MISSING, "Delivery location has no coordinates");
+        }
+
+        // server prices again (I2): the draft may be days old, prices/agreements may have changed
+        List<OrderLineEn> current = order.getLines();
+        List<PricedLine> priced = pricing.price(buyer, current.stream()
+                .map(l -> new PricingService.LineInput(l.getOfferId(), l.getQuantity())).toList());
+        if (priced.stream().anyMatch(p -> !p.offer().sellerId().equals(order.getSellerCompanyId()))) {
+            throw OrderErrors.conflict(OrderErrors.ORDER_INVALID_TRANSITION, "An offer of the draft changed its seller");
+        }
+        DeliveryQuoteEn quote = delivery.quote(buyer, order.getSellerCompanyId(), locationId, priced);
+        Totals t = totals(priced, quote.getPriceNet());
+        OfferInfo sellerOffer = priced.getFirst().offer();
+        RiskPolicy.BuyerRisk buyerRisk = risks.findById(buyer)
+                .map(r -> new RiskPolicy.BuyerRisk(r.getTier(), r.getScore() == null ? null : r.getScore().intValue(),
+                        r.getAgeDays(), r.getComputedAt()))
+                .orElse(null);
+        long unpaid = orders.countByBuyerCompanyIdAndStatusIn(buyer,
+                EnumSet.of(OrderStatus.AWAITING_PAYMENT, OrderStatus.PAYMENT_FAILED));
+        Instant now = clock.instant();
+        RiskPolicy.Result risk = RiskPolicy.evaluate(buyerRisk, unpaid, t.totalGross, sellerOffer.sellerScore(), now);
+        if (risk.decision() == RiskPolicy.Decision.REJECT) {
+            throw OrderErrors.unprocessable(OrderErrors.ORDER_RISK_TOO_MANY_UNPAID,
+                    "Too many unpaid orders (" + unpaid + ") for risk tier " + risk.effectiveTier());
+        }
+
+        for (int i = 0; i < current.size(); i++) {
+            reprice(current.get(i), priced.get(i));
+        }
+        order.setGoodsNet(t.goodsNet);
+        order.setVatAmount(t.vat);
+        order.setDeliveryPriceNet(quote.getPriceNet());
+        order.setTotalGross(t.totalGross);
+        order.setCommissionNet(pricing.orderCommission(priced));
+        order.setLocationName(location.name());
+        order.setLocationAddress(location.address());
+        order.setLocationCity(location.city());
+        order.setLocationHasGeo(location.hasGeo());
+        order.setLocationLat(location.lat());
+        order.setLocationLon(location.lon());
+        Instant[] window = delivery.resolveWindow(quote, null);
+        order.setDeliveryWindowFrom(window[0]);
+        order.setDeliveryWindowTo(window[1]);
+        order.setDeliveryQuoteId(quote.getId().toString());
+        order.setQuoteSource(quote.isFallback() ? "FALLBACK" : "GRAPHHOPPER");
+        order.setSellerScore(sellerOffer.sellerScore());
+        order.setPaymentWindowHours((short) risk.paymentWindowHours());
+        order.setRiskTier(risk.effectiveTier());
+        order.setImportFlags(null);
+        directory.rememberSeller(sellerOffer);
+
+        OrderSagaEn s = sagas.findById(order.getId()).orElseGet(() -> OrderSagaEn.start(order.getId(),
+                SagaStep.RESERVING, null, now));
+        s.setExpectedInvoiceKinds(String.join(",", OrderSagaOrchestrator.expectedInvoiceKinds(order)));
+        if (risk.decision() == RiskPolicy.Decision.MANUAL_REVIEW) {
+            // T1 guard outcome "manual review": stays DRAFT, now in the finance queue (PF-09)
+            order.setRiskReview(true);
+            orders.save(order);
+            s.moveTo(SagaStep.RISK_REVIEW, now.plus(props.riskReviewTimeout()), now);
+            sagas.save(s);
+            riskReviews.hold(order, risk, buyerRisk);
+            return views.purchase(order);
+        }
+        String by = submittedBy == null || submittedBy.isBlank()
+                ? (user.userId() == null ? "SYSTEM" : user.userId().toString()) : submittedBy;
+        saga.transition(order, order.submit(now, user.userId() == null ? "SYSTEM" : user.userId().toString(), by));
+        order.setPaymentDueAt(now.plus(Duration.ofHours(risk.paymentWindowHours())));
+        saga.startReservation(order, s);
+        return views.purchase(order);
+    }
+
+    private static void reprice(OrderLineEn l, PricedLine pl) {
+        l.setProductName(pl.offer().productName());
+        l.setGtin(pl.offer().gtin());
+        l.setUnit(pl.offer().unit());
+        l.setUnitPriceNet(pl.unitPriceNet());
+        l.setPriceSource(pl.priceSource());
+        l.setVatRate(pl.vatRate());
+        l.setLineNet(pl.lineNet());
+        l.setLineVat(pl.lineVat());
+        l.setCommissionRatePct(pl.commissionRatePct());
+        l.setCommissionNet(pl.commissionNet());
+        l.setUnitCostEstimate(pl.offer().unitCostEstimate());
     }
 
     @Transactional(readOnly = true)

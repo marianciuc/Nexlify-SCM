@@ -25,6 +25,8 @@ public interface OrderRepository extends JpaRepository<OrderEn, UUID> {
 
     Optional<OrderEn> findByRfqAwardId(UUID rfqAwardId);
 
+    Optional<OrderEn> findByBuyerCompanyIdAndExternalRef(UUID buyerCompanyId, String externalRef);
+
     long countByBuyerCompanyIdAndStatusIn(UUID buyerCompanyId, Collection<OrderStatus> statuses);
 
     @Query(value = "SELECT nextval('orders.order_number_seq')", nativeQuery = true)

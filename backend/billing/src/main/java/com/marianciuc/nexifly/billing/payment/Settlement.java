@@ -55,6 +55,9 @@ public class Settlement {
             return;
         }
         BigDecimal paid = orderInvoices.stream().map(Invoice::getPaid).reduce(Amounts.ZERO, BigDecimal::add);
-        events.orderPaymentCompleted(orderId, orderInvoices.getFirst().getBuyerCompanyId(), paid, clock.instant());
+        UUID seller = orderInvoices.stream().filter(i -> i.getKind() == InvoiceKind.GOODS)
+                .map(Invoice::getIssuerCompanyId).findFirst().orElse(null);
+        events.orderPaymentCompleted(orderId, orderInvoices.getFirst().getOrderNumber(), seller,
+                orderInvoices.getFirst().getBuyerCompanyId(), paid, clock.instant());
     }
 }

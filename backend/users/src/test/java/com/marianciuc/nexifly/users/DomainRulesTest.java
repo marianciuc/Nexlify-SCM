@@ -31,7 +31,7 @@ class DomainRulesTest {
     void pomorzeBudExampleIs20PointsMedium() {
         RegistryRecord r = record(TODAY.minusMonths(8), Set.of(), List.of("Karol Pomorski"), "Czynny");
         KybScoring.Result result = KybScoring.score(r, new KybScoring.Input("Pomorze Bud sp. z o.o.", "81-350",
-                Set.of("BUY", "SELL"), "PL49102055581111123456789012", false, "Anna Zakupy", true, TODAY));
+                Set.of("BUY", "SELL"), "PL20102055581111123456789012", false, "Anna Zakupy", true, TODAY));
         assertThat(result.points()).isEqualTo(20);
         assertThat(result.tier()).isEqualTo(RiskTier.MEDIUM);
         assertThat(result.flagCodes()).containsExactly("YOUNG_COMPANY");
@@ -73,6 +73,6 @@ class DomainRulesTest {
     private static RegistryRecord record(LocalDate start, Set<String> flags, List<String> reps, String vat) {
         return new RegistryRecord("5830000026", true, true, "Pomorze Bud sp. z o.o.", "sp. z o.o.", "ul. Portowa 3",
                 "81-350", "Gdynia", "220000000", "0000678901", "46.90.Z", start, vat,
-                Set.of("PL49102055581111123456789012"), reps, flags, true, Set.of());
+                Set.of("PL20102055581111123456789012"), reps, flags, true, Set.of());
     }
 }

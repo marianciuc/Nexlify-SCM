@@ -194,7 +194,11 @@ export interface PurchaseOrder {
   cancelReason?: string;
   /** PAYMENT_FAILED reason ("Karta odrzucona przez bank"). */
   paymentFailure?: string;
+  /** ERP-import DRAFT waiting for the buyer's review (note 08 T2); absent otherwise. */
+  importFlags?: ImportFlag[];
 }
+
+export type ImportFlag = 'PRICE_MISMATCH' | 'REVIEW';
 
 export type CancelReason = 'demandChanged' | 'wrongItems' | 'betterOffer' | 'deliveryTooLate' | 'other';
 export type DisputeReason = 'shortage' | 'damage' | 'mismatch' | 'other';

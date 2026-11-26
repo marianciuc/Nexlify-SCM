@@ -203,7 +203,8 @@ public class RfqViews {
 
     static Dto.DeliveryLocation location(Rfq rfq, Company buyer) {
         String city = Objects.requireNonNullElse(buyer.locationCity(), Objects.requireNonNullElse(buyer.city(), ""));
-        return new Dto.DeliveryLocation(Objects.requireNonNullElse(rfq.getDeliveryLocationId(), "loc-main"),
+        return new Dto.DeliveryLocation(Objects.requireNonNullElse(rfq.getDeliveryLocationId(),
+                Objects.requireNonNullElse(buyer.locationId(), "")),
                 Objects.requireNonNullElse(buyer.locationName(), "Adres główny"),
                 Objects.requireNonNullElse(buyer.locationAddress(), ""), city, true);
     }

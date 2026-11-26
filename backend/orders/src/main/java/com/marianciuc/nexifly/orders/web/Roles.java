@@ -12,6 +12,9 @@ public final class Roles {
     /** Read-only risk queue (admin overview); approve/reject keep {@link #RISK_REVIEWER}. */
     public static final String RISK_READER = "hasAnyRole('FINANCE_OFFICER','PLATFORM_MODERATOR','PLATFORM_ADMIN')";
 
+    /** ERP imports by the integration service (system identity + X-Acting-Company-Id, note 08 §8). */
+    public static final String SYSTEM_IMPORT = "hasRole('SYSTEM_INTERNAL')";
+
     private Roles() {
     }
 }

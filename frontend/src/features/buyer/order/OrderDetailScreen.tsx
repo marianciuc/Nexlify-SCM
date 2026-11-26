@@ -5,6 +5,7 @@ import {
   FastForward,
   Map as MapIcon,
   MessageSquareWarning,
+  Send,
   XCircle,
 } from 'lucide-react';
 import * as React from 'react';
@@ -16,6 +17,7 @@ import {
   useAdvanceOrderDemoMutation,
   useConfirmReceiptMutation,
   usePurchaseOrderQuery,
+  useSubmitDraftOrderMutation,
 } from '@/api/orders/purchase-queries';
 import type { PurchaseOrder } from '@/api/orders/purchase-types';
 import { CountdownTimer } from '@/components/domain/orders/CountdownTimer';
@@ -67,6 +69,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   const pod = useUrlDialog('DLG-107');
   const track = useUrlDialog('DRW-101');
   const confirmReceipt = useConfirmReceiptMutation();
+  const submitDraft = useSubmitDraftOrderMutation();
   const advance = useAdvanceOrderDemoMutation();
 
   const back = (
@@ -99,8 +102,25 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   const deliveredAt = order.shipment?.deliveredAt;
   const disputeDeadline = deliveredAt ? new Date(Date.parse(deliveredAt) + DISPUTE_WINDOW_MS) : null;
 
+  const reviewDraft = status === 'DRAFT' && !order.riskReview;
+  const onSubmitDraft = () =>
+    submitDraft.mutate(
+      { orderId: order.id },
+      {
+        onSuccess: (updated) => toast.success(t('buyer.order.submitted'), { description: updated.number }),
+        onError: (error) => toast.error(isApiError(error) ? (error.detail || error.code) : String(error)),
+      }
+    );
+
   const actions: React.ReactNode[] = [];
-  if (status === 'DELIVERED') {
+  if (reviewDraft) {
+    actions.push(
+      <Button key='submit' loading={submitDraft.isPending} onClick={onSubmitDraft}>
+        <Send aria-hidden />
+        {t('buyer.order.submitDraft')}
+      </Button>
+    );
+  } else if (status === 'DELIVERED') {
     actions.push(
       <Button key='dispute' variant='outline' onClick={dispute.openDialog}>
         <MessageSquareWarning aria-hidden />
@@ -243,6 +263,14 @@ function StatusBanner({
   const { t } = useTranslation();
   const s = order.status;
   if (order.riskReview) return <Notice align='center' tone='info' title={t('buyer.order.banner.risk.title')} description={t('buyer.order.banner.risk.description')} />;
+  if (s === 'DRAFT')
+    return (
+      <Notice align='center'
+        tone='warning'
+        title={t('buyer.order.banner.draft.title')}
+        description={[t('buyer.order.banner.draft.description'), ...(order.importFlags ?? []).map((f) => t(`buyer.order.banner.draft.flags.${f}`))].join(' ')}
+      />
+    );
   if (s === 'RESERVED' || s === 'AWAITING_PAYMENT')
     return (
       <Notice align='center'

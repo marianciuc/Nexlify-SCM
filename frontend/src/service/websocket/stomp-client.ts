@@ -1,6 +1,7 @@
 import { Client, type IMessage } from '@stomp/stompjs';
 import { toast } from 'sonner';
 
+import useAuthStore from '@/service/auth/auth-store';
 import useEnvironmentStore from '@/service/env/environment-store';
 
 import { useNotificationStore } from './notification-store';
@@ -23,12 +24,18 @@ class StompWebSocketService {
             wsUrl = 'ws://localhost:8090/ws/connect';
         }
 
-        const token = localStorage.getItem('access_token');
+        // The access token lives in memory only (auth-store); never read it from Web Storage.
+        const token = useAuthStore.getState().accessToken;
 
         this.client = new Client({
             brokerURL: wsUrl,
             connectHeaders: {
                 ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+            // Reconnects reuse the current in-memory token (it rotates on every refresh).
+            beforeConnect: () => {
+                const current = useAuthStore.getState().accessToken;
+                if (this.client) this.client.connectHeaders = current ? { Authorization: `Bearer ${current}` } : {};
             },
             debug: () => undefined,
             reconnectDelay: 10000,

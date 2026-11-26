@@ -1,0 +1,28 @@
+# Traefik (k3s default). All API traffic and /ws go through the gateway only; the gateway exposes nothing
+# from actuator but /actuator/health. Hosts *.nexlify.localhost resolve to 127.0.0.1 without /etc/hosts.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: nexlify
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+    traefik.ingress.kubernetes.io/router.middlewares: nexlify-limit-body@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: app.nexlify.localhost
+      http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: frontend, port: { number: 80 } } } }
+    - host: api.nexlify.localhost
+      http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: gateway, port: { number: 8090 } } } }
+    - host: auth.nexlify.localhost
+      http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: keycloak, port: { number: 8080 } } } }
+    - host: mail.nexlify.localhost
+      http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: mailpit, port: { number: 8025 } } } }

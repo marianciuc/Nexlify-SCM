@@ -268,6 +268,25 @@ export function useCancelOrderMutation() {
   );
 }
 
+/** T3: the buyer submits a reviewed ERP-import draft (server re-prices, clears the review flags, starts the saga). */
+export function useSubmitDraftOrderMutation() {
+  return useOrderMutation<{ orderId: string }>(
+    ({ orderId }) => {
+      const order = purchaseOrdersFixtures.find((o) => o.id === orderId);
+      if (order && (order.status !== 'DRAFT' || order.riskReview)) throw fixtureError(409, 'ORDER_INVALID_TRANSITION');
+      return purchaseOrdersFixtures.update(
+        (o) => o.id === orderId,
+        ({ importFlags: _flags, ...o }) => ({
+          ...o,
+          status: 'SUBMITTED',
+          history: [...o.history, { status: 'SUBMITTED' as OrderStatus, at: new Date().toISOString(), note: o.placedBy }],
+        })
+      );
+    },
+    ({ orderId }) => http<PurchaseOrder>(`/api/v1/orders/${encodeURIComponent(orderId)}/submit`, { method: 'POST' })
+  );
+}
+
 /** DLG-105 Potwierdź odbiór (DELIVERED → COMPLETED). */
 export function useConfirmReceiptMutation() {
   return useOrderMutation<{ orderId: string }>(

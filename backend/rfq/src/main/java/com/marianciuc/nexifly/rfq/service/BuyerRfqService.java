@@ -58,15 +58,41 @@ public class BuyerRfqService {
     private final RfqEvents events;
     private final Clock clock;
     private final JsonMapper mapper;
+    private final BuyerLocations locations;
 
     public BuyerRfqService(RfqStore store, DirectoryStore directory, RfqViews views, RfqEvents events, Clock clock,
-                           JsonMapper mapper) {
+                           JsonMapper mapper, BuyerLocations locations) {
         this.store = store;
         this.directory = directory;
         this.views = views;
         this.events = events;
         this.clock = clock;
         this.mapper = mapper;
+        this.locations = locations;
+    }
+
+    /** Legacy placeholder stored by older drafts instead of a real users location id. */
+    static final String LEGACY_LOCATION = "loc-main";
+
+    /**
+     * The buyer's real default delivery location: users {@code /companies/me/locations} (kind DEFAULT), else the
+     * location projected for the company; none → 422 {@code RFQ_DELIVERY_LOCATION_MISSING}.
+     */
+    String defaultLocation(UUID buyer) {
+        Optional<String> fromUsers = locations.defaultLocationId(buyer);
+        if (fromUsers.isPresent()) {
+            return fromUsers.get();
+        }
+        String projected = directory.companyOrUnknown(buyer).locationId();
+        if (projected != null && !projected.isBlank() && !LEGACY_LOCATION.equals(projected)) {
+            return projected;
+        }
+        throw Errors.unprocessable("RFQ_DELIVERY_LOCATION_MISSING",
+                "The buyer company has no delivery location; add one in the company settings");
+    }
+
+    private static boolean missingLocation(String locationId) {
+        return locationId == null || locationId.isBlank() || LEGACY_LOCATION.equals(locationId);
     }
 
     // ================================================================== reads
@@ -153,8 +179,7 @@ public class BuyerRfqService {
             rfq.setCreatedBy(user.userId());
             rfq.setCreatedAt(now);
             rfq.setDeliveryBy(now.plus(DEFAULT_DELIVERY));
-            Company company = directory.companyOrUnknown(buyer);
-            rfq.setDeliveryLocationId(Objects.requireNonNullElse(company.locationId(), "loc-main"));
+            rfq.setDeliveryLocationId(defaultLocation(buyer));
         } else {
             rfq = own(store.findRfqForUpdate(id), buyer);
             if (!Rfq.DRAFT.equals(rfq.getStatus())) {
@@ -582,11 +607,17 @@ public class BuyerRfqService {
             rfq.getDeliveryRequote().prices().forEach((seller, price) -> override.put(seller, Cents.of(price)));
         }
         List<BidMath.PlanOrder> orders = BidMath.planOrders(refs, quotes, plan, override);
+        if (missingLocation(rfq.getDeliveryLocationId())) {
+            // tenders drafted before the location fix carry the "loc-main" placeholder: orders needs a real id
+            rfq.setDeliveryLocationId(defaultLocation(buyer));
+        }
         Company buyerCompany = directory.companyOrUnknown(buyer);
         Map<UUID, Offer> offers = directory.offers(bids.stream().flatMap(b -> b.getLines().stream())
                 .map(l -> RfqViews.uuid(l.effectiveOfferId())).filter(Objects::nonNull).collect(Collectors.toSet()));
-        Map<UUID, Product> products = directory.products(plan.stream().map(p -> RfqViews.uuid(p.mappedProductId()))
-                .filter(Objects::nonNull).collect(Collectors.toSet()));
+        Set<UUID> productIds = plan.stream().map(p -> RfqViews.uuid(p.mappedProductId()))
+                .filter(Objects::nonNull).collect(Collectors.toCollection(HashSet::new));
+        offers.values().stream().map(Offer::masterProductId).filter(Objects::nonNull).forEach(productIds::add);
+        Map<UUID, Product> products = directory.products(productIds);
         ZonedDateTime day = Objects.requireNonNullElse(rfq.getDeliveryBy(), now.plus(Duration.ofDays(7)))
                 .atZone(RfqEvents.WARSAW);
         List<Award> created = new ArrayList<>();
@@ -719,8 +750,12 @@ public class BuyerRfqService {
                 : bl.getSubstitute() != null ? rl.getName() + " (" + bl.getSubstitute().name() + ")"
                 : Objects.requireNonNullElse(bl.getName(), rl.getName());
         String sku = bl.getSubstitute() != null ? bl.getSubstitute().sku() : offer == null ? null : offer.sku();
-        return new Award.Line(rl.getId(), offerId, productId, sku, name, rl.getGtin(), rl.getUnit(), pl.quantity(),
-                bl.effectivePrice(), Cents.str(pl.value()), rl.getTargetPrice());
+        // GTIN of the product actually delivered (RfqAwarded v2 lines[].gtin), null when unknown — never the SKU
+        Product delivered = mapped != null ? mapped : productId == null ? null : products.get(RfqViews.uuid(productId));
+        String gtin = delivered != null && delivered.gtin() != null && !delivered.gtin().isBlank() ? delivered.gtin()
+                : bl.getSubstitute() == null && !rl.descriptive() ? rl.getGtin() : null;
+        return new Award.Line(rl.getId(), offerId, productId, sku, name, gtin == null || gtin.isBlank() ? null : gtin,
+                rl.getUnit(), pl.quantity(), bl.effectivePrice(), Cents.str(pl.value()), rl.getTargetPrice());
     }
 
     // ================================================================== helpers

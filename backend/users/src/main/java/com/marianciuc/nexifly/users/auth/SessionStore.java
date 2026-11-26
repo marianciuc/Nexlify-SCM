@@ -98,18 +98,32 @@ public class SessionStore {
         return Optional.of(rd);
     }
 
-    /** Logout of the session that owns {@code accessToken}. */
-    public void revokeByAccessToken(String accessToken) {
-        byAccessToken(accessToken).ifPresent(s -> {
-            redis.delete(ACCESS_KEY + accessToken);
-            for (String refresh : members(s.userId())) {
-                String raw = redis.opsForValue().get(REFRESH_KEY + refresh);
-                if (raw != null && accessToken.equals(json.readValue(raw, RefreshData.class).accessToken())) {
-                    redis.delete(REFRESH_KEY + refresh);
-                    redis.opsForSet().remove(USER_KEY + s.userId(), refresh);
-                }
+    /**
+     * Logout of the session that owns {@code accessToken}.
+     *
+     * @return the Keycloak refresh token of an SSO session, so the caller can end it in Keycloak too
+     */
+    public Optional<String> revokeByAccessToken(String accessToken) {
+        Optional<SessionData> session = byAccessToken(accessToken);
+        if (session.isEmpty()) {
+            return Optional.empty();
+        }
+        UUID userId = session.get().userId();
+        String keycloakRefresh = null;
+        redis.delete(ACCESS_KEY + accessToken);
+        for (String refresh : members(userId)) {
+            String raw = redis.opsForValue().get(REFRESH_KEY + refresh);
+            if (raw == null) {
+                continue;
             }
-        });
+            RefreshData rd = json.readValue(raw, RefreshData.class);
+            if (accessToken.equals(rd.accessToken())) {
+                keycloakRefresh = rd.keycloakRefreshToken();
+                redis.delete(REFRESH_KEY + refresh);
+                redis.opsForSet().remove(USER_KEY + userId, refresh);
+            }
+        }
+        return Optional.ofNullable(keycloakRefresh);
     }
 
     /** Revokes every session of a user (deactivation, company block). */

@@ -120,6 +120,7 @@ public class RfqEvents {
             line.put("masterProductId", l.masterProductId());
             line.put("productId", l.masterProductId());
             line.put("sku", l.sku());
+            line.put("gtin", l.gtin() == null || l.gtin().isBlank() ? null : l.gtin());
             line.put("name", l.productName());
             line.put("unit", l.unit());
             line.put("qty", l.quantity());

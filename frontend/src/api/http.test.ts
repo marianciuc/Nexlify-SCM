@@ -92,4 +92,29 @@ describe('http', () => {
     global.fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
     await expect(http('/api/v1/orders')).rejects.toMatchObject({ status: 0, code: 'NETWORK_ERROR' });
   });
+
+  it('401 → single refresh → retry with the rotated token and the same Idempotency-Key', async () => {
+    sessionStorage.setItem('nexlify_refresh_token', 'opq_ref_old');
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(401, { code: 'UNAUTHORIZED' }))
+      .mockResolvedValueOnce(
+        jsonResponse(200, { access_token: 'opq_acc_new', refresh_token: 'opq_ref_new', expires_in: 900, token_type: 'Bearer',
+          user: { id: 'u1', email: '', companyId: 'cmp-chempol', roles: ['SALES_MANAGER'] } }),
+      )
+      .mockResolvedValueOnce(jsonResponse(200, { ok: true }));
+    global.fetch = fetchMock;
+
+    const data = await http('/api/v1/orders', { method: 'POST', body: {} });
+
+    expect(data).toEqual({ ok: true });
+    expect(String(fetchMock.mock.calls[1]![0])).toContain('/api/v1/auth/refresh');
+    const first = fetchMock.mock.calls[0]![1];
+    const retry = fetchMock.mock.calls[2]![1];
+    expect(retry.headers.Authorization).toBe('Bearer opq_acc_new');
+    expect(retry.headers['Idempotency-Key']).toBe(first.headers['Idempotency-Key']);
+    expect(sessionStorage.getItem('nexlify_refresh_token')).toBe('opq_ref_new');
+    useAuthStore.getState().clearAuth();
+  });
 });
+

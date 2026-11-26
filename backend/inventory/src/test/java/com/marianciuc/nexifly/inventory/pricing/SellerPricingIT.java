@@ -414,12 +414,12 @@ class SellerPricingIT extends IntegrationTestBase {
             }
         }
         assertThat(fs23).isNotNull();
-        assertThat(fs23.get("sellerName").asString()).isEqualTo("Agro-Pol sp. z o.o.");
+        assertThat(fs23.get("sellerName").asString()).isEqualTo("Agro-Pol S.A.");
         assertThat(fs23.get("productName").asString()).startsWith("Folia stretch 23");
         assertThat(fs23.get("price").asString()).isEqualTo("16.50");
         assertThat(fs23.get("minQuantity").asInt()).isEqualTo(400);
         assertThat(fs23.get("status").asString()).isEqualTo("ACTIVE");
-        assertThat(fs23.get("signedBy").asString()).contains("Anna Kowalska");
+        assertThat(fs23.get("signedBy").asString()).contains("Anna Zielińska");
         assertThat(expiring).isNotNull();
         assertThat(expiring.get("status").asString()).isEqualTo("EXPIRING");
         // Mega-Trade has no contracts as a buyer.

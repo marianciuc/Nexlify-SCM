@@ -19,14 +19,19 @@ are billing's business and are **not** awaited by the saga.
 
 | eventType | payload (orders reads these fields) | orders reaction |
 |---|---|---|
-| `InvoiceIssued` | `orderId*`, `invoiceId*`, `invoiceNumber*`, `kind*` (`GOODS\|TRANSPORT\|COMMISSION`), `issuerCompanyId`, `buyerCompanyId`, `gross*: money`, `dueAt` | stores invoice ref; when all expected kinds arrived: RESERVED → AWAITING_PAYMENT. COMMISSION ignored. Order cancelled → `CancelInvoices` |
-| `PaymentReceived` | `orderId*`, `invoiceId*`, `paymentId*`, `method`, `amount*: money`, `invoicePaid*: money`, `invoiceBalance*: money` | updates order `paidGross` and invoice paid; PAYMENT_FAILED → AWAITING_PAYMENT |
-| `OrderPaymentCompleted` | `orderId*`, `paidTotal*: money`, `completedAt*` | AWAITING_PAYMENT/PAYMENT_FAILED → PAID → IN_PROCESSING; sends `ConfirmReservation` + `CreateShipments` |
-| `PaymentFailed` | `orderId*`, `invoiceId`, `paymentId`, `failureCode`, `failureMessage` | AWAITING_PAYMENT → PAYMENT_FAILED (deadline unchanged) |
+| `InvoiceIssued` | `orderId*`, `orderNumber`, `invoiceId*`, `invoiceNumber*`, `kind*` (`GOODS\|TRANSPORT\|COMMISSION`), `issuerCompanyId`, `buyerCompanyId`, `gross*: money`, `dueAt` | stores invoice ref; when all expected kinds arrived: RESERVED → AWAITING_PAYMENT. COMMISSION ignored. Order cancelled → `CancelInvoices` |
+| `PaymentReceived` | `orderId*`, `orderNumber`, `invoiceId*`, `invoiceNumber`, `issuerCompanyId`, `paymentId*`, `method`, `amount*: money`, `invoicePaid*: money`, `invoiceBalance*: money` | updates order `paidGross` and invoice paid; PAYMENT_FAILED → AWAITING_PAYMENT |
+| `OrderPaymentCompleted` | `orderId*`, `orderNumber`, `sellerCompanyId`, `buyerCompanyId`, `paidTotal*: money`, `completedAt*` | AWAITING_PAYMENT/PAYMENT_FAILED → PAID → IN_PROCESSING; sends `ConfirmReservation` + `CreateShipments` |
+| `PaymentFailed` | `orderId*`, `orderNumber`, `invoiceId`, `paymentId`, `failureCode`, `failureMessage` | AWAITING_PAYMENT → PAYMENT_FAILED (deadline unchanged) |
 | `InvoiceCancelled` | `orderId*`, `invoiceId*` | invoice ref status CANCELLED |
 | `CreditNoteIssued` | `orderId*`, `creditNoteId*`, `creditNoteNumber`, `invoiceId`, `gross*: money` | number shown on the dispute (`creditNoteNumber`) |
 | `RefundCompleted` | `orderId*`, `amount*: money`, `stripeRefundId` | logged; saga COMPENSATING → DONE |
-| `InvoiceOverdue` | `orderId*`, `invoiceId*`, `balance*`, `daysOverdue*` | ignored by saga (risk projection only) |
+| `InvoiceOverdue` | `orderId*`, `orderNumber`, `invoiceId*`, `invoiceNumber`, `balance*`, `daysOverdue*` | ignored by saga (risk projection only) |
+
+Additive fields (F-43, 2026-11-26): `orderNumber` (human `ZAM/yyyy/mm/nnnn`, null for invoices without an order) and
+`invoiceNumber` on payment events, `issuerCompanyId` on `PaymentReceived`, `sellerCompanyId`/`buyerCompanyId` on
+`OrderPaymentCompleted`. orders ignores them; notification uses them so texts show the order/invoice number instead of
+the internal UUID and the seller side of `OrderPaymentCompleted` is reachable.
 
 Note: `POST /api/v1/orders/{orderId}/payments` (frontend) belongs to billing; orders does not implement it.
 

@@ -63,6 +63,32 @@ public class CompanyDirectory {
         repo.save(c);
     }
 
+    /**
+     * Id of the buyer's default delivery location (users {@code kind = DEFAULT}, legacy {@code isDefault}/{@code default} flags, else the first one);
+     * empty when users is unreachable or the company has none. Used by ERP imports that carry no Nexlify location id.
+     */
+    public Optional<String> defaultLocationId(UUID buyerCompanyId) {
+        try {
+            if (!buyerCompanyId.equals(TenantContext.companyId().orElse(null))) return Optional.empty();
+            JsonNode list = users.get().uri("/api/v1/companies/me/locations").retrieve().body(JsonNode.class);
+            if (list == null) return Optional.empty();
+            JsonNode items = list.has("content") ? list.path("content") : list;
+            String first = null;
+            for (JsonNode n : items) {
+                String id = Json.str(n, "id");
+                if (id == null) continue;
+                if (first == null) first = id;
+                // users CompanyAddress marks the default with kind = DEFAULT
+                if ("DEFAULT".equalsIgnoreCase(Json.str(n, "kind")) || Json.bool(n, "isDefault", false)
+                        || Json.bool(n, "default", false)) return Optional.of(id);
+            }
+            return Optional.ofNullable(first);
+        } catch (RuntimeException e) {
+            log.info("users default location lookup failed ({})", e.getMessage());
+            return Optional.empty();
+        }
+    }
+
     /** Buyer location; when users is unreachable a minimal snapshot with the id is used. */
     public Views.DeliveryLocation location(UUID buyerCompanyId, String locationId) {
         try {

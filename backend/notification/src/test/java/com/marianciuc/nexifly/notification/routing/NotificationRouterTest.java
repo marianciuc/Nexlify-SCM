@@ -113,4 +113,62 @@ class NotificationRouterTest {
     void unknownEventIsIgnored() {
         assertThat(router.route(event("order-events", "SomethingElse", "{}"))).isEmpty();
     }
+    // F-43: payment notifications name the order (ZAM/…), never the internal UUID
+
+    @Test
+    void paymentReceivedShowsOrderNumberAndInvoiceNumberNotUuids() {
+        UUID orderId = UUID.randomUUID();
+        UUID invoiceId = UUID.randomUUID();
+        List<NotificationIntent> out = router.route(new DomainEvent(UUID.randomUUID(), "billing-events",
+                "PaymentReceived", BUYER, json.readTree("""
+                {"orderId":"%s","orderNumber":"ZAM/2026/11/0142","invoiceId":"%s","invoiceNumber":"FV/2026/11/0007",
+                 "issuerCompanyId":"%s","paymentId":"%s","method":"CARD","amount":{"amount":"10.00","currency":"PLN"}}
+                """.formatted(orderId, invoiceId, SELLER, UUID.randomUUID()))));
+        assertThat(out).extracting(NotificationIntent::companyId).containsExactly(SELLER, BUYER);
+        assertThat(out).allSatisfy(i -> {
+            assertThat(i.title()).endsWith("ZAM/2026/11/0142");
+            assertThat(i.referenceId()).isEqualTo("ZAM/2026/11/0142");
+            assertThat(i.message()).contains("FV/2026/11/0007");
+            assertThat(i.title() + i.message() + i.referenceId()).doesNotContain(orderId.toString())
+                    .doesNotContain(invoiceId.toString());
+        });
+    }
+
+    @Test
+    void paymentReceivedWithoutNumbersNeverShowsAFullUuid() {
+        UUID invoiceId = UUID.randomUUID();
+        List<NotificationIntent> out = router.route(new DomainEvent(UUID.randomUUID(), "billing-events",
+                "PaymentReceived", BUYER, json.readTree("""
+                {"invoiceId":"%s","paymentId":"%s"}""".formatted(invoiceId, UUID.randomUUID()))));
+        assertThat(out).singleElement().satisfies(i ->
+                assertThat(i.title() + i.referenceId()).doesNotContain(invoiceId.toString()));
+    }
+
+    @Test
+    void orderPaymentCompletedNotifiesBuyerAndSellerWithOrderNumber() {
+        UUID orderId = UUID.randomUUID();
+        List<NotificationIntent> out = router.route(new DomainEvent(UUID.randomUUID(), "billing-events",
+                "OrderPaymentCompleted", BUYER, json.readTree("""
+                {"orderId":"%s","orderNumber":"ZAM/2026/11/0142","sellerCompanyId":"%s","buyerCompanyId":"%s",
+                 "paidTotal":{"amount":"10.00","currency":"PLN"}}""".formatted(orderId, SELLER, BUYER))));
+        assertThat(out).extracting(NotificationIntent::companyId).containsExactly(BUYER, SELLER);
+        assertThat(out).allSatisfy(i -> assertThat(i.title()).isEqualTo("Zamówienie ZAM/2026/11/0142 opłacone"));
+    }
+
+    @Test
+    void paymentFailedAndOverdueUseHumanNumbers() {
+        UUID orderId = UUID.randomUUID();
+        List<NotificationIntent> failed = router.route(new DomainEvent(UUID.randomUUID(), "billing-events",
+                "PaymentFailed", BUYER, json.readTree("""
+                {"orderId":"%s","orderNumber":"ZAM/2026/11/0142","invoiceId":"%s","failureCode":"CARD_DECLINED"}
+                """.formatted(orderId, UUID.randomUUID()))));
+        assertThat(failed).singleElement().satisfies(i ->
+                assertThat(i.title()).isEqualTo("Płatność nieudana: ZAM/2026/11/0142"));
+        List<NotificationIntent> overdue = router.route(new DomainEvent(UUID.randomUUID(), "billing-events",
+                "InvoiceOverdue", BUYER, json.readTree("""
+                {"orderId":"%s","orderNumber":"ZAM/2026/11/0142","invoiceId":"%s","invoiceNumber":"FV/2026/11/0007",
+                 "daysOverdue":3}""".formatted(orderId, UUID.randomUUID()))));
+        assertThat(overdue).singleElement().satisfies(i ->
+                assertThat(i.title()).isEqualTo("Faktura FV/2026/11/0007 jest po terminie"));
+    }
 }

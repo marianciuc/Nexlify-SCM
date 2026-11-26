@@ -1,16 +1,23 @@
 import { Outlet, createRootRoute } from '@tanstack/react-router';
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
+import * as React from 'react';
 
-import DemoRoleBar from '../components/navigation/DemoRoleBar.tsx';
 import AuthProvider from '../context/AuthContext.tsx';
 import { NotFoundScreen } from '../features/shell/NotFoundScreen.tsx';
 import { ServiceErrorScreen } from '../features/shell/ServiceErrorScreen.tsx';
+
+// Dev builds only: the demo persona bar (and the seeded demo password it uses) is not part of production bundles.
+const DemoRoleBar = import.meta.env.DEV ? React.lazy(() => import('../components/navigation/DemoRoleBar.tsx')) : null;
 
 const Root = () => {
   return (
     <AuthProvider>
       <Outlet />
-      <DemoRoleBar />
+      {DemoRoleBar ? (
+        <React.Suspense fallback={null}>
+          <DemoRoleBar />
+        </React.Suspense>
+      ) : null}
       {import.meta.env.DEV && <TanStackRouterDevtools />}
     </AuthProvider>
   );

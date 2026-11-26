@@ -10,12 +10,14 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.marianciuc.nexifly.commons.context.CurrentUser;
 import com.marianciuc.nexifly.commons.context.TenantContext;
+import com.marianciuc.nexifly.orders.checkout.CheckoutService;
 import com.marianciuc.nexifly.orders.dispute.DisputeService;
 import com.marianciuc.nexifly.orders.web.Roles;
 
@@ -29,10 +31,12 @@ public class OrderController {
 
     private final OrderService orders;
     private final DisputeService disputes;
+    private final CheckoutService checkout;
 
-    public OrderController(OrderService orders, DisputeService disputes) {
+    public OrderController(OrderService orders, DisputeService disputes, CheckoutService checkout) {
         this.orders = orders;
         this.disputes = disputes;
+        this.checkout = checkout;
     }
 
     @GetMapping
@@ -69,6 +73,19 @@ public class OrderController {
             return ResponseEntity.noContent().build();
         }
         return ResponseEntity.ok(orders.cancelByBuyer(user, orderId, b.reason()));
+    }
+
+    /**
+     * T3: the buyer submits a reviewed ERP-import draft (note 08 §7) → PurchaseOrder (SUBMITTED, saga started; or
+     * still DRAFT with {@code riskReview=true} when RiskPolicy asks for a manual review). 404 foreign, 409 not DRAFT.
+     */
+    @PostMapping("/{orderId}/submit")
+    @PreAuthorize(Roles.BUYER)
+    public Object submit(@PathVariable UUID orderId,
+                         @RequestHeader(value = "X-User-Email", required = false) String email) {
+        CurrentUser user = TenantContext.require();
+        TenantContext.requireCompanyId();
+        return checkout.submitDraft(user, orderId, email);
     }
 
     @PatchMapping("/{orderId}/confirm")

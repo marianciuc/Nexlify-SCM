@@ -22,8 +22,8 @@ export function SessionTimeoutProvider({ children }: { children: React.ReactNode
   const onTimeout = React.useCallback(() => {
     setWarningSince(null);
     // Idle timeout ends the session exactly like "Wyloguj" (server logout + local tokens cleared).
-    useAuthStore.getState().logout();
-    void navigate({ to: '/' });
+    // Leave the protected route first: clearing the session on it would make the guard start a new sign-in.
+    void navigate({ to: '/' }).finally(() => useAuthStore.getState().logout());
   }, [navigate]);
 
   const { resetTimer } = useSessionTimeout({ timeoutMinutes: TIMEOUT_MINUTES, warningMinutes: WARNING_MINUTES, onWarning, onTimeout });
@@ -50,8 +50,7 @@ export function SessionTimeoutProvider({ children }: { children: React.ReactNode
 
   const logout = () => {
     setWarningSince(null);
-    useAuthStore.getState().logout();
-    void navigate({ to: '/' });
+    void navigate({ to: '/' }).finally(() => useAuthStore.getState().logout());
   };
 
   return (

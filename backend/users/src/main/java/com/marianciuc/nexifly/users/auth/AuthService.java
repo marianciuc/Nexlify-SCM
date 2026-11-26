@@ -60,8 +60,8 @@ public class AuthService {
     }
 
     @Transactional
-    public TokenResponse exchangeCode(String code, String redirectUri, String device) {
-        KeycloakClient.SsoIdentity sso = keycloak.exchangeCode(code, redirectUri);
+    public TokenResponse exchangeCode(String code, String redirectUri, String codeVerifier, String device) {
+        KeycloakClient.SsoIdentity sso = keycloak.exchangeCode(code, redirectUri, codeVerifier);
         AppUser user = users.findByEmailIgnoreCase(sso.email().trim().toLowerCase(Locale.ROOT))
                 .orElseThrow(() -> new DomainException("AUTH_USER_NOT_PROVISIONED", HttpStatus.UNAUTHORIZED,
                         "No Nexlify account for this Keycloak user"));
@@ -83,7 +83,8 @@ public class AuthService {
 
     public void logout(String accessToken) {
         if (accessToken != null) {
-            sessions.revokeByAccessToken(accessToken);
+            // Ends the Keycloak SSO session too, so the next SSO login asks for credentials again.
+            sessions.revokeByAccessToken(accessToken).ifPresent(keycloak::logout);
         }
     }
 

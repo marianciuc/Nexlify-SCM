@@ -26,6 +26,10 @@ public final class OrderErrors {
     public static final String DISPUTE_NOT_OPEN = "DISPUTE_NOT_OPEN";
     public static final String CREDIT_EXCEEDS_INVOICE = "CREDIT_EXCEEDS_INVOICE";
     public static final String RISK_REVIEW_DECIDED = "RISK_REVIEW_DECIDED";
+    public static final String ORDER_IMPORT_INVALID = "ORDER_IMPORT_INVALID";
+    public static final String ORDER_IMPORT_BUYER_MISMATCH = "ORDER_IMPORT_BUYER_MISMATCH";
+    public static final String ORDER_IMPORT_SELLER_MISMATCH = "ORDER_IMPORT_SELLER_MISMATCH";
+    public static final String ORDER_IMPORT_MULTIPLE_SELLERS = "ORDER_IMPORT_MULTIPLE_SELLERS";
 
     private OrderErrors() {
     }

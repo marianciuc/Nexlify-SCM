@@ -518,8 +518,18 @@
         "outOfStock": {
           "title": "Cancelled — out of stock",
           "description": "The seller had no stock. Money returns in 3–5 days."
+        },
+        "draft": {
+          "title": "Импорт из ERP ждёт вашей проверки",
+          "description": "Проверьте позиции и цены. При оформлении цены пересчитаются по текущему прайсу и товар будет зарезервирован.",
+          "flags": {
+            "PRICE_MISMATCH": "Цены из ERP отличаются от прайса более чем на 0,5 %.",
+            "REVIEW": "ERP пометил заказ для ручной проверки."
+          }
         }
-      }
+      },
+      "submitDraft": "Оформить заказ",
+      "submitted": "Заказ оформлен"
     },
     "cancelDialog": {
       "title": "Cancel the order?",

@@ -64,7 +64,9 @@ public final class Views {
             @JsonInclude(JsonInclude.Include.NON_NULL) Shipment shipment,
             @JsonInclude(JsonInclude.Include.NON_NULL) PurchaseDispute dispute,
             @JsonInclude(JsonInclude.Include.NON_NULL) String cancelReason,
-            @JsonInclude(JsonInclude.Include.NON_NULL) String paymentFailure) {
+            @JsonInclude(JsonInclude.Include.NON_NULL) String paymentFailure,
+            /** ERP-import review flags of a DRAFT ({@code PRICE_MISMATCH}, {@code REVIEW}); absent otherwise. */
+            @JsonInclude(JsonInclude.Include.NON_NULL) List<String> importFlags) {
     }
 
     public record PlaceOrdersResult(String checkoutGroupId, List<PurchaseOrder> orders) {

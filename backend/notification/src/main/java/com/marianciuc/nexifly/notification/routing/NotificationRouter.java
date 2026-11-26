@@ -146,27 +146,34 @@ public class NotificationRouter {
     }
 
     private List<NotificationIntent> paymentReceived(DomainEvent e) {
-        String ref = e.first("invoiceNumber", "orderNumber", "invoiceId", "orderId");
+        // the order number (ZAM/…) is what both sides know; the invoice number goes into the text (F-43)
+        String ref = orderRef(e);
+        String invoice = e.first("invoiceNumber");
         List<NotificationIntent> out = new ArrayList<>();
         UUID issuer = e.firstUuid("issuerCompanyId", "sellerCompanyId");
         if (issuer != null) {
             out.add(intent(issuer, SELLER_FINANCE, PAYMENT, "invoices", "Wpłata zaksięgowana: " + ref,
-                    "Kupujący opłacił fakturę.", ref, "/supplier/finance", "Finanse", "payment-received", false));
+                    invoice == null ? "Kupujący opłacił fakturę." : "Kupujący opłacił fakturę " + invoice + ".",
+                    ref, "/supplier/finance", "Finanse", "payment-received", false));
         }
         out.add(intent(buyer(e), BUYER_FINANCE, PAYMENT, "invoices", "Płatność przyjęta: " + ref,
-                "Dziękujemy, płatność została zaksięgowana.", ref, "/buyer/invoices", "Faktury",
-                "payment-received", false));
+                invoice == null ? "Dziękujemy, płatność została zaksięgowana."
+                        : "Dziękujemy, płatność za fakturę " + invoice + " została zaksięgowana.",
+                ref, "/buyer/invoices", "Faktury", "payment-received", false));
         return list(out.toArray(NotificationIntent[]::new));
     }
 
     private List<NotificationIntent> paymentProblem(DomainEvent e) {
-        String ref = e.first("invoiceNumber", "invoiceId", "orderNumber", "orderId");
         boolean overdue = "InvoiceOverdue".equals(e.eventType());
-        String title = overdue ? "Faktura " + ref + " jest po terminie" : "Płatność nieudana: " + ref;
+        String invoice = e.first("invoiceNumber");
+        String order = orderRef(e);
+        String title = overdue
+                ? (invoice == null ? "Faktura do zamówienia " + order : "Faktura " + invoice) + " jest po terminie"
+                : "Płatność nieudana: " + order;
         String message = overdue ? "Ureguluj należność, aby uniknąć blokady zakupów."
                 : "Spróbuj ponownie lub zapłać przelewem.";
-        return list(intent(buyer(e), BUYER_FINANCE, PAYMENT, "invoices", title, message, ref,
-                "/buyer/invoices", "Faktury", "payment-problem", true));
+        return list(intent(buyer(e), BUYER_FINANCE, PAYMENT, "invoices", title, message,
+                overdue && invoice != null ? invoice : order, "/buyer/invoices", "Faktury", "payment-problem", true));
     }
 
     private List<NotificationIntent> orderPaid(DomainEvent e) {
@@ -298,12 +305,16 @@ public class NotificationRouter {
         return id != null ? id : "order-events".equals(e.topic()) ? e.tenantId() : null;
     }
 
-    private static String orderRef(DomainEvent e) {
+    /**
+     * Human order reference: {@code orderNumber} (ZAM/yyyy/mm/nnnn) from the payload; a raw UUID is never shown in
+     * full — events without the number (older producers) fall back to its first 8 characters.
+     */
+    static String orderRef(DomainEvent e) {
         String number = e.first("orderNumber");
         if (number != null) {
             return number;
         }
-        String id = e.text("orderId");
+        String id = e.first("orderId", "invoiceId");
         return id == null ? "" : id.substring(0, Math.min(8, id.length()));
     }
 

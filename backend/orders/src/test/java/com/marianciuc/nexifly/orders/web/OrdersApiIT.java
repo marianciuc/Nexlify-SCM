@@ -36,7 +36,8 @@ class OrdersApiIT extends IntegrationTest {
     static final Set<String> PURCHASE_ORDER_REQUIRED = Set.of("id", "number", "checkoutGroupId", "status", "riskReview",
             "seller", "placedAt", "placedBy", "location", "window", "lines", "goodsNet", "deliveryNet", "vat",
             "totalGross", "paidGross", "paymentDueAt", "invoices", "history");
-    static final Set<String> PURCHASE_ORDER_OPTIONAL = Set.of("shipment", "pod", "dispute", "cancelReason", "paymentFailure");
+    static final Set<String> PURCHASE_ORDER_OPTIONAL = Set.of("shipment", "pod", "dispute", "cancelReason", "paymentFailure",
+            "importFlags");
     static final Set<String> SALES_ORDER_EXTRA = Set.of("buyer", "stage", "readyBy", "pickupTrip", "goodsIssue",
             "commissionPct", "costAdjustment", "disputeClaim", "sellerResponse", "sellerCancel");
     static final Set<String> LINE = Set.of("offerId", "masterProductId", "productName", "gtin", "quantity", "unit",

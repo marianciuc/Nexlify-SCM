@@ -341,7 +341,8 @@ public class PaymentService {
         }
         sessions.close(op, status, failureCode);
         UUID invoiceId = payments.findByOrderPaymentId(op.getId()).stream().map(Payment::getInvoiceId).findFirst().orElse(null);
-        events.paymentFailed(op.getOrderId(), op.getBuyerCompanyId(), invoiceId, op.getId(), failureCode);
+        events.paymentFailed(op.getOrderId(), op.getOrderNumber(), op.getBuyerCompanyId(), invoiceId, op.getId(),
+                failureCode);
     }
 
     /** Expiry job: open sessions past {@code expires_at} (30 min) → CANCELLED + PaymentFailed{EXPIRED}. */

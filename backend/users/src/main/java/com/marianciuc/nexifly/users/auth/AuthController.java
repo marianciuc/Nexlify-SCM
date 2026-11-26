@@ -41,7 +41,9 @@ public class AuthController {
     public record LoginRequest(@NotBlank String email, @NotBlank String password) {
     }
 
-    public record ExchangeCodeRequest(@NotBlank String code, @NotBlank String redirectUri) {
+    /** {@code codeVerifier} is the PKCE (RFC 7636) verifier; required when the authorization request carried a challenge. */
+    public record ExchangeCodeRequest(@NotBlank String code, @NotBlank String redirectUri,
+                                      @Size(min = 43, max = 128) String codeVerifier) {
     }
 
     public record RefreshRequest(@JsonProperty("refresh_token") @JsonAlias("refreshToken") @NotBlank String refreshToken) {
@@ -59,7 +61,7 @@ public class AuthController {
     @PostMapping("/exchange-code")
     public TokenResponse exchangeCode(@Valid @RequestBody ExchangeCodeRequest body,
                                       @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String ua) {
-        return auth.exchangeCode(body.code(), body.redirectUri(), ua);
+        return auth.exchangeCode(body.code(), body.redirectUri(), body.codeVerifier(), ua);
     }
 
     @PostMapping("/refresh")

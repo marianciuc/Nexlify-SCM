@@ -1,6 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { OAUTH_STATE_KEY, consumeOAuthState, withOAuthState } from './oidc-state';
+import {
+  OAUTH_STATE_KEY,
+  PKCE_VERIFIER_KEY,
+  consumeOAuthState,
+  consumePkceVerifier,
+  createPkcePair,
+  withOAuthState,
+  withPkce,
+} from './oidc-state';
 
 describe('OIDC state (SCR-004, fail closed)', () => {
   beforeEach(() => window.sessionStorage.clear());
@@ -26,5 +34,26 @@ describe('OIDC state (SCR-004, fail closed)', () => {
     expect(consumeOAuthState(null)).toBe(false);
     withOAuthState('http://kc/auth');
     expect(consumeOAuthState('other')).toBe(false);
+  });
+
+  it('PKCE: 43-char base64url verifier and S256 challenge (RFC 7636 appendix B vector)', async () => {
+    const { verifier, challenge } = await createPkcePair();
+    expect(verifier).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(challenge).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'));
+    const b64 = btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    expect(b64).toBe('E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM');
+  });
+
+  it('PKCE: adds code_challenge (S256) and keeps the verifier for exactly one callback', async () => {
+    const url = new URL(await withPkce('http://kc/auth?client_id=c'));
+    expect(url.searchParams.get('code_challenge_method')).toBe('S256');
+    const verifier = window.sessionStorage.getItem(PKCE_VERIFIER_KEY);
+    expect(verifier).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier!));
+    const expected = btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    expect(url.searchParams.get('code_challenge')).toBe(expected);
+    expect(consumePkceVerifier()).toBe(verifier);
+    expect(consumePkceVerifier()).toBeNull();
   });
 });

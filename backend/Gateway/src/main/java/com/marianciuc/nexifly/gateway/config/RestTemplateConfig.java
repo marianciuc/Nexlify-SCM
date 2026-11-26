@@ -3,6 +3,7 @@ package com.marianciuc.nexifly.gateway.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestTemplate;
 
 /**
@@ -15,11 +16,17 @@ public class RestTemplateConfig {
    * Creates a RestTemplate bean for synchronous HTTP calls. Used primarily for fetching OpenAPI
    * documentation from services.
    *
+   * <p>Bounded connect/read timeouts: without them a downstream that accepts the connection but
+   * never answers blocks {@code /v3/api-docs/aggregated} indefinitely (F-45).
+   *
    * @return RestTemplate instance
    */
   @Bean
-  public RestTemplate restTemplate() {
-    return new RestTemplate();
+  public RestTemplate restTemplate(OpenApiAggregationProperties properties) {
+    SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+    factory.setConnectTimeout(properties.getConnectTimeout());
+    factory.setReadTimeout(properties.getReadTimeout());
+    return new RestTemplate(factory);
   }
 
   /**

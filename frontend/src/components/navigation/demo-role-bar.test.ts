@@ -1,5 +1,6 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { setFixturesOverride } from '@/api/fixtures-mode';
 import { ROLES, canOpenPath, toAccessSubject } from '@/lib/access';
 import useAuthStore from '@/service/auth/auth-store';
 import useEnvironmentStore from '@/service/env/environment-store';
@@ -13,9 +14,19 @@ function nipValid(nip: string): boolean {
 }
 
 describe('DemoRoleBar personas', () => {
+  const originalFetch = global.fetch;
+
   beforeEach(() => {
     localStorage.clear();
-    useAuthStore.getState().logout();
+    sessionStorage.clear();
+    useAuthStore.getState().clearAuth();
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    vi.restoreAllMocks();
+    setFixturesOverride(null);
+    useAuthStore.getState().clearAuth();
   });
 
   it('defines one persona per role set with canonical roles only', () => {
@@ -40,14 +51,47 @@ describe('DemoRoleBar personas', () => {
     }
   });
 
-  it('switching persona updates the signed-in user and tenant', () => {
+  it('fixture mode: switching persona starts a token-less session and sets the tenant', async () => {
+    setFixturesOverride(true);
     const buyer = DEMO_ROLES[0]!;
-    applyDemoPersona(buyer);
+    await applyDemoPersona(buyer);
 
     expect(useEnvironmentStore.getState().currentTenant.name).toBe('Hurtownia Bracia Nowak Sp. j.');
-    const user = useAuthStore.getState().userData;
-    expect(user?.roles).toEqual(['PURCHASER']);
-    expect(user?.companyCapabilities).toEqual(['BUY']);
-    expect(useAuthStore.getState().isAuthenticated).toBe(true);
+    const state = useAuthStore.getState();
+    expect(state.userData?.roles).toEqual(['PURCHASER']);
+    expect(state.userData?.companyCapabilities).toEqual(['BUY']);
+    expect(state.isAuthenticated).toBe(true);
+    expect(state.accessToken).toBeNull();
+    expect(Object.keys(localStorage).filter((key) => /token|user_data/i.test(key))).toEqual([]);
+  });
+
+  it('live mode: switching persona performs a real login with the seeded demo account', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          access_token: 'opq_acc_live',
+          refresh_token: 'opq_ref_live',
+          expires_in: 900,
+          token_type: 'Bearer',
+          user: { id: '10000000-0000-0000-0000-000000000012', email: 'purchaser@baltyk.pl', roles: ['PURCHASER'] },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+    global.fetch = fetchMock;
+
+    await applyDemoPersona(DEMO_ROLES[0]!);
+
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toContain('/api/v1/auth/login');
+    expect(JSON.parse(init.body)).toEqual({ email: 'purchaser@baltyk.pl', password: 'Demo1234!' });
+    expect(useAuthStore.getState().accessToken).toBe('opq_acc_live');
+    expect(JSON.stringify(localStorage)).not.toMatch(/opq_|opq_demo_token/);
+  });
+
+  it('live mode: a rejected demo login leaves the user signed out', async () => {
+    global.fetch = vi.fn().mockResolvedValue(new Response('{"code":"INVALID_CREDENTIALS"}', { status: 401 }));
+    await expect(applyDemoPersona(DEMO_ROLES[2]!)).rejects.toMatchObject({ status: 401 });
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
   });
 });

@@ -95,8 +95,8 @@ for (const { path, role } of routes) {
     page.on('pageerror', (error) => pageErrors.push(error.message));
     if (role) {
       await page.addInitScript((persona) => {
-        localStorage.setItem('access_token', 'e2e-local-token');
-        localStorage.setItem('user_data', JSON.stringify({
+        // Fixture-mode session (no token): auth-store restores it from sessionStorage.
+        sessionStorage.setItem('nexlify_fixture_user', JSON.stringify({
           id: 'e2e-user', email: 'e2e@example.test', firstName: 'Test', lastName: 'User', companyId: 'e2e-company', ...persona,
         }));
       }, PERSONAS[role]);
@@ -119,8 +119,8 @@ test('workspace routes redirect unauthenticated visitors to login', async ({ pag
 
 test('a buyer cannot enter the admin workspace', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('access_token', 'e2e-local-token');
-    localStorage.setItem('user_data', JSON.stringify({
+    // Fixture-mode session (no token): auth-store restores it from sessionStorage.
+    sessionStorage.setItem('nexlify_fixture_user', JSON.stringify({
       id: 'buyer', email: 'buyer@example.test', firstName: 'Buyer', lastName: 'Test',
       roles: ['PURCHASER'], companyCapabilities: ['BUY'],
     }));
@@ -131,8 +131,8 @@ test('a buyer cannot enter the admin workspace', async ({ page }) => {
 
 test('a warehouse operator is sent from a seller-only screen to the warehouse landing', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('access_token', 'e2e-local-token');
-    localStorage.setItem('user_data', JSON.stringify({
+    // Fixture-mode session (no token): auth-store restores it from sessionStorage.
+    sessionStorage.setItem('nexlify_fixture_user', JSON.stringify({
       id: 'wop', email: 'wop@example.test', firstName: 'Marta', lastName: 'Test',
       roles: ['WAREHOUSE_OPERATOR'], companyCapabilities: ['SELL'],
     }));
@@ -143,8 +143,8 @@ test('a warehouse operator is sent from a seller-only screen to the warehouse la
 
 test('legacy roles no longer open any workspace', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('access_token', 'e2e-local-token');
-    localStorage.setItem('user_data', JSON.stringify({
+    // Fixture-mode session (no token): auth-store restores it from sessionStorage.
+    sessionStorage.setItem('nexlify_fixture_user', JSON.stringify({
       id: 'legacy', email: 'legacy@example.test', firstName: 'Legacy', lastName: 'Admin', roles: ['ADMIN'],
     }));
   });
@@ -159,8 +159,8 @@ test('a forged OIDC state is rejected on the callback (SCR-004 · X1)', async ({
 
 test('a user with one workspace skips the picker (SCR-007 auto-redirect)', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('access_token', 'e2e-local-token');
-    localStorage.setItem('user_data', JSON.stringify({
+    // Fixture-mode session (no token): auth-store restores it from sessionStorage.
+    sessionStorage.setItem('nexlify_fixture_user', JSON.stringify({
       id: 'buyer', email: 'buyer@example.test', firstName: 'Buyer', lastName: 'Test',
       roles: ['PURCHASER'], companyCapabilities: ['BUY'],
     }));
@@ -171,8 +171,8 @@ test('a user with one workspace skips the picker (SCR-007 auto-redirect)', async
 
 test('warehouse screens show the "Magazyn" breadcrumb', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('access_token', 'e2e-local-token');
-    localStorage.setItem('user_data', JSON.stringify({
+    // Fixture-mode session (no token): auth-store restores it from sessionStorage.
+    sessionStorage.setItem('nexlify_fixture_user', JSON.stringify({
       id: 'wop', email: 'wop@example.test', firstName: 'Marta', lastName: 'Test',
       roles: ['WAREHOUSE_OPERATOR'], companyCapabilities: ['BUY', 'SELL'],
     }));

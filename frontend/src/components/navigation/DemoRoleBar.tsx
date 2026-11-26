@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 
+import { fixturesEnabled } from '@/api/fixtures-mode';
 import { toast } from '@/components/overlays/toast';
 import { useLocale } from '@/hooks/useLocale';
 import type { Capability, Role, WorkspaceId } from '@/lib/access';
@@ -40,7 +41,15 @@ export interface DemoRoleConfig {
     targetRoute: string;
     icon: React.ComponentType<{ className?: string }>;
     hotkey: string;
+    /** Seeded backend account used for a real login against the gateway (backend/README.md, profile `local`). */
+    account: string;
 }
+
+/**
+ * Shared password of the seeded demo accounts (backend/README.md, profile `local` only). This module is loaded
+ * only in dev builds (`__root.tsx` lazy-imports it behind `import.meta.env.DEV`), so it never ships to production.
+ */
+const DEMO_ACCOUNT_PASSWORD = 'Demo1234!';
 
 /** Demo companies from the Figma prototype (80-Design: Hurtownia Bracia Nowak, ChemPol S.A.) + the platform operator. */
 export const DEMO_COMPANIES = {
@@ -58,6 +67,7 @@ export const DEMO_COMPANIES = {
 export const DEMO_ROLES: DemoRoleConfig[] = [
     {
         id: 'buyer',
+        account: 'purchaser@baltyk.pl',
         workspace: 'buyer',
         shortLabel: 'Zakupy',
         persona: 'Anna Nowak',
@@ -69,6 +79,7 @@ export const DEMO_ROLES: DemoRoleConfig[] = [
     },
     {
         id: 'owner',
+        account: 'admin@baltyk.pl',
         workspace: 'company',
         shortLabel: 'Firma',
         persona: 'Jan Nowak',
@@ -80,6 +91,7 @@ export const DEMO_ROLES: DemoRoleConfig[] = [
     },
     {
         id: 'seller',
+        account: 'sales@agropol.pl',
         workspace: 'supplier',
         shortLabel: 'Sprzedaż',
         persona: 'Piotr Zieliński',
@@ -91,6 +103,7 @@ export const DEMO_ROLES: DemoRoleConfig[] = [
     },
     {
         id: 'warehouse',
+        account: 'supervisor@agropol.pl',
         workspace: 'warehouse',
         shortLabel: 'Magazyn',
         persona: 'Marta Wójcik',
@@ -102,6 +115,7 @@ export const DEMO_ROLES: DemoRoleConfig[] = [
     },
     {
         id: 'planner',
+        account: 'planner@nexlify.pl',
         workspace: 'logistics',
         shortLabel: 'Logistyka',
         persona: 'Krzysztof Lewandowski',
@@ -113,6 +127,7 @@ export const DEMO_ROLES: DemoRoleConfig[] = [
     },
     {
         id: 'driver',
+        account: 'driver@nexlify.pl',
         workspace: 'driver',
         shortLabel: 'Kierowca',
         persona: 'Tomasz Kamiński',
@@ -124,6 +139,7 @@ export const DEMO_ROLES: DemoRoleConfig[] = [
     },
     {
         id: 'verifier',
+        account: 'verification@nexlify.pl',
         workspace: 'platform',
         shortLabel: 'Weryfikacja',
         persona: 'Ewa Mazur',
@@ -135,6 +151,7 @@ export const DEMO_ROLES: DemoRoleConfig[] = [
     },
     {
         id: 'catalog',
+        account: 'catalog@nexlify.pl',
         workspace: 'platform',
         shortLabel: 'Katalog',
         persona: 'Michał Dąbrowski',
@@ -146,6 +163,7 @@ export const DEMO_ROLES: DemoRoleConfig[] = [
     },
     {
         id: 'finance',
+        account: 'finance@nexlify.pl',
         workspace: 'platform',
         shortLabel: 'Finanse',
         persona: 'Katarzyna Wiśniewska',
@@ -157,8 +175,17 @@ export const DEMO_ROLES: DemoRoleConfig[] = [
     },
 ];
 
-/** Sign in as a demo persona (dev/demo entry point; no backend call). */
-export function applyDemoPersona(role: DemoRoleConfig): void {
+/**
+ * Sign in as a demo persona (dev builds only).
+ * - Fixture mode (`VITE_FIXTURES=true`, offline demo / unit tests): an in-memory fixture session without any token.
+ * - Live mode: a real `POST /api/v1/auth/login` with the persona's seeded account; tokens come from the gateway.
+ */
+export async function applyDemoPersona(role: DemoRoleConfig): Promise<void> {
+    if (!fixturesEnabled()) {
+        await useAuthStore.getState().login({ email: role.account, password: DEMO_ACCOUNT_PASSWORD });
+        return;
+    }
+
     useEnvironmentStore.getState().setTenant({
         id: role.company.id,
         name: role.company.name,
@@ -169,45 +196,50 @@ export function applyDemoPersona(role: DemoRoleConfig): void {
     });
 
     const [firstName = 'Demo', ...rest] = role.persona.split(' ');
-    const userData = {
+    useAuthStore.getState().startFixtureSession({
         id: `usr-${role.id}`,
-        email: `${role.id}@demo.nexlify.pl`,
+        email: role.account,
         firstName,
         lastName: rest.join(' ') || 'User',
         companyName: role.company.name,
         companyId: role.company.id,
         roles: [...role.roles],
         companyCapabilities: [...role.company.capabilities],
-    };
-    useAuthStore.setState({ userData, isAuthenticated: true, accessToken: `opq_demo_token_${role.id}` });
-    // Persist like a real session so a reload keeps the persona (auth-store init reads these keys).
-    try {
-        localStorage.setItem('access_token', `opq_demo_token_${role.id}`);
-        localStorage.setItem('user_data', JSON.stringify(userData));
-    } catch {
-        // Storage unavailable (private mode): the in-memory session still works.
-    }
+    });
 }
 
 export const DemoRoleBar: React.FC = () => {
     const { t } = useLocale();
     const navigate = useNavigate();
-    const currentUserId = useAuthStore((state) => state.userData?.id);
+    const currentUser = useAuthStore((state) => state.userData);
     const [isMinimized, setIsMinimized] = useState(false);
 
     const isDemoEnabled =
+        import.meta.env.DEV &&
         typeof window !== 'undefined' &&
         (import.meta.env.VITE_DEMO_MODE === 'true' ||
             window.localStorage.getItem('nexlify_demo_mode') === 'true');
 
-    const activeRole = DEMO_ROLES.find((r) => `usr-${r.id}` === currentUserId) ?? DEMO_ROLES[0]!;
+    const activeRole =
+        DEMO_ROLES.find((r) => `usr-${r.id}` === currentUser?.id || r.account === currentUser?.email?.toLowerCase()) ??
+        DEMO_ROLES[0]!;
 
     const handleSwitchRole = (role: DemoRoleConfig) => {
-        applyDemoPersona(role);
-        navigate({ to: role.targetRoute });
-        toast.success(t('common.success'), {
-            description: `${role.persona} • ${role.company.name} (NIP: ${role.company.nip})`,
-        });
+        void applyDemoPersona(role).then(
+            () => {
+                const user = useAuthStore.getState().userData;
+                navigate({ to: role.targetRoute });
+                toast.success(t('common.success'), {
+                    description: `${user?.firstName ?? ''} ${user?.lastName ?? ''} • ${user?.companyName ?? role.account}`,
+                });
+            },
+            (error: unknown) => {
+                // Dev-only tool: the message stays in code like the persona labels.
+                toast.error(`Demo login failed: ${role.account}`, {
+                    description: error instanceof Error ? error.message : String(error),
+                });
+            },
+        );
     };
 
     useEffect(() => {

@@ -538,8 +538,18 @@
         "outOfStock": {
           "title": "Anulowane — brak towaru",
           "description": "Sprzedawca nie miał towaru. Pieniądze wrócą w 3–5 dni."
+        },
+        "draft": {
+          "title": "Import z ERP czeka na Twoją weryfikację",
+          "description": "Sprawdź pozycje i ceny. Po złożeniu przeliczymy ceny według aktualnego cennika i zarezerwujemy towar.",
+          "flags": {
+            "PRICE_MISMATCH": "Ceny z ERP różnią się od cennika o ponad 0,5 %.",
+            "REVIEW": "ERP oznaczył zamówienie do ręcznej weryfikacji."
+          }
         }
-      }
+      },
+      "submitDraft": "Złóż zamówienie",
+      "submitted": "Zamówienie złożone"
     },
     "cancelDialog": {
       "title": "Anulować zamówienie?",

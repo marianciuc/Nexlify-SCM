@@ -1,8 +1,22 @@
+/**
+ * Session state for the SPA (frontend note 14 §3, finding F-22 / BL-17).
+ *
+ * Token storage:
+ * - the opaque access token (`opq_acc_…`) lives in memory only (this store), never in Web Storage;
+ * - the opaque refresh token (`opq_ref_…`) lives in sessionStorage: it survives F5 in the same tab but not closing
+ *   the tab, and is never in localStorage. The gateway has no HttpOnly-cookie refresh flow, so this is the safest
+ *   option that still restores the session on reload;
+ * - the user profile is not persisted: on reload `init()` rotates the refresh token and takes the user from the
+ *   refresh response.
+ *
+ * Refresh tokens rotate server-side (GETDEL in the users service), so every refresh goes through one in-flight
+ * promise per tab, and the access token is refreshed shortly before it expires.
+ */
 import {decodeJwt} from 'jose';
 import {create} from 'zustand';
 
 import {fixturesEnabled} from '@/api/fixtures-mode';
-import {withOAuthState} from '@/components/auth/oidc-state';
+import {pkceEnabled, withOAuthState, withPkce} from '@/components/auth/oidc-state';
 import {SecurityScope, type SchemaCredentialsRequest, type SchemaTokenPair} from '@/types/api';
 
 interface JWTPayload {
@@ -40,8 +54,8 @@ interface AuthState {
     isTokenRefreshing: Promise<boolean> | null;
 
     login: (credentials: SchemaCredentialsRequest) => Promise<void>;
-    loginWithCode: (code: string, redirectUri: string) => Promise<void>;
-    getKeycloakLoginUrl: () => string;
+    loginWithCode: (code: string, redirectUri: string, codeVerifier?: string | null) => Promise<void>;
+    getKeycloakLoginUrl: () => Promise<string>;
     logout: () => void;
     refreshToken: () => Promise<boolean>;
     hasPermissions: (scopes: SecurityScope[]) => boolean;
@@ -49,349 +63,341 @@ interface AuthState {
     clearAuth: () => void;
     updateAuth: (response: SchemaTokenPair & { user?: any }) => void;
     parseToken: (token: string) => JWTPayload | null;
+    /** Fixture mode only (offline demo, tests): a signed-in user without any token. */
+    startFixtureSession: (user: User) => void;
     init: () => Promise<void>;
 }
 
-const STORAGE_REFRESH_TOKEN_KEY = 'refresh_token';
-const STORAGE_ACCESS_TOKEN_KEY = 'access_token';
-const STORAGE_USER_DATA_KEY = 'user_data';
+/** sessionStorage key of the opaque refresh token (per tab, cleared when the tab closes). */
+export const SESSION_REFRESH_TOKEN_KEY = 'nexlify_refresh_token';
+/** sessionStorage key of the fixture-mode demo user (no token; only read while fixtures are on). */
+export const SESSION_FIXTURE_USER_KEY = 'nexlify_fixture_user';
+/**
+ * Set by an explicit logout: the next Keycloak sign-in uses `prompt=login`, so a still-active Keycloak SSO session
+ * cannot sign the user straight back in without credentials (the users service does not end the Keycloak session).
+ */
+export const SESSION_FORCE_LOGIN_KEY = 'nexlify_force_login';
+/** Keys written by older builds to localStorage; removed on start so no token stays behind. */
+const LEGACY_LOCAL_KEYS = ['access_token', 'refresh_token', 'user_data'];
+/** Refresh this long before the access token expires (note 14 §3: "за 30 с до истечения"). */
+const REFRESH_AHEAD_MS = 30_000;
 
 const DEFAULT_SCOPES = [
     SecurityScope.MOD_001_001,
     SecurityScope.MOD_001_002,
 ];
 
-const useAuthStore = create<AuthState>((set, get) => ({
-    userData: null,
-    isAuthenticated: false,
-    isLoading: false,
-    accessToken: null,
-    accessTokenExpirationDate: null,
-    userScope: [],
-    isTokenRefreshing: null,
+function session(): Storage | null {
+    try {
+        return typeof window !== 'undefined' ? window.sessionStorage : null;
+    } catch {
+        return null;
+    }
+}
 
-    parseToken: (token: string): JWTPayload | null => {
-        // Check if token is a standard JWT (3 dot-separated parts)
-        if (token && token.split('.').length === 3) {
-            try {
-                const payload = decodeJwt(token) as JWTPayload;
-                const expirationDate = new Date(payload.exp * 1000);
-                const roles = payload.realm_access?.roles || [];
-                const scopes = roles.filter((scope): scope is SecurityScope =>
-                    Object.values(SecurityScope).includes(scope as SecurityScope)
-                ) as SecurityScope[];
+function readSession(key: string): string | null {
+    try {
+        return session()?.getItem(key) ?? null;
+    } catch {
+        return null;
+    }
+}
 
-                set({
-                    accessTokenExpirationDate: expirationDate,
-                    userScope: scopes.length > 0 ? scopes : DEFAULT_SCOPES,
-                });
+function writeSession(key: string, value: string | null): void {
+    try {
+        if (value === null) session()?.removeItem(key);
+        else session()?.setItem(key, value);
+    } catch {
+        // Storage unavailable (private mode / quota): the in-memory session still works until reload.
+    }
+}
 
-                return payload;
-            } catch {
-                // If decoding fails, fall through to opaque handling
+function removeLegacyTokens(): void {
+    try {
+        if (typeof window === 'undefined') return;
+        LEGACY_LOCAL_KEYS.forEach((key) => window.localStorage.removeItem(key));
+    } catch {
+        // Storage unavailable: nothing to clean.
+    }
+}
+
+let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+
+function cancelScheduledRefresh(): void {
+    if (refreshTimer !== undefined) clearTimeout(refreshTimer);
+    refreshTimer = undefined;
+}
+
+/** Status of an auth endpoint failure (0 = network / gateway unreachable). */
+function failureStatus(error: unknown): number {
+    const status = (error as { status?: unknown } | null)?.status;
+    return typeof status === 'number' ? status : 0;
+}
+
+const useAuthStore = create<AuthState>((set, get) => {
+    const scheduleRefresh = (expiresAt: Date | null) => {
+        cancelScheduledRefresh();
+        if (!expiresAt || typeof window === 'undefined') return;
+        const delay = Math.max(expiresAt.getTime() - Date.now() - REFRESH_AHEAD_MS, 5_000);
+        refreshTimer = setTimeout(() => {
+            refreshTimer = undefined;
+            void get().refreshToken();
+        }, delay);
+    };
+
+    return {
+        userData: null,
+        isAuthenticated: false,
+        isLoading: false,
+        accessToken: null,
+        accessTokenExpirationDate: null,
+        userScope: [],
+        isTokenRefreshing: null,
+
+        parseToken: (token: string): JWTPayload | null => {
+            // Standard JWT (3 dot-separated parts): claims carry expiry and roles.
+            if (token && token.split('.').length === 3) {
+                try {
+                    const payload = decodeJwt(token) as JWTPayload;
+                    const roles = payload.realm_access?.roles || [];
+                    const scopes = roles.filter((scope): scope is SecurityScope =>
+                        Object.values(SecurityScope).includes(scope as SecurityScope)
+                    );
+                    set({
+                        accessTokenExpirationDate: new Date(payload.exp * 1000),
+                        userScope: scopes.length > 0 ? scopes : DEFAULT_SCOPES,
+                    });
+                    return payload;
+                } catch {
+                    // Not a JWT after all: treat as opaque.
+                }
             }
-        }
+            // Opaque token (Phantom Token pattern): no claims on the client; identity comes from the server's `user`.
+            return null;
+        },
 
-        // Opaque Token Handling (opq_acc_... or reference token)
-        if (token) {
-            const expirationDate = new Date(Date.now() + 3600 * 1000);
+        clearAuth: () => {
+            cancelScheduledRefresh();
+            writeSession(SESSION_REFRESH_TOKEN_KEY, null);
+            writeSession(SESSION_FIXTURE_USER_KEY, null);
+            removeLegacyTokens();
             set({
-                accessTokenExpirationDate: expirationDate,
+                userData: null,
+                isAuthenticated: false,
+                accessToken: null,
+                accessTokenExpirationDate: null,
+                userScope: [],
+                isLoading: false,
+                isTokenRefreshing: null,
+            });
+        },
+
+        updateAuth: (response: SchemaTokenPair & { user?: any }) => {
+            const payload = get().parseToken(response.access_token);
+
+            let userData: User;
+            if (response.user) {
+                userData = {
+                    id: response.user.id || '',
+                    email: response.user.email || '',
+                    firstName: response.user.firstName || '',
+                    lastName: response.user.lastName || '',
+                    companyName: response.user.companyName,
+                    companyId: response.user.companyId,
+                    roles: response.user.roles || [],
+                    companyCapabilities: response.user.companyCapabilities ?? response.user.companyCaps,
+                    securityScopes: response.user.securityScopes || ['MOD_001_001', 'MOD_001_002'],
+                };
+            } else if (payload) {
+                userData = {
+                    id: payload.sub,
+                    email: payload.email,
+                    firstName: payload.given_name || '',
+                    lastName: payload.family_name || '',
+                    roles: payload.realm_access?.roles || [],
+                    securityScopes: DEFAULT_SCOPES,
+                };
+            } else {
+                // No user data and no parsable token: an account without roles (guards send it to "/").
+                userData = {id: 'usr-unknown', email: '', firstName: '', lastName: '', roles: [], securityScopes: DEFAULT_SCOPES};
+            }
+
+            // Opaque tokens carry no exp claim: the server's expires_in (seconds) is authoritative.
+            const expiresIn = Number(response.expires_in);
+            const isJwt = response.access_token.split('.').length === 3;
+            const expiresAt = !isJwt && Number.isFinite(expiresIn) && expiresIn > 0
+                ? new Date(Date.now() + expiresIn * 1000)
+                : get().accessTokenExpirationDate;
+
+            set({
+                userData,
+                accessToken: response.access_token,
+                accessTokenExpirationDate: expiresAt,
+                isAuthenticated: true,
                 userScope: DEFAULT_SCOPES,
             });
 
-            return {
-                sub: 'opaque-user-id',
-                email: 'user@nexlify.com',
-                given_name: 'Authorized',
-                family_name: 'User',
-                // Opaque token carries no claims: roles come only from /auth/me, never defaulted here.
-                realm_access: { roles: [] },
-                exp: Math.floor(expirationDate.getTime() / 1000),
-                iat: Math.floor(Date.now() / 1000),
-            };
-        }
+            // Refresh tokens rotate: always keep the newest one (or drop a stale one when none was issued).
+            writeSession(SESSION_REFRESH_TOKEN_KEY, response.refresh_token || null);
+            writeSession(SESSION_FORCE_LOGIN_KEY, null);
+            scheduleRefresh(expiresAt);
+        },
 
-        return null;
-    },
-
-    clearAuth: () => {
-        localStorage.removeItem(STORAGE_REFRESH_TOKEN_KEY);
-        localStorage.removeItem(STORAGE_ACCESS_TOKEN_KEY);
-        localStorage.removeItem(STORAGE_USER_DATA_KEY);
-        set({
-            userData: null,
-            isAuthenticated: false,
-            accessToken: null,
-            accessTokenExpirationDate: null,
-            userScope: [],
-            isLoading: false,
-            isTokenRefreshing: null,
-        });
-    },
-
-    updateAuth: (response: SchemaTokenPair & { user?: any }) => {
-        const {parseToken} = get();
-        const payload = parseToken(response.access_token);
-
-        // If user object was returned directly by server (Opaque Token pattern)
-        let userData: User;
-        if (response.user) {
-            userData = {
-                id: response.user.id || 'usr-' + Math.random().toString(36).substring(7),
-                email: response.user.email || '',
-                firstName: response.user.firstName || '',
-                lastName: response.user.lastName || '',
-                companyName: response.user.companyName,
-                companyId: response.user.companyId,
-                roles: response.user.roles || [],
-                companyCapabilities: response.user.companyCapabilities ?? response.user.companyCaps,
-                securityScopes: response.user.securityScopes || ['MOD_001_001', 'MOD_001_002'],
-            };
-        } else if (payload) {
-            userData = {
-                id: payload.sub,
-                email: payload.email,
-                firstName: payload.given_name || '',
-                lastName: payload.family_name || '',
-                roles: payload.realm_access?.roles || [],
-                securityScopes: DEFAULT_SCOPES,
-            };
-        } else {
-            // No user data and no parsable token: an account without roles (guards send it to "/").
-            userData = {
-                id: 'usr-unknown',
-                email: '',
-                firstName: '',
-                lastName: '',
-                roles: [],
-                securityScopes: DEFAULT_SCOPES,
-            };
-        }
-
-        // Opaque tokens carry no exp claim: the server's expires_in (seconds) is authoritative.
-        const expiresIn = Number(response.expires_in);
-        set({
-            userData,
-            accessToken: response.access_token,
-            isAuthenticated: true,
-            userScope: DEFAULT_SCOPES,
-            ...(Number.isFinite(expiresIn) && expiresIn > 0 && response.access_token.split('.').length !== 3
-                ? {accessTokenExpirationDate: new Date(Date.now() + expiresIn * 1000)}
-                : {}),
-        });
-
-        localStorage.setItem(STORAGE_ACCESS_TOKEN_KEY, response.access_token);
-        if (response.refresh_token) {
-            localStorage.setItem(STORAGE_REFRESH_TOKEN_KEY, response.refresh_token);
-        }
-        localStorage.setItem(STORAGE_USER_DATA_KEY, JSON.stringify(userData));
-    },
-
-    login: async (credentials: SchemaCredentialsRequest) => {
-        set({isLoading: true});
-
-        try {
-            const {default: apiClient} = await import('@/service/api/apiClient');
-            const response = await apiClient.POST('/api/v1/auth/login', {
-                body: credentials,
+        startFixtureSession: (user: User) => {
+            if (!fixturesEnabled()) throw new Error('Fixture sessions are only available in fixture mode');
+            cancelScheduledRefresh();
+            writeSession(SESSION_REFRESH_TOKEN_KEY, null);
+            writeSession(SESSION_FIXTURE_USER_KEY, JSON.stringify(user));
+            set({
+                userData: user,
+                isAuthenticated: true,
+                accessToken: null,
+                accessTokenExpirationDate: null,
+                userScope: DEFAULT_SCOPES,
+                isLoading: false,
             });
+        },
 
-            if (response.data && !(response as any).error) {
-                get().updateAuth(response.data as any);
-                return;
-            }
-            throw new Error((response as any).error ? JSON.stringify((response as any).error) : 'Login failed');
-        } catch (error) {
-            // Standalone demo fallback — fixture mode only. Against the real gateway fabricated tokens are
-            // rejected (401), so a failed login must surface as an error.
-            if (!fixturesEnabled()) {
+        login: async (credentials: SchemaCredentialsRequest) => {
+            set({isLoading: true});
+            try {
+                const {http} = await import('@/api/http');
+                const response = await http<SchemaTokenPair & { user?: unknown }>('/api/v1/auth/login', {
+                    method: 'POST',
+                    body: credentials,
+                    auth: false,
+                });
+                get().updateAuth(response);
+            } catch (error) {
+                // No client-side fallback: a failed login is an error, never a fabricated session.
                 get().clearAuth();
                 throw error;
+            } finally {
+                set({isLoading: false});
             }
-            const email = (credentials.email || '').toLowerCase().trim();
-            const password = credentials.password || '';
+        },
 
-            if (email.includes('admin') || email.includes('manager') || email.includes('supplier') || password === 'admin' || password === 'admin123') {
-                const isManager = email.includes('manager');
-                const isSupplier = email.includes('supplier');
+        getKeycloakLoginUrl: async () => {
+            const keycloakBase = (import.meta.env.VITE_KEYCLOAK_URL as string | undefined) ?? 'http://localhost:9090';
+            const clientId = (import.meta.env.VITE_KEYCLOAK_CLIENT as string | undefined) ?? 'application-client';
+            const realm = 'nexlify';
+            const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
+            const url = new URL(`${keycloakBase.replace(/\/$/, '')}/realms/${realm}/protocol/openid-connect/auth`);
+            url.searchParams.set('client_id', clientId);
+            url.searchParams.set('redirect_uri', `${origin}/auth/callback`);
+            url.searchParams.set('response_type', 'code');
+            url.searchParams.set('scope', 'openid profile email');
+            if (readSession(SESSION_FORCE_LOGIN_KEY)) url.searchParams.set('prompt', 'login');
+            if (typeof window === 'undefined') return url.toString();
+            // Random OIDC `state` for the fail-closed check on /auth/callback (SCR-004), plus PKCE S256 when enabled.
+            const withState = withOAuthState(url.toString());
+            return pkceEnabled() ? withPkce(withState) : withState;
+        },
 
-                const demoToken = 'opq_acc_demo_' + Math.random().toString(36).substring(2, 12);
-                const demoRefreshToken = 'opq_ref_demo_' + Math.random().toString(36).substring(2, 12);
-
-                const demoUser: User = {
-                    id: 'usr-demo-' + (isManager ? 'manager' : isSupplier ? 'supplier' : 'admin'),
-                    email: credentials.email || 'admin@nexlify.com',
-                    firstName: isManager ? 'Warehouse' : isSupplier ? 'Apex' : 'System',
-                    lastName: isManager ? 'Manager' : isSupplier ? 'Supplier' : 'Administrator',
-                    companyName: isManager ? 'Baltic Freight S.A.' : isSupplier ? 'Silesia Distribution Center' : 'Nexlify Logistics Polska Sp. z o.o.',
-                    roles: isManager ? ['WAREHOUSE_OPERATOR'] : isSupplier ? ['SALES_MANAGER'] : ['PLATFORM_ADMIN'],
-                    companyCapabilities: isManager || isSupplier ? ['BUY', 'SELL'] : ['PLATFORM', 'CARRY'],
-                    securityScopes: DEFAULT_SCOPES,
-                };
-
-                get().updateAuth({
-                    access_token: demoToken,
-                    refresh_token: demoRefreshToken,
-                    expires_in: 3600,
-                    user: demoUser,
-                } as any);
-                return;
+        loginWithCode: async (code: string, redirectUri: string, codeVerifier?: string | null) => {
+            set({isLoading: true});
+            try {
+                const {http} = await import('@/api/http');
+                const response = await http<SchemaTokenPair & { user?: unknown }>('/api/v1/auth/exchange-code', {
+                    method: 'POST',
+                    body: codeVerifier ? {code, redirectUri, codeVerifier} : {code, redirectUri},
+                    auth: false,
+                });
+                get().updateAuth(response);
+            } catch (error) {
+                get().clearAuth();
+                throw error;
+            } finally {
+                set({isLoading: false});
             }
+        },
 
-            get().clearAuth();
-            throw error;
-        } finally {
-            set({isLoading: false});
-        }
-    },
-
-    getKeycloakLoginUrl: () => {
-        const keycloakBase = 'http://localhost:9090';
-        const realm = 'nexlify';
-        const clientId = 'application-client';
-        const redirectUri = typeof window !== 'undefined'
-            ? encodeURIComponent(window.location.origin + '/auth/callback')
-            : encodeURIComponent('http://localhost:3000/auth/callback');
-        const authorizeUrl = `${keycloakBase}/realms/${realm}/protocol/openid-connect/auth?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=openid%20profile%20email`;
-        // Random OIDC `state`, stored for the fail-closed check on /auth/callback (SCR-004).
-        return typeof window !== 'undefined' ? withOAuthState(authorizeUrl) : authorizeUrl;
-    },
-
-    loginWithCode: async (code: string, redirectUri: string) => {
-        set({isLoading: true});
-        try {
-            const {default: apiClient} = await import('@/service/api/apiClient');
-            const response = await apiClient.POST('/api/v1/auth/exchange-code' as any, {
-                body: {
-                    code,
-                    redirectUri,
-                },
-            });
-
-            if (response.data && !(response as any).error) {
-                get().updateAuth(response.data as any);
-                return;
-            }
-            throw new Error((response as any).error ? JSON.stringify((response as any).error) : 'Failed to exchange authorization code');
-        } catch (error) {
-            get().clearAuth();
-            throw error;
-        } finally {
-            set({isLoading: false});
-        }
-    },
-
-    logout: () => {
-        const token = get().accessToken;
-        if (token) {
-            // clearAuth() runs before the lazy import resolves, so the token is passed explicitly — otherwise the
-            // request leaves without Authorization and the server cannot revoke the session.
-            import('@/service/api/apiClient').then(({default: apiClient}) => {
-                (apiClient as any)
-                    .GET('/api/v1/auth/logout', {headers: {Authorization: `Bearer ${token}`}})
+        logout: () => {
+            const token = get().accessToken;
+            if (token) {
+                // clearAuth() runs before the lazy import resolves, so the token is passed explicitly: the server
+                // revokes the session (access + refresh) by the access token.
+                import('@/api/http')
+                    .then(({http}) => http('/api/v1/auth/logout', {
+                        method: 'POST',
+                        auth: false,
+                        headers: {Authorization: `Bearer ${token}`},
+                    }))
                     .catch(() => {});
-            }).catch(() => {});
-        }
-        get().clearAuth();
-    },
+            }
+            get().clearAuth();
+            writeSession(SESSION_FORCE_LOGIN_KEY, '1');
+        },
 
-    refreshToken: async (): Promise<boolean> => {
-        const {isTokenRefreshing} = get();
-        set({isLoading: true});
+        refreshToken: async (): Promise<boolean> => {
+            const inFlight = get().isTokenRefreshing;
+            if (inFlight) return inFlight;
 
-        if (isTokenRefreshing) return isTokenRefreshing;
+            const refreshToken = readSession(SESSION_REFRESH_TOKEN_KEY);
+            if (!refreshToken) return false;
 
-        const refreshPromise = new Promise<boolean>(resolve => {
-            (async () => {
-                const refreshToken = localStorage.getItem(STORAGE_REFRESH_TOKEN_KEY);
-                if (!refreshToken) {
-                    set({isLoading: false});
-                    resolve(false);
-                    return;
-                }
-
+            const refreshPromise = (async (): Promise<boolean> => {
+                set({isLoading: true});
                 try {
-                    const {default: apiClient} = await import('@/service/api/apiClient');
-                    const response = await apiClient.POST('/api/v1/auth/refresh', {
-                        body: {refresh_token: refreshToken} as any,
+                    const {http} = await import('@/api/http');
+                    const response = await http<SchemaTokenPair & { user?: unknown }>('/api/v1/auth/refresh', {
+                        method: 'POST',
+                        body: {refresh_token: refreshToken},
+                        auth: false,
                     });
-
-                    if (response.data && !response.error) {
-                        get().updateAuth(response.data as any);
-                        set({isLoading: false, isTokenRefreshing: null});
-                        resolve(true);
-                        return;
-                    }
-                    throw new Error('Refresh failed');
-                } catch {
-                    // If demo token, simply refresh expiry
-                    if (refreshToken.startsWith('opq_ref_demo_')) {
-                        const savedUser = localStorage.getItem(STORAGE_USER_DATA_KEY);
-                        const user = savedUser ? JSON.parse(savedUser) : undefined;
-                        get().updateAuth({
-                            access_token: 'opq_acc_refreshed_' + Math.random().toString(36).substring(2, 10),
-                            refresh_token: refreshToken,
-                            expires_in: 3600,
-                            user,
-                        } as any);
-                        set({isLoading: false, isTokenRefreshing: null});
-                        resolve(true);
-                        return;
-                    }
-
-                    get().clearAuth();
-                    resolve(false);
+                    get().updateAuth(response);
+                    return true;
+                } catch (error) {
+                    // Rejected (expired, revoked or already rotated): the session is over.
+                    // Network failure: keep the refresh token so a later attempt can still restore the session.
+                    if (failureStatus(error) !== 0) get().clearAuth();
+                    return false;
+                } finally {
+                    set({isLoading: false, isTokenRefreshing: null});
                 }
             })();
-        });
 
-        set({isTokenRefreshing: refreshPromise});
-        return refreshPromise;
-    },
+            set({isTokenRefreshing: refreshPromise});
+            return refreshPromise;
+        },
 
-    hasPermissions: (scopes: SecurityScope[]): boolean => {
-        const {userScope} = get();
-        if (userScope.length === 0) return true; // Default allow for demo
-        return scopes.every(scope => userScope.includes(scope));
-    },
+        hasPermissions: (scopes: SecurityScope[]): boolean => {
+            const {userScope} = get();
+            if (userScope.length === 0) return true;
+            return scopes.every(scope => userScope.includes(scope));
+        },
 
-    addAuthHeader: async (request: Request): Promise<Request> => {
-        const {accessToken} = get();
-        if (!accessToken || request.headers.has('Authorization')) return request;
+        addAuthHeader: async (request: Request): Promise<Request> => {
+            const {accessToken} = get();
+            if (!accessToken || request.headers.has('Authorization')) return request;
+            // Copy the existing headers (spreading a Headers object yields nothing) and add the bearer token.
+            const headers = new Headers(request.headers);
+            headers.set('Authorization', `Bearer ${accessToken}`);
+            return new Request(request, {headers});
+        },
 
-        // Copy the existing headers (spreading a Headers object yields nothing) and add the bearer token.
-        const headers = new Headers(request.headers);
-        headers.set('Authorization', `Bearer ${accessToken}`);
-        return new Request(request, {headers});
-    },
+        init: async () => {
+            removeLegacyTokens();
+            if (get().isAuthenticated) return;
 
-    init: async () => {
-        if (get().isAuthenticated) return;
-
-        const savedAccessToken = localStorage.getItem(STORAGE_ACCESS_TOKEN_KEY);
-        const savedUser = localStorage.getItem(STORAGE_USER_DATA_KEY);
-        const savedRefreshToken = localStorage.getItem(STORAGE_REFRESH_TOKEN_KEY);
-
-        if (savedAccessToken && savedUser) {
-            try {
-                const user = JSON.parse(savedUser);
-                set({
-                    accessToken: savedAccessToken,
-                    userData: user,
-                    isAuthenticated: true,
-                    userScope: DEFAULT_SCOPES,
-                });
-                return;
-            } catch {
-                // Ignore parse error
+            if (fixturesEnabled()) {
+                const saved = readSession(SESSION_FIXTURE_USER_KEY);
+                if (saved) {
+                    try {
+                        get().startFixtureSession(JSON.parse(saved) as User);
+                        return;
+                    } catch {
+                        writeSession(SESSION_FIXTURE_USER_KEY, null);
+                    }
+                }
             }
-        }
 
-        if (savedRefreshToken) {
-            await get().refreshToken();
-        }
-    },
-}));
+            // Reload: the access token is gone with the page; rotate the refresh token to get a new pair + user.
+            if (readSession(SESSION_REFRESH_TOKEN_KEY)) {
+                await get().refreshToken();
+            }
+        },
+    };
+});
 
 export default useAuthStore;

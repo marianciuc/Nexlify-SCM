@@ -3,3 +3,7 @@ nexlify:
   security:
     # dev only: trust X-User-* headers without the gateway HMAC (commons rule)
     allow-insecure-dev: true
+spring:
+  flyway:
+    # dev only: demo notifications for the seeded users (db/seed/R__notification_demo_seed.sql)
+    locations: classpath:db/migration,classpath:db/commons,classpath:db/seed

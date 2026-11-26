@@ -1,0 +1,36 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Base for the k3d demo stand (vault note 19, ADR-018). Secrets are NOT here: every overlay generates
+# `nexlify-secrets` from its git-ignored .env.secrets (see scripts/prepare.sh).
+namespace: nexlify
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: nexlify-scm
+      app.kubernetes.io/managed-by: kustomize
+    includeSelectors: false
+
+resources:
+  - namespace.yaml
+  - infra/postgres
+  - infra/kafka
+  - infra/redis
+  - infra/keycloak
+  - infra/mailpit
+  - apps/gateway
+  - apps/users
+  - apps/orders
+  - apps/inventory
+  - apps/logistic
+  - apps/billing
+  - apps/notification
+  - apps/analytics
+  - apps/rfq
+  - apps/integration
+  - apps/frontend
+  - ingress
+
+configMapGenerator:
+  - name: nexlify-common
+    envs:
+      - config/common.env

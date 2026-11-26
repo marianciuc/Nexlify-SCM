@@ -218,6 +218,7 @@ class OrderSagaIT extends IntegrationTest {
                 "deliveryLocationId", "loc-main", "requiredBy", "2026-12-12",
                 "deliveryPriceNet", money("297.15"),
                 "lines", List.of(Map.of("offerId", FakeOfferCatalog.NPK, "name", "Nawóz NPK", "unit", "worek",
+                        "sku", "AP-NPK-25", "gtin", "5901234000017",
                         "qty", 400, "unitPriceNet", money("17.00"), "vatRate", 23)));
         emit("RfqAwarded", payload);
         emit("RfqAwarded", payload); // redelivery with a new eventId: no second order
@@ -235,6 +236,9 @@ class OrderSagaIT extends IntegrationTest {
         assertThat(row.get("delivery_quote_id")).isNull();
         assertThat(jdbc.queryForObject("SELECT price_source FROM orders.order_lines WHERE order_id=?", String.class, orderId))
                 .isEqualTo("przetarg");
+        // GTIN from the event (master product), never the seller SKU
+        assertThat(jdbc.queryForObject("SELECT gtin FROM orders.order_lines WHERE order_id=?", String.class, orderId))
+                .isEqualTo("5901234000017");
         assertThat(outbox(orderId)).containsExactly("order-events:OrderSubmitted", "inventory-commands:ReserveStock");
         assertThat(jdbc.queryForObject("SELECT payload::text FROM outbox_events WHERE aggregate_id=? AND event_type='OrderSubmitted'",
                 String.class, orderId).replace(" ", "")).contains("\"rfqAwardId\":\"" + awardId + "\"");
@@ -255,6 +259,9 @@ class OrderSagaIT extends IntegrationTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM orders.orders WHERE rfq_id=?", Integer.class, rfqId)).isEqualTo(2);
         assertThat(jdbc.queryForObject("SELECT count(DISTINCT checkout_group_id) FROM orders.orders WHERE rfq_id=?",
                 Integer.class, rfqId)).isEqualTo(1);
+        // no GTIN in the event → the catalog GTIN of the offer's master product
+        assertThat(jdbc.queryForList("SELECT l.gtin FROM orders.order_lines l JOIN orders.orders o ON o.id = l.order_id "
+                + "WHERE o.rfq_id=? ORDER BY l.gtin", String.class, rfqId)).containsExactly("5901234000011", "5901234000035");
         // no agreed delivery price → fresh quote (fallback tariff), quote id stored
         assertThat(jdbc.queryForList("SELECT delivery_quote_id FROM orders.orders WHERE rfq_id=?", String.class, rfqId))
                 .doesNotContainNull();

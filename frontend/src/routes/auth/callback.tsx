@@ -3,7 +3,7 @@ import { CircleAlert, KeyRound, LayoutGrid, ShieldCheck, UserRound } from 'lucid
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { consumeOAuthState } from '@/components/auth/oidc-state';
+import { consumeOAuthState, consumePkceVerifier, pkceEnabled } from '@/components/auth/oidc-state';
 import { postLoginPath } from '@/components/shell/session-helpers';
 import { StatusChecklist, type ChecklistState } from '@/components/shell/StatusChecklist';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -48,19 +48,22 @@ function AuthCallbackPage() {
       const error = params.get('error');
       if (error) {
         consumeOAuthState(null);
+        consumePkceVerifier();
         setFailure({ kind: 'denied', detail: params.get('error_description') ?? error });
         return;
       }
       const code = params.get('code');
       // Fail closed: a missing stored state, a missing returned state or a mismatch all reject the callback.
       const stateOk = consumeOAuthState(params.get('state'));
-      if (!code || !stateOk) {
+      // PKCE: the verifier is single-use; when PKCE is on, a callback without one is rejected as well.
+      const codeVerifier = consumePkceVerifier();
+      if (!code || !stateOk || (pkceEnabled() && !codeVerifier)) {
         setFailure({ kind: 'expired' });
         return;
       }
       setDone(1);
       try {
-        await loginWithCode(code, `${window.location.origin}/auth/callback`);
+        await loginWithCode(code, `${window.location.origin}/auth/callback`, codeVerifier);
       } catch (err) {
         setFailure({ kind: 'failed', detail: err instanceof Error ? err.message : undefined });
         return;

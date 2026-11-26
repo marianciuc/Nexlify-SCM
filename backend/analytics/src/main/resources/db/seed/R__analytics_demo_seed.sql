@@ -11,12 +11,13 @@ DELETE FROM planning_run_facts WHERE planning_run_id::text LIKE 'd0000000-%';
 DELETE FROM rfq_facts WHERE rfq_id::text LIKE 'e0000000-%';
 
 -- ---------------------------------------------------------------------------------------- companies
+-- Canonical demo identity (users seed, backend/README.md): name = users legal_name (= Company* event `name`), NIP.
 INSERT INTO company_dim (company_id, name, nip, capabilities, kyb_risk, registered_at, verified_at, blocked, last_event_at)
 VALUES
-    ('00000000-0000-0000-0000-000000000001', 'Nexlify Platform', '5252812345', 'PLATFORM,CARRY', 'LOW', NOW() - INTERVAL '420 days', NOW() - INTERVAL '420 days', FALSE, NOW()),
-    ('00000000-0000-0000-0000-000000000010', 'Hurtownia Bałtyk', '5833104512', 'BUY', 'LOW', NOW() - INTERVAL '150 days', NOW() - INTERVAL '148 days', FALSE, NOW()),
-    ('00000000-0000-0000-0000-000000000020', 'Agro-Pol', '7151987320', 'SELL', 'LOW', NOW() - INTERVAL '230 days', NOW() - INTERVAL '226 days', FALSE, NOW()),
-    ('00000000-0000-0000-0000-000000000030', 'Mega-Trade', '5272654981', 'BUY,SELL', 'MEDIUM', NOW() - INTERVAL '95 days', NOW() - INTERVAL '40 days', FALSE, NOW())
+    ('00000000-0000-0000-0000-000000000001', 'Nexlify Platform sp. z o.o.', '5252812355', 'PLATFORM,CARRY', 'LOW', NOW() - INTERVAL '420 days', NOW() - INTERVAL '420 days', FALSE, NOW()),
+    ('00000000-0000-0000-0000-000000000010', 'Hurtownia Bałtyk sp. z o.o.', '5833012343', 'BUY', 'LOW', NOW() - INTERVAL '150 days', NOW() - INTERVAL '148 days', FALSE, NOW()),
+    ('00000000-0000-0000-0000-000000000020', 'Agro-Pol S.A.', '7122903451', 'SELL', 'LOW', NOW() - INTERVAL '230 days', NOW() - INTERVAL '226 days', FALSE, NOW()),
+    ('00000000-0000-0000-0000-000000000030', 'Mega-Trade sp. z o.o.', '7781405674', 'BUY,SELL', 'MEDIUM', NOW() - INTERVAL '95 days', NOW() - INTERVAL '40 days', FALSE, NOW())
 ON CONFLICT (company_id) DO UPDATE SET
     name = EXCLUDED.name, nip = EXCLUDED.nip, capabilities = EXCLUDED.capabilities, kyb_risk = EXCLUDED.kyb_risk,
     registered_at = EXCLUDED.registered_at, verified_at = EXCLUDED.verified_at;
@@ -155,3 +156,6 @@ VALUES
     ('00000000-0000-0000-0000-000000000020', NULL, NULL, 89.00, NOW() - INTERVAL '7 days'),
     ('00000000-0000-0000-0000-000000000030', 36.00, 'B', 86.00, NOW() - INTERVAL '7 days')
 ON CONFLICT (company_id) DO NOTHING;
+
+-- F-41: line facts projected from E2E orders carry the order line GTIN as sku; GS1 check digit corrected.
+UPDATE order_line_facts SET sku = CASE sku WHEN '5900000120086' THEN '5900000120089' WHEN '5901234000011' THEN '5901234000017' WHEN '5901234000028' THEN '5901234000024' WHEN '5901234000035' THEN '5901234000031' WHEN '5901234000042' THEN '5901234000048' WHEN '5901234567012' THEN '5901234567015' WHEN '5901234999012' THEN '5901234999014' WHEN '5905513002217' THEN '5905513002211' WHEN '5906660102231' THEN '5906660102236' WHEN '5906660102248' THEN '5906660102243' WHEN '5907712000530' THEN '5907712000531' ELSE sku END WHERE sku IN ('5900000120086', '5901234000011', '5901234000028', '5901234000035', '5901234000042', '5901234567012', '5901234999012', '5905513002217', '5906660102231', '5906660102248', '5907712000530');

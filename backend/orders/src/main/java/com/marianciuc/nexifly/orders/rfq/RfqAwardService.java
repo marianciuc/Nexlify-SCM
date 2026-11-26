@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -29,6 +30,7 @@ import com.marianciuc.nexifly.orders.domain.entity.OrderEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderLineEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderSagaEn;
 import com.marianciuc.nexifly.orders.messaging.Json;
+import com.marianciuc.nexifly.orders.pricing.OfferCatalog;
 import com.marianciuc.nexifly.orders.pricing.OfferInfo;
 import com.marianciuc.nexifly.orders.pricing.PricedLine;
 import com.marianciuc.nexifly.orders.pricing.PricingService;
@@ -65,13 +67,14 @@ public class RfqAwardService {
     private final PricingService pricing;
     private final OrderSagaOrchestrator saga;
     private final RiskReviewService riskReviews;
+    private final OfferCatalog catalog;
     private final OrdersProperties props;
     private final Clock clock;
 
     public RfqAwardService(OrderRepository orders, OrderSagaRepository sagas, CheckoutGroupRepository groups,
                            CompanyDirectoryRepository directory, CompanyRiskRepository risks,
                            DeliveryQuoteService delivery, PricingService pricing, OrderSagaOrchestrator saga,
-                           RiskReviewService riskReviews, OrdersProperties props, Clock clock) {
+                           RiskReviewService riskReviews, OfferCatalog catalog, OrdersProperties props, Clock clock) {
         this.orders = orders;
         this.sagas = sagas;
         this.groups = groups;
@@ -81,6 +84,7 @@ public class RfqAwardService {
         this.pricing = pricing;
         this.saga = saga;
         this.riskReviews = riskReviews;
+        this.catalog = catalog;
         this.props = props;
         this.clock = clock;
     }
@@ -114,6 +118,7 @@ public class RfqAwardService {
         CompanyDirectoryEn sellerInfo = directory.findById(seller).orElse(null);
         CompanyDirectoryEn buyerInfo = directory.findById(buyer).orElse(null);
 
+        Map<String, OfferInfo> catalogOffers = catalogOffersWithoutGtin(award.path("lines"), buyer);
         List<OrderLineEn> lines = new ArrayList<>();
         List<PricedLine> priced = new ArrayList<>();
         int no = 1;
@@ -133,7 +138,7 @@ public class RfqAwardService {
             String mp = Json.str(l, "masterProductId") != null ? Json.str(l, "masterProductId") : Json.str(l, "productId");
             line.setMasterProductId(mp == null ? "" : mp);
             line.setProductName(Json.str(l, "name") == null ? offerId : Json.str(l, "name"));
-            line.setGtin(Json.str(l, "sku") == null ? "" : Json.str(l, "sku"));
+            line.setGtin(gtin(l, catalogOffers.get(offerId)));
             line.setQuantity(qty);
             line.setUnit(Json.str(l, "unit") == null ? "szt." : Json.str(l, "unit"));
             line.setUnitPriceNet(unit);
@@ -238,6 +243,36 @@ public class RfqAwardService {
             saga.startReservation(order, s);
         }
         log.info("order {} created from RFQ {} award {} (seller {})", order.getOrderNumber(), rfqNumber, awardId, seller);
+    }
+
+    /**
+     * GTIN of an award line: {@code lines[].gtin} of RfqAwarded v2 (the master product's GTIN), else the GTIN of the
+     * offer's master product in the catalog, else empty (column is NOT NULL; the UI shows "—"). Never the seller SKU.
+     */
+    static String gtin(JsonNode line, OfferInfo catalogOffer) {
+        String gtin = Json.str(line, "gtin");
+        if (gtin != null && !gtin.isBlank()) return gtin.trim();
+        if (catalogOffer != null && catalogOffer.gtin() != null && !catalogOffer.gtin().isBlank()) {
+            return catalogOffer.gtin();
+        }
+        return "";
+    }
+
+    /** Best-effort catalog lookup for lines whose event carries no GTIN (older producers); empty on failure. */
+    private Map<String, OfferInfo> catalogOffersWithoutGtin(JsonNode lines, UUID buyer) {
+        List<String> missing = new ArrayList<>();
+        for (JsonNode l : lines) {
+            String gtin = Json.str(l, "gtin");
+            String offerId = Json.str(l, "offerId");
+            if ((gtin == null || gtin.isBlank()) && offerId != null) missing.add(offerId);
+        }
+        if (missing.isEmpty()) return Map.of();
+        try {
+            return catalog.findOffers(missing, buyer);
+        } catch (RuntimeException e) {
+            log.info("catalog GTIN lookup for RFQ award lines failed ({})", e.getMessage());
+            return Map.of();
+        }
     }
 
     private Instant[] window(JsonNode root, JsonNode award) {

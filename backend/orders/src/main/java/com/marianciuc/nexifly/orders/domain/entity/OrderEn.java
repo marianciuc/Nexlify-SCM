@@ -98,6 +98,10 @@ public class OrderEn {
     private UUID rfqAwardId;
     private UUID rfqId;
     private String rfqNumber;
+    /** ERP order number of an imported order (source IMPORT); unique per buyer. */
+    private String externalRef;
+    /** Comma-separated import review flags ({@code PRICE_MISMATCH}, {@code REVIEW}); null outside imports. */
+    private String importFlags;
 
     @Version
     private long version;

@@ -4,6 +4,7 @@ import { fixtureScenario, isScenario } from '@/api/fixture-scenario';
 import { fixtureId, fixtureResponse } from '@/api/fixture-store';
 import { fixturesEnabled } from '@/api/fixtures-mode';
 import { ApiError, http } from '@/api/http';
+import useAuthStore from '@/service/auth/auth-store';
 
 import {
   catalogAdminCategoriesFixtures,
@@ -44,7 +45,7 @@ const no404Retry = (count: number, error: unknown) => !(error instanceof ApiErro
 /** Current operator name for history entries written by fixture mutations. */
 function operatorName(): string {
   try {
-    const user = JSON.parse(localStorage.getItem('user_data') ?? 'null') as { firstName?: string; lastName?: string } | null;
+    const user = useAuthStore.getState().userData;
     const name = [user?.firstName, user?.lastName].filter(Boolean).join(' ');
     return name || 'Operator platformy';
   } catch {

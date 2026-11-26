@@ -6,6 +6,7 @@ import java.util.Map;
 
 import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.users.config.UsersProperties;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -39,7 +40,7 @@ public class KeycloakClient {
     }
 
     @SuppressWarnings("unchecked")
-    public SsoIdentity exchangeCode(String code, String redirectUri) {
+    public SsoIdentity exchangeCode(String code, String redirectUri, String codeVerifier) {
         if (cfg.clientSecret() == null || cfg.clientSecret().isBlank()) {
             throw new DomainException("SSO_NOT_CONFIGURED", HttpStatus.SERVICE_UNAVAILABLE,
                     "Keycloak client secret is not configured (KEYCLOAK_CLIENT_SECRET)");
@@ -50,6 +51,9 @@ public class KeycloakClient {
         form.add("client_secret", cfg.clientSecret());
         form.add("code", code);
         form.add("redirect_uri", redirectUri);
+        if (codeVerifier != null && !codeVerifier.isBlank()) {
+            form.add("code_verifier", codeVerifier);
+        }
         Map<String, Object> body;
         try {
             body = http.post()
@@ -73,6 +77,28 @@ public class KeycloakClient {
             throw new DomainException("AUTH_CODE_INVALID", HttpStatus.UNAUTHORIZED, "Token carries no e-mail");
         }
         return new SsoIdentity(email, access, (String) body.get("refresh_token"));
+    }
+
+    /** Best-effort RP logout of the Keycloak SSO session; failures are logged, never surfaced to the caller. */
+    public void logout(String keycloakRefreshToken) {
+        if (keycloakRefreshToken == null || keycloakRefreshToken.isBlank()
+                || cfg.clientSecret() == null || cfg.clientSecret().isBlank()) {
+            return;
+        }
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("client_id", cfg.clientId());
+        form.add("client_secret", cfg.clientSecret());
+        form.add("refresh_token", keycloakRefreshToken);
+        try {
+            http.post()
+                    .uri(cfg.url() + "/realms/" + cfg.realm() + "/protocol/openid-connect/logout")
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body(form)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientException e) {
+            LoggerFactory.getLogger(KeycloakClient.class).warn("Keycloak logout failed: {}", e.getMessage());
+        }
     }
 
     String claim(String jwt, String name) {

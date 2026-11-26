@@ -26,3 +26,49 @@ export function consumeOAuthState(returned: string | null): boolean {
   window.sessionStorage.removeItem(OAUTH_STATE_KEY);
   return Boolean(expected && returned && returned === expected);
 }
+
+/**
+ * PKCE (RFC 7636, S256) for the public `application-client` (note 14 §3). The verifier lives in sessionStorage
+ * only between the redirect and the callback and is removed when the callback reads it.
+ */
+export const PKCE_VERIFIER_KEY = 'oauth_pkce_verifier';
+
+/**
+ * PKCE is on by default: the users service forwards `codeVerifier` to Keycloak and the realm client requires
+ * S256. `VITE_SSO_PKCE=false` switches it off only for a Keycloak without that requirement.
+ */
+export function pkceEnabled(): boolean {
+  return import.meta.env.VITE_SSO_PKCE !== 'false';
+}
+
+function base64Url(bytes: Uint8Array): string {
+  let binary = '';
+  bytes.forEach((b) => (binary += String.fromCharCode(b)));
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** 32 random bytes → 43-char base64url verifier; challenge = BASE64URL(SHA-256(verifier)). */
+export async function createPkcePair(): Promise<{ verifier: string; challenge: string }> {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  const verifier = base64Url(bytes);
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+  return { verifier, challenge: base64Url(new Uint8Array(digest)) };
+}
+
+/** Adds `code_challenge` (S256) to the authorize URL and remembers the verifier for the callback. */
+export async function withPkce(authorizeUrl: string): Promise<string> {
+  const { verifier, challenge } = await createPkcePair();
+  window.sessionStorage.setItem(PKCE_VERIFIER_KEY, verifier);
+  const url = new URL(authorizeUrl);
+  url.searchParams.set('code_challenge', challenge);
+  url.searchParams.set('code_challenge_method', 'S256');
+  return url.toString();
+}
+
+/** Reads and removes the stored verifier (one use per login attempt). */
+export function consumePkceVerifier(): string | null {
+  const verifier = window.sessionStorage.getItem(PKCE_VERIFIER_KEY);
+  window.sessionStorage.removeItem(PKCE_VERIFIER_KEY);
+  return verifier;
+}

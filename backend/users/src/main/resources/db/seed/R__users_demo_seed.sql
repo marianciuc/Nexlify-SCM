@@ -21,7 +21,7 @@ VALUES
      now() - interval '130 days'),
     ('00000000-0000-0000-0000-000000000020', 'Agro-Pol S.A.', 'Agro-Pol', '7122903451', 'biuro@agropol.pl',
      '+48 91 400 20 20', 'VERIFIED', 'SELL', 'SELL', 'LOW', now() - interval '200 days', current_date + 165,
-     'ul. Rolnicza 7', '70-001', 'Szczecin', 'faktury@agropol.pl', 14, true, 'PL83101010230000261395123456',
+     'ul. Rolnicza 7', '70-001', 'Szczecin', 'faktury@agropol.pl', 14, true, 'PL84101010230000261395123456',
      'PKO Bank Polski', 'MATCH', NULL, NULL, 88, '328513004', '0000345678', 'S.A.', now() - interval '210 days'),
     ('00000000-0000-0000-0000-000000000030', 'Mega-Trade sp. z o.o.', 'Mega-Trade', '7781405674', 'biuro@megatrade.pl',
      '+48 61 500 30 30', 'VERIFIED', 'BUY,SELL', 'BUY,SELL', 'MEDIUM', now() - interval '60 days', current_date + 20,
@@ -29,23 +29,42 @@ VALUES
      'ING Bank Śląski', 'MATCH', 'B', 64, 71, '327781410', '0000456789', 'sp. z o.o.', now() - interval '70 days'),
     ('00000000-0000-0000-0000-000000000040', 'Hurtownia Bracia Nowak sp. j.', 'Hurtownia Bracia Nowak', '9591183208',
      'biuro@braci-nowak.pl', '+48 48 360 40 40', 'PENDING', '', 'BUY', NULL, NULL, NULL, 'ul. Przemysłowa 14', '26-600',
-     'Radom', 'faktury@braci-nowak.pl', 14, false, 'PL61109010140000071219812875', 'Bank Pekao S.A.', 'MATCH', NULL,
+     'Radom', 'faktury@braci-nowak.pl', 14, false, 'PL34109010140000071219812875', 'Bank Pekao S.A.', 'MATCH', NULL,
      NULL, NULL, NULL, NULL, NULL, now() - interval '2 days'),
     ('00000000-0000-0000-0000-000000000050', 'Pomorze Bud sp. z o.o.', 'Pomorze Bud', '5830000026',
      'biuro@pomorzebud.pl', '+48 58 600 50 50', 'PENDING', '', 'BUY,SELL', NULL, NULL, NULL, 'ul. Portowa 3', '81-350',
-     'Gdynia', 'faktury@pomorzebud.pl', 14, false, 'PL49102055581111123456789012', 'PKO Bank Polski', 'MATCH', NULL,
+     'Gdynia', 'faktury@pomorzebud.pl', 14, false, 'PL20102055581111123456789012', 'PKO Bank Polski', 'MATCH', NULL,
      NULL, NULL, NULL, NULL, NULL, now() - interval '1 day'),
     ('00000000-0000-0000-0000-000000000060', 'Likwidator Trade sp. z o.o.', 'Likwidator Trade', '2040000036',
      'biuro@likwidator.pl', '+48 22 700 60 60', 'PENDING', '', 'BUY', NULL, NULL, NULL, 'ul. Smutna 1', '00-001',
-     'Warszawa', 'faktury@likwidator.pl', 14, false, 'PL12105000997603123456780000', 'ING Bank Śląski', 'MISMATCH',
+     'Warszawa', 'faktury@likwidator.pl', 14, false, 'PL48105000997603123456780000', 'ING Bank Śląski', 'MISMATCH',
      NULL, NULL, NULL, NULL, NULL, NULL, now() - interval '5 hours')
 ON CONFLICT DO NOTHING;
 
--- Demo NIPs are shared with the billing seed; keep them aligned on databases seeded before the change.
-UPDATE companies SET tax_id = '5252812355' WHERE id = '00000000-0000-0000-0000-000000000001' AND tax_id <> '5252812355';
-UPDATE companies SET tax_id = '5833012343' WHERE id = '00000000-0000-0000-0000-000000000010' AND tax_id <> '5833012343';
-UPDATE companies SET tax_id = '7122903451' WHERE id = '00000000-0000-0000-0000-000000000020' AND tax_id <> '7122903451';
-UPDATE companies SET tax_id = '7781405674' WHERE id = '00000000-0000-0000-0000-000000000030' AND tax_id <> '7781405674';
+-- CANONICAL DEMO IDENTITY (F-41). This seed is the single source of truth for company / user identity; every other
+-- service seed copies these values (table in backend/README.md "Canonical demo identity"). Re-applied on databases
+-- seeded before the change (idempotent, keyed by id). NIPs pass the Polish NIP checksum (weights 6,5,7,2,3,4,5,6,7);
+-- names, addresses and IBANs match users MockRegistry (KYB registry / Biała lista fixtures).
+UPDATE companies SET legal_name = 'Nexlify Platform sp. z o.o.', trade_name = 'Nexlify', tax_id = '5252812355',
+                     street = 'ul. Wały Chrobrego 1', postal_code = '70-500', city = 'Szczecin',
+                     bank_iban = 'PL61109010140000071219812874'
+WHERE id = '00000000-0000-0000-0000-000000000001';
+UPDATE companies SET legal_name = 'Hurtownia Bałtyk sp. z o.o.', trade_name = 'Hurtownia Bałtyk', tax_id = '5833012343',
+                     street = 'ul. Długie Pobrzeże 12', postal_code = '80-888', city = 'Gdańsk',
+                     bank_iban = 'PL27114020040000300201355387'
+WHERE id = '00000000-0000-0000-0000-000000000010';
+UPDATE companies SET legal_name = 'Agro-Pol S.A.', trade_name = 'Agro-Pol', tax_id = '7122903451',
+                     street = 'ul. Rolnicza 7', postal_code = '70-001', city = 'Szczecin',
+                     bank_iban = 'PL84101010230000261395123456'
+WHERE id = '00000000-0000-0000-0000-000000000020';
+UPDATE companies SET legal_name = 'Mega-Trade sp. z o.o.', trade_name = 'Mega-Trade', tax_id = '7781405674',
+                     street = 'ul. Głogowska 210', postal_code = '60-104', city = 'Poznań',
+                     bank_iban = 'PL10105000997603123456789123'
+WHERE id = '00000000-0000-0000-0000-000000000030';
+-- Every seeded IBAN passes the ISO 13616 mod-97 check (earlier seeds carried invalid check digits).
+UPDATE companies SET bank_iban = 'PL34109010140000071219812875' WHERE id = '00000000-0000-0000-0000-000000000040';
+UPDATE companies SET bank_iban = 'PL20102055581111123456789012' WHERE id = '00000000-0000-0000-0000-000000000050';
+UPDATE companies SET bank_iban = 'PL48105000997603123456780000' WHERE id = '00000000-0000-0000-0000-000000000060';
 
 -- ---------------------------------------------------------------------------------------------- users
 INSERT INTO users (id, company_id, email, first_name, last_name, phone_number, account_status, roles, owner, gender,
@@ -82,6 +101,10 @@ VALUES
     ('10000000-0000-0000-0000-000000000061', '00000000-0000-0000-0000-000000000060', 'admin@likwidator.pl', 'Zenon', 'Kowal', NULL, 'ACTIVE', 'COMPANY_ADMIN', true, 'm', '$2a$10$Hsbl7xX85tEQDTfVRUcWhOXHH2jvMsRCFe2nE.r2BoIi1mpTI65Q.', true, true, now() - interval '5 hours')
 ON CONFLICT DO NOTHING;
 
+-- The demo driver (logistic drivers / trips and orders shipments copy this name).
+UPDATE users SET first_name = 'Damian', last_name = 'Wilk', phone_number = '+48 600 100 008'
+WHERE id = '10000000-0000-0000-0000-000000000008';
+
 -- Pending invitation (SCR-008 demo): http://localhost:3000/auth/set-password?token=demo-invite-baltyk
 INSERT INTO users (id, company_id, email, first_name, last_name, account_status, roles, owner, gender, invite_token,
                    invite_expires_at, invited_by, data_processing_consent, created_at)
@@ -109,6 +132,37 @@ VALUES
     ('20000000-0000-0000-0000-000000000021', '00000000-0000-0000-0000-000000000020', 'Siedziba Szczecin', 'OFFICE',
      'ul. Rolnicza 7', '70-001', 'Szczecin', 'PL', 'Piotr Rolny', 'allDay', false, true, 53.4285, 14.5528,
      now() - interval '209 days')
+ON CONFLICT DO NOTHING;
+
+-- Branches of Hurtownia Bałtyk served by the logistic demo (planning pool, trips TR-0408 / TR-0412): the logistic
+-- seed's drop-off addresses and coordinates are exactly these locations.
+INSERT INTO company_locations (id, company_id, location_name, location_type, street, zip, city, country, contact,
+                               receiving_window, lift_required, is_default, latitude, longitude, created_at)
+VALUES
+    ('20000000-0000-0000-0000-000000001001', '00000000-0000-0000-0000-000000000010', 'Oddział Warszawa', 'WAREHOUSE',
+     'ul. Szyszkowa 35', '02-285', 'Warszawa', 'PL', 'Joanna Wiśniewska, +48 600 100 012', 'afternoon', false, false,
+     52.1951, 20.9384, now() - interval '90 days'),
+    ('20000000-0000-0000-0000-000000001002', '00000000-0000-0000-0000-000000000010', 'Oddział Łódź', 'WAREHOUSE',
+     'ul. Piotrkowska 120', '90-006', 'Łódź', 'PL', 'Joanna Wiśniewska, +48 600 100 012', 'morning', false, false,
+     51.7592, 19.4560, now() - interval '90 days'),
+    ('20000000-0000-0000-0000-000000001003', '00000000-0000-0000-0000-000000000010', 'Sklep Stargard', 'STORE',
+     'ul. Szczecińska 30', '73-110', 'Stargard', 'PL', 'Ewa Morska', 'allDay', false, false, 53.3367, 15.0499,
+     now() - interval '60 days'),
+    ('20000000-0000-0000-0000-000000001004', '00000000-0000-0000-0000-000000000010', 'Sklep Piaseczno', 'STORE',
+     'ul. Puławska 42', '05-500', 'Piaseczno', 'PL', 'Ewa Morska', 'allDay', false, false, 52.0730, 21.0236,
+     now() - interval '60 days'),
+    ('20000000-0000-0000-0000-000000001005', '00000000-0000-0000-0000-000000000010', 'Sklep Grodzisk Mazowiecki', 'STORE',
+     'ul. Sienkiewicza 4', '05-825', 'Grodzisk Mazowiecki', 'PL', 'Ewa Morska', 'allDay', false, false, 52.1094,
+     20.6311, now() - interval '60 days'),
+    ('20000000-0000-0000-0000-000000001006', '00000000-0000-0000-0000-000000000010', 'Sklep Kutno', 'STORE',
+     'ul. Ogrodowa 12', '99-300', 'Kutno', 'PL', 'Ewa Morska', 'allDay', false, false, 52.2306, 19.3641,
+     now() - interval '60 days'),
+    ('20000000-0000-0000-0000-000000001007', '00000000-0000-0000-0000-000000000010', 'Sklep Pruszków', 'STORE',
+     'ul. Kolejowa 5', '05-800', 'Pruszków', 'PL', 'Ewa Morska', 'afternoon', false, false, 52.1706, 20.8119,
+     now() - interval '60 days'),
+    ('20000000-0000-0000-0000-000000001008', '00000000-0000-0000-0000-000000000010', 'Oddział Katowice', 'WAREHOUSE',
+     'ul. Słowackiego 5', '40-094', 'Katowice', 'PL', 'Joanna Wiśniewska, +48 600 100 012', 'morning', false, false,
+     50.2649, 19.0238, now() - interval '60 days')
 ON CONFLICT DO NOTHING;
 
 -- ----------------------------------------------------------------------- KYB cases (registry JSON filled at startup)

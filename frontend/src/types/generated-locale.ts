@@ -2733,6 +2733,17 @@ export interface TranslationKeys_Buyer_Order_Banner_OutOfStock {
   description: string;
 }
 
+export interface TranslationKeys_Buyer_Order_Banner_Draft_Flags {
+  PRICE_MISMATCH: string;
+  REVIEW: string;
+}
+
+export interface TranslationKeys_Buyer_Order_Banner_Draft {
+  title: string;
+  description: string;
+  flags: TranslationKeys_Buyer_Order_Banner_Draft_Flags;
+}
+
 export interface TranslationKeys_Buyer_Order_Banner {
   risk: TranslationKeys_Buyer_Order_Banner_Risk;
   awaiting: TranslationKeys_Buyer_Order_Banner_Awaiting;
@@ -2745,6 +2756,7 @@ export interface TranslationKeys_Buyer_Order_Banner {
   completed: TranslationKeys_Buyer_Order_Banner_Completed;
   cancelled: TranslationKeys_Buyer_Order_Banner_Cancelled;
   outOfStock: TranslationKeys_Buyer_Order_Banner_OutOfStock;
+  draft: TranslationKeys_Buyer_Order_Banner_Draft;
 }
 
 export interface TranslationKeys_Buyer_Order {
@@ -2785,6 +2797,8 @@ export interface TranslationKeys_Buyer_Order {
   invoices: TranslationKeys_Buyer_Order_Invoices;
   demo: TranslationKeys_Buyer_Order_Demo;
   banner: TranslationKeys_Buyer_Order_Banner;
+  submitDraft: string;
+  submitted: string;
 }
 
 export interface TranslationKeys_Buyer_CancelDialog_Reasons {
@@ -14487,6 +14501,12 @@ export type TranslationPath =
   | 'buyer.order.banner.cancelled.reason'
   | 'buyer.order.banner.outOfStock.title'
   | 'buyer.order.banner.outOfStock.description'
+  | 'buyer.order.banner.draft.title'
+  | 'buyer.order.banner.draft.description'
+  | 'buyer.order.banner.draft.flags.PRICE_MISMATCH'
+  | 'buyer.order.banner.draft.flags.REVIEW'
+  | 'buyer.order.submitDraft'
+  | 'buyer.order.submitted'
   | 'buyer.cancelDialog.title'
   | 'buyer.cancelDialog.confirm'
   | 'buyer.cancelDialog.keep'

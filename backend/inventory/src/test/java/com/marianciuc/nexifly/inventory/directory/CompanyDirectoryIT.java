@@ -38,7 +38,7 @@ class CompanyDirectoryIT extends IntegrationTestBase {
         // event without a name keeps the existing (seeded) name
         listener.onMessage(event("CompanyVerified", AGRO, "\"SELL\"", ""));
         assertThat(jdbc.queryForObject("SELECT name FROM seller_profiles WHERE company_id = ?", String.class, AGRO))
-                .isEqualTo("Agro-Pol sp. z o.o.");
+                .isEqualTo("Agro-Pol S.A.");
     }
 
     @Test

@@ -38,6 +38,8 @@ class BuyerRfqServiceTest {
     RfqStore store = mock(RfqStore.class);
     DirectoryStore directory = mock(DirectoryStore.class);
     RfqEvents events = mock(RfqEvents.class);
+    BuyerLocations locations = mock(BuyerLocations.class);
+    static final String DEFAULT_LOCATION = "20000000-0000-0000-0000-000000000011";
     List<Award> saved = new ArrayList<>();
     BuyerRfqService service;
     Rfq rfq;
@@ -47,7 +49,7 @@ class BuyerRfqServiceTest {
     @BeforeEach
     void setUp() {
         service = new BuyerRfqService(store, directory, new RfqViews(store, directory), events,
-                Clock.fixed(NOW, ZoneOffset.UTC), JsonMapper.builder().build());
+                Clock.fixed(NOW, ZoneOffset.UTC), JsonMapper.builder().build(), locations);
         rfq = closedRfq(true);
         bidA = bid(rfq, A, Bid.SUBMITTED, "L1", "17.20", 400, "L2", "12.50", 100, "L3", "149.00", 30);
         bidB = bid(rfq, B, Bid.SUBMITTED, "L1", "16.60", 400, "L2", "11.40", 100);
@@ -60,6 +62,40 @@ class BuyerRfqServiceTest {
         when(directory.companyOrUnknown(any())).thenAnswer(i -> Company.unknown(i.getArgument(0)));
         when(directory.offers(any())).thenReturn(Map.of());
         when(directory.products(any())).thenReturn(Map.of());
+        when(locations.defaultLocationId(BUYER)).thenReturn(Optional.of(DEFAULT_LOCATION));
+    }
+
+    @Test
+    void awardCarriesTheRealGtinAndTheBuyersDefaultLocation() {
+        rfq.line("L1").setGtin("5901234000017");
+        rfq.setDeliveryLocationId("loc-main"); // legacy placeholder of an old draft
+        service.award(buyerUser(), rfq.getId(), payload("PerItem",
+                plan("L1", A, 400, null), plan("L3", A, 30, UUID.randomUUID().toString())));
+
+        assertThat(rfq.getDeliveryLocationId()).isEqualTo(DEFAULT_LOCATION);
+        Award toA = saved.getFirst();
+        // catalog line → master product GTIN; free-text line mapped to an unknown product → null (never the SKU)
+        assertThat(toA.getLines()).extracting(Award.Line::rfqLineId, Award.Line::gtin)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("L1", "5901234000017"),
+                        org.assertj.core.groups.Tuple.tuple("L3", null));
+    }
+
+    @Test
+    void defaultLocationFromUsersElseProjectionElseDomainError() {
+        assertThat(service.defaultLocation(BUYER)).isEqualTo(DEFAULT_LOCATION);
+
+        when(locations.defaultLocationId(BUYER)).thenReturn(Optional.empty());
+        Company projected = new Company(BUYER, "Bałtyk", "Bałtyk", "Gdańsk", null, true, false, true, false, null,
+                null, null, null, true, List.of(), "20000000-0000-0000-0000-000000000012", "Gdynia", "ul. Hutnicza 40",
+                "Gdynia");
+        when(directory.companyOrUnknown(BUYER)).thenReturn(projected);
+        assertThat(service.defaultLocation(BUYER)).isEqualTo("20000000-0000-0000-0000-000000000012");
+
+        when(directory.companyOrUnknown(BUYER)).thenReturn(Company.unknown(BUYER));
+        assertCode(() -> service.defaultLocation(BUYER), "RFQ_DELIVERY_LOCATION_MISSING");
+        assertCode(() -> service.award(buyerUser(), rfq.getId(), payload("PerItem", plan("L1", A, 400, null))),
+                "RFQ_DELIVERY_LOCATION_MISSING");
+        verify(events, never()).awarded(any(), any(), anyString());
     }
 
     Dto.AwardRfqPayload payload(String mode, Rfq.PlanLine... plan) {

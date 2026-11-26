@@ -28,7 +28,7 @@ Source: vault note 23 §6/§8, flow 43, note 06 §4 (edition 2). Envelope and co
     "rfqId": "uuid", "rfqNumber": "ZO/2026/11/0018", "awardId": "uuid", "bidId": "uuid",
     "buyerCompanyId": "uuid", "sellerCompanyId": "uuid", "awardedBy": "uuid (user)", "awardedAt": "ts",
     "mode": "Total|PerItem",
-    "deliveryLocationId": "loc-main", "requiredBy": "2026-12-12",
+    "deliveryLocationId": "20000000-0000-0000-0000-000000000011", "requiredBy": "2026-12-12",
     "deliveryWindow": {"from": "ts", "to": "ts"},
     "deliveryQuoteId": null,
     "deliveryPriceNet": {"amount": "297.15", "currency": "PLN"},
@@ -36,7 +36,7 @@ Source: vault note 23 §6/§8, flow 43, note 06 §4 (edition 2). Envelope and co
     "totalNet": {"amount": "9896.00", "currency": "PLN"},
     "lines": [{
       "rfqLineId": "0018-1", "offerId": "uuid", "masterProductId": "uuid", "productId": "uuid (= masterProductId)",
-      "sku": "FS-23-500", "name": "Folia stretch 23 µm…", "unit": "szt.", "qty": 400,
+      "sku": "FS-23-500", "gtin": "5901234000031", "name": "Folia stretch 23 µm…", "unit": "szt.", "qty": 400,
       "unitPriceNet": {"amount": "17.00", "currency": "PLN"}, "vatRate": 23,
       "lineNet": {"amount": "6800.00", "currency": "PLN"},
       "targetUnitPriceNet": {"amount": "17.50", "currency": "PLN"} ,
@@ -45,6 +45,14 @@ Source: vault note 23 §6/§8, flow 43, note 06 §4 (edition 2). Envelope and co
   }
 }
 ```
+
+Field notes:
+- `deliveryLocationId` = id of the buyer's users location (`GET /companies/me/locations`, default = `kind DEFAULT`),
+  resolved when the draft is created (re-resolved at award for old drafts carrying the `loc-main` placeholder); a buyer
+  without any location gets 422 `RFQ_DELIVERY_LOCATION_MISSING` instead of an event.
+- `lines[].sku` = the seller's offer SKU; `lines[].gtin` = GTIN of the delivered master product (mapped product for a
+  free-text line, the substitute's product for a substitute), `null` when unknown. orders stores `gtin` (falls back to
+  the catalog GTIN of the offer's master product, else empty) and never copies the SKU into the GTIN.
 
 Rules for the orders consumer:
 - **Idempotency by `awardId`** (`orders.rfq_award_id UNIQUE`): a replayed event never creates a second order.

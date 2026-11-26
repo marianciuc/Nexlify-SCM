@@ -25,7 +25,7 @@ class CatalogAndStockIT extends IntegrationTestBase {
                 .andExpect(jsonPath("$.totalProducts").isNumber())
                 .andExpect(jsonPath("$.totalSellers").isNumber())
                 .andExpect(jsonPath("$.categories[*].id", hasItem("packaging")))
-                .andExpect(jsonPath("$.sellers[*].name", hasItem("Agro-Pol sp. z o.o.")));
+                .andExpect(jsonPath("$.sellers[*].name", hasItem("Agro-Pol S.A.")));
         mvc.perform(buyer(get("/api/v1/catalog/master-products").param("q", "stretch").param("category", "packaging")
                         .param("availability", "now").param("sort", "priceAsc")))
                 .andExpect(status().isOk())

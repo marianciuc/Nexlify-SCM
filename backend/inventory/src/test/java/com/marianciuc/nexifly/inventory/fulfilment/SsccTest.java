@@ -24,8 +24,17 @@ class SsccTest {
         assertThat(Sscc.isValid(sscc)).isTrue();
     }
 
+    @ParameterizedTest
+    @CsvSource({"376104250021234569", "006141411234567890", "00590771200000042124", "00590771200000099999",
+            "00590771200000042131"})
+    void acceptsPublishedAndSeededSsccs(String sscc) {
+        // GS1 US example, GS1 General Specifications example, V909 corrected dock units (20 digits incl. AI 00)
+        assertThat(Sscc.isValid(sscc)).isTrue();
+    }
+
     @Test
     void detectsWrongCheckDigit() {
+        assertThat(Sscc.isValid("00590771200000042127")).isFalse(); // pre-V909 seed value
         assertThat(Sscc.isValid("106141411234567890")).isFalse();
     }
 

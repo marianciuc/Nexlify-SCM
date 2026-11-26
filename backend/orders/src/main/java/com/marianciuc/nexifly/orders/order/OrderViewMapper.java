@@ -47,7 +47,13 @@ public class OrderViewMapper {
                 o.getLines().stream().map(OrderViewMapper::line).toList(), money(o.getGoodsNet()),
                 money(o.getDeliveryPriceNet()), money(o.getVatAmount()), money(o.getTotalGross()),
                 money(o.getPaidGross()), o.getPaymentDueAt(), p.invoices, history(o), p.shipment, p.dispute,
-                cancelReason(o), o.getStatus() == OrderStatus.PAYMENT_FAILED ? o.getPaymentFailure() : null);
+                cancelReason(o), o.getStatus() == OrderStatus.PAYMENT_FAILED ? o.getPaymentFailure() : null,
+                importFlags(o));
+    }
+
+    private static List<String> importFlags(OrderEn o) {
+        if (o.getStatus() != OrderStatus.DRAFT || o.getImportFlags() == null || o.getImportFlags().isBlank()) return null;
+        return List.of(o.getImportFlags().split(","));
     }
 
     public Views.SalesOrder sales(OrderEn o) {

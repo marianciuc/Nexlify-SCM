@@ -1,0 +1,23 @@
+# k3d cluster for the demo stand (note 19 §4): k3d cluster create --config k8s/k3d/cluster.yaml
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: nexlify                       # kubectl context: k3d-nexlify
+servers: 1
+agents: 2
+image: rancher/k3s:v1.31.4-k3s1
+ports:
+  - port: 80:80                       # Traefik through the built-in loadbalancer
+    nodeFilters: [loadbalancer]
+registries:
+  create:
+    name: nexlify-registry.localhost  # container k3d-nexlify-registry.localhost
+    host: "0.0.0.0"
+    hostPort: "5111"
+options:
+  k3d:
+    wait: true
+    timeout: "120s"
+  kubeconfig:
+    updateDefaultKubeconfig: true
+    switchCurrentContext: true

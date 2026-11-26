@@ -37,7 +37,7 @@ class ImportIT extends IntegrationTestBase {
     void offerUpsertLinksToMasterByGtinAndBlocksLowMargin() throws Exception {
         String sku = "IMP-" + System.nanoTime();
         mvc.perform(system(put("/api/v1/catalog/offers/by-external/{id}", sku), MEGA)
-                        .content("{\"externalSku\":\"" + sku + "\",\"name\":\"Rękawice L\",\"gtin\":\"5906660102248\",\"netPrice\":\"22.00\",\"moq\":10}"))
+                        .content("{\"externalSku\":\"" + sku + "\",\"name\":\"Rękawice L\",\"gtin\":\"5906660102243\",\"netPrice\":\"22.00\",\"moq\":10}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.outcome").value("LINKED"))
                 .andExpect(jsonPath("$.offerId").isString());

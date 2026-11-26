@@ -55,10 +55,9 @@ function LoginRedirectPage() {
 
   const start = React.useCallback(async () => {
     setPhase('redirecting');
-    const url = getLoginUrl();
+    const url = await getLoginUrl();
     if (await keycloakReachable(url)) {
-      // `url` carries a fresh random `state` (auth-store). PKCE code_challenge needs the verifier in the
-      // code exchange, which the auth service does not accept yet — TODO(api).
+      // `url` carries a fresh random `state` and, unless VITE_SSO_PKCE=false, an S256 `code_challenge` (auth-store).
       window.location.assign(url);
       return;
     }
