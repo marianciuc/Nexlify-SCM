@@ -3,8 +3,7 @@ package com.marianciuc.nexifly.billing.common;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
-import com.marianciuc.nexifly.commons.error.ErrorCodes;
-import com.marianciuc.nexifly.commons.error.ValidationException;
+import com.marianciuc.nexifly.commons.error.BadRequestException;
 import tools.jackson.databind.JsonNode;
 
 /** Money helpers: PLN, 2 dp, HALF_UP; wire format is a decimal string ({@code "48300.00"}). */
@@ -46,11 +45,11 @@ public final class Amounts {
         try {
             BigDecimal value = new BigDecimal(raw.trim());
             if (value.scale() > 2) {
-                throw new ValidationException(ErrorCodes.VALIDATION_FAILED, field + " must have at most 2 decimals");
+                throw new BadRequestException(field + " must have at most 2 decimals");
             }
             return scale(value);
         } catch (NumberFormatException | NullPointerException e) {
-            throw new ValidationException(ErrorCodes.VALIDATION_FAILED, field + " must be a decimal string");
+            throw new BadRequestException(field + " must be a decimal string");
         }
     }
 

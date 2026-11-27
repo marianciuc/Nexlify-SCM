@@ -27,12 +27,12 @@ import com.marianciuc.nexifly.billing.messaging.BillingEventPublisher;
 import com.marianciuc.nexifly.billing.payment.gateway.PaymentGateway;
 import com.marianciuc.nexifly.commons.context.CurrentUser;
 import com.marianciuc.nexifly.commons.context.TenantContext;
+import com.marianciuc.nexifly.commons.error.BadRequestException;
 import com.marianciuc.nexifly.commons.error.ConflictException;
 import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.commons.error.ErrorCodes;
 import com.marianciuc.nexifly.commons.error.ForbiddenException;
 import com.marianciuc.nexifly.commons.error.NotFoundException;
-import com.marianciuc.nexifly.commons.error.ValidationException;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -420,7 +420,7 @@ public class PaymentService {
             }
             return raw.endsWith("Z") ? Instant.parse(raw) : OffsetDateTime.parse(raw).toInstant();
         } catch (DateTimeParseException e) {
-            throw new ValidationException(ErrorCodes.VALIDATION_FAILED, "bookedAt must be an ISO date or date-time");
+            throw new BadRequestException("bookedAt must be an ISO date or date-time");
         }
     }
 

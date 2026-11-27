@@ -1,2 +1,15 @@
 # Profile `local`: dev compose stack. Nothing gateway-specific any more: since ADR-005 the gateway forwards the
 # session's Keycloak access JWT (no HMAC secret); services verify it against Keycloak themselves.
+
+# Dev stack (dev-up.sh): Playwright E2E and the k6 scenarios (50 RPS over 3 buyers, logins from one IP) must not be
+# throttled; the limiter itself stays on (same code path as k8s). Env still wins (application.yml placeholders).
+nexlify:
+  gateway:
+    rate-limit:
+      user:
+        replenish-rate: ${GATEWAY_RATE_LIMIT_REPLENISH_RATE:500}
+        burst-capacity: ${GATEWAY_RATE_LIMIT_BURST_CAPACITY:1000}
+      imports:
+        replenish-rate: ${GATEWAY_RATE_LIMIT_IMPORT_REPLENISH_RATE:10}
+        burst-capacity: ${GATEWAY_RATE_LIMIT_IMPORT_BURST_CAPACITY:600}
+        requested-tokens: ${GATEWAY_RATE_LIMIT_IMPORT_REQUESTED_TOKENS:1}

@@ -314,6 +314,12 @@ class UsersApiIntegrationTest {
                 .andExpect(jsonPath("$.status").value("VERIFIED"))
                 .andExpect(jsonPath("$.decision.tier").value("MEDIUM"))
                 .andExpect(jsonPath("$.riskFactors[?(@.code == 'YOUNG_COMPANY')].points").value(hasItem(20)));
+        // unknown document type in an info request → 415 like the upload (one status per code)
+        mvc.perform(json(as(post("/api/v1/verification/cases/30000000-0000-0000-0000-000000000060/info-request"), VERIFIER,
+                        PLATFORM, "VERIFICATION_OFFICER", "PLATFORM,CARRY"),
+                        "{\"documents\":[\"SELFIE\"],\"message\":\"m\",\"dueInDays\":7}"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.code").value("DOCUMENT_TYPE_NOT_ALLOWED"));
         // a purchaser cannot read the queue
         mvc.perform(as(get("/api/v1/verification/cases"), PURCHASER, BALTYK, "PURCHASER", "BUY"))
                 .andExpect(status().isForbidden());
@@ -337,7 +343,7 @@ class UsersApiIntegrationTest {
                 .andExpect(jsonPath("$[0].roles[0]").value("ADM"));
         mvc.perform(json(as(post("/api/v1/platform/staff/invitations"), PLATFORM_ADMIN, PLATFORM, "PLATFORM_ADMIN", "PLATFORM,CARRY"),
                         "{\"email\":\"sod@nexlify.pl\",\"name\":\"S O D\",\"roles\":[\"VER\",\"FIN\"]}"))
-                .andExpect(status().isUnprocessableEntity())
+                .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("SOD_CONFLICT"));
         mvc.perform(as(get("/api/v1/platform/settings"), MODERATOR, PLATFORM, "PLATFORM_MODERATOR", "PLATFORM,CARRY"))
                 .andExpect(status().isOk())

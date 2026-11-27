@@ -1,11 +1,14 @@
 package com.marianciuc.nexifly.gateway.controllers;
 
+import java.util.UUID;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.reactive.server.WebTestClient;
 
+/** T-GW-05 (CB part): the circuit-breaker fallback is a 503 ProblemDetail with code and correlationId. */
 class FallbackControllerTest {
 
   private WebTestClient webTestClient;
@@ -16,44 +19,33 @@ class FallbackControllerTest {
   }
 
   @Test
-  @DisplayName("Should return service unavailable response for user service fallback")
-  void shouldReturnServiceUnavailableResponseForUserServiceFallback() {
-    webTestClient
-        .get()
-        .uri("/fallback/user-service")
+  @DisplayName("fallback of any service is 503 application/problem+json DEPENDENCY_UNAVAILABLE")
+  void anyServiceFallbackIsProblemDetail() {
+    webTestClient.get().uri("/fallback/user-service")
         .exchange()
-        .expectStatus().is5xxServerError()
-        .expectBody(String.class)
-        .isEqualTo("User service is currently unavailable");
+        .expectStatus().isEqualTo(503)
+        .expectHeader().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+        .expectBody()
+        .jsonPath("$.status").isEqualTo(503)
+        .jsonPath("$.title").isEqualTo("Service Unavailable")
+        .jsonPath("$.code").isEqualTo("DEPENDENCY_UNAVAILABLE")
+        .jsonPath("$.instance").isEqualTo("/fallback/user-service")
+        .jsonPath("$.detail").isEqualTo(FallbackController.DETAIL)
+        .jsonPath("$.correlationId").value(id -> UUID.fromString((String) id))
+        .jsonPath("$.error").doesNotExist();
   }
 
   @Test
-  @DisplayName("Should return service unavailable response for any service fallback")
-  void shouldReturnServiceUnavailableResponseForAnyServiceFallback() {
-    webTestClient
-        .get()
-        .uri("/fallback/unknown-service")
+  @DisplayName("the request's X-Correlation-Id is echoed in body and header")
+  void correlationIdIsPropagated() {
+    String correlationId = UUID.randomUUID().toString();
+    webTestClient.post().uri("/fallback")
+        .header("X-Correlation-Id", correlationId)
         .exchange()
-        .expectStatus().is5xxServerError()
-        .expectHeader().contentType(MediaType.APPLICATION_JSON)
+        .expectStatus().isEqualTo(503)
+        .expectHeader().valueEquals("X-Correlation-Id", correlationId)
         .expectBody()
-        .jsonPath("$.error").isEqualTo(true)
-        .jsonPath("$.status").isEqualTo(503)
-        .jsonPath("$.code").isEqualTo("SERVICE_UNAVAILABLE");
-  }
-
-  @Test
-  @DisplayName("Should return service unavailable response for root fallback path")
-  void shouldReturnServiceUnavailableResponseForRootFallbackPath() {
-    webTestClient
-        .get()
-        .uri("/fallback")
-        .exchange()
-        .expectStatus().is5xxServerError()
-        .expectHeader().contentType(MediaType.APPLICATION_JSON)
-        .expectBody()
-        .jsonPath("$.error").isEqualTo(true)
-        .jsonPath("$.status").isEqualTo(503)
-        .jsonPath("$.code").isEqualTo("SERVICE_UNAVAILABLE");
+        .jsonPath("$.code").isEqualTo("DEPENDENCY_UNAVAILABLE")
+        .jsonPath("$.correlationId").isEqualTo(correlationId);
   }
 }

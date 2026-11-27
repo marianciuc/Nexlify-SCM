@@ -179,8 +179,12 @@ class FulfilmentIT extends IntegrationTestBase {
                 """, String.class, order)).isEqualTo(CHEMPOL_LATER);
         mvc.perform(warehouse(post("/api/v1/fulfillment/orders/{id}/batch-change", order))
                         .content("{\"lineId\":\"%s\",\"batchNo\":\"NOPE\",\"reason\":\"x\"}".formatted(line)))
-                .andExpect(status().isUnprocessableContent())
+                .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("BATCH_ALREADY_CONSUMED"));
+        mvc.perform(warehouse(post("/api/v1/fulfillment/orders/{id}/batch-change", order))
+                        .content("{\"lineId\":\"%s\",\"batchNo\":\" \",\"reason\":\"x\"}".formatted(line)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
     }
 
     @Test

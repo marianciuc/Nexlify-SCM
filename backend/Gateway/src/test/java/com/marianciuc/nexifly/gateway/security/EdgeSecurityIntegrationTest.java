@@ -1,6 +1,8 @@
 package com.marianciuc.nexifly.gateway.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -29,7 +31,10 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.reactive.server.WebTestClient;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
+import org.springframework.data.redis.core.script.RedisScript;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 /**
@@ -98,6 +103,14 @@ class EdgeSecurityIntegrationTest {
         when(ops.get(anyString())).thenReturn(Mono.empty());
         when(ops.get(eq("opaque:access:" + TOKEN))).thenReturn(Mono.just(SESSION));
         when(ops.get(eq("opaque:access:" + LEGACY_TOKEN))).thenReturn(Mono.just(LEGACY_SESSION));
+        tokens(1L, 39L);
+    }
+
+    /** RedisRateLimiter's Lua script answers {@code [allowed (1|0), tokens left]}. */
+    @SuppressWarnings("unchecked")
+    private void tokens(long allowed, long left) {
+        Mockito.doReturn(Flux.just(java.util.List.of(allowed, left)))
+                .when(redis).execute(any(RedisScript.class), anyList(), anyList());
     }
 
     // ------------------------------------------------------------------------------------ authentication
@@ -240,6 +253,40 @@ class EdgeSecurityIntegrationTest {
                 .header("Authorization", "Bearer " + TOKEN));
         assertThat(seen.get("service")).isEqualTo("orders");
         assertThat(seen.get("path")).isEqualTo("/api/v1/disputes/SPR%2F2026%2F11%2F0007");
+    }
+
+    // ------------------------------------------------------------------------------------ rate limit (T-GW-05)
+
+    @Test
+    void overTheLimitIs429RateLimitedProblemWithRetryAfter() {
+        tokens(0L, 0L);
+        web.get().uri("/api/v1/orders").header("Authorization", "Bearer " + TOKEN).exchange()
+                .expectStatus().isEqualTo(429)
+                .expectHeader().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .expectHeader().valueEquals("Retry-After", "1")
+                .expectHeader().exists("X-Correlation-Id")
+                .expectBody()
+                .jsonPath("$.code").isEqualTo("RATE_LIMITED")
+                .jsonPath("$.status").isEqualTo(429)
+                .jsonPath("$.correlationId").value(id -> assertThat((String) id).hasSize(36));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void bucketKeyIsTheSessionUserNeverTheClientTenantHeader() throws Exception {
+        call(web.get().uri("/api/v1/orders").header("Authorization", "Bearer " + TOKEN)
+                .header("X-Tenant-Id", "00000000-0000-0000-0000-000000000020"));
+        ArgumentCaptor<java.util.List<String>> keys = ArgumentCaptor.forClass(java.util.List.class);
+        Mockito.verify(redis, Mockito.atLeastOnce()).execute(any(RedisScript.class), keys.capture(), anyList());
+        assertThat(keys.getValue().getFirst())
+                .contains("{nexlify-user.user:10000000-0000-0000-0000-000000000012}")
+                .doesNotContain("00000000-0000-0000-0000-000000000020");
+    }
+
+    @Test
+    void unauthenticatedProtectedCallIs401BeforeTheLimiter() {
+        tokens(0L, 0L);
+        web.get().uri("/api/v1/orders").exchange().expectStatus().isUnauthorized();
     }
 
     // ------------------------------------------------------------------------------------ edge surface

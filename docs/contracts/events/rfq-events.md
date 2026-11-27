@@ -27,7 +27,7 @@ Source: vault note 23 §6/§8, flow 43, note 06 §4 (edition 2). Envelope and co
   "payload": {
     "rfqId": "uuid", "rfqNumber": "ZO/2026/11/0018", "awardId": "uuid", "bidId": "uuid",
     "buyerCompanyId": "uuid", "sellerCompanyId": "uuid", "awardedBy": "uuid (user)", "awardedAt": "ts",
-    "mode": "Total|PerItem",
+    "mode": "Total|PerItem (free string)",
     "deliveryLocationId": "20000000-0000-0000-0000-000000000011", "requiredBy": "2026-12-12",
     "deliveryWindow": {"from": "ts", "to": "ts"},
     "deliveryQuoteId": null,

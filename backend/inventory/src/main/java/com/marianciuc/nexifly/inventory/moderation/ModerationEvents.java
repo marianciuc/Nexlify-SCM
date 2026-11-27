@@ -18,8 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(propagation = Propagation.MANDATORY)
 public class ModerationEvents {
 
-    /** Polish standard VAT rate (offers carry no own rate yet). */
-    private static final String DEFAULT_VAT_RATE = "23";
+    /** Polish standard VAT rate (offers carry no own rate yet); percent points as a JSON number (events convention). */
+    private static final int DEFAULT_VAT_RATE = 23;
 
     public record OfferMove(String offerId, boolean fromOfferArchived, String targetOfferId) {
     }

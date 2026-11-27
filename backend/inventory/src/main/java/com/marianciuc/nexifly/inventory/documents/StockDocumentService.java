@@ -235,7 +235,8 @@ public class StockDocumentService {
             if (pz) {
                 Map<String, Object> received = new LinkedHashMap<>();
                 received.put("warehouseId", wh.getId());
-                received.put("productId", l.getOfferId());
+                received.put("productId", l.getOfferId()); // = offerId (vault 06 §4 name)
+                received.put("offerId", l.getOfferId());   // vault 34 §10: keyed and identified by offerId
                 received.put("batchNumber", l.getBatchNo());
                 received.put("qty", l.getQuantity());
                 received.put("expiryDate", l.getExpiresAt() == null ? null : l.getExpiresAt().toString());

@@ -48,6 +48,16 @@ public class TestApplication {
             throw new IllegalStateException("secret internals");
         }
 
+        @GetMapping("/stale")
+        Map<String, String> stale() {
+            throw new org.springframework.dao.OptimisticLockingFailureException("Row was updated by another transaction");
+        }
+
+        @GetMapping("/bad-date")
+        Map<String, String> badDate() {
+            throw new com.marianciuc.nexifly.commons.error.BadRequestException("from must be YYYY-MM-DD");
+        }
+
         @PostMapping("/create")
         Map<String, String> create(@Valid @RequestBody CreateRequest request) {
             return Map.of("name", request.name());

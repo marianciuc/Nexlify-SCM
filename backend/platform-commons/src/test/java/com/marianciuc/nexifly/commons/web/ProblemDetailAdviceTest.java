@@ -61,6 +61,26 @@ class ProblemDetailAdviceTest extends ContainersSupport {
     }
 
     @Test
+    void optimisticLockConflictIs409ConcurrentUpdateNot500() throws Exception {
+        String correlationId = UUID.randomUUID().toString();
+        mvc.perform(get("/test/stale").header("X-Correlation-Id", correlationId))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.code").value("CONCURRENT_UPDATE"))
+                .andExpect(jsonPath("$.detail", not(containsString("another transaction"))))
+                .andExpect(jsonPath("$.correlationId").value(correlationId));
+    }
+
+    @Test
+    void badRequestExceptionIs400ValidationFailed() throws Exception {
+        mvc.perform(get("/test/bad-date"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.detail").value("from must be YYYY-MM-DD"));
+    }
+
+    @Test
     void unexpectedExceptionIs500WithoutLeakingMessage() throws Exception {
         mvc.perform(get("/test/boom"))
                 .andExpect(status().isInternalServerError())

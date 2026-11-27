@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 261 distinct codes, 484 throw sites, 11 generic (platform-commons) codes, 21 field-level `errors[].code` values.
+**Totals:** 270 distinct codes, 500 throw sites, 12 generic (platform-commons) codes, 21 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -11,31 +11,33 @@ Every error body is RFC 9457 `application/problem+json` built by `ProblemDetails
 | Order | Component (platform-commons unless noted) | Handles |
 |---|---|---|
 | HIGHEST | `ProblemDetailAdvice` | `DomainException` and subclasses → `status`/`code`/`detail`/`errors` of the exception; Bean Validation → 400 `VALIDATION_FAILED`; every other Spring MVC error gets `code = ErrorCodes.forStatus(status)` |
-| HIGHEST+1 | `SecurityProblemAdvice`, `ConstraintViolationProblemAdvice` | `AccessDeniedException`/`AuthenticationException` → 401 `AUTH_REQUIRED` / 403 `FORBIDDEN_ROLE`; `ConstraintViolationException` → 400 `VALIDATION_FAILED` |
+| HIGHEST (orders) | `OrderConcurrencyProblemAdvice` (orders) | `OptimisticLockingFailureException` → 409 `ORDER_CONCURRENT_UPDATE` |
+| HIGHEST+1 | `SecurityProblemAdvice`, `ConstraintViolationProblemAdvice`, `OptimisticLockProblemAdvice` | `AccessDeniedException`/`AuthenticationException` → 401 `AUTH_REQUIRED` / 403 `FORBIDDEN_ROLE`; `ConstraintViolationException` → 400 `VALIDATION_FAILED`; `OptimisticLockingFailureException` → 409 `CONCURRENT_UPDATE` |
 | default | service advices: logistic `LogisticsProblemAdvice`, orders `CheckoutController.quoteChanged` | 422 `CONSTRAINT_VIOLATION` (+`violation`), 409 `DELIVERY_QUOTE_CHANGED` (+`changes[]`) |
 | LOWEST | `FallbackProblemAdvice` | anything else → 500 `INTERNAL_ERROR` |
 | filter | `ProblemAuthenticationEntryPoint`, `IdempotencyKeyFilter` (via `ProblemResponses.write`) | 401 `UNAUTHENTICATED`; idempotency codes — written before the DispatcherServlet |
-| gateway | `OpaqueTokenGlobalFilter`, `FallbackController` (Gateway) | `AUTH_*` before routing; 503 `SERVICE_UNAVAILABLE` circuit-breaker fallback |
+| gateway | `OpaqueTokenGlobalFilter`, `RateLimitGlobalFilter`, `FallbackController` (Gateway, `application/problem+json` with `correlationId`) | `AUTH_*` before routing; 429 `RATE_LIMITED` (+`Retry-After`); 503 `DEPENDENCY_UNAVAILABLE` circuit-breaker fallback |
 
-Exception → status: `ValidationException` 422, `ConflictException` 409, `NotFoundException` 404, `ForbiddenException` 403, `DomainException(code, status, …)` explicit. Status-derived code for a ProblemDetail without one: `ErrorCodes.forStatus` — 400/401/403/404/429/500/503 as below, any other status → `HTTP_<status>` (e.g. `HTTP_405`, `HTTP_415`, `HTTP_406`).
+One code = one HTTP status (checked by `--check`). Exception → status: `BadRequestException` 400 (`VALIDATION_FAILED`), `ValidationException` 422, `ConflictException` 409, `NotFoundException` 404, `ForbiddenException` 403, `DomainException(code, status, …)` explicit. Status-derived code for a ProblemDetail without one: `ErrorCodes.forStatus` — 400/401/403/404/429/500/503 as below, any other status → `HTTP_<status>` (e.g. `HTTP_405`, `HTTP_415`, `HTTP_406`).
 
 ## 1. Generic codes (platform-commons `ErrorCodes`)
 
 | Code | HTTP | Emitted by | Meaning / when |
 |---|---|---|---|
-| `VALIDATION_FAILED` | 400 | ProblemDetailAdvice.handleMethodArgumentNotValid / handleHandlerMethodValidationException, ConstraintViolationProblemAdvice, IdempotencyKeyFilter, ErrorCodes.forStatus(400) | Bean Validation failed on the request body or parameters (`errors[]` lists `field`, constraint `code`, `message`); also an over-long `Idempotency-Key`, and any other Spring MVC 400 (unreadable JSON, type mismatch, missing parameter) via `handleExceptionInternal` → `ProblemDetails.enrich`. Some services also throw it as a 422 business validation (see the service tables). |
+| `VALIDATION_FAILED` | 400 | ProblemDetailAdvice.handleMethodArgumentNotValid / handleHandlerMethodValidationException, ConstraintViolationProblemAdvice, IdempotencyKeyFilter, ErrorCodes.forStatus(400) | Bean Validation failed on the request body or parameters (`errors[]` lists `field`, constraint `code`, `message`); also an over-long `Idempotency-Key`, and any other Spring MVC 400 (unreadable JSON, type mismatch, missing parameter) via `handleExceptionInternal` → `ProblemDetails.enrich`; services throw it as `BadRequestException` (400) for malformed parameters/fields (dates, decimals, enum values). Always 400 (note 05 §7.1); a business rule uses a domain code with 422. |
 | `UNAUTHENTICATED` | 401 | ProblemAuthenticationEntryPoint (resource server, ADR-005); notification SecurityConfig | Bearer JWT missing, malformed, expired, wrongly signed or from another issuer. Sends `WWW-Authenticate: Bearer`. |
 | `AUTH_REQUIRED` | 401 | SecurityProblemAdvice, TenantContext.require / requireCompanyId, ErrorCodes.forStatus(401) | `@PreAuthorize` denied an anonymous caller, an `AuthenticationException` reached a controller, or the request has no identity / no `company_id` claim where a tenant is required. |
 | `FORBIDDEN_ROLE` | 403 | SecurityProblemAdvice.handleAccessDenied, ErrorCodes.forStatus(403) | Authenticated caller lacks the role required by `@PreAuthorize` (or a Spring 403 without a code). |
 | `FORBIDDEN_CAPABILITY` | 403 | TenantGuard.requireCapability (and services, see tables) | The caller's company lacks a capability (`BUY`, `SELL`, `CARRY`, `PLATFORM`). |
 | `NOT_FOUND` | 404 | NotFoundException(detail), TenantGuard.require*, ErrorCodes.forStatus(404) | Resource absent **or owned by another tenant** (IDOR → 404, never 403); also no handler for the path. |
 | `IDEMPOTENCY_IN_PROGRESS` | 409 | IdempotencyKeyFilter.answerExisting | A request with the same `Idempotency-Key` is still being processed. |
+| `CONCURRENT_UPDATE` | 409 | OptimisticLockProblemAdvice (HIGHEST+1) | Lost optimistic-lock race: `OptimisticLockingFailureException` / JPA `ObjectOptimisticLockingFailureException` (`@Version`). The request was valid, another one changed the resource first; reload and retry. orders answers with its own `ORDER_CONCURRENT_UPDATE` (note 08 I5). |
 | `IDEMPOTENCY_KEY_REUSED` | 422 | IdempotencyKeyFilter.answerExisting | `Idempotency-Key` reused with a different request body (SHA-256 mismatch). Completed responses are replayed with `Idempotency-Replayed: true`. |
-| `RATE_LIMITED` | 429 | ErrorCodes.forStatus(429) only | Any 429 ProblemDetail without its own code. No service throws it directly; the gateway defines only a `KeyResolver` (RateLimiterConfig) and no `RequestRateLimiter` route filter is configured, so nothing currently returns 429. |
+| `RATE_LIMITED` | 429 | Gateway RateLimitGlobalFilter; ErrorCodes.forStatus(429) | Edge rate limit exceeded (vault 31 §4, T-SEC-06): Redis token bucket per user (session) or, unauthenticated, per client IP; 20 req/s burst 40, imports 5 req/min (env `GATEWAY_RATE_LIMIT_*`; profile `local` is generous). Sends `Retry-After` (seconds) and `X-RateLimit-*`. |
 | `INTERNAL_ERROR` | 500 | FallbackProblemAdvice, ErrorCodes.forStatus(500) | Unhandled exception (incl. `IllegalStateException`/`IllegalArgumentException` thrown in request paths). Message is not leaked: `detail = "Unexpected error"`. |
-| `DEPENDENCY_UNAVAILABLE` | 503 | ErrorCodes.forStatus(503) only | Any 503 ProblemDetail without its own code; no service throws it directly. |
+| `DEPENDENCY_UNAVAILABLE` | 503 | Gateway FallbackController (circuit breaker open), ErrorCodes.forStatus(503), orders InventoryOfferCatalog | A dependency is unavailable (note 05 §7.1: CircuitBreaker open); any 503 ProblemDetail without its own code. |
 
-## 2. Gateway (5 codes)
+## 2. Gateway (6 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -43,7 +45,8 @@ Exception → status: `ValidationException` 422, `ConflictException` 409, `NotFo
 | `AUTH_TOKEN_INVALID` | 401 | `OpaqueTokenGlobalFilter.filter` — ProblemDetail | “Opaque access token expected” |
 | `AUTH_TOKEN_MISSING` | 401 | `OpaqueTokenGlobalFilter.filter` — ProblemDetail | “Opaque Bearer token required” |
 | `AUTH_UNAVAILABLE` | 503 | `OpaqueTokenGlobalFilter.filter` — ProblemDetail | “Authentication store unavailable” |
-| `SERVICE_UNAVAILABLE` | 503 | `FallbackController.createFallbackResponse` — Map body (not ProblemDetail) | — |
+| `DEPENDENCY_UNAVAILABLE` | 503 | `FallbackController.fallback` — ProblemDetail | “The requested service is currently unavailable. Please try again later.” |
+| `RATE_LIMITED` | 429 | `RateLimitGlobalFilter.reject` — ProblemDetail | “Too many requests, retry in {retryAfter} s” |
 
 ## 3. users (45 codes)
 
@@ -64,7 +67,7 @@ Exception → status: `ValidationException` 422, `ConflictException` 409, `NotFo
 | `COMPANY_NOT_BLOCKABLE` | 422 | `AdminCompanyService.block` — ValidationException | “The platform operator cannot be blocked” |
 | `COMPANY_NOT_BLOCKED` | 409 | `AdminCompanyService.unblock` — ConflictException | “The company is not blocked” |
 | `COMPANY_NOT_FOUND` | 404 | `AdminCompanyService.company`, `CompanyService.company`, `EmployeeService.company`, `InternalCompanyController.billingProfile`, `InternalCompanyController.locations`, `KybService.company` — NotFoundException | “Company not found” |
-| `DOCUMENT_TYPE_NOT_ALLOWED` | 415, 422 | `KybService.requestInfo`, `KybService.uploadDocument` — DomainException, ValidationException | “Document type {req.type()} is not accepted”; “Only PDF, JPG and PNG files are accepted”; “Unknown document type” |
+| `DOCUMENT_TYPE_NOT_ALLOWED` | 415 | `KybService.requestInfo`, `KybService.uploadDocument` — DomainException | “Document type {req.type()} is not accepted”; “Only PDF, JPG and PNG files are accepted”; “Unknown document type” |
 | `EMAIL_TAKEN` | 409 | `CompanyService.register`, `EmployeeService.createInvited` — DomainException | “E-mail is already registered” |
 | `IBAN_INVALID` | 422 | `CompanyService.changeBankAccount` — ValidationException | “IBAN is invalid” |
 | `IBAN_NOT_WHITELISTED_FOR_SELL` | 422 | `KybService.decide` — ValidationException | “SELL requires a bank account on the VAT white list” |
@@ -88,14 +91,14 @@ Exception → status: `ValidationException` 422, `ConflictException` 409, `NotFo
 | `REGISTRY_UNAVAILABLE` | 503 | `CompanyService.lookupTaxId` — DomainException | “Registries are temporarily unavailable, please try again” |
 | `ROLE_NOT_ALLOWED_FOR_COMPANY` | 422 | `EmployeeService.companyRoles`, `EmployeeService.platformRoles` — ValidationException | “Role {role.name()} requires a capability the company does not have”; “Only platform roles can be assigned to staff” |
 | `ROLE_UNKNOWN` | 422 | `EmployeeService.companyRoles`, `EmployeeService.platformRoles` — ValidationException | “Unknown role {r}”; “Unknown role {code}” |
-| `SOD_CONFLICT` | 403, 422 | `EmployeeService.platformRoles`, `KybService.requireNotOwnCompany` — ForbiddenException, ValidationException | “Role combination violates separation of duties”; “Officers cannot decide on their own company” |
+| `SOD_CONFLICT` | 403 | `EmployeeService.platformRoles`, `KybService.requireNotOwnCompany` — ForbiddenException | “Role combination violates separation of duties”; “Officers cannot decide on their own company” |
 | `SSO_NOT_CONFIGURED` | 503 | `KeycloakClient.form` — DomainException | “Keycloak client secret is not configured (KEYCLOAK_CLIENT_SECRET)” |
 | `SSO_UNAVAILABLE` | 503 | `AuthService.decode`, `KeycloakClient.unavailable` — DomainException | “Identity provider token could not be verified”; “Keycloak is unavailable” |
 | `TAX_ID_TAKEN` | 409 | `CompanyService.taxIdTaken` — DomainException | “Company with this NIP already exists” |
 | `USER_NOT_FOUND` | 404 | `EmployeeService.employee` — NotFoundException | “Employee not found” |
 | `VERIFICATION_ALREADY_SUBMITTED` | 409 | `KybService.submit` — ConflictException | “The verification is already in progress” |
 
-## 4. orders (26 codes)
+## 4. orders (27 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -116,6 +119,7 @@ Exception → status: `ValidationException` 422, `ConflictException` 409, `NotFo
 | `IDEMPOTENCY_CONFLICT` | 409 | `CheckoutService.place` — ConflictException via OrderErrors.conflict | “Idempotency-Key reused with a different request body” |
 | `NOT_FOUND` | 404 | `OrderErrors.orderNotFound` — NotFoundException | “Resource not found” |
 | `OFFER_QTY_RULE` | 422 | `OrderImportService.line`, `PricingService.price` — DomainException via OrderErrors.unprocessable | “Quantity must be positive”; “Quantity {q} violates MOQ {offer.moq()} / step {offer.step()} of {offerId}” |
+| `ORDER_CONCURRENT_UPDATE` | 409 | `OrderConcurrencyProblemAdvice.concurrentUpdate` — ProblemDetail | “The order was changed by another request; reload it and retry” |
 | `ORDER_IMPORT_BUYER_MISMATCH` | 403 | `OrderImportService.importOrder` — DomainException via OrderErrors.forbidden | “buyerCompanyId must be the acting company” |
 | `ORDER_IMPORT_INVALID` | 422 | `OrderImportService.invalid` — DomainException via OrderErrors.unprocessable | “{detail}” |
 | `ORDER_IMPORT_MULTIPLE_SELLERS` | 422 | `OrderImportService.importOrder` — DomainException via OrderErrors.unprocessable | “An imported order must contain offers of one seller (found {sellers.size()})” |
@@ -124,9 +128,9 @@ Exception → status: `ValidationException` 422, `ConflictException` 409, `NotFo
 | `ORDER_RISK_TOO_MANY_UNPAID` | 422 | `CheckoutService.createSellerOrder`, `CheckoutService.submitDraft` — DomainException via OrderErrors.unprocessable | “Too many unpaid orders ({n.unpaid()}) for risk tier {risk.effectiveTier()}”; “Too many unpaid orders ({unpaid}) for risk tier {risk.effectiveTier()}” |
 | `ORDER_SELF_PURCHASE` | 422 | `PricingService.price` — DomainException via OrderErrors.unprocessable | “Cannot buy own offer {offerId}” |
 | `RISK_REVIEW_DECIDED` | 409 | `RiskReviewService.pending` — ConflictException via OrderErrors.conflict | “Risk review already decided” |
-| `VALIDATION_FAILED` | 422 | `DisputeService.resolve`, `OrderListQuery.of`, `OrderListQuery.statuses` — DomainException via OrderErrors.unprocessable, ValidationException | “page must be ≥ 0 and size in 1..{MAX_SIZE} (got page={p}, size={s})”; “from must not be after to”; “Unknown order status '{raw.trim()}', expected one of {Arrays.toString(OrderStatus.values())}”; “Credit amount must be positive” … |
+| `VALIDATION_FAILED` | 400 | `DisputeService.resolve`, `OrderListQuery.of`, `OrderListQuery.statuses` — BadRequestException | “Credit amount must be positive”; “decision must be ACCEPT, CREDIT or REFUND”; “page must be ≥ 0 and size in 1..{MAX_SIZE} (got page={p}, size={s})”; “from must not be after to” … |
 
-## 5. inventory (93 codes)
+## 5. inventory (94 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -135,7 +139,7 @@ Exception → status: `ValidationException` 422, `ConflictException` 409, `NotFo
 | `ATTRIBUTE_NAME_REQUIRED` | 422 | `CatalogAdminService.validate` — ValidationException | “name is required” |
 | `ATTRIBUTE_TYPE_INVALID` | 422 | `CatalogAdminService.validate` — ValidationException | “type: TEXT \| NUMBER \| NUMBER_UNIT \| LIST \| FILE \| BOOLEAN” |
 | `ATTRIBUTE_VALUES_REQUIRED` | 422 | `CatalogAdminService.validate` — ValidationException | “LIST attributes need at least one value” |
-| `BATCH_ALREADY_CONSUMED` | 409, 422 | `BatchService.block`, `FulfilmentService.changeBatch`, `StockDocumentService.batchConsumed` — ConflictException, DomainException, ValidationException | “Batch already consumed”; “Batch {batchNo} has already been consumed”; “batchNo is required”; “Batch not available” |
+| `BATCH_ALREADY_CONSUMED` | 409 | `BatchService.block`, `FulfilmentService.changeBatch`, `StockDocumentService.batchConsumed` — ConflictException, DomainException | “Batch already consumed”; “Batch {batchNo} has already been consumed”; “Batch not available” |
 | `BATCH_BLOCK_INVALID` | 422 | `BatchService.block` — ValidationException | “Quantity must be zero or positive”; “Reason is required” |
 | `BATCH_INSUFFICIENT_QTY` | 422 | `BatchService.block` — ValidationException | “Only {max} units can be blocked; the rest is reserved for orders” |
 | `CATALOG_CATEGORY_UNKNOWN` | 422 | `ModerationService.approve`, `ProposalSubmitService.submitProposal` — ValidationException | “Unknown category: {categoryId}”; “Unknown category: {product.category()}” |
@@ -216,6 +220,7 @@ Exception → status: `ValidationException` 422, `ConflictException` 409, `NotFo
 | `TRANSFER_PRODUCT_UNKNOWN` | 422 | `TransferService.resolveOffer` — ValidationException | “Offer has no stock in {from.getCode()}”; “productName is required”; “No stock of '{wanted}' in {from.getCode()}” |
 | `TRANSFER_SAME_WAREHOUSE` | 422 | `TransferService.create` — ValidationException | “Source and destination must differ” |
 | `TRANSFER_WAREHOUSE_UNKNOWN` | 422 | `TransferService.create` — ValidationException | “Unknown source warehouse {in.from()}”; “Unknown destination warehouse {in.to()}” |
+| `VALIDATION_FAILED` | 400 | `FulfilmentService.changeBatch` — BadRequestException | “batchNo is required” |
 | `WAREHOUSE_CODE_INVALID` | 422 | `WarehouseService.validCode` — ValidationException | “Code must be 2–8 letters/digits” |
 | `WAREHOUSE_CODE_LOCKED` | 422 | `WarehouseService.update` — ValidationException | “Code cannot change after the first document” |
 | `WAREHOUSE_CODE_TAKEN` | 409 | `WarehouseService.create`, `WarehouseService.update` — ConflictException | “Warehouse code already used: {code}” |
@@ -224,7 +229,7 @@ Exception → status: `ValidationException` 422, `ConflictException` 409, `NotFo
 | `WAREHOUSE_REQUIRED` | 422 | `ProposalSubmitService.initialReceipt` — ValidationException | “stock.warehouseId is required” |
 | `WAREHOUSE_UNKNOWN` | 422 | `ImportService.receipt`, `ImportService.resolveWarehouse` — ValidationException via ImportService.invalid | “Seller has no warehouse”; “Unknown warehouse code {code}” |
 
-## 6. logistic (37 codes)
+## 6. logistic (45 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -237,7 +242,7 @@ Exception → status: `ValidationException` 422, `ConflictException` 409, `NotFo
 | `DOCK_SLOT_INFEASIBLE` | 422 | `DockService.changeRequest` — ValidationException via LogisticsErrors.unprocessable | “Window not feasible for the trip; proposal {TimeSupport.hhmm(proposal)}–{TimeSupport.hhmm(proposal.plus(length))}” |
 | `DOCK_SLOT_LOCKED` | 409 | `DockService.changeRequest`, `DockService.confirm` — ConflictException via LogisticsErrors.conflict | “The plan for {slot.getSlotDate()} has been approved”; “Slot already in progress” |
 | `DRIVER_EVENT_UNKNOWN` | 422 | `DriverService.handle` — ValidationException via LogisticsErrors.unprocessable | “{event.type()}” |
-| `DRIVER_NOT_FOUND` | 404 | `DriverService.currentDriver` — DomainException | “No driver profile for this account” |
+| `DRIVER_NOT_FOUND` | 404 | `DriverService.currentDriver`, `PodPhotoService.driver` — DomainException | “No driver profile for this account” |
 | `EMAIL_TAKEN` | 409 | `FleetService.inviteDriver` — ConflictException via LogisticsErrors.conflict | “{email}” |
 | `HOURS_OF_SERVICE_INFEASIBLE` | 422 | `SoloCostEstimator.withCrew` — ValidationException | “No EU 561 crew plan (solo, overnight rest, double crew) for {Math.round(drive)} min of driving” |
 | `HU_MISSING` | 422 | `DriverService.finishPickup` — ValidationException via LogisticsErrors.unprocessable | “{json.write(Map.of(}count{, missing.size()))}” |
@@ -251,7 +256,15 @@ Exception → status: `ValidationException` 422, `ConflictException` 409, `NotFo
 | `PLANNING_RUN_EXISTS` | 409 | `PlanningRunService.start` — ConflictException via LogisticsErrors.conflict | “{String.valueOf(open.get(0).getId())}” |
 | `PLANNING_RUN_NOT_PROPOSED` | 409 | `PlanningRunEn.requireProposed` — ConflictException via LogisticsErrors.conflict | “{status.name()}” |
 | `PLATE_TAKEN` | 409 | `FleetService.saveVehicle` — ConflictException via LogisticsErrors.conflict | “{plate}” |
+| `POD_ACCESS_DENIED` | 403 | `PodPhotoService.denied` — ForbiddenException | “Only the order parties, the carrier and the moderator see the PoD” |
+| `POD_PHOTO_EMPTY` | 422 | `PodPhotoService.validate` — ValidationException via LogisticsErrors.unprocessable | “Empty file” |
+| `POD_PHOTO_LIMIT_EXCEEDED` | 422 | `PodPhotoService.upload` — ValidationException via LogisticsErrors.unprocessable | “At most {props.maxPhotosPerStop()} photos per stop ({existing} stored)” |
+| `POD_PHOTO_NOT_DELIVERY_STOP` | 422 | `PodPhotoService.upload` — ValidationException via LogisticsErrors.unprocessable | “PoD photos belong to a delivery stop” |
+| `POD_PHOTO_REQUIRED` | 422 | `PodPhotoService.upload` — ValidationException via LogisticsErrors.unprocessable | “Multipart part 'file' with an image required” |
+| `POD_PHOTO_TOO_LARGE` | 413 | `PodPhotoConfig.tooLarge`, `PodPhotoService.validate` — DomainException, ProblemDetail | “Upload exceeds the request size limit”; “Photo of {bytes.length} B exceeds {props.maxFileBytes()} B” |
+| `POD_PHOTO_TYPE_NOT_ALLOWED` | 422 | `PodPhotoService.validate` — ValidationException via LogisticsErrors.unprocessable | “Only {String.join(}, {, props.allowedTypes())} (checked by file signature)” |
 | `POD_SIGNER_REQUIRED` | 422 | `DriverService.deliver` — ValidationException via LogisticsErrors.unprocessable | “Receiver name required” |
+| `POD_STOP_CLOSED` | 409 | `PodPhotoService.upload` — ConflictException via LogisticsErrors.conflict | “{stop.getStatus().name()}” |
 | `POOL_EMPTY` | 422 | `PlanningRunService.start` — ValidationException via LogisticsErrors.unprocessable | “{date.toString()}” |
 | `SEAL_REQUIRED` | 422 | `DockService.complete`, `DriverService.finishPickup` — ValidationException via LogisticsErrors.unprocessable | “Seal number required for {type.getPlanClass()}” |
 | `SHIPMENT_ALREADY_PICKED_UP` | 409 | `OperationsService.atRiskAction` — ConflictException via LogisticsErrors.conflict | “{s.getNumber()}” |
@@ -261,7 +274,7 @@ Exception → status: `ValidationException` 422, `ConflictException` 409, `NotFo
 | `TRIP_INVALID_TRANSITION` | 409 | `TripEn.transitionTo` — ConflictException via LogisticsErrors.conflict | “{number}: {status} → {next}” |
 | `TRIP_NOT_ASSIGNABLE` | 409 | `PlanningRunService.assign` — ConflictException via LogisticsErrors.conflict | “{trip.getStatus().name()}” |
 | `TRIP_NOT_CANCELLABLE` | 409 | `TripEn.transitionTo` — ConflictException via LogisticsErrors.conflict | “{number}: {status} → {next}” |
-| `TRIP_NOT_STARTED` | 409 | `DriverService.requireStarted` — ConflictException via LogisticsErrors.conflict | “{trip.getNumber()}” |
+| `TRIP_NOT_STARTED` | 409 | `DriverService.requireStarted`, `PodPhotoService.upload` — ConflictException via LogisticsErrors.conflict | “{trip.getStatus().name()}”; “{trip.getNumber()}” |
 | `VEHICLE_ALREADY_ASSIGNED` | 409 | `PlanningRunService.assign` — ConflictException via LogisticsErrors.conflict | “{json.write(Map.of(}plate{, plate,}date{, TimeSupport.dayMonth(trip.getTripDate()),}trip{, clash.getNumber()))}” |
 | `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Select at least one vehicle class” |
 | `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
@@ -284,7 +297,7 @@ Exception → status: `ValidationException` 422, `ConflictException` 409, `NotFo
 | `PAYMENT_GATEWAY_ERROR` | 502 | `BillingErrors.gateway` — DomainException | “{detail}” |
 | `REFUND_ALREADY_EXECUTED` | 409 | `RefundService.execute` — ConflictException | “{r.getNumber()}” |
 | `TRANSFER_ALREADY_ASSIGNED` | 409 | `PlatformFinanceService.assign` — ConflictException | “{t.getAssignedInvoice()}” |
-| `VALIDATION_FAILED` | 422 | `Amounts.parse`, `InvoiceCalculator.calculate`, `InvoiceCalculator.normalizeRate`, `InvoiceService.correctOrderInFull`, `InvoiceService.issueCreditNote`, `InvoiceService.issueForOrder` (+3) — ValidationException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “validFrom must be YYYY-MM-DD”; “period must be YYYY-MM” … |
+| `VALIDATION_FAILED` | 400 | `Amounts.parse`, `InvoiceCalculator.calculate`, `InvoiceCalculator.normalizeRate`, `InvoiceService.correctOrderInFull`, `InvoiceService.issueCreditNote`, `InvoiceService.issueForOrder` (+3) — BadRequestException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “validFrom must be YYYY-MM-DD”; “period must be YYYY-MM” … |
 
 ## 8. rfq (33 codes)
 
@@ -352,7 +365,7 @@ Exception → status: `ValidationException` 422, `ConflictException` 409, `NotFo
 |---|---|---|---|
 | `ANALYTICS_INVALID_GROUP` | 422 | `ProfitAnalyticsService.sellerBreakdown` — ValidationException | “groupBy must be one of offer, category, buyer” |
 | `ANALYTICS_INVALID_PERIOD` | 422 | `BuyerAnalyticsService.dashboard`, `Months.parse`, `ProfitAnalyticsService.sellerReport`, `SellerAnalyticsService.sales` — ValidationException | “period must be one of 30d, 90d, month”; “period must be one of 7, 30, 90”; “period must be YYYY-MM”; “months must be 1..24” |
-| `ANALYTICS_INVALID_RANGE` | 422 | `ProfitAnalyticsService.range` — ValidationException | “from must be ≤ to and the range ≤ {MAX_RANGE_DAYS} days”; “from/to must be ISO dates (YYYY-MM-DD)” |
+| `ANALYTICS_INVALID_RANGE` | 422 | `LogisticsSavingsService.savings`, `ProfitAnalyticsService.range` — ValidationException | “from/to must be ISO dates (YYYY-MM-DD)”; “from must be ≤ to and the range ≤ {MAX_RANGE_DAYS} days” |
 | `ORDER_PROFIT_NOT_FOUND` | 404 | `ProfitAnalyticsService.order` — NotFoundException | “No profit facts for order {orderId}” |
 
 ## 12. Field-level codes in `errors[].code`
@@ -385,11 +398,9 @@ Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Patter
 
 ## 13. Not covered by a static code / notes
 
-- Rate limiting: Gateway `RateLimiterConfig` declares a `KeyResolver`, but no route uses `RequestRateLimiter`; if enabled, Spring Cloud Gateway answers 429 with an empty body (no `code`).
-- Gateway `FallbackController` answers 503 with a plain map `{error, status, message, code: SERVICE_UNAVAILABLE, timestamp, path}` (not `application/problem+json`); `/fallback/user-service` answers a plain-text 503.
-- `billing` `CompanyProfileUnavailableException` and `integration` `RegistryUnavailableException` are not `DomainException`s: they are retried by the Kafka error handler / turned into `UNAVAILABLE` registry results; if one reached a controller it would be 500 `INTERNAL_ERROR`.
+- Rate limiting: Gateway `RateLimitGlobalFilter` (order HIGHEST+10, after the opaque-token filter) uses Spring Cloud Gateway's `RedisRateLimiter` on every `/api/**` route; the built-in `RequestRateLimiter` route filter is not used because it answers 429 with an empty body. Redis errors fail open.
+- `billing` `CompanyProfileUnavailableException` and `integration` `RegistryUnavailableException` are not `DomainException`s on purpose: they are retried by the Kafka error handler / turned into `UNAVAILABLE` registry results; only Kafka handlers and jobs reach them (no HTTP path), so they have no HTTP code.
 - `integration` `HttpDomainGateway` reads `code` (or `errorCode`/`title`) from a downstream ProblemDetail; such codes belong to the callee and are listed under it.
-- Declared but never thrown (constants only): orders `OrderErrors.ORDER_CONCURRENT_UPDATE`, billing `BillingErrors.BILLING_COMPANY_PROFILE_UNAVAILABLE`. No service maps JPA `OptimisticLockingFailureException` to a code, so a lost optimistic-lock race currently surfaces as 500 `INTERNAL_ERROR`.
 - Non-literal code expression `ex.getCode()` in `CheckoutController.quoteChanged` (backend/orders/src/main/java/com/marianciuc/nexifly/orders/checkout/CheckoutController.java:62) — resolves to `DELIVERY_QUOTE_CHANGED` (re-rendered with `changes[]`).
 - Non-literal code expression `code` in `Errors.status` (backend/rfq/src/main/java/com/marianciuc/nexifly/rfq/service/Errors.java:32) — helper without call sites (unused).
 

@@ -18,7 +18,7 @@ Machine-readable counterpart of the prose contracts in `docs/contracts/events/*.
 | `rfq-events.schema.json` | `rfq-events` | `rfq-service` | 8 |
 | `user-events.schema.json` | `user-events` | `users` | 8 |
 | `integration-events.schema.json` | `integration-events` | `integration-service` | 4 |
-| `analytics-events.schema.json` | `analytics-events` (no prose doc yet) | `analytics-service` | 2 |
+| `analytics-events.schema.json` | `analytics-events` (`analytics-events.md`) | `analytics-service` | 2 |
 | **Total** | 11 topics | | **88** |
 
 notification and Gateway produce no events (they have no `OutboxWriter` call sites).
@@ -54,59 +54,31 @@ Use `--instances` for real messages, one JSON object per line: `{"topic": "...",
 envelopes together with `--topic`. This can be a dump of `outbox_events.payload`. It exits with 1 on any failure.
 To regenerate after a producer change, edit the catalogue in `generate_schemas.py`, run it, then run the validator.
 
-Last run (2026-11-27): `schemas: 13  payload defs: 88  examples: 88  mutations rejected: 642  real instances: 0` → `OK`.
+Last run (2026-11-27, after the drift fixes): `schemas: 13  payload defs: 88  examples: 88  mutations rejected: 643  real instances: 0` → `OK`.
 A cross-check with the `jsonschema` 4.26 library also passed: the metaschema check and all 88 examples. That
 library is not a dependency of the script.
 
-## Discrepancies found between code and the prose docs
+## Discrepancies between code and the prose docs — resolved 2026-11-27
 
-The schemas follow the code. Items marked ⚠ can break a consumer that was written to the prose doc.
+The audit of 2026-11-27 found 17 differences. Each was decided against the vault (notes 06, 08, 33–36). Unless a row
+says otherwise, the code was right and the prose doc now follows the code.
 
-1. ⚠ `OrderRiskReviewDecided.decision`: the code emits `APPROVE|REJECT` (`RiskReviewService` lines 108/122/139). The
-   doc says `APPROVED|REJECTED`.
-2. ⚠ `FulfilmentStarted` / `ShipmentReady`: the envelope has `aggregateType = "FulfilmentOrder"`
-   (`FulfilmentService.AGGREGATE`), with `aggregateId` = orderId. `inventory-events.md` §3 says `Order`.
-3. ⚠ `StockReceived`: the doc lists `offerId*` and `masterProductId`. The code (`StockDocumentService`, PZ line) emits
-   only `productId` (= offerId), plus `warehouseId, batchNumber, qty, expiryDate, documentId, unitCostNet`.
-4. ⚠ `OfferUpserted` has 4 producers with 4 shapes:
-   - `PricingSupport.publishOfferUpserted`: `netPrice`, `tiers`.
-   - `SellerOfferService`: `netPrice`, `actor`.
-   - `ImportService`: `netPrice`, `source=IMPORT`.
-   - `ModerationEvents.offerUpserted`: no `netPrice`. It sends `listPriceNet`, `sellerSku`, `vatRate` as the string
-     `"23"` (the convention says number), `moq`, `orderMultiple` and `leadTimeDays`.
-
-   The doc marks `netPrice*` as required, so the schema makes `netPrice` optional.
-5. ⚠ `ShipmentDelivered.shortages[]`: the code sends `{sscc, offerId: null, qty, kind}`, and `offerId` is always null
-   (`DriverService` ~line 444). The doc says `[{offerId, qty}]`, so orders cannot match a shortage to an order line.
-6. ⚠ `ShipmentPlanned`: the doc lists `driverName`, but the code does not emit it. The code adds `planningRunId` (a
-   numeric id as a string), `deliveryDate`, `allocatedCostNet` and `soloCostNet`.
-7. `ShipmentDeliveryFailed.stage`: the doc allows `CANCELLED`, but the only producer (`DriverService.failDelivery`)
-   emits only `PICKUP|DELIVERY`.
-8. `PriceContractSaved/Ended`: the doc lists `buyer*` and `created`. The code has neither and sends
-   `ended: bool` instead.
-9. `ProductLogisticsProfileChanged`: the code also sends `offerId`, `masterProductId`, `moq` and `multiple`.
-   `packaging[]` always contains CARTON and PALLET levels, never UNIT.
-10. `StockLevelLow`: the envelope has `aggregateType = "Order"` with `aggregateId` = offerId, because
-    `ReservationService.AGGREGATE` is reused. The doc says the key is offerId but does not mention this odd aggregate
-    type.
-11. `CreateShipments.pickups[].lines[].qty` is a **decimal string** (`BigDecimal.stripTrailingZeros().toPlainString()`).
-    `qty` is an integer in `ReserveStock`, `IssueInvoices` and `OrderSubmitted`.
-12. `ConsumeStock.pickedQty` is always `[]`, because orders never sends partial picks. `ReserveStock.preferredAllocation`
-    is always present, possibly as `[]`. `ReserveStock.expiresAt` is `paymentDueAt` and can be null.
-13. `IssueInvoices.delivery.vatRate` is hard-coded to `23`. `commission.ratePct` is the first line's rate, despite
-    the method name `averageCommissionRate`. `IssueCreditNote.invoiceKind` is always `GOODS`.
-14. `OrderRiskReviewRequested` adds `tier` and `reasons` (a copy of `rules`). Every order event carries
-    `orderNumber`, `buyerCompanyId` and `sellerCompanyId` through `SagaMessages.base`. These additions are harmless.
-15. `OrderCancelled.reason`, `CancelInvoices.reason` and `RefundPayment.reason` are free strings in the code. The doc
-    enum is only informative, so the schema types them as `string`. `RfqAwarded.mode` is also a free string (doc:
-    `Total|PerItem`), and `deliveryQuoteId` is always null.
-16. `envelope.producer` = `spring.application.name`, and the naming is inconsistent: `users`, `orders`, `logistic`
-    vs `inventory-service`, `billing-service`, `rfq-service`, `integration-service`, `analytics-service`.
-17. **Events in the code with no prose contract.** The schemas are the only description of these:
-    - billing: `CommissionAccrued`, `CommissionRateChanged`.
-    - logistics: `SealMismatchDetected`, `DeliveryRiskChanged` (two producers in `OperationsService`),
-      `PlanningRunCompleted`, `TripCompleted`, `TransportDocumentIssued`, `DockSlotsAssigned`, `DockSlotChanged`.
-    - user-events: `CompanyRegistered`, `CompanyVerified`, `CompanyUnblocked`, `UserInvited`, `UserRolesChanged`.
-    - integration: `ImportJobCompleted`, `ImportJobFailed`, `OutboundDeliveryFailed`. They are mentioned as
-      "unchanged" but their fields are not listed.
-    - the whole `analytics-events` topic: `CompanyRiskScored`, `SellerReliabilityScored`.
+| # | Item | Decision |
+|---|---|---|
+| 1 | `OrderRiskReviewDecided.decision` | The code is right: `APPROVE\|REJECT` per vault 36 §6. `order-events.md` is fixed. No consumer reads the field yet. |
+| 2 | `FulfilmentStarted`/`ShipmentReady` aggregateType | Docs updated to `FulfilmentOrder`, with aggregateId and key = orderId. |
+| 3 | `StockReceived` | **Code fixed** (inventory `StockDocumentService`): the payload now has `offerId` (vault 34 §10) next to `productId` (= offerId, vault 06). `masterProductId` is removed from the doc because it is not in the spec. |
+| 4 | `OfferUpserted` 4 shapes | The doc now describes the common core and the extra fields of each producer. **Code fixed:** `ModerationEvents` sent `vatRate` as the string `"23"` and now sends the number `23`, which is the convention. Vault 33 §9 asks for one shape (`listPriceNet: money`, `sellerSku`, `moq`, … from every producer). Unifying the 4 producers is left to the inventory owner; no consumer reads those fields today. |
+| 5 | `ShipmentDelivered.shortages[].offerId` always null | **Code defect in logistic** (`DriverService`), not fixed here because logistic is outside this lane. The doc now describes the real shape and flags the defect. |
+| 6 | `ShipmentPlanned` | The code matches vault 06 §4 (`planningRunId`, `allocatedCostNet`, `soloCostNet`, no `driverName`). Doc updated. |
+| 7 | `ShipmentDeliveryFailed.stage` | The doc now says `PICKUP\|DELIVERY`. A cancellation is reported as `ShipmentCancelled`. Vault 06 §3 still says `stage = CANCELLED`: the logistic owner should either emit it or update the vault. |
+| 8 | `PriceContractSaved/Ended` | Doc updated to the code: `ended: bool`, no `buyer`/`created`. |
+| 9 | `ProductLogisticsProfileChanged` | Doc updated: it adds `offerId`, `masterProductId`, `moq` and `multiple`, and only CARTON and PALLET levels are sent. |
+| 10 | `StockLevelLow` aggregateType `Order` | **Code fixed** (inventory `ReservationService.checkLow`): aggregateType is now `Offer`, aggregateId stays offerId. |
+| 11 | `CreateShipments…lines[].qty` decimal string | Documented as is. The logistic consumer parses it, and changing the type would touch logistic. |
+| 12 | `ConsumeStock.pickedQty` / `ReserveStock.preferredAllocation` / `expiresAt` | Documented: `pickedQty` is always `[]`, `preferredAllocation` is always present, `expiresAt` can be null. |
+| 13 | `IssueInvoices.delivery.vatRate` / `commission.ratePct` / `IssueCreditNote.invoiceKind` | Documented: the rate is fixed at 23, `ratePct` is the first line's rate, and `invoiceKind` is always `GOODS`. |
+| 14 | `OrderRiskReviewRequested.tier/reasons`, base fields | Added to the doc. |
+| 15 | free-string `reason`/`mode` | The docs mark these enums as informative. |
+| 16 | `envelope.producer` naming | Documented in `order-events.md` §0. It is not renamed: the value is `spring.application.name`. |
+| 17 | events without prose | They are now listed in `billing-commands.md`, `logistics-commands.md`, `user-events-kyb.md` §2, `integration-events.md` and the new `analytics-events.md`. Vault 36 §6 differs from the analytics producer for `SellerReliabilityScored` (a badge, not booleans) and is missing `ageDays`/`computedAt`. That is noted in the doc and left to the analytics owner. |

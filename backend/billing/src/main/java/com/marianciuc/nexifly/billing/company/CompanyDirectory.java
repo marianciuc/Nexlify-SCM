@@ -4,7 +4,6 @@ import java.time.Clock;
 import java.util.Optional;
 import java.util.UUID;
 
-import com.marianciuc.nexifly.billing.common.BillingErrors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -13,7 +12,8 @@ import org.springframework.stereotype.Service;
  * sources: the command payload (when it carries name + NIP) → users {@code billing-profile} → the local snapshot.
  * Nothing found → {@link CompanyProfileUnavailableException} (transient, deliberately not a DomainException so the
  * commons Kafka error handler retries it) → finally {@code billing-commands.DLT}; the saga repeats
- * {@code IssueInvoices} (vault 41 F3).
+ * {@code IssueInvoices} (vault 41 F3). Only Kafka handlers and jobs resolve profiles, so no HTTP error code exists
+ * for this case (the former {@code BILLING_COMPANY_PROFILE_UNAVAILABLE} constant was never thrown).
  */
 @Service
 @RequiredArgsConstructor
@@ -53,7 +53,7 @@ public class CompanyDirectory {
             return repository.save(p);
         }
         return local.filter(CompanyProfile::isComplete).orElseThrow(() -> new CompanyProfileUnavailableException(
-                BillingErrors.COMPANY_PROFILE_UNAVAILABLE + ": no billing profile for company " + id
+                "No billing profile for company " + id
                         + " (users unavailable and no snapshot)"));
     }
 

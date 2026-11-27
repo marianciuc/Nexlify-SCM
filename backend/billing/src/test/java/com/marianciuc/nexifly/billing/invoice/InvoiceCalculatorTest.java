@@ -3,7 +3,7 @@ package com.marianciuc.nexifly.billing.invoice;
 import java.math.BigDecimal;
 import java.util.List;
 
-import com.marianciuc.nexifly.commons.error.ValidationException;
+import com.marianciuc.nexifly.commons.error.BadRequestException;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -66,8 +66,8 @@ class InvoiceCalculatorTest {
     @Test
     void unsupportedRateAndEmptyInvoiceAreRejected() {
         assertThatThrownBy(() -> InvoiceCalculator.calculate(List.of(line("1", "1.00", 22))))
-                .isInstanceOf(ValidationException.class);
-        assertThatThrownBy(() -> InvoiceCalculator.calculate(List.of())).isInstanceOf(ValidationException.class);
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> InvoiceCalculator.calculate(List.of())).isInstanceOf(BadRequestException.class);
     }
 
     @Test

@@ -20,7 +20,7 @@ import com.marianciuc.nexifly.billing.config.BillingProperties;
 import com.marianciuc.nexifly.billing.messaging.BillingEventPublisher;
 import com.marianciuc.nexifly.billing.messaging.Commands;
 import com.marianciuc.nexifly.billing.payment.PaymentSessions;
-import com.marianciuc.nexifly.commons.error.ErrorCodes;
+import com.marianciuc.nexifly.commons.error.BadRequestException;
 import com.marianciuc.nexifly.commons.error.ValidationException;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import lombok.RequiredArgsConstructor;
@@ -55,7 +55,7 @@ public class InvoiceService {
     @Transactional
     public List<Invoice> issueForOrder(Commands.IssueInvoices cmd) {
         if (cmd.orderId() == null || cmd.seller() == null || cmd.buyer() == null) {
-            throw new ValidationException(ErrorCodes.VALIDATION_FAILED, "IssueInvoices needs orderId, seller, buyer");
+            throw new BadRequestException("IssueInvoices needs orderId, seller, buyer");
         }
         List<Invoice> result = new ArrayList<>();
         Optional<Invoice> goodsExisting = invoices.findByOrderIdAndKind(cmd.orderId(), InvoiceKind.GOODS);
@@ -79,7 +79,7 @@ public class InvoiceService {
 
         if (goodsExisting.isEmpty()) {
             if (cmd.lines() == null || cmd.lines().isEmpty()) {
-                throw new ValidationException(ErrorCodes.VALIDATION_FAILED, "IssueInvoices without lines");
+                throw new BadRequestException("IssueInvoices without lines");
             }
             LocalDate today = LocalDate.now(clock.withZone(NexlifyTime.ZONE));
             List<InvoiceCalculator.LineInput> lines = new ArrayList<>();
@@ -176,8 +176,7 @@ public class InvoiceService {
         }
         Invoice original = invoices.lockByOrderId(cmd.orderId()).stream()
                 .filter(i -> i.getKind() == kind).findFirst()
-                .orElseThrow(() -> new ValidationException(ErrorCodes.VALIDATION_FAILED,
-                        "No " + kind + " invoice for order " + cmd.orderId()));
+                .orElseThrow(() -> new BadRequestException("No " + kind + " invoice for order " + cmd.orderId()));
         List<Invoice> previous = invoices.findByCorrectsInvoiceIdIn(List.of(original.getId()));
         Optional<Invoice> same = previous.stream().filter(c -> cmd.disputeNumber() != null
                         ? cmd.disputeNumber().equals(c.getDisputeNumber())
@@ -207,7 +206,7 @@ public class InvoiceService {
         List<Invoice> sales = invoices.lockByOrderId(orderId).stream()
                 .filter(i -> i.getKind() == InvoiceKind.GOODS || i.getKind() == InvoiceKind.TRANSPORT).toList();
         if (sales.isEmpty()) {
-            throw new ValidationException(ErrorCodes.VALIDATION_FAILED, "No invoices for order " + orderId);
+            throw new BadRequestException("No invoices for order " + orderId);
         }
         BigDecimal invoiced = Amounts.scale(sales.stream().map(Invoice::getGross).reduce(BigDecimal.ZERO, BigDecimal::add));
         if (orderGross != null && Amounts.scale(orderGross).compareTo(invoiced) != 0) {

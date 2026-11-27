@@ -23,6 +23,10 @@ The command topics orders writes are in `inventory-commands.md`, `billing-comman
 - Commands are **idempotent at the participant** by natural key (given per command). Orders may resend a command
   after a saga timeout with a **new eventId** but the same natural key.
 - Consumer group of orders: `orders-saga`.
+- `envelope.producer` = the producer's `spring.application.name`, which is not uniform: `orders`, `users`, `logistic`,
+  `inventory-service`, `billing-service`, `rfq-service`, `integration-service`, `analytics-service`. Consumers must not
+  dispatch on `producer` (topic + `eventType` identify an event); the schemas pin the exact value per topic.
+- Machine-readable contract: `schemas/*.schema.json` (generated from the Java producers, `schemas/README.md`).
 
 ## 1. Saga in one table (orchestrator: orders)
 
@@ -42,16 +46,20 @@ Late events (order already CANCELLED): `StockReserved` → orders sends `Release
 
 ## 2. Events on `order-events` (producer: orders, key = orderId)
 
+Every payload starts with `orderId*`, `orderNumber*`, `buyerCompanyId*`, `sellerCompanyId*` (`SagaMessages.base`),
+also where a row below does not repeat them. Enumerations of free-text `reason` fields are informative: the code
+writes the reason as a string and may add values, consumers must treat unknown values as "other".
+
 | eventType | When | payload |
 |---|---|---|
 | `OrderSubmitted` | order created in SUBMITTED (checkout, RFQ, import) | `orderId*`, `orderNumber*`, `checkoutGroupId`, `buyerCompanyId*`, `sellerCompanyId*`, `buyerName`, `sellerName`, `deliveryCity` (display snapshot, e.g. the warehouse picking queue), `source*` (`CHECKOUT\|IMPORT\|RFQ`), `lines*[{offerId*, productId, sku, name, qty*, unitPriceNet*: money, vatRate*, lineNet*: money, priceSource*, masterProductId, categoryId, unit, commissionRatePct: number, commissionNet: money, unitCostEstimateNet: money}]`, `goodsNet*: money`, `deliveryPriceNet*: money`, `commissionNet*: money`, `totalGross*: money`, `deliveryWindow*{from: ts, to: ts}`, `deliveryLocationId*`, `riskTier`, `rfqAwardId` (set for `source = RFQ`), `rfqId` |
 | `OrderStatusChanged` | every FSM transition | `orderId*`, `orderNumber*`, `from` (null for creation), `to*`, `reason`, `changedBy` (userId or `SYSTEM`), `buyerCompanyId*`, `sellerCompanyId*`, `at*: ts` |
-| `OrderCancelled` | terminal cancel (CANCELLED / CANCELLED_OUT_OF_STOCK) | `orderId*`, `orderNumber*`, `buyerCompanyId*`, `sellerCompanyId*`, `reason*` (`BUYER\|SELLER\|PAYMENT_TIMEOUT\|OUT_OF_STOCK\|RESERVATION_TIMEOUT\|MODERATOR\|RISK_REJECTED\|COMPANY_BLOCKED`), `refundRequired*: bool`, `rfqAwardId` (RFQ orders) |
+| `OrderCancelled` | terminal cancel (CANCELLED / CANCELLED_OUT_OF_STOCK) | `orderId*`, `orderNumber*`, `buyerCompanyId*`, `sellerCompanyId*`, `reason*: string` (informative: `BUYER\|SELLER\|PAYMENT_TIMEOUT\|OUT_OF_STOCK\|RESERVATION_TIMEOUT\|MODERATOR\|RISK_REJECTED\|COMPANY_BLOCKED`), `refundRequired*: bool`, `rfqAwardId` (RFQ orders) |
 | `OrderDisputed` | dispute opened (buyer or system) | `orderId*`, `disputeId*`, `disputeNumber*`, `buyerCompanyId*`, `sellerCompanyId*`, `reason*`, `openedBy*` (`BUYER\|SYSTEM`), `claimedAmount: money` (gross) |
 | `OrderDisputeResolved` | moderator decision | `orderId*`, `disputeId*`, `decision*` (`ACCEPT\|CREDIT\|REFUND`), `amountGross: money` |
 | `OrderCompleted` | DELIVERED/DISPUTED → COMPLETED | `orderId*`, `buyerCompanyId*`, `sellerCompanyId*`, `completedAt*: ts`, `onTime*: bool`, `inFull*: bool`, `leadTimeHours*: number`, `goodsNet*: money`, `commissionNet*: money` |
-| `OrderRiskReviewRequested` | RiskPolicy → MANUAL_REVIEW (order stays DRAFT) | `orderId*`, `reviewId*`, `buyerCompanyId*`, `rules*[string]` (`R1`…`R8`), `amountGross*: money` |
-| `OrderRiskReviewDecided` | finance approves/rejects | `orderId*`, `reviewId*`, `decision*` (`APPROVED\|REJECTED`), `decidedBy` |
+| `OrderRiskReviewRequested` | RiskPolicy → MANUAL_REVIEW (order stays DRAFT) | `orderId*`, `reviewId*`, `buyerCompanyId*`, `tier` (buyer risk tier), `rules*[string]` (`R1`…`R8`), `reasons[string]` (= `rules`, the vault 36 §6 name), `amountGross*: money` |
+| `OrderRiskReviewDecided` | finance approves/rejects | `orderId*`, `reviewId*`, `decision*` (`APPROVE\|REJECT`, vault 36 §6: `POST /risk/reviews/{id}/approve\|reject`; 24 h without a decision → `REJECT` by `SYSTEM`), `decidedBy` (userId or `SYSTEM`) |
 
 Consumers: notification, analytics, integration (and billing may use `OrderCompleted.commissionNet`).
 

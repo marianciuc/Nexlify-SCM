@@ -14,6 +14,7 @@ import java.util.UUID;
 
 import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.commons.error.FieldViolation;
+import com.marianciuc.nexifly.commons.error.ForbiddenException;
 import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.commons.error.ValidationException;
 import com.marianciuc.nexifly.users.auth.KeycloakSync;
@@ -255,7 +256,8 @@ public class EmployeeService {
         }
         for (Set<Role> conflict : SOD_CONFLICTS) {
             if (roles.containsAll(conflict)) {
-                throw new ValidationException("SOD_CONFLICT", "Role combination violates separation of duties");
+                // SOD_CONFLICT is 403 everywhere (note 03 §6 / T-SEC-07), like KybService.requireNotOwnCompany
+                throw new ForbiddenException("SOD_CONFLICT", "Role combination violates separation of duties");
             }
         }
         Set<String> names = new LinkedHashSet<>();

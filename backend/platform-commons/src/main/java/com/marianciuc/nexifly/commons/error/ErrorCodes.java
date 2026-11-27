@@ -20,6 +20,12 @@ public final class ErrorCodes {
     public static final String IDEMPOTENCY_KEY_REUSED = "IDEMPOTENCY_KEY_REUSED";
     /** 409: a request with the same {@code Idempotency-Key} is still being processed. */
     public static final String IDEMPOTENCY_IN_PROGRESS = "IDEMPOTENCY_IN_PROGRESS";
+    /**
+     * 409: optimistic-lock conflict ({@code @Version}): another request changed the row first; the client reloads and
+     * retries (note 05 §7.1 "конфликт версии"). A service may answer with its own domain code instead
+     * (orders: {@code ORDER_CONCURRENT_UPDATE}, note 08 I5).
+     */
+    public static final String CONCURRENT_UPDATE = "CONCURRENT_UPDATE";
 
     private ErrorCodes() {
     }

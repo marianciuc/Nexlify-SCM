@@ -106,13 +106,13 @@ class OrdersListBoundsIT extends IntegrationTest {
     }
 
     @Test
-    void invalidBoundsAre422() throws Exception {
+    void invalidBoundsAre400ValidationFailed() throws Exception {
         UUID buyer = UUID.randomUUID();
         for (String[] bad : new String[][]{{"size", "0"}, {"size", "201"}, {"page", "-1"}, {"status", "NOPE"}}) {
-            JsonNode err = call(as(get("/api/v1/orders").param("role", "buyer").param(bad[0], bad[1]), buyer, "PURCHASER"), 422);
+            JsonNode err = call(as(get("/api/v1/orders").param("role", "buyer").param(bad[0], bad[1]), buyer, "PURCHASER"), 400);
             assertThat(err.path("code").asString()).isEqualTo("VALIDATION_FAILED");
         }
-        call(as(get("/api/v1/orders").param("from", "2026-11-21").param("to", "2026-11-20"), buyer, "PURCHASER"), 422);
+        call(as(get("/api/v1/orders").param("from", "2026-11-21").param("to", "2026-11-20"), buyer, "PURCHASER"), 400);
     }
 
     @Test

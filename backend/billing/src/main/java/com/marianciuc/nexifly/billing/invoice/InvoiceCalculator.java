@@ -9,8 +9,7 @@ import java.util.Objects;
 import java.util.TreeMap;
 
 import com.marianciuc.nexifly.billing.common.Amounts;
-import com.marianciuc.nexifly.commons.error.ErrorCodes;
-import com.marianciuc.nexifly.commons.error.ValidationException;
+import com.marianciuc.nexifly.commons.error.BadRequestException;
 
 /**
  * VAT and totals (T-BIL-01). Line net = qty × unit net price, rounded to grosze. Invoice VAT is computed per rate
@@ -48,7 +47,7 @@ public final class InvoiceCalculator {
 
     public static Totals calculate(List<LineInput> inputs) {
         if (inputs == null || inputs.isEmpty()) {
-            throw new ValidationException(ErrorCodes.VALIDATION_FAILED, "Invoice needs at least one line");
+            throw new BadRequestException("Invoice needs at least one line");
         }
         List<LineResult> lines = new ArrayList<>();
         Map<BigDecimal, BigDecimal> netByRate = new TreeMap<>();
@@ -84,7 +83,7 @@ public final class InvoiceCalculator {
                 return r;
             }
         }
-        throw new ValidationException(ErrorCodes.VALIDATION_FAILED, "Unsupported VAT rate " + rate.toPlainString()
+        throw new BadRequestException("Unsupported VAT rate " + rate.toPlainString()
                 + " (allowed 0, 5, 8, 23)");
     }
 }

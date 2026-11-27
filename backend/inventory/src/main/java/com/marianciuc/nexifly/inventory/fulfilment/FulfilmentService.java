@@ -19,6 +19,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import com.marianciuc.nexifly.commons.error.BadRequestException;
 import com.marianciuc.nexifly.commons.error.ConflictException;
 import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.commons.error.FieldViolation;
@@ -255,7 +256,7 @@ public class FulfilmentService {
         requireOpen(o);
         FulfilmentLine line = line(o, in == null ? null : in.lineId());
         if (in.batchNo() == null || in.batchNo().isBlank()) {
-            throw new ValidationException("BATCH_ALREADY_CONSUMED", "batchNo is required");
+            throw new BadRequestException("batchNo is required");
         }
         if (line.getPicked() > 0) {
             throw new ConflictException("PICK_ALREADY_STARTED", "Line already picked; batch can no longer change");
@@ -263,7 +264,7 @@ public class FulfilmentService {
         LocalDate today = LocalDate.now(clock.withZone(NexlifyTime.ZONE));
         List<Batch> candidates = batches.findByOfferIdAndWarehouseId(line.getOfferId(), o.getWarehouseId());
         Batch target = candidates.stream().filter(b -> b.getBatchNo().equals(in.batchNo().trim())).findFirst()
-                .orElseThrow(() -> new ValidationException("BATCH_ALREADY_CONSUMED", "Batch not available"));
+                .orElseThrow(() -> new ConflictException("BATCH_ALREADY_CONSUMED", "Batch not available"));
         if (target.getId().equals(line.getBatchId())) {
             return view(company, o);
         }
@@ -273,7 +274,8 @@ public class FulfilmentService {
         Batch to = locked.get(target.getId());
         int qty = line.getQuantity();
         if (!support.usable(to, today) || to.available() < qty) {
-            throw new ValidationException("BATCH_ALREADY_CONSUMED", "Batch not available");
+            // 409 like every BATCH_ALREADY_CONSUMED (note 34 §7): the batch was used up / blocked meanwhile
+            throw new ConflictException("BATCH_ALREADY_CONSUMED", "Batch not available");
         }
         from.setReserved(Math.max(0, from.getReserved() - qty));
         to.setReserved(to.getReserved() + qty);

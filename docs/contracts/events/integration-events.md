@@ -1,8 +1,7 @@
 # Topic `integration-events` (owner: integration)
 
 Source: vault note 24 §5.5/§9, note 37 §4/§8, note 06 §4.6, ADR-016, ADR-030. Envelope v1 via `OutboxWriter`
-(see `order-events.md` §0). Other event types on this topic (`ImportJobCompleted`, `ImportJobFailed`,
-`OutboundDeliveryFailed`) are unchanged.
+(see `order-events.md` §0). The other event types of the topic are listed at the end.
 
 ## `RegistryCheckCompleted` v1 (BL-54) → users
 
@@ -50,3 +49,14 @@ vatEuValid, entityType (REGON: P|F)`.
 | `POST /api/v1/integration/registry-checks` (`Idempotency-Key = caseId`) | `{caseId*, companyId*, nip*, iban, euTrade, purpose, rerun, refresh}` → **202** `{checkId, caseId, status}`; same `caseId` without `rerun` → same check, no new run |
 | `GET /api/v1/integration/registry-checks/{checkId}` (also `VERIFICATION_OFFICER`) | `{checkId, caseId, companyId, purpose, status, mode, requestedAt, completedAt, results[]}` |
 | `POST /api/v1/integration/registry-lookups` | `{nip*, iban}` → `{mode, results[VAT_WHITELIST, REGON]}` (synchronous; NIP autofill, IBAN change) |
+
+## Other events on `integration-events`
+
+Consumers: see vault note 24 §9 (notification, analytics). Fields from the producers
+(`schemas/integration-events.schema.json`).
+
+| eventType | v | aggregateType | producer (class) | payload (`*` = always present) |
+|---|---|---|---|---|
+| `ImportJobCompleted` | 1 | `ImportJob` | IntegrationEvents.importJobCompleted | `jobId*`: string, `companyId*`: uuid, `type*`: string, `rowsOk*`: int, `rowsFailed*`: int |
+| `ImportJobFailed` | 1 | `ImportJob` | IntegrationEvents.importJobFailed | `jobId*`: string, `companyId*`: uuid, `reasonCode*`: string, `details`: string \| null |
+| `OutboundDeliveryFailed` | 1 | `WebhookSubscription` | IntegrationEvents.outboundDeliveryFailed | `subscriptionId*`: uuid, `companyId*`: uuid, `eventId*`: uuid, `attempts*`: int, `lastStatus`: int \| null |

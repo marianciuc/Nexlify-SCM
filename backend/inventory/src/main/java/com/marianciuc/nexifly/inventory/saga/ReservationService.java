@@ -58,6 +58,7 @@ public class ReservationService {
 
     private static final Logger log = LoggerFactory.getLogger(ReservationService.class);
     static final String AGGREGATE = "Order";
+    static final String OFFER_AGGREGATE = "Offer";
 
     private final ReservationRepository reservations;
     private final ReservationLineRepository lines;
@@ -414,7 +415,8 @@ public class ReservationService {
                     .mapToInt(Batch::available).sum();
             if (available < s.getReorderPoint() && !s.isLowNotified()) {
                 Offer o = offers.findById(pair.getKey()).orElse(null);
-                publish(pair.getKey(), seller, "StockLevelLow", mapOf("productId", pair.getKey(),
+                // aggregate = the offer (key offerId), not the saga's "Order" aggregate type
+                outbox.write(OFFER_AGGREGATE, pair.getKey(), props.topics().events(), "StockLevelLow", 1, seller, mapOf("productId", pair.getKey(),
                         "offerId", pair.getKey(), "sku", o == null ? null : o.getSku(), "warehouseId", pair.getValue(),
                         "available", available, "reorderPoint", s.getReorderPoint(), "sellerCompanyId", seller,
                         "notify", s.notifyRoles()));

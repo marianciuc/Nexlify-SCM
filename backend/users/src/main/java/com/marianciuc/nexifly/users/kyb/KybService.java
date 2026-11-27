@@ -348,7 +348,8 @@ public class KybService {
         requireOpen(v);
         requireNotOwnCompany(c);
         if (!OFFICER_DOC_TYPES.containsAll(body.documents())) {
-            throw new ValidationException("DOCUMENT_TYPE_NOT_ALLOWED", "Unknown document type");
+            // 415 like the upload (note 37 §7): one status per code
+            throw new DomainException("DOCUMENT_TYPE_NOT_ALLOWED", HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Unknown document type");
         }
         v.setStatus(VerificationCase.Status.NEEDS_INFO);
         v.setInfoDocuments(new LinkedHashSet<>(body.documents()));

@@ -364,6 +364,9 @@ class ReservationScenariosIT extends IntegrationTestBase {
         JsonNode low = lastPayload(offer, "StockLevelLow");
         assertThat(low.path("available").asInt()).isEqualTo(90);
         assertThat(low.path("reorderPoint").asInt()).isEqualTo(95);
+        assertThat(low.path("offerId").asString()).isEqualTo(offer.toString());
+        assertThat(jdbc.queryForObject("SELECT aggregate_type FROM outbox_events WHERE aggregate_id = ? "
+                + "AND event_type = 'StockLevelLow' ORDER BY seq DESC LIMIT 1", String.class, offer)).isEqualTo("Offer");
 
         UUID o2 = UUID.randomUUID();
         service.reserve(cmd(o2, 1, null, null));

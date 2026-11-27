@@ -26,8 +26,8 @@ optional `name`, `city` are used when present).
 
 | eventType | key | payload |
 |---|---|---|
-| `StockLevelLow` | offerId | `productId*` (= offerId), `offerId*`, `sku*`, `warehouseId*`, `available*`, `reorderPoint*`, `sellerCompanyId*`, `notify[]` (`WSV\|SAL\|OWN`). Once per crossing below the reorder point (re-armed when stock recovers). |
-| `StockReceived` | offerId | `warehouseId*`, `productId*` (= offerId), `offerId*`, `masterProductId`, `batchNumber*`, `qty*`, `expiryDate`, `documentId*`, `unitCostNet*`. Per PZ/PW line. |
+| `StockLevelLow` | offerId | aggregateType `Offer` (until 2026-11-27 the saga's `Order` was written by mistake). `productId*` (= offerId), `offerId*`, `sku*` (nullable), `warehouseId*`, `available*`, `reorderPoint*`, `sellerCompanyId*`, `notify[]` (`WSV\|SAL\|OWN`). Once per crossing below the reorder point (re-armed when stock recovers). |
+| `StockReceived` | offerId | `warehouseId*`, `productId*` (= offerId, vault 06 name), `offerId*` (vault 34 §10; added 2026-11-27), `batchNumber*`, `qty*`, `expiryDate`, `documentId*`, `unitCostNet*` (decimal string). Per PZ line. No `masterProductId`: resolve it from the offer. |
 | `GoodsReceiptPosted` | documentId | `documentId*`, `number*`, `warehouseId*`, `ownerCompanyId*`, `postedAt*`, `lines*[]`, `totalValueNet*`. |
 | `StockAdjusted` | documentId | `documentId*`, `number*`, `type* (PW\|RW\|WZ\|MM\|INW)`, `warehouseId*`, `targetWarehouseId` (MM), `reason`, `reversal` (storno), `lines*[]`, `valueNet`. |
 | `CostAdjusted` | documentId | `documentId*`, `number*` (PZK), `refDocNo*` (PZ), `offerId*`, `batchNumber*`, `deltaUnitCostNet*`, `consumedQty*`, `cogsAdjustmentNet*`, `orderShares[]` (COGS share of already-issued units per order). |
@@ -36,7 +36,10 @@ optional `name`, `city` are used when present).
 | `StockTransferReceived` | transferId | as dispatched + `receivedQty*`, `shortage*`, `receivedAt*`. |
 | `RebalanceProposed` | proposalId | `proposalId*`, `ownerCompanyId*`, `offerId*`, `fromWarehouseId*`, `toWarehouseId*`, `qty*`, `benefitNet*`, `transferPriceNet*`, `validUntil*`. |
 
-## 3. Fulfilment (aggregateType `Order`, aggregateId = orderId) — new, not in vault note 06
+## 3. Fulfilment (aggregateType `FulfilmentOrder`, aggregateId = orderId, key = orderId) — new, not in vault note 06
+
+The aggregate type is the picking order (`FulfilmentService.AGGREGATE`), the id is the order's: per-order ordering
+with the saga replies is kept. Consumers dispatch on `eventType`, never on `aggregateType`.
 
 | eventType | payload | consumer reaction |
 |---|---|---|
@@ -51,7 +54,7 @@ optional `name`, `city` are used when present).
 | `MasterProductMerged` | masterProductId (from) | `fromId*`, `toId*`, `offerMoves*[{offerId, fromOfferArchived, targetOfferId}]`. |
 | `ProductProposed` | proposalId | `proposalId*`, `proposerCompanyId*`, `status*`, `name*`, `gtin*`, `brand`, `categoryId`, `matchScore*`, `masterProductId`, `offerId`, `submittedAt*`. |
 | `ProductProposalDecided` | proposalId | `proposalId*`, `proposerCompanyId*`, `decision* (AUTO_LINKED\|PROVISIONAL_CREATED\|APPROVED\|LINKED\|REJECTED)`, `masterProductId`, `offerId`, `reason`, `comment`. |
-| `OfferUpserted` | offerId | `offerId*`, `masterProductId*`, `sellerCompanyId*`, `status* (DRAFT\|ACTIVE\|PAUSED\|ARCHIVED)`, `netPrice*`, `tiers[{minQty, unitPrice}]` (price changes), `source` (`IMPORT` for ERP imports), `actor`. |
+| `OfferUpserted` | offerId | Always: `offerId*`, `masterProductId*`, `sellerCompanyId*`, `status* (DRAFT\|ACTIVE\|PAUSED\|ARCHIVED)`. The rest depends on the producer (4 shapes): price change (`PricingSupport`) `netPrice`, `tiers[{minQty, unitPrice}]`; seller edit (`SellerOfferService`) `netPrice`, `actor`; ERP import (`ImportService`) `netPrice`, `source = IMPORT`; moderation (`ModerationEvents`) `listPriceNet`, `sellerSku`, `vatRate` (number `23`; a string `"23"` until 2026-11-27), `moq`, `orderMultiple`, `leadTimeDays` and no `netPrice`. `netPrice`/`listPriceNet` are decimal strings. Consumers read the fields they need when present. |
 | `OfferMarginOverridden` | offerId | `offerId*`, `sellerCompanyId*`, `netPrice*`, `marginPct*`, `reason* (CLEARANCE\|EXPIRING_BATCH\|STRATEGIC)`, `validUntil*`, `approvedBy*` (audit of a price below the 5 % margin floor). |
-| `ProductLogisticsProfileChanged` | offerId | `productId*` (= offerId), `sellerCompanyId*`, `packaging*[{level (UNIT\|CARTON\|PALLET), unitsPerLevel, palletType, lengthMm, widthMm, heightMm, grossWeightKg, stackable, maxStackLayers, thisSideUp, fragile}]`. |
-| `PriceContractSaved` / `PriceContractEnded` | contractId | `contractId*`, `number*`, `sellerCompanyId*`, `buyerCompanyId`, `buyer*`, `created` (Saved), `lines[{offerId, netPrice, minQty}]`, `validFrom`, `validTo`. |
+| `ProductLogisticsProfileChanged` | offerId | `productId*` (= offerId), `offerId*`, `masterProductId*`, `sellerCompanyId*`, `moq*`, `multiple*`, `packaging*[{level (CARTON\|PALLET; UNIT is never sent), unitsPerLevel, palletType, lengthMm, widthMm, heightMm, grossWeightKg, stackable, maxStackLayers, thisSideUp, fragile}]` (always one CARTON and one PALLET level). |
+| `PriceContractSaved` / `PriceContractEnded` | contractId | `contractId*`, `number*`, `sellerCompanyId*`, `buyerCompanyId` (nullable), `validFrom*: date`, `validTo*: date`, `ended*: bool` (`true` in `PriceContractEnded`), `lines*[{offerId*, netPrice*: decimal string, minQty*}]`. No buyer name and no `created` flag: read the buyer from the users directory. |

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://nexlify-scm.example/contracts/events/schemas/analytics-events.schema.json",
   "title": "Topic analytics-events",
-  "description": "Kafka topic `analytics-events`; producer `analytics-service`; value = EventEnvelope JSON, key = aggregateId.",
+  "description": "Kafka topic `analytics-events`; producer `analytics-service`; value = EventEnvelope JSON, key = aggregateId. Prose contract: docs/contracts/events/analytics-events.md.",
   "allOf": [
     {
       "$ref": "envelope.schema.json"

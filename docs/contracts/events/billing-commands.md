@@ -7,10 +7,10 @@ aggregateType = `Order`, aggregateId = orderId. Consumer group at billing: `bill
 
 | eventType | Natural idempotency key | payload | Reply |
 |---|---|---|---|
-| `IssueInvoices` | `orderId + kind` | `orderId*`, `orderNumber*`, `seller*{companyId*}`, `buyer*{companyId*}`, `lines*[{offerId*, productId, sku, name*, qty*, unit, unitPriceNet*: money, vatRate*, lineNet*: money, lineVat*: money}]`, `delivery*{priceNet*: money, vatRate*}`, `goodsNet*: money`, `vat*: money`, `totalGross*: money`, `commission{ratePct, net: money}`, `saleDate*: date`, `paymentDueAt*: ts`, `expectedInvoiceKinds*[GOODS\|TRANSPORT]` | `InvoiceIssued` once per kind in `expectedInvoiceKinds` |
-| `CancelInvoices` | `orderId` | `orderId*`, `reason*` | `InvoiceCancelled` per cancelled invoice |
-| `IssueCreditNote` | `orderId + disputeId` (or `orderId` + reason `ORDER_CANCELLED` for full cancel) | `orderId*`, `invoiceKind*` (`GOODS`; with `ORDER_CANCELLED` and no dispute billing corrects every paid GOODS/TRANSPORT invoice by its balance and ignores `amountGross`), `amountGross*: money`, `reason*` (`DISPUTE_CREDIT\|DISPUTE_REFUND\|ORDER_CANCELLED`), `disputeId`, `disputeNumber` (human `SPR/yyyy/mm/nnnn`, null outside disputes) | `CreditNoteIssued` |
-| `RefundPayment` | `orderId + reason` | `orderId*`, `amount*: money` (gross), `reason*` | `RefundCompleted` (for reasons containing `DISPUTE` billing creates a manual finance task, so the reply may come days later; orders does not wait on it — see below) |
+| `IssueInvoices` | `orderId + kind` | `orderId*`, `orderNumber*`, `seller*{companyId*}`, `buyer*{companyId*}`, `lines*[{offerId*, productId, sku, name*, qty*, unit, unitPriceNet*: money, vatRate*, lineNet*: money, lineVat*: money}]`, `delivery*{priceNet*: money, vatRate*}` (`vatRate` is always `23`: transport is a 23 % service), `goodsNet*: money`, `vat*: money`, `totalGross*: money`, `commission{ratePct, net: money}` (`ratePct` = the **first** line's `commissionRatePct`, not an average, despite `SagaMessages.averageCommissionRate`; per-line rates are in `lines[].commissionRatePct`; `net` = the order's commission), `saleDate*: date`, `paymentDueAt*: ts`, `expectedInvoiceKinds*[GOODS\|TRANSPORT]` | `InvoiceIssued` once per kind in `expectedInvoiceKinds` |
+| `CancelInvoices` | `orderId` | `orderId*`, `reason*: string` (free text) | `InvoiceCancelled` per cancelled invoice |
+| `IssueCreditNote` | `orderId + disputeId` (or `orderId` + reason `ORDER_CANCELLED` for full cancel) | `orderId*`, `invoiceKind*` (always `GOODS`; with `ORDER_CANCELLED` and no dispute billing corrects every paid GOODS/TRANSPORT invoice by its balance and ignores `amountGross`), `amountGross*: money`, `reason*` (`DISPUTE_CREDIT\|DISPUTE_REFUND\|ORDER_CANCELLED`), `disputeId`, `disputeNumber` (human `SPR/yyyy/mm/nnnn`, null outside disputes) | `CreditNoteIssued` |
+| `RefundPayment` | `orderId + reason` | `orderId*`, `amount*: money` (gross), `reason*: string` (free text, e.g. `PAYMENT_TIMEOUT`, `DISPUTE_REFUND`) | `RefundCompleted` (for reasons containing `DISPUTE` billing creates a manual finance task, so the reply may come days later; orders does not wait on it — see below) |
 
 `expectedInvoiceKinds` is `["GOODS","TRANSPORT"]`, or `["GOODS"]` when `delivery.priceNet` is 0. COMMISSION invoices (seller ← platform)
 are billing's business and are **not** awaited by the saga.
@@ -36,3 +36,12 @@ the internal UUID and the seller side of `OrderPaymentCompleted` is reachable.
 Note: `POST /api/v1/orders/{orderId}/payments` (frontend) belongs to billing; orders does not implement it.
 
 **Dispute refunds:** `RefundPayment{reason: DISPUTE_REFUND}` is fire-and-forget for the saga: the order is CANCELLED and the saga DONE immediately; a later `RefundCompleted` is only logged. Only cancellation refunds (`PAYMENT_TIMEOUT`, buyer/seller cancel) are tracked in the COMPENSATING step with its 10 min resend/alert timeout.
+
+## Other events on `billing-events` (not consumed by orders)
+
+Consumers: analytics (commission facts). Fields from the producers (`schemas/billing-events.schema.json`).
+
+| eventType | v | aggregateType | producer (class) | payload (`*` = always present) |
+|---|---|---|---|---|
+| `CommissionAccrued` | 1 | `Order` | BillingEventPublisher.commissionAccrued | `orderId*`: uuid, `sellerCompanyId*`: uuid, `goodsNet*`: money, `commissionNet*`: money, `period*`: string |
+| `CommissionRateChanged` | 1 | `CommissionRate` | BillingEventPublisher.commissionRateChanged | `categoryId*`: id, `fromRatePct*`: number \| null, `toRatePct*`: number, `validFrom*`: date |

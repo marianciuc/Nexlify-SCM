@@ -196,7 +196,7 @@
           },
           "aggregateType": {
             "enum": [
-              "Order"
+              "Offer"
             ]
           },
           "payload": {
@@ -1006,7 +1006,7 @@
         "reorderPoint",
         "sellerCompanyId"
       ],
-      "description": "Producer: ReservationService.checkLow (aggregateType Order, aggregateId = offerId)"
+      "description": "Producer: ReservationService.checkLow (aggregateType Offer, aggregateId = offerId)"
     },
     "StockReceived": {
       "type": "object",
@@ -1015,6 +1015,9 @@
           "$ref": "common.schema.json#/$defs/uuid"
         },
         "productId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "offerId": {
           "$ref": "common.schema.json#/$defs/uuid"
         },
         "batchNumber": {
@@ -1046,6 +1049,7 @@
       "required": [
         "warehouseId",
         "productId",
+        "offerId",
         "batchNumber",
         "qty",
         "documentId",
@@ -2038,7 +2042,7 @@
           ]
         },
         "vatRate": {
-          "type": "string"
+          "type": "number"
         },
         "moq": {
           "type": [
@@ -2462,7 +2466,7 @@
       "eventVersion": 1,
       "occurredAt": "2026-11-26T09:30:00Z",
       "producer": "inventory-service",
-      "aggregateType": "Order",
+      "aggregateType": "Offer",
       "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
       "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
       "causationId": null,
@@ -2494,6 +2498,7 @@
       "payload": {
         "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "productId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "batchNumber": "batchNumber",
         "qty": 1,
         "expiryDate": "2026-11-26",
@@ -2889,7 +2894,7 @@
         "actor": "actor",
         "sellerSku": "sellerSku",
         "listPriceNet": "12.40",
-        "vatRate": "vatRate",
+        "vatRate": 23,
         "moq": 1,
         "orderMultiple": 1,
         "leadTimeDays": 1

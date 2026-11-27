@@ -23,6 +23,7 @@ EXC_STATUS = {
     "ConflictException": 409,
     "NotFoundException": 404,
     "ForbiddenException": 403,
+    "BadRequestException": 400,
 }
 HTTP = {
     "BAD_REQUEST": 400, "UNAUTHORIZED": 401, "FORBIDDEN": 403, "NOT_FOUND": 404, "CONFLICT": 409,
@@ -34,9 +35,9 @@ HTTP = {
 }
 CODE_RE = re.compile(r"^[A-Z][A-Z0-9_]{2,}$")
 CONST_RE = re.compile(r'(?:public|private|protected)?\s*static\s+final\s+String\s+(\w+)\s*=\s*"([^"]*)"\s*;')
-NEW_RE = re.compile(r"\bnew\s+(ValidationException|ConflictException|NotFoundException|ForbiddenException|DomainException)\s*\(")
+NEW_RE = re.compile(r"\bnew\s+(ValidationException|ConflictException|NotFoundException|ForbiddenException|BadRequestException|DomainException)\s*\(")
 # ProblemDetails.of(HttpStatus.X, "CODE", ...) / ProblemResponses.write(req, resp, HttpStatus.X, "CODE", ...)
-PD_RE = re.compile(r"\b(?:ProblemDetails\.of|ProblemResponses\.write|problem|unauthorized)\s*\(")
+PD_RE = re.compile(r"\b(?:ProblemDetails\.of|ProblemResponses\.write|GatewayProblems\.write|problem|unauthorized)\s*\(")
 
 
 def strip_comments(src):
@@ -163,6 +164,10 @@ def scan():
                 detail = args[2] if len(args) > 2 else ""
             elif exc == "NotFoundException" and len(args) == 1:
                 code_expr, status, detail = "ErrorCodes.NOT_FOUND", 404, args[0]
+            elif exc == "BadRequestException":
+                if not args:
+                    continue
+                code_expr, status, detail = "ErrorCodes.VALIDATION_FAILED", 400, args[0]
             else:
                 if not args:
                     continue
@@ -211,6 +216,17 @@ def scan():
                 rows.append(dict(code=code, status=HTTP.get(st.group(1)) if st else None, service=svc, cls=cls,
                                  method=enclosing_method(src, m.start()), exc="Map body (not ProblemDetail)",
                                  file=str(f.relative_to(ROOT)), line=line_of(m.start()), detail="", expr=m.group(1)))
+        # Spring ProblemDetail built by hand: ProblemDetail.forStatus[AndDetail](HttpStatus.X, …) + setProperty("code", C)
+        for m in re.finditer(r'\.setProperty\(\s*"code"\s*,\s*(\w+)\s*\)', src):
+            code = resolve(m.group(1), svc, cls, consts)
+            st = list(re.finditer(r"forStatus(?:AndDetail)?\(\s*HttpStatus\.(\w+)", src[:m.start()]))
+            if code and CODE_RE.match(code) and st:
+                dm = re.search(r"forStatusAndDetail\(\s*HttpStatus\.\w+\s*,\s*([^)]+)\)", src[st[-1].start():m.start()])
+                rows.append(dict(code=code, status=HTTP.get(st[-1].group(1)), service=svc, cls=cls,
+                                 method=enclosing_method(src, m.start()), exc="ProblemDetail",
+                                 file=str(f.relative_to(ROOT)), line=line_of(m.start()),
+                                 detail=resolve(dm.group(1), svc, cls, consts) or literal(dm.group(1)) if dm else "",
+                                 expr=m.group(1)))
         for m in re.finditer(r"\bnew\s+FieldViolation\s*\(", src):
             args, _ = split_args(src, m.end())
             code = resolve(args[1], svc, cls, consts) if len(args) > 1 else None
@@ -321,7 +337,13 @@ def main():
             print(f"STALE (documented, not found in code) {c}")
         print(f"codes in code: {len(found)}  documented: {len(doc)}  call sites: {len(rows)}  "
               f"unresolved call sites: {len(dynamic)}")
-        return 1 if missing or stale else 0
+        multi = {}
+        for r in rows:
+            multi.setdefault(r["code"], set()).add(r["status"])
+        multi = {c: st for c, st in multi.items() if len(st) > 1}
+        for c, st in sorted(multi.items()):
+            print(f"MULTI-STATUS {c}: {sorted(st, key=str)}")
+        return 1 if missing or stale or multi else 0
     for r in rows:
         print("\t".join(str(r[k]) for k in ("code", "status", "service", "cls", "method", "exc", "line", "detail")))
     for r in dynamic:
@@ -336,8 +358,9 @@ GENERIC = [
      "ConstraintViolationProblemAdvice, IdempotencyKeyFilter, ErrorCodes.forStatus(400)",
      "Bean Validation failed on the request body or parameters (`errors[]` lists `field`, constraint `code`, "
      "`message`); also an over-long `Idempotency-Key`, and any other Spring MVC 400 (unreadable JSON, type mismatch, "
-     "missing parameter) via `handleExceptionInternal` → `ProblemDetails.enrich`. Some services also throw it as a 422 "
-     "business validation (see the service tables)."),
+     "missing parameter) via `handleExceptionInternal` → `ProblemDetails.enrich`; services throw it as "
+     "`BadRequestException` (400) for malformed parameters/fields (dates, decimals, enum values). Always 400 "
+     "(note 05 §7.1); a business rule uses a domain code with 422."),
     ("UNAUTHENTICATED", "401", "ProblemAuthenticationEntryPoint (resource server, ADR-005); notification SecurityConfig",
      "Bearer JWT missing, malformed, expired, wrongly signed or from another issuer. Sends `WWW-Authenticate: Bearer`."),
     ("AUTH_REQUIRED", "401", "SecurityProblemAdvice, TenantContext.require / requireCompanyId, ErrorCodes.forStatus(401)",
@@ -351,17 +374,23 @@ GENERIC = [
      "Resource absent **or owned by another tenant** (IDOR → 404, never 403); also no handler for the path."),
     ("IDEMPOTENCY_IN_PROGRESS", "409", "IdempotencyKeyFilter.answerExisting",
      "A request with the same `Idempotency-Key` is still being processed."),
+    ("CONCURRENT_UPDATE", "409", "OptimisticLockProblemAdvice (HIGHEST+1)",
+     "Lost optimistic-lock race: `OptimisticLockingFailureException` / JPA `ObjectOptimisticLockingFailureException` "
+     "(`@Version`). The request was valid, another one changed the resource first; reload and retry. orders answers "
+     "with its own `ORDER_CONCURRENT_UPDATE` (note 08 I5)."),
     ("IDEMPOTENCY_KEY_REUSED", "422", "IdempotencyKeyFilter.answerExisting",
      "`Idempotency-Key` reused with a different request body (SHA-256 mismatch). Completed responses are replayed "
      "with `Idempotency-Replayed: true`."),
-    ("RATE_LIMITED", "429", "ErrorCodes.forStatus(429) only", "Any 429 ProblemDetail without its own code. No service "
-     "throws it directly; the gateway defines only a `KeyResolver` (RateLimiterConfig) and no `RequestRateLimiter` "
-     "route filter is configured, so nothing currently returns 429."),
+    ("RATE_LIMITED", "429", "Gateway RateLimitGlobalFilter; ErrorCodes.forStatus(429)",
+     "Edge rate limit exceeded (vault 31 §4, T-SEC-06): Redis token bucket per user (session) or, unauthenticated, "
+     "per client IP; 20 req/s burst 40, imports 5 req/min (env `GATEWAY_RATE_LIMIT_*`; profile `local` is generous). "
+     "Sends `Retry-After` (seconds) and `X-RateLimit-*`."),
     ("INTERNAL_ERROR", "500", "FallbackProblemAdvice, ErrorCodes.forStatus(500)",
      "Unhandled exception (incl. `IllegalStateException`/`IllegalArgumentException` thrown in request paths). "
      "Message is not leaked: `detail = \"Unexpected error\"`."),
-    ("DEPENDENCY_UNAVAILABLE", "503", "ErrorCodes.forStatus(503) only",
-     "Any 503 ProblemDetail without its own code; no service throws it directly."),
+    ("DEPENDENCY_UNAVAILABLE", "503", "Gateway FallbackController (circuit breaker open), ErrorCodes.forStatus(503), "
+     "orders InventoryOfferCatalog",
+     "A dependency is unavailable (note 05 §7.1: CircuitBreaker open); any 503 ProblemDetail without its own code."),
 ]
 
 SERVICE_ORDER = ["platform-commons", "Gateway", "users", "orders", "inventory", "logistic", "billing", "rfq",
@@ -392,12 +421,14 @@ def render_markdown(rows, dynamic):
       "`correlationId` = `X-Correlation-Id` of the request. The frontend branches on `code` only.\n")
     w("| Order | Component (platform-commons unless noted) | Handles |\n|---|---|---|")
     w("| HIGHEST | `ProblemDetailAdvice` | `DomainException` and subclasses → `status`/`code`/`detail`/`errors` of the exception; Bean Validation → 400 `VALIDATION_FAILED`; every other Spring MVC error gets `code = ErrorCodes.forStatus(status)` |")
-    w("| HIGHEST+1 | `SecurityProblemAdvice`, `ConstraintViolationProblemAdvice` | `AccessDeniedException`/`AuthenticationException` → 401 `AUTH_REQUIRED` / 403 `FORBIDDEN_ROLE`; `ConstraintViolationException` → 400 `VALIDATION_FAILED` |")
+    w("| HIGHEST (orders) | `OrderConcurrencyProblemAdvice` (orders) | `OptimisticLockingFailureException` → 409 `ORDER_CONCURRENT_UPDATE` |")
+    w("| HIGHEST+1 | `SecurityProblemAdvice`, `ConstraintViolationProblemAdvice`, `OptimisticLockProblemAdvice` | `AccessDeniedException`/`AuthenticationException` → 401 `AUTH_REQUIRED` / 403 `FORBIDDEN_ROLE`; `ConstraintViolationException` → 400 `VALIDATION_FAILED`; `OptimisticLockingFailureException` → 409 `CONCURRENT_UPDATE` |")
     w("| default | service advices: logistic `LogisticsProblemAdvice`, orders `CheckoutController.quoteChanged` | 422 `CONSTRAINT_VIOLATION` (+`violation`), 409 `DELIVERY_QUOTE_CHANGED` (+`changes[]`) |")
     w("| LOWEST | `FallbackProblemAdvice` | anything else → 500 `INTERNAL_ERROR` |")
     w("| filter | `ProblemAuthenticationEntryPoint`, `IdempotencyKeyFilter` (via `ProblemResponses.write`) | 401 `UNAUTHENTICATED`; idempotency codes — written before the DispatcherServlet |")
-    w("| gateway | `OpaqueTokenGlobalFilter`, `FallbackController` (Gateway) | `AUTH_*` before routing; 503 `SERVICE_UNAVAILABLE` circuit-breaker fallback |\n")
-    w("Exception → status: `ValidationException` 422, `ConflictException` 409, `NotFoundException` 404, "
+    w("| gateway | `OpaqueTokenGlobalFilter`, `RateLimitGlobalFilter`, `FallbackController` (Gateway, `application/problem+json` with `correlationId`) | `AUTH_*` before routing; 429 `RATE_LIMITED` (+`Retry-After`); 503 `DEPENDENCY_UNAVAILABLE` circuit-breaker fallback |\n")
+    w("One code = one HTTP status (checked by `--check`). Exception → status: `BadRequestException` 400 "
+      "(`VALIDATION_FAILED`), `ValidationException` 422, `ConflictException` 409, `NotFoundException` 404, "
       "`ForbiddenException` 403, `DomainException(code, status, …)` explicit. Status-derived code for a ProblemDetail "
       "without one: `ErrorCodes.forStatus` — 400/401/403/404/429/500/503 as below, any other status → `HTTP_<status>` "
       "(e.g. `HTTP_405`, `HTTP_415`, `HTTP_406`).\n")
@@ -448,18 +479,14 @@ def render_markdown(rows, dynamic):
         w(f"| {svc} | `{c}` | {fields or '—'} | {sites} |")
     w("")
     w(f"## {n}. Not covered by a static code / notes\n")
-    w("- Rate limiting: Gateway `RateLimiterConfig` declares a `KeyResolver`, but no route uses `RequestRateLimiter`; "
-      "if enabled, Spring Cloud Gateway answers 429 with an empty body (no `code`).")
-    w("- Gateway `FallbackController` answers 503 with a plain map `{error, status, message, code: SERVICE_UNAVAILABLE, "
-      "timestamp, path}` (not `application/problem+json`); `/fallback/user-service` answers a plain-text 503.")
+    w("- Rate limiting: Gateway `RateLimitGlobalFilter` (order HIGHEST+10, after the opaque-token filter) uses Spring "
+      "Cloud Gateway's `RedisRateLimiter` on every `/api/**` route; the built-in `RequestRateLimiter` route filter is "
+      "not used because it answers 429 with an empty body. Redis errors fail open.")
     w("- `billing` `CompanyProfileUnavailableException` and `integration` `RegistryUnavailableException` are not "
-      "`DomainException`s: they are retried by the Kafka error handler / turned into `UNAVAILABLE` registry results; "
-      "if one reached a controller it would be 500 `INTERNAL_ERROR`.")
+      "`DomainException`s on purpose: they are retried by the Kafka error handler / turned into `UNAVAILABLE` registry "
+      "results; only Kafka handlers and jobs reach them (no HTTP path), so they have no HTTP code.")
     w("- `integration` `HttpDomainGateway` reads `code` (or `errorCode`/`title`) from a downstream ProblemDetail; such "
       "codes belong to the callee and are listed under it.")
-    w("- Declared but never thrown (constants only): orders `OrderErrors.ORDER_CONCURRENT_UPDATE`, billing "
-      "`BillingErrors.BILLING_COMPANY_PROFILE_UNAVAILABLE`. No service maps JPA `OptimisticLockingFailureException` "
-      "to a code, so a lost optimistic-lock race currently surfaces as 500 `INTERNAL_ERROR`.")
     for d in dynamic:
         w(f"- Non-literal code expression `{esc(d['expr'])}` in `{d['cls']}.{d['method']}` "
           f"({d['file']}:{d['line']}) — "

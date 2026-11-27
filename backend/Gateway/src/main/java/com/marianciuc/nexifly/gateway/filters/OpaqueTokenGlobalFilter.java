@@ -2,23 +2,20 @@ package com.marianciuc.nexifly.gateway.filters;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.marianciuc.nexifly.gateway.domain.SessionData;
+import com.marianciuc.nexifly.gateway.web.GatewayProblems;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
-import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.server.reactive.ServerHttpRequest;
-import org.springframework.http.server.reactive.ServerHttpResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
-import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.List;
 import java.util.Optional;
@@ -107,6 +104,7 @@ public class OpaqueTokenGlobalFilter implements GlobalFilter, Ordered {
                 })
                 .flatMap(lookup -> {
                     if (lookup.session() != null) {
+                        exchange.getAttributes().put(SessionData.EXCHANGE_ATTRIBUTE, lookup.session());
                         return chain.filter(withIdentity(sanitized, lookup.session()));
                     }
                     if (isPublic) {
@@ -176,15 +174,7 @@ public class OpaqueTokenGlobalFilter implements GlobalFilter, Ordered {
     }
 
     private Mono<Void> problem(ServerWebExchange exchange, HttpStatus status, String code, String detail) {
-        ServerHttpResponse response = exchange.getResponse();
-        response.setStatusCode(status);
-        response.getHeaders().setContentType(MediaType.APPLICATION_PROBLEM_JSON);
-        String correlationId = Optional.ofNullable(exchange.getRequest().getHeaders().getFirst("X-Correlation-Id")).orElse("");
-        String body = "{\"type\":\"about:blank\",\"title\":\"" + status.getReasonPhrase() + "\",\"status\":" + status.value()
-                + ",\"code\":\"" + code + "\",\"detail\":\"" + detail + "\",\"instance\":\""
-                + exchange.getRequest().getPath().value().replace("\"", "") + "\",\"correlationId\":\"" + correlationId + "\"}";
-        DataBuffer buffer = response.bufferFactory().wrap(body.getBytes(StandardCharsets.UTF_8));
-        return response.writeWith(Mono.just(buffer));
+        return GatewayProblems.write(exchange, status, code, detail);
     }
 
     /** After the correlation-id filter (HIGHEST_PRECEDENCE), before routing. */

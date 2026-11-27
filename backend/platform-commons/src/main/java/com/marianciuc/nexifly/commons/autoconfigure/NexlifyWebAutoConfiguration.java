@@ -4,6 +4,7 @@ import com.marianciuc.nexifly.commons.context.CorrelationIdFilter;
 import com.marianciuc.nexifly.commons.context.TenantGuard;
 import com.marianciuc.nexifly.commons.web.ConstraintViolationProblemAdvice;
 import com.marianciuc.nexifly.commons.web.FallbackProblemAdvice;
+import com.marianciuc.nexifly.commons.web.OptimisticLockProblemAdvice;
 import com.marianciuc.nexifly.commons.web.ProblemDetailAdvice;
 import com.marianciuc.nexifly.commons.web.SecurityProblemAdvice;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -53,6 +54,16 @@ public class NexlifyWebAutoConfiguration {
         @Bean
         public ConstraintViolationProblemAdvice nexlifyConstraintViolationProblemAdvice() {
             return new ConstraintViolationProblemAdvice();
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnClass(name = "org.springframework.dao.OptimisticLockingFailureException")
+    static class OptimisticLockAdviceConfiguration {
+
+        @Bean
+        public OptimisticLockProblemAdvice nexlifyOptimisticLockProblemAdvice() {
+            return new OptimisticLockProblemAdvice();
         }
     }
 

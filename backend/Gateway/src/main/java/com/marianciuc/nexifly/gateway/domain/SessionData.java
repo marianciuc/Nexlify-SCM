@@ -20,6 +20,9 @@ public record SessionData(
         List<String> companyCapabilities,
         String keycloakJwt
 ) {
+    /** Exchange attribute holding the session resolved by the opaque-token filter (read by the rate limiter). */
+    public static final String EXCHANGE_ATTRIBUTE = "nexlify.session";
+
     public SessionData {
         roles = roles == null ? List.of() : roles;
         companyCapabilities = companyCapabilities == null ? List.of() : companyCapabilities;

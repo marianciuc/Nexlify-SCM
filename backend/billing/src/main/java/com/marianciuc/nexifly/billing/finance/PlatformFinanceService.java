@@ -31,10 +31,9 @@ import com.marianciuc.nexifly.billing.payment.RefundService;
 import com.marianciuc.nexifly.billing.config.BillingProperties;
 import com.marianciuc.nexifly.billing.web.dto.FinanceDtos;
 import com.marianciuc.nexifly.commons.context.TenantContext;
+import com.marianciuc.nexifly.commons.error.BadRequestException;
 import com.marianciuc.nexifly.commons.error.ConflictException;
-import com.marianciuc.nexifly.commons.error.ErrorCodes;
 import com.marianciuc.nexifly.commons.error.NotFoundException;
-import com.marianciuc.nexifly.commons.error.ValidationException;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -139,7 +138,7 @@ public class PlatformFinanceService {
         try {
             validFrom = LocalDate.parse(input.validFrom().length() > 10 ? input.validFrom().substring(0, 10) : input.validFrom());
         } catch (DateTimeParseException e) {
-            throw new ValidationException(ErrorCodes.VALIDATION_FAILED, "validFrom must be YYYY-MM-DD");
+            throw new BadRequestException("validFrom must be YYYY-MM-DD");
         }
         return rate(commissions.setRate(input.categoryId(), input.rate(), validFrom, by));
     }
@@ -247,7 +246,7 @@ public class PlatformFinanceService {
         try {
             return YearMonth.parse(raw.trim());
         } catch (DateTimeParseException e) {
-            throw new ValidationException(ErrorCodes.VALIDATION_FAILED, "period must be YYYY-MM");
+            throw new BadRequestException("period must be YYYY-MM");
         }
     }
 

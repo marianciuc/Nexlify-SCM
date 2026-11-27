@@ -180,10 +180,11 @@ TOPICS = {
             "reservationId*": "uuid", "wzNumber*": "str", "consumedAfterRelease*": "bool",
             "movements*": [{"batchNumber": "str?", "qty": "int", "warehouseId": "uuid", "offerId": "uuid", "unitCostNet": "dec"}],
             "cogsNet*": "money"}),
-        "StockLevelLow": (["Order"], 1, "ReservationService.checkLow (aggregateType Order, aggregateId = offerId)", {
+        "StockLevelLow": (["Offer"], 1, "ReservationService.checkLow (aggregateType Offer, aggregateId = offerId)", {
             "productId*": "uuid", "offerId*": "uuid", "sku*": "str?", "warehouseId*": "uuid", "available*": "int",
             "reorderPoint*": "int", "sellerCompanyId*": "uuid", "notify": ["str"]}),
         "StockReceived": (["Offer"], 1, "StockDocumentService (PZ line)", {"warehouseId*": "uuid", "productId*": "uuid",
+            "offerId*": "uuid",
             "batchNumber*": "str?", "qty*": "int", "expiryDate": "date?", "documentId*": "uuid", "unitCostNet*": "dec"}),
         "GoodsReceiptPosted": (["StockDocument"], 1, "StockDocumentService (PZ)", {"documentId*": "uuid", "number*": "str",
             "warehouseId*": "uuid", "ownerCompanyId*": "uuid", "postedAt*": "ts", "lines*": [STOCK_LINE],
@@ -232,7 +233,7 @@ TOPICS = {
             "offerId*": "uuid", "masterProductId*": "uuid", "sellerCompanyId*": "uuid",
             "status*": "enum:DRAFT|ACTIVE|PAUSED|ARCHIVED", "netPrice": "dec?",
             "tiers": [{"minQty": "int", "unitPrice": "dec"}], "source": "enum:IMPORT", "actor": "str",
-            "sellerSku": "str?", "listPriceNet": "dec?", "vatRate": "str", "moq": "int?", "orderMultiple": "int?",
+            "sellerSku": "str?", "listPriceNet": "dec?", "vatRate": "num", "moq": "int?", "orderMultiple": "int?",
             "leadTimeDays": "int?"}),
         "OfferMarginOverridden": (["Offer"], 1, "OfferPricingService.override", {"offerId*": "uuid", "sellerCompanyId*": "uuid",
             "netPrice*": "dec", "marginPct*": "num", "reason*": "str", "validUntil*": "date", "approvedBy*": "str"}),
@@ -376,7 +377,7 @@ TOPICS = {
                                      "representatives": [{"firstName": "str?", "lastName": "str?", "function": "str?"}],
                                      "flags": ["str"], "vatEuValid": "bool", "entityType": "str"}}]}),
     }),
-    "analytics-events": ("analytics-service", None, {
+    "analytics-events": ("analytics-service", "analytics-events.md", {
         "CompanyRiskScored": (["Company"], 1, "RiskScoreService.publishChanges", {"companyId*": "uuid", "score*": "num",
             "tier*": "str", "previousTier": "str?",
             "factors*": {"kyb*": "num", "age*": "num", "pay*": "num", "exposure*": "num"}}),

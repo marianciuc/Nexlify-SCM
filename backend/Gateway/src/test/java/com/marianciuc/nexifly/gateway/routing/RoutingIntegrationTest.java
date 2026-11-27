@@ -186,20 +186,17 @@ public class RoutingIntegrationTest {
   }
 
   @Test
-  @DisplayName("Should route to fallback controller for user service")
+  @DisplayName("Fallback of the user service is a 503 ProblemDetail")
   void shouldRouteToFallbackControllerForUserService() {
     webTestClient
         .get()
         .uri("/fallback/user-service")
         .exchange()
-        .expectStatus().is5xxServerError()
-        .expectBody(String.class)
-        .consumeWith(
-            response -> {
-              assertTrue(
-                  response.getResponseBody() != null
-                      && response.getResponseBody().contains("User service is currently unavailable"));
-            });
+        .expectStatus().isEqualTo(503)
+        .expectHeader().contentTypeCompatibleWith(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON)
+        .expectBody()
+        .jsonPath("$.code").isEqualTo("DEPENDENCY_UNAVAILABLE")
+        .jsonPath("$.correlationId").exists();
   }
 
   @Test

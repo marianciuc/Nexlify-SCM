@@ -19,7 +19,6 @@ public final class BillingErrors {
     public static final String COMMISSION_RATE_DATE_IN_PAST = "COMMISSION_RATE_DATE_IN_PAST";
     public static final String TRANSFER_ALREADY_ASSIGNED = "TRANSFER_ALREADY_ASSIGNED";
     public static final String REFUND_ALREADY_EXECUTED = "REFUND_ALREADY_EXECUTED";
-    public static final String COMPANY_PROFILE_UNAVAILABLE = "BILLING_COMPANY_PROFILE_UNAVAILABLE";
     public static final String SIMULATION_DISABLED = "BILLING_SIMULATION_DISABLED";
 
     private BillingErrors() {

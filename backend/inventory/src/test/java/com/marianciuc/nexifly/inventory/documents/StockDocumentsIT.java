@@ -235,6 +235,9 @@ class StockDocumentsIT extends IntegrationTestBase {
         assertThat(outboxCount("GoodsReceiptPosted", docId)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM outbox_events WHERE event_type = 'StockReceived' "
                 + "AND payload::text LIKE ?", Integer.class, "%" + batchNo + "%")).isEqualTo(1);
+        String received = jdbc.queryForObject("SELECT payload::text FROM outbox_events WHERE event_type = 'StockReceived' "
+                + "AND payload::text LIKE ?", String.class, "%" + batchNo + "%");
+        assertThat(received).contains("\"offerId\"").contains("\"productId\"");
     }
 
     @Test

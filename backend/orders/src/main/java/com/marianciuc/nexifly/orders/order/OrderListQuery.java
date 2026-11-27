@@ -12,8 +12,7 @@ import java.util.Set;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
-import com.marianciuc.nexifly.commons.error.ErrorCodes;
-import com.marianciuc.nexifly.commons.error.ValidationException;
+import com.marianciuc.nexifly.commons.error.BadRequestException;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import com.marianciuc.nexifly.orders.domain.OrderStatus;
 
@@ -34,7 +33,7 @@ public record OrderListQuery(int page, int size, Set<OrderStatus> statuses, Inst
         int p = page == null ? 0 : page;
         int s = size == null ? DEFAULT_SIZE : size;
         if (p < 0 || s < 1 || s > MAX_SIZE) {
-            throw new ValidationException(ErrorCodes.VALIDATION_FAILED,
+            throw new BadRequestException(
                     "page must be ≥ 0 and size in 1.." + MAX_SIZE + " (got page=" + p + ", size=" + s + ")");
         }
         Instant now = clock.instant();
@@ -43,7 +42,7 @@ public record OrderListQuery(int page, int size, Set<OrderStatus> statuses, Inst
         // open end: the default also covers orders placed a moment after "now" on another node
         Instant end = to == null ? now.plus(Duration.ofDays(1)) : to.plusDays(1).atStartOfDay(NexlifyTime.ZONE).toInstant();
         if (!start.isBefore(end)) {
-            throw new ValidationException(ErrorCodes.VALIDATION_FAILED, "from must not be after to");
+            throw new BadRequestException("from must not be after to");
         }
         return new OrderListQuery(p, s, statuses(status), start, end);
     }
@@ -59,7 +58,7 @@ public record OrderListQuery(int page, int size, Set<OrderStatus> statuses, Inst
             try {
                 out.add(OrderStatus.valueOf(v));
             } catch (IllegalArgumentException e) {
-                throw new ValidationException(ErrorCodes.VALIDATION_FAILED,
+                throw new BadRequestException(
                         "Unknown order status '" + raw.trim() + "', expected one of " + Arrays.toString(OrderStatus.values()));
             }
         }

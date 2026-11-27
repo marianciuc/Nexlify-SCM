@@ -15,6 +15,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.marianciuc.nexifly.commons.error.BadRequestException;
 import com.marianciuc.nexifly.commons.context.CurrentUser;
 import com.marianciuc.nexifly.commons.context.TenantGuard;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
@@ -230,7 +231,7 @@ public class DisputeService {
             }
             case "CREDIT" -> {
                 if (value.signum() <= 0) {
-                    throw OrderErrors.unprocessable("VALIDATION_FAILED", "Credit amount must be positive");
+                    throw new BadRequestException("Credit amount must be positive");
                 }
                 if (value.compareTo(order.getTotalGross()) > 0) {
                     throw OrderErrors.unprocessable(OrderErrors.CREDIT_EXCEEDS_INVOICE, "Credit exceeds the invoice");
@@ -250,7 +251,7 @@ public class DisputeService {
                     saga.cancel(order, "MODERATOR", justification, by(user), "PLATFORM", "Zwrot (spór)", false);
                 }
             }
-            default -> throw OrderErrors.unprocessable("VALIDATION_FAILED", "decision must be ACCEPT, CREDIT or REFUND");
+            default -> throw new BadRequestException("decision must be ACCEPT, CREDIT or REFUND");
         }
         d.setDecision(dec);
         d.setDecidedAmountGross(value);
