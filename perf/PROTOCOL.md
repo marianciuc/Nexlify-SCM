@@ -109,3 +109,18 @@ dropped 13 (было 782–1704). Чтобы закрыть NFR-001 формал
   `PERF-API 27.11 load-test mail (cancelled perf order), parked; revert: status=PENDING`. Иначе Mailpit-проверка
   E2E-01 ждала бы очередь около 6 ч (≈ 155 писем/мин).
 - Синтетические отправления PERF-VRP удалены (`vrp_pool.py --clean`), все 15 прогонов на 2027-03-0x — `REJECTED`.
+
+## Final control run (27.11.2026 20:43, after all fixes, no parallel builds)
+
+`RATE=50 DURATION=5m perf/.bin/k6 run perf/api.js` → `perf/results/api-2026-11-27-quiet-final.json`.
+Host load average 14 at start, 39 at the end (k6 + 10 JVMs + Kafka/Postgres/Keycloak/GraphHopper on one 8C/16 GB machine).
+
+| Metric | Target | Result |
+| :-- | :-- | :-- |
+| read p95 | ≤ 300 ms | 1.06 s ✗ |
+| checkout p95 | ≤ 800 ms | 1.97 s ✗ |
+| http_req_failed | < 1 % | 0.14 % ✓ |
+| quote / checkout success | — | 99 % / 98 % (3 and 21 failures, 503 DEPENDENCY_UNAVAILABLE on 2 s read timeouts) |
+
+NFR-001 remains **not met on this stand**; tail latencies (max 12–18 s) coincide with host saturation. A formal
+measurement needs a dedicated environment (k3d with resources per note 19, or separate load-generator host).
