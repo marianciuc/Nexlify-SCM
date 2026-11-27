@@ -10,7 +10,7 @@ nexlify:
   users:
     keycloak:
       # Dev realm client secret from Configuration/keycloak/realm-export.json (not a production secret).
-      client-secret: ${KEYCLOAK_CLIENT_SECRET:v8lNkDJFwbcrMsTe7TZ5OQVE3gTYqd2f}
+      client-secret: ${KEYCLOAK_CLIENT_SECRET:NY3qNcEBQufLKIYzN07T3tRFFxvvOJtN}
   # ADR-022 + lead decision (note 28): password login for developers in `local` (demo role bar).
   auth:
     password-login:

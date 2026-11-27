@@ -127,7 +127,7 @@
       "description": "SPA SSO (Authorization Code + PKCE, code exchanged by users), password grant for local/test, users service account (Keycloak admin API sync)",
       "enabled": true,
       "clientAuthenticatorType": "client-secret",
-      "secret": "v8lNkDJFwbcrMsTe7TZ5OQVE3gTYqd2f",
+      "secret": "NY3qNcEBQufLKIYzN07T3tRFFxvvOJtN",
       "standardFlowEnabled": true,
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": true,
