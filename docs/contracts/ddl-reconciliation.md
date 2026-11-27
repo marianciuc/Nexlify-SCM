@@ -199,7 +199,7 @@ logistic `V4`, notification `V2`, rfq `V903`, integration `V4` (out-of-order, к
 | `connections`, `mapping_profiles`, `import_job_rows`, `external_refs`, `registry_checks`, `registry_cache` | V2/V3 | есть, CHECK статусов | = |
 | `outbound_deliveries` UNIQUE `(subscription_id, event_id)` | таблица | `webhook_deliveries`, частичный UNIQUE `(webhook_id, event_id) WHERE resend_of IS NULL AND NOT test` | (a) повторная отправка и тест — отдельные строки |
 | `export_jobs`, `order_parties` | нет | есть | (a) |
-| `import_jobs.kind`, `export_jobs.kind/status` | CHECK | нет | **(b)** `ck_import_jobs_kind`, `ck_export_jobs_kind`, `ck_export_jobs_status` |
+| `import_jobs.kind`, `export_jobs.kind/status` | CHECK | нет | **(b)** `ck_import_jobs_kind`, `ck_export_jobs_kind`, `ck_export_jobs_status`; `V5__import_price_location.sql` расширяет `ck_import_jobs_kind` значениями `PRICE`, `LOCATION` (§5.3) |
 | FK `import_jobs.connection_id`, `webhook_deliveries.webhook_id` | индекс | только частичные индексы, FK не покрывают | **(b)** `ix_import_jobs_connection`, `ix_deliveries_webhook` |
 
 ## 3. Что обновить в vault (заметка 07)

@@ -49,7 +49,12 @@ public final class RowValidator {
     }
 
     public static List<ValidatedRow> validate(String kind, ParsedFile file, List<FieldMappingRow> mapping) {
-        return "OFFERS".equals(kind) ? validateOffers(file, mapping) : validateGeneric(file);
+        return switch (kind) {
+            case "OFFERS" -> validateOffers(file, mapping);
+            case ReferenceDataValidator.PRICE -> ReferenceDataValidator.validatePrices(file);
+            case ReferenceDataValidator.LOCATION -> ReferenceDataValidator.validateLocations(file);
+            default -> validateGeneric(file);
+        };
     }
 
     static List<ValidatedRow> validateOffers(ParsedFile file, List<FieldMappingRow> mapping) {
@@ -176,7 +181,7 @@ public final class RowValidator {
         return result;
     }
 
-    private static RowError err(String code, String column, String sku, String value, String arg) {
+    static RowError err(String code, String column, String sku, String value, String arg) {
         IssueCatalog.Texts t = IssueCatalog.texts(code, sku, value, arg, null);
         return new RowError(code, column, t.message(), t.detail());
     }
@@ -187,7 +192,7 @@ public final class RowValidator {
         }
     }
 
-    private static String findHeader(List<String> headers, String name) {
+    static String findHeader(List<String> headers, String name) {
         if (name == null) {
             return null;
         }

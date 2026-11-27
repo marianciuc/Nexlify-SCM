@@ -10,6 +10,7 @@ public record IntegrationProperties(
         String inventoryUrl,
         String ordersUrl,
         String billingUrl,
+        String usersUrl,
         Duration domainTimeout,
         String secretKek,
         @Name("import") Import importing,
@@ -20,6 +21,7 @@ public record IntegrationProperties(
         inventoryUrl = inventoryUrl == null ? "http://localhost:8083" : inventoryUrl;
         ordersUrl = ordersUrl == null ? "http://localhost:8082" : ordersUrl;
         billingUrl = billingUrl == null ? "http://localhost:8085" : billingUrl;
+        usersUrl = usersUrl == null ? "http://localhost:8081" : usersUrl;
         domainTimeout = domainTimeout == null ? Duration.ofSeconds(10) : domainTimeout;
         importing = importing == null ? new Import(null, null, null, null) : importing;
         webhooks = webhooks == null ? new Webhooks(null, null, null, null, null) : webhooks;

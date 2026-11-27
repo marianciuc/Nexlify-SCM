@@ -38,7 +38,7 @@ class HttpDomainGatewayIdentityTest {
         InternalRestClients clients = mock(InternalRestClients.class);
         when(clients.systemBuilder()).thenReturn(systemBuilder);
         when(clients.builder()).thenReturn(userBuilder);
-        IntegrationProperties props = new IntegrationProperties("http://inventory", "http://orders", "http://billing",
+        IntegrationProperties props = new IntegrationProperties("http://inventory", "http://orders", "http://billing", "http://users",
                 null, null, null, null, null);
         return new HttpDomainGateway(props, JsonMapper.builder().build(), clients);
     }

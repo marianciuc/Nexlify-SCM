@@ -118,7 +118,7 @@
           },
           "scopes": {
             "items": {
-              "pattern": "OFFERS|RECEIPTS|ORDERS",
+              "pattern": "OFFERS|RECEIPTS|ORDERS|PRICE|LOCATION",
               "type": "string"
             },
             "minItems": 1,
@@ -668,7 +668,7 @@
             "type": "string"
           },
           "kind": {
-            "pattern": "OFFERS|RECEIPTS|ORDERS",
+            "pattern": "OFFERS|RECEIPTS|ORDERS|PRICE|LOCATION",
             "type": "string"
           },
           "rows": {

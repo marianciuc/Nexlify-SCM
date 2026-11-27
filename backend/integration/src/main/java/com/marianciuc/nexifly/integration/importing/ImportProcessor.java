@@ -17,9 +17,11 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -107,15 +109,19 @@ public class ImportProcessor {
 
         List<ValidatedRow> validated;
         try {
-            ImportParser.ParsedFile file = parser.parse(job.getFileName(), job.getContent(), separatorOf(job));
-            if (file.rows().size() > config.maxRows()) {
-                throw new ImportParser.FileRejected("Plik ma " + file.rows().size() + " wierszy; limit to "
-                        + config.maxRows() + ".");
+            if (EdifactOrders.isEdifact(job.getContent())) {
+                validated = validateEdifact(job);
+            } else {
+                ImportParser.ParsedFile file = parser.parse(job.getFileName(), job.getContent(), separatorOf(job));
+                if (file.rows().size() > config.maxRows()) {
+                    throw new ImportParser.FileRejected("Plik ma " + file.rows().size() + " wierszy; limit to "
+                            + config.maxRows() + ".");
+                }
+                if (file.rows().isEmpty()) {
+                    throw new ImportParser.FileRejected("Plik nie zawiera wierszy danych.");
+                }
+                validated = RowValidator.validate(job.getKind(), file, mapping);
             }
-            if (file.rows().isEmpty()) {
-                throw new ImportParser.FileRejected("Plik nie zawiera wierszy danych.");
-            }
-            validated = RowValidator.validate(job.getKind(), file, mapping);
         } catch (ImportParser.FileRejected e) {
             return finish(job, ImportJobEn.REJECTED, e.getMessage(), "IMPORT_FILE_REJECTED");
         }
@@ -159,6 +165,28 @@ public class ImportProcessor {
         });
     }
 
+    /**
+     * EDIFACT ORDERS D96A (note 24 §5.4): each message becomes one ORDERS row; GTIN/GLN are resolved through the
+     * connection's ExternalRef table before the row hash is taken, so a new mapping re-applies the order.
+     */
+    private List<ValidatedRow> validateEdifact(ImportJobEn job) {
+        if (!"ORDERS".equals(job.getKind())) {
+            throw new ImportParser.FileRejected("Komunikat EDIFACT ORDERS można zaimportować tylko jako zamówienia "
+                    + "(rodzaj ORDERS), a nie " + job.getKind() + ".");
+        }
+        List<EdifactOrders.Message> messages = EdifactOrders.messages(job.getContent());
+        if (messages.size() > config.maxRows()) {
+            throw new ImportParser.FileRejected("Wymiana ma " + messages.size() + " komunikatów; limit to "
+                    + config.maxRows() + ".");
+        }
+        UUID connectionId = job.getConnectionId();
+        EdifactOrders.References lookup = (entity, externalId) -> refs
+                .findById(new ExternalRefEn.Key(connectionId, entity, externalId))
+                .map(ExternalRefEn::getInternalId)
+                .filter(id -> !id.isBlank());
+        return EdifactOrders.validate(messages, lookup, json);
+    }
+
     void applyPhase(ImportJobEn job, ConnectionEn connection, List<FieldMappingRow> mapping) {
         List<ImportRowEn> pending = rows.findByJobIdAndStatusInOrderByRowNo(job.getId(),
                 List.of(ImportRowEn.PENDING, ImportRowEn.RETRYING));
@@ -175,7 +203,8 @@ public class ImportProcessor {
                 row.setStatus(ImportRowEn.SKIPPED_DUPLICATE);
                 rows.save(row);
             } else {
-                DomainResult result = callWithRetry(job, row, acting, !retryBudgetSpent);
+                String knownId = ref.map(ExternalRefEn::getInternalId).orElse(null);
+                DomainResult result = callWithRetry(job, row, acting, !retryBudgetSpent, knownId);
                 switch (result.status()) {
                     case APPLIED -> {
                         consecutiveUnavailable = 0;
@@ -217,8 +246,15 @@ public class ImportProcessor {
         finish(job, null, null, null);
     }
 
-    private DomainResult callWithRetry(ImportJobEn job, ImportRowEn row, ActingCompany acting, boolean mayRetry) {
+    private DomainResult callWithRetry(ImportJobEn job, ImportRowEn row, ActingCompany acting, boolean mayRetry,
+                                       String knownInternalId) {
         Map<String, String> normalized = json.readValue(row.getNormalizedJson(), MAP);
+        if (ReferenceDataValidator.LOCATION.equals(job.getKind()) && knownInternalId != null
+                && !knownInternalId.isBlank()) {
+            // LOCATION upsert: an already imported address code updates the same users location (no duplicate)
+            normalized = new LinkedHashMap<>(normalized);
+            normalized.put(DomainGateway.KNOWN_INTERNAL_ID, knownInternalId);
+        }
         List<Duration> delays = config.retryDelays();
         DomainResult result;
         int attempt = 0;
@@ -280,6 +316,9 @@ public class ImportProcessor {
         }
         List<IssueValue> values = json.readValue(row.getRawJson(), new TypeReference<List<IssueValue>>() {
         });
+        if (mapping.isEmpty()) {
+            return ReferenceDataValidator.columnFor(code, values);
+        }
         for (FieldMappingRow m : mapping) {
             if (m.field().equals(field)) {
                 for (IssueValue v : values) {

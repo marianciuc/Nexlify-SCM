@@ -54,7 +54,7 @@ class HttpDomainGatewayOutcomeTest {
         when(clients.systemBuilder()).thenReturn(systemBuilder);
         when(clients.builder()).thenReturn(userBuilder);
         IntegrationProperties props = new IntegrationProperties("http://inventory:8083", "http://orders:8084",
-                "http://billing:8085", null, null, null, null, null);
+                "http://billing:8085", "http://users:8081", null, null, null, null, null);
         return new HttpDomainGateway(props, JsonMapper.builder().build(), clients);
     }
 

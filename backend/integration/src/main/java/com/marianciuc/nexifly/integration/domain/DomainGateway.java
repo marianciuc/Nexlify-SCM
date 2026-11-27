@@ -9,7 +9,13 @@ import java.util.Map;
  */
 public interface DomainGateway {
 
-    /** Applies one normalized import row of the given kind (OFFERS / RECEIPTS / ORDERS). */
+    /**
+     * Key the import pipeline adds to {@code normalized} (never stored, not part of the row hash) when an
+     * ExternalRef already links the row to a domain object, e.g. the users location id of an imported address code.
+     */
+    String KNOWN_INTERNAL_ID = "@internalId";
+
+    /** Applies one normalized import row of the given kind (OFFERS / RECEIPTS / ORDERS / PRICE / LOCATION). */
     DomainResult apply(String kind, ActingCompany acting, String externalId, Map<String, String> normalized,
                        String idempotencyKey);
 

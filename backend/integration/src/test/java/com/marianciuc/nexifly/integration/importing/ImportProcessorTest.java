@@ -107,12 +107,16 @@ class ImportProcessorTest {
     }
 
     private void newJob(String content, boolean dryRun) {
+        newJob("OFFERS", content, dryRun);
+    }
+
+    private void newJob(String kind, String content, boolean dryRun) {
         rowStore.clear();
         job = new ImportJobEn();
         job.setId(42L);
         job.setCompanyId(connection.getCompanyId());
         job.setConnectionId(connection.getId());
-        job.setKind("OFFERS");
+        job.setKind(kind);
         job.setFileName("oferty.csv");
         job.setContent(content);
         job.setDryRun(dryRun);
@@ -215,5 +219,112 @@ class ImportProcessorTest {
         assertThat(job.getFailureMessage()).contains("mapowania");
         verify(events).importJobFailed(eq(42L), any(), eq("IMPORT_FILE_REJECTED"), anyString());
         verify(events, never()).importJobCompleted(anyLong(), any(), anyString(), anyInt(), anyInt());
+    }
+
+    // ------------------------------------------------------------------ PRICE / LOCATION / EDIFACT (note 24 §5.3–5.4)
+
+    @Test
+    void priceListRepricesExistingOffersAndReportsUnknownSkuOnTheSkuColumn() {
+        newJob("PRICE", "Indeks;Cena netto\nA-1;17,20\nA-9;1,00\nA-2;abc\n", false);
+        when(gateway.apply(eq("PRICE"), any(), eq("A-1"), any(), anyString())).thenReturn(DomainResult.applied(200, false, "of-1"));
+        when(gateway.apply(eq("PRICE"), any(), eq("A-9"), any(), anyString())).thenReturn(
+                new DomainResult(DomainResult.Status.REJECTED, 422, false, null, IssueCatalog.PRICE_OFFER_UNKNOWN, null));
+
+        processor.process(42L);
+
+        assertThat(job.getStatus()).isEqualTo(ImportJobEn.COMPLETED_WITH_ERRORS);
+        assertThat(job.getUpdatedCount()).isEqualTo(1);
+        assertThat(job.getErrorCount()).isEqualTo(2);
+        ImportRowEn unknown = rowStore.get(new ImportRowEn.Key(42L, 3));
+        assertThat(unknown.getStatus()).isEqualTo(ImportRowEn.FAILED_DOMAIN);
+        assertThat(unknown.getErrorColumn()).isEqualTo("Indeks");
+        assertThat(unknown.getErrorMessage()).isEqualTo("Brak oferty o SKU A-9");
+        assertThat(rowStore.get(new ImportRowEn.Key(42L, 4)).getErrorCode()).isEqualTo(IssueCatalog.PRICE_FORMAT);
+        assertThat(refStore).containsKey(new ExternalRefEn.Key(connection.getId(), "PRICE", "A-1"));
+        verify(events).importJobCompleted(42L, connection.getCompanyId(), "PRICE", 1, 2);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void locationReimportUpdatesTheLocationLinkedByExternalRef() {
+        String header = "kod_adresu;nazwa;ulica;kod_pocztowy;miasto;szerokosc;dlugosc\n";
+        newJob("LOCATION", header + "MAG-1;Magazyn;ul. A 1;00-001;Warszawa;52,23;21,01\n", false);
+        when(gateway.apply(eq("LOCATION"), any(), eq("MAG-1"), any(), anyString()))
+                .thenReturn(DomainResult.applied(200, true, "loc-1"))
+                .thenReturn(DomainResult.applied(200, false, "loc-1"));
+
+        processor.process(42L);
+        assertThat(job.getCreatedCount()).isEqualTo(1);
+
+        newJob("LOCATION", header + "MAG-1;Magazyn główny;ul. A 1;00-001;Warszawa;52,23;21,01\n", false);
+        processor.process(42L);
+
+        assertThat(job.getUpdatedCount()).isEqualTo(1);
+        org.mockito.ArgumentCaptor<Map<String, String>> sent = org.mockito.ArgumentCaptor.forClass(Map.class);
+        verify(gateway, times(2)).apply(eq("LOCATION"), any(), eq("MAG-1"), sent.capture(), anyString());
+        assertThat(sent.getAllValues().get(0)).doesNotContainKey(DomainGateway.KNOWN_INTERNAL_ID);
+        assertThat(sent.getAllValues().get(1)).containsEntry(DomainGateway.KNOWN_INTERNAL_ID, "loc-1")
+                .containsEntry("name", "Magazyn główny");
+        // the known id is a call argument only: the stored row and its hash stay content-only
+        assertThat(rowStore.get(new ImportRowEn.Key(42L, 2)).getNormalizedJson()).doesNotContain("@internalId");
+    }
+
+    private void ref(String entity, String externalId, String internalId) {
+        ExternalRefEn r = new ExternalRefEn();
+        r.setConnectionId(connection.getId());
+        r.setEntity(entity);
+        r.setExternalId(externalId);
+        r.setInternalId(internalId);
+        r.setContentHash("-");
+        r.setUpdatedAt(Instant.parse("2026-11-01T00:00:00Z"));
+        refStore.put(new ExternalRefEn.Key(connection.getId(), entity, externalId), r);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void edifactOrdersBecomeDraftOrdersWithOffersResolvedThroughExternalRef() {
+        ref(EdifactOrders.REF_GTIN, "5901234123457", "offer-a");
+        ref(EdifactOrders.REF_GTIN, "5901234123464", "offer-b");
+        ref("LOCATION", "5901234000109", "loc-dp");
+        newJob("ORDERS", EdifactOrdersTest.sample("orders_d96a_valid.edi"), false);
+        when(gateway.apply(eq("ORDERS"), any(), anyString(), any(), anyString()))
+                .thenReturn(DomainResult.applied(201, true, "order-1"));
+
+        processor.process(42L);
+
+        assertThat(job.getStatus()).isEqualTo(ImportJobEn.COMPLETED);
+        assertThat(job.getCreatedCount()).isEqualTo(2);
+        org.mockito.ArgumentCaptor<Map<String, String>> sent = org.mockito.ArgumentCaptor.forClass(Map.class);
+        verify(gateway).apply(eq("ORDERS"), any(), eq("ZAM/2026/11/0457"), sent.capture(), anyString());
+        assertThat(sent.getValue()).containsEntry("requiresReview", "true")
+                .containsEntry("deliveryLocationId", "loc-dp");
+        assertThat(sent.getValue().get("lines")).contains("\"offerId\":\"offer-a\"").contains("\"offerId\":\"offer-b\"");
+        assertThat(rowStore.get(new ImportRowEn.Key(42L, 1)).getSku()).isEqualTo("ZAM/2026/11/0457");
+    }
+
+    @Test
+    void edifactWithUnmappedProductsReportsRowErrorsWithoutCallingTheDomain() {
+        newJob("ORDERS", EdifactOrdersTest.sample("orders_d96a_row_errors.edi"), false);
+
+        processor.process(42L);
+
+        assertThat(job.getStatus()).isEqualTo(ImportJobEn.COMPLETED_WITH_ERRORS);
+        assertThat(job.getErrorCount()).isEqualTo(8);
+        assertThat(rowStore.get(new ImportRowEn.Key(42L, 1)).getErrorCode()).isEqualTo(IssueCatalog.EDI_PRODUCT_UNMAPPED);
+        verify(gateway, never()).apply(any(), any(), anyString(), any(), anyString());
+    }
+
+    @Test
+    void edifactIsAcceptedOnlyForOrdersAndABrokenEnvelopeRejectsTheFile() {
+        newJob("OFFERS", EdifactOrdersTest.sample("orders_d96a_valid.edi"), false);
+        processor.process(42L);
+        assertThat(job.getStatus()).isEqualTo(ImportJobEn.REJECTED);
+        assertThat(job.getFailureMessage()).contains("tylko jako zamówienia");
+
+        newJob("ORDERS", "UNB+UNOC:3+S+R+261127:1030+1'UNH+1+ORDERS:D:96A:UN'UNT+2+1'UNZ+3+1'", false);
+        processor.process(42L);
+        assertThat(job.getStatus()).isEqualTo(ImportJobEn.REJECTED);
+        assertThat(job.getFailureMessage()).contains("UNZ deklaruje 3");
+        verify(gateway, never()).apply(any(), any(), anyString(), any(), anyString());
     }
 }

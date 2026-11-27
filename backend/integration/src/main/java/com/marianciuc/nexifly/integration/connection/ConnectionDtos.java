@@ -23,7 +23,7 @@ public final class ConnectionDtos {
     public record CreateConnectionInput(
             @NotBlank @Size(max = 128) String name,
             @NotNull @Pattern(regexp = "CSV_API|JSON_API|CSV") String type,
-            @NotEmpty List<@Pattern(regexp = "OFFERS|RECEIPTS|ORDERS") String> scopes) {
+            @NotEmpty List<@Pattern(regexp = "OFFERS|RECEIPTS|ORDERS|PRICE|LOCATION") String> scopes) {
     }
 
     public record CreatedConnection(IntegrationConnection connection, String secret) {

@@ -50,17 +50,45 @@ public class HttpDomainGateway implements DomainGateway {
     @Override
     public DomainResult apply(String kind, ActingCompany acting, String externalId, Map<String, String> normalized,
                               String idempotencyKey) {
+        // PRICE shares the offer upsert (by external SKU) and LOCATION the plain POST: one call site per verb
         return switch (kind) {
-            case "OFFERS" -> call(HttpMethod.PUT, props.inventoryUrl() + "/api/v1/catalog/offers/by-external/"
-                    + UriUtils.encodePathSegment(externalId, StandardCharsets.UTF_8), offerBody(normalized), acting,
-                    idempotencyKey);
+            case "OFFERS", "PRICE" -> offerOutcome(kind, call(HttpMethod.PUT, props.inventoryUrl()
+                    + "/api/v1/catalog/offers/by-external/" + UriUtils.encodePathSegment(externalId,
+                    StandardCharsets.UTF_8), PRICE.equals(kind) ? priceBody(normalized) : offerBody(normalized),
+                    acting, idempotencyKey));
             case "RECEIPTS" -> call(HttpMethod.POST, props.inventoryUrl() + "/api/v1/inventory/documents",
                     receiptBody(externalId, normalized), acting, idempotencyKey);
-            case "ORDERS" -> call(HttpMethod.POST, props.ordersUrl() + "/api/v1/orders/imports",
-                    Map.of("externalId", externalId, "source", "IMPORT", "fields", normalized), acting, idempotencyKey);
+            case "ORDERS", "LOCATION" -> postOutcome(kind, normalized, call(HttpMethod.POST, postUrl(kind, acting),
+                    postBody(kind, externalId, normalized), acting, idempotencyKey));
             default -> new DomainResult(DomainResult.Status.REJECTED, 422, false, null, "IMPORT_KIND_UNSUPPORTED",
                     "Nieobsługiwany rodzaj importu " + kind);
         };
+    }
+
+    static final String PRICE = "PRICE";
+    static final String LOCATION = "LOCATION";
+
+    /**
+     * ORDERS → orders {@code POST /orders/imports}; LOCATION → users {@code POST /companies/{acting}/locations}
+     * (note 24 §5.3), an upsert keyed by {@code id} in the body once ExternalRef knows the location.
+     */
+    String postUrl(String kind, ActingCompany acting) {
+        return LOCATION.equals(kind)
+                ? props.usersUrl() + "/api/v1/companies/" + acting.companyId() + "/locations"
+                : props.ordersUrl() + "/api/v1/orders/imports";
+    }
+
+    static Object postBody(String kind, String externalId, Map<String, String> normalized) {
+        return LOCATION.equals(kind) ? locationBody(normalized)
+                : Map.of("externalId", externalId, "source", "IMPORT", "fields", normalized);
+    }
+
+    static DomainResult offerOutcome(String kind, DomainResult r) {
+        return PRICE.equals(kind) ? priceOutcome(r) : r;
+    }
+
+    static DomainResult postOutcome(String kind, Map<String, String> normalized, DomainResult r) {
+        return LOCATION.equals(kind) ? locationOutcome(r, normalized.get(KNOWN_INTERNAL_ID)) : r;
     }
 
     /**
@@ -82,6 +110,67 @@ public class HttpDomainGateway implements DomainGateway {
         body.put("category", category == null || category.isBlank() ? DEFAULT_OFFER_CATEGORY : category);
         body.put("source", "IMPORT");
         return body;
+    }
+
+    /**
+     * PRICE row → the offer upsert body with only SKU, price and MOQ. Without name, GTIN and category inventory
+     * cannot create a product proposal, so an unknown SKU is rejected (422) instead of creating an offer.
+     */
+    static Map<String, Object> priceBody(Map<String, String> n) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("externalSku", n.get("externalSku"));
+        body.put("netPrice", n.get("netPrice"));
+        body.put("moq", n.get("moq") == null ? null : Integer.valueOf(n.get("moq")));
+        body.put("source", "IMPORT");
+        return body;
+    }
+
+    /** Inventory codes that mean "no offer with this SKU" for a PRICE row (the upsert tried to propose a product). */
+    static final List<String> PRICE_UNKNOWN_OFFER_CODES = List.of("GTIN_INVALID", "CATALOG_CATEGORY_UNKNOWN",
+            "PROPOSAL_NAME_REQUIRED", "GTIN_EXISTS");
+
+    static DomainResult priceOutcome(DomainResult r) {
+        if (r.status() == DomainResult.Status.APPLIED) {
+            // a price change never creates anything
+            return new DomainResult(r.status(), r.httpStatus(), false, r.internalId(), r.code(), r.detail());
+        }
+        if (r.status() == DomainResult.Status.REJECTED && r.code() != null
+                && PRICE_UNKNOWN_OFFER_CODES.contains(r.code())) {
+            return new DomainResult(r.status(), r.httpStatus(), false, null, "PRICE_OFFER_UNKNOWN", null);
+        }
+        return r;
+    }
+
+    /**
+     * LOCATION row → users {@code SaveAddress}: {@code id} = the location already linked to this address code
+     * (update) or null (create), plus the ERP address code for traceability.
+     */
+    static Map<String, Object> locationBody(Map<String, String> n) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("id", n.get(KNOWN_INTERNAL_ID));
+        body.put("name", n.get("name"));
+        body.put("street", n.get("street"));
+        body.put("postalCode", n.get("postalCode"));
+        body.put("city", n.get("city"));
+        body.put("contact", n.get("contact"));
+        body.put("window", n.get("window"));
+        body.put("liftRequired", Boolean.parseBoolean(n.get("liftRequired")));
+        Map<String, Object> geo = new LinkedHashMap<>();
+        geo.put("lat", Double.valueOf(n.get("lat")));
+        geo.put("lng", Double.valueOf(n.get("lng")));
+        body.put("geo", geo);
+        body.put("externalCode", n.get("externalCode"));
+        body.put("source", "IMPORT");
+        return body;
+    }
+
+    /** An upsert without a known location id created one (users answers 200/201 with the address). */
+    static DomainResult locationOutcome(DomainResult r, String knownId) {
+        if (r.status() != DomainResult.Status.APPLIED) {
+            return r;
+        }
+        return new DomainResult(r.status(), r.httpStatus(), knownId == null,
+                r.internalId() != null ? r.internalId() : knownId, r.code(), r.detail());
     }
 
     static Map<String, Object> receiptBody(String externalId, Map<String, String> n) {

@@ -34,7 +34,7 @@ public final class ImportDtos {
      */
     public record StartImportInput(
             @NotBlank String connectionId,
-            @NotNull @Pattern(regexp = "OFFERS|RECEIPTS|ORDERS") String kind,
+            @NotNull @Pattern(regexp = "OFFERS|RECEIPTS|ORDERS|PRICE|LOCATION") String kind,
             @NotBlank @Size(max = 255) String fileName,
             @PositiveOrZero long sizeBytes,
             Integer rows,
