@@ -27,6 +27,8 @@ spec:
       containers:
         - name: postgres
           image: postgres:16.6-alpine
+          # services x Hikari pool + Keycloak exceed the default 100 connections (SQLState 53300)
+          args: ["-c", "max_connections=300"]
           ports:
             - name: pg
               containerPort: 5432

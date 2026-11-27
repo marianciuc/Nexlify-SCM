@@ -54,10 +54,12 @@ public class AuthService {
     private final UsersProperties props;
     private final Clock clock;
     private final boolean passwordLoginEnabled;
+    private final LoginStamps loginStamps;
 
     public AuthService(AppUserRepository users, CompanyRepository companies, SessionStore sessions,
                        KeycloakClient keycloak, KeycloakSync keycloakSync, JwtDecoder jwtDecoder, UsersProperties props,
-                       Clock clock, @Value("${nexlify.auth.password-login.enabled:false}") boolean passwordLoginEnabled) {
+                       Clock clock, @Value("${nexlify.auth.password-login.enabled:false}") boolean passwordLoginEnabled,
+                       LoginStamps loginStamps) {
         this.users = users;
         this.companies = companies;
         this.sessions = sessions;
@@ -67,6 +69,7 @@ public class AuthService {
         this.props = props;
         this.clock = clock;
         this.passwordLoginEnabled = passwordLoginEnabled;
+        this.loginStamps = loginStamps;
     }
 
     /** Verified Keycloak tokens of a session. */
@@ -166,8 +169,7 @@ public class AuthService {
             throw e;
         }
         Verified v = verified(user, tokens);
-        user.setLastLoginAt(clock.instant());
-        users.save(user);
+        loginStamps.touch(user.getId(), clock.instant());
         Duration ttl = accessTtl(v.jwt());
         return response(sessions.issue(identity(user, device, v), null, Instant.now(clock), v.tokens().refreshToken(),
                 ttl), ttl);

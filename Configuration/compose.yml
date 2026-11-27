@@ -9,6 +9,8 @@ services:
   postgres:
     image: postgres:16.4
     container_name: nexlify-postgres
+    # 10 services x Hikari pool 10 + Keycloak + tooling exceed the default 100 connections (SQLState 53300).
+    command: ["postgres", "-c", "max_connections=300"]
     ports:
       - "5432:5432"
     environment:
