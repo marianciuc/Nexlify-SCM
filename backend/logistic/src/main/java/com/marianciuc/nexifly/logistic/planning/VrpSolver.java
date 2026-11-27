@@ -8,6 +8,9 @@ import java.util.Map;
 
 import com.graphhopper.jsprit.core.algorithm.VehicleRoutingAlgorithm;
 import com.graphhopper.jsprit.core.algorithm.box.Jsprit;
+import com.graphhopper.jsprit.core.algorithm.listener.IterationEndsListener;
+import com.graphhopper.jsprit.core.algorithm.listener.VehicleRoutingAlgorithmListener;
+import com.graphhopper.jsprit.core.algorithm.listener.VehicleRoutingAlgorithmListeners;
 import com.graphhopper.jsprit.core.algorithm.termination.TimeTermination;
 import com.graphhopper.jsprit.core.problem.Location;
 import com.graphhopper.jsprit.core.problem.VehicleRoutingProblem;
@@ -27,6 +30,8 @@ import com.graphhopper.jsprit.core.problem.vehicle.VehicleType;
 import com.graphhopper.jsprit.core.problem.vehicle.VehicleTypeImpl;
 import com.graphhopper.jsprit.core.util.Solutions;
 import com.marianciuc.nexifly.logistic.routing.DistanceMatrix;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
@@ -34,11 +39,24 @@ import org.springframework.stereotype.Component;
  * heterogeneous finite fleet, travel time/distance from the matrix of the vehicle's routing profile, objective
  * Σ(fixed + distance + time) with jsprit's penalty for unassigned jobs; ≤ {@code maxIterations} or the time limit.
  * Simplification: the EU 561/2006 driving limit is approximated by the shift end ({@code latestArrival}).
+ *
+ * <p>jsprit 2.0 {@link TimeTermination} measures from {@code startTime}, which it sets only in
+ * {@code informAlgorithmStarts}: it must be registered as an algorithm listener as well as a termination criterion,
+ * otherwise {@code startTime = 0}, "now − 0 &gt; limit" holds at once and the search stops after iteration 1 (the plan
+ * is just the initial regret insertion). It is registered with {@code Priority.HIGH} so the clock starts before
+ * jsprit's own (LOW) listener builds the initial solution: the limit bounds the whole search.
  */
 @Component
 public class VrpSolver {
 
+    private static final Logger log = LoggerFactory.getLogger(VrpSolver.class);
+
     public VrpModel.Solution solve(VrpModel.Problem problem) {
+        return solve(problem, new VehicleRoutingAlgorithmListener[0]);
+    }
+
+    /** Test seam: extra jsprit listeners (e.g. an iteration counter). */
+    VrpModel.Solution solve(VrpModel.Problem problem, VehicleRoutingAlgorithmListener... extraListeners) {
         long started = System.currentTimeMillis();
         Map<String, VrpModel.Vehicle> vehicleById = new HashMap<>();
         VehicleRoutingProblem.Builder builder = VehicleRoutingProblem.Builder.newInstance()
@@ -86,7 +104,14 @@ public class VrpSolver {
                 .setProperty(Jsprit.Parameter.THREADS, "2")
                 .buildAlgorithm();
         algorithm.setMaxIterations(problem.maxIterations());
-        algorithm.addTerminationCriterion(new TimeTermination(problem.timeLimitMs()));
+        TimeTermination timeLimit = new TimeTermination(problem.timeLimitMs());
+        algorithm.getAlgorithmListeners().addListener(timeLimit, VehicleRoutingAlgorithmListeners.Priority.HIGH);
+        algorithm.addTerminationCriterion(timeLimit);
+        int[] iterations = {0};
+        algorithm.addListener((IterationEndsListener) (i, vrpProblem, sols) -> iterations[0] = i);
+        for (VehicleRoutingAlgorithmListener listener : extraListeners) {
+            algorithm.addListener(listener);
+        }
         Collection<VehicleRoutingProblemSolution> solutions = algorithm.searchSolutions();
         VehicleRoutingProblemSolution best = Solutions.bestOf(solutions);
 
@@ -110,7 +135,11 @@ public class VrpSolver {
                     route.getEnd().getArrTime(), activities));
         }
         List<String> unassigned = best.getUnassignedJobs().stream().map(Job::getId).toList();
-        return new VrpModel.Solution(routes, unassigned, best.getCost(), System.currentTimeMillis() - started);
+        long elapsed = System.currentTimeMillis() - started;
+        log.debug("vrp solved: jobs={} vehicles={} iterations={}/{} limitMs={} elapsedMs={} cost={}",
+                problem.jobs().size(), problem.vehicles().size(), iterations[0], problem.maxIterations(),
+                problem.timeLimitMs(), elapsed, best.getCost());
+        return new VrpModel.Solution(routes, unassigned, best.getCost(), elapsed);
     }
 
     private static Location location(int index) {

@@ -1,5 +1,7 @@
 package com.marianciuc.nexifly.logistic.web;
 
+import com.marianciuc.nexifly.logistic.common.Roles;
+
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -72,10 +74,10 @@ public class ShipmentController {
 
     /** Warehouse readiness (vault 10 §4.1): AWAITING_READINESS → READY_FOR_PLANNING. */
     @PostMapping("/shipments/{shipmentId}/ready")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("(" + Roles.WAREHOUSE + ") or (" + Roles.LOGISTICS + ")")
     public Map<String, Object> ready(@PathVariable UUID shipmentId) {
         UUID tenant = TenantContext.requireCompanyId();
-        ShipmentEn s = shipments.findById(shipmentId).filter(x -> visible(x, tenant))
+        ShipmentEn s = shipments.findById(shipmentId).filter(x -> mayMarkReady(x, tenant))
                 .orElseThrow(() -> LogisticsErrors.notFound("Shipment"));
         shipmentService.markReady(s);
         return Map.of("shipmentId", s.getId(), "status", s.getStatus().name());
@@ -83,15 +85,23 @@ public class ShipmentController {
 
     /** Readiness by order (+ optional warehouse) — what the seller's fulfilment screen knows. */
     @PostMapping("/orders/{orderId}/ready")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("(" + Roles.WAREHOUSE + ") or (" + Roles.LOGISTICS + ")")
     public List<Map<String, Object>> orderReady(@PathVariable UUID orderId,
                                                 @RequestParam(required = false) UUID warehouseId) {
         UUID tenant = TenantContext.requireCompanyId();
-        if (shipments.findByOrderIdOrderByCreatedAt(orderId).stream().noneMatch(s -> visible(s, tenant))) {
+        if (shipments.findByOrderIdOrderByCreatedAt(orderId).stream().noneMatch(s -> mayMarkReady(s, tenant))) {
             throw LogisticsErrors.notFound("Shipments of order " + orderId);
         }
         return shipmentService.markOrderReady(orderId, warehouseId).stream()
                 .map(s -> Map.<String, Object>of("shipmentId", s.getId(), "status", s.getStatus().name())).toList();
+    }
+
+    /**
+     * Readiness is the seller's warehouse decision (normally inventory's ShipmentReady event) or a carrier override;
+     * the buyer sees the shipment but must not be able to declare it ready.
+     */
+    private boolean mayMarkReady(ShipmentEn s, UUID tenant) {
+        return tenant.equals(s.getSellerCompanyId()) || tenant.equals(props.carrierCompanyId());
     }
 
     private boolean visible(ShipmentEn s, UUID tenant) {

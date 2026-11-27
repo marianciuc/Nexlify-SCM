@@ -184,4 +184,20 @@ class SecuritySliceTest {
                         .header("Authorization", TestJwts.bearer(USER, SELLER, "WAREHOUSE_OPERATOR", "SELL")))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void buyerCannotDeclareTheShipmentReady() throws Exception {
+        // the buyer sees the shipment but readiness is the seller warehouse's (or the carrier's) decision
+        mvc.perform(post("/api/v1/logistics/shipments/{id}/ready", shipmentId)
+                        .header("Authorization", TestJwts.bearer(USER, BUYER, "PURCHASER", "BUY")))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/logistics/shipments/{id}/ready", shipmentId)
+                        .header("Authorization", TestJwts.bearer(USER, BUYER, "COMPANY_ADMIN", "BUY")))
+                .andExpect(status().isNotFound());
+        verify(shipmentService, never()).markReady(any());
+
+        mvc.perform(post("/api/v1/logistics/shipments/{id}/ready", shipmentId)
+                        .header("Authorization", TestJwts.bearer(USER, CARRIER.toString(), "LOGISTICS_OPERATOR", "CARRY")))
+                .andExpect(status().isOk());
+    }
 }

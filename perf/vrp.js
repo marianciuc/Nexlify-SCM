@@ -47,7 +47,9 @@ function metrics(run, wallMillis) {
   };
 }
 
-function planOnce(token, date) {
+/** The planner session outlives no 5-minute run sequence (opaque token ≤ 300 s): a fresh login per run. */
+function planOnce(date) {
+  const { token } = login(PLANNER);
   const t0 = Date.now();
   const start = call('POST', '/logistics/planning/runs', token, { date });
   if (start.status !== 200) {
@@ -57,7 +59,8 @@ function planOnce(token, date) {
   let run = start.json();
   while (['QUEUED', 'MATRIX', 'SOLVING'].includes(run.status) && Date.now() - t0 < POLL_TIMEOUT_S * 1000) {
     sleep(0.25);
-    run = call('GET', `/logistics/planning/runs/${id}`, token).json();
+    const r = call('GET', `/logistics/planning/runs/${id}`, token);
+    if (r.status === 200) run = r.json();
   }
   const row = metrics(run, Date.now() - t0);
   if (!KEEP && run.status === 'PROPOSED') {
@@ -75,7 +78,7 @@ export function setup() {
   }
   for (const date of DATES) {
     for (let i = 0; i < RUNS; i++) {
-      const row = planOnce(token, date);
+      const row = planOnce(date);
       row.repetition = i + 1;
       rows.push(row);
       console.log(`VRP ${JSON.stringify(row)}`);

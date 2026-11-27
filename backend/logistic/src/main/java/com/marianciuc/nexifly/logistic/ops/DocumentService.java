@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 import com.marianciuc.nexifly.logistic.common.NumberSequences;
@@ -13,13 +14,16 @@ import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentKind;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentStatus;
 import com.marianciuc.nexifly.logistic.domain.Enums.TripStatus;
+import com.marianciuc.nexifly.logistic.domain.ShipmentEn;
 import com.marianciuc.nexifly.logistic.domain.TransportDocumentEn;
 import com.marianciuc.nexifly.logistic.domain.TripEn;
 import com.marianciuc.nexifly.logistic.domain.TripStopEn;
+import com.marianciuc.nexifly.logistic.domain.repo.ShipmentRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.TransportDocumentRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.TripRepository;
 import com.marianciuc.nexifly.logistic.messaging.LogisticsEventPublisher;
 import com.marianciuc.nexifly.logistic.web.dto.OpsDtos;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +31,11 @@ import org.springframework.transaction.annotation.Transactional;
  * Transport documents (vault 38 §6, flow 48): CMR + load plan on approval, WZ at pickup, packing list at start,
  * PoD at delivery. Numbers `CMR/yyyy/MM/nnnn`; each issue publishes {@code TransportDocumentIssued}.
  * PDF rendering is out of this lane's scope (numbers and statuses only).
+ *
+ * <p>The event is self-contained: it names the parties ({@code sellerCompanyIds[]}, {@code buyerCompanyIds[]}, and
+ * {@code shipmentNumber} for a shipment document). CMR / load plan are written in the approval transaction right after
+ * the trip's {@code ShipmentPlanned} rows, but they travel under another message key (trip vs. shipment), so a
+ * consumer cannot rely on having seen {@code ShipmentPlanned} first.
  */
 @Service
 public class DocumentService {
@@ -37,6 +46,8 @@ public class DocumentService {
     private final LogisticsEventPublisher events;
     private final LogisticsProperties props;
     private final Clock clock;
+    /** Setter-injected: keeps the constructor (and the frozen ArchUnit cycle descriptions) unchanged. */
+    private ShipmentRepository shipments;
 
     public DocumentService(TransportDocumentRepository documents, TripRepository trips, NumberSequences sequences,
                            LogisticsEventPublisher events, LogisticsProperties props, Clock clock) {
@@ -46,6 +57,11 @@ public class DocumentService {
         this.events = events;
         this.props = props;
         this.clock = clock;
+    }
+
+    @Autowired
+    void setShipments(ShipmentRepository shipments) {
+        this.shipments = shipments;
     }
 
     public TransportDocumentEn issue(TripEn trip, DocumentKind kind, TripStopEn stop, UUID shipmentId,
@@ -77,8 +93,26 @@ public class DocumentService {
         payload.put("tripNumber", trip.getNumber());
         payload.put("stop", doc.getStopSeq());
         payload.put("shipmentId", shipmentId);
+        List<ShipmentEn> parties = parties(trip, shipmentId);
+        payload.put("shipmentNumber", shipmentId == null || parties.isEmpty() ? null : parties.getFirst().getNumber());
+        payload.put("sellerCompanyIds", parties.stream().map(ShipmentEn::getSellerCompanyId).filter(Objects::nonNull)
+                .distinct().toList());
+        payload.put("buyerCompanyIds", parties.stream().map(ShipmentEn::getBuyerCompanyId).filter(Objects::nonNull)
+                .distinct().toList());
         events.publish("TransportDocumentIssued", "Trip", trip.getId(), payload);
         return doc;
+    }
+
+    /** The shipment of a shipment document, else every shipment on the trip (CMR, load plan). */
+    private List<ShipmentEn> parties(TripEn trip, UUID shipmentId) {
+        if (shipments == null) {
+            return List.of();
+        }
+        if (shipmentId != null) {
+            return shipments.findById(shipmentId).map(List::of).orElse(List.of());
+        }
+        return shipments.findByTripId(trip.getId()).stream().sorted(Comparator.comparing(ShipmentEn::getNumber,
+                Comparator.nullsLast(Comparator.naturalOrder()))).toList();
     }
 
     public void setStatus(UUID tripId, DocumentKind kind, DocumentStatus status) {

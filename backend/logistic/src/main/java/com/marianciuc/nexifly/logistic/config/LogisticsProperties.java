@@ -61,7 +61,7 @@ public record LogisticsProperties(
             runTime = runTime == null ? "15:00" : runTime;
             cutOff = cutOff == null ? "14:00" : cutOff;
             timeLimitS = timeLimitS <= 0 ? 60 : timeLimitS;
-            maxTimeLimitS = maxTimeLimitS <= 0 ? 30 : maxTimeLimitS;
+            maxTimeLimitS = maxTimeLimitS <= 0 ? 20 : maxTimeLimitS;
             maxIterations = maxIterations <= 0 ? 2000 : maxIterations;
             shiftStart = shiftStart == null ? "06:00" : shiftStart;
             shiftHours = shiftHours <= 0 ? 10 : shiftHours;

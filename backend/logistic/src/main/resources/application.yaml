@@ -55,7 +55,7 @@ logistics:
     run-time: "15:00"
     cut-off: "14:00"
     time-limit-s: 60
-    max-time-limit-s: 30
+    max-time-limit-s: 20   # NFR-009: solver ≤ 20 s of a ≤ 30 s run (100 shipments / 10 vehicles)
     max-iterations: 2000
     shift-start: "06:00"
     shift-hours: 10        # target shift; overtime above it × crew overtime factor (vault 38 §3)

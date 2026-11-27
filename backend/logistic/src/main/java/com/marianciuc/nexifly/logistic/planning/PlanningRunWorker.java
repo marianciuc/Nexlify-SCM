@@ -299,12 +299,17 @@ public class PlanningRunWorker {
         return new double[]{shiftFrom, shiftTo};
     }
 
-    /** FloorPackingCheck after the VRP: failing vehicles lose 10 % of their pallet places, ≤ 2 re-solves. */
+    /**
+     * FloorPackingCheck after the VRP: failing vehicles lose 10 % of their pallet places, ≤ 2 re-solves. The re-solves
+     * share the run's solver budget ({@code timeLimitS}, NFR-009 "solver ≤ 20 s"): each gets what is left of it, at
+     * least {@link #MIN_RESOLVE_MS} so jsprit can still build and improve a plan.
+     */
     private VrpModel.Solution solveWithFloorCheck(Prepared p) {
         VrpModel.Problem problem = p.problem();
         if (problem.jobs().isEmpty()) {
             return new VrpModel.Solution(List.of(), List.of(), 0, 0);
         }
+        long deadline = System.currentTimeMillis() + problem.timeLimitMs();
         VrpModel.Solution solution = solver.solve(problem);
         for (int attempt = 0; attempt < 2; attempt++) {
             Set<String> failing = new HashSet<>();
@@ -324,8 +329,9 @@ public class PlanningRunWorker {
                             new int[]{v.capacity()[0], (int) (v.capacity()[1] * 0.9), v.capacity()[2]}, v.fixedCost(),
                             v.perKm(), v.perHour(), v.earliestStartS(), v.latestArrivalS()) : v)
                     .toList();
-            problem = new VrpModel.Problem(reduced, problem.jobs(), problem.matrices(), problem.timeLimitMs(),
-                    problem.maxIterations());
+            long remaining = Math.max(MIN_RESOLVE_MS, deadline - System.currentTimeMillis());
+            problem = new VrpModel.Problem(reduced, problem.jobs(), problem.matrices(),
+                    Math.min(problem.timeLimitMs(), remaining), problem.maxIterations());
             solution = solver.solve(problem);
         }
         return solution;
@@ -519,6 +525,7 @@ public class PlanningRunWorker {
 
     /** jsprit iterations per single-job problem of {@link #soloTrips} (one shipment: a handful of insertions). */
     private static final int SOLO_TRIP_ITERATIONS = 64;
+    static final long MIN_RESOLVE_MS = 1_000L;
 
     private static List<HuSpec> peakUnits(VrpModel.Route route, Map<UUID, LoadResult> loads) {
         List<HuSpec> onBoard = new ArrayList<>();

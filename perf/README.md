@@ -61,6 +61,10 @@ RUN_IDS=1187,1188 perf/.bin/k6 run perf/vrp.js                # read-only metric
 - Cancelled orders stay in the buyers' history; `GET /orders?role=buyer` is unpaged, so its latency grows with every
   run (see the smoke results). Reset the orders schema (backend/README.md, "pristine demo dataset") before a
   measured run.
+- **E-mail backlog.** Every checkout notifies ≈ 5 people; a 5-minute PERF-API run queues ≈ 7 000 mails in
+  `notification.email_outbox` (sent at ≈ 150/min to Mailpit), which delays the Mailpit checks of the E2E specs for
+  hours. After a run, park them (see PROTOCOL.md, "Побочные эффекты"): status `FAILED` for the pending mails of the
+  cancelled orders the load buyers placed in the run window.
 - PERF-VRP rejects every run it starts (`KEEP=1` keeps them `PROPOSED`). A date that already has an open run
   answers 409 `PLANNING_RUN_EXISTS`, an empty pool 422 `POOL_EMPTY`; the script records the row and moves on.
 
@@ -70,12 +74,22 @@ RUN_IDS=1187,1188 perf/.bin/k6 run perf/vrp.js                # read-only metric
   (backend/README.md, demo logins); PERF-API spreads the load over those (3 by default, see above). More buyers need
   new companies through KYB (`POST /companies/register` → verification → invitation e-mail): not done, the seed is
   the data source as note 16 says. Tokens are taken in `setup()`; opaque access tokens live ≤ 300 s, so a VU logs
-  in again after 240 s (`type:auth`, outside the thresholds).
+  in again after a random 120–270 s per account (`type:auth`, outside the thresholds). A fixed age made every VU
+  log in within the same second, a burst of Keycloak password grants no real client population produces.
 - **VRP pools of 25/50/100 shipments.** The public API cannot create shipments: they enter the planning pool from
-  `ShipmentReady` (order paid → picked → handling units → ready). The generator `seed/shipments.py` named in note 16
-  is therefore not an API seed; the pools have to come from a logistic seed (SQL, profile `local`) or from that full
-  order pipeline. `vrp.js` measures whatever pool the given date holds and records `shipments` per row.
+  `ShipmentReady` (order paid → picked → handling units → ready). `perf/seed/vrp_pool.py` (the generator note 16
+  calls `seed/shipments.py`) prints SQL for three far-future dates (2027-03-01/02/03 → 25/50/100 shipments, fixed
+  seed, ids `ee0000…`); `--snap http://localhost:8989` moves every point onto the GraphHopper graph so the matrix is
+  not a haversine fallback, `--clean` removes the rows:
+  `python3 perf/seed/vrp_pool.py --snap http://localhost:8989 | docker exec -i nexlify-postgres psql -U postgres -d nexlify`,
+  then `DATES=2027-03-01,2027-03-02,2027-03-03 RUNS=3 perf/.bin/k6 run perf/vrp.js`. The first run of a date
+  builds the matrix cold (PERF-VRP-1), the next ones run on the warm cache (PERF-VRP-2).
 - **Checkout latency** in the note is the checkout call; the quote that precedes it is measured separately.
+
+## Protocol
+
+Measured runs, bottlenecks found and fixed, before/after tables and the environment: [PROTOCOL.md](PROTOCOL.md)
+(27.11.2026). The table below is the earlier smoke run, kept for history.
 
 ## Smoke results (26.11.2026, dev laptop, dev-up.sh, other agents active on the same stack)
 

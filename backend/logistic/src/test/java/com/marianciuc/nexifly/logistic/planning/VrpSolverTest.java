@@ -1,7 +1,12 @@
 package com.marianciuc.nexifly.logistic.planning;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import com.graphhopper.jsprit.core.algorithm.listener.IterationEndsListener;
 
 import com.marianciuc.nexifly.logistic.routing.DistanceMatrix;
 import com.marianciuc.nexifly.logistic.routing.GeoPoint;
@@ -87,6 +92,48 @@ class VrpSolverTest {
                 assertThat(onBoard).isLessThanOrEqualTo(400);
             }
         }
+    }
+
+    @Test
+    void searchRunsAllIterationsWhenTheTimeLimitIsNotReached() {
+        // Regression: TimeTermination not registered as a listener kept startTime = 0 → stop after iteration 1.
+        AtomicInteger iterations = new AtomicInteger();
+        VrpModel.Problem problem = new VrpModel.Problem(List.of(van("v1"), van("v2"), van("v3")),
+                List.of(job("S1", 1, 3, 8 * H, 16 * H), job("S2", 1, 4, 8 * H, 16 * H), job("S3", 2, 5, 8 * H, 16 * H)),
+                matrix(), 30_000, 150);
+
+        solver.solve(problem, (IterationEndsListener) (i, vrp, sols) -> iterations.set(i));
+
+        assertThat(iterations.get()).isEqualTo(150);
+    }
+
+    @Test
+    void timeLimitBoundsTheSearchAndStillIteratesPastTheInitialSolution() {
+        // 40 shipments around Szczecin, practically unlimited iterations: only the time limit can stop the search.
+        Random random = new Random(42);
+        List<GeoPoint> points = new ArrayList<>(List.of(POINTS.get(0)));
+        List<VrpModel.Job> jobs = new ArrayList<>();
+        for (int i = 0; i < 40; i++) {
+            points.add(new GeoPoint(53.2 + random.nextDouble() * 0.5, 14.3 + random.nextDouble() * 0.9));
+            points.add(new GeoPoint(53.2 + random.nextDouble() * 0.5, 14.3 + random.nextDouble() * 0.9));
+            jobs.add(new VrpModel.Job("J" + i, 2 * i + 1, 2 * i + 2, new int[]{100, 2, 400}, 6 * H, 16 * H, 6 * H,
+                    16 * H, 10 * 60, 10 * 60, 2));
+        }
+        List<VrpModel.Vehicle> vehicles = new ArrayList<>();
+        for (int v = 0; v < 6; v++) {
+            vehicles.add(van("v" + v));
+        }
+        long limitMs = 1_500;
+        AtomicInteger iterations = new AtomicInteger();
+        VrpModel.Problem problem = new VrpModel.Problem(vehicles, jobs,
+                Map.of("car", new HaversineMatrixProvider().matrix("car", points)), limitMs, 1_000_000);
+
+        VrpModel.Solution solution = solver.solve(problem, (IterationEndsListener) (i, vrp, sols) -> iterations.set(i));
+
+        assertThat(iterations.get()).isGreaterThan(1).isLessThan(1_000_000);
+        // the clock starts before the initial insertion; one iteration of overshoot plus result mapping is allowed
+        assertThat(solution.solveMillis()).isGreaterThanOrEqualTo(limitMs).isLessThan(limitMs + 1_500);
+        assertThat(solution.unassignedJobIds()).isEmpty();
     }
 
     private static int indexOf(VrpModel.Route route, String jobId, VrpModel.ActivityKind kind) {

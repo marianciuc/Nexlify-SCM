@@ -44,7 +44,8 @@ public final class PlanningDtos {
                            int durationMin, double cost, double weightKg, double weightCapacityKg, double ldm,
                            double ldmCapacity, List<PlanStop> stops,
                            @JsonInclude(JsonInclude.Include.ALWAYS) List<PlanPallet> slots,
-                           List<TripCostShare> costShares, String crewMode, int restMinutes) {
+                           List<TripCostShare> costShares, String crewMode, int restMinutes,
+                           double crewExtraCost) {
     }
 
     public record UnassignedShipment(String number, String summary, String reason) {
@@ -91,7 +92,7 @@ public final class PlanningDtos {
                        @JsonInclude(JsonInclude.Include.ALWAYS) String runId, double plannedKm,
                        @JsonInclude(JsonInclude.Include.ALWAYS) Double actualKm, int plannedDurationMin,
                        @JsonInclude(JsonInclude.Include.ALWAYS) Integer actualDurationMin, List<TripStop> stops,
-                       Position position, String crewMode, int restMinutes) {
+                       Position position, String crewMode, int restMinutes, double crewExtraCost) {
     }
 
     /** 422 CONSTRAINT_VIOLATION body (DLG-404). */

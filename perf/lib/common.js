@@ -14,8 +14,18 @@ export const PASSWORD = __ENV.PASSWORD || 'Demo1234!';
 export const BUYERS = (__ENV.BUYERS || 'admin@baltyk.pl,purchaser@megatrade.pl,admin@megatrade.pl')
   .split(',').map((s) => s.trim()).filter(Boolean);
 
-/** Opaque access tokens live ≤ 300 s; a VU re-logs in after this age (tagged type:auth, not in the thresholds). */
-const TOKEN_MAX_AGE_MS = 240_000;
+/**
+ * Opaque access tokens live ≤ 300 s; a VU re-logs in after this age (tagged type:auth, not in the thresholds).
+ * The age is jittered per VU and account (120–270 s): with one fixed age every VU re-logged in within the same second
+ * (≈ VUs × buyers Keycloak password grants at t = 240 s), a thundering herd no real client population produces.
+ */
+const TOKEN_MIN_AGE_MS = 120_000;
+const TOKEN_MAX_AGE_MS = 270_000;
+const tokenAge = {};
+function maxAgeOf(email) {
+  if (!(email in tokenAge)) tokenAge[email] = TOKEN_MIN_AGE_MS + Math.random() * (TOKEN_MAX_AGE_MS - TOKEN_MIN_AGE_MS);
+  return tokenAge[email];
+}
 
 export function uuid() {
   // RFC 4122 v4 from Math.random — good enough for Idempotency-Key.
@@ -41,7 +51,7 @@ export function login(email) {
 const vuSessions = {};
 export function session(setupSession) {
   const cached = vuSessions[setupSession.email] || setupSession;
-  if (Date.now() - cached.at < TOKEN_MAX_AGE_MS) return cached;
+  if (Date.now() - cached.at < maxAgeOf(setupSession.email)) return cached;
   const fresh = Object.assign({}, setupSession, login(setupSession.email));
   vuSessions[setupSession.email] = fresh;
   return fresh;
