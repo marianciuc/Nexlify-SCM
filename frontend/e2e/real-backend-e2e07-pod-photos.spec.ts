@@ -8,6 +8,7 @@ import {
   api,
   apiOk,
   cancelOrders,
+  ensureStock,
   poll,
   realBackendOnly,
   session as apiLogin,
@@ -219,6 +220,10 @@ test('E2E-07: driver uploads PoD photos on a fresh trip, buyer and seller downlo
   const seed = Date.now() % 0xffffff;
 
   // --- 1. Order through the API, paid by bank transfer ------------------------------------------------------------
+  // Sourcing precondition: every run consumes 10 gloves from WAW1 (the warehouse nearest to Katowice); below the order
+  // quantity the Allocator would source SZC1, whose route to Katowice no solo day can serve (shared with E2E-01).
+  const received = await ensureStock(request, SELLER_WAREHOUSE, { productName: 'Rękawice nitrylowe M, 100 szt.', warehouseCode: 'WAW1', minAvailable: 50, unitPrice: '15.20', spec: 'E2E-07' });
+  if (received > 0) test.info().annotations.push({ type: 'stock', description: `PZ +${received} gloves into WAW1 (precondition)` });
   const buyer = await apiLogin(request, BUYER);
   const lines = [{ offerId: OFFER, quantity: 10 }];
   const quote = await apiOk<{ quotes: { quoteId: string; sellerId: string; defaultWindowId: string }[] }>(request, buyer, 'POST', '/api/v1/checkout/quote', { lines, locationId: LOCATION });

@@ -8,6 +8,7 @@ import {
   cancelOrders,
   dltGrowth,
   dltTotals,
+  ensureStock,
   poll,
   realBackendOnly,
   session as apiLogin,
@@ -47,6 +48,15 @@ const BUYER = 'purchaser@baltyk.pl';
 const DELIVERY_LOCATION = 'Oddział Katowice'; // users company_locations …1008 of Hurtownia Bałtyk
 const CARD_PRODUCT = 'Rękawice nitrylowe M, 100 szt.'; // Agro-Pol only; WAW1 is its warehouse nearest to Katowice
 const OTHER_PRODUCT = 'Folia stretch 23 µm, 450 mm, 2,2 kg'; // Mega-Trade only, stock only in KRK1
+/**
+ * Warehouses the route above relies on, with the stock each must have available before checkout (≥ the cart
+ * quantity: 50 gloves, 40 film). Pick-ups of this and other specs (E2E-07 orders the same gloves) consume WAW1; below
+ * the cart quantity the Allocator sources SZC1 and Szczecin → Katowice (≈ 580 km) misses the 12–16 window.
+ */
+const SOURCING = [
+  { sellerId: '00000000-0000-0000-0000-000000000020', productName: CARD_PRODUCT, warehouseCode: 'WAW1', minAvailable: 100, unitPrice: '15.20' }, // unit cost of RN-2609 (seed V900)
+  { sellerId: '00000000-0000-0000-0000-000000000030', productName: OTHER_PRODUCT, warehouseCode: 'KRK1', minAvailable: 100, unitPrice: '12.80' }, // unit cost of FS450-2610 (seed V900)
+] as const;
 const SELLER_MAIL: Record<string, string> = {
   '00000000-0000-0000-0000-000000000020': 'agropol.pl',
   '00000000-0000-0000-0000-000000000030': 'megatrade.pl',
@@ -274,6 +284,10 @@ test('E2E-01: checkout with two sellers → FEFO reservation → invoices → pa
   const failures = track5xx(page);
   const startedAt = Date.now();
   const dltBefore = await dltTotals(request);
+  for (const st of SOURCING) {
+    const received = await ensureStock(request, WAREHOUSE[st.sellerId]!, { ...st, spec: 'E2E-01' });
+    if (received > 0) test.info().annotations.push({ type: 'stock', description: `PZ +${received} ${st.productName} into ${st.warehouseCode} (precondition)` });
+  }
   const reservedBefore = await reservedByProduct(request);
 
   // --- Buyer UI: catalog → cart → checkout -------------------------------------------------------------------------
@@ -410,6 +424,8 @@ test('E2E-01: checkout with two sellers → FEFO reservation → invoices → pa
         expect(earlier.available, `${o.number}: earlier batch ${earlier.batchNo} (${earlier.expiresAt}) could not hold ${line.quantity}`).toBeLessThan(line.quantity);
       }
     }
+    const expected = SOURCING.find((st) => st.sellerId === o.seller.id)!.warehouseCode;
+    expect(fo.warehouseCode, `${o.number}: sourced from ${expected} (the route of this test)`).toBe(expected);
     fulfilment.set(o.id, fo);
   }
 

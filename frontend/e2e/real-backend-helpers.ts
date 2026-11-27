@@ -203,3 +203,56 @@ export function dltGrowth(before: Record<string, number>, after: Record<string, 
   }
   return grown;
 }
+
+interface StockLevelRow {
+  productName: string;
+  gtin?: string;
+  warehouseCode: string;
+  onHand: number;
+  reserved: number;
+  blocked: number;
+  batches: { batchNo: string; expiresAt: string | null; onHand: number; blocked: number }[];
+}
+
+/**
+ * Precondition of a spec whose route depends on WHERE an order is sourced: the Allocator (inventory, ADR-010) takes
+ * the nearest warehouse that covers the whole order, so once earlier runs have consumed a warehouse below the ordered
+ * quantity (every pick-up books a WZ) the order silently moves to another warehouse and the planned geography changes
+ * (E2E-01 on 2026-11-27: WAW1 drained to 40 < 50 → SZC1 → Katowice, beyond any solo day). Tops the warehouse up to
+ * `minAvailable` with a PZ into its latest-expiring batch (same batch no. and expiry: FEFO order unchanged), as the
+ * seller's warehouse operator. Returns the quantity received (0 when the stock already sufficed).
+ */
+export async function ensureStock(
+  request: APIRequestContext,
+  warehouseEmail: string,
+  stock: { productName: string; warehouseCode: string; minAvailable: number; unitPrice: string; spec: string }
+): Promise<number> {
+  const wh = await apiLogin(request, warehouseEmail);
+  const levels = await apiOk<StockLevelRow[]>(request, wh, 'GET', '/api/v1/inventory/stock-levels');
+  const level = levels.find((l) => l.productName === stock.productName && l.warehouseCode === stock.warehouseCode);
+  expect(level, `${stock.productName} is stocked in ${stock.warehouseCode}`).toBeTruthy();
+  const available = level!.onHand - level!.reserved - level!.blocked;
+  if (available >= stock.minAvailable) return 0;
+  const batch = [...level!.batches].sort((a, b) => (b.expiresAt ?? '9999').localeCompare(a.expiresAt ?? '9999'))[0];
+  expect(batch, `${stock.productName} has a batch in ${stock.warehouseCode}`).toBeTruthy();
+  const quantity = stock.minAvailable - available;
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(new Date());
+  await apiOk(request, wh, 'POST', '/api/v1/inventory/documents', {
+    type: 'PZ',
+    warehouseCode: stock.warehouseCode,
+    supplierName: 'E2E stand replenishment',
+    supplierDocNo: `${stock.spec}-${Date.now()}`,
+    date: today,
+    note: `${stock.spec}: precondition stock of ${stock.productName} in ${stock.warehouseCode}`,
+    lines: [{
+      productName: stock.productName,
+      gtin: level!.gtin,
+      batchNo: batch!.batchNo,
+      expiresAt: batch!.expiresAt ?? undefined,
+      quantity,
+      price: stock.unitPrice,
+    }],
+    costs: [],
+  });
+  return quantity;
+}
