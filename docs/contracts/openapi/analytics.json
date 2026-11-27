@@ -583,6 +583,64 @@
         },
         "type": "object"
       },
+      "RunSavings": {
+        "properties": {
+          "co2KgPlan": {
+            "type": "number"
+          },
+          "co2KgSolo": {
+            "type": "number"
+          },
+          "deliveryDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "depots": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "kmPlan": {
+            "type": "number"
+          },
+          "kmSolo": {
+            "type": "number"
+          },
+          "matrixSource": {
+            "type": "string"
+          },
+          "planCost": {
+            "type": "number"
+          },
+          "planningRunId": {
+            "type": "string"
+          },
+          "savings": {
+            "type": "number"
+          },
+          "savingsPct": {
+            "format": "double",
+            "type": "number"
+          },
+          "shipments": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "soloCost": {
+            "type": "number"
+          },
+          "trips": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "unassigned": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "SalesTrendPoint": {
         "properties": {
           "label": {
@@ -608,6 +666,44 @@
           },
           "sellerName": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SavingsReport": {
+        "properties": {
+          "depotId": {
+            "type": "string"
+          },
+          "excludedFallbackRuns": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "fallbackRunsIncluded": {
+            "type": "boolean"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/RunSavings"
+            },
+            "type": "array"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesPoint"
+            },
+            "type": "array"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Totals"
           }
         },
         "type": "object"
@@ -775,6 +871,86 @@
           }
         },
         "type": "object"
+      },
+      "SeriesPoint": {
+        "properties": {
+          "co2KgSaved": {
+            "type": "number"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "kmSaved": {
+            "type": "number"
+          },
+          "planCost": {
+            "type": "number"
+          },
+          "runs": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "savings": {
+            "type": "number"
+          },
+          "savingsPct": {
+            "format": "double",
+            "type": "number"
+          },
+          "soloCost": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "Totals": {
+        "properties": {
+          "co2KgPlan": {
+            "type": "number"
+          },
+          "co2KgSaved": {
+            "type": "number"
+          },
+          "co2KgSolo": {
+            "type": "number"
+          },
+          "kmPlan": {
+            "type": "number"
+          },
+          "kmSaved": {
+            "type": "number"
+          },
+          "kmSolo": {
+            "type": "number"
+          },
+          "planCost": {
+            "type": "number"
+          },
+          "runs": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "savings": {
+            "type": "number"
+          },
+          "savingsPct": {
+            "format": "double",
+            "type": "number"
+          },
+          "shipments": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "soloCost": {
+            "type": "number"
+          },
+          "trips": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
       }
     }
   },
@@ -812,6 +988,52 @@
         },
         "tags": [
           "analytics-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/logistics/savings": {
+      "get": {
+        "operationId": "savings",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "depotId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavingsReport"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "logistics-savings-controller"
         ]
       }
     },

@@ -8,6 +8,9 @@ import {
   useDriverTripQuery,
   type DriverStop,
 } from '@/api/driver';
+import { fixturesEnabled } from '@/api/fixtures-mode';
+import { isApiError } from '@/api/http';
+import { uploadPodPhotos } from '@/api/logistics/pod-photos';
 import { PhotoCapture, SignaturePad, type SignaturePadHandle } from '@/components/domain/driver';
 import { useUrlDialog } from '@/components/overlays';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -51,9 +54,32 @@ function PodContent({ stop }: { stop: DriverStop }) {
   const photoError =
     submitted && photos.photos.length < 1 ? t('driver.common.photosRequired') : undefined;
 
-  const submit = () => {
+  const [uploading, setUploading] = React.useState(false);
+
+  const submit = async () => {
     setSubmitted(true);
     if (missingSignature || photos.photos.length < 1) return;
+    // Live + online: the photos go to logistic's PoD store first; DELIVERED then carries the stored count.
+    // Offline (or fixtures) the event is queued with the local count — the files stay on the device.
+    if (!fixturesEnabled() && !offline) {
+      const files = photos.photos.flatMap(p => (p.file && p.status !== 'uploaded' ? [p.file] : []));
+      if (files.length) {
+        setUploading(true);
+        photos.mark('uploading');
+        try {
+          await uploadPodPhotos(stop.id, files);
+          photos.mark('uploaded');
+        } catch (error) {
+          photos.mark('queued');
+          driverToast.error(
+            t('driver.pod.uploadFailed', { reason: isApiError(error) ? error.code : String(error) })
+          );
+          return;
+        } finally {
+          setUploading(false);
+        }
+      }
+    }
     confirm.mutate(
       { stopId: stop.id, signerName: name, photos: photos.photos.length },
       {
@@ -83,7 +109,7 @@ function PodContent({ stop }: { stop: DriverStop }) {
         </Button>
       }
       bottomAction={
-        <Button size='lg' className='h-12' onClick={submit} disabled={confirm.isPending}>
+        <Button size='lg' className='h-12' onClick={() => void submit()} disabled={confirm.isPending || uploading}>
           <Check aria-hidden />
           {t('driver.pod.submit')}
         </Button>

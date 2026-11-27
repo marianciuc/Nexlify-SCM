@@ -894,6 +894,14 @@
           }
         }
       }
+    },
+    "podPhotos": {
+      "title": "Zdjęcia dowodu doręczenia",
+      "empty": "Kierowca nie przesłał zdjęć.",
+      "loading": "Ładowanie zdjęć…",
+      "error": "Nie udało się pobrać zdjęć PoD.",
+      "photo": "Zdjęcie {{n}} · kurs {{trip}}",
+      "open": "Otwórz zdjęcie {{n}} w pełnym rozmiarze"
     }
   },
   "ops": {

@@ -876,6 +876,14 @@
           }
         }
       }
+    },
+    "podPhotos": {
+      "title": "Proof of delivery photos",
+      "empty": "The driver sent no photos.",
+      "loading": "Loading photos…",
+      "error": "Could not load the PoD photos.",
+      "photo": "Photo {{n}} · trip {{trip}}",
+      "open": "Open photo {{n}} full size"
     }
   },
   "ops": {

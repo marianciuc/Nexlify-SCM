@@ -4,6 +4,7 @@ import { FileCheck, Map as MapIcon, MessageSquareWarning, PackageOpen } from 'lu
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { fixturesEnabled } from '@/api/fixtures-mode';
 import type { OrderInvoiceRef, PurchaseOrder, PurchaseOrderLine } from '@/api/orders/purchase-types';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
@@ -16,6 +17,7 @@ import { DocumentNumber } from '@/components/money/DocumentNumber';
 import { PriceSourceTag } from '@/components/money/PriceSourceTag';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
+import { PodPhotoGallery } from '@/features/logistics/pod/PodPhotoGallery';
 import { formatDateTime, formatMoney, formatQuantity } from '@/lib/format';
 import type { OrderStatus } from '@/types/scm-domain';
 
@@ -124,6 +126,8 @@ export function OrderDeliveryTab({ order, onTrack, onPod }: { order: PurchaseOrd
             : []),
         ]}
       />
+      {/* Live mode: PoD photos uploaded by the driver (logistic PoD store); the PoD summary dialog is fixture-only. */}
+      {!fixturesEnabled() && order.shipment.deliveredAt ? <PodPhotoGallery orderId={order.id} className='mt-4' /> : null}
     </Section>
   );
 }

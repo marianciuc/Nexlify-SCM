@@ -202,7 +202,9 @@
       "offlineBody": "The proof of delivery will be sent once you are back in range.",
       "delivered": "Delivered · {{name}}",
       "damagesTitle": "Shortages and damage in the PoD",
-      "damageRow": "{{label}} · {{kind}} · {{qty}} pcs"
+      "damageRow": "{{label}} · {{kind}} · {{qty}} pcs",
+      "uploadFailed": "Photos could not be sent: {{reason}}",
+      "uploading": "Sending photos…"
     },
     "damage": {
       "title": "Shortage or damage",

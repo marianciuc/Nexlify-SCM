@@ -105,17 +105,24 @@ public class RiskScoreService {
                 continue;
             }
             KpiMath.BuyerRisk risk = buyer ? buyerRisk(c, asBuyer.getOrDefault(c.id(), List.of()), now) : null;
-            Double sellerScore = seller ? SellerReliability.of(asSeller.getOrDefault(c.id(), List.of())).score() : null;
+            SellerReliability reliability = seller ? SellerReliability.of(asSeller.getOrDefault(c.id(), List.of())) : null;
+            Double sellerScore = reliability == null ? null : reliability.score();
             BigDecimal riskValue = risk == null ? null : BigDecimal.valueOf(risk.score()).setScale(2, RoundingMode.HALF_UP);
             BigDecimal sellerValue = sellerScore == null ? null : BigDecimal.valueOf(sellerScore).setScale(2, RoundingMode.HALF_UP);
             facts.saveRiskScore(c.id(), riskValue, risk == null ? null : risk.tier(), sellerValue, now);
-            publishChanges(c.id(), previous.get(c.id()), risk, sellerScore);
+            publishChanges(c, previous.get(c.id()), risk, reliability, now);
             scored++;
         }
         return scored;
     }
 
-    private void publishChanges(UUID companyId, FactsDao.ScoreRow before, KpiMath.BuyerRisk risk, Double sellerScore) {
+    /**
+     * Payloads of note 36 §6. {@code CompanyRiskScored} on a tier change; {@code SellerReliabilityScored} on a badge
+     * change (NEW → OK/LOW/EXCLUDED, between bands, or back to NEW when the 90-day orders drop below 5).
+     */
+    private void publishChanges(FactsDao.Company c, FactsDao.ScoreRow before, KpiMath.BuyerRisk risk,
+                                SellerReliability reliability, Instant now) {
+        UUID companyId = c.id();
         if (risk != null && (before == null || !risk.tier().equals(before.buyerTier()))) {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("companyId", companyId);
@@ -123,24 +130,39 @@ public class RiskScoreService {
             payload.put("tier", risk.tier());
             payload.put("previousTier", before == null ? null : before.buyerTier());
             payload.put("factors", Map.of("kyb", risk.kKyb(), "age", risk.kAge(), "pay", risk.kPay(), "exposure", risk.kExp()));
+            payload.put("ageDays", ageDays(c, now));
+            payload.put("computedAt", now);
             outbox.write("Company", companyId, TOPIC, "CompanyRiskScored", 1, companyId, payload);
         }
-        if (sellerScore != null) {
+        if (reliability != null) {
+            Double score = reliability.score();
+            String badge = badge(score);
             Double old = before == null || before.sellerScore() == null ? null : before.sellerScore().doubleValue();
-            if (old == null || band(old) != band(sellerScore)) {
+            // An unscored seller is NEW for every consumer, so a first NEW is not news; any other badge change is.
+            if (!badge(old).equals(badge)) {
+                Map<String, Object> factors = new LinkedHashMap<>();
+                factors.put("otif", reliability.otif());
+                factors.put("cancelRate", reliability.cancelRate());
+                factors.put("disputeRate", reliability.disputeRate());
+                factors.put("readyOnTime", reliability.readyOnTime());
                 Map<String, Object> payload = new LinkedHashMap<>();
                 payload.put("companyId", companyId);
-                payload.put("score", sellerScore);
-                payload.put("previousScore", old);
-                payload.put("lowReliability", sellerScore < 60);
-                payload.put("excludedFromRanking", sellerScore < 40);
+                payload.put("score", score);
+                payload.put("badge", badge);
+                payload.put("factors", factors);
+                payload.put("orders90d", reliability.orders());
+                payload.put("computedAt", now);
                 outbox.write("Company", companyId, TOPIC, "SellerReliabilityScored", 1, companyId, payload);
             }
         }
     }
 
-    private static int band(double score) {
-        return score < 40 ? 0 : score < 60 ? 1 : 2;
+    /** Note 36 §3: NEW below 5 orders (no score), EXCLUDED &lt; 40, LOW &lt; 60, otherwise OK. */
+    static String badge(Double score) {
+        if (score == null) {
+            return "NEW";
+        }
+        return score < 40 ? "EXCLUDED" : score < 60 ? "LOW" : "OK";
     }
 
     KpiMath.BuyerRisk buyerRisk(FactsDao.Company c, List<OrderRow> orders, Instant now) {

@@ -102,8 +102,10 @@ test('E2E-05: savings report = Σ solo − Σ plan of the approved runs of the m
   for (const run of approvedOfMonth.filter((r) => r.matrixSource === 'GRAPHHOPPER')) {
     expect(listed.has(String(run.id)), `GraphHopper run ${run.id} counted`).toBe(true);
   }
-  // A single run may cost more than its solo trips (seen on the stand: FALLBACK run 1188, 8 shipments, plan 3856.43 >
-  // solo 3472.41); the report keeps it with a negative saving, so only the month aggregate must be positive.
+  // Runs approved before the consistent-basis fix may cost more than their solo trips (FALLBACK run 1188, 8 shipments,
+  // plan 3856.43 > solo 3472.41: solo priced a TRUCK from SZC1, where only SEMIs are based, and the plan paid idle
+  // waiting before the first window). The report keeps such history with a negative saving, so only the month
+  // aggregate must be positive; new runs are guarded (PlanningRunWorker.guard: solo trips or PLAN_ABOVE_SOLO).
   const losing = report.runsList.filter((r) => r.savings < 0).map((r) => `${r.number}: ${r.savings}`);
   if (losing.length) test.info().annotations.push({ type: 'note', description: `runs with negative savings: ${losing.join(', ')}` });
   const fallbackCounted = report.runsList.some((r) => byId.get(r.id)?.matrixSource !== 'GRAPHHOPPER');

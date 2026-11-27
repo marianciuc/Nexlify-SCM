@@ -38,6 +38,9 @@ nexlify:
     # Topics projected into the analytics read model (note 13 §2). user-events feeds the company dimension.
     topics: order-events,billing-events,logistics-events,inventory-events,rfq-events,user-events
     consumer-group: analytics-projections
+    logistics:
+      # ADR-013 / T-AN-02: savings KPIs count only GraphHopper runs unless this is true (local profile).
+      include-fallback-runs: false
     risk-job-cron: "0 0 3 * * *"
     profit:
       # Profit marts (BL-52, note 35 §11): own group, so its first start replays the retained topics (backfill).

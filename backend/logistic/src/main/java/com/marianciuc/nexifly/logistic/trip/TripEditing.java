@@ -1,5 +1,6 @@
 package com.marianciuc.nexifly.logistic.trip;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -136,6 +137,7 @@ public class TripEditing {
 
         int clock = TimeSupport.minutes(trip.getStartTime());
         int start = clock;
+        int idleStart = 0;
         double km = 0;
         List<String> etas = new ArrayList<>();
         for (int i = 0; i < ordered.size(); i++) {
@@ -144,6 +146,10 @@ public class TripEditing {
             int legMin = (int) Math.round(m.minutes(i, i + 1));
             int arrival = clock + legMin;
             int begin = Math.max(arrival, TimeSupport.minutes(s.getWindowFrom()));
+            if (i == 0) {
+                // Waiting for the first window is not paid: the vehicle leaves the depot that much later.
+                idleStart = begin - arrival;
+            }
             int late = begin - TimeSupport.minutes(s.getWindowTo());
             if (strict && late > 0) {
                 return Optional.of(new ConstraintViolation(i + 1, s.getCompany(), null, s.getCompany(),
@@ -161,9 +167,13 @@ public class TripEditing {
         for (int i = 0; i < ordered.size(); i++) {
             ordered.get(i).setEta(etas.get(i));
         }
+        start += idleStart;
+        trip.setStartTime(TimeSupport.hhmmOfMinutes(start));
         trip.setPlannedKm(round1(km));
         trip.setPlannedDurationMin(clock - start);
-        trip.setPlannedCost(TariffCalculator.cost(type, km, clock - start));
+        // Crew extras of an overnight / double-crew trip stay part of its cost (same basis as the planning run).
+        BigDecimal crewExtra = trip.getCrewExtraCost() == null ? BigDecimal.ZERO : trip.getCrewExtraCost();
+        trip.setPlannedCost(TariffCalculator.cost(type, km, clock - start).add(crewExtra));
         return Optional.empty();
     }
 

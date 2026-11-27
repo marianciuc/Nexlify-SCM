@@ -465,6 +465,11 @@ public class PlanningRunService {
             for (int i = 0; i < list.size(); i++) {
                 list.get(i).setSeq(i + 1);
             }
+            // Σ C_trip of the run follows the edit (savings = Σ C_solo − Σ C_trip on the trips that get approved).
+            run.setPlanCost(trips.findByRunIdOrderByRouteSlot(run.getId()).stream()
+                    .filter(t -> t.getStatus() == TripStatus.DRAFT)
+                    .map(t -> t.getId().equals(trip.getId()) ? trip.getPlannedCost() : t.getPlannedCost())
+                    .reduce(BigDecimal.ZERO, BigDecimal::add));
         }
         return views.planTrip(trip, list, views.shipmentsOf(list));
     }

@@ -379,10 +379,13 @@ TOPICS = {
     }),
     "analytics-events": ("analytics-service", "analytics-events.md", {
         "CompanyRiskScored": (["Company"], 1, "RiskScoreService.publishChanges", {"companyId*": "uuid", "score*": "num",
-            "tier*": "str", "previousTier": "str?",
-            "factors*": {"kyb*": "num", "age*": "num", "pay*": "num", "exposure*": "num"}}),
+            "tier*": "enum:A|B|C|D", "previousTier": "enum:A|B|C|D?",
+            "factors*": {"kyb*": "num", "age*": "num", "pay*": "num", "exposure*": "num"},
+            "ageDays*": "int", "computedAt*": "ts"}),
         "SellerReliabilityScored": (["Company"], 1, "RiskScoreService.publishChanges", {"companyId*": "uuid",
-            "score*": "num", "previousScore": "num?", "lowReliability*": "bool", "excludedFromRanking*": "bool"}),
+            "score": "num?", "badge*": "enum:NEW|OK|LOW|EXCLUDED",
+            "factors*": {"otif": "num?", "cancelRate*": "num", "disputeRate*": "num", "readyOnTime": "num?"},
+            "orders90d*": "int", "computedAt*": "ts"}),
     }),
 }
 

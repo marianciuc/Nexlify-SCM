@@ -7,6 +7,7 @@ import { KeyValueList } from '@/components/layout/KeyValueList';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { PodPhotoGallery } from '@/features/logistics/pod/PodPhotoGallery';
 import { formatDateTime } from '@/lib/format';
 
 export interface PodDialogProps {
@@ -20,8 +21,8 @@ export function PodDialog({ open, onOpenChange, order }: PodDialogProps) {
   const { t } = useTranslation();
   const pod = order.pod;
   if (!pod) return null;
-  // No PoD file / photo store behind the API yet (logistic keeps the PoD as data on the shipment): in live mode the
-  // dialog is read-only — no download action, photos are counted but not openable.
+  // Live mode: the photos come from logistic's PoD photo store (thumbnails, full size on click); the PDF download stays
+  // a fixture-only action (no PoD PDF endpoint).
   const demo = fixturesEnabled();
   return (
     <FormDialog
@@ -64,31 +65,27 @@ export function PodDialog({ open, onOpenChange, order }: PodDialogProps) {
           />
         </div>
         <div className='flex flex-col gap-3'>
-          <p className='type-body-strong'>{t('buyer.podDialog.photos', { count: pod.photos })}</p>
-          <ul className='flex flex-wrap gap-3'>
-            {Array.from({ length: pod.photos }, (_, i) => (
-              <li key={i}>
-                {demo ? (
-                  <button
-                    type='button'
-                    className='flex size-20 items-center justify-center rounded-md bg-muted text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring'
-                    aria-label={t('buyer.podDialog.photo', { n: i + 1 })}
-                    onClick={() => toast.info(t('buyer.podDialog.photo', { n: i + 1 }))}
-                  >
-                    <ImageIcon aria-hidden className='size-5' />
-                  </button>
-                ) : (
-                  <span
-                    role='img'
-                    className='flex size-20 items-center justify-center rounded-md bg-muted text-muted-foreground'
-                    aria-label={t('buyer.podDialog.photo', { n: i + 1 })}
-                  >
-                    <ImageIcon aria-hidden className='size-5' />
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
+          {demo ? (
+            <>
+              <p className='type-body-strong'>{t('buyer.podDialog.photos', { count: pod.photos })}</p>
+              <ul className='flex flex-wrap gap-3'>
+                {Array.from({ length: pod.photos }, (_, i) => (
+                  <li key={i}>
+                    <button
+                      type='button'
+                      className='flex size-20 items-center justify-center rounded-md bg-muted text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                      aria-label={t('buyer.podDialog.photo', { n: i + 1 })}
+                      onClick={() => toast.info(t('buyer.podDialog.photo', { n: i + 1 }))}
+                    >
+                      <ImageIcon aria-hidden className='size-5' />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <PodPhotoGallery orderId={order.id} />
+          )}
           {pod.shortage ? (
             <Alert tone='warning' layout='inline'>
               <TriangleAlert aria-hidden />

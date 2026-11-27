@@ -8,6 +8,11 @@ spring:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify?currentSchema=logistic}
     username: ${SPRING_DATASOURCE_USERNAME:svc_logistic}
     password: ${SPRING_DATASOURCE_PASSWORD:svc_logistic}  # dev default (compose); real value from Secret
+  servlet:
+    multipart:
+      # Servlet ceiling only; PoD photos are limited per file by logistics.pod.max-file-bytes (413 POD_PHOTO_TOO_LARGE).
+      max-file-size: 10MB
+      max-request-size: 40MB
   jpa:
     hibernate:
       ddl-auto: validate
@@ -71,6 +76,12 @@ logistics:
     auto-ready: ${LOGISTICS_AUTO_READY:false}
   driver:
     min-position-interval-s: 10
+  # Proof-of-Delivery photos (vault 10 §5/§8): stored in PostgreSQL behind the PodPhotoStore port.
+  pod:
+    max-file-bytes: ${LOGISTICS_POD_MAX_FILE_BYTES:2097152}   # 2 MB per photo
+    max-photos-per-stop: ${LOGISTICS_POD_MAX_PHOTOS:6}
+    allowed-types: image/jpeg,image/png,image/webp
+    retention: 90d
 
 # EU 561 crew rates (PLN net) — defaults while the carrier has not saved its own via
 # PUT /api/v1/logistics/planning/settings/crew-rates (table crew_rates, editable at runtime).

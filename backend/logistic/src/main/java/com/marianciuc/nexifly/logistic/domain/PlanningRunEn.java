@@ -52,6 +52,12 @@ public class PlanningRunEn {
     private BigDecimal soloCost = BigDecimal.ZERO;
     @Column(name = "plan_cost", nullable = false)
     private BigDecimal planCost = BigDecimal.ZERO;
+    /** VRP (jsprit) or SOLO_TRIPS (one trip per shipment was cheaper, V7). */
+    @Column(name = "plan_basis", nullable = false)
+    private String planBasis = "VRP";
+    /** PLAN_ABOVE_SOLO when the plan still costs more than the solo trips (V7); {@code null} otherwise. */
+    @Column(name = "cost_warning")
+    private String costWarning;
     @Column(name = "naive_km")
     private double naiveKm;
     @Column(name = "plan_km")

@@ -18,6 +18,7 @@ import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.NumberSequences;
 import com.marianciuc.nexifly.logistic.common.TimeSupport;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
+import com.marianciuc.nexifly.logistic.costing.TripCost;
 import com.marianciuc.nexifly.logistic.domain.DepotEn;
 import com.marianciuc.nexifly.logistic.domain.DriverEn;
 import com.marianciuc.nexifly.logistic.domain.Enums.CrewMode;
@@ -354,7 +355,10 @@ public class PlanningRunWorker {
         for (VrpModel.Route route : solution.routes()) {
             VrpModel.Vehicle v = p.problem().vehicles().stream().filter(x -> x.id().equals(route.vehicleId()))
                     .findFirst().orElseThrow();
-            HoursOfServiceCheck.CrewEnforced e = HoursOfServiceCheck.enforceWithCrew(route,
+            // No paid idle time before the first open window (consistent basis with the solo cost).
+            VrpModel.Route compact = HoursOfServiceCheck.withoutIdleStart(route, p.matrices().get(v.profile()),
+                    v.depotLocation(), jobs, rules);
+            HoursOfServiceCheck.CrewEnforced e = HoursOfServiceCheck.enforceWithCrew(compact,
                     p.matrices().get(v.profile()), v.depotLocation(), jobs, rules, crewRules,
                     CrewPlanner.Costs.of(BigDecimal.valueOf(v.perHour()), rates));
             removed.addAll(e.removedJobs());
@@ -375,6 +379,146 @@ public class PlanningRunWorker {
         return new HosOutcome(new VrpModel.Solution(routes, unassigned, solution.cost(), solution.solveMillis()),
                 byVehicle, removed, crews, rates);
     }
+
+    /** {@code planning_runs.cost_warning}: the plan costs more than the solo trips and no solo-trip plan is cheaper. */
+    static final String PLAN_ABOVE_SOLO = "PLAN_ABOVE_SOLO";
+
+    /** {@code planning_runs.plan_basis}: the trips come from jsprit or are one solo trip per shipment. */
+    enum PlanBasis { VRP, SOLO_TRIPS }
+
+    /** One candidate of the solo estimate: a vehicle type and the depot it starts from. */
+    record SoloOption(List<VehicleTypeEn> types, List<DepotEn> depots) {
+        @Override
+        public String toString() {
+            return types.size() == 1 && depots.size() == 1 ? types.get(0).getCode() + "@" + depots.get(0).getCode()
+                    : "catalogue";
+        }
+    }
+
+    /**
+     * (type, depot) pairs of the available fleet that can carry {@code load}; the catalogue with all depots of the
+     * run when none can (the shipment stays unassigned, its solo cost is only informative).
+     */
+    static List<SoloOption> soloOptions(Prepared p, LoadResult load, List<VehicleTypeEn> allTypes,
+                                        List<DepotEn> allDepots) {
+        Map<String, SoloOption> options = new LinkedHashMap<>();
+        for (VehicleEn v : p.fleet()) {
+            VehicleTypeEn type = p.typeByCode().get(v.getTypeCode());
+            DepotEn depot = p.depotByCode().get(v.getDepotCode());
+            if (type != null && depot != null && load != null && VehicleTypeSelector.fits(type, load)) {
+                options.putIfAbsent(type.getCode() + "@" + depot.getCode(), new SoloOption(List.of(type), List.of(depot)));
+            }
+        }
+        return options.isEmpty() ? List.of(new SoloOption(allTypes, allDepots)) : List.copyOf(options.values());
+    }
+
+    /** Cost of one planned route, priced exactly like the trip it becomes ({@link #persist}). */
+    record RouteCost(String vehicleId, List<String> jobIds, BigDecimal cost, double km, double co2Kg) {
+    }
+
+    /** Route costs: fixed + km + paid time (rests unpaid) + overtime premium + crew extras (vault 38 §3). */
+    List<RouteCost> routeCosts(Prepared p, HosOutcome hos) {
+        List<RouteCost> result = new ArrayList<>();
+        for (VrpModel.Route route : hos.solution().routes()) {
+            VrpModel.Vehicle vehicle = p.problem().vehicles().stream().filter(x -> x.id().equals(route.vehicleId()))
+                    .findFirst().orElseThrow();
+            VehicleEn v = p.fleet().stream().filter(x -> x.getId().toString().equals(route.vehicleId()))
+                    .findFirst().orElseThrow();
+            VehicleTypeEn type = p.typeByCode().get(v.getTypeCode());
+            DistanceMatrix m = p.matrices().get(type.getProfile());
+            double km = 0;
+            int prev = vehicle.depotLocation();
+            for (VrpModel.Activity a : route.activities()) {
+                km += Math.round(m.km(prev, a.location()) * 10) / 10.0;
+                prev = a.location();
+            }
+            km += m.km(prev, vehicle.depotLocation());
+            double duration = Math.round((route.returnS() - route.departureS()) / 60.0);
+            HoursOfServiceCheck.CrewPlan crew = hos.crews().get(route.vehicleId());
+            HoursOfServiceCheck.Result hosResult = hos.byVehicle().get(route.vehicleId());
+            double paid = crew == null ? duration : crew.paidMinutes();
+            BigDecimal cost = TripCost.cost(type, km, paid)
+                    .add(TripCost.overtimePremium(type, hosResult == null ? 0
+                            : hos.rates().overtimePremiumMinutes(hosResult.overtimeS() / 60)))
+                    .add(crew == null ? BigDecimal.ZERO : crew.extraCost());
+            List<String> jobIds = route.activities().stream().map(VrpModel.Activity::jobId).distinct().toList();
+            result.add(new RouteCost(route.vehicleId(), jobIds, cost, km, km * type.getCo2PerKm()));
+        }
+        return result;
+    }
+
+    private static BigDecimal total(List<RouteCost> costs) {
+        return costs.stream().map(RouteCost::cost).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /**
+     * The executable solo plan: every job of the VRP plan on a vehicle of its own (largest loads first, each solved by
+     * jsprit with the remaining vehicles), then the same EU 561 treatment. {@code null} when the fleet cannot serve the
+     * same jobs that way (fewer vehicles than jobs, a job fits no remaining vehicle, or a job would be dropped).
+     */
+    HosOutcome soloTrips(Prepared p, HosOutcome vrp) {
+        Map<String, VrpModel.Job> jobById = new HashMap<>();
+        p.problem().jobs().forEach(j -> jobById.put(j.id(), j));
+        List<VrpModel.Job> served = vrp.solution().routes().stream()
+                .flatMap(r -> r.activities().stream().map(VrpModel.Activity::jobId)).distinct()
+                .map(jobById::get).filter(java.util.Objects::nonNull)
+                .sorted(java.util.Comparator.comparingInt((VrpModel.Job j) -> j.size()[0]).reversed())
+                .toList();
+        if (served.isEmpty() || served.size() > p.problem().vehicles().size()) {
+            return null;
+        }
+        List<VrpModel.Vehicle> free = new ArrayList<>(p.problem().vehicles());
+        List<VrpModel.Route> routes = new ArrayList<>();
+        long started = System.currentTimeMillis();
+        for (VrpModel.Job job : served) {
+            VrpModel.Solution one = solver.solve(new VrpModel.Problem(List.copyOf(free), List.of(job),
+                    p.problem().matrices(), Math.min(2_000L, p.problem().timeLimitMs()), SOLO_TRIP_ITERATIONS));
+            if (!one.unassignedJobIds().isEmpty() || one.routes().size() != 1) {
+                return null;
+            }
+            VrpModel.Route route = one.routes().get(0);
+            routes.add(route);
+            free.removeIf(v -> v.id().equals(route.vehicleId()));
+        }
+        HosOutcome hos = applyHoursOfService(p, new VrpModel.Solution(routes, vrp.solution().unassignedJobIds(), 0,
+                System.currentTimeMillis() - started));
+        return hos.removedJobs().isEmpty() ? hos : null;
+    }
+
+    /**
+     * @param hos       the plan to persist (the VRP plan or the solo trips)
+     * @param soloTrips route costs of the executable solo plan when it was computed (it is then the baseline)
+     * @param warning   {@link #PLAN_ABOVE_SOLO} when the VRP plan stays above the solo estimate and no solo-trip plan
+     *                  exists on this fleet
+     */
+    record Guarded(HosOutcome hos, PlanBasis basis, List<RouteCost> soloTrips, String warning) {
+    }
+
+    /**
+     * Guard (consistent basis): a plan must not cost more than the shipments' solo trips. When the VRP plan is above
+     * the solo estimate, the executable solo plan (one route per shipment on the same fleet, matrix, windows and EU
+     * 561 rules) is computed: it becomes the baseline, and the plan when it is the cheaper of the two.
+     */
+    Guarded guard(long runId, Prepared p, HosOutcome vrp, BigDecimal soloEstimate) {
+        BigDecimal vrpTotal = total(routeCosts(p, vrp));
+        if (vrpTotal.compareTo(soloEstimate) <= 0 || vrp.solution().routes().isEmpty()) {
+            return new Guarded(vrp, PlanBasis.VRP, null, null);
+        }
+        HosOutcome solo = soloTrips(p, vrp);
+        if (solo == null) {
+            return new Guarded(vrp, PlanBasis.VRP, null, PLAN_ABOVE_SOLO);
+        }
+        List<RouteCost> soloCosts = routeCosts(p, solo);
+        BigDecimal soloTotal = total(soloCosts);
+        boolean soloCheaper = soloTotal.compareTo(vrpTotal) < 0;
+        log.info("Planning run {}: VRP plan {} above the solo estimate {}; executable solo trips {} → plan basis {}",
+                runId, vrpTotal, soloEstimate, soloTotal, soloCheaper ? PlanBasis.SOLO_TRIPS : PlanBasis.VRP);
+        return soloCheaper ? new Guarded(solo, PlanBasis.SOLO_TRIPS, soloCosts, null)
+                : new Guarded(vrp, PlanBasis.VRP, soloCosts, null);
+    }
+
+    /** jsprit iterations per single-job problem of {@link #soloTrips} (one shipment: a handful of insertions). */
+    private static final int SOLO_TRIP_ITERATIONS = 64;
 
     private static List<HuSpec> peakUnits(VrpModel.Route route, Map<UUID, LoadResult> loads) {
         List<HuSpec> onBoard = new ArrayList<>();
@@ -402,7 +546,11 @@ public class PlanningRunWorker {
         Map<String, ShipmentEn> byId = new HashMap<>();
         p.pool().forEach(s -> byId.put(s.getId().toString(), shipments.findById(s.getId()).orElseThrow()));
 
-        // Solo cost of every pool shipment with the actual warehouse and vehicle type (vault 21 §8).
+        // Solo cost of every pool shipment "with the actual warehouse and vehicle type at the time of the run"
+        // (vault 21 §8): the cheapest solo trip over the (vehicle type, depot) pairs of the run's available fleet —
+        // not the smallest type of the catalogue from the nearest depot, which the fleet may not have there (run
+        // 1188: a TRUCK_12T solo from SZC1, where only SEMIs are based). The whole catalogue only when no vehicle of
+        // the fleet can carry the load (such a shipment is unassigned and not part of Σ C_solo).
         BigDecimal soloTotal = BigDecimal.ZERO;
         double naiveKm = 0;
         double naiveCo2 = 0;
@@ -411,20 +559,50 @@ public class PlanningRunWorker {
         Set<String> unassignedIds = new HashSet<>(solution.unassignedJobIds());
         unassignedIds.addAll(p.preUnassigned().keySet());
         for (ShipmentEn s : byId.values()) {
-            try {
-                var est = soloCost.estimate(p.loads().get(s.getId()), s.getHuCount(),
-                        new GeoPoint(s.getPickupLat(), s.getPickupLng()), new GeoPoint(s.getDropoffLat(), s.getDropoffLng()),
-                        allTypes, allDepots);
-                s.setSoloCost(est.cost());
-                if (!unassignedIds.contains(s.getId().toString())) {
-                    soloTotal = soloTotal.add(est.cost());
-                    naiveKm += est.km();
-                    naiveCo2 += est.km() * est.type().getCo2PerKm();
+            SoloCostEstimator.Estimate best = null;
+            BigDecimal bestCost = null;
+            for (SoloOption option : soloOptions(p, p.loads().get(s.getId()), allTypes, allDepots)) {
+                try {
+                    var est = soloCost.estimate(p.loads().get(s.getId()), s.getHuCount(),
+                            new GeoPoint(s.getPickupLat(), s.getPickupLng()),
+                            new GeoPoint(s.getDropoffLat(), s.getDropoffLng()), option.types(), option.depots());
+                    BigDecimal c = est.cost();
+                    if (bestCost == null || c.compareTo(bestCost) < 0) {
+                        best = est;
+                        bestCost = c;
+                    }
+                } catch (RuntimeException e) {
+                    log.debug("No solo cost for {} on {}: {}", s.getNumber(), option, e.getMessage());
                 }
-            } catch (RuntimeException e) {
-                log.debug("No solo cost for {}: {}", s.getNumber(), e.getMessage());
+            }
+            if (best == null) {
+                continue;
+            }
+            s.setSoloCost(best.cost());
+            if (!unassignedIds.contains(s.getId().toString())) {
+                soloTotal = soloTotal.add(bestCost);
+                naiveKm += best.km();
+                naiveCo2 += best.km() * best.type().getCo2PerKm();
             }
         }
+
+        // Guard (consistent basis): a plan must not cost more than the shipments' solo trips. When the VRP plan is
+        // above the estimate, the executable solo plan (one route per shipment on the same fleet, matrix, windows and
+        // EU 561 rules) is computed: it becomes the baseline, and the plan when it is the cheaper of the two.
+        Set<String> hosRemovedInVrp = hos.removedJobs();
+        Guarded guarded = guard(runId, p, hos, soloTotal);
+        PlanBasis basis = guarded.basis();
+        String warning = guarded.warning();
+        if (guarded.soloTrips() != null) {
+            soloTotal = total(guarded.soloTrips());
+            naiveKm = guarded.soloTrips().stream().mapToDouble(RouteCost::km).sum();
+            naiveCo2 = guarded.soloTrips().stream().mapToDouble(RouteCost::co2Kg).sum();
+            for (RouteCost rc : guarded.soloTrips()) {
+                rc.jobIds().forEach(id -> byId.get(id).setSoloCost(rc.cost()));
+            }
+        }
+        hos = guarded.hos();
+        solution = hos.solution();
 
         // Drivers available per depot (auto-assignment; the dispatcher can change it in DLG-405).
         Set<UUID> busyDrivers = new HashSet<>();
@@ -512,13 +690,24 @@ public class PlanningRunWorker {
         }
 
         List<PlanningDtos.UnassignedShipment> unassigned = new ArrayList<>(p.preUnassigned().values());
+        Set<String> removedByHos = new HashSet<>(hos.removedJobs());
+        removedByHos.addAll(hosRemovedInVrp);
         for (String id : solution.unassignedJobIds()) {
             ShipmentEn s = byId.get(id);
             unassigned.add(new PlanningDtos.UnassignedShipment(s.getNumber(),
                     s.getSenderName() + " → " + (s.getDropoffCity().isBlank() ? s.getReceiverName() : s.getDropoffCity()),
-                    hos.removedJobs().contains(id) ? HoursOfServiceCheck.REASON
+                    removedByHos.contains(id) ? HoursOfServiceCheck.REASON
                             : "Brak pojazdu, który obsłuży okna czasowe i ładowność"));
         }
+        if (warning == null && planTotal.compareTo(soloTotal) > 0) {
+            warning = PLAN_ABOVE_SOLO;
+        }
+        if (warning != null) {
+            log.warn("Planning run {}: plan cost {} above the solo cost {} (no cheaper solo-trip plan on this fleet)",
+                    runId, planTotal, soloTotal);
+        }
+        run.setPlanBasis(basis.name());
+        run.setCostWarning(warning);
         run.setUnassigned(json.write(unassigned));
         run.setSoloCost(soloTotal);
         run.setPlanCost(planTotal);

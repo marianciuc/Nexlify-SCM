@@ -53,8 +53,11 @@ export function useGeolocationDenied(): boolean {
 }
 
 /** Local photo list for PhotoCapture (object URLs, revoked on removal / unmount). */
+/** A captured photo with its file (uploaded to logistic's PoD store on submit). */
+export type LocalPhoto = CapturedPhoto & { file?: File };
+
 export function usePhotoList() {
-  const [photos, setPhotos] = React.useState<CapturedPhoto[]>([]);
+  const [photos, setPhotos] = React.useState<LocalPhoto[]>([]);
   const urls = React.useRef(new Set<string>());
   React.useEffect(() => {
     const set = urls.current;
@@ -64,8 +67,8 @@ export function usePhotoList() {
     const next = files.map((file, i) => {
       const url = URL.createObjectURL(file);
       urls.current.add(url);
-      // TODO(api): upload to the documents store; until then photos stay local ("queued").
-      return { id: `${Date.now()}-${i}-${file.name}`, url, status: 'uploaded' as const };
+      // Kept locally until "Potwierdź doręczenie": PodScreen uploads them (POST …/stops/{id}/pod/photos).
+      return { id: `${Date.now()}-${i}-${file.name}`, url, status: 'queued' as const, file };
     });
     setPhotos(prev => [...prev, ...next]);
   }, []);
@@ -80,7 +83,11 @@ export function usePhotoList() {
     });
   }, []);
   const reset = React.useCallback(() => setPhotos([]), []);
-  return { photos, add, remove, reset };
+  /** Marks photos as uploading / uploaded (thumbnail state of PhotoCapture). */
+  const mark = React.useCallback((status: CapturedPhoto['status']) => {
+    setPhotos(prev => prev.map(p => ({ ...p, status })));
+  }, []);
+  return { photos, add, remove, reset, mark };
 }
 
 /** Navigation helpers shared by the driver screens. */

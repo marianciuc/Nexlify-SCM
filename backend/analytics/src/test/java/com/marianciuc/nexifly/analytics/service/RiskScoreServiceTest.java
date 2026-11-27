@@ -57,6 +57,7 @@ class RiskScoreServiceTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void T_AN_08_recomputeScoresCompaniesAndPublishesOnlyChanges() {
         when(facts.companies()).thenReturn(List.of(
                 company(C1, "Kupiec", "BUY", "LOW", null, NOW.minus(Duration.ofDays(400))),
@@ -93,10 +94,15 @@ class RiskScoreServiceTest {
         // C1 kept tier A → no event; C2 crossed the 60 band; C4 scored for the first time
         verify(outbox, never()).write(anyString(), eq(C1), anyString(), anyString(), anyInt(), any(), any());
         Map<String, Object> seller = payload(C2, "SellerReliabilityScored");
-        assertThat(seller).containsEntry("score", 100.0).containsEntry("previousScore", 50.0)
-                .containsEntry("lowReliability", false).containsEntry("excludedFromRanking", false);
+        // note 36 §6 shape: badge (not booleans), factors, orders90d, computedAt
+        assertThat(seller).containsOnlyKeys("companyId", "score", "badge", "factors", "orders90d", "computedAt")
+                .containsEntry("score", 100.0).containsEntry("badge", "OK").containsEntry("orders90d", 5)
+                .containsEntry("computedAt", NOW);
+        assertThat((Map<String, Object>) seller.get("factors")).containsOnlyKeys("otif", "cancelRate", "disputeRate",
+                "readyOnTime").containsEntry("otif", 1.0).containsEntry("cancelRate", 0.0);
         Map<String, Object> buyer = payload(C4, "CompanyRiskScored");
-        assertThat(buyer).containsEntry("score", 85.0).containsEntry("tier", "D").containsEntry("previousTier", null);
+        assertThat(buyer).containsEntry("score", 85.0).containsEntry("tier", "D").containsEntry("previousTier", null)
+                .containsEntry("ageDays", 0L).containsEntry("computedAt", NOW);
         assertThat(buyer.get("factors")).isEqualTo(Map.of("kyb", 0.5, "age", 1.0, "pay", 1.0, "exposure", 1.0));
     }
 
@@ -116,6 +122,28 @@ class RiskScoreServiceTest {
         assertThat(service(true).recompute()).isEqualTo(2);
         verify(facts).saveRiskScore(fresh, null, null, null, NOW);
         verifyNoInteractions(outbox);
+    }
+
+    @Test
+    void sellerDroppingBelowFiveOrdersIsPublishedAsNew() {
+        when(facts.companies()).thenReturn(List.of(company(C2, "S", "SELL", "LOW", null, null)));
+        when(facts.riskScores()).thenReturn(Map.of(
+                C2, new FactsDao.ScoreRow(C2, null, null, null, BigDecimal.valueOf(35), null, NOW)));
+        Orders.fake(facts, List.of(order(NOW.minus(Duration.ofDays(2))).seller(C2).goods(100).build()));
+
+        service(true).recompute();
+
+        Map<String, Object> seller = payload(C2, "SellerReliabilityScored");
+        assertThat(seller).containsEntry("badge", "NEW").containsEntry("score", null).containsEntry("orders90d", 1);
+    }
+
+    @Test
+    void badgeBands() {
+        assertThat(RiskScoreService.badge(null)).isEqualTo("NEW");
+        assertThat(RiskScoreService.badge(39.9)).isEqualTo("EXCLUDED");
+        assertThat(RiskScoreService.badge(40.0)).isEqualTo("LOW");
+        assertThat(RiskScoreService.badge(59.99)).isEqualTo("LOW");
+        assertThat(RiskScoreService.badge(60.0)).isEqualTo("OK");
     }
 
     @Test

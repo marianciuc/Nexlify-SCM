@@ -127,6 +127,67 @@ class HoursOfServiceCheckTest {
     }
 
     @Nested
+    @DisplayName("Idle start (consistent savings basis, run 1188)")
+    class IdleStart {
+
+        private VrpModel.Route oneJob() {
+            return new VrpModel.Route("v1", 6 * H, 0, List.of(
+                    new Activity("NEAR", ActivityKind.PICKUP, 1, 0, 0),
+                    new Activity("NEAR", ActivityKind.DELIVERY, 3, 0, 0)));
+        }
+
+        @Test
+        @DisplayName("waiting for the first open window moves the departure instead of being paid")
+        void firstWindowWaitMovesTheDeparture() {
+            // Pickup window from 09:00: jsprit leaves at 06:00 and waits 2 h at the warehouse.
+            VrpModel.Job late = new VrpModel.Job("NEAR", 1, 3, new int[]{100, 10, 100}, 9 * H, 16 * H, 6 * H, 16 * H,
+                    15 * M, 10 * M, 2);
+            Map<String, VrpModel.Job> jobs = Map.of("NEAR", late);
+
+            HoursOfServiceCheck.Result before = HoursOfServiceCheck.check(oneJob(), MATRIX, 0, jobs, Rules.eu561());
+            VrpModel.Route moved = HoursOfServiceCheck.withoutIdleStart(oneJob(), MATRIX, 0, jobs, Rules.eu561());
+            HoursOfServiceCheck.Result after = HoursOfServiceCheck.check(moved, MATRIX, 0, jobs, Rules.eu561());
+
+            assertThat(moved.departureS()).isCloseTo(8 * H, within(1.0));
+            assertThat(after.route().returnS()).isCloseTo(before.route().returnS(), within(1.0));
+            assertThat(after.shiftS()).isCloseTo(before.shiftS() - 2 * H, within(1.0));
+            assertThat(after.ok()).isTrue();
+        }
+
+        @Test
+        @DisplayName("waiting before a later window is absorbed too while every window still holds")
+        void laterWaitIsAbsorbedWithinWindows() {
+            // Pickup 07:00 after 1 h of driving, delivery window from 12:00: 4 h 15 min idle at the buyer.
+            VrpModel.Job job = new VrpModel.Job("NEAR", 1, 3, new int[]{100, 10, 100}, 6 * H, 16 * H, 12 * H, 16 * H,
+                    15 * M, 10 * M, 2);
+            Map<String, VrpModel.Job> jobs = Map.of("NEAR", job);
+
+            VrpModel.Route moved = HoursOfServiceCheck.withoutIdleStart(oneJob(), MATRIX, 0, jobs, Rules.eu561());
+            HoursOfServiceCheck.Result after = HoursOfServiceCheck.check(moved, MATRIX, 0, jobs, Rules.eu561());
+
+            assertThat(moved.departureS()).isCloseTo(6 * H + 4 * H + 15 * M, within(1.0));
+            assertThat(after.ok()).isTrue();
+            assertThat(after.route().activities().get(1).arrivalS()).isCloseTo(12 * H, within(1.0));
+        }
+
+        @Test
+        @DisplayName("no waiting, no move; a tight pickup window caps the move")
+        void noWaitAndTightWindow() {
+            Map<String, VrpModel.Job> open = Map.of("NEAR", job("NEAR", 1, 3, 6, 16));
+            assertThat(HoursOfServiceCheck.withoutIdleStart(oneJob(), MATRIX, 0, open, Rules.eu561()).departureS())
+                    .isEqualTo(6 * H);
+            // Pickup must happen by 07:30; delivery from 12:00 — only the move that keeps the pickup in time is taken.
+            VrpModel.Job tight = new VrpModel.Job("NEAR", 1, 3, new int[]{100, 10, 100}, 6 * H, 7.5 * H, 12 * H, 16 * H,
+                    15 * M, 10 * M, 2);
+            VrpModel.Route moved = HoursOfServiceCheck.withoutIdleStart(oneJob(), MATRIX, 0, Map.of("NEAR", tight),
+                    Rules.eu561());
+            assertThat(moved.departureS()).isEqualTo(6 * H);
+            assertThat(HoursOfServiceCheck.withoutIdleStart(new VrpModel.Route("v1", 6 * H, 0, List.of()), MATRIX, 0,
+                    Map.of(), Rules.eu561()).departureS()).isEqualTo(6 * H);
+        }
+    }
+
+    @Nested
     @DisplayName("T-LOGX-02 daily limits")
     class Limits {
 

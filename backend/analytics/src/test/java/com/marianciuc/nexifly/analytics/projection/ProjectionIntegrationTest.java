@@ -1,6 +1,7 @@
 package com.marianciuc.nexifly.analytics.projection;
 
 import org.junit.jupiter.api.Tag;
+import com.marianciuc.nexifly.analytics.logistics.LogisticsSavingsService;
 import com.marianciuc.nexifly.analytics.service.BuyerAnalyticsService;
 import com.marianciuc.nexifly.analytics.service.RiskScoreService;
 import com.marianciuc.nexifly.analytics.service.SellerAnalyticsService;
@@ -54,10 +55,13 @@ class ProjectionIntegrationTest {
     SellerAnalyticsService sellerAnalytics;
     @Autowired
     RiskScoreService riskScores;
+    @Autowired
+    LogisticsSavingsService logisticsSavings;
 
     @BeforeEach
     void clean() {
         jdbc.execute("TRUNCATE order_facts, order_line_facts, payment_facts, shipment_facts, stock_facts, rfq_facts, "
+                + "planning_run_facts, trip_facts, "
                 + "company_dim, risk_scores, processed_events, outbox_events");
     }
 
@@ -174,6 +178,100 @@ class ProjectionIntegrationTest {
                 """.formatted(rfqId, BUYER, Instant.now(), UUID.randomUUID(), SELLER)));
         assertThat(jdbc.queryForObject("SELECT awarded_total FROM rfq_facts WHERE rfq_id = ?", String.class, rfqId))
                 .isEqualTo("1790.00");
+    }
+
+    @Test
+    void rfqClosedEarlyIsNotACancellation() {
+        UUID rfqId = UUID.randomUUID();
+        Instant closedAt = Instant.parse("2026-11-27T09:15:00Z");
+        listener.handle("rfq-events", envelope(UUID.randomUUID(), "RfqPublished", closedAt.minusSeconds(3600), """
+                {"rfqId":"%s","rfqNumber":"RFQ/2026/0042","buyerCompanyId":"%s","title":"Folia 23 µm",
+                 "deadline":"2026-11-30T12:00:00Z","invitedSellerIds":["%s"]}
+                """.formatted(rfqId, BUYER, SELLER)));
+        assertThat(listener.handle("rfq-events", envelope(UUID.randomUUID(), "RfqClosed", closedAt, """
+                {"rfqId":"%s","rfqNumber":"RFQ/2026/0042","buyerCompanyId":"%s","reason":"BUYER","title":"Folia 23 µm",
+                 "deadline":"2026-11-30T12:00:00Z","closedAt":"%s","invitedSellerIds":["%s"],
+                 "notifiedSellerIds":["%s","%s"]}
+                """.formatted(rfqId, BUYER, closedAt, SELLER, SELLER, UUID.randomUUID())))).isTrue();
+        var row = jdbc.queryForMap("SELECT * FROM rfq_facts WHERE rfq_id = ?", rfqId);
+        assertThat(row.get("cancelled_at")).isNull();
+        assertThat(((java.sql.Timestamp) row.get("closed_at")).toInstant()).isEqualTo(closedAt);
+        assertThat(row.get("close_reason")).isEqualTo("BUYER");
+        assertThat(row.get("title")).isEqualTo("Folia 23 µm");
+        assertThat(((java.sql.Timestamp) row.get("deadline")).toInstant()).isEqualTo(Instant.parse("2026-11-30T12:00:00Z"));
+        assertThat(row.get("invited_sellers")).isEqualTo(1);
+        assertThat(row.get("notified_sellers")).isEqualTo(2);
+        assertThat(row.get("rfq_number")).isEqualTo("RFQ/2026/0042");
+    }
+
+    @Test
+    void rfqCancelledSetsCancellationOnly() {
+        UUID rfqId = UUID.randomUUID();
+        assertThat(listener.handle("rfq-events", envelope(UUID.randomUUID(), "RfqCancelled", Instant.now(), """
+                {"rfqId":"%s","rfqNumber":"RFQ/2026/0043","buyerCompanyId":"%s","reason":"NO_LONGER_NEEDED","notifiedSellerIds":[]}
+                """.formatted(rfqId, BUYER)))).isTrue();
+        var row = jdbc.queryForMap("SELECT * FROM rfq_facts WHERE rfq_id = ?", rfqId);
+        assertThat(row.get("cancelled_at")).isNotNull();
+        assertThat(row.get("cancel_reason")).isEqualTo("NO_LONGER_NEEDED");
+        assertThat(row.get("closed_at")).isNull();
+    }
+
+    static String runCompleted(String runId, String date, String solo, String plan, String source, String depot) {
+        return """
+                {"planningRunId":"%s","deliveryDate":"%s","shipments":8,"trips":3,"unassigned":1,
+                 "soloCostTotal":{"amount":"%s","currency":"PLN"},"planCostTotal":{"amount":"%s","currency":"PLN"},
+                 "savings":{"amount":"0.00","currency":"PLN"},"savingsPct":0.1,"kmTotal":600.0,"kmSolo":800.0,
+                 "co2KgTotal":540.0,"co2KgSolo":720.0,"solveMillis":1200,"matrixSource":"%s",
+                 "tripsDetail":[{"tripId":"%s","tripNumber":"TR-%s","vehicleType":"VAN_3_5T","depotId":"%s","shipments":3,
+                                 "sellers":2,"plannedKm":200.0,"emptyKm":20.0,"plannedCost":{"amount":"500.00","currency":"PLN"},
+                                 "peakFill":{"weight":0.5,"floor":0.4,"volume":0.4},"co2Kg":180.0}]}
+                """.formatted(runId, date, solo, plan, source, UUID.randomUUID(), runId, depot);
+    }
+
+    @Test
+    void numericPlanningRunIdsFeedTheSavingsReport() { // note 13 §5, T-AN-02
+        assertThat(listener.handle("logistics-events", envelope(UUID.randomUUID(), "PlanningRunCompleted", Instant.now(),
+                runCompleted("1201", "2026-11-20", "1000.00", "700.00", "GRAPHHOPPER", "WAW1")))).isTrue();
+        listener.handle("logistics-events", envelope(UUID.randomUUID(), "PlanningRunCompleted", Instant.now(),
+                runCompleted("1202", "2026-11-21", "2000.00", "1500.00", "GRAPHHOPPER", "SZC1")));
+        listener.handle("logistics-events", envelope(UUID.randomUUID(), "PlanningRunCompleted", Instant.now(),
+                runCompleted("1203", "2026-11-21", "900.00", "1000.00", "FALLBACK", "WAW1")));
+        listener.handle("logistics-events", envelope(UUID.randomUUID(), "PlanningRunCompleted", Instant.now(),
+                runCompleted("1204", "2026-12-01", "900.00", "100.00", "GRAPHHOPPER", "WAW1")));
+
+        assertThat(jdbc.queryForObject("SELECT depot_ids FROM planning_run_facts WHERE planning_run_id = '1201'", String.class))
+                .isEqualTo("WAW1");
+        assertThat(jdbc.queryForObject("SELECT trip_number FROM trip_facts WHERE planning_run_id = '1201'", String.class))
+                .isEqualTo("TR-1201");
+
+        var report = logisticsSavings.savings("2026-11-01", "2026-11-30", null);
+        assertThat(report.excludedFallbackRuns()).isEqualTo(1);
+        assertThat(report.fallbackRunsIncluded()).isFalse();
+        assertThat(report.runs()).extracting(LogisticsSavingsService.RunSavings::planningRunId).containsExactly("1201", "1202");
+        assertThat(report.totals().savings()).isEqualByComparingTo("800.00");
+        assertThat(report.totals().soloCost()).isEqualByComparingTo("3000.00");
+        assertThat(report.totals().savingsPct()).isEqualTo(0.2667);
+        assertThat(report.totals().kmSaved()).isEqualByComparingTo("400");
+        assertThat(report.totals().co2KgSaved()).isEqualByComparingTo("360");
+        assertThat(report.totals().trips()).isEqualTo(6);
+        assertThat(report.series()).hasSize(2);
+        assertThat(report.series().get(1).savings()).isEqualByComparingTo("500.00");
+
+        var waw = logisticsSavings.savings("2026-11-01", "2026-11-30", "waw1");
+        assertThat(waw.depotId()).isEqualTo("WAW1");
+        assertThat(waw.runs()).extracting(LogisticsSavingsService.RunSavings::planningRunId).containsExactly("1201");
+        assertThat(waw.runs().get(0).depots()).containsExactly("WAW1");
+    }
+
+    @Test
+    void olderPlanningRunEventDoesNotOverwriteANewerOne() {
+        Instant now = Instant.now();
+        listener.handle("logistics-events", envelope(UUID.randomUUID(), "PlanningRunCompleted", now,
+                runCompleted("1301", "2026-11-20", "1000.00", "700.00", "GRAPHHOPPER", "WAW1")));
+        listener.handle("logistics-events", envelope(UUID.randomUUID(), "PlanningRunCompleted", now.minusSeconds(60),
+                runCompleted("1301", "2026-11-20", "1000.00", "999.00", "GRAPHHOPPER", "WAW1")));
+        assertThat(jdbc.queryForObject("SELECT plan_cost_total FROM planning_run_facts WHERE planning_run_id = '1301'",
+                String.class)).isEqualTo("700.00");
     }
 
     @Test

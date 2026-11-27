@@ -194,6 +194,51 @@
         },
         "type": "object"
       },
+      "CrewRates": {
+        "properties": {
+          "overnightAllowance": {
+            "format": "double",
+            "type": "number"
+          },
+          "overtimeFactor": {
+            "format": "double",
+            "type": "number"
+          },
+          "secondDriverPerHour": {
+            "format": "double",
+            "type": "number"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CrewRatesInput": {
+        "properties": {
+          "overnightAllowance": {
+            "maximum": 100000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "overtimeFactor": {
+            "maximum": 5,
+            "minimum": 1,
+            "type": "number"
+          },
+          "secondDriverPerHour": {
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "overnightAllowance",
+          "overtimeFactor",
+          "secondDriverPerHour"
+        ],
+        "type": "object"
+      },
       "Delay": {
         "properties": {
           "newEnd": {
@@ -1555,6 +1600,37 @@
         },
         "type": "object"
       },
+      "PodPhoto": {
+        "properties": {
+          "contentType": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "seq": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "stopId": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "PoolHandlingUnit": {
         "properties": {
           "kind": {
@@ -1895,6 +1971,38 @@
             "type": "integer"
           },
           "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StopPhotos": {
+        "properties": {
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/PodPhoto"
+            },
+            "type": "array"
+          },
+          "shipmentNumbers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "signedAt": {
+            "type": "string"
+          },
+          "signerName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "stopId": {
+            "type": "string"
+          },
+          "tripNumber": {
             "type": "string"
           }
         },
@@ -2863,6 +2971,58 @@
         ]
       }
     },
+    "/api/v1/logistics/driver/stops/{stopId}/pod/photos": {
+      "post": {
+        "operationId": "upload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "items": {
+                      "format": "binary",
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PodPhoto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "pod-photo-controller"
+        ]
+      }
+    },
     "/api/v1/logistics/driver/trip/today": {
       "get": {
         "operationId": "today",
@@ -2973,6 +3133,40 @@
         },
         "tags": [
           "operations-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/orders/{orderId}/pod/photos": {
+      "get": {
+        "operationId": "ofOrder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StopPhotos"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "pod-photo-controller"
         ]
       }
     },
@@ -3352,6 +3546,86 @@
         ]
       }
     },
+    "/api/v1/logistics/planning/settings/crew-rates": {
+      "get": {
+        "operationId": "get",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewRates"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "crew-rates-controller"
+        ]
+      },
+      "put": {
+        "operationId": "save",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewRatesInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewRates"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "crew-rates-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/pod/photos/{photoId}": {
+      "get": {
+        "operationId": "download",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "photoId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "format": "byte",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "pod-photo-controller"
+        ]
+      }
+    },
     "/api/v1/logistics/pool": {
       "get": {
         "operationId": "pool",
@@ -3614,6 +3888,40 @@
         },
         "tags": [
           "shipment-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/stops/{stopId}/pod/photos": {
+      "get": {
+        "operationId": "ofStop",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PodPhoto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "pod-photo-controller"
         ]
       }
     },

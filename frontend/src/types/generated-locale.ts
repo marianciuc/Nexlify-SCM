@@ -6835,6 +6835,8 @@ export interface TranslationKeys_Driver_Pod {
   delivered: string;
   damagesTitle: string;
   damageRow: string;
+  uploadFailed: string;
+  uploading: string;
 }
 
 export interface TranslationKeys_Driver_Damage_Kinds {
@@ -8444,6 +8446,15 @@ export interface TranslationKeys_Logistics_PlanSettings {
   crew: TranslationKeys_Logistics_PlanSettings_Crew;
 }
 
+export interface TranslationKeys_Logistics_PodPhotos {
+  title: string;
+  empty: string;
+  loading: string;
+  error: string;
+  photo: string;
+  open: string;
+}
+
 export interface TranslationKeys_Logistics {
   nav: TranslationKeys_Logistics_Nav;
   common: TranslationKeys_Logistics_Common;
@@ -8477,6 +8488,7 @@ export interface TranslationKeys_Logistics {
   documents: TranslationKeys_Logistics_Documents;
   hubs: TranslationKeys_Logistics_Hubs;
   planSettings: TranslationKeys_Logistics_PlanSettings;
+  podPhotos: TranslationKeys_Logistics_PodPhotos;
 }
 
 export interface TranslationKeys_Ops_Map_Col {
@@ -16926,6 +16938,8 @@ export type TranslationPath =
   | 'driver.pod.delivered'
   | 'driver.pod.damagesTitle'
   | 'driver.pod.damageRow'
+  | 'driver.pod.uploadFailed'
+  | 'driver.pod.uploading'
   | 'driver.damage.title'
   | 'driver.damage.description'
   | 'driver.damage.unit'
@@ -17983,6 +17997,12 @@ export type TranslationPath =
   | 'logistics.planSettings.crew.errors.generic.descriptionWithId'
   | 'logistics.planSettings.crew.errors.VALIDATION.title'
   | 'logistics.planSettings.crew.errors.VALIDATION.description'
+  | 'logistics.podPhotos.title'
+  | 'logistics.podPhotos.empty'
+  | 'logistics.podPhotos.loading'
+  | 'logistics.podPhotos.error'
+  | 'logistics.podPhotos.photo'
+  | 'logistics.podPhotos.open'
   | 'ops.map.viewLabel'
   | 'ops.map.viewMap'
   | 'ops.map.viewTable'

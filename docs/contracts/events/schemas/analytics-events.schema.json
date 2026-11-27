@@ -86,12 +86,25 @@
           "type": "number"
         },
         "tier": {
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ]
         },
         "previousTier": {
           "type": [
             "string",
             "null"
+          ],
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D",
+            null
           ]
         },
         "factors": {
@@ -116,13 +129,21 @@
             "pay",
             "exposure"
           ]
+        },
+        "ageDays": {
+          "type": "integer"
+        },
+        "computedAt": {
+          "$ref": "common.schema.json#/$defs/timestamp"
         }
       },
       "required": [
         "companyId",
         "score",
         "tier",
-        "factors"
+        "factors",
+        "ageDays",
+        "computedAt"
       ],
       "description": "Producer: RiskScoreService.publishChanges"
     },
@@ -133,26 +154,60 @@
           "$ref": "common.schema.json#/$defs/uuid"
         },
         "score": {
-          "type": "number"
-        },
-        "previousScore": {
           "type": [
             "number",
             "null"
           ]
         },
-        "lowReliability": {
-          "type": "boolean"
+        "badge": {
+          "type": "string",
+          "enum": [
+            "NEW",
+            "OK",
+            "LOW",
+            "EXCLUDED"
+          ]
         },
-        "excludedFromRanking": {
-          "type": "boolean"
+        "factors": {
+          "type": "object",
+          "properties": {
+            "otif": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "cancelRate": {
+              "type": "number"
+            },
+            "disputeRate": {
+              "type": "number"
+            },
+            "readyOnTime": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "cancelRate",
+            "disputeRate"
+          ]
+        },
+        "orders90d": {
+          "type": "integer"
+        },
+        "computedAt": {
+          "$ref": "common.schema.json#/$defs/timestamp"
         }
       },
       "required": [
         "companyId",
-        "score",
-        "lowReliability",
-        "excludedFromRanking"
+        "badge",
+        "factors",
+        "orders90d",
+        "computedAt"
       ],
       "description": "Producer: RiskScoreService.publishChanges"
     }
@@ -172,14 +227,16 @@
       "payload": {
         "companyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "score": 23,
-        "tier": "tier",
-        "previousTier": "previousTier",
+        "tier": "A",
+        "previousTier": "A",
         "factors": {
           "kyb": 23,
           "age": 23,
           "pay": 23,
           "exposure": 23
-        }
+        },
+        "ageDays": 1,
+        "computedAt": "2026-11-26T09:30:00Z"
       }
     },
     {
@@ -196,9 +253,15 @@
       "payload": {
         "companyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "score": 23,
-        "previousScore": 23,
-        "lowReliability": true,
-        "excludedFromRanking": true
+        "badge": "NEW",
+        "factors": {
+          "otif": 23,
+          "cancelRate": 23,
+          "disputeRate": 23,
+          "readyOnTime": 23
+        },
+        "orders90d": 1,
+        "computedAt": "2026-11-26T09:30:00Z"
       }
     }
   ]

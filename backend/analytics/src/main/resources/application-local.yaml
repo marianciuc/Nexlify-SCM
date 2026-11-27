@@ -2,3 +2,9 @@
 spring:
   flyway:
     locations: classpath:db/migration,classpath:db/commons,classpath:db/seed
+nexlify:
+  analytics:
+    logistics:
+      # Local stand usually plans on the haversine fallback: count FALLBACK runs in the savings view (ADR-013 excludes
+      # them otherwise), same switch as logistic's logistics.reports.include-fallback-runs.
+      include-fallback-runs: true

@@ -51,10 +51,12 @@ import com.marianciuc.nexifly.logistic.domain.repo.VehicleTypeRepository;
 import com.marianciuc.nexifly.logistic.messaging.LogisticsEventPublisher;
 import com.marianciuc.nexifly.logistic.ops.DocumentService;
 import com.marianciuc.nexifly.logistic.planning.PlanningViews;
+import com.marianciuc.nexifly.logistic.pod.PodPhotoStore;
 import com.marianciuc.nexifly.logistic.tariff.TariffCalculator;
 import com.marianciuc.nexifly.logistic.web.dto.DriverDtos;
 import com.marianciuc.nexifly.logistic.web.dto.DriverDtos.DriverEvent;
 import com.marianciuc.nexifly.logistic.web.dto.DriverDtos.DriverScanResult;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -109,6 +111,17 @@ public class DriverService {
         this.props = props;
         this.json = json;
         this.clock = clock;
+    }
+
+    private PodPhotoStore podPhotos;
+
+    /**
+     * PoD photo store (photos uploaded before the DELIVERED event count into the PoD summary). Setter-injected so that
+     * the constructor signature recorded in the T-ARCH-01 freeze store stays unchanged.
+     */
+    @Autowired
+    void setPodPhotos(PodPhotoStore podPhotos) {
+        this.podPhotos = podPhotos;
     }
 
     // ------------------------------------------------------------------------------------------- identity
@@ -394,6 +407,33 @@ public class DriverService {
         return null;
     }
 
+    /**
+     * Offer of a shortage row ({@code ShipmentDelivered.shortages[].offerId}, vault 06 §4): the shipment line named by
+     * the damage (offer id, SKU / GTIN or product name as the driver app labels it), else the only line of the
+     * shipment; {@code null} only when a multi-line shipment's damage names no line.
+     */
+    static String offerOf(Map<String, Object> damage, List<Map<String, Object>> lines) {
+        Object explicit = damage.get("offerId");
+        if (explicit != null && !String.valueOf(explicit).isBlank()) {
+            return String.valueOf(explicit);
+        }
+        String label = String.valueOf(Objects.requireNonNullElse(damage.get("label"), "")).trim();
+        for (Map<String, Object> line : lines) {
+            if (line.get("offerId") == null) {
+                continue;
+            }
+            for (String key : List.of("offerId", "sku", "name")) {
+                Object v = line.get(key);
+                if (v != null && !label.isEmpty() && (label.equalsIgnoreCase(String.valueOf(v))
+                        || label.toLowerCase(java.util.Locale.ROOT).contains(String.valueOf(v).toLowerCase(java.util.Locale.ROOT)))) {
+                    return String.valueOf(line.get("offerId"));
+                }
+            }
+        }
+        List<Object> offers = lines.stream().map(l -> l.get("offerId")).filter(Objects::nonNull).distinct().toList();
+        return offers.size() == 1 ? String.valueOf(offers.get(0)) : null;
+    }
+
     private DriverScanResult addDamage(TripEn trip, TripStopEn stop, JsonNode p) {
         requireStarted(trip);
         List<Map<String, Object>> damages = new ArrayList<>(Objects.requireNonNullElse(json.read(stop.getDamages(), MAPS), List.of()));
@@ -405,6 +445,10 @@ public class DriverService {
         damage.put("kind", d.path("kind").asString("DAMAGED_PACKAGING"));
         damage.put("quantity", d.path("quantity").asInt(1));
         damage.put("photos", d.path("photos").asInt(0));
+        String offerId = d.path("offerId").asString("");
+        if (!offerId.isBlank()) {
+            damage.put("offerId", offerId);
+        }
         damages.add(damage);
         stop.setDamages(json.write(damages));
         return null;
@@ -427,21 +471,24 @@ public class DriverService {
         stop.setActual(TimeSupport.hhmm(now));
         stop.setCompletedAt(now);
         UUID podId = UUID.randomUUID();
+        // The count of the event (offline queue) or the photos already stored for the stop, whichever is larger.
+        int stored = podPhotos == null ? 0 : podPhotos.count(stop.getId());
         stop.setPod(json.write(Map.of("podId", podId.toString(), "signerName", signer,
-                "photos", p.path("photos").asInt(0), "signedAt", now.toString())));
+                "photos", Math.max(p.path("photos").asInt(0), stored), "signedAt", now.toString())));
         List<Map<String, Object>> damages = Objects.requireNonNullElse(json.read(stop.getDamages(), MAPS), List.of());
         for (ShipmentEn s : shipments.findByIdIn(json.uuids(stop.getShipmentIds()))) {
             if (!ShipmentEn.canTransition(s.getStatus(), ShipmentStatus.DELIVERED)) {
                 continue;
             }
             List<String> ssccs = units.findByShipmentIdOrderBySeq(s.getId()).stream().map(HandlingUnitEn::getSscc).toList();
+            List<Map<String, Object>> lines = Objects.requireNonNullElse(json.read(s.getLines(), MAPS), List.of());
             List<Map<String, Object>> shortages = damages.stream()
                     .filter(d -> ssccs.isEmpty() || ssccs.contains(String.valueOf(d.get("sscc"))))
                     .filter(d -> !"DAMAGED_PACKAGING".equals(d.get("kind")))
                     .map(d -> {
                         Map<String, Object> m = new LinkedHashMap<>();
                         m.put("sscc", d.get("sscc"));
-                        m.put("offerId", null);
+                        m.put("offerId", offerOf(d, lines));
                         m.put("qty", d.get("quantity"));
                         m.put("kind", d.get("kind"));
                         return m;

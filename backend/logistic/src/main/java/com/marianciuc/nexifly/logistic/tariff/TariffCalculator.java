@@ -5,6 +5,7 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.marianciuc.nexifly.logistic.costing.TripCost;
 import com.marianciuc.nexifly.logistic.domain.VehicleTypeEn;
 
 /**
@@ -23,10 +24,7 @@ public final class TariffCalculator {
     }
 
     public static BigDecimal cost(VehicleTypeEn type, double km, double minutes) {
-        BigDecimal value = type.getFixedCost()
-                .add(type.getRatePerKm().multiply(BigDecimal.valueOf(km)))
-                .add(type.getRatePerHour().multiply(BigDecimal.valueOf(minutes / 60.0)));
-        return value.setScale(SCALE, RoundingMode.HALF_UP);
+        return TripCost.cost(type, km, minutes);
     }
 
     /**
@@ -35,11 +33,7 @@ public final class TariffCalculator {
      * ({@code CrewPlanner.Rates#overtimePremiumMinutes}).
      */
     public static BigDecimal overtimePremium(VehicleTypeEn type, double premiumMinutes) {
-        if (premiumMinutes <= 0) {
-            return BigDecimal.ZERO.setScale(SCALE);
-        }
-        return type.getRatePerHour().multiply(BigDecimal.valueOf(premiumMinutes / 60.0))
-                .setScale(SCALE, RoundingMode.HALF_UP);
+        return TripCost.overtimePremium(type, premiumMinutes);
     }
 
     /** P = C_solo · (1 + m) · (1 − d_share · ŝ); ŝ is clamped to [0; 0.5] (ADR-025). */

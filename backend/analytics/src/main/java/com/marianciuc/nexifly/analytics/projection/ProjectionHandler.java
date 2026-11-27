@@ -97,7 +97,8 @@ public class ProjectionHandler {
             case "RfqPublished" -> rfqPublished(e);
             case "BidSubmitted" -> bidSubmitted(e);
             case "RfqAwarded" -> rfqAwarded(e);
-            case "RfqCancelled", "RfqClosed" -> rfqCancelled(e);
+            case "RfqClosed" -> rfqClosed(e);
+            case "RfqCancelled" -> rfqCancelled(e);
             // user-events (company dimension)
             case "CompanyRegistered", "CompanyVerified", "CompanyBlocked", "CompanyUpdated",
                  "CompanyVerificationChecked" -> company(e);
@@ -530,7 +531,7 @@ public class ProjectionHandler {
         jdbc.update("""
                 UPDATE shipment_facts SET
                     trip_id = COALESCE(CAST(:trip AS uuid), trip_id),
-                    planning_run_id = COALESCE(CAST(:run AS uuid), planning_run_id),
+                    planning_run_id = COALESCE(CAST(:run AS varchar), planning_run_id),
                     delivery_eta = COALESCE(CAST(:eta AS timestamptz), delivery_eta),
                     allocated_cost_net = COALESCE(CAST(:alloc AS numeric), allocated_cost_net),
                     solo_cost_net = COALESCE(CAST(:solo AS numeric), solo_cost_net)
@@ -538,7 +539,7 @@ public class ProjectionHandler {
                 """, params()
                 .addValue("id", shipmentId)
                 .addValue("trip", uuid(e.p, "tripId"))
-                .addValue("run", uuid(e.p, "planningRunId"))
+                .addValue("run", text(e.p, "planningRunId"))
                 .addValue("eta", ts(instant(e.p, "deliveryEta")))
                 .addValue("alloc", decimal(e.p, "allocatedCostNet"))
                 .addValue("solo", decimal(e.p, "soloCostNet")));
@@ -626,25 +627,39 @@ public class ProjectionHandler {
     }
 
     private boolean planningRunCompleted(Event e) {
-        UUID runId = uuid(e.p, "planningRunId", "runId");
+        // logistic's run id is numeric ("1188"), the demo seed uses UUIDs: kept as text (V3).
+        String runId = text(e.p, "planningRunId", "runId");
         LocalDate deliveryDate = date(e.p, "deliveryDate");
         if (runId == null || deliveryDate == null) {
             return false;
         }
         JsonNode fill = field(e.p, "avgFill");
+        JsonNode trips = field(e.p, "tripsDetail", "tripDetails");
+        java.util.TreeSet<String> depots = new java.util.TreeSet<>();
+        if (trips != null && trips.isArray()) {
+            for (JsonNode t : trips) {
+                String depot = text(t, "depotId", "depotCode");
+                if (depot != null && !depot.isBlank()) {
+                    depots.add(depot);
+                }
+            }
+        }
         jdbc.update("""
                 INSERT INTO planning_run_facts (planning_run_id, delivery_date, shipments, trips, unassigned, solo_cost_total,
                     plan_cost_total, savings, km_total, km_solo, co2_kg_total, co2_kg_solo, avg_fill_weight, avg_fill_floor,
-                    avg_fill_volume, matrix_source)
+                    avg_fill_volume, matrix_source, savings_pct, solve_millis, depot_ids, last_event_at)
                 VALUES (:id, :date, :shipments, :trips, :unassigned, :solo, :plan, :savings, :km, :kmSolo, :co2, :co2Solo,
-                    :fw, :ff, :fv, :source)
+                    :fw, :ff, :fv, :source, :pct, :solve, :depots, CAST(:at AS timestamptz))
                 ON CONFLICT (planning_run_id) DO UPDATE SET
                     delivery_date = EXCLUDED.delivery_date, shipments = EXCLUDED.shipments, trips = EXCLUDED.trips,
                     unassigned = EXCLUDED.unassigned, solo_cost_total = EXCLUDED.solo_cost_total,
                     plan_cost_total = EXCLUDED.plan_cost_total, savings = EXCLUDED.savings, km_total = EXCLUDED.km_total,
                     km_solo = EXCLUDED.km_solo, co2_kg_total = EXCLUDED.co2_kg_total, co2_kg_solo = EXCLUDED.co2_kg_solo,
                     avg_fill_weight = EXCLUDED.avg_fill_weight, avg_fill_floor = EXCLUDED.avg_fill_floor,
-                    avg_fill_volume = EXCLUDED.avg_fill_volume, matrix_source = EXCLUDED.matrix_source
+                    avg_fill_volume = EXCLUDED.avg_fill_volume, matrix_source = EXCLUDED.matrix_source,
+                    savings_pct = EXCLUDED.savings_pct, solve_millis = EXCLUDED.solve_millis,
+                    depot_ids = EXCLUDED.depot_ids, last_event_at = EXCLUDED.last_event_at
+                WHERE planning_run_facts.last_event_at IS NULL OR planning_run_facts.last_event_at <= EXCLUDED.last_event_at
                 """, params()
                 .addValue("id", runId)
                 .addValue("date", deliveryDate)
@@ -661,8 +676,11 @@ public class ProjectionHandler {
                 .addValue("fw", decimal(fill, "weight"))
                 .addValue("ff", decimal(fill, "floor", "ldm"))
                 .addValue("fv", decimal(fill, "volume"))
-                .addValue("source", text(e.p, "matrixSource")));
-        JsonNode trips = field(e.p, "tripsDetail", "tripDetails");
+                .addValue("source", text(e.p, "matrixSource"))
+                .addValue("pct", decimal(e.p, "savingsPct"))
+                .addValue("solve", decimal(e.p, "solveMillis") == null ? null : decimal(e.p, "solveMillis").longValue())
+                .addValue("depots", depots.isEmpty() ? null : String.join("+", depots))
+                .addValue("at", ts(e.at)));
         if (trips != null && trips.isArray()) {
             for (JsonNode t : trips) {
                 UUID tripId = uuid(t, "tripId", "id");
@@ -672,9 +690,13 @@ public class ProjectionHandler {
                 JsonNode peak = field(t, "peakFill");
                 jdbc.update("""
                         INSERT INTO trip_facts (trip_id, planning_run_id, vehicle_type, planned_km, planned_cost,
-                            peak_fill_weight, peak_fill_floor, peak_fill_volume, co2_kg)
-                        VALUES (:id, :run, :vt, :km, :cost, :fw, :ff, :fv, :co2)
+                            peak_fill_weight, peak_fill_floor, peak_fill_volume, co2_kg, trip_number, depot_id, shipments,
+                            sellers, empty_km)
+                        VALUES (:id, :run, :vt, :km, :cost, :fw, :ff, :fv, :co2, :number, :depot, :shipments, :sellers,
+                            :emptyKm)
                         ON CONFLICT (trip_id) DO UPDATE SET planning_run_id = EXCLUDED.planning_run_id,
+                            trip_number = EXCLUDED.trip_number, depot_id = EXCLUDED.depot_id,
+                            shipments = EXCLUDED.shipments, sellers = EXCLUDED.sellers, empty_km = EXCLUDED.empty_km,
                             vehicle_type = EXCLUDED.vehicle_type, planned_km = EXCLUDED.planned_km,
                             planned_cost = EXCLUDED.planned_cost, peak_fill_weight = EXCLUDED.peak_fill_weight,
                             peak_fill_floor = EXCLUDED.peak_fill_floor, peak_fill_volume = EXCLUDED.peak_fill_volume,
@@ -688,7 +710,12 @@ public class ProjectionHandler {
                         .addValue("fw", decimal(peak, "weight"))
                         .addValue("ff", decimal(peak, "floor"))
                         .addValue("fv", decimal(peak, "volume"))
-                        .addValue("co2", decimal(t, "co2Kg")));
+                        .addValue("co2", decimal(t, "co2Kg"))
+                        .addValue("number", text(t, "tripNumber"))
+                        .addValue("depot", text(t, "depotId", "depotCode"))
+                        .addValue("shipments", integer(t, "shipments"))
+                        .addValue("sellers", integer(t, "sellers"))
+                        .addValue("emptyKm", decimal(t, "emptyKm")));
             }
         }
         return true;
@@ -725,8 +752,16 @@ public class ProjectionHandler {
         }
         ensureRfq(rfqId, uuid(e.p, "buyerCompanyId"), text(e.p, "rfqNumber", "number"));
         Instant at = instant(e.p, "publishedAt");
-        jdbc.update("UPDATE rfq_facts SET published_at = COALESCE(published_at, CAST(:at AS timestamptz)) WHERE rfq_id = :id",
-                params().addValue("id", rfqId).addValue("at", ts(at == null ? e.at : at)));
+        jdbc.update("""
+                UPDATE rfq_facts SET published_at = COALESCE(published_at, CAST(:at AS timestamptz)),
+                    title = COALESCE(CAST(:title AS varchar), title),
+                    deadline = COALESCE(CAST(:deadline AS timestamptz), deadline),
+                    invited_sellers = COALESCE(CAST(:invited AS integer), invited_sellers)
+                WHERE rfq_id = :id
+                """, params().addValue("id", rfqId).addValue("at", ts(at == null ? e.at : at))
+                .addValue("title", text(e.p, "title"))
+                .addValue("deadline", ts(instant(e.p, "deadline")))
+                .addValue("invited", count(e.p, "invitedSellerIds")));
         return true;
     }
 
@@ -788,15 +823,53 @@ public class ProjectionHandler {
         return true;
     }
 
+    /**
+     * {@code RfqClosed}: the RFQ stopped accepting offers — at the deadline or early by the buyer ({@code reason}
+     * DEADLINE | BUYER). It stays open for the award, so it is NOT a cancellation ({@code cancelled_at} untouched).
+     */
+    private boolean rfqClosed(Event e) {
+        UUID rfqId = uuid(e.p, "rfqId");
+        if (rfqId == null) {
+            return false;
+        }
+        ensureRfq(rfqId, uuid(e.p, "buyerCompanyId"), text(e.p, "rfqNumber", "number"));
+        Instant closedAt = instant(e.p, "closedAt");
+        jdbc.update("""
+                UPDATE rfq_facts SET closed_at = COALESCE(closed_at, CAST(:at AS timestamptz)),
+                    close_reason = COALESCE(close_reason, CAST(:reason AS varchar)),
+                    title = COALESCE(title, CAST(:title AS varchar)),
+                    deadline = COALESCE(deadline, CAST(:deadline AS timestamptz)),
+                    invited_sellers = COALESCE(CAST(:invited AS integer), invited_sellers),
+                    notified_sellers = COALESCE(CAST(:notified AS integer), notified_sellers)
+                WHERE rfq_id = :id
+                """, params().addValue("id", rfqId).addValue("at", ts(closedAt == null ? e.at : closedAt))
+                .addValue("reason", text(e.p, "reason"))
+                .addValue("title", text(e.p, "title"))
+                .addValue("deadline", ts(instant(e.p, "deadline")))
+                .addValue("invited", count(e.p, "invitedSellerIds"))
+                .addValue("notified", count(e.p, "notifiedSellerIds")));
+        return true;
+    }
+
+    /** {@code RfqCancelled}: the buyer withdrew the RFQ (no award will follow). */
     private boolean rfqCancelled(Event e) {
         UUID rfqId = uuid(e.p, "rfqId");
         if (rfqId == null) {
             return false;
         }
-        ensureRfq(rfqId, uuid(e.p, "buyerCompanyId"), null);
-        jdbc.update("UPDATE rfq_facts SET cancelled_at = COALESCE(cancelled_at, CAST(:at AS timestamptz)) WHERE rfq_id = :id",
-                params().addValue("id", rfqId).addValue("at", ts(e.at)));
+        ensureRfq(rfqId, uuid(e.p, "buyerCompanyId"), text(e.p, "rfqNumber", "number"));
+        jdbc.update("""
+                UPDATE rfq_facts SET cancelled_at = COALESCE(cancelled_at, CAST(:at AS timestamptz)),
+                    cancel_reason = COALESCE(cancel_reason, CAST(:reason AS varchar))
+                WHERE rfq_id = :id
+                """, params().addValue("id", rfqId).addValue("at", ts(e.at)).addValue("reason", text(e.p, "reason")));
         return true;
+    }
+
+    /** Size of an id array ({@code null} when the field is absent). */
+    private static Integer count(JsonNode node, String name) {
+        JsonNode array = field(node, name);
+        return array != null && array.isArray() ? array.size() : null;
     }
 
     private void ensureRfq(UUID rfqId, UUID buyer, String number) {

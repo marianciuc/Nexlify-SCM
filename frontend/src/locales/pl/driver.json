@@ -204,7 +204,9 @@
       "offlineBody": "Potwierdzenie doręczenia zostanie wysłane po odzyskaniu zasięgu.",
       "delivered": "Doręczono · {{name}}",
       "damagesTitle": "Braki i uszkodzenia w PoD",
-      "damageRow": "{{label}} · {{kind}} · {{qty}} szt."
+      "damageRow": "{{label}} · {{kind}} · {{qty}} szt.",
+      "uploadFailed": "Nie udało się wysłać zdjęć: {{reason}}",
+      "uploading": "Wysyłanie zdjęć…"
     },
     "damage": {
       "title": "Brak lub uszkodzenie",

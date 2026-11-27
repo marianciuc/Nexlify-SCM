@@ -140,6 +140,43 @@ public final class HoursOfServiceCheck {
     }
 
     /**
+     * The route with the latest departure that changes no outcome: jsprit starts every vehicle at the shift start, so
+     * a stop whose window is not open yet makes the driver wait — paid as shift time although nobody would leave the
+     * depot that early. Departure moves later by the cumulative waiting up to the last waiting stop that still keeps
+     * every window (no new violation) and the return time; the first waiting stop alone always qualifies. Driving
+     * breaks depend on driving time only, so they are unchanged. A solo trip is priced without such idle time
+     * ({@code SoloCostEstimator}), so the plan must not pay it either (consistent basis of the savings).
+     */
+    public static VrpModel.Route withoutIdleStart(VrpModel.Route route, DistanceMatrix matrix, int depot,
+                                                  Map<String, VrpModel.Job> jobs, Rules rules) {
+        if (route.activities().isEmpty()) {
+            return route;
+        }
+        Result base = check(route, matrix, depot, jobs, rules);
+        List<Double> shifts = new ArrayList<>();
+        double cumulative = 0;
+        for (VrpModel.Activity a : base.route().activities()) {
+            VrpModel.Job job = jobs.get(a.jobId());
+            double service = job == null ? a.endS() - a.arrivalS()
+                    : a.kind() == VrpModel.ActivityKind.PICKUP ? job.pickupServiceS() : job.deliveryServiceS();
+            double wait = a.endS() - service - a.arrivalS();
+            if (wait > 1) {
+                cumulative += wait;
+                shifts.add(cumulative);
+            }
+        }
+        for (int k = shifts.size() - 1; k >= 0; k--) {
+            VrpModel.Route moved = new VrpModel.Route(route.vehicleId(), route.departureS() + shifts.get(k),
+                    route.returnS(), route.activities());
+            Result r = check(moved, matrix, depot, jobs, rules);
+            if (base.violations().containsAll(r.violations()) && r.route().returnS() <= base.route().returnS() + 1e-6) {
+                return moved;
+            }
+        }
+        return route;
+    }
+
+    /**
      * Applies {@link #check} and removes violating jobs (both activities) until the route is feasible: jobs that
      * miss their window first; if only a daily limit is exceeded, the job of the last delivery goes.
      */

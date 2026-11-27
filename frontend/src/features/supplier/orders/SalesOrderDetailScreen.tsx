@@ -24,6 +24,7 @@ import { PdfViewerDialog } from '@/components/shell/PdfViewerDialog';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
+import { PodPhotoGallery } from '@/features/logistics/pod/PodPhotoGallery';
 import { formatDateTime, formatDayMonth, formatDeliveryWindow, formatMoney, formatNip, formatQuantity, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { DetailPage } from '@/patterns/DetailPage';
@@ -185,6 +186,11 @@ export function SalesOrderDetailScreen({ orderId }: { orderId: string }) {
               ) : null}
             </IconList>
           </Section>
+          {!fixturesEnabled() && ['delivered', 'completed', 'disputed'].includes(order.stage) ? (
+            <Section title={t('logistics.podPhotos.title')}>
+              <PodPhotoGallery orderId={order.id} hideTitle />
+            </Section>
+          ) : null}
           <Section title={t('supplier.sales.orderDetail.buyer.title')}>
             <KeyValueList
               items={[
