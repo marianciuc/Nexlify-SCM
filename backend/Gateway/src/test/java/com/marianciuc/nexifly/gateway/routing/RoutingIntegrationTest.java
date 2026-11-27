@@ -41,6 +41,7 @@ public class RoutingIntegrationTest {
   private static final Map<String, String> DOWNSTREAM = new LinkedHashMap<>();
   private static final Map<String, DisposableServer> STUBS = new LinkedHashMap<>();
   private static final String HANGING = "integration";
+  private static final String CORRELATION = "X-Correlation-Id";
 
   static {
     DOWNSTREAM.put("USER_SERVICE_URL", "users");
@@ -67,13 +68,21 @@ public class RoutingIntegrationTest {
         .port(0)
         .route(
             routes ->
-                routes.get(
-                    "/v3/api-docs",
-                    (req, res) ->
-                        HANGING.equals(name)
-                            ? Mono.never()
-                            : res.header("Content-Type", "application/json")
-                                .sendString(Mono.just(spec))))
+                routes
+                    .get(
+                        "/v3/api-docs",
+                        (req, res) ->
+                            HANGING.equals(name)
+                                ? Mono.never()
+                                : res.header("Content-Type", "application/json")
+                                    .sendString(Mono.just(spec)))
+                    // Like CorrelationIdFilter of the services: echoes the id it received.
+                    .post(
+                        "/api/v1/auth/login",
+                        (req, res) ->
+                            res.header(CORRELATION, String.valueOf(req.requestHeaders().get(CORRELATION)))
+                                .header("Content-Type", "application/json")
+                                .sendString(Mono.just("{}"))))
         .bindNow();
   }
 
@@ -140,6 +149,40 @@ public class RoutingIntegrationTest {
     // The non-answering service is skipped after the read timeout instead of hanging the endpoint.
     assertThat(paths.has("/api/v1/" + HANGING + "/stub-ping")).isFalse();
     assertThat(paths.size()).isEqualTo(DOWNSTREAM.size() - 1);
+  }
+
+  @Test
+  @DisplayName("Routed answer carries the client's X-Correlation-Id once (gateway + service must not duplicate it)")
+  void routedAnswerCarriesOneCorrelationId() {
+    String id = java.util.UUID.randomUUID().toString();
+    webTestClient
+        .post()
+        .uri("/api/v1/auth/login")
+        .header(CORRELATION, id)
+        .header("Content-Type", "application/json")
+        .bodyValue("{}")
+        .exchange()
+        .expectStatus().isOk()
+        .expectHeader().values(CORRELATION, values -> assertThat(values).containsExactly(id));
+  }
+
+  @Test
+  @DisplayName("Non-UUID X-Correlation-Id is replaced by a generated UUID, still a single value")
+  void invalidCorrelationIdIsReplaced() {
+    webTestClient
+        .post()
+        .uri("/api/v1/auth/login")
+        .header(CORRELATION, "not-a-uuid")
+        .header("Content-Type", "application/json")
+        .bodyValue("{}")
+        .exchange()
+        .expectHeader()
+        .values(
+            CORRELATION,
+            values -> {
+              assertThat(values).hasSize(1);
+              assertThat(java.util.UUID.fromString(values.get(0))).isNotNull();
+            });
   }
 
   @Test

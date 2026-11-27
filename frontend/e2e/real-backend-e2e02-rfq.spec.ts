@@ -18,10 +18,10 @@ import { api, apiLogin, apiOk, cancelOrders, PASSWORD, poll, realBackendOnly, tr
  * path: every line carries `priceSource = "przetarg"`, the award reports the real order id (ORDER_CREATED), and the
  * order is linked to the tender's result page.
  *
- * Not covered (annotated, needs a backend capability): the counter-offer round. `POST /rfq/{id}/counters` requires
- * status CLOSED; a tender closes only at its deadline (RfqLifecycleJob) and publication refuses a deadline < 24 h
- * (`BuyerRfqService.MIN_DEADLINE`, `RFQ_DEADLINE_TOO_SOON`); there is no early-close endpoint and no test clock. The
- * created order is cancelled at the end.
+ * Not covered here: the counter-offer round. `POST /rfq/{id}/counters` requires status CLOSED, reached at the deadline
+ * (RfqLifecycleJob) or by the buyer's early close `POST /rfq/{id}/close` — covered by E2E-04
+ * (`real-backend-e2e04-rfq-early-close.spec.ts`), which closes early and opens the round. The created order is
+ * cancelled at the end.
  */
 realBackendOnly();
 
@@ -220,10 +220,7 @@ test('E2E-02: tender with a free-text line → bids → comparison → award →
 
   test.info().annotations.push({
     type: 'not covered',
-    description:
-      'counter-offer + REVISED answer: POST /rfq/{id}/counters needs status CLOSED, reached only at the deadline (RfqLifecycleJob), ' +
-      'and publish refuses deadlines < 24 h (RFQ_DEADLINE_TOO_SOON). Backend capability missing: an early-close transition ' +
-      '(e.g. POST /rfq/{id}/close by the buyer) or a configurable minimum deadline / test clock in profile local.',
+    description: 'counter-offer round: needs status CLOSED (deadline or early close) — see E2E-04 (POST /rfq/{id}/close → counter → NEGOTIATING)',
   });
 
   // Opaque access tokens live ≤ 300 s and the UI steps above can take minutes on a loaded machine: sign in again.

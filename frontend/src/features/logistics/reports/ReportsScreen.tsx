@@ -4,7 +4,7 @@ import { Banknote, Boxes, CalendarDays, CircleCheck, Download, Inbox, Route as R
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { REPORT_MONTHS, useLogisticsReportQuery, type ReportRun } from '@/api/logistics';
+import { reportMonths, useLogisticsReportQuery, type ReportRun } from '@/api/logistics';
 import { BarChartCard } from '@/components/charts/BarChartCard';
 import { LineChartCard } from '@/components/charts/LineChartCard';
 import { DataTable } from '@/components/data/DataTable';
@@ -51,7 +51,8 @@ export function ReportsScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const months = useMonthFormat();
-  const [month, setMonth] = React.useState(REPORT_MONTHS[0]!);
+  const monthOptions = React.useMemo(() => reportMonths(), []);
+  const [month, setMonth] = React.useState(monthOptions[0]!);
   const query = useLogisticsReportQuery(month);
   const report = query.data;
 
@@ -160,7 +161,7 @@ export function ReportsScreen() {
               align='end'
               value={month}
               onValueChange={v => v && setMonth(v)}
-              options={REPORT_MONTHS.map(m => ({ value: m, label: months.title(m) }))}
+              options={monthOptions.map(m => ({ value: m, label: months.title(m) }))}
               renderTriggerLabel={o => o?.label ?? months.title(month)}
             />
             <Button variant='ghost' onClick={exportCsv} disabled={!hasData}>

@@ -157,10 +157,10 @@ export const useAnswerRfqQuestionMutation = () =>
     ({ rfqId, questionId, answer }) => http<BuyerRfq>(`${path(rfqId)}/questions/${encodeURIComponent(questionId)}/answer`, { method: 'POST', body: { answer } }),
   );
 
-/** Fixture-only demo action: the deadline passes now. */
-export const canCloseRfqDemo = (rfq: Pick<BuyerRfq, 'status'>): boolean => fixturesEnabled() && rfq.status === 'PUBLISHED';
-export const useCloseRfqDemoMutation = () =>
-  useBuyerRfqMutation<string, BuyerRfq>(closeRfqNow, () => Promise.reject(new Error('Demo action is available in fixture mode only')));
+/** SCR-118 early close by the author: PUBLISHED → CLOSED before the deadline (409 RFQ_INVALID_TRANSITION otherwise). */
+export const canCloseRfqEarly = (rfq: Pick<BuyerRfq, 'status'>): boolean => rfq.status === 'PUBLISHED';
+export const useCloseRfqEarlyMutation = () =>
+  useBuyerRfqMutation<string, BuyerRfq>(closeRfqNow, (id) => http<BuyerRfq>(`${path(id)}/close`, { method: 'POST' }));
 
 /** SCR-119: weights (DRW-102, 422 when the sum ≠ 1), shortlist, award mode, hand-made plan. */
 export const useRfqEvaluationMutation = () =>

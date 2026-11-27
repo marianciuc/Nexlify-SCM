@@ -361,6 +361,29 @@ public class BuyerRfqService {
         return views.buyerView(rfq, now);
     }
 
+    /**
+     * Early close by the author (flow 43): PUBLISHED → CLOSED before the deadline. New bids and withdrawals are refused
+     * from now on ({@code RFQ_NOT_OPEN}), the tender moves to evaluation / counter-offer / award like at the deadline,
+     * and {@code RfqClosed{reason=BUYER}} tells the invited and bidding sellers that offers are no longer accepted.
+     */
+    @Transactional
+    public Rfq closeEarly(UUID buyer, UUID id) {
+        Rfq rfq = own(store.findRfqForUpdate(id), buyer);
+        Instant now = clock.instant();
+        if (!Rfq.PUBLISHED.equals(rfq.getStatus())) {
+            throw Errors.conflict("RFQ_INVALID_TRANSITION", "Tender in status " + rfq.getStatus() + " cannot be closed");
+        }
+        rfq.setStatus(Rfq.CLOSED);
+        rfq.setClosedAt(now);
+        rfq.setUpdatedAt(now);
+        store.updateRfq(rfq);
+        List<UUID> bidders = store.bidsOfRfq(rfq.getId()).stream()
+                .filter(b -> !Bid.WITHDRAWN.equals(b.getStatus()) && !Bid.DRAFT.equals(b.getStatus()))
+                .map(Bid::getSellerCompanyId).distinct().toList();
+        events.closed(rfq, "BUYER", bidders);
+        return rfq;
+    }
+
     @Transactional
     public Dto.BuyerRfq answerQuestion(UUID buyer, UUID id, String questionId, String answer) {
         Rfq rfq = own(store.findRfqForUpdate(id), buyer);

@@ -171,4 +171,44 @@ class NotificationRouterTest {
         assertThat(overdue).singleElement().satisfies(i ->
                 assertThat(i.title()).isEqualTo("Faktura FV/2026/11/0007 jest po terminie"));
     }
+
+    @Test
+    void earlyRfqCloseTellsBiddingAndInvitedSellersOnceAndTheBuyer() {
+        UUID rfqId = UUID.randomUUID();
+        UUID other = UUID.fromString("00000000-0000-0000-0000-000000000030");
+        List<NotificationIntent> out = router.route(event("rfq-events", "RfqClosed", """
+                {"rfqId":"%s","rfqNumber":"ZO/2026/11/0018","buyerCompanyId":"%s","reason":"BUYER",
+                 "notifiedSellerIds":["%s"],"invitedSellerIds":["%s","%s"]}""".formatted(rfqId, BUYER, SELLER, SELLER, other)));
+        assertThat(out).extracting(NotificationIntent::companyId).containsExactly(SELLER, other, BUYER);
+        assertThat(out).allSatisfy(i -> {
+            assertThat(i.type()).isEqualTo("RFQ");
+            assertThat(i.category()).isEqualTo("rfq");
+            assertThat(i.title()).isEqualTo("Zapytanie ZO/2026/11/0018 zamknięte przed terminem");
+        });
+        assertThat(out.get(0).roles()).containsExactlyInAnyOrder("SALES_MANAGER", "COMPANY_ADMIN");
+        assertThat(out.get(0).href()).isEqualTo("/supplier/bids/board/" + rfqId);
+        assertThat(out.get(2).href()).isEqualTo("/buyer/requests/" + rfqId + "/compare");
+    }
+
+    @Test
+    void deadlineCloseWithoutSellerListsNotifiesOnlyTheBuyer() {
+        List<NotificationIntent> out = router.route(event("rfq-events", "RfqClosed", """
+                {"rfqId":"%s","rfqNumber":"ZO/2026/11/0019","buyerCompanyId":"%s","reason":"DEADLINE"}
+                """.formatted(UUID.randomUUID(), BUYER)));
+        assertThat(out).singleElement().satisfies(i -> {
+            assertThat(i.companyId()).isEqualTo(BUYER);
+            assertThat(i.title()).isEqualTo("Zapytanie ZO/2026/11/0019 zamknięte");
+        });
+    }
+
+    @Test
+    void rfqCancelledNotifiesTheRejectedSellers() {
+        List<NotificationIntent> out = router.route(event("rfq-events", "RfqCancelled", """
+                {"rfqId":"%s","rfqNumber":"ZO/2026/11/0020","buyerCompanyId":"%s","notifiedSellerIds":["%s","bad"]}
+                """.formatted(UUID.randomUUID(), BUYER, SELLER)));
+        assertThat(out).singleElement().satisfies(i -> {
+            assertThat(i.companyId()).isEqualTo(SELLER);
+            assertThat(i.title()).isEqualTo("Zapytanie ZO/2026/11/0020 anulowane");
+        });
+    }
 }

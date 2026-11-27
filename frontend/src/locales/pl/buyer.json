@@ -1131,7 +1131,7 @@
         "bids": {
           "title": "Oferty",
           "hidden": "Ceny ofert są ukryte do terminu — wszyscy sprzedawcy mają równe szanse",
-          "visible": "Termin minął — ceny są widoczne w porównaniu ofert",
+          "visible": "Zbieranie ofert zakończone — ceny są widoczne w porównaniu ofert",
           "empty": "Nikt jeszcze nie złożył oferty.",
           "submitted": "złożona {{date}}",
           "lines": "{{count}} z {{total}} pozycji",
@@ -1172,8 +1172,8 @@
           },
           "closed": {
             "title": "Zapytanie zamknięte",
-            "text": "Termin minął — porównaj oferty i przydziel pozycje.",
-            "noBids": "Termin minął, ale nikt nie złożył oferty — anuluj zapytanie albo utwórz nowe."
+            "text": "Zbieranie ofert zakończone — porównaj oferty i przydziel pozycje.",
+            "noBids": "Zbieranie ofert zakończone, ale nikt nie złożył oferty — anuluj zapytanie albo utwórz nowe."
           },
           "negotiating": {
             "title": "Negocjacje w toku",
@@ -1192,8 +1192,8 @@
           }
         },
         "demo": {
-          "title": "Tryb demo",
-          "description": "Termin składania ofert mija za kilka dni. Zakończ zbieranie ofert teraz, aby przejść do porównania.",
+          "title": "Zamknięcie przed terminem",
+          "description": "Termin składania ofert jeszcze nie minął. Możesz zakończyć zbieranie ofert teraz: nowe oferty nie będą przyjmowane, a sprzedawcy dostaną powiadomienie.",
           "close": "Zakończ zbieranie ofert"
         }
       },

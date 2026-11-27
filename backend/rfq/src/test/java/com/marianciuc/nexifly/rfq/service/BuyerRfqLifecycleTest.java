@@ -368,6 +368,41 @@ class BuyerRfqLifecycleTest {
         }
     }
 
+    @Nested
+    class CloseEarly {
+
+        @Test
+        void publishedTenderClosesBeforeTheDeadlineAndNotifiesItsBidders() {
+            rfq.setStatus(Rfq.PUBLISHED);
+            rfq.setDeadline(NOW.plus(Duration.ofHours(20)));
+            Bid withdrawn = bid(rfq, C, Bid.WITHDRAWN, "L1", "17.00", 400);
+            Bid draft = bid(rfq, UUID.randomUUID(), Bid.DRAFT, "L1", "17.00", 400);
+            when(store.bidsOfRfq(rfq.getId())).thenReturn(List.of(bidA, bidB, withdrawn, draft));
+
+            Rfq closed = service.closeEarly(BUYER, rfq.getId());
+
+            assertThat(closed).isSameAs(rfq);
+            assertThat(rfq.getStatus()).isEqualTo(Rfq.CLOSED);
+            assertThat(rfq.getClosedAt()).isEqualTo(NOW);
+            assertThat(service.get(rfq).status()).isEqualTo(Rfq.CLOSED);
+            assertThat(bidA.getStatus()).isEqualTo(Bid.SUBMITTED);
+            verify(store).updateRfq(rfq);
+            verify(events).closed(rfq, "BUYER", List.of(A, B));
+        }
+
+        @Test
+        void onlyAPublishedTenderOfTheBuyerCanBeClosed() {
+            for (String status : List.of(Rfq.DRAFT, Rfq.CLOSED, Rfq.NEGOTIATING, Rfq.AWARDED, Rfq.CANCELLED)) {
+                rfq.setStatus(status);
+                assertCode(() -> service.closeEarly(BUYER, rfq.getId()), "RFQ_INVALID_TRANSITION");
+            }
+            rfq.setStatus(Rfq.PUBLISHED);
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.closeEarly(C, rfq.getId()))
+                    .isInstanceOf(com.marianciuc.nexifly.commons.error.NotFoundException.class);
+            verify(events, never()).closed(any(), anyString(), any());
+        }
+    }
+
     @Test
     void answerQuestion() {
         Rfq.Question q = new Rfq.Question();

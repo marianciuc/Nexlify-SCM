@@ -46,6 +46,20 @@ public class DomainEventsConsumer {
 
     @KafkaListener(topics = {"order-events", "billing-events", "logistics-events"}, groupId = "notification")
     public void onDomainEvent(ConsumerRecord<String, String> record) {
+        handle(record);
+    }
+
+    /**
+     * {@code rfq-events} in a group of its own that starts at the end of the topic: subscribing the existing group
+     * with {@code earliest} would replay every historic tender close/cancel as fresh notifications.
+     */
+    @KafkaListener(id = "notification-rfq", topics = "rfq-events", groupId = "notification-rfq",
+            properties = {"auto.offset.reset=latest"})
+    public void onRfqEvent(ConsumerRecord<String, String> record) {
+        handle(record);
+    }
+
+    private void handle(ConsumerRecord<String, String> record) {
         DomainEvent event;
         try {
             event = parser.parse(record);

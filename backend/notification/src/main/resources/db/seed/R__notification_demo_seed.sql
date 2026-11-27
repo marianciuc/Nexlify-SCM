@@ -62,3 +62,35 @@ INSERT INTO notifications (id, recipient_user_id, recipient_company_id, type, ca
      '1187', '/logistics/planner', 'Logistyka', 'planning-ready', now() - interval '7 days',
      now() - interval '7 days' + interval '1 hours')
 ON CONFLICT (id) DO NOTHING;
+
+-- Recipient directory of the seeded users (users seed = single source of truth, backend/README.md "Demo logins").
+-- Without it a demo user becomes a recipient only after their first call to the notification API (touch) or a
+-- user-event, so an event for a company whose matching role was never seen fell back to "all known users" (e.g. an
+-- RFQ notice for Mega-Trade's sales landed at its warehouse operator). ON CONFLICT DO NOTHING: rows already learnt
+-- from user-events / touches win.
+INSERT INTO recipients (user_id, company_id, email, roles, locale, active) VALUES
+    ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', 'admin@nexlify.pl', 'PLATFORM_ADMIN', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000001', 'moderator@nexlify.pl', 'PLATFORM_MODERATOR', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000001', 'verification@nexlify.pl', 'VERIFICATION_OFFICER', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000001', 'catalog@nexlify.pl', 'CATALOG_MODERATOR', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000001', 'planner@nexlify.pl', 'LOGISTICS_PLANNER', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-000000000001', 'logistics@nexlify.pl', 'LOGISTICS_OPERATOR', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-000000000001', 'hub@nexlify.pl', 'HUB_OPERATOR', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000008', '00000000-0000-0000-0000-000000000001', 'driver@nexlify.pl', 'DRIVER', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000009', '00000000-0000-0000-0000-000000000001', 'finance@nexlify.pl', 'FINANCE_OFFICER', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-000000000010', 'admin@baltyk.pl', 'COMPANY_ADMIN', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000012', '00000000-0000-0000-0000-000000000010', 'purchaser@baltyk.pl', 'PURCHASER', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000013', '00000000-0000-0000-0000-000000000010', 'finance@baltyk.pl', 'COMPANY_FINANCE', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000021', '00000000-0000-0000-0000-000000000020', 'admin@agropol.pl', 'COMPANY_ADMIN', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000022', '00000000-0000-0000-0000-000000000020', 'sales@agropol.pl', 'SALES_MANAGER', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000023', '00000000-0000-0000-0000-000000000020', 'warehouse@agropol.pl', 'WAREHOUSE_OPERATOR', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000024', '00000000-0000-0000-0000-000000000020', 'supervisor@agropol.pl', 'WAREHOUSE_OPERATOR,WAREHOUSE_SUPERVISOR', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000025', '00000000-0000-0000-0000-000000000020', 'finance@agropol.pl', 'COMPANY_FINANCE', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000031', '00000000-0000-0000-0000-000000000030', 'admin@megatrade.pl', 'COMPANY_ADMIN', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000032', '00000000-0000-0000-0000-000000000030', 'purchaser@megatrade.pl', 'PURCHASER', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000033', '00000000-0000-0000-0000-000000000030', 'sales@megatrade.pl', 'SALES_MANAGER', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000034', '00000000-0000-0000-0000-000000000030', 'warehouse@megatrade.pl', 'WAREHOUSE_OPERATOR', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000041', '00000000-0000-0000-0000-000000000040', 'admin@braci-nowak.pl', 'COMPANY_ADMIN', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000051', '00000000-0000-0000-0000-000000000050', 'admin@pomorzebud.pl', 'COMPANY_ADMIN', 'pl', TRUE),
+    ('10000000-0000-0000-0000-000000000061', '00000000-0000-0000-0000-000000000060', 'admin@likwidator.pl', 'COMPANY_ADMIN', 'pl', TRUE)
+ON CONFLICT (user_id) DO NOTHING;

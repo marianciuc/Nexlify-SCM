@@ -36,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Shape checks against buyer-types.ts / seller-types.ts and role checks (note 03 §5.1). */
-@WebMvcTest(controllers = RfqController.class)
+@WebMvcTest(controllers = {RfqController.class, com.marianciuc.nexifly.rfq.closing.RfqCloseController.class})
 @Import(SecurityConfig.class)
 @ImportAutoConfiguration({TestJwtDecoderAutoConfiguration.class, NexlifyJwtAutoConfiguration.class,
         NexlifySecurityAutoConfiguration.class, NexlifyWebAutoConfiguration.class})
@@ -168,6 +168,22 @@ class RfqControllerTest {
                 .andExpect(jsonPath("$.orders[0].seller.score").value(92.0))
                 .andExpect(jsonPath("$.orders[0].location.hasGeo").value(true))
                 .andExpect(jsonPath("$.orders[0].totalGross").value("233.70"));
+    }
+
+    @Test
+    void buyerClosesEarlySellerMayNot() throws Exception {
+        Rfq r = rfq();
+        when(store.findRfq(r.getId())).thenReturn(Optional.of(r));
+        r.setStatus(Rfq.CLOSED);
+        when(buyer.closeEarly(BUYER, r.getId())).thenReturn(r);
+        when(buyer.get(r)).thenReturn(buyerRfq(r));
+        mvc.perform(as(post("/api/v1/rfq/" + r.getId() + "/close"), BUYER, "PURCHASER", "BUY"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CLOSED"));
+        mvc.perform(as(post("/api/v1/rfq/" + r.getId() + "/close"), SELLER, "SALES_MANAGER", "SELL"))
+                .andExpect(status().isForbidden());
+        mvc.perform(as(post("/api/v1/rfq/ZO-2026-11-0018/close"), BUYER, "PURCHASER", "BUY"))
+                .andExpect(status().isNotFound());
     }
 
     @Test

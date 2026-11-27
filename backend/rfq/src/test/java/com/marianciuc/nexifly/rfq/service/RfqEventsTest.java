@@ -149,6 +149,16 @@ class RfqEventsTest {
     }
 
     @Test
+    void earlyCloseNamesTheBiddersAndTheInvitedSellers() {
+        rfq.getInvitedSellerIds().clear();
+        rfq.getInvitedSellerIds().add(A.toString());
+        events.closed(rfq, "BUYER", List.of(A));
+        assertThat(payload("RfqClosed", 1)).containsEntry("reason", "BUYER")
+                .containsEntry("notifiedSellerIds", List.of(A))
+                .containsEntry("invitedSellerIds", List.of(A.toString()));
+    }
+
+    @Test
     void closedAndCancelled() {
         events.closed(rfq, "DEADLINE");
         assertThat(payload("RfqClosed", 1)).containsEntry("reason", "DEADLINE");

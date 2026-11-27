@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Matrix event → recipients (vault note 12 §2), restricted to the topics this service consumes: {@code order-events},
- * {@code billing-events}, {@code logistics-events}. Texts are Polish, contain no amounts or bank details (note 12 §8)
+ * {@code billing-events}, {@code logistics-events}, {@code rfq-events} (closed / cancelled tenders). Texts are Polish, contain no amounts or bank details (note 12 §8)
  * and the link points to the screen of the recipient's side.
  */
 @Component
@@ -25,6 +25,7 @@ public class NotificationRouter {
     static final String PAYMENT = "PAYMENT";
     static final String LOGISTICS = "LOGISTICS";
     static final String ALERT = "ALERT";
+    static final String RFQ = "RFQ";
 
     private static final Set<String> BUYER = Set.of("PURCHASER", "COMPANY_ADMIN");
     private static final Set<String> SELLER = Set.of("SALES_MANAGER", "COMPANY_ADMIN");
@@ -76,6 +77,9 @@ public class NotificationRouter {
             case "DockSlotsAssigned", "DockSlotChanged" -> dockSlots(e);
             case "SealMismatchDetected" -> sealMismatch(e);
             case "DeliveryRiskChanged" -> deliveryRisk(e);
+            // ------------------------------------------------------------------ rfq-events
+            case "RfqClosed" -> rfqClosed(e);
+            case "RfqCancelled" -> rfqCancelled(e);
             default -> List.of();
         };
     }
@@ -349,6 +353,61 @@ public class NotificationRouter {
             case "NOT_READY" -> "towar niegotowy";
             default -> null;
         };
+    }
+
+    // ---------------------------------------------------------------------------------------------- rfq
+
+    /**
+     * {@code RfqClosed{reason, notifiedSellerIds[], invitedSellerIds[]}}: the sellers learn that offers are no longer
+     * accepted (early close by the buyer, or the deadline); the buyer is told the comparison is open.
+     */
+    private List<NotificationIntent> rfqClosed(DomainEvent e) {
+        String number = e.first("rfqNumber", "rfqId");
+        String rfqId = e.text("rfqId");
+        boolean early = "BUYER".equals(e.text("reason"));
+        String title = "Zapytanie " + number + (early ? " zamknięte przed terminem" : " zamknięte");
+        List<NotificationIntent> out = new ArrayList<>();
+        for (UUID seller : uuids(e, "notifiedSellerIds", "invitedSellerIds")) {
+            out.add(intent(seller, SELLER, RFQ, "rfq", title,
+                    early ? "Kupujący zakończył przyjmowanie ofert przed terminem. Nowe oferty nie są przyjmowane."
+                            : "Termin składania ofert minął. Nowe oferty nie są przyjmowane.",
+                    number, "/supplier/bids/board/" + rfqId, "Przetargi", "rfq-closed", false));
+        }
+        out.add(intent(e.uuid("buyerCompanyId"), BUYER, RFQ, "rfq", title,
+                "Przyjmowanie ofert zakończone. Porównaj oferty i przydziel zamówienie.",
+                number, "/buyer/requests/" + rfqId + "/compare", "Zapytania", "rfq-closed", false));
+        return list(out.toArray(NotificationIntent[]::new));
+    }
+
+    /** {@code RfqCancelled{notifiedSellerIds[], reason}}: the sellers whose bids were rejected. */
+    private List<NotificationIntent> rfqCancelled(DomainEvent e) {
+        String number = e.first("rfqNumber", "rfqId");
+        List<NotificationIntent> out = new ArrayList<>();
+        for (UUID seller : uuids(e, "notifiedSellerIds")) {
+            out.add(intent(seller, SELLER, RFQ, "rfq", "Zapytanie " + number + " anulowane",
+                    "Kupujący anulował zapytanie ofertowe. Twoja oferta została odrzucona.",
+                    number, "/supplier/bids", "Przetargi", "rfq-cancelled", false));
+        }
+        return list(out.toArray(NotificationIntent[]::new));
+    }
+
+    /** Distinct company ids of several array fields (order kept). */
+    private static List<UUID> uuids(DomainEvent e, String... fields) {
+        java.util.LinkedHashSet<UUID> ids = new java.util.LinkedHashSet<>();
+        for (String f : fields) {
+            var node = e.payload() == null ? null : e.payload().get(f);
+            if (node == null || !node.isArray()) {
+                continue;
+            }
+            for (var item : node) {
+                try {
+                    ids.add(UUID.fromString(item.asString()));
+                } catch (IllegalArgumentException ignored) {
+                    // not a company id
+                }
+            }
+        }
+        return new ArrayList<>(ids);
     }
 
     private static NotificationIntent intent(UUID companyId, Set<String> roles, String type, String category,

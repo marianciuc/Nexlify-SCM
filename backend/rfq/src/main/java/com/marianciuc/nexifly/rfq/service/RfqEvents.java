@@ -135,8 +135,18 @@ public class RfqEvents {
     }
 
     void closed(Rfq rfq, String reason) {
+        closed(rfq, reason, List.of());
+    }
+
+    /** {@code reason}: DEADLINE (RfqLifecycleJob) or BUYER (early close); sellers to notify = bidders ∪ invited. */
+    void closed(Rfq rfq, String reason, List<UUID> bidderSellerIds) {
         Map<String, Object> p = base(rfq);
         p.put("reason", reason);
+        p.put("title", rfq.getTitle());
+        p.put("deadline", rfq.getDeadline());
+        p.put("closedAt", rfq.getClosedAt());
+        p.put("invitedSellerIds", rfq.getInvitedSellerIds());
+        p.put("notifiedSellerIds", bidderSellerIds);
         write(rfq, "RfqClosed", 1, p);
     }
 

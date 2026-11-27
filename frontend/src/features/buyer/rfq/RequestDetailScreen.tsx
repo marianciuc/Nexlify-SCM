@@ -21,13 +21,13 @@ import { useTranslation } from 'react-i18next';
 
 import {
   bidLandedTotal,
-  canCloseRfqDemo,
+  canCloseRfqEarly,
   coveredLines,
   lineBidCount,
   useAnswerRfqQuestionMutation,
   useBuyerRfqQuery,
   useCancelRfqMutation,
-  useCloseRfqDemoMutation,
+  useCloseRfqEarlyMutation,
   type BuyerBid,
   type BuyerRfq,
   type BuyerRfqLine,
@@ -77,7 +77,7 @@ export function RequestDetailScreen({ requestId }: { requestId: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const query = useBuyerRfqQuery(requestId);
-  const closeDemo = useCloseRfqDemoMutation();
+  const closeDemo = useCloseRfqEarlyMutation();
   const cancelDialog = useUrlDialog('DLG-113');
   const answerDialog = useUrlDialog('DLG-114');
   const [questionId, setQuestionId] = React.useState<string | null>(null);
@@ -276,7 +276,7 @@ export function RequestDetailScreen({ requestId }: { requestId: string }) {
             </ul>
           )}
         </Section>
-        {canCloseRfqDemo(rfq) ? (
+        {canCloseRfqEarly(rfq) ? (
           <Notice align='center'
             tone='neutral'
             title={t('buyer.rfq.detail.demo.title')}

@@ -32,7 +32,12 @@ public class RequestResponseLoggingGlobalFilter implements GlobalFilter, Ordered
                 .headers(h -> h.set(CORRELATION_ID_HEADER, correlationId))
                 .build();
 
-        exchange.getResponse().getHeaders().add(CORRELATION_ID_HEADER, correlationId);
+        // set (not add) right before commit: the proxied response already carries the services' X-Correlation-Id
+        // (CorrelationIdFilter), and an early add() left two header values ("id, id") on every routed answer.
+        exchange.getResponse().beforeCommit(() -> {
+            exchange.getResponse().getHeaders().set(CORRELATION_ID_HEADER, correlationId);
+            return Mono.empty();
+        });
 
         long startTime = System.currentTimeMillis();
         log.info("[{}] --> {} {}", correlationId, request.getMethod(), request.getURI().getRawPath());
