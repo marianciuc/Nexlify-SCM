@@ -1,0 +1,1114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlify-scm.example/contracts/events/schemas/order-events.schema.json",
+  "title": "Topic order-events",
+  "description": "Kafka topic `order-events`; producer `orders`; value = EventEnvelope JSON, key = aggregateId. Prose contract: docs/contracts/events/order-events.md.",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    },
+    {
+      "properties": {
+        "eventType": {
+          "enum": [
+            "OrderSubmitted",
+            "OrderStatusChanged",
+            "OrderCancelled",
+            "OrderDisputed",
+            "OrderDisputeResolved",
+            "OrderCompleted",
+            "OrderRiskReviewRequested",
+            "OrderRiskReviewDecided"
+          ]
+        },
+        "producer": {
+          "const": "orders"
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "OrderSubmitted"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/OrderSubmitted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "OrderStatusChanged"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/OrderStatusChanged"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "OrderCancelled"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/OrderCancelled"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "OrderDisputed"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/OrderDisputed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "OrderDisputeResolved"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/OrderDisputeResolved"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "OrderCompleted"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/OrderCompleted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "OrderRiskReviewRequested"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/OrderRiskReviewRequested"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "OrderRiskReviewDecided"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/OrderRiskReviewDecided"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "OrderSubmitted": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "orderNumber": {
+          "type": "string"
+        },
+        "buyerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "buyerName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sellerName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "deliveryCity": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "checkoutGroupId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "CHECKOUT",
+            "IMPORT",
+            "RFQ"
+          ]
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "offerId": {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              "productId": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/id"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "sku": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "qty": {
+                "type": "integer"
+              },
+              "unitPriceNet": {
+                "$ref": "common.schema.json#/$defs/money"
+              },
+              "vatRate": {
+                "type": "number"
+              },
+              "lineNet": {
+                "$ref": "common.schema.json#/$defs/money"
+              },
+              "priceSource": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "masterProductId": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/id"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "categoryId": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/id"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "commissionRatePct": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "commissionNet": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/money"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unitCostEstimateNet": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/money"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "offerId",
+              "qty",
+              "unitPriceNet",
+              "vatRate",
+              "lineNet"
+            ]
+          }
+        },
+        "goodsNet": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "deliveryPriceNet": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "commissionNet": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "totalGross": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "deliveryWindow": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "anyOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/timestamp"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "to": {
+              "anyOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/timestamp"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "deliveryLocationId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "riskTier": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rfqAwardId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rfqId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "orderId",
+        "orderNumber",
+        "buyerCompanyId",
+        "sellerCompanyId",
+        "source",
+        "lines",
+        "goodsNet",
+        "deliveryPriceNet",
+        "commissionNet",
+        "totalGross",
+        "deliveryWindow",
+        "deliveryLocationId"
+      ],
+      "description": "Producer: SagaMessages.orderSubmitted"
+    },
+    "OrderStatusChanged": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "orderNumber": {
+          "type": "string"
+        },
+        "buyerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "from": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "DRAFT",
+            "SUBMITTED",
+            "RESERVED",
+            "CANCELLED_OUT_OF_STOCK",
+            "AWAITING_PAYMENT",
+            "PAID",
+            "PAYMENT_FAILED",
+            "IN_PROCESSING",
+            "SHIPPED",
+            "DELIVERED",
+            "COMPLETED",
+            "CANCELLED",
+            "DISPUTED",
+            null
+          ]
+        },
+        "to": {
+          "type": "string",
+          "enum": [
+            "DRAFT",
+            "SUBMITTED",
+            "RESERVED",
+            "CANCELLED_OUT_OF_STOCK",
+            "AWAITING_PAYMENT",
+            "PAID",
+            "PAYMENT_FAILED",
+            "IN_PROCESSING",
+            "SHIPPED",
+            "DELIVERED",
+            "COMPLETED",
+            "CANCELLED",
+            "DISPUTED"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "changedBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "at": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        }
+      },
+      "required": [
+        "orderId",
+        "orderNumber",
+        "buyerCompanyId",
+        "sellerCompanyId",
+        "to",
+        "at"
+      ],
+      "description": "Producer: SagaMessages.statusChanged"
+    },
+    "OrderCancelled": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "orderNumber": {
+          "type": "string"
+        },
+        "buyerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "refundRequired": {
+          "type": "boolean"
+        },
+        "rfqAwardId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "orderId",
+        "orderNumber",
+        "buyerCompanyId",
+        "sellerCompanyId",
+        "reason",
+        "refundRequired"
+      ],
+      "description": "Producer: SagaMessages.orderCancelled"
+    },
+    "OrderDisputed": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "orderNumber": {
+          "type": "string"
+        },
+        "buyerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "disputeId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "disputeNumber": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "openedBy": {
+          "type": "string",
+          "enum": [
+            "BUYER",
+            "SYSTEM"
+          ]
+        },
+        "claimedAmount": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "orderId",
+        "orderNumber",
+        "buyerCompanyId",
+        "sellerCompanyId",
+        "disputeId",
+        "disputeNumber",
+        "reason",
+        "openedBy"
+      ],
+      "description": "Producer: SagaMessages.orderDisputed"
+    },
+    "OrderDisputeResolved": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "orderNumber": {
+          "type": "string"
+        },
+        "buyerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "disputeId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "decision": {
+          "type": "string"
+        },
+        "amountGross": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "orderId",
+        "orderNumber",
+        "buyerCompanyId",
+        "sellerCompanyId",
+        "disputeId",
+        "decision"
+      ],
+      "description": "Producer: SagaMessages.disputeResolved"
+    },
+    "OrderCompleted": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "orderNumber": {
+          "type": "string"
+        },
+        "buyerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "completedAt": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        },
+        "onTime": {
+          "type": "boolean"
+        },
+        "inFull": {
+          "type": "boolean"
+        },
+        "leadTimeHours": {
+          "type": "number"
+        },
+        "goodsNet": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "commissionNet": {
+          "$ref": "common.schema.json#/$defs/money"
+        }
+      },
+      "required": [
+        "orderId",
+        "orderNumber",
+        "buyerCompanyId",
+        "sellerCompanyId",
+        "completedAt",
+        "onTime",
+        "inFull",
+        "leadTimeHours",
+        "goodsNet",
+        "commissionNet"
+      ],
+      "description": "Producer: SagaMessages.orderCompleted"
+    },
+    "OrderRiskReviewRequested": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "orderNumber": {
+          "type": "string"
+        },
+        "buyerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "reviewId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "tier": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "amountGross": {
+          "$ref": "common.schema.json#/$defs/money"
+        }
+      },
+      "required": [
+        "orderId",
+        "orderNumber",
+        "buyerCompanyId",
+        "sellerCompanyId",
+        "reviewId",
+        "rules",
+        "amountGross"
+      ],
+      "description": "Producer: SagaMessages.riskReviewRequested"
+    },
+    "OrderRiskReviewDecided": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "orderNumber": {
+          "type": "string"
+        },
+        "buyerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "reviewId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "APPROVE",
+            "REJECT"
+          ]
+        },
+        "decidedBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "orderId",
+        "orderNumber",
+        "buyerCompanyId",
+        "sellerCompanyId",
+        "reviewId",
+        "decision"
+      ],
+      "description": "Producer: SagaMessages.riskReviewDecided (decision from RiskReviewService)"
+    }
+  },
+  "examples": [
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "OrderSubmitted",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "orders",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "buyerName": "buyerName",
+        "sellerName": "sellerName",
+        "deliveryCity": "deliveryCity",
+        "checkoutGroupId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "source": "CHECKOUT",
+        "lines": [
+          {
+            "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "productId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "sku": "sku",
+            "name": "name",
+            "qty": 1,
+            "unitPriceNet": {
+              "amount": "1234.50",
+              "currency": "PLN"
+            },
+            "vatRate": 23,
+            "lineNet": {
+              "amount": "1234.50",
+              "currency": "PLN"
+            },
+            "priceSource": "priceSource",
+            "masterProductId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "categoryId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "unit": "unit",
+            "commissionRatePct": 23,
+            "commissionNet": {
+              "amount": "1234.50",
+              "currency": "PLN"
+            },
+            "unitCostEstimateNet": {
+              "amount": "1234.50",
+              "currency": "PLN"
+            }
+          }
+        ],
+        "goodsNet": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "deliveryPriceNet": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "commissionNet": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "totalGross": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "deliveryWindow": {
+          "from": "2026-11-26T09:30:00Z",
+          "to": "2026-11-26T09:30:00Z"
+        },
+        "deliveryLocationId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "riskTier": "riskTier",
+        "rfqAwardId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "rfqId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "OrderStatusChanged",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "orders",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "from": "DRAFT",
+        "to": "DRAFT",
+        "reason": "reason",
+        "changedBy": "changedBy",
+        "at": "2026-11-26T09:30:00Z"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "OrderCancelled",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "orders",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "reason": "reason",
+        "refundRequired": true,
+        "rfqAwardId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "OrderDisputed",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "orders",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "disputeId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "disputeNumber": "disputeNumber",
+        "reason": "reason",
+        "openedBy": "BUYER",
+        "claimedAmount": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        }
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "OrderDisputeResolved",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "orders",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "disputeId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "decision": "decision",
+        "amountGross": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        }
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "OrderCompleted",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "orders",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "completedAt": "2026-11-26T09:30:00Z",
+        "onTime": true,
+        "inFull": true,
+        "leadTimeHours": 23,
+        "goodsNet": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "commissionNet": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        }
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "OrderRiskReviewRequested",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "orders",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "reviewId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "tier": "tier",
+        "rules": [
+          "rules"
+        ],
+        "reasons": [
+          "reasons"
+        ],
+        "amountGross": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        }
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "OrderRiskReviewDecided",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "orders",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "reviewId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "decision": "APPROVE",
+        "decidedBy": "decidedBy"
+      }
+    }
+  ]
+}

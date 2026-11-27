@@ -1,0 +1,1357 @@
+{
+  "components": {
+    "schemas": {
+      "AssignTransferInput": {
+        "properties": {
+          "invoiceNumber": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "transferId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "invoiceNumber"
+        ],
+        "type": "object"
+      },
+      "BankTransfer": {
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "assignedInvoice": {
+            "type": "string"
+          },
+          "bookedAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "senderAccount": {
+            "type": "string"
+          },
+          "senderName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "suggestedInvoice": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BankTransferStats": {
+        "properties": {
+          "assigned7d": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "assigned7dAmount": {
+            "type": "string"
+          },
+          "lastImportAt": {
+            "type": "string"
+          },
+          "overpayments": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "overpaymentsAmount": {
+            "type": "string"
+          },
+          "unassignedDelta": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "BuyerCreditProfile": {
+        "properties": {
+          "kybRisk": {
+            "type": "string"
+          },
+          "kybVerified": {
+            "type": "boolean"
+          },
+          "paymentWindowHours": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tier": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BuyerInvoice": {
+        "properties": {
+          "balance": {
+            "type": "string"
+          },
+          "corrections": {
+            "items": {
+              "$ref": "#/components/schemas/BuyerInvoiceCorrection"
+            },
+            "type": "array"
+          },
+          "correctsNumber": {
+            "type": "string"
+          },
+          "dueAt": {
+            "type": "string"
+          },
+          "gross": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "issuedAt": {
+            "type": "string"
+          },
+          "issuer": {
+            "$ref": "#/components/schemas/InvoiceParty"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "ksef": {
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/BuyerInvoiceLine"
+            },
+            "type": "array"
+          },
+          "net": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "paid": {
+            "type": "string"
+          },
+          "payable": {
+            "type": "boolean"
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/BuyerInvoicePayment"
+            },
+            "type": "array"
+          },
+          "saleDate": {
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "vat": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BuyerInvoiceCorrection": {
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "disputeNumber": {
+            "type": "string"
+          },
+          "gross": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BuyerInvoiceLine": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "net": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "unitPrice": {
+            "type": "string"
+          },
+          "vatRate": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "BuyerInvoicePayment": {
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommissionAccrual": {
+        "properties": {
+          "accruedAt": {
+            "type": "string"
+          },
+          "commission": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "invoiceNumber": {
+            "type": "string"
+          },
+          "orderNet": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string"
+          },
+          "rate": {
+            "type": "number"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommissionRate": {
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "categoryId": {
+            "type": "string"
+          },
+          "previousRate": {
+            "type": "number"
+          },
+          "rate": {
+            "type": "number"
+          },
+          "sellerCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "validFrom": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommissionRateChange": {
+        "properties": {
+          "by": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "from": {
+            "type": "number"
+          },
+          "id": {
+            "type": "string"
+          },
+          "scheduled": {
+            "type": "boolean"
+          },
+          "to": {
+            "type": "number"
+          },
+          "validFrom": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CreatePaymentInput": {
+        "properties": {
+          "amount": {
+            "minLength": 1,
+            "pattern": "-?\\d+(\\.\\d{1,2})?",
+            "type": "string"
+          },
+          "method": {
+            "minLength": 1,
+            "pattern": "card|p24|transfer",
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "method"
+        ],
+        "type": "object"
+      },
+      "InvoiceParty": {
+        "properties": {
+          "iban": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ManualRefund": {
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "basisKind": {
+            "type": "string"
+          },
+          "buyerName": {
+            "type": "string"
+          },
+          "cardLast4": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "refundedAt": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OrderPayment": {
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "cardLast4": {
+            "type": "string"
+          },
+          "checkoutUrl": {
+            "type": "string"
+          },
+          "completedAt": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "failureCode": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "invoiceNumber": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "partial": {
+            "type": "boolean"
+          },
+          "payerEmail": {
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PlatformFinanceMonth": {
+        "properties": {
+          "commission": {
+            "type": "number"
+          },
+          "logisticsMargin": {
+            "type": "number"
+          },
+          "month": {
+            "type": "string"
+          },
+          "other": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "PlatformFinanceSummary": {
+        "properties": {
+          "asOf": {
+            "type": "string"
+          },
+          "commissionInvoices": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "commissionInvoicesToIssue": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "gmv": {
+            "type": "string"
+          },
+          "gmvDeltaPct": {
+            "type": "number"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformFinanceMonth"
+            },
+            "type": "array"
+          },
+          "period": {
+            "type": "string"
+          },
+          "revenue": {
+            "type": "string"
+          },
+          "revenueDeltaPct": {
+            "type": "number"
+          },
+          "shortcuts": {
+            "$ref": "#/components/schemas/Shortcuts"
+          },
+          "takeRate": {
+            "type": "number"
+          },
+          "takeRateDeltaPp": {
+            "type": "number"
+          },
+          "takeRateTarget": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "RegisterTransferInput": {
+        "properties": {
+          "amount": {
+            "minLength": 1,
+            "pattern": "-?\\d+(\\.\\d{1,2})?",
+            "type": "string"
+          },
+          "bookedAt": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "invoiceId": {
+            "type": "string"
+          },
+          "reference": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "bookedAt",
+          "reference"
+        ],
+        "type": "object"
+      },
+      "SellerFinance": {
+        "properties": {
+          "commissionMonth": {
+            "type": "string"
+          },
+          "inflowDeltaPct": {
+            "type": "number"
+          },
+          "inflowMonth": {
+            "type": "string"
+          },
+          "invoices": {
+            "items": {
+              "$ref": "#/components/schemas/SellerInvoice"
+            },
+            "type": "array"
+          },
+          "nextPayout": {
+            "$ref": "#/components/schemas/SellerPayout"
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/SellerPayment"
+            },
+            "type": "array"
+          },
+          "payouts": {
+            "items": {
+              "$ref": "#/components/schemas/SellerPayout"
+            },
+            "type": "array"
+          },
+          "receivables": {
+            "type": "string"
+          },
+          "receivablesCount": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SellerInvoice": {
+        "properties": {
+          "balance": {
+            "type": "string"
+          },
+          "buyer": {
+            "type": "string"
+          },
+          "commission": {
+            "type": "string"
+          },
+          "gross": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "issuedAt": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "paid": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SellerPayment": {
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "bookedAt": {
+            "type": "string"
+          },
+          "buyer": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "invoiceNumber": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SellerPayout": {
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "invoices": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SetCommissionRateInput": {
+        "properties": {
+          "categoryId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "rate": {
+            "type": "number"
+          },
+          "validFrom": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "categoryId",
+          "rate",
+          "validFrom"
+        ],
+        "type": "object"
+      },
+      "Shortcuts": {
+        "properties": {
+          "accruals": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "accrualsPending": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "lastRateChange": {
+            "type": "string"
+          },
+          "rateCategories": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "refundsToDo": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "unassignedTransfers": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SimulatePaymentInput": {
+        "properties": {
+          "cardLast4": {
+            "pattern": "\\d{4}",
+            "type": "string"
+          },
+          "outcome": {
+            "minLength": 1,
+            "pattern": "success|failed|cancelled",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "OpenAPI definition",
+    "version": "v0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/billing/invoices": {
+      "get": {
+        "operationId": "list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BuyerInvoice"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "invoice-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/invoices/{invoiceId}": {
+      "get": {
+        "operationId": "get_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invoiceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerInvoice"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "invoice-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/invoices/{invoiceId}/payments": {
+      "post": {
+        "operationId": "registerTransfer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invoiceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTransferInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerPayment"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "invoice-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/invoices/{invoiceId}/pdf": {
+      "get": {
+        "operationId": "pdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invoiceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "byte",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "invoice-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/seller/finance": {
+      "get": {
+        "operationId": "sellerFinance",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerFinance"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "invoice-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/webhooks/stripe": {
+      "post": {
+        "operationId": "handle",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Stripe-Signature",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "stripe-webhook-controller"
+        ]
+      }
+    },
+    "/api/v1/companies/me/credit-profile": {
+      "get": {
+        "operationId": "mine",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerCreditProfile"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "credit-profile-controller"
+        ]
+      }
+    },
+    "/api/v1/orders/{orderId}/payments": {
+      "post": {
+        "operationId": "create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePaymentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPayment"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "payment-controller"
+        ]
+      }
+    },
+    "/api/v1/payments/{paymentId}": {
+      "get": {
+        "operationId": "get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paymentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPayment"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "payment-controller"
+        ]
+      }
+    },
+    "/api/v1/payments/{paymentId}/simulate": {
+      "post": {
+        "operationId": "simulate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paymentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulatePaymentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPayment"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "payment-controller"
+        ]
+      }
+    },
+    "/api/v1/platform/finance/commissions": {
+      "get": {
+        "operationId": "commissions",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CommissionAccrual"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "platform-finance-controller"
+        ]
+      }
+    },
+    "/api/v1/platform/finance/rates": {
+      "get": {
+        "operationId": "rates",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CommissionRate"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "platform-finance-controller"
+        ]
+      },
+      "post": {
+        "operationId": "setRate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCommissionRateInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionRate"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "platform-finance-controller"
+        ]
+      }
+    },
+    "/api/v1/platform/finance/rates/history": {
+      "get": {
+        "operationId": "rateHistory",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CommissionRateChange"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "platform-finance-controller"
+        ]
+      }
+    },
+    "/api/v1/platform/finance/refunds": {
+      "get": {
+        "operationId": "refunds",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ManualRefund"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "platform-finance-controller"
+        ]
+      }
+    },
+    "/api/v1/platform/finance/refunds/{refundId}/execute": {
+      "post": {
+        "operationId": "execute",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "refundId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualRefund"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "platform-finance-controller"
+        ]
+      }
+    },
+    "/api/v1/platform/finance/summary": {
+      "get": {
+        "operationId": "summary",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformFinanceSummary"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "platform-finance-controller"
+        ]
+      }
+    },
+    "/api/v1/platform/finance/transfers": {
+      "get": {
+        "operationId": "transfers",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BankTransfer"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "platform-finance-controller"
+        ]
+      }
+    },
+    "/api/v1/platform/finance/transfers/stats": {
+      "get": {
+        "operationId": "transferStats",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankTransferStats"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "platform-finance-controller"
+        ]
+      }
+    },
+    "/api/v1/platform/finance/transfers/{transferId}/assign": {
+      "post": {
+        "operationId": "assign",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "transferId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignTransferInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankTransfer"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "platform-finance-controller"
+        ]
+      }
+    }
+  },
+  "servers": [
+    {
+      "description": "Generated server url",
+      "url": "http://localhost:8085"
+    }
+  ]
+}

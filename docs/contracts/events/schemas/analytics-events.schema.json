@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlify-scm.example/contracts/events/schemas/analytics-events.schema.json",
+  "title": "Topic analytics-events",
+  "description": "Kafka topic `analytics-events`; producer `analytics-service`; value = EventEnvelope JSON, key = aggregateId.",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    },
+    {
+      "properties": {
+        "eventType": {
+          "enum": [
+            "CompanyRiskScored",
+            "SellerReliabilityScored"
+          ]
+        },
+        "producer": {
+          "const": "analytics-service"
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "CompanyRiskScored"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Company"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/CompanyRiskScored"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "SellerReliabilityScored"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Company"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/SellerReliabilityScored"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "CompanyRiskScored": {
+      "type": "object",
+      "properties": {
+        "companyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "score": {
+          "type": "number"
+        },
+        "tier": {
+          "type": "string"
+        },
+        "previousTier": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "factors": {
+          "type": "object",
+          "properties": {
+            "kyb": {
+              "type": "number"
+            },
+            "age": {
+              "type": "number"
+            },
+            "pay": {
+              "type": "number"
+            },
+            "exposure": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "kyb",
+            "age",
+            "pay",
+            "exposure"
+          ]
+        }
+      },
+      "required": [
+        "companyId",
+        "score",
+        "tier",
+        "factors"
+      ],
+      "description": "Producer: RiskScoreService.publishChanges"
+    },
+    "SellerReliabilityScored": {
+      "type": "object",
+      "properties": {
+        "companyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "score": {
+          "type": "number"
+        },
+        "previousScore": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "lowReliability": {
+          "type": "boolean"
+        },
+        "excludedFromRanking": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "companyId",
+        "score",
+        "lowReliability",
+        "excludedFromRanking"
+      ],
+      "description": "Producer: RiskScoreService.publishChanges"
+    }
+  },
+  "examples": [
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "CompanyRiskScored",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "analytics-service",
+      "aggregateType": "Company",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "companyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "score": 23,
+        "tier": "tier",
+        "previousTier": "previousTier",
+        "factors": {
+          "kyb": 23,
+          "age": 23,
+          "pay": 23,
+          "exposure": 23
+        }
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "SellerReliabilityScored",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "analytics-service",
+      "aggregateType": "Company",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "companyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "score": 23,
+        "previousScore": 23,
+        "lowReliability": true,
+        "excludedFromRanking": true
+      }
+    }
+  ]
+}

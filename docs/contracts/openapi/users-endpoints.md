@@ -1,0 +1,111 @@
+# `users` — endpoint inventory (no springdoc)
+
+> Generated from `backend/users/src/main/java` by `python3 docs/contracts/scripts/users_endpoints.py`; do not edit by hand. `users` has no `springdoc-openapi` dependency (its SecurityConfig permits `/v3/api-docs/**`, but the endpoint answers 404), so this file replaces a frozen OpenAPI spec. See `README.md`.
+
+**46 operations** in 6 controllers. Base URL through the gateway: `http://localhost:8090` (direct: `:8081`). Errors: ProblemDetail, codes in `../error-codes.md` §1 and §3. `Idempotency-Key` is optional on POST/PUT/PATCH (commons `IdempotencyKeyFilter`).
+
+Auth column: Spring Security SpEL from `@PreAuthorize` (method, else class); without it the rule comes from `SecurityConfig` (`permitAll` list, otherwise `/api/**` authenticated). Roles are Keycloak realm roles; `principal.hasCapability('X')` checks the company capability claim.
+
+| Method | Path | Auth | Request | Response | Handler |
+|---|---|---|---|---|---|
+| GET | `/api/v1/admin/companies` | `hasAnyRole('PLATFORM_ADMIN','PLATFORM_MODERATOR','VERIFICATION_OFFICER','FINANCE_OFFICER')` | — | `List<PlatformCompany>` | `PlatformAdminController.companies` |
+| GET | `/api/v1/admin/companies/stats` | `hasAnyRole('PLATFORM_ADMIN','PLATFORM_MODERATOR','VERIFICATION_OFFICER','FINANCE_OFFICER')` | — | `CompaniesStats` | `PlatformAdminController.stats` |
+| GET | `/api/v1/admin/companies/{companyId}` | `hasAnyRole('PLATFORM_ADMIN','PLATFORM_MODERATOR','VERIFICATION_OFFICER','FINANCE_OFFICER')` | path: companyId: UUID | `PlatformCompany` | `PlatformAdminController.company` |
+| POST | `/api/v1/admin/companies/{companyId}/block` | `hasRole('PLATFORM_MODERATOR')` | path: companyId: UUID; body: `BlockCompanyRequest` | `PlatformCompany` | `PlatformAdminController.block` |
+| POST | `/api/v1/admin/companies/{companyId}/unblock` | `hasRole('PLATFORM_MODERATOR')` | path: companyId: UUID; body: `UnblockCompanyRequest` | `PlatformCompany` | `PlatformAdminController.unblock` |
+| GET | `/api/v1/audit/entries` | `hasAnyRole('PLATFORM_ADMIN','PLATFORM_MODERATOR')` | — | `List<AuditEntry>` | `PlatformAdminController.auditEntries` |
+| POST | `/api/v1/auth/exchange-code` | `public (permitAll)` | header: User-Agent; body: `ExchangeCodeRequest` | `TokenResponse` | `AuthController.exchangeCode` |
+| GET | `/api/v1/auth/invitations/{token}` | `public (permitAll)` | path: token: String | `InvitationInfo` | `AuthController.invitation` |
+| POST | `/api/v1/auth/invitations/{token}/password` | `public (permitAll)` | path: token: String; body: `SetPasswordRequest` | `Map<String, Boolean>` | `AuthController.setPassword` |
+| POST | `/api/v1/auth/login` | `public (permitAll)` | header: User-Agent; body: `LoginRequest` | `TokenResponse` | `AuthController.login` |
+| GET | `/api/v1/auth/logout` | `public (permitAll)` | — | `ResponseEntity<Void>` | `AuthController.logout` |
+| POST | `/api/v1/auth/logout` | `public (permitAll)` | — | `ResponseEntity<Void>` | `AuthController.logout` |
+| GET | `/api/v1/auth/me` | `isAuthenticated()` | — | `AuthUser` | `AuthController.me` |
+| POST | `/api/v1/auth/refresh` | `public (permitAll)` | body: `RefreshRequest` | `TokenResponse` | `AuthController.refresh` |
+| GET | `/api/v1/auth/sessions` | `isAuthenticated()` | — | `List<UserSessionDto>` | `AuthController.sessions` |
+| GET | `/api/v1/companies/me` | `isAuthenticated()` | — | `CompanyStatus` | `CompanyMeController.status` |
+| PUT | `/api/v1/companies/me/bank-account` | `hasRole('COMPANY_ADMIN')` | body: `ChangeBankAccount` | `CompanyProfile` | `CompanyMeController.bankAccount` |
+| GET | `/api/v1/companies/me/locations` | `isAuthenticated()` | — | `List<CompanyAddress>` | `CompanyMeController.locations` |
+| POST | `/api/v1/companies/me/locations` | `hasRole('COMPANY_ADMIN')` | body: `SaveAddress` | `CompanyAddress` | `CompanyMeController.createLocation` |
+| POST | `/api/v1/companies/me/locations/{addressId}/default` | `hasRole('COMPANY_ADMIN')` | path: addressId: UUID | `CompanyAddress` | `CompanyMeController.defaultLocation` |
+| PUT | `/api/v1/companies/me/locations/{id}` | `hasRole('COMPANY_ADMIN')` | path: id: UUID; body: `SaveAddress` | `CompanyAddress` | `CompanyMeController.updateLocation` |
+| GET | `/api/v1/companies/me/profile` | `isAuthenticated()` | — | `CompanyProfile` | `CompanyMeController.profile` |
+| PUT | `/api/v1/companies/me/profile` | `hasRole('COMPANY_ADMIN')` | body: `UpdateCompanyProfile` | `CompanyProfile` | `CompanyMeController.updateProfile` |
+| GET | `/api/v1/companies/me/users` | `hasRole('COMPANY_ADMIN')` | — | `List<Employee>` | `CompanyMeController.employees` |
+| POST | `/api/v1/companies/me/users/invitations` | `hasRole('COMPANY_ADMIN')` | body: `InviteEmployee` | `Employee` | `CompanyMeController.invite` |
+| POST | `/api/v1/companies/me/users/{employeeId}/activate` | `hasRole('COMPANY_ADMIN')` | path: employeeId: UUID | `Employee` | `CompanyMeController.activate` |
+| POST | `/api/v1/companies/me/users/{employeeId}/deactivate` | `hasRole('COMPANY_ADMIN')` | path: employeeId: UUID | `Employee` | `CompanyMeController.deactivate` |
+| PUT | `/api/v1/companies/me/users/{employeeId}/roles` | `hasRole('COMPANY_ADMIN')` | path: employeeId: UUID; body: `UpdateRoles` | `Employee` | `CompanyMeController.roles` |
+| GET | `/api/v1/companies/me/verification` | `hasRole('COMPANY_ADMIN')` | — | `CompanyVerification` | `CompanyMeController.verification` |
+| POST | `/api/v1/companies/me/verification/documents` | `hasRole('COMPANY_ADMIN')` | body: `UploadDocumentRequest` | `CompanyVerification` | `CompanyMeController.uploadDocument` |
+| POST | `/api/v1/companies/me/verification/submit` | `hasRole('COMPANY_ADMIN')` | — | `CompanyVerification` | `CompanyMeController.submit` |
+| POST | `/api/v1/companies/register` | `public (permitAll)` | body: `RegisterCompanyRequest` | `RegisterCompanyResult` (CREATED) | `PublicCompanyController.register` |
+| GET | `/api/v1/companies/validate-tax-id` | `public (permitAll)` | query: nip: String | `TaxIdLookup` | `PublicCompanyController.validateTaxId` |
+| GET | `/api/v1/companies/{companyId}/billing-profile` | `hasAnyRole('SYSTEM_INTERNAL','PLATFORM_ADMIN','FINANCE_OFFICER','VERIFICATION_OFFICER','PLATFORM_MODERATOR') or (isAuthenticated() and principal.companyId() == #companyId)` | path: companyId: UUID | `BillingProfile` | `InternalCompanyController.billingProfile` |
+| GET | `/api/v1/companies/{companyId}/locations` | `hasAnyRole('SYSTEM_INTERNAL','PLATFORM_ADMIN','FINANCE_OFFICER','VERIFICATION_OFFICER','PLATFORM_MODERATOR') or (isAuthenticated() and principal.companyId() == #companyId)` | path: companyId: UUID | `List<CompanyAddress>` | `InternalCompanyController.locations` |
+| GET | `/api/v1/platform/settings` | `isAuthenticated() and principal.hasCapability('PLATFORM')` | — | `PlatformSettings` | `PlatformAdminController.settings` |
+| GET | `/api/v1/platform/staff` | `hasRole('PLATFORM_ADMIN')` | — | `List<StaffMember>` | `PlatformAdminController.staff` |
+| POST | `/api/v1/platform/staff/invitations` | `hasRole('PLATFORM_ADMIN')` | body: `InviteStaffRequest` | `StaffMember` | `PlatformAdminController.inviteStaff` |
+| PUT | `/api/v1/platform/staff/{staffId}/roles` | `hasRole('PLATFORM_ADMIN')` | path: staffId: UUID; body: `UpdateStaffRolesRequest` | `StaffMember` | `PlatformAdminController.staffRoles` |
+| POST | `/api/v1/users/me/export` | `isAuthenticated()` | — | `Map<String, Boolean>` | `PublicCompanyController.requestExport` |
+| GET | `/api/v1/verification/cases` | `hasAnyRole('VERIFICATION_OFFICER','PLATFORM_ADMIN','PLATFORM_MODERATOR')` | — | `List<KybCase>` | `VerificationCasesController.list` |
+| GET | `/api/v1/verification/cases/stats` | `hasAnyRole('VERIFICATION_OFFICER','PLATFORM_ADMIN','PLATFORM_MODERATOR')` | — | `KybQueueStats` | `VerificationCasesController.stats` |
+| GET | `/api/v1/verification/cases/{caseId}` | `hasAnyRole('VERIFICATION_OFFICER','PLATFORM_ADMIN','PLATFORM_MODERATOR')` | path: caseId: UUID | `KybCase` | `VerificationCasesController.get` |
+| PATCH | `/api/v1/verification/cases/{caseId}/decision` | `hasRole('VERIFICATION_OFFICER')` | path: caseId: UUID; body: `DecisionRequest` | `KybCase` | `VerificationCasesController.decide` |
+| POST | `/api/v1/verification/cases/{caseId}/info-request` | `hasRole('VERIFICATION_OFFICER')` | path: caseId: UUID; body: `InfoRequestBody` | `KybCase` | `VerificationCasesController.infoRequest` |
+| POST | `/api/v1/verification/cases/{caseId}/recheck` | `hasRole('VERIFICATION_OFFICER')` | path: caseId: UUID | `KybCase` | `VerificationCasesController.recheck` |
+
+## Request body types
+
+Record components as declared (Bean Validation annotations omitted; see source for constraints).
+
+| Type | Fields |
+|---|---|
+| `BlockCompanyRequest` | `reason: String`, `note: String` |
+| `ChangeBankAccount` | `iban: String`, `bankName: String` |
+| `DecisionRequest` | `decision: String`, `capabilities: Set<String>`, `tier: String`, `reverifyAt: LocalDate`, `comment: String`, `reason: String` |
+| `ExchangeCodeRequest` | `code: String`, `redirectUri: String`, `codeVerifier: String` |
+| `InfoRequestBody` | `documents: Set<String>`, `message: String`, `dueInDays: Integer` |
+| `InviteEmployee` | `email: String`, `name: String`, `roles: Set<String>`, `warehouseId: String` |
+| `InviteStaffRequest` | `email: String`, `name: String`, `roles: Set<String>` |
+| `LoginRequest` | `email: String`, `password: String` |
+| `RefreshRequest` | `refreshToken: String` |
+| `RegisterCompanyRequest` | `name: String`, `taxId: String`, `email: String`, `address: Address`, `admin: Admin`, `capabilities: Set<String>` |
+| `SaveAddress` | `id: String`, `name: String`, `street: String`, `postalCode: String`, `city: String`, `contact: String`, `window: String`, `liftRequired: boolean`, `geo: Geo` |
+| `SetPasswordRequest` | `password: String` |
+| `UnblockCompanyRequest` | `note: String` |
+| `UpdateCompanyProfile` | `name: String`, `regon: String`, `krs: String`, `legalForm: String`, `address: String`, `invoiceEmail: String`, `paymentTermDays: Integer`, `ksef: boolean` |
+| `UpdateRoles` | `roles: Set<String>` |
+| `UpdateStaffRolesRequest` | `roles: Set<String>` |
+| `UploadDocumentRequest` | `type: String`, `fileName: String`, `sizeBytes: Long` |
+
+## Response types
+
+| Type | Fields |
+|---|---|
+| `PlatformCompany` | `id: UUID`, `name: String`, `nip: String`, `krs: String`, `regon: String`, `city: String`, `capabilities: List<String>`, `kybStatus: String`, `kybRisk: String`, `kybCheckedAt: Instant`, `reverifyAt: LocalDate`, `buyerTier: String`, `buyerScore: Integer`, `sellerScore: Integer`, `orders90d: int`, `ordersInReview: int`, `disputesTotal: int`, `disputesOpen: int`, `staff: List<CompanyStaffMember>`, `kybHistory: List<CompanyKybEvent>`, `kybCaseId: UUID`, `block: CompanyBlock` |
+| `CompaniesStats` | `total: long`, `sellers: long`, `reverificationDue30d: long`, `blocked: long`, `active: long` |
+| `AuditEntry` | (class, see source) |
+| `TokenResponse` | `accessToken: String`, `refreshToken: String`, `expiresIn: long`, `tokenType: String`, `user: AuthUser` |
+| `InvitationInfo` | `token: String`, `name: String`, `email: String`, `invitedBy: String`, `companyName: String`, `expired: boolean` |
+| `AuthUser` | `id: UUID`, `email: String`, `firstName: String`, `lastName: String`, `companyId: UUID`, `companyName: String`, `roles: List<String>`, `companyCapabilities: List<String>`, `securityScopes: List<String>` |
+| `UserSessionDto` | `id: String`, `device: String`, `detail: String`, `kind: String`, `current: boolean` |
+| `CompanyStatus` | `companyId: UUID`, `name: String`, `status: String`, `reverificationDueAt: Instant` |
+| `CompanyProfile` | `id: UUID`, `name: String`, `nip: String`, `regon: String`, `krs: String`, `legalForm: String`, `address: String`, `invoiceEmail: String`, `paymentTermDays: int`, `ksef: boolean`, `capabilities: List<String>`, `bank: BankAccount` |
+| `CompanyAddress` | `id: UUID`, `name: String`, `street: String`, `postalCode: String`, `city: String`, `contact: String`, `window: String`, `kind: String`, `liftRequired: boolean`, `geo: Geo`, `address: String`, `hasGeo: boolean` |
+| `Employee` | `id: UUID`, `name: String`, `email: String`, `roles: List<String>`, `status: String`, `form: String`, `inviteExpiresInHours: Long`, `warehouseId: String`, `activeSessions: int`, `openCarts: int` |
+| `CompanyVerification` | `status: String`, `submittedAt: Instant`, `validUntil: LocalDate`, `reverificationDueAt: Instant`, `rejectionReason: String`, `infoRequest: CompanyInfoRequest`, `registries: List<CompanyRegistryResult>`, `documents: List<CompanyDocumentDto>` |
+| `RegisterCompanyResult` | `companyId: UUID`, `email: String` |
+| `TaxIdLookup` | `nip: String`, `name: String`, `address: String`, `krs: String`, `vatActive: boolean` |
+| `BillingProfile` | `companyId: UUID`, `name: String`, `nip: String`, `address: Address`, `iban: String`, `bankName: String`, `email: String`, `kybRisk: String`, `verified: boolean`, `status: String`, `verifiedAt: Instant`, `blocked: boolean` |
+| `PlatformSettings` | `tariff: Tariff`, `risk: Risk`, `commissions: Commissions`, `operations: Operations` |
+| `StaffMember` | `id: UUID`, `name: String`, `email: String`, `roles: List<String>`, `status: String`, `gender: String` |
+| `KybCase` | `id: UUID`, `companyId: UUID`, `companyName: String`, `shortName: String`, `nip: String`, `requestedCapabilities: Set<String>`, `type: String`, `status: String`, `submittedAt: Instant`, `slaDueAt: Instant`, `iban: String`, `ibanWhitelisted: boolean`, `representatives: List<String>`, `registries: List<KybRegistryCheck>`, `documents: List<KybDocument>`, `riskFactors: List<KybRiskFactor>`, `blockingFlag: BlockingFlag`, `decision: KybDecision`, `rejection: KybRejection`, `infoRequest: KybInfoRequest` |
+| `KybQueueStats` | `pending: long`, `pendingUrgent: long`, `verified7d: long`, `verifiedDeltaPct: double`, `rejected7d: long`, `rejectedDelta: long`, `medianMinutes: long`, `medianDeltaPct: double` |
+
+## Handler notes (first Javadoc sentence)
+
+- `GET /api/v1/auth/logout` — The frontend calls logout with GET (fire-and-forget); POST is kept for API clients.
+- `POST /api/v1/auth/logout` — The frontend calls logout with GET (fire-and-forget); POST is kept for API clients.
+- `GET /api/v1/companies/{companyId}/locations` — Delivery locations of a company by id, for service-to-service callers that act for a company other than their own token's tenant (orders ERP import, RFQ award outside the buyer request).
+- `POST /api/v1/users/me/export` — Records the GDPR export request (art. 15/20 RODO); the export itself is mailed by an async job (deferred).

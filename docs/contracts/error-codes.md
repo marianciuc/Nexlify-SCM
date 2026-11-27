@@ -1,0 +1,401 @@
+# Error codes (ProblemDetail `code`) — catalogue
+
+> Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
+
+**Totals:** 261 distinct codes, 484 throw sites, 11 generic (platform-commons) codes, 21 field-level `errors[].code` values.
+
+## 0. Response shape and precedence
+
+Every error body is RFC 9457 `application/problem+json` built by `ProblemDetails.of`: `{type, title, status, detail, instance, code, errors[{field, code, message}], correlationId}`. `correlationId` = `X-Correlation-Id` of the request. The frontend branches on `code` only.
+
+| Order | Component (platform-commons unless noted) | Handles |
+|---|---|---|
+| HIGHEST | `ProblemDetailAdvice` | `DomainException` and subclasses → `status`/`code`/`detail`/`errors` of the exception; Bean Validation → 400 `VALIDATION_FAILED`; every other Spring MVC error gets `code = ErrorCodes.forStatus(status)` |
+| HIGHEST+1 | `SecurityProblemAdvice`, `ConstraintViolationProblemAdvice` | `AccessDeniedException`/`AuthenticationException` → 401 `AUTH_REQUIRED` / 403 `FORBIDDEN_ROLE`; `ConstraintViolationException` → 400 `VALIDATION_FAILED` |
+| default | service advices: logistic `LogisticsProblemAdvice`, orders `CheckoutController.quoteChanged` | 422 `CONSTRAINT_VIOLATION` (+`violation`), 409 `DELIVERY_QUOTE_CHANGED` (+`changes[]`) |
+| LOWEST | `FallbackProblemAdvice` | anything else → 500 `INTERNAL_ERROR` |
+| filter | `ProblemAuthenticationEntryPoint`, `IdempotencyKeyFilter` (via `ProblemResponses.write`) | 401 `UNAUTHENTICATED`; idempotency codes — written before the DispatcherServlet |
+| gateway | `OpaqueTokenGlobalFilter`, `FallbackController` (Gateway) | `AUTH_*` before routing; 503 `SERVICE_UNAVAILABLE` circuit-breaker fallback |
+
+Exception → status: `ValidationException` 422, `ConflictException` 409, `NotFoundException` 404, `ForbiddenException` 403, `DomainException(code, status, …)` explicit. Status-derived code for a ProblemDetail without one: `ErrorCodes.forStatus` — 400/401/403/404/429/500/503 as below, any other status → `HTTP_<status>` (e.g. `HTTP_405`, `HTTP_415`, `HTTP_406`).
+
+## 1. Generic codes (platform-commons `ErrorCodes`)
+
+| Code | HTTP | Emitted by | Meaning / when |
+|---|---|---|---|
+| `VALIDATION_FAILED` | 400 | ProblemDetailAdvice.handleMethodArgumentNotValid / handleHandlerMethodValidationException, ConstraintViolationProblemAdvice, IdempotencyKeyFilter, ErrorCodes.forStatus(400) | Bean Validation failed on the request body or parameters (`errors[]` lists `field`, constraint `code`, `message`); also an over-long `Idempotency-Key`, and any other Spring MVC 400 (unreadable JSON, type mismatch, missing parameter) via `handleExceptionInternal` → `ProblemDetails.enrich`. Some services also throw it as a 422 business validation (see the service tables). |
+| `UNAUTHENTICATED` | 401 | ProblemAuthenticationEntryPoint (resource server, ADR-005); notification SecurityConfig | Bearer JWT missing, malformed, expired, wrongly signed or from another issuer. Sends `WWW-Authenticate: Bearer`. |
+| `AUTH_REQUIRED` | 401 | SecurityProblemAdvice, TenantContext.require / requireCompanyId, ErrorCodes.forStatus(401) | `@PreAuthorize` denied an anonymous caller, an `AuthenticationException` reached a controller, or the request has no identity / no `company_id` claim where a tenant is required. |
+| `FORBIDDEN_ROLE` | 403 | SecurityProblemAdvice.handleAccessDenied, ErrorCodes.forStatus(403) | Authenticated caller lacks the role required by `@PreAuthorize` (or a Spring 403 without a code). |
+| `FORBIDDEN_CAPABILITY` | 403 | TenantGuard.requireCapability (and services, see tables) | The caller's company lacks a capability (`BUY`, `SELL`, `CARRY`, `PLATFORM`). |
+| `NOT_FOUND` | 404 | NotFoundException(detail), TenantGuard.require*, ErrorCodes.forStatus(404) | Resource absent **or owned by another tenant** (IDOR → 404, never 403); also no handler for the path. |
+| `IDEMPOTENCY_IN_PROGRESS` | 409 | IdempotencyKeyFilter.answerExisting | A request with the same `Idempotency-Key` is still being processed. |
+| `IDEMPOTENCY_KEY_REUSED` | 422 | IdempotencyKeyFilter.answerExisting | `Idempotency-Key` reused with a different request body (SHA-256 mismatch). Completed responses are replayed with `Idempotency-Replayed: true`. |
+| `RATE_LIMITED` | 429 | ErrorCodes.forStatus(429) only | Any 429 ProblemDetail without its own code. No service throws it directly; the gateway defines only a `KeyResolver` (RateLimiterConfig) and no `RequestRateLimiter` route filter is configured, so nothing currently returns 429. |
+| `INTERNAL_ERROR` | 500 | FallbackProblemAdvice, ErrorCodes.forStatus(500) | Unhandled exception (incl. `IllegalStateException`/`IllegalArgumentException` thrown in request paths). Message is not leaked: `detail = "Unexpected error"`. |
+| `DEPENDENCY_UNAVAILABLE` | 503 | ErrorCodes.forStatus(503) only | Any 503 ProblemDetail without its own code; no service throws it directly. |
+
+## 2. Gateway (5 codes)
+
+| Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
+|---|---|---|---|
+| `AUTH_SESSION_EXPIRED` | 401 | `OpaqueTokenGlobalFilter.filter` — ProblemDetail | “Session expired or invalid token” |
+| `AUTH_TOKEN_INVALID` | 401 | `OpaqueTokenGlobalFilter.filter` — ProblemDetail | “Opaque access token expected” |
+| `AUTH_TOKEN_MISSING` | 401 | `OpaqueTokenGlobalFilter.filter` — ProblemDetail | “Opaque Bearer token required” |
+| `AUTH_UNAVAILABLE` | 503 | `OpaqueTokenGlobalFilter.filter` — ProblemDetail | “Authentication store unavailable” |
+| `SERVICE_UNAVAILABLE` | 503 | `FallbackController.createFallbackResponse` — Map body (not ProblemDetail) | — |
+
+## 3. users (45 codes)
+
+| Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
+|---|---|---|---|
+| `ACCOUNT_DEACTIVATED` | 403 | `AuthService.ensureActive` — DomainException | “The account is deactivated” |
+| `AUTH_CODE_INVALID` | 401 | `KeycloakClient.exchangeCode` — DomainException | “Authorization code was rejected”; “Token carries no e-mail” |
+| `AUTH_IDENTITY_SYNC_FAILED` | 503 | `AuthService.identityOutOfSync` — DomainException | “The identity provider is out of sync, please try again shortly” |
+| `AUTH_INVALID_CREDENTIALS` | 401 | `AuthService.invalidCredentials`, `KeycloakClient.passwordGrant` — DomainException | “Invalid e-mail or password” |
+| `AUTH_PASSWORD_LOGIN_DISABLED` | 404 | `AuthService.login` — DomainException | “Password login is disabled, use single sign-on” |
+| `AUTH_REFRESH_INVALID` | 401 | `AuthService.refreshInvalid`, `KeycloakClient.refresh` — DomainException | “Refresh token is invalid or expired” |
+| `AUTH_USER_NOT_PROVISIONED` | 401 | `AuthService.exchangeCode` — DomainException | “No Nexlify account for this Keycloak user” |
+| `BLOCK_REASON_INVALID` | 422 | `AdminCompanyService.block` — ValidationException | “Unknown block reason {reason}” |
+| `CAPABILITY_INVALID` | 422 | `CompanyService.register` — ValidationException | “Only BUY and SELL can be requested” |
+| `COMPANY_ALREADY_BLOCKED` | 409 | `AdminCompanyService.block` — ConflictException | “The company is already blocked” |
+| `COMPANY_ALREADY_VERIFIED` | 409 | `KybService.submit` — ConflictException | “The company is already verified” |
+| `COMPANY_BLOCKED` | 403 | `KybService.submit` — ForbiddenException | “A blocked company cannot submit a verification” |
+| `COMPANY_NOT_BLOCKABLE` | 422 | `AdminCompanyService.block` — ValidationException | “The platform operator cannot be blocked” |
+| `COMPANY_NOT_BLOCKED` | 409 | `AdminCompanyService.unblock` — ConflictException | “The company is not blocked” |
+| `COMPANY_NOT_FOUND` | 404 | `AdminCompanyService.company`, `CompanyService.company`, `EmployeeService.company`, `InternalCompanyController.billingProfile`, `InternalCompanyController.locations`, `KybService.company` — NotFoundException | “Company not found” |
+| `DOCUMENT_TYPE_NOT_ALLOWED` | 415, 422 | `KybService.requestInfo`, `KybService.uploadDocument` — DomainException, ValidationException | “Document type {req.type()} is not accepted”; “Only PDF, JPG and PNG files are accepted”; “Unknown document type” |
+| `EMAIL_TAKEN` | 409 | `CompanyService.register`, `EmployeeService.createInvited` — DomainException | “E-mail is already registered” |
+| `IBAN_INVALID` | 422 | `CompanyService.changeBankAccount` — ValidationException | “IBAN is invalid” |
+| `IBAN_NOT_WHITELISTED_FOR_SELL` | 422 | `KybService.decide` — ValidationException | “SELL requires a bank account on the VAT white list” |
+| `IDENTITY_PROVIDER_UNAVAILABLE` | 503 | `KeycloakSync.activate` — DomainException | “The identity provider is unavailable, please try again” |
+| `INVITATION_EXPIRED` | 410 | `EmployeeService.acceptInvitation` — DomainException | “The invitation has expired” |
+| `INVITATION_NOT_FOUND` | 404 | `EmployeeService.acceptInvitation`, `EmployeeService.invitation` — NotFoundException | “Invitation not found” |
+| `KYB_BLOCKING_FLAG` | 422 | `KybService.decide` — ValidationException | “Blocking flag {v.getBlockingFlagCode()} must be resolved before approval” |
+| `KYB_CAPABILITIES_INVALID` | 422 | `KybService.decide` — ValidationException | “capabilities must be a non-empty subset of BUY, SELL” |
+| `KYB_CASE_CLOSED` | 409 | `KybService.requireOpen` — ConflictException | “The case is already decided” |
+| `KYB_CASE_NOT_FOUND` | 404 | `KybService.kybCase` — NotFoundException | “Verification case not found” |
+| `KYB_CHECKS_RUNNING` | 409 | `KybService.decide` — ConflictException | “Registry checks are still running” |
+| `KYB_COMMENT_REQUIRED` | 422 | `KybService.decide` — ValidationException | “Approving a HIGH tier case requires a comment” |
+| `KYB_DECISION_INVALID` | 422 | `KybService.decide` — ValidationException | “decision must be APPROVE or REJECT” |
+| `KYB_REJECT_REASON_INVALID` | 422 | `KybService.decide` — ValidationException | “Unknown rejection reason {req.reason()}” |
+| `KYB_TIER_INVALID` | 422 | `KybService.parseTier` — ValidationException | “tier must be LOW, MEDIUM or HIGH” |
+| `LAST_COMPANY_ADMIN` | 422 | `EmployeeService.requireAnotherActiveAdmin` — ValidationException | “The company must keep at least one active administrator” |
+| `LOCATION_NOT_FOUND` | 404 | `LocationService.owned` — NotFoundException | “Address not found” |
+| `NIP_INVALID` | 422 | `CompanyService.requireValidNip` — ValidationException | “NIP checksum is invalid” |
+| `NOT_FOUND` | 404 | `AuthService.me` — NotFoundException | “User not found” |
+| `POSTAL_CODE_INVALID` | 422 | `LocationService.validate` — ValidationException | “Postal code must be NN-NNN” |
+| `REGISTRY_UNAVAILABLE` | 503 | `CompanyService.lookupTaxId` — DomainException | “Registries are temporarily unavailable, please try again” |
+| `ROLE_NOT_ALLOWED_FOR_COMPANY` | 422 | `EmployeeService.companyRoles`, `EmployeeService.platformRoles` — ValidationException | “Role {role.name()} requires a capability the company does not have”; “Only platform roles can be assigned to staff” |
+| `ROLE_UNKNOWN` | 422 | `EmployeeService.companyRoles`, `EmployeeService.platformRoles` — ValidationException | “Unknown role {r}”; “Unknown role {code}” |
+| `SOD_CONFLICT` | 403, 422 | `EmployeeService.platformRoles`, `KybService.requireNotOwnCompany` — ForbiddenException, ValidationException | “Role combination violates separation of duties”; “Officers cannot decide on their own company” |
+| `SSO_NOT_CONFIGURED` | 503 | `KeycloakClient.form` — DomainException | “Keycloak client secret is not configured (KEYCLOAK_CLIENT_SECRET)” |
+| `SSO_UNAVAILABLE` | 503 | `AuthService.decode`, `KeycloakClient.unavailable` — DomainException | “Identity provider token could not be verified”; “Keycloak is unavailable” |
+| `TAX_ID_TAKEN` | 409 | `CompanyService.taxIdTaken` — DomainException | “Company with this NIP already exists” |
+| `USER_NOT_FOUND` | 404 | `EmployeeService.employee` — NotFoundException | “Employee not found” |
+| `VERIFICATION_ALREADY_SUBMITTED` | 409 | `KybService.submit` — ConflictException | “The verification is already in progress” |
+
+## 4. orders (26 codes)
+
+| Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
+|---|---|---|---|
+| `AUTH_REQUIRED` | 401 | `OrderImportController.importOrder` — DomainException | “{ActingCompanyFilter.HEADER} required” |
+| `CATALOG_OFFER_UNKNOWN` | 422 | `PricingService.price` — DomainException via OrderErrors.unprocessable | “Unknown offer {offerId}” |
+| `CATALOG_SKU_INACTIVE` | 422 | `PricingService.price`, `PricingService.priceLine` — DomainException via OrderErrors.unprocessable | “Offer {offerId} is not active”; “Offer {offer.id()} has no price” |
+| `CHECKOUT_EMPTY` | 422 | `OrderImportService.lines`, `PricingService.price` — DomainException via OrderErrors.unprocessable | “Imported order has no lines”; “Cart is empty” |
+| `COMPANY_NOT_VERIFIED` | 403 | `CheckoutService.place`, `CheckoutService.submitDraft`, `OrderImportService.importOrder` — DomainException via OrderErrors.forbidden | “Buyer company is not verified” |
+| `CREDIT_EXCEEDS_INVOICE` | 422 | `DisputeService.resolve` — DomainException via OrderErrors.unprocessable | “Credit exceeds the invoice” |
+| `DELIVERY_DATE_UNREACHABLE` | 422 | `CheckoutService.requiredBy`, `CheckoutSourcing.unreachable` — DomainException via OrderErrors.unprocessable | “requiredBy is not an ISO date”; “Delivery by {requiredBy} is not reachable; nearest date {nearest}” |
+| `DELIVERY_QUOTE_CHANGED` | 409 | `DeliveryQuoteChangedException.DeliveryQuoteChangedException` — ConflictException subclass | “Delivery price changed by more than the tolerance” |
+| `DEPENDENCY_UNAVAILABLE` | 503 | `InventoryOfferCatalog.findOffers` — DomainException | “Inventory pricing is unavailable” |
+| `DISPUTE_EXISTS` | 409 | `DisputeService.open` — ConflictException via OrderErrors.conflict | “The order already has a dispute” |
+| `DISPUTE_NOT_OPEN` | 409 | `DisputeService.assign`, `DisputeService.resolve`, `DisputeService.sellerResponse` — ConflictException via OrderErrors.conflict | “Dispute is not open”; “Dispute is already resolved” |
+| `DISPUTE_WINDOW_CLOSED` | 409 | `DisputeService.open` — ConflictException via OrderErrors.conflict | “Dispute window (72 h) is closed” |
+| `FORBIDDEN_ROLE` | 403 | `DisputeController.message` — ForbiddenException | “Company or platform role required” |
+| `GEO_MISSING` | 422 | `CheckoutService.place`, `CheckoutService.submitDraft`, `OrderImportService.importOrder` — DomainException via OrderErrors.unprocessable | “Delivery location is required”; “Delivery location has no coordinates” |
+| `IDEMPOTENCY_CONFLICT` | 409 | `CheckoutService.place` — ConflictException via OrderErrors.conflict | “Idempotency-Key reused with a different request body” |
+| `NOT_FOUND` | 404 | `OrderErrors.orderNotFound` — NotFoundException | “Resource not found” |
+| `OFFER_QTY_RULE` | 422 | `OrderImportService.line`, `PricingService.price` — DomainException via OrderErrors.unprocessable | “Quantity must be positive”; “Quantity {q} violates MOQ {offer.moq()} / step {offer.step()} of {offerId}” |
+| `ORDER_IMPORT_BUYER_MISMATCH` | 403 | `OrderImportService.importOrder` — DomainException via OrderErrors.forbidden | “buyerCompanyId must be the acting company” |
+| `ORDER_IMPORT_INVALID` | 422 | `OrderImportService.invalid` — DomainException via OrderErrors.unprocessable | “{detail}” |
+| `ORDER_IMPORT_MULTIPLE_SELLERS` | 422 | `OrderImportService.importOrder` — DomainException via OrderErrors.unprocessable | “An imported order must contain offers of one seller (found {sellers.size()})” |
+| `ORDER_IMPORT_SELLER_MISMATCH` | 422 | `OrderImportService.importOrder` — DomainException via OrderErrors.unprocessable | “Offers belong to another seller than {declaredSeller}” |
+| `ORDER_INVALID_TRANSITION` | 409 | `CheckoutService.submitDraft`, `DisputeService.open`, `OrderFsm.check`, `OrderService.cancel`, `OrderService.confirmReceipt` — ConflictException, ConflictException via OrderErrors.conflict | “Order cannot move from {from} to {to}”; “Only a draft can be submitted (status {order.getStatus()})”; “Draft is held for risk review; finance decides”; “An offer of the draft changed its seller” … |
+| `ORDER_RISK_TOO_MANY_UNPAID` | 422 | `CheckoutService.createSellerOrder`, `CheckoutService.submitDraft` — DomainException via OrderErrors.unprocessable | “Too many unpaid orders ({n.unpaid()}) for risk tier {risk.effectiveTier()}”; “Too many unpaid orders ({unpaid}) for risk tier {risk.effectiveTier()}” |
+| `ORDER_SELF_PURCHASE` | 422 | `PricingService.price` — DomainException via OrderErrors.unprocessable | “Cannot buy own offer {offerId}” |
+| `RISK_REVIEW_DECIDED` | 409 | `RiskReviewService.pending` — ConflictException via OrderErrors.conflict | “Risk review already decided” |
+| `VALIDATION_FAILED` | 422 | `DisputeService.resolve`, `OrderListQuery.of`, `OrderListQuery.statuses` — DomainException via OrderErrors.unprocessable, ValidationException | “page must be ≥ 0 and size in 1..{MAX_SIZE} (got page={p}, size={s})”; “from must not be after to”; “Unknown order status '{raw.trim()}', expected one of {Arrays.toString(OrderStatus.values())}”; “Credit amount must be positive” … |
+
+## 5. inventory (93 codes)
+
+| Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
+|---|---|---|---|
+| `ATTRIBUTE_EXISTS` | 409 | `CatalogAdminService.ensureUnique` — ConflictException | “Attribute already exists: {n}” |
+| `ATTRIBUTE_NAME_INVALID` | 422 | `CatalogAdminService.validate` — ValidationException | “name is longer than 128 characters” |
+| `ATTRIBUTE_NAME_REQUIRED` | 422 | `CatalogAdminService.validate` — ValidationException | “name is required” |
+| `ATTRIBUTE_TYPE_INVALID` | 422 | `CatalogAdminService.validate` — ValidationException | “type: TEXT \| NUMBER \| NUMBER_UNIT \| LIST \| FILE \| BOOLEAN” |
+| `ATTRIBUTE_VALUES_REQUIRED` | 422 | `CatalogAdminService.validate` — ValidationException | “LIST attributes need at least one value” |
+| `BATCH_ALREADY_CONSUMED` | 409, 422 | `BatchService.block`, `FulfilmentService.changeBatch`, `StockDocumentService.batchConsumed` — ConflictException, DomainException, ValidationException | “Batch already consumed”; “Batch {batchNo} has already been consumed”; “batchNo is required”; “Batch not available” |
+| `BATCH_BLOCK_INVALID` | 422 | `BatchService.block` — ValidationException | “Quantity must be zero or positive”; “Reason is required” |
+| `BATCH_INSUFFICIENT_QTY` | 422 | `BatchService.block` — ValidationException | “Only {max} units can be blocked; the rest is reserved for orders” |
+| `CATALOG_CATEGORY_UNKNOWN` | 422 | `ModerationService.approve`, `ProposalSubmitService.submitProposal` — ValidationException | “Unknown category: {categoryId}”; “Unknown category: {product.category()}” |
+| `CATALOG_DATE_INVALID` | 422 | `BestOffersService.parseDate` — ValidationException | “requiredBy is not an ISO date” |
+| `CATALOG_INVALID_TRANSITION` | 409 | `CatalogAdminService.discontinue` — ConflictException | “Cannot discontinue a {mp.getStatus()} product” |
+| `CATALOG_NAME_REQUIRED` | 422 | `CatalogAdminService.update` — ValidationException | “name is required” |
+| `CATALOG_PRODUCT_DISCONTINUED` | 409 | `ProposalSubmitService.submitOffer` — ConflictException | “No new offers on a discontinued product” |
+| `CATALOG_PRODUCT_IMMUTABLE` | 409 | `CatalogAdminService.update` — ConflictException | “Product is {mp.getStatus()}” |
+| `CATALOG_PRODUCT_NOT_FOUND` | 404 | `BuyerCatalogService.product` — NotFoundException | “Product not found” |
+| `CATALOG_PRODUCT_NOT_LIVE` | 409 | `MasterMerger.merge`, `ModerationService.approve`, `ProposalSubmitService.submitOffer` — ConflictException | “Product {from.getId()} is {from.getStatus()}”; “Target {to.getId()} is {to.getStatus()}”; “Product is {master.getStatus()}” |
+| `CATALOG_QTY_INVALID` | 422 | `BestOffersService.bestOffers` — ValidationException | “qty must be positive” |
+| `CATALOG_VOLUME_INVALID` | 422 | `CatalogAdminService.update` — ValidationException | “volumeL must not be negative” |
+| `CONTRACT_ENDED` | 409 | `ContractService.update` — ConflictException | “The contract has ended” |
+| `CONTRACT_INVALID` | 422 | `ContractService.create`, `ContractService.validate` — ValidationException | “buyer is required”; “body is required”; “minQty must be ≥ 1”; “validTo is before validFrom” |
+| `COSTING_PERIOD_CLOSED` | 422 | `StockDocumentService.checkPeriod` — ValidationException | “Costing period {month} is closed” |
+| `DOCUMENT_ALREADY_POSTED` | 409 | `StockDocumentService.lockDraft` — ConflictException | “Document is {doc.getStatus()}” |
+| `DOCUMENT_INVALID` | 422 | `StockDocumentService.invalid` — ValidationException | “{detail}” |
+| `GTIN_EXISTS` | 409 | `ProposalSubmitService.submitProposal` — ConflictException | “GTIN exists: {sameGtin.get().getId()}” |
+| `GTIN_INVALID` | 422 | `ProposalSubmitService.submitProposal` — ValidationException | “GTIN check digit is invalid: {gtin}” |
+| `HU_REQUIRED` | 422 | `FulfilmentService.markReady` — ValidationException | “No handling units” |
+| `IMPORT_DOCUMENT_TYPE_UNSUPPORTED` | 422 | `ImportService.receipt` — ValidationException via ImportService.invalid | “Only PZ receipts can be imported” |
+| `IMPORT_OFFER_UNKNOWN` | 422 | `ImportService.receipt` — ValidationException via ImportService.invalid | “No offer of this seller for GTIN/SKU {(gtin != null ? gtin : sku)}” |
+| `IMPORT_PRICE_INVALID` | 422 | `ImportService.upsertOffer` — ValidationException via ImportService.invalid | “netPrice must be > 0” |
+| `IMPORT_QUANTITY_INVALID` | 422 | `ImportService.receipt` — ValidationException via ImportService.invalid | “quantity must be an integer > 0” |
+| `IMPORT_RECEIPTS_UNAVAILABLE` | 422 | `ImportService.receipt` — ValidationException | “Receipts are not supported” |
+| `INVENTORY_INVALID_AMOUNT` | 422 | `Dec.parse`, `OfferDraftPricing.price`, `PricingSupport.price` — ValidationException | “{field} is required”; “{field} is not a decimal: {value}”; “price is required”; “unitCost must not be negative” … |
+| `INVENTORY_INVALID_DATE` | 422 | `ProposalSubmitService.initialReceipt` — ValidationException | “stock.expiry must be YYYY-MM-DD” |
+| `LINK_TARGET_REQUIRED` | 422 | `ModerationService.link` — ValidationException | “masterProductId is required” |
+| `MARGIN_BELOW_MIN` | 422 | `ImportService.updateOffer`, `MarkupRuleService.apply`, `OfferDraftPricing.checkMargin`, `PricingSupport.marginError` — ValidationException | “{JsonText.write(List.of(violation))}”; “minMarginPct”; “{JsonText.write(violations)}” |
+| `MARGIN_OVERRIDE_BELOW_COST` | 422 | `OfferPricingService.overrideMargin` — ValidationException | “A price below cost requires the EXPIRING_BATCH reason” |
+| `MARGIN_OVERRIDE_INVALID` | 422 | `OfferPricingService.overrideMargin` — ValidationException | “reason must be CLEARANCE, EXPIRING_BATCH or STRATEGIC”; “validUntil is in the past” |
+| `MARKUP_RULE_INVALID` | 422 | `MarkupRuleService.apply` — ValidationException | “scope must be category, product or all”; “rounding must be 0.01, 0.05, 0.10 or 1.00”; “markupPct must be ≥ 0”; “minMarginPct is required (< 100)” … |
+| `MERGE_CHOICE_INVALID` | 422 | `DuplicateService.merge` — ValidationException | “choices: name\|gtin\|brand\|capacity\|category\|photos → A\|B” |
+| `MERGE_CYCLE` | 422 | `DuplicateService.merge`, `MasterMerger.merge`, `MasterMerger.resolveTarget` — ValidationException | “Product A is already merged into product B”; “{targetId} is already merged into {forbidden}”; “A product cannot be merged into itself”; “{to.getId()} is already merged into {from.getId()}” |
+| `NOTHING_TO_PACK` | 422 | `FulfilmentService.createHandlingUnit` — ValidationException | “No picked lines left to pack” |
+| `NOT_FOUND` | 404 | `BatchService.block`, `BatchService.get`, `CatalogAdminService.find`, `CatalogAdminService.requireCategory`, `CatalogAdminService.updateAttribute`, `ContractService.own` (+25) — NotFoundException | “Unknown action”; “Resource not found”; “Batch not found”; “Warehouse not found” … |
+| `OFFER_BATCH_POLICY_INVALID` | 422 | `ProposalSubmitService.requireOffer` — ValidationException | “batchPolicy: FEFO \| FIFO \| LIFO” |
+| `OFFER_EXISTS` | 409 | `ProposalSubmitService.submitOffer` — ConflictException | “Offer exists for master product {masterId}” |
+| `OFFER_INVALID_TRANSITION` | 409 | `SellerOfferService.changeStatus` — ConflictException | “Offer cannot go from {offer.getStatus()} to {target}”; “Master product is {mp.getStatus()}” |
+| `OFFER_MASTER_REQUIRED` | 422 | `ProposalSubmitService.submitOffer` — ValidationException | “masterProduct.id is required” |
+| `OFFER_NOT_FOUND` | 404 | `SellerOfferService.changeStatus` — NotFoundException | “Offer not found” |
+| `OFFER_QTY_RULE` | 422 | `ProposalSubmitService.requireOffer` — ValidationException | “moq and multiple must be ≥ 1” |
+| `OFFER_SKU_EXISTS` | 409 | `ProposalSubmitService.reusableForResubmission`, `ProposalSubmitService.submitOffer` — ConflictException | “SKU already used: {offerDraft.sku()}”; “SKU already used: {sku}” |
+| `OFFER_SKU_INVALID` | 422 | `ProposalSubmitService.requireOffer` — ValidationException | “offer.sku is longer than 64 characters” |
+| `OFFER_SKU_REQUIRED` | 422 | `ProposalSubmitService.requireOffer` — ValidationException | “offer.sku is required” |
+| `ORDER_INVALID_TRANSITION` | 409 | `FulfilmentFsm.require`, `FulfilmentService.invalidTransition` — ConflictException, DomainException | “Order is {from}, cannot become {to}”; “{detail}” |
+| `PACKAGING_INVALID` | 422 | `OfferPricingService.savePackaging` — ValidationException | “moq, multiple and packaging are required”; “MOQ must be a multiple of the order multiple; values must be positive” |
+| `PAIR_ALREADY_DECIDED` | 409 | `DuplicateService.lockPending` — ConflictException | “Pair already decided: {pair.getStatus()}” |
+| `PICK_ALREADY_PACKED` | 409 | `FulfilmentService.pick` — ConflictException | “Units already packed: {line.getPacked()}” |
+| `PICK_ALREADY_STARTED` | 409 | `FulfilmentService.changeBatch` — ConflictException | “Line already picked; batch can no longer change” |
+| `PICK_INVALID_QUANTITY` | 422 | `FulfilmentService.pick` — ValidationException | “quantity must be between 0 and {line.getQuantity()}” |
+| `PRICE_LIST_INVALID` | 422 | `PriceListService.save` — ValidationException | “name is required”; “validTo is before validFrom”; “Duplicate offer {offer.getId()}” |
+| `PRICING_INVALID_DATE` | 422 | `PricingSupport.date` — ValidationException | “{field} is required”; “{field} is not a date: {raw}” |
+| `PRICING_INVALID_MODE` | 422 | `OfferPricingService.savePrice` — ValidationException | “mode must be manual or rule” |
+| `PRICING_UNKNOWN_OFFER` | 422 | `PricingSupport.ownOfferRef` — ValidationException | “Unknown offer: {rawId}” |
+| `PROPOSAL_ALREADY_DECIDED` | 409 | `ModerationService.lockOpen` — ConflictException | “Proposal is {p.getStatus()}” |
+| `PROPOSAL_INVALID_STATE` | 409 | `ModerationService.lockOpen` — ConflictException | “Proposal has no product card” |
+| `PROPOSAL_NAME_REQUIRED` | 422 | `ProposalSubmitService.submitProposal` — ValidationException | “product.name is required” |
+| `PROPOSAL_REJECT_REASON_INVALID` | 422 | `ModerationService.reject` — ValidationException | “reason: DUPLICATE \| INCOMPLETE \| POLICY \| WRONG_CATEGORY \| OTHER” |
+| `PROPOSAL_STALE` | 409 | `RebalanceService.accept`, `RebalanceService.reject` — ConflictException | “Proposal is no longer valid”; “Warehouse no longer available”; “Stock levels changed since the proposal”; “Proposal is no longer open” |
+| `REBALANCE_INVALID_THRESHOLDS` | 422 | `RebalanceService.saveThresholds` — ValidationException | “minCoverDays, maxCoverDays and targetCoverDays are required”; “Expected 0 < minCoverDays < targetCoverDays ≤ maxCoverDays ≤ 365” |
+| `REORDER_NOTIFY_INVALID` | 422 | `StockLevelService.setReorderPoint` — ValidationException | “notify must be WSV, SAL or OWN” |
+| `REORDER_POINT_INVALID` | 422 | `StockLevelService.setReorderPoint` — ValidationException | “reorderPoint must be ≥ 0” |
+| `STOCKTAKE_INVALID` | 422 | `StocktakeService.saveCounts`, `StocktakeService.start` — ValidationException | “Unknown warehouse”; “Zone does not belong to the warehouse”; “Unknown line {e.getKey()}”; “Counted quantity must be zero or positive” |
+| `STOCKTAKE_INVALID_TRANSITION` | 409 | `StocktakeService.lock` — ConflictException | “Stocktake is {s.getStatus()}” |
+| `STOCKTAKE_RESERVATION_NOT_MOVABLE` | 409 | `StocktakeService.moveReservation` — ConflictException | “Other batches of the product hold only {capacity} of the {needed} reserved units” |
+| `STOCKTAKE_SHORTAGE_RESERVED` | 409 | `StocktakeService.post` — DomainException | “Shortage on reserved stock of batch {l.getBatchNo()}” |
+| `STOCK_DOCUMENT_FORBIDDEN` | 403 | `StockDocumentService.cancel`, `StockDocumentService.requireRole` — ForbiddenException | “Reversal requires a warehouse supervisor”; “{type} requires one of {roles}” |
+| `STOCK_DOCUMENT_INVALID_TRANSITION` | 409 | `StockDocumentService.cancel`, `StockDocumentService.reverse` — ConflictException | “Document is already cancelled”; “A posted stocktake is corrected with a new stocktake, not reversed” |
+| `STOCK_LEVEL_NOT_FOUND` | 404 | `StockLevelService.setReorderPoint` — NotFoundException | “Stock level not found” |
+| `TIERS_NOT_MONOTONIC` | 422 | `OfferDraftPricing.tiers`, `OfferPricingService.saveTiers` — ValidationException | “tier minQty ≥ 1 and price > 0 required”; “tiers must have ascending minQty and non-increasing prices”; “At least the base tier is required”; “Tier quantities must be ≥ 1 and prices > 0” … |
+| `TRANSFER_INSUFFICIENT_STOCK` | 422 | `TransferService.open` — ValidationException | “Source warehouse can release only {(quantity - left)} units” |
+| `TRANSFER_INVALID` | 422 | `TransferService.create`, `TransferService.parseInstant` — ValidationException | “Body is required”; “Invalid date-time {raw}” |
+| `TRANSFER_INVALID_QUANTITY` | 422 | `TransferService.create`, `TransferService.receive` — ValidationException | “quantity must be positive”; “receivedQuantity must be between 0 and {t.getQuantity()}” |
+| `TRANSFER_INVALID_TRANSITION` | 409 | `TransferService.requireStatus` — ConflictException | “Transfer is {t.getStatus()}” |
+| `TRANSFER_NEEDED_BY_REQUIRED` | 422 | `TransferService.parseDate` — ValidationException | “neededBy is required”; “neededBy must be an ISO date” |
+| `TRANSFER_NOT_INSERTABLE` | 422 | `TransferService.create` — ValidationException | “No return trip available before the requested date” |
+| `TRANSFER_PRODUCT_UNKNOWN` | 422 | `TransferService.resolveOffer` — ValidationException | “Offer has no stock in {from.getCode()}”; “productName is required”; “No stock of '{wanted}' in {from.getCode()}” |
+| `TRANSFER_SAME_WAREHOUSE` | 422 | `TransferService.create` — ValidationException | “Source and destination must differ” |
+| `TRANSFER_WAREHOUSE_UNKNOWN` | 422 | `TransferService.create` — ValidationException | “Unknown source warehouse {in.from()}”; “Unknown destination warehouse {in.to()}” |
+| `WAREHOUSE_CODE_INVALID` | 422 | `WarehouseService.validCode` — ValidationException | “Code must be 2–8 letters/digits” |
+| `WAREHOUSE_CODE_LOCKED` | 422 | `WarehouseService.update` — ValidationException | “Code cannot change after the first document” |
+| `WAREHOUSE_CODE_TAKEN` | 409 | `WarehouseService.create`, `WarehouseService.update` — ConflictException | “Warehouse code already used: {code}” |
+| `WAREHOUSE_NAME_REQUIRED` | 422 | `WarehouseService.validCode` — ValidationException | “Name is required” |
+| `WAREHOUSE_NOT_FOUND` | 404 | `WarehouseService.update` — NotFoundException | “Warehouse not found” |
+| `WAREHOUSE_REQUIRED` | 422 | `ProposalSubmitService.initialReceipt` — ValidationException | “stock.warehouseId is required” |
+| `WAREHOUSE_UNKNOWN` | 422 | `ImportService.receipt`, `ImportService.resolveWarehouse` — ValidationException via ImportService.invalid | “Seller has no warehouse”; “Unknown warehouse code {code}” |
+
+## 6. logistic (37 codes)
+
+| Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
+|---|---|---|---|
+| `AT_RISK_ACTION_UNKNOWN` | 422 | `OperationsService.atRiskAction` — ValidationException via LogisticsErrors.unprocessable | “{input.action()}” |
+| `COMMAND_INVALID` | 422 | `ShipmentService.createShipments` — ValidationException via LogisticsErrors.unprocessable | “CreateShipments without orderId” |
+| `CONSTRAINT_VIOLATION` | 422 | `LogisticsProblemAdvice.constraint` — ProblemDetail | “{json.write(ex.getViolation())}” |
+| `CREW_RATES_INVALID` | 422 | `CrewRatesService.update` — ValidationException via LogisticsErrors.unprocessable | “{e.getMessage()}” |
+| `DEPOT_CODE_TAKEN` | 409 | `FleetService.saveDepot` — ConflictException via LogisticsErrors.conflict | “{code}” |
+| `DEPOT_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.depot()}” |
+| `DOCK_SLOT_INFEASIBLE` | 422 | `DockService.changeRequest` — ValidationException via LogisticsErrors.unprocessable | “Window not feasible for the trip; proposal {TimeSupport.hhmm(proposal)}–{TimeSupport.hhmm(proposal.plus(length))}” |
+| `DOCK_SLOT_LOCKED` | 409 | `DockService.changeRequest`, `DockService.confirm` — ConflictException via LogisticsErrors.conflict | “The plan for {slot.getSlotDate()} has been approved”; “Slot already in progress” |
+| `DRIVER_EVENT_UNKNOWN` | 422 | `DriverService.handle` — ValidationException via LogisticsErrors.unprocessable | “{event.type()}” |
+| `DRIVER_NOT_FOUND` | 404 | `DriverService.currentDriver` — DomainException | “No driver profile for this account” |
+| `EMAIL_TAKEN` | 409 | `FleetService.inviteDriver` — ConflictException via LogisticsErrors.conflict | “{email}” |
+| `HOURS_OF_SERVICE_INFEASIBLE` | 422 | `SoloCostEstimator.withCrew` — ValidationException | “No EU 561 crew plan (solo, overnight rest, double crew) for {Math.round(drive)} min of driving” |
+| `HU_MISSING` | 422 | `DriverService.finishPickup` — ValidationException via LogisticsErrors.unprocessable | “{json.write(Map.of(}count{, missing.size()))}” |
+| `HU_UNKNOWN` | 422 | `DockService.scan` — ValidationException via LogisticsErrors.unprocessable | “Unknown handling unit {code} for trip {trip.getNumber()}” |
+| `HU_WRONG_STOP` | 422 | `DockService.scan` — ValidationException via LogisticsErrors.unprocessable | “Load later stops first: unit for stop {target.stop()}, next is stop {blocking.stop()}” |
+| `INVALID_COORDINATES` | 422 | `FleetService.coordinates` — ValidationException via LogisticsErrors.unprocessable | “{input.coordinates()}” |
+| `INVALID_PLATE` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{plate}” |
+| `LOAD_EXCEEDS_FLEET` | 422 | `SoloCostEstimator.estimate` — ValidationException | “No vehicle type can carry {load.weightKg()} kg / {load.floorUnits() / 10.0} pallets” |
+| `NOT_FOUND` | 404 | `LogisticsErrors.notFound` — NotFoundException | “{what} not found” |
+| `NO_DEPOT` | 422 | `SoloCostEstimator.estimate` — ValidationException | “The carrier has no depot” |
+| `PLANNING_RUN_EXISTS` | 409 | `PlanningRunService.start` — ConflictException via LogisticsErrors.conflict | “{String.valueOf(open.get(0).getId())}” |
+| `PLANNING_RUN_NOT_PROPOSED` | 409 | `PlanningRunEn.requireProposed` — ConflictException via LogisticsErrors.conflict | “{status.name()}” |
+| `PLATE_TAKEN` | 409 | `FleetService.saveVehicle` — ConflictException via LogisticsErrors.conflict | “{plate}” |
+| `POD_SIGNER_REQUIRED` | 422 | `DriverService.deliver` — ValidationException via LogisticsErrors.unprocessable | “Receiver name required” |
+| `POOL_EMPTY` | 422 | `PlanningRunService.start` — ValidationException via LogisticsErrors.unprocessable | “{date.toString()}” |
+| `SEAL_REQUIRED` | 422 | `DockService.complete`, `DriverService.finishPickup` — ValidationException via LogisticsErrors.unprocessable | “Seal number required for {type.getPlanClass()}” |
+| `SHIPMENT_ALREADY_PICKED_UP` | 409 | `OperationsService.atRiskAction` — ConflictException via LogisticsErrors.conflict | “{s.getNumber()}” |
+| `SHIPMENT_INVALID_TRANSITION` | 409 | `ShipmentEn.transitionTo` — ConflictException via LogisticsErrors.conflict | “{number}: {status} → {next}” |
+| `STOPS_OPEN` | 422 | `DriverService.finishTrip` — ValidationException via LogisticsErrors.unprocessable | “{json.write(Map.of(}stops{, open))}” |
+| `TOO_MANY_REQUESTS` | 429 | `DriverService.position` — DomainException | “Position rate limit” |
+| `TRIP_INVALID_TRANSITION` | 409 | `TripEn.transitionTo` — ConflictException via LogisticsErrors.conflict | “{number}: {status} → {next}” |
+| `TRIP_NOT_ASSIGNABLE` | 409 | `PlanningRunService.assign` — ConflictException via LogisticsErrors.conflict | “{trip.getStatus().name()}” |
+| `TRIP_NOT_CANCELLABLE` | 409 | `TripEn.transitionTo` — ConflictException via LogisticsErrors.conflict | “{number}: {status} → {next}” |
+| `TRIP_NOT_STARTED` | 409 | `DriverService.requireStarted` — ConflictException via LogisticsErrors.conflict | “{trip.getNumber()}” |
+| `VEHICLE_ALREADY_ASSIGNED` | 409 | `PlanningRunService.assign` — ConflictException via LogisticsErrors.conflict | “{json.write(Map.of(}plate{, plate,}date{, TimeSupport.dayMonth(trip.getTripDate()),}trip{, clash.getNumber()))}” |
+| `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Select at least one vehicle class” |
+| `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
+
+## 7. billing (15 codes)
+
+| Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
+|---|---|---|---|
+| `BILLING_SIMULATION_DISABLED` | 404 | `PaymentService.simulate` — DomainException | “Payment simulation is only available with the fake gateway” |
+| `BILLING_WEBHOOK_SIGNATURE_INVALID` | 400 | `StripeWebhookService.handle`, `StripeWebhookVerifier.invalid` — DomainException | “Unreadable event”; “Not a Stripe event”; “{detail}” |
+| `COMMISSION_RATE_DATE_IN_PAST` | 422 | `CommissionService.setRate` — ValidationException | “validFrom must be today or later” |
+| `COMMISSION_RATE_OUT_OF_RANGE` | 422 | `CommissionService.setRate` — ValidationException | “Rate must be between {c.minRatePct()} and {c.maxRatePct()} %” |
+| `CREDIT_NOTE_EXCEEDS_INVOICE` | 422 | `InvoiceService.issueCorrection` — ValidationException | “Credit note {amount} must be in (0, {Amounts.str(remaining)}]” |
+| `FORBIDDEN_ROLE` | 403 | `PaymentService.registerTransfer` — ForbiddenException | “Only the receiving side registers a bank transfer” |
+| `INVOICE_INVALID_TRANSITION` | 409 | `InvoiceStateMachine.afterCredit`, `InvoiceStateMachine.transition` — ConflictException | “{from} → {to}”; “Invoice is {current}” |
+| `INVOICE_NOT_PAYABLE` | 409 | `BillingErrors.notPayable`, `InvoiceStateMachine.afterPayment` — ConflictException | “{detail}”; “Invoice is {current}” |
+| `NOT_FOUND` | 404 | `CommissionService.setRate`, `InvoiceLookup.require`, `PaymentService.get`, `PaymentService.orderInvoicesForBuyer`, `PlatformFinanceService.assign`, `PlatformFinanceService.execute` (+2) — NotFoundException | “Commission category {categoryId}”; “Transfer {transferId}”; “Invoice {invoiceNumber}”; “Refund {refundRef}” … |
+| `PAYMENT_AMOUNT_EXCEEDS_BALANCE` | 422 | `BillingErrors.exceedsBalance` — ValidationException | “{Amounts.str(balance)}” |
+| `PAYMENT_DUPLICATE_REFERENCE` | 409 | `PaymentService.registerTransfer` — ConflictException | “{reference}” |
+| `PAYMENT_GATEWAY_ERROR` | 502 | `BillingErrors.gateway` — DomainException | “{detail}” |
+| `REFUND_ALREADY_EXECUTED` | 409 | `RefundService.execute` — ConflictException | “{r.getNumber()}” |
+| `TRANSFER_ALREADY_ASSIGNED` | 409 | `PlatformFinanceService.assign` — ConflictException | “{t.getAssignedInvoice()}” |
+| `VALIDATION_FAILED` | 422 | `Amounts.parse`, `InvoiceCalculator.calculate`, `InvoiceCalculator.normalizeRate`, `InvoiceService.correctOrderInFull`, `InvoiceService.issueCreditNote`, `InvoiceService.issueForOrder` (+3) — ValidationException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “validFrom must be YYYY-MM-DD”; “period must be YYYY-MM” … |
+
+## 8. rfq (33 codes)
+
+| Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
+|---|---|---|---|
+| `ALTERNATIVE_NOT_ALLOWED` | 422 | `SellerRfqService.bidLine` — ValidationException via Errors.unprocessable | “{rl.getId()}” |
+| `ALTERNATIVE_REASON_REQUIRED` | 422 | `SellerRfqService.bidLine` — ValidationException via Errors.unprocessable | “{rl.getId()}” |
+| `AWARD_EMPTY` | 422 | `BuyerRfqService.award` — ValidationException via Errors.unprocessable | “The award plan is empty” |
+| `AWARD_LINE_INVALID` | 422 | `BuyerRfqService.validatePlan` — ValidationException via Errors.unprocessable | “{p.rfqLineId()}” |
+| `AWARD_QTY_EXCEEDED` | 422 | `BuyerRfqService.validatePlan` — ValidationException via Errors.unprocessable | “{line.getName()}” |
+| `BID_EXPIRED` | 409 | `BuyerRfqService.sendCounter`, `BuyerRfqService.validatePlan` — ConflictException via Errors.conflict | “The bid can no longer be negotiated”; “{company != null ? company.displayName() : sellerId}” |
+| `BID_NOT_EDITABLE` | 409 | `SellerRfqService.saveBid`, `SellerRfqService.withdraw` — ConflictException via Errors.conflict | “Bid in status {bid.getStatus()} cannot be changed”; “Bid in status {bid.getStatus()} cannot be withdrawn” |
+| `BID_OFFER_INVALID` | 422 | `SellerRfqService.bidLine`, `SellerRfqService.saveBid` — ValidationException via Errors.unprocessable | “Unknown or duplicate line {in.rfqLineId()}”; “No lines”; “Line without offer: {rl.getId()}”; “Unknown offer {offerId}” … |
+| `BID_OFFER_NOT_ACTIVE` | 422 | `SellerRfqService.bidLine` — ValidationException via Errors.unprocessable | “{offer.sku()}” |
+| `BID_VALIDITY_TOO_SHORT` | 422 | `SellerRfqService.saveBid` — ValidationException via Errors.unprocessable | “The bid must stay valid 7 days after the deadline” |
+| `COMPANY_NOT_VERIFIED` | 403 | `BuyerRfqService.publish`, `SellerRfqService.saveBid` — ForbiddenException via Errors.forbidden | “Only a verified buying company can publish tenders”; “Only a verified selling company can bid” |
+| `COUNTER_ANSWER_OUT_OF_RANGE` | 422 | `SellerRfqService.answerCounter` — ValidationException via Errors.unprocessable | “{line.rfqLineId()}” |
+| `COUNTER_EMPTY` | 422 | `BuyerRfqService.sendCounter` — ValidationException via Errors.unprocessable | “Choose at least one line” |
+| `COUNTER_EXPIRED` | 409 | `SellerRfqService.answerCounter` — ConflictException via Errors.conflict | “Counter-offer expired” |
+| `COUNTER_PRICE_INVALID` | 422 | `BuyerRfqService.sendCounter` — ValidationException via Errors.unprocessable | “{entry.rfqLineId()}” |
+| `COUNTER_ROUND_USED` | 409 | `BuyerRfqService.sendCounter` — ConflictException via Errors.conflict | “The single counter-offer round has been used” |
+| `FREE_TEXT_UNMAPPED` | 422 | `BuyerRfqService.validatePlan` — ValidationException via Errors.unprocessable | “{line.getName()}” |
+| `MARGIN_BELOW_MIN` | 422 | `SellerRfqService.answerCounter` — ValidationException via Errors.unprocessable | “{String.valueOf(margin)}” |
+| `NOT_FOUND` | 404 | `Errors.notFound`, `RfqCloseController.close`, `RfqController.get`, `RfqController.resolve`, `RfqController.uuid` — NotFoundException | “RFQ not found”; “{what} not found”; “Resource not found” |
+| `PARTIAL_QTY_NOT_ALLOWED` | 422 | `SellerRfqService.bidLine` — ValidationException via Errors.unprocessable | “{rl.getId()}” |
+| `RFQ_DEADLINE_TOO_SOON` | 422 | `BuyerRfqService.publish` — ValidationException via Errors.unprocessable | “The deadline must be at least 24 h from now” |
+| `RFQ_DELIVERY_LOCATION_MISSING` | 422 | `BuyerRfqService.defaultLocation` — ValidationException via Errors.unprocessable | “The buyer company has no delivery location; add one in the company settings” |
+| `RFQ_INCOMPLETE` | 422 | `BuyerRfqService.publish` — ValidationException via Errors.unprocessable | “Title and at least one line with a quantity are required” |
+| `RFQ_INVALID_TRANSITION` | 409 | `BuyerRfqService.award`, `BuyerRfqService.cancel`, `BuyerRfqService.closeEarly`, `BuyerRfqService.sendCounter` — ConflictException via Errors.conflict | “Tender in status {rfq.getStatus()} cannot be cancelled”; “Tender in status {rfq.getStatus()} cannot be closed”; “A counter-offer is possible only after the deadline”; “Tender in status {rfq.getStatus()} cannot be awarded” |
+| `RFQ_LINE_INVALID` | 422 | `BuyerRfqService.normalizeLines` — ValidationException via Errors.unprocessable | “Quantity must be positive: {l.getName()}” |
+| `RFQ_NOT_DRAFT` | 409 | `BuyerRfqService.publish`, `BuyerRfqService.saveDraft` — ConflictException via Errors.conflict | “Only a draft can be edited”; “Only a draft can be published” |
+| `RFQ_NOT_OPEN` | 409 | `SellerRfqService.askQuestion`, `SellerRfqService.saveBid`, `SellerRfqService.withdraw` — ConflictException via Errors.conflict | “Questions are possible until the deadline”; “The tender is not open for bids”; “Deadline passed” |
+| `RFQ_NO_INVITATIONS` | 422 | `BuyerRfqService.publish` — ValidationException via Errors.unprocessable | “Invite at least one seller” |
+| `RFQ_SCOPE_INVALID` | 422 | `BuyerRfqService.applyParams` — ValidationException via Errors.unprocessable | “Unknown scope {params.scope()}” |
+| `RFQ_WEIGHTS_SUM_INVALID` | 422 | `BuyerRfqService.patchEvaluation` — ValidationException via Errors.unprocessable | “Score weights must sum to 1.00” |
+| `SELLER_BLOCKED` | 422 | `BuyerRfqService.validatePlan`, `SellerRfqService.saveBid` — ValidationException via Errors.unprocessable | “{company.displayName()}”; “{s.company().displayName()}” |
+| `SPLIT_NOT_ALLOWED` | 422 | `BuyerRfqService.patchEvaluation`, `BuyerRfqService.validatePlan` — ValidationException via Errors.unprocessable | “The tender does not allow a per-line award”; “The tender is awarded as a whole to one seller” |
+| `VALIDATION_ERROR` | 422 | `BuyerRfqService.answerQuestion`, `BuyerRfqService.patchEvaluation`, `SellerRfqService.answerCounter`, `SellerRfqService.askQuestion` — ValidationException via Errors.unprocessable | “Answer must not be empty”; “Unknown award mode {mode}”; “Question must not be empty”; “Unknown line {lineId}” … |
+
+## 9. integration (10 codes)
+
+| Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
+|---|---|---|---|
+| `CONNECTION_REVOKED` | 409 | `ImportService.start` — ConflictException | “Połączenie jest unieważnione.” |
+| `DEPENDENCY_UNAVAILABLE` | 503 | `ExportService.create` — DomainException | “Źródło danych eksportu jest niedostępne. Spróbuj ponownie później.” |
+| `IMPORT_CONTENT_INVALID` | 422 | `ImportService.resolveContent` — ValidationException | “contentBase64 nie jest poprawnym Base64.” |
+| `IMPORT_ENCODING_UNSUPPORTED` | 422 | `ImportService.resolveContent` — ValidationException | “Nieobsługiwane kodowanie {input.encoding()}” |
+| `IMPORT_FILE_TOO_LARGE` | 413 | `ImportService.start` — DomainException | “Plik przekracza limit {props.importing().maxBytes() / (1024 * 1024)} MB.” |
+| `IMPORT_SCOPE_NOT_ALLOWED` | 422 | `ImportService.start` — ValidationException | “Połączenie nie ma uprawnienia {input.kind()}.” |
+| `MAPPING_INVALID` | 422 | `ConnectionService.saveMapping`, `ConnectionService.validateColumns` — ValidationException | “connectionId w treści nie zgadza się ze ścieżką.”; “Pole {row.field()} jest zmapowane dwa razy.”; “Kolumna {row.column()} jest użyta dwa razy.”; “Mapowanie musi zawierać kolumnę SKU (externalSku).” |
+| `NOT_FOUND` | 404 | `ConnectionService.owned`, `ExportService.file`, `ImportService.get`, `ImportService.parseUuid`, `WebhookService.parse`, `WebhookService.resend` — NotFoundException | “Resource not found”; “Import job not found”; “Not found” |
+| `REGISTRY_CHECK_NOT_FOUND` | 404 | `RegistryCheckService.get` — NotFoundException | “Registry check not found” |
+| `WEBHOOK_URL_FORBIDDEN` | 422 | `SsrfGuard.forbidden` — ValidationException | “{detail}” |
+
+## 10. notification (2 codes)
+
+| Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
+|---|---|---|---|
+| `NOTIFICATION_NOT_FOUND` | 404 | `NotificationQueryService.markRead` — NotFoundException | “Notification not found” |
+| `UNAUTHENTICATED` | 401 | `SecurityConfig.filterChain` — ProblemDetail | “Authentication required” |
+
+## 11. analytics (4 codes)
+
+| Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
+|---|---|---|---|
+| `ANALYTICS_INVALID_GROUP` | 422 | `ProfitAnalyticsService.sellerBreakdown` — ValidationException | “groupBy must be one of offer, category, buyer” |
+| `ANALYTICS_INVALID_PERIOD` | 422 | `BuyerAnalyticsService.dashboard`, `Months.parse`, `ProfitAnalyticsService.sellerReport`, `SellerAnalyticsService.sales` — ValidationException | “period must be one of 30d, 90d, month”; “period must be one of 7, 30, 90”; “period must be YYYY-MM”; “months must be 1..24” |
+| `ANALYTICS_INVALID_RANGE` | 422 | `ProfitAnalyticsService.range` — ValidationException | “from must be ≤ to and the range ≤ {MAX_RANGE_DAYS} days”; “from/to must be ISO dates (YYYY-MM-DD)” |
+| `ORDER_PROFIT_NOT_FOUND` | 404 | `ProfitAnalyticsService.order` — NotFoundException | “No profit facts for order {orderId}” |
+
+## 12. Field-level codes in `errors[].code`
+
+Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Pattern`, `Positive`, …), the following codes are put into `errors[]` explicitly (`new FieldViolation(field, code, message)`).
+
+| Service | errors[].code | field | Raised in |
+|---|---|---|---|
+| users | `CAPABILITY_INVALID` | `capabilities` | `CompanyService.register` |
+| users | `EMAIL_TAKEN` | `email` | `CompanyService.register`, `EmployeeService.createInvited` |
+| users | `IBAN_INVALID` | `iban` | `CompanyService.changeBankAccount` |
+| users | `NIP_INVALID` | `{field}` | `CompanyService.requireValidNip` |
+| users | `POSTAL_CODE_INVALID` | `postalCode` | `LocationService.validate` |
+| users | `ROLE_NOT_ALLOWED_FOR_COMPANY` | `roles` | `EmployeeService.companyRoles` |
+| users | `TAX_ID_TAKEN` | `{field}` | `CompanyService.taxIdTaken` |
+| inventory | `BATCH_ALREADY_CONSUMED` | `batch`, `row` | `StockDocumentService.batchConsumed` |
+| inventory | `BATCH_BLOCK_INVALID` | `quantity`, `reason` | `BatchService.block` |
+| inventory | `BATCH_INSUFFICIENT_QTY` | `quantity` | `BatchService.block` |
+| inventory | `COSTING_PERIOD_CLOSED` | `period` | `StockDocumentService.checkPeriod` |
+| inventory | `DOCUMENT_INVALID` | `{k}` | `StockDocumentService.invalid` |
+| inventory | `ENUM` | `notify` | `StockLevelService.setReorderPoint` |
+| inventory | `MIN` | `reorderPoint` | `StockLevelService.setReorderPoint` |
+| inventory | `ORDER_INVALID_TRANSITION` | `status` | `FulfilmentService.invalidTransition` |
+| inventory | `PICK_INVALID_QUANTITY` | `quantity` | `FulfilmentService.pick` |
+| inventory | `REQUIRED` | `name` | `WarehouseService.validCode` |
+| inventory | `STOCKTAKE_INVALID` | `lineId`, `warehouseCode`, `zoneId` | `StocktakeService.saveCounts`, `StocktakeService.start` |
+| inventory | `STOCKTAKE_SHORTAGE_RESERVED` | `batch`, `order`, `qty` | `StocktakeService.post` |
+| inventory | `WAREHOUSE_CODE_INVALID` | `code` | `WarehouseService.validCode` |
+| inventory | `WAREHOUSE_CODE_LOCKED` | `code` | `WarehouseService.update` |
+
+## 13. Not covered by a static code / notes
+
+- Rate limiting: Gateway `RateLimiterConfig` declares a `KeyResolver`, but no route uses `RequestRateLimiter`; if enabled, Spring Cloud Gateway answers 429 with an empty body (no `code`).
+- Gateway `FallbackController` answers 503 with a plain map `{error, status, message, code: SERVICE_UNAVAILABLE, timestamp, path}` (not `application/problem+json`); `/fallback/user-service` answers a plain-text 503.
+- `billing` `CompanyProfileUnavailableException` and `integration` `RegistryUnavailableException` are not `DomainException`s: they are retried by the Kafka error handler / turned into `UNAVAILABLE` registry results; if one reached a controller it would be 500 `INTERNAL_ERROR`.
+- `integration` `HttpDomainGateway` reads `code` (or `errorCode`/`title`) from a downstream ProblemDetail; such codes belong to the callee and are listed under it.
+- Declared but never thrown (constants only): orders `OrderErrors.ORDER_CONCURRENT_UPDATE`, billing `BillingErrors.BILLING_COMPANY_PROFILE_UNAVAILABLE`. No service maps JPA `OptimisticLockingFailureException` to a code, so a lost optimistic-lock race currently surfaces as 500 `INTERNAL_ERROR`.
+- Non-literal code expression `ex.getCode()` in `CheckoutController.quoteChanged` (backend/orders/src/main/java/com/marianciuc/nexifly/orders/checkout/CheckoutController.java:62) — resolves to `DELIVERY_QUOTE_CHANGED` (re-rendered with `changes[]`).
+- Non-literal code expression `code` in `Errors.status` (backend/rfq/src/main/java/com/marianciuc/nexifly/rfq/service/Errors.java:32) — helper without call sites (unused).
+
+## Regenerate / check
+
+```bash
+python3 docs/contracts/scripts/extract_error_codes.py --markdown > docs/contracts/error-codes.md
+python3 docs/contracts/scripts/extract_error_codes.py --check   # exit 1 on drift
+```

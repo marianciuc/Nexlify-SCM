@@ -1,0 +1,1222 @@
+{
+  "components": {
+    "schemas": {
+      "AbcProduct": {
+        "properties": {
+          "abc": {
+            "type": "string"
+          },
+          "cvPct": {
+            "format": "double",
+            "type": "number"
+          },
+          "offerId": {
+            "type": "string"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "revenue90d": {
+            "type": "string"
+          },
+          "xyz": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AbcXyzReport": {
+        "properties": {
+          "historyDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/AbcProduct"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "BuyerDashboardAnalytics": {
+        "properties": {
+          "empty": {
+            "type": "boolean"
+          },
+          "fastestSeller": {
+            "$ref": "#/components/schemas/FastestSeller"
+          },
+          "leadTimeDays": {
+            "format": "double",
+            "type": "number"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/MonthValue"
+            },
+            "type": "array"
+          },
+          "noDataSellers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "otifOnTime": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "otifPct": {
+            "format": "double",
+            "type": "number"
+          },
+          "otifTotal": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "period": {
+            "type": "string"
+          },
+          "savings": {
+            "type": "string"
+          },
+          "savingsByOrder": {
+            "items": {
+              "$ref": "#/components/schemas/SavingsByOrder"
+            },
+            "type": "array"
+          },
+          "savingsDeltaPct": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "CategoryShare": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "share": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "CategoryShares": {
+        "properties": {
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "slices": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryShare"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "CompanyRiskScore": {
+        "properties": {
+          "buyerTier": {
+            "type": "string"
+          },
+          "companyId": {
+            "type": "string"
+          },
+          "isNew": {
+            "type": "boolean"
+          },
+          "kyb": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nip": {
+            "type": "string"
+          },
+          "scoreChange": {
+            "$ref": "#/components/schemas/ScoreChange"
+          },
+          "sellerScore": {
+            "format": "double",
+            "type": "number"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FastestSeller": {
+        "properties": {
+          "days": {
+            "format": "double",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GmvOutcomePoint": {
+        "properties": {
+          "delivered": {
+            "format": "double",
+            "type": "number"
+          },
+          "inTransit": {
+            "format": "double",
+            "type": "number"
+          },
+          "month": {
+            "type": "string"
+          },
+          "undelivered": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "GmvTrendPoint": {
+        "properties": {
+          "current": {
+            "format": "double",
+            "type": "number"
+          },
+          "month": {
+            "type": "string"
+          },
+          "previous": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "MonthValue": {
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "value": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "NewCompaniesPoint": {
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "month": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OrderProfit": {
+        "properties": {
+          "cogs": {
+            "type": "string"
+          },
+          "commission": {
+            "type": "string"
+          },
+          "marginBeforeAdjustmentPct": {
+            "format": "double",
+            "type": "number"
+          },
+          "marginPct": {
+            "format": "double",
+            "type": "number"
+          },
+          "profit": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "double",
+            "type": "number"
+          },
+          "revenue": {
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ProfitRow"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PlatformKpis": {
+        "properties": {
+          "activeCompanies": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "buyerSavings": {
+            "type": "string"
+          },
+          "co2AvoidedTonnes": {
+            "format": "double",
+            "type": "number"
+          },
+          "deliveries": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "fillDeltaPp": {
+            "format": "double",
+            "type": "number"
+          },
+          "fillRate": {
+            "format": "double",
+            "type": "number"
+          },
+          "gmv": {
+            "type": "string"
+          },
+          "gmvDeltaPct": {
+            "format": "double",
+            "type": "number"
+          },
+          "insufficientData": {
+            "type": "boolean"
+          },
+          "kmSaved": {
+            "format": "double",
+            "type": "number"
+          },
+          "newCompanies": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "otif": {
+            "format": "double",
+            "type": "number"
+          },
+          "otifDeltaPp": {
+            "format": "double",
+            "type": "number"
+          },
+          "period": {
+            "type": "string"
+          },
+          "savingsVsSoloPct": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "PlatformRevenueMonth": {
+        "properties": {
+          "commission": {
+            "format": "double",
+            "type": "number"
+          },
+          "logisticsMargin": {
+            "format": "double",
+            "type": "number"
+          },
+          "month": {
+            "type": "string"
+          },
+          "other": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "PlatformRevenueReport": {
+        "properties": {
+          "closedGmv": {
+            "type": "string"
+          },
+          "closedRevenue": {
+            "type": "string"
+          },
+          "closedTakeRatePct": {
+            "format": "double",
+            "type": "number"
+          },
+          "commission": {
+            "type": "string"
+          },
+          "completedOrders": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "deliveryAllocCost": {
+            "type": "string"
+          },
+          "deliveryNet": {
+            "type": "string"
+          },
+          "deliveryNetPlanned": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "gmv": {
+            "type": "string"
+          },
+          "goodsNet": {
+            "type": "string"
+          },
+          "logisticsMargin": {
+            "type": "string"
+          },
+          "logisticsMarginPct": {
+            "format": "double",
+            "type": "number"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformRevenueMonth"
+            },
+            "type": "array"
+          },
+          "orders": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "ordersWithDeliveryCost": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "revenue": {
+            "type": "string"
+          },
+          "takeRatePct": {
+            "format": "double",
+            "type": "number"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ProfitGroupRow": {
+        "properties": {
+          "cogs": {
+            "type": "string"
+          },
+          "commission": {
+            "type": "string"
+          },
+          "grossMarginPct": {
+            "format": "double",
+            "type": "number"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "marginPct": {
+            "format": "double",
+            "type": "number"
+          },
+          "orders": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "profit": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "double",
+            "type": "number"
+          },
+          "revenue": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ProfitOrderRow": {
+        "properties": {
+          "buyer": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "placedAt": {
+            "type": "string"
+          },
+          "profit": {
+            "$ref": "#/components/schemas/OrderProfit"
+          }
+        },
+        "type": "object"
+      },
+      "ProfitReport": {
+        "properties": {
+          "cogs": {
+            "type": "string"
+          },
+          "commission": {
+            "type": "string"
+          },
+          "commissionPct": {
+            "format": "double",
+            "type": "number"
+          },
+          "marginDeltaPp": {
+            "format": "double",
+            "type": "number"
+          },
+          "marginPct": {
+            "format": "double",
+            "type": "number"
+          },
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/ProfitOrderRow"
+            },
+            "type": "array"
+          },
+          "period": {
+            "type": "string"
+          },
+          "profit": {
+            "type": "string"
+          },
+          "profitDeltaPct": {
+            "format": "double",
+            "type": "number"
+          },
+          "revenue": {
+            "type": "string"
+          },
+          "revenueDeltaPct": {
+            "format": "double",
+            "type": "number"
+          },
+          "trend": {
+            "items": {
+              "$ref": "#/components/schemas/ProfitTrendPoint"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ProfitRow": {
+        "properties": {
+          "adjusted": {
+            "type": "boolean"
+          },
+          "batch": {
+            "type": "string"
+          },
+          "cogs": {
+            "type": "string"
+          },
+          "commission": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "profit": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "double",
+            "type": "number"
+          },
+          "revenue": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "unitCost": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ProfitTrendPoint": {
+        "properties": {
+          "current": {
+            "format": "double",
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "previous": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "SalesTrendPoint": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "net": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "SavingsByOrder": {
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "savings": {
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ScoreChange": {
+        "properties": {
+          "from": {
+            "format": "double",
+            "type": "number"
+          },
+          "to": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "ScoreComponent": {
+        "properties": {
+          "accepted": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "score": {
+            "format": "double",
+            "type": "number"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "valuePct": {
+            "format": "double",
+            "type": "number"
+          },
+          "weightPct": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "SellerProfitBreakdown": {
+        "properties": {
+          "belowWarnMarginSharePct": {
+            "format": "double",
+            "type": "number"
+          },
+          "cogs": {
+            "type": "string"
+          },
+          "cogsAdjustment": {
+            "type": "string"
+          },
+          "cogsEstimateErrorPct": {
+            "format": "double",
+            "type": "number"
+          },
+          "commission": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "grossMarginPct": {
+            "format": "double",
+            "type": "number"
+          },
+          "groupBy": {
+            "type": "string"
+          },
+          "lines": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "linesWithActualCogs": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "marginPct": {
+            "format": "double",
+            "type": "number"
+          },
+          "orders": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "profit": {
+            "type": "string"
+          },
+          "revenue": {
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ProfitGroupRow"
+            },
+            "type": "array"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SellerScoreRow": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "disputeRate": {
+            "format": "double",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "orders90d": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "otif": {
+            "format": "double",
+            "type": "number"
+          },
+          "score": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "SellerScorecard": {
+        "properties": {
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreComponent"
+            },
+            "type": "array"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/ProfitTrendPoint"
+            },
+            "type": "array"
+          },
+          "ordersInWindow": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "score": {
+            "format": "double",
+            "type": "number"
+          },
+          "windowDays": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "OpenAPI definition",
+    "version": "v0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/analytics/buyer": {
+      "get": {
+        "operationId": "buyer",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "30",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerDashboardAnalytics"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "analytics-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/platform/category-shares": {
+      "get": {
+        "operationId": "categoryShares",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryShares"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "analytics-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/platform/gmv-outcome": {
+      "get": {
+        "operationId": "gmvOutcome",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GmvOutcomePoint"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "analytics-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/platform/gmv-trend": {
+      "get": {
+        "operationId": "gmvTrend",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GmvTrendPoint"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "analytics-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/platform/kpis": {
+      "get": {
+        "operationId": "kpis",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformKpis"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "analytics-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/platform/new-companies": {
+      "get": {
+        "operationId": "newCompanies",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NewCompaniesPoint"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "analytics-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/platform/seller-scores": {
+      "get": {
+        "operationId": "sellerScores",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SellerScoreRow"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "analytics-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/profit/orders/{orderId}": {
+      "get": {
+        "operationId": "order",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderProfit"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "profit-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/profit/platform": {
+      "get": {
+        "operationId": "platform",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformRevenueReport"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "profit-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/profit/seller": {
+      "get": {
+        "operationId": "seller",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "groupBy",
+            "required": false,
+            "schema": {
+              "default": "offer",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerProfitBreakdown"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "profit-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/seller/abc-xyz": {
+      "get": {
+        "operationId": "abcXyz",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbcXyzReport"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "analytics-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/seller/profit": {
+      "get": {
+        "operationId": "profit",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "30d",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfitReport"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "analytics-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/seller/sales": {
+      "get": {
+        "operationId": "sales",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "months",
+            "required": false,
+            "schema": {
+              "default": 6,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SalesTrendPoint"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "analytics-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/seller/scorecard": {
+      "get": {
+        "operationId": "scorecard",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerScorecard"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "analytics-controller"
+        ]
+      }
+    },
+    "/api/v1/risk/companies": {
+      "get": {
+        "operationId": "companies",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CompanyRiskScore"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "risk-controller"
+        ]
+      }
+    }
+  },
+  "servers": [
+    {
+      "description": "Generated server url",
+      "url": "http://localhost:8087"
+    }
+  ]
+}

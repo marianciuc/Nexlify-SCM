@@ -1,0 +1,2130 @@
+{
+  "components": {
+    "schemas": {
+      "ApproveBody": {
+        "properties": {
+          "comment": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AssignBody": {
+        "properties": {
+          "assignee": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CancelBody": {
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CheckoutQuote": {
+        "properties": {
+          "deliveryNet": {
+            "type": "string"
+          },
+          "goodsNet": {
+            "type": "string"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/SellerDeliveryQuote"
+            },
+            "type": "array"
+          },
+          "totalGross": {
+            "type": "string"
+          },
+          "totalNet": {
+            "type": "string"
+          },
+          "vat": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DeliveryLocation": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "hasGeo": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DeliveryWindow": {
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "end": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "risk": {
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "surcharge": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Dispute": {
+        "properties": {
+          "assignee": {
+            "type": "string"
+          },
+          "buyer": {
+            "$ref": "#/components/schemas/DisputeParty"
+          },
+          "buyerPhotos": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "buyerStatement": {
+            "type": "string"
+          },
+          "claimAmount": {
+            "type": "string"
+          },
+          "claimQuantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "delivery": {},
+          "id": {
+            "type": "string"
+          },
+          "invoice": {
+            "$ref": "#/components/schemas/DisputeInvoice"
+          },
+          "number": {
+            "type": "string"
+          },
+          "openedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "paymentWindowEndsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "resolution": {
+            "$ref": "#/components/schemas/DisputeResolution"
+          },
+          "seller": {
+            "$ref": "#/components/schemas/DisputeParty"
+          },
+          "sellerEvidence": {
+            "type": "string"
+          },
+          "sellerProposal": {
+            "type": "string"
+          },
+          "sellerStatement": {
+            "type": "string"
+          },
+          "slaDueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DisputeInvoice": {
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/DisputeInvoiceLine"
+          },
+          "number": {
+            "type": "string"
+          },
+          "totalGross": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DisputeInvoiceLine": {
+        "properties": {
+          "gross": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "net": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "unitPriceNet": {
+            "type": "string"
+          },
+          "vat": {
+            "type": "string"
+          },
+          "vatRate": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "DisputeMessage": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DisputeParty": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DisputeResolution": {
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "creditNoteNumber": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "justification": {
+            "type": "string"
+          },
+          "resolvedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "resolvedBy": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DisputeResponseBody": {
+        "properties": {
+          "attachments": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "position": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DisputeStats": {
+        "properties": {
+          "amountOpen": {
+            "type": "string"
+          },
+          "avgResolutionDeltaHours": {
+            "format": "double",
+            "type": "number"
+          },
+          "avgResolutionHours": {
+            "format": "double",
+            "type": "number"
+          },
+          "creditsAmountThisMonth": {
+            "type": "string"
+          },
+          "creditsThisMonth": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "open": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "overdue": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ImportResult": {
+        "properties": {
+          "externalRef": {
+            "type": "string"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalGross": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "JsonNode": {
+        "properties": {
+          "array": {
+            "type": "boolean"
+          },
+          "bigDecimal": {
+            "type": "boolean"
+          },
+          "bigInteger": {
+            "type": "boolean"
+          },
+          "binary": {
+            "type": "boolean"
+          },
+          "boolean": {
+            "type": "boolean"
+          },
+          "container": {
+            "type": "boolean"
+          },
+          "double": {
+            "type": "boolean"
+          },
+          "embeddedValue": {
+            "type": "boolean"
+          },
+          "empty": {
+            "type": "boolean"
+          },
+          "float": {
+            "type": "boolean"
+          },
+          "floatingPointNumber": {
+            "type": "boolean"
+          },
+          "int": {
+            "type": "boolean"
+          },
+          "integralNumber": {
+            "type": "boolean"
+          },
+          "long": {
+            "type": "boolean"
+          },
+          "missingNode": {
+            "type": "boolean"
+          },
+          "nodeType": {
+            "enum": [
+              "ARRAY",
+              "BINARY",
+              "BOOLEAN",
+              "MISSING",
+              "NULL",
+              "NUMBER",
+              "OBJECT",
+              "POJO",
+              "STRING"
+            ],
+            "type": "string"
+          },
+          "null": {
+            "type": "boolean"
+          },
+          "number": {
+            "type": "boolean"
+          },
+          "object": {
+            "type": "boolean"
+          },
+          "pojo": {
+            "type": "boolean"
+          },
+          "short": {
+            "type": "boolean"
+          },
+          "string": {
+            "type": "boolean"
+          },
+          "textual": {
+            "deprecated": true,
+            "type": "boolean"
+          },
+          "valueNode": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "Line": {
+        "properties": {
+          "offerId": {
+            "type": "string"
+          },
+          "qty": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "LineInput": {
+        "properties": {
+          "offerId": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MessageBody": {
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OfferQuote": {
+        "properties": {
+          "deliveryPriceNet": {
+            "type": "string"
+          },
+          "earliestDeliveryDate": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fallback": {
+            "type": "boolean"
+          },
+          "goodsNet": {
+            "type": "string"
+          },
+          "offerId": {
+            "type": "string"
+          },
+          "priceSource": {
+            "type": "string"
+          },
+          "qty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sellerCompanyId": {
+            "type": "string"
+          },
+          "soloCostNet": {
+            "type": "string"
+          },
+          "unitPriceNet": {
+            "type": "string"
+          },
+          "warehouseId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OpenDisputeInput": {
+        "properties": {
+          "attachments": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "description": {
+            "type": "string"
+          },
+          "offerId": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OrderHistoryEntry": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OrderInvoiceRef": {
+        "properties": {
+          "gross": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "paid": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PlaceOrdersRequest": {
+        "properties": {
+          "acceptChangedQuote": {
+            "type": "boolean"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LineInput"
+            },
+            "type": "array"
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "quoteIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "requiredBy": {
+            "type": "string"
+          },
+          "windows": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "PlaceOrdersResult": {
+        "properties": {
+          "checkoutGroupId": {
+            "type": "string"
+          },
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseOrder"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PurchaseDispute": {
+        "properties": {
+          "claimGross": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "offerId": {
+            "type": "string"
+          },
+          "openedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PurchaseOrder": {
+        "properties": {
+          "cancelReason": {
+            "type": "string"
+          },
+          "checkoutGroupId": {
+            "type": "string"
+          },
+          "deliveryNet": {
+            "type": "string"
+          },
+          "dispute": {
+            "$ref": "#/components/schemas/PurchaseDispute"
+          },
+          "goodsNet": {
+            "type": "string"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/OrderHistoryEntry"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "importFlags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "invoices": {
+            "items": {
+              "$ref": "#/components/schemas/OrderInvoiceRef"
+            },
+            "type": "array"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseOrderLine"
+            },
+            "type": "array"
+          },
+          "location": {
+            "$ref": "#/components/schemas/DeliveryLocation"
+          },
+          "number": {
+            "type": "string"
+          },
+          "paidGross": {
+            "type": "string"
+          },
+          "paymentDueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "paymentFailure": {
+            "type": "string"
+          },
+          "placedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "placedBy": {
+            "type": "string"
+          },
+          "riskReview": {
+            "type": "boolean"
+          },
+          "seller": {
+            "$ref": "#/components/schemas/Seller"
+          },
+          "shipment": {
+            "$ref": "#/components/schemas/Shipment"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalGross": {
+            "type": "string"
+          },
+          "vat": {
+            "type": "string"
+          },
+          "window": {
+            "$ref": "#/components/schemas/Window"
+          }
+        },
+        "type": "object"
+      },
+      "PurchaseOrderLine": {
+        "properties": {
+          "gtin": {
+            "type": "string"
+          },
+          "lineNet": {
+            "type": "string"
+          },
+          "masterProductId": {
+            "type": "string"
+          },
+          "offerId": {
+            "type": "string"
+          },
+          "priceSource": {
+            "type": "string"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "unitPrice": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "QuoteDetails": {
+        "properties": {
+          "coefficient": {
+            "type": "string"
+          },
+          "distanceSource": {
+            "type": "string"
+          },
+          "handlingUnits": {
+            "type": "string"
+          },
+          "route": {
+            "type": "string"
+          },
+          "savings": {
+            "type": "string"
+          },
+          "savingsPercent": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "share": {
+            "type": "string"
+          },
+          "soloCost": {
+            "type": "string"
+          },
+          "soloSplit": {
+            "type": "string"
+          },
+          "vehicle": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "QuoteRequest": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LineInput"
+            },
+            "type": "array"
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "requiredBy": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RejectBody": {
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Request": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array"
+          },
+          "locationId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResolutionBody": {
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "justification": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Response": {
+        "properties": {
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/OfferQuote"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "RiskBuyer": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "creditLimit": {
+            "type": "string"
+          },
+          "debt": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nip": {
+            "type": "string"
+          },
+          "paymentMethod": {
+            "type": "string"
+          },
+          "score": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tier": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RiskDecision": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RiskFactorRow": {
+        "properties": {
+          "factor": {
+            "type": "string"
+          },
+          "impact": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RiskQueueStats": {
+        "properties": {
+          "approved7d": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "decided7d": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "medianDecisionMinutes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "medianDeltaMinutes": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "RiskReview": {
+        "properties": {
+          "amountGross": {
+            "type": "string"
+          },
+          "buyer": {
+            "$ref": "#/components/schemas/RiskBuyer"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/RiskDecision"
+          },
+          "factorRows": {
+            "items": {
+              "$ref": "#/components/schemas/RiskFactorRow"
+            },
+            "type": "array"
+          },
+          "factors": {
+            "items": {
+              "$ref": "#/components/schemas/RiskScoreFactor"
+            },
+            "type": "array"
+          },
+          "heldAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RiskRuleHit"
+            },
+            "type": "array"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RiskRuleHit": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RiskScoreFactor": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "points": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Seller": {
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nip": {
+            "type": "string"
+          },
+          "score": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SellerDeliveryQuote": {
+        "properties": {
+          "defaultWindowId": {
+            "type": "string"
+          },
+          "details": {
+            "$ref": "#/components/schemas/QuoteDetails"
+          },
+          "earliestDate": {
+            "type": "string"
+          },
+          "fallback": {
+            "type": "boolean"
+          },
+          "linesCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "price": {
+            "type": "string"
+          },
+          "quoteId": {
+            "type": "string"
+          },
+          "sellerCity": {
+            "type": "string"
+          },
+          "sellerId": {
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "sourcingOptions": {
+            "items": {
+              "$ref": "#/components/schemas/SourcingOption"
+            },
+            "type": "array"
+          },
+          "validUntil": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "vehicle": {
+            "type": "string"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/DeliveryWindow"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Shipment": {
+        "properties": {
+          "deliveredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "driver": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "receivedBy": {
+            "type": "string"
+          },
+          "trip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SourcingAllocation": {
+        "properties": {
+          "offerId": {
+            "type": "string"
+          },
+          "qty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "warehouseId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SourcingOption": {
+        "properties": {
+          "allocation": {
+            "items": {
+              "$ref": "#/components/schemas/SourcingAllocation"
+            },
+            "type": "array"
+          },
+          "chosen": {
+            "type": "boolean"
+          },
+          "eta": {
+            "type": "string"
+          },
+          "onTime": {
+            "type": "boolean"
+          },
+          "price": {
+            "type": "string"
+          },
+          "rank": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "shipments": {
+            "items": {
+              "$ref": "#/components/schemas/SourcingShipment"
+            },
+            "type": "array"
+          },
+          "soloCost": {
+            "type": "string"
+          },
+          "warehouses": {
+            "items": {
+              "$ref": "#/components/schemas/SourcingWarehouse"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "SourcingShipment": {
+        "properties": {
+          "earliestDate": {
+            "type": "string"
+          },
+          "fallback": {
+            "type": "boolean"
+          },
+          "price": {
+            "type": "string"
+          },
+          "soloCost": {
+            "type": "string"
+          },
+          "vehicle": {
+            "type": "string"
+          },
+          "warehouseCode": {
+            "type": "string"
+          },
+          "warehouseId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SourcingWarehouse": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "warehouseId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Window": {
+        "properties": {
+          "end": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "OpenAPI definition",
+    "version": "v0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/checkout": {
+      "post": {
+        "operationId": "place",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceOrdersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceOrdersResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "checkout-controller"
+        ]
+      }
+    },
+    "/api/v1/checkout/quote": {
+      "post": {
+        "operationId": "quote",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutQuote"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "checkout-controller"
+        ]
+      }
+    },
+    "/api/v1/checkout/{groupId}/orders": {
+      "get": {
+        "operationId": "groupOrders",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "groupId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PurchaseOrder"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "checkout-controller"
+        ]
+      }
+    },
+    "/api/v1/disputes": {
+      "get": {
+        "operationId": "list_2",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "buyerCompanyId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sellerCompanyId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "orderId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {},
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "dispute-controller"
+        ]
+      }
+    },
+    "/api/v1/disputes/stats": {
+      "get": {
+        "operationId": "stats_1",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeStats"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "dispute-controller"
+        ]
+      }
+    },
+    "/api/v1/disputes/{id}": {
+      "get": {
+        "operationId": "get_2",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "dispute-controller"
+        ]
+      }
+    },
+    "/api/v1/disputes/{id}/assign": {
+      "post": {
+        "operationId": "assign",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dispute"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "dispute-controller"
+        ]
+      }
+    },
+    "/api/v1/disputes/{id}/messages": {
+      "post": {
+        "operationId": "message",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeMessage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "dispute-controller"
+        ]
+      }
+    },
+    "/api/v1/disputes/{id}/resolution": {
+      "post": {
+        "operationId": "resolve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolutionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dispute"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "dispute-controller"
+        ]
+      }
+    },
+    "/api/v1/orders": {
+      "get": {
+        "operationId": "list_1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {},
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "order-controller"
+        ]
+      }
+    },
+    "/api/v1/orders/cart/offer-comparison": {
+      "post": {
+        "operationId": "compare",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Request"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Response"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "offer-comparison-controller"
+        ]
+      }
+    },
+    "/api/v1/orders/imports": {
+      "post": {
+        "operationId": "importOrder",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-Company-Id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "order-import-controller"
+        ]
+      }
+    },
+    "/api/v1/orders/{orderId}": {
+      "get": {
+        "operationId": "get_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "order-controller"
+        ]
+      }
+    },
+    "/api/v1/orders/{orderId}/cancel": {
+      "post": {
+        "operationId": "cancel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "order-controller"
+        ]
+      }
+    },
+    "/api/v1/orders/{orderId}/confirm": {
+      "patch": {
+        "operationId": "confirm",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "order-controller"
+        ]
+      }
+    },
+    "/api/v1/orders/{orderId}/dispute/response": {
+      "post": {
+        "operationId": "disputeResponse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeResponseBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "order-controller"
+        ]
+      }
+    },
+    "/api/v1/orders/{orderId}/disputes": {
+      "post": {
+        "operationId": "openDispute",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenDisputeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "order-controller"
+        ]
+      }
+    },
+    "/api/v1/orders/{orderId}/submit": {
+      "post": {
+        "operationId": "submit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "order-controller"
+        ]
+      }
+    },
+    "/api/v1/risk/reviews": {
+      "get": {
+        "operationId": "list",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RiskReview"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "risk-review-controller"
+        ]
+      }
+    },
+    "/api/v1/risk/reviews/stats": {
+      "get": {
+        "operationId": "stats",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskQueueStats"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "risk-review-controller"
+        ]
+      }
+    },
+    "/api/v1/risk/reviews/{reviewId}": {
+      "get": {
+        "operationId": "get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reviewId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskReview"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "risk-review-controller"
+        ]
+      }
+    },
+    "/api/v1/risk/reviews/{reviewId}/approve": {
+      "post": {
+        "operationId": "approve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reviewId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskReview"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "risk-review-controller"
+        ]
+      }
+    },
+    "/api/v1/risk/reviews/{reviewId}/reject": {
+      "post": {
+        "operationId": "reject",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reviewId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskReview"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "risk-review-controller"
+        ]
+      }
+    }
+  },
+  "servers": [
+    {
+      "description": "Generated server url",
+      "url": "http://localhost:8082"
+    }
+  ]
+}

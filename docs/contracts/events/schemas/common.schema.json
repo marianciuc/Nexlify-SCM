@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlify-scm.example/contracts/events/schemas/common.schema.json",
+  "title": "Shared value types of Nexlify event payloads",
+  "description": "Conventions of docs/contracts/events/order-events.md §0 and platform-commons (Money record, Jackson 3 ISO-8601 instants, UUID as string).",
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+      "description": "java.util.UUID serialized as string"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Identifier held as java.lang.String by the producer (usually a UUID, not guaranteed)"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "java.time.Instant, ISO-8601 UTC, e.g. 2026-05-14T09:30:00Z"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "LocalDate YYYY-MM-DD"
+    },
+    "decimalString": {
+      "type": "string",
+      "pattern": "^-?\\d+(\\.\\d+)?$",
+      "description": "BigDecimal rendered with toPlainString (inventory Dec.money: 2 dp)"
+    },
+    "money": {
+      "type": "object",
+      "description": "platform-commons Money record: amount is a decimal string",
+      "properties": {
+        "amount": {
+          "type": "string",
+          "pattern": "^-?\\d+(\\.\\d{1,4})?$"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      },
+      "required": [
+        "amount",
+        "currency"
+      ]
+    }
+  }
+}

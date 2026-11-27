@@ -1,0 +1,3988 @@
+{
+  "components": {
+    "schemas": {
+      "ApproveResult": {
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "trips": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AssignTripRequest": {
+        "properties": {
+          "driver": {
+            "type": "string"
+          },
+          "plate": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "runId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "plate"
+        ],
+        "type": "object"
+      },
+      "AssignTripResult": {
+        "properties": {
+          "driver": {
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "tripId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AtRiskActionInput": {
+        "properties": {
+          "action": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "AtRiskActionResult": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "shipment": {
+            "$ref": "#/components/schemas/AtRiskShipment"
+          }
+        },
+        "type": "object"
+      },
+      "AtRiskShipment": {
+        "properties": {
+          "cause": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "notifiedAt": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "proposedWindow": {
+            "$ref": "#/components/schemas/HhmmWindow"
+          },
+          "receiver": {
+            "type": "string"
+          },
+          "replanDate": {
+            "type": "string"
+          },
+          "risk": {
+            "type": "string"
+          },
+          "sender": {
+            "type": "string"
+          },
+          "slackMin": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tripId": {
+            "type": "string"
+          },
+          "windowFrom": {
+            "type": "string"
+          },
+          "windowTo": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ChangeRequestInput": {
+        "properties": {
+          "end": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "slotId": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CompleteLoadingInput": {
+        "properties": {
+          "driverName": {
+            "type": "string"
+          },
+          "sealNo": {
+            "type": "string"
+          },
+          "shortReason": {
+            "type": "string"
+          },
+          "slotId": {
+            "type": "string"
+          },
+          "storekeeperName": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ConfirmInput": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Contact": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CostPoint": {
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "plan": {
+            "format": "double",
+            "type": "number"
+          },
+          "solo": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "Delay": {
+        "properties": {
+          "newEnd": {
+            "type": "string"
+          },
+          "newStart": {
+            "type": "string"
+          },
+          "originalEnd": {
+            "type": "string"
+          },
+          "originalStart": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Depot": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "lat": {
+            "format": "double",
+            "type": "number"
+          },
+          "lng": {
+            "format": "double",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DepotInput": {
+        "properties": {
+          "address": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "coordinates": {
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "coordinates",
+          "name"
+        ],
+        "type": "object"
+      },
+      "DepotWithVehicles": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "lat": {
+            "format": "double",
+            "type": "number"
+          },
+          "lng": {
+            "format": "double",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "vehicles": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DockBoard": {
+        "properties": {
+          "confirmations": {
+            "items": {
+              "$ref": "#/components/schemas/DockConfirmation"
+            },
+            "type": "array"
+          },
+          "date": {
+            "type": "string"
+          },
+          "deadline": {
+            "type": "string"
+          },
+          "docks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/DockBoardSlot"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "DockBoardSlot": {
+        "properties": {
+          "dock": {
+            "type": "string"
+          },
+          "end": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DockBooking": {
+        "properties": {
+          "dockId": {
+            "type": "string"
+          },
+          "documentNo": {
+            "type": "string"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/LoadingDocument"
+            },
+            "type": "array"
+          },
+          "driverName": {
+            "type": "string"
+          },
+          "end": {
+            "type": "string"
+          },
+          "foreignScans": {
+            "items": {
+              "$ref": "#/components/schemas/ForeignScan"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "plan": {
+            "items": {
+              "$ref": "#/components/schemas/PlanPallet"
+            },
+            "type": "array"
+          },
+          "requestedWindow": {
+            "$ref": "#/components/schemas/RequestedWindow"
+          },
+          "sealNo": {
+            "type": "string"
+          },
+          "shortReason": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "tripNo": {
+            "type": "string"
+          },
+          "unitCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/LoadingUnit"
+            },
+            "type": "array"
+          },
+          "vehicle": {
+            "$ref": "#/components/schemas/VehicleRef"
+          }
+        },
+        "type": "object"
+      },
+      "DockConfirmation": {
+        "properties": {
+          "dock": {
+            "type": "string"
+          },
+          "end": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "infeasible": {
+            "type": "boolean"
+          },
+          "remindedAt": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "tripId": {
+            "type": "string"
+          },
+          "warehouse": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DockRef": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DockReminderResult": {
+        "properties": {
+          "infeasible": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sent": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DriverDamage": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "photos": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sscc": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DriverDocument": {
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DriverEvent": {
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "payload": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "queuedAt": {
+            "type": "string"
+          },
+          "tripId": {
+            "type": "string"
+          },
+          "type": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type"
+        ],
+        "type": "object"
+      },
+      "DriverEventResult": {
+        "properties": {
+          "scan": {
+            "$ref": "#/components/schemas/DriverScanResult"
+          },
+          "trip": {
+            "$ref": "#/components/schemas/DriverTrip"
+          }
+        },
+        "type": "object"
+      },
+      "DriverHandlingUnit": {
+        "properties": {
+          "forStop": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "label": {
+            "type": "string"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "scanned": {
+            "type": "boolean"
+          },
+          "sscc": {
+            "type": "string"
+          },
+          "weightKg": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "DriverInviteInput": {
+        "properties": {
+          "depot": {
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "phone": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "name",
+          "phone"
+        ],
+        "type": "object"
+      },
+      "DriverOption": {
+        "properties": {
+          "busyTripId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DriverScanResult": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "sscc": {
+            "type": "string"
+          },
+          "stop": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/DriverHandlingUnit"
+          }
+        },
+        "type": "object"
+      },
+      "DriverSeal": {
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "photos": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "recordedAt": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DriverStop": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "arrivedAt": {
+            "type": "string"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/Contact"
+          },
+          "damages": {
+            "items": {
+              "$ref": "#/components/schemas/DriverDamage"
+            },
+            "type": "array"
+          },
+          "eta": {
+            "type": "string"
+          },
+          "failure": {
+            "$ref": "#/components/schemas/StopFailure"
+          },
+          "foreignScans": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lat": {
+            "format": "double",
+            "type": "number"
+          },
+          "legKm": {
+            "format": "double",
+            "type": "number"
+          },
+          "legMinutes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "lng": {
+            "format": "double",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pallets": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "partial": {
+            "$ref": "#/components/schemas/PartialPickup"
+          },
+          "pod": {
+            "$ref": "#/components/schemas/StopPod"
+          },
+          "seal": {
+            "$ref": "#/components/schemas/DriverSeal"
+          },
+          "sealCheck": {
+            "type": "string"
+          },
+          "sequence": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "shipmentNumber": {
+            "type": "string"
+          },
+          "shipments": {
+            "items": {
+              "$ref": "#/components/schemas/StopShipment"
+            },
+            "type": "array"
+          },
+          "site": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/DriverHandlingUnit"
+            },
+            "type": "array"
+          },
+          "weightKg": {
+            "format": "double",
+            "type": "number"
+          },
+          "windowFrom": {
+            "type": "string"
+          },
+          "windowTo": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DriverTrip": {
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "depot": {
+            "type": "string"
+          },
+          "distanceKm": {
+            "format": "double",
+            "type": "number"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/DriverDocument"
+            },
+            "type": "array"
+          },
+          "durationMinutes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "endOdometer": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "finishedAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "odometer": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "plannedSeal": {
+            "type": "string"
+          },
+          "startOdometer": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "startTime": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/DriverStop"
+            },
+            "type": "array"
+          },
+          "vehiclePlate": {
+            "type": "string"
+          },
+          "vehicleType": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EmptyPoint": {
+        "properties": {
+          "current": {
+            "format": "double",
+            "type": "number"
+          },
+          "month": {
+            "type": "string"
+          },
+          "previous": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "FleetDriver": {
+        "properties": {
+          "depot": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nextTripId": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FleetVehicle": {
+        "properties": {
+          "depot": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "nextTrip": {
+            "$ref": "#/components/schemas/TripRef"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "serviceUntil": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "typeCode": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FleetVehicleOption": {
+        "properties": {
+          "busyTripId": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ForeignScan": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "sscc": {
+            "type": "string"
+          },
+          "stop": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "GeocodeResult": {
+        "properties": {
+          "lat": {
+            "format": "double",
+            "type": "number"
+          },
+          "lng": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "HhmmWindow": {
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "JsonNode": {
+        "properties": {
+          "array": {
+            "type": "boolean"
+          },
+          "bigDecimal": {
+            "type": "boolean"
+          },
+          "bigInteger": {
+            "type": "boolean"
+          },
+          "binary": {
+            "type": "boolean"
+          },
+          "boolean": {
+            "type": "boolean"
+          },
+          "container": {
+            "type": "boolean"
+          },
+          "double": {
+            "type": "boolean"
+          },
+          "embeddedValue": {
+            "type": "boolean"
+          },
+          "empty": {
+            "type": "boolean"
+          },
+          "float": {
+            "type": "boolean"
+          },
+          "floatingPointNumber": {
+            "type": "boolean"
+          },
+          "int": {
+            "type": "boolean"
+          },
+          "integralNumber": {
+            "type": "boolean"
+          },
+          "long": {
+            "type": "boolean"
+          },
+          "missingNode": {
+            "type": "boolean"
+          },
+          "nodeType": {
+            "enum": [
+              "ARRAY",
+              "BINARY",
+              "BOOLEAN",
+              "MISSING",
+              "NULL",
+              "NUMBER",
+              "OBJECT",
+              "POJO",
+              "STRING"
+            ],
+            "type": "string"
+          },
+          "null": {
+            "type": "boolean"
+          },
+          "number": {
+            "type": "boolean"
+          },
+          "object": {
+            "type": "boolean"
+          },
+          "pojo": {
+            "type": "boolean"
+          },
+          "short": {
+            "type": "boolean"
+          },
+          "string": {
+            "type": "boolean"
+          },
+          "textual": {
+            "deprecated": true,
+            "type": "boolean"
+          },
+          "valueNode": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "LatLng": {
+        "properties": {
+          "lat": {
+            "format": "double",
+            "type": "number"
+          },
+          "lng": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "LiveVehicle": {
+        "properties": {
+          "delayMin": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "eta": {
+            "type": "string"
+          },
+          "km": {
+            "format": "double",
+            "type": "number"
+          },
+          "lastSignalAt": {
+            "type": "string"
+          },
+          "lat": {
+            "format": "double",
+            "type": "number"
+          },
+          "lng": {
+            "format": "double",
+            "type": "number"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "route": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "stop": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "stops": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tripId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LoadingDay": {
+        "properties": {
+          "bookings": {
+            "items": {
+              "$ref": "#/components/schemas/DockBooking"
+            },
+            "type": "array"
+          },
+          "confirmBy": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "docks": {
+            "items": {
+              "$ref": "#/components/schemas/DockRef"
+            },
+            "type": "array"
+          },
+          "planNo": {
+            "type": "string"
+          },
+          "warehouseCode": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LoadingDocument": {
+        "properties": {
+          "caption": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LoadingUnit": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "scanned": {
+            "type": "boolean"
+          },
+          "sscc": {
+            "type": "string"
+          },
+          "stop": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "weightKg": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "LogisticsReport": {
+        "properties": {
+          "costSeries": {
+            "items": {
+              "$ref": "#/components/schemas/CostPoint"
+            },
+            "type": "array"
+          },
+          "emptySeries": {
+            "items": {
+              "$ref": "#/components/schemas/EmptyPoint"
+            },
+            "type": "array"
+          },
+          "fill": {
+            "format": "double",
+            "type": "number"
+          },
+          "fillDeltaPp": {
+            "format": "double",
+            "type": "number"
+          },
+          "ldmFill": {
+            "format": "double",
+            "type": "number"
+          },
+          "month": {
+            "type": "string"
+          },
+          "otif": {
+            "format": "double",
+            "type": "number"
+          },
+          "otifDeltaPp": {
+            "format": "double",
+            "type": "number"
+          },
+          "runs": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "runsList": {
+            "items": {
+              "$ref": "#/components/schemas/ReportRun"
+            },
+            "type": "array"
+          },
+          "savedKm": {
+            "format": "double",
+            "type": "number"
+          },
+          "savedKmShare": {
+            "format": "double",
+            "type": "number"
+          },
+          "savings": {
+            "format": "double",
+            "type": "number"
+          },
+          "savingsShare": {
+            "format": "double",
+            "type": "number"
+          },
+          "to": {
+            "type": "string"
+          },
+          "trips": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "NextRun": {
+        "properties": {
+          "number": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "time": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PartialPickup": {
+        "properties": {
+          "comment": {
+            "type": "string"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PlanPallet": {
+        "properties": {
+          "stop": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "wrongOrder": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "PlanStop": {
+        "properties": {
+          "company": {
+            "type": "string"
+          },
+          "eta": {
+            "type": "string"
+          },
+          "forDate": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "lat": {
+            "format": "double",
+            "type": "number"
+          },
+          "lng": {
+            "format": "double",
+            "type": "number"
+          },
+          "pallets": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "place": {
+            "type": "string"
+          },
+          "seq": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "shipments": {
+            "items": {
+              "$ref": "#/components/schemas/StopShipment"
+            },
+            "type": "array"
+          },
+          "windowFrom": {
+            "type": "string"
+          },
+          "windowTo": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PlanTrip": {
+        "properties": {
+          "cost": {
+            "format": "double",
+            "type": "number"
+          },
+          "costShares": {
+            "items": {
+              "$ref": "#/components/schemas/TripCostShare"
+            },
+            "type": "array"
+          },
+          "crewMode": {
+            "type": "string"
+          },
+          "driver": {
+            "type": "string"
+          },
+          "durationMin": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "km": {
+            "format": "double",
+            "type": "number"
+          },
+          "ldm": {
+            "format": "double",
+            "type": "number"
+          },
+          "ldmCapacity": {
+            "format": "double",
+            "type": "number"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "restMinutes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "route": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/PlanPallet"
+            },
+            "type": "array"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStop"
+            },
+            "type": "array"
+          },
+          "vehicleType": {
+            "type": "string"
+          },
+          "weightCapacityKg": {
+            "format": "double",
+            "type": "number"
+          },
+          "weightKg": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "PlanningFleet": {
+        "properties": {
+          "drivers": {
+            "items": {
+              "$ref": "#/components/schemas/DriverOption"
+            },
+            "type": "array"
+          },
+          "vehicles": {
+            "items": {
+              "$ref": "#/components/schemas/FleetVehicleOption"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PlanningParams": {
+        "properties": {
+          "depot": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "includeBackhauls": {
+            "type": "boolean"
+          },
+          "timeLimitS": {
+            "format": "int32",
+            "maximum": 600,
+            "minimum": 5,
+            "type": "integer"
+          },
+          "vehicleTypes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "depot",
+          "vehicleTypes"
+        ],
+        "type": "object"
+      },
+      "PlanningRun": {
+        "properties": {
+          "co2Kg": {
+            "format": "double",
+            "type": "number"
+          },
+          "computedAt": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "matrixSource": {
+            "type": "string"
+          },
+          "naiveCo2Kg": {
+            "format": "double",
+            "type": "number"
+          },
+          "naiveKm": {
+            "format": "double",
+            "type": "number"
+          },
+          "number": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "params": {
+            "$ref": "#/components/schemas/PlanningParams"
+          },
+          "progress": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rejectComment": {
+            "type": "string"
+          },
+          "rejectReason": {
+            "type": "string"
+          },
+          "shipmentsCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "soloCost": {
+            "format": "double",
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "trigger": {
+            "type": "string"
+          },
+          "trips": {
+            "items": {
+              "$ref": "#/components/schemas/PlanTrip"
+            },
+            "type": "array"
+          },
+          "unassigned": {
+            "items": {
+              "$ref": "#/components/schemas/UnassignedShipment"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PlanningSettings": {
+        "properties": {
+          "cutOff": {
+            "type": "string"
+          },
+          "dShare": {
+            "format": "double",
+            "type": "number"
+          },
+          "forecastFill": {
+            "format": "double",
+            "type": "number"
+          },
+          "margin": {
+            "format": "double",
+            "type": "number"
+          },
+          "runTime": {
+            "type": "string"
+          },
+          "timeLimitS": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PoolHandlingUnit": {
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "sscc": {
+            "type": "string"
+          },
+          "weightKg": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "PoolListShipment": {
+        "properties": {
+          "hu": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "poolDate": {
+            "type": "string"
+          },
+          "receiver": {
+            "type": "string"
+          },
+          "risk": {
+            "type": "string"
+          },
+          "sender": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/PoolHandlingUnit"
+            },
+            "type": "array"
+          },
+          "weightKg": {
+            "format": "double",
+            "type": "number"
+          },
+          "windowFrom": {
+            "type": "string"
+          },
+          "windowTo": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PoolShipment": {
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "hu": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lane": {
+            "type": "string"
+          },
+          "ldm": {
+            "format": "double",
+            "type": "number"
+          },
+          "number": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "poolDate": {
+            "type": "string"
+          },
+          "receiver": {
+            "type": "string"
+          },
+          "sender": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "weightKg": {
+            "format": "double",
+            "type": "number"
+          },
+          "windowFrom": {
+            "type": "string"
+          },
+          "windowTo": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PoolTransfer": {
+        "properties": {
+          "dueDate": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "insertedAt": {
+            "type": "string"
+          },
+          "ldm": {
+            "format": "double",
+            "type": "number"
+          },
+          "number": {
+            "type": "string"
+          },
+          "pallets": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "price": {
+            "format": "double",
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "stopFrom": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "stopTo": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "to": {
+            "type": "string"
+          },
+          "tripId": {
+            "type": "string"
+          },
+          "weightKg": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "Position": {
+        "properties": {
+          "lat": {
+            "format": "double",
+            "type": "number"
+          },
+          "lng": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "PositionInput": {
+        "properties": {
+          "lat": {
+            "format": "double",
+            "type": "number"
+          },
+          "lng": {
+            "format": "double",
+            "type": "number"
+          },
+          "speedKmh": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "RejectRunRequest": {
+        "properties": {
+          "comment": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ReorderRequest": {
+        "properties": {
+          "direction": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "index": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "direction"
+        ],
+        "type": "object"
+      },
+      "ReportRun": {
+        "properties": {
+          "cost": {
+            "format": "double",
+            "type": "number"
+          },
+          "date": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "savings": {
+            "format": "double",
+            "type": "number"
+          },
+          "shipments": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "trips": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "RequestedWindow": {
+        "properties": {
+          "end": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ScanInput": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "slotId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ShipmentTracking": {
+        "properties": {
+          "delay": {
+            "$ref": "#/components/schemas/Delay"
+          },
+          "eta": {
+            "type": "string"
+          },
+          "path": {
+            "items": {
+              "$ref": "#/components/schemas/LatLng"
+            },
+            "type": "array"
+          },
+          "shipmentNumber": {
+            "type": "string"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/TrackingStop"
+            },
+            "type": "array"
+          },
+          "tilesUnavailable": {
+            "type": "boolean"
+          },
+          "tripNumber": {
+            "type": "string"
+          },
+          "vehicle": {
+            "type": "string"
+          },
+          "vehiclePosition": {
+            "$ref": "#/components/schemas/LatLng"
+          },
+          "window": {
+            "$ref": "#/components/schemas/Window"
+          }
+        },
+        "type": "object"
+      },
+      "StartRunRequest": {
+        "properties": {
+          "date": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "date"
+        ],
+        "type": "object"
+      },
+      "StopFailure": {
+        "properties": {
+          "comment": {
+            "type": "string"
+          },
+          "photos": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StopPod": {
+        "properties": {
+          "photos": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "signedAt": {
+            "type": "string"
+          },
+          "signerName": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StopShipment": {
+        "properties": {
+          "orderNumber": {
+            "type": "string"
+          },
+          "shipmentNumber": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TrackingStop": {
+        "properties": {
+          "delayMinutes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "lat": {
+            "format": "double",
+            "type": "number"
+          },
+          "lng": {
+            "format": "double",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TransfersOverview": {
+        "properties": {
+          "nextRun": {
+            "$ref": "#/components/schemas/NextRun"
+          },
+          "revenue": {
+            "format": "double",
+            "type": "number"
+          },
+          "transfers": {
+            "items": {
+              "$ref": "#/components/schemas/PoolTransfer"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "TransportDocument": {
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "stop": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "stopName": {
+            "type": "string"
+          },
+          "tripDate": {
+            "type": "string"
+          },
+          "tripId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Trip": {
+        "properties": {
+          "actualDurationMin": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "actualKm": {
+            "format": "double",
+            "type": "number"
+          },
+          "crewMode": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "depot": {
+            "type": "string"
+          },
+          "driver": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "plannedDurationMin": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "plannedKm": {
+            "format": "double",
+            "type": "number"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "position": {
+            "$ref": "#/components/schemas/Position"
+          },
+          "restMinutes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/TripStop"
+            },
+            "type": "array"
+          },
+          "vehicleDescription": {
+            "type": "string"
+          },
+          "vehicleType": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TripCostShare": {
+        "properties": {
+          "order": {
+            "type": "string"
+          },
+          "share": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "TripProofOfDelivery": {
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "photos": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "receivedBy": {
+            "type": "string"
+          },
+          "seal": {
+            "type": "string"
+          },
+          "sealOk": {
+            "type": "boolean"
+          },
+          "shortages": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TripRef": {
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TripStop": {
+        "properties": {
+          "actual": {
+            "type": "string"
+          },
+          "company": {
+            "type": "string"
+          },
+          "eta": {
+            "type": "string"
+          },
+          "failureReason": {
+            "type": "string"
+          },
+          "forDate": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "lat": {
+            "format": "double",
+            "type": "number"
+          },
+          "lng": {
+            "format": "double",
+            "type": "number"
+          },
+          "pallets": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "place": {
+            "type": "string"
+          },
+          "pod": {
+            "$ref": "#/components/schemas/TripProofOfDelivery"
+          },
+          "seq": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "shipments": {
+            "items": {
+              "$ref": "#/components/schemas/StopShipment"
+            },
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "windowFrom": {
+            "type": "string"
+          },
+          "windowTo": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UnassignedShipment": {
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "VehicleDetail": {
+        "properties": {
+          "depot": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "fill": {
+            "format": "double",
+            "type": "number"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kmMonth": {
+            "format": "double",
+            "type": "number"
+          },
+          "month": {
+            "type": "string"
+          },
+          "nextTrip": {
+            "$ref": "#/components/schemas/TripRef"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "recentTrips": {
+            "items": {
+              "$ref": "#/components/schemas/VehicleTripRow"
+            },
+            "type": "array"
+          },
+          "serviceUntil": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "tripsMonth": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tripsWeek": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "type": {
+            "$ref": "#/components/schemas/VehicleTypeSpec"
+          },
+          "typeCode": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "VehicleInput": {
+        "properties": {
+          "depot": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "plate": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "typeCode": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "depot",
+          "plate",
+          "typeCode"
+        ],
+        "type": "object"
+      },
+      "VehicleRef": {
+        "properties": {
+          "plate": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "VehicleTripRow": {
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "fill": {
+            "format": "double",
+            "type": "number"
+          },
+          "id": {
+            "type": "string"
+          },
+          "km": {
+            "format": "double",
+            "type": "number"
+          },
+          "route": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "VehicleTypeSpec": {
+        "properties": {
+          "co2PerKm": {
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
+          },
+          "code": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "label": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "ldm": {
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
+          },
+          "optional": {
+            "type": "boolean"
+          },
+          "pallets": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "payloadKg": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "profile": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "ratePerHour": {
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
+          },
+          "ratePerKm": {
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
+          },
+          "sealRequired": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "profile"
+        ],
+        "type": "object"
+      },
+      "Window": {
+        "properties": {
+          "end": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "OpenAPI definition",
+    "version": "v0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/dock-slots/confirm": {
+      "post": {
+        "operationId": "confirm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoadingDay"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "dock-slot-controller"
+        ]
+      }
+    },
+    "/api/v1/dock-slots/today": {
+      "get": {
+        "operationId": "today_1",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoadingDay"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "dock-slot-controller"
+        ]
+      }
+    },
+    "/api/v1/dock-slots/{slotId}/change-request": {
+      "post": {
+        "operationId": "changeRequest",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slotId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRequestInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoadingDay"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "dock-slot-controller"
+        ]
+      }
+    },
+    "/api/v1/dock-slots/{slotId}/complete": {
+      "post": {
+        "operationId": "complete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slotId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteLoadingInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoadingDay"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "dock-slot-controller"
+        ]
+      }
+    },
+    "/api/v1/dock-slots/{slotId}/scans": {
+      "post": {
+        "operationId": "scan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slotId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoadingDay"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "dock-slot-controller"
+        ]
+      }
+    },
+    "/api/v1/dock-slots/{slotId}/start": {
+      "post": {
+        "operationId": "start_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slotId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoadingDay"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "dock-slot-controller"
+        ]
+      }
+    },
+    "/api/v1/geo/geocode": {
+      "get": {
+        "operationId": "geocode",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "city",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "street",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeocodeResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "geo-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/depots": {
+      "get": {
+        "operationId": "depots",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DepotWithVehicles"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      },
+      "post": {
+        "operationId": "createDepot",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepotInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Depot"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/depots/{code}": {
+      "put": {
+        "operationId": "updateDepot",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepotInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Depot"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/dock-board": {
+      "get": {
+        "operationId": "dockBoard",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockBoard"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/dock-board/remind": {
+      "post": {
+        "operationId": "remind",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockReminderResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/documents": {
+      "get": {
+        "operationId": "documents",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tripId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TransportDocument"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/driver/events": {
+      "post": {
+        "operationId": "queued",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriverEvent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverEventResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "driver-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/driver/positions": {
+      "post": {
+        "operationId": "position",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PositionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "driver-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/driver/trip/today": {
+      "get": {
+        "operationId": "today",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverTrip"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "driver-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/driver/trips/{tripId}/events": {
+      "post": {
+        "operationId": "event",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tripId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriverEvent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverEventResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "driver-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/drivers": {
+      "get": {
+        "operationId": "drivers",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FleetDriver"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/drivers/invitations": {
+      "post": {
+        "operationId": "invite",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriverInviteInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetDriver"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/orders/{orderId}/ready": {
+      "post": {
+        "operationId": "orderReady",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "warehouseId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": {},
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "shipment-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/planning/fleet": {
+      "get": {
+        "operationId": "fleet",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanningFleet"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "planning-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/planning/params": {
+      "get": {
+        "operationId": "params",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanningParams"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "planning-controller"
+        ]
+      },
+      "put": {
+        "operationId": "saveParams",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanningParams"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanningParams"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "planning-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/planning/pool": {
+      "get": {
+        "operationId": "pool_1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PoolShipment"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "planning-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/planning/runs": {
+      "get": {
+        "operationId": "runs",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlanningRun"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "planning-controller"
+        ]
+      },
+      "post": {
+        "operationId": "start",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanningRun"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "planning-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/planning/runs/{runId}": {
+      "get": {
+        "operationId": "run",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanningRun"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "planning-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/planning/runs/{runId}/approve": {
+      "post": {
+        "operationId": "approve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApproveResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "planning-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/planning/runs/{runId}/reject": {
+      "post": {
+        "operationId": "reject",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanningRun"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "planning-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/planning/runs/{runId}/trips/{tripId}/reorder": {
+      "post": {
+        "operationId": "reorder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "tripId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanTrip"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "planning-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/planning/settings": {
+      "get": {
+        "operationId": "settings",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanningSettings"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/pool": {
+      "get": {
+        "operationId": "pool",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PoolListShipment"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/pool/transfers": {
+      "get": {
+        "operationId": "transfers",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransfersOverview"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/quotes": {
+      "post": {
+        "operationId": "quote",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "shipment-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/reports": {
+      "get": {
+        "operationId": "report",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogisticsReport"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/shipments": {
+      "get": {
+        "operationId": "byOrder",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": {},
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "shipment-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/shipments/at-risk": {
+      "get": {
+        "operationId": "atRisk",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AtRiskShipment"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/shipments/{id}/at-risk-actions": {
+      "post": {
+        "operationId": "atRiskAction",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtRiskActionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtRiskActionResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/shipments/{orderId}/tracking": {
+      "get": {
+        "operationId": "tracking",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentTracking"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "shipment-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/shipments/{shipmentId}/ready": {
+      "post": {
+        "operationId": "ready",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shipmentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "shipment-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/trips": {
+      "get": {
+        "operationId": "trips",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Trip"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "planning-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/trips/{tripId}": {
+      "get": {
+        "operationId": "trip",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tripId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trip"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "planning-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/trips/{tripId}/assignment": {
+      "post": {
+        "operationId": "assign",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tripId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignTripRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignTripResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "planning-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/trips/{tripId}/cancel": {
+      "post": {
+        "operationId": "cancel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tripId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trip"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "planning-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/trips/{tripId}/documents": {
+      "get": {
+        "operationId": "tripDocuments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tripId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TransportDocument"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/vehicle-types": {
+      "get": {
+        "operationId": "vehicleTypes",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VehicleTypeSpec"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/vehicle-types/{code}": {
+      "put": {
+        "operationId": "saveVehicleType",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleTypeSpec"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleTypeSpec"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/vehicles": {
+      "get": {
+        "operationId": "vehicles",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FleetVehicle"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      },
+      "post": {
+        "operationId": "createVehicle",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetVehicle"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/vehicles/live": {
+      "get": {
+        "operationId": "live",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LiveVehicle"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/vehicles/{id}": {
+      "get": {
+        "operationId": "vehicle",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleDetail"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      },
+      "put": {
+        "operationId": "updateVehicle",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetVehicle"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      }
+    }
+  },
+  "servers": [
+    {
+      "description": "Generated server url",
+      "url": "http://localhost:8084"
+    }
+  ]
+}

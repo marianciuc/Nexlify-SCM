@@ -1,0 +1,453 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlify-scm.example/contracts/events/schemas/inventory-commands.schema.json",
+  "title": "Topic inventory-commands",
+  "description": "Kafka topic `inventory-commands`; producer `orders`; value = EventEnvelope JSON, key = aggregateId. Prose contract: docs/contracts/events/inventory-commands.md.",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    },
+    {
+      "properties": {
+        "eventType": {
+          "enum": [
+            "ReserveStock",
+            "ConfirmReservation",
+            "ConsumeStock",
+            "ReleaseReservation"
+          ]
+        },
+        "producer": {
+          "const": "orders"
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ReserveStock"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/ReserveStock"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ConfirmReservation"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/ConfirmReservation"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ConsumeStock"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/ConsumeStock"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ReleaseReservation"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/ReleaseReservation"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "ReserveStock": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "orderNumber": {
+          "type": "string"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "buyerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "offerId": {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              "productId": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/id"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "sku": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "qty": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "offerId",
+              "qty"
+            ]
+          }
+        },
+        "dropOff": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "lat": {
+                  "type": "number"
+                },
+                "lon": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "lat",
+                "lon"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expiresAt": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "preferredAllocation": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "warehouseId": {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              "offerId": {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              "qty": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "warehouseId",
+              "offerId",
+              "qty"
+            ]
+          }
+        }
+      },
+      "required": [
+        "orderId",
+        "orderNumber",
+        "sellerCompanyId",
+        "buyerCompanyId",
+        "lines",
+        "expiresAt",
+        "preferredAllocation"
+      ],
+      "description": "Producer: SagaMessages.reserveStock"
+    },
+    "ConfirmReservation": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "reservationId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "orderId",
+        "reservationId"
+      ],
+      "description": "Producer: SagaMessages.confirmReservation"
+    },
+    "ConsumeStock": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "reservationId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shipmentId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "warehouseId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "buyerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "pickedQty": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "offerId": {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              "qty": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "orderId",
+        "reservationId",
+        "shipmentId",
+        "buyerCompanyId"
+      ],
+      "description": "Producer: SagaMessages.consumeStock"
+    },
+    "ReleaseReservation": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "reservationId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "orderId",
+        "reason"
+      ],
+      "description": "Producer: SagaMessages.releaseReservation"
+    }
+  },
+  "examples": [
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "ReserveStock",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "orders",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "lines": [
+          {
+            "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "productId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "sku": "sku",
+            "qty": 1
+          }
+        ],
+        "dropOff": {
+          "lat": 23,
+          "lon": 23
+        },
+        "expiresAt": "2026-11-26T09:30:00Z",
+        "preferredAllocation": [
+          {
+            "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "qty": 1
+          }
+        ]
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "ConfirmReservation",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "orders",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "reservationId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "ConsumeStock",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "orders",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "reservationId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "shipmentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "pickedQty": [
+          {
+            "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "qty": 23
+          }
+        ]
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "ReleaseReservation",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "orders",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "reservationId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "reason": "reason"
+      }
+    }
+  ]
+}

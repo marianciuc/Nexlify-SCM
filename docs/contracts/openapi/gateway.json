@@ -1,0 +1,257 @@
+{
+  "components": {
+    "securitySchemes": {
+      "keycloak": {
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "http://localhost:9090/realms/LogisticCommerce/protocol/openid-connect/auth",
+            "refreshUrl": "http://localhost:9090/realms/LogisticCommerce/protocol/openid-connect/token",
+            "tokenUrl": "http://localhost:9090/realms/LogisticCommerce/protocol/openid-connect/token"
+          }
+        },
+        "type": "oauth2"
+      }
+    }
+  },
+  "info": {
+    "description": "API Gateway documentation and service aggregation endpoint for Nexlify-SCM platform",
+    "title": "Nexlify SCM - API Gateway",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/actuator/health/services": {
+      "get": {
+        "operationId": "aggregateHealth",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "health-aggregation-controller"
+        ]
+      }
+    },
+    "/fallback/**": {
+      "get": {
+        "description": "Provides graceful degradation response when circuit breakers are triggered for any service",
+        "operationId": "defaultFallback",
+        "responses": {
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Error response indicating service unavailability",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Service temporarily unavailable due to circuit breaker activation"
+          }
+        },
+        "summary": "Default fallback endpoint",
+        "tags": [
+          "Fallback"
+        ]
+      }
+    },
+    "/fallback/user-service": {
+      "delete": {
+        "operationId": "userServiceFallback_3",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Fallback"
+        ]
+      },
+      "get": {
+        "operationId": "userServiceFallback",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Fallback"
+        ]
+      },
+      "head": {
+        "operationId": "userServiceFallback_5",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Fallback"
+        ]
+      },
+      "options": {
+        "operationId": "userServiceFallback_6",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Fallback"
+        ]
+      },
+      "patch": {
+        "operationId": "userServiceFallback_4",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Fallback"
+        ]
+      },
+      "post": {
+        "operationId": "userServiceFallback_1",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Fallback"
+        ]
+      },
+      "put": {
+        "operationId": "userServiceFallback_2",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Fallback"
+        ]
+      }
+    },
+    "/v3/api-docs/aggregated": {
+      "get": {
+        "description": "Returns a single OpenAPI specification that combines all discovered microservices.\nPaths are prefixed with service names (e.g., /user-service/api/users) to avoid conflicts.\nThis endpoint is designed to work with openapi-typescript for generating TypeScript types\nfor all services at once.\n",
+        "operationId": "getAggregatedOpenApiSpec",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "OpenAPI 3.0.3 specification combining all microservices",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successfully retrieved aggregated OpenAPI specification"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Error response with details about the failure",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Internal server error while generating aggregated specification"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Error response indicating the feature is disabled",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OpenAPI aggregation is disabled"
+          }
+        },
+        "summary": "Get aggregated OpenAPI specification",
+        "tags": [
+          "OpenAPI Aggregation"
+        ]
+      }
+    }
+  },
+  "servers": [
+    {
+      "description": "Gateway Server",
+      "url": "http://localhost:8090"
+    }
+  ],
+  "tags": [
+    {
+      "description": "Circuit breaker fallback endpoints",
+      "name": "Fallback"
+    },
+    {
+      "description": "Aggregated OpenAPI documentation endpoint",
+      "name": "OpenAPI Aggregation"
+    }
+  ]
+}

@@ -1,0 +1,2138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlify-scm.example/contracts/events/schemas/logistics-events.schema.json",
+  "title": "Topic logistics-events",
+  "description": "Kafka topic `logistics-events`; producer `logistic`; value = EventEnvelope JSON, key = aggregateId. Prose contract: docs/contracts/events/logistics-commands.md.",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    },
+    {
+      "properties": {
+        "eventType": {
+          "enum": [
+            "ShipmentsCreated",
+            "ShipmentPlanned",
+            "ShipmentPickedUp",
+            "SealMismatchDetected",
+            "ShipmentDeliveryFailed",
+            "ShipmentDelivered",
+            "ShipmentCancelled",
+            "DeliveryRiskChanged",
+            "PlanningRunCompleted",
+            "TripCompleted",
+            "TransportDocumentIssued",
+            "DockSlotsAssigned",
+            "DockSlotChanged"
+          ]
+        },
+        "producer": {
+          "const": "logistic"
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ShipmentsCreated"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/ShipmentsCreated"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ShipmentPlanned"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order",
+              "Shipment"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/ShipmentPlanned"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ShipmentPickedUp"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order",
+              "Shipment"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/ShipmentPickedUp"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "SealMismatchDetected"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order",
+              "Shipment"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/SealMismatchDetected"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ShipmentDeliveryFailed"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order",
+              "Shipment"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/ShipmentDeliveryFailed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ShipmentDelivered"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order",
+              "Shipment"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/ShipmentDelivered"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ShipmentCancelled"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order",
+              "Shipment"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/ShipmentCancelled"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "DeliveryRiskChanged"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order",
+              "Shipment"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/DeliveryRiskChanged"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "PlanningRunCompleted"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "PlanningRun"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/PlanningRunCompleted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "TripCompleted"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Trip"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/TripCompleted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "TransportDocumentIssued"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Trip"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/TransportDocumentIssued"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "DockSlotsAssigned"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "DockSlot"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/DockSlotsAssigned"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "DockSlotChanged"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "DockSlot"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/DockSlotChanged"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "ShipmentsCreated": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "orderNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "buyerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sellerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shipments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "shipmentId": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "shipmentNumber": {
+                "type": "string"
+              },
+              "warehouseId": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string"
+              },
+              "load": {
+                "type": "object",
+                "properties": {
+                  "weightKg": {
+                    "type": "number"
+                  },
+                  "volumeM3": {
+                    "type": "number"
+                  },
+                  "palletPlaces": {
+                    "type": "number"
+                  },
+                  "ldm": {
+                    "type": "number"
+                  }
+                }
+              }
+            },
+            "required": [
+              "shipmentId",
+              "shipmentNumber",
+              "warehouseId",
+              "status",
+              "load"
+            ]
+          }
+        }
+      },
+      "required": [
+        "orderId",
+        "orderNumber",
+        "shipments"
+      ],
+      "description": "Producer: ShipmentService.publishCreated"
+    },
+    "ShipmentPlanned": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "orderNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "shipmentId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "shipmentNumber": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "ORDER",
+            "TRANSFER"
+          ]
+        },
+        "transferId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "warehouseId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "buyerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sellerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tripId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "tripNumber": {
+          "type": "string"
+        },
+        "planningRunId": {
+          "type": "string"
+        },
+        "deliveryDate": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "pickupEta": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deliveryEta": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "allocatedCostNet": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "soloCostNet": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "shipmentId",
+        "shipmentNumber",
+        "kind",
+        "tripId",
+        "tripNumber",
+        "planningRunId",
+        "deliveryDate"
+      ],
+      "description": "Producer: PlanningRunService (approve)"
+    },
+    "ShipmentPickedUp": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "orderNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "shipmentId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "shipmentNumber": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "ORDER",
+            "TRANSFER"
+          ]
+        },
+        "transferId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "warehouseId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "buyerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sellerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tripId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "tripNumber": {
+          "type": "string"
+        },
+        "pickedUpAt": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        },
+        "handlingUnits": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sealNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "partial": {
+          "type": "boolean"
+        },
+        "missingHu": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "shipmentId",
+        "shipmentNumber",
+        "kind",
+        "tripId",
+        "tripNumber",
+        "pickedUpAt",
+        "handlingUnits",
+        "partial",
+        "missingHu"
+      ],
+      "description": "Producer: DriverService.pickup"
+    },
+    "SealMismatchDetected": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "orderNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "shipmentId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "shipmentNumber": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "ORDER",
+            "TRANSFER"
+          ]
+        },
+        "transferId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "warehouseId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "buyerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sellerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tripId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "tripNumber": {
+          "type": "string"
+        },
+        "expectedSeal": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "foundSeal": {
+          "type": "string"
+        },
+        "comment": {
+          "type": "string"
+        },
+        "photos": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "shipmentId",
+        "shipmentNumber",
+        "kind",
+        "tripId",
+        "tripNumber",
+        "foundSeal",
+        "comment",
+        "photos"
+      ],
+      "description": "Producer: DriverService.sealCheck"
+    },
+    "ShipmentDeliveryFailed": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "orderNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "shipmentId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "shipmentNumber": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "ORDER",
+            "TRANSFER"
+          ]
+        },
+        "transferId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "warehouseId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "buyerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sellerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tripId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "tripNumber": {
+          "type": "string"
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "PICKUP",
+            "DELIVERY"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "attempt": {
+          "type": "integer"
+        },
+        "willRetry": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "shipmentId",
+        "shipmentNumber",
+        "kind",
+        "tripId",
+        "tripNumber",
+        "stage",
+        "reason",
+        "attempt",
+        "willRetry"
+      ],
+      "description": "Producer: DriverService.failDelivery"
+    },
+    "ShipmentDelivered": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "orderNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "shipmentId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "shipmentNumber": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "ORDER",
+            "TRANSFER"
+          ]
+        },
+        "transferId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "warehouseId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "buyerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sellerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tripId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "tripNumber": {
+          "type": "string"
+        },
+        "deliveredAt": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        },
+        "podId": {},
+        "receivedBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "inFull": {
+          "type": "boolean"
+        },
+        "shortages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sscc": {},
+              "offerId": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/id"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "qty": {},
+              "kind": {}
+            }
+          }
+        },
+        "withinWindow": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "shipmentId",
+        "shipmentNumber",
+        "kind",
+        "tripId",
+        "tripNumber",
+        "deliveredAt",
+        "inFull",
+        "shortages",
+        "withinWindow"
+      ],
+      "description": "Producer: DriverService.deliver"
+    },
+    "ShipmentCancelled": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "orderNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "shipmentId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "shipmentNumber": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "ORDER",
+            "TRANSFER"
+          ]
+        },
+        "transferId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "warehouseId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "buyerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sellerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "previousStatus": {
+          "type": "string",
+          "enum": [
+            "AWAITING_READINESS",
+            "READY_FOR_PLANNING",
+            "PLANNED",
+            "PICKED_UP",
+            "DELIVERED",
+            "DELIVERY_FAILED",
+            "CANCELLED"
+          ]
+        },
+        "removedFromTripId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "shipmentId",
+        "shipmentNumber",
+        "kind",
+        "previousStatus",
+        "reason"
+      ],
+      "description": "Producer: ShipmentService.cancelShipments"
+    },
+    "DeliveryRiskChanged": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "orderNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "shipmentId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "shipmentNumber": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "ORDER",
+            "TRANSFER"
+          ]
+        },
+        "transferId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "warehouseId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "buyerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sellerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "previousRisk": {
+          "type": "string",
+          "enum": [
+            "LOW",
+            "MEDIUM",
+            "HIGH"
+          ]
+        },
+        "risk": {
+          "type": "string",
+          "enum": [
+            "LOW",
+            "MEDIUM",
+            "HIGH"
+          ]
+        },
+        "slackMin": {
+          "type": "number"
+        },
+        "cause": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tripNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "deliveryEta": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "action": {
+          "type": "string"
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "windowFrom": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "windowTo": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "poolDate": {
+          "$ref": "common.schema.json#/$defs/date"
+        }
+      },
+      "required": [
+        "shipmentId",
+        "shipmentNumber",
+        "kind",
+        "risk",
+        "slackMin"
+      ],
+      "description": "Producer: OperationsService (risk job / at-risk action)"
+    },
+    "PlanningRunCompleted": {
+      "type": "object",
+      "properties": {
+        "planningRunId": {
+          "type": "string"
+        },
+        "deliveryDate": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "shipments": {
+          "type": "integer"
+        },
+        "trips": {
+          "type": "integer"
+        },
+        "unassigned": {
+          "type": "integer"
+        },
+        "soloCostTotal": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "planCostTotal": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "savings": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "savingsPct": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "kmTotal": {
+          "type": "number"
+        },
+        "kmSolo": {
+          "type": "number"
+        },
+        "co2KgTotal": {
+          "type": "number"
+        },
+        "co2KgSolo": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "solveMillis": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "matrixSource": {
+          "type": "string",
+          "enum": [
+            "GRAPHHOPPER",
+            "FALLBACK"
+          ]
+        },
+        "tripsDetail": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "tripId": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "tripNumber": {
+                "type": "string"
+              },
+              "vehicleType": {
+                "type": "string"
+              },
+              "depotId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "shipments": {
+                "type": "integer"
+              },
+              "sellers": {
+                "type": "integer"
+              },
+              "plannedKm": {
+                "type": "number"
+              },
+              "emptyKm": {
+                "type": "number"
+              },
+              "plannedCost": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/money"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "peakFill": {
+                "type": "object",
+                "properties": {
+                  "weight": {
+                    "type": "number"
+                  },
+                  "floor": {
+                    "type": "number"
+                  },
+                  "volume": {
+                    "type": "number"
+                  }
+                }
+              },
+              "co2Kg": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "tripId",
+              "tripNumber",
+              "vehicleType",
+              "shipments",
+              "sellers",
+              "plannedKm"
+            ]
+          }
+        }
+      },
+      "required": [
+        "planningRunId",
+        "deliveryDate",
+        "shipments",
+        "trips",
+        "unassigned",
+        "soloCostTotal",
+        "planCostTotal",
+        "savings",
+        "savingsPct",
+        "kmTotal",
+        "kmSolo",
+        "co2KgTotal",
+        "co2KgSolo",
+        "solveMillis",
+        "matrixSource",
+        "tripsDetail"
+      ],
+      "description": "Producer: PlanningRunService (approve)"
+    },
+    "TripCompleted": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "tripNumber": {
+          "type": "string"
+        },
+        "vehicleId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "plannedKm": {
+          "type": "number"
+        },
+        "actualKm": {
+          "type": "number"
+        },
+        "plannedCost": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "actualCost": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stopsDone": {
+          "type": "integer"
+        },
+        "stopsFailed": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "tripId",
+        "tripNumber",
+        "vehicleId",
+        "plannedKm",
+        "actualKm",
+        "plannedCost",
+        "actualCost",
+        "stopsDone",
+        "stopsFailed"
+      ],
+      "description": "Producer: DriverService.finishTrip"
+    },
+    "TransportDocumentIssued": {
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "number": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "CMR",
+            "LOAD_PLAN",
+            "WZ",
+            "PACKING_LIST",
+            "POD"
+          ]
+        },
+        "tripId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "tripNumber": {
+          "type": "string"
+        },
+        "stop": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "shipmentId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "documentId",
+        "number",
+        "kind",
+        "tripId",
+        "tripNumber"
+      ],
+      "description": "Producer: DocumentService.issue"
+    },
+    "DockSlotsAssigned": {
+      "type": "object",
+      "properties": {
+        "sellerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "warehouseId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "warehouse": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "date": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "confirmBy": {
+          "type": "string"
+        },
+        "reminder": {
+          "type": "boolean"
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "slotId": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "dock": {
+                "type": "string"
+              },
+              "start": {
+                "type": "string"
+              },
+              "end": {
+                "type": "string"
+              },
+              "tripNumber": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slotId",
+              "dock",
+              "start",
+              "end",
+              "tripNumber"
+            ]
+          }
+        }
+      },
+      "required": [
+        "sellerCompanyId",
+        "warehouseId",
+        "date",
+        "confirmBy",
+        "reminder",
+        "slots"
+      ],
+      "description": "Producer: DockService.publishAssigned"
+    },
+    "DockSlotChanged": {
+      "type": "object",
+      "properties": {
+        "slotId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sellerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "warehouseId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "date": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "requestedStart": {
+          "type": "string"
+        },
+        "requestedEnd": {
+          "type": "string"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "slotId",
+        "sellerCompanyId",
+        "warehouseId",
+        "date",
+        "requestedStart",
+        "requestedEnd"
+      ],
+      "description": "Producer: DockService (change request)"
+    }
+  },
+  "examples": [
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "ShipmentsCreated",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "logistic",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "shipments": [
+          {
+            "shipmentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "shipmentNumber": "shipmentNumber",
+            "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "status": "status",
+            "load": {
+              "weightKg": 23,
+              "volumeM3": 23,
+              "palletPlaces": 23,
+              "ldm": 23
+            }
+          }
+        ]
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "ShipmentPlanned",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "logistic",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "shipmentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "shipmentNumber": "shipmentNumber",
+        "kind": "ORDER",
+        "transferId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "tripId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "tripNumber": "tripNumber",
+        "planningRunId": "planningRunId",
+        "deliveryDate": "2026-11-26",
+        "pickupEta": "2026-11-26T09:30:00Z",
+        "deliveryEta": "2026-11-26T09:30:00Z",
+        "allocatedCostNet": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "soloCostNet": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        }
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "ShipmentPickedUp",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "logistic",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "shipmentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "shipmentNumber": "shipmentNumber",
+        "kind": "ORDER",
+        "transferId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "tripId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "tripNumber": "tripNumber",
+        "pickedUpAt": "2026-11-26T09:30:00Z",
+        "handlingUnits": [
+          "handlingUnits"
+        ],
+        "sealNumber": "sealNumber",
+        "partial": true,
+        "missingHu": [
+          "missingHu"
+        ]
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "SealMismatchDetected",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "logistic",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "shipmentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "shipmentNumber": "shipmentNumber",
+        "kind": "ORDER",
+        "transferId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "tripId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "tripNumber": "tripNumber",
+        "expectedSeal": "expectedSeal",
+        "foundSeal": "foundSeal",
+        "comment": "comment",
+        "photos": 1
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "ShipmentDeliveryFailed",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "logistic",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "shipmentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "shipmentNumber": "shipmentNumber",
+        "kind": "ORDER",
+        "transferId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "tripId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "tripNumber": "tripNumber",
+        "stage": "PICKUP",
+        "reason": "reason",
+        "attempt": 1,
+        "willRetry": true
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "ShipmentDelivered",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "logistic",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "shipmentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "shipmentNumber": "shipmentNumber",
+        "kind": "ORDER",
+        "transferId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "tripId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "tripNumber": "tripNumber",
+        "deliveredAt": "2026-11-26T09:30:00Z",
+        "podId": "x",
+        "receivedBy": "receivedBy",
+        "inFull": true,
+        "shortages": [
+          {
+            "sscc": "x",
+            "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "qty": "x",
+            "kind": "x"
+          }
+        ],
+        "withinWindow": true
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "ShipmentCancelled",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "logistic",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "shipmentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "shipmentNumber": "shipmentNumber",
+        "kind": "ORDER",
+        "transferId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "previousStatus": "AWAITING_READINESS",
+        "removedFromTripId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "reason": "reason"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "DeliveryRiskChanged",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "logistic",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "shipmentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "shipmentNumber": "shipmentNumber",
+        "kind": "ORDER",
+        "transferId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "previousRisk": "LOW",
+        "risk": "LOW",
+        "slackMin": 23,
+        "cause": "cause",
+        "tripNumber": "tripNumber",
+        "deliveryEta": "2026-11-26T09:30:00Z",
+        "action": "action",
+        "message": "message",
+        "windowFrom": "2026-11-26T09:30:00Z",
+        "windowTo": "2026-11-26T09:30:00Z",
+        "poolDate": "2026-11-26"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "PlanningRunCompleted",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "logistic",
+      "aggregateType": "PlanningRun",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "planningRunId": "planningRunId",
+        "deliveryDate": "2026-11-26",
+        "shipments": 1,
+        "trips": 1,
+        "unassigned": 1,
+        "soloCostTotal": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "planCostTotal": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "savings": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "savingsPct": 23,
+        "kmTotal": 23,
+        "kmSolo": 23,
+        "co2KgTotal": 23,
+        "co2KgSolo": 23,
+        "solveMillis": 1,
+        "matrixSource": "GRAPHHOPPER",
+        "tripsDetail": [
+          {
+            "tripId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "tripNumber": "tripNumber",
+            "vehicleType": "vehicleType",
+            "depotId": "depotId",
+            "shipments": 1,
+            "sellers": 1,
+            "plannedKm": 23,
+            "emptyKm": 23,
+            "plannedCost": {
+              "amount": "1234.50",
+              "currency": "PLN"
+            },
+            "peakFill": {
+              "weight": 23,
+              "floor": 23,
+              "volume": 23
+            },
+            "co2Kg": 23
+          }
+        ]
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "TripCompleted",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "logistic",
+      "aggregateType": "Trip",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "tripId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "tripNumber": "tripNumber",
+        "vehicleId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "plannedKm": 23,
+        "actualKm": 23,
+        "plannedCost": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "actualCost": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "stopsDone": 1,
+        "stopsFailed": 1
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "TransportDocumentIssued",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "logistic",
+      "aggregateType": "Trip",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "documentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "number": "number",
+        "kind": "CMR",
+        "tripId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "tripNumber": "tripNumber",
+        "stop": 1,
+        "shipmentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "DockSlotsAssigned",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "logistic",
+      "aggregateType": "DockSlot",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "warehouse": "warehouse",
+        "date": "2026-11-26",
+        "confirmBy": "confirmBy",
+        "reminder": true,
+        "slots": [
+          {
+            "slotId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "dock": "dock",
+            "start": "start",
+            "end": "end",
+            "tripNumber": "tripNumber"
+          }
+        ]
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "DockSlotChanged",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "logistic",
+      "aggregateType": "DockSlot",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "slotId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "date": "2026-11-26",
+        "requestedStart": "requestedStart",
+        "requestedEnd": "requestedEnd",
+        "reason": "reason"
+      }
+    }
+  ]
+}

@@ -1,0 +1,547 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlify-scm.example/contracts/events/schemas/integration-events.schema.json",
+  "title": "Topic integration-events",
+  "description": "Kafka topic `integration-events`; producer `integration-service`; value = EventEnvelope JSON, key = aggregateId. Prose contract: docs/contracts/events/integration-events.md.",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    },
+    {
+      "properties": {
+        "eventType": {
+          "enum": [
+            "ImportJobCompleted",
+            "ImportJobFailed",
+            "OutboundDeliveryFailed",
+            "RegistryCheckCompleted"
+          ]
+        },
+        "producer": {
+          "const": "integration-service"
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ImportJobCompleted"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "ImportJob"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/ImportJobCompleted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ImportJobFailed"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "ImportJob"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/ImportJobFailed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "OutboundDeliveryFailed"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "WebhookSubscription"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/OutboundDeliveryFailed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "RegistryCheckCompleted"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "RegistryCheck"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/RegistryCheckCompleted"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "ImportJobCompleted": {
+      "type": "object",
+      "properties": {
+        "jobId": {
+          "type": "string"
+        },
+        "companyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "type": {
+          "type": "string"
+        },
+        "rowsOk": {
+          "type": "integer"
+        },
+        "rowsFailed": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "jobId",
+        "companyId",
+        "type",
+        "rowsOk",
+        "rowsFailed"
+      ],
+      "description": "Producer: IntegrationEvents.importJobCompleted"
+    },
+    "ImportJobFailed": {
+      "type": "object",
+      "properties": {
+        "jobId": {
+          "type": "string"
+        },
+        "companyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "reasonCode": {
+          "type": "string"
+        },
+        "details": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "jobId",
+        "companyId",
+        "reasonCode"
+      ],
+      "description": "Producer: IntegrationEvents.importJobFailed"
+    },
+    "OutboundDeliveryFailed": {
+      "type": "object",
+      "properties": {
+        "subscriptionId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "companyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "eventId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "attempts": {
+          "type": "integer"
+        },
+        "lastStatus": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "subscriptionId",
+        "companyId",
+        "eventId",
+        "attempts"
+      ],
+      "description": "Producer: IntegrationEvents.outboundDeliveryFailed"
+    },
+    "RegistryCheckCompleted": {
+      "type": "object",
+      "properties": {
+        "checkId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "caseId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "companyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "purpose": {
+          "type": "string",
+          "enum": [
+            "VERIFICATION",
+            "RECHECK",
+            "MONITORING",
+            "BANK_CHANGE"
+          ]
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "MOCK",
+            "LIVE"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "COMPLETED",
+            "PARTIAL"
+          ]
+        },
+        "completedAt": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "registry": {
+                "type": "string",
+                "enum": [
+                  "VAT_WHITELIST",
+                  "REGON",
+                  "KRS",
+                  "CEIDG",
+                  "VIES"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "FOUND",
+                  "NOT_FOUND",
+                  "UNAVAILABLE"
+                ]
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "MOCK",
+                  "LIVE"
+                ]
+              },
+              "fetchedAt": {
+                "$ref": "common.schema.json#/$defs/timestamp"
+              },
+              "cached": {
+                "type": "boolean"
+              },
+              "error": {
+                "type": "string"
+              },
+              "record": {
+                "type": "object",
+                "properties": {
+                  "found": {
+                    "type": "boolean"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "legalName": {
+                    "type": "string"
+                  },
+                  "legalForm": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "object",
+                    "properties": {
+                      "street": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "postalCode": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "city": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  },
+                  "regon": {
+                    "type": "string"
+                  },
+                  "krs": {
+                    "type": "string"
+                  },
+                  "pkd": {
+                    "type": "string"
+                  },
+                  "startDate": {
+                    "$ref": "common.schema.json#/$defs/date"
+                  },
+                  "endDate": {
+                    "$ref": "common.schema.json#/$defs/date"
+                  },
+                  "statusVat": {
+                    "type": "string"
+                  },
+                  "ibans": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "ibanAssigned": {
+                    "type": "boolean"
+                  },
+                  "representatives": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "firstName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "lastName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "function": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "flags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "vatEuValid": {
+                    "type": "boolean"
+                  },
+                  "entityType": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "required": [
+              "registry",
+              "status",
+              "mode",
+              "fetchedAt",
+              "cached"
+            ]
+          }
+        }
+      },
+      "required": [
+        "checkId",
+        "caseId",
+        "companyId",
+        "purpose",
+        "mode",
+        "status",
+        "completedAt",
+        "results"
+      ],
+      "description": "Producer: IntegrationEvents.registryCheckCompleted"
+    }
+  },
+  "examples": [
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "ImportJobCompleted",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "integration-service",
+      "aggregateType": "ImportJob",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "jobId": "jobId",
+        "companyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "type": "type",
+        "rowsOk": 1,
+        "rowsFailed": 1
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "ImportJobFailed",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "integration-service",
+      "aggregateType": "ImportJob",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "jobId": "jobId",
+        "companyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "reasonCode": "reasonCode",
+        "details": "details"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "OutboundDeliveryFailed",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "integration-service",
+      "aggregateType": "WebhookSubscription",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "subscriptionId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "companyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "eventId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "attempts": 1,
+        "lastStatus": 1
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "RegistryCheckCompleted",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "integration-service",
+      "aggregateType": "RegistryCheck",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "checkId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "caseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "companyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "purpose": "VERIFICATION",
+        "mode": "MOCK",
+        "status": "COMPLETED",
+        "completedAt": "2026-11-26T09:30:00Z",
+        "results": [
+          {
+            "registry": "VAT_WHITELIST",
+            "status": "FOUND",
+            "mode": "MOCK",
+            "fetchedAt": "2026-11-26T09:30:00Z",
+            "cached": true,
+            "error": "error",
+            "record": {
+              "found": true,
+              "active": true,
+              "legalName": "legalName",
+              "legalForm": "legalForm",
+              "address": {
+                "street": "street",
+                "postalCode": "postalCode",
+                "city": "city"
+              },
+              "regon": "regon",
+              "krs": "krs",
+              "pkd": "pkd",
+              "startDate": "2026-11-26",
+              "endDate": "2026-11-26",
+              "statusVat": "statusVat",
+              "ibans": [
+                "ibans"
+              ],
+              "ibanAssigned": true,
+              "representatives": [
+                {
+                  "firstName": "firstName",
+                  "lastName": "lastName",
+                  "function": "function"
+                }
+              ],
+              "flags": [
+                "flags"
+              ],
+              "vatEuValid": true,
+              "entityType": "entityType"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

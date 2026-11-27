@@ -1,0 +1,3011 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlify-scm.example/contracts/events/schemas/inventory-events.schema.json",
+  "title": "Topic inventory-events",
+  "description": "Kafka topic `inventory-events`; producer `inventory-service`; value = EventEnvelope JSON, key = aggregateId. Prose contract: docs/contracts/events/inventory-events.md.",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    },
+    {
+      "properties": {
+        "eventType": {
+          "enum": [
+            "StockReserved",
+            "StockReservationFailed",
+            "StockReservationReleased",
+            "StockReservationExpired",
+            "StockConsumed",
+            "StockLevelLow",
+            "StockReceived",
+            "GoodsReceiptPosted",
+            "StockAdjusted",
+            "CostAdjusted",
+            "WarehouseUpserted",
+            "StockTransferDispatched",
+            "StockTransferReceived",
+            "RebalanceProposed",
+            "FulfilmentStarted",
+            "ShipmentReady",
+            "MasterProductUpserted",
+            "MasterProductMerged",
+            "ProductProposed",
+            "ProductProposalDecided",
+            "OfferUpserted",
+            "OfferMarginOverridden",
+            "ProductLogisticsProfileChanged",
+            "PriceContractSaved",
+            "PriceContractEnded"
+          ]
+        },
+        "producer": {
+          "const": "inventory-service"
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "StockReserved"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/StockReserved"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "StockReservationFailed"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/StockReservationFailed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "StockReservationReleased"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/StockReservationReleased"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "StockReservationExpired"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/StockReservationExpired"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "StockConsumed"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/StockConsumed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "StockLevelLow"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/StockLevelLow"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "StockReceived"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Offer"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/StockReceived"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "GoodsReceiptPosted"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "StockDocument"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/GoodsReceiptPosted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "StockAdjusted"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "StockDocument"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/StockAdjusted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "CostAdjusted"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "StockDocument"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/CostAdjusted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "WarehouseUpserted"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Warehouse"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/WarehouseUpserted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "StockTransferDispatched"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "StockTransfer"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/StockTransferDispatched"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "StockTransferReceived"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "StockTransfer"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/StockTransferReceived"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "RebalanceProposed"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "RebalanceProposal"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/RebalanceProposed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "FulfilmentStarted"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "FulfilmentOrder"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/FulfilmentStarted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ShipmentReady"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "FulfilmentOrder"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/ShipmentReady"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "MasterProductUpserted"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "MasterProduct"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/MasterProductUpserted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "MasterProductMerged"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "MasterProduct"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/MasterProductMerged"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ProductProposed"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "ProductProposal"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/ProductProposed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ProductProposalDecided"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "ProductProposal"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/ProductProposalDecided"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "OfferUpserted"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Offer"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/OfferUpserted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "OfferMarginOverridden"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Offer"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/OfferMarginOverridden"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ProductLogisticsProfileChanged"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Offer"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/ProductLogisticsProfileChanged"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "PriceContractSaved"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "PriceContract"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/PriceContractSaved"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "PriceContractEnded"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "PriceContract"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/PriceContractEnded"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "StockReserved": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "reservationId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "expiresAt": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "allocations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "warehouseId": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "offerId": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "productId": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "batchNumber": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "qty": {
+                "type": "integer"
+              },
+              "expiryDate": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/date"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "warehouseId",
+              "offerId",
+              "qty"
+            ]
+          }
+        }
+      },
+      "required": [
+        "orderId",
+        "reservationId",
+        "sellerCompanyId",
+        "expiresAt",
+        "allocations"
+      ],
+      "description": "Producer: ReservationService.publishReserved"
+    },
+    "StockReservationFailed": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "offerId": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "productId": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "sku": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "requested": {
+                "type": "integer"
+              },
+              "available": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "INSUFFICIENT_STOCK",
+            "OFFER_UNAVAILABLE",
+            "NO_LINES"
+          ]
+        }
+      },
+      "required": [
+        "orderId",
+        "sellerCompanyId",
+        "missing",
+        "reason"
+      ],
+      "description": "Producer: ReservationService.fail"
+    },
+    "StockReservationReleased": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "reservationId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "orderId",
+        "reservationId"
+      ],
+      "description": "Producer: ReservationService.release / reserve (resend)"
+    },
+    "StockReservationExpired": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "reservationId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        }
+      },
+      "required": [
+        "orderId",
+        "reservationId"
+      ],
+      "description": "Producer: ReservationService.expireDue"
+    },
+    "StockConsumed": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "shipmentId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "reservationId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "wzNumber": {
+          "type": "string"
+        },
+        "consumedAfterRelease": {
+          "type": "boolean"
+        },
+        "movements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "batchNumber": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "qty": {
+                "type": "integer"
+              },
+              "warehouseId": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "offerId": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "unitCostNet": {
+                "$ref": "common.schema.json#/$defs/decimalString"
+              }
+            }
+          }
+        },
+        "cogsNet": {
+          "$ref": "common.schema.json#/$defs/money"
+        }
+      },
+      "required": [
+        "orderId",
+        "shipmentId",
+        "reservationId",
+        "wzNumber",
+        "consumedAfterRelease",
+        "movements",
+        "cogsNet"
+      ],
+      "description": "Producer: ReservationService.consume"
+    },
+    "StockLevelLow": {
+      "type": "object",
+      "properties": {
+        "productId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "offerId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sku": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "warehouseId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "available": {
+          "type": "integer"
+        },
+        "reorderPoint": {
+          "type": "integer"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "notify": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "productId",
+        "offerId",
+        "sku",
+        "warehouseId",
+        "available",
+        "reorderPoint",
+        "sellerCompanyId"
+      ],
+      "description": "Producer: ReservationService.checkLow (aggregateType Order, aggregateId = offerId)"
+    },
+    "StockReceived": {
+      "type": "object",
+      "properties": {
+        "warehouseId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "productId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "batchNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "qty": {
+          "type": "integer"
+        },
+        "expiryDate": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "documentId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "unitCostNet": {
+          "$ref": "common.schema.json#/$defs/decimalString"
+        }
+      },
+      "required": [
+        "warehouseId",
+        "productId",
+        "batchNumber",
+        "qty",
+        "documentId",
+        "unitCostNet"
+      ],
+      "description": "Producer: StockDocumentService (PZ line)"
+    },
+    "GoodsReceiptPosted": {
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "number": {
+          "type": "string"
+        },
+        "warehouseId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "ownerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "postedAt": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "offerId": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "masterProductId": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "batchNumber": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "expiryDate": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/date"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "qty": {
+                "type": "integer"
+              },
+              "unitCostNet": {
+                "$ref": "common.schema.json#/$defs/decimalString"
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "offerId",
+              "batchNumber",
+              "qty",
+              "unitCostNet"
+            ]
+          }
+        },
+        "totalValueNet": {
+          "$ref": "common.schema.json#/$defs/decimalString"
+        }
+      },
+      "required": [
+        "documentId",
+        "number",
+        "warehouseId",
+        "ownerCompanyId",
+        "postedAt",
+        "lines",
+        "totalValueNet"
+      ],
+      "description": "Producer: StockDocumentService (PZ)"
+    },
+    "StockAdjusted": {
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "number": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "warehouseId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "ownerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "postedAt": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        },
+        "targetWarehouseId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "stocktakeId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reversal": {
+          "type": "boolean"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "offerId": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "masterProductId": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "batchNumber": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "expiryDate": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/date"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "qty": {
+                "type": "integer"
+              },
+              "unitCostNet": {
+                "$ref": "common.schema.json#/$defs/decimalString"
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "offerId",
+              "batchNumber",
+              "qty",
+              "unitCostNet"
+            ]
+          }
+        },
+        "valueNet": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/decimalString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "documentId",
+        "number",
+        "type",
+        "warehouseId",
+        "lines"
+      ],
+      "description": "Producer: StockDocumentService (PW/RW/WZ/MM, storno) / StocktakeService (INW)"
+    },
+    "CostAdjusted": {
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "number": {
+          "type": "string"
+        },
+        "refDocNo": {
+          "type": "string"
+        },
+        "offerId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "batchNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "deltaUnitCostNet": {
+          "$ref": "common.schema.json#/$defs/decimalString"
+        },
+        "consumedQty": {
+          "type": "integer"
+        },
+        "cogsAdjustmentNet": {
+          "$ref": "common.schema.json#/$defs/decimalString"
+        },
+        "orderShares": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "orderId": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "orderNo": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "qty": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "documentId",
+        "number",
+        "refDocNo",
+        "offerId",
+        "batchNumber",
+        "deltaUnitCostNet",
+        "consumedQty",
+        "cogsAdjustmentNet",
+        "orderShares"
+      ],
+      "description": "Producer: StockDocumentService.emitCostAdjusted (PZK)"
+    },
+    "WarehouseUpserted": {
+      "type": "object",
+      "properties": {
+        "warehouseId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "ownerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "code": {
+          "type": "string"
+        },
+        "lat": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "lon": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "address": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pickupWindows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "serviceTimeMin": {
+          "type": "integer"
+        },
+        "dockCount": {
+          "type": "integer"
+        },
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "warehouseId",
+        "ownerCompanyId",
+        "code",
+        "address",
+        "pickupWindows",
+        "serviceTimeMin",
+        "dockCount",
+        "active"
+      ],
+      "description": "Producer: WarehouseService"
+    },
+    "StockTransferDispatched": {
+      "type": "object",
+      "properties": {
+        "transferId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "number": {
+          "type": "string"
+        },
+        "ownerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "offerId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "fromWarehouseId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "toWarehouseId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "qty": {
+          "type": "integer"
+        },
+        "documentNo": {
+          "type": "string"
+        },
+        "batches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "batchId": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "batchNumber": {
+                "type": "string"
+              },
+              "qty": {
+                "type": "integer"
+              },
+              "unitCost": {
+                "$ref": "common.schema.json#/$defs/decimalString"
+              }
+            }
+          }
+        },
+        "dispatchedAt": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        }
+      },
+      "required": [
+        "transferId",
+        "number",
+        "ownerCompanyId",
+        "offerId",
+        "fromWarehouseId",
+        "toWarehouseId",
+        "qty",
+        "documentNo",
+        "batches",
+        "dispatchedAt"
+      ],
+      "description": "Producer: TransferService.dispatch"
+    },
+    "StockTransferReceived": {
+      "type": "object",
+      "properties": {
+        "transferId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "number": {
+          "type": "string"
+        },
+        "ownerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "offerId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "fromWarehouseId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "toWarehouseId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "qty": {
+          "type": "integer"
+        },
+        "documentNo": {
+          "type": "string"
+        },
+        "receivedQty": {
+          "type": "integer"
+        },
+        "shortage": {
+          "type": "integer"
+        },
+        "batches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "batchId": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "batchNumber": {
+                "type": "string"
+              },
+              "qty": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "receivedAt": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        }
+      },
+      "required": [
+        "transferId",
+        "number",
+        "ownerCompanyId",
+        "offerId",
+        "fromWarehouseId",
+        "toWarehouseId",
+        "qty",
+        "documentNo",
+        "receivedQty",
+        "shortage",
+        "batches",
+        "receivedAt"
+      ],
+      "description": "Producer: TransferService.receive"
+    },
+    "RebalanceProposed": {
+      "type": "object",
+      "properties": {
+        "proposalId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "ownerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "offerId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "fromWarehouseId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "toWarehouseId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "qty": {
+          "type": "integer"
+        },
+        "benefitNet": {
+          "$ref": "common.schema.json#/$defs/decimalString"
+        },
+        "transferPriceNet": {
+          "$ref": "common.schema.json#/$defs/decimalString"
+        },
+        "validUntil": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        }
+      },
+      "required": [
+        "proposalId",
+        "ownerCompanyId",
+        "offerId",
+        "fromWarehouseId",
+        "toWarehouseId",
+        "qty",
+        "benefitNet",
+        "transferPriceNet",
+        "validUntil"
+      ],
+      "description": "Producer: RebalanceService"
+    },
+    "FulfilmentStarted": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "orderNumber": {
+          "type": "string"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "warehouseId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "startedAt": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        }
+      },
+      "required": [
+        "orderId",
+        "orderNumber",
+        "sellerCompanyId",
+        "warehouseId",
+        "startedAt"
+      ],
+      "description": "Producer: FulfilmentService.pick"
+    },
+    "ShipmentReady": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "orderNumber": {
+          "type": "string"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "buyerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "warehouseId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sscc": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "weightKg": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "handlingUnits": {
+          "type": "integer"
+        },
+        "weightKg": {
+          "type": "number"
+        },
+        "deliveryWindow": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "anyOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/timestamp"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "to": {
+              "anyOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/timestamp"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "readyAt": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        }
+      },
+      "required": [
+        "orderId",
+        "orderNumber",
+        "sellerCompanyId",
+        "warehouseId",
+        "units",
+        "handlingUnits",
+        "weightKg",
+        "readyAt"
+      ],
+      "description": "Producer: FulfilmentService.ready"
+    },
+    "MasterProductUpserted": {
+      "type": "object",
+      "properties": {
+        "masterProductId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "gtin": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "categoryId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "categoryName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "categoryPath": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "topCategoryId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "brand": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "PROVISIONAL",
+            "ACTIVE",
+            "MERGED",
+            "REJECTED",
+            "DISCONTINUED"
+          ]
+        },
+        "attributes": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "volumeL": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/decimalString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mergedIntoId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "masterProductId",
+        "name",
+        "categoryId",
+        "categoryName",
+        "categoryPath",
+        "topCategoryId",
+        "status"
+      ],
+      "description": "Producer: ModerationEvents.masterUpserted"
+    },
+    "MasterProductMerged": {
+      "type": "object",
+      "properties": {
+        "fromId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "toId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "offerMoves": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "offerId": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "fromOfferArchived": {
+                "type": "boolean"
+              },
+              "targetOfferId": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "fromId",
+        "toId",
+        "offerMoves"
+      ],
+      "description": "Producer: ModerationEvents.masterMerged"
+    },
+    "ProductProposed": {
+      "type": "object",
+      "properties": {
+        "proposalId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "proposerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "status": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "gtin": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "brand": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "categoryId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "matchScore": {
+          "type": "number"
+        },
+        "masterProductId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "offerId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "submittedAt": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        }
+      },
+      "required": [
+        "proposalId",
+        "proposerCompanyId",
+        "status",
+        "name",
+        "gtin",
+        "matchScore",
+        "submittedAt"
+      ],
+      "description": "Producer: ModerationEvents.productProposed"
+    },
+    "ProductProposalDecided": {
+      "type": "object",
+      "properties": {
+        "proposalId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "proposerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "AUTO_LINKED",
+            "PROVISIONAL_CREATED",
+            "APPROVED",
+            "LINKED",
+            "REJECTED"
+          ]
+        },
+        "masterProductId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "offerId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "comment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "proposalId",
+        "proposerCompanyId",
+        "decision"
+      ],
+      "description": "Producer: ModerationEvents.proposalDecided"
+    },
+    "OfferUpserted": {
+      "type": "object",
+      "properties": {
+        "offerId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "masterProductId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "DRAFT",
+            "ACTIVE",
+            "PAUSED",
+            "ARCHIVED"
+          ]
+        },
+        "netPrice": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/decimalString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tiers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "minQty": {
+                "type": "integer"
+              },
+              "unitPrice": {
+                "$ref": "common.schema.json#/$defs/decimalString"
+              }
+            }
+          }
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "IMPORT"
+          ]
+        },
+        "actor": {
+          "type": "string"
+        },
+        "sellerSku": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "listPriceNet": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/decimalString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "vatRate": {
+          "type": "string"
+        },
+        "moq": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "orderMultiple": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "leadTimeDays": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "offerId",
+        "masterProductId",
+        "sellerCompanyId",
+        "status"
+      ],
+      "description": "Producer: PricingSupport.publishOfferUpserted, SellerOfferService, ImportService, ModerationEvents.offerUpserted (4 shapes)"
+    },
+    "OfferMarginOverridden": {
+      "type": "object",
+      "properties": {
+        "offerId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "netPrice": {
+          "$ref": "common.schema.json#/$defs/decimalString"
+        },
+        "marginPct": {
+          "type": "number"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "validUntil": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "approvedBy": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "offerId",
+        "sellerCompanyId",
+        "netPrice",
+        "marginPct",
+        "reason",
+        "validUntil",
+        "approvedBy"
+      ],
+      "description": "Producer: OfferPricingService.override"
+    },
+    "ProductLogisticsProfileChanged": {
+      "type": "object",
+      "properties": {
+        "productId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "offerId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "masterProductId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "moq": {
+          "type": "integer"
+        },
+        "multiple": {
+          "type": "integer"
+        },
+        "packaging": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "type": "string",
+                "enum": [
+                  "UNIT",
+                  "CARTON",
+                  "PALLET"
+                ]
+              },
+              "unitsPerLevel": {
+                "type": "integer"
+              },
+              "palletType": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lengthMm": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "widthMm": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "heightMm": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "grossWeightKg": {
+                "$ref": "common.schema.json#/$defs/decimalString"
+              },
+              "stackable": {
+                "type": "boolean"
+              },
+              "maxStackLayers": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "thisSideUp": {
+                "type": "boolean"
+              },
+              "fragile": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "level",
+              "unitsPerLevel",
+              "grossWeightKg",
+              "stackable",
+              "thisSideUp",
+              "fragile"
+            ]
+          }
+        }
+      },
+      "required": [
+        "productId",
+        "offerId",
+        "masterProductId",
+        "sellerCompanyId",
+        "moq",
+        "multiple",
+        "packaging"
+      ],
+      "description": "Producer: OfferPricingService.logisticsProfile"
+    },
+    "PriceContractSaved": {
+      "type": "object",
+      "properties": {
+        "contractId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "number": {
+          "type": "string"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "buyerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "validFrom": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "validTo": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "ended": {
+          "type": "boolean"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "offerId": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "netPrice": {
+                "$ref": "common.schema.json#/$defs/decimalString"
+              },
+              "minQty": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "offerId",
+              "netPrice",
+              "minQty"
+            ]
+          }
+        }
+      },
+      "required": [
+        "contractId",
+        "number",
+        "sellerCompanyId",
+        "validFrom",
+        "validTo",
+        "ended",
+        "lines"
+      ],
+      "description": "Producer: ContractService.publish"
+    },
+    "PriceContractEnded": {
+      "type": "object",
+      "properties": {
+        "contractId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "number": {
+          "type": "string"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "buyerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "validFrom": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "validTo": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "ended": {
+          "type": "boolean"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "offerId": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "netPrice": {
+                "$ref": "common.schema.json#/$defs/decimalString"
+              },
+              "minQty": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "offerId",
+              "netPrice",
+              "minQty"
+            ]
+          }
+        }
+      },
+      "required": [
+        "contractId",
+        "number",
+        "sellerCompanyId",
+        "validFrom",
+        "validTo",
+        "ended",
+        "lines"
+      ],
+      "description": "Producer: ContractService.publish"
+    }
+  },
+  "examples": [
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "StockReserved",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "reservationId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "expiresAt": "2026-11-26T09:30:00Z",
+        "allocations": [
+          {
+            "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "productId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "batchNumber": "batchNumber",
+            "qty": 1,
+            "expiryDate": "2026-11-26"
+          }
+        ]
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "StockReservationFailed",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "missing": [
+          {
+            "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "productId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "sku": "sku",
+            "requested": 1,
+            "available": 1
+          }
+        ],
+        "reason": "INSUFFICIENT_STOCK"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "StockReservationReleased",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "reservationId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "reason": "reason"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "StockReservationExpired",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "reservationId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "StockConsumed",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "shipmentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "reservationId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "wzNumber": "wzNumber",
+        "consumedAfterRelease": true,
+        "movements": [
+          {
+            "batchNumber": "batchNumber",
+            "qty": 1,
+            "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "unitCostNet": "12.40"
+          }
+        ],
+        "cogsNet": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        }
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "StockLevelLow",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "productId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sku": "sku",
+        "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "available": 1,
+        "reorderPoint": 1,
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "notify": [
+          "notify"
+        ]
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "StockReceived",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "Offer",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "productId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "batchNumber": "batchNumber",
+        "qty": 1,
+        "expiryDate": "2026-11-26",
+        "documentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "unitCostNet": "12.40"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "GoodsReceiptPosted",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "StockDocument",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "documentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "number": "number",
+        "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "ownerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "postedAt": "2026-11-26T09:30:00Z",
+        "lines": [
+          {
+            "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "masterProductId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "batchNumber": "batchNumber",
+            "expiryDate": "2026-11-26",
+            "qty": 1,
+            "unitCostNet": "12.40",
+            "reason": "reason"
+          }
+        ],
+        "totalValueNet": "12.40"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "StockAdjusted",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "StockDocument",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "documentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "number": "number",
+        "type": "type",
+        "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "ownerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "postedAt": "2026-11-26T09:30:00Z",
+        "targetWarehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "stocktakeId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "reason": "reason",
+        "reversal": true,
+        "lines": [
+          {
+            "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "masterProductId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "batchNumber": "batchNumber",
+            "expiryDate": "2026-11-26",
+            "qty": 1,
+            "unitCostNet": "12.40",
+            "reason": "reason"
+          }
+        ],
+        "valueNet": "12.40"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "CostAdjusted",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "StockDocument",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "documentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "number": "number",
+        "refDocNo": "refDocNo",
+        "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "batchNumber": "batchNumber",
+        "deltaUnitCostNet": "12.40",
+        "consumedQty": 1,
+        "cogsAdjustmentNet": "12.40",
+        "orderShares": [
+          {
+            "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "orderNo": "orderNo",
+            "qty": 1
+          }
+        ]
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "WarehouseUpserted",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "Warehouse",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "ownerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "code": "code",
+        "lat": 23,
+        "lon": 23,
+        "address": "address",
+        "pickupWindows": [
+          {
+            "from": "from",
+            "to": "to",
+            "label": "label"
+          }
+        ],
+        "serviceTimeMin": 1,
+        "dockCount": 1,
+        "active": true
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "StockTransferDispatched",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "StockTransfer",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "transferId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "number": "number",
+        "ownerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "fromWarehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "toWarehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "qty": 1,
+        "documentNo": "documentNo",
+        "batches": [
+          {
+            "batchId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "batchNumber": "batchNumber",
+            "qty": 1,
+            "unitCost": "12.40"
+          }
+        ],
+        "dispatchedAt": "2026-11-26T09:30:00Z"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "StockTransferReceived",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "StockTransfer",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "transferId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "number": "number",
+        "ownerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "fromWarehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "toWarehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "qty": 1,
+        "documentNo": "documentNo",
+        "receivedQty": 1,
+        "shortage": 1,
+        "batches": [
+          {
+            "batchId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "batchNumber": "batchNumber",
+            "qty": 1
+          }
+        ],
+        "receivedAt": "2026-11-26T09:30:00Z"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "RebalanceProposed",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "RebalanceProposal",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "proposalId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "ownerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "fromWarehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "toWarehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "qty": 1,
+        "benefitNet": "12.40",
+        "transferPriceNet": "12.40",
+        "validUntil": "2026-11-26T09:30:00Z"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "FulfilmentStarted",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "FulfilmentOrder",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "startedAt": "2026-11-26T09:30:00Z"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "ShipmentReady",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "FulfilmentOrder",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "units": [
+          {
+            "sscc": "sscc",
+            "type": "type",
+            "weightKg": 23
+          }
+        ],
+        "handlingUnits": 1,
+        "weightKg": 23,
+        "deliveryWindow": {
+          "from": "2026-11-26T09:30:00Z",
+          "to": "2026-11-26T09:30:00Z"
+        },
+        "readyAt": "2026-11-26T09:30:00Z"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "MasterProductUpserted",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "MasterProduct",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "masterProductId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "gtin": "gtin",
+        "name": "name",
+        "categoryId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "categoryName": "categoryName",
+        "categoryPath": [
+          "categoryPath"
+        ],
+        "topCategoryId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "brand": "brand",
+        "status": "PROVISIONAL",
+        "attributes": {},
+        "volumeL": "12.40",
+        "mergedIntoId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "MasterProductMerged",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "MasterProduct",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "fromId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "toId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "offerMoves": [
+          {
+            "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "fromOfferArchived": true,
+            "targetOfferId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
+          }
+        ]
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "ProductProposed",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "ProductProposal",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "proposalId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "proposerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "status": "status",
+        "name": "name",
+        "gtin": "gtin",
+        "brand": "brand",
+        "categoryId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "matchScore": 23,
+        "masterProductId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "submittedAt": "2026-11-26T09:30:00Z"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "ProductProposalDecided",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "ProductProposal",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "proposalId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "proposerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "decision": "AUTO_LINKED",
+        "masterProductId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "reason": "reason",
+        "comment": "comment"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "OfferUpserted",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "Offer",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "masterProductId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "status": "DRAFT",
+        "netPrice": "12.40",
+        "tiers": [
+          {
+            "minQty": 1,
+            "unitPrice": "12.40"
+          }
+        ],
+        "source": "IMPORT",
+        "actor": "actor",
+        "sellerSku": "sellerSku",
+        "listPriceNet": "12.40",
+        "vatRate": "vatRate",
+        "moq": 1,
+        "orderMultiple": 1,
+        "leadTimeDays": 1
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "OfferMarginOverridden",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "Offer",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "netPrice": "12.40",
+        "marginPct": 23,
+        "reason": "reason",
+        "validUntil": "2026-11-26",
+        "approvedBy": "approvedBy"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "ProductLogisticsProfileChanged",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "Offer",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "productId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "masterProductId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "moq": 1,
+        "multiple": 1,
+        "packaging": [
+          {
+            "level": "UNIT",
+            "unitsPerLevel": 1,
+            "palletType": "palletType",
+            "lengthMm": 1,
+            "widthMm": 1,
+            "heightMm": 1,
+            "grossWeightKg": "12.40",
+            "stackable": true,
+            "maxStackLayers": 1,
+            "thisSideUp": true,
+            "fragile": true
+          }
+        ]
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "PriceContractSaved",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "PriceContract",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "contractId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "number": "number",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "validFrom": "2026-11-26",
+        "validTo": "2026-11-26",
+        "ended": true,
+        "lines": [
+          {
+            "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "netPrice": "12.40",
+            "minQty": 1
+          }
+        ]
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "PriceContractEnded",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "PriceContract",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "contractId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "number": "number",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "validFrom": "2026-11-26",
+        "validTo": "2026-11-26",
+        "ended": true,
+        "lines": [
+          {
+            "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "netPrice": "12.40",
+            "minQty": 1
+          }
+        ]
+      }
+    }
+  ]
+}

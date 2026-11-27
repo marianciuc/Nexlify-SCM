@@ -1,0 +1,1018 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlify-scm.example/contracts/events/schemas/billing-events.schema.json",
+  "title": "Topic billing-events",
+  "description": "Kafka topic `billing-events`; producer `billing-service`; value = EventEnvelope JSON, key = aggregateId. Prose contract: docs/contracts/events/billing-commands.md.",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    },
+    {
+      "properties": {
+        "eventType": {
+          "enum": [
+            "InvoiceIssued",
+            "PaymentReceived",
+            "OrderPaymentCompleted",
+            "PaymentFailed",
+            "InvoiceOverdue",
+            "InvoiceCancelled",
+            "CreditNoteIssued",
+            "RefundCompleted",
+            "CommissionAccrued",
+            "CommissionRateChanged"
+          ]
+        },
+        "producer": {
+          "const": "billing-service"
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "InvoiceIssued"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order",
+              "Invoice"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/InvoiceIssued"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "PaymentReceived"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/PaymentReceived"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "OrderPaymentCompleted"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/OrderPaymentCompleted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "PaymentFailed"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/PaymentFailed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "InvoiceOverdue"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/InvoiceOverdue"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "InvoiceCancelled"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/InvoiceCancelled"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "CreditNoteIssued"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/CreditNoteIssued"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "RefundCompleted"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/RefundCompleted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "CommissionAccrued"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/CommissionAccrued"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "CommissionRateChanged"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "CommissionRate"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/CommissionRateChanged"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "InvoiceIssued": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "orderNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "invoiceId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "invoiceNumber": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "GOODS",
+            "TRANSPORT",
+            "COMMISSION",
+            "CORRECTION"
+          ]
+        },
+        "issuerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "buyerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gross": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "dueAt": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "period": {
+          "type": "string"
+        },
+        "transferId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        }
+      },
+      "required": [
+        "orderId",
+        "orderNumber",
+        "invoiceId",
+        "invoiceNumber",
+        "kind",
+        "issuerCompanyId",
+        "buyerCompanyId",
+        "gross",
+        "dueAt"
+      ],
+      "description": "Producer: BillingEventPublisher.invoiceIssued"
+    },
+    "PaymentReceived": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "orderNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "invoiceId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "invoiceNumber": {
+          "type": "string"
+        },
+        "issuerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "paymentId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "STRIPE",
+            "BANK_TRANSFER"
+          ]
+        },
+        "amount": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "invoicePaid": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "invoiceBalance": {
+          "$ref": "common.schema.json#/$defs/money"
+        }
+      },
+      "required": [
+        "orderId",
+        "orderNumber",
+        "invoiceId",
+        "invoiceNumber",
+        "issuerCompanyId",
+        "paymentId",
+        "method",
+        "amount",
+        "invoicePaid",
+        "invoiceBalance"
+      ],
+      "description": "Producer: BillingEventPublisher.paymentReceived"
+    },
+    "OrderPaymentCompleted": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "orderNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sellerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "buyerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "paidTotal": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "completedAt": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        }
+      },
+      "required": [
+        "orderId",
+        "orderNumber",
+        "sellerCompanyId",
+        "buyerCompanyId",
+        "paidTotal",
+        "completedAt"
+      ],
+      "description": "Producer: BillingEventPublisher.orderPaymentCompleted"
+    },
+    "PaymentFailed": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "orderNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "invoiceId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "paymentId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "failureCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "failureMessage": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "orderId",
+        "orderNumber",
+        "invoiceId",
+        "paymentId",
+        "failureCode",
+        "failureMessage"
+      ],
+      "description": "Producer: BillingEventPublisher.paymentFailed"
+    },
+    "InvoiceOverdue": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "orderNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "invoiceId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "invoiceNumber": {
+          "type": "string"
+        },
+        "balance": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "daysOverdue": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "orderId",
+        "orderNumber",
+        "invoiceId",
+        "invoiceNumber",
+        "balance",
+        "daysOverdue"
+      ],
+      "description": "Producer: BillingEventPublisher.invoiceOverdue"
+    },
+    "InvoiceCancelled": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "invoiceId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "invoiceStatus": {
+          "type": "string",
+          "enum": [
+            "ISSUED",
+            "PARTIALLY_PAID",
+            "PAID",
+            "OVERDUE",
+            "CANCELLED",
+            "CORRECTED"
+          ]
+        }
+      },
+      "required": [
+        "orderId",
+        "invoiceId",
+        "invoiceStatus"
+      ],
+      "description": "Producer: BillingEventPublisher.invoiceCancelled"
+    },
+    "CreditNoteIssued": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "creditNoteId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "creditNoteNumber": {
+          "type": "string"
+        },
+        "invoiceId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "invoiceKind": {
+          "type": "string",
+          "enum": [
+            "GOODS",
+            "TRANSPORT",
+            "COMMISSION",
+            "CORRECTION"
+          ]
+        },
+        "invoiceStatus": {
+          "type": "string",
+          "enum": [
+            "ISSUED",
+            "PARTIALLY_PAID",
+            "PAID",
+            "OVERDUE",
+            "CANCELLED",
+            "CORRECTED"
+          ]
+        },
+        "gross": {
+          "$ref": "common.schema.json#/$defs/money"
+        }
+      },
+      "required": [
+        "orderId",
+        "creditNoteId",
+        "creditNoteNumber",
+        "invoiceId",
+        "invoiceKind",
+        "invoiceStatus",
+        "gross"
+      ],
+      "description": "Producer: BillingEventPublisher.creditNoteIssued"
+    },
+    "RefundCompleted": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "amount": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "stripeRefundId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "orderId",
+        "amount",
+        "stripeRefundId",
+        "reason"
+      ],
+      "description": "Producer: BillingEventPublisher.refundCompleted"
+    },
+    "CommissionAccrued": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "goodsNet": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "commissionNet": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "period": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "orderId",
+        "sellerCompanyId",
+        "goodsNet",
+        "commissionNet",
+        "period"
+      ],
+      "description": "Producer: BillingEventPublisher.commissionAccrued"
+    },
+    "CommissionRateChanged": {
+      "type": "object",
+      "properties": {
+        "categoryId": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "fromRatePct": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "toRatePct": {
+          "type": "number"
+        },
+        "validFrom": {
+          "$ref": "common.schema.json#/$defs/date"
+        }
+      },
+      "required": [
+        "categoryId",
+        "fromRatePct",
+        "toRatePct",
+        "validFrom"
+      ],
+      "description": "Producer: BillingEventPublisher.commissionRateChanged"
+    }
+  },
+  "examples": [
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "InvoiceIssued",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "billing-service",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "invoiceId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "invoiceNumber": "invoiceNumber",
+        "kind": "GOODS",
+        "issuerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "gross": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "dueAt": "2026-11-26T09:30:00Z",
+        "period": "period",
+        "transferId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "PaymentReceived",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "billing-service",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "invoiceId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "invoiceNumber": "invoiceNumber",
+        "issuerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "paymentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "method": "STRIPE",
+        "amount": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "invoicePaid": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "invoiceBalance": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        }
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "OrderPaymentCompleted",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "billing-service",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "paidTotal": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "completedAt": "2026-11-26T09:30:00Z"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "PaymentFailed",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "billing-service",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "invoiceId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "paymentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "failureCode": "failureCode",
+        "failureMessage": "failureMessage"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "InvoiceOverdue",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "billing-service",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "invoiceId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "invoiceNumber": "invoiceNumber",
+        "balance": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "daysOverdue": 1
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "InvoiceCancelled",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "billing-service",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "invoiceId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "invoiceStatus": "ISSUED"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "CreditNoteIssued",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "billing-service",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "creditNoteId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "creditNoteNumber": "creditNoteNumber",
+        "invoiceId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "invoiceKind": "GOODS",
+        "invoiceStatus": "ISSUED",
+        "gross": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        }
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "RefundCompleted",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "billing-service",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "amount": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "stripeRefundId": "stripeRefundId",
+        "reason": "reason"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "CommissionAccrued",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "billing-service",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "goodsNet": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "commissionNet": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "period": "period"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "CommissionRateChanged",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "billing-service",
+      "aggregateType": "CommissionRate",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "categoryId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "fromRatePct": 23,
+        "toRatePct": 23,
+        "validFrom": "2026-11-26"
+      }
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlify-scm.example/contracts/events/schemas/envelope.schema.json",
+  "title": "EventEnvelope v1",
+  "description": "platform-commons com.marianciuc.nexifly.commons.messaging.EventEnvelope, written only by OutboxWriter.write(...) inside the business transaction. Kafka key = aggregateId; headers carry eventType, eventId, correlationId. Consumers ignore unknown fields.",
+  "type": "object",
+  "properties": {
+    "eventId": {
+      "$ref": "common.schema.json#/$defs/uuid",
+      "description": "= outbox row id; dedupe key of IdempotentConsumer"
+    },
+    "eventType": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Za-z]+$"
+    },
+    "eventVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "occurredAt": {
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "producer": {
+      "type": "string",
+      "description": "spring.application.name of the producer",
+      "enum": [
+        "users",
+        "orders",
+        "inventory-service",
+        "logistic",
+        "billing-service",
+        "notification",
+        "analytics-service",
+        "rfq-service",
+        "integration-service",
+        "unknown"
+      ]
+    },
+    "aggregateType": {
+      "type": "string",
+      "minLength": 1
+    },
+    "aggregateId": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "correlationId": {
+      "$ref": "common.schema.json#/$defs/uuid",
+      "description": "CorrelationId.currentOrNew()"
+    },
+    "causationId": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "eventId of the consumed message (MessageContext), null for HTTP-initiated writes"
+    },
+    "tenantId": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "eventId",
+    "eventType",
+    "eventVersion",
+    "occurredAt",
+    "producer",
+    "aggregateType",
+    "aggregateId",
+    "correlationId",
+    "payload"
+  ]
+}

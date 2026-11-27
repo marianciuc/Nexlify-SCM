@@ -1,0 +1,2483 @@
+{
+  "components": {
+    "schemas": {
+      "AcceptRequotePayload": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/DeliveryRequoteRow"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "AnswerCounterPayload": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/CounterLineAnswer"
+            },
+            "type": "array"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "counterId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AnswerQuestionPayload": {
+        "properties": {
+          "answer": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AskQuestionPayload": {
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AwardRfqPayload": {
+        "properties": {
+          "mode": {
+            "type": "string"
+          },
+          "plan": {
+            "items": {
+              "$ref": "#/components/schemas/PlanLine"
+            },
+            "type": "array"
+          },
+          "rfqId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AwardRfqResult": {
+        "properties": {
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseOrder"
+            },
+            "type": "array"
+          },
+          "rfq": {
+            "$ref": "#/components/schemas/BuyerRfq"
+          }
+        },
+        "type": "object"
+      },
+      "BidLine": {
+        "properties": {
+          "leadTimeDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "offerId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "rfqLineId": {
+            "type": "string"
+          },
+          "skipped": {
+            "type": "boolean"
+          },
+          "substitute": {
+            "$ref": "#/components/schemas/Substitute"
+          },
+          "unitPrice": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BidLinePayload": {
+        "properties": {
+          "leadTimeDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "offerId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "rfqLineId": {
+            "type": "string"
+          },
+          "skipped": {
+            "type": "boolean"
+          },
+          "substitute": {
+            "$ref": "#/components/schemas/Substitute"
+          },
+          "unitPrice": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BidSubstituteRef": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BuyerAwardResult": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "bestWholeNet": {
+            "type": "string"
+          },
+          "bestWholeSeller": {
+            "type": "string"
+          },
+          "failedLineIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "orderIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "targetNet": {
+            "type": "string"
+          },
+          "totalNet": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BuyerBid": {
+        "properties": {
+          "blocked": {
+            "type": "boolean"
+          },
+          "claimsPct": {
+            "format": "double",
+            "type": "number"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/Delivery"
+          },
+          "expired": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "leadTimeDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/BuyerBidLine"
+            },
+            "type": "array"
+          },
+          "onTimePct": {
+            "format": "double",
+            "type": "number"
+          },
+          "reliability": {
+            "format": "double",
+            "type": "number"
+          },
+          "rfqId": {
+            "type": "string"
+          },
+          "sellerCity": {
+            "type": "string"
+          },
+          "sellerId": {
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "validUntil": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BuyerBidLine": {
+        "properties": {
+          "proposedProduct": {
+            "$ref": "#/components/schemas/ProductRef"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "rfqLineId": {
+            "type": "string"
+          },
+          "substitute": {
+            "$ref": "#/components/schemas/BidSubstituteRef"
+          },
+          "unitPrice": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BuyerCounter": {
+        "properties": {
+          "comment": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/BuyerCounterLine"
+            },
+            "type": "array"
+          },
+          "sellerId": {
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BuyerCounterLine": {
+        "properties": {
+          "buyerPrice": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "offerPrice": {
+            "type": "string"
+          },
+          "rfqLineId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BuyerRfq": {
+        "properties": {
+          "award": {
+            "$ref": "#/components/schemas/BuyerAwardResult"
+          },
+          "awardPerLine": {
+            "type": "boolean"
+          },
+          "bids": {
+            "items": {
+              "$ref": "#/components/schemas/BuyerBid"
+            },
+            "type": "array"
+          },
+          "cancel": {
+            "$ref": "#/components/schemas/Cancel"
+          },
+          "category": {
+            "type": "string"
+          },
+          "counter": {
+            "$ref": "#/components/schemas/BuyerCounter"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "deadline": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deliveryBy": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deliveryLocationId": {
+            "type": "string"
+          },
+          "deliveryRequote": {
+            "$ref": "#/components/schemas/Requote"
+          },
+          "earlyAward": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "invitedSellerIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/RfqLine"
+            },
+            "type": "array"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "partialQuantities": {
+            "type": "boolean"
+          },
+          "plan": {
+            "items": {
+              "$ref": "#/components/schemas/PlanLine"
+            },
+            "type": "array"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/BuyerRfqQuestion"
+            },
+            "type": "array"
+          },
+          "reachCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "shortlist": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "substitutesAllowed": {
+            "type": "boolean"
+          },
+          "targetPriceVisible": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "weights": {
+            "$ref": "#/components/schemas/Weights"
+          }
+        },
+        "type": "object"
+      },
+      "BuyerRfqParams": {
+        "properties": {
+          "awardPerLine": {
+            "type": "boolean"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "deadline": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "earlyAward": {
+            "type": "boolean"
+          },
+          "partialQuantities": {
+            "type": "boolean"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "substitutesAllowed": {
+            "type": "boolean"
+          },
+          "targetPriceVisible": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BuyerRfqQuestion": {
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "answeredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "askedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BuyerRfqSummary": {
+        "properties": {
+          "avgOffersPerRfq": {
+            "format": "double",
+            "type": "number"
+          },
+          "offers30d": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "savingsVsTargetPct": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "Cancel": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CancelRfqPayload": {
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "rfqId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CounterDraft": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/CounterLineAnswer"
+            },
+            "type": "array"
+          },
+          "comment": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CounterLine": {
+        "properties": {
+          "buyerPrice": {
+            "type": "string"
+          },
+          "myPrice": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "rfqLineId": {
+            "type": "string"
+          },
+          "unitCost": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CounterLineAnswer": {
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "newPrice": {
+            "type": "string"
+          },
+          "rfqLineId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CounterLinePrice": {
+        "properties": {
+          "price": {
+            "type": "string"
+          },
+          "rfqLineId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CounterOffer": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/CounterLineAnswer"
+            },
+            "type": "array"
+          },
+          "bidId": {
+            "type": "string"
+          },
+          "buyerName": {
+            "type": "string"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/CounterLine"
+            },
+            "type": "array"
+          },
+          "policyMinMarginPct": {
+            "format": "double",
+            "type": "number"
+          },
+          "rfqId": {
+            "type": "string"
+          },
+          "rfqTitle": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CounterOfferView": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/CounterLineAnswer"
+            },
+            "type": "array"
+          },
+          "bidId": {
+            "type": "string"
+          },
+          "buyerName": {
+            "type": "string"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "draft": {
+            "$ref": "#/components/schemas/CounterDraft"
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/CounterLine"
+            },
+            "type": "array"
+          },
+          "otherLines": {
+            "$ref": "#/components/schemas/OtherLines"
+          },
+          "policyMinMarginPct": {
+            "format": "double",
+            "type": "number"
+          },
+          "rfqId": {
+            "type": "string"
+          },
+          "rfqTitle": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Delivery": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "distanceKm": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "fuelSurcharge": {
+            "type": "string"
+          },
+          "fuelSurchargePct": {
+            "format": "double",
+            "type": "number"
+          },
+          "pallets": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "perLine": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "total": {
+            "type": "string"
+          },
+          "transport": {
+            "type": "string"
+          },
+          "window": {
+            "type": "string"
+          },
+          "windowFee": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DeliveryLocation": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "hasGeo": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DeliveryQuote": {
+        "properties": {
+          "distanceKm": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "fuelSurcharge": {
+            "type": "string"
+          },
+          "fuelSurchargePct": {
+            "format": "double",
+            "type": "number"
+          },
+          "pallets": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "type": "string"
+          },
+          "transport": {
+            "type": "string"
+          },
+          "window": {
+            "type": "string"
+          },
+          "windowFee": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DeliveryRequoteRow": {
+        "properties": {
+          "current": {
+            "type": "string"
+          },
+          "fromBid": {
+            "type": "string"
+          },
+          "linesCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sellerId": {
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "JsonNode": {
+        "properties": {
+          "array": {
+            "type": "boolean"
+          },
+          "bigDecimal": {
+            "type": "boolean"
+          },
+          "bigInteger": {
+            "type": "boolean"
+          },
+          "binary": {
+            "type": "boolean"
+          },
+          "boolean": {
+            "type": "boolean"
+          },
+          "container": {
+            "type": "boolean"
+          },
+          "double": {
+            "type": "boolean"
+          },
+          "embeddedValue": {
+            "type": "boolean"
+          },
+          "empty": {
+            "type": "boolean"
+          },
+          "float": {
+            "type": "boolean"
+          },
+          "floatingPointNumber": {
+            "type": "boolean"
+          },
+          "int": {
+            "type": "boolean"
+          },
+          "integralNumber": {
+            "type": "boolean"
+          },
+          "long": {
+            "type": "boolean"
+          },
+          "missingNode": {
+            "type": "boolean"
+          },
+          "nodeType": {
+            "enum": [
+              "ARRAY",
+              "BINARY",
+              "BOOLEAN",
+              "MISSING",
+              "NULL",
+              "NUMBER",
+              "OBJECT",
+              "POJO",
+              "STRING"
+            ],
+            "type": "string"
+          },
+          "null": {
+            "type": "boolean"
+          },
+          "number": {
+            "type": "boolean"
+          },
+          "object": {
+            "type": "boolean"
+          },
+          "pojo": {
+            "type": "boolean"
+          },
+          "short": {
+            "type": "boolean"
+          },
+          "string": {
+            "type": "boolean"
+          },
+          "textual": {
+            "deprecated": true,
+            "type": "boolean"
+          },
+          "valueNode": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "Market": {
+        "properties": {
+          "best": {
+            "type": "string"
+          },
+          "offers": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "OrderHistoryEntry": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OtherLines": {
+        "properties": {
+          "cost": {
+            "type": "string"
+          },
+          "revenue": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PageResponseBuyerRfq": {
+        "properties": {
+          "content": {
+            "items": {
+              "$ref": "#/components/schemas/BuyerRfq"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalElements": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PageResponseSellerRfq": {
+        "properties": {
+          "content": {
+            "items": {
+              "$ref": "#/components/schemas/SellerRfq"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalElements": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PlanLine": {
+        "properties": {
+          "mappedProductId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "rfqLineId": {
+            "type": "string"
+          },
+          "sellerId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ProductRef": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PurchaseOrder": {
+        "properties": {
+          "checkoutGroupId": {
+            "type": "string"
+          },
+          "deliveryNet": {
+            "type": "string"
+          },
+          "goodsNet": {
+            "type": "string"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/OrderHistoryEntry"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "invoices": {
+            "items": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseOrderLine"
+            },
+            "type": "array"
+          },
+          "location": {
+            "$ref": "#/components/schemas/DeliveryLocation"
+          },
+          "number": {
+            "type": "string"
+          },
+          "paidGross": {
+            "type": "string"
+          },
+          "paymentDueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "placedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "placedBy": {
+            "type": "string"
+          },
+          "riskReview": {
+            "type": "boolean"
+          },
+          "seller": {
+            "$ref": "#/components/schemas/SellerSummary"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalGross": {
+            "type": "string"
+          },
+          "vat": {
+            "type": "string"
+          },
+          "window": {
+            "$ref": "#/components/schemas/Window"
+          }
+        },
+        "type": "object"
+      },
+      "PurchaseOrderLine": {
+        "properties": {
+          "gtin": {
+            "type": "string"
+          },
+          "lineNet": {
+            "type": "string"
+          },
+          "masterProductId": {
+            "type": "string"
+          },
+          "offerId": {
+            "type": "string"
+          },
+          "priceSource": {
+            "type": "string"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "unitPrice": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Requote": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "prices": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "RequotePayload": {
+        "properties": {
+          "plan": {
+            "items": {
+              "$ref": "#/components/schemas/PlanLine"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "RfqLine": {
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "gtin": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "market": {
+            "$ref": "#/components/schemas/Market"
+          },
+          "masterProductId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "source": {
+            "type": "string"
+          },
+          "specification": {
+            "type": "string"
+          },
+          "targetPrice": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RfqSellerCandidate": {
+        "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "city": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nip": {
+            "type": "string"
+          },
+          "productIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "quotesDescriptive": {
+            "type": "boolean"
+          },
+          "reliability": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "SaveBidPayload": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/BidLinePayload"
+            },
+            "type": "array"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "rfqId": {
+            "type": "string"
+          },
+          "submit": {
+            "type": "boolean"
+          },
+          "validUntil": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "warehouseId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SaveRfqDraftPayload": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "invitedSellerIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/RfqLine"
+            },
+            "type": "array"
+          },
+          "params": {
+            "$ref": "#/components/schemas/BuyerRfqParams"
+          }
+        },
+        "type": "object"
+      },
+      "SellerBid": {
+        "properties": {
+          "buyerName": {
+            "type": "string"
+          },
+          "counterId": {
+            "type": "string"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/DeliveryQuote"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/BidLine"
+            },
+            "type": "array"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "rfqId": {
+            "type": "string"
+          },
+          "rfqNumber": {
+            "type": "string"
+          },
+          "rfqTitle": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "total": {
+            "type": "string"
+          },
+          "validUntil": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "warehouseId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SellerRfq": {
+        "properties": {
+          "awardPerLine": {
+            "type": "boolean"
+          },
+          "buyerCity": {
+            "type": "string"
+          },
+          "buyerLegalName": {
+            "type": "string"
+          },
+          "buyerName": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "deadline": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deliveryAddress": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SellerRfqLine"
+            },
+            "type": "array"
+          },
+          "negotiationRounds": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "number": {
+            "type": "string"
+          },
+          "partialQuantities": {
+            "type": "boolean"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/SellerRfqQuestion"
+            },
+            "type": "array"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "substitutesAllowed": {
+            "type": "boolean"
+          },
+          "targetPriceVisible": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SellerRfqBoardSummary": {
+        "properties": {
+          "submitted30d": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "winRatePct": {
+            "format": "double",
+            "type": "number"
+          },
+          "wonLines": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "wonValue": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SellerRfqLine": {
+        "properties": {
+          "deliveryBy": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "descriptive": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "matchedOfferId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "targetPrice": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SellerRfqQuestion": {
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "answeredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "askedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SellerSummary": {
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nip": {
+            "type": "string"
+          },
+          "score": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "SendCounterPayload": {
+        "properties": {
+          "comment": {
+            "type": "string"
+          },
+          "hours": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/CounterLinePrice"
+            },
+            "type": "array"
+          },
+          "rfqId": {
+            "type": "string"
+          },
+          "sellerId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Substitute": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "offerId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "unitPrice": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Weights": {
+        "properties": {
+          "completeness": {
+            "format": "double",
+            "type": "number"
+          },
+          "leadTime": {
+            "format": "double",
+            "type": "number"
+          },
+          "price": {
+            "format": "double",
+            "type": "number"
+          },
+          "reliability": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "Window": {
+        "properties": {
+          "end": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "OpenAPI definition",
+    "version": "v0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/rfq": {
+      "get": {
+        "operationId": "list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseBuyerRfq"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      },
+      "post": {
+        "operationId": "createDraft",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRfqDraftPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerRfq"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/bids/mine": {
+      "get": {
+        "operationId": "myBids",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SellerBid"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/bids/{bidId}/withdraw": {
+      "post": {
+        "operationId": "withdraw",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bidId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/board/open": {
+      "get": {
+        "operationId": "board",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseSellerRfq"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/counters/mine": {
+      "get": {
+        "operationId": "myCounters",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CounterOffer"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/counters/{counterId}": {
+      "get": {
+        "operationId": "counter",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "counterId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterOfferView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/counters/{counterId}/answer": {
+      "post": {
+        "operationId": "answerCounter",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "counterId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerCounterPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/seller": {
+      "get": {
+        "operationId": "sellerRfqs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseSellerRfq"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/seller/summary": {
+      "get": {
+        "operationId": "sellerSummary",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerRfqBoardSummary"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/sellers": {
+      "get": {
+        "operationId": "sellers",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RfqSellerCandidate"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/summary": {
+      "get": {
+        "operationId": "summary",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerRfqSummary"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/{idOrNumber}": {
+      "get": {
+        "operationId": "get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "idOrNumber",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/{id}": {
+      "put": {
+        "operationId": "updateDraft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRfqDraftPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerRfq"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/{id}/cancel": {
+      "post": {
+        "operationId": "cancel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelRfqPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerRfq"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/{id}/close": {
+      "post": {
+        "operationId": "close",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerRfq"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-close-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/{id}/publish": {
+      "post": {
+        "operationId": "publish",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerRfq"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/{rfqId}/award": {
+      "post": {
+        "operationId": "award",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfqId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AwardRfqPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AwardRfqResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/{rfqId}/award/orders": {
+      "get": {
+        "operationId": "awardOrders",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfqId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PurchaseOrder"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/{rfqId}/award/quote": {
+      "post": {
+        "operationId": "requote",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfqId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequotePayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeliveryRequoteRow"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/{rfqId}/award/quote/accept": {
+      "post": {
+        "operationId": "acceptRequote",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfqId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptRequotePayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerRfq"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/{rfqId}/bids": {
+      "post": {
+        "operationId": "saveBid",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfqId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveBidPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerBid"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/{rfqId}/counters": {
+      "post": {
+        "operationId": "sendCounter",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfqId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendCounterPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerRfq"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/{rfqId}/evaluation": {
+      "patch": {
+        "operationId": "evaluation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfqId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerRfq"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/{rfqId}/questions": {
+      "post": {
+        "operationId": "ask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfqId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskQuestionPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    },
+    "/api/v1/rfq/{rfqId}/questions/{questionId}/answer": {
+      "post": {
+        "operationId": "answerQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfqId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerQuestionPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerRfq"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "rfq-controller"
+        ]
+      }
+    }
+  },
+  "servers": [
+    {
+      "description": "Generated server url",
+      "url": "http://localhost:8088"
+    }
+  ]
+}

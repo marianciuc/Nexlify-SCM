@@ -1,0 +1,593 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlify-scm.example/contracts/events/schemas/billing-commands.schema.json",
+  "title": "Topic billing-commands",
+  "description": "Kafka topic `billing-commands`; producer `orders`; value = EventEnvelope JSON, key = aggregateId. Prose contract: docs/contracts/events/billing-commands.md.",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    },
+    {
+      "properties": {
+        "eventType": {
+          "enum": [
+            "IssueInvoices",
+            "CancelInvoices",
+            "IssueCreditNote",
+            "RefundPayment"
+          ]
+        },
+        "producer": {
+          "const": "orders"
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "IssueInvoices"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/IssueInvoices"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "CancelInvoices"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/CancelInvoices"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "IssueCreditNote"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/IssueCreditNote"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "RefundPayment"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Order"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/RefundPayment"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "IssueInvoices": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "orderNumber": {
+          "type": "string"
+        },
+        "seller": {
+          "type": "object",
+          "properties": {
+            "companyId": {
+              "$ref": "common.schema.json#/$defs/uuid"
+            }
+          },
+          "required": [
+            "companyId"
+          ]
+        },
+        "buyer": {
+          "type": "object",
+          "properties": {
+            "companyId": {
+              "$ref": "common.schema.json#/$defs/uuid"
+            }
+          },
+          "required": [
+            "companyId"
+          ]
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "offerId": {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              "productId": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/id"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "sku": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "qty": {
+                "type": "integer"
+              },
+              "unitPriceNet": {
+                "$ref": "common.schema.json#/$defs/money"
+              },
+              "vatRate": {
+                "type": "number"
+              },
+              "lineNet": {
+                "$ref": "common.schema.json#/$defs/money"
+              },
+              "priceSource": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "masterProductId": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/id"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "categoryId": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/id"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "commissionRatePct": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "commissionNet": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/money"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unitCostEstimateNet": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/money"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "lineVat": {
+                "$ref": "common.schema.json#/$defs/money"
+              }
+            },
+            "required": [
+              "offerId",
+              "qty",
+              "unitPriceNet",
+              "vatRate",
+              "lineNet",
+              "lineVat"
+            ]
+          }
+        },
+        "delivery": {
+          "type": "object",
+          "properties": {
+            "priceNet": {
+              "$ref": "common.schema.json#/$defs/money"
+            },
+            "vatRate": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "priceNet",
+            "vatRate"
+          ]
+        },
+        "goodsNet": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "vat": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "totalGross": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "commission": {
+          "type": "object",
+          "properties": {
+            "ratePct": {
+              "type": "number"
+            },
+            "net": {
+              "$ref": "common.schema.json#/$defs/money"
+            }
+          },
+          "required": [
+            "ratePct",
+            "net"
+          ]
+        },
+        "saleDate": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "paymentDueAt": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expectedInvoiceKinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "GOODS",
+              "TRANSPORT"
+            ]
+          }
+        }
+      },
+      "required": [
+        "orderId",
+        "orderNumber",
+        "seller",
+        "buyer",
+        "lines",
+        "delivery",
+        "goodsNet",
+        "vat",
+        "totalGross",
+        "saleDate",
+        "paymentDueAt",
+        "expectedInvoiceKinds"
+      ],
+      "description": "Producer: SagaMessages.issueInvoices"
+    },
+    "CancelInvoices": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "orderId",
+        "reason"
+      ],
+      "description": "Producer: SagaMessages.cancelInvoices"
+    },
+    "IssueCreditNote": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "invoiceKind": {
+          "type": "string",
+          "enum": [
+            "GOODS"
+          ]
+        },
+        "amountGross": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "DISPUTE_CREDIT",
+            "DISPUTE_REFUND",
+            "ORDER_CANCELLED"
+          ]
+        },
+        "disputeId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "disputeNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "orderId",
+        "invoiceKind",
+        "amountGross",
+        "reason"
+      ],
+      "description": "Producer: SagaMessages.issueCreditNote"
+    },
+    "RefundPayment": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "amount": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "orderId",
+        "amount",
+        "reason"
+      ],
+      "description": "Producer: SagaMessages.refundPayment"
+    }
+  },
+  "examples": [
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "IssueInvoices",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "orders",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "orderNumber": "orderNumber",
+        "seller": {
+          "companyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
+        },
+        "buyer": {
+          "companyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
+        },
+        "lines": [
+          {
+            "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "productId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "sku": "sku",
+            "name": "name",
+            "qty": 1,
+            "unitPriceNet": {
+              "amount": "1234.50",
+              "currency": "PLN"
+            },
+            "vatRate": 23,
+            "lineNet": {
+              "amount": "1234.50",
+              "currency": "PLN"
+            },
+            "priceSource": "priceSource",
+            "masterProductId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "categoryId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "unit": "unit",
+            "commissionRatePct": 23,
+            "commissionNet": {
+              "amount": "1234.50",
+              "currency": "PLN"
+            },
+            "unitCostEstimateNet": {
+              "amount": "1234.50",
+              "currency": "PLN"
+            },
+            "lineVat": {
+              "amount": "1234.50",
+              "currency": "PLN"
+            }
+          }
+        ],
+        "delivery": {
+          "priceNet": {
+            "amount": "1234.50",
+            "currency": "PLN"
+          },
+          "vatRate": 23
+        },
+        "goodsNet": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "vat": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "totalGross": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "commission": {
+          "ratePct": 23,
+          "net": {
+            "amount": "1234.50",
+            "currency": "PLN"
+          }
+        },
+        "saleDate": "2026-11-26",
+        "paymentDueAt": "2026-11-26T09:30:00Z",
+        "expectedInvoiceKinds": [
+          "GOODS"
+        ]
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "CancelInvoices",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "orders",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "reason": "reason"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "IssueCreditNote",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "orders",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "invoiceKind": "GOODS",
+        "amountGross": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "reason": "DISPUTE_CREDIT",
+        "disputeId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "disputeNumber": "disputeNumber"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "RefundPayment",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "orders",
+      "aggregateType": "Order",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "amount": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "reason": "reason"
+      }
+    }
+  ]
+}

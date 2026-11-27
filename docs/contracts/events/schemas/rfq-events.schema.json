@@ -1,0 +1,1106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlify-scm.example/contracts/events/schemas/rfq-events.schema.json",
+  "title": "Topic rfq-events",
+  "description": "Kafka topic `rfq-events`; producer `rfq-service`; value = EventEnvelope JSON, key = aggregateId. Prose contract: docs/contracts/events/rfq-events.md.",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    },
+    {
+      "properties": {
+        "eventType": {
+          "enum": [
+            "RfqPublished",
+            "BidSubmitted",
+            "BidWithdrawn",
+            "CounterOfferSent",
+            "CounterOfferAnswered",
+            "RfqAwarded",
+            "RfqClosed",
+            "RfqCancelled"
+          ]
+        },
+        "producer": {
+          "const": "rfq-service"
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "RfqPublished"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Rfq"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/RfqPublished"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "BidSubmitted"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Rfq"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/BidSubmitted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "BidWithdrawn"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Rfq"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/BidWithdrawn"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "CounterOfferSent"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Rfq"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/CounterOfferSent"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "CounterOfferAnswered"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Rfq"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/CounterOfferAnswered"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "RfqAwarded"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 2
+          },
+          "aggregateType": {
+            "enum": [
+              "Rfq"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/RfqAwarded"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "RfqClosed"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Rfq"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/RfqClosed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "RfqCancelled"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Rfq"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/RfqCancelled"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "RfqPublished": {
+      "type": "object",
+      "properties": {
+        "rfqId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "rfqNumber": {
+          "type": "string"
+        },
+        "buyerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "title": {
+          "type": "string"
+        },
+        "deadline": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "visibility": {
+          "type": "string",
+          "enum": [
+            "CATEGORIES",
+            "INVITED",
+            "PUBLIC"
+          ]
+        },
+        "public": {
+          "type": "boolean"
+        },
+        "targetPriceVisible": {
+          "type": "boolean"
+        },
+        "invitedSellerIds": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/id"
+          }
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "lineId": {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "CATALOG",
+                  "FREE_TEXT"
+                ]
+              },
+              "masterProductId": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/id"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "category": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "qty": {
+                "type": "number"
+              },
+              "uom": {
+                "type": "string"
+              },
+              "requiredBy": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/date"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "targetUnitPriceNet": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/money"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "lineId",
+              "type",
+              "name",
+              "qty",
+              "uom"
+            ]
+          }
+        }
+      },
+      "required": [
+        "rfqId",
+        "rfqNumber",
+        "buyerCompanyId",
+        "title",
+        "deadline",
+        "visibility",
+        "public",
+        "targetPriceVisible",
+        "invitedSellerIds",
+        "categories",
+        "lines"
+      ],
+      "description": "Producer: RfqEvents.published"
+    },
+    "BidSubmitted": {
+      "type": "object",
+      "properties": {
+        "rfqId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "rfqNumber": {
+          "type": "string"
+        },
+        "buyerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "bidId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "linesCovered": {
+          "type": "integer"
+        },
+        "goodsNet": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "totalNet": {
+          "$ref": "common.schema.json#/$defs/money"
+        }
+      },
+      "required": [
+        "rfqId",
+        "rfqNumber",
+        "buyerCompanyId",
+        "bidId",
+        "sellerCompanyId",
+        "revision",
+        "linesCovered",
+        "goodsNet",
+        "totalNet"
+      ],
+      "description": "Producer: RfqEvents.bidSubmitted"
+    },
+    "BidWithdrawn": {
+      "type": "object",
+      "properties": {
+        "rfqId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "rfqNumber": {
+          "type": "string"
+        },
+        "buyerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "bidId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        }
+      },
+      "required": [
+        "rfqId",
+        "rfqNumber",
+        "buyerCompanyId",
+        "bidId",
+        "sellerCompanyId"
+      ],
+      "description": "Producer: RfqEvents.bidWithdrawn"
+    },
+    "CounterOfferSent": {
+      "type": "object",
+      "properties": {
+        "rfqId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "rfqNumber": {
+          "type": "string"
+        },
+        "buyerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "counterId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "bidId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "expiresAt": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "rfqLineId": {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              "requestedUnitPriceNet": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/money"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "rfqLineId",
+              "requestedUnitPriceNet"
+            ]
+          }
+        }
+      },
+      "required": [
+        "rfqId",
+        "rfqNumber",
+        "buyerCompanyId",
+        "counterId",
+        "bidId",
+        "sellerCompanyId",
+        "expiresAt",
+        "lines"
+      ],
+      "description": "Producer: RfqEvents.counterSent"
+    },
+    "CounterOfferAnswered": {
+      "type": "object",
+      "properties": {
+        "rfqId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "rfqNumber": {
+          "type": "string"
+        },
+        "buyerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "counterId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "bidId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "decision": {
+          "type": "string"
+        },
+        "newRevision": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "rfqId",
+        "rfqNumber",
+        "buyerCompanyId",
+        "counterId",
+        "bidId",
+        "sellerCompanyId",
+        "decision"
+      ],
+      "description": "Producer: RfqEvents.counterAnswered"
+    },
+    "RfqAwarded": {
+      "type": "object",
+      "properties": {
+        "rfqId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "rfqNumber": {
+          "type": "string"
+        },
+        "buyerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "awardId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "bidId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "awardedBy": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "awardedAt": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "deliveryLocationId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "requiredBy": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deliveryWindow": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "anyOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/timestamp"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "to": {
+              "anyOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/timestamp"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "deliveryQuoteId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "deliveryPriceNet": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "goodsNet": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "totalNet": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "rfqLineId": {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              "offerId": {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              "masterProductId": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/id"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "productId": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/id"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "sku": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "gtin": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "unit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "qty": {
+                "type": "number"
+              },
+              "unitPriceNet": {
+                "$ref": "common.schema.json#/$defs/money"
+              },
+              "vatRate": {
+                "type": "number"
+              },
+              "lineNet": {
+                "$ref": "common.schema.json#/$defs/money"
+              },
+              "targetUnitPriceNet": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/money"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "priceSource": {
+                "type": "string",
+                "enum": [
+                  "RFQ"
+                ]
+              }
+            },
+            "required": [
+              "rfqLineId",
+              "offerId",
+              "name",
+              "qty",
+              "unitPriceNet",
+              "vatRate",
+              "lineNet",
+              "priceSource"
+            ]
+          }
+        }
+      },
+      "required": [
+        "rfqId",
+        "rfqNumber",
+        "buyerCompanyId",
+        "awardId",
+        "bidId",
+        "sellerCompanyId",
+        "awardedBy",
+        "awardedAt",
+        "mode",
+        "deliveryLocationId",
+        "deliveryWindow",
+        "deliveryPriceNet",
+        "goodsNet",
+        "totalNet",
+        "lines"
+      ],
+      "description": "Producer: RfqEvents.awarded"
+    },
+    "RfqClosed": {
+      "type": "object",
+      "properties": {
+        "rfqId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "rfqNumber": {
+          "type": "string"
+        },
+        "buyerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "rfqId",
+        "rfqNumber",
+        "buyerCompanyId",
+        "reason"
+      ],
+      "description": "Producer: RfqEvents.closed"
+    },
+    "RfqCancelled": {
+      "type": "object",
+      "properties": {
+        "rfqId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "rfqNumber": {
+          "type": "string"
+        },
+        "buyerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notifiedSellerIds": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/uuid"
+          }
+        }
+      },
+      "required": [
+        "rfqId",
+        "rfqNumber",
+        "buyerCompanyId",
+        "notifiedSellerIds"
+      ],
+      "description": "Producer: RfqEvents.cancelled"
+    }
+  },
+  "examples": [
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "RfqPublished",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "rfq-service",
+      "aggregateType": "Rfq",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "rfqId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "rfqNumber": "rfqNumber",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "title": "title",
+        "deadline": "2026-11-26T09:30:00Z",
+        "visibility": "CATEGORIES",
+        "public": true,
+        "targetPriceVisible": true,
+        "invitedSellerIds": [
+          "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
+        ],
+        "categories": [
+          "categories"
+        ],
+        "lines": [
+          {
+            "lineId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "type": "CATALOG",
+            "masterProductId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "category": "category",
+            "name": "name",
+            "qty": 23,
+            "uom": "uom",
+            "requiredBy": "2026-11-26",
+            "targetUnitPriceNet": {
+              "amount": "1234.50",
+              "currency": "PLN"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "BidSubmitted",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "rfq-service",
+      "aggregateType": "Rfq",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "rfqId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "rfqNumber": "rfqNumber",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "bidId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "revision": 1,
+        "linesCovered": 1,
+        "goodsNet": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "totalNet": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        }
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "BidWithdrawn",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "rfq-service",
+      "aggregateType": "Rfq",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "rfqId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "rfqNumber": "rfqNumber",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "bidId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "CounterOfferSent",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "rfq-service",
+      "aggregateType": "Rfq",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "rfqId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "rfqNumber": "rfqNumber",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "counterId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "bidId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "expiresAt": "2026-11-26T09:30:00Z",
+        "lines": [
+          {
+            "rfqLineId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "requestedUnitPriceNet": {
+              "amount": "1234.50",
+              "currency": "PLN"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "CounterOfferAnswered",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "rfq-service",
+      "aggregateType": "Rfq",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "rfqId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "rfqNumber": "rfqNumber",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "counterId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "bidId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "decision": "decision",
+        "newRevision": 1
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "RfqAwarded",
+      "eventVersion": 2,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "rfq-service",
+      "aggregateType": "Rfq",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "rfqId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "rfqNumber": "rfqNumber",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "awardId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "bidId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "awardedBy": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "awardedAt": "2026-11-26T09:30:00Z",
+        "mode": "mode",
+        "deliveryLocationId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "requiredBy": "2026-11-26",
+        "deliveryWindow": {
+          "from": "2026-11-26T09:30:00Z",
+          "to": "2026-11-26T09:30:00Z"
+        },
+        "deliveryQuoteId": "deliveryQuoteId",
+        "deliveryPriceNet": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "goodsNet": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "totalNet": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "lines": [
+          {
+            "rfqLineId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "masterProductId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "productId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "sku": "sku",
+            "gtin": "gtin",
+            "name": "name",
+            "unit": "unit",
+            "qty": 23,
+            "unitPriceNet": {
+              "amount": "1234.50",
+              "currency": "PLN"
+            },
+            "vatRate": 23,
+            "lineNet": {
+              "amount": "1234.50",
+              "currency": "PLN"
+            },
+            "targetUnitPriceNet": {
+              "amount": "1234.50",
+              "currency": "PLN"
+            },
+            "priceSource": "RFQ"
+          }
+        ]
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "RfqClosed",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "rfq-service",
+      "aggregateType": "Rfq",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "rfqId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "rfqNumber": "rfqNumber",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "reason": "reason"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "RfqCancelled",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "rfq-service",
+      "aggregateType": "Rfq",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "rfqId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "rfqNumber": "rfqNumber",
+        "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "reason": "reason",
+        "message": "message",
+        "notifiedSellerIds": [
+          "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
+        ]
+      }
+    }
+  ]
+}
