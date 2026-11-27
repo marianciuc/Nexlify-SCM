@@ -223,15 +223,23 @@ class SellerPricingIT extends IntegrationTestBase {
                         .content("{\"moq\":10,\"multiple\":3," + pack + "}"))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("PACKAGING_INVALID"));
+        // MOQ / multiple stay on the offer: no packaging in the body is fine
         mvc.perform(salesManager(put("/api/v1/seller/offers/{id}/packaging", offerId), tenant)
-                        .content("{\"moq\":12,\"multiple\":6," + pack + "}"))
+                        .content("{\"moq\":12,\"multiple\":6}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.moq").value(12))
                 .andExpect(jsonPath("$.multiple").value(6));
-        mvc.perform(salesManager(get("/api/v1/seller/offers/{id}", offerId), tenant))
-                .andExpect(jsonPath("$.packaging.grossWeightKg").value("2.45"))
-                .andExpect(jsonPath("$.packaging.dimensionsMm").value("500 × 100 × 100"));
         assertThat(outbox(offerId, "ProductLogisticsProfileChanged")).isEqualTo(1);
+        // vault 33 §3: the packaging belongs to the (ACTIVE, already profiled) master product → not the seller's call
+        mvc.perform(salesManager(put("/api/v1/seller/offers/{id}/packaging", offerId), tenant)
+                        .content("{\"moq\":12,\"multiple\":6," + pack + "}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("PACKAGING_MASTER_LOCKED"));
+        mvc.perform(salesManager(get("/api/v1/seller/offers/{id}", offerId), tenant))
+                .andExpect(jsonPath("$.packagingEditable").value(false))
+                .andExpect(jsonPath("$.packaging.unitsPerCarton").value(
+                        jdbc.queryForObject("SELECT units_per_level FROM product_packaging WHERE master_product_id = ?::uuid AND level = 'CARTON'",
+                                Integer.class, FOIL_MASTER)));
     }
 
     // ---------------------------------------------------------------- markup rules + reprice

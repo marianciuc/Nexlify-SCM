@@ -31,7 +31,8 @@ public class RfqEvents {
         this.outbox = outbox;
     }
 
-    void published(Rfq rfq) {
+    /** {@code matchedSellerIds}: CATEGORIES tenders — sellers matched by category, not on the invitation list. */
+    void published(Rfq rfq, List<UUID> matchedSellerIds) {
         Map<String, Object> p = base(rfq);
         p.put("title", rfq.getTitle());
         p.put("deadline", rfq.getDeadline());
@@ -39,6 +40,7 @@ public class RfqEvents {
         p.put("public", "PUBLIC".equals(rfq.getScope()));
         p.put("targetPriceVisible", rfq.isTargetPriceVisible());
         p.put("invitedSellerIds", rfq.getInvitedSellerIds());
+        p.put("matchedSellerIds", matchedSellerIds == null ? List.of() : matchedSellerIds);
         p.put("categories", RfqViews.rfqCategories(rfq));
         p.put("lines", rfq.getLines().stream().map(l -> {
             Map<String, Object> line = new LinkedHashMap<>();
@@ -96,8 +98,11 @@ public class RfqEvents {
         write(rfq, "CounterOfferAnswered", 1, p);
     }
 
-    /** {@code RfqAwarded} v2: one event per award (seller × address) → one order in the orders service. */
-    void awarded(Rfq rfq, Award a, String mode) {
+    /**
+     * {@code RfqAwarded} v2: one event per award (seller × address) → one order in the orders service.
+     * {@code notAwardedSellerIds}: sellers who bid but won nothing — filled on the last award of a decision only.
+     */
+    void awarded(Rfq rfq, Award a, String mode, List<UUID> notAwardedSellerIds) {
         Map<String, Object> p = base(rfq);
         p.put("awardId", a.getId());
         p.put("bidId", a.getBidId());
@@ -105,6 +110,7 @@ public class RfqEvents {
         p.put("awardedBy", a.getAwardedBy());
         p.put("awardedAt", a.getCreatedAt());
         p.put("mode", mode);
+        p.put("notAwardedSellerIds", notAwardedSellerIds == null ? List.of() : notAwardedSellerIds);
         p.put("deliveryLocationId", rfq.getDeliveryLocationId());
         p.put("requiredBy", rfq.getDeliveryBy() == null ? null
                 : rfq.getDeliveryBy().atZone(WARSAW).toLocalDate().toString());

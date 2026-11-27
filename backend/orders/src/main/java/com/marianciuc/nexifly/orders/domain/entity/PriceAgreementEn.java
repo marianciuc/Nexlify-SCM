@@ -1,6 +1,7 @@
 package com.marianciuc.nexifly.orders.domain.entity;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -27,4 +28,13 @@ public class PriceAgreementEn {
     private int minQty;
     private LocalDate validFrom;
     private LocalDate validTo;
+    /** ERP key of the imported row ({@code kontrahent + Indeks}, vault 24 §5.3); null for platform-created rows. */
+    private String externalRef;
+    private Instant createdAt;
+    private Instant updatedAt;
+
+    /** Active on {@code day}: {@code validFrom ≤ day ≤ validTo} (open-ended without {@code validTo}). */
+    public boolean activeOn(LocalDate day) {
+        return !validFrom.isAfter(day) && (validTo == null || !validTo.isBefore(day));
+    }
 }

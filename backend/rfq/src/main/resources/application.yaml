@@ -40,3 +40,7 @@ nexlify:
     topics: order-events,inventory-events,user-events,analytics-events
     consumer-group: rfq
     lifecycle-job-delay-ms: 60000
+    # Bid delivery quotes (note 23 §4.1): logistic POST /api/v1/logistics/quotes, estimator fallback on failure.
+    logistics-url: ${LOGISTIC_SERVICE_URL:http://localhost:8084}
+    logistics-quotes-enabled: ${RFQ_LOGISTICS_QUOTES_ENABLED:true}
+    logistics-timeout: ${RFQ_LOGISTICS_TIMEOUT:2s}

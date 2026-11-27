@@ -95,7 +95,7 @@ class BuyerRfqServiceTest {
         assertCode(() -> service.defaultLocation(BUYER), "RFQ_DELIVERY_LOCATION_MISSING");
         assertCode(() -> service.award(buyerUser(), rfq.getId(), payload("PerItem", plan("L1", A, 400, null))),
                 "RFQ_DELIVERY_LOCATION_MISSING");
-        verify(events, never()).awarded(any(), any(), anyString());
+        verify(events, never()).awarded(any(), any(), anyString(), any());
     }
 
     Dto.AwardRfqPayload payload(String mode, Rfq.PlanLine... plan) {
@@ -108,7 +108,9 @@ class BuyerRfqServiceTest {
                 plan("L1", A, 400, null), plan("L2", B, 100, null), plan("L3", A, 30, UUID.randomUUID().toString())));
 
         assertThat(saved).hasSize(2);
-        verify(events, times(2)).awarded(eq(rfq), any(Award.class), eq("PerItem"));
+        verify(events, times(2)).awarded(eq(rfq), any(Award.class), eq("PerItem"), any());
+        // both bidders won something → nobody is a loser; the last award carries the (empty) list
+        verify(events, times(2)).awarded(eq(rfq), any(Award.class), eq("PerItem"), eq(List.of()));
         Award toA = saved.stream().filter(a -> a.getSellerCompanyId().equals(A)).findFirst().orElseThrow();
         assertThat(toA.getLines()).extracting(Award.Line::rfqLineId).containsExactly("L1", "L3");
         assertThat(toA.getGoodsNet()).isEqualTo("11350.00");  // 400 × 17,20 + 30 × 149,00
@@ -128,6 +130,8 @@ class BuyerRfqServiceTest {
         assertThat(saved).hasSize(1);
         assertThat(bidA.getStatus()).isEqualTo(Bid.ACCEPTED);
         assertThat(bidB.getStatus()).isEqualTo(Bid.REJECTED);
+        // B bid but won nothing → named on the (only, hence last) RfqAwarded
+        verify(events).awarded(eq(rfq), any(Award.class), eq("Total"), eq(List.of(B)));
     }
 
     @Test
@@ -145,7 +149,7 @@ class BuyerRfqServiceTest {
         when(directory.companies(any())).thenReturn(Map.of(A, seller(A, "Agro-Pol", true)));
         assertCode(() -> service.award(buyerUser(), rfq.getId(), payload("PerItem", plan("L1", A, 400, null))),
                 "SELLER_BLOCKED");
-        verify(events, never()).awarded(any(), any(), anyString());
+        verify(events, never()).awarded(any(), any(), anyString(), any());
     }
 
     @Test

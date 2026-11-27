@@ -17,6 +17,12 @@ public final class IssueCatalog {
     // PRICE (note 24 §5.3)
     public static final String CURRENCY_UNSUPPORTED = "CURRENCY_UNSUPPORTED";
     public static final String PRICE_OFFER_UNKNOWN = "PRICE_OFFER_UNKNOWN";
+    public static final String MARGIN_BELOW_MIN = "MARGIN_BELOW_MIN";
+    public static final String CONTRACTOR_INVALID = "CONTRACTOR_INVALID";
+    public static final String CONTRACTOR_UNKNOWN = "CONTRACTOR_UNKNOWN";
+    public static final String DATE_FORMAT = "DATE_FORMAT";
+    public static final String DATE_RANGE = "DATE_RANGE";
+    public static final String PRICE_AGREEMENT_OVERLAP = "PRICE_AGREEMENT_OVERLAP";
     // LOCATION (note 24 §5.3)
     public static final String LOCATION_CODE_MISSING = "LOCATION_CODE_MISSING";
     public static final String LOCATION_DUPLICATE = "LOCATION_DUPLICATE";
@@ -72,6 +78,26 @@ public final class IssueCatalog {
                     domainDetail == null ? "Cennik aktualizuje tylko istniejące oferty; SKU " + sku
                             + " nie ma oferty tej firmy." : domainDetail,
                     "Dodaj ofertę (import OFFERS lub katalog) albo popraw SKU i zaimportuj ponownie.");
+            case MARGIN_BELOW_MIN -> new Texts("Cena poniżej minimalnej marży", "Podnieś cenę",
+                    "Nowa cena oferty " + sku + " daje marżę poniżej minimum platformy"
+                            + (domainDetail == null ? "." : "; najniższa dopuszczalna cena to " + domainDetail + " zł."),
+                    "Podnieś cenę w cenniku i zaimportuj ponownie.");
+            case CONTRACTOR_INVALID -> new Texts("„" + value + "” nie jest poprawnym NIP", "Popraw NIP kontrahenta",
+                    "Suma kontrolna NIP kontrahenta jest nieprawidłowa.",
+                    "Popraw NIP w kolumnie kontrahenta i zaimportuj ponownie.");
+            case CONTRACTOR_UNKNOWN -> new Texts("Nieznany kontrahent", "Sprawdź NIP kontrahenta",
+                    domainDetail == null ? "Kontrahent wiersza nie jest firmą zarejestrowaną w Nexlify." : domainDetail,
+                    "Popraw NIP kontrahenta albo poproś go o rejestrację i zaimportuj ponownie.");
+            case DATE_FORMAT -> new Texts("„" + value + "” nie jest datą", "Użyj formatu 31.12.2026",
+                    "Data musi mieć format dd.MM.rrrr albo rrrr-MM-dd.",
+                    "Popraw datę i zaimportuj ponownie.");
+            case DATE_RANGE -> new Texts("Data „do” jest wcześniejsza niż „od”", "Popraw okres obowiązywania",
+                    "Cena umowna kończy się (" + value + ") przed datą rozpoczęcia.",
+                    "Popraw daty i zaimportuj ponownie.");
+            case PRICE_AGREEMENT_OVERLAP -> new Texts("Cena umowna nakłada się na istniejącą", "Zmień okres",
+                    domainDetail == null ? "Dla tego kontrahenta i oferty obowiązuje już inna cena w tym okresie."
+                            : domainDetail,
+                    "Zmień daty od/do albo zakończ poprzednią umowę i zaimportuj ponownie.");
             case LOCATION_CODE_MISSING -> new Texts("Brak kodu adresu w wierszu", "Uzupełnij kod adresu",
                     "Wiersz nie ma kodu adresu (np. GLN lub symbolu z ERP), więc nie można go powiązać z lokalizacją.",
                     "Uzupełnij kod adresu i zaimportuj ponownie.");

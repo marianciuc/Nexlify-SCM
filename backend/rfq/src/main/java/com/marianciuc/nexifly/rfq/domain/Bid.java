@@ -94,8 +94,24 @@ public class Bid {
     /**
      * Platform delivery quote of the bid ({@code DeliveryQuote} for the seller, {@code BuyerBidDelivery} for the
      * buyer). {@code base} + {@code perLine} allow re-quoting a subset of the lines at the award.
+     * {@code estimated} = the local {@link DeliveryEstimator} formula priced it (logistic unavailable, a draft, or a
+     * bid stored before the logistic quote, whose JSON has no flag); {@code quoteId} = logistic
+     * {@code delivery_quotes.id} (null for an estimate); {@code source} = logistic {@code quoteSource}
+     * ({@code GRAPHHOPPER}/{@code HAVERSINE}/{@code FALLBACK}) or {@value DeliveryEstimator#SOURCE}.
      */
     public record Delivery(int pallets, int distanceKm, String transport, double fuelSurchargePct, String fuelSurcharge,
-                           String window, String windowFee, String total, String base, Map<String, String> perLine) {
+                           String window, String windowFee, String total, String base, Map<String, String> perLine,
+                           Boolean estimated, String quoteId, String source) {
+        public Delivery {
+            estimated = estimated == null || estimated;
+            source = source == null || source.isBlank() ? (estimated ? DeliveryEstimator.SOURCE : source) : source;
+        }
+
+        /** Estimator quote (no logistic reference). */
+        public Delivery(int pallets, int distanceKm, String transport, double fuelSurchargePct, String fuelSurcharge,
+                        String window, String windowFee, String total, String base, Map<String, String> perLine) {
+            this(pallets, distanceKm, transport, fuelSurchargePct, fuelSurcharge, window, windowFee, total, base,
+                    perLine, true, null, DeliveryEstimator.SOURCE);
+        }
     }
 }

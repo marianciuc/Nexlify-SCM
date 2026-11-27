@@ -137,7 +137,7 @@ public class RfqViews {
         Bid.Delivery d = b.getDelivery();
         if (pricesHidden && d != null) {
             d = new Bid.Delivery(d.pallets(), d.distanceKm(), "0.00", d.fuelSurchargePct(), "0.00", d.window(),
-                    "0.00", "0.00", "0.00", Map.of());
+                    "0.00", "0.00", "0.00", Map.of(), d.estimated(), null, d.source());
         }
         return new Dto.BuyerBid(b.getId().toString(), rfq.getId().toString(), b.getSellerCompanyId().toString(),
                 c.displayName(), Objects.requireNonNullElse(c.city(), ""), c.reliabilityOrNew(),

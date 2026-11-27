@@ -52,6 +52,9 @@ import com.marianciuc.nexifly.orders.saga.OrderSagaOrchestrator;
 import com.marianciuc.nexifly.orders.sourcing.CheckoutSourcing;
 import com.marianciuc.nexifly.orders.sourcing.SourcingCatalog;
 import com.marianciuc.nexifly.orders.web.Views;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Checkout (ADR-009, note 08 §4/§4.1): server prices, split per seller, delivery quote per seller, RiskPolicy,
@@ -77,6 +80,8 @@ public class CheckoutService {
     private final TenantGuard guard;
     private final Clock clock;
     private final CheckoutSourcing sourcing;
+    /** Short write transaction of {@link #place} (set by Spring; the constructor shape is frozen by ArchUnit). */
+    private TransactionTemplate tx;
 
     public CheckoutService(PricingService pricing, DeliveryQuoteService delivery, CompanyDirectory directory,
                            CompanyRiskRepository risks, CheckoutGroupRepository groups, OrderRepository orders,
@@ -97,6 +102,11 @@ public class CheckoutService {
         this.props = props;
         this.guard = guard;
         this.clock = clock;
+    }
+
+    @Autowired
+    void setTransactionManager(PlatformTransactionManager transactionManager) {
+        this.tx = new TransactionTemplate(transactionManager);
     }
 
     public record LineInput(String offerId, int quantity) {
@@ -138,7 +148,13 @@ public class CheckoutService {
 
     // ------------------------------------------------------------------------------------- quote
 
-    @Transactional
+    /**
+     * Not {@code @Transactional}: a quote is mostly remote calls (inventory pricing and sourcing, users location,
+     * logistic quote per seller); an enclosing transaction held a pooled connection through all of them, so slow
+     * neighbours drained the orders pool and plain order reads queued behind quotes (PERF-API, NFR-001). The DB work
+     * is one agreements read and one insert per seller quote, each in its repository's own transaction; a quote row is
+     * a self-contained, expiring record, so no cross-row atomicity is lost.
+     */
     public Views.CheckoutQuote quote(CurrentUser user, QuoteRequest req) {
         UUID buyer = user.companyId();
         List<PricedLine> priced = pricing.price(buyer, toInput(req.lines()));
@@ -168,19 +184,20 @@ public class CheckoutService {
 
     // ------------------------------------------------------------------------------------- place
 
-    @Transactional
+    /**
+     * Checkout (T1). Two phases so no pooled connection waits on a neighbour: the remote part (users location,
+     * inventory pricing and sourcing, logistic quotes) runs outside any transaction — quote rows it stores are
+     * self-contained and expire — and only the writes (checkout group, orders, saga start, outbox) run in one short
+     * transaction. Before, one {@code @Transactional} held a connection through every remote call and a slow
+     * dependency drained the orders pool for all order reads (PERF-API, NFR-001). The Idempotency-Key replay is
+     * checked before the remote part and again inside the write transaction.
+     */
     public PlaceResult place(CurrentUser user, PlaceOrdersRequest req, String idempotencyKey, String placedBy) {
         UUID buyer = user.companyId();
         String hash = hash(req);
-        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
-            Optional<CheckoutGroupEn> existing = groups.findByBuyerCompanyIdAndIdempotencyKey(buyer, idempotencyKey);
-            if (existing.isPresent()) {
-                if (!existing.get().getRequestHash().equals(hash)) {
-                    throw OrderErrors.conflict(OrderErrors.IDEMPOTENCY_CONFLICT,
-                            "Idempotency-Key reused with a different request body");
-                }
-                return new PlaceResult(result(existing.get().getId()), false);
-            }
+        Optional<PlaceResult> replay = tx.execute(st -> replay(buyer, idempotencyKey, hash));
+        if (replay.isPresent()) {
+            return replay.get();
         }
         Optional<CompanyDirectoryEn> buyerInfo = directory.find(buyer);
         if (buyerInfo.isPresent() && NOT_VERIFIED.contains(buyerInfo.get().getStatus())) {
@@ -234,6 +251,32 @@ public class CheckoutService {
             throw new DeliveryQuoteChangedException(changes);
         }
 
+        return tx.execute(st -> replay(buyer, idempotencyKey, hash).orElseGet(() ->
+                placeOrders(user, req, idempotencyKey, placedBy, buyer, hash, location, bySeller, chosen,
+                        buyerInfo)));
+    }
+
+    /** A checkout group of this Idempotency-Key already exists: the same body replays it, another one is 409. */
+    private Optional<PlaceResult> replay(UUID buyer, String idempotencyKey, String hash) {
+        if (idempotencyKey == null || idempotencyKey.isBlank()) {
+            return Optional.empty();
+        }
+        Optional<CheckoutGroupEn> existing = groups.findByBuyerCompanyIdAndIdempotencyKey(buyer, idempotencyKey);
+        if (existing.isEmpty()) {
+            return Optional.empty();
+        }
+        if (!existing.get().getRequestHash().equals(hash)) {
+            throw OrderErrors.conflict(OrderErrors.IDEMPOTENCY_CONFLICT,
+                    "Idempotency-Key reused with a different request body");
+        }
+        return Optional.of(new PlaceResult(result(existing.get().getId()), false));
+    }
+
+    /** Write phase of {@link #place}; runs inside the caller's transaction. */
+    private PlaceResult placeOrders(CurrentUser user, PlaceOrdersRequest req, String idempotencyKey, String placedBy,
+                                    UUID buyer, String hash, Views.DeliveryLocation location,
+                                    Map<UUID, List<PricedLine>> bySeller, Map<UUID, DeliveryQuoteEn> chosen,
+                                    Optional<CompanyDirectoryEn> buyerInfo) {
         // risk per order (R4 rejects the whole checkout)
         RiskPolicy.BuyerRisk buyerRisk = risks.findById(buyer)
                 .map(r -> new RiskPolicy.BuyerRisk(r.getTier(), r.getScore() == null ? null : r.getScore().intValue(),

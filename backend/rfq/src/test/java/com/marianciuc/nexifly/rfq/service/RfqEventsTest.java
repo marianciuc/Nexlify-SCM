@@ -54,8 +54,9 @@ class RfqEventsTest {
     @Test
     @SuppressWarnings("unchecked")
     void T_RFQ_09_publishedHidesTheTargetPriceUnlessVisible() {
-        events.published(rfq);
+        events.published(rfq, null);
         Map<String, Object> p = payload("RfqPublished", 1);
+        assertThat(p).containsEntry("matchedSellerIds", List.of());
         assertThat(p).containsEntry("visibility", "PUBLIC").containsEntry("public", true)
                 .containsEntry("targetPriceVisible", false);
         assertThat((java.util.Set<String>) p.get("categories")).containsExactly("opakowania");
@@ -71,9 +72,9 @@ class RfqEventsTest {
         rfq.setTargetPriceVisible(true);
         rfq.setDeliveryBy(null);
         rfq.setScope("CATEGORIES");
-        events.published(rfq);
+        events.published(rfq, List.of(A));
         Map<String, Object> p = payload("RfqPublished", 1);
-        assertThat(p).containsEntry("public", false);
+        assertThat(p).containsEntry("public", false).containsEntry("matchedSellerIds", List.of(A));
         Map<String, Object> first = ((List<Map<String, Object>>) p.get("lines")).getFirst();
         assertThat(first.get("targetUnitPriceNet")).isEqualTo(Map.of("amount", "17.50", "currency", "PLN"));
         assertThat(first.get("requiredBy")).isNull();
@@ -129,8 +130,9 @@ class RfqEventsTest {
                 "17.20", "6880.00", null));
         a.getLines().add(new Award.Line("L2", "of-2", "mp-2", null, "Taśma", "5901234000017", "szt.", BigDecimal.TEN,
                 "12.00", "120.00", "12.50"));
-        events.awarded(rfq, a, "PerItem");
+        events.awarded(rfq, a, "PerItem", List.of(B));
         Map<String, Object> p = payload("RfqAwarded", 2);
+        assertThat(p).containsEntry("notAwardedSellerIds", List.of(B));
         assertThat(p).containsEntry("awardId", a.getId()).containsEntry("mode", "PerItem")
                 .containsEntry("deliveryLocationId", "loc-1").containsEntry("requiredBy", "2026-12-03")
                 .containsEntry("deliveryPriceNet", Map.of("amount", "420.00", "currency", "PLN"));
@@ -144,7 +146,7 @@ class RfqEventsTest {
         a.getLines().clear();
         a.getLines().add(new Award.Line("L1", "of-1", "mp-1", "SKU-1", "Folia", null, "szt.", BigDecimal.ONE,
                 "1.00", "1.00", null));
-        events.awarded(rfq, a, "Total");
+        events.awarded(rfq, a, "Total", null);
         verify(outbox, org.mockito.Mockito.times(2)).write(any(), any(), any(), eq("RfqAwarded"), anyInt(), any(), any());
     }
 

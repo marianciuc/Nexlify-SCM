@@ -13,6 +13,7 @@ import com.marianciuc.nexifly.rfq.domain.Rfq;
 import com.marianciuc.nexifly.rfq.store.DirectoryStore;
 import com.marianciuc.nexifly.rfq.store.RfqStore;
 import com.marianciuc.nexifly.rfq.web.Dto;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,13 +44,22 @@ public class SellerRfqService {
     private final RfqViews views;
     private final RfqEvents events;
     private final Clock clock;
+    private final DeliveryQuotes deliveryQuotes;
 
-    public SellerRfqService(RfqStore store, DirectoryStore directory, RfqViews views, RfqEvents events, Clock clock) {
+    @Autowired
+    public SellerRfqService(RfqStore store, DirectoryStore directory, RfqViews views, RfqEvents events, Clock clock,
+                            DeliveryQuotes deliveryQuotes) {
         this.store = store;
         this.directory = directory;
         this.views = views;
         this.events = events;
         this.clock = clock;
+        this.deliveryQuotes = deliveryQuotes;
+    }
+
+    /** Estimator-only delivery quotes (unit tests). */
+    public SellerRfqService(RfqStore store, DirectoryStore directory, RfqViews views, RfqEvents events, Clock clock) {
+        this(store, directory, views, events, clock, DeliveryQuotes.estimatorOnly());
     }
 
     /** What the seller needs to judge visibility and matches. */
@@ -229,9 +239,7 @@ public class SellerRfqService {
         bid.setWarehouseId(Objects.requireNonNullElse(payload.warehouseId(), ""));
         bid.setNotes(Objects.requireNonNullElse(payload.notes(), "").trim());
         Company buyer = directory.companyOrUnknown(rfq.getBuyerCompanyId());
-        bid.setDelivery(DeliveryEstimator.quote(s.company().city(), BuyerRfqService.deliveryCity(buyer),
-                lines.stream().filter(Bid.Line::offered).map(l -> new DeliveryEstimator.LineValue(l.getRfqLineId(),
-                        Cents.times(Cents.of(l.effectivePrice()), l.getQuantity()))).toList()));
+        bid.setDelivery(delivery(rfq, bid, s.company(), buyer, lines, submit));
         bid.setUpdatedAt(now);
         if (submit) {
             bid.setStatus(Bid.SUBMITTED);
@@ -248,6 +256,23 @@ public class SellerRfqService {
             events.bidSubmitted(rfq, bid, goods);
         }
         return views.sellerBid(bid, rfq, buyer, null);
+    }
+
+    /**
+     * Note 23 §4.1: a submitted bid is quoted by logistic (estimator when unavailable, {@code estimated = true}); a
+     * draft save keeps the local estimate so autosaves do not create logistic quotes.
+     */
+    private Bid.Delivery delivery(Rfq rfq, Bid bid, Company seller, Company buyer, List<Bid.Line> lines,
+                                  boolean submit) {
+        List<DeliveryQuotes.Line> offered = lines.stream().filter(Bid.Line::offered)
+                .map(l -> new DeliveryQuotes.Line(l.getRfqLineId(), l.effectiveOfferId(), l.getQuantity(),
+                        Cents.times(Cents.of(l.effectivePrice()), l.getQuantity()))).toList();
+        if (!submit) {
+            return DeliveryEstimator.quote(seller.city(), BuyerRfqService.deliveryCity(buyer), offered.stream()
+                    .map(l -> new DeliveryEstimator.LineValue(l.rfqLineId(), l.value())).toList());
+        }
+        return deliveryQuotes.quote(new DeliveryQuotes.Request(seller, buyer, bid.getWarehouseId(),
+                rfq.getDeliveryLocationId(), offered));
     }
 
     private Bid.Line bidLine(Rfq rfq, Rfq.RfqLine rl, Dto.BidLinePayload in, Map<UUID, Offer> offers, SellerScope s,

@@ -53,6 +53,7 @@ public class ImportProcessor {
     private final IntegrationProperties.Import config;
     private final Sleeper sleeper;
     private final ImportParser parser;
+    private final PriceAgreementResolver agreements;
 
     public ImportProcessor(ImportJobRepository jobs, ImportRowRepository rows, ExternalRefRepository refs,
                            ConnectionRepository connections, MappingStore mappings, DomainGateway gateway,
@@ -71,6 +72,7 @@ public class ImportProcessor {
         this.config = config;
         this.sleeper = sleeper;
         this.parser = new ImportParser(json);
+        this.agreements = new PriceAgreementResolver(refs, gateway, clock);
     }
 
     public void process(long jobId) {
@@ -184,7 +186,38 @@ public class ImportProcessor {
                 .findById(new ExternalRefEn.Key(connectionId, entity, externalId))
                 .map(ExternalRefEn::getInternalId)
                 .filter(id -> !id.isBlank());
-        return EdifactOrders.validate(messages, lookup, json);
+        ActingCompany acting = new ActingCompany(job.getCompanyId(), null, List.of(), List.of());
+        EdifactOrders.OfferFinder offers = (gtin, sellerId) -> {
+            String key = sellerId == null ? gtin : gtin + "@" + sellerId;
+            Optional<String> cached = lookup.apply(EdifactOrders.REF_GTIN, key)
+                    .or(() -> lookup.apply(EdifactOrders.REF_GTIN, gtin));
+            if (cached.isPresent()) {
+                return cached;
+            }
+            List<Map<String, Object>> found;
+            try {
+                found = gateway.offersByGtin(acting, gtin, sellerId);
+            } catch (RuntimeException e) {
+                log.warn("GTIN lookup {} for import job {} failed: {}", gtin, job.getId(), e.getMessage());
+                throw new EdifactOrders.LookupFailed("Katalog nie odpowiedział na zapytanie o GTIN " + gtin + ".");
+            }
+            Optional<String> offerId = EdifactOrders.pickOffer(found, sellerId);
+            offerId.ifPresent(id -> cacheGtin(connectionId, key, id));
+            return offerId;
+        };
+        return EdifactOrders.validate(messages, lookup, offers, json);
+    }
+
+    /** ExternalRef GTIN cache: the next interchange with this GTIN (and seller) skips the catalog lookup. */
+    private void cacheGtin(UUID connectionId, String key, String offerId) {
+        ExternalRefEn ref = new ExternalRefEn();
+        ref.setConnectionId(connectionId);
+        ref.setEntity(EdifactOrders.REF_GTIN);
+        ref.setExternalId(truncate(key, 128));
+        ref.setInternalId(truncate(offerId, 64));
+        ref.setContentHash(Hashing.sha256Hex(offerId));
+        ref.setUpdatedAt(clock.instant());
+        refs.save(ref);
     }
 
     void applyPhase(ImportJobEn job, ConnectionEn connection, List<FieldMappingRow> mapping) {
@@ -205,6 +238,11 @@ public class ImportProcessor {
             } else {
                 String knownId = ref.map(ExternalRefEn::getInternalId).orElse(null);
                 DomainResult result = callWithRetry(job, row, acting, !retryBudgetSpent, knownId);
+                if (knownId != null && result.status() == DomainResult.Status.REJECTED
+                        && "LOCATION_NOT_FOUND".equals(result.code())) {
+                    // the linked location was removed in users: create it again instead of failing the row
+                    result = callWithRetry(job, row, acting, !retryBudgetSpent, null);
+                }
                 switch (result.status()) {
                     case APPLIED -> {
                         consecutiveUnavailable = 0;
@@ -260,7 +298,7 @@ public class ImportProcessor {
         int attempt = 0;
         while (true) {
             row.setAttempts(row.getAttempts() + 1);
-            result = gateway.apply(job.getKind(), acting, row.getSku(), normalized, row.getIdempotencyKey());
+            result = applyOnce(job, row, acting, normalized);
             if (result.status() != DomainResult.Status.UNAVAILABLE || !mayRetry || attempt >= delays.size()) {
                 return result;
             }
@@ -271,6 +309,19 @@ public class ImportProcessor {
             sleeper.sleep(delays.get(attempt));
             attempt++;
         }
+    }
+
+    /** Contract-price rows first resolve buyer and offer (cached in ExternalRef); a lookup failure is the result. */
+    private DomainResult applyOnce(ImportJobEn job, ImportRowEn row, ActingCompany acting, Map<String, String> n) {
+        Map<String, String> normalized = n;
+        if (PriceAgreementResolver.isAgreement(job.getKind(), n)) {
+            PriceAgreementResolver.Resolution r = agreements.resolve(job.getConnectionId(), acting, n);
+            if (r.failure() != null) {
+                return r.failure();
+            }
+            normalized = r.normalized();
+        }
+        return gateway.apply(job.getKind(), acting, row.getSku(), normalized, row.getIdempotencyKey());
     }
 
     private void markApplied(ImportJobEn job, ConnectionEn connection, ImportRowEn row, DomainResult result) {

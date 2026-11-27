@@ -339,6 +339,11 @@ class ModerationIT extends IntegrationTestBase {
                 String.class, "20000000-0000-0000-0000-000000000103")).isEqualTo(KARTON_03);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_events WHERE event_type = 'MasterProductMerged' "
                 + "AND aggregate_id = ?::uuid", Integer.class, "20000000-0000-0000-0000-000000000103")).isEqualTo(1);
+        // offerMoves[] name the seller of each moved offer (notification "catalog-merged" recipients)
+        List<String> moveSellers = jdbc.queryForList("SELECT m ->> 'sellerCompanyId' FROM outbox_events e, "
+                + "jsonb_array_elements(e.payload -> 'payload' -> 'offerMoves') m WHERE e.event_type = 'MasterProductMerged' "
+                + "AND e.aggregate_id = ?::uuid", String.class, "20000000-0000-0000-0000-000000000103");
+        assertThat(moveSellers).containsExactly("00000000-0000-0000-0000-000000000020");
 
         mvc.perform(moderator(post("/api/v1/catalog/duplicates/{id}/dismiss", "62000000-0000-0000-0000-000000000002")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("DIFFERENT"));

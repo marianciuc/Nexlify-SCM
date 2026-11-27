@@ -20,6 +20,7 @@ import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.commons.error.ValidationException;
 import com.marianciuc.nexifly.inventory.catalog.Category;
 import com.marianciuc.nexifly.inventory.catalog.CategoryTree;
+import com.marianciuc.nexifly.inventory.catalog.MasterPackagingService;
 import com.marianciuc.nexifly.inventory.catalog.MasterProduct;
 import com.marianciuc.nexifly.inventory.catalog.MasterProductHistory;
 import com.marianciuc.nexifly.inventory.catalog.MasterProductHistoryRepository;
@@ -68,6 +69,7 @@ public class ProposalSubmitService {
     private final Clock clock;
     private final Duration provisionalTtl;
     private final EntityManager em;
+    private final MasterPackagingService packaging;
 
     public ProposalSubmitService(MasterProductRepository products, MasterProductHistoryRepository productHistory,
                                  OfferRepository offers, OfferPriceHistoryRepository priceHistory,
@@ -75,8 +77,9 @@ public class ProposalSubmitService {
                                  SellerProfileRepository sellers, CategoryTree categoryTree, MatchingEngine matching,
                                  MasterMerger merger, ModerationEvents events,
                                  ObjectProvider<InitialStockPort> initialStock, Clock clock,
-                                 InventoryProperties properties, EntityManager em) {
+                                 InventoryProperties properties, EntityManager em, MasterPackagingService packaging) {
         this.em = em;
+        this.packaging = packaging;
         this.products = products;
         this.productHistory = productHistory;
         this.offers = offers;
@@ -166,6 +169,7 @@ public class ProposalSubmitService {
         if (reusable == null) {
             em.persist(offer);
         }
+        packaging.adoptFromOffer(master, offer);
         priceHistory.save(new OfferPriceHistory(offer.getId(), now, priced.netPrice(), priced.priceSource(),
                 Caller.actor(), "created"));
 
@@ -260,6 +264,7 @@ public class ProposalSubmitService {
         offer.setWeightKg(master.getWeightKg());
         offer.setStatus(OfferStatus.ACTIVE);
         em.persist(offer);
+        packaging.adoptFromOffer(master, offer);
         priceHistory.save(new OfferPriceHistory(offer.getId(), now, priced.netPrice(), priced.priceSource(),
                 Caller.actor(), "created"));
 

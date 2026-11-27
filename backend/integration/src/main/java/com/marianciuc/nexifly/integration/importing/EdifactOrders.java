@@ -57,6 +57,21 @@ public final class EdifactOrders {
     public interface References extends BiFunction<String, String, Optional<String>> {
     }
 
+    /**
+     * GTIN → offer id of the given seller (null = any seller, must be unambiguous); throws {@link LookupFailed}
+     * when the catalog cannot be asked.
+     */
+    @FunctionalInterface
+    public interface OfferFinder {
+        Optional<String> find(String gtin, String sellerId);
+    }
+
+    public static class LookupFailed extends RuntimeException {
+        public LookupFailed(String message) {
+            super(message);
+        }
+    }
+
     public static boolean isEdifact(String content) {
         return EdifactParser.looksLikeEdifact(content);
     }
@@ -127,10 +142,15 @@ public final class EdifactOrders {
 
     /** Validates and normalizes every message into a row of the ORDERS pipeline. */
     public static List<ValidatedRow> validate(List<Message> messages, References refs, JsonMapper json) {
+        return validate(messages, refs, (gtin, seller) -> refs.apply(REF_GTIN, gtin), json);
+    }
+
+    public static List<ValidatedRow> validate(List<Message> messages, References refs, OfferFinder offers,
+                                              JsonMapper json) {
         Map<String, Integer> firstMessage = new HashMap<>();
         List<ValidatedRow> rows = new ArrayList<>(messages.size());
         for (Message m : messages) {
-            rows.add(new MessageMapper(m, refs, json, firstMessage).map());
+            rows.add(new MessageMapper(m, refs, offers, json, firstMessage).map());
         }
         return rows;
     }
@@ -140,6 +160,7 @@ public final class EdifactOrders {
 
         private final Message message;
         private final References refs;
+        private final OfferFinder offers;
         private final JsonMapper json;
         private final Map<String, Integer> firstMessage;
         private final List<IssueValue> values = new ArrayList<>();
@@ -150,9 +171,11 @@ public final class EdifactOrders {
         private String number = "";
         private RowError error;
 
-        MessageMapper(Message message, References refs, JsonMapper json, Map<String, Integer> firstMessage) {
+        MessageMapper(Message message, References refs, OfferFinder offers, JsonMapper json,
+                      Map<String, Integer> firstMessage) {
             this.message = message;
             this.refs = refs;
+            this.offers = offers;
             this.json = json;
             this.firstMessage = firstMessage;
         }
@@ -407,7 +430,12 @@ public final class EdifactOrders {
                 }
             }
             if (offerId == null && gtin != null) {
-                offerId = refs.apply(REF_GTIN, gtin).orElse(null);
+                try {
+                    offerId = offers.find(gtin, n.get("sellerCompanyId")).orElse(null);
+                } catch (LookupFailed e) {
+                    fail(IssueCatalog.DOMAIN_UNAVAILABLE, label, gtin, e.getMessage());
+                    return null;
+                }
             }
             if (offerId == null) {
                 String shown = gtin != null ? gtin : itemId != null ? itemId : "—";
@@ -438,6 +466,23 @@ public final class EdifactOrders {
                 error = RowValidator.err(code, column, number, value, arg);
             }
         }
+    }
+
+    /**
+     * Offer for an EDIFACT line from the inventory GTIN lookup: ACTIVE offers only (orders prices only those), of
+     * {@code sellerId} when known; without a seller the match must belong to exactly one seller.
+     */
+    static Optional<String> pickOffer(List<Map<String, Object>> found, String sellerId) {
+        List<Map<String, Object>> active = found == null ? List.of() : found.stream()
+                .filter(o -> "ACTIVE".equals(String.valueOf(o.get("status"))))
+                .filter(o -> sellerId == null || sellerId.equalsIgnoreCase(String.valueOf(o.get("sellerId"))))
+                .toList();
+        long sellers = active.stream().map(o -> String.valueOf(o.get("sellerId"))).distinct().count();
+        if (active.isEmpty() || sellers > 1) {
+            return Optional.empty();
+        }
+        Object id = active.getFirst().get("id");
+        return id == null || String.valueOf(id).isBlank() ? Optional.empty() : Optional.of(String.valueOf(id));
     }
 
     /** Report column of a segment: {@code DTM+2}, {@code NAD+DP}, {@code QTY+21 (LIN 1)}… */

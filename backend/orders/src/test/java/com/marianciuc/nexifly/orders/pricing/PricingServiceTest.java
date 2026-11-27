@@ -72,6 +72,7 @@ class PricingServiceTest {
         var o = offer("npk", 1, 1, new OfferInfo.Tier(1, new BigDecimal("89.00")));
         OfferCatalog catalog = (ids, buyer) -> Map.of("npk", o);
         PriceAgreementEn a = new PriceAgreementEn();
+        a.setSellerCompanyId(SELLER);
         a.setOfferId("npk");
         a.setAgreedPriceNet(new BigDecimal("84.50"));
         a.setMinQty(20);
@@ -85,6 +86,41 @@ class PricingServiceTest {
                 });
         assertThat(s.price(BUYER, List.of(new PricingService.LineInput("npk", 19))).getFirst().priceSource())
                 .isEqualTo("cennik");
+    }
+
+    static PriceAgreementEn agreement(UUID seller, String price, LocalDate from, LocalDate to) {
+        PriceAgreementEn a = new PriceAgreementEn();
+        a.setSellerCompanyId(seller);
+        a.setOfferId("npk");
+        a.setAgreedPriceNet(new BigDecimal(price));
+        a.setMinQty(1);
+        a.setValidFrom(from);
+        a.setValidTo(to);
+        return a;
+    }
+
+    @Test
+    void onlyTheOffersSellerAgreementActiveTodayApplyLatestPeriodWins() {
+        var o = offer("npk", 1, 1, new OfferInfo.Tier(1, new BigDecimal("89.00")));
+        OfferCatalog catalog = (ids, buyer) -> Map.of("npk", o);
+        var s = new PricingService(catalog, agreements, props, clock);
+        UUID other = UUID.randomUUID();
+        // another seller's row for the same offer id is no contract for this offer
+        when(agreements.findByBuyerCompanyIdAndOfferIdIn(any(), any()))
+                .thenReturn(List.of(agreement(other, "10.00", LocalDate.of(2026, 1, 1), null)));
+        assertThat(s.price(BUYER, List.of(new PricingService.LineInput("npk", 5))).getFirst().priceSource())
+                .isEqualTo("cennik");
+        // expired, future, and two active periods: the latest active start wins
+        when(agreements.findByBuyerCompanyIdAndOfferIdIn(any(), any())).thenReturn(List.of(
+                agreement(SELLER, "70.00", LocalDate.of(2025, 1, 1), LocalDate.of(2025, 12, 31)),
+                agreement(SELLER, "86.00", LocalDate.of(2026, 1, 1), null),
+                agreement(SELLER, "84.00", LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30)),
+                agreement(SELLER, "60.00", LocalDate.of(2026, 12, 1), null)));
+        assertThat(s.price(BUYER, List.of(new PricingService.LineInput("npk", 5))).getFirst())
+                .satisfies(l -> {
+                    assertThat(l.unitPriceNet()).isEqualByComparingTo("84.00");
+                    assertThat(l.priceSource()).isEqualTo("umowa");
+                });
     }
 
     @Test

@@ -102,6 +102,39 @@ class SellerRfqServiceTest {
     }
 
     @Test
+    void submittedBidIsQuotedByLogisticButADraftKeepsTheEstimate() {
+        DeliveryQuotes quotes = mock(DeliveryQuotes.class);
+        Bid.Delivery logistic = new Bid.Delivery(1, 371, "412.37", 0, "0.00", "8:00–12:00", "0.00", "412.37",
+                "247.42", Map.of("L1", "164.95"), false, "q-91", "GRAPHHOPPER");
+        when(quotes.quote(any())).thenReturn(logistic);
+        rfq.setDeliveryLocationId("loc-tender");
+        service = new SellerRfqService(store, directory, new RfqViews(store, directory), events,
+                Clock.fixed(NOW, ZoneOffset.UTC), quotes);
+        String offer = UUID.randomUUID().toString();
+
+        Dto.SellerBid draft = service.saveBid(sellerUser(), rfq.getId(), payload(false,
+                new Dto.BidLinePayload("L1", offer, "17.20", BigDecimal.valueOf(400), 2, false, null)));
+        assertThat(draft.delivery().estimated()).isTrue();
+        org.mockito.Mockito.verifyNoInteractions(quotes);
+
+        Dto.SellerBid bid = service.saveBid(sellerUser(), rfq.getId(), payload(true,
+                new Dto.BidLinePayload("L1", offer, "17.20", BigDecimal.valueOf(400), 2, false, null)));
+        assertThat(bid.delivery().estimated()).isFalse();
+        assertThat(bid.delivery().quoteId()).isEqualTo("q-91");
+        assertThat(bid.delivery().total()).isEqualTo("412.37");
+        var captor = org.mockito.ArgumentCaptor.forClass(DeliveryQuotes.Request.class);
+        verify(quotes).quote(captor.capture());
+        DeliveryQuotes.Request r = captor.getValue();
+        assertThat(r.seller().id()).isEqualTo(A);
+        assertThat(r.warehouseId()).isEqualTo("wh");
+        assertThat(r.locationId()).isEqualTo("loc-tender");
+        assertThat(r.lines()).singleElement().satisfies(l -> {
+            assertThat(l.offerId()).isEqualTo(offer);
+            assertThat(l.value()).isEqualTo(688_000L);
+        });
+    }
+
+    @Test
     void bidRules() {
         assertCode(() -> service.saveBid(sellerUser(), rfq.getId(), payload(true,
                 new Dto.BidLinePayload("L1", "x", "17.20", BigDecimal.valueOf(500), 2, false, null))), "BID_OFFER_INVALID");

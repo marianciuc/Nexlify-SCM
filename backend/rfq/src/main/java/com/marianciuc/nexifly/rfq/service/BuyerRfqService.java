@@ -7,7 +7,6 @@ import com.marianciuc.nexifly.rfq.domain.Bid;
 import com.marianciuc.nexifly.rfq.domain.BidMath;
 import com.marianciuc.nexifly.rfq.domain.Cents;
 import com.marianciuc.nexifly.rfq.domain.Counter;
-import com.marianciuc.nexifly.rfq.domain.DeliveryEstimator;
 import com.marianciuc.nexifly.rfq.domain.Directory.Company;
 import com.marianciuc.nexifly.rfq.domain.Directory.Offer;
 import com.marianciuc.nexifly.rfq.domain.Directory.Product;
@@ -15,6 +14,7 @@ import com.marianciuc.nexifly.rfq.domain.Rfq;
 import com.marianciuc.nexifly.rfq.store.DirectoryStore;
 import com.marianciuc.nexifly.rfq.store.RfqStore;
 import com.marianciuc.nexifly.rfq.web.Dto;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
@@ -32,6 +32,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -59,9 +60,11 @@ public class BuyerRfqService {
     private final Clock clock;
     private final JsonMapper mapper;
     private final BuyerLocations locations;
+    private final DeliveryQuotes deliveryQuotes;
 
+    @Autowired
     public BuyerRfqService(RfqStore store, DirectoryStore directory, RfqViews views, RfqEvents events, Clock clock,
-                           JsonMapper mapper, BuyerLocations locations) {
+                           JsonMapper mapper, BuyerLocations locations, DeliveryQuotes deliveryQuotes) {
         this.store = store;
         this.directory = directory;
         this.views = views;
@@ -69,6 +72,13 @@ public class BuyerRfqService {
         this.clock = clock;
         this.mapper = mapper;
         this.locations = locations;
+        this.deliveryQuotes = deliveryQuotes;
+    }
+
+    /** Estimator-only re-quotes (unit tests). */
+    public BuyerRfqService(RfqStore store, DirectoryStore directory, RfqViews views, RfqEvents events, Clock clock,
+                           JsonMapper mapper, BuyerLocations locations) {
+        this(store, directory, views, events, clock, mapper, locations, DeliveryQuotes.estimatorOnly());
     }
 
     /** Legacy placeholder stored by older drafts instead of a real users location id. */
@@ -91,7 +101,7 @@ public class BuyerRfqService {
                 "The buyer company has no delivery location; add one in the company settings");
     }
 
-    private static boolean missingLocation(String locationId) {
+    static boolean missingLocation(String locationId) {
         return locationId == null || locationId.isBlank() || LEGACY_LOCATION.equals(locationId);
     }
 
@@ -291,13 +301,29 @@ public class BuyerRfqService {
         if ("PUBLIC".equals(rfq.getScope())) {
             return sellers.size();
         }
-        Set<String> cats = RfqViews.rfqCategories(rfq);
-        for (Company c : sellers) {
-            if (views.sellerCategories(c).stream().anyMatch(cats::contains)) {
-                invited.add(c.id().toString());
-            }
-        }
+        categoryMatches(rfq, sellers).forEach(id -> invited.add(id.toString()));
         return invited.size();
+    }
+
+    /**
+     * {@code CATEGORIES} tenders: the sellers matched by category (same rule as {@link #reach}) that are not on the
+     * invitation list — sent as {@code RfqPublished.matchedSellerIds[]} so notification can invite them. Empty for the
+     * other scopes.
+     */
+    List<UUID> matchedSellers(Rfq rfq) {
+        if (!"CATEGORIES".equals(rfq.getScope())) {
+            return List.of();
+        }
+        Set<String> invited = new HashSet<>(rfq.getInvitedSellerIds());
+        List<Company> sellers = directory.sellers().stream().filter(c -> !c.id().equals(rfq.getBuyerCompanyId()))
+                .toList();
+        return categoryMatches(rfq, sellers).stream().filter(id -> !invited.contains(id.toString())).toList();
+    }
+
+    private List<UUID> categoryMatches(Rfq rfq, List<Company> sellers) {
+        Set<String> cats = RfqViews.rfqCategories(rfq);
+        return sellers.stream().filter(c -> views.sellerCategories(c).stream().anyMatch(cats::contains))
+                .map(Company::id).distinct().toList();
     }
 
     @Transactional
@@ -329,7 +355,7 @@ public class BuyerRfqService {
         rfq.setReachCount(reach(rfq));
         rfq.setUpdatedAt(now);
         store.updateRfq(rfq);
-        events.published(rfq);
+        events.published(rfq, matchedSellers(rfq));
         return views.buyerView(rfq, now);
     }
 
@@ -567,8 +593,17 @@ public class BuyerRfqService {
                 Objects.requireNonNullElse(plan, List.of()), Map.of())) {
             Company seller = sellers.getOrDefault(UUID.fromString(order.sellerId()),
                     Company.unknown(UUID.fromString(order.sellerId())));
-            Bid.Delivery fresh = DeliveryEstimator.quote(seller.city(), deliveryCity(buyerCompany),
-                    order.lines().stream().map(l -> new DeliveryEstimator.LineValue(l.rfqLineId(), l.value())).toList());
+            // note 23 §4.3 step 3: logistic re-quote of only the awarded lines (estimator when unavailable)
+            Bid bid = bids.stream().filter(b -> order.sellerId().equals(b.getSellerCompanyId().toString()))
+                    .findFirst().orElse(null);
+            Map<String, String> offerByLine = new HashMap<>();
+            if (bid != null) {
+                bid.offeredLines().forEach(l -> offerByLine.put(l.getRfqLineId(), l.effectiveOfferId()));
+            }
+            Bid.Delivery fresh = deliveryQuotes.quote(new DeliveryQuotes.Request(seller, buyerCompany,
+                    bid == null ? "" : bid.getWarehouseId(), rfq.getDeliveryLocationId(),
+                    order.lines().stream().map(l -> new DeliveryQuotes.Line(l.rfqLineId(),
+                            offerByLine.get(l.rfqLineId()), l.quantity(), l.value())).toList()));
             rows.add(new Dto.DeliveryRequoteRow(order.sellerId(), seller.displayName(), order.lines().size(),
                     Cents.str(order.delivery()), fresh.total()));
         }
@@ -667,7 +702,6 @@ public class BuyerRfqService {
                 a.getLines().add(awardLine(rfq.line(pl.rfqLineId()), bid.line(pl.rfqLineId()), pl, offers, products));
             }
             store.saveAward(a);
-            events.awarded(rfq, a, mode);
             created.add(a);
             net += order.net();
         }
@@ -679,17 +713,28 @@ public class BuyerRfqService {
                 a.getLines().forEach(l -> won.computeIfAbsent(a.getSellerCompanyId(), k -> new HashSet<>()).add(l.rfqLineId()));
             }
         }
+        // sellers who bid but won nothing (told once: a re-award skips the bids already rejected / expired before)
+        Set<UUID> notAwarded = new LinkedHashSet<>();
         for (Bid b : bids) {
             if (Bid.WITHDRAWN.equals(b.getStatus()) || Bid.DRAFT.equals(b.getStatus())) {
                 continue;
             }
             Set<String> lines = won.getOrDefault(b.getSellerCompanyId(), Set.of());
+            boolean alreadyLost = Bid.REJECTED.equals(b.getStatus()) || Bid.EXPIRED.equals(b.getStatus());
+            if (lines.isEmpty() && !(reAward && alreadyLost)) {
+                notAwarded.add(b.getSellerCompanyId());
+            }
             String status = lines.isEmpty() ? (Bid.EXPIRED.equals(b.getStatus()) ? Bid.EXPIRED : Bid.REJECTED)
                     : lines.size() >= b.offeredLines().size() ? Bid.ACCEPTED : Bid.PARTIALLY_ACCEPTED;
             b.setStatus(status);
             b.setCounterId(null);
             b.setUpdatedAt(now);
             store.saveBid(b);
+        }
+        // RfqAwarded v2 per award; the losers ride on the last award of this decision only (one notification each)
+        for (int i = 0; i < created.size(); i++) {
+            events.awarded(rfq, created.get(i), mode,
+                    i == created.size() - 1 ? List.copyOf(notAwarded) : List.of());
         }
 
         Rfq.AwardResult previous = rfq.getAward();

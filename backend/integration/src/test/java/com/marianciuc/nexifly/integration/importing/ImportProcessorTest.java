@@ -327,4 +327,162 @@ class ImportProcessorTest {
         assertThat(job.getFailureMessage()).contains("UNZ deklaruje 3");
         verify(gateway, never()).apply(any(), any(), anyString(), any(), anyString());
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void edifactGtinIsLookedUpInTheCatalogForTheSupplierAndCachedAsExternalRef() {
+        String seller = "2d8e4c0a-0000-4000-8000-000000000002";
+        ref(EdifactOrders.REF_GLN, "5909876000006", seller);
+        when(gateway.offersByGtin(any(), eq("5901234123457"), eq(seller))).thenReturn(List.of(
+                Map.of("id", "offer-a", "sellerId", seller, "status", "ACTIVE"),
+                Map.of("id", "offer-old", "sellerId", seller, "status", "ARCHIVED")));
+        when(gateway.offersByGtin(any(), eq("5901234123464"), eq(seller))).thenReturn(List.of(
+                Map.of("id", "offer-b", "sellerId", seller, "status", "ACTIVE")));
+        when(gateway.offersByGtin(any(), eq("5901234123457"), org.mockito.ArgumentMatchers.isNull())).thenReturn(List.of(
+                Map.of("id", "offer-a", "sellerId", seller, "status", "ACTIVE")));
+        when(gateway.apply(eq("ORDERS"), any(), anyString(), any(), anyString()))
+                .thenReturn(DomainResult.applied(201, true, "order-1"));
+        newJob("ORDERS", EdifactOrdersTest.sample("orders_d96a_valid.edi"), false);
+
+        processor.process(42L);
+
+        assertThat(job.getStatus()).isEqualTo(ImportJobEn.COMPLETED);
+        assertThat(refStore.get(new ExternalRefEn.Key(connection.getId(), "GTIN", "5901234123457@" + seller))
+                .getInternalId()).isEqualTo("offer-a");
+        assertThat(refStore).containsKey(new ExternalRefEn.Key(connection.getId(), "GTIN", "5901234123457"));
+        org.mockito.ArgumentCaptor<com.marianciuc.nexifly.integration.domain.ActingCompany> acting =
+                org.mockito.ArgumentCaptor.forClass(com.marianciuc.nexifly.integration.domain.ActingCompany.class);
+        verify(gateway).offersByGtin(acting.capture(), eq("5901234123464"), eq(seller));
+        assertThat(acting.getValue().companyId()).isEqualTo(connection.getCompanyId());
+
+        // second interchange: everything comes from the ExternalRef cache
+        newJob("ORDERS", EdifactOrdersTest.sample("orders_d96a_valid.edi").replace("NX000123", "NX000999"), false);
+        processor.process(42L);
+        verify(gateway, times(3)).offersByGtin(any(), anyString(), any());
+    }
+
+    @Test
+    void catalogOutageDuringGtinLookupFailsTheOrderRow() {
+        when(gateway.offersByGtin(any(), anyString(), any())).thenThrow(new IllegalStateException("503"));
+        newJob("ORDERS", EdifactOrdersTest.sample("orders_d96a_custom_una.edi"), false);
+
+        processor.process(42L);
+
+        ImportRowEn row = rowStore.get(new ImportRowEn.Key(42L, 1));
+        assertThat(row.getErrorCode()).isEqualTo(IssueCatalog.DOMAIN_UNAVAILABLE);
+        assertThat(row.getErrorColumn()).isEqualTo("LIN 1");
+    }
+
+    @Test
+    void locationRemovedInUsersIsCreatedAgain() {
+        ref("LOCATION", "MAG-1", "loc-gone");
+        newJob("LOCATION", "kod;nazwa;ulica;kod_pocztowy;miasto;lat;lng\nMAG-1;Magazyn;ul. A 1;00-001;Warszawa;52.2;21.0\n",
+                false);
+        when(gateway.apply(eq("LOCATION"), any(), eq("MAG-1"), any(), anyString()))
+                .thenReturn(new DomainResult(DomainResult.Status.REJECTED, 404, false, null, "LOCATION_NOT_FOUND", "x"))
+                .thenReturn(DomainResult.applied(200, true, "loc-new"));
+
+        processor.process(42L);
+
+        assertThat(job.getCreatedCount()).isEqualTo(1);
+        assertThat(refStore.get(new ExternalRefEn.Key(connection.getId(), "LOCATION", "MAG-1")).getInternalId())
+                .isEqualTo("loc-new");
+    }
+
+    @Test
+    void marginBelowMinimumIsItsOwnPriceRow() {
+        newJob("PRICE", "sku;cena\nA-1;1,00\n", false);
+        when(gateway.apply(eq("PRICE"), any(), eq("A-1"), any(), anyString())).thenReturn(
+                new DomainResult(DomainResult.Status.REJECTED, 422, false, null, IssueCatalog.MARGIN_BELOW_MIN, "18.10"));
+
+        processor.process(42L);
+
+        ImportRowEn row = rowStore.get(new ImportRowEn.Key(42L, 2));
+        assertThat(row.getErrorCode()).isEqualTo(IssueCatalog.MARGIN_BELOW_MIN);
+        assertThat(row.getErrorColumn()).isEqualTo("cena");
+        assertThat(row.getErrorMessage()).isEqualTo("Cena poniżej minimalnej marży");
+        assertThat(row.getErrorDetail()).contains("18.10 zł");
+    }
+
+    // ------------------------------------------------------------------ contract prices (PRICE + kontrahent)
+
+    private static final String AGREEMENTS = "Indeks;Kontrahent;Cena netto;od\nON-1;5260250995;16,10;01.12.2026\n"
+            + "ON-2;5260250995;2,00;\nON-3;ODB-77;3,00;\n";
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void contractPricesResolveBuyerAndOfferOnceAndPostAgreements() {
+        ref("OFFERS", "ON-2", "offer-2");
+        when(gateway.companyByNip(any(), eq("5260250995"))).thenReturn(List.of(Map.of("companyId", "buyer-1")));
+        when(gateway.offerByExternal(any(), eq("ON-1"))).thenReturn(List.of(Map.of("id", "offer-1")));
+        when(gateway.apply(eq("PRICE"), any(), anyString(), any(), anyString())).thenReturn(DomainResult.applied(201, true, null));
+        newJob("PRICE", AGREEMENTS, false);
+
+        processor.process(42L);
+
+        assertThat(job.getCreatedCount()).isEqualTo(2);
+        org.mockito.ArgumentCaptor<Map<String, String>> sent = org.mockito.ArgumentCaptor.forClass(Map.class);
+        verify(gateway).apply(eq("PRICE"), any(), eq("ON-1@5260250995"), sent.capture(), anyString());
+        assertThat(sent.getValue()).containsEntry(DomainGateway.KNOWN_BUYER_ID, "buyer-1")
+                .containsEntry(DomainGateway.KNOWN_OFFER_ID, "offer-1").containsEntry("validFrom", "2026-12-01");
+        verify(gateway).apply(eq("PRICE"), any(), eq("ON-2@5260250995"),
+                org.mockito.ArgumentMatchers.argThat(m -> "offer-2".equals(m.get(DomainGateway.KNOWN_OFFER_ID))), anyString());
+        verify(gateway, times(1)).companyByNip(any(), anyString());
+        verify(gateway, never()).offerByExternal(any(), eq("ON-2"));
+        assertThat(refStore.get(new ExternalRefEn.Key(connection.getId(), "CONTRACTOR", "5260250995")).getInternalId())
+                .isEqualTo("buyer-1");
+        assertThat(refStore.get(new ExternalRefEn.Key(connection.getId(), "OFFER_SKU", "ON-1")).getInternalId())
+                .isEqualTo("offer-1");
+        ImportRowEn code = rowStore.get(new ImportRowEn.Key(42L, 4));
+        assertThat(code.getErrorCode()).isEqualTo(IssueCatalog.CONTRACTOR_UNKNOWN);
+        assertThat(code.getErrorColumn()).isEqualTo("Kontrahent");
+        assertThat(code.getErrorDetail()).contains("ODB-77");
+    }
+
+    @Test
+    void unknownContractorOrOfferAndLookupOutages() {
+        org.springframework.web.client.HttpClientErrorException notFound =
+                org.springframework.web.client.HttpClientErrorException.create(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "nf", null, null, null);
+        when(gateway.companyByNip(any(), eq("5260250995"))).thenThrow(notFound);
+        newJob("PRICE", "sku;kontrahent;cena\nA-1;5260250995;1,00\n", false);
+        processor.process(42L);
+        ImportRowEn row = rowStore.get(new ImportRowEn.Key(42L, 2));
+        assertThat(row.getErrorCode()).isEqualTo(IssueCatalog.CONTRACTOR_UNKNOWN);
+        assertThat(row.getErrorDetail()).contains("NIP 5260250995");
+
+        when(gateway.companyByNip(any(), eq("5260250995"))).thenReturn(List.of(Map.of("companyId", "b")));
+        when(gateway.offerByExternal(any(), eq("A-1"))).thenThrow(notFound);
+        newJob("PRICE", "sku;kontrahent;cena\nA-1;5260250995;2,00\n", false);
+        processor.process(42L);
+        assertThat(rowStore.get(new ImportRowEn.Key(42L, 2)).getErrorCode()).isEqualTo(IssueCatalog.PRICE_OFFER_UNKNOWN);
+
+        refStore.clear();
+        when(gateway.companyByNip(any(), eq("5260250995"))).thenThrow(
+                org.springframework.web.client.HttpClientErrorException.create(
+                        org.springframework.http.HttpStatus.UNPROCESSABLE_CONTENT, "nip", null, null, null));
+        newJob("PRICE", "sku;kontrahent;cena\nA-1;5260250995;3,00\n", false);
+        processor.process(42L);
+        assertThat(rowStore.get(new ImportRowEn.Key(42L, 2)).getErrorCode()).isEqualTo(IssueCatalog.CONTRACTOR_UNKNOWN);
+
+        when(gateway.companyByNip(any(), eq("5260250995"))).thenReturn(List.of());
+        newJob("PRICE", "sku;kontrahent;cena\nA-1;5260250995;4,00\n", false);
+        processor.process(42L);
+        assertThat(rowStore.get(new ImportRowEn.Key(42L, 2)).getErrorCode()).isEqualTo(IssueCatalog.CONTRACTOR_UNKNOWN);
+
+        when(gateway.companyByNip(any(), eq("5260250995"))).thenThrow(
+                org.springframework.web.client.HttpServerErrorException.create(
+                        org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "down", null, null, null));
+        newJob("PRICE", "sku;kontrahent;cena\nA-1;5260250995;5,00\n", false);
+        processor.process(42L);
+        assertThat(rowStore.get(new ImportRowEn.Key(42L, 2)).getErrorCode()).isEqualTo(IssueCatalog.DOMAIN_UNAVAILABLE);
+        assertThat(slept).isNotEmpty();
+
+        slept.clear();
+        when(gateway.companyByNip(any(), eq("5260250995"))).thenThrow(new IllegalStateException("io"));
+        newJob("PRICE", "sku;kontrahent;cena\nA-1;5260250995;6,00\n", false);
+        processor.process(42L);
+        assertThat(rowStore.get(new ImportRowEn.Key(42L, 2)).getErrorCode()).isEqualTo(IssueCatalog.DOMAIN_UNAVAILABLE);
+        verify(gateway, never()).apply(eq("PRICE"), any(), anyString(), any(), anyString());
+    }
 }

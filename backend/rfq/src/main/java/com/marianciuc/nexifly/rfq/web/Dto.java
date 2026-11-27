@@ -130,11 +130,14 @@ public final class Dto {
                           int leadTimeDays, boolean skipped, Bid.Substitute substitute) {
     }
 
+    /** {@code estimated} = local formula, not a logistic quote (note 23 §4.1); {@code quoteId} = logistic quote. */
     public record DeliveryQuote(int pallets, int distanceKm, String transport, double fuelSurchargePct,
-                                String fuelSurcharge, String window, String windowFee, String total) {
+                                String fuelSurcharge, String window, String windowFee, String total,
+                                boolean estimated, String quoteId, String source) {
         public static DeliveryQuote of(Bid.Delivery d) {
             return d == null ? null : new DeliveryQuote(d.pallets(), d.distanceKm(), d.transport(),
-                    d.fuelSurchargePct(), d.fuelSurcharge(), d.window(), d.windowFee(), d.total());
+                    d.fuelSurchargePct(), d.fuelSurcharge(), d.window(), d.windowFee(), d.total(),
+                    d.estimated(), d.quoteId(), d.source());
         }
     }
 

@@ -261,4 +261,16 @@ class EdifactOrdersTest {
         LocalDate date = EdifactOrders.date(value, format);
         assertThat(date == null ? null : date.toString()).isEqualTo(expected);
     }
+
+    @Test
+    void catalogMatchMustBeActiveAndOfOneSeller() {
+        Map<String, Object> a = Map.of("id", "of-a", "sellerId", "s1", "status", "ACTIVE");
+        Map<String, Object> b = Map.of("id", "of-b", "sellerId", "s2", "status", "ACTIVE");
+        Map<String, Object> paused = Map.of("id", "of-p", "sellerId", "s1", "status", "PAUSED");
+        assertThat(EdifactOrders.pickOffer(List.of(paused, a), null)).contains("of-a");
+        assertThat(EdifactOrders.pickOffer(List.of(a, b), null)).isEmpty();
+        assertThat(EdifactOrders.pickOffer(List.of(a, b), "s2")).contains("of-b");
+        assertThat(EdifactOrders.pickOffer(List.of(paused), "s1")).isEmpty();
+        assertThat(EdifactOrders.pickOffer(null, null)).isEmpty();
+    }
 }

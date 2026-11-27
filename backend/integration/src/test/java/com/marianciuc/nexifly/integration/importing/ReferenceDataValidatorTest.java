@@ -168,4 +168,44 @@ class ReferenceDataValidatorTest {
         assertThat(ReferenceDataValidator.columnFor("X", List.of(new IssueValue("foo", "1")))).isEqualTo("foo");
         assertThat(ReferenceDataValidator.columnFor("X", List.of())).isEmpty();
     }
+
+    @Test
+    void contractPriceRowsAreKeyedByContractorAndCarryValidity() {
+        String file = """
+                Indeks;Kontrahent;Cena netto;od;do;ilosc_min;MOQ
+                ON-4471;PL 526-025-09-95;16,10;01.12.2026;31.12.2026;10;5
+                ON-4471;;17,20;;;;40
+                ON-4471;5260250995;15,90;2027-01-01;;;
+                ON-4471;5260250995;15,90;2027-01-01;;;
+                ON-4519;5260250994;1,00;;;;
+                ON-4519;ODB-77;1,00;31.02.2026;;;
+                ON-4519;ODB-77;1,00;01.12.2026;30.11.2026;;
+                ON-4519;ODB-77;1,00;;;0;
+                """;
+        List<ValidatedRow> rows = RowValidator.validate("PRICE", csv(file), null);
+
+        assertThat(rows.get(0).sku()).isEqualTo("ON-4471@5260250995");
+        assertThat(rows.get(0).normalized()).containsEntry("contractor", "5260250995")
+                .containsEntry("netPrice", "16.10").containsEntry("validFrom", "2026-12-01")
+                .containsEntry("validTo", "2026-12-31").containsEntry("minQty", "10").doesNotContainKey("moq");
+        assertThat(rows.get(1).sku()).isEqualTo("ON-4471");
+        assertThat(rows.get(1).normalized()).containsEntry("moq", "40").doesNotContainKey("contractor");
+        assertThat(rows.get(2).valid()).isTrue();
+        assertThat(rows).extracting(r -> r.valid() ? "OK" : r.error().code()).containsExactly("OK", "OK", "OK",
+                IssueCatalog.DUPLICATE_SKU, IssueCatalog.CONTRACTOR_INVALID, IssueCatalog.DATE_FORMAT,
+                IssueCatalog.DATE_RANGE, IssueCatalog.MOQ_FORMAT);
+        assertThat(rows.get(4).error().column()).isEqualTo("Kontrahent");
+        assertThat(rows.get(6).error().column()).isEqualTo("do");
+    }
+
+    @Test
+    void contractorErrorsPointAtTheContractorColumn() {
+        List<IssueValue> v = List.of(new IssueValue("Indeks", "A"), new IssueValue("Kontrahent", "1"),
+                new IssueValue("od", "x"));
+        assertThat(ReferenceDataValidator.columnFor("CONTRACTOR_UNKNOWN", v)).isEqualTo("Kontrahent");
+        assertThat(ReferenceDataValidator.columnFor("ORDER_SELF_PURCHASE", v)).isEqualTo("Kontrahent");
+        assertThat(ReferenceDataValidator.columnFor("PRICE_AGREEMENT_OVERLAP", v)).isEqualTo("od");
+        assertThat(ReferenceDataValidator.isValidNip("5260250995")).isTrue();
+        assertThat(ReferenceDataValidator.isValidNip("526025099")).isFalse();
+    }
 }

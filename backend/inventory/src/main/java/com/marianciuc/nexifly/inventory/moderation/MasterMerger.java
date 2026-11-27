@@ -118,9 +118,11 @@ public class MasterMerger {
             o.setUpdatedAt(now);
             if (existing != null) {
                 o.setStatus(OfferStatus.ARCHIVED);
-                moves.add(new ModerationEvents.OfferMove(o.getId().toString(), true, existing.getId().toString()));
+                moves.add(new ModerationEvents.OfferMove(o.getId().toString(),
+                        o.getSellerCompanyId().toString(), true, existing.getId().toString()));
             } else {
-                moves.add(new ModerationEvents.OfferMove(o.getId().toString(), false, null));
+                moves.add(new ModerationEvents.OfferMove(o.getId().toString(),
+                        o.getSellerCompanyId().toString(), false, null));
             }
         }
         from.setStatus(MasterProductStatus.MERGED);

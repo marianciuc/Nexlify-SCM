@@ -18,6 +18,11 @@ public final class Roles {
     public static final String MODERATION_READ = "hasAnyRole('CATALOG_MODERATOR','PLATFORM_ADMIN','PLATFORM_MODERATOR')";
     /** Offers, prices, tiers, price lists, markups — write. */
     public static final String OFFER_WRITE = "hasAnyRole('COMPANY_ADMIN','SALES_MANAGER')";
+    /**
+     * Master product packaging — write (vault 33 §7 {@code PUT /catalog/products/{id}/packaging}): moderator; sellers
+     * only for their own PROVISIONAL product or a product without packaging (checked in MasterPackagingService).
+     */
+    public static final String PACKAGING_WRITE = "hasAnyRole('CATALOG_MODERATOR','SALES_MANAGER','COMPANY_ADMIN')";
     /** Offers, prices — read. */
     public static final String OFFER_READ = "hasAnyRole('COMPANY_ADMIN','SALES_MANAGER','COMPANY_FINANCE','PLATFORM_MODERATOR','WAREHOUSE_SUPERVISOR','WAREHOUSE_OPERATOR')";
     /** Price below the margin threshold (override): owner only. */
@@ -34,6 +39,14 @@ public final class Roles {
     public static final String STOCK_DOC_WRITE = "hasAnyRole('WAREHOUSE_OPERATOR','WAREHOUSE_SUPERVISOR')";
     /** Landed costs, PZK, RW, PW, reversal, stocktake approval (supervisor level). */
     public static final String STOCK_DOC_APPROVE = "hasAnyRole('WAREHOUSE_SUPERVISOR','COMPANY_FINANCE')";
+    /** Stock valuation at a date (vault 34 §9 {@code GET /inventory/valuation}): finance and supervisor, own company. */
+    public static final String STOCK_VALUATION = "hasAnyRole('COMPANY_FINANCE','WAREHOUSE_SUPERVISOR','COMPANY_ADMIN')";
+    /** Batch trace (vault 34 §9): warehouse roles, sales manager (own), platform moderator (quantities only, disputes). */
+    public static final String STOCK_TRACE = "hasAnyRole('COMPANY_ADMIN','SALES_MANAGER','WAREHOUSE_OPERATOR','WAREHOUSE_SUPERVISOR','PLATFORM_MODERATOR')";
+    /** Stock document register and PDF (vault 34 §9): warehouse roles, company finance (own); DRIVER — WZ of own trip (🗓️). */
+    public static final String STOCK_DOC_PDF = "hasAnyRole('COMPANY_ADMIN','WAREHOUSE_OPERATOR','WAREHOUSE_SUPERVISOR','COMPANY_FINANCE')";
+    /** Pick lists (vault 34 §9 {@code GET /inventory/pick-lists}): warehouse operator (supervisor inherits). */
+    public static final String PICK_LIST = "hasAnyRole('WAREHOUSE_OPERATOR','WAREHOUSE_SUPERVISOR')";
     /** Rebalance approval. */
     public static final String REBALANCE_APPROVE = "hasAnyRole('COMPANY_ADMIN','WAREHOUSE_SUPERVISOR')";
     /** Picking list, ready for pickup, dock slots. */

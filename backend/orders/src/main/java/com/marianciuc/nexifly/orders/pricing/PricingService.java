@@ -59,10 +59,10 @@ public class PricingService {
         }
         Map<String, OfferInfo> offers = catalog.findOffers(qty.keySet(), buyerCompanyId);
         LocalDate today = LocalDate.now(clock.withZone(NexlifyTime.ZONE));
-        Map<String, PriceAgreementEn> contract = new LinkedHashMap<>();
+        Map<String, List<PriceAgreementEn>> contract = new LinkedHashMap<>();
         for (PriceAgreementEn a : agreements.findByBuyerCompanyIdAndOfferIdIn(buyerCompanyId, qty.keySet())) {
-            if (!a.getValidFrom().isAfter(today) && (a.getValidTo() == null || !a.getValidTo().isBefore(today))) {
-                contract.put(a.getOfferId(), a);
+            if (a.activeOn(today)) {
+                contract.computeIfAbsent(a.getOfferId(), k -> new ArrayList<>()).add(a);
             }
         }
         List<PricedLine> lines = new ArrayList<>();
@@ -81,9 +81,24 @@ public class PricingService {
                 throw OrderErrors.unprocessable(OrderErrors.OFFER_QTY_RULE,
                         "Quantity " + q + " violates MOQ " + offer.moq() + " / step " + offer.step() + " of " + offerId);
             }
-            lines.add(priceLine(offer, q, contract.get(offerId)));
+            lines.add(priceLine(offer, q, agreementFor(offer, contract.getOrDefault(offerId, List.of()))));
         });
         return lines;
+    }
+
+    /**
+     * The agreement of the offer's own seller (an agreement row of another seller for the same offer id is never a
+     * contract for this offer); with several active periods the latest {@code validFrom} wins.
+     */
+    static PriceAgreementEn agreementFor(OfferInfo offer, List<PriceAgreementEn> active) {
+        PriceAgreementEn best = null;
+        for (PriceAgreementEn a : active) {
+            if (offer.sellerId().equals(a.getSellerCompanyId())
+                    && (best == null || a.getValidFrom().isAfter(best.getValidFrom()))) {
+                best = a;
+            }
+        }
+        return best;
     }
 
     PricedLine priceLine(OfferInfo offer, int q, PriceAgreementEn agreement) {

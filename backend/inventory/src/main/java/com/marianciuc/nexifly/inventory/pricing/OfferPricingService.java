@@ -9,10 +9,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import com.marianciuc.nexifly.commons.error.ValidationException;
+import com.marianciuc.nexifly.inventory.catalog.MasterPackagingService;
 import com.marianciuc.nexifly.inventory.catalog.Offer;
 import com.marianciuc.nexifly.inventory.catalog.OfferPriceHistoryRepository;
 import com.marianciuc.nexifly.inventory.catalog.OfferViews;
@@ -32,7 +31,6 @@ public class OfferPricingService {
 
     private static final Set<String> MODES = Set.of("manual", "rule");
     private static final Set<String> OVERRIDE_REASONS = Set.of("CLEARANCE", "EXPIRING_BATCH", "STRATEGIC");
-    private static final Pattern DIMENSIONS = Pattern.compile("(\\d+)\\D+(\\d+)\\D+(\\d+)");
 
     private final PricingSupport support;
     private final OfferViews offerViews;
@@ -43,11 +41,13 @@ public class OfferPricingService {
     private final PriceContractRepository contracts;
     private final BatchRepository batches;
     private final WarehouseRepository warehouses;
+    private final MasterPackagingService packaging;
 
     public OfferPricingService(PricingSupport support, OfferViews offerViews, OfferPriceHistoryRepository priceHistory,
                                MarginOverrideRepository overrides, MarkupRuleRepository rules,
                                PriceListRepository priceLists, PriceContractRepository contracts,
-                               BatchRepository batches, WarehouseRepository warehouses) {
+                               BatchRepository batches, WarehouseRepository warehouses,
+                               MasterPackagingService packaging) {
         this.support = support;
         this.offerViews = offerViews;
         this.priceHistory = priceHistory;
@@ -57,6 +57,7 @@ public class OfferPricingService {
         this.contracts = contracts;
         this.batches = batches;
         this.warehouses = warehouses;
+        this.packaging = packaging;
     }
 
     // ---------------------------------------------------------------- GET /seller/offers/{id}
@@ -78,8 +79,9 @@ public class OfferPricingService {
                         h.getSource(), h.getByUser(), h.getEvent()))
                 .toList();
 
-        PricingDtos.OfferPackaging packaging = new PricingDtos.OfferPackaging(offer.getUnitsPerCarton(),
-                offer.getCartonsPerPallet(), weight(offer.getGrossWeightKg()), offer.getDimensionsMm());
+        MasterPackagingService.Packaging master = packaging.forOffer(offer);
+        PricingDtos.OfferPackaging offerPackaging = new PricingDtos.OfferPackaging(master.unitsPerCarton(),
+                master.cartonsPerPallet(), weight(master.grossWeightKg()), master.dimensionsMm());
 
         List<PricingDtos.ChannelPrice> channels = new ArrayList<>();
         for (PriceList list : priceLists.findBySellerCompanyIdOrderByCreatedAtAscIdAsc(offer.getSellerCompanyId())) {
@@ -117,7 +119,8 @@ public class OfferPricingService {
                 rules.findBySellerCompanyIdOrderByCreatedAtAscIdAsc(offer.getSellerCompanyId()));
 
         return new PricingDtos.OfferDetail(view, offer.getPriceMode(), override, history, stock(offer.getId()),
-                offer.getLeadTimeDays(), packaging, channels, rule == null ? null : MarkupRuleService.toDto(rule), lowest);
+                offer.getLeadTimeDays(), offerPackaging, channels, rule == null ? null : MarkupRuleService.toDto(rule), lowest,
+                packaging.editableFor(offer));
     }
 
     private List<PricingDtos.OfferWarehouseStock> stock(UUID offerId) {
@@ -272,74 +275,33 @@ public class OfferPricingService {
 
     // ---------------------------------------------------------------- PUT /packaging
 
+    /**
+     * Compatibility facade (vault 33 §3: packaging belongs to the master product): MOQ and multiple stay on the offer;
+     * the packaging, when sent and different from the master's, is delegated to {@link MasterPackagingService}
+     * (403 {@code PACKAGING_MASTER_LOCKED} when the seller may not change the master product).
+     */
     @Transactional
     public SellerDtos.SellerOffer savePackaging(String offerId, PricingDtos.SavePackagingInput input) {
         Offer offer = support.ownOffer(offerId);
-        if (input == null || input.packaging() == null || input.moq() == null || input.multiple() == null) {
-            throw new ValidationException("PACKAGING_INVALID", "moq, multiple and packaging are required");
+        if (input == null || input.moq() == null || input.multiple() == null) {
+            throw new ValidationException("PACKAGING_INVALID", "moq and multiple are required");
         }
         int moq = input.moq();
         int multiple = input.multiple();
-        PricingDtos.OfferPackaging p = input.packaging();
-        BigDecimal gross = decimalOrNull(p.grossWeightKg());
-        if (multiple < 1 || moq < 1 || moq % multiple != 0 || p.unitsPerCarton() < 1 || p.cartonsPerPallet() < 1
-                || gross == null || gross.signum() < 0) {
+        if (multiple < 1 || moq < 1 || moq % multiple != 0) {
             throw new ValidationException("PACKAGING_INVALID", "MOQ must be a multiple of the order multiple; values must be positive");
         }
+        PricingDtos.OfferPackaging p = input.packaging();
+        MasterPackagingService.Packaging requested = p == null ? null : MasterPackagingService.validate(
+                new MasterPackagingService.SavePackagingInput(p.unitsPerCarton(), p.cartonsPerPallet(),
+                        p.grossWeightKg(), p.dimensionsMm(), null));
         offer.setMoq(moq);
         offer.setMultiple(multiple);
-        offer.setUnitsPerCarton(p.unitsPerCarton());
-        offer.setCartonsPerPallet(p.cartonsPerPallet());
-        offer.setGrossWeightKg(gross.setScale(3, RoundingMode.HALF_UP));
-        offer.setDimensionsMm(p.dimensionsMm() == null ? "" : p.dimensionsMm().strip());
+        boolean published = requested != null && packaging.saveFromOffer(offer, requested);
         support.touch(offer, null, null, null);
-        support.publish("Offer", offer.getId(), "ProductLogisticsProfileChanged", logisticsProfile(offer));
-        return offerViews.toSellerOffer(offer);
-    }
-
-    /** Note 06 §4.3 payload: packaging levels CARTON (units per carton) and PALLET (cartons per pallet). */
-    private Map<String, Object> logisticsProfile(Offer offer) {
-        Integer length = null;
-        Integer width = null;
-        Integer height = null;
-        Matcher m = DIMENSIONS.matcher(offer.getDimensionsMm());
-        if (m.find()) {
-            length = Integer.valueOf(m.group(1));
-            width = Integer.valueOf(m.group(2));
-            height = Integer.valueOf(m.group(3));
+        if (!published) {
+            packaging.publishProfile(offer, packaging.forOffer(offer));
         }
-        Map<String, Object> carton = new LinkedHashMap<>();
-        carton.put("level", "CARTON");
-        carton.put("unitsPerLevel", offer.getUnitsPerCarton());
-        carton.put("palletType", null);
-        carton.put("lengthMm", length);
-        carton.put("widthMm", width);
-        carton.put("heightMm", height);
-        carton.put("grossWeightKg", weight(offer.getGrossWeightKg()));
-        carton.put("stackable", true);
-        carton.put("maxStackLayers", null);
-        carton.put("thisSideUp", false);
-        carton.put("fragile", false);
-        Map<String, Object> pallet = new LinkedHashMap<>();
-        pallet.put("level", "PALLET");
-        pallet.put("unitsPerLevel", offer.getCartonsPerPallet());
-        pallet.put("palletType", "EUR");
-        pallet.put("lengthMm", 1200);
-        pallet.put("widthMm", 800);
-        pallet.put("heightMm", null);
-        pallet.put("grossWeightKg", weight(offer.getGrossWeightKg().multiply(BigDecimal.valueOf(offer.getCartonsPerPallet()))));
-        pallet.put("stackable", false);
-        pallet.put("maxStackLayers", null);
-        pallet.put("thisSideUp", false);
-        pallet.put("fragile", false);
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("productId", offer.getId().toString());
-        payload.put("offerId", offer.getId().toString());
-        payload.put("masterProductId", offer.getMasterProductId().toString());
-        payload.put("sellerCompanyId", offer.getSellerCompanyId().toString());
-        payload.put("moq", offer.getMoq());
-        payload.put("multiple", offer.getMultiple());
-        payload.put("packaging", List.of(carton, pallet));
-        return payload;
+        return offerViews.toSellerOffer(offer);
     }
 }

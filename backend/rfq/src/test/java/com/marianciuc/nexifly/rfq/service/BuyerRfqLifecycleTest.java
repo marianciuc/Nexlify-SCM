@@ -220,6 +220,12 @@ class BuyerRfqLifecycleTest {
                     false, List.of("BHP"), null, null, null, null);
             when(directory.sellers()).thenReturn(List.of(seller(A, "Agro-Pol", false), bhp));
             assertThat(service.reach(rfq)).isEqualTo(2); // A by category + invited C
+            // RfqPublished.matchedSellerIds: the category match minus the invitations, other scopes none
+            assertThat(service.matchedSellers(rfq)).containsExactly(A);
+            rfq.getInvitedSellerIds().add(A.toString());
+            assertThat(service.matchedSellers(rfq)).isEmpty();
+            rfq.setScope("PUBLIC");
+            assertThat(service.matchedSellers(rfq)).isEmpty();
         }
     }
 
@@ -248,7 +254,7 @@ class BuyerRfqLifecycleTest {
                 assertThat(b.lines()).allSatisfy(l -> assertThat(l.unitPrice()).isEqualTo("0.00"));
                 assertThat(b.delivery().total()).isEqualTo("0.00");
             });
-            verify(events).published(rfq);
+            verify(events).published(eq(rfq), any());
         }
 
         @Test
@@ -279,7 +285,7 @@ class BuyerRfqLifecycleTest {
             assertCode(() -> service.publish(user("BUY"), rfq.getId()), "RFQ_INCOMPLETE");
             rfq.getLines().clear();
             assertCode(() -> service.publish(user("BUY"), rfq.getId()), "RFQ_INCOMPLETE");
-            verify(events, never()).published(any());
+            verify(events, never()).published(any(), any());
         }
 
         @Test
@@ -653,10 +659,28 @@ class BuyerRfqLifecycleTest {
         assertThat(result.getBestWholeNet()).isEqualTo("13020.00");
         assertThat(bidB.getStatus()).isEqualTo(Bid.PARTIALLY_ACCEPTED);
         assertThat(bidA.getStatus()).isEqualTo(Bid.REJECTED);
+        // A lost its last line in this decision → RfqAwarded.notAwardedSellerIds
+        verify(events).awarded(eq(rfq), any(Award.class), eq("PerItem"), eq(List.of(A)));
 
         rfq.getAward().getFailedLineIds().clear();
         assertCode(() -> service.award(user("BUY"), rfq.getId(), new Dto.AwardRfqPayload(null,
                 List.of(plan("L3", A, 30, "x")), "PerItem")), "RFQ_INVALID_TRANSITION");
+    }
+
+    @Test
+    void reAwardDoesNotNameABidderThatHadAlreadyLost() {
+        Rfq.AwardResult previous = new Rfq.AwardResult();
+        previous.getAwardIds().add("award-1");
+        previous.getFailedLineIds().addAll(List.of("L2", "L3"));
+        previous.setTotalNet("6880.00");
+        rfq.setAward(previous);
+        rfq.setStatus(Rfq.AWARDED);
+        bidA.setStatus(Bid.REJECTED); // told on the first decision
+
+        service.award(user("BUY"), rfq.getId(), new Dto.AwardRfqPayload(null, List.of(plan("L2", B, 100, null)),
+                "PerItem"));
+
+        verify(events).awarded(eq(rfq), any(Award.class), eq("PerItem"), eq(List.of()));
     }
 
     static String net(Award a, long previousCents) {
@@ -749,7 +773,7 @@ class BuyerRfqLifecycleTest {
                 "AWARD_EMPTY");
         assertCode(() -> service.award(user("BUY"), rfq.getId(), new Dto.AwardRfqPayload(null,
                 List.of(new Rfq.PlanLine("L1", A.toString(), null, null)), "Total")), "AWARD_EMPTY");
-        verify(events, never()).awarded(any(), any(), anyString());
+        verify(events, never()).awarded(any(), any(), anyString(), any());
     }
 
     @Test

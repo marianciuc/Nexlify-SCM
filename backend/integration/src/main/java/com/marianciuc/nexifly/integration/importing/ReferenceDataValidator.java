@@ -7,6 +7,10 @@ import com.marianciuc.nexifly.integration.importing.RowValidator.RowError;
 import com.marianciuc.nexifly.integration.importing.RowValidator.ValidatedRow;
 import java.math.BigDecimal;
 import java.text.Normalizer;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -33,6 +37,13 @@ public final class ReferenceDataValidator {
             "cena_sprzedazy_netto");
     static final List<String> PRICE_CURRENCY = List.of("waluta", "currency");
     static final List<String> PRICE_MOQ = List.of("moq", "min_ilosc", "minimalna_ilosc", "ilosc_minimalna");
+    static final List<String> PRICE_CONTRACTOR = List.of("kontrahent", "nip_kontrahenta", "nip kontrahenta",
+            "odbiorca", "nabywca", "buyer", "contractor");
+    static final List<String> PRICE_FROM = List.of("od", "data_od", "obowiazuje_od", "wazna_od", "validFrom");
+    static final List<String> PRICE_TO = List.of("do", "data_do", "obowiazuje_do", "wazna_do", "validTo");
+    static final List<String> PRICE_MIN_QTY = List.of("ilosc_min", "ilość min", "prog_ilosci", "minQty");
+    /** Normalized key of a contract-price row (NIP digits or the ERP contractor code). */
+    public static final String CONTRACTOR = "contractor";
 
     static final List<String> LOC_CODE = List.of("kod_adresu", "kod adresu", "kod_lokalizacji", "kod", "symbol",
             "gln", "externalId", "external_code", "nr", "id");
@@ -56,7 +67,11 @@ public final class ReferenceDataValidator {
 
     // ------------------------------------------------------------------------------------------------ PRICE
 
-    /** One row = one offer price ({@code Indeks → cena netto}); only existing offers are updated (domain check). */
+    /**
+     * One row = one offer price ({@code Indeks → cena netto}); only existing offers are updated (domain check).
+     * With a {@code kontrahent} value the row is a contract price for that buyer (orders price agreement): key
+     * {@code Indeks@kontrahent}, optional {@code od}/{@code do} validity and {@code ilosc_min}.
+     */
     public static List<ValidatedRow> validatePrices(ParsedFile file) {
         String skuColumn = header(file.headers(), PRICE_SKU);
         String priceColumn = header(file.headers(), PRICE_NET);
@@ -68,19 +83,27 @@ public final class ReferenceDataValidator {
         }
         String currencyColumn = header(file.headers(), PRICE_CURRENCY);
         String moqColumn = header(file.headers(), PRICE_MOQ);
+        String contractorColumn = header(file.headers(), PRICE_CONTRACTOR);
+        String fromColumn = header(file.headers(), PRICE_FROM);
+        String toColumn = header(file.headers(), PRICE_TO);
+        String minQtyColumn = header(file.headers(), PRICE_MIN_QTY);
         Map<String, Integer> firstRow = new HashMap<>();
         List<ValidatedRow> result = new ArrayList<>(file.rows().size());
         for (ParsedRow row : file.rows()) {
             String sku = value(row, skuColumn);
+            String contractorRaw = contractorColumn == null ? "" : value(row, contractorColumn);
+            String contractor = contractorRaw.isEmpty() ? null : contractorKey(contractorRaw);
+            String key = contractor == null ? sku : sku + "@" + contractor;
             RowError error = null;
             Map<String, String> normalized = new LinkedHashMap<>();
+            String dupKey = (key + "|" + (fromColumn == null ? "" : value(row, fromColumn))).toUpperCase(Locale.ROOT);
             if (sku.isEmpty()) {
                 error = RowValidator.err(IssueCatalog.MISSING_SKU, skuColumn, sku, "", null);
-            } else if (firstRow.containsKey(sku.toUpperCase(Locale.ROOT))) {
+            } else if (firstRow.containsKey(dupKey)) {
                 error = RowValidator.err(IssueCatalog.DUPLICATE_SKU, skuColumn, sku, sku,
-                        String.valueOf(firstRow.get(sku.toUpperCase(Locale.ROOT))));
+                        String.valueOf(firstRow.get(dupKey)));
             } else {
-                firstRow.put(sku.toUpperCase(Locale.ROOT), row.rowNo());
+                firstRow.put(dupKey, row.rowNo());
                 normalized.put("externalSku", sku);
                 String raw = value(row, priceColumn);
                 String price = RowValidator.parsePrice(raw);
@@ -96,7 +119,10 @@ public final class ReferenceDataValidator {
                     error = RowValidator.err(IssueCatalog.CURRENCY_UNSUPPORTED, currencyColumn, sku, currency, null);
                 }
             }
-            if (error == null && moqColumn != null) {
+            if (error == null && contractor != null) {
+                error = agreement(row, normalized, contractor, contractorColumn, fromColumn, toColumn, minQtyColumn,
+                        sku);
+            } else if (error == null && moqColumn != null) {
                 String moq = value(row, moqColumn);
                 if (!moq.isEmpty()) {
                     if (!INTEGER.matcher(moq).matches() || Long.parseLong(moq) <= 0) {
@@ -106,9 +132,80 @@ public final class ReferenceDataValidator {
                     }
                 }
             }
-            result.add(new ValidatedRow(row.rowNo(), sku, values(row), error == null ? normalized : null, error));
+            result.add(new ValidatedRow(row.rowNo(), key, values(row), error == null ? normalized : null, error));
         }
         return result;
+    }
+
+    /** Contract price fields: contractor (NIP digits or ERP code), validity dates and minimum quantity. */
+    private static RowError agreement(ParsedRow row, Map<String, String> n, String contractor, String contractorColumn,
+                                      String fromColumn, String toColumn, String minQtyColumn, String sku) {
+        if (contractor.matches("\\d{10}") && !isValidNip(contractor)) {
+            return RowValidator.err(IssueCatalog.CONTRACTOR_INVALID, contractorColumn, sku, contractor, null);
+        }
+        n.put(CONTRACTOR, contractor);
+        LocalDate from = null;
+        if (fromColumn != null && !value(row, fromColumn).isEmpty()) {
+            from = date(value(row, fromColumn));
+            if (from == null) {
+                return RowValidator.err(IssueCatalog.DATE_FORMAT, fromColumn, sku, value(row, fromColumn), null);
+            }
+            n.put("validFrom", from.toString());
+        }
+        if (toColumn != null && !value(row, toColumn).isEmpty()) {
+            LocalDate to = date(value(row, toColumn));
+            if (to == null) {
+                return RowValidator.err(IssueCatalog.DATE_FORMAT, toColumn, sku, value(row, toColumn), null);
+            }
+            if (from != null && to.isBefore(from)) {
+                return RowValidator.err(IssueCatalog.DATE_RANGE, toColumn, sku, value(row, toColumn), null);
+            }
+            n.put("validTo", to.toString());
+        }
+        if (minQtyColumn != null && !value(row, minQtyColumn).isEmpty()) {
+            String q = value(row, minQtyColumn);
+            if (!INTEGER.matcher(q).matches() || Long.parseLong(q) <= 0) {
+                return RowValidator.err(IssueCatalog.MOQ_FORMAT, minQtyColumn, sku, q, null);
+            }
+            n.put("minQty", q);
+        }
+        return null;
+    }
+
+    /** "PL 526-025-09-95" → "5260250995"; other ERP contractor codes are kept (upper case, trimmed). */
+    static String contractorKey(String raw) {
+        String digits = raw.replaceAll("[\\s-]", "").replaceFirst("^(?i)PL", "");
+        return digits.matches("\\d{10}") ? digits : raw.trim().toUpperCase(Locale.ROOT);
+    }
+
+    /** Polish NIP mod-11 checksum (weights 6,5,7,2,3,4,5,6,7). */
+    static boolean isValidNip(String nip) {
+        if (nip == null || !nip.matches("\\d{10}")) {
+            return false;
+        }
+        int[] w = {6, 5, 7, 2, 3, 4, 5, 6, 7};
+        int sum = 0;
+        for (int i = 0; i < 9; i++) {
+            sum += w[i] * (nip.charAt(i) - '0');
+        }
+        return sum % 11 == nip.charAt(9) - '0';
+    }
+
+    private static final List<DateTimeFormatter> DATES = List.of(DateTimeFormatter.ISO_LOCAL_DATE,
+            DateTimeFormatter.ofPattern("dd.MM.uuuu").withResolverStyle(ResolverStyle.STRICT),
+            DateTimeFormatter.ofPattern("dd-MM-uuuu").withResolverStyle(ResolverStyle.STRICT),
+            DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT));
+
+    /** {@code date_pl} (dd.MM.yyyy) or ISO; null when not a date. */
+    static LocalDate date(String raw) {
+        for (DateTimeFormatter f : DATES) {
+            try {
+                return LocalDate.parse(raw.trim(), f);
+            } catch (DateTimeParseException e) {
+                // next format
+            }
+        }
+        return null;
     }
 
     // --------------------------------------------------------------------------------------------- LOCATION
@@ -258,7 +355,11 @@ public final class ReferenceDataValidator {
         List<String> headers = values.stream().map(IssueValue::column).toList();
         String column = null;
         if (code != null && !IssueCatalog.PRICE_OFFER_UNKNOWN.equals(code)) {
-            if (code.contains("PRICE") || code.contains("MARGIN")) {
+            if (code.contains("CONTRACTOR") || code.contains("SELF_PURCHASE") || code.contains("SELLER_MISMATCH")) {
+                column = header(headers, PRICE_CONTRACTOR);
+            } else if (code.contains("AGREEMENT") || code.contains("DATE")) {
+                column = header(headers, PRICE_FROM);
+            } else if (code.contains("PRICE") || code.contains("MARGIN")) {
                 column = header(headers, PRICE_NET);
             } else if (code.contains("MOQ")) {
                 column = header(headers, PRICE_MOQ);

@@ -31,6 +31,9 @@ public final class OrderErrors {
     public static final String ORDER_IMPORT_BUYER_MISMATCH = "ORDER_IMPORT_BUYER_MISMATCH";
     public static final String ORDER_IMPORT_SELLER_MISMATCH = "ORDER_IMPORT_SELLER_MISMATCH";
     public static final String ORDER_IMPORT_MULTIPLE_SELLERS = "ORDER_IMPORT_MULTIPLE_SELLERS";
+    public static final String PRICE_AGREEMENT_INVALID = "PRICE_AGREEMENT_INVALID";
+    public static final String PRICE_AGREEMENT_SELLER_MISMATCH = "PRICE_AGREEMENT_SELLER_MISMATCH";
+    public static final String PRICE_AGREEMENT_OVERLAP = "PRICE_AGREEMENT_OVERLAP";
 
     private OrderErrors() {
     }

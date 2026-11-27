@@ -21,7 +21,8 @@ public class ModerationEvents {
     /** Polish standard VAT rate (offers carry no own rate yet); percent points as a JSON number (events convention). */
     private static final int DEFAULT_VAT_RATE = 23;
 
-    public record OfferMove(String offerId, boolean fromOfferArchived, String targetOfferId) {
+    /** {@code MasterProductMerged.offerMoves[]}; {@code sellerCompanyId} = owner of the moved offer (notification). */
+    public record OfferMove(String offerId, String sellerCompanyId, boolean fromOfferArchived, String targetOfferId) {
     }
 
     private final OutboxWriter outbox;

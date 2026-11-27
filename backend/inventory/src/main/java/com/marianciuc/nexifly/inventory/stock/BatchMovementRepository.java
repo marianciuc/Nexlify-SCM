@@ -13,4 +13,6 @@ public interface BatchMovementRepository extends JpaRepository<BatchMovement, UU
     List<BatchMovement> findByBatchIdInOrderByAtAsc(Collection<UUID> batchIds);
 
     List<BatchMovement> findByOrderId(UUID orderId);
+
+    List<BatchMovement> findByDocumentNoOrderByAtAsc(String documentNo);
 }

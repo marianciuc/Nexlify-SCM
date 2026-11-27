@@ -11,7 +11,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.marianciuc.nexifly.commons.error.BadRequestException;
 import com.marianciuc.nexifly.commons.error.FieldViolation;
+import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.commons.error.ValidationException;
 import com.marianciuc.nexifly.commons.messaging.OutboxWriter;
 import com.marianciuc.nexifly.inventory.catalog.MasterProduct;
@@ -51,6 +53,15 @@ public class ImportService {
     }
 
     public record ReceiptImport(String type, String externalRef, String source, Map<String, String> fields) {
+    }
+
+    /** Price-only import (ERP PRICE list / EDIFACT PRICAT): net unit price, optional currency (PLN) and MOQ. */
+    public record PriceImport(String price, String currency, Integer moq) {
+    }
+
+    /** Offer matched by GTIN (EDIFACT LIN / PIA): {@code price} = net list price in PLN. */
+    public record OfferRef(String id, String sellerId, String sku, String price, String currency, String status,
+                           String masterProductId, String gtin) {
     }
 
     /** outcome: UPDATED | LINKED | PROPOSED | CREATED. */
@@ -122,6 +133,103 @@ public class ImportService {
             outcome = "PROPOSED";
         }
         return new ImportResult(outcome, r.offerId(), r.offerId(), r.proposalId(), null, true);
+    }
+
+    /**
+     * {@code PUT /api/v1/catalog/offers/by-external/{sku}/price}: price (and MOQ) of an existing offer of the acting
+     * seller ({@code X-Acting-Company-Id}); unknown SKU → 404 {@code OFFER_UNKNOWN}; malformed body → 400; the
+     * margin protection of the UI applies (422 {@code MARGIN_BELOW_MIN}).
+     */
+    @Transactional
+    public ImportResult updatePrice(String externalSku, PriceImport in) {
+        UUID seller = Caller.companyId();
+        if (in == null || in.price() == null || in.price().isBlank()) {
+            throw new BadRequestException("price is required");
+        }
+        BigDecimal net;
+        try {
+            net = new BigDecimal(in.price().trim().replace(" ", "").replace(',', '.')).setScale(2, RoundingMode.HALF_UP);
+        } catch (NumberFormatException e) {
+            throw new BadRequestException("price is not a decimal: " + in.price());
+        }
+        if (net.signum() <= 0) {
+            throw new BadRequestException("price must be > 0");
+        }
+        if (in.currency() != null && !in.currency().isBlank() && !"PLN".equalsIgnoreCase(in.currency().trim())) {
+            throw new BadRequestException("currency must be PLN (prices are kept in PLN, note 35)");
+        }
+        if (in.moq() != null && in.moq() < 1) {
+            throw new BadRequestException("moq must be >= 1");
+        }
+        String sku = externalSku == null ? "" : externalSku.trim();
+        Offer offer = offers.findBySellerCompanyId(seller).stream()
+                .filter(o -> o.getSku().equalsIgnoreCase(sku))
+                .min(java.util.Comparator.comparing(o -> o.getStatus() == OfferStatus.ARCHIVED))
+                .orElseThrow(() -> new NotFoundException("OFFER_UNKNOWN", "No offer of this seller with SKU " + sku));
+        if (offer.getStatus() == OfferStatus.ARCHIVED) {
+            throw new NotFoundException("OFFER_UNKNOWN", "No offer of this seller with SKU " + sku);
+        }
+        if (in.moq() != null && offer.getMultiple() > 1 && in.moq() % offer.getMultiple() != 0) {
+            throw new BadRequestException("moq must be a multiple of the order multiple " + offer.getMultiple());
+        }
+        return updateOffer(offer, net, in.moq());
+    }
+
+    /**
+     * {@code GET /api/v1/catalog/offers/by-external/{sku}}: the acting seller's live offer with this SKU
+     * (case-insensitive) — integration resolves ERP {@code Indeks} → offerId for price agreements (note 24 §5.3).
+     */
+    @Transactional(readOnly = true)
+    public OfferRef byExternal(String externalSku) {
+        UUID seller = Caller.companyId();
+        String sku = externalSku == null ? "" : externalSku.trim();
+        Offer o = offers.findBySellerCompanyId(seller).stream()
+                .filter(x -> x.getStatus() != OfferStatus.ARCHIVED)
+                .filter(x -> x.getSku().equalsIgnoreCase(sku))
+                .findFirst()
+                .orElseThrow(() -> new NotFoundException("OFFER_UNKNOWN", "No offer of this seller with SKU " + sku));
+        String gtin = o.getMasterProductId() == null ? null
+                : products.findById(o.getMasterProductId()).map(MasterProduct::getGtin).orElse(null);
+        return new OfferRef(o.getId().toString(), o.getSellerCompanyId().toString(), o.getSku(),
+                Dec.money(o.getNetPrice()), "PLN", o.getStatus().name(),
+                o.getMasterProductId() == null ? null : o.getMasterProductId().toString(), gtin);
+    }
+
+    /**
+     * {@code GET /api/v1/catalog/offers/by-gtin/{gtin}?sellerId=}: live (non-archived) offers of the master product(s)
+     * with this GTIN, optionally of one seller — EDIFACT LIN/PIA lines are matched to an offer by GTIN.
+     */
+    @Transactional(readOnly = true)
+    public List<OfferRef> byGtin(String rawGtin, String sellerId) {
+        String gtin = rawGtin == null ? "" : rawGtin.replaceAll("\\s+", "");
+        if (!gtin.matches("\\d{8}|\\d{12,14}")) {
+            throw new BadRequestException("gtin must have 8, 12, 13 or 14 digits");
+        }
+        UUID seller = null;
+        if (sellerId != null && !sellerId.isBlank()) {
+            try {
+                seller = UUID.fromString(sellerId.trim());
+            } catch (IllegalArgumentException e) {
+                throw new BadRequestException("sellerId is not a UUID");
+            }
+        }
+        List<MasterProduct> masters = products.findByGtin(gtin).stream()
+                .filter(m -> m.getStatus() != MasterProductStatus.MERGED && m.getStatus() != MasterProductStatus.REJECTED)
+                .toList();
+        if (masters.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, MasterProduct> byId = new LinkedHashMap<>();
+        masters.forEach(m -> byId.put(m.getId(), m));
+        UUID only = seller;
+        return offers.findByMasterProductIdIn(byId.keySet()).stream()
+                .filter(o -> o.getStatus() != OfferStatus.ARCHIVED)
+                .filter(o -> only == null || only.equals(o.getSellerCompanyId()))
+                .sorted(java.util.Comparator.comparing(Offer::getSellerCompanyId).thenComparing(Offer::getSku))
+                .map(o -> new OfferRef(o.getId().toString(), o.getSellerCompanyId().toString(), o.getSku(),
+                        Dec.money(o.getNetPrice()), "PLN", o.getStatus().name(), o.getMasterProductId().toString(),
+                        byId.get(o.getMasterProductId()).getGtin()))
+                .toList();
     }
 
     private ImportResult updateOffer(Offer o, BigDecimal net, Integer moq) {

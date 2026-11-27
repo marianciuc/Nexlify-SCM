@@ -11,6 +11,8 @@ public interface MasterProductRepository extends JpaRepository<MasterProduct, UU
 
     List<MasterProduct> findByStatusIn(Collection<MasterProductStatus> statuses);
 
+    List<MasterProduct> findByGtin(String gtin);
+
     Optional<MasterProduct> findFirstByGtinAndStatusIn(String gtin, Collection<MasterProductStatus> statuses);
 
     long countByStatusIn(Collection<MasterProductStatus> statuses);

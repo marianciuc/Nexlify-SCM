@@ -51,15 +51,17 @@ public class HttpDomainGateway implements DomainGateway {
     public DomainResult apply(String kind, ActingCompany acting, String externalId, Map<String, String> normalized,
                               String idempotencyKey) {
         // PRICE shares the offer upsert (by external SKU) and LOCATION the plain POST: one call site per verb
-        return switch (kind) {
+        return switch (route(kind, normalized)) {
             case "OFFERS", "PRICE" -> offerOutcome(kind, call(HttpMethod.PUT, props.inventoryUrl()
                     + "/api/v1/catalog/offers/by-external/" + UriUtils.encodePathSegment(externalId,
-                    StandardCharsets.UTF_8), PRICE.equals(kind) ? priceBody(normalized) : offerBody(normalized),
+                    StandardCharsets.UTF_8) + (PRICE.equals(kind) ? "/price" : ""),
+                    PRICE.equals(kind) ? priceBody(normalized) : offerBody(normalized),
                     acting, idempotencyKey));
             case "RECEIPTS" -> call(HttpMethod.POST, props.inventoryUrl() + "/api/v1/inventory/documents",
                     receiptBody(externalId, normalized), acting, idempotencyKey);
-            case "ORDERS", "LOCATION" -> postOutcome(kind, normalized, call(HttpMethod.POST, postUrl(kind, acting),
-                    postBody(kind, externalId, normalized), acting, idempotencyKey));
+            case "ORDERS", "LOCATION", PRICE_AGREEMENT -> postOutcome(route(kind, normalized), normalized,
+                    call(HttpMethod.POST, postUrl(route(kind, normalized), acting),
+                            postBody(route(kind, normalized), externalId, normalized), acting, idempotencyKey));
             default -> new DomainResult(DomainResult.Status.REJECTED, 422, false, null, "IMPORT_KIND_UNSUPPORTED",
                     "Nieobsługiwany rodzaj importu " + kind);
         };
@@ -67,20 +69,48 @@ public class HttpDomainGateway implements DomainGateway {
 
     static final String PRICE = "PRICE";
     static final String LOCATION = "LOCATION";
+    /** PRICE row with a resolved buyer: contract price → orders {@code POST /orders/price-agreements}. */
+    static final String PRICE_AGREEMENT = "PRICE_AGREEMENT";
+
+    static String route(String kind, Map<String, String> normalized) {
+        return PRICE.equals(kind) && normalized.get(KNOWN_BUYER_ID) != null ? PRICE_AGREEMENT : kind;
+    }
 
     /**
      * ORDERS → orders {@code POST /orders/imports}; LOCATION → users {@code POST /companies/{acting}/locations}
      * (note 24 §5.3), an upsert keyed by {@code id} in the body once ExternalRef knows the location.
      */
     String postUrl(String kind, ActingCompany acting) {
-        return LOCATION.equals(kind)
-                ? props.usersUrl() + "/api/v1/companies/" + acting.companyId() + "/locations"
-                : props.ordersUrl() + "/api/v1/orders/imports";
+        return switch (kind) {
+            case LOCATION -> props.usersUrl() + "/api/v1/companies/" + acting.companyId() + "/locations";
+            case PRICE_AGREEMENT -> props.ordersUrl() + "/api/v1/orders/price-agreements";
+            default -> props.ordersUrl() + "/api/v1/orders/imports";
+        };
     }
 
     static Object postBody(String kind, String externalId, Map<String, String> normalized) {
-        return LOCATION.equals(kind) ? locationBody(normalized)
-                : Map.of("externalId", externalId, "source", "IMPORT", "fields", normalized);
+        return switch (kind) {
+            case LOCATION -> locationBody(normalized);
+            case PRICE_AGREEMENT -> agreementBody(externalId, normalized);
+            default -> Map.of("externalId", externalId, "source", "IMPORT", "fields", normalized);
+        };
+    }
+
+    /** Contract price → orders {buyerCompanyId, offerId, agreedPriceNet, minQty, validFrom?, validTo?, externalRef}. */
+    static Map<String, Object> agreementBody(String externalId, Map<String, String> n) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("buyerCompanyId", n.get(KNOWN_BUYER_ID));
+        body.put("offerId", n.get(KNOWN_OFFER_ID));
+        body.put("agreedPriceNet", n.get("netPrice"));
+        body.put("minQty", n.get("minQty") == null ? 1 : Integer.parseInt(n.get("minQty")));
+        if (n.get("validFrom") != null) {
+            body.put("validFrom", n.get("validFrom"));
+        }
+        if (n.get("validTo") != null) {
+            body.put("validTo", n.get("validTo"));
+        }
+        body.put("externalRef", externalId);
+        return body;
     }
 
     static DomainResult offerOutcome(String kind, DomainResult r) {
@@ -88,7 +118,14 @@ public class HttpDomainGateway implements DomainGateway {
     }
 
     static DomainResult postOutcome(String kind, Map<String, String> normalized, DomainResult r) {
-        return LOCATION.equals(kind) ? locationOutcome(r, normalized.get(KNOWN_INTERNAL_ID)) : r;
+        if (LOCATION.equals(kind)) {
+            return locationOutcome(r, normalized.get(KNOWN_INTERNAL_ID));
+        }
+        if (PRICE_AGREEMENT.equals(kind) && r.status() == DomainResult.Status.REJECTED
+                && "CATALOG_OFFER_UNKNOWN".equals(r.code())) {
+            return new DomainResult(r.status(), r.httpStatus(), false, null, "PRICE_OFFER_UNKNOWN", null);
+        }
+        return r;
     }
 
     /**
@@ -112,31 +149,32 @@ public class HttpDomainGateway implements DomainGateway {
         return body;
     }
 
-    /**
-     * PRICE row → the offer upsert body with only SKU, price and MOQ. Without name, GTIN and category inventory
-     * cannot create a product proposal, so an unknown SKU is rejected (422) instead of creating an offer.
-     */
+    /** PRICE row → inventory {@code PUT /catalog/offers/by-external/{sku}/price} body {price, currency, moq}. */
     static Map<String, Object> priceBody(Map<String, String> n) {
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("externalSku", n.get("externalSku"));
-        body.put("netPrice", n.get("netPrice"));
+        body.put("price", n.get("netPrice"));
+        body.put("currency", "PLN");
         body.put("moq", n.get("moq") == null ? null : Integer.valueOf(n.get("moq")));
-        body.put("source", "IMPORT");
         return body;
     }
 
-    /** Inventory codes that mean "no offer with this SKU" for a PRICE row (the upsert tried to propose a product). */
-    static final List<String> PRICE_UNKNOWN_OFFER_CODES = List.of("GTIN_INVALID", "CATALOG_CATEGORY_UNKNOWN",
-            "PROPOSAL_NAME_REQUIRED", "GTIN_EXISTS");
+    private static final java.util.regex.Pattern MIN_PRICE =
+            java.util.regex.Pattern.compile("\"minPrice\"\\s*:\\s*\"?([0-9.]+)");
 
+    /**
+     * 404 OFFER_UNKNOWN → PRICE_OFFER_UNKNOWN; 422 MARGIN_BELOW_MIN keeps its code with a readable detail (the
+     * minimum price from inventory's violation list); a price change never counts as "created".
+     */
     static DomainResult priceOutcome(DomainResult r) {
         if (r.status() == DomainResult.Status.APPLIED) {
-            // a price change never creates anything
             return new DomainResult(r.status(), r.httpStatus(), false, r.internalId(), r.code(), r.detail());
         }
-        if (r.status() == DomainResult.Status.REJECTED && r.code() != null
-                && PRICE_UNKNOWN_OFFER_CODES.contains(r.code())) {
+        if (r.status() == DomainResult.Status.REJECTED && "OFFER_UNKNOWN".equals(r.code())) {
             return new DomainResult(r.status(), r.httpStatus(), false, null, "PRICE_OFFER_UNKNOWN", null);
+        }
+        if (r.status() == DomainResult.Status.REJECTED && "MARGIN_BELOW_MIN".equals(r.code())) {
+            java.util.regex.Matcher m = MIN_PRICE.matcher(r.detail() == null ? "" : r.detail());
+            return new DomainResult(r.status(), r.httpStatus(), false, null, r.code(), m.find() ? m.group(1) : null);
         }
         return r;
     }
@@ -220,7 +258,7 @@ public class HttpDomainGateway implements DomainGateway {
 
     @Override
     public List<Map<String, Object>> fetch(String exportKind, ActingCompany acting) {
-        String url = switch (exportKind) {
+        String url = exportKind.contains(":") ? lookupUrl(exportKind) : switch (exportKind) {
             case "ORDERS" -> props.ordersUrl() + "/api/v1/orders";
             case "INVOICES" -> props.billingUrl() + "/api/v1/billing/invoices";
             case "STOCK" -> props.inventoryUrl() + "/api/v1/inventory/stock-levels";
@@ -232,7 +270,8 @@ public class HttpDomainGateway implements DomainGateway {
                 .retrieve()
                 .body(String.class);
         JsonNode node = parse(text);
-        JsonNode array = node == null ? null : node.isArray() ? node : node.path("content");
+        JsonNode array = node == null ? null : node.isArray() ? node
+                : node.isObject() && exportKind.contains(":") ? json.createArrayNode().add(node) : node.path("content");
         List<Map<String, Object>> rows = new ArrayList<>();
         if (array != null && array.isArray()) {
             for (JsonNode item : array) {
@@ -242,6 +281,35 @@ public class HttpDomainGateway implements DomainGateway {
             }
         }
         return rows;
+    }
+
+    /** Lookup queries of the import pipeline ({@code PREFIX:args}); a single-object answer becomes one row. */
+    String lookupUrl(String query) {
+        String prefix = query.substring(0, query.indexOf(':'));
+        String arg = query.substring(query.indexOf(':') + 1);
+        return switch (prefix) {
+            case OFFERS_BY_GTIN -> offersByGtinUrl(query);
+            case COMPANY_BY_NIP -> {
+                if (!arg.matches("\\d{10}")) {
+                    throw new IllegalArgumentException(query);
+                }
+                yield props.usersUrl() + "/api/v1/companies/by-nip/" + arg;
+            }
+            case OFFER_BY_EXTERNAL -> props.inventoryUrl() + "/api/v1/catalog/offers/by-external/"
+                    + java.net.URLEncoder.encode(arg, StandardCharsets.UTF_8).replace("+", "%20");
+            default -> throw new IllegalArgumentException(query);
+        };
+    }
+
+    /** {@code OFFERS_BY_GTIN:<gtin>[:<sellerId>]} → inventory {@code GET /catalog/offers/by-gtin/{gtin}?sellerId=}. */
+    String offersByGtinUrl(String query) {
+        String[] parts = query.split(":", -1);
+        if (parts.length < 2 || !parts[1].matches("\\d{8,14}")
+                || parts.length > 2 && !parts[2].matches("[0-9a-fA-F-]{36}")) {
+            throw new IllegalArgumentException(query);
+        }
+        return props.inventoryUrl() + "/api/v1/catalog/offers/by-gtin/" + parts[1]
+                + (parts.length > 2 ? "?sellerId=" + parts[2] : "");
     }
 
     /** Scalar fields and one level of nested objects ({@code total.amount}); arrays are skipped. */

@@ -34,7 +34,7 @@ public final class PricingDtos {
     public record OfferDetail(SellerDtos.SellerOffer offer, String mode, OfferMarginOverride override,
                               List<PriceHistoryEntry> history, List<OfferWarehouseStock> stock, int leadTimeDays,
                               OfferPackaging packaging, List<ChannelPrice> channels, MarkupRuleDto rule,
-                              ChannelPrice lowestChannel) {
+                              ChannelPrice lowestChannel, boolean packagingEditable) {
     }
 
     public record PriceListItem(String offerId, String netPrice) {
@@ -83,6 +83,7 @@ public final class PricingDtos {
     public record OverrideMarginInput(String netPrice, String reason, String validUntil, String comment) {
     }
 
+    /** {@code packaging} is optional (MOQ / multiple only); when sent it is written to the master product. */
     public record SavePackagingInput(Integer moq, Integer multiple, OfferPackaging packaging) {
     }
 
