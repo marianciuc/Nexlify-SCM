@@ -1,4 +1,4 @@
-import { CreditCard, Package, ShieldAlert, type LucideIcon } from 'lucide-react';
+import { Boxes, CreditCard, Gavel, Package, ShieldAlert, Truck, type LucideIcon } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -6,10 +6,20 @@ import { notificationTone, type AppNotification, type NotificationTone } from '@
 import { formatRelative } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-const TONE: Record<NotificationTone, { icon: LucideIcon; circle: string }> = {
-  order: { icon: Package, circle: 'bg-status-info-bg text-status-info-fg' },
-  payment: { icon: CreditCard, circle: 'bg-status-warning-bg text-status-warning-fg' },
-  risk: { icon: ShieldAlert, circle: 'bg-status-danger-bg text-status-danger-fg' },
+const TONE: Record<NotificationTone, { circle: string }> = {
+  order: { circle: 'bg-status-info-bg text-status-info-fg' },
+  payment: { circle: 'bg-status-warning-bg text-status-warning-fg' },
+  risk: { circle: 'bg-status-danger-bg text-status-danger-fg' },
+};
+
+/** Icon per AppNotification.type; the tone (colour, filter) stays the Figma Order/Payment/Risk category. */
+const ICON: Record<AppNotification['type'], LucideIcon> = {
+  ORDER: Package,
+  STOCK: Boxes,
+  LOGISTICS: Truck,
+  PAYMENT: CreditCard,
+  RFQ: Gavel,
+  ALERT: ShieldAlert,
 };
 
 function relativeTime(timestamp: string): string {
@@ -28,7 +38,7 @@ export interface NotificationItemProps {
 export function NotificationItem({ notification, onSelect, className }: NotificationItemProps) {
   const { t } = useTranslation();
   const tone = TONE[notificationTone(notification.type)];
-  const Icon = tone.icon;
+  const Icon = ICON[notification.type] ?? Package;
   const unread = !notification.read;
   const meta = [relativeTime(notification.timestamp), notification.source].filter(Boolean).join(' · ');
 
@@ -44,10 +54,16 @@ export function NotificationItem({ notification, onSelect, className }: Notifica
         className
       )}
     >
-      <span aria-hidden className={cn('flex size-8 shrink-0 items-center justify-center rounded-full', tone.circle)}>
+      <span
+        aria-hidden
+        data-type={notification.type}
+        title={t(`shell.notifications.types.${notification.type}`)}
+        className={cn('flex size-8 shrink-0 items-center justify-center rounded-full', tone.circle)}
+      >
         <Icon className='size-4' />
       </span>
       <span className='flex min-w-0 flex-1 flex-col gap-0.5'>
+        <span className='sr-only'>{t(`shell.notifications.types.${notification.type}`)}: </span>
         <span className={cn('text-foreground', unread ? 'type-body-strong' : 'type-body')}>{notification.title}</span>
         <span className='type-caption text-muted-foreground'>{meta}</span>
       </span>

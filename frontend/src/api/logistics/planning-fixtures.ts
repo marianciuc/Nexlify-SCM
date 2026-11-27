@@ -667,6 +667,9 @@ export function buildPlanTrips(firstNumber: number): PlanTrip[] {
       stops,
       slots: tpl.slots ?? loadSlots(tpl.vehicleType, stops),
       costShares: tpl.costShares,
+      // Every template fits one driver's day (≤ 9 h driving, ≤ 13 h shift), as the planner would decide.
+      crewMode: 'SOLO',
+      restMinutes: 0,
     };
   });
 }
@@ -779,6 +782,8 @@ function seededTrip(
     vehicleDescription: PLANNING_FLEET.find(v => v.plate === plate)?.description ?? '',
     plannedKm: plan.km,
     plannedDurationMin: plan.durationMin,
+    crewMode: plan.crewMode,
+    restMinutes: plan.restMinutes,
     stops: tripStops(plan.stops, done, actual, failedAt),
     ...rest,
   };

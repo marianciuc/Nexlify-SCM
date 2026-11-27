@@ -237,8 +237,16 @@ export function useSavePackagingMutation() {
       savePricingState({ ...pricingState(offer), packaging });
       return sellerOfferFixtures.find((o) => o.id === offerId)!;
     },
-    // TODO(api): PUT /api/v1/seller/offers/{id}/packaging
-    ({ offerId, ...body }) => http<SellerOffer>(`/api/v1/seller/offers/${encodeURIComponent(offerId)}/packaging`, { method: 'PUT', body }),
+    // Vault 33 §3: packaging lives on the master product; the offer keeps MOQ / multiple (the offer endpoint is a facade).
+    async ({ offerId, moq, multiple, packaging, masterProductId, packagingChanged }) => {
+      if (packagingChanged && masterProductId) {
+        await http(`/api/v1/catalog/products/${encodeURIComponent(masterProductId)}/packaging`, { method: 'PUT', body: packaging });
+      }
+      return http<SellerOffer>(`/api/v1/seller/offers/${encodeURIComponent(offerId)}/packaging`, {
+        method: 'PUT',
+        body: packagingChanged && !masterProductId ? { moq, multiple, packaging } : { moq, multiple },
+      });
+    },
   );
 }
 

@@ -31,6 +31,7 @@ import { buttonVariants } from '@/components/ui/button-variants';
 import { formatDelta } from '@/lib/format';
 import { DetailPage } from '@/patterns';
 
+import { CrewHos } from '../shared/CrewHos';
 import { useLogisticsFormat } from '../shared/format';
 
 import { TripPodCard } from './TripPodCard';
@@ -268,6 +269,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
                 })}
               />
             </KpiGrid>
+            <CrewHos crewMode={trip.crewMode} restMinutes={trip.restMinutes} crewExtraCost={trip.crewExtraCost} />
           </>
         }
         layoutClassName='lg:grid-cols-1 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'

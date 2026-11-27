@@ -54,7 +54,7 @@ import { CheckRow, CodeWell, InfoDialog, companyError, useCopyToClipboard } from
 import { ImportFileDialog, ImportStatusChip } from './ImportFileDialog';
 
 const TYPES: ConnectionType[] = ['CSV_API', 'JSON_API', 'CSV'];
-const SCOPES: IntegrationScope[] = ['OFFERS', 'RECEIPTS', 'ORDERS'];
+const SCOPES: IntegrationScope[] = ['OFFERS', 'RECEIPTS', 'ORDERS', 'PRICE', 'LOCATION'];
 
 const column = createColumnHelper<IntegrationConnection>();
 

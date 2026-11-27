@@ -108,7 +108,9 @@ async function toApiError(response: Response): Promise<ApiError> {
 async function send(path: string, options: HttpOptions): Promise<Response> {
   const method = options.method ?? (options.body !== undefined ? 'POST' : 'GET');
   const headers: Record<string, string> = { Accept: 'application/json, application/problem+json', ...options.headers };
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  // multipart (FormData): the browser sets Content-Type with the boundary
+  const form = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  if (options.body !== undefined && !form) headers['Content-Type'] = 'application/json';
   if (method !== 'GET') headers['Idempotency-Key'] = options.idempotencyKey ?? newIdempotencyKey();
   if (options.auth !== false) {
     const { accessToken } = useAuthStore.getState();
@@ -118,7 +120,7 @@ async function send(path: string, options: HttpOptions): Promise<Response> {
     return await fetch(buildUrl(path, options.query), {
       method,
       headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body: form ? (options.body as FormData) : options.body !== undefined ? JSON.stringify(options.body) : undefined,
       signal: options.signal,
     });
   } catch (error) {

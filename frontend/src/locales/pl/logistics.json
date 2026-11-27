@@ -902,6 +902,34 @@
       "error": "Nie udało się pobrać zdjęć PoD.",
       "photo": "Zdjęcie {{n}} · kurs {{trip}}",
       "open": "Otwórz zdjęcie {{n}} w pełnym rozmiarze"
+    },
+    "hos": {
+      "crew": "Obsada",
+      "mode": {
+        "SOLO": "Jeden kierowca",
+        "OVERNIGHT_REST": "Nocleg w trasie",
+        "DOUBLE_CREW": "Podwójna obsada"
+      },
+      "rest": "Odpoczynek dobowy {{duration}}",
+      "extraCost": "Dopłata za załogę {{amount}}",
+      "compliant": "Zgodny z 561/2006",
+      "unchecked": "Czas pracy niesprawdzony",
+      "details": "Kontrola czasu pracy kierowcy: {{status}}",
+      "tooltip": {
+        "title": "Czas pracy kierowcy — rozporządzenie (WE) nr 561/2006",
+        "break": "Przerwa 45 min po 4,5 h jazdy",
+        "daily": "Jazda do 9 h dziennie (10 h najwyżej 2 razy w tygodniu)",
+        "dailyRest": "Odpoczynek dobowy 11 h (skrócony do 9 h najwyżej 3 razy)",
+        "weekly": "Do 56 h jazdy w tygodniu",
+        "doubleCrew": "Podwójna obsada: do 20 h jazdy w ciągu 21 h dyżuru",
+        "modeNote": {
+          "SOLO": "Kurs mieści się w dziennym limicie jednego kierowcy.",
+          "OVERNIGHT_REST": "Kurs przekracza dzienny limit — planer wstawił odpoczynek dobowy w trasie ({{duration}}).",
+          "DOUBLE_CREW": "Kurs przekracza limit jednego kierowcy — planer przydzielił drugiego kierowcę."
+        },
+        "uncheckedNote": "Plan powstał przed kontrolą czasu pracy — brak danych o obsadzie.",
+        "weeklyScope": "Limity tygodniowe liczone są w obrębie jednego kursu."
+      }
     }
   },
   "ops": {

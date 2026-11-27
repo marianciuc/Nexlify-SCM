@@ -1571,6 +1571,24 @@
               "type": "null"
             }
           ]
+        },
+        "shipmentNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sellerCompanyIds": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/uuid"
+          }
+        },
+        "buyerCompanyIds": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/uuid"
+          }
         }
       },
       "required": [
@@ -1578,7 +1596,10 @@
         "number",
         "kind",
         "tripId",
-        "tripNumber"
+        "tripNumber",
+        "shipmentNumber",
+        "sellerCompanyIds",
+        "buyerCompanyIds"
       ],
       "description": "Producer: DocumentService.issue"
     },
@@ -2081,7 +2102,14 @@
         "tripId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "tripNumber": "tripNumber",
         "stop": 1,
-        "shipmentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
+        "shipmentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "shipmentNumber": "shipmentNumber",
+        "sellerCompanyIds": [
+          "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
+        ],
+        "buyerCompanyIds": [
+          "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
+        ]
       }
     },
     {

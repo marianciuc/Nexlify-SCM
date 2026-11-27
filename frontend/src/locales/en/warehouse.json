@@ -637,6 +637,16 @@
           "quantity": "Quantity",
           "balance": "Balance after",
           "unitCost": "Unit cost"
+        },
+        "live": {
+          "title": "Forward batch trace",
+          "hint": "Reservations, WZ issues with shipments and MM transfers (system, up to 5 levels).",
+          "reservation": "Reservation · {{order}}",
+          "issue": "{{wz}} · {{order}}",
+          "shipments": "shipments: {{count}}",
+          "transfer": "{{doc}} → {{warehouse}}",
+          "truncated": "further trace beyond the 5-level limit",
+          "empty": "No reservations, issues or transfers for this batch."
         }
       }
     },

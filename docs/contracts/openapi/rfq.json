@@ -718,6 +718,9 @@
             "format": "int32",
             "type": "integer"
           },
+          "estimated": {
+            "type": "boolean"
+          },
           "fuelSurcharge": {
             "type": "string"
           },
@@ -734,6 +737,12 @@
               "type": "string"
             },
             "type": "object"
+          },
+          "quoteId": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
           },
           "total": {
             "type": "string"
@@ -776,6 +785,9 @@
             "format": "int32",
             "type": "integer"
           },
+          "estimated": {
+            "type": "boolean"
+          },
           "fuelSurcharge": {
             "type": "string"
           },
@@ -786,6 +798,12 @@
           "pallets": {
             "format": "int32",
             "type": "integer"
+          },
+          "quoteId": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
           },
           "total": {
             "type": "string"

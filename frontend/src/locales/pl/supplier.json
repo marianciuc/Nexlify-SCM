@@ -1037,7 +1037,9 @@
           "weight": "Waga brutto sztuki",
           "dimensions": "Wymiary sztuki",
           "save": "Zapisz opakowanie",
-          "saved": "Zapisano opakowanie"
+          "saved": "Zapisano opakowanie",
+          "masterNote": "Opakowanie należy do produktu z katalogu wzorcowego i obowiązuje wszystkie oferty tego produktu. Zmienić je może moderator katalogu.",
+          "locked": "Opakowanie produktu wzorcowego może zmienić tylko moderator katalogu."
         },
         "history": {
           "title": "Historia cen",

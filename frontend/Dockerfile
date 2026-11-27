@@ -26,7 +26,16 @@ RUN pnpm build
 # ==============================================================================
 FROM nginxinc/nginx-unprivileged:1.27-alpine
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# CSP origins are rendered at container start (nginx.conf is an envsubst template, docker/10-nexlify-csp.envsh):
+# defaults = the URLs the bundle was built with; override with -e NEXLIFY_API_URL / NEXLIFY_KEYCLOAK_URL.
+ARG VITE_API_URL=http://localhost:8090
+ARG VITE_KEYCLOAK_URL=http://localhost:9090
+ENV NEXLIFY_API_URL=${VITE_API_URL} NEXLIFY_KEYCLOAK_URL=${VITE_KEYCLOAK_URL} NGINX_ENVSUBST_FILTER=^NEXLIFY_CSP_
+
+# The stock default.conf is removed so a failed template render cannot fall back to a server without our headers.
+RUN rm -f /etc/nginx/conf.d/default.conf
+COPY nginx.conf /etc/nginx/templates/default.conf.template
+COPY --chmod=0755 docker/10-nexlify-csp.envsh /docker-entrypoint.d/10-nexlify-csp.envsh
 COPY --from=builder /app/dist /usr/share/nginx/html
 
 EXPOSE 8080

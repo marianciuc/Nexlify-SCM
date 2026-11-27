@@ -98,6 +98,12 @@ export interface DeliveryQuote {
   window: string;
   windowFee: string;
   total: string;
+  /** Local estimate (logistic quote unavailable / draft), not a carrier quote (note 23 §4.1). Absent → logistic. */
+  estimated?: boolean;
+  /** Logistic quote id (`POST /logistics/quotes`); null for an estimate. */
+  quoteId?: string | null;
+  /** `GRAPHHOPPER` | `HAVERSINE` | `FALLBACK` (logistic) or `ESTIMATOR` (local formula). */
+  source?: string;
 }
 
 export interface SellerBid {

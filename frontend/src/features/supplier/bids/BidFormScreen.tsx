@@ -411,11 +411,17 @@ export function BidFormScreen({ rfqId }: { rfqId: string }) {
               {delivery ? (
                 <QuoteBreakdown
                   className='max-w-none'
+                  mode={delivery.estimated ? 'Fallback' : 'Normal'}
                   title={t('supplier.sales.bidForm.quote.title')}
                   lines={[
                     { label: t('supplier.sales.bidForm.quote.transport', { pallets: delivery.pallets, km: delivery.distanceKm }), amount: delivery.transport },
-                    { label: t('supplier.sales.bidForm.quote.fuel', { pct: delivery.fuelSurchargePct }), amount: delivery.fuelSurcharge },
-                    { label: t('supplier.sales.bidForm.quote.window', { window: delivery.window }), amount: delivery.windowFee },
+                    // a logistic quote is one tariff price (fuel and window included): only the estimate itemises them
+                    ...(delivery.estimated === false
+                      ? []
+                      : [
+                          { label: t('supplier.sales.bidForm.quote.fuel', { pct: delivery.fuelSurchargePct }), amount: delivery.fuelSurcharge },
+                          { label: t('supplier.sales.bidForm.quote.window', { window: delivery.window }), amount: delivery.windowFee },
+                        ]),
                   ]}
                   total={delivery.total}
                 />

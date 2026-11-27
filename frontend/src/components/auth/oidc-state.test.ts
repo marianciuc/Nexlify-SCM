@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
   OAUTH_STATE_KEY,
+  OIDC_NONCE_KEY,
+  consumeNonce,
+  createNonce,
+  withNonce,
   PKCE_VERIFIER_KEY,
   consumeOAuthState,
   consumePkceVerifier,
@@ -55,5 +59,21 @@ describe('OIDC state (SCR-004, fail closed)', () => {
     expect(url.searchParams.get('code_challenge')).toBe(expected);
     expect(consumePkceVerifier()).toBe(verifier);
     expect(consumePkceVerifier()).toBeNull();
+  });
+
+  it('nonce: 43-char base64url, fresh per login attempt', () => {
+    const a = createNonce();
+    expect(a).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(createNonce()).not.toBe(a);
+  });
+
+  it('nonce: added to the authorize URL next to state and kept for exactly one code exchange', () => {
+    const url = new URL(withNonce(withOAuthState('http://kc/auth?client_id=c')));
+    const nonce = url.searchParams.get('nonce');
+    expect(nonce).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(url.searchParams.get('state')).toBe(window.sessionStorage.getItem(OAUTH_STATE_KEY));
+    expect(window.sessionStorage.getItem(OIDC_NONCE_KEY)).toBe(nonce);
+    expect(consumeNonce()).toBe(nonce);
+    expect(consumeNonce()).toBeNull();
   });
 });

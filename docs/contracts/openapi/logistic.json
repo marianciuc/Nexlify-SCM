@@ -1388,6 +1388,10 @@
             },
             "type": "array"
           },
+          "crewExtraCost": {
+            "format": "double",
+            "type": "number"
+          },
           "crewMode": {
             "type": "string"
           },
@@ -2124,6 +2128,10 @@
             "type": "integer"
           },
           "actualKm": {
+            "format": "double",
+            "type": "number"
+          },
+          "crewExtraCost": {
             "format": "double",
             "type": "number"
           },

@@ -5480,6 +5480,26 @@ export interface TranslationKeys_Company_Errors_WEBHOOK_URL_FORBIDDEN {
   description: string;
 }
 
+export interface TranslationKeys_Company_Errors_DOCUMENT_TYPE_NOT_ALLOWED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Errors_DOCUMENT_TOO_LARGE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Errors_DOCUMENT_FILE_REQUIRED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Errors_DOCUMENT_CONTENT_MISSING {
+  title: string;
+  description: string;
+}
+
 export interface TranslationKeys_Company_Errors {
   copyFailed: string;
   generic: TranslationKeys_Company_Errors_Generic;
@@ -5493,6 +5513,10 @@ export interface TranslationKeys_Company_Errors {
   GEO_MISSING: TranslationKeys_Company_Errors_GEO_MISSING;
   CONNECTION_REVOKED: TranslationKeys_Company_Errors_CONNECTION_REVOKED;
   WEBHOOK_URL_FORBIDDEN: TranslationKeys_Company_Errors_WEBHOOK_URL_FORBIDDEN;
+  DOCUMENT_TYPE_NOT_ALLOWED: TranslationKeys_Company_Errors_DOCUMENT_TYPE_NOT_ALLOWED;
+  DOCUMENT_TOO_LARGE: TranslationKeys_Company_Errors_DOCUMENT_TOO_LARGE;
+  DOCUMENT_FILE_REQUIRED: TranslationKeys_Company_Errors_DOCUMENT_FILE_REQUIRED;
+  DOCUMENT_CONTENT_MISSING: TranslationKeys_Company_Errors_DOCUMENT_CONTENT_MISSING;
 }
 
 export interface TranslationKeys_Company_Onboarding_Banner_Done {
@@ -5769,6 +5793,8 @@ export interface TranslationKeys_Company_Verification_Documents {
   type: TranslationKeys_Company_Verification_Documents_Type;
   upload: string;
   replace: string;
+  download: string;
+  downloadFailed: string;
 }
 
 export interface TranslationKeys_Company_Verification_UploadDialog_TooLarge {
@@ -6079,18 +6105,24 @@ export interface TranslationKeys_Company_Integrations_Scope {
   OFFERS: string;
   RECEIPTS: string;
   ORDERS: string;
+  PRICE: string;
+  LOCATION: string;
 }
 
 export interface TranslationKeys_Company_Integrations_ScopeOption {
   OFFERS: string;
   RECEIPTS: string;
   ORDERS: string;
+  PRICE: string;
+  LOCATION: string;
 }
 
 export interface TranslationKeys_Company_Integrations_Kind {
   OFFERS: string;
   RECEIPTS: string;
   ORDERS: string;
+  PRICE: string;
+  LOCATION: string;
 }
 
 export interface TranslationKeys_Company_Integrations_Recent {
@@ -6150,6 +6182,14 @@ export interface TranslationKeys_Company_Integrations_ImportDialog_NoConnection 
   description: string;
 }
 
+export interface TranslationKeys_Company_Integrations_ImportDialog_KindHint {
+  OFFERS: string;
+  RECEIPTS: string;
+  ORDERS: string;
+  PRICE: string;
+  LOCATION: string;
+}
+
 export interface TranslationKeys_Company_Integrations_ImportDialog {
   title: string;
   description: string;
@@ -6167,6 +6207,7 @@ export interface TranslationKeys_Company_Integrations_ImportDialog {
   badType: TranslationKeys_Company_Integrations_ImportDialog_BadType;
   tooLarge: TranslationKeys_Company_Integrations_ImportDialog_TooLarge;
   noConnection: TranslationKeys_Company_Integrations_ImportDialog_NoConnection;
+  kindHint: TranslationKeys_Company_Integrations_ImportDialog_KindHint;
 }
 
 export interface TranslationKeys_Company_Integrations {
@@ -8455,6 +8496,41 @@ export interface TranslationKeys_Logistics_PodPhotos {
   open: string;
 }
 
+export interface TranslationKeys_Logistics_Hos_Mode {
+  SOLO: string;
+  OVERNIGHT_REST: string;
+  DOUBLE_CREW: string;
+}
+
+export interface TranslationKeys_Logistics_Hos_Tooltip_ModeNote {
+  SOLO: string;
+  OVERNIGHT_REST: string;
+  DOUBLE_CREW: string;
+}
+
+export interface TranslationKeys_Logistics_Hos_Tooltip {
+  title: string;
+  break: string;
+  daily: string;
+  dailyRest: string;
+  weekly: string;
+  doubleCrew: string;
+  modeNote: TranslationKeys_Logistics_Hos_Tooltip_ModeNote;
+  uncheckedNote: string;
+  weeklyScope: string;
+}
+
+export interface TranslationKeys_Logistics_Hos {
+  crew: string;
+  mode: TranslationKeys_Logistics_Hos_Mode;
+  rest: string;
+  extraCost: string;
+  compliant: string;
+  unchecked: string;
+  details: string;
+  tooltip: TranslationKeys_Logistics_Hos_Tooltip;
+}
+
 export interface TranslationKeys_Logistics {
   nav: TranslationKeys_Logistics_Nav;
   common: TranslationKeys_Logistics_Common;
@@ -8489,6 +8565,7 @@ export interface TranslationKeys_Logistics {
   hubs: TranslationKeys_Logistics_Hubs;
   planSettings: TranslationKeys_Logistics_PlanSettings;
   podPhotos: TranslationKeys_Logistics_PodPhotos;
+  hos: TranslationKeys_Logistics_Hos;
 }
 
 export interface TranslationKeys_Ops_Map_Col {
@@ -9013,6 +9090,15 @@ export interface TranslationKeys_Shell_Notifications_Filters {
   risk: string;
 }
 
+export interface TranslationKeys_Shell_Notifications_Types {
+  ORDER: string;
+  STOCK: string;
+  LOGISTICS: string;
+  PAYMENT: string;
+  RFQ: string;
+  ALERT: string;
+}
+
 export interface TranslationKeys_Shell_Notifications {
   title: string;
   subtitle: string;
@@ -9030,6 +9116,7 @@ export interface TranslationKeys_Shell_Notifications {
   emptyFiltered: string;
   listLabel: string;
   filters: TranslationKeys_Shell_Notifications_Filters;
+  types: TranslationKeys_Shell_Notifications_Types;
 }
 
 export interface TranslationKeys_Shell_Preferences_Channels {
@@ -10479,6 +10566,8 @@ export interface TranslationKeys_Supplier_Sales_Offer_Packaging {
   dimensions: string;
   save: string;
   saved: string;
+  masterNote: string;
+  locked: string;
 }
 
 export interface TranslationKeys_Supplier_Sales_Offer_History_Events {
@@ -11983,6 +12072,17 @@ export interface TranslationKeys_Warehouse_Batches_Trace_Columns {
   unitCost: string;
 }
 
+export interface TranslationKeys_Warehouse_Batches_Trace_Live {
+  title: string;
+  hint: string;
+  reservation: string;
+  issue: string;
+  shipments: string;
+  transfer: string;
+  truncated: string;
+  empty: string;
+}
+
 export interface TranslationKeys_Warehouse_Batches_Trace {
   back: string;
   title: string;
@@ -11997,6 +12097,7 @@ export interface TranslationKeys_Warehouse_Batches_Trace {
   graph: TranslationKeys_Warehouse_Batches_Trace_Graph;
   node: TranslationKeys_Warehouse_Batches_Trace_Node;
   columns: TranslationKeys_Warehouse_Batches_Trace_Columns;
+  live: TranslationKeys_Warehouse_Batches_Trace_Live;
 }
 
 export interface TranslationKeys_Warehouse_Batches {
@@ -16170,6 +16271,14 @@ export type TranslationPath =
   | 'company.errors.CONNECTION_REVOKED.description'
   | 'company.errors.WEBHOOK_URL_FORBIDDEN.title'
   | 'company.errors.WEBHOOK_URL_FORBIDDEN.description'
+  | 'company.errors.DOCUMENT_TYPE_NOT_ALLOWED.title'
+  | 'company.errors.DOCUMENT_TYPE_NOT_ALLOWED.description'
+  | 'company.errors.DOCUMENT_TOO_LARGE.title'
+  | 'company.errors.DOCUMENT_TOO_LARGE.description'
+  | 'company.errors.DOCUMENT_FILE_REQUIRED.title'
+  | 'company.errors.DOCUMENT_FILE_REQUIRED.description'
+  | 'company.errors.DOCUMENT_CONTENT_MISSING.title'
+  | 'company.errors.DOCUMENT_CONTENT_MISSING.description'
   | 'company.onboarding.title'
   | 'company.onboarding.subtitle'
   | 'company.onboarding.progressLabel'
@@ -16312,6 +16421,8 @@ export type TranslationPath =
   | 'company.verification.documents.type.BANK_CONFIRMATION'
   | 'company.verification.documents.upload'
   | 'company.verification.documents.replace'
+  | 'company.verification.documents.download'
+  | 'company.verification.documents.downloadFailed'
   | 'company.verification.footnote'
   | 'company.verification.uploadDialog.title'
   | 'company.verification.uploadDialog.description'
@@ -16495,12 +16606,18 @@ export type TranslationPath =
   | 'company.integrations.scope.OFFERS'
   | 'company.integrations.scope.RECEIPTS'
   | 'company.integrations.scope.ORDERS'
+  | 'company.integrations.scope.PRICE'
+  | 'company.integrations.scope.LOCATION'
   | 'company.integrations.scopeOption.OFFERS'
   | 'company.integrations.scopeOption.RECEIPTS'
   | 'company.integrations.scopeOption.ORDERS'
+  | 'company.integrations.scopeOption.PRICE'
+  | 'company.integrations.scopeOption.LOCATION'
   | 'company.integrations.kind.OFFERS'
   | 'company.integrations.kind.RECEIPTS'
   | 'company.integrations.kind.ORDERS'
+  | 'company.integrations.kind.PRICE'
+  | 'company.integrations.kind.LOCATION'
   | 'company.integrations.recent.title'
   | 'company.integrations.recent.empty'
   | 'company.integrations.recent.meta_one'
@@ -16548,6 +16665,11 @@ export type TranslationPath =
   | 'company.integrations.importDialog.tooLarge.description'
   | 'company.integrations.importDialog.noConnection.title'
   | 'company.integrations.importDialog.noConnection.description'
+  | 'company.integrations.importDialog.kindHint.OFFERS'
+  | 'company.integrations.importDialog.kindHint.RECEIPTS'
+  | 'company.integrations.importDialog.kindHint.ORDERS'
+  | 'company.integrations.importDialog.kindHint.PRICE'
+  | 'company.integrations.importDialog.kindHint.LOCATION'
   | 'company.connection.back'
   | 'company.connection.meta'
   | 'company.connection.revoke'
@@ -18003,6 +18125,26 @@ export type TranslationPath =
   | 'logistics.podPhotos.error'
   | 'logistics.podPhotos.photo'
   | 'logistics.podPhotos.open'
+  | 'logistics.hos.crew'
+  | 'logistics.hos.mode.SOLO'
+  | 'logistics.hos.mode.OVERNIGHT_REST'
+  | 'logistics.hos.mode.DOUBLE_CREW'
+  | 'logistics.hos.rest'
+  | 'logistics.hos.extraCost'
+  | 'logistics.hos.compliant'
+  | 'logistics.hos.unchecked'
+  | 'logistics.hos.details'
+  | 'logistics.hos.tooltip.title'
+  | 'logistics.hos.tooltip.break'
+  | 'logistics.hos.tooltip.daily'
+  | 'logistics.hos.tooltip.dailyRest'
+  | 'logistics.hos.tooltip.weekly'
+  | 'logistics.hos.tooltip.doubleCrew'
+  | 'logistics.hos.tooltip.modeNote.SOLO'
+  | 'logistics.hos.tooltip.modeNote.OVERNIGHT_REST'
+  | 'logistics.hos.tooltip.modeNote.DOUBLE_CREW'
+  | 'logistics.hos.tooltip.uncheckedNote'
+  | 'logistics.hos.tooltip.weeklyScope'
   | 'ops.map.viewLabel'
   | 'ops.map.viewMap'
   | 'ops.map.viewTable'
@@ -18322,6 +18464,12 @@ export type TranslationPath =
   | 'shell.notifications.filters.orders'
   | 'shell.notifications.filters.payments'
   | 'shell.notifications.filters.risk'
+  | 'shell.notifications.types.ORDER'
+  | 'shell.notifications.types.STOCK'
+  | 'shell.notifications.types.LOGISTICS'
+  | 'shell.notifications.types.PAYMENT'
+  | 'shell.notifications.types.RFQ'
+  | 'shell.notifications.types.ALERT'
   | 'shell.preferences.title'
   | 'shell.preferences.subtitle'
   | 'shell.preferences.crumb'
@@ -19235,6 +19383,8 @@ export type TranslationPath =
   | 'supplier.sales.offer.packaging.dimensions'
   | 'supplier.sales.offer.packaging.save'
   | 'supplier.sales.offer.packaging.saved'
+  | 'supplier.sales.offer.packaging.masterNote'
+  | 'supplier.sales.offer.packaging.locked'
   | 'supplier.sales.offer.history.title'
   | 'supplier.sales.offer.history.at'
   | 'supplier.sales.offer.history.event'
@@ -20107,6 +20257,14 @@ export type TranslationPath =
   | 'warehouse.batches.trace.columns.quantity'
   | 'warehouse.batches.trace.columns.balance'
   | 'warehouse.batches.trace.columns.unitCost'
+  | 'warehouse.batches.trace.live.title'
+  | 'warehouse.batches.trace.live.hint'
+  | 'warehouse.batches.trace.live.reservation'
+  | 'warehouse.batches.trace.live.issue'
+  | 'warehouse.batches.trace.live.shipments'
+  | 'warehouse.batches.trace.live.transfer'
+  | 'warehouse.batches.trace.live.truncated'
+  | 'warehouse.batches.trace.live.empty'
   | 'warehouse.orderTrace.crumb'
   | 'warehouse.orderTrace.title'
   | 'warehouse.orderTrace.graph'

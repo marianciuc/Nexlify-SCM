@@ -18,6 +18,7 @@ import {
   type HandlingUnit,
   type PickLine,
 } from '@/api/warehouse';
+import { usePickListQuery, useStockDocumentPdf } from '@/api/warehouse/ledger';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import {
@@ -95,6 +96,9 @@ function PickingContent({ order, back }: { order: FulfillmentOrder; back: React.
   const [scanOpen, setScanOpen] = React.useState(false);
   const [batchLineId, setBatchLineId] = React.useState<string | null>(null);
   const [preview, setPreview] = React.useState<PreviewDoc | null>(null);
+  // Live mode (note 34 §9): server pick list sorted along the walking path, and the posted WZ as a real PDF.
+  const pickList = usePickListQuery(preview === 'pickList' ? order.id : null);
+  const wzPdf = useStockDocumentPdf(preview === 'wz' && order.wzStatus === 'POSTED' ? order.wzNumber : null);
   const createUnit = useCreateHandlingUnitMutation();
   const toError = useWarehouseError();
 
@@ -484,8 +488,19 @@ function PickingContent({ order, back }: { order: FulfillmentOrder; back: React.
         documentNumber={preview ? previewMeta[preview].number : ''}
         documentType={preview ? previewMeta[preview].type : ''}
         date={formatDate(now)}
+        src={preview === 'wz' ? wzPdf.src : undefined}
+        loading={preview === 'wz' ? wzPdf.loading : undefined}
+        error={preview === 'wz' ? wzPdf.error : undefined}
       >
-        {preview === 'pickList' ? (
+        {preview === 'pickList' && pickList.data ? (
+          <KeyValueList
+            items={pickList.data.lines.map(l => ({
+              id: l.lineId,
+              label: `${l.location} · ${l.batchNo}${l.expiresAt ? ` · ${formatDate(l.expiresAt)}` : ''}`,
+              value: `${l.productName} × ${formatNumber(l.remaining)}`,
+            }))}
+          />
+        ) : preview === 'pickList' ? (
           <KeyValueList
             items={order.lines.map(l => ({
               id: l.id,

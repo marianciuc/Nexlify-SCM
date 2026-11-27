@@ -289,6 +289,12 @@
             "$ref": "common.schema.json#/$defs/id"
           }
         },
+        "matchedSellerIds": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/uuid"
+          }
+        },
         "categories": {
           "type": "array",
           "items": {
@@ -376,6 +382,7 @@
         "public",
         "targetPriceVisible",
         "invitedSellerIds",
+        "matchedSellerIds",
         "categories",
         "lines"
       ],
@@ -601,6 +608,12 @@
         "mode": {
           "type": "string"
         },
+        "notAwardedSellerIds": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/uuid"
+          }
+        },
         "deliveryLocationId": {
           "anyOf": [
             {
@@ -775,6 +788,7 @@
         "awardedBy",
         "awardedAt",
         "mode",
+        "notAwardedSellerIds",
         "deliveryLocationId",
         "deliveryWindow",
         "deliveryPriceNet",
@@ -870,6 +884,9 @@
         "public": true,
         "targetPriceVisible": true,
         "invitedSellerIds": [
+          "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
+        ],
+        "matchedSellerIds": [
           "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
         ],
         "categories": [
@@ -1014,6 +1031,9 @@
         "awardedBy": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "awardedAt": "2026-11-26T09:30:00Z",
         "mode": "mode",
+        "notAwardedSellerIds": [
+          "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
+        ],
         "deliveryLocationId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "requiredBy": "2026-11-26",
         "deliveryWindow": {

@@ -28,6 +28,7 @@ import {
   type StockDocLine,
   type StockDocumentDetail,
 } from '@/api/warehouse/documents';
+import { useStockDocumentPdf } from '@/api/warehouse/ledger';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { MonoCell, NumberCell, TextCell } from '@/components/data/DataTableCells';
@@ -114,6 +115,8 @@ function DocumentDetail({ doc, back }: { doc: StockDocumentDetail; back: React.R
   const cancel = useCancelStockDocumentMutation();
   const pdfDialog = useUrlDialog('DLG-010');
   const stornoDialog = useUrlDialog('DLG-011');
+  // Live mode: the rendered PDF of `GET /inventory/documents/{id}/pdf` (note 34 §4); fixtures keep the HTML preview.
+  const pdf = useStockDocumentPdf(pdfDialog.open ? doc.id : null);
   const number = doc.number ?? t('warehouse.stockDocs.list.draftNumber', { type: doc.type });
   const batches = [...new Set(doc.lines.map(l => l.batchNo))];
   const costs = doc.costs.filter(c => Number(c.amount) > 0);
@@ -322,6 +325,9 @@ function DocumentDetail({ doc, back }: { doc: StockDocumentDetail; back: React.R
         documentNumber={number}
         documentType={t(`warehouse.stockDocs.types.${doc.type}`)}
         date={formatDate(doc.date)}
+        src={pdf.src}
+        loading={pdf.loading}
+        error={pdf.error}
       >
         <KeyValueList
           items={doc.lines.map(l => ({

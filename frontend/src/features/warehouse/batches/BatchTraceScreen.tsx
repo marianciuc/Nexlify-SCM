@@ -13,12 +13,14 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { useBatchQuery, type Batch, type BatchMovement } from '@/api/warehouse/batches';
+import { useBatchTraceQuery, type BatchTraceNode } from '@/api/warehouse/ledger';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { NumberCell, TextCell } from '@/components/data/DataTableCells';
 import { KpiCard } from '@/components/data/KpiCard';
 import { KpiGrid } from '@/components/data/KpiGrid';
 import { BatchTraceGraph, type TraceNode } from '@/components/domain/warehouse/BatchTraceGraph';
+import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
 import { BackLink } from '@/components/navigation/BackLink';
 import { toast } from '@/components/overlays/toast';
@@ -82,6 +84,8 @@ function BatchTraceContent({ batch, back }: { batch: Batch; back: React.ReactNod
   const blockDialog = useUrlDialog('DLG-303');
   const recallDialog = useUrlDialog('DLG-304');
   const canSupervise = useCanSuperviseBatches();
+  // Live mode: server trace FORWARD (note 34 §8) — reservations, WZ per order with shipments, MM chain.
+  const trace = useBatchTraceQuery(batch.id);
 
   const issued = batch.received - batch.onHand;
   const outgoing = batch.movements.filter(m => m.quantity < 0);
@@ -333,6 +337,7 @@ function BatchTraceContent({ batch, back }: { batch: Batch; back: React.ReactNod
             </p>
           ) : null}
         </Section>
+        {trace.data ? <LiveTraceSection node={trace.data.batch} /> : null}
         <Section title={t('warehouse.batches.trace.movements')}>
           <DataTable
             label={t('warehouse.batches.trace.movements')}
@@ -354,5 +359,41 @@ function BatchTraceContent({ batch, back }: { batch: Batch; back: React.ReactNod
         onOpenChange={recallDialog.onOpenChange}
       />
     </>
+  );
+}
+
+/** Server-side forward trace of the batch (live mode). */
+function LiveTraceSection({ node }: { node: BatchTraceNode }) {
+  const { t } = useTranslation();
+  const items = [
+    ...node.reservations.map(r => ({
+      id: `r-${r.reservationId}`,
+      label: t('warehouse.batches.trace.live.reservation', { order: r.orderNo ?? r.orderId ?? '' }),
+      value: formatQuantity(r.quantity),
+    })),
+    ...node.issues.map((i, n) => ({
+      id: `i-${i.orderId ?? n}`,
+      label: t('warehouse.batches.trace.live.issue', { wz: i.wzNumbers.join(', '), order: i.orderNo ?? i.buyerName ?? '' }),
+      value: [
+        formatQuantity(i.quantity),
+        i.shipmentIds.length ? t('warehouse.batches.trace.live.shipments', { count: i.shipmentIds.length }) : null,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    })),
+    ...node.transfers.map(tr => ({
+      id: `t-${tr.documentNo}-${tr.batch?.batchId ?? tr.toWarehouseCode}`,
+      label: t('warehouse.batches.trace.live.transfer', { doc: tr.documentNo, warehouse: tr.toWarehouseCode }),
+      value: tr.truncated ? t('warehouse.batches.trace.live.truncated') : formatQuantity(tr.quantity),
+    })),
+  ];
+  return (
+    <Section title={t('warehouse.batches.trace.live.title')} description={t('warehouse.batches.trace.live.hint')}>
+      {items.length ? (
+        <KeyValueList items={items} />
+      ) : (
+        <p className='type-caption text-muted-foreground'>{t('warehouse.batches.trace.live.empty')}</p>
+      )}
+    </Section>
   );
 }

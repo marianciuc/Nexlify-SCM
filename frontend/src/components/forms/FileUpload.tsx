@@ -19,6 +19,7 @@ const TYPE_LABEL: Record<string, string> = {
   'text/csv': 'CSV',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'XLSX',
   'application/json': 'JSON',
+  'application/edifact': 'EDIFACT',
 };
 const EXTENSIONS: Record<string, string[]> = {
   'application/pdf': ['pdf'],
@@ -27,7 +28,12 @@ const EXTENSIONS: Record<string, string[]> = {
   'text/csv': ['csv'],
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['xlsx'],
   'application/json': ['json'],
+  'application/edifact': ['edi', 'edifact'],
 };
+
+/** `accept` attribute: MIME types plus their extensions (browsers map few MIME types such as EDIFACT to files). */
+const acceptAttribute = (accept: readonly string[]) =>
+  [...accept, ...accept.flatMap(type => (EXTENSIONS[type] ?? []).map(ext => `.${ext}`))].join(',');
 
 /** `3 565 158` → `3,4 MB` (1 decimal), `840 kB`. */
 export function formatFileSize(bytes: number): string {
@@ -155,7 +161,7 @@ export function FileUpload({
         className='sr-only'
         tabIndex={-1}
         aria-hidden='true'
-        accept={accept.join(',')}
+        accept={acceptAttribute(accept)}
         multiple={multiple}
         disabled={disabled}
         onChange={e => {

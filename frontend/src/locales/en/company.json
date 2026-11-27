@@ -71,6 +71,22 @@
       "WEBHOOK_URL_FORBIDDEN": {
         "title": "URL not allowed (422 WEBHOOK_URL_FORBIDDEN)",
         "description": "The URL must be public and use HTTPS."
+      },
+      "DOCUMENT_TYPE_NOT_ALLOWED": {
+        "title": "Unsupported file",
+        "description": "Only PDF, JPG and PNG are accepted — the type is checked by the file content, not the extension."
+      },
+      "DOCUMENT_TOO_LARGE": {
+        "title": "File too large",
+        "description": "A document may have at most 10 MB."
+      },
+      "DOCUMENT_FILE_REQUIRED": {
+        "title": "No file",
+        "description": "Choose a non-empty document file."
+      },
+      "DOCUMENT_CONTENT_MISSING": {
+        "title": "File unavailable",
+        "description": "This document was added before files were stored — upload it again."
       }
     },
     "onboarding": {
@@ -282,7 +298,9 @@
           "BANK_CONFIRMATION": "Bank account confirmation"
         },
         "upload": "Upload file",
-        "replace": "Upload again"
+        "replace": "Upload again",
+        "download": "Download file",
+        "downloadFailed": "Could not download the file"
       },
       "footnote": "After verification, the company is re-checked every 12 months or whenever its registration details change.",
       "uploadDialog": {
@@ -521,17 +539,23 @@
       "scope": {
         "OFFERS": "offers",
         "RECEIPTS": "receipts",
-        "ORDERS": "orders"
+        "ORDERS": "orders",
+        "PRICE": "prices",
+        "LOCATION": "locations"
       },
       "scopeOption": {
         "OFFERS": "Offers and price lists",
         "RECEIPTS": "Goods receipts (PZ)",
-        "ORDERS": "Orders (read)"
+        "ORDERS": "Orders (read)",
+        "PRICE": "Price list (offer price updates)",
+        "LOCATION": "Delivery and pickup locations"
       },
       "kind": {
         "OFFERS": "Offers",
         "RECEIPTS": "Receipts",
-        "ORDERS": "Orders"
+        "ORDERS": "Orders",
+        "PRICE": "Prices",
+        "LOCATION": "Locations"
       },
       "recent": {
         "title": "Recent imports",
@@ -549,7 +573,7 @@
         "description": "We'll create an integration client with an API key (INTEGRATION_CLIENT role)",
         "name": "Name",
         "type": "Type",
-        "typeHint": "EDIFACT ORDERS — coming soon",
+        "typeHint": "EDIFACT ORDERS D96A: choose “Orders” and upload the .edi file",
         "scopes": "Data scope",
         "submit": "Create",
         "validation": {
@@ -581,7 +605,7 @@
         "submit": "Import",
         "badType": {
           "title": "Unsupported file format",
-          "description": "Allowed: CSV, XLSX."
+          "description": "Allowed: CSV, JSON, EDIFACT (.edi), XLSX."
         },
         "tooLarge": {
           "title": "File exceeds 10 MB",
@@ -590,6 +614,13 @@
         "noConnection": {
           "title": "No active connection",
           "description": "Create a connection to import files."
+        },
+        "kindHint": {
+          "OFFERS": "Columns per the mapping: sku, name, ean, net price, MOQ, warehouse.",
+          "RECEIPTS": "Goods receipt lines: document number, SKU or EAN, quantity, batch, expiry date.",
+          "ORDERS": "CSV/JSON with the order number and lines, or an EDIFACT ORDERS D96A message (.edi) — orders go to review.",
+          "PRICE": "Index (SKU) and net price, optionally currency (PLN) and MOQ. Only existing offers are updated.",
+          "LOCATION": "Address code, name, street, postal code, city, latitude and longitude; optionally phone, delivery window, lift."
         }
       }
     },

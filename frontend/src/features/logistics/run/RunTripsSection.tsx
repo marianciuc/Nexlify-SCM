@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 
+import { CrewHos } from '../shared/CrewHos';
 import { useLogisticsFormat } from '../shared/format';
 
 export interface RunTripsSectionProps {
@@ -26,7 +27,10 @@ export interface RunTripsSectionProps {
   onViewChange: (view: 'map' | 'table') => void;
 }
 
-/** SCR-403 "Kursy": vehicle, stops, km, time, cost and weight/LDM load of every trip; load bars of the focused trip. */
+/**
+ * SCR-403 "Kursy": vehicle, stops, km, time, cost, weight/LDM load and the EU 561 crew / HOS result of every trip;
+ * load bars of the focused trip.
+ */
 export function RunTripsSection({
   trips,
   focusedId,
@@ -94,6 +98,7 @@ export function RunTripsSection({
                       duration: fmt.duration(trip.durationMin),
                     })}
                   </span>
+                  <CrewHos variant='compact' crewMode={trip.crewMode} restMinutes={trip.restMinutes} className='pt-0.5' />
                 </span>
                 <span className='flex shrink-0 flex-col items-end gap-0.5'>
                   <span className='type-body-strong tabular-nums text-foreground'>

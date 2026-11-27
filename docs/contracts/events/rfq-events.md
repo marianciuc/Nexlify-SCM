@@ -9,7 +9,7 @@ Source: vault note 23 §6/§8, flow 43, note 06 §4 (edition 2). Envelope and co
 
 | eventType | v | When | payload |
 |---|---|---|---|
-| `RfqPublished` | 1 | DRAFT → PUBLISHED | `rfqId*`, `rfqNumber*`, `buyerCompanyId*`, `title*`, `deadline*: ts`, `visibility*` (`CATEGORIES\|INVITED\|PUBLIC`), `public*: bool`, `targetPriceVisible*`, `invitedSellerIds*[uuid]`, `categories*[string]` (lower-case top-level labels), `lines*[{lineId*, type*` (`CATALOG\|FREE_TEXT`)`, masterProductId, category, name*, qty*, uom*, requiredBy: date, targetUnitPriceNet: money (only when visible)}]` |
+| `RfqPublished` | 1 | DRAFT → PUBLISHED | `rfqId*`, `rfqNumber*`, `buyerCompanyId*`, `title*`, `deadline*: ts`, `visibility*` (`CATEGORIES\|INVITED\|PUBLIC`), `public*: bool`, `targetPriceVisible*`, `invitedSellerIds*[uuid]`, `matchedSellerIds*[uuid]` (CATEGORIES only: sellers matched by category — same rule as the reach count — that are not invited; `[]` for INVITED / PUBLIC; notification invites them, additive 2026-11-27), `categories*[string]` (lower-case top-level labels), `lines*[{lineId*, type*` (`CATALOG\|FREE_TEXT`)`, masterProductId, category, name*, qty*, uom*, requiredBy: date, targetUnitPriceNet: money (only when visible)}]` |
 | `BidSubmitted` | 1 | bid submitted / new revision | `rfqId*`, `rfqNumber*`, `buyerCompanyId*`, `bidId*`, `sellerCompanyId*`, `revision*`, `linesCovered*`, `goodsNet*: money`, `totalNet*: money` (= goods) |
 | `BidWithdrawn` | 1 | seller withdraws before the deadline | `rfqId*`, `rfqNumber*`, `buyerCompanyId*`, `bidId*`, `sellerCompanyId*` |
 | `CounterOfferSent` | 1 | CLOSED → NEGOTIATING | `rfqId*`, `rfqNumber*`, `buyerCompanyId*`, `counterId*`, `bidId*`, `sellerCompanyId*`, `expiresAt*: ts`, `lines*[{rfqLineId*, requestedUnitPriceNet*: money}]` |
@@ -28,6 +28,7 @@ Source: vault note 23 §6/§8, flow 43, note 06 §4 (edition 2). Envelope and co
     "rfqId": "uuid", "rfqNumber": "ZO/2026/11/0018", "awardId": "uuid", "bidId": "uuid",
     "buyerCompanyId": "uuid", "sellerCompanyId": "uuid", "awardedBy": "uuid (user)", "awardedAt": "ts",
     "mode": "Total|PerItem (free string)",
+    "notAwardedSellerIds": ["uuid"],
     "deliveryLocationId": "20000000-0000-0000-0000-000000000011", "requiredBy": "2026-12-12",
     "deliveryWindow": {"from": "ts", "to": "ts"},
     "deliveryQuoteId": null,
@@ -47,6 +48,9 @@ Source: vault note 23 §6/§8, flow 43, note 06 §4 (edition 2). Envelope and co
 ```
 
 Field notes:
+- `notAwardedSellerIds*[uuid]` (additive 2026-11-27): sellers who bid (submitted, not withdrawn) but won no line in this
+  award decision. Filled on the **last** `RfqAwarded` of the decision only (`[]` on the others), so every loser is told
+  once; a re-award of failed lines does not repeat sellers that had already lost. Notification sends `rfq-result.lost`.
 - `deliveryLocationId` = id of the buyer's users location (`GET /companies/me/locations`, default = `kind DEFAULT`),
   resolved when the draft is created (re-resolved at award for old drafts carrying the `loc-main` placeholder); a buyer
   without any location gets 422 `RFQ_DELIVERY_LOCATION_MISSING` instead of an event.

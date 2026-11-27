@@ -1,5 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
+import {OIDC_NONCE_KEY} from '@/components/auth/oidc-state';
 import {SecurityScope} from '@/types/api';
 
 import useAuthStore, {SESSION_FIXTURE_USER_KEY, SESSION_REFRESH_TOKEN_KEY} from './auth-store';
@@ -149,6 +150,25 @@ describe('auth-store (F-22: tokens never in localStorage)', () => {
             code: 'c1', redirectUri: 'http://localhost:3000/auth/callback', codeVerifier: 'v'.repeat(43),
         });
         expect(JSON.parse(fetchMock.mock.calls[1]![1].body)).toEqual({code: 'c2', redirectUri: 'http://localhost:3000/auth/callback'});
+    });
+
+    it('loginWithCode() forwards the OIDC nonce for the server-side ID token check', async () => {
+        const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(jsonResponse(200, pair(3))));
+        global.fetch = fetchMock;
+
+        await useAuthStore.getState().loginWithCode('c1', 'http://localhost:3000/auth/callback', 'v'.repeat(43), 'n'.repeat(43));
+
+        expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toEqual({
+            code: 'c1', redirectUri: 'http://localhost:3000/auth/callback', codeVerifier: 'v'.repeat(43), nonce: 'n'.repeat(43),
+        });
+    });
+
+    it('the Keycloak authorize URL carries a nonce that is stored for the callback', async () => {
+        const url = new URL(await useAuthStore.getState().getKeycloakLoginUrl());
+        const nonce = url.searchParams.get('nonce');
+        expect(nonce).toMatch(/^[A-Za-z0-9_-]{43}$/);
+        expect(sessionStorage.getItem(OIDC_NONCE_KEY)).toBe(nonce);
+        expect(url.searchParams.get('code_challenge_method')).toBe('S256');
     });
 
     it('after an explicit logout the next SSO sign-in forces credentials (prompt=login) until a login succeeds', async () => {

@@ -211,6 +211,105 @@
         },
         "type": "object"
       },
+      "BatchTrace": {
+        "properties": {
+          "batch": {
+            "$ref": "#/components/schemas/BatchTraceNode"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "maxDepth": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "BatchTraceNode": {
+        "properties": {
+          "adjustments": {
+            "items": {
+              "$ref": "#/components/schemas/TraceAdjustment"
+            },
+            "type": "array"
+          },
+          "batchId": {
+            "type": "string"
+          },
+          "batchNo": {
+            "type": "string"
+          },
+          "blocked": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "gtin": {
+            "type": "string"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/TraceIssue"
+            },
+            "type": "array"
+          },
+          "movements": {
+            "items": {
+              "$ref": "#/components/schemas/TraceMovement"
+            },
+            "type": "array"
+          },
+          "offerId": {
+            "type": "string"
+          },
+          "onHand": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "receipt": {
+            "$ref": "#/components/schemas/TraceDocument"
+          },
+          "received": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "receivedAt": {
+            "type": "string"
+          },
+          "reservations": {
+            "items": {
+              "$ref": "#/components/schemas/TraceReservation"
+            },
+            "type": "array"
+          },
+          "reserved": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "transfers": {
+            "items": {
+              "$ref": "#/components/schemas/TraceTransfer"
+            },
+            "type": "array"
+          },
+          "unitCost": {
+            "type": "string"
+          },
+          "warehouseCode": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "BatchView": {
         "properties": {
           "batchNo": {
@@ -1125,6 +1224,46 @@
         },
         "type": "object"
       },
+      "MasterPackagingView": {
+        "properties": {
+          "cartonsPerPallet": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "defined": {
+            "type": "boolean"
+          },
+          "dimensionsMm": {
+            "type": "string"
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "grossWeightKg": {
+            "type": "string"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/PackagingLevel"
+            },
+            "type": "array"
+          },
+          "masterProductId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitsPerCarton": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MasterProduct": {
         "properties": {
           "categoryId": {
@@ -1329,6 +1468,9 @@
           "packaging": {
             "$ref": "#/components/schemas/OfferPackaging"
           },
+          "packagingEditable": {
+            "type": "boolean"
+          },
           "rule": {
             "$ref": "#/components/schemas/MarkupRuleDto"
           },
@@ -1413,6 +1555,35 @@
         },
         "type": "object"
       },
+      "OfferRef": {
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "gtin": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "masterProductId": {
+            "type": "string"
+          },
+          "price": {
+            "type": "string"
+          },
+          "sellerId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "OfferTier": {
         "properties": {
           "minQty": {
@@ -1444,6 +1615,90 @@
         },
         "type": "object"
       },
+      "OrderTrace": {
+        "properties": {
+          "buyerName": {
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/OrderTraceLine"
+            },
+            "type": "array"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "orderNo": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OrderTraceLine": {
+        "properties": {
+          "batchId": {
+            "type": "string"
+          },
+          "batchNo": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "gtin": {
+            "type": "string"
+          },
+          "issuedAt": {
+            "type": "string"
+          },
+          "issuedQty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "offerId": {
+            "type": "string"
+          },
+          "origin": {
+            "items": {
+              "$ref": "#/components/schemas/TraceTransfer"
+            },
+            "type": "array"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "receipt": {
+            "$ref": "#/components/schemas/TraceDocument"
+          },
+          "reservedQty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "shipmentIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "supplierName": {
+            "type": "string"
+          },
+          "unitCost": {
+            "type": "string"
+          },
+          "warehouseCode": {
+            "type": "string"
+          },
+          "wzNumbers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "OverrideMarginInput": {
         "properties": {
           "comment": {
@@ -1457,6 +1712,27 @@
           },
           "validUntil": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PackagingLevel": {
+        "properties": {
+          "dimensionsMm": {
+            "type": "string"
+          },
+          "grossWeightKg": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          },
+          "stackable": {
+            "type": "boolean"
+          },
+          "unitsPerLevel": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -1570,6 +1846,101 @@
             "type": "string"
           },
           "status": {
+            "type": "string"
+          },
+          "weightKgPerUnit": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "PickList": {
+        "properties": {
+          "buyerName": {
+            "type": "string"
+          },
+          "cutoffAt": {
+            "type": "string"
+          },
+          "deliveryStart": {
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PickListLine"
+            },
+            "type": "array"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "remainingQuantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalQuantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "warehouseCode": {
+            "type": "string"
+          },
+          "weightKg": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "PickListLine": {
+        "properties": {
+          "batchId": {
+            "type": "string"
+          },
+          "batchNo": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "fefo": {
+            "type": "boolean"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "offerId": {
+            "type": "string"
+          },
+          "picked": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "remaining": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unit": {
             "type": "string"
           },
           "weightKgPerUnit": {
@@ -1702,6 +2073,21 @@
             "type": "string"
           },
           "source": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PriceImport": {
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "moq": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "price": {
             "type": "string"
           }
         },
@@ -3018,6 +3404,45 @@
         },
         "type": "object"
       },
+      "StockValuation": {
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ValuationLine"
+            },
+            "type": "array"
+          },
+          "method": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "totalQuantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalValue": {
+            "type": "string"
+          },
+          "warehouseCode": {
+            "type": "string"
+          },
+          "warehouses": {
+            "items": {
+              "$ref": "#/components/schemas/ValuationWarehouse"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "StocktakeLineView": {
         "properties": {
           "batchNo": {
@@ -3111,6 +3536,187 @@
         },
         "type": "object"
       },
+      "TraceAdjustment": {
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "documentNo": {
+            "type": "string"
+          },
+          "documentType": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TraceDocument": {
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "counterparty": {
+            "type": "string"
+          },
+          "documentId": {
+            "type": "string"
+          },
+          "documentNo": {
+            "type": "string"
+          },
+          "documentType": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "unitCost": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TraceIssue": {
+        "properties": {
+          "buyerCompanyId": {
+            "type": "string"
+          },
+          "buyerName": {
+            "type": "string"
+          },
+          "delivered": {
+            "type": "boolean"
+          },
+          "lastAt": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "orderNo": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "shipmentIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "wzNumbers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "TraceMovement": {
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "balanceAfter": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "buyerCompanyId": {
+            "type": "string"
+          },
+          "buyerName": {
+            "type": "string"
+          },
+          "delivered": {
+            "type": "boolean"
+          },
+          "documentNo": {
+            "type": "string"
+          },
+          "documentType": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "orderNo": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "target": {
+            "type": "string"
+          },
+          "unitCost": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TraceReservation": {
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "orderNo": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reservationId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TraceTransfer": {
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "batch": {
+            "$ref": "#/components/schemas/BatchTraceNode"
+          },
+          "documentNo": {
+            "type": "string"
+          },
+          "fromWarehouseCode": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "toWarehouseCode": {
+            "type": "string"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "UpdateMasterProductRequest": {
         "properties": {
           "application": {
@@ -3125,6 +3731,87 @@
           "volumeL": {
             "format": "double",
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "ValuationLayer": {
+        "properties": {
+          "batchId": {
+            "type": "string"
+          },
+          "batchNo": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "receiptNo": {
+            "type": "string"
+          },
+          "receivedAt": {
+            "type": "string"
+          },
+          "unitCost": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ValuationLine": {
+        "properties": {
+          "avgUnitCost": {
+            "type": "string"
+          },
+          "gtin": {
+            "type": "string"
+          },
+          "layers": {
+            "items": {
+              "$ref": "#/components/schemas/ValuationLayer"
+            },
+            "type": "array"
+          },
+          "offerId": {
+            "type": "string"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "value": {
+            "type": "string"
+          },
+          "warehouseCode": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ValuationWarehouse": {
+        "properties": {
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "value": {
+            "type": "string"
+          },
+          "warehouseCode": {
+            "type": "string"
+          },
+          "warehouseName": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -3801,6 +4488,34 @@
       }
     },
     "/api/v1/catalog/offers/by-external/{externalId}": {
+      "get": {
+        "operationId": "byExternal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "externalId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferRef"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "import-controller"
+        ]
+      },
       "put": {
         "operationId": "upsertOffer",
         "parameters": [
@@ -3829,6 +4544,86 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "import-controller"
+        ]
+      }
+    },
+    "/api/v1/catalog/offers/by-external/{externalId}/price": {
+      "put": {
+        "operationId": "updatePrice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "externalId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceImport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "import-controller"
+        ]
+      }
+    },
+    "/api/v1/catalog/offers/by-gtin/{gtin}": {
+      "get": {
+        "operationId": "byGtin",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gtin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sellerId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OfferRef"
+                  },
+                  "type": "array"
                 }
               }
             },
@@ -4064,6 +4859,74 @@
         ]
       }
     },
+    "/api/v1/catalog/products/{productId}/packaging": {
+      "get": {
+        "operationId": "get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "productId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasterPackagingView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "master-packaging-controller"
+        ]
+      },
+      "put": {
+        "operationId": "save",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "productId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePackagingInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasterPackagingView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "master-packaging-controller"
+        ]
+      }
+    },
     "/api/v1/catalog/proposals": {
       "get": {
         "operationId": "queue",
@@ -4160,7 +5023,7 @@
     },
     "/api/v1/catalog/proposals/{proposalId}": {
       "get": {
-        "operationId": "get_1",
+        "operationId": "get_3",
         "parameters": [
           {
             "in": "path",
@@ -4309,7 +5172,7 @@
     },
     "/api/v1/fulfillment/orders": {
       "get": {
-        "operationId": "list_3",
+        "operationId": "list_4",
         "responses": {
           "200": {
             "content": {
@@ -4566,6 +5429,45 @@
         ]
       }
     },
+    "/api/v1/inventory/batches/{batchId}/trace": {
+      "get": {
+        "operationId": "batchTrace",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batchId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "default": "FORWARD",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchTrace"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "stock-ledger-controller"
+        ]
+      }
+    },
     "/api/v1/inventory/documents": {
       "get": {
         "operationId": "documents",
@@ -4722,6 +5624,116 @@
         },
         "tags": [
           "warehouse-documents-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/documents/{docId}/pdf": {
+      "get": {
+        "operationId": "pdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "docId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "byte",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "stock-ledger-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/pick-lists": {
+      "get": {
+        "operationId": "list_3",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "orderId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "warehouseId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PickList"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "pick-list-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/pick-lists/{orderId}": {
+      "get": {
+        "operationId": "get_2",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickList"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "pick-list-controller"
         ]
       }
     },
@@ -5158,6 +6170,36 @@
         ]
       }
     },
+    "/api/v1/inventory/trace/orders/{orderId}": {
+      "get": {
+        "operationId": "orderTrace",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderTrace"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "stock-ledger-controller"
+        ]
+      }
+    },
     "/api/v1/inventory/transfers": {
       "get": {
         "operationId": "list_2",
@@ -5211,7 +6253,7 @@
     },
     "/api/v1/inventory/transfers/{id}": {
       "get": {
-        "operationId": "get",
+        "operationId": "get_1",
         "parameters": [
           {
             "in": "path",
@@ -5344,6 +6386,52 @@
         },
         "tags": [
           "transfer-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/valuation": {
+      "get": {
+        "operationId": "valuation",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "warehouseId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "at",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offerId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockValuation"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "stock-ledger-controller"
         ]
       }
     },

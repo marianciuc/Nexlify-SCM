@@ -33,9 +33,23 @@ import { formatNumber } from '@/lib/format';
 
 import { companyError } from '../common';
 
-/** DLG-810 · Stan X1: "Dozwolone: CSV, XLSX". */
-const IMPORT_ACCEPT = ['text/csv', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'] as const;
-const KIND_SLUG: Record<IntegrationScope, string> = { OFFERS: 'oferty', RECEIPTS: 'przyjecia', ORDERS: 'zamowienia' };
+import { estimateImportRows } from './importFile';
+
+/** DLG-810 · Stan X1: CSV / JSON / EDIFACT ORDERS D96A (.edi, kind ORDERS) / XLSX. */
+const IMPORT_ACCEPT = [
+  'text/csv',
+  'application/json',
+  'application/edifact',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+] as const;
+const KIND_SLUG: Record<IntegrationScope, string> = {
+  OFFERS: 'oferty',
+  RECEIPTS: 'przyjecia',
+  ORDERS: 'zamowienia',
+  PRICE: 'ceny',
+  LOCATION: 'lokalizacje',
+};
+
 
 /** Import status chip with the row-error count ("Z błędami (14)") used in lists. */
 export function ImportStatusChip({ job, withCount = false }: { job: Pick<ImportJob, 'status' | 'errorCount'>; withCount?: boolean }) {
@@ -137,9 +151,8 @@ export function ImportFileDialog({ open, onOpenChange, connectionId }: ImportFil
     try {
       const read = await readImportFile(picked);
       payload = read.payload;
-      if (read.text !== null && /\.csv$/i.test(picked.name)) {
-        rows = Math.max(0, read.text.split(/\r?\n/).filter((line) => line.trim()).length - 1);
-      }
+      const estimated = read.text === null ? null : estimateImportRows(picked.name, read.text);
+      if (estimated !== null) rows = estimated;
     } catch {
       // keep the size-based estimate; the service rejects the job with IMPORT_CONTENT_MISSING
     }
@@ -201,7 +214,7 @@ export function ImportFileDialog({ open, onOpenChange, connectionId }: ImportFil
           </Select>
         </Field>
       ) : null}
-      <Field label={t('company.integrations.importDialog.kind')} required>
+      <Field label={t('company.integrations.importDialog.kind')} hint={t(`company.integrations.importDialog.kindHint.${kind}`)} required>
         <Select value={kind} disabled={!connection} onValueChange={(value) => setKind(value as IntegrationScope)}>
           <SelectTrigger className='w-full sm:w-60'>
             <SelectValue />

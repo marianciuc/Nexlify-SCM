@@ -255,6 +255,14 @@
         "orders": "Zamówienia",
         "payments": "Płatności",
         "risk": "Ryzyko"
+      },
+      "types": {
+        "ORDER": "Zamówienie",
+        "STOCK": "Magazyn i katalog",
+        "LOGISTICS": "Logistyka",
+        "PAYMENT": "Płatność",
+        "RFQ": "Zapytanie ofertowe",
+        "ALERT": "Alert"
       }
     },
     "preferences": {

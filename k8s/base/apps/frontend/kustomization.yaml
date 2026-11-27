@@ -1,7 +1,8 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 # VITE_* (VITE_API_URL=http://api.nexlify.localhost, VITE_FIXTURES=false) are baked in at image build time;
-# no ConfigMap at runtime (note 19 §7).
+# no ConfigMap at runtime (note 19 §7). The CSP origins (NEXLIFY_API_URL / NEXLIFY_KEYCLOAK_URL) are set as env in
+# deployment.yaml and must name the same hosts as the ingress.
 resources:
   - deployment.yaml
   - service.yaml

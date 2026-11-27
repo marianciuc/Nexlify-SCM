@@ -72,6 +72,9 @@ export interface CompanyDocument {
   addedAt?: string | null;
   /** Rejection reason from the verification officer. */
   note?: string | null;
+  /** Detected from the file signature; set when the file is stored (downloadable). */
+  mime?: string | null;
+  sha256?: string | null;
 }
 
 export interface CompanyVerification {
@@ -89,10 +92,10 @@ export interface CompanyVerification {
   documents: CompanyDocument[];
 }
 
+/** Multipart `POST /companies/me/verification/documents` (parts `type`, `file`; vault 37 §7). */
 export interface UploadCompanyDocumentInput {
   type: CompanyDocumentType;
-  fileName: string;
-  sizeBytes: number;
+  file: File;
 }
 
 // ------------------------------------------------------------------------------------------- employees
@@ -147,7 +150,8 @@ export type SaveAddressInput = Omit<CompanyAddress, 'id' | 'kind'> & { id?: stri
 // ---------------------------------------------------------------------------------------- integrations
 
 export type ConnectionType = 'CSV_API' | 'JSON_API' | 'CSV';
-export type IntegrationScope = 'OFFERS' | 'RECEIPTS' | 'ORDERS';
+/** Import entities of svc-integration (note 24 §5.3); ORDERS also accepts EDIFACT ORDERS D96A files (§5.4). */
+export type IntegrationScope = 'OFFERS' | 'RECEIPTS' | 'ORDERS' | 'PRICE' | 'LOCATION';
 export type ConnectionStatus = 'ACTIVE' | 'REVOKED';
 
 export interface IntegrationConnection {

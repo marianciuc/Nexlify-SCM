@@ -418,6 +418,8 @@ export function useApprovePlanMutation() {
             actualKm: null,
             plannedDurationMin: plan.durationMin,
             actualDurationMin: null,
+            crewMode: plan.crewMode,
+            restMinutes: plan.restMinutes,
             stops: plan.stops.map(s => ({ ...s, status: 'PENDING', actual: null })),
           };
           tripFixtures.upsert(trip, t => t.id);

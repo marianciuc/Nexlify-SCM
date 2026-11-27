@@ -165,7 +165,9 @@ Workspaces: all (auth), company admin (`routes/company`, `/settings`), platform 
 | PUT | /api/v1/companies/me/profile | – | `company/types.ts:UpdateCompanyProfileInput` | `CompanyProfile` | `company/queries.ts#useUpdateCompanyProfileMutation` | **N** `PUT /companies/{id}` |
 | PUT | /api/v1/companies/me/bank-account | – | `company/types.ts:ChangeBankAccountInput` | `CompanyProfile` | `company/queries.ts#useChangeBankAccountMutation` | – IBAN validated client-side (`company/iban.ts`) |
 | GET | /api/v1/companies/me/verification | – | – | `company/types.ts:CompanyVerification` | `company/queries.ts#useCompanyVerificationQuery` | – |
-| POST | /api/v1/companies/me/verification/documents | – | `company/types.ts:UploadCompanyDocumentInput` (JSON metadata, not multipart) | `CompanyVerification` | `company/queries.ts#useUploadCompanyDocumentMutation` | – |
+| POST | /api/v1/companies/me/verification/documents | – | multipart: parts `type` (`CompanyDocumentType`) + `file` (`company/types.ts:UploadCompanyDocumentInput`); PDF/JPEG/PNG by signature, ≤ 10 MB | `CompanyVerification` (documents carry `mime`, `sha256` once stored) | `company/queries.ts#useUploadCompanyDocumentMutation` | – vault 37 §3.1/§7; JSON body → 415 `DOCUMENT_MULTIPART_REQUIRED`; 413 `DOCUMENT_TOO_LARGE`, 415 `DOCUMENT_TYPE_NOT_ALLOWED` |
+| GET | /api/v1/companies/me/verification/documents/{type}/file | – | – | file bytes (`attachment`, ETag = sha256) | `company/document-files.ts#downloadCompanyDocument` | – own documents only (COMPANY_ADMIN); 404 `DOCUMENT_NOT_FOUND` / `DOCUMENT_CONTENT_MISSING` |
+| DELETE | /api/v1/companies/me/verification/documents/{type} | – | – | `CompanyVerification` | – (not used by the UI yet) | – 409 `DOCUMENT_ACCEPTED` |
 | POST | /api/v1/companies/me/verification/submit | – | – | `CompanyVerification` | `company/queries.ts#useSubmitVerificationMutation` | – |
 | GET | /api/v1/companies/me/users | – | – | `company/types.ts:Employee[]` | `company/queries.ts#useEmployeesQuery` | **N** `GET /companies/{companyId}/employees` |
 | POST | /api/v1/companies/me/users/invitations | – | `company/types.ts:InviteEmployeeInput` | `Employee` | `company/queries.ts#useInviteEmployeeMutation` | **N** `POST /companies/{companyId}/employees` |
@@ -176,13 +178,14 @@ Workspaces: all (auth), company admin (`routes/company`, `/settings`), platform 
 | POST | /api/v1/companies/me/locations | – | `company/types.ts:SaveAddressInput` | `CompanyAddress` | `company/queries.ts#useSaveAddressMutation` | **N** `POST /companies/{companyId}/locations` |
 | PUT | /api/v1/companies/me/locations/{id} | – | `SaveAddressInput` | `CompanyAddress` | `company/queries.ts#useSaveAddressMutation` | – |
 | POST | /api/v1/companies/me/locations/{addressId}/default | – | – | `CompanyAddress` | `company/queries.ts#useSetDefaultAddressMutation` | – |
-| GET | /api/v1/companies/me/credit-profile | – | – | `orders/buyer-docs-types.ts:BuyerCreditProfile` | `orders/buyer-docs-queries.ts#useBuyerCreditProfileQuery` | **N** `GET /companies/{companyId}/credit-limit`. Tier only, no factors. Ownership ambiguous (billing/credit) — §14 |
+| GET | /api/v1/companies/me/credit-profile | – | – | `orders/buyer-docs-types.ts:BuyerCreditProfile` | `orders/buyer-docs-queries.ts#useBuyerCreditProfileQuery` | billing-owned credit **profile** (KYB tier + credit tier A–D, no factors). The credit **limit** (NET, REQ-019) is a separate users resource: `GET /api/v1/companies/{companyId}/credit-limit` · `/check?amount=` (own company or SYSTEM_INTERNAL) |
 | GET | /api/v1/verification/cases | – | – | `platform/types.ts:KybCase[]` | `platform/queries.ts#useKybCasesQuery` | – admin KYB queue (`routes/admin/verification.*`) |
 | GET | /api/v1/verification/cases/stats | – | – | `platform/types.ts:KybQueueStats` | `platform/queries.ts#useKybStatsQuery` | – (route must precede `/{caseId}`) |
 | GET | /api/v1/verification/cases/{caseId} | – | – | `KybCase` | `platform/queries.ts#useKybCaseQuery` | – |
 | PATCH | /api/v1/verification/cases/{caseId}/decision | – | approve: `{decision:'APPROVE', capabilities, tier, reverifyAt, comment}` (from `platform/types.ts:ApproveKybInput`); reject: `{decision:'REJECT', reason, comment}` (from `RejectKybInput`) | `KybCase` | `platform/queries.ts#useApproveKybMutation`, `#useRejectKybMutation` | **N** `PATCH /companies/{id}/verify` |
 | POST | /api/v1/verification/cases/{caseId}/info-request | – | `{documents, message, dueInDays}` (`platform/types.ts:RequestKybInfoInput`) | `KybCase` | `platform/queries.ts#useRequestKybInfoMutation` | – |
 | POST | /api/v1/verification/cases/{caseId}/recheck | – | – | `KybCase` | `platform/queries.ts#useRecheckRegistriesMutation` | – registry re-check |
+| GET | /api/v1/verification/cases/{caseId}/documents/{documentId} | – | – | file bytes | `company/document-files.ts#useCaseDocumentFile` (DLG-010 preview in `KybCaseSections`) | – VERIFICATION_OFFICER only, each view logged (`document_access_log`) |
 | GET | /api/v1/admin/companies | – | – | `platform/companies-types.ts:PlatformCompany[]` | `platform/companies-queries.ts#useCompaniesQuery` | **N** `GET /companies` (Page?) |
 | GET | /api/v1/admin/companies/stats | – | – | `platform/companies-types.ts:CompaniesStats` | `platform/companies-queries.ts#useCompaniesStatsQuery` | – |
 | GET | /api/v1/admin/companies/{companyId} | – | – | `PlatformCompany` | `platform/companies-queries.ts#useCompanyQuery` | **N** `GET /companies/{id}` |
@@ -621,7 +624,7 @@ feasible remedy: extended solo day (≤ 10 h, ≤ 2×/week) → overnight rest (
 `durationMin`/`plannedDurationMin` but not paid, + overnight allowance per rest) → double crew (≤ 20 h crew driving in a 30 h
 window, second driver paid per hour, used when a rest would miss a delivery window). The allowance, the second-driver rate and the
 overtime factor are the carrier's editable crew rates (default 180 PLN / 45 PLN/h / × 1.5, see §11.2 `useCrewRatesQuery`). `PlanTrip` and `Trip` carry `crewMode`
-(`SOLO|OVERNIGHT_REST|DOUBLE_CREW`) and `restMinutes`; the extra cost is part of `cost`. Only if no mode fits the windows/limits does
+(`SOLO|OVERNIGHT_REST|DOUBLE_CREW`), `restMinutes` and `crewExtraCost` (PLN, 0 for SOLO; shown by `CrewHos` full variant as „Dopłata za załogę"); the extra cost is part of `cost`. Only if no mode fits the windows/limits does
 the shipment go to `unassigned` (reason „Naruszenie czasu pracy kierowcy: …"). Checkout quote: same remedy priced into `C_solo`
 (transit time includes the rest); no remedy (> 56 h weekly driving) → 422 `HOURS_OF_SERVICE_INFEASIBLE`.
 

@@ -2,6 +2,7 @@ import { Client, type IMessage } from '@stomp/stompjs';
 import { toast } from 'sonner';
 
 import { apiBaseUrl } from '@/api/http';
+import i18n from '@/lib/i18n';
 import useAuthStore from '@/service/auth/auth-store';
 
 import { useNotificationStore } from './notification-store';
@@ -20,6 +21,18 @@ export function stompUrl(base: string): string {
     return url.toString();
 }
 
+/**
+ * STOMP CONNECT headers: the bearer token and the UI language (`pl`/`en`/`ru`), which the notification service stores
+ * as the recipient's locale for notification texts and e-mails.
+ */
+export function connectHeaders(token: string | null | undefined, language?: string): Record<string, string> {
+    const lang = (language ?? i18n.resolvedLanguage ?? i18n.language ?? '').split('-')[0];
+    return {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(lang ? { 'Accept-Language': lang } : {}),
+    };
+}
+
 class StompWebSocketService {
     private client: Client | null = null;
     private reconnectTimeout: any = null;
@@ -35,13 +48,10 @@ class StompWebSocketService {
 
         this.client = new Client({
             brokerURL: wsUrl,
-            connectHeaders: {
-                ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            },
-            // Reconnects reuse the current in-memory token (it rotates on every refresh).
+            connectHeaders: connectHeaders(token),
+            // Reconnects reuse the current in-memory token (it rotates on every refresh) and the current UI language.
             beforeConnect: () => {
-                const current = useAuthStore.getState().accessToken;
-                if (this.client) this.client.connectHeaders = current ? { Authorization: `Bearer ${current}` } : {};
+                if (this.client) this.client.connectHeaders = connectHeaders(useAuthStore.getState().accessToken);
             },
             debug: () => undefined,
             reconnectDelay: 10000,

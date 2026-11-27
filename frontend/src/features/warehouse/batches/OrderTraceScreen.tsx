@@ -4,7 +4,9 @@ import { PackageSearch } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { fixturesEnabled } from '@/api/fixtures-mode';
 import { useBatchesQuery, type Batch, type BatchMovement } from '@/api/warehouse/batches';
+import { useOrderTraceQuery, type OrderTrace } from '@/api/warehouse/ledger';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { NumberCell, TextCell } from '@/components/data/DataTableCells';
@@ -25,23 +27,71 @@ interface TraceLine {
 }
 
 const col = createColumnHelper<TraceLine>();
+
+/** Server order trace → the screen's batch × issue rows (issued lines only, as in the fixture derivation). */
+function traceLines(trace: OrderTrace | null): TraceLine[] {
+  if (!trace) return [];
+  return trace.lines
+    .filter(l => l.issuedQty > 0)
+    .map(l => {
+      const receiptNo = l.receipt?.documentNo ?? '';
+      const batch: Batch = {
+        id: l.batchId,
+        batchNo: l.batchNo,
+        productName: l.productName,
+        gtin: l.gtin,
+        warehouseCode: l.warehouseCode,
+        warehouseName: l.warehouseCode,
+        receiptNo,
+        receivedAt: l.receipt?.at ?? '',
+        supplierName: l.supplierName ?? '',
+        expiresAt: l.expiresAt ?? null,
+        location: '',
+        received: l.receipt?.quantity ?? 0,
+        onHand: 0,
+        blocked: 0,
+        unitCost: l.unitCost ?? '0',
+        status: 'ACTIVE',
+        movements: [],
+      };
+      const movement: BatchMovement = {
+        id: `${l.batchId}-wz`,
+        at: l.issuedAt ?? l.receipt?.at ?? '',
+        documentNo: l.wzNumbers[0] ?? '',
+        documentType: 'WZ',
+        target: trace.buyerName ?? '',
+        targetShort: trace.buyerName ?? '',
+        orderNo: trace.orderNo,
+        buyerName: trace.buyerName,
+        quantity: -l.issuedQty,
+        balanceAfter: 0,
+        unitCost: l.unitCost ?? '0',
+      };
+      return { id: l.batchId, batch, movement };
+    });
+}
 const mono = 'type-mono block truncate text-foreground hover:text-primary hover:underline';
 
 /** SCR-305 Śledzenie zamówienia wstecz (84 SCR-305.01 Partia → SCR-304, .02 Dokument PZ → SCR-310). */
 export function OrderTraceScreen({ orderId }: { orderId: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  // Both modes derive the trace from batch movements (`GET /inventory/batches`); a dedicated `GET /orders/{id}/trace` is only proposed.
-  const query = useBatchesQuery();
+  // Live mode: `GET /inventory/trace/orders/{orderId}` (note 34 §8 BACKWARD); fixtures derive it from the batch movements.
+  const live = !fixturesEnabled();
+  const batchesQuery = useBatchesQuery();
+  const traceQuery = useOrderTraceQuery(live ? orderId : '');
+  const query = live ? traceQuery : batchesQuery;
 
   const lines = React.useMemo<TraceLine[]>(
     () =>
-      (query.data ?? []).flatMap(batch =>
-        batch.movements
-          .filter(m => m.orderNo === orderId && m.quantity < 0)
-          .map(movement => ({ id: movement.id, batch, movement }))
-      ),
-    [query.data, orderId]
+      live
+        ? traceLines(traceQuery.data ?? null)
+        : (batchesQuery.data ?? []).flatMap(batch =>
+            batch.movements
+              .filter(m => m.orderNo === orderId && m.quantity < 0)
+              .map(movement => ({ id: movement.id, batch, movement }))
+          ),
+    [live, traceQuery.data, batchesQuery.data, orderId]
   );
 
   const back = (

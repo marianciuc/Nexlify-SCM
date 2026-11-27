@@ -71,6 +71,22 @@
       "WEBHOOK_URL_FORBIDDEN": {
         "title": "Adres niedozwolony (422 WEBHOOK_URL_FORBIDDEN)",
         "description": "Adres musi być publiczny i używać HTTPS."
+      },
+      "DOCUMENT_TYPE_NOT_ALLOWED": {
+        "title": "Nieobsługiwany plik",
+        "description": "Akceptujemy tylko PDF, JPG i PNG — typ sprawdzamy po zawartości pliku, nie po rozszerzeniu."
+      },
+      "DOCUMENT_TOO_LARGE": {
+        "title": "Plik jest za duży",
+        "description": "Dokument może mieć maksymalnie 10 MB."
+      },
+      "DOCUMENT_FILE_REQUIRED": {
+        "title": "Brak pliku",
+        "description": "Wybierz niepusty plik dokumentu."
+      },
+      "DOCUMENT_CONTENT_MISSING": {
+        "title": "Plik niedostępny",
+        "description": "Ten dokument dodano przed zapisem plików — prześlij go ponownie."
       }
     },
     "onboarding": {
@@ -286,7 +302,9 @@
           "BANK_CONFIRMATION": "Zaświadczenie o rachunku bankowym"
         },
         "upload": "Prześlij plik",
-        "replace": "Prześlij ponownie"
+        "replace": "Prześlij ponownie",
+        "download": "Pobierz plik",
+        "downloadFailed": "Nie udało się pobrać pliku"
       },
       "footnote": "Po weryfikacji firma przechodzi ponowną kontrolę co 12 miesięcy lub po zmianie danych rejestrowych.",
       "uploadDialog": {
@@ -533,17 +551,23 @@
       "scope": {
         "OFFERS": "oferty",
         "RECEIPTS": "przyjęcia",
-        "ORDERS": "zamówienia"
+        "ORDERS": "zamówienia",
+        "PRICE": "ceny",
+        "LOCATION": "lokalizacje"
       },
       "scopeOption": {
         "OFFERS": "Oferty i cenniki",
         "RECEIPTS": "Przyjęcia magazynowe (PZ)",
-        "ORDERS": "Zamówienia (odczyt)"
+        "ORDERS": "Zamówienia (odczyt)",
+        "PRICE": "Cennik (aktualizacja cen ofert)",
+        "LOCATION": "Lokalizacje dostaw i odbioru"
       },
       "kind": {
         "OFFERS": "Oferty",
         "RECEIPTS": "Przyjęcia",
-        "ORDERS": "Zamówienia"
+        "ORDERS": "Zamówienia",
+        "PRICE": "Ceny",
+        "LOCATION": "Lokalizacje"
       },
       "recent": {
         "title": "Ostatnie importy",
@@ -563,7 +587,7 @@
         "description": "Utworzymy klienta integracji z kluczem API (rola INTEGRATION_CLIENT)",
         "name": "Nazwa",
         "type": "Typ",
-        "typeHint": "EDIFACT ORDERS — wkrótce",
+        "typeHint": "EDIFACT ORDERS D96A: wybierz typ „Zamówienia” i wgraj plik .edi",
         "scopes": "Zakres danych",
         "submit": "Utwórz",
         "validation": {
@@ -597,7 +621,7 @@
         "submit": "Importuj",
         "badType": {
           "title": "Nieobsługiwany format pliku",
-          "description": "Dozwolone: CSV, XLSX."
+          "description": "Dozwolone: CSV, JSON, EDIFACT (.edi), XLSX."
         },
         "tooLarge": {
           "title": "Plik przekracza 10 MB",
@@ -606,6 +630,13 @@
         "noConnection": {
           "title": "Brak aktywnego połączenia",
           "description": "Utwórz połączenie, aby importować pliki."
+        },
+        "kindHint": {
+          "OFFERS": "Kolumny wg mapowania: sku, nazwa, ean, cena_netto, moq, magazyn.",
+          "RECEIPTS": "Pozycje PZ: nr dokumentu, sku lub ean, ilość, partia, termin ważności.",
+          "ORDERS": "CSV/JSON z nr zamówienia i pozycjami albo komunikat EDIFACT ORDERS D96A (.edi) — zamówienia trafią do weryfikacji.",
+          "PRICE": "Indeks (SKU) i cena netto, opcjonalnie waluta (PLN) i MOQ. Aktualizuje tylko istniejące oferty.",
+          "LOCATION": "Kod adresu, nazwa, ulica, kod pocztowy, miasto, szerokość i długość geograficzna; opcjonalnie telefon, okno dostaw, winda."
         }
       }
     },

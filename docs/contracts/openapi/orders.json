@@ -889,6 +889,28 @@
         },
         "type": "object"
       },
+      "Result": {
+        "properties": {
+          "agreement": {
+            "$ref": "#/components/schemas/View"
+          },
+          "outcome": {
+            "enum": [
+              "CREATED",
+              "UPDATED",
+              "UNCHANGED"
+            ],
+            "type": "string"
+          },
+          "superseded": {
+            "items": {
+              "$ref": "#/components/schemas/View"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "RiskBuyer": {
         "properties": {
           "companyId": {
@@ -1253,6 +1275,81 @@
         },
         "type": "object"
       },
+      "UpsertRequest": {
+        "properties": {
+          "agreedPriceNet": {
+            "type": "number"
+          },
+          "buyerCompanyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "externalRef": {
+            "type": "string"
+          },
+          "minQty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "offerId": {
+            "type": "string"
+          },
+          "sellerCompanyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date",
+            "type": "string"
+          },
+          "validTo": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "View": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "agreedPriceNet": {
+            "type": "string"
+          },
+          "buyerCompanyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "externalRef": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "minQty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "offerId": {
+            "type": "string"
+          },
+          "sellerCompanyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date",
+            "type": "string"
+          },
+          "validTo": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Window": {
         "properties": {
           "end": {
@@ -1380,7 +1477,7 @@
     },
     "/api/v1/disputes": {
       "get": {
-        "operationId": "list_2",
+        "operationId": "list_3",
         "parameters": [
           {
             "in": "query",
@@ -1608,7 +1705,7 @@
     },
     "/api/v1/orders": {
       "get": {
-        "operationId": "list_1",
+        "operationId": "list_2",
         "parameters": [
           {
             "in": "query",
@@ -1748,6 +1845,85 @@
         },
         "tags": [
           "order-import-controller"
+        ]
+      }
+    },
+    "/api/v1/orders/price-agreements": {
+      "get": {
+        "operationId": "list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "offerId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Acting-Company-Id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/View"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "price-agreement-controller"
+        ]
+      },
+      "post": {
+        "operationId": "upsert",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-Company-Id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "price-agreement-controller"
         ]
       }
     },
@@ -1969,7 +2145,7 @@
     },
     "/api/v1/risk/reviews": {
       "get": {
-        "operationId": "list",
+        "operationId": "list_1",
         "responses": {
           "200": {
             "content": {

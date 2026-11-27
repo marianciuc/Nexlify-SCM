@@ -41,6 +41,9 @@ export interface KybDocument {
   fileName?: string;
   /** Rejection reason / requirement shown under the title (Polish from the API). */
   note?: string;
+  /** Set when the file is stored: downloadable via `GET /verification/cases/{caseId}/documents/{id}`. */
+  mime?: string;
+  sizeBytes?: number;
 }
 
 /** 37 §5 flag codes. `REGISTRY_INACTIVE` / `LIQUIDATION_OR_INSOLVENCY` (100 pts) block APPROVE. */

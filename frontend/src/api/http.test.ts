@@ -57,6 +57,21 @@ describe('http', () => {
     expect(init.body).toBe(JSON.stringify({ a: 1 }));
   });
 
+  it('sends FormData as multipart: body untouched, no JSON Content-Type (KYB document upload)', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { documents: [] }));
+    global.fetch = fetchMock;
+    const form = new FormData();
+    form.append('type', 'KRS_EXTRACT');
+    form.append('file', new File(['%PDF-1.7'], 'krs.pdf', { type: 'application/pdf' }));
+
+    await http('/api/v1/companies/me/verification/documents', { method: 'POST', body: form });
+
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect(init.body).toBe(form);
+    expect(init.headers['Content-Type']).toBeUndefined();
+    expect(init.headers['Idempotency-Key']).toBeDefined();
+  });
+
   it('maps ProblemDetail to a typed ApiError', async () => {
     global.fetch = vi.fn().mockResolvedValue(
       jsonResponse(

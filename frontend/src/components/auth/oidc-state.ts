@@ -72,3 +72,34 @@ export function consumePkceVerifier(): string | null {
   window.sessionStorage.removeItem(PKCE_VERIFIER_KEY);
   return verifier;
 }
+
+/**
+ * OIDC `nonce` (OIDC Core 3.1.2.1, note 14 §3): binds the ID token to this login attempt (code injection / replay).
+ * The SPA never receives the ID token — users exchanges the code (BFF, ADR-022) — so the stored value is sent with
+ * `POST /auth/exchange-code` and users compares it with the ID token's `nonce` claim (mismatch → 401
+ * `AUTH_NONCE_MISMATCH`). Same lifetime as `state`: written at the redirect, read and removed once on the callback.
+ */
+export const OIDC_NONCE_KEY = 'oauth_nonce';
+
+/** 32 random bytes → 43-char base64url nonce. */
+export function createNonce(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return base64Url(bytes);
+}
+
+/** Adds a fresh `nonce` to the authorize URL and remembers it for the code exchange. */
+export function withNonce(authorizeUrl: string): string {
+  const nonce = createNonce();
+  window.sessionStorage.setItem(OIDC_NONCE_KEY, nonce);
+  const url = new URL(authorizeUrl);
+  url.searchParams.set('nonce', nonce);
+  return url.toString();
+}
+
+/** Reads and removes the stored nonce (one use per login attempt). */
+export function consumeNonce(): string | null {
+  const nonce = window.sessionStorage.getItem(OIDC_NONCE_KEY);
+  window.sessionStorage.removeItem(OIDC_NONCE_KEY);
+  return nonce;
+}

@@ -884,6 +884,34 @@
       "error": "Could not load the PoD photos.",
       "photo": "Photo {{n}} · trip {{trip}}",
       "open": "Open photo {{n}} full size"
+    },
+    "hos": {
+      "crew": "Crew",
+      "mode": {
+        "SOLO": "Solo driver",
+        "OVERNIGHT_REST": "Overnight rest",
+        "DOUBLE_CREW": "Double crew"
+      },
+      "rest": "Daily rest {{duration}}",
+      "extraCost": "Crew surcharge {{amount}}",
+      "compliant": "EU 561/2006 compliant",
+      "unchecked": "Driving hours not checked",
+      "details": "Driver hours-of-service check: {{status}}",
+      "tooltip": {
+        "title": "Driving hours — Regulation (EC) No 561/2006",
+        "break": "45 min break after 4.5 h of driving",
+        "daily": "Up to 9 h of driving per day (10 h at most twice a week)",
+        "dailyRest": "Daily rest of 11 h (reduced to 9 h at most 3 times)",
+        "weekly": "Up to 56 h of driving per week",
+        "doubleCrew": "Double crew: up to 20 h of driving within a 21 h duty period",
+        "modeNote": {
+          "SOLO": "The trip fits within one driver's daily limit.",
+          "OVERNIGHT_REST": "The trip exceeds the daily limit — the planner inserted a daily rest on the way ({{duration}}).",
+          "DOUBLE_CREW": "The trip exceeds one driver's limit — the planner assigned a second driver."
+        },
+        "uncheckedNote": "Planned before the hours-of-service check — no crew data.",
+        "weeklyScope": "Weekly limits are counted within a single trip."
+      }
     }
   },
   "ops": {

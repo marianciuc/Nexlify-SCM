@@ -66,6 +66,11 @@ export interface OfferDetail {
   rule: MarkupRule | null;
   /** Lowest active channel price (contract / price list), drives "Marża na umowie". */
   lowestChannel: ChannelPrice | null;
+  /**
+   * Vault 33 §3: packaging belongs to the master product. `false` = only the catalogue moderator may change it
+   * (403 PACKAGING_MASTER_LOCKED); absent (fixtures) = editable.
+   */
+  packagingEditable?: boolean;
 }
 
 export type PriceListStatus = 'ACTIVE' | 'DRAFT' | 'EXPIRED';
@@ -153,6 +158,10 @@ export interface SavePackagingInput {
   moq: number;
   multiple: number;
   packaging: OfferPackaging;
+  /** Master product of the offer: a changed packaging is written there (`PUT /catalog/products/{id}/packaging`). */
+  masterProductId?: string;
+  /** Whether the packaging differs from the loaded one; unchanged → only MOQ / multiple are sent. */
+  packagingChanged?: boolean;
 }
 
 export interface SaveContractInput {

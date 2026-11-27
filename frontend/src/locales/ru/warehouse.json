@@ -649,6 +649,16 @@
           "quantity": "Quantity",
           "balance": "Balance after",
           "unitCost": "Unit cost"
+        },
+        "live": {
+          "title": "Прослеживаемость партии вперёд",
+          "hint": "Резервы, выдачи WZ с отправлениями и перемещения MM (система, до 5 уровней).",
+          "reservation": "Резерв · {{order}}",
+          "issue": "{{wz}} · {{order}}",
+          "shipments": "отправлений: {{count}}",
+          "transfer": "{{doc}} → {{warehouse}}",
+          "truncated": "дальнейший след за пределом 5 уровней",
+          "empty": "По партии нет резервов, выдач и перемещений."
         }
       }
     },

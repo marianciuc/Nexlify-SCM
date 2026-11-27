@@ -2,6 +2,7 @@ import { CircleAlert, Info, RefreshCw, ShieldCheck, ShieldX, TriangleAlert } fro
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useCaseDocumentFile } from '@/api/company/document-files';
 import { isKybCaseOpen, kybScore, kybTierOf, type KybCase, type KybDocument } from '@/api/platform';
 import { DocumentChecklist } from '@/components/domain/platform/DocumentChecklist';
 import { RegistryCheckCard } from '@/components/domain/platform/RegistryCheckCard';
@@ -135,6 +136,8 @@ export function KybRegistriesSection({ kybCase, onRecheck, rechecking }: { kybCa
 export function KybDocumentsSection({ kybCase }: { kybCase: KybCase }) {
   const { t } = useTranslation();
   const [preview, setPreview] = React.useState<KybDocument | null>(null);
+  // stored files (mime set) are fetched for the preview; each officer view is logged by users (vault 37 §10)
+  const file = useCaseDocumentFile(kybCase.id, preview?.mime ? preview.id : undefined, preview?.fileName);
   return (
     <Section title={t('admin.verification.detail.documents.title')} contentClassName='pt-3 pb-5'>
       <DocumentChecklist
@@ -155,6 +158,10 @@ export function KybDocumentsSection({ kybCase }: { kybCase: KybCase }) {
         documentNumber={preview?.fileName ?? ''}
         documentType={preview ? t(`admin.verification.detail.documents.type.${preview.type}`) : ''}
         date={formatDate(kybCase.submittedAt)}
+        src={file.src}
+        loading={file.loading}
+        error={file.error}
+        onDownload={file.download}
       >
         {preview ? (
           <div className='flex flex-col gap-2 p-8'>

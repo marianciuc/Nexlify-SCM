@@ -208,11 +208,17 @@ export function BidDetailSheet({
         <DataTable label={t('buyer.rfq.bidSheet.table.label')} columns={columns} data={rows} getRowId={(row) => row.id} density='compact' />
         <QuoteBreakdown
           className='max-w-none'
+          mode={bid.delivery.estimated ? 'Fallback' : 'Normal'}
           title={t('buyer.rfq.bidSheet.delivery.title')}
           lines={[
             { label: t('buyer.rfq.bidSheet.delivery.transport', { pallets: t('buyer.rfq.bidSheet.delivery.pallets', { count: bid.delivery.pallets }), km: formatNumber(bid.delivery.distanceKm) }), amount: bid.delivery.transport },
-            { label: t('buyer.rfq.bidSheet.delivery.fuel', { pct: bid.delivery.fuelSurchargePct }), amount: bid.delivery.fuelSurcharge },
-            { label: t('buyer.rfq.bidSheet.delivery.window', { window: bid.delivery.window }), amount: bid.delivery.windowFee },
+            // a logistic quote is one tariff price (fuel and window included): only the estimate itemises them
+            ...(bid.delivery.estimated === false
+              ? []
+              : [
+                  { label: t('buyer.rfq.bidSheet.delivery.fuel', { pct: bid.delivery.fuelSurchargePct }), amount: bid.delivery.fuelSurcharge },
+                  { label: t('buyer.rfq.bidSheet.delivery.window', { window: bid.delivery.window }), amount: bid.delivery.windowFee },
+                ]),
           ]}
           total={bid.delivery.total}
         />

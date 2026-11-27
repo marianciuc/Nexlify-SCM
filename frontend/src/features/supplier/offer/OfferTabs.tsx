@@ -60,19 +60,30 @@ export function OfferPackagingTab({ detail, onBanner }: { detail: OfferDetail; o
   const [cartons, setCartons] = React.useState(packaging.cartonsPerPallet);
   const [weight, setWeight] = React.useState(packaging.grossWeightKg.replace('.', ','));
   const [dims, setDims] = React.useState(packaging.dimensionsMm);
+  // Vault 33 §3: the packaging is the master product's; locked for sellers once the catalogue has it.
+  const editable = detail.packagingEditable !== false;
 
   const onSave = async () => {
     onBanner(null);
+    const next = { unitsPerCarton: perCarton, cartonsPerPallet: cartons, grossWeightKg: weight.replace(',', '.'), dimensionsMm: dims };
+    const packagingChanged =
+      next.unitsPerCarton !== packaging.unitsPerCarton ||
+      next.cartonsPerPallet !== packaging.cartonsPerPallet ||
+      Number(next.grossWeightKg) !== Number(packaging.grossWeightKg) ||
+      next.dimensionsMm.trim() !== packaging.dimensionsMm.trim();
     try {
       await save.mutateAsync({
         offerId: offer.id,
         moq,
         multiple,
-        packaging: { unitsPerCarton: perCarton, cartonsPerPallet: cartons, grossWeightKg: weight.replace(',', '.'), dimensionsMm: dims },
+        packaging: next,
+        masterProductId: offer.masterProductId,
+        packagingChanged,
       });
       toast.success(t('supplier.sales.offer.packaging.saved'));
     } catch (e) {
       if (isApiError(e) && e.code === 'PACKAGING_INVALID') onBanner({ code: 'PACKAGING_INVALID' });
+      else if (isApiError(e) && e.code === 'PACKAGING_MASTER_LOCKED') toast.error(t('supplier.sales.offer.packaging.locked'));
       else toast.error(t('supplier.sales.apiErrors.generic.title'));
     }
   };
@@ -88,6 +99,7 @@ export function OfferPackagingTab({ detail, onBanner }: { detail: OfferDetail; o
         </Button>
       }
     >
+      <p className='type-caption mb-4 text-muted-foreground'>{t('supplier.sales.offer.packaging.masterNote')}</p>
       <div className='grid gap-4 sm:grid-cols-2'>
         <Field label={t('supplier.sales.offer.availability.moq')}>
           <NumberStepper value={moq} onValueChange={setMoq} min={0} unit={offer.unit} hint={offer.unit} />
@@ -96,16 +108,16 @@ export function OfferPackagingTab({ detail, onBanner }: { detail: OfferDetail; o
           <NumberStepper value={multiple} onValueChange={setMultiple} min={0} unit={offer.unit} hint={offer.unit} />
         </Field>
         <Field label={t('supplier.sales.offer.packaging.perCarton')}>
-          <NumberStepper value={perCarton} onValueChange={setPerCarton} min={0} unit={offer.unit} hint={offer.unit} />
+          <NumberStepper value={perCarton} onValueChange={setPerCarton} min={0} unit={offer.unit} hint={offer.unit} disabled={!editable} />
         </Field>
         <Field label={t('supplier.sales.offer.packaging.perPallet')}>
-          <NumberStepper value={cartons} onValueChange={setCartons} min={0} hint={t('supplier.sales.offer.packaging.cartons')} />
+          <NumberStepper value={cartons} onValueChange={setCartons} min={0} hint={t('supplier.sales.offer.packaging.cartons')} disabled={!editable} />
         </Field>
         <Field label={t('supplier.sales.offer.packaging.weight')}>
-          <Input value={weight} onChange={(e) => setWeight(e.target.value)} inputMode='decimal' suffix='kg' />
+          <Input value={weight} onChange={(e) => setWeight(e.target.value)} inputMode='decimal' suffix='kg' disabled={!editable} />
         </Field>
         <Field label={t('supplier.sales.offer.packaging.dimensions')}>
-          <Input value={dims} onChange={(e) => setDims(e.target.value)} suffix='mm' />
+          <Input value={dims} onChange={(e) => setDims(e.target.value)} suffix='mm' disabled={!editable} />
         </Field>
       </div>
     </Section>

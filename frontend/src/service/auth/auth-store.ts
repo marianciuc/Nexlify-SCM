@@ -16,7 +16,7 @@ import {decodeJwt} from 'jose';
 import {create} from 'zustand';
 
 import {fixturesEnabled} from '@/api/fixtures-mode';
-import {pkceEnabled, withOAuthState, withPkce} from '@/components/auth/oidc-state';
+import {pkceEnabled, withNonce, withOAuthState, withPkce} from '@/components/auth/oidc-state';
 import {SecurityScope, type SchemaCredentialsRequest, type SchemaTokenPair} from '@/types/api';
 
 interface JWTPayload {
@@ -54,7 +54,7 @@ interface AuthState {
     isTokenRefreshing: Promise<boolean> | null;
 
     login: (credentials: SchemaCredentialsRequest) => Promise<void>;
-    loginWithCode: (code: string, redirectUri: string, codeVerifier?: string | null) => Promise<void>;
+    loginWithCode: (code: string, redirectUri: string, codeVerifier?: string | null, nonce?: string | null) => Promise<void>;
     getKeycloakLoginUrl: () => Promise<string>;
     logout: () => void;
     refreshToken: () => Promise<boolean>;
@@ -289,18 +289,19 @@ const useAuthStore = create<AuthState>((set, get) => {
             url.searchParams.set('scope', 'openid profile email');
             if (readSession(SESSION_FORCE_LOGIN_KEY)) url.searchParams.set('prompt', 'login');
             if (typeof window === 'undefined') return url.toString();
-            // Random OIDC `state` for the fail-closed check on /auth/callback (SCR-004), plus PKCE S256 when enabled.
-            const withState = withOAuthState(url.toString());
+            // Random OIDC `state` for the fail-closed check on /auth/callback (SCR-004), `nonce` (verified by users
+            // against the ID token on exchange-code), plus PKCE S256 when enabled.
+            const withState = withNonce(withOAuthState(url.toString()));
             return pkceEnabled() ? withPkce(withState) : withState;
         },
 
-        loginWithCode: async (code: string, redirectUri: string, codeVerifier?: string | null) => {
+        loginWithCode: async (code: string, redirectUri: string, codeVerifier?: string | null, nonce?: string | null) => {
             set({isLoading: true});
             try {
                 const {http} = await import('@/api/http');
                 const response = await http<SchemaTokenPair & { user?: unknown }>('/api/v1/auth/exchange-code', {
                     method: 'POST',
-                    body: codeVerifier ? {code, redirectUri, codeVerifier} : {code, redirectUri},
+                    body: {code, redirectUri, ...(codeVerifier ? {codeVerifier} : {}), ...(nonce ? {nonce} : {})},
                     auth: false,
                 });
                 get().updateAuth(response);

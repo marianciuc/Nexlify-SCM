@@ -28,6 +28,11 @@ spec:
           # frontend/Dockerfile: nginx-unprivileged (uid 101) on :8080 (note 19); VITE_API_URL is a build arg.
           image: nexlify/frontend
           imagePullPolicy: IfNotPresent
+          # CSP connect-src rendered at container start (frontend/docker/10-nexlify-csp.envsh): must match the
+          # ingress hosts of the gateway (HTTP + ws://) and Keycloak (base/ingress/ingress.yaml, same in every overlay).
+          env:
+            - { name: NEXLIFY_API_URL, value: "http://api.nexlify.localhost" }
+            - { name: NEXLIFY_KEYCLOAK_URL, value: "http://auth.nexlify.localhost" }
           ports:
             - name: http
               containerPort: 8080

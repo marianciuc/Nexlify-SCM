@@ -6,6 +6,12 @@
 /** Vehicle classes used by the planner (TruckLoadPlan `Vehicle`). */
 export type PlanVehicleType = 'SEMI' | 'TRUCK' | 'VAN';
 
+/**
+ * EU 561/2006 remedy the planner chose for a trip (note 21 §HOS, `hos/CrewPlanner`): the cheapest feasible of
+ * one driver within the daily limits, one driver with daily rests on the way, or a second driver.
+ */
+export type CrewMode = 'SOLO' | 'OVERNIGHT_REST' | 'DOUBLE_CREW';
+
 /** `planning_run.status` (81 §3 machine `planningRun`). */
 export type PlanningRunStatus =
   | 'QUEUED'
@@ -114,6 +120,12 @@ export interface PlanTrip {
   stops: PlanStop[];
   slots: (PlanPallet | null)[];
   costShares: TripCostShare[];
+  /** Hours-of-service check result; absent on runs planned before the check existed. */
+  crewMode?: CrewMode | null;
+  /** Daily rests on the way (OVERNIGHT_REST), part of `durationMin`; 0 otherwise. */
+  restMinutes?: number | null;
+  /** Crew surcharge in PLN (overnight allowances / second driver), included in `cost`; 0 for SOLO. */
+  crewExtraCost?: number | null;
 }
 
 export interface UnassignedShipment {
@@ -209,6 +221,11 @@ export interface Trip {
   stops: TripStop[];
   /** Current vehicle position (IN_PROGRESS). */
   position?: { lat: number; lng: number };
+  /** Hours-of-service check result (see `PlanTrip.crewMode`). */
+  crewMode?: CrewMode | null;
+  restMinutes?: number | null;
+  /** Crew surcharge in PLN (see `PlanTrip.crewExtraCost`). */
+  crewExtraCost?: number | null;
 }
 
 /** 422 from the manual reorder (DRW-401.02 → DLG-404). */

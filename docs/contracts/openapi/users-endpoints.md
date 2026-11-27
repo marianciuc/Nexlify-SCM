@@ -2,7 +2,7 @@
 
 > Generated from `backend/users/src/main/java` by `python3 docs/contracts/scripts/users_endpoints.py`; do not edit by hand. `users` has no `springdoc-openapi` dependency (its SecurityConfig permits `/v3/api-docs/**`, but the endpoint answers 404), so this file replaces a frozen OpenAPI spec. See `README.md`.
 
-**46 operations** in 6 controllers. Base URL through the gateway: `http://localhost:8090` (direct: `:8081`). Errors: ProblemDetail, codes in `../error-codes.md` §1 and §3. `Idempotency-Key` is optional on POST/PUT/PATCH (commons `IdempotencyKeyFilter`).
+**55 operations** in 10 controllers. Base URL through the gateway: `http://localhost:8090` (direct: `:8081`). Errors: ProblemDetail, codes in `../error-codes.md` §1 and §3. `Idempotency-Key` is optional on POST/PUT/PATCH (commons `IdempotencyKeyFilter`).
 
 Auth column: Spring Security SpEL from `@PreAuthorize` (method, else class); without it the rule comes from `SecurityConfig` (`permitAll` list, otherwise `/api/**` authenticated). Roles are Keycloak realm roles; `principal.hasCapability('X')` checks the company capability claim.
 
@@ -23,6 +23,7 @@ Auth column: Spring Security SpEL from `@PreAuthorize` (method, else class); wit
 | GET | `/api/v1/auth/me` | `isAuthenticated()` | — | `AuthUser` | `AuthController.me` |
 | POST | `/api/v1/auth/refresh` | `public (permitAll)` | body: `RefreshRequest` | `TokenResponse` | `AuthController.refresh` |
 | GET | `/api/v1/auth/sessions` | `isAuthenticated()` | — | `List<UserSessionDto>` | `AuthController.sessions` |
+| GET | `/api/v1/companies/by-nip/{nip}` | `hasRole('SYSTEM_INTERNAL')` | path: nip: String | `CompanyService.CompanyByNip` | `InternalCompanyLookupController.byNip` |
 | GET | `/api/v1/companies/me` | `isAuthenticated()` | — | `CompanyStatus` | `CompanyMeController.status` |
 | PUT | `/api/v1/companies/me/bank-account` | `hasRole('COMPANY_ADMIN')` | body: `ChangeBankAccount` | `CompanyProfile` | `CompanyMeController.bankAccount` |
 | GET | `/api/v1/companies/me/locations` | `isAuthenticated()` | — | `List<CompanyAddress>` | `CompanyMeController.locations` |
@@ -38,11 +39,17 @@ Auth column: Spring Security SpEL from `@PreAuthorize` (method, else class); wit
 | PUT | `/api/v1/companies/me/users/{employeeId}/roles` | `hasRole('COMPANY_ADMIN')` | path: employeeId: UUID; body: `UpdateRoles` | `Employee` | `CompanyMeController.roles` |
 | GET | `/api/v1/companies/me/verification` | `hasRole('COMPANY_ADMIN')` | — | `CompanyVerification` | `CompanyMeController.verification` |
 | POST | `/api/v1/companies/me/verification/documents` | `hasRole('COMPANY_ADMIN')` | body: `UploadDocumentRequest` | `CompanyVerification` | `CompanyMeController.uploadDocument` |
+| POST | `/api/v1/companies/me/verification/documents` | `hasRole('COMPANY_ADMIN')` | query: type?: String | `CompanyVerification` | `KybDocumentsController.upload` |
+| DELETE | `/api/v1/companies/me/verification/documents/{type}` | `hasRole('COMPANY_ADMIN')` | path: type: String | `CompanyVerification` | `KybDocumentsController.delete` |
+| GET | `/api/v1/companies/me/verification/documents/{type}/file` | `hasRole('COMPANY_ADMIN')` | path: type: String | `ResponseEntity<byte[]>` | `KybDocumentsController.companyFile` |
 | POST | `/api/v1/companies/me/verification/submit` | `hasRole('COMPANY_ADMIN')` | — | `CompanyVerification` | `CompanyMeController.submit` |
 | POST | `/api/v1/companies/register` | `public (permitAll)` | body: `RegisterCompanyRequest` | `RegisterCompanyResult` (CREATED) | `PublicCompanyController.register` |
 | GET | `/api/v1/companies/validate-tax-id` | `public (permitAll)` | query: nip: String | `TaxIdLookup` | `PublicCompanyController.validateTaxId` |
 | GET | `/api/v1/companies/{companyId}/billing-profile` | `hasAnyRole('SYSTEM_INTERNAL','PLATFORM_ADMIN','FINANCE_OFFICER','VERIFICATION_OFFICER','PLATFORM_MODERATOR') or (isAuthenticated() and principal.companyId() == #companyId)` | path: companyId: UUID | `BillingProfile` | `InternalCompanyController.billingProfile` |
+| GET | `/api/v1/companies/{companyId}/credit-limit` | `isAuthenticated()` | path: companyId: UUID | `CreditLimitView` | `CreditLimitController.get` |
+| GET | `/api/v1/companies/{companyId}/credit-limit/check` | `isAuthenticated()` | path: companyId: UUID; query: amount: BigDecimal | `CreditCheck` | `CreditLimitController.check` |
 | GET | `/api/v1/companies/{companyId}/locations` | `hasAnyRole('SYSTEM_INTERNAL','PLATFORM_ADMIN','FINANCE_OFFICER','VERIFICATION_OFFICER','PLATFORM_MODERATOR') or (isAuthenticated() and principal.companyId() == #companyId)` | path: companyId: UUID | `List<CompanyAddress>` | `InternalCompanyController.locations` |
+| POST | `/api/v1/companies/{companyId}/locations` | `hasRole('SYSTEM_INTERNAL')` | path: companyId: UUID; body: `SaveAddress` | `CompanyAddress` | `InternalCompanyController.upsertLocation` |
 | GET | `/api/v1/platform/settings` | `isAuthenticated() and principal.hasCapability('PLATFORM')` | — | `PlatformSettings` | `PlatformAdminController.settings` |
 | GET | `/api/v1/platform/staff` | `hasRole('PLATFORM_ADMIN')` | — | `List<StaffMember>` | `PlatformAdminController.staff` |
 | POST | `/api/v1/platform/staff/invitations` | `hasRole('PLATFORM_ADMIN')` | body: `InviteStaffRequest` | `StaffMember` | `PlatformAdminController.inviteStaff` |
@@ -52,8 +59,10 @@ Auth column: Spring Security SpEL from `@PreAuthorize` (method, else class); wit
 | GET | `/api/v1/verification/cases/stats` | `hasAnyRole('VERIFICATION_OFFICER','PLATFORM_ADMIN','PLATFORM_MODERATOR')` | — | `KybQueueStats` | `VerificationCasesController.stats` |
 | GET | `/api/v1/verification/cases/{caseId}` | `hasAnyRole('VERIFICATION_OFFICER','PLATFORM_ADMIN','PLATFORM_MODERATOR')` | path: caseId: UUID | `KybCase` | `VerificationCasesController.get` |
 | PATCH | `/api/v1/verification/cases/{caseId}/decision` | `hasRole('VERIFICATION_OFFICER')` | path: caseId: UUID; body: `DecisionRequest` | `KybCase` | `VerificationCasesController.decide` |
+| GET | `/api/v1/verification/cases/{caseId}/documents/{documentId}` | `hasRole('VERIFICATION_OFFICER')` | path: caseId: UUID, documentId: UUID | `ResponseEntity<byte[]>` | `KybDocumentsController.caseFile` |
 | POST | `/api/v1/verification/cases/{caseId}/info-request` | `hasRole('VERIFICATION_OFFICER')` | path: caseId: UUID; body: `InfoRequestBody` | `KybCase` | `VerificationCasesController.infoRequest` |
 | POST | `/api/v1/verification/cases/{caseId}/recheck` | `hasRole('VERIFICATION_OFFICER')` | path: caseId: UUID | `KybCase` | `VerificationCasesController.recheck` |
+| POST | `/internal/token/introspect` | `hasRole('SYSTEM_INTERNAL')` | body: `IntrospectRequest` | `Introspection` | `TokenIntrospectionController.introspect` |
 
 ## Request body types
 
@@ -64,8 +73,9 @@ Record components as declared (Bean Validation annotations omitted; see source f
 | `BlockCompanyRequest` | `reason: String`, `note: String` |
 | `ChangeBankAccount` | `iban: String`, `bankName: String` |
 | `DecisionRequest` | `decision: String`, `capabilities: Set<String>`, `tier: String`, `reverifyAt: LocalDate`, `comment: String`, `reason: String` |
-| `ExchangeCodeRequest` | `code: String`, `redirectUri: String`, `codeVerifier: String` |
+| `ExchangeCodeRequest` | `code: String`, `redirectUri: String`, `codeVerifier: String`, `nonce: String` |
 | `InfoRequestBody` | `documents: Set<String>`, `message: String`, `dueInDays: Integer` |
+| `IntrospectRequest` | `token: String` |
 | `InviteEmployee` | `email: String`, `name: String`, `roles: Set<String>`, `warehouseId: String` |
 | `InviteStaffRequest` | `email: String`, `name: String`, `roles: Set<String>` |
 | `LoginRequest` | `email: String`, `password: String` |
@@ -90,6 +100,8 @@ Record components as declared (Bean Validation annotations omitted; see source f
 | `InvitationInfo` | `token: String`, `name: String`, `email: String`, `invitedBy: String`, `companyName: String`, `expired: boolean` |
 | `AuthUser` | `id: UUID`, `email: String`, `firstName: String`, `lastName: String`, `companyId: UUID`, `companyName: String`, `roles: List<String>`, `companyCapabilities: List<String>`, `securityScopes: List<String>` |
 | `UserSessionDto` | `id: String`, `device: String`, `detail: String`, `kind: String`, `current: boolean` |
+| `CompanyService` | (class, see source) |
+| `CompanyByNip` | `companyId: UUID`, `name: String`, `nip: String`, `status: String`, `blocked: boolean` |
 | `CompanyStatus` | `companyId: UUID`, `name: String`, `status: String`, `reverificationDueAt: Instant` |
 | `CompanyProfile` | `id: UUID`, `name: String`, `nip: String`, `regon: String`, `krs: String`, `legalForm: String`, `address: String`, `invoiceEmail: String`, `paymentTermDays: int`, `ksef: boolean`, `capabilities: List<String>`, `bank: BankAccount` |
 | `CompanyAddress` | `id: UUID`, `name: String`, `street: String`, `postalCode: String`, `city: String`, `contact: String`, `window: String`, `kind: String`, `liftRequired: boolean`, `geo: Geo`, `address: String`, `hasGeo: boolean` |
@@ -98,14 +110,27 @@ Record components as declared (Bean Validation annotations omitted; see source f
 | `RegisterCompanyResult` | `companyId: UUID`, `email: String` |
 | `TaxIdLookup` | `nip: String`, `name: String`, `address: String`, `krs: String`, `vatActive: boolean` |
 | `BillingProfile` | `companyId: UUID`, `name: String`, `nip: String`, `address: Address`, `iban: String`, `bankName: String`, `email: String`, `kybRisk: String`, `verified: boolean`, `status: String`, `verifiedAt: Instant`, `blocked: boolean` |
+| `CreditLimitView` | `companyId: UUID`, `creditLimit: BigDecimal`, `creditUsed: BigDecimal`, `available: BigDecimal`, `currency: String`, `approvedAt: Instant` |
+| `CreditCheck` | `companyId: UUID`, `amount: BigDecimal`, `available: BigDecimal`, `currency: String`, `allowed: boolean` |
 | `PlatformSettings` | `tariff: Tariff`, `risk: Risk`, `commissions: Commissions`, `operations: Operations` |
 | `StaffMember` | `id: UUID`, `name: String`, `email: String`, `roles: List<String>`, `status: String`, `gender: String` |
 | `KybCase` | `id: UUID`, `companyId: UUID`, `companyName: String`, `shortName: String`, `nip: String`, `requestedCapabilities: Set<String>`, `type: String`, `status: String`, `submittedAt: Instant`, `slaDueAt: Instant`, `iban: String`, `ibanWhitelisted: boolean`, `representatives: List<String>`, `registries: List<KybRegistryCheck>`, `documents: List<KybDocument>`, `riskFactors: List<KybRiskFactor>`, `blockingFlag: BlockingFlag`, `decision: KybDecision`, `rejection: KybRejection`, `infoRequest: KybInfoRequest` |
 | `KybQueueStats` | `pending: long`, `pendingUrgent: long`, `verified7d: long`, `verifiedDeltaPct: double`, `rejected7d: long`, `rejectedDelta: long`, `medianMinutes: long`, `medianDeltaPct: double` |
+| `Introspection` | `active: boolean`, `sub: UUID`, `companyId: UUID`, `roles: List<String>`, `exp: Long`, `email: String` |
 
 ## Handler notes (first Javadoc sentence)
 
 - `GET /api/v1/auth/logout` — The frontend calls logout with GET (fire-and-forget); POST is kept for API clients.
 - `POST /api/v1/auth/logout` — The frontend calls logout with GET (fire-and-forget); POST is kept for API clients.
+- `GET /api/v1/companies/by-nip/{nip}` — 200 {companyId, name, nip, status, blocked}; 422 NIP_INVALID; 404 COMPANY_NOT_FOUND.
+- `POST /api/v1/companies/me/verification/documents` — Former JSON metadata-only upload: answers 415 DOCUMENT_MULTIPART_REQUIRED (the file goes as multipart).
+- `POST /api/v1/companies/me/verification/documents` — Multipart upload (parts type and file): PDF/JPEG/PNG by signature, at most 10 MB; replaces the same type.
+- `DELETE /api/v1/companies/me/verification/documents/{type}` — Withdraws an uploaded document that is not accepted yet (409 DOCUMENT_ACCEPTED otherwise).
+- `GET /api/v1/companies/me/verification/documents/{type}/file` — The company's own stored file (attachment).
+- `GET /api/v1/companies/{companyId}/credit-limit` — Limit, used and available amount (`available = max(limit − used, 0)`); limit 0 when none granted.
+- `GET /api/v1/companies/{companyId}/credit-limit/check` — Whether a gross `amount` fits into the available limit (deferred payment, rule R7).
 - `GET /api/v1/companies/{companyId}/locations` — Delivery locations of a company by id, for service-to-service callers that act for a company other than their own token's tenant (orders ERP import, RFQ award outside the buyer request).
+- `POST /api/v1/companies/{companyId}/locations` — Upsert of a delivery location of a company by id (integration LOCATION import, system identity only).
 - `POST /api/v1/users/me/export` — Records the GDPR export request (art. 15/20 RODO); the export itself is mailed by an async job (deferred).
+- `GET /api/v1/verification/cases/{caseId}/documents/{documentId}` — Officer download of a case document; every view is written to document_access_log.
+- `POST /internal/token/introspect` — RFC 7662-style answer (active, sub, companyId, roles, exp, email); inactive tokens get only active = false.

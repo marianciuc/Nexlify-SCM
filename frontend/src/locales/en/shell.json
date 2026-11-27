@@ -247,6 +247,14 @@
         "orders": "Orders",
         "payments": "Payments",
         "risk": "Risk"
+      },
+      "types": {
+        "ORDER": "Order",
+        "STOCK": "Warehouse and catalog",
+        "LOGISTICS": "Logistics",
+        "PAYMENT": "Payment",
+        "RFQ": "Request for quotation",
+        "ALERT": "Alert"
       }
     },
     "preferences": {

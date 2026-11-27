@@ -116,6 +116,9 @@ spec:
             matchLabels: { app.kubernetes.io/name: billing }
         - podSelector:
             matchLabels: { app.kubernetes.io/name: rfq }
+        # vault 31 §5: token introspection for STOMP CONNECT
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: notification }
       ports:
         - { port: 8081, protocol: TCP }
 ---
@@ -350,8 +353,6 @@ spec:
             matchLabels: { app.kubernetes.io/name: gateway }
         - podSelector:
             matchLabels: { app.kubernetes.io/name: users }
-        - podSelector:
-            matchLabels: { app.kubernetes.io/name: notification }
       ports:
         - { port: 6379, protocol: TCP }
 ---

@@ -659,6 +659,16 @@
           "quantity": "Ilość",
           "balance": "Stan po",
           "unitCost": "Koszt jedn."
+        },
+        "live": {
+          "title": "Ślad partii w przód",
+          "hint": "Rezerwacje, wydania WZ z przesyłkami i przesunięcia MM (system, do 5 poziomów).",
+          "reservation": "Rezerwacja · {{order}}",
+          "issue": "{{wz}} · {{order}}",
+          "shipments": "przesyłki: {{count}}",
+          "transfer": "{{doc}} → {{warehouse}}",
+          "truncated": "dalszy ślad poza limitem 5 poziomów",
+          "empty": "Brak rezerwacji, wydań i przesunięć tej partii."
         }
       }
     },

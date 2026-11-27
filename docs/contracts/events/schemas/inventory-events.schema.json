@@ -1813,6 +1813,9 @@
               "offerId": {
                 "$ref": "common.schema.json#/$defs/uuid"
               },
+              "sellerCompanyId": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
               "fromOfferArchived": {
                 "type": "boolean"
               },
@@ -1826,7 +1829,10 @@
                   }
                 ]
               }
-            }
+            },
+            "required": [
+              "sellerCompanyId"
+            ]
           }
         }
       },
@@ -2815,6 +2821,7 @@
         "offerMoves": [
           {
             "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
             "fromOfferArchived": true,
             "targetOfferId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
           }

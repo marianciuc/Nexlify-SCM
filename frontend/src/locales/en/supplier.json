@@ -1027,7 +1027,9 @@
           "weight": "Gross weight per unit",
           "dimensions": "Unit dimensions",
           "save": "Save packaging",
-          "saved": "Packaging saved"
+          "saved": "Packaging saved",
+          "masterNote": "Packaging belongs to the master catalogue product and applies to every offer of it. Only the catalogue moderator can change it.",
+          "locked": "Only the catalogue moderator can change the master product packaging."
         },
         "history": {
           "title": "Price history",

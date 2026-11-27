@@ -190,11 +190,14 @@ export function useUploadCompanyDocumentMutation() {
   return useMutation({
     mutationFn: (input: UploadCompanyDocumentInput) => {
       if (!fixturesEnabled()) {
-        // TODO(api): multipart upload; the binary goes to the document store, here only its metadata.
-        return http<CompanyVerification>('/api/v1/companies/me/verification/documents', { method: 'POST', body: input });
+        // users stores the bytes (bytea + sha256); the type is checked by file signature (415 DOCUMENT_TYPE_NOT_ALLOWED).
+        const form = new FormData();
+        form.append('type', input.type);
+        form.append('file', input.file, input.file.name);
+        return http<CompanyVerification>('/api/v1/companies/me/verification/documents', { method: 'POST', body: form });
       }
       return fixtureResponse(() => {
-        storeDocument({ type: input.type, status: 'UPLOADED', fileName: input.fileName, sizeBytes: input.sizeBytes, addedAt: new Date().toISOString() });
+        storeDocument({ type: input.type, status: 'UPLOADED', fileName: input.file.name, sizeBytes: input.file.size, addedAt: new Date().toISOString() });
         return readVerification();
       }, 600);
     },

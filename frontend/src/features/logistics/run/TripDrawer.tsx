@@ -19,6 +19,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { formatMoney, formatPercent } from '@/lib/format';
 
+import { CrewHos } from '../shared/CrewHos';
 import { useLogisticsFormat } from '../shared/format';
 
 import { AssignDriverDialog } from './AssignDriverDialog';
@@ -247,6 +248,7 @@ export function TripDrawer({ run, tripId, onClose }: TripDrawerProps) {
               {trip.driver ?? t('logistics.drawer.noDriver')}
             </span>
           </p>
+          <CrewHos crewMode={trip.crewMode} restMinutes={trip.restMinutes} crewExtraCost={trip.crewExtraCost} />
           <DataTable
             label={t('logistics.drawer.stopsLabel', { id: trip.id })}
             columns={stopColumns}

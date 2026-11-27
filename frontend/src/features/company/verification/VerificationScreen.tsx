@@ -1,5 +1,5 @@
 import { createColumnHelper } from '@tanstack/react-table';
-import { FilePlus2, History, Send, Upload } from 'lucide-react';
+import { Download, FilePlus2, History, Send, Upload } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -14,6 +14,7 @@ import {
   type CompanyDocumentType,
   type CompanyVerification,
 } from '@/api/company';
+import { downloadCompanyDocument } from '@/api/company/document-files';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, TextCell } from '@/components/data/DataTableCells';
@@ -128,6 +129,20 @@ export function VerificationScreen() {
                 disabled: verification?.status === 'BLOCKED',
                 onSelect: () => openUpload(info.row.original.type),
               },
+              ...(info.row.original.mime && info.row.original.fileName
+                ? [
+                    {
+                      label: t('company.verification.documents.download'),
+                      icon: Download,
+                      onSelect: () => {
+                        const doc = info.row.original;
+                        downloadCompanyDocument(doc.type, doc.fileName ?? 'document').catch(() =>
+                          toast.error(t('company.verification.documents.downloadFailed'))
+                        );
+                      },
+                    },
+                  ]
+                : []),
             ]}
           />
         ),
@@ -256,6 +271,7 @@ function UploadDocumentDialog({ open, onOpenChange, initialType }: { open: boole
   const upload = useUploadCompanyDocumentMutation();
   const [type, setType] = React.useState<CompanyDocumentType>(initialType);
   const [item, setItem] = React.useState<UploadItem | null>(null);
+  const [file, setFile] = React.useState<File | null>(null);
   const [rejection, setRejection] = React.useState<OperationError | null>(null);
   const { reset } = upload;
 
@@ -263,12 +279,13 @@ function UploadDocumentDialog({ open, onOpenChange, initialType }: { open: boole
     if (open) {
       setType(initialType);
       setItem(null);
+      setFile(null);
       setRejection(null);
       reset();
     }
   }, [open, initialType, reset]);
 
-  // Transfer progress of the selected file (the binary upload itself is TODO(api) in the mutation).
+  // Local read progress of the selected file; the bytes are sent as multipart on submit.
   React.useEffect(() => {
     if (item?.status !== 'uploading') return;
     const timer = window.setTimeout(() => {
@@ -283,6 +300,7 @@ function UploadDocumentDialog({ open, onOpenChange, initialType }: { open: boole
 
   const onRejected = (_file: File, reason: FileRejection) => {
     setItem(null);
+    setFile(null);
     setRejection(
       reason.code === 'too-large'
         ? { title: t('company.verification.uploadDialog.tooLarge.title'), description: t('company.verification.uploadDialog.tooLarge.description', { size: reason.size }) }
@@ -306,9 +324,9 @@ function UploadDocumentDialog({ open, onOpenChange, initialType }: { open: boole
       submitDisabled={!item || item.status !== 'done'}
       error={rejection ?? companyError(t, upload.error)}
       onSubmit={() => {
-        if (!item || item.status !== 'done') return;
+        if (!item || item.status !== 'done' || !file) return;
         upload.mutate(
-          { type, fileName: item.name, sizeBytes: item.size },
+          { type, file },
           {
             onSuccess: () => {
               toast.success(t('company.verification.uploadDialog.uploaded'));
@@ -337,14 +355,21 @@ function UploadDocumentDialog({ open, onOpenChange, initialType }: { open: boole
         items={item ? [item] : []}
         disabled={upload.isPending}
         onFilesSelected={(files) => {
-          const file = files[0];
-          if (!file) return;
+          const selected = files[0];
+          if (!selected) return;
           setRejection(null);
-          setItem({ id: `${file.name}-${file.size}`, name: file.name, size: file.size, status: 'uploading', progress: 0 });
+          setFile(selected);
+          setItem({ id: `${selected.name}-${selected.size}`, name: selected.name, size: selected.size, status: 'uploading', progress: 0 });
         }}
         onFileRejected={onRejected}
-        onCancel={() => setItem(null)}
-        onRemove={() => setItem(null)}
+        onCancel={() => {
+          setItem(null);
+          setFile(null);
+        }}
+        onRemove={() => {
+          setItem(null);
+          setFile(null);
+        }}
       />
     </FormDialog>
   );

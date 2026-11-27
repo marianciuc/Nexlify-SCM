@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 270 distinct codes, 500 throw sites, 12 generic (platform-commons) codes, 21 field-level `errors[].code` values.
+**Totals:** 282 distinct codes, 548 throw sites, 12 generic (platform-commons) codes, 21 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -48,7 +48,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `DEPENDENCY_UNAVAILABLE` | 503 | `FallbackController.fallback` — ProblemDetail | “The requested service is currently unavailable. Please try again later.” |
 | `RATE_LIMITED` | 429 | `RateLimitGlobalFilter.reject` — ProblemDetail | “Too many requests, retry in {retryAfter} s” |
 
-## 3. users (45 codes)
+## 3. users (52 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -56,6 +56,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `AUTH_CODE_INVALID` | 401 | `KeycloakClient.exchangeCode` — DomainException | “Authorization code was rejected”; “Token carries no e-mail” |
 | `AUTH_IDENTITY_SYNC_FAILED` | 503 | `AuthService.identityOutOfSync` — DomainException | “The identity provider is out of sync, please try again shortly” |
 | `AUTH_INVALID_CREDENTIALS` | 401 | `AuthService.invalidCredentials`, `KeycloakClient.passwordGrant` — DomainException | “Invalid e-mail or password” |
+| `AUTH_NONCE_MISMATCH` | 401 | `KeycloakClient.exchangeCode` — DomainException | “ID token nonce does not match the login request” |
 | `AUTH_PASSWORD_LOGIN_DISABLED` | 404 | `AuthService.login` — DomainException | “Password login is disabled, use single sign-on” |
 | `AUTH_REFRESH_INVALID` | 401 | `AuthService.refreshInvalid`, `KeycloakClient.refresh` — DomainException | “Refresh token is invalid or expired” |
 | `AUTH_USER_NOT_PROVISIONED` | 401 | `AuthService.exchangeCode` — DomainException | “No Nexlify account for this Keycloak user” |
@@ -66,8 +67,14 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `COMPANY_BLOCKED` | 403 | `KybService.submit` — ForbiddenException | “A blocked company cannot submit a verification” |
 | `COMPANY_NOT_BLOCKABLE` | 422 | `AdminCompanyService.block` — ValidationException | “The platform operator cannot be blocked” |
 | `COMPANY_NOT_BLOCKED` | 409 | `AdminCompanyService.unblock` — ConflictException | “The company is not blocked” |
-| `COMPANY_NOT_FOUND` | 404 | `AdminCompanyService.company`, `CompanyService.company`, `EmployeeService.company`, `InternalCompanyController.billingProfile`, `InternalCompanyController.locations`, `KybService.company` — NotFoundException | “Company not found” |
-| `DOCUMENT_TYPE_NOT_ALLOWED` | 415 | `KybService.requestInfo`, `KybService.uploadDocument` — DomainException | “Document type {req.type()} is not accepted”; “Only PDF, JPG and PNG files are accepted”; “Unknown document type” |
+| `COMPANY_NOT_FOUND` | 404 | `AdminCompanyService.company`, `CompanyService.byNip`, `CompanyService.company`, `CreditLimitService.requireReadable`, `EmployeeService.company`, `InternalCompanyController.billingProfile` (+4) — NotFoundException | “Company not found” |
+| `DOCUMENT_ACCEPTED` | 409 | `KybDocumentService.delete` — ConflictException | “An accepted document cannot be withdrawn” |
+| `DOCUMENT_CONTENT_MISSING` | 404 | `KybDocumentService.file` — NotFoundException | “The file of this document was not stored (uploaded before file storage); upload it again” |
+| `DOCUMENT_FILE_REQUIRED` | 422 | `KybDocumentService.upload` — ValidationException | “A non-empty file (part 'file') is required” |
+| `DOCUMENT_MULTIPART_REQUIRED` | 415 | `KybService.uploadDocument` — DomainException | “Upload the document as multipart/form-data with parts 'type' and 'file'” |
+| `DOCUMENT_NOT_FOUND` | 404 | `KybDocumentService.notFound` — NotFoundException | “Document not found” |
+| `DOCUMENT_TOO_LARGE` | 413 | `KybDocumentService.upload`, `KybDocumentsController.tooLarge` — DomainException, ProblemDetail | “A document may have at most 10 MB” |
+| `DOCUMENT_TYPE_NOT_ALLOWED` | 415 | `KybDocumentService.upload`, `KybService.requestInfo` — DomainException | “Document type {type} is not accepted”; “Only PDF, JPG and PNG files are accepted (checked by file content)”; “Unknown document type” |
 | `EMAIL_TAKEN` | 409 | `CompanyService.register`, `EmployeeService.createInvited` — DomainException | “E-mail is already registered” |
 | `IBAN_INVALID` | 422 | `CompanyService.changeBankAccount` — ValidationException | “IBAN is invalid” |
 | `IBAN_NOT_WHITELISTED_FOR_SELL` | 422 | `KybService.decide` — ValidationException | “SELL requires a bank account on the VAT white list” |
@@ -77,14 +84,14 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `KYB_BLOCKING_FLAG` | 422 | `KybService.decide` — ValidationException | “Blocking flag {v.getBlockingFlagCode()} must be resolved before approval” |
 | `KYB_CAPABILITIES_INVALID` | 422 | `KybService.decide` — ValidationException | “capabilities must be a non-empty subset of BUY, SELL” |
 | `KYB_CASE_CLOSED` | 409 | `KybService.requireOpen` — ConflictException | “The case is already decided” |
-| `KYB_CASE_NOT_FOUND` | 404 | `KybService.kybCase` — NotFoundException | “Verification case not found” |
+| `KYB_CASE_NOT_FOUND` | 404 | `KybDocumentService.caseFile`, `KybService.kybCase` — NotFoundException | “Verification case not found” |
 | `KYB_CHECKS_RUNNING` | 409 | `KybService.decide` — ConflictException | “Registry checks are still running” |
 | `KYB_COMMENT_REQUIRED` | 422 | `KybService.decide` — ValidationException | “Approving a HIGH tier case requires a comment” |
 | `KYB_DECISION_INVALID` | 422 | `KybService.decide` — ValidationException | “decision must be APPROVE or REJECT” |
 | `KYB_REJECT_REASON_INVALID` | 422 | `KybService.decide` — ValidationException | “Unknown rejection reason {req.reason()}” |
 | `KYB_TIER_INVALID` | 422 | `KybService.parseTier` — ValidationException | “tier must be LOW, MEDIUM or HIGH” |
 | `LAST_COMPANY_ADMIN` | 422 | `EmployeeService.requireAnotherActiveAdmin` — ValidationException | “The company must keep at least one active administrator” |
-| `LOCATION_NOT_FOUND` | 404 | `LocationService.owned` — NotFoundException | “Address not found” |
+| `LOCATION_NOT_FOUND` | 404 | `LocationService.owned`, `LocationService.upsert` — NotFoundException | “Address not found” |
 | `NIP_INVALID` | 422 | `CompanyService.requireValidNip` — ValidationException | “NIP checksum is invalid” |
 | `NOT_FOUND` | 404 | `AuthService.me` — NotFoundException | “User not found” |
 | `POSTAL_CODE_INVALID` | 422 | `LocationService.validate` — ValidationException | “Postal code must be NN-NNN” |
@@ -98,12 +105,12 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `USER_NOT_FOUND` | 404 | `EmployeeService.employee` — NotFoundException | “Employee not found” |
 | `VERIFICATION_ALREADY_SUBMITTED` | 409 | `KybService.submit` — ConflictException | “The verification is already in progress” |
 
-## 4. orders (27 codes)
+## 4. orders (30 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
-| `AUTH_REQUIRED` | 401 | `OrderImportController.importOrder` — DomainException | “{ActingCompanyFilter.HEADER} required” |
-| `CATALOG_OFFER_UNKNOWN` | 422 | `PricingService.price` — DomainException via OrderErrors.unprocessable | “Unknown offer {offerId}” |
+| `AUTH_REQUIRED` | 401 | `OrderImportController.importOrder`, `PriceAgreementController.requireActing` — DomainException | “{ActingCompanyFilter.HEADER} required” |
+| `CATALOG_OFFER_UNKNOWN` | 422 | `PriceAgreementService.requireSellersOffer`, `PricingService.price` — DomainException via OrderErrors.unprocessable | “Unknown offer {v.offerId}”; “Unknown offer {offerId}” |
 | `CATALOG_SKU_INACTIVE` | 422 | `PricingService.price`, `PricingService.priceLine` — DomainException via OrderErrors.unprocessable | “Offer {offerId} is not active”; “Offer {offer.id()} has no price” |
 | `CHECKOUT_EMPTY` | 422 | `OrderImportService.lines`, `PricingService.price` — DomainException via OrderErrors.unprocessable | “Imported order has no lines”; “Cart is empty” |
 | `COMPANY_NOT_VERIFIED` | 403 | `CheckoutService.place`, `CheckoutService.submitDraft`, `OrderImportService.importOrder` — DomainException via OrderErrors.forbidden | “Buyer company is not verified” |
@@ -116,7 +123,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `DISPUTE_WINDOW_CLOSED` | 409 | `DisputeService.open` — ConflictException via OrderErrors.conflict | “Dispute window (72 h) is closed” |
 | `FORBIDDEN_ROLE` | 403 | `DisputeController.message` — ForbiddenException | “Company or platform role required” |
 | `GEO_MISSING` | 422 | `CheckoutService.place`, `CheckoutService.submitDraft`, `OrderImportService.importOrder` — DomainException via OrderErrors.unprocessable | “Delivery location is required”; “Delivery location has no coordinates” |
-| `IDEMPOTENCY_CONFLICT` | 409 | `CheckoutService.place` — ConflictException via OrderErrors.conflict | “Idempotency-Key reused with a different request body” |
+| `IDEMPOTENCY_CONFLICT` | 409 | `CheckoutService.replay` — ConflictException via OrderErrors.conflict | “Idempotency-Key reused with a different request body” |
 | `NOT_FOUND` | 404 | `OrderErrors.orderNotFound` — NotFoundException | “Resource not found” |
 | `OFFER_QTY_RULE` | 422 | `OrderImportService.line`, `PricingService.price` — DomainException via OrderErrors.unprocessable | “Quantity must be positive”; “Quantity {q} violates MOQ {offer.moq()} / step {offer.step()} of {offerId}” |
 | `ORDER_CONCURRENT_UPDATE` | 409 | `OrderConcurrencyProblemAdvice.concurrentUpdate` — ProblemDetail | “The order was changed by another request; reload it and retry” |
@@ -126,11 +133,14 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `ORDER_IMPORT_SELLER_MISMATCH` | 422 | `OrderImportService.importOrder` — DomainException via OrderErrors.unprocessable | “Offers belong to another seller than {declaredSeller}” |
 | `ORDER_INVALID_TRANSITION` | 409 | `CheckoutService.submitDraft`, `DisputeService.open`, `OrderFsm.check`, `OrderService.cancel`, `OrderService.confirmReceipt` — ConflictException, ConflictException via OrderErrors.conflict | “Order cannot move from {from} to {to}”; “Only a draft can be submitted (status {order.getStatus()})”; “Draft is held for risk review; finance decides”; “An offer of the draft changed its seller” … |
 | `ORDER_RISK_TOO_MANY_UNPAID` | 422 | `CheckoutService.createSellerOrder`, `CheckoutService.submitDraft` — DomainException via OrderErrors.unprocessable | “Too many unpaid orders ({n.unpaid()}) for risk tier {risk.effectiveTier()}”; “Too many unpaid orders ({unpaid}) for risk tier {risk.effectiveTier()}” |
-| `ORDER_SELF_PURCHASE` | 422 | `PricingService.price` — DomainException via OrderErrors.unprocessable | “Cannot buy own offer {offerId}” |
+| `ORDER_SELF_PURCHASE` | 422 | `PriceAgreementService.validate`, `PricingService.price` — DomainException via OrderErrors.unprocessable | “Buyer and seller are the same company”; “Cannot buy own offer {offerId}” |
+| `PRICE_AGREEMENT_INVALID` | 422 | `PriceAgreementService.invalid` — DomainException via OrderErrors.unprocessable | “{detail}” |
+| `PRICE_AGREEMENT_OVERLAP` | 409 | `PriceAgreementService.upsert` — ConflictException via OrderErrors.conflict | “A later agreement period from {p.getValidFrom()} overlaps the new period from {v.from}” |
+| `PRICE_AGREEMENT_SELLER_MISMATCH` | 422 | `PriceAgreementService.requireSellersOffer`, `PriceAgreementService.validate` — DomainException via OrderErrors.unprocessable | “sellerCompanyId must be the acting company”; “Offer {v.offerId} is not sold by the acting company” |
 | `RISK_REVIEW_DECIDED` | 409 | `RiskReviewService.pending` — ConflictException via OrderErrors.conflict | “Risk review already decided” |
 | `VALIDATION_FAILED` | 400 | `DisputeService.resolve`, `OrderListQuery.of`, `OrderListQuery.statuses` — BadRequestException | “Credit amount must be positive”; “decision must be ACCEPT, CREDIT or REFUND”; “page must be ≥ 0 and size in 1..{MAX_SIZE} (got page={p}, size={s})”; “from must not be after to” … |
 
-## 5. inventory (94 codes)
+## 5. inventory (96 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -175,7 +185,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `MERGE_CHOICE_INVALID` | 422 | `DuplicateService.merge` — ValidationException | “choices: name\|gtin\|brand\|capacity\|category\|photos → A\|B” |
 | `MERGE_CYCLE` | 422 | `DuplicateService.merge`, `MasterMerger.merge`, `MasterMerger.resolveTarget` — ValidationException | “Product A is already merged into product B”; “{targetId} is already merged into {forbidden}”; “A product cannot be merged into itself”; “{to.getId()} is already merged into {from.getId()}” |
 | `NOTHING_TO_PACK` | 422 | `FulfilmentService.createHandlingUnit` — ValidationException | “No picked lines left to pack” |
-| `NOT_FOUND` | 404 | `BatchService.block`, `BatchService.get`, `CatalogAdminService.find`, `CatalogAdminService.requireCategory`, `CatalogAdminService.updateAttribute`, `ContractService.own` (+25) — NotFoundException | “Unknown action”; “Resource not found”; “Batch not found”; “Warehouse not found” … |
+| `NOT_FOUND` | 404 | `BatchService.block`, `BatchService.get`, `CatalogAdminService.find`, `CatalogAdminService.requireCategory`, `CatalogAdminService.updateAttribute`, `ContractService.own` (+33) — NotFoundException | “Master product not found”; “Unknown action”; “Resource not found”; “Batch not found” … |
 | `OFFER_BATCH_POLICY_INVALID` | 422 | `ProposalSubmitService.requireOffer` — ValidationException | “batchPolicy: FEFO \| FIFO \| LIFO” |
 | `OFFER_EXISTS` | 409 | `ProposalSubmitService.submitOffer` — ConflictException | “Offer exists for master product {masterId}” |
 | `OFFER_INVALID_TRANSITION` | 409 | `SellerOfferService.changeStatus` — ConflictException | “Offer cannot go from {offer.getStatus()} to {target}”; “Master product is {mp.getStatus()}” |
@@ -185,8 +195,10 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `OFFER_SKU_EXISTS` | 409 | `ProposalSubmitService.reusableForResubmission`, `ProposalSubmitService.submitOffer` — ConflictException | “SKU already used: {offerDraft.sku()}”; “SKU already used: {sku}” |
 | `OFFER_SKU_INVALID` | 422 | `ProposalSubmitService.requireOffer` — ValidationException | “offer.sku is longer than 64 characters” |
 | `OFFER_SKU_REQUIRED` | 422 | `ProposalSubmitService.requireOffer` — ValidationException | “offer.sku is required” |
+| `OFFER_UNKNOWN` | 404 | `ImportService.byExternal`, `ImportService.updatePrice` — NotFoundException | “No offer of this seller with SKU {sku}” |
 | `ORDER_INVALID_TRANSITION` | 409 | `FulfilmentFsm.require`, `FulfilmentService.invalidTransition` — ConflictException, DomainException | “Order is {from}, cannot become {to}”; “{detail}” |
-| `PACKAGING_INVALID` | 422 | `OfferPricingService.savePackaging` — ValidationException | “moq, multiple and packaging are required”; “MOQ must be a multiple of the order multiple; values must be positive” |
+| `PACKAGING_INVALID` | 422 | `MasterPackagingService.validate`, `OfferPricingService.savePackaging` — ValidationException | “unitsPerCarton and cartonsPerPallet are required”; “Packaging values must be positive”; “dimensionsMm is longer than 64 characters”; “moq and multiple are required” … |
+| `PACKAGING_MASTER_LOCKED` | 403 | `MasterPackagingService.apply` — ForbiddenException | “Packaging belongs to the master product and is maintained by the catalog moderation” |
 | `PAIR_ALREADY_DECIDED` | 409 | `DuplicateService.lockPending` — ConflictException | “Pair already decided: {pair.getStatus()}” |
 | `PICK_ALREADY_PACKED` | 409 | `FulfilmentService.pick` — ConflictException | “Units already packed: {line.getPacked()}” |
 | `PICK_ALREADY_STARTED` | 409 | `FulfilmentService.changeBatch` — ConflictException | “Line already picked; batch can no longer change” |
@@ -220,7 +232,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `TRANSFER_PRODUCT_UNKNOWN` | 422 | `TransferService.resolveOffer` — ValidationException | “Offer has no stock in {from.getCode()}”; “productName is required”; “No stock of '{wanted}' in {from.getCode()}” |
 | `TRANSFER_SAME_WAREHOUSE` | 422 | `TransferService.create` — ValidationException | “Source and destination must differ” |
 | `TRANSFER_WAREHOUSE_UNKNOWN` | 422 | `TransferService.create` — ValidationException | “Unknown source warehouse {in.from()}”; “Unknown destination warehouse {in.to()}” |
-| `VALIDATION_FAILED` | 400 | `FulfilmentService.changeBatch` — BadRequestException | “batchNo is required” |
+| `VALIDATION_FAILED` | 400 | `FulfilmentService.changeBatch`, `ImportService.byGtin`, `ImportService.updatePrice`, `PickListService.day`, `TraceService.direction`, `ValuationService.instant` — BadRequestException | “direction must be FORWARD or BACKWARD”; “Invalid 'at': expected YYYY-MM-DD or an ISO instant”; “batchNo is required”; “Invalid 'date': expected YYYY-MM-DD” … |
 | `WAREHOUSE_CODE_INVALID` | 422 | `WarehouseService.validCode` — ValidationException | “Code must be 2–8 letters/digits” |
 | `WAREHOUSE_CODE_LOCKED` | 422 | `WarehouseService.update` — ValidationException | “Code cannot change after the first document” |
 | `WAREHOUSE_CODE_TAKEN` | 409 | `WarehouseService.create`, `WarehouseService.update` — ConflictException | “Warehouse code already used: {code}” |

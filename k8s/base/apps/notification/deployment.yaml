@@ -63,11 +63,6 @@ spec:
                 secretKeyRef:
                   name: nexlify-secrets
                   key: NEXLIFY_INTERNAL_CLIENT_SECRET
-            - name: SPRING_DATA_REDIS_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: nexlify-secrets
-                  key: REDIS_PASSWORD
           startupProbe:
             httpGet: { path: /actuator/health/liveness, port: http }
             periodSeconds: 5
