@@ -13,6 +13,7 @@ import com.marianciuc.nexifly.users.company.dto.CompanyDtos.Geo;
 import com.marianciuc.nexifly.users.company.dto.CompanyDtos.SaveAddress;
 import com.marianciuc.nexifly.users.domain.CompanyLocation;
 import com.marianciuc.nexifly.users.domain.Repositories.CompanyLocationRepository;
+import com.marianciuc.nexifly.users.domain.Repositories.CompanyRepository;
 import com.marianciuc.nexifly.users.support.AuditLog;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,10 +23,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class LocationService {
 
     private final CompanyLocationRepository locations;
+    private final CompanyRepository companies;
     private final AuditLog audit;
     private final Clock clock;
 
-    public LocationService(CompanyLocationRepository locations, AuditLog audit, Clock clock) {
+    public LocationService(CompanyLocationRepository locations, CompanyRepository companies, AuditLog audit,
+                           Clock clock) {
+        this.companies = companies;
         this.locations = locations;
         this.audit = audit;
         this.clock = clock;
@@ -58,6 +62,27 @@ public class LocationService {
         l.setUpdatedAt(clock.instant());
         audit.record("company.location.update", l.getName());
         return toDto(l);
+    }
+
+    /**
+     * Service-to-service upsert (integration LOCATION import): {@code id} set → update that location of the company
+     * (404 {@code LOCATION_NOT_FOUND} when it is unknown or belongs to another company), else create.
+     */
+    @Transactional
+    public CompanyAddress upsert(UUID companyId, SaveAddress req) {
+        if (!companies.existsById(companyId)) {
+            throw new NotFoundException("COMPANY_NOT_FOUND", "Company not found");
+        }
+        if (req.id() == null || req.id().isBlank()) {
+            return create(companyId, req);
+        }
+        UUID id;
+        try {
+            id = UUID.fromString(req.id().trim());
+        } catch (IllegalArgumentException e) {
+            throw new NotFoundException("LOCATION_NOT_FOUND", "Address not found");
+        }
+        return update(companyId, id, req);
     }
 
     @Transactional

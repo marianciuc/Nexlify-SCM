@@ -1,6 +1,7 @@
 package com.marianciuc.nexifly.users.auth;
 
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Base64;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -53,7 +54,15 @@ public class KeycloakClient {
         this.json = json;
     }
 
-    public SsoIdentity exchangeCode(String code, String redirectUri, String codeVerifier) {
+    /**
+     * Code exchange. {@code nonce} is the value the SPA put into the authorization request (OIDC Core 3.1.2.1);
+     * the SPA never sees the ID token (BFF exchange, ADR-022), so the {@code nonce} claim is compared here
+     * (OIDC Core 3.1.3.7 p. 11). A supplied nonce without an ID token, or with a different claim, is a code-injection
+     * / replay attempt: the Keycloak session that the exchange just opened is ended and the call fails with 401
+     * {@code AUTH_NONCE_MISMATCH}. The ID token comes straight from Keycloak over the back channel, so its signature
+     * check may be skipped (OIDC Core 3.1.3.7 p. 6); the access JWT is verified by AuthService anyway.
+     */
+    public SsoIdentity exchangeCode(String code, String redirectUri, String codeVerifier, String nonce) {
         MultiValueMap<String, String> form = form("authorization_code");
         form.add("code", code);
         form.add("redirect_uri", redirectUri);
@@ -64,11 +73,25 @@ public class KeycloakClient {
                 "Authorization code was rejected"));
         String idToken = (String) body.get("id_token");
         String access = (String) body.get("access_token");
+        if (nonce != null && !nonce.isBlank() && !nonceMatches(nonce, claim(idToken, "nonce"))) {
+            log.warn("SSO code exchange rejected: ID token nonce does not match the authorization request");
+            logout((String) body.get("refresh_token"));
+            throw new DomainException("AUTH_NONCE_MISMATCH", HttpStatus.UNAUTHORIZED,
+                    "ID token nonce does not match the login request");
+        }
         String email = claim(idToken != null ? idToken : access, "email");
         if (email == null) {
             throw new DomainException("AUTH_CODE_INVALID", HttpStatus.UNAUTHORIZED, "Token carries no e-mail");
         }
         return new SsoIdentity(email, access, (String) body.get("refresh_token"), expiresIn(body));
+    }
+
+    /** Constant-time comparison; a missing claim never matches. */
+    public static boolean nonceMatches(String expected, String actual) {
+        if (actual == null) {
+            return false;
+        }
+        return MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8), actual.getBytes(StandardCharsets.UTF_8));
     }
 
     /** Resource-owner password grant (ADR-022: only with {@code nexlify.auth.password-login.enabled=true}). */

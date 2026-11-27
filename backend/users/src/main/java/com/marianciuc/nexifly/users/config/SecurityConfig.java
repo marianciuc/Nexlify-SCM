@@ -37,6 +37,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/auth/logout", "/api/v1/auth/invitations/**",
                                 "/api/v1/companies/validate-tax-id").permitAll()
                         .requestMatchers("/api/**").authenticated()
+                        // vault 31 §5: opaque-token introspection, SYSTEM_INTERNAL only (@PreAuthorize)
+                        .requestMatchers(HttpMethod.POST, "/internal/token/introspect").authenticated()
                         .anyRequest().denyAll())
                 .build();
     }

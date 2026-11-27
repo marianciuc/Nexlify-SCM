@@ -3,13 +3,18 @@ package com.marianciuc.nexifly.notification.service;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
 import com.marianciuc.nexifly.notification.domain.RecipientEn;
 import com.marianciuc.nexifly.notification.domain.RecipientRepository;
+import com.marianciuc.nexifly.notification.routing.NotificationIntent;
+import com.marianciuc.nexifly.notification.routing.NotificationTemplates;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
@@ -56,12 +61,39 @@ public class RecipientService {
     }
 
     /**
+     * Language of notification texts and e-mails ({@code pl}/{@code en}/{@code ru}), from the {@code Accept-Language}
+     * header of the STOMP CONNECT (the SPA sends its UI language). Unknown languages are ignored.
+     */
+    public void updateLocale(UUID userId, String acceptLanguage) {
+        if (userId == null || acceptLanguage == null || acceptLanguage.isBlank()) {
+            return;
+        }
+        String lang = acceptLanguage.split(",")[0].split(";")[0].trim().toLowerCase(Locale.ROOT).split("[-_]")[0];
+        if (!NotificationTemplates.LOCALES.contains(lang)) {
+            return; // not one of pl/en/ru
+        }
+        String locale = NotificationTemplates.normalize(lang);
+        jdbc.update("UPDATE recipients SET locale = ? WHERE user_id = ? AND locale <> ?", locale, userId, locale);
+    }
+
+    /**
      * Users of {@code companyId} having any of {@code roles}; when nobody in the company has these roles (projection
      * still incomplete), all active users of the company. Empty roles = everybody in the company.
+     * {@link NotificationIntent#ANY_COMPANY}: the users of every company having one of the roles (no fallback).
      */
     public List<RecipientEn> resolve(UUID companyId, Set<String> roles) {
         if (companyId == null) {
             return List.of();
+        }
+        if (NotificationIntent.ANY_COMPANY.equals(companyId)) {
+            if (roles == null || roles.isEmpty()) {
+                return List.of();
+            }
+            Map<UUID, RecipientEn> byUser = new LinkedHashMap<>();
+            roles.stream().sorted().forEach(role -> recipients.findByActiveTrueAndRolesContaining(role).stream()
+                    .filter(r -> r.roleSet().contains(role))
+                    .forEach(r -> byUser.putIfAbsent(r.getUserId(), r)));
+            return List.copyOf(byUser.values());
         }
         List<RecipientEn> all = recipients.findByCompanyIdAndActiveTrue(companyId);
         if (roles == null || roles.isEmpty()) {

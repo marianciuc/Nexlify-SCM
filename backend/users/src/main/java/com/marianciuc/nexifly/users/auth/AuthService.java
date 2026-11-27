@@ -37,6 +37,13 @@ import org.springframework.web.client.RestClientException;
  * of the Keycloak tokens, logout, session list. The Keycloak access JWT is verified with the service's
  * {@link JwtDecoder} and must carry the identity of the database (users is the source of truth); a stale token
  * triggers a Keycloak sync and one refresh, otherwise the login fails with 503.
+ *
+ * <p>Login, code exchange and refresh are deliberately <b>not</b> {@code @Transactional}: they wait on Keycloak
+ * (password grant = PBKDF2 hashing, hundreds of ms to seconds under load) and an enclosing transaction held a pooled
+ * DB connection for that whole time. A burst of logins then drained the 10-connection pool and every other users
+ * endpoint (e.g. {@code GET /companies/{id}/locations} on the checkout path) waited up to the 30 s pool timeout
+ * (PERF-API, NFR-001). The DB work is plain reads ({@code roles} is a column, nothing lazy) plus the bulk
+ * {@link LoginStamps#touch} in its own transaction, so each repository call runs in its own short transaction.
  */
 @Service
 public class AuthService {
@@ -76,7 +83,6 @@ public class AuthService {
     record Verified(KeycloakClient.KeycloakTokens tokens, Jwt jwt) {
     }
 
-    @Transactional
     public TokenResponse login(String email, String password, String device) {
         if (!passwordLoginEnabled) {
             throw new DomainException("AUTH_PASSWORD_LOGIN_DISABLED", HttpStatus.NOT_FOUND,
@@ -95,9 +101,8 @@ public class AuthService {
         return start(user, device, tokens);
     }
 
-    @Transactional
-    public TokenResponse exchangeCode(String code, String redirectUri, String codeVerifier, String device) {
-        KeycloakClient.SsoIdentity sso = keycloak.exchangeCode(code, redirectUri, codeVerifier);
+    public TokenResponse exchangeCode(String code, String redirectUri, String codeVerifier, String nonce, String device) {
+        KeycloakClient.SsoIdentity sso = keycloak.exchangeCode(code, redirectUri, codeVerifier, nonce);
         AppUser user = users.findByEmailIgnoreCase(sso.email().trim().toLowerCase(Locale.ROOT)).orElse(null);
         if (user == null) {
             keycloak.logout(sso.refreshToken());
@@ -107,7 +112,6 @@ public class AuthService {
         return start(user, device, sso.tokens());
     }
 
-    @Transactional(readOnly = true)
     public TokenResponse refresh(String refreshToken) {
         SessionStore.RefreshData rd = sessions.consumeRefresh(refreshToken)
                 .orElseThrow(AuthService::refreshInvalid);

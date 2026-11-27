@@ -10,6 +10,7 @@ import com.marianciuc.nexifly.notification.routing.NotificationIntent;
 import com.marianciuc.nexifly.notification.routing.NotificationRouter;
 import com.marianciuc.nexifly.notification.service.NotificationDispatcher;
 import com.marianciuc.nexifly.notification.service.RecipientService;
+import com.marianciuc.nexifly.notification.service.ShipmentPartiesService;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,8 +20,12 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Consumer group {@code notification}: domain events → in-app rows + e-mail queue + live push; user events →
- * recipient projection. Exactly-once effect per event via commons {@link IdempotentConsumer}.
+ * Consumer group {@code notification}: domain events → in-app rows + e-mail queue; user events → recipient projection.
+ * Topics added later (edition 2: {@code rfq-events}, {@code user-events} routing, {@code integration-events},
+ * {@code inventory-events}, {@code analytics-events}) are read in groups of their own that start at the end of the
+ * topic ({@code auto.offset.reset=latest}): subscribing an existing group with {@code earliest} would replay the
+ * history as fresh notifications. Exactly-once effect per event via commons {@link IdempotentConsumer}
+ * ({@code processed_events}, consumer {@value #CONSUMER}). The live push runs per pod in {@code LiveFanoutConsumer}.
  */
 @Component
 public class DomainEventsConsumer {
@@ -34,14 +39,17 @@ public class DomainEventsConsumer {
     private final NotificationDispatcher dispatcher;
     private final RecipientService recipients;
     private final IdempotentConsumer idempotent;
+    private final ShipmentPartiesService shipmentParties;
 
     public DomainEventsConsumer(EnvelopeParser parser, NotificationRouter router, NotificationDispatcher dispatcher,
-                                RecipientService recipients, IdempotentConsumer idempotent) {
+                                RecipientService recipients, IdempotentConsumer idempotent,
+                                ShipmentPartiesService shipmentParties) {
         this.parser = parser;
         this.router = router;
         this.dispatcher = dispatcher;
         this.recipients = recipients;
         this.idempotent = idempotent;
+        this.shipmentParties = shipmentParties;
     }
 
     @KafkaListener(topics = {"order-events", "billing-events", "logistics-events"}, groupId = "notification")
@@ -59,7 +67,38 @@ public class DomainEventsConsumer {
         handle(record);
     }
 
-    private void handle(ConsumerRecord<String, String> record) {
+    /**
+     * {@code user-events} routing (CompanyVerified/Blocked, KYB): separate from the recipient projection below, which
+     * stays in the {@code notification} group and must read the whole history.
+     */
+    @KafkaListener(id = "notification-users", topics = "user-events", groupId = "notification-users",
+            properties = {"auto.offset.reset=latest"})
+    public void onUserAlert(ConsumerRecord<String, String> record) {
+        handle(record);
+    }
+
+    /** ImportJobCompleted/Failed, OutboundDeliveryFailed (RegistryCheckCompleted is for users only). */
+    @KafkaListener(id = "notification-integration", topics = "integration-events", groupId = "notification-integration",
+            properties = {"auto.offset.reset=latest"})
+    public void onIntegrationEvent(ConsumerRecord<String, String> record) {
+        handle(record);
+    }
+
+    /** StockLevelLow, stock documents, rebalance proposals, catalog moderation. */
+    @KafkaListener(id = "notification-inventory", topics = "inventory-events", groupId = "notification-inventory",
+            properties = {"auto.offset.reset=latest"})
+    public void onInventoryEvent(ConsumerRecord<String, String> record) {
+        handle(record);
+    }
+
+    /** SellerReliabilityScored (badge LOW / EXCLUDED). */
+    @KafkaListener(id = "notification-analytics", topics = "analytics-events", groupId = "notification-analytics",
+            properties = {"auto.offset.reset=latest"})
+    public void onAnalyticsEvent(ConsumerRecord<String, String> record) {
+        handle(record);
+    }
+
+    void handle(ConsumerRecord<String, String> record) {
         DomainEvent event;
         try {
             event = parser.parse(record);
@@ -67,12 +106,20 @@ public class DomainEventsConsumer {
             log.warn("Skipping unreadable message on {}@{}: {}", record.topic(), record.offset(), e.getMessage());
             return;
         }
+        if ("logistics-events".equals(event.topic()) && "ShipmentPlanned".equals(event.eventType())) {
+            shipmentParties.record(event); // idempotent upsert, before routing (TransportDocumentIssued needs it)
+        }
+        boolean companyStatus = "user-events".equals(event.topic())
+                && ("CompanyVerified".equals(event.eventType()) || "CompanyBlocked".equals(event.eventType()));
         List<NotificationIntent> intents = router.route(event);
         if (intents.isEmpty()) {
             log.debug("No notification for {} {}", event.topic(), event.eventType());
             return;
         }
         boolean ran = idempotent.runOnce(event.eventId(), CONSUMER, () -> {
+            if (companyStatus) {
+                dispatcher.cancelReverificationReminders(event.firstUuid("companyId"));
+            }
             var deliveries = dispatcher.dispatch(event.eventId(), intents);
             log.info("{} {} → {} recipient(s)", event.eventType(), event.eventId(), deliveries.size());
         });

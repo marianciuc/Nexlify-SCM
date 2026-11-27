@@ -32,6 +32,10 @@ class KeycloakClientTest {
     }
 
     private final List<Call> calls = new CopyOnWriteArrayList<>();
+    /** Payload of the ID token the stub returns (Keycloak copies the authorization request's nonce into it). */
+    private volatile String idTokenClaims = "{\"email\":\"purchaser@baltyk.pl\"}";
+    /** {@code false} = the token response carries no {@code id_token}. */
+    private volatile boolean withIdToken = true;
     private HttpServer server;
     private KeycloakClient client;
 
@@ -50,8 +54,9 @@ class KeycloakClientTest {
                 return;
             }
             String idToken = "x." + Base64.getUrlEncoder().withoutPadding()
-                    .encodeToString("{\"email\":\"purchaser@baltyk.pl\"}".getBytes(StandardCharsets.UTF_8)) + ".y";
-            respond(ex, 200, "{\"id_token\":\"" + idToken + "\",\"access_token\":\"at\",\"refresh_token\":\"rt2\",\"expires_in\":300}");
+                    .encodeToString(idTokenClaims.getBytes(StandardCharsets.UTF_8)) + ".y";
+            String idPart = withIdToken ? "\"id_token\":\"" + idToken + "\"," : "";
+            respond(ex, 200, "{" + idPart + "\"access_token\":\"at\",\"refresh_token\":\"rt2\",\"expires_in\":300}");
         });
         server.createContext("/realms/nexlify/protocol/openid-connect/logout", ex -> {
             record(ex);
@@ -71,7 +76,7 @@ class KeycloakClientTest {
 
     @Test
     void forwardsPkceVerifierOnCodeExchange() {
-        KeycloakClient.SsoIdentity id = client.exchangeCode("c1", "http://localhost:3000/auth/callback", "v".repeat(43));
+        KeycloakClient.SsoIdentity id = client.exchangeCode("c1", "http://localhost:3000/auth/callback", "v".repeat(43), null);
 
         assertThat(id.email()).isEqualTo("purchaser@baltyk.pl");
         assertThat(id.refreshToken()).isEqualTo("rt2");
@@ -84,9 +89,49 @@ class KeycloakClientTest {
 
     @Test
     void omitsVerifierWhenAbsent() {
-        client.exchangeCode("c1", "http://localhost:3000/auth/callback", null);
+        client.exchangeCode("c1", "http://localhost:3000/auth/callback", null, null);
 
         assertThat(calls).singleElement().satisfies(c -> assertThat(c.form()).doesNotContainKey("code_verifier"));
+    }
+
+    @Test
+    void acceptsMatchingNonceFromIdToken() {
+        idTokenClaims = "{\"email\":\"purchaser@baltyk.pl\",\"nonce\":\"" + "n".repeat(43) + "\"}";
+
+        KeycloakClient.SsoIdentity id = client.exchangeCode("c1", "http://localhost:3000/auth/callback", null, "n".repeat(43));
+
+        assertThat(id.email()).isEqualTo("purchaser@baltyk.pl");
+        assertThat(calls).singleElement().satisfies(c -> assertThat(c.path()).endsWith("/token"));
+    }
+
+    @Test
+    void nonceMismatchIs401AndEndsTheKeycloakSession() {
+        idTokenClaims = "{\"email\":\"purchaser@baltyk.pl\",\"nonce\":\"attacker-nonce-attacker-nonce\"}";
+
+        assertThatThrownBy(() -> client.exchangeCode("c1", "http://localhost:3000/auth/callback", null, "n".repeat(43)))
+                .isInstanceOf(DomainException.class)
+                .hasFieldOrPropertyWithValue("code", "AUTH_NONCE_MISMATCH")
+                .satisfies(e -> assertThat(((DomainException) e).getHttpStatus().value()).isEqualTo(401));
+        assertThat(calls).hasSize(2);
+        assertThat(calls.getLast().path()).endsWith("/logout");
+        assertThat(calls.getLast().form()).containsEntry("refresh_token", "rt2");
+    }
+
+    @Test
+    void nonceWithoutClaimOrWithoutIdTokenIsRejected() {
+        assertThatThrownBy(() -> client.exchangeCode("c1", "http://localhost:3000/auth/callback", null, "n".repeat(43)))
+                .isInstanceOf(DomainException.class).hasFieldOrPropertyWithValue("code", "AUTH_NONCE_MISMATCH");
+
+        withIdToken = false;
+        assertThatThrownBy(() -> client.exchangeCode("c1", "http://localhost:3000/auth/callback", null, "n".repeat(43)))
+                .isInstanceOf(DomainException.class).hasFieldOrPropertyWithValue("code", "AUTH_NONCE_MISMATCH");
+    }
+
+    @Test
+    void nonceComparisonIsExact() {
+        assertThat(KeycloakClient.nonceMatches("abc", "abc")).isTrue();
+        assertThat(KeycloakClient.nonceMatches("abc", "abcd")).isFalse();
+        assertThat(KeycloakClient.nonceMatches("abc", null)).isFalse();
     }
 
     @Test

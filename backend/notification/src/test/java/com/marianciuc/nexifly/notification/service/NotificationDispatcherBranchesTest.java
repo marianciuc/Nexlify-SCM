@@ -134,7 +134,8 @@ class NotificationDispatcherBranchesTest {
     private NotificationDispatcher dispatcher(boolean emailEnabled) {
         NotificationProperties props = new NotificationProperties("http://portal", null, emailEnabled, null, null);
         return new NotificationDispatcher(recipients, preferences, notifications, emails, new EmailComposer(props),
-                clock, props);
+                clock, props, new com.marianciuc.nexifly.notification.routing.NotificationTemplates(),
+                new ScheduledEmails(org.mockito.Mockito.mock(org.springframework.jdbc.core.JdbcTemplate.class)));
     }
 
     private static NotificationIntent intent(String category, boolean email, String title, String message) {

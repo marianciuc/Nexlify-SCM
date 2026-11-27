@@ -52,7 +52,8 @@ class NotificationDispatcherTest {
     void setUp() {
         RecipientService recipients = new RecipientService(mock(JdbcTemplate.class), recipientRepo, clock);
         dispatcher = new NotificationDispatcher(recipients, preferences, notifications, emails,
-                new EmailComposer(props), clock, props);
+                new EmailComposer(props), clock, props, new com.marianciuc.nexifly.notification.routing.NotificationTemplates(),
+                new ScheduledEmails(mock(JdbcTemplate.class)));
         when(recipientRepo.findByCompanyIdAndActiveTrue(COMPANY)).thenReturn(List.of(purchaser, finance));
         when(preferences.get(any())).thenReturn(NotificationPreferences.defaults());
         when(notifications.save(any())).thenAnswer(inv -> inv.getArgument(0));

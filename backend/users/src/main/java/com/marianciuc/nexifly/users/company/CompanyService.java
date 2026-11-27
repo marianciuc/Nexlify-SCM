@@ -137,6 +137,18 @@ public class CompanyService {
         return new RegisterCompanyResult(c.getId(), req.email().trim());
     }
 
+    /** Company found by NIP for service-to-service callers (integration PRICE agreements: kontrahent → buyer). */
+    public record CompanyByNip(UUID companyId, String name, String nip, String status, boolean blocked) {
+    }
+
+    @Transactional(readOnly = true)
+    public CompanyByNip byNip(String rawNip) {
+        String nip = requireValidNip(rawNip, "nip");
+        Company c = companies.findByNip(nip)
+                .orElseThrow(() -> new NotFoundException("COMPANY_NOT_FOUND", "Company not found"));
+        return new CompanyByNip(c.getId(), c.getName(), c.getNip(), c.accountStatus(), c.isBlocked());
+    }
+
     // ------------------------------------------------------------------------------------ own company
 
     @Transactional(readOnly = true)

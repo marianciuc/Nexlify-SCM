@@ -31,10 +31,6 @@ spring:
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
     listener:
       missing-topics-fatal: false
-  data:
-    redis:
-      host: ${REDIS_HOST:localhost}
-      port: ${REDIS_PORT:6379}
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}
@@ -53,6 +49,12 @@ nexlify:
     email-enabled: ${NOTIFICATION_EMAIL_ENABLED:true}
     allowed-origin-patterns: ${WS_ALLOWED_ORIGINS:http://localhost:*,http://127.0.0.1:*}
     platform-company-id: 00000000-0000-0000-0000-000000000001
+    # vault 31 §5: STOMP CONNECT opaque tokens are introspected by users (POST /internal/token/introspect,
+    # SYSTEM_INTERNAL); active answers are cached locally for at most cache-ttl (and never past the JWT exp).
+    introspection:
+      users-url: ${USERS_SERVICE_URL:http://localhost:8081}
+      cache-ttl: PT15S
+      cache-size: 10000
     # ADR-017 fan-out: every pod reads the domain topics in a group of its own and pushes to its own STOMP sessions.
     # k8s: POD_NAME from the downward API; locally the port keeps two instances apart.
     fanout:

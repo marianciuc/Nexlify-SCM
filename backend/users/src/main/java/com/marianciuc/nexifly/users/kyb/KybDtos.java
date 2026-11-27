@@ -37,7 +37,9 @@ public final class KybDtos {
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record KybDocument(String id, String type, String status, String fileName, String note) {
+    /** {@code mime} / {@code sizeBytes} only when the file is stored (downloadable via the case, vault 37 §7). */
+    public record KybDocument(String id, String type, String status, String fileName, String note, String mime,
+                              Long sizeBytes) {
     }
 
     public record KybRiskFactor(String code, String label, int points) {
@@ -82,8 +84,9 @@ public final class KybDtos {
                                         boolean mono, Instant checkedAt) {
     }
 
+    /** {@code mime} and {@code sha256} are set when the file is stored (downloadable). */
     public record CompanyDocumentDto(String type, String status, String fileName, Long sizeBytes, Instant addedAt,
-                                     String note) {
+                                     String note, String mime, String sha256) {
     }
 
     public record CompanyInfoRequest(String message, Instant dueAt) {

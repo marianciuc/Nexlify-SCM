@@ -86,10 +86,21 @@ public class TestKeycloak {
         }
 
         @Override
-        public SsoIdentity exchangeCode(String code, String redirectUri, String codeVerifier) {
+        public SsoIdentity exchangeCode(String code, String redirectUri, String codeVerifier, String nonce) {
+            // Code "sso-<email>" or "sso-<email>;nonce=<n>": the ID token Keycloak would issue carries that nonce.
             String email = code.startsWith("sso-") ? code.substring(4) : null;
             if (email == null) {
                 throw new DomainException("AUTH_CODE_INVALID", HttpStatus.UNAUTHORIZED, "Authorization code was rejected");
+            }
+            String idTokenNonce = null;
+            int sep = email.indexOf(";nonce=");
+            if (sep >= 0) {
+                idTokenNonce = email.substring(sep + ";nonce=".length());
+                email = email.substring(0, sep);
+            }
+            if (nonce != null && !nonce.isBlank() && !KeycloakClient.nonceMatches(nonce, idTokenNonce)) {
+                throw new DomainException("AUTH_NONCE_MISMATCH", HttpStatus.UNAUTHORIZED,
+                        "ID token nonce does not match the login request");
             }
             KeycloakTokens t = issue(email, UUID.randomUUID().toString());
             return new SsoIdentity(email, t.accessToken(), t.refreshToken(), t.expiresIn());

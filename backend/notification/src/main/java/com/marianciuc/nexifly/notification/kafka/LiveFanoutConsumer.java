@@ -88,7 +88,8 @@ public class LiveFanoutConsumer {
     }
 
     @KafkaListener(id = "notification-live-fanout",
-            topics = {"order-events", "billing-events", "logistics-events", "rfq-events"},
+            topics = {"order-events", "billing-events", "logistics-events", "rfq-events", "user-events",
+                    "integration-events", "inventory-events", "analytics-events"},
             groupId = "${nexlify.notification.fanout.group-id}",
             properties = {"auto.offset.reset=latest"})
     public void onDomainEvent(ConsumerRecord<String, String> record) {

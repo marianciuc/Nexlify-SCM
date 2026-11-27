@@ -63,6 +63,10 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
         accessor.setUser(principal);
         try {
             recipients.touch(principal.userId(), principal.companyId(), principal.roles(), principal.email());
+            String language = accessor.getFirstNativeHeader("Accept-Language");
+            if (language != null) {
+                recipients.updateLocale(principal.userId(), language); // UI language of the SPA (pl/en/ru)
+            }
         } catch (RuntimeException e) {
             log.warn("Could not register recipient {}: {}", principal.userId(), e.getMessage());
         }

@@ -85,6 +85,7 @@ public class CompanyMeController {
         return kyb.companyVerification(tenant());
     }
 
+    /** Former JSON metadata-only upload: answers 415 DOCUMENT_MULTIPART_REQUIRED (the file goes as multipart). */
     @PostMapping("/verification/documents")
     @PreAuthorize(ADMIN)
     public CompanyVerification uploadDocument(@Valid @RequestBody UploadDocumentRequest body) {

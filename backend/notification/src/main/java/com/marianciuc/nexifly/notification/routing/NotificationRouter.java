@@ -11,12 +11,15 @@ import java.util.Set;
 import java.util.UUID;
 
 import com.marianciuc.nexifly.notification.config.NotificationProperties;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * Matrix event → recipients (vault note 12 §2), restricted to the topics this service consumes: {@code order-events},
- * {@code billing-events}, {@code logistics-events}, {@code rfq-events} (closed / cancelled tenders). Texts are Polish, contain no amounts or bank details (note 12 §8)
- * and the link points to the screen of the recipient's side.
+ * Matrix event → recipients (vault note 12 §2) for the topics this service consumes: {@code order-events},
+ * {@code billing-events}, {@code logistics-events}, {@code rfq-events}, {@code user-events},
+ * {@code integration-events}, {@code inventory-events}, {@code analytics-events}. Edition-1 texts are Polish;
+ * edition-2 routes ({@link EditionTwoRoutes}) use the pl/en/ru {@link NotificationTemplates}. Texts contain no amounts
+ * or bank details (note 12 §8) and the link points to the screen of the recipient's side.
  */
 @Component
 public class NotificationRouter {
@@ -48,9 +51,18 @@ public class NotificationRouter {
             .withZone(ZoneId.of("Europe/Warsaw"));
 
     private final UUID platformCompanyId;
+    private final EditionTwoRoutes rev2;
 
-    public NotificationRouter(NotificationProperties properties) {
+    @Autowired
+    public NotificationRouter(NotificationProperties properties, NotificationTemplates templates,
+                              ShipmentPartyLookup shipments) {
         this.platformCompanyId = properties.platformCompanyId();
+        this.rev2 = new EditionTwoRoutes(platformCompanyId, templates, shipments);
+    }
+
+    /** Without the shipment projection (tests, tools). */
+    public NotificationRouter(NotificationProperties properties) {
+        this(properties, new NotificationTemplates(), ShipmentPartyLookup.NONE);
     }
 
     public List<NotificationIntent> route(DomainEvent e) {
@@ -63,6 +75,8 @@ public class NotificationRouter {
             case "OrderStatusChanged" -> orderStatusChanged(e);
             case "OrderCancelled" -> orderCancelled(e);
             case "OrderDisputed" -> orderDisputed(e);
+            case "OrderRiskReviewRequested" -> rev2.orderRiskReviewRequested(e);
+            case "OrderRiskReviewDecided" -> rev2.orderRiskReviewDecided(e);
             // ------------------------------------------------------------------ billing-events
             case "InvoiceIssued" -> invoiceIssued(e);
             case "PaymentReceived" -> paymentReceived(e);
@@ -77,9 +91,33 @@ public class NotificationRouter {
             case "DockSlotsAssigned", "DockSlotChanged" -> dockSlots(e);
             case "SealMismatchDetected" -> sealMismatch(e);
             case "DeliveryRiskChanged" -> deliveryRisk(e);
+            case "TransportDocumentIssued" -> rev2.transportDocumentIssued(e);
             // ------------------------------------------------------------------ rfq-events
             case "RfqClosed" -> rfqClosed(e);
             case "RfqCancelled" -> rfqCancelled(e);
+            case "RfqPublished" -> rev2.rfqPublished(e);
+            case "BidSubmitted" -> rev2.bidSubmitted(e);
+            case "RfqAwarded" -> rev2.rfqAwarded(e);
+            case "CounterOfferSent" -> rev2.counterOfferSent(e);
+            case "CounterOfferAnswered" -> rev2.counterOfferAnswered(e);
+            // ------------------------------------------------------------------ user-events
+            case "CompanyVerified" -> rev2.companyVerified(e);
+            case "CompanyBlocked" -> rev2.companyBlocked(e);
+            case "CompanyVerificationChecked" -> rev2.companyVerificationChecked(e);
+            case "CompanyReverificationRequired" -> rev2.companyReverificationRequired(e);
+            // ------------------------------------------------------------------ integration-events
+            case "ImportJobCompleted" -> rev2.importJobCompleted(e);
+            case "ImportJobFailed" -> rev2.importJobFailed(e);
+            case "OutboundDeliveryFailed" -> rev2.outboundDeliveryFailed(e);
+            // ------------------------------------------------------------------ inventory-events
+            case "StockLevelLow" -> rev2.stockLevelLow(e);
+            case "GoodsReceiptPosted" -> rev2.goodsReceiptPosted(e);
+            case "CostAdjusted" -> rev2.costAdjusted(e);
+            case "RebalanceProposed" -> rev2.rebalanceProposed(e);
+            case "ProductProposalDecided" -> rev2.productProposalDecided(e);
+            case "MasterProductMerged" -> rev2.masterProductMerged(e);
+            // ------------------------------------------------------------------ analytics-events
+            case "SellerReliabilityScored" -> rev2.sellerReliabilityScored(e);
             default -> List.of();
         };
     }

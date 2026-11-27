@@ -40,4 +40,18 @@ class PasswordLoginDisabledTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.user.email").value("purchaser@baltyk.pl"));
     }
+
+    @Test
+    void ssoCodeExchangeVerifiesTheIdTokenNonce() throws Exception {
+        String nonce = "n".repeat(43);
+        mvc.perform(post("/api/v1/auth/exchange-code").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"sso-purchaser@baltyk.pl;nonce=" + nonce
+                                + "\",\"redirectUri\":\"http://localhost:3000/auth/callback\",\"nonce\":\"" + nonce + "\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/v1/auth/exchange-code").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"sso-purchaser@baltyk.pl;nonce=other-nonce-other-nonce\""
+                                + ",\"redirectUri\":\"http://localhost:3000/auth/callback\",\"nonce\":\"" + nonce + "\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTH_NONCE_MISMATCH"));
+    }
 }

@@ -46,9 +46,14 @@ public class AuthController {
     public record LoginRequest(@NotBlank String email, @NotBlank String password) {
     }
 
-    /** {@code codeVerifier} is the PKCE (RFC 7636) verifier; required when the authorization request carried a challenge. */
+    /**
+     * {@code codeVerifier} is the PKCE (RFC 7636) verifier; required when the authorization request carried a challenge.
+     * {@code nonce} is the OIDC nonce of the authorization request; when present, users compares it with the ID token's
+     * {@code nonce} claim (mismatch → 401 {@code AUTH_NONCE_MISMATCH}).
+     */
     public record ExchangeCodeRequest(@NotBlank String code, @NotBlank String redirectUri,
-                                      @Size(min = 43, max = 128) String codeVerifier) {
+                                      @Size(min = 43, max = 128) String codeVerifier,
+                                      @Size(min = 22, max = 128) String nonce) {
     }
 
     public record RefreshRequest(@JsonProperty("refresh_token") @JsonAlias("refreshToken") @NotBlank String refreshToken) {
@@ -66,7 +71,7 @@ public class AuthController {
     @PostMapping("/exchange-code")
     public TokenResponse exchangeCode(@Valid @RequestBody ExchangeCodeRequest body,
                                       @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String ua) {
-        return auth.exchangeCode(body.code(), body.redirectUri(), body.codeVerifier(), ua);
+        return auth.exchangeCode(body.code(), body.redirectUri(), body.codeVerifier(), body.nonce(), ua);
     }
 
     @PostMapping("/refresh")

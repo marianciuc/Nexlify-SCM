@@ -124,11 +124,12 @@ public class KybService {
             CompanyDocument d = docs.get(type);
             if (d != null) {
                 docDtos.add(new CompanyDocumentDto(type, d.getStatus(), d.getFileName(), d.getSizeBytes(), d.getAddedAt(),
-                        d.getNote()));
+                        d.getNote(), d.getMime(), d.getSha256()));
             } else {
                 boolean required = ("POWER_OF_ATTORNEY".equals(type) && flags.contains("NOT_REPRESENTATIVE"))
                         || ("BANK_CONFIRMATION".equals(type) && flags.contains("IBAN_NOT_WHITELISTED"));
-                docDtos.add(new CompanyDocumentDto(type, required ? "MISSING" : "OPTIONAL", null, null, null, null));
+                docDtos.add(new CompanyDocumentDto(type, required ? "MISSING" : "OPTIONAL", null, null, null, null, null,
+                        null));
             }
         }
         CompanyInfoRequest info = latest.filter(v -> v.getStatus() == VerificationCase.Status.NEEDS_INFO)
@@ -144,35 +145,14 @@ public class KybService {
                 docDtos);
     }
 
-    @Transactional
+    /**
+     * Legacy JSON (metadata-only) upload. Documents are stored with their bytes since V12 (vault 37 §3.1), so the
+     * JSON body is refused with 415; the file goes as {@code multipart/form-data} to the same path
+     * ({@link KybDocumentsController}, {@link KybDocumentService#upload}).
+     */
     public CompanyVerification uploadDocument(UUID companyId, UploadDocumentRequest req) {
-        if (!COMPANY_DOC_TYPES.contains(req.type())) {
-            throw new DomainException("DOCUMENT_TYPE_NOT_ALLOWED", HttpStatus.UNSUPPORTED_MEDIA_TYPE,
-                    "Document type " + req.type() + " is not accepted");
-        }
-        String lower = req.fileName().toLowerCase();
-        if (!(lower.endsWith(".pdf") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png"))) {
-            throw new DomainException("DOCUMENT_TYPE_NOT_ALLOWED", HttpStatus.UNSUPPORTED_MEDIA_TYPE,
-                    "Only PDF, JPG and PNG files are accepted");
-        }
-        company(companyId);
-        CompanyDocument d = documents.findByCompanyIdAndType(companyId, req.type()).orElseGet(() -> {
-            CompanyDocument n = new CompanyDocument();
-            n.setId(UUID.randomUUID());
-            n.setCompanyId(companyId);
-            n.setType(req.type());
-            return n;
-        });
-        d.setStatus("UPLOADED");
-        d.setFileName(req.fileName());
-        d.setSizeBytes(req.sizeBytes());
-        d.setNote(null);
-        d.setAddedAt(clock.instant());
-        cases.findFirstByCompanyIdOrderBySubmittedAtDesc(companyId).filter(VerificationCase::isOpen)
-                .ifPresent(v -> d.setCaseId(v.getId()));
-        documents.save(d);
-        audit.record("kyb.document.upload", req.type() + " " + req.fileName());
-        return companyVerification(companyId);
+        throw new DomainException("DOCUMENT_MULTIPART_REQUIRED", HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                "Upload the document as multipart/form-data with parts 'type' and 'file'");
     }
 
     @Transactional
@@ -505,17 +485,19 @@ public class KybService {
         Map<String, CompanyDocument> docs = docsByType(v.getCompanyId());
         Set<String> flags = flagCodes(v);
         List<KybDocument> docViews = new ArrayList<>();
-        docViews.add(new KybDocument("auto-krs", "KRS_EXTRACT", "done", null, "Pobrano automatycznie z KRS"));
-        docViews.add(new KybDocument("auto-regon", "NIP_REGON", "done", null, "Pobrano automatycznie z GUS REGON"));
+        docViews.add(new KybDocument("auto-krs", "KRS_EXTRACT", "done", null, "Pobrano automatycznie z KRS", null, null));
+        docViews.add(new KybDocument("auto-regon", "NIP_REGON", "done", null, "Pobrano automatycznie z GUS REGON", null,
+                null));
         for (String type : List.of("POWER_OF_ATTORNEY", "BANK_CONFIRMATION")) {
             CompanyDocument d = docs.get(type);
             boolean needed = ("POWER_OF_ATTORNEY".equals(type) && flags.contains("NOT_REPRESENTATIVE"))
                     || ("BANK_CONFIRMATION".equals(type) && flags.contains("IBAN_NOT_WHITELISTED"));
             if (d != null) {
                 docViews.add(new KybDocument(d.getId().toString(), type,
-                        "REJECTED".equals(d.getStatus()) ? "rejected" : "done", d.getFileName(), d.getNote()));
+                        "REJECTED".equals(d.getStatus()) ? "rejected" : "done", d.getFileName(), d.getNote(), d.getMime(),
+                        d.getSizeBytes()));
             } else if (needed) {
-                docViews.add(new KybDocument("missing-" + type.toLowerCase(), type, "missing", null, null));
+                docViews.add(new KybDocument("missing-" + type.toLowerCase(), type, "missing", null, null, null, null));
             }
         }
         List<KybRiskFactor> factors = json.readValue(v.getRiskFactorsJson(), new TypeReference<List<KybRiskFactor>>() {

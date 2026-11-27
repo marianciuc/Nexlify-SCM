@@ -4,6 +4,11 @@ server:
 spring:
   application:
     name: users
+  servlet:
+    multipart:
+      # vault 37 §3.1: KYB documents ≤ 10 MB (413 DOCUMENT_TOO_LARGE above), one file per request
+      max-file-size: 10MB
+      max-request-size: 11MB
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify?currentSchema=users}
     username: ${SPRING_DATASOURCE_USERNAME:svc_users}

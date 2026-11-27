@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.UUID;
 
 import com.marianciuc.nexifly.users.company.dto.CompanyDtos.CompanyAddress;
+import com.marianciuc.nexifly.users.company.dto.CompanyDtos.SaveAddress;
+import jakarta.validation.Valid;
 
 import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.users.domain.Company;
@@ -14,6 +16,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -54,6 +58,17 @@ public class InternalCompanyController {
     public List<CompanyAddress> locations(@PathVariable UUID companyId) {
         companies.findById(companyId).orElseThrow(() -> new NotFoundException("COMPANY_NOT_FOUND", "Company not found"));
         return locations.list(companyId);
+    }
+
+    /**
+     * Upsert of a delivery location of a company by id (integration LOCATION import, system identity only). Body as
+     * {@code PUT /companies/me/locations/{id}}; {@code id} set → update that location of the company (404 when it
+     * belongs to another company), else create. Unknown fields (externalCode, source) are ignored.
+     */
+    @PostMapping("/api/v1/companies/{companyId}/locations")
+    @PreAuthorize("hasRole('SYSTEM_INTERNAL')")
+    public CompanyAddress upsertLocation(@PathVariable UUID companyId, @Valid @RequestBody SaveAddress body) {
+        return locations.upsert(companyId, body);
     }
 
     @GetMapping("/api/v1/companies/{companyId}/billing-profile")

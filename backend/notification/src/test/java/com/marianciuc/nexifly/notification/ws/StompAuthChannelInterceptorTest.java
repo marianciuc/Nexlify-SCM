@@ -10,17 +10,17 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 import com.marianciuc.nexifly.commons.test.TestJwts;
 import com.marianciuc.nexifly.notification.service.RecipientService;
 import org.junit.jupiter.api.Test;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.MessageDeliveryException;
@@ -28,11 +28,10 @@ import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.security.access.AccessDeniedException;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
- * IT-WS-01 at unit level: CONNECT needs an opaque token whose session JWT verifies (ADR-005: identity from the JWT
- * claims, never from the session fields); only /user/** may be subscribed (F-08).
+ * IT-WS-01 at unit level: CONNECT needs an opaque token that users' introspection reports active (vault 31 §5; users
+ * verifies the session JWT and answers with its claims, ADR-005); only /user/** may be subscribed (F-08).
  */
 class StompAuthChannelInterceptorTest {
 
@@ -40,27 +39,17 @@ class StompAuthChannelInterceptorTest {
     static final UUID USER = UUID.fromString("11111111-1111-1111-1111-111111111111");
     static final UUID COMPANY = UUID.fromString("00000000-0000-0000-0000-000000000010");
 
-    @SuppressWarnings("unchecked")
-    final ValueOperations<String, String> ops = mock(ValueOperations.class);
-    final StringRedisTemplate redis = mock(StringRedisTemplate.class);
+    final TokenIntrospectionClient introspection = mock(TokenIntrospectionClient.class);
     final RecipientService recipients = mock(RecipientService.class);
-    final OpaqueTokenResolver resolver = new OpaqueTokenResolver(redis, JsonMapper.builder().build(), TestJwts.decoder());
+    final OpaqueTokenResolver resolver = new OpaqueTokenResolver(introspection);
     final StompAuthChannelInterceptor interceptor = new StompAuthChannelInterceptor(resolver, recipients);
     final MessageChannel channel = mock(MessageChannel.class);
 
     StompAuthChannelInterceptorTest() {
-        when(redis.opsForValue()).thenReturn(ops);
-        when(ops.get(anyString())).thenReturn(null);
-        session(TOKEN, TestJwts.builder().userId(USER).companyId(COMPANY).roles("PURCHASER", "offline_access")
-                .capabilities("BUY").email("kupiec@baltyk.pl").build());
-    }
-
-    /** Session as users writes it; the identity fields deliberately differ from the JWT claims. */
-    private void session(String token, String jwt) {
-        String jwtField = jwt == null ? "" : ",\"keycloakJwt\":\"%s\"".formatted(jwt);
-        when(ops.get("opaque:access:" + token)).thenReturn("""
-                {"userId":"%s","email":"session@evil.test","companyId":"%s","roles":["PLATFORM_ADMIN"]%s}
-                """.formatted(UUID.randomUUID(), UUID.randomUUID(), jwtField));
+        when(introspection.introspect(anyString())).thenReturn(Optional.empty());
+        when(introspection.introspect(TOKEN)).thenReturn(Optional.of(new TokenIntrospectionClient.Introspection(true,
+                USER, COMPANY, List.of("PURCHASER"), Instant.now().plusSeconds(300).getEpochSecond(),
+                "kupiec@baltyk.pl")));
     }
 
     private Message<byte[]> frame(StompCommand command, Map<String, String> nativeHeaders, String destination,
@@ -106,22 +95,24 @@ class StompAuthChannelInterceptorTest {
     }
 
     @Test
-    void connectWithExpiredForgedOrWrongIssuerSessionJwtIsRejected() {
-        session("opq_acc_expired", TestJwts.builder().userId(USER).companyId(COMPANY).roles("PURCHASER")
-                .expired().build());
-        session("opq_acc_forged", TestJwts.builder().userId(USER).companyId(COMPANY).roles("PURCHASER")
-                .signedWithForeignKey().build());
-        session("opq_acc_issuer", TestJwts.builder().userId(USER).issuer("http://evil.test/realms/nexlify").build());
-        session("opq_acc_nouser", TestJwts.builder().without("user_id").build());
-        session("opq_acc_nojwt", null);
-        session("opq_acc_garbage", "not.a.jwt");
-        for (String token : List.of("opq_acc_expired", "opq_acc_forged", "opq_acc_issuer", "opq_acc_nouser",
-                "opq_acc_nojwt", "opq_acc_garbage")) {
+    void connectWithAnInactiveTokenOrUsersUnreachableIsRejected() {
+        // the client answers empty for inactive sessions (unknown, revoked, expired/forged JWT) and for failures
+        for (String token : List.of("opq_acc_expired", "opq_acc_revoked", "opq_acc_unreachable")) {
             assertThatThrownBy(() -> interceptor.preSend(
                     frame(StompCommand.CONNECT, Map.of("Authorization", "Bearer " + token), null, null), channel))
                     .as(token).isInstanceOf(MessageDeliveryException.class);
         }
         verify(recipients, never()).touch(any(), any(), any(), any());
+    }
+
+    @Test
+    void lowerCaseHeaderAndNullRolesAreAccepted() {
+        when(introspection.introspect("opq_acc_lower")).thenReturn(Optional.of(
+                new TokenIntrospectionClient.Introspection(true, USER, COMPANY, null, null, null)));
+        Message<?> out = interceptor.preSend(
+                frame(StompCommand.CONNECT, Map.of("authorization", "opq_acc_lower"), null, null), channel);
+        assertThat(StompHeaderAccessor.wrap(out).getUser()).isInstanceOfSatisfying(StompPrincipal.class,
+                p -> assertThat(p.roles()).isEmpty());
     }
 
     @Test

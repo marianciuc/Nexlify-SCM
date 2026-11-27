@@ -93,6 +93,36 @@ class RecipientServiceTest {
         assertThat(service.resolve(COMPANY, Set.of("SALES_MANAGER"))).containsExactly(buyer, finance);
     }
 
+    @Test
+    void localeFromTheStompConnectHeaderIsStoredWhenSupported() {
+        UUID user = UUID.randomUUID();
+        service.updateLocale(user, "en-GB,en;q=0.9,pl;q=0.8");
+        verify(jdbc).update("UPDATE recipients SET locale = ? WHERE user_id = ? AND locale <> ?", "en", user, "en");
+    }
+
+    @Test
+    void unsupportedOrMissingLocaleIsIgnored() {
+        service.updateLocale(UUID.randomUUID(), "de-DE");
+        service.updateLocale(UUID.randomUUID(), " ");
+        service.updateLocale(UUID.randomUUID(), null);
+        service.updateLocale(null, "ru");
+        verifyNoInteractions(jdbc);
+    }
+
+    @Test
+    void anyCompanyCollectsExactRoleHoldersOnceWithoutFallback() {
+        RecipientEn seller = recipient("SALES_MANAGER,COMPANY_ADMIN");
+        RecipientEn other = recipient("SALES_MANAGER");
+        RecipientEn lookalike = recipient("SALES_MANAGER_X");
+        when(repository.findByActiveTrueAndRolesContaining("SALES_MANAGER")).thenReturn(List.of(seller, other, lookalike));
+        when(repository.findByActiveTrueAndRolesContaining("COMPANY_ADMIN")).thenReturn(List.of(seller));
+
+        assertThat(service.resolve(com.marianciuc.nexifly.notification.routing.NotificationIntent.ANY_COMPANY,
+                Set.of("SALES_MANAGER", "COMPANY_ADMIN"))).containsExactlyInAnyOrder(seller, other);
+        assertThat(service.resolve(com.marianciuc.nexifly.notification.routing.NotificationIntent.ANY_COMPANY,
+                Set.of())).isEmpty();
+    }
+
     private Object[] upsertArgs() {
         ArgumentCaptor<Object[]> args = ArgumentCaptor.forClass(Object[].class);
         verify(jdbc).update(anyString(), args.capture());
