@@ -83,7 +83,7 @@ public class PlanningViews {
                 t.getDriverName(), round1(t.getPlannedKm()), t.getPlannedDurationMin(), money(t.getPlannedCost()),
                 round1(t.getPeakWeightKg()), type.getPayloadKg(), round1(t.getPeakLdm()), type.getLdm(),
                 ordered.stream().map(s -> planStop(s, byId)).toList(), slots(ordered, type.getPallets()),
-                costShares(ordered, byId));
+                costShares(ordered, byId), t.getCrewMode().name(), t.getRestMinutes());
     }
 
     public PlanningDtos.PlanStop planStop(TripStopEn s, Map<String, ShipmentEn> byId) {
@@ -169,7 +169,7 @@ public class PlanningViews {
                 t.getVehicleDescription(), t.getDriverName(), t.getDepotCode(), t.getStatus().name(),
                 t.getRunId() == null ? null : String.valueOf(t.getRunId()), round1(t.getPlannedKm()),
                 t.getActualKm() == null ? null : round1(t.getActualKm()), t.getPlannedDurationMin(),
-                t.getActualDurationMin(), view, position);
+                t.getActualDurationMin(), view, position, t.getCrewMode().name(), t.getRestMinutes());
     }
 
     private PlanningDtos.TripProofOfDelivery pod(TripStopEn s, String seal, boolean sealOk) {

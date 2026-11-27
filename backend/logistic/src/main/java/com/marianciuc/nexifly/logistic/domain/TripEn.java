@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import com.marianciuc.nexifly.logistic.common.LogisticsErrors;
+import com.marianciuc.nexifly.logistic.domain.Enums.CrewMode;
 import com.marianciuc.nexifly.logistic.domain.Enums.TripStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -87,6 +88,23 @@ public class TripEn {
 
     @Column(name = "driving_minutes")
     private Integer drivingMinutes;
+
+    /** EU 561 remedy chosen by the planner (HoursOfServiceCheck / hos.CrewPlanner): solo, overnight rest, two drivers. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "crew_mode", nullable = false)
+    private CrewMode crewMode = CrewMode.SOLO;
+
+    /** Daily rests in the plan (included in {@code plannedDurationMin}, not paid as work). */
+    @Column(name = "rest_minutes")
+    private int restMinutes;
+
+    /** JSON {mode, extendedDrivingDays, reducedRests, rests[{beforeStop, toDepot, atStop, startMin, durationMin, reduced}]}. */
+    @Column(name = "rest_plan")
+    private String restPlan;
+
+    /** Overnight allowances or second driver, included in {@code plannedCost}. */
+    @Column(name = "crew_extra_cost", nullable = false)
+    private BigDecimal crewExtraCost = BigDecimal.ZERO;
     @Column(name = "actual_cost")
     private BigDecimal actualCost;
     @Column(name = "peak_weight_kg")

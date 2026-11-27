@@ -615,6 +615,15 @@ the types are the real contract.
 | useReorderStopMutation | mutation | `{runId, tripId, index, direction:'up'\|'down'}` | run; 422 `CONSTRAINT_VIOLATION` (+`ConstraintViolation`) | POST /api/v1/logistics/planning/runs/{runId}/trips/{tripId}/reorder |
 | useCancelTripMutation | mutation | `{tripId}` | trip | POST /api/v1/logistics/trips/{tripId}/cancel |
 
+**Driver working time (EU 561/2006, backend `planning/HoursOfServiceCheck` + `hos/CrewPlanner`, **API extension, not yet in TS types/UI**):**
+a route over the solo day (45 min break after 4,5 h, ≤ 9 h driving, ≤ 13 h shift) is no longer rejected. The planner picks the cheapest
+feasible remedy: extended solo day (≤ 10 h, ≤ 2×/week) → overnight rest (11 h, reducible to 9 h ≤ 3×/week; rest included in
+`durationMin`/`plannedDurationMin` but not paid, + overnight allowance 180 PLN per rest) → double crew (≤ 20 h crew driving in a 30 h
+window, second driver 45 PLN/h, used when a rest would miss a delivery window). `PlanTrip` and `Trip` carry `crewMode`
+(`SOLO|OVERNIGHT_REST|DOUBLE_CREW`) and `restMinutes`; the extra cost is part of `cost`. Only if no mode fits the windows/limits does
+the shipment go to `unassigned` (reason „Naruszenie czasu pracy kierowcy: …"). Checkout quote: same remedy priced into `C_solo`
+(transit time includes the rest); no remedy (> 56 h weekly driving) → 422 `HOURS_OF_SERVICE_INFEASIBLE`.
+
 ### 11.2 logistic — operations (`api/logistics/ops-queries.ts`, types `logistics/ops-types.ts`)
 | Hook | Kind | Input | Output | Suggested endpoint (near-match) |
 |---|---|---|---|---|

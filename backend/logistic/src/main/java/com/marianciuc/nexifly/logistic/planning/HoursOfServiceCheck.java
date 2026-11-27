@@ -1,11 +1,15 @@
 package com.marianciuc.nexifly.logistic.planning;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
+import com.marianciuc.nexifly.logistic.domain.Enums.CrewMode;
+import com.marianciuc.nexifly.logistic.hos.CrewPlanner;
 import com.marianciuc.nexifly.logistic.routing.DistanceMatrix;
 
 /**
@@ -19,10 +23,16 @@ import com.marianciuc.nexifly.logistic.routing.DistanceMatrix;
  *       becomes unassigned instead of silently arriving late ({@link #enforce}).</li>
  * </ul>
  * Pure functions on {@link VrpModel}; non-driving work and waiting do not count as a break (conservative).
+ * <p>
+ * A route that breaks the solo day is not rejected straight away ({@link #plan}, {@link #enforceWithCrew}): the
+ * cheapest feasible remedy of {@link CrewPlanner} is applied — extended solo day, overnight rest or double crew —
+ * and only when none fits do jobs leave the route.
  */
 public final class HoursOfServiceCheck {
 
-    public static final String REASON = "Naruszenie czasu pracy kierowcy (przerwa 45 min po 4,5 h, ≤ 9 h jazdy, ≤ 13 h zmiany)";
+    /** Unassigned reason: neither solo, nor overnight rest, nor double crew fits the windows and limits. */
+    public static final String REASON = "Naruszenie czasu pracy kierowcy: trasa niewykonalna także z noclegiem"
+            + " i podwójną obsadą (przerwa 45 min po 4,5 h, ≤ 9/10 h jazdy, ≤ 20 h jazdy załogi w 30 h, okna dostaw)";
 
     private HoursOfServiceCheck() {
     }
@@ -151,6 +161,97 @@ public final class HoursOfServiceCheck {
             List<VrpModel.Activity> kept = current.activities().stream().filter(a -> !drop.contains(a.jobId())).toList();
             if (kept.isEmpty()) {
                 return new Enforced(null, removed);
+            }
+            current = new VrpModel.Route(current.vehicleId(), current.departureS(), current.returnS(), kept);
+        }
+    }
+
+    /**
+     * Route with its crew decision: {@code mode == null} when neither solo nor any remedy is feasible (then
+     * {@code result} is the solo check with its violations and {@code crew} is {@code null}).
+     *
+     * @param crew      remedy plan (rests, allowances used); {@code null} for a plain solo day
+     * @param extraCost overnight allowances or second driver (PLN, 0 for solo)
+     */
+    public record CrewPlan(Result result, CrewMode mode, CrewPlanner.Plan crew, BigDecimal extraCost) {
+
+        public boolean ok() {
+            return mode != null;
+        }
+
+        public double paidMinutes() {
+            return (crew == null ? result.shiftS() : crew.workS()) / 60;
+        }
+    }
+
+    /** {@link #enforceWithCrew} outcome: {@code plan == null} when every job had to leave the route. */
+    public record CrewEnforced(CrewPlan plan, List<String> removedJobs) {
+    }
+
+    /**
+     * Solo when {@link #check} passes; otherwise the cheapest feasible {@link CrewPlanner#remedy} re-timed onto the
+     * route (breaks, rests, ETAs, overtime per duty day).
+     */
+    public static CrewPlan plan(VrpModel.Route route, DistanceMatrix matrix, int depot, Map<String, VrpModel.Job> jobs,
+                                Rules rules, CrewPlanner.Rules crewRules, CrewPlanner.Costs costs) {
+        Result solo = check(route, matrix, depot, jobs, rules);
+        if (solo.ok()) {
+            return new CrewPlan(solo, CrewMode.SOLO, null, BigDecimal.ZERO.setScale(2));
+        }
+        List<VrpModel.Activity> activities = route.activities();
+        List<CrewPlanner.Leg> legs = new ArrayList<>();
+        int prev = depot;
+        for (VrpModel.Activity a : activities) {
+            double leg = matrix.durationS()[prev][a.location()];
+            VrpModel.Job job = jobs.get(a.jobId());
+            boolean pickup = a.kind() == VrpModel.ActivityKind.PICKUP;
+            legs.add(job == null ? new CrewPlanner.Leg(leg, 0, Double.MAX_VALUE, a.endS() - a.arrivalS())
+                    : pickup ? new CrewPlanner.Leg(leg, job.pickupFromS(), job.pickupToS(), job.pickupServiceS())
+                    : new CrewPlanner.Leg(leg, job.deliveryFromS(), job.deliveryToS(), job.deliveryServiceS()));
+            prev = a.location();
+        }
+        legs.add(CrewPlanner.Leg.toDepot(matrix.durationS()[prev][depot]));
+        Optional<CrewPlanner.Plan> remedy = CrewPlanner.remedy(route.departureS(), legs, crewRules, costs);
+        if (remedy.isEmpty()) {
+            return new CrewPlan(solo, null, null, BigDecimal.ZERO.setScale(2));
+        }
+        CrewPlanner.Plan p = remedy.get();
+        List<VrpModel.Activity> timed = new ArrayList<>();
+        for (int i = 0; i < activities.size(); i++) {
+            VrpModel.Activity a = activities.get(i);
+            CrewPlanner.Visit v = p.visits().get(i);
+            timed.add(new VrpModel.Activity(a.jobId(), a.kind(), a.location(), v.arrivalS(), v.endS()));
+        }
+        List<Break> breaks = p.pauses().stream().filter(x -> !x.rest())
+                .map(x -> new Break(x.leg(), x.startS(), x.durationS())).toList();
+        Result result = new Result(new VrpModel.Route(route.vehicleId(), route.departureS(), p.endS(), timed), breaks,
+                p.drivingS(), p.elapsedS(), p.overtimeS(), Set.of(), Set.of());
+        return new CrewPlan(result, p.mode(), p, p.extraCost(costs));
+    }
+
+    /**
+     * {@link #enforce} with remedies: jobs leave the route only while neither solo nor a remedy is feasible (same
+     * drop order — window violators of the solo check first, else the last delivery).
+     */
+    public static CrewEnforced enforceWithCrew(VrpModel.Route route, DistanceMatrix matrix, int depot,
+                                               Map<String, VrpModel.Job> jobs, Rules rules,
+                                               CrewPlanner.Rules crewRules, CrewPlanner.Costs costs) {
+        List<String> removed = new ArrayList<>();
+        VrpModel.Route current = route;
+        while (true) {
+            CrewPlan plan = plan(current, matrix, depot, jobs, rules, crewRules, costs);
+            if (plan.ok()) {
+                return new CrewEnforced(plan, removed);
+            }
+            Set<String> drop = new LinkedHashSet<>(plan.result().violatedJobs());
+            if (drop.isEmpty()) {
+                List<VrpModel.Activity> acts = current.activities();
+                drop.add(acts.get(acts.size() - 1).jobId());
+            }
+            removed.addAll(drop);
+            List<VrpModel.Activity> kept = current.activities().stream().filter(a -> !drop.contains(a.jobId())).toList();
+            if (kept.isEmpty()) {
+                return new CrewEnforced(null, removed);
             }
             current = new VrpModel.Route(current.vehicleId(), current.departureS(), current.returnS(), kept);
         }

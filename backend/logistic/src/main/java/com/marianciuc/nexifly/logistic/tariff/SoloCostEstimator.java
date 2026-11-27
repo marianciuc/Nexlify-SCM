@@ -1,15 +1,19 @@
 package com.marianciuc.nexifly.logistic.tariff;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 import com.marianciuc.nexifly.commons.error.ValidationException;
 import com.marianciuc.nexifly.logistic.domain.DepotEn;
+import com.marianciuc.nexifly.logistic.domain.Enums.CrewMode;
 import com.marianciuc.nexifly.logistic.domain.VehicleTypeEn;
 import com.marianciuc.nexifly.logistic.load.LoadResult;
 import com.marianciuc.nexifly.logistic.load.VehicleTypeSelector;
 import com.marianciuc.nexifly.logistic.domain.Enums.MatrixSource;
+import com.marianciuc.nexifly.logistic.hos.CrewPlanner;
 import com.marianciuc.nexifly.logistic.planning.HoursOfServiceCheck;
 import com.marianciuc.nexifly.logistic.routing.GeoPoint;
 import com.marianciuc.nexifly.logistic.routing.RoutingService;
@@ -19,7 +23,9 @@ import org.springframework.stereotype.Component;
  * C_solo of one shipment (vault 21 §7, vault 38 §2): smallest feasible vehicle type, nearest depot,
  * depot → pickup → drop-off → depot; time = driving + loading (15 + 2·HU) + unloading (10 + 2·HU) + check-in and
  * seal (2 min per stop) + mandatory breaks (45 min after every 4.5 h of driving, {@link HoursOfServiceCheck});
- * breaks are paid as shift time.
+ * breaks are paid as shift time. A trip over the solo day (driving &gt; 9 h or shift &gt; 13 h) is priced with the
+ * cheapest feasible EU 561 remedy of {@link CrewPlanner} — extended day, overnight rest (rest not paid, overnight
+ * allowance added) or double crew (second driver added); none feasible → {@code HOURS_OF_SERVICE_INFEASIBLE}.
  */
 @Component
 public class SoloCostEstimator {
@@ -33,14 +39,18 @@ public class SoloCostEstimator {
     public static final double CHECK_IN_MIN_PER_STOP = 2;
 
     /**
-     * @param serviceMinutes   loading + unloading + check-in
-     * @param withinDailyLimits driving ≤ 9 h and shift ≤ 13 h (otherwise the solo trip needs a second day)
+     * @param serviceMinutes    loading + unloading + check-in
+     * @param withinDailyLimits driving ≤ 9 h and shift ≤ 13 h (otherwise a crew remedy is priced, see {@code crewMode})
+     * @param crewMode          SOLO, OVERNIGHT_REST or DOUBLE_CREW
+     * @param restMinutes       daily rests on the way (overnight), part of the transit time but not paid
+     * @param crewExtraCost     overnight allowances / second driver, included in {@code cost}
      */
     public record Estimate(VehicleTypeEn type, DepotEn depot, double km, double driveMinutes, double serviceMinutes,
                            BigDecimal cost, double loadMinutes, double unloadMinutes, double checkInMinutes,
-                           double breakMinutes, boolean withinDailyLimits, MatrixSource matrixSource) {
+                           double breakMinutes, boolean withinDailyLimits, MatrixSource matrixSource,
+                           CrewMode crewMode, double restMinutes, BigDecimal crewExtraCost) {
         public double totalMinutes() {
-            return driveMinutes + serviceMinutes + breakMinutes;
+            return driveMinutes + serviceMinutes + breakMinutes + restMinutes;
         }
     }
 
@@ -62,9 +72,32 @@ public class SoloCostEstimator {
         double breaks = HoursOfServiceCheck.breaksForLegs(legS, rules) * rules.breakS() / 60;
         double total = drive + load + unload + checkIn + breaks;
         boolean within = drive * 60 <= rules.maxDrivingS() && total * 60 <= rules.maxShiftS();
+        if (!within) {
+            return withCrew(type, depot, km, legS, drive, load, unload, checkIn, source);
+        }
         BigDecimal cost = TariffCalculator.cost(type, round1(km), total);
         return new Estimate(type, depot, round1(km), drive, load + unload + checkIn, cost, load, unload, checkIn,
-                breaks, within, source);
+                breaks, true, source, CrewMode.SOLO, 0, BigDecimal.ZERO.setScale(2));
+    }
+
+    /** Depot → pickup (loading) → drop-off (unloading) → depot under the cheapest feasible crew remedy. */
+    private static Estimate withCrew(VehicleTypeEn type, DepotEn depot, double km, double[] legS, double drive,
+                                     double load, double unload, double checkIn, MatrixSource source) {
+        CrewPlanner.Costs costs = CrewPlanner.Costs.of(type.getRatePerHour());
+        double stopS = CHECK_IN_MIN_PER_STOP * 60;
+        List<CrewPlanner.Leg> legs = new ArrayList<>();
+        for (int i = 0; i < legS.length - 1; i++) {
+            double service = (i == 0 ? load : i == legS.length - 2 ? unload : 0) * 60 + stopS;
+            legs.add(new CrewPlanner.Leg(legS[i], 0, Double.MAX_VALUE, service));
+        }
+        legs.add(CrewPlanner.Leg.toDepot(legS[legS.length - 1]));
+        Optional<CrewPlanner.Plan> remedy = CrewPlanner.remedy(0, legs, CrewPlanner.Rules.eu561(), costs);
+        CrewPlanner.Plan plan = remedy.orElseThrow(() -> new ValidationException("HOURS_OF_SERVICE_INFEASIBLE",
+                "No EU 561 crew plan (solo, overnight rest, double crew) for " + Math.round(drive) + " min of driving"));
+        BigDecimal extra = plan.extraCost(costs);
+        BigDecimal cost = TariffCalculator.cost(type, round1(km), plan.workS() / 60).add(extra);
+        return new Estimate(type, depot, round1(km), drive, load + unload + checkIn, cost, load, unload, checkIn,
+                plan.breakS() / 60, false, source, plan.mode(), plan.restS() / 60, extra);
     }
 
     public Estimate estimate(LoadResult load, int huCount, GeoPoint pickup, GeoPoint dropOff, List<VehicleTypeEn> types,

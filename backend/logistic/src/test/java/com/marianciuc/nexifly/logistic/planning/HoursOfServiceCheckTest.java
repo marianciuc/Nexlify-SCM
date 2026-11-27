@@ -1,9 +1,12 @@
 package com.marianciuc.nexifly.logistic.planning;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import com.marianciuc.nexifly.logistic.domain.Enums.CrewMode;
 import com.marianciuc.nexifly.logistic.domain.Enums.MatrixSource;
+import com.marianciuc.nexifly.logistic.hos.CrewPlanner;
 import com.marianciuc.nexifly.logistic.planning.HoursOfServiceCheck.Rules;
 import com.marianciuc.nexifly.logistic.planning.HoursOfServiceCheck.Violation;
 import com.marianciuc.nexifly.logistic.planning.VrpModel.Activity;
@@ -166,6 +169,115 @@ class HoursOfServiceCheckTest {
             VrpModel.Job tooLong = new VrpModel.Job("L", 1, 1, new int[]{1, 1, 1}, 0, 24 * H, 0, 24 * H, 6 * H, 3.5 * H, 2);
             assertThat(HoursOfServiceCheck.check(route, m, 0, Map.of("L", tooLong), Rules.eu561()).violations())
                     .containsExactly(Violation.SHIFT_LIMIT);
+        }
+    }
+
+    @Nested
+    @DisplayName("EU 561 remedies instead of rejecting (owner decision)")
+    class CrewRemedies {
+
+        private static final CrewPlanner.Costs COSTS = CrewPlanner.Costs.of(new BigDecimal("70.00"));
+
+        /** depot → warehouse → buyer → depot; one job, delivery window 08:00 – {@code deliveryToH}. */
+        private static VrpModel.Route oneJob() {
+            return new VrpModel.Route("v1", 6 * H, 0, List.of(
+                    new Activity("X", ActivityKind.PICKUP, 1, 0, 0),
+                    new Activity("X", ActivityKind.DELIVERY, 2, 0, 0)));
+        }
+
+        private static HoursOfServiceCheck.CrewPlan plan(double[][] hours, double deliveryToH) {
+            return HoursOfServiceCheck.plan(oneJob(), matrix(hours), 0, Map.of("X", job("X", 1, 2, 8, deliveryToH)),
+                    Rules.eu561(), CrewPlanner.Rules.eu561(), COSTS);
+        }
+
+        @Test
+        @DisplayName("solo feasible: the route stays a plain solo day, no crew plan, no extra cost")
+        void soloFeasible() {
+            Map<String, VrpModel.Job> jobs = Map.of("S1", job("S1", 1, 2, 8, 16), "NEAR", job("NEAR", 1, 3, 7, 16));
+
+            HoursOfServiceCheck.CrewPlan p = HoursOfServiceCheck.plan(route(), MATRIX, 0, jobs, Rules.eu561(),
+                    CrewPlanner.Rules.eu561(), COSTS);
+
+            assertThat(p.ok()).isTrue();
+            assertThat(p.mode()).isEqualTo(CrewMode.SOLO);
+            assertThat(p.crew()).isNull();
+            assertThat(p.extraCost()).isEqualByComparingTo("0");
+            assertThat(p.result().breaks()).hasSize(1);
+            assertThat(p.paidMinutes()).isCloseTo(p.result().shiftS() / 60, within(1e-9));
+        }
+
+        @Test
+        @DisplayName("needs overnight (Szczecin → Gdańsk round trip, 11.5 h driving): 11 h rest on the way back")
+        void needsOvernight() {
+            // depot → warehouse 1 h, warehouse → Gdańsk 5 h, Gdańsk → depot 5.5 h
+            HoursOfServiceCheck.CrewPlan p = plan(new double[][]{{0, 1, 5.5}, {1, 0, 5}, {5.5, 5, 0}}, 16);
+
+            assertThat(HoursOfServiceCheck.check(oneJob(), matrix(new double[][]{{0, 1, 5.5}, {1, 0, 5}, {5.5, 5, 0}}),
+                    0, Map.of("X", job("X", 1, 2, 8, 16)), Rules.eu561()).violations()).contains(Violation.DRIVING_LIMIT);
+            assertThat(p.mode()).isEqualTo(CrewMode.OVERNIGHT_REST);
+            assertThat(p.result().ok()).isTrue();
+            assertThat(p.crew().rests()).singleElement().satisfies(r -> {
+                assertThat(r.leg()).isEqualTo(2);                                // on the return leg
+                assertThat(r.startS()).isCloseTo(16 * H + 10 * M, within(1.0));    // 9 h of driving reached
+                assertThat(r.durationS()).isEqualTo(11 * H);
+            });
+            assertThat(p.result().route().activities().get(1).arrivalS()).isCloseTo(13 * H, within(1.0));
+            assertThat(p.result().route().returnS()).isCloseTo(29 * H + 40 * M, within(1.0)); // 05:40 next day
+            assertThat(p.result().drivingS()).isCloseTo(11.5 * H, within(1.0));
+            assertThat(p.result().breaks()).hasSize(1);
+            assertThat(p.paidMinutes()).isCloseTo((23 * 60 + 40) - 11 * 60, within(0.01));
+            assertThat(p.extraCost()).isEqualByComparingTo(CrewPlanner.Costs.OVERNIGHT_ALLOWANCE);
+        }
+
+        @Test
+        @DisplayName("needs double crew: an overnight rest would miss the 22:00 delivery window")
+        void needsDoubleCrew() {
+            // depot → warehouse 1 h, warehouse → buyer 10 h, buyer → depot 1 h
+            HoursOfServiceCheck.CrewPlan p = plan(new double[][]{{0, 1, 1}, {1, 0, 10}, {1, 10, 0}}, 22);
+
+            assertThat(p.mode()).isEqualTo(CrewMode.DOUBLE_CREW);
+            assertThat(p.result().breaks()).isEmpty();                          // taken on board
+            assertThat(p.crew().rests()).isEmpty();
+            assertThat(p.result().route().activities().get(1).arrivalS()).isCloseTo(17 * H + 15 * M, within(1.0));
+            assertThat(p.result().route().returnS()).isCloseTo(18 * H + 25 * M, within(1.0));
+            assertThat(p.result().overtimeS()).isCloseTo(2 * H + 25 * M, within(1.0));
+            // second driver: 45 PLN/h × (12 h 25 min + 0.5 × 2 h 25 min)
+            assertThat(p.extraCost().doubleValue()).isCloseTo(45 * (12 + 25 / 60.0 + 0.5 * (2 + 25 / 60.0)), within(0.011));
+        }
+
+        @Test
+        @DisplayName("infeasible: > 20 h of driving before the delivery — the job leaves the route")
+        void infeasible() {
+            double[][] hours = {{0, 1, 1}, {1, 0, 21}, {1, 21, 0}};
+            HoursOfServiceCheck.CrewPlan p = plan(hours, 30);
+            HoursOfServiceCheck.CrewEnforced e = HoursOfServiceCheck.enforceWithCrew(oneJob(), matrix(hours), 0,
+                    Map.of("X", job("X", 1, 2, 8, 30)), Rules.eu561(), CrewPlanner.Rules.eu561(), COSTS);
+
+            assertThat(p.ok()).isFalse();
+            assertThat(p.mode()).isNull();
+            assertThat(p.result().violations()).contains(Violation.DRIVING_LIMIT);
+            assertThat(e.plan()).isNull();
+            assertThat(e.removedJobs()).containsExactly("X");
+        }
+
+        @Test
+        @DisplayName("enforceWithCrew keeps the job that the solo enforce would drop (9.5 h → extended day)")
+        void enforceWithCrewKeepsJobs() {
+            DistanceMatrix far = matrix(new double[][]{{0, 1, 5}, {1, 0, 4}, {4.5, 4, 0}});
+            Map<String, VrpModel.Job> jobs = Map.of("A", new VrpModel.Job("A", 1, 1, new int[]{1, 1, 1}, 0, 24 * H, 0,
+                    24 * H, 0, 0, 2), "FAR", new VrpModel.Job("FAR", 1, 2, new int[]{1, 1, 1}, 0, 24 * H, 0, 24 * H, 0, 0, 2));
+            VrpModel.Route r = new VrpModel.Route("v1", 6 * H, 0, List.of(
+                    new Activity("A", ActivityKind.PICKUP, 1, 0, 0),
+                    new Activity("FAR", ActivityKind.PICKUP, 1, 0, 0),
+                    new Activity("A", ActivityKind.DELIVERY, 1, 0, 0),
+                    new Activity("FAR", ActivityKind.DELIVERY, 2, 0, 0)));
+
+            HoursOfServiceCheck.CrewEnforced e = HoursOfServiceCheck.enforceWithCrew(r, far, 0, jobs, Rules.eu561(),
+                    CrewPlanner.Rules.eu561(), COSTS);
+
+            assertThat(e.removedJobs()).isEmpty();
+            assertThat(e.plan().mode()).isEqualTo(CrewMode.SOLO);
+            assertThat(e.plan().crew().extendedDays()).isEqualTo(1);
         }
     }
 

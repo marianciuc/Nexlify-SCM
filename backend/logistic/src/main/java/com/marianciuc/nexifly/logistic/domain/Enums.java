@@ -47,4 +47,10 @@ public final class Enums {
     public enum DocumentStatus { ISSUED, SIGNED, DONE, APPROVED, DELIVERED }
 
     public enum HuKind { EUR, IND, PARCELS }
+
+    /**
+     * Crew / rest plan of a trip under EU 561/2006 ({@code hos.CrewPlanner}): one driver within the daily limits,
+     * one driver with a daily rest (overnight) on the way, or two drivers (multi-manning).
+     */
+    public enum CrewMode { SOLO, OVERNIGHT_REST, DOUBLE_CREW }
 }

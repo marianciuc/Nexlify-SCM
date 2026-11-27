@@ -20,6 +20,7 @@ import com.marianciuc.nexifly.logistic.common.TimeSupport;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.domain.DepotEn;
 import com.marianciuc.nexifly.logistic.domain.DriverEn;
+import com.marianciuc.nexifly.logistic.domain.Enums.CrewMode;
 import com.marianciuc.nexifly.logistic.domain.Enums.DriverStatus;
 import com.marianciuc.nexifly.logistic.domain.Enums.MatrixSource;
 import com.marianciuc.nexifly.logistic.domain.Enums.RunStatus;
@@ -46,6 +47,7 @@ import com.marianciuc.nexifly.logistic.domain.repo.TripRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.TripStopRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.VehicleRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.VehicleTypeRepository;
+import com.marianciuc.nexifly.logistic.hos.CrewPlanner;
 import com.marianciuc.nexifly.logistic.load.FloorPackingCheck;
 import com.marianciuc.nexifly.logistic.load.HuSpec;
 import com.marianciuc.nexifly.logistic.load.LoadResult;
@@ -315,9 +317,12 @@ public class PlanningRunWorker {
         return solution;
     }
 
-    /** Routes after {@link HoursOfServiceCheck}: re-timed with breaks; violating jobs moved to unassigned. */
+    /**
+     * Routes after {@link HoursOfServiceCheck}: re-timed with breaks; a route over the solo day gets the cheapest
+     * feasible crew remedy (extended day, overnight rest, double crew); only otherwise do jobs move to unassigned.
+     */
     record HosOutcome(VrpModel.Solution solution, Map<String, HoursOfServiceCheck.Result> byVehicle,
-                      Set<String> removedJobs) {
+                      Set<String> removedJobs, Map<String, HoursOfServiceCheck.CrewPlan> crews) {
     }
 
     HosOutcome applyHoursOfService(Prepared p, VrpModel.Solution solution) {
@@ -325,18 +330,26 @@ public class PlanningRunWorker {
         p.problem().jobs().forEach(j -> jobs.put(j.id(), j));
         HoursOfServiceCheck.Rules rules = HoursOfServiceCheck.Rules.eu561(props.planning().shiftHours(),
                 props.planning().maxShiftHours());
+        CrewPlanner.Rules crewRules = CrewPlanner.Rules.eu561(props.planning().shiftHours(),
+                props.planning().maxShiftHours());
         List<VrpModel.Route> routes = new ArrayList<>();
         Map<String, HoursOfServiceCheck.Result> byVehicle = new HashMap<>();
+        Map<String, HoursOfServiceCheck.CrewPlan> crews = new HashMap<>();
         Set<String> removed = new java.util.LinkedHashSet<>();
         for (VrpModel.Route route : solution.routes()) {
             VrpModel.Vehicle v = p.problem().vehicles().stream().filter(x -> x.id().equals(route.vehicleId()))
                     .findFirst().orElseThrow();
-            HoursOfServiceCheck.Enforced e = HoursOfServiceCheck.enforce(route, p.matrices().get(v.profile()),
-                    v.depotLocation(), jobs, rules);
+            HoursOfServiceCheck.CrewEnforced e = HoursOfServiceCheck.enforceWithCrew(route,
+                    p.matrices().get(v.profile()), v.depotLocation(), jobs, rules, crewRules,
+                    CrewPlanner.Costs.of(BigDecimal.valueOf(v.perHour())));
             removed.addAll(e.removedJobs());
-            if (e.result() != null) {
-                routes.add(e.result().route());
-                byVehicle.put(route.vehicleId(), e.result());
+            if (e.plan() != null) {
+                routes.add(e.plan().result().route());
+                byVehicle.put(route.vehicleId(), e.plan().result());
+                crews.put(route.vehicleId(), e.plan());
+                if (e.plan().mode() != CrewMode.SOLO || e.plan().crew() != null) {
+                    log.info("HoursOfServiceCheck: vehicle {} planned as {}", route.vehicleId(), e.plan().mode());
+                }
             }
         }
         if (!removed.isEmpty()) {
@@ -345,7 +358,7 @@ public class PlanningRunWorker {
         List<String> unassigned = new ArrayList<>(solution.unassignedJobIds());
         unassigned.addAll(removed);
         return new HosOutcome(new VrpModel.Solution(routes, unassigned, solution.cost(), solution.solveMillis()),
-                byVehicle, removed);
+                byVehicle, removed, crews);
     }
 
     private static List<HuSpec> peakUnits(VrpModel.Route route, Map<UUID, LoadResult> loads) {
@@ -442,7 +455,8 @@ public class PlanningRunWorker {
             int depotIdx = p.problem().vehicles().stream().filter(x -> x.id().equals(route.vehicleId())).findFirst()
                     .orElseThrow().depotLocation();
             HoursOfServiceCheck.Result hosResult = hos.byVehicle().get(route.vehicleId());
-            List<TripStopEn> tripStops = buildStops(trip, route, byId, p, m, depotIdx, hosResult);
+            Map<Integer, Integer> seqOfActivity = new HashMap<>();
+            List<TripStopEn> tripStops = buildStops(trip, route, byId, p, m, depotIdx, hosResult, seqOfActivity);
             double km = 0;
             int prev = depotIdx;
             double load = 0;
@@ -462,10 +476,15 @@ public class PlanningRunWorker {
             int lastIdx = route.activities().get(route.activities().size() - 1).location();
             km += m.km(lastIdx, depotIdx);
             int duration = (int) Math.round((route.returnS() - route.departureS()) / 60.0);
+            HoursOfServiceCheck.CrewPlan crew = hos.crews().get(route.vehicleId());
+            // Daily rests are not paid as work; allowances / second driver come on top (CrewPlanner.Costs).
+            double paidMinutes = crew == null ? duration : crew.paidMinutes();
             trip.setPlannedKm(Math.round(km * 10) / 10.0);
             trip.setPlannedDurationMin(duration);
-            trip.setPlannedCost(TariffCalculator.cost(type, km, duration)
-                    .add(TariffCalculator.overtimePremium(type, hosResult == null ? 0 : hosResult.overtimeS() / 60)));
+            trip.setPlannedCost(TariffCalculator.cost(type, km, paidMinutes)
+                    .add(TariffCalculator.overtimePremium(type, hosResult == null ? 0 : hosResult.overtimeS() / 60))
+                    .add(crew == null ? BigDecimal.ZERO : crew.extraCost()));
+            applyCrew(trip, crew, seqOfActivity, route.activities().size());
             trip.setBreakMinutes(hosResult == null ? 0 : hosResult.breakMinutes());
             trip.setDrivingMinutes(hosResult == null ? null : (int) Math.round(hosResult.drivingS() / 60));
             trip.setPeakWeightKg(peakWeight);
@@ -497,8 +516,42 @@ public class PlanningRunWorker {
         run.setComputedAt(clock.instant());
     }
 
+    /** Crew mode, rest plan (JSON) and extra crew cost on the trip; rests reference the stop they precede. */
+    private void applyCrew(TripEn trip, HoursOfServiceCheck.CrewPlan crew, Map<Integer, Integer> seqOfActivity,
+                           int activities) {
+        if (crew == null || crew.crew() == null) {
+            trip.setCrewMode(CrewMode.SOLO);
+            trip.setRestMinutes(0);
+            trip.setRestPlan(null);
+            trip.setCrewExtraCost(BigDecimal.ZERO);
+            return;
+        }
+        CrewPlanner.Plan plan = crew.crew();
+        List<Map<String, Object>> rests = new ArrayList<>();
+        for (CrewPlanner.Pause r : plan.rests()) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("beforeStop", r.leg() >= activities ? null : seqOfActivity.get(r.leg()));
+            row.put("toDepot", r.leg() >= activities);
+            row.put("atStop", r.atStop());
+            row.put("startMin", (int) Math.round(r.startS() / 60));
+            row.put("durationMin", (int) Math.round(r.durationS() / 60));
+            row.put("reduced", r.kind() == CrewPlanner.PauseKind.REDUCED_REST);
+            rests.add(row);
+        }
+        Map<String, Object> restPlan = new LinkedHashMap<>();
+        restPlan.put("mode", crew.mode().name());
+        restPlan.put("extendedDrivingDays", plan.extendedDays());
+        restPlan.put("reducedRests", plan.reducedRests());
+        restPlan.put("rests", rests);
+        trip.setCrewMode(crew.mode());
+        trip.setRestMinutes((int) Math.round(plan.restS() / 60));
+        trip.setRestPlan(json.write(restPlan));
+        trip.setCrewExtraCost(crew.extraCost());
+    }
+
     private List<TripStopEn> buildStops(TripEn trip, VrpModel.Route route, Map<String, ShipmentEn> byId, Prepared p,
-                                        DistanceMatrix m, int depotIdx, HoursOfServiceCheck.Result hos) {
+                                        DistanceMatrix m, int depotIdx, HoursOfServiceCheck.Result hos,
+                                        Map<Integer, Integer> seqOfActivity) {
         List<TripStopEn> result = new ArrayList<>();
         TripStopEn current = null;
         int prevLoc = depotIdx;
@@ -517,12 +570,14 @@ public class PlanningRunWorker {
                 current.setPallets(current.getPallets() + s.getHuCount());
                 current.setWeightKg(current.getWeightKg() + s.getWeightKg());
                 narrowWindow(current, s, kind);
+                seqOfActivity.put(ai, current.getSeq());
                 continue;
             }
             current = new TripStopEn();
             current.setId(UUID.randomUUID());
             current.setTripId(trip.getId());
             current.setSeq(result.size() + 1);
+            seqOfActivity.put(ai, current.getSeq());
             current.setKind(kind);
             GeoPoint point = p.points().get(a.location());
             current.setLat(point.lat());
