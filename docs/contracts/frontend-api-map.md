@@ -618,8 +618,9 @@ the types are the real contract.
 **Driver working time (EU 561/2006, backend `planning/HoursOfServiceCheck` + `hos/CrewPlanner`, **API extension, not yet in TS types/UI**):**
 a route over the solo day (45 min break after 4,5 h, ≤ 9 h driving, ≤ 13 h shift) is no longer rejected. The planner picks the cheapest
 feasible remedy: extended solo day (≤ 10 h, ≤ 2×/week) → overnight rest (11 h, reducible to 9 h ≤ 3×/week; rest included in
-`durationMin`/`plannedDurationMin` but not paid, + overnight allowance 180 PLN per rest) → double crew (≤ 20 h crew driving in a 30 h
-window, second driver 45 PLN/h, used when a rest would miss a delivery window). `PlanTrip` and `Trip` carry `crewMode`
+`durationMin`/`plannedDurationMin` but not paid, + overnight allowance per rest) → double crew (≤ 20 h crew driving in a 30 h
+window, second driver paid per hour, used when a rest would miss a delivery window). The allowance, the second-driver rate and the
+overtime factor are the carrier's editable crew rates (default 180 PLN / 45 PLN/h / × 1.5, see §11.2 `useCrewRatesQuery`). `PlanTrip` and `Trip` carry `crewMode`
 (`SOLO|OVERNIGHT_REST|DOUBLE_CREW`) and `restMinutes`; the extra cost is part of `cost`. Only if no mode fits the windows/limits does
 the shipment go to `unassigned` (reason „Naruszenie czasu pracy kierowcy: …"). Checkout quote: same remedy priced into `C_solo`
 (transit time includes the rest); no remedy (> 56 h weekly driving) → 422 `HOURS_OF_SERVICE_INFEASIBLE`.
@@ -646,6 +647,17 @@ the shipment go to `unassigned` (reason „Naruszenie czasu pracy kierowcy: …"
 | useAtRiskActionMutation | mutation | `AtRiskActionInput {id, action}` | – | POST /logistics/shipments/{id}/at-risk-actions |
 | useTransportDocumentsQuery(tripId) | query | – | `TransportDocument[]` (CMR/WZ) | GET /logistics/trips/{tripId}/documents |
 | usePlanningSettingsQuery | query | – | `PlanningSettings` | GET /logistics/planning/settings |
+| useCrewRatesQuery | query | – | `CrewRates` | GET /api/v1/logistics/planning/settings/crew-rates (**implemented**) |
+| useSaveCrewRatesMutation | mutation | `CrewRatesInput` | `CrewRates` | PUT /api/v1/logistics/planning/settings/crew-rates (**implemented**) |
+
+**Crew rates (SCR-418, EU 561 remedy economics, editable at runtime):** `CrewRates {overnightAllowance, secondDriverPerHour,
+overtimeFactor, updatedAt: string|null}` (PLN net; `updatedAt` null while the `nexlify.logistic.crew.*` defaults are in force —
+env `NEXLIFY_LOGISTIC_CREW_OVERNIGHT_ALLOWANCE` / `_SECOND_DRIVER_PER_HOUR` / `_OVERTIME_FACTOR`, 180.00 / 45.00 / 1.5). PUT body
+`CrewRatesInput` = the three numbers: overnightAllowance 0–100000 (2 dp), secondDriverPerHour 0–10000 (2 dp), overtimeFactor 1–5
+(3 dp); violations → 400 `VALIDATION_FAILED` ProblemDetail with `errors[].field`, 422 `CREW_RATES_INVALID` from the service.
+Roles: `LOGISTICS_PLANNER|LOGISTICS_OPERATOR|HUB_OPERATOR|PLATFORM_ADMIN` (as for vehicle-type tariffs); `Idempotency-Key`
+honoured by platform-commons. Stored per carrier in `logistic.crew_rates` (V6); read at every quote and planning run, so a change
+applies to the next quote / run without a redeploy (already computed runs and trips keep their costs).
 
 ### 11.3 logistic — driver app (`api/driver/queries.ts`, types `driver/types.ts`, offline queue `driver/offline-queue.ts`)
 One trip of the day + stop events. Offline actions are queued in `localStorage` and replayed in order; each queued action has

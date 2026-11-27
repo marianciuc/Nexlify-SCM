@@ -833,7 +833,7 @@
     "planSettings": {
       "back": "Dashboard",
       "title": "Planning settings",
-      "subtitle": "Read only — changing parameters requires a configuration deployment",
+      "subtitle": "Параметры оптимизатора только для чтения (их изменение требует развёртывания конфигурации); ставки экипажа можно менять здесь",
       "section": "Parameters",
       "runTime": "Run time",
       "runTimeValue": "daily at {{time}}",
@@ -843,7 +843,39 @@
       "fill": "Forecast fill rate ŝ",
       "timeLimit": "Optimiser time limit",
       "timeLimitValue": "{{value}} s",
-      "formula": "Delivery price formula: P = C_solo − d_share × (C_solo − C_alloc) × (1 + m)."
+      "formula": "Delivery price formula: P = C_solo − d_share × (C_solo − C_alloc) × (1 + m).",
+      "crew": {
+        "title": "Ставки экипажа",
+        "description": "Экономика мер по EU 561: ночёвка вне базы, двойной экипаж и сверхурочные. Изменения действуют со следующего запуска планирования.",
+        "overnightAllowance": "Компенсация за ночёвку вне базы",
+        "overnightAllowanceHint": "За каждый суточный отдых вне базы, 0–100 000 zł",
+        "secondDriverPerHour": "Ставка второго водителя",
+        "secondDriverPerHourHint": "За час работы второго водителя в двойном экипаже, 0–10 000 zł",
+        "overtimeFactor": "Коэффициент сверхурочных",
+        "overtimeFactorHint": "Множитель ставки за время сверх целевой смены, 1–5",
+        "perHour": "zł/ч",
+        "submit": "Сохранить ставки",
+        "toast": "Ставки экипажа сохранены",
+        "updatedAt": "Последнее изменение: {{time}}",
+        "defaults": "Действуют значения по умолчанию из конфигурации",
+        "loadError": "Не удалось загрузить ставки экипажа",
+        "validation": {
+          "required": "Укажите значение",
+          "range": "Укажите значение от {{min}} до {{max}}",
+          "decimals": "Не более {{n}} знаков после запятой"
+        },
+        "errors": {
+          "generic": {
+            "title": "Не удалось сохранить ставки",
+            "description": "Повторите попытку чуть позже.",
+            "descriptionWithId": "Повторите попытку чуть позже. Идентификатор ошибки: {{id}}."
+          },
+          "VALIDATION": {
+            "title": "Сервер отклонил ставки",
+            "description": "Проверьте диапазоны значений и сохраните снова."
+          }
+        }
+      }
     }
   },
   "ops": {

@@ -53,7 +53,7 @@ logistics:
     max-time-limit-s: 30
     max-iterations: 2000
     shift-start: "06:00"
-    shift-hours: 10        # target shift; overtime above it × 1.5 (vault 38 §3)
+    shift-hours: 10        # target shift; overtime above it × crew overtime factor (vault 38 §3)
     max-shift-hours: 13    # hard limit (EU 561/2006 simplification, HoursOfServiceCheck)
     scheduler-enabled: ${LOGISTICS_PLANNING_SCHEDULER:false}
   graphhopper:
@@ -71,6 +71,15 @@ logistics:
     auto-ready: ${LOGISTICS_AUTO_READY:false}
   driver:
     min-position-interval-s: 10
+
+# EU 561 crew rates (PLN net) — defaults while the carrier has not saved its own via
+# PUT /api/v1/logistics/planning/settings/crew-rates (table crew_rates, editable at runtime).
+nexlify:
+  logistic:
+    crew:
+      overnight-allowance: ${NEXLIFY_LOGISTIC_CREW_OVERNIGHT_ALLOWANCE:180.00}
+      second-driver-per-hour: ${NEXLIFY_LOGISTIC_CREW_SECOND_DRIVER_PER_HOUR:45.00}
+      overtime-factor: ${NEXLIFY_LOGISTIC_CREW_OVERTIME_FACTOR:1.5}
 
 management:
   endpoints:

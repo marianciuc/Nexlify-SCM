@@ -3,6 +3,7 @@ package com.marianciuc.nexifly.logistic.hos;
 import java.math.BigDecimal;
 import java.util.List;
 
+import com.marianciuc.nexifly.logistic.TestTypes;
 import com.marianciuc.nexifly.logistic.domain.Enums.CrewMode;
 import com.marianciuc.nexifly.logistic.hos.CrewPlanner.Costs;
 import com.marianciuc.nexifly.logistic.hos.CrewPlanner.Leg;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
 /** EU 561 remedies on a chain of legs: extended day, overnight (regular / reduced rest), double crew, infeasible. */
@@ -20,7 +22,7 @@ class CrewPlannerTest {
 
     private static final double H = 3600;
     private static final double OPEN = Double.MAX_VALUE;
-    private static final Costs COSTS = Costs.of(new BigDecimal("70.00"));
+    private static final Costs COSTS = Costs.of(new BigDecimal("70.00"), TestTypes.crewRates());
 
     private static Leg stop(double drivingH, double toH) {
         return new Leg(drivingH * H, 0, toH * H, 0);
@@ -69,7 +71,7 @@ class CrewPlannerTest {
         assertThat(p.reducedRests()).isEqualTo(1);
         assertThat(p.extendedDays()).isEqualTo(1);
         assertThat(p.visits().get(0).arrivalS()).isCloseTo(22.5 * H, within(1.0));
-        assertThat(p.extraCost(COSTS)).isEqualByComparingTo(Costs.OVERNIGHT_ALLOWANCE);
+        assertThat(p.extraCost(COSTS)).isEqualByComparingTo(COSTS.rates().overnightAllowance());
         // the rest is not paid: work = 22.5 h elapsed − 9 h rest
         assertThat(p.workS()).isCloseTo(13.5 * H, within(1.0));
     }
@@ -111,5 +113,52 @@ class CrewPlannerTest {
         assertThat(p.overtimeS()).isCloseTo(2 * H, within(1.0));
         assertThat(p.extraCost(COSTS)).isEqualByComparingTo("585.00");          // 45 × (12 + 0.5 × 2)
         assertThat(p.timeCost(COSTS)).isEqualByComparingTo("1495.00");          // 70 × 13 + 585
+    }
+
+    @Test
+    @DisplayName("editable rates: second driver 60 PLN/h and overtime × 2 change the double-crew cost")
+    void doubleCrewCostFollowsRates() {
+        List<Leg> legs = List.of(stop(10, 11), Leg.toDepot(2 * H));
+        Costs custom = Costs.of(new BigDecimal("70.00"),
+                new CrewPlanner.Rates(new BigDecimal("180.00"), new BigDecimal("60.00"), new BigDecimal("2.0")));
+
+        Plan p = CrewPlanner.remedy(0, legs, Rules.eu561(), custom).orElseThrow();
+
+        assertThat(p.mode()).isEqualTo(CrewMode.DOUBLE_CREW);
+        assertThat(p.extraCost(custom)).isEqualByComparingTo("840.00");          // 60 × (12 + 1.0 × 2)
+        assertThat(p.timeCost(custom)).isEqualByComparingTo("1820.00");          // 70 × 14 + 840
+        assertThat(p.timeCost(custom)).isGreaterThan(p.timeCost(COSTS));
+    }
+
+    @Test
+    @DisplayName("editable rates: the overnight allowance is the stored value, not a constant")
+    void overnightAllowanceFollowsRates() {
+        List<Leg> legs = List.of(stop(12, 23), Leg.toDepot(0));
+        Costs custom = Costs.of(new BigDecimal("70.00"),
+                new CrewPlanner.Rates(new BigDecimal("250.00"), new BigDecimal("45.00"), new BigDecimal("1.5")));
+
+        Plan p = CrewPlanner.remedy(0, legs, Rules.eu561(), custom).orElseThrow();
+
+        assertThat(p.mode()).isEqualTo(CrewMode.OVERNIGHT_REST);
+        assertThat(p.extraCost(custom)).isEqualByComparingTo("250.00");
+        assertThat(p.timeCost(custom).subtract(p.timeCost(COSTS))).isEqualByComparingTo("70.00");
+    }
+
+    @Test
+    @DisplayName("rates: negative values, factor below 1 and nulls are rejected; premium minutes = overtime × (f − 1)")
+    void ratesValidation() {
+        BigDecimal ok = new BigDecimal("1.5");
+        assertThatThrownBy(() -> new CrewPlanner.Rates(new BigDecimal("-1"), BigDecimal.TEN, ok))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new CrewPlanner.Rates(BigDecimal.TEN, new BigDecimal("-0.01"), ok))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new CrewPlanner.Rates(BigDecimal.TEN, BigDecimal.TEN, new BigDecimal("0.99")))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new CrewPlanner.Rates(null, BigDecimal.TEN, ok))
+                .isInstanceOf(IllegalArgumentException.class);
+        CrewPlanner.Rates zero = new CrewPlanner.Rates(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ONE);
+        assertThat(zero.overtimePremiumMinutes(60)).isZero();
+        assertThat(TestTypes.crewRates().overtimePremiumMinutes(60)).isEqualTo(30.0);
+        assertThat(TestTypes.crewRates().overtimePremiumMinutes(-5)).isZero();
     }
 }

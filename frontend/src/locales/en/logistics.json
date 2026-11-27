@@ -833,7 +833,7 @@
     "planSettings": {
       "back": "Dashboard",
       "title": "Planning settings",
-      "subtitle": "Read only — changing parameters requires a configuration deployment",
+      "subtitle": "Optimiser parameters are read only (changing them requires a configuration deployment); crew rates can be edited here",
       "section": "Parameters",
       "runTime": "Run time",
       "runTimeValue": "daily at {{time}}",
@@ -843,7 +843,39 @@
       "fill": "Forecast fill rate ŝ",
       "timeLimit": "Optimiser time limit",
       "timeLimitValue": "{{value}} s",
-      "formula": "Delivery price formula: P = C_solo − d_share × (C_solo − C_alloc) × (1 + m)."
+      "formula": "Delivery price formula: P = C_solo − d_share × (C_solo − C_alloc) × (1 + m).",
+      "crew": {
+        "title": "Crew rates",
+        "description": "Economics of the EU 561 remedies: overnight rest away from the depot, double crew and overtime. Changes apply from the next planning run.",
+        "overnightAllowance": "Overnight allowance away from depot",
+        "overnightAllowanceHint": "Per daily rest taken away from the depot, PLN 0–100,000",
+        "secondDriverPerHour": "Second driver rate",
+        "secondDriverPerHourHint": "Per hour of the second driver in a double crew, PLN 0–10,000",
+        "overtimeFactor": "Overtime factor",
+        "overtimeFactorHint": "Rate multiplier for time above the target shift, 1–5",
+        "perHour": "PLN/h",
+        "submit": "Save rates",
+        "toast": "Crew rates saved",
+        "updatedAt": "Last changed: {{time}}",
+        "defaults": "Configuration defaults are in force",
+        "loadError": "Could not load crew rates",
+        "validation": {
+          "required": "Enter a value",
+          "range": "Enter a value from {{min}} to {{max}}",
+          "decimals": "At most {{n}} decimal places"
+        },
+        "errors": {
+          "generic": {
+            "title": "Could not save the rates",
+            "description": "Try again in a moment.",
+            "descriptionWithId": "Try again in a moment. Error ID: {{id}}."
+          },
+          "VALIDATION": {
+            "title": "The server rejected the rates",
+            "description": "Check the value ranges and save again."
+          }
+        }
+      }
     }
   },
   "ops": {

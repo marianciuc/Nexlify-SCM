@@ -13,6 +13,7 @@ import { useTenantId } from '@/api/tenant';
 
 import {
   AWAITING_POOL,
+  DEFAULT_CREW_RATES,
   DOCK_DOCKS,
   LIVE_SEED,
   OPS_TODAY,
@@ -23,6 +24,7 @@ import {
   VEHICLE_HISTORY,
   atRiskFixtures,
   awaitingPoolFixtures,
+  crewRatesFixtures,
   depotsFixtures,
   dockConfirmationFixtures,
   dockSlotFixtures,
@@ -35,6 +37,8 @@ import {
 import type {
   AtRiskActionInput,
   AtRiskShipment,
+  CrewRates,
+  CrewRatesInput,
   Depot,
   DepotInput,
   DockBoard,
@@ -71,6 +75,7 @@ const opsKeys = {
   atRisk: (tenant: string | undefined) => ['logisticsOps', tenant, 'atRisk'] as const,
   documents: (tenant: string | undefined, tripId: string) => ['logisticsOps', tenant, 'documents', tripId] as const,
   settings: (tenant: string | undefined) => ['logisticsOps', tenant, 'settings'] as const,
+  crewRates: (tenant: string | undefined) => ['logisticsOps', tenant, 'settings', 'crewRates'] as const,
 };
 
 const LOGISTICS = '/api/v1/logistics';
@@ -114,7 +119,18 @@ export function useLogisticsReportQuery(month: string) {
   });
 }
 
-export const REPORT_MONTHS = REPORTS.map(r => r.month);
+/**
+ * Month picker of SCR-401, newest first: the fixture months, or — against the API — the current month and the five
+ * before it (the fixture list ended at 2026-11, so from December on the real report of the current month was
+ * unreachable).
+ */
+export function reportMonths(now: Date = new Date()): string[] {
+  if (fixturesEnabled()) return REPORTS.map(r => r.month);
+  return Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  });
+}
 
 // ------------------------------------------------------------------------------------------- pool
 
@@ -668,5 +684,38 @@ export function usePlanningSettingsQuery() {
       !fixturesEnabled()
         ? http<PlanningSettings>(`${LOGISTICS}/planning/settings`)
         : fixtureResponse(() => PLANNING_SETTINGS),
+  });
+}
+
+/** SCR-418 Stawki załogi (EU 561 remedies). Fixture: the in-session store seeded with the config defaults. */
+export function useCrewRatesQuery() {
+  const tenant = useTenantId();
+  return useQuery<CrewRates>({
+    queryKey: opsKeys.crewRates(tenant),
+    queryFn: () =>
+      !fixturesEnabled()
+        ? http<CrewRates>(`${LOGISTICS}/planning/settings/crew-rates`)
+        : fixtureResponse(() => crewRatesFixtures.all()[0] ?? DEFAULT_CREW_RATES),
+  });
+}
+
+/** SCR-418 Zapisz stawki załogi: affects the next planning runs. Errors are ProblemDetail (400 VALIDATION / 422). */
+export function useSaveCrewRatesMutation() {
+  const invalidate = useInvalidateOps();
+  return useMutation({
+    mutationFn: (input: CrewRatesInput) =>
+      !fixturesEnabled()
+        ? http<CrewRates>(`${LOGISTICS}/planning/settings/crew-rates`, { method: 'PUT', body: input })
+        : fixtureResponse(() => {
+            const saved: CrewRates = {
+              overnightAllowance: input.overnightAllowance,
+              secondDriverPerHour: input.secondDriverPerHour,
+              overtimeFactor: input.overtimeFactor,
+              updatedAt: new Date().toISOString(),
+            };
+            crewRatesFixtures.set([saved]);
+            return saved;
+          }),
+    onSuccess: invalidate,
   });
 }

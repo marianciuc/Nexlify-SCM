@@ -851,7 +851,7 @@
     "planSettings": {
       "back": "Pulpit",
       "title": "Ustawienia planowania",
-      "subtitle": "Tylko do odczytu — zmiana parametrów wymaga wdrożenia konfiguracji",
+      "subtitle": "Parametry optymalizatora są tylko do odczytu (zmiana wymaga wdrożenia konfiguracji); stawki załogi można zmieniać tutaj",
       "section": "Parametry",
       "runTime": "Godzina przebiegu",
       "runTimeValue": "codziennie {{time}}",
@@ -861,7 +861,39 @@
       "fill": "Prognozowany wskaźnik wypełnienia ŝ",
       "timeLimit": "Limit czasu optymalizatora",
       "timeLimitValue": "{{value}} s",
-      "formula": "Formuła ceny dostawy: P = C_solo − d_share × (C_solo − C_alloc) × (1 + m)."
+      "formula": "Formuła ceny dostawy: P = C_solo − d_share × (C_solo − C_alloc) × (1 + m).",
+      "crew": {
+        "title": "Stawki załogi",
+        "description": "Ekonomia środków zaradczych EU 561: nocleg poza bazą, podwójna obsada i nadgodziny. Zmiany obowiązują od następnego przebiegu planowania.",
+        "overnightAllowance": "Ryczałt za nocleg poza bazą",
+        "overnightAllowanceHint": "Za każdy odpoczynek dobowy poza bazą, 0–100 000 zł",
+        "secondDriverPerHour": "Stawka drugiego kierowcy",
+        "secondDriverPerHourHint": "Za godzinę pracy drugiego kierowcy w podwójnej obsadzie, 0–10 000 zł",
+        "overtimeFactor": "Współczynnik nadgodzin",
+        "overtimeFactorHint": "Mnożnik stawki za czas ponad docelową zmianę, 1–5",
+        "perHour": "zł/h",
+        "submit": "Zapisz stawki",
+        "toast": "Zapisano stawki załogi",
+        "updatedAt": "Ostatnia zmiana: {{time}}",
+        "defaults": "Obowiązują wartości domyślne z konfiguracji",
+        "loadError": "Nie udało się wczytać stawek załogi",
+        "validation": {
+          "required": "Podaj wartość",
+          "range": "Podaj wartość od {{min}} do {{max}}",
+          "decimals": "Maksymalnie {{n}} cyfry po przecinku"
+        },
+        "errors": {
+          "generic": {
+            "title": "Nie udało się zapisać stawek",
+            "description": "Spróbuj ponownie za chwilę.",
+            "descriptionWithId": "Spróbuj ponownie za chwilę. Identyfikator błędu: {{id}}."
+          },
+          "VALIDATION": {
+            "title": "Serwer odrzucił stawki",
+            "description": "Sprawdź zakresy wartości i zapisz ponownie."
+          }
+        }
+      }
     }
   },
   "ops": {

@@ -19,7 +19,7 @@ import com.marianciuc.nexifly.logistic.domain.Enums.CrewMode;
  *       remedy search may also use an <em>extended day</em> (≤ 10 h driving, at most twice per week) — still solo;</li>
  *   <li>{@link CrewMode#OVERNIGHT_REST}: one driver with daily rests on the way — 11 h, reducible to 9 h at most
  *       3 times per week; each duty day ≤ 13 h spread, ≤ 9 h (10 h) driving; rest time is not paid as work, each
- *       rest costs an overnight allowance;</li>
+ *       rest costs an overnight allowance ({@link Rates});</li>
  *   <li>{@link CrewMode#DOUBLE_CREW}: multi-manning — ≤ 20 h crew driving within one 21 h duty period (30 h window
  *       minus the 9 h rest); breaks are taken on board while the co-driver drives; the second driver is paid for
  *       the whole duty period.</li>
@@ -53,18 +53,40 @@ public final class CrewPlanner {
     }
 
     /**
-     * Crew economics (design parameters, PLN net): {@code ratePerHour} of the vehicle type (driver + vehicle),
-     * overtime × {@link #OVERTIME_FACTOR} above the target shift, a lump sum per daily rest away from the depot
-     * (diet + overnight allowance + secured parking) and the hourly cost of the second driver.
+     * Editable crew rates (PLN net; owner decision: parameters, not constants): a lump sum per daily rest away from
+     * the depot (diet + overnight allowance + secured parking), the hourly cost of the second driver and the overtime
+     * factor applied above the target shift. Values come from the carrier's settings ({@code crew_rates}) or the
+     * {@code nexlify.logistic.crew.*} defaults; this package only computes with them.
      */
-    public record Costs(BigDecimal ratePerHour, BigDecimal overnightAllowance, BigDecimal secondDriverPerHour) {
+    public record Rates(BigDecimal overnightAllowance, BigDecimal secondDriverPerHour, BigDecimal overtimeFactor) {
 
-        public static final BigDecimal OVERTIME_FACTOR = new BigDecimal("1.5");
-        public static final BigDecimal OVERNIGHT_ALLOWANCE = new BigDecimal("180.00");
-        public static final BigDecimal SECOND_DRIVER_PER_HOUR = new BigDecimal("45.00");
+        public Rates {
+            if (overnightAllowance == null || secondDriverPerHour == null || overtimeFactor == null) {
+                throw new IllegalArgumentException("Crew rates must not be null");
+            }
+            if (overnightAllowance.signum() < 0 || secondDriverPerHour.signum() < 0) {
+                throw new IllegalArgumentException("Crew rates must not be negative");
+            }
+            if (overtimeFactor.compareTo(BigDecimal.ONE) < 0) {
+                throw new IllegalArgumentException("Overtime factor must be at least 1");
+            }
+        }
 
-        public static Costs of(BigDecimal ratePerHour) {
-            return new Costs(ratePerHour, OVERNIGHT_ALLOWANCE, SECOND_DRIVER_PER_HOUR);
+        /** Overtime minutes expressed as extra paid minutes at the base rate: overtime × (factor − 1). */
+        public double overtimePremiumMinutes(double overtimeMinutes) {
+            return overtimeMinutes <= 0 ? 0
+                    : overtimeFactor.subtract(BigDecimal.ONE).doubleValue() * overtimeMinutes;
+        }
+    }
+
+    /**
+     * Crew economics of one vehicle: {@code ratePerHour} of the vehicle type (driver + vehicle) and the carrier's
+     * {@link Rates}.
+     */
+    public record Costs(BigDecimal ratePerHour, Rates rates) {
+
+        public static Costs of(BigDecimal ratePerHour, Rates rates) {
+            return new Costs(ratePerHour, rates);
         }
     }
 
@@ -130,21 +152,22 @@ public final class CrewPlanner {
         public BigDecimal extraCost(Costs costs) {
             BigDecimal extra = switch (mode) {
                 case SOLO -> BigDecimal.ZERO;
-                case OVERNIGHT_REST -> costs.overnightAllowance().multiply(BigDecimal.valueOf(rests().size()));
-                case DOUBLE_CREW -> costs.secondDriverPerHour().multiply(paidHours(elapsedS(), overtimeS));
+                case OVERNIGHT_REST -> costs.rates().overnightAllowance().multiply(BigDecimal.valueOf(rests().size()));
+                case DOUBLE_CREW -> costs.rates().secondDriverPerHour()
+                        .multiply(paidHours(elapsedS(), overtimeS, costs.rates()));
             };
             return extra.setScale(2, RoundingMode.HALF_UP);
         }
 
         /** Time-dependent cost used to compare the modes (fixed and km costs are the same for all of them). */
         public BigDecimal timeCost(Costs costs) {
-            return costs.ratePerHour().multiply(paidHours(workS(), overtimeS)).add(extraCost(costs))
+            return costs.ratePerHour().multiply(paidHours(workS(), overtimeS, costs.rates())).add(extraCost(costs))
                     .setScale(2, RoundingMode.HALF_UP);
         }
 
-        private static BigDecimal paidHours(double workS, double overtimeS) {
+        private static BigDecimal paidHours(double workS, double overtimeS, Rates rates) {
             return BigDecimal.valueOf(workS / 3600)
-                    .add(Costs.OVERTIME_FACTOR.subtract(BigDecimal.ONE).multiply(BigDecimal.valueOf(overtimeS / 3600)));
+                    .add(rates.overtimeFactor().subtract(BigDecimal.ONE).multiply(BigDecimal.valueOf(overtimeS / 3600)));
         }
     }
 

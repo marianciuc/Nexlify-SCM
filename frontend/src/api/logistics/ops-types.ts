@@ -342,3 +342,21 @@ export interface PlanningSettings {
   forecastFill: number;
   timeLimitS: number;
 }
+
+/**
+ * Crew rates — economics of the EU 561 remedies (overnight rest away from the depot, double crew, overtime).
+ * `GET|PUT /api/v1/logistics/planning/settings/crew-rates`; editable by the operator, applied from the next planning run.
+ */
+export interface CrewRates {
+  /** PLN per daily rest taken away from the depot (0–100 000, 2 decimals). */
+  overnightAllowance: number;
+  /** PLN per hour for the second driver of a double crew (0–10 000, 2 decimals). */
+  secondDriverPerHour: number;
+  /** Multiplier for driving/working time above the target shift (1–5, up to 3 decimals). */
+  overtimeFactor: number;
+  /** ISO instant of the last change; `null` while the defaults from the service configuration are in force. */
+  updatedAt: string | null;
+}
+
+/** PUT body of the crew rates (DLG-less inline form on SCR-418). */
+export type CrewRatesInput = Omit<CrewRates, 'updatedAt'>;

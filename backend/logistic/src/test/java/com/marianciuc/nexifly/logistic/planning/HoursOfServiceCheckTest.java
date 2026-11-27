@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import com.marianciuc.nexifly.logistic.TestTypes;
 import com.marianciuc.nexifly.logistic.domain.Enums.CrewMode;
 import com.marianciuc.nexifly.logistic.domain.Enums.MatrixSource;
 import com.marianciuc.nexifly.logistic.hos.CrewPlanner;
@@ -176,7 +177,7 @@ class HoursOfServiceCheckTest {
     @DisplayName("EU 561 remedies instead of rejecting (owner decision)")
     class CrewRemedies {
 
-        private static final CrewPlanner.Costs COSTS = CrewPlanner.Costs.of(new BigDecimal("70.00"));
+        private static final CrewPlanner.Costs COSTS = CrewPlanner.Costs.of(new BigDecimal("70.00"), TestTypes.crewRates());
 
         /** depot → warehouse → buyer → depot; one job, delivery window 08:00 – {@code deliveryToH}. */
         private static VrpModel.Route oneJob() {
@@ -226,7 +227,22 @@ class HoursOfServiceCheckTest {
             assertThat(p.result().drivingS()).isCloseTo(11.5 * H, within(1.0));
             assertThat(p.result().breaks()).hasSize(1);
             assertThat(p.paidMinutes()).isCloseTo((23 * 60 + 40) - 11 * 60, within(0.01));
-            assertThat(p.extraCost()).isEqualByComparingTo(CrewPlanner.Costs.OVERNIGHT_ALLOWANCE);
+            assertThat(p.extraCost()).isEqualByComparingTo(COSTS.rates().overnightAllowance());
+        }
+
+        @Test
+        @DisplayName("editable crew rates: the planned extra cost of the route follows the carrier's rates")
+        void planFollowsRates() {
+            double[][] hours = {{0, 1, 5.5}, {1, 0, 5}, {5.5, 5, 0}};
+            CrewPlanner.Costs custom = CrewPlanner.Costs.of(new BigDecimal("70.00"),
+                    new CrewPlanner.Rates(new BigDecimal("240.00"), new BigDecimal("45.00"), new BigDecimal("1.5")));
+
+            HoursOfServiceCheck.CrewPlan p = HoursOfServiceCheck.plan(oneJob(), matrix(hours), 0,
+                    Map.of("X", job("X", 1, 2, 8, 16)), Rules.eu561(), CrewPlanner.Rules.eu561(), custom);
+
+            assertThat(p.mode()).isEqualTo(CrewMode.OVERNIGHT_REST);
+            assertThat(p.extraCost()).isEqualByComparingTo("240.00");
+            assertThat(p.extraCost().subtract(plan(hours, 16).extraCost())).isEqualByComparingTo("60.00");
         }
 
         @Test

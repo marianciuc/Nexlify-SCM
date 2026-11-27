@@ -47,6 +47,7 @@ import com.marianciuc.nexifly.logistic.domain.repo.TripRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.TripStopRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.VehicleRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.VehicleTypeRepository;
+import com.marianciuc.nexifly.logistic.crew.CrewRatesService;
 import com.marianciuc.nexifly.logistic.hos.CrewPlanner;
 import com.marianciuc.nexifly.logistic.load.FloorPackingCheck;
 import com.marianciuc.nexifly.logistic.load.HuSpec;
@@ -60,6 +61,7 @@ import com.marianciuc.nexifly.logistic.tariff.TariffCalculator;
 import com.marianciuc.nexifly.logistic.web.dto.PlanningDtos;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -117,6 +119,17 @@ public class PlanningRunWorker {
         this.json = json;
         this.clock = clock;
         this.tx = new TransactionTemplate(txManager);
+    }
+
+    private CrewRatesService crewRates;
+
+    /**
+     * Editable crew rates (read once per run). Setter-injected (required) so that the constructor signature recorded
+     * in the T-ARCH-01 freeze store stays unchanged.
+     */
+    @Autowired
+    void setCrewRates(CrewRatesService crewRates) {
+        this.crewRates = crewRates;
     }
 
     public void execute(long runId) {
@@ -322,7 +335,8 @@ public class PlanningRunWorker {
      * feasible crew remedy (extended day, overnight rest, double crew); only otherwise do jobs move to unassigned.
      */
     record HosOutcome(VrpModel.Solution solution, Map<String, HoursOfServiceCheck.Result> byVehicle,
-                      Set<String> removedJobs, Map<String, HoursOfServiceCheck.CrewPlan> crews) {
+                      Set<String> removedJobs, Map<String, HoursOfServiceCheck.CrewPlan> crews,
+                      CrewPlanner.Rates rates) {
     }
 
     HosOutcome applyHoursOfService(Prepared p, VrpModel.Solution solution) {
@@ -332,6 +346,7 @@ public class PlanningRunWorker {
                 props.planning().maxShiftHours());
         CrewPlanner.Rules crewRules = CrewPlanner.Rules.eu561(props.planning().shiftHours(),
                 props.planning().maxShiftHours());
+        CrewPlanner.Rates rates = crewRates.current();
         List<VrpModel.Route> routes = new ArrayList<>();
         Map<String, HoursOfServiceCheck.Result> byVehicle = new HashMap<>();
         Map<String, HoursOfServiceCheck.CrewPlan> crews = new HashMap<>();
@@ -341,7 +356,7 @@ public class PlanningRunWorker {
                     .findFirst().orElseThrow();
             HoursOfServiceCheck.CrewEnforced e = HoursOfServiceCheck.enforceWithCrew(route,
                     p.matrices().get(v.profile()), v.depotLocation(), jobs, rules, crewRules,
-                    CrewPlanner.Costs.of(BigDecimal.valueOf(v.perHour())));
+                    CrewPlanner.Costs.of(BigDecimal.valueOf(v.perHour()), rates));
             removed.addAll(e.removedJobs());
             if (e.plan() != null) {
                 routes.add(e.plan().result().route());
@@ -358,7 +373,7 @@ public class PlanningRunWorker {
         List<String> unassigned = new ArrayList<>(solution.unassignedJobIds());
         unassigned.addAll(removed);
         return new HosOutcome(new VrpModel.Solution(routes, unassigned, solution.cost(), solution.solveMillis()),
-                byVehicle, removed, crews);
+                byVehicle, removed, crews, rates);
     }
 
     private static List<HuSpec> peakUnits(VrpModel.Route route, Map<UUID, LoadResult> loads) {
@@ -477,12 +492,13 @@ public class PlanningRunWorker {
             km += m.km(lastIdx, depotIdx);
             int duration = (int) Math.round((route.returnS() - route.departureS()) / 60.0);
             HoursOfServiceCheck.CrewPlan crew = hos.crews().get(route.vehicleId());
-            // Daily rests are not paid as work; allowances / second driver come on top (CrewPlanner.Costs).
+            // Daily rests are not paid as work; allowances / second driver come on top (CrewPlanner.Rates).
             double paidMinutes = crew == null ? duration : crew.paidMinutes();
             trip.setPlannedKm(Math.round(km * 10) / 10.0);
             trip.setPlannedDurationMin(duration);
             trip.setPlannedCost(TariffCalculator.cost(type, km, paidMinutes)
-                    .add(TariffCalculator.overtimePremium(type, hosResult == null ? 0 : hosResult.overtimeS() / 60))
+                    .add(TariffCalculator.overtimePremium(type, hosResult == null ? 0
+                            : hos.rates().overtimePremiumMinutes(hosResult.overtimeS() / 60)))
                     .add(crew == null ? BigDecimal.ZERO : crew.extraCost()));
             applyCrew(trip, crew, seqOfActivity, route.activities().size());
             trip.setBreakMinutes(hosResult == null ? 0 : hosResult.breakMinutes());

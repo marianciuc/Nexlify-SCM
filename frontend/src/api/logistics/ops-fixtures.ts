@@ -6,6 +6,7 @@ import { createFixtureCollection } from '@/api/fixture-store';
 
 import type {
   AtRiskShipment,
+  CrewRates,
   Depot,
   DockBoardSlot,
   DockConfirmation,
@@ -340,6 +341,14 @@ export const PLANNING_SETTINGS: PlanningSettings = {
   timeLimitS: 60,
 };
 
+/** Crew-rate defaults from the logistic service configuration (`updatedAt: null` = never changed). */
+export const DEFAULT_CREW_RATES: CrewRates = {
+  overnightAllowance: 180,
+  secondDriverPerHour: 45,
+  overtimeFactor: 1.5,
+  updatedAt: null,
+};
+
 // ------------------------------------------------------------------------------------------- stores
 
 export const vehicleTypesFixtures = createFixtureCollection<VehicleTypeSpec>(() => INITIAL_VEHICLE_TYPES);
@@ -351,3 +360,5 @@ export const dockSlotFixtures = createFixtureCollection<DockBoardSlot>(() => INI
 export const dockConfirmationFixtures = createFixtureCollection<DockConfirmation>(() => INITIAL_DOCK_CONFIRMATIONS);
 export const transferFixtures = createFixtureCollection<PoolTransfer>(() => INITIAL_POOL_TRANSFERS);
 export const atRiskFixtures = createFixtureCollection<AtRiskShipment>(() => INITIAL_AT_RISK);
+/** Single-row store so the PUT fixture persists in-session (and `resetAllFixtures` restores the defaults). */
+export const crewRatesFixtures = createFixtureCollection<CrewRates>(() => [DEFAULT_CREW_RATES]);

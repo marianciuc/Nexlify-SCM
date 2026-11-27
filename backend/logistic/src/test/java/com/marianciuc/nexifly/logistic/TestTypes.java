@@ -4,11 +4,17 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import com.marianciuc.nexifly.logistic.domain.VehicleTypeEn;
+import com.marianciuc.nexifly.logistic.hos.CrewPlanner;
 
 /** Vehicle type catalogue as seeded by V2 (vault 21 §4.4). */
 public final class TestTypes {
 
     private TestTypes() {
+    }
+
+    /** Crew rates as the {@code nexlify.logistic.crew.*} defaults: 180 PLN / rest, 45 PLN/h second driver, × 1.5. */
+    public static CrewPlanner.Rates crewRates() {
+        return new CrewPlanner.Rates(new BigDecimal("180.00"), new BigDecimal("45.00"), new BigDecimal("1.5"));
     }
 
     public static VehicleTypeEn type(String code, String cls, int payload, int pallets, int length, int width, int height,

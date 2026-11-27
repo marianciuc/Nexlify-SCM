@@ -8386,6 +8386,47 @@ export interface TranslationKeys_Logistics_Hubs {
   bannerBody: string;
 }
 
+export interface TranslationKeys_Logistics_PlanSettings_Crew_Validation {
+  required: string;
+  range: string;
+  decimals: string;
+}
+
+export interface TranslationKeys_Logistics_PlanSettings_Crew_Errors_Generic {
+  title: string;
+  description: string;
+  descriptionWithId: string;
+}
+
+export interface TranslationKeys_Logistics_PlanSettings_Crew_Errors_VALIDATION {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Logistics_PlanSettings_Crew_Errors {
+  generic: TranslationKeys_Logistics_PlanSettings_Crew_Errors_Generic;
+  VALIDATION: TranslationKeys_Logistics_PlanSettings_Crew_Errors_VALIDATION;
+}
+
+export interface TranslationKeys_Logistics_PlanSettings_Crew {
+  title: string;
+  description: string;
+  overnightAllowance: string;
+  overnightAllowanceHint: string;
+  secondDriverPerHour: string;
+  secondDriverPerHourHint: string;
+  overtimeFactor: string;
+  overtimeFactorHint: string;
+  perHour: string;
+  submit: string;
+  toast: string;
+  updatedAt: string;
+  defaults: string;
+  loadError: string;
+  validation: TranslationKeys_Logistics_PlanSettings_Crew_Validation;
+  errors: TranslationKeys_Logistics_PlanSettings_Crew_Errors;
+}
+
 export interface TranslationKeys_Logistics_PlanSettings {
   back: string;
   title: string;
@@ -8400,6 +8441,7 @@ export interface TranslationKeys_Logistics_PlanSettings {
   timeLimit: string;
   timeLimitValue: string;
   formula: string;
+  crew: TranslationKeys_Logistics_PlanSettings_Crew;
 }
 
 export interface TranslationKeys_Logistics {
@@ -17919,6 +17961,28 @@ export type TranslationPath =
   | 'logistics.planSettings.timeLimit'
   | 'logistics.planSettings.timeLimitValue'
   | 'logistics.planSettings.formula'
+  | 'logistics.planSettings.crew.title'
+  | 'logistics.planSettings.crew.description'
+  | 'logistics.planSettings.crew.overnightAllowance'
+  | 'logistics.planSettings.crew.overnightAllowanceHint'
+  | 'logistics.planSettings.crew.secondDriverPerHour'
+  | 'logistics.planSettings.crew.secondDriverPerHourHint'
+  | 'logistics.planSettings.crew.overtimeFactor'
+  | 'logistics.planSettings.crew.overtimeFactorHint'
+  | 'logistics.planSettings.crew.perHour'
+  | 'logistics.planSettings.crew.submit'
+  | 'logistics.planSettings.crew.toast'
+  | 'logistics.planSettings.crew.updatedAt'
+  | 'logistics.planSettings.crew.defaults'
+  | 'logistics.planSettings.crew.loadError'
+  | 'logistics.planSettings.crew.validation.required'
+  | 'logistics.planSettings.crew.validation.range'
+  | 'logistics.planSettings.crew.validation.decimals'
+  | 'logistics.planSettings.crew.errors.generic.title'
+  | 'logistics.planSettings.crew.errors.generic.description'
+  | 'logistics.planSettings.crew.errors.generic.descriptionWithId'
+  | 'logistics.planSettings.crew.errors.VALIDATION.title'
+  | 'logistics.planSettings.crew.errors.VALIDATION.description'
   | 'ops.map.viewLabel'
   | 'ops.map.viewMap'
   | 'ops.map.viewTable'

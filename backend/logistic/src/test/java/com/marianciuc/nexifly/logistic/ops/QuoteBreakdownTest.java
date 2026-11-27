@@ -42,7 +42,8 @@ class QuoteBreakdownTest {
     void T_LOGX_01_workedExample() {
         // depot → SZC1 25 km / 30 min, SZC1 → buyer 45 km / 50 min, buyer → depot 20 km / 25 min
         SoloCostEstimator.Estimate est = SoloCostEstimator.compose(truck(), depot(), 4,
-                new double[]{25, 45, 20}, new double[]{30, 50, 25}, MatrixSource.GRAPHHOPPER);
+                new double[]{25, 45, 20}, new double[]{30, 50, 25}, MatrixSource.GRAPHHOPPER,
+                TestTypes.crewRates());
         BigDecimal price = TariffCalculator.price(est.cost(), M, D_SHARE, S_HAT);
 
         Map<String, Object> b = QuoteService.breakdown(est, 4, 3200, M, D_SHARE, S_HAT, price);
@@ -72,7 +73,8 @@ class QuoteBreakdownTest {
     @DisplayName("T-LOGX-01: long solo trip (5 h driving) gets a 45 min break, paid as shift time")
     void T_LOGX_01_breakInBreakdown() {
         SoloCostEstimator.Estimate est = SoloCostEstimator.compose(truck(), depot(), 4,
-                new double[]{60, 250, 40}, new double[]{60, 200, 40}, MatrixSource.GRAPHHOPPER);
+                new double[]{60, 250, 40}, new double[]{60, 200, 40}, MatrixSource.GRAPHHOPPER,
+                TestTypes.crewRates());
 
         Map<String, Object> b = QuoteService.breakdown(est, 4, 3200, M, D_SHARE, S_HAT,
                 TariffCalculator.price(est.cost(), M, D_SHARE, S_HAT));

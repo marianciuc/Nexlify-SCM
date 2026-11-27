@@ -63,4 +63,17 @@ class TariffCalculatorTest {
                 List.of(new BigDecimal("268.50"), new BigDecimal("318.00"), new BigDecimal("241.00")));
         assertThat(example.get(0)).isEqualByComparingTo("135.30");
     }
+
+    @Test
+    void overtimePremiumUsesTheEditableFactor() {
+        var truck = TestTypes.truck();
+        // 60 min overtime at × 1.5 → 30 premium minutes; at × 2 → 60 premium minutes (= one hour of cost_h)
+        assertThat(TariffCalculator.overtimePremium(truck, TestTypes.crewRates().overtimePremiumMinutes(60)))
+                .isEqualByComparingTo(truck.getRatePerHour().multiply(new BigDecimal("0.5")));
+        var doubled = new com.marianciuc.nexifly.logistic.hos.CrewPlanner.Rates(BigDecimal.ZERO, BigDecimal.ZERO,
+                new BigDecimal("2"));
+        assertThat(TariffCalculator.overtimePremium(truck, doubled.overtimePremiumMinutes(60)))
+                .isEqualByComparingTo(truck.getRatePerHour());
+        assertThat(TariffCalculator.overtimePremium(truck, 0)).isEqualByComparingTo("0");
+    }
 }

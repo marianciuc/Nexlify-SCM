@@ -1,8 +1,12 @@
 package com.marianciuc.nexifly.logistic.web.dto;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -136,5 +140,16 @@ public final class OpsDtos {
 
     public record PlanningSettings(String runTime, String cutOff, double margin, double dShare, double forecastFill,
                                    int timeLimitS) {
+    }
+
+    /** SCR-418 crew rates (EU 561 remedies, PLN net); {@code updatedAt} null while the config defaults apply. */
+    public record CrewRates(double overnightAllowance, double secondDriverPerHour, double overtimeFactor,
+                            @JsonInclude(JsonInclude.Include.ALWAYS) String updatedAt) {
+    }
+
+    public record CrewRatesInput(
+            @NotNull @DecimalMin("0") @DecimalMax("100000") @Digits(integer = 6, fraction = 2) BigDecimal overnightAllowance,
+            @NotNull @DecimalMin("0") @DecimalMax("10000") @Digits(integer = 5, fraction = 2) BigDecimal secondDriverPerHour,
+            @NotNull @DecimalMin("1") @DecimalMax("5") @Digits(integer = 1, fraction = 3) BigDecimal overtimeFactor) {
     }
 }
