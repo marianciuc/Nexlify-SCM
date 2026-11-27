@@ -6,6 +6,11 @@
 # CSP origins default to the stand URLs; pass the same values as --build-arg when dist/ targets other hosts,
 # or override at run time with -e NEXLIFY_API_URL / NEXLIFY_KEYCLOAK_URL.
 FROM nginxinc/nginx-unprivileged:1.27-alpine
+
+# Base image lags Alpine security fixes (Trivy CRITICAL: brotli-libs, libcrypto3); patch at build, then drop root.
+USER root
+RUN apk upgrade --no-cache
+USER 101
 ARG VITE_API_URL=http://api.nexlify.localhost
 ARG VITE_KEYCLOAK_URL=http://auth.nexlify.localhost
 ENV NEXLIFY_API_URL=${VITE_API_URL} NEXLIFY_KEYCLOAK_URL=${VITE_KEYCLOAK_URL} NGINX_ENVSUBST_FILTER=^NEXLIFY_CSP_

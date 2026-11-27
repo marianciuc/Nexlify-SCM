@@ -26,6 +26,11 @@ RUN pnpm build
 # ==============================================================================
 FROM nginxinc/nginx-unprivileged:1.27-alpine
 
+# Base image lags Alpine security fixes (Trivy CRITICAL: brotli-libs, libcrypto3); patch at build, then drop root.
+USER root
+RUN apk upgrade --no-cache
+USER 101
+
 # CSP origins are rendered at container start (nginx.conf is an envsubst template, docker/10-nexlify-csp.envsh):
 # defaults = the URLs the bundle was built with; override with -e NEXLIFY_API_URL / NEXLIFY_KEYCLOAK_URL.
 ARG VITE_API_URL=http://localhost:8090

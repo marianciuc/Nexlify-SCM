@@ -24,6 +24,10 @@ ext {
 }
 
 dependencies {
+    constraints {
+        // CVE-2026-8763 (CRITICAL, name-constraints bypass): spring-cloud-starter 5.0.2 brings 1.81.1
+        implementation('org.bouncycastle:bcprov-jdk18on:1.85') { because 'CVE-2026-8763, Trivy gate' }
+    }
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     // /actuator/prometheus on the management port only (ADR-021; never via the public port, ADR-005 p7)
     runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
