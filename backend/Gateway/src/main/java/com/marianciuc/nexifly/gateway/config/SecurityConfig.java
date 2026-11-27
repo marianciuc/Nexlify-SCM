@@ -44,7 +44,7 @@ public class SecurityConfig {
         .authorizeExchange(exchanges -> exchanges
             .pathMatchers(HttpMethod.OPTIONS).permitAll()
             .pathMatchers("/actuator/health", "/actuator/health/**").permitAll()
-            // metrics only on a separate management port (k8s 8190, not published by Service/Ingress)
+            // metrics only on a separate management port (k8s 8091, not published by Service/Ingress)
             .matchers(managementOnly("/actuator/prometheus")).permitAll()
             .pathMatchers("/actuator/**").denyAll()
             .pathMatchers("/api/**", "/ws/**", "/fallback/**").permitAll()

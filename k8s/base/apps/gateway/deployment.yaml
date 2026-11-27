@@ -19,7 +19,7 @@ spec:
       annotations:
         # Prometheus scrapes the separate management port (the public 8090 answers 401 on /actuator/prometheus).
         prometheus.io/scrape: "true"
-        prometheus.io/port: "8190"
+        prometheus.io/port: "8091"
         prometheus.io/path: /actuator/prometheus
       labels:
         app.kubernetes.io/name: gateway
@@ -49,7 +49,7 @@ spec:
               containerPort: 8090
               protocol: TCP
             - name: management
-              containerPort: 8190
+              containerPort: 8091
               protocol: TCP
           envFrom:
             - configMapRef:

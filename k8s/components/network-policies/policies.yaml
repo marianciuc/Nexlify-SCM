@@ -373,7 +373,7 @@ spec:
       ports:
         - { port: 8081, endPort: 8089, protocol: TCP }
 ---
-# Gateway metrics live on its management port 8190 (component api-gateway, not covered above).
+# Gateway metrics live on its management port 8091 (component api-gateway, not covered above).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -387,7 +387,7 @@ spec:
         - podSelector:
             matchLabels: { app.kubernetes.io/name: prometheus }
       ports:
-        - { port: 8190, protocol: TCP }
+        - { port: 8091, protocol: TCP }
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

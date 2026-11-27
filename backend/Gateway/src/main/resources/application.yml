@@ -242,7 +242,7 @@ server:
 
 # Management endpoints - disable tracing metrics
 management:
-  # k8s sets MANAGEMENT_SERVER_PORT=8190 (relaxed binding → management.server.port): Prometheus scrapes there;
+  # k8s sets MANAGEMENT_SERVER_PORT=8091 (relaxed binding → management.server.port): Prometheus scrapes there;
   # the Service/Ingress expose only server.port. Unset locally → one port, metrics denied (SecurityConfig).
   endpoints:
     web:
