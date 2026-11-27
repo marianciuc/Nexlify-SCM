@@ -70,6 +70,40 @@ cd frontend && VITE_FIXTURES=false VITE_API_URL=http://localhost:8090 pnpm dev  
   `docker exec nexlify-postgres psql -U postgres -c 'DROP DATABASE keycloak' -c 'CREATE DATABASE keycloak OWNER keycloak'`,
   `docker compose -f Configuration/compose.yml up -d keycloak`.
 
+### Monitoring (optional, compose profile `monitoring`, vault note 20)
+
+```bash
+docker compose -f Configuration/compose.yml --profile monitoring up -d prometheus grafana
+open http://localhost:9091/targets      # Prometheus: job nexlify-pods = host.docker.internal:8081–8089
+open http://localhost:3001              # Grafana admin/admin, folder Nexlify: Платформа, Саги и Kafka, Логистика, Бизнес
+```
+
+Config, the six NFR-008 alert rules and the dashboards are shared with `k8s/components/monitoring` (overlay `local`).
+
+### GraphHopper (optional road matrix for logistic)
+
+```bash
+docker compose -f Configuration/compose.yml --profile routing up -d graphhopper   # first start: see below
+curl -s localhost:8989/health                                                     # OK
+backend/scripts/dev-up.sh logistic                                                # picks it up automatically
+```
+
+- `dev-up.sh` sets `GRAPHHOPPER_ENABLED=true` (and `GRAPHHOPPER_BASE_URL`, default `http://localhost:8989`) when
+  GraphHopper answers `/health` with `OK`, otherwise `false` → haversine fallback (`matrixSource: FALLBACK`). An explicit
+  `GRAPHHOPPER_ENABLED=true|false` in the environment wins. The chosen mode is printed next to `start logistic`.
+- Graph: GraphHopper 11, profiles `car` and `truck` (= `vehicle_types.profile`), CH. Bootstrap `k8s/base/infra/graphhopper/start.sh`
+  (shared with k8s): downloads the Geofabrik extracts of `GH_REGIONS` — the voivodeships of the demo seeds:
+  zachodniopomorskie, pomorskie, kujawsko-pomorskie (A1/S5 corridor), wielkopolskie, mazowieckie, łódzkie, śląskie,
+  małopolskie — merges them with osmium and keeps only drivable `highway=*` ways, then imports. Points outside the
+  extract get a 400 from GraphHopper and fall back for that matrix only. `GH_PBF_URL=<one .pbf>` replaces the merge
+  (e.g. `poland-latest`, 2.1 GB — not the default: double download and roughly double import heap).
+- First start (measured on the dev laptop, Docker VM 8 GB): download of the 8 extracts (1.31 GB) + osmium merge/filter ≈ 21 min (Geofabrik ~1 MB/s) → 143 MB PBF; import car + truck with CH ≈ 3 min, graph 386 MB on disk (3.3 M nodes, 3.7 M edges), peak container RSS ≈ 2.1 GiB (serving ≈ 2.1 GiB). Later starts load the graph in seconds.
+  Heap via `GH_JAVA_OPTS` (default `-Xms1g -Xmx4g`). Re-import: change `GH_REGIONS`/`GH_PBF_URL` or
+  `docker volume rm nexlify_nexlify-graphhopper`.
+- Matrix cache in logistic: memory LRU (50 000 cells, 24 h) + table `distance_cache`, key (profile, geohash-8 from/to,
+  graph `data_date`); a re-import invalidates it. Tests: `./gradlew test` (WireMock contract) and the opt-in
+  `./gradlew ghIntegrationTest` (real container, cache in `~/.cache/nexlify-graphhopper`).
+
 ## Container images (k3d / Kubernetes, `k8s/`)
 
 Service images are built with `backend/` as the build context, because every service includes
@@ -83,6 +117,31 @@ docker build --build-arg VITE_API_URL=http://api.nexlify.localhost -t nexlify/fr
 - Runtime images run as non-root (services uid 10001, frontend `nginx-unprivileged` uid 101 on :8080).
 - `VITE_*` values are inlined by Vite, so the frontend API URL is a build argument, not a runtime env.
 - Manifests, secrets generation (`k8s/scripts/prepare.sh`) and overlays `local` / `local-lite` live in `k8s/`.
+- Service Dockerfiles share a BuildKit cache mount for the Gradle home (`id=nexlify-gradle`), so dependencies are
+  downloaded once for all ten images. Gateway's toolchain is Java 26 → `Gateway/Dockerfile` uses Temurin 26.
+- Fast path (stand on a loaded laptop): `backend/Dockerfile.runtime` wraps a host-built bootJar
+  (`--build-arg SERVICE_DIR=<dir> --build-arg PORT=<port>`, `--build-arg JRE_VERSION=26` for Gateway);
+  `frontend/Dockerfile.runtime` wraps a host-built `dist/`. `k8s/images/keycloak` = Keycloak 26.0.0 pre-built
+  (`start --optimized`, no re-augmentation on every pod start).
+
+### k3d stand (BL-40)
+
+```bash
+k3d cluster create --config k8s/k3d/cluster.yaml          # registry k3d-nexlify-registry.localhost:5111, Traefik on :80
+#   16 GB laptop: add --agents 0 (one node)
+docker build ... -t localhost:5111/<svc>:0.3.0 && docker push localhost:5111/<svc>:0.3.0   # all 10 + frontend + keycloak
+k8s/scripts/prepare.sh local-lite && kubectl apply -k k8s/overlays/local-lite
+```
+
+- Frontend build args for the stand: `VITE_API_URL=http://api.nexlify.localhost`,
+  `VITE_KEYCLOAK_URL=http://auth.nexlify.localhost` (otherwise SSO goes to the dev Keycloak on :9090).
+- Demo data: component `k8s/components/demo-seed` adds `classpath:db/seed` to every service's Flyway locations
+  (same data as the `local` profile, ids match the realm users, e.g. `purchaser@baltyk.pl` / `Demo1234!`) without
+  enabling `local` (password login stays off → `POST /api/v1/auth/login` = 404, ADR-022). Billing: FAKE gateway.
+- `local-lite`: no GraphHopper (haversine fallback), SerialGC/C1 JVMs, smaller limits, 10 min startup probes.
+  Measured: ≈ 250–300 MiB working set per Spring service, Keycloak ≈ 300–450 MiB, Kafka ≈ 350 MiB; the whole
+  namespace needs ≈ 4–4.5 GiB plus ≈ 0.6 GiB for k3s — i.e. Docker Desktop ≥ 8 GiB *free* for the stand
+  (the dev compose stack with GraphHopper already takes ≈ 4–5 GiB of a 7.6 GiB VM).
 
 ## platform-commons
 
@@ -119,6 +178,8 @@ service's own `V1…`. On a database that already has service migrations applied
 | Idempotent consumer | `IdempotentConsumer.runOnce(eventId, consumerGroup, () -> …)`: marker in `processed_events` + handler in one transaction; duplicate → no-op | `nexlify.messaging.enabled` |
 | Idempotency-Key (HTTP) | `IdempotencyKeyFilter` replays the stored response for a repeated `Idempotency-Key` per user+method+path (409 while in flight, 422 on a different body). Store: Redis when a `StringRedisTemplate` exists, else `JdbcIdempotencyStore` (table `idempotency_keys`, created lazily on the first request, i.e. after Flyway — no `baseline-version` tricks needed) | `nexlify.idempotency.enabled` |
 | Money / paging / time | `Money` (`{"amount":"12.34","currency":"PLN"}`, BigDecimal, scale by currency), `PageResponse<T>` (`content, page, size, totalElements, totalPages`, same as the frontend's `pageContent()`), `Clock` bean in `Europe/Warsaw` (`NexlifyTime.ZONE`) | — |
+| Scheduling (ADR-019, BL-16) | ShedLock for every service with a DataSource (JDBC provider, DB time, table `shedlock`; advice wraps `@Transactional`). Every `@Scheduled` method needs `@SchedulerLock(name, lockAtMostFor)` or, for a `FOR UPDATE SKIP LOCKED` per-row worker, `@SkipLockedJob("why")`; cron always with `zone`. Guard test: `ScheduledJobLockGuard.assertAllScheduledJobsLocked("com.marianciuc.nexifly.<svc>")` (test fixtures; `ScheduledJobsLockTest` in each service) | `nexlify.scheduling.lock.enabled` |
+| Observability (ADR-021, BL-43) | `micrometer-registry-prometheus` (api); `prometheus` added to the actuator exposure; `/actuator/{health,info,metrics,prometheus}` without token (cluster-internal: gateway denies `/actuator/**` but health, NetworkPolicy `allow-prometheus-scrape`); tags `service`, `pod`, tenant/user/order ids dropped, `uri` capped; `http_server_requests_seconds_bucket`; `outbox_pending`, `outbox_oldest_pending_age_seconds`, `outbox_published_total`, `outbox_failed_total`, `consumer_processed_total{consumer,result}`, `idempotent_duplicates_total`, `dlt_messages_total{topic}` (pre-registered), `SagaMetrics` bean (`saga_timeouts_total{step}`…); `correlationId` in every log line (`logging.pattern.correlation`) and in the MDC of Kafka listeners (header) | `nexlify.observability.enabled` |
 
 Tables used by commons are accessed with unqualified names, so the connection must have the service schema on its
 `search_path` (`?currentSchema=<svc>` in the JDBC URL; the init script also sets it per role).

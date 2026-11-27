@@ -10,10 +10,10 @@ COPY platform-commons platform-commons
 COPY users/gradlew users/build.gradle users/settings.gradle users/
 COPY users/gradle users/gradle
 WORKDIR /workspace/users
-RUN chmod +x ./gradlew && ./gradlew dependencies --no-daemon -q > /dev/null || true
+RUN --mount=type=cache,id=nexlify-gradle,target=/root/.gradle chmod +x ./gradlew && ./gradlew dependencies --no-daemon -q > /dev/null || true
 
 COPY users/src src
-RUN ./gradlew bootJar --no-daemon -x test
+RUN --mount=type=cache,id=nexlify-gradle,target=/root/.gradle ./gradlew bootJar --no-daemon -x test
 
 # ==============================================================================
 # Runtime Stage

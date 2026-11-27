@@ -6,3 +6,5 @@ com.marianciuc.nexifly.commons.autoconfigure.NexlifyMessagingAutoConfiguration
 com.marianciuc.nexifly.commons.autoconfigure.NexlifyIdempotencyAutoConfiguration
 com.marianciuc.nexifly.commons.autoconfigure.NexlifyKafkaErrorHandlingAutoConfiguration
 com.marianciuc.nexifly.commons.autoconfigure.NexlifyInternalHttpAutoConfiguration
+com.marianciuc.nexifly.commons.autoconfigure.NexlifySchedulingAutoConfiguration
+com.marianciuc.nexifly.commons.autoconfigure.NexlifyObservabilityAutoConfiguration

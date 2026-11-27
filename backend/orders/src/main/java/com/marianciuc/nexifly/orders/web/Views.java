@@ -86,7 +86,26 @@ public final class Views {
     public record SellerDeliveryQuote(String quoteId, String sellerId, String sellerName, String sellerCity,
                                       int linesCount, String vehicle, String earliestDate,
                                       List<DeliveryWindow> windows, String defaultWindowId, String price,
-                                      boolean fallback, Instant validUntil, QuoteDetails details) {
+                                      boolean fallback, Instant validUntil, QuoteDetails details,
+                                      List<SourcingOption> sourcingOptions) {
+    }
+
+    // BL-57 (vault 39 §2.1): API extension of SellerDeliveryQuote, not yet in orders/purchase-types.ts.
+
+    public record SourcingWarehouse(String warehouseId, String code, String name) {
+    }
+
+    public record SourcingShipment(String warehouseId, String warehouseCode, String vehicle, String soloCost,
+                                   String price, String earliestDate, boolean fallback) {
+    }
+
+    public record SourcingAllocation(String warehouseId, String offerId, int qty) {
+    }
+
+    /** Ranked sourcing option of one seller: {@code chosen} is the one priced in the quote and reserved. */
+    public record SourcingOption(int rank, boolean chosen, boolean onTime, List<SourcingWarehouse> warehouses,
+                                 List<SourcingShipment> shipments, List<SourcingAllocation> allocation,
+                                 String soloCost, String price, String eta) {
     }
 
     public record CheckoutQuote(List<SellerDeliveryQuote> quotes, String goodsNet, String deliveryNet,

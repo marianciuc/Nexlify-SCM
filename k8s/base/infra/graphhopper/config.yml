@@ -1,0 +1,34 @@
+# GraphHopper 11 config (vault 21 §3.2, note 19 §5.4) — shared by k8s (ConfigMap graphhopper-config) and
+# Configuration/compose.yml (mounted read-only). Profile names = logistic.vehicle_types.profile (`car`, `truck`);
+# the spec's van / truck_medium / truck_heavy custom models are a planned refinement (WP-09 step 1).
+graphhopper:
+  datareader.file: /data/osm/region.osm.pbf
+  graph.location: /data/graph-cache
+  graph.encoded_values: car_access, car_average_speed, road_access, road_class, road_environment, hgv, max_width, max_height, max_weight, max_weight_except, max_length, toll
+  import.osm.ignored_highways: footway,cycleway,path,pedestrian,steps,bridleway,construction
+  prepare.min_network_size: 200
+  profiles:
+    - name: car
+      custom_model_files: [car.json]
+    - name: truck
+      custom_model_files: [truck.json]
+  # Speed mode (CH) for the fixed profiles: fast matrices from N² /route calls (open source has no Matrix API).
+  profiles_ch:
+    - profile: car
+    - profile: truck
+  profiles_lm: []
+server:
+  application_connectors:
+    - type: http
+      port: 8989
+      bind_host: 0.0.0.0
+  request_log:
+    appenders: []
+  admin_connectors:
+    - type: http
+      port: 8990
+      bind_host: 0.0.0.0
+logging:
+  appenders:
+    - type: console
+      threshold: INFO

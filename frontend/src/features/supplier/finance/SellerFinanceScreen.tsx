@@ -11,6 +11,7 @@ import {
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useInvoicePdf } from '@/api/billing/invoice-pdf';
 import {
   useSellerFinanceQuery,
   type SellerInvoice,
@@ -18,6 +19,7 @@ import {
   type SellerPayout,
 } from '@/api/billing/seller-finance';
 import { toGrosze } from '@/api/catalog/offers-pricing';
+import { fixturesEnabled } from '@/api/fixtures-mode';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, type RowAction } from '@/components/data/DataTableCells';
@@ -48,6 +50,7 @@ export function SellerFinanceScreen() {
   const [tab, setTab] = React.useState<Tab>('invoices');
   const [preselect, setPreselect] = React.useState<string | null>(null);
   const [doc, setDoc] = React.useState<SellerInvoice | null>(null);
+  const docFile = useInvoicePdf(doc?.number);
   const finance = query.data;
 
   const openTransfer = React.useCallback(
@@ -264,8 +267,10 @@ export function SellerFinanceScreen() {
         documentNumber={doc?.number ?? ''}
         documentType={t(doc?.kind === 'CORRECTION' ? 'supplier.sales.finance.correctionType' : 'supplier.sales.orderDetail.documents.invoiceType')}
         date={doc ? formatDate(doc.issuedAt) : undefined}
-        src={null}
-        onDownload={() => toast.info(t('supplier.sales.orders.downloading'), { duration: 3000 })}
+        src={docFile.src}
+        loading={docFile.loading}
+        error={docFile.error}
+        onDownload={fixturesEnabled() ? () => toast.info(t('supplier.sales.orders.downloading'), { duration: 3000 }) : undefined}
       />
     </>
   );

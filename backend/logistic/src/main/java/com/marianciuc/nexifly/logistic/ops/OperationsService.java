@@ -46,6 +46,7 @@ import com.marianciuc.nexifly.logistic.tariff.TariffService;
 import com.marianciuc.nexifly.logistic.trip.TripEditing;
 import com.marianciuc.nexifly.logistic.web.dto.OpsDtos;
 import org.springframework.beans.factory.annotation.Value;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -345,6 +346,7 @@ public class OperationsService {
 
     /** Recomputes risks every 5 min and publishes {@code DeliveryRiskChanged} on every change. */
     @Scheduled(fixedDelay = 300_000, initialDelay = 60_000)
+    @SchedulerLock(name = "logistic-delivery-risk-refresh", lockAtMostFor = "PT4M", lockAtLeastFor = "PT30S")
     @Transactional
     public void refreshRisks() {
         Instant now = clock.instant();

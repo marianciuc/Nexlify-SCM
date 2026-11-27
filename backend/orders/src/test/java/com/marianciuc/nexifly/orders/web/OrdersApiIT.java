@@ -126,7 +126,8 @@ class OrdersApiIT extends IntegrationTest {
         assertThat(keys(q)).containsExactlyInAnyOrder("quotes", "goodsNet", "deliveryNet", "totalNet", "vat", "totalGross");
         JsonNode sq = q.path("quotes").get(0);
         assertThat(keys(sq)).containsExactlyInAnyOrder("quoteId", "sellerId", "sellerName", "sellerCity", "linesCount",
-                "vehicle", "earliestDate", "windows", "defaultWindowId", "price", "fallback", "validUntil", "details");
+                "vehicle", "earliestDate", "windows", "defaultWindowId", "price", "fallback", "validUntil", "details",
+                "sourcingOptions");
         assertThat(keys(sq.path("windows").get(0))).containsExactlyInAnyOrder("id", "start", "end", "risk", "surcharge", "available");
         assertThat(keys(sq.path("details"))).contains("handlingUnits", "vehicle", "route", "savingsPercent");
         assertThat(q.path("goodsNet").asString()).isEqualTo("178.00");

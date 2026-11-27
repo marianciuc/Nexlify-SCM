@@ -28,12 +28,15 @@ import com.marianciuc.nexifly.users.domain.Company;
 import com.marianciuc.nexifly.users.domain.KybStatus;
 import com.marianciuc.nexifly.users.domain.Repositories.AppUserRepository;
 import com.marianciuc.nexifly.users.domain.Repositories.CompanyRepository;
-import com.marianciuc.nexifly.users.kyb.MockRegistry;
+import com.marianciuc.nexifly.users.kyb.registry.RegistryGateway;
+import com.marianciuc.nexifly.users.kyb.registry.RegistryMerge;
 import com.marianciuc.nexifly.users.kyb.RegistryRecord;
 import com.marianciuc.nexifly.users.support.AuditLog;
 import com.marianciuc.nexifly.users.support.Nip;
 import com.marianciuc.nexifly.users.support.Role;
 import com.marianciuc.nexifly.users.support.UserEvents;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,18 +45,20 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class CompanyService {
 
+    private static final Logger log = LoggerFactory.getLogger(CompanyService.class);
+
     private static final Pattern ZIP_CITY = Pattern.compile("^(.*?)[,\\s]+(\\d{2}-\\d{3})\\s+(.+)$");
 
     private final CompanyRepository companies;
     private final AppUserRepository users;
     private final EmployeeService employees;
-    private final MockRegistry registry;
+    private final RegistryGateway registry;
     private final AuditLog audit;
     private final UserEvents events;
     private final Clock clock;
 
     public CompanyService(CompanyRepository companies, AppUserRepository users, EmployeeService employees,
-                          MockRegistry registry, AuditLog audit, UserEvents events, Clock clock) {
+                          RegistryGateway registry, AuditLog audit, UserEvents events, Clock clock) {
         this.companies = companies;
         this.users = users;
         this.employees = employees;
@@ -71,7 +76,14 @@ public class CompanyService {
         if (companies.existsByNip(nip)) {
             throw taxIdTaken("nip");
         }
-        RegistryRecord r = registry.lookup(nip);
+        RegistryRecord r;
+        try {
+            r = RegistryMerge.merge(nip, registry.lookup(nip, null).results());
+        } catch (RegistryGateway.RegistryUnavailable e) {
+            log.warn("NIP lookup {}: integration registry ACL unavailable: {}", nip, e.getMessage());
+            throw new DomainException("REGISTRY_UNAVAILABLE", HttpStatus.SERVICE_UNAVAILABLE,
+                    "Registries are temporarily unavailable, please try again");
+        }
         return new TaxIdLookup(nip, r.legalName(), r.address(), r.krs(), "Czynny".equalsIgnoreCase(r.statusVat()));
     }
 
@@ -109,10 +121,15 @@ public class CompanyService {
         c.setStatus(KybStatus.NOT_VERIFIED);
         c.setPaymentTermDays(14);
         c.setCreatedAt(now);
-        RegistryRecord r = registry.lookup(nip);
-        c.setRegon(r.regon());
-        c.setKrs(r.krs());
-        c.setLegalForm(r.legalForm());
+        try {
+            RegistryRecord r = RegistryMerge.merge(nip, registry.lookup(nip, null).results());
+            c.setRegon(r.regon());
+            c.setKrs(r.krs());
+            c.setLegalForm(r.legalForm());
+        } catch (RegistryGateway.RegistryUnavailable e) {
+            // registry data is filled in again by the KYB checks after submission
+            log.warn("Registration of NIP {}: registry lookup unavailable, REGON/KRS left empty: {}", nip, e.getMessage());
+        }
         companies.save(c);
         employees.createInvited(c, email, req.admin().name(), Set.of(Role.COMPANY_ADMIN.name()), true, null, "Nexlify");
         events.companyRegistered(c);
@@ -160,12 +177,26 @@ public class CompanyService {
         }
         c.setBankIban(iban);
         c.setBankName(req.bankName().trim());
-        c.setBankWhitelist(registry.ibanWhitelisted(c.getNip(), iban) ? "MATCH" : "MISMATCH");
+        c.setBankWhitelist(whiteListStatus(c.getNip(), iban));
         c.setUpdatedAt(clock.instant());
         audit.record("company.bank_account.change", c.getName());
         return toProfile(c);
     }
 
+
+    /** BANK_CHANGE (note 37 §6): immediate white-list check of the new IBAN; unknown while integration is down. */
+    private String whiteListStatus(String nip, String iban) {
+        try {
+            RegistryRecord r = RegistryMerge.merge(nip, registry.lookup(nip, iban).results());
+            if (!r.whiteListAnswered()) {
+                return null;
+            }
+            return r.ibanWhitelisted(iban) ? "MATCH" : "MISMATCH";
+        } catch (RegistryGateway.RegistryUnavailable e) {
+            log.warn("White-list check of the new IBAN of NIP {} unavailable: {}", nip, e.getMessage());
+            return null;
+        }
+    }
 
     CompanyProfile toProfile(Company c) {
         List<String> caps = c.getCapabilities().stream().filter(Set.of("BUY", "SELL")::contains).toList();

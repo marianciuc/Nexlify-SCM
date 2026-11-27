@@ -16,16 +16,15 @@ import com.marianciuc.nexifly.notification.domain.NotificationRepository;
 import com.marianciuc.nexifly.notification.domain.RecipientEn;
 import com.marianciuc.nexifly.notification.email.EmailComposer;
 import com.marianciuc.nexifly.notification.routing.NotificationIntent;
-import com.marianciuc.nexifly.notification.web.AppNotificationDto;
 import com.marianciuc.nexifly.notification.web.NotificationPreferences;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * Expands intents into users, applies preferences, stores in-app rows (unique per event + recipient), queues e-mails
- * and pushes over STOMP after the commit.
+ * Expands intents into users, applies preferences, stores in-app rows (unique per event + recipient) and queues
+ * e-mails. Runs in the shared consumer group {@code notification} (one pod per event). The live STOMP push is not done
+ * here: every pod reads the same events in its own group and pushes the stored rows to its own sessions
+ * ({@code LiveFanoutConsumer}, ADR-017), so a user connected to any replica gets them.
  */
 @Service
 public class NotificationDispatcher {
@@ -39,20 +38,17 @@ public class NotificationDispatcher {
     private final NotificationRepository notifications;
     private final EmailOutboxRepository emails;
     private final EmailComposer composer;
-    private final LivePusher pusher;
     private final Clock clock;
     private final boolean emailEnabled;
 
     public NotificationDispatcher(RecipientService recipients, PreferencesService preferences,
                                   NotificationRepository notifications, EmailOutboxRepository emails,
-                                  EmailComposer composer, LivePusher pusher, Clock clock,
-                                  NotificationProperties properties) {
+                                  EmailComposer composer, Clock clock, NotificationProperties properties) {
         this.recipients = recipients;
         this.preferences = preferences;
         this.notifications = notifications;
         this.emails = emails;
         this.composer = composer;
-        this.pusher = pusher;
         this.clock = clock;
         this.emailEnabled = properties.emailEnabled();
     }
@@ -81,8 +77,6 @@ public class NotificationDispatcher {
                 if (inApp) {
                     NotificationEn n = store(eventId, intent, r, now);
                     notificationId = n.getId();
-                    AppNotificationDto dto = AppNotificationDto.from(n);
-                    afterCommit(() -> pusher.push(r.getUserId(), dto));
                 }
                 if (email) {
                     queueEmail(notificationId, intent, r.getEmail(), now);
@@ -122,19 +116,6 @@ public class NotificationDispatcher {
         e.setNextAttemptAt(now);
         e.setCreatedAt(now);
         emails.save(e);
-    }
-
-    private static void afterCommit(Runnable action) {
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    action.run();
-                }
-            });
-        } else {
-            action.run();
-        }
     }
 
     /** Small helper kept private to the package. */

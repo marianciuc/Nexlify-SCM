@@ -31,7 +31,7 @@ const mono = 'type-mono block truncate text-foreground hover:text-primary hover:
 export function OrderTraceScreen({ orderId }: { orderId: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  // TODO(api): GET /api/v1/orders/{id}/trace — fixture mode derives the trace from batch movements.
+  // Both modes derive the trace from batch movements (`GET /inventory/batches`); a dedicated `GET /orders/{id}/trace` is only proposed.
   const query = useBatchesQuery();
 
   const lines = React.useMemo<TraceLine[]>(

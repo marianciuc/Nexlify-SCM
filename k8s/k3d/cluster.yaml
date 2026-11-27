@@ -11,7 +11,7 @@ ports:
     nodeFilters: [loadbalancer]
 registries:
   create:
-    name: nexlify-registry.localhost  # container k3d-nexlify-registry.localhost
+    name: k3d-nexlify-registry.localhost  # k3d 5.9 keeps the name as given (no k3d- prefix); manifests pull from k3d-nexlify-registry.localhost:5111
     host: "0.0.0.0"
     hostPort: "5111"
 options:

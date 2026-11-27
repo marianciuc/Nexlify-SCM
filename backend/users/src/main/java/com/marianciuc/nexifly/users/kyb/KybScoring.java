@@ -43,22 +43,22 @@ public final class KybScoring {
             factors.add(new Factor("LIQUIDATION_OR_INSOLVENCY", "Likwidacja lub upadłość w KRS", 100));
         }
         boolean vatActive = "Czynny".equalsIgnoreCase(r.statusVat());
-        if (in.requestedCapabilities().contains("SELL") && !vatActive) {
+        if (in.requestedCapabilities().contains("SELL") && !vatActive && r.statusVat() != null) {
             factors.add(new Factor("VAT_NOT_ACTIVE_SELLER", "Sprzedawca bez czynnego statusu VAT", 60));
         } else if (vatActive) {
             factors.add(new Factor("ACTIVE_VAT", "Czynny podatnik VAT", 0));
         }
-        if (in.iban() != null && !in.iban().isBlank()) {
+        if (in.iban() != null && !in.iban().isBlank() && r.whiteListAnswered()) {
             if (r.ibanWhitelisted(in.iban())) {
                 factors.add(new Factor("IBAN_WHITELISTED", "Rachunek na białej liście VAT", 0));
             } else {
                 factors.add(new Factor("IBAN_NOT_WHITELISTED", "Rachunek spoza białej listy VAT", 30));
             }
         }
-        if (in.declaredName() != null && similarity(in.declaredName(), r.legalName()) < 0.8) {
+        if (in.declaredName() != null && r.legalName() != null && similarity(in.declaredName(), r.legalName()) < 0.8) {
             factors.add(new Factor("NAME_MISMATCH", "Nazwa różni się od rejestrowej", 30));
         }
-        if (in.declaredPostalCode() != null && !in.declaredPostalCode().isBlank()
+        if (in.declaredPostalCode() != null && !in.declaredPostalCode().isBlank() && r.postalCode() != null
                 && !in.declaredPostalCode().trim().equals(r.postalCode())) {
             factors.add(new Factor("ADDRESS_MISMATCH", "Kod pocztowy różni się od rejestrowego", 10));
         }

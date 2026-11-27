@@ -1,5 +1,6 @@
 package com.marianciuc.nexifly.analytics.web;
 
+import com.marianciuc.nexifly.analytics.profit.ProfitAnalyticsService;
 import com.marianciuc.nexifly.analytics.service.BuyerAnalyticsService;
 import com.marianciuc.nexifly.analytics.service.PlatformAnalyticsService;
 import com.marianciuc.nexifly.analytics.service.SellerAnalyticsService;
@@ -32,11 +33,14 @@ public class AnalyticsController {
     private final BuyerAnalyticsService buyer;
     private final SellerAnalyticsService seller;
     private final PlatformAnalyticsService platform;
+    private final ProfitAnalyticsService profit;
 
-    public AnalyticsController(BuyerAnalyticsService buyer, SellerAnalyticsService seller, PlatformAnalyticsService platform) {
+    public AnalyticsController(BuyerAnalyticsService buyer, SellerAnalyticsService seller, PlatformAnalyticsService platform,
+                               ProfitAnalyticsService profit) {
         this.buyer = buyer;
         this.seller = seller;
         this.platform = platform;
+        this.profit = profit;
     }
 
     // ------------------------------------------------------------------------------------------- buyer
@@ -52,7 +56,7 @@ public class AnalyticsController {
     @GetMapping("/seller/profit")
     @PreAuthorize(PROFIT_ROLES)
     public Dto.ProfitReport profit(@RequestParam(defaultValue = "30d") String period) {
-        return seller.profit(TenantContext.requireCompanyId(), period);
+        return profit.sellerReport(TenantContext.requireCompanyId(), period); // from the profit marts (BL-52)
     }
 
     @GetMapping("/seller/abc-xyz")

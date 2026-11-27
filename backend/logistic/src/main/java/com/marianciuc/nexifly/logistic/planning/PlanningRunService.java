@@ -51,6 +51,7 @@ import com.marianciuc.nexifly.logistic.trip.TripEditing;
 import com.marianciuc.nexifly.logistic.web.dto.PlanningDtos;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -248,6 +249,7 @@ public class PlanningRunService {
 
     /** Daily run after the cut-off (flow 45), off by default ({@code logistics.planning.scheduler-enabled}). */
     @Scheduled(cron = "0 0 15 * * MON-FRI", zone = "Europe/Warsaw")
+    @SchedulerLock(name = "logistic-scheduled-planning-run", lockAtMostFor = "PT30M", lockAtLeastFor = "PT1M")
     public void scheduledRun() {
         if (!props.planning().schedulerEnabled()) {
             return;

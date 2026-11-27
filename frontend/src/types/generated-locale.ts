@@ -6576,6 +6576,7 @@ export interface TranslationKeys_Company_Exports {
   kind: TranslationKeys_Company_Exports_Kind;
   history: TranslationKeys_Company_Exports_History;
   csv: TranslationKeys_Company_Exports_Csv;
+  downloadFailed: string;
 }
 
 export interface TranslationKeys_Company {
@@ -16719,6 +16720,7 @@ export type TranslationPath =
   | 'company.exports.csv.date'
   | 'company.exports.csv.counterparty'
   | 'company.exports.csv.net'
+  | 'company.exports.downloadFailed'
   | 'driver.nav.map'
   | 'driver.nav.documents'
   | 'driver.nav.finish'

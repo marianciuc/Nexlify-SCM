@@ -102,6 +102,8 @@ public class OrderEn {
     private String externalRef;
     /** Comma-separated import review flags ({@code PRICE_MISMATCH}, {@code REVIEW}); null outside imports. */
     private String importFlags;
+    /** JSON {@code [{warehouseId, offerId, qty}]}: chosen sourcing option, sent as ReserveStock.preferredAllocation. */
+    private String preferredAllocation;
 
     @Version
     private long version;

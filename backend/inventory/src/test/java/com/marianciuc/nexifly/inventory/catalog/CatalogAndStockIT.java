@@ -63,7 +63,8 @@ class CatalogAndStockIT extends IntegrationTestBase {
                 .andExpect(jsonPath("$[0].vatRate").value(23))
                 .andExpect(jsonPath("$[0].commissionRatePct").value(3))
                 .andExpect(jsonPath("$[0].unitCostEstimate").value("62.00"))
-                .andExpect(jsonPath("$[0].warehouseId").value("00000000-0000-0000-0002-000000000020"));
+                .andExpect(jsonPath("$[0].warehouseId").value("00000000-0000-0000-0002-000000000020"))
+                .andExpect(jsonPath("$[0].categoryId").value("agro-fertilizers"));
         mvc.perform(buyer(get("/api/v1/catalog/offers").param("ids", "00000000-0000-0000-0001-000000000001")))
                 .andExpect(jsonPath("$[0].unitCostEstimate").doesNotExist());
     }

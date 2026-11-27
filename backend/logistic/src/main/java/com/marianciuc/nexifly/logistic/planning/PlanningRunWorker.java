@@ -124,8 +124,9 @@ public class PlanningRunWorker {
                 return;
             }
             tx.executeWithoutResult(s -> phase(runId, RunStatus.SOLVING, 50));
-            VrpModel.Solution solution = solveWithFloorCheck(prepared);
-            tx.executeWithoutResult(s -> persist(runId, prepared, solution));
+            VrpModel.Solution solved = solveWithFloorCheck(prepared);
+            HosOutcome hos = applyHoursOfService(prepared, solved);
+            tx.executeWithoutResult(s -> persist(runId, prepared, hos));
         } catch (RuntimeException e) {
             log.error("Planning run {} failed", runId, e);
             tx.executeWithoutResult(s -> runs.findById(runId).ifPresent(r -> {
@@ -203,6 +204,8 @@ public class PlanningRunWorker {
         LocalTime shiftStart = props.planning().shiftStartTime();
         double shiftFrom = shiftStart.toSecondOfDay();
         double shiftTo = shiftFrom + props.planning().shiftHours() * 3600.0;
+        // Vehicle routes may run to the hard 13 h limit; time above the 10 h target is overtime (vault 38 §3).
+        double shiftHardTo = shiftFrom + props.planning().maxShiftHours() * 3600.0;
         for (ShipmentEn s : pool) {
             List<HandlingUnitEn> hus = units.findByShipmentIdOrderBySeq(s.getId());
             LoadResult load = LoadResult.of(hus.stream().map(h -> new HuSpec(h.getKind(), h.getLengthMm(),
@@ -246,7 +249,7 @@ public class PlanningRunWorker {
                     new int[]{(int) Math.floor(t.getPayloadKg() * 0.95), t.getPallets() * 10,
                             VehicleTypeSelector.capacityVolumeDm3(t)},
                     t.getFixedCost().doubleValue(), t.getRatePerKm().doubleValue(), t.getRatePerHour().doubleValue(),
-                    shiftFrom, shiftTo));
+                    shiftFrom, shiftHardTo));
         }
         Map<String, DistanceMatrix> matrices = new HashMap<>();
         MatrixSource source = MatrixSource.GRAPHHOPPER;
@@ -312,6 +315,39 @@ public class PlanningRunWorker {
         return solution;
     }
 
+    /** Routes after {@link HoursOfServiceCheck}: re-timed with breaks; violating jobs moved to unassigned. */
+    record HosOutcome(VrpModel.Solution solution, Map<String, HoursOfServiceCheck.Result> byVehicle,
+                      Set<String> removedJobs) {
+    }
+
+    HosOutcome applyHoursOfService(Prepared p, VrpModel.Solution solution) {
+        Map<String, VrpModel.Job> jobs = new HashMap<>();
+        p.problem().jobs().forEach(j -> jobs.put(j.id(), j));
+        HoursOfServiceCheck.Rules rules = HoursOfServiceCheck.Rules.eu561(props.planning().shiftHours(),
+                props.planning().maxShiftHours());
+        List<VrpModel.Route> routes = new ArrayList<>();
+        Map<String, HoursOfServiceCheck.Result> byVehicle = new HashMap<>();
+        Set<String> removed = new java.util.LinkedHashSet<>();
+        for (VrpModel.Route route : solution.routes()) {
+            VrpModel.Vehicle v = p.problem().vehicles().stream().filter(x -> x.id().equals(route.vehicleId()))
+                    .findFirst().orElseThrow();
+            HoursOfServiceCheck.Enforced e = HoursOfServiceCheck.enforce(route, p.matrices().get(v.profile()),
+                    v.depotLocation(), jobs, rules);
+            removed.addAll(e.removedJobs());
+            if (e.result() != null) {
+                routes.add(e.result().route());
+                byVehicle.put(route.vehicleId(), e.result());
+            }
+        }
+        if (!removed.isEmpty()) {
+            log.info("HoursOfServiceCheck moved {} shipment(s) to unassigned", removed.size());
+        }
+        List<String> unassigned = new ArrayList<>(solution.unassignedJobIds());
+        unassigned.addAll(removed);
+        return new HosOutcome(new VrpModel.Solution(routes, unassigned, solution.cost(), solution.solveMillis()),
+                byVehicle, removed);
+    }
+
     private static List<HuSpec> peakUnits(VrpModel.Route route, Map<UUID, LoadResult> loads) {
         List<HuSpec> onBoard = new ArrayList<>();
         List<HuSpec> peak = new ArrayList<>();
@@ -332,7 +368,8 @@ public class PlanningRunWorker {
         return peak;
     }
 
-    private void persist(long runId, Prepared p, VrpModel.Solution solution) {
+    private void persist(long runId, Prepared p, HosOutcome hos) {
+        VrpModel.Solution solution = hos.solution();
         PlanningRunEn run = runs.findById(runId).orElseThrow();
         Map<String, ShipmentEn> byId = new HashMap<>();
         p.pool().forEach(s -> byId.put(s.getId().toString(), shipments.findById(s.getId()).orElseThrow()));
@@ -404,7 +441,8 @@ public class PlanningRunWorker {
 
             int depotIdx = p.problem().vehicles().stream().filter(x -> x.id().equals(route.vehicleId())).findFirst()
                     .orElseThrow().depotLocation();
-            List<TripStopEn> tripStops = buildStops(trip, route, byId, p, m, depotIdx);
+            HoursOfServiceCheck.Result hosResult = hos.byVehicle().get(route.vehicleId());
+            List<TripStopEn> tripStops = buildStops(trip, route, byId, p, m, depotIdx, hosResult);
             double km = 0;
             int prev = depotIdx;
             double load = 0;
@@ -426,7 +464,10 @@ public class PlanningRunWorker {
             int duration = (int) Math.round((route.returnS() - route.departureS()) / 60.0);
             trip.setPlannedKm(Math.round(km * 10) / 10.0);
             trip.setPlannedDurationMin(duration);
-            trip.setPlannedCost(TariffCalculator.cost(type, km, duration));
+            trip.setPlannedCost(TariffCalculator.cost(type, km, duration)
+                    .add(TariffCalculator.overtimePremium(type, hosResult == null ? 0 : hosResult.overtimeS() / 60)));
+            trip.setBreakMinutes(hosResult == null ? 0 : hosResult.breakMinutes());
+            trip.setDrivingMinutes(hosResult == null ? null : (int) Math.round(hosResult.drivingS() / 60));
             trip.setPeakWeightKg(peakWeight);
             trip.setPeakLdm(Math.round(peakLdm * 100) / 100.0);
             stops.saveAll(tripStops);
@@ -440,7 +481,8 @@ public class PlanningRunWorker {
             ShipmentEn s = byId.get(id);
             unassigned.add(new PlanningDtos.UnassignedShipment(s.getNumber(),
                     s.getSenderName() + " → " + (s.getDropoffCity().isBlank() ? s.getReceiverName() : s.getDropoffCity()),
-                    "Brak pojazdu, który obsłuży okna czasowe i ładowność"));
+                    hos.removedJobs().contains(id) ? HoursOfServiceCheck.REASON
+                            : "Brak pojazdu, który obsłuży okna czasowe i ładowność"));
         }
         run.setUnassigned(json.write(unassigned));
         run.setSoloCost(soloTotal);
@@ -456,11 +498,16 @@ public class PlanningRunWorker {
     }
 
     private List<TripStopEn> buildStops(TripEn trip, VrpModel.Route route, Map<String, ShipmentEn> byId, Prepared p,
-                                        DistanceMatrix m, int depotIdx) {
+                                        DistanceMatrix m, int depotIdx, HoursOfServiceCheck.Result hos) {
         List<TripStopEn> result = new ArrayList<>();
         TripStopEn current = null;
         int prevLoc = depotIdx;
-        for (VrpModel.Activity a : route.activities()) {
+        Map<Integer, Integer> breakBefore = new HashMap<>();
+        if (hos != null) {
+            hos.breaks().forEach(b -> breakBefore.merge(b.beforeActivity(), (int) Math.round(b.durationS() / 60), Integer::sum));
+        }
+        for (int ai = 0; ai < route.activities().size(); ai++) {
+            VrpModel.Activity a = route.activities().get(ai);
             ShipmentEn s = byId.get(a.jobId());
             StopKind kind = a.kind() == VrpModel.ActivityKind.PICKUP ? StopKind.PICKUP : StopKind.DELIVERY;
             if (current != null && current.getKind() == kind && prevLoc == a.location()) {
@@ -482,6 +529,7 @@ public class PlanningRunWorker {
             current.setLng(point.lng());
             current.setLegKm(Math.round(m.km(prevLoc, a.location()) * 10) / 10.0);
             current.setLegMinutes((int) Math.round(m.minutes(prevLoc, a.location())));
+            current.setBreakBeforeMin(breakBefore.getOrDefault(ai, 0));
             current.setShipmentIds(json.write(List.of(s.getId().toString())));
             current.setPallets(s.getHuCount());
             current.setWeightKg(s.getWeightKg());

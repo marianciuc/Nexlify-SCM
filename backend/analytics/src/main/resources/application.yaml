@@ -39,3 +39,7 @@ nexlify:
     topics: order-events,billing-events,logistics-events,inventory-events,rfq-events,user-events
     consumer-group: analytics-projections
     risk-job-cron: "0 0 3 * * *"
+    profit:
+      # Profit marts (BL-52, note 35 §11): own group, so its first start replays the retained topics (backfill).
+      topics: order-events,billing-events,logistics-events,inventory-events
+      consumer-group: analytics-profit-marts

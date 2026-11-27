@@ -1,0 +1,4 @@
+{
+  "comment": "WireMock-style stubs (mappings format) for the demo NIPs = backend/README.md canonical identity. Dates use WireMock response templating ({{now offset=...}}). Unknown NIPs are synthesized by MockRegistryTransport (note 24 §5.5 suffix rules). No demo company is a sole trader; NIPs ending 66 (AKTYWNY) / 68 (ZAWIESZONY) are synthesized.",
+  "mappings": []
+}

@@ -6,7 +6,6 @@ import { marginPct } from '@/api/catalog/seller-pricing-math';
 import { marginViolations, useSaveContractMutation } from '@/api/catalog/seller-pricing-queries';
 import type { PriceContract } from '@/api/catalog/seller-pricing-types';
 import { useSellerOffersQuery } from '@/api/catalog/seller-queries';
-import { SELLER_BUYERS } from '@/api/orders/sales-fixtures';
 import { MarginMeter } from '@/components/domain/orders/MarginMeter';
 import { Combobox } from '@/components/forms/Combobox';
 import { DatePicker } from '@/components/forms/DatePicker';
@@ -18,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatMoney, fromIsoDay, toIsoDay } from '@/lib/format';
 
+import { useSellerBuyers } from '../common/buyers';
 import { pct, sellerErrorCopy, useCanSeeMoney } from '../common/sales';
 
 const parse = (v: string) => Number(v.replace(/\s|zł/g, '').replace(',', '.'));
@@ -30,6 +30,7 @@ export function ContractDialog({ open, onOpenChange, contract }: { open: boolean
   const { t } = useTranslation();
   const money = useCanSeeMoney();
   const offersQuery = useSellerOffersQuery();
+  const sellerBuyers = useSellerBuyers();
   const save = useSaveContractMutation();
   const offers = React.useMemo(() => (offersQuery.data ?? []).filter((o) => o.status !== 'ARCHIVED'), [offersQuery.data]);
   const [buyer, setBuyer] = React.useState<string | undefined>();
@@ -112,7 +113,7 @@ export function ContractDialog({ open, onOpenChange, contract }: { open: boolean
             disabled={Boolean(contract)}
             placeholder={t('supplier.sales.contract.buyerPlaceholder')}
             searchPlaceholder={t('supplier.sales.contract.buyerSearch')}
-            options={SELLER_BUYERS.map((b) => ({ value: b.name, label: b.legalName }))}
+            options={sellerBuyers.map((b) => ({ value: b.name, label: b.legalName }))}
           />
         </Field>
         <Field id='dlg210-product' label={t('supplier.sales.contract.product')} required error={touched && !offerId ? required : undefined}>

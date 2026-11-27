@@ -67,6 +67,40 @@ public final class Dto {
     public record SalesTrendPoint(String label, double net) {
     }
 
+    // ---------------------------------------------------------------- profit marts (note 35 §8-§9, BL-52)
+
+    /** One group of {@code GET /analytics/profit/seller?groupBy=offer|category|buyer}. */
+    public record ProfitGroupRow(String key, String label, int orders, double quantity, String revenue, String cogs,
+                                 String commission, String profit, double grossMarginPct, double marginPct) {
+    }
+
+    /**
+     * Seller profit KPIs (note 35 §8): gross margin Σ(goods − COGS)/Σ goods, profit Σ(goods − COGS − commission),
+     * share of lines below the warn margin (10 %, §3.2) and the COGS estimate error avg |actual − estimate| / actual.
+     */
+    public record SellerProfitBreakdown(String from, String to, String groupBy, int orders, int lines,
+                                        int linesWithActualCogs, String revenue, String cogs, String cogsAdjustment,
+                                        String commission, String profit, double grossMarginPct, double marginPct,
+                                        Double belowWarnMarginSharePct, Double cogsEstimateErrorPct,
+                                        List<ProfitGroupRow> rows) {
+    }
+
+    /** Same shape as {@code finance/types.ts:PlatformFinanceMonth}. */
+    public record PlatformRevenueMonth(String month, double commission, double logisticsMargin, double other) {
+    }
+
+    /**
+     * Platform revenue (note 35 §8): commission + logistics margin (P_delivery − C_alloc, only for orders whose
+     * shipments are planned), take rate = revenue / GMV (goods + delivery). {@code closed*} = completed orders only.
+     */
+    public record PlatformRevenueReport(String from, String to, int orders, int ordersWithDeliveryCost,
+                                        int completedOrders, String goodsNet, String deliveryNet, String gmv,
+                                        String commission, String deliveryNetPlanned, String deliveryAllocCost,
+                                        String logisticsMargin, Double logisticsMarginPct, String revenue,
+                                        double takeRatePct, String closedGmv, String closedRevenue,
+                                        Double closedTakeRatePct, List<PlatformRevenueMonth> months) {
+    }
+
     // ---------------------------------------------------------------- platform/admin-ops-types.ts
 
     public record PlatformKpis(String period, String buyerSavings, Double savingsVsSoloPct, Double fillRate,

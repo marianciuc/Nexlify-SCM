@@ -15,7 +15,8 @@ export interface CatalogWizardCtx {
   update: (patch: (draft: NewProductDraft) => NewProductDraft) => void;
   go: (step: NewProductStep) => void;
   guard: UnsavedChangesGuardOptions;
-  saveDraft: () => void;
+  /** Undefined when drafts cannot be saved (live mode: no draft endpoint) — the footer hides the button. */
+  saveDraft?: () => void;
 }
 
 export const CatalogWizardContext = React.createContext<CatalogWizardCtx | null>(null);

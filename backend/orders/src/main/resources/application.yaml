@@ -22,6 +22,8 @@ spring:
     properties:
       hibernate:
         default_schema: orders
+        # GET /orders list pages: lines / history / allocations of up to 100 orders in one IN query each (no N+1)
+        default_batch_fetch_size: 100
     open-in-view: false
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}

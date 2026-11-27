@@ -53,8 +53,9 @@ spec:
             - { name: realm, mountPath: /realm }
       containers:
         - name: keycloak
-          image: quay.io/keycloak/keycloak:26.0.0
-          args: ["start", "--import-realm"]
+          # k8s/images/keycloak: keycloak 26.0.0 with KC_DB/health/metrics built in -> `start --optimized`
+          image: nexlify/keycloak
+          args: ["start", "--optimized", "--import-realm"]
           env:
             - { name: KC_DB, value: postgres }
             - { name: KC_DB_URL, value: "jdbc:postgresql://postgres:5432/keycloak" }

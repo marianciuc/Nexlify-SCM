@@ -3,6 +3,7 @@ import { Download, Eye, Inbox } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { fixturesEnabled } from '@/api/fixtures-mode';
 import { useKursQuery, useTransportDocumentsQuery, type TransportDocument } from '@/api/logistics';
 import { ActionsCell, MonoCell, StatusCell, TextCell } from '@/components/data/DataTableCells';
 import { EmptyState } from '@/components/feedback/EmptyState';
@@ -34,6 +35,9 @@ export function DocumentsScreen({ tripId }: { tripId?: string }) {
       d.stop === null ? t('logistics.documents.wholeTrip') : t('logistics.documents.stage', { seq: d.stop, name: d.stopName }),
     [t]
   );
+  // Transport documents (CMR, WZ, labels) have metadata in logistic but no PDF endpoint yet: downloads are demo-only,
+  // the preview shows the document data.
+  const demo = fixturesEnabled();
   const download = React.useCallback(
     (d: TransportDocument) => toast.info(t('logistics.documents.downloading'), { description: `${d.number}.pdf` }),
     [t]
@@ -96,13 +100,13 @@ export function DocumentsScreen({ tripId }: { tripId?: string }) {
           <ActionsCell
             actions={[
               { label: t('logistics.documents.preview'), icon: Eye, onSelect: () => preview(c.row.original) },
-              { label: t('logistics.documents.download'), icon: Download, onSelect: () => download(c.row.original) },
+              ...(demo ? [{ label: t('logistics.documents.download'), icon: Download, onSelect: () => download(c.row.original) }] : []),
             ]}
           />
         ),
       }),
     ],
-    [t, tripId, stage, preview, download]
+    [t, tripId, stage, preview, download, demo]
   );
 
   const tripDate = trip.data?.date;
@@ -125,7 +129,7 @@ export function DocumentsScreen({ tripId }: { tripId?: string }) {
                 date: tripDate ? formatDate(`${tripDate}T12:00:00`) : '…',
               })
             : t('logistics.documents.subtitleAll'),
-          actions: (
+          actions: demo ? (
             <Button
               variant='outline'
               disabled={docs.length === 0}
@@ -138,7 +142,7 @@ export function DocumentsScreen({ tripId }: { tripId?: string }) {
               <Download aria-hidden />
               {t('logistics.documents.downloadAll')}
             </Button>
-          ),
+          ) : undefined,
         }}
         table={{
           label: t('logistics.documents.label'),
@@ -165,7 +169,7 @@ export function DocumentsScreen({ tripId }: { tripId?: string }) {
           documentNumber={selected.number}
           documentType={t(`logistics.documents.kinds.${selected.kind}`)}
           date={formatDate(selected.createdAt)}
-          onDownload={() => download(selected)}
+          onDownload={demo ? () => download(selected) : undefined}
         >
           {/* TODO(api): PDF from the documents service; fixture preview until then. */}
           <div className='flex flex-col gap-1 rounded-md border border-border bg-card p-4'>

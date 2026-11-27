@@ -2,7 +2,7 @@
  * The one fetch wrapper for the gateway (design C-2, frontend note 14 §5).
  * - base URL: `VITE_API_URL`; in dev the environment switcher may override it;
  * - `Authorization` from the auth store (never from localStorage);
- * - `X-Tenant-Id` = the signed-in user's company;
+ * - no `X-Tenant-Id`: the tenant comes from the token (ADR-024); the gateway strips client identity headers;
  * - `Idempotency-Key` on every mutation (generate once per click and pass it again on retry);
  * - RFC 7807 ProblemDetail → typed {@link ApiError}.
  */
@@ -111,10 +111,8 @@ async function send(path: string, options: HttpOptions): Promise<Response> {
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (method !== 'GET') headers['Idempotency-Key'] = options.idempotencyKey ?? newIdempotencyKey();
   if (options.auth !== false) {
-    const { accessToken, userData } = useAuthStore.getState();
+    const { accessToken } = useAuthStore.getState();
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-    const tenantId = userData?.companyId ?? useEnvironmentStore.getState().currentTenant?.id;
-    if (tenantId) headers['X-Tenant-Id'] = tenantId;
   }
   try {
     return await fetch(buildUrl(path, options.query), {
@@ -144,6 +142,18 @@ export async function http<T = unknown>(path: string, options: HttpOptions = {})
   if (response.status === 204) return undefined as T;
   const text = await response.text();
   return (text ? JSON.parse(text) : undefined) as T;
+}
+
+/** Binary GET (PDF, CSV file) with the same auth / 401-refresh handling as `http`. */
+export async function httpBlob(path: string, options: Omit<HttpOptions, 'method' | 'body'> = {}): Promise<Blob> {
+  const opts: HttpOptions = { ...options, method: 'GET', headers: { Accept: '*/*', ...options.headers } };
+  let response = await send(path, opts);
+  if (response.status === 401 && opts.auth !== false) {
+    const refreshed = await useAuthStore.getState().refreshToken();
+    if (refreshed) response = await send(path, opts);
+  }
+  if (!response.ok) throw await toApiError(response);
+  return response.blob();
 }
 
 /** Spring `Page<T>` or a bare array → array. */

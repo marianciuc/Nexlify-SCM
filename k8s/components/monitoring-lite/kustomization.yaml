@@ -1,0 +1,49 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+# Monitoring for overlay local-lite: the shared component `monitoring` (owned by the monitoring lane) reduced to
+# Prometheus only - no Grafana (Deployment/Service/Ingress/dashboards removed) and a 384 Mi limit, so the stand
+# still fits a 6 GiB k3d node. Targets: services on their http port, gateway on management :8190 (pod annotations).
+components:
+  - ../monitoring
+patches:
+  - target: { kind: Deployment, name: grafana }
+    patch: |-
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: grafana }
+  - target: { kind: Service, name: grafana }
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Service
+      metadata: { name: grafana }
+  - target: { kind: Ingress, name: grafana }
+    patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata: { name: grafana }
+  - target: { kind: ConfigMap, name: grafana-provisioning-datasources }
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: ConfigMap
+      metadata: { name: grafana-provisioning-datasources }
+  - target: { kind: ConfigMap, name: grafana-provisioning-dashboards }
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: ConfigMap
+      metadata: { name: grafana-provisioning-dashboards }
+  - target: { kind: ConfigMap, name: grafana-dashboards }
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: ConfigMap
+      metadata: { name: grafana-dashboards }
+  - target: { kind: Deployment, name: prometheus }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value: { requests: { cpu: 50m, memory: 192Mi }, limits: { memory: 384Mi } }

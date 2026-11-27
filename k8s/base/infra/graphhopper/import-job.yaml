@@ -1,0 +1,91 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: graphhopper-import
+  labels:
+    app.kubernetes.io/name: graphhopper-import
+    app.kubernetes.io/component: routing
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: graphhopper-import
+        app.kubernetes.io/component: routing
+    spec:
+      restartPolicy: OnFailure
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        # Download + merge the voivodeship extracts and keep drivable highways (osmium). apt needs root and a
+        # writable root fs, so only this short-lived step runs as root; the JVM import below is non-root.
+        - name: prepare
+          image: ubuntu:24.04
+          command: ["sh", "/config/start.sh"]
+          env:
+            - { name: GH_MODE, value: prepare }
+            - name: GH_REGIONS
+              valueFrom: { configMapKeyRef: { name: graphhopper-config, key: GH_REGIONS } }
+            - name: GH_PBF_URL
+              valueFrom: { configMapKeyRef: { name: graphhopper-config, key: GH_PBF_URL } }
+          resources:
+            requests: { cpu: 500m, memory: 512Mi }
+            limits: { memory: 2Gi }
+          securityContext:
+            runAsNonRoot: false
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: config, mountPath: /config, readOnly: true }
+        - name: chown
+          image: busybox:1.37
+          command: ["sh", "-c", "chown -R 10001:10001 /data"]
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 64Mi }
+          securityContext:
+            runAsNonRoot: false
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL], add: [CHOWN, DAC_OVERRIDE, FOWNER] }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+      containers:
+        - name: import
+          image: eclipse-temurin:21-jre-noble
+          command: ["sh", "-c", "test -s /data/graph-cache/properties && echo '[gh] graph present, skip import' && exit 0; exec sh /config/start.sh"]
+          # 8 voivodeships, highways only (143 MB PBF, 3.3 M nodes): import ~3 min, peak RSS ~2.1 GiB (dev laptop)
+          env:
+            - { name: GH_MODE, value: import }
+            - { name: HOME, value: /tmp }
+            - { name: JAVA_OPTS, value: "-Xms1g -Xmx3g" }
+            - name: GH_VERSION
+              valueFrom: { configMapKeyRef: { name: graphhopper-config, key: GH_VERSION } }
+            - name: GH_REGIONS
+              valueFrom: { configMapKeyRef: { name: graphhopper-config, key: GH_REGIONS } }
+            - name: GH_PBF_URL
+              valueFrom: { configMapKeyRef: { name: graphhopper-config, key: GH_PBF_URL } }
+          resources:
+            requests: { cpu: 500m, memory: 2560Mi }
+            limits: { memory: 4Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: config, mountPath: /config, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: graphhopper-data }
+        - name: config
+          configMap: { name: graphhopper-config }
+        - name: tmp
+          emptyDir: {}

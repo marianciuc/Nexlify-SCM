@@ -5,6 +5,7 @@ import com.marianciuc.nexifly.rfq.domain.Counter;
 import com.marianciuc.nexifly.rfq.domain.Rfq;
 import com.marianciuc.nexifly.rfq.store.RfqStore;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -35,6 +36,7 @@ public class RfqLifecycleJob {
     }
 
     @Scheduled(fixedDelayString = "${nexlify.rfq.lifecycle-job-delay-ms:60000}", initialDelay = 5000)
+    @SchedulerLock(name = "rfq-lifecycle", lockAtMostFor = "PT5M", lockAtLeastFor = "PT10S")
     public void run() {
         Instant now = clock.instant();
         for (UUID id : store.publishedPastDeadline(now)) {

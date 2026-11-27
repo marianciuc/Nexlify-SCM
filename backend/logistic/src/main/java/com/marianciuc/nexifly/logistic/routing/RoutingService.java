@@ -1,5 +1,8 @@
 package com.marianciuc.nexifly.logistic.routing;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
@@ -9,10 +12,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 
 /**
  * Matrix facade: GraphHopper when {@code logistics.graphhopper.enabled=true}, otherwise (or when GraphHopper fails)
- * the haversine × 1.3 fallback — the result carries {@code matrixSource} (GRAPHHOPPER | FALLBACK).
+ * the haversine × 1.3 fallback — the result carries {@code matrixSource} (GRAPHHOPPER | FALLBACK). A GraphHopper
+ * failure opens a simple circuit for {@code circuitOpen} (vault 21 §3.4 p.5): meanwhile every matrix is FALLBACK
+ * without waiting for timeouts. A 4xx answer (points outside the imported extract) falls back for that matrix only.
  */
 @Service
 public class RoutingService {
@@ -21,20 +27,31 @@ public class RoutingService {
 
     private final DistanceMatrixProvider graphHopper;
     private final DistanceMatrixProvider fallback;
+    private final Clock clock;
+    private final Duration circuitOpen;
+    private volatile Instant openUntil = Instant.EPOCH;
 
     @Autowired
-    public RoutingService(LogisticsProperties props, JdbcTemplate jdbc,
+    public RoutingService(LogisticsProperties props, JdbcTemplate jdbc, Clock clock,
                           @Value("${logistics.routing.fallback-van-kmh:60}") double fallbackVanKmh,
                           @Value("${logistics.routing.fallback-truck-kmh:50}") double fallbackTruckKmh) {
-        this.graphHopper = props.graphhopper().enabled()
-                ? new GraphHopperMatrixProvider(props.graphhopper(), jdbc) : null;
-        this.fallback = new HaversineMatrixProvider(fallbackVanKmh, fallbackTruckKmh);
+        this(props.graphhopper().enabled() ? new GraphHopperMatrixProvider(props.graphhopper(), jdbc, clock) : null,
+                new HaversineMatrixProvider(fallbackVanKmh, fallbackTruckKmh), clock, props.graphhopper().circuitOpen());
+        log.info("Routing matrix: {}", graphHopper == null ? "haversine fallback only"
+                : "GraphHopper " + props.graphhopper().baseUrl() + " (fallback on failure)");
     }
 
-    /** For tests: explicit providers. */
-    RoutingService(DistanceMatrixProvider graphHopper) {
+    public RoutingService(DistanceMatrixProvider graphHopper, DistanceMatrixProvider fallback, Clock clock,
+                          Duration circuitOpen) {
         this.graphHopper = graphHopper;
-        this.fallback = new HaversineMatrixProvider();
+        this.fallback = fallback;
+        this.clock = clock;
+        this.circuitOpen = circuitOpen;
+    }
+
+    /** For tests: explicit GraphHopper provider, spec fallback speeds, circuit disabled. */
+    RoutingService(DistanceMatrixProvider graphHopper) {
+        this(graphHopper, new HaversineMatrixProvider(), Clock.systemUTC(), Duration.ZERO);
     }
 
     public static RoutingService fallbackOnly() {
@@ -42,11 +59,15 @@ public class RoutingService {
     }
 
     public DistanceMatrix matrix(String profile, List<GeoPoint> points) {
-        if (graphHopper != null) {
+        if (graphHopper != null && !clock.instant().isBefore(openUntil)) {
             try {
                 return graphHopper.matrix(profile, points);
+            } catch (HttpClientErrorException e) {
+                // 4xx: GraphHopper is up but cannot route these points (e.g. outside the imported extract).
+                log.info("GraphHopper cannot route {} points ({}), haversine fallback", points.size(), e.getStatusCode());
             } catch (RuntimeException e) {
-                log.warn("GraphHopper unavailable ({}), using haversine fallback", e.getMessage());
+                openUntil = clock.instant().plus(circuitOpen);
+                log.warn("GraphHopper unavailable ({}), using haversine fallback for {}", e.getMessage(), circuitOpen);
             }
         }
         return fallback.matrix(profile, points);

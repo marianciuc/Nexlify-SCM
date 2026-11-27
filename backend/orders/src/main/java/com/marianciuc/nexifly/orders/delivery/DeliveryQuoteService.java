@@ -24,54 +24,63 @@ import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import com.marianciuc.nexifly.commons.http.InternalRestClients;
 import com.marianciuc.nexifly.orders.config.OrdersProperties;
 import com.marianciuc.nexifly.orders.domain.entity.DeliveryQuoteEn;
-import com.marianciuc.nexifly.orders.messaging.Json;
+import com.marianciuc.nexifly.orders.support.Json;
 import com.marianciuc.nexifly.orders.pricing.PricedLine;
 import com.marianciuc.nexifly.orders.repository.DeliveryQuoteRepository;
 import com.marianciuc.nexifly.orders.web.Views;
 
+import com.marianciuc.nexifly.orders.sourcing.SourcingRanker;
+
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Delivery quote per seller group (note 08 §4, note 35 §6). Asks logistic ({@code POST /api/v1/logistics/quotes},
- * 2 s); on timeout/error uses the fallback tariff {@code C_solo = 250 + km × 2.30 + h × 65},
- * {@code P = C_solo × 0.9625} with an estimated 90 km / 2.5 h leg ({@code fallback = true}).
+ * 2 s); on timeout/error uses the orders fallback tariff ({@link FallbackTariff}: Haversine × 1,3 × vehicle rate,
+ * {@code P = C_solo × 0.9625}, {@code fallback = true}).
  * Quotes are stored for 30 min so checkout can detect a changed price (409 DELIVERY_QUOTE_CHANGED).
  */
 @Service
 public class DeliveryQuoteService {
 
     private static final Logger log = LoggerFactory.getLogger(DeliveryQuoteService.class);
-    private static final BigDecimal FALLBACK_KM = new BigDecimal("90");
-    private static final BigDecimal FALLBACK_HOURS = new BigDecimal("2.5");
 
     private final DeliveryQuoteRepository quotes;
     private final OrdersProperties props;
     private final RestClient http;
     private final Clock clock;
+    private final JsonMapper json;
 
     public DeliveryQuoteService(DeliveryQuoteRepository quotes, OrdersProperties props, InternalRestClients clients,
-                                Clock clock) {
+                                Clock clock, JsonMapper json) {
         this.quotes = quotes;
         this.props = props;
         this.http = clients.forService(props.logisticsUrl());
         this.clock = clock;
+        this.json = json;
     }
 
-    /** Computes and stores a fresh quote for one seller group. */
+    /** Computes and stores a fresh quote for one seller group (pickup distance unknown). */
     public DeliveryQuoteEn quote(UUID buyerCompanyId, UUID sellerCompanyId, String locationId, List<PricedLine> lines) {
+        return quote(buyerCompanyId, sellerCompanyId, locationId, null, null, lines, null);
+    }
+
+    /**
+     * Computes and stores a fresh quote for one seller group.
+     *
+     * @param straightLineKm Haversine pickup → drop-off (inventory sourcing data) for the {@link FallbackTariff};
+     *                       {@code null} = unknown
+     */
+    public DeliveryQuoteEn quote(UUID buyerCompanyId, UUID sellerCompanyId, String locationId, Double lat, Double lon,
+                                 List<PricedLine> lines, Double straightLineKm) {
         Instant now = clock.instant();
         double weight = lines.stream().mapToDouble(l -> l.offer().weightKg() * l.quantity()).sum();
         LocalDate earliest = earliestDate(lines);
-        DeliveryQuoteEn q = fromLogistics(buyerCompanyId, sellerCompanyId, locationId, lines, weight).orElseGet(() -> {
-            BigDecimal solo = new BigDecimal("250").add(FALLBACK_KM.multiply(new BigDecimal("2.30")))
-                    .add(FALLBACK_HOURS.multiply(new BigDecimal("65")));
-            DeliveryQuoteEn f = new DeliveryQuoteEn();
-            f.setSoloCostNet(solo.setScale(2, RoundingMode.HALF_UP));
-            f.setPriceNet(solo.multiply(new BigDecimal("0.9625")).setScale(2, RoundingMode.HALF_UP));
-            f.setVehicle(vehicleFor(weight));
-            f.setFallback(true);
-            return f;
-        });
+        String warehouseId = lines.stream().map(l -> l.offer().warehouseId()).filter(w -> w != null)
+                .findFirst().orElse("");
+        DeliveryQuoteEn q = fromLogistics(buyerCompanyId, sellerCompanyId, locationId, lat, lon, warehouseId, lines,
+                null, weight).orElseGet(() -> fallback(weight, straightLineKm));
         q.setId(q.getId() == null ? UUID.randomUUID() : q.getId());
         q.setBuyerCompanyId(buyerCompanyId);
         q.setSellerCompanyId(sellerCompanyId);
@@ -80,6 +89,120 @@ public class DeliveryQuoteService {
         q.setValidUntil(now.plus(props.quoteValidity()));
         q.setCreatedAt(now);
         return quotes.save(q);
+    }
+
+    /**
+     * One shipment of a sourcing option (vault 39 §2.1 step 2): a logistic quote from {@code warehouseId} for the
+     * allocated quantities (fallback tariff when logistic is unavailable). Not stored; the chosen option is stored
+     * by {@link #saveSourced}.
+     */
+    public SourcingRanker.Leg leg(UUID buyerCompanyId, UUID sellerCompanyId, String locationId, Double lat, Double lon,
+                                  String warehouseId, String warehouseCode, List<PricedLine> lines,
+                                  Map<String, Integer> qtyByOffer, Double straightLineKm) {
+        List<PricedLine> legLines = lines.stream().filter(l -> qtyByOffer.getOrDefault(l.offer().id(), 0) > 0).toList();
+        double weight = legLines.stream().mapToDouble(l -> l.offer().weightKg() * qtyByOffer.get(l.offer().id())).sum();
+        LocalDate[] logisticsEta = new LocalDate[1];
+        DeliveryQuoteEn q = fromLogistics(buyerCompanyId, sellerCompanyId, locationId, lat, lon, warehouseId, legLines,
+                qtyByOffer, weight).map(x -> {
+                    logisticsEta[0] = x.getEarliestDate();
+                    return x;
+                }).orElseGet(() -> fallback(weight, straightLineKm));
+        LocalDate eta = earliestDate(legLines);
+        if (logisticsEta[0] != null && logisticsEta[0].isAfter(eta)) eta = logisticsEta[0];
+        return new SourcingRanker.Leg(warehouseId, warehouseCode, q.getSoloCostNet(), q.getPriceNet(), eta,
+                q.getVehicle(), q.isFallback());
+    }
+
+    /**
+     * Stores the quote of the chosen sourcing option: price = Σ leg prices, {@code C_solo} = Σ, earliest date = the
+     * option's ETA; keeps the chosen {@code preferredAllocation} (sent in ReserveStock at checkout) and the ranked
+     * options for the response.
+     */
+    public DeliveryQuoteEn saveSourced(UUID buyerCompanyId, UUID sellerCompanyId, String locationId,
+                                       SourcingRanker.Ranking ranking) {
+        Instant now = clock.instant();
+        SourcingRanker.Evaluated chosen = ranking.chosen();
+        DeliveryQuoteEn q = new DeliveryQuoteEn();
+        q.setId(UUID.randomUUID());
+        q.setBuyerCompanyId(buyerCompanyId);
+        q.setSellerCompanyId(sellerCompanyId);
+        q.setLocationId(locationId);
+        q.setPriceNet(chosen.price().setScale(2, RoundingMode.HALF_UP));
+        q.setSoloCostNet(chosen.soloCost().setScale(2, RoundingMode.HALF_UP));
+        q.setVehicle(String.join(" + ", chosen.legs().stream().map(SourcingRanker.Leg::vehicle).toList()));
+        q.setFallback(chosen.legs().stream().anyMatch(SourcingRanker.Leg::fallback));
+        q.setEarliestDate(chosen.eta());
+        q.setRequiredBy(ranking.requiredBy());
+        q.setPreferredAllocation(json.writeValueAsString(chosen.candidate().allocation()));
+        List<Views.SourcingOption> options = new ArrayList<>();
+        for (SourcingRanker.Evaluated e : ranking.ordered()) {
+            options.add(new Views.SourcingOption(options.size() + 1, e == chosen, ranking.onTime(e),
+                    e.candidate().warehouses().stream()
+                            .map(w -> new Views.SourcingWarehouse(w.warehouseId(), w.code(), w.name())).toList(),
+                    e.legs().stream().map(l -> new Views.SourcingShipment(l.warehouseId(), l.warehouseCode(),
+                            l.vehicle(), money(l.soloCostNet()), money(l.priceNet()), l.eta().toString(),
+                            l.fallback())).toList(),
+                    e.candidate().allocation().stream()
+                            .map(a -> new Views.SourcingAllocation(a.warehouseId(), a.offerId(), a.qty())).toList(),
+                    money(e.soloCost()), money(e.price()), e.eta().toString()));
+        }
+        q.setSourcingOptions(json.writeValueAsString(options));
+        q.setValidUntil(now.plus(props.quoteValidity()));
+        q.setCreatedAt(now);
+        return quotes.save(q);
+    }
+
+    /**
+     * Stores the re-quote of an order whose reservation fell back to ADR-012 (vault 39 §2.1 step 4): legs of the
+     * actually reserved warehouses, {@code preferredAllocation} = the actual allocation, no ranked options.
+     */
+    public DeliveryQuoteEn saveRequote(UUID buyerCompanyId, UUID sellerCompanyId, String locationId,
+                                       List<SourcingRanker.Leg> legs, String allocationJson) {
+        Instant now = clock.instant();
+        DeliveryQuoteEn q = new DeliveryQuoteEn();
+        q.setId(UUID.randomUUID());
+        q.setBuyerCompanyId(buyerCompanyId);
+        q.setSellerCompanyId(sellerCompanyId);
+        q.setLocationId(locationId);
+        q.setPriceNet(legs.stream().map(SourcingRanker.Leg::priceNet).reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP));
+        q.setSoloCostNet(legs.stream().map(SourcingRanker.Leg::soloCostNet).reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP));
+        q.setVehicle(String.join(" + ", legs.stream().map(SourcingRanker.Leg::vehicle).toList()));
+        q.setFallback(legs.stream().anyMatch(SourcingRanker.Leg::fallback));
+        q.setEarliestDate(legs.stream().map(SourcingRanker.Leg::eta).max(java.util.Comparator.naturalOrder())
+                .orElse(LocalDate.ofInstant(now, NexlifyTime.ZONE)));
+        q.setPreferredAllocation(allocationJson);
+        q.setValidUntil(now.plus(props.quoteValidity()));
+        q.setCreatedAt(now);
+        return quotes.save(q);
+    }
+
+    /** Chosen allocation of a stored quote ({@code ReserveStock.preferredAllocation}); empty without sourcing. */
+    public List<Views.SourcingAllocation> preferredAllocation(DeliveryQuoteEn q) {
+        if (q.getPreferredAllocation() == null || q.getPreferredAllocation().isBlank()) return List.of();
+        return json.readValue(q.getPreferredAllocation(), new TypeReference<List<Views.SourcingAllocation>>() {
+        });
+    }
+
+    private List<Views.SourcingOption> sourcingOptions(DeliveryQuoteEn q) {
+        if (q.getSourcingOptions() == null || q.getSourcingOptions().isBlank()) return List.of();
+        return json.readValue(q.getSourcingOptions(), new TypeReference<List<Views.SourcingOption>>() {
+        });
+    }
+
+    /** {@link FallbackTariff}: Haversine × 1,3 × vehicle rate; the worked-example leg when the distance is unknown. */
+    private static DeliveryQuoteEn fallback(double weight, Double straightLineKm) {
+        FallbackTariff.Estimate e = FallbackTariff.estimate(weight, straightLineKm);
+        if (!e.distanceKnown()) {
+            log.info("fallback tariff without pickup distance: default {} km leg", e.roadKm());
+        }
+        DeliveryQuoteEn f = new DeliveryQuoteEn();
+        f.setSoloCostNet(e.soloCostNet());
+        f.setPriceNet(e.priceNet());
+        f.setVehicle(e.vehicle() != null ? e.vehicle() : vehicleFor(weight));
+        f.setFallback(true);
+        return f;
     }
 
     public Optional<DeliveryQuoteEn> find(UUID quoteId) {
@@ -97,12 +220,12 @@ public class DeliveryQuoteService {
         BigDecimal savings = solo.subtract(q.getPriceNet()).max(BigDecimal.ZERO);
         int pct = solo.signum() == 0 ? 0 : savings.multiply(new BigDecimal("100")).divide(solo, 0, RoundingMode.HALF_UP).intValue();
         Views.QuoteDetails details = new Views.QuoteDetails(linesCount + " poz.", q.getVehicle(),
-                q.isFallback() ? "Trasa szacunkowa · ~90 km" : "Trasa GraphHopper",
+                q.isFallback() ? "Trasa szacunkowa" : "Trasa GraphHopper",
                 q.isFallback() ? "Linia prosta × 1,3 (szacunek)" : "GraphHopper",
                 money(solo), "", "", q.isFallback() ? "0,9625" : "", money(savings), pct);
         return new Views.SellerDeliveryQuote(q.getId().toString(), q.getSellerCompanyId().toString(), sellerName,
                 sellerCity, linesCount, q.getVehicle(), q.getEarliestDate().toString(), windows, windows.get(1).id(),
-                money(q.getPriceNet()), q.isFallback(), q.getValidUntil(), details);
+                money(q.getPriceNet()), q.isFallback(), q.getValidUntil(), details, sourcingOptions(q));
     }
 
     /** Four 4-hour windows over two days; window id = {@code <quoteId>|<date>|<startHour>}. */
@@ -145,18 +268,25 @@ public class DeliveryQuoteService {
         return new Instant[] {w.start(), w.end()};
     }
 
-    private Optional<DeliveryQuoteEn> fromLogistics(UUID buyer, UUID seller, String locationId, List<PricedLine> lines,
-                                                    double weight) {
+    private Optional<DeliveryQuoteEn> fromLogistics(UUID buyer, UUID seller, String locationId, Double lat, Double lon,
+                                                    String warehouseId, List<PricedLine> lines,
+                                                    Map<String, Integer> qtyByOffer, double weight) {
         if (!props.logisticsQuotesEnabled()) return Optional.empty();
         try {
+            Map<String, Object> dropOff = new java.util.LinkedHashMap<>();
+            dropOff.put("locationId", locationId);
+            if (lat != null && lon != null) {
+                dropOff.put("lat", lat);
+                dropOff.put("lon", lon);
+            }
             Map<String, Object> body = Map.of(
                     "sellerCompanyId", seller,
                     "buyerCompanyId", buyer,
-                    "pickupWarehouseId", lines.stream().map(l -> l.offer().warehouseId()).filter(w -> w != null)
-                            .findFirst().orElse(""),
-                    "lines", lines.stream().map(l -> Map.of("offerId", l.offer().id(), "qty", l.quantity(),
+                    "pickupWarehouseId", warehouseId == null ? "" : warehouseId,
+                    "lines", lines.stream().map(l -> Map.of("offerId", l.offer().id(),
+                            "qty", qtyByOffer == null ? l.quantity() : qtyByOffer.getOrDefault(l.offer().id(), 0),
                             "weightKg", l.offer().weightKg())).toList(),
-                    "dropOff", Map.of("locationId", locationId),
+                    "dropOff", dropOff,
                     "totalWeightKg", weight);
             JsonNode r = http.post().uri("/api/v1/logistics/quotes")
                     .body(body).retrieve().body(JsonNode.class);
@@ -170,6 +300,8 @@ public class DeliveryQuoteService {
             q.setSoloCostNet(solo == null ? price : solo.setScale(2, RoundingMode.HALF_UP));
             q.setVehicle(Json.str(r, "vehicleType") != null ? Json.str(r, "vehicleType") : vehicleFor(weight));
             q.setFallback("FALLBACK".equals(Json.str(r, "quoteSource")));
+            String eta = Json.str(r, "earliestDeliveryDate");
+            if (eta != null && eta.length() >= 10) q.setEarliestDate(LocalDate.parse(eta.substring(0, 10)));
             return Optional.of(q);
         } catch (RuntimeException e) {
             log.info("logistics quote unavailable, using fallback tariff: {}", e.getMessage());

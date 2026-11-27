@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useCompleteStripePaymentMutation, usePaymentQuery } from '@/api/billing/payments-queries';
 import type { StripeOutcome } from '@/api/billing/payments-types';
+import { fixturesEnabled } from '@/api/fixtures-mode';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +14,7 @@ import { Separator } from '@/components/ui/separator';
 import { formatMoney } from '@/lib/format';
 import { AuthLayout } from '@/patterns/AuthLayout';
 import { StateFrame } from '@/patterns/StateFrame';
+import useAuthStore from '@/service/auth/auth-store';
 
 /**
  * SCR-111 Stripe Checkout (test) — demo-only stand-in for the external `checkout.stripe.com` page in fixture
@@ -23,7 +25,13 @@ export function StripeCheckoutScreen({ paymentId }: { paymentId: string }) {
   const navigate = useNavigate();
   const payment = usePaymentQuery(paymentId, { poll: false });
   const complete = useCompleteStripePaymentMutation();
-  const [form, setForm] = React.useState({ email: 'anna.kowalska@bracianowak.pl', card: '4242 4242 4242 4242', exp: '12 / 28', cvc: '123', name: 'Anna Kowalska' });
+  const user = useAuthStore((st) => st.userData);
+  // Test card stays prefilled (simulated Stripe page); the payer is the signed-in user, the demo persona only in fixtures.
+  const [form, setForm] = React.useState(() =>
+    fixturesEnabled() || !user
+      ? { email: 'anna.kowalska@bracianowak.pl', card: '4242 4242 4242 4242', exp: '12 / 28', cvc: '123', name: 'Anna Kowalska' }
+      : { email: user.email, card: '4242 4242 4242 4242', exp: '12 / 28', cvc: '123', name: `${user.firstName} ${user.lastName}`.trim() },
+  );
   const [pending, setPending] = React.useState<StripeOutcome | null>(null);
 
   const finish = async (outcome: StripeOutcome) => {

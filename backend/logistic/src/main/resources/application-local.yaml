@@ -1,12 +1,13 @@
-# Local dev profile: demo seed data (db/seed), haversine matrix (no GraphHopper container).
+# Local dev profile: demo seed data (db/seed). Matrix: haversine fallback unless the optional GraphHopper container
+# runs (docker compose -f Configuration/compose.yml --profile routing up -d graphhopper) and GRAPHHOPPER_ENABLED=true.
 spring:
   flyway:
     locations: classpath:db/migration,classpath:db/commons,classpath:db/seed
 logistics:
   graphhopper:
-    enabled: false
+    enabled: ${GRAPHHOPPER_ENABLED:false}
   routing:
-    # No GraphHopper locally: intercity averages instead of the spec's 60/50 km/h urban fallback, otherwise no D+1
+    # Without GraphHopper: intercity averages instead of the spec's 60/50 km/h urban fallback, otherwise no D+1
     # route between the western depots/warehouses and the Tricity buyers fits a 10 h shift.
     fallback-van-kmh: 80
     fallback-truck-kmh: 70

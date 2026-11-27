@@ -96,6 +96,8 @@ public class BillingEventPublisher {
         Map<String, Object> p = new LinkedHashMap<>();
         p.put("orderId", inv.getOrderId());
         p.put("invoiceId", inv.getId());
+        // additive: CANCELLED (nothing paid) or CORRECTED (paid invoice corrected by an FK, vault 11 §3)
+        p.put("invoiceStatus", inv.getStatus().name());
         write("Order", orderKey(inv), BillingTopics.INVOICE_CANCELLED, inv.getBuyerCompanyId(), p);
     }
 
@@ -106,6 +108,8 @@ public class BillingEventPublisher {
         p.put("creditNoteNumber", correction.getNumber());
         p.put("invoiceId", original.getId());
         p.put("invoiceKind", original.getKind().name());
+        // additive: status of the corrected invoice after this credit note (CORRECTED for a 100 % correction)
+        p.put("invoiceStatus", original.getStatus().name());
         p.put("gross", money(correction.getGross()));
         write("Order", orderKey(original), BillingTopics.CREDIT_NOTE_ISSUED, original.getBuyerCompanyId(), p);
     }

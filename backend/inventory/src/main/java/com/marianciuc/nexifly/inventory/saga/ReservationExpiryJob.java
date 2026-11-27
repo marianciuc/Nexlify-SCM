@@ -3,6 +3,7 @@ package com.marianciuc.nexifly.inventory.saga;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import com.marianciuc.nexifly.commons.scheduling.SkipLockedJob;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -19,6 +20,7 @@ public class ReservationExpiryJob {
     }
 
     @Scheduled(fixedDelayString = "${inventory.reservation.expiry-job-delay-ms:60000}", initialDelay = 30000)
+    @SkipLockedJob("reservations claimed FOR UPDATE SKIP LOCKED (lockExpired), ADR-019 (1)")
     public void run() {
         int total = 0;
         int n;

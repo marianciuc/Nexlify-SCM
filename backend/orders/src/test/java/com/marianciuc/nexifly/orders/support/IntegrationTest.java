@@ -1,5 +1,6 @@
 package com.marianciuc.nexifly.orders.support;
 
+import org.junit.jupiter.api.Tag;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,6 +22,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import com.marianciuc.nexifly.orders.messaging.SagaEventListener;
 import com.marianciuc.nexifly.orders.pricing.OfferCatalog;
+import com.marianciuc.nexifly.orders.sourcing.SourcingCatalog;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -40,6 +42,7 @@ import tools.jackson.databind.json.JsonMapper;
         "nexlify.orders.http-timeout=200ms"
 })
 @Import(IntegrationTest.Fakes.class)
+@Tag("integration")
 public abstract class IntegrationTest {
 
     public static final Instant START = Instant.parse("2026-11-20T09:00:00Z");
@@ -71,6 +74,12 @@ public abstract class IntegrationTest {
         public OfferCatalog fakeOfferCatalog() {
             return new FakeOfferCatalog();
         }
+
+        @Bean
+        @Primary
+        public SourcingCatalog fakeSourcingCatalog() {
+            return new FakeSourcingCatalog();
+        }
     }
 
     @Autowired
@@ -81,10 +90,13 @@ public abstract class IntegrationTest {
     protected JdbcTemplate jdbc;
     @Autowired
     protected JsonMapper json;
+    @Autowired
+    protected FakeSourcingCatalog sourcing;
 
     @BeforeEach
     void resetClock() {
         clock.set(START);
+        sourcing.clear();
     }
 
     /** Feeds a participant event (envelope v1) to the saga consumer. */

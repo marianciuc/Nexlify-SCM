@@ -129,6 +129,80 @@ services:
     restart: unless-stopped
     networks: [nexlify]
 
+  ## Monitoring (optional, profile `monitoring`; vault note 20, BL-43) ##
+  # Prometheus http://localhost:9091 scrapes the services that backend/scripts/dev-up.sh runs on the host
+  # (host.docker.internal:8081–8089/actuator/prometheus) and evaluates the six NFR-008 alerts; Grafana
+  # http://localhost:3001 (admin/admin) with the provisioned dashboards. Config is shared with k8s/components/monitoring.
+  #   docker compose -f Configuration/compose.yml --profile monitoring up -d prometheus grafana
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: nexlify-prometheus
+    profiles: [monitoring]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=2d
+      - --web.enable-lifecycle
+    ports:
+      - "9091:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ../k8s/components/monitoring/files/prometheus-compose.yml:/etc/prometheus/prometheus.yml:ro
+      - ../k8s/components/monitoring/files/alert-rules.yml:/etc/prometheus/rules/nexlify-nfr008.yml:ro
+    restart: unless-stopped
+    networks: [nexlify]
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    container_name: nexlify-grafana
+    profiles: [monitoring]
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      ANALYTICS_DB_PASSWORD: ${SVC_ANALYTICS_PASSWORD:-svc_analytics}
+    volumes:
+      - ../k8s/components/monitoring/files/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - ../k8s/components/monitoring/files/grafana-dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro
+      - ../k8s/components/monitoring/files/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+    networks: [nexlify]
+
+  ## GraphHopper 11 (optional, profile `routing`; vault 21 §3, note 19 §5.4). API http://localhost:8989 ##
+  # First start downloads the release JAR and the Geofabrik extracts of the demo voivodeships (GH_REGIONS, ~1.3 GB),
+  # merges them and keeps only drivable highways (osmium), then imports the graph (car + truck, CH); later starts load
+  # the graph in seconds. Bootstrap/config shared with k8s/base/infra/graphhopper (start.sh, config.yml).
+  #   docker compose -f Configuration/compose.yml --profile routing up -d graphhopper
+  #   then start logistic with GRAPHHOPPER_ENABLED=true (GRAPHHOPPER_BASE_URL defaults to http://localhost:8989)
+  graphhopper:
+    image: eclipse-temurin:21-jre-noble
+    container_name: nexlify-graphhopper
+    profiles: [routing]
+    entrypoint: ["sh", "/config/start.sh"]
+    ports:
+      - "8989:8989"
+    environment:
+      GH_VERSION: ${GH_VERSION:-11.0}
+      GH_REGIONS: ${GH_REGIONS:-zachodniopomorskie pomorskie kujawsko-pomorskie wielkopolskie mazowieckie lodzkie slaskie malopolskie}
+      GH_PBF_URL: ${GH_PBF_URL:-}
+      JAVA_OPTS: ${GH_JAVA_OPTS:--Xms1g -Xmx4g}
+    volumes:
+      - nexlify-graphhopper:/data
+      - ../k8s/base/infra/graphhopper:/config:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8989/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 60m   # first start: download + merge + import
+    restart: unless-stopped
+    networks: [nexlify]
+
 networks:
   nexlify:
     driver: bridge
@@ -136,3 +210,4 @@ networks:
 volumes:
   nexlify-postgres:
   nexlify-redis:
+  nexlify-graphhopper:

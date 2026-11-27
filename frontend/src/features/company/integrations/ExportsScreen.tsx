@@ -10,6 +10,8 @@ import {
   type ExportJob,
   type ExportKind,
 } from '@/api/company';
+import { downloadExportFile } from '@/api/company/export-file';
+import { fixturesEnabled } from '@/api/fixtures-mode';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, NumberCell, TextCell } from '@/components/data/DataTableCells';
@@ -61,11 +63,15 @@ export function ExportsScreen() {
   const [format, setFormat] = React.useState<ExportFormat>('XLSX');
   const jobs = React.useMemo(() => query.data ?? [], [query.data]);
 
-  // TODO(api): GET /api/v1/exports/{id}/file — the fixture file carries only the header row.
+  // Live: the generated file from integration (`GET /api/v1/exports/{id}/file`). Fixtures: a header-only CSV.
   const download = React.useCallback(
     (job: ExportJob) => {
-      downloadCsv(job.fileName.replace(/\.[a-z]+$/i, ''), ['document', 'date', 'counterparty', 'net'].map((key) => t(`company.exports.csv.${key}`)), []);
       toast.info(t('company.common.downloading', { name: job.fileName }));
+      if (!fixturesEnabled()) {
+        downloadExportFile(job).catch(() => toast.error(t('company.exports.downloadFailed')));
+        return;
+      }
+      downloadCsv(job.fileName.replace(/\.[a-z]+$/i, ''), ['document', 'date', 'counterparty', 'net'].map((key) => t(`company.exports.csv.${key}`)), []);
     },
     [t]
   );

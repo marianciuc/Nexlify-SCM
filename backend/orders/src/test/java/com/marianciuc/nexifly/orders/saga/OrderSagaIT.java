@@ -16,6 +16,8 @@ import com.marianciuc.nexifly.orders.checkout.CheckoutService;
 import com.marianciuc.nexifly.orders.support.FakeOfferCatalog;
 import com.marianciuc.nexifly.orders.support.IntegrationTest;
 
+import tools.jackson.databind.JsonNode;
+
 /**
  * IT-SAGA (vault note 08 §12, WP-08): orchestrator on PostgreSQL with participants faked at the topic level.
  * Covers the golden path to COMPLETED (F-01 fixed), reservation failure, payment timeout with compensations,
@@ -27,6 +29,8 @@ class OrderSagaIT extends IntegrationTest {
     CheckoutService checkout;
     @Autowired
     SagaTimeoutJob timeouts;
+    @Autowired
+    io.micrometer.core.instrument.MeterRegistry meters;
 
     UUID place(UUID buyer, String offerId, int qty) {
         CurrentUser user = new CurrentUser(UUID.randomUUID(), buyer, Set.of("PURCHASER"), Set.of("BUY"));
@@ -55,6 +59,15 @@ class OrderSagaIT extends IntegrationTest {
         assertThat(orderStatus(orderId)).isEqualTo("SUBMITTED");
         assertThat(sagaStep(orderId)).isEqualTo("RESERVING");
         assertThat(outbox(orderId)).containsExactly("order-events:OrderSubmitted", "inventory-commands:ReserveStock");
+        // BL-52 follow-up (vault 35 §10): line snapshots for the profit marts, additive (eventVersion stays 1)
+        JsonNode submittedLine = json.readTree(jdbc.queryForObject("SELECT payload::text FROM outbox_events "
+                + "WHERE aggregate_id=? AND event_type='OrderSubmitted'", String.class, orderId))
+                .path("payload").path("lines").get(0);
+        assertThat(submittedLine.path("categoryId").asString()).isEqualTo("agro-fertilizers");
+        assertThat(submittedLine.path("unit").asString()).isEqualTo("worek");
+        assertThat(submittedLine.path("commissionRatePct").asDouble()).isEqualTo(3.0);
+        assertThat(submittedLine.path("commissionNet").path("amount").asString()).isEqualTo("26.70");
+        assertThat(submittedLine.path("unitCostEstimateNet").path("amount").asString()).isEqualTo("62.00");
 
         reserve(orderId, FakeOfferCatalog.NPK, "wh-agro", 10);
         assertThat(orderStatus(orderId)).isEqualTo("RESERVED");
@@ -139,10 +152,12 @@ class OrderSagaIT extends IntegrationTest {
         timeouts.runOnce();
         assertThat(orderStatus(orderId)).isEqualTo("AWAITING_PAYMENT"); // window = 24 h for tier C (R8 default)
 
+        double before = timeoutCount("AWAITING_PAYMENT");
         clock.advance(Duration.ofHours(2));
         timeouts.runOnce();
         assertThat(orderStatus(orderId)).isEqualTo("CANCELLED");
         assertThat(sagaStep(orderId)).isEqualTo("COMPENSATING");
+        assertThat(timeoutCount("AWAITING_PAYMENT")).isEqualTo(before + 1); // feeds alert A6 (note 20)
         assertThat(outbox(orderId)).contains("inventory-commands:ReleaseReservation", "billing-commands:CancelInvoices",
                 "billing-commands:RefundPayment", "order-events:OrderCancelled");
         assertThat(jdbc.queryForObject("SELECT cancel_reason FROM orders.orders WHERE id=?", String.class, orderId))
@@ -265,5 +280,10 @@ class OrderSagaIT extends IntegrationTest {
         // no agreed delivery price → fresh quote (fallback tariff), quote id stored
         assertThat(jdbc.queryForList("SELECT delivery_quote_id FROM orders.orders WHERE rfq_id=?", String.class, rfqId))
                 .doesNotContainNull();
+    }
+
+    private double timeoutCount(String step) {
+        var c = meters.find("saga.timeouts").tag("step", step).counter();
+        return c == null ? 0 : c.count();
     }
 }

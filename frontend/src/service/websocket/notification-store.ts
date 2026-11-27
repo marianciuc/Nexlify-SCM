@@ -31,7 +31,8 @@ export const useNotificationStore = create<NotificationState>((set) => ({
             const newNotif: AppNotification = {
                 ...notification,
                 id: `notif-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
-                timestamp: new Date().toLocaleTimeString(),
+                // ISO, like REST history items: NotificationItem renders it relative ("3 min temu")
+                timestamp: new Date().toISOString(),
                 read: false,
             };
             const notifications = [newNotif, ...state.notifications].slice(0, 100);

@@ -14,6 +14,7 @@ import {
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { fixturesEnabled } from '@/api/fixtures-mode';
 import { useCancelTripMutation, useKursQuery, type Trip, type TripStop } from '@/api/logistics';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, StatusCell, TextCell } from '@/components/data/DataTableCells';
@@ -146,7 +147,8 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
   const next = trip.stops.find(s => s.status === 'PENDING');
   const podStop =
     trip.stops.find(s => s.seq === podSeq && s.pod) ??
-    [...withPod].reverse().find(s => s.company === 'Hurtownia Bracia Nowak') ??
+    // Fixture demo highlights the Bracia Nowak drop-off; live data has no preferred stop.
+    (fixturesEnabled() ? [...withPod].reverse().find(s => s.company === 'Hurtownia Bracia Nowak') : undefined) ??
     withPod[withPod.length - 1];
   const cancellable = trip.status === 'DRAFT' || trip.status === 'APPROVED';
   const target = next ?? trip.stops[trip.stops.length - 1]!;

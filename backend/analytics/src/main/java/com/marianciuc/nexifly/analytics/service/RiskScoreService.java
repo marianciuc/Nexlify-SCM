@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -63,6 +64,7 @@ public class RiskScoreService {
     }
 
     @Scheduled(cron = "${nexlify.analytics.risk-job-cron:0 0 3 * * *}", zone = "Europe/Warsaw")
+    @SchedulerLock(name = "analytics-risk-scores", lockAtMostFor = "PT30M", lockAtLeastFor = "PT1M")
     public void nightly() {
         try {
             // self-invocation bypasses the @Transactional proxy: open the transaction explicitly

@@ -45,7 +45,8 @@ public class UserEvents {
         company("CompanyUnblocked", c, Map.of());
     }
 
-    public void verificationChecked(Company c, UUID caseId, String kind, int points, String tier, List<String> flags) {
+    public void verificationChecked(Company c, UUID caseId, String kind, int points, String tier, List<String> flags,
+                                    String checksStatus) {
         Map<String, Object> p = new LinkedHashMap<>();
         p.put("companyId", c.getId());
         p.put("caseId", caseId);
@@ -53,8 +54,18 @@ public class UserEvents {
         p.put("points", points);
         p.put("kybTier", tier);
         p.put("flags", flags);
-        p.put("checksStatus", "COMPLETED");
-        outbox.write("Company", c.getId(), TOPIC, "CompanyVerificationChecked", p);
+        p.put("checksStatus", checksStatus);
+        outbox.write("Company", c.getId(), TOPIC, "CompanyVerificationChecked", 1, c.getId(), p);
+    }
+
+    /** Note 37 §8: {@code reason} = PERIODIC | REGISTRY_CHANGE | BANK_CHANGE | MANUAL. */
+    public void companyReverificationRequired(Company c, String reason, Instant dueAt, List<String> changes) {
+        Map<String, Object> p = new LinkedHashMap<>();
+        p.put("companyId", c.getId());
+        p.put("reason", reason);
+        p.put("dueAt", dueAt);
+        p.put("changes", changes);
+        outbox.write("Company", c.getId(), TOPIC, "CompanyReverificationRequired", 1, c.getId(), p);
     }
 
     public void userInvited(AppUser u) {

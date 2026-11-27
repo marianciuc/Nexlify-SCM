@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 
 import { useInvitationQuery, useSetPasswordMutation } from '@/api/account';
+import { fixturesEnabled } from '@/api/fixtures-mode';
 import { isApiError } from '@/api/http';
 import { FormFieldInput } from '@/components/forms/common';
 import { toast } from '@/components/overlays/toast';
@@ -37,7 +38,8 @@ const RULES = [
 function SetPasswordPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { token = 'demo' } = Route.useSearch();
+  // The fixture demo opens without a link; live, a missing `?token=` is an invalid link (no request is made).
+  const { token = fixturesEnabled() ? 'demo' : '' } = Route.useSearch();
   const invitation = useInvitationQuery(token);
   const setPassword = useSetPasswordMutation();
   const [expired, setExpired] = React.useState(false);
@@ -69,6 +71,12 @@ function SetPasswordPage() {
   return (
     <AuthLayout title={t('auth.invitation.title')} footnote={t('auth.invitation.help')}>
       {invitation.isLoading ? <StateFrame type='loading' loadingPreset='text' loadingCount={2} size='section' /> : null}
+      {!token ? (
+        <Alert tone='danger'>
+          <CircleAlert aria-hidden />
+          <AlertTitle className='line-clamp-none'>{t('auth.invitation.expired')}</AlertTitle>
+        </Alert>
+      ) : null}
       {invitation.isError ? <StateFrame type='error' size='section' onRetry={() => void invitation.refetch()} /> : null}
       {info ? (
         <Form {...form}>

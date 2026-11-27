@@ -38,12 +38,12 @@ export interface FormDialogProps {
   title: React.ReactNode;
   description?: React.ReactNode;
   size?: DialogSize;
-  /** Primary action verb + object ("Zapisz adres"). Enter in any field submits. */
-  submitLabel: React.ReactNode;
+  /** Primary action verb + object ("Zapisz adres"). Enter in any field submits. Omit for a read-only dialog. */
+  submitLabel?: React.ReactNode;
   /** Defaults to "Anuluj". */
   cancelLabel?: React.ReactNode;
   /** Called on submit (button or Enter). Pass react-hook-form's `form.handleSubmit(onValid)` directly. */
-  onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
+  onSubmit?: (event: React.FormEvent<HTMLFormElement>) => void;
   /** Submit in flight: spinner on the submit button, both buttons disabled, dialog cannot be dismissed. */
   submitting?: boolean;
   submitDisabled?: boolean;
@@ -99,7 +99,7 @@ export function FormDialog({
           noValidate
           onSubmit={e => {
             e.preventDefault();
-            if (!submitting) onSubmit(e);
+            if (!submitting) onSubmit?.(e);
           }}
           className='grid min-h-0 flex-1 gap-4 overflow-y-auto px-6 pb-2'
           aria-busy={submitting || undefined}
@@ -122,15 +122,17 @@ export function FormDialog({
               {cancelLabel ?? t('dialog.cancel')}
             </Button>
           </DialogClose>
-          <Button
-            type='submit'
-            form={formId}
-            variant={destructive ? 'destructive' : 'default'}
-            loading={submitting}
-            disabled={submitDisabled}
-          >
-            {submitLabel}
-          </Button>
+          {submitLabel ? (
+            <Button
+              type='submit'
+              form={formId}
+              variant={destructive ? 'destructive' : 'default'}
+              loading={submitting}
+              disabled={submitDisabled}
+            >
+              {submitLabel}
+            </Button>
+          ) : null}
         </DialogFooter>
       </DialogContent>
     </Dialog>

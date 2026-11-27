@@ -1,5 +1,6 @@
 package com.marianciuc.nexifly.billing.it;
 
+import org.junit.jupiter.api.Tag;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.YearMonth;
@@ -64,6 +65,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "billing.payments.webhook-secret=" + BillingFlowIntegrationTest.WHSEC,
         "billing.users.base-url="})
 @AutoConfigureMockMvc
+@Tag("integration")
 class BillingFlowIntegrationTest {
 
     static final String WHSEC = "whsec_it_secret";

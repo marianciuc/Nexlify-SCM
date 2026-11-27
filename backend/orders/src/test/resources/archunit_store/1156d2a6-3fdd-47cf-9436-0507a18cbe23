@@ -1,0 +1,2 @@
+Method <com.marianciuc.nexifly.orders.domain.OrderErrors.forbidden(java.lang.String, java.lang.String)> gets field <org.springframework.http.HttpStatus.FORBIDDEN> in (OrderErrors.java:51)
+Method <com.marianciuc.nexifly.orders.domain.OrderErrors.unprocessable(java.lang.String, java.lang.String)> gets field <org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY> in (OrderErrors.java:47)

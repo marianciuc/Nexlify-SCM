@@ -169,8 +169,11 @@ public class InvoiceService {
      * credit note after {@code CancelInvoices} already corrected the invoice is answered the same way.
      */
     @Transactional
-    public Invoice issueCreditNote(Commands.IssueCreditNote cmd) {
+    public List<Invoice> issueCreditNote(Commands.IssueCreditNote cmd) {
         InvoiceKind kind = cmd.invoiceKind() == null ? InvoiceKind.GOODS : InvoiceKind.valueOf(cmd.invoiceKind());
+        if (ORDER_CANCELLED.equals(cmd.reason()) && cmd.disputeNumber() == null) {
+            return correctOrderInFull(cmd.orderId(), kind, cmd.amountGross());
+        }
         Invoice original = invoices.lockByOrderId(cmd.orderId()).stream()
                 .filter(i -> i.getKind() == kind).findFirst()
                 .orElseThrow(() -> new ValidationException(ErrorCodes.VALIDATION_FAILED,
@@ -186,9 +189,68 @@ public class InvoiceService {
         }
         if (same.isPresent()) {
             events.creditNoteIssued(original, same.get());
-            return same.get();
+            return List.of(same.get());
         }
-        return issueCorrection(original, cmd.amountGross(), cmd.reason(), cmd.disputeNumber());
+        return List.of(issueCorrection(original, cmd.amountGross(), cmd.reason(), cmd.disputeNumber()));
+    }
+
+    /**
+     * Full cancellation after payment (vault 11 §3, 41 F7; orders T17 sends {@code IssueCreditNote{ORDER_CANCELLED,
+     * amountGross = order totalGross}} for the order, not per invoice). A paid VAT invoice is never deleted or
+     * cancelled: every GOODS / TRANSPORT invoice with money on it gets a faktura korygująca (FK) over its remaining
+     * gross → CORRECTED; an invoice nobody paid → CANCELLED (+ {@code InvoiceCancelled}). The money goes back through
+     * the separate {@code RefundPayment}. A resend finds nothing left to correct and re-publishes the reply of the
+     * commanded kind (natural key orderId + ORDER_CANCELLED).
+     */
+    private List<Invoice> correctOrderInFull(UUID orderId, InvoiceKind replyKind, BigDecimal orderGross) {
+        paymentSessions.cancelOpenForOrder(orderId, "CANCELLED");
+        List<Invoice> sales = invoices.lockByOrderId(orderId).stream()
+                .filter(i -> i.getKind() == InvoiceKind.GOODS || i.getKind() == InvoiceKind.TRANSPORT).toList();
+        if (sales.isEmpty()) {
+            throw new ValidationException(ErrorCodes.VALIDATION_FAILED, "No invoices for order " + orderId);
+        }
+        BigDecimal invoiced = Amounts.scale(sales.stream().map(Invoice::getGross).reduce(BigDecimal.ZERO, BigDecimal::add));
+        if (orderGross != null && Amounts.scale(orderGross).compareTo(invoiced) != 0) {
+            log.warn("IssueCreditNote {} ORDER_CANCELLED: amountGross {} ≠ invoiced gross {} (each invoice is corrected "
+                    + "over its own remaining amount)", orderId, orderGross, invoiced);
+        }
+        List<Invoice> issued = new ArrayList<>();
+        for (Invoice inv : sales) {
+            switch (cancelAction(inv)) {
+                case CORRECT -> issued.add(issueCorrection(inv, inv.getGross().subtract(inv.getCredited()), ORDER_CANCELLED, null));
+                case CANCEL -> {
+                    inv.setStatus(InvoiceStateMachine.transition(inv.getStatus(), InvoiceStatus.CANCELLED));
+                    inv.setReason(ORDER_CANCELLED);
+                    events.invoiceCancelled(inv);
+                }
+                case NONE -> { }
+            }
+        }
+        if (!issued.isEmpty()) {
+            return issued;
+        }
+        List<Invoice> existing = new ArrayList<>();
+        sales.stream().filter(i -> i.getKind() == replyKind).findFirst().ifPresent(original ->
+                invoices.findByCorrectsInvoiceIdIn(List.of(original.getId())).stream()
+                        .max(java.util.Comparator.comparing(Invoice::getIssuedAt))
+                        .ifPresent(c -> {
+                            events.creditNoteIssued(original, c);
+                            existing.add(c);
+                        }));
+        return existing;
+    }
+
+    /** What a full cancellation does to one sales invoice (pure, see {@link InvoiceService#correctOrderInFull}). */
+    enum CancelAction { CORRECT, CANCEL, NONE }
+
+    static CancelAction cancelAction(Invoice inv) {
+        if (inv.getStatus().isTerminal()) {
+            return CancelAction.NONE;
+        }
+        if (inv.getPaid().signum() == 0 && inv.getCredited().signum() == 0 && inv.getStatus().isOpen()) {
+            return CancelAction.CANCEL;
+        }
+        return inv.getGross().subtract(inv.getCredited()).signum() > 0 ? CancelAction.CORRECT : CancelAction.NONE;
     }
 
     public static final String ORDER_CANCELLED = "ORDER_CANCELLED";

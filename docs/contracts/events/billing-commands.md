@@ -9,7 +9,7 @@ aggregateType = `Order`, aggregateId = orderId. Consumer group at billing: `bill
 |---|---|---|---|
 | `IssueInvoices` | `orderId + kind` | `orderId*`, `orderNumber*`, `seller*{companyId*}`, `buyer*{companyId*}`, `lines*[{offerId*, productId, sku, name*, qty*, unit, unitPriceNet*: money, vatRate*, lineNet*: money, lineVat*: money}]`, `delivery*{priceNet*: money, vatRate*}`, `goodsNet*: money`, `vat*: money`, `totalGross*: money`, `commission{ratePct, net: money}`, `saleDate*: date`, `paymentDueAt*: ts`, `expectedInvoiceKinds*[GOODS\|TRANSPORT]` | `InvoiceIssued` once per kind in `expectedInvoiceKinds` |
 | `CancelInvoices` | `orderId` | `orderId*`, `reason*` | `InvoiceCancelled` per cancelled invoice |
-| `IssueCreditNote` | `orderId + disputeId` (or `orderId` + reason `ORDER_CANCELLED` for full cancel) | `orderId*`, `invoiceKind*` (`GOODS`), `amountGross*: money`, `reason*` (`DISPUTE_CREDIT\|DISPUTE_REFUND\|ORDER_CANCELLED`), `disputeId`, `disputeNumber` (human `SPR/yyyy/mm/nnnn`, null outside disputes) | `CreditNoteIssued` |
+| `IssueCreditNote` | `orderId + disputeId` (or `orderId` + reason `ORDER_CANCELLED` for full cancel) | `orderId*`, `invoiceKind*` (`GOODS`; with `ORDER_CANCELLED` and no dispute billing corrects every paid GOODS/TRANSPORT invoice by its balance and ignores `amountGross`), `amountGross*: money`, `reason*` (`DISPUTE_CREDIT\|DISPUTE_REFUND\|ORDER_CANCELLED`), `disputeId`, `disputeNumber` (human `SPR/yyyy/mm/nnnn`, null outside disputes) | `CreditNoteIssued` |
 | `RefundPayment` | `orderId + reason` | `orderId*`, `amount*: money` (gross), `reason*` | `RefundCompleted` (for reasons containing `DISPUTE` billing creates a manual finance task, so the reply may come days later; orders does not wait on it — see below) |
 
 `expectedInvoiceKinds` is `["GOODS","TRANSPORT"]`, or `["GOODS"]` when `delivery.priceNet` is 0. COMMISSION invoices (seller ← platform)
@@ -23,8 +23,8 @@ are billing's business and are **not** awaited by the saga.
 | `PaymentReceived` | `orderId*`, `orderNumber`, `invoiceId*`, `invoiceNumber`, `issuerCompanyId`, `paymentId*`, `method`, `amount*: money`, `invoicePaid*: money`, `invoiceBalance*: money` | updates order `paidGross` and invoice paid; PAYMENT_FAILED → AWAITING_PAYMENT |
 | `OrderPaymentCompleted` | `orderId*`, `orderNumber`, `sellerCompanyId`, `buyerCompanyId`, `paidTotal*: money`, `completedAt*` | AWAITING_PAYMENT/PAYMENT_FAILED → PAID → IN_PROCESSING; sends `ConfirmReservation` + `CreateShipments` |
 | `PaymentFailed` | `orderId*`, `orderNumber`, `invoiceId`, `paymentId`, `failureCode`, `failureMessage` | AWAITING_PAYMENT → PAYMENT_FAILED (deadline unchanged) |
-| `InvoiceCancelled` | `orderId*`, `invoiceId*` | invoice ref status CANCELLED |
-| `CreditNoteIssued` | `orderId*`, `creditNoteId*`, `creditNoteNumber`, `invoiceId`, `gross*: money` | number shown on the dispute (`creditNoteNumber`) |
+| `InvoiceCancelled` | `orderId*`, `invoiceId*`, `invoiceStatus` (`CANCELLED`) | invoice ref status CANCELLED |
+| `CreditNoteIssued` | `orderId*`, `creditNoteId*`, `creditNoteNumber`, `invoiceId`, `gross*: money`, `invoiceStatus` (`CORRECTED` when the credit note covers the invoice balance, e.g. `ORDER_CANCELLED` of a paid invoice; else the invoice keeps its status) | number shown on the dispute (`creditNoteNumber`); orders sets the invoice ref to `invoiceStatus` |
 | `RefundCompleted` | `orderId*`, `amount*: money`, `stripeRefundId` | logged; saga COMPENSATING → DONE |
 | `InvoiceOverdue` | `orderId*`, `orderNumber`, `invoiceId*`, `invoiceNumber`, `balance*`, `daysOverdue*` | ignored by saga (risk projection only) |
 

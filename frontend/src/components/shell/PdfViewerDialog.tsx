@@ -108,10 +108,13 @@ export function PdfViewerDialog({
             <Printer aria-hidden />
             {t('shell.pdf.print')}
           </Button>
-          <Button onClick={download} disabled={loading || (!src && !onDownload)}>
-            <Download aria-hidden />
-            {t('shell.pdf.download')}
-          </Button>
+          {/* No file behind the preview (e.g. a document type without a PDF endpoint): no dead download button. */}
+          {loading || src || onDownload ? (
+            <Button onClick={download} disabled={loading}>
+              <Download aria-hidden />
+              {t('shell.pdf.download')}
+            </Button>
+          ) : null}
         </DialogFooter>
       </DialogContent>
     </Dialog>

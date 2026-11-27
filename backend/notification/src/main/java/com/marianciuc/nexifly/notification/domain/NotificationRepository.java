@@ -1,6 +1,8 @@
 package com.marianciuc.nexifly.notification.domain;
 
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,6 +24,9 @@ public interface NotificationRepository extends JpaRepository<NotificationEn, UU
     long countByRecipientUserIdAndReadAtIsNull(UUID userId);
 
     boolean existsBySourceEventIdAndRecipientUserId(UUID sourceEventId, UUID userId);
+
+    /** Fan-out (ADR-017): rows the shared consumer stored for an event, for the users connected to this pod. */
+    List<NotificationEn> findBySourceEventIdAndRecipientUserIdIn(UUID sourceEventId, Collection<UUID> userIds);
 
     @Modifying
     @Query("update NotificationEn n set n.readAt = :at where n.recipientUserId = :userId and n.readAt is null")

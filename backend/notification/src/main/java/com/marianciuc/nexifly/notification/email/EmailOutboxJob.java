@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import com.marianciuc.nexifly.commons.scheduling.SkipLockedJob;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,6 +42,7 @@ public class EmailOutboxJob {
     }
 
     @Scheduled(fixedDelayString = "${nexlify.notification.email-poll-ms:10000}", initialDelay = 5000)
+    @SkipLockedJob("email_outbox rows claimed FOR UPDATE SKIP LOCKED (lockDue), ADR-019 (1)")
     @Transactional
     public void run() {
         Instant now = clock.instant();

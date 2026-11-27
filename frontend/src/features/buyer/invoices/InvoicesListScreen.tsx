@@ -13,7 +13,9 @@ import {
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useInvoicePdf } from '@/api/billing/invoice-pdf';
 import { toGrosze } from '@/api/catalog/offers-pricing';
+import { fixturesEnabled } from '@/api/fixtures-mode';
 import { useBuyerInvoicesQuery } from '@/api/orders/buyer-docs-queries';
 import type { BuyerInvoice, BuyerInvoiceKind } from '@/api/orders/buyer-docs-types';
 import type { DataTableColumn } from '@/components/data/data-table-types';
@@ -57,6 +59,7 @@ export function InvoicesListScreen() {
   const [page, setPage] = React.useState(1);
   const [selection, setSelection] = React.useState<RowSelectionState>({});
   const [pdf, setPdf] = React.useState<BuyerInvoice | null>(null);
+  const pdfFile = useInvoicePdf(pdf?.number);
 
   const invoices = React.useMemo(() => query.data ?? [], [query.data]);
   const issuers = React.useMemo(() => [...new Set(invoices.map((i) => i.issuer.name))].sort(), [invoices]);
@@ -311,8 +314,10 @@ export function InvoicesListScreen() {
         documentNumber={pdf?.number ?? ''}
         documentType={pdf?.kind === 'CORRECTION' ? t('buyer.invoice.correctionType') : t('buyer.invoice.documentType')}
         date={pdf ? formatDate(pdf.issuedAt) : undefined}
-        src={null}
-        onDownload={() => toast.info(t('buyer.invoice.downloading'), { duration: 3000 })}
+        src={pdfFile.src}
+        loading={pdfFile.loading}
+        error={pdfFile.error}
+        onDownload={fixturesEnabled() ? () => toast.info(t('buyer.invoice.downloading'), { duration: 3000 }) : undefined}
       />
     </>
   );

@@ -8,6 +8,8 @@ public final class Roles {
 
     /** Master catalog view/search: every authenticated user. */
     public static final String CATALOG_READ = "isAuthenticated()";
+    /** Offer ranking for the buyer (vault 39 §5 best-offers: PURCHASER). */
+    public static final String BUYER_RANKING = "hasAnyRole('PURCHASER','COMPANY_ADMIN')";
     /** Product proposal (seller). */
     public static final String PROPOSAL_SUBMIT = "hasAnyRole('SALES_MANAGER','COMPANY_ADMIN')";
     /** Moderation, merges, category attributes (write). */

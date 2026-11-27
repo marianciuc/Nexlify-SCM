@@ -28,7 +28,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @SpringBootTest(properties = {
         "spring.kafka.listener.auto-startup=false",
         "nexlify.outbox.relay.enabled=false",
-        "spring.kafka.bootstrap-servers=localhost:1"
+        "spring.kafka.bootstrap-servers=localhost:1",
+        "inventory.orders-url=http://127.0.0.1:1"
 })
 @AutoConfigureMockMvc
 @ActiveProfiles("local")

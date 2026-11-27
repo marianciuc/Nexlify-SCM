@@ -84,8 +84,25 @@ public class VerificationCase {
     private String infoMessage;
     private Instant infoDueAt;
 
+    /** RUNNING | COMPLETED | PARTIAL; null on cases scored before BL-54 (treated as COMPLETED). */
+    private String checksStatus;
+    /** The pending request re-runs the integration check of this case (officer recheck / resubmission). */
+    private boolean checksRerun;
+    private Instant checksRequestedAt;
+    private Instant checksDispatchedAt;
+    private Instant checksCompletedAt;
+    private UUID registryCheckId;
+    /** MOCK | LIVE, as reported by integration. */
+    private String registryMode;
+    /** Merged canonical registry record the case was scored on (users {@code RegistryRecord} as JSON). */
+    private String registryRecordJson;
+
     @Version
     private long version;
+
+    public boolean checksRunning() {
+        return "RUNNING".equals(checksStatus);
+    }
 
     public boolean isOpen() {
         return status == Status.PENDING || status == Status.NEEDS_INFO || status == Status.REVERIFICATION_DUE;

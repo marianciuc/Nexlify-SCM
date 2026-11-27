@@ -9,4 +9,7 @@ import com.marianciuc.nexifly.orders.domain.entity.OrderShipmentEn;
 
 public interface OrderShipmentRepository extends JpaRepository<OrderShipmentEn, UUID> {
     List<OrderShipmentEn> findByOrderId(UUID orderId);
+
+    /** One query for a whole list page (GET /orders, no N+1). */
+    List<OrderShipmentEn> findByOrderIdIn(java.util.Collection<UUID> orderIds);
 }

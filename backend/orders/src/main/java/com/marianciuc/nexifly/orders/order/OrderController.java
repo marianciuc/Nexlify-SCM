@@ -1,8 +1,10 @@
 package com.marianciuc.nexifly.orders.order;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,15 +40,20 @@ public class OrderController {
         this.checkout = checkout;
     }
 
+    /** Bare array (TS {@code PurchaseOrder[]} / {@code SalesOrder[]}), bounded by {@link OrderListQuery}. */
     @GetMapping
-    public List<?> list(@RequestParam(required = false) String role) {
+    public List<?> list(@RequestParam(required = false) String role, @RequestParam(required = false) Integer page,
+                        @RequestParam(required = false) Integer size, @RequestParam(required = false) String status,
+                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         CurrentUser user = TenantContext.require();
+        OrderListQuery q = orders.listQuery(page, size, status, from, to);
         if ("seller".equalsIgnoreCase(role)) {
             TenantContext.requireCompanyId();
-            return orders.sellerOrders(user);
+            return orders.sellerOrders(user, q);
         }
         if (user.companyId() == null && !OrderService.isPlatform(user)) TenantContext.requireCompanyId();
-        return orders.buyerOrders(user);
+        return orders.buyerOrders(user, q);
     }
 
     @GetMapping("/{orderId}")

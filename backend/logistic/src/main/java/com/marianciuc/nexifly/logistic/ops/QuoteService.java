@@ -1,6 +1,7 @@
 package com.marianciuc.nexifly.logistic.ops;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -17,6 +18,7 @@ import com.marianciuc.nexifly.logistic.common.TimeSupport;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.domain.DeliveryQuoteEn;
 import com.marianciuc.nexifly.logistic.domain.Enums.HuKind;
+import com.marianciuc.nexifly.logistic.domain.Enums.MatrixSource;
 import com.marianciuc.nexifly.logistic.domain.PickupPointEn;
 import com.marianciuc.nexifly.logistic.domain.repo.DeliveryQuoteRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.DepotRepository;
@@ -31,7 +33,6 @@ import com.marianciuc.nexifly.logistic.routing.GeoPoint;
 import com.marianciuc.nexifly.logistic.tariff.SoloCostEstimator;
 import com.marianciuc.nexifly.logistic.tariff.TariffCalculator;
 import com.marianciuc.nexifly.logistic.tariff.TariffService;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
@@ -41,7 +42,8 @@ import tools.jackson.databind.JsonNode;
  * nearest depot, P = C_solo · (1 + m) · (1 − d_share · ŝ), valid 30 min; referenced later by
  * {@code CreateShipments.quoteId}. Contract with the orders lane:
  * {@code {sellerCompanyId, buyerCompanyId, pickupWarehouseId, lines[{offerId, qty, weightKg}], dropOff{locationId},
- * totalWeightKg}} → {@code {quoteId, priceNet, soloCostNet, vehicleType, quoteSource, …}}.
+ * totalWeightKg}} → {@code {quoteId, priceNet, soloCostNet, vehicleType, quoteSource, matrixSource, transitMinutes, breakdown, …}}
+ * ({@code transitMinutes} includes mandatory driver breaks, vault 38 §2).
  */
 @Service
 public class QuoteService {
@@ -57,12 +59,10 @@ public class QuoteService {
     private final LogisticsProperties props;
     private final Json json;
     private final Clock clock;
-    private final boolean graphHopper;
 
     public QuoteService(DeliveryQuoteRepository quotes, PickupPointRepository pickupPoints, ShipmentRepository shipments,
                         VehicleTypeRepository types, DepotRepository depots, SoloCostEstimator estimator,
-                        TariffService tariff, Gazetteer gazetteer, LogisticsProperties props, Json json, Clock clock,
-                        @Value("${logistics.graphhopper.enabled:false}") boolean graphHopper) {
+                        TariffService tariff, Gazetteer gazetteer, LogisticsProperties props, Json json, Clock clock) {
         this.quotes = quotes;
         this.pickupPoints = pickupPoints;
         this.shipments = shipments;
@@ -74,7 +74,6 @@ public class QuoteService {
         this.props = props;
         this.json = json;
         this.clock = clock;
-        this.graphHopper = graphHopper;
     }
 
     @Transactional
@@ -122,21 +121,8 @@ public class QuoteService {
         BigDecimal s = tariff.forecastFill(props.carrierCompanyId());
         BigDecimal price = TariffCalculator.price(est.cost(), tariff.margin(), tariff.dShare(), s);
         Instant now = clock.instant();
-        BigDecimal fixed = est.type().getFixedCost();
-        BigDecimal kmPart = est.type().getRatePerKm().multiply(BigDecimal.valueOf(est.km())).setScale(2, java.math.RoundingMode.HALF_UP);
-        BigDecimal drivePart = est.type().getRatePerHour().multiply(BigDecimal.valueOf(est.driveMinutes() / 60)).setScale(2, java.math.RoundingMode.HALF_UP);
-        BigDecimal servicePart = est.cost().subtract(fixed).subtract(kmPart).subtract(drivePart);
-        BigDecimal withMargin = est.cost().multiply(BigDecimal.ONE.add(tariff.margin())).setScale(2, java.math.RoundingMode.HALF_UP);
-        Map<String, Object> breakdown = new LinkedHashMap<>();
-        breakdown.put("fixed", LogisticsEventPublisher.money(fixed));
-        breakdown.put("distance", LogisticsEventPublisher.money(kmPart));
-        breakdown.put("driving", LogisticsEventPublisher.money(drivePart));
-        breakdown.put("service", LogisticsEventPublisher.money(servicePart));
-        breakdown.put("margin", LogisticsEventPublisher.money(withMargin.subtract(est.cost())));
-        breakdown.put("consolidationDiscount", LogisticsEventPublisher.money(withMargin.subtract(price)));
-        breakdown.put("m", tariff.margin());
-        breakdown.put("dShare", tariff.dShare());
-        breakdown.put("forecastFill", s);
+        Map<String, Object> breakdown = breakdown(est, load.units().size(), weight, tariff.margin(), tariff.dShare(), s,
+                price);
 
         DeliveryQuoteEn q = new DeliveryQuoteEn();
         q.setId(UUID.randomUUID());
@@ -162,7 +148,10 @@ public class QuoteService {
         result.put("priceNet", LogisticsEventPublisher.money(price));
         result.put("soloCostNet", LogisticsEventPublisher.money(est.cost()));
         result.put("vehicleType", est.type().getCode());
-        result.put("quoteSource", graphHopper && !estimated ? "GRAPHHOPPER" : "FALLBACK");
+        // Actual source of the matrix used (GraphHopper may be enabled but down → FALLBACK, vault 21 §3.4).
+        String source = estimated ? MatrixSource.FALLBACK.name() : est.matrixSource().name();
+        result.put("quoteSource", source);
+        result.put("matrixSource", source);
         result.put("km", est.km());
         result.put("transitMinutes", (int) Math.round(est.totalMinutes()));
         result.put("depot", est.depot().getCode());
@@ -170,6 +159,50 @@ public class QuoteService {
         result.put("validUntil", q.getValidUntil());
         result.put("earliestDeliveryDate", earliest.toString());
         return result;
+    }
+
+    /**
+     * Quote breakdown (vault 38 §2.3): vehicle, load, distance, every time component incl. mandatory breaks,
+     * C_solo split into fixed / distance / time (time = driving + service + breaks), tariff parameters, margin and
+     * consolidation discount.
+     */
+    public static Map<String, Object> breakdown(SoloCostEstimator.Estimate est, int handlingUnits, double weightKg,
+                                                BigDecimal m, BigDecimal dShare, BigDecimal sHat, BigDecimal price) {
+        BigDecimal fixed = est.type().getFixedCost().setScale(2, RoundingMode.HALF_UP);
+        BigDecimal distance = est.type().getRatePerKm().multiply(BigDecimal.valueOf(est.km()))
+                .setScale(2, RoundingMode.HALF_UP);
+        BigDecimal time = est.cost().subtract(fixed).subtract(distance);
+        BigDecimal withMargin = est.cost().multiply(BigDecimal.ONE.add(m)).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal factor = BigDecimal.ONE.add(m).multiply(BigDecimal.ONE.subtract(dShare.multiply(TariffCalculator.clamp(sHat))));
+
+        Map<String, Object> costSolo = new LinkedHashMap<>();
+        costSolo.put("fixed", LogisticsEventPublisher.money(fixed));
+        costSolo.put("distance", LogisticsEventPublisher.money(distance));
+        costSolo.put("time", LogisticsEventPublisher.money(time));
+        costSolo.put("total", LogisticsEventPublisher.money(est.cost()));
+        Map<String, Object> tariffPart = new LinkedHashMap<>();
+        tariffPart.put("m", m);
+        tariffPart.put("dShare", dShare);
+        tariffPart.put("sHat", sHat);
+        tariffPart.put("factor", factor.stripTrailingZeros());
+
+        Map<String, Object> b = new LinkedHashMap<>();
+        b.put("vehicleType", est.type().getCode());
+        b.put("handlingUnits", handlingUnits);
+        b.put("weightKg", Math.round(weightKg * 10) / 10.0);
+        b.put("distanceKm", est.km());
+        b.put("driveMin", (int) Math.round(est.driveMinutes()));
+        b.put("loadMin", (int) Math.round(est.loadMinutes()));
+        b.put("unloadMin", (int) Math.round(est.unloadMinutes()));
+        b.put("checkInMin", (int) Math.round(est.checkInMinutes()));
+        b.put("breakMin", (int) Math.round(est.breakMinutes()));
+        b.put("totalMin", (int) Math.round(est.totalMinutes()));
+        b.put("withinDailyLimits", est.withinDailyLimits());
+        b.put("costSolo", costSolo);
+        b.put("tariff", tariffPart);
+        b.put("margin", LogisticsEventPublisher.money(withMargin.subtract(est.cost())));
+        b.put("consolidationDiscount", LogisticsEventPublisher.money(withMargin.subtract(price)));
+        return b;
     }
 
     /** Weight-only load (the quote has no packaging): parcels ≤ 150 kg, else EUR pallets of ≤ 600 kg. */

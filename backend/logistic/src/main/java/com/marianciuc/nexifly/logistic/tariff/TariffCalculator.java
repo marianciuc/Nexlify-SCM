@@ -29,6 +29,18 @@ public final class TariffCalculator {
         return value.setScale(SCALE, RoundingMode.HALF_UP);
     }
 
+    /** Overtime factor above the 10 h target shift (vault 38 §3, design parameter). */
+    public static final BigDecimal OVERTIME_FACTOR = new BigDecimal("1.5");
+
+    /** Extra cost of overtime: minutes above the target shift × cost_h × (1.5 − 1). */
+    public static BigDecimal overtimePremium(VehicleTypeEn type, double overtimeMinutes) {
+        if (overtimeMinutes <= 0) {
+            return BigDecimal.ZERO.setScale(SCALE);
+        }
+        return type.getRatePerHour().multiply(OVERTIME_FACTOR.subtract(BigDecimal.ONE))
+                .multiply(BigDecimal.valueOf(overtimeMinutes / 60.0)).setScale(SCALE, RoundingMode.HALF_UP);
+    }
+
     /** P = C_solo · (1 + m) · (1 − d_share · ŝ); ŝ is clamped to [0; 0.5] (ADR-025). */
     public static BigDecimal price(BigDecimal soloCost, BigDecimal margin, BigDecimal dShare, BigDecimal forecastFill) {
         BigDecimal s = clamp(forecastFill);

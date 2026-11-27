@@ -3,6 +3,7 @@ import { CircleCheck, Download, Megaphone, TriangleAlert, Truck, Warehouse } fro
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { fixturesEnabled } from '@/api/fixtures-mode';
 import { useBlockBatchMutation, type Batch, type BatchMovement } from '@/api/warehouse/batches';
 import { DataTable } from '@/components/data/DataTable';
 import { MonoCell, NumberCell, StatusCell, TextCell } from '@/components/data/DataTableCells';
@@ -140,6 +141,9 @@ export function RecallBatchDialog({ batch, open, onOpenChange }: RecallBatchDial
     );
   };
 
+  // Nothing left on hand → nothing to block; there is no recall/notify endpoint in inventory, so in live mode the
+  // dialog only lists the recipients (CSV) instead of confirming a recall that never reaches the API.
+  const canRecall = batch.onHand > 0 || fixturesEnabled();
   const recall = () => {
     if (batch.onHand === 0) {
       toast.success(t('warehouse.batches.recall.done', { count: buyers.size }));
@@ -166,13 +170,15 @@ export function RecallBatchDialog({ batch, open, onOpenChange }: RecallBatchDial
       description={t('warehouse.batches.recall.description')}
       cancelLabel={t('warehouse.batches.recall.close')}
       submitLabel={
-        <>
-          <Megaphone aria-hidden />
-          {t('warehouse.batches.recall.submit')}
-        </>
+        canRecall ? (
+          <>
+            <Megaphone aria-hidden />
+            {t('warehouse.batches.recall.submit')}
+          </>
+        ) : undefined
       }
       destructive
-      onSubmit={recall}
+      onSubmit={canRecall ? recall : undefined}
       submitting={mutation.isPending}
       error={toError(mutation.error)}
       footerStart={

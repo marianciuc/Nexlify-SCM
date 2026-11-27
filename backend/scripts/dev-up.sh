@@ -24,6 +24,17 @@ export SPRING_PROFILES_ACTIVE="${SPRING_PROFILES_ACTIVE:-local}"
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-240}"
 JAVA_OPTS="${JAVA_OPTS:--Xms128m -Xmx512m -XX:TieredStopAtLevel=1}"
 
+# logistic routing: real GraphHopper when the optional compose container (profile `routing`) answers /health,
+# otherwise the haversine fallback. An explicit GRAPHHOPPER_ENABLED=true|false always wins.
+if [[ -z "${GRAPHHOPPER_ENABLED:-}" ]]; then
+  GH_URL="${GRAPHHOPPER_BASE_URL:-http://localhost:8989}"
+  if [[ "$(curl -s -m 2 "$GH_URL/health" 2>/dev/null || true)" == "OK" ]]; then
+    export GRAPHHOPPER_ENABLED=true GRAPHHOPPER_BASE_URL="$GH_URL"
+  else
+    export GRAPHHOPPER_ENABLED=false
+  fi
+fi
+
 # service:port, start order = dependency order (users first: gateway sessions; gateway last)
 ALL=(users:8081 orders:8082 inventory:8083 logistic:8084 billing:8085 notification:8086 analytics:8087 rfq:8088 integration:8089 Gateway:8090)
 
@@ -94,6 +105,7 @@ for entry in "${targets[@]}"; do
   stop_port "$port"
   JAVA="$(java_for "$svc")"
   echo "start  $svc :$port"
+  [[ "$svc" == "logistic" ]] && echo "       routing: GRAPHHOPPER_ENABLED=$GRAPHHOPPER_ENABLED${GRAPHHOPPER_BASE_URL:+ ($GRAPHHOPPER_BASE_URL)}"
   # exec: the background pid is the JVM itself and no shell keeps the caller's stdout open
   (cd "$BACKEND/$svc" && exec nohup "$JAVA" $JAVA_OPTS -jar "$jar" > "$RUN/$svc.log" 2>&1 < /dev/null) &
   echo $! > "$RUN/$svc.pid"

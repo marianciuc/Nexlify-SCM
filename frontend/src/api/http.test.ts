@@ -30,7 +30,7 @@ describe('http', () => {
     vi.restoreAllMocks();
   });
 
-  it('sends Authorization from the auth store and the company as X-Tenant-Id', async () => {
+  it('sends Authorization from the auth store and no X-Tenant-Id (ADR-024: tenant from the token)', async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, [{ id: 'ord-1' }]));
     global.fetch = fetchMock;
 
@@ -41,7 +41,7 @@ describe('http', () => {
     expect(url).toBe('http://localhost:8090/api/v1/orders?page=0');
     expect(init.method).toBe('GET');
     expect(init.headers.Authorization).toBe('Bearer opq_acc_test');
-    expect(init.headers['X-Tenant-Id']).toBe('cmp-chempol');
+    expect(init.headers['X-Tenant-Id']).toBeUndefined();
     expect(init.headers['Idempotency-Key']).toBeUndefined();
   });
 

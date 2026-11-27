@@ -26,8 +26,9 @@ import com.marianciuc.nexifly.orders.domain.entity.OrderEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderInvoiceEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderSagaEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderShipmentEn;
-import com.marianciuc.nexifly.orders.messaging.Json;
-import com.marianciuc.nexifly.orders.messaging.SagaMessages;
+import com.marianciuc.nexifly.orders.support.Json;
+import com.marianciuc.nexifly.orders.saga.SagaMessages;
+import com.marianciuc.nexifly.orders.sourcing.SourcingRequote;
 import com.marianciuc.nexifly.orders.repository.DisputeRepository;
 import com.marianciuc.nexifly.orders.repository.OrderInvoiceRepository;
 import com.marianciuc.nexifly.orders.repository.OrderRepository;
@@ -60,10 +61,12 @@ public class OrderSagaOrchestrator {
     private final SagaMessages messages;
     private final OrdersProperties props;
     private final Clock clock;
+    private final SourcingRequote requote;
 
     public OrderSagaOrchestrator(OrderRepository orders, OrderSagaRepository sagas, OrderShipmentRepository shipments,
                                  OrderInvoiceRepository invoices, DisputeRepository disputes, SagaMessages messages,
-                                 OrdersProperties props, Clock clock) {
+                                 OrdersProperties props, Clock clock, SourcingRequote requote) {
+        this.requote = requote;
         this.orders = orders;
         this.sagas = sagas;
         this.shipments = shipments;
@@ -117,6 +120,8 @@ public class OrderSagaOrchestrator {
                 order.addAllocation(al);
             }
         }
+        // vault 39 §2.1 step 4: preferred allocation not honoured (ADR-012 fallback) → re-quote before invoicing
+        requote.afterReservation(order);
         Instant now = clock.instant();
         transition(order, order.markReserved(reservationId, now));
         OrderSagaEn saga = saga(order);
@@ -264,7 +269,9 @@ public class OrderSagaOrchestrator {
     public void onInvoiceCancelled(JsonNode p) {
         UUID invoiceId = Json.uuid(p, "invoiceId");
         if (invoiceId != null) {
-            invoices.findById(invoiceId).ifPresent(inv -> inv.setStatus("CANCELLED"));
+            // billing: CANCELLED (unpaid) or CORRECTED (paid → faktura korygująca); older replies carry no status
+            String status = Json.str(p, "invoiceStatus");
+            invoices.findById(invoiceId).ifPresent(inv -> inv.setStatus(status != null ? status : "CANCELLED"));
         }
         OrderEn order = find(p);
         if (order != null) resolveCompensation(order, COMP_INVOICES);
@@ -280,6 +287,10 @@ public class OrderSagaOrchestrator {
     public void onCreditNoteIssued(JsonNode p) {
         OrderEn order = find(p);
         if (order == null) return;
+        UUID invoiceId = Json.uuid(p, "invoiceId");
+        if (invoiceId != null && "CORRECTED".equals(Json.str(p, "invoiceStatus"))) {
+            invoices.findById(invoiceId).ifPresent(inv -> inv.setStatus("CORRECTED"));
+        }
         String number = Json.str(p, "creditNoteNumber");
         if (number != null) {
             disputes.findByOrderId(order.getId()).ifPresent(d -> {

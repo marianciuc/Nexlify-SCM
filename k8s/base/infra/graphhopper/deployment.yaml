@@ -1,0 +1,87 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: graphhopper
+  labels:
+    app.kubernetes.io/name: graphhopper
+    app.kubernetes.io/component: routing
+spec:
+  replicas: 1
+  strategy: { type: Recreate }   # RWO PVC
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: graphhopper
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: graphhopper
+        app.kubernetes.io/component: routing
+    spec:
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        # The graph is built by Job graphhopper-import; serving before it finishes would start a second import.
+        - name: wait-for-graph
+          image: busybox:1.37
+          command: ["sh", "-c", "until test -s /data/graph-cache/properties; do echo waiting for graph import; sleep 10; done"]
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 32Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: data, mountPath: /data, readOnly: true }
+      containers:
+        - name: graphhopper
+          image: eclipse-temurin:21-jre-noble
+          command: ["sh", "/config/start.sh"]
+          env:
+            - { name: GH_MODE, value: server }
+            - { name: HOME, value: /tmp }
+            - { name: JAVA_OPTS, value: "-Xms1g -Xmx2g" }
+            - name: GH_VERSION
+              valueFrom: { configMapKeyRef: { name: graphhopper-config, key: GH_VERSION } }
+            - name: GH_REGIONS
+              valueFrom: { configMapKeyRef: { name: graphhopper-config, key: GH_REGIONS } }
+            - name: GH_PBF_URL
+              valueFrom: { configMapKeyRef: { name: graphhopper-config, key: GH_PBF_URL } }
+          ports:
+            - { name: http, containerPort: 8989, protocol: TCP }
+            - { name: admin, containerPort: 8990, protocol: TCP }
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests: { cpu: 250m, memory: 2Gi }
+            limits: { memory: 3Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: config, mountPath: /config, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: graphhopper-data }
+        - name: config
+          configMap: { name: graphhopper-config }
+        - name: tmp
+          emptyDir: {}

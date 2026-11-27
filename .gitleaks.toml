@@ -1,0 +1,69 @@
+# gitleaks configuration (BL-06 / BL-42, vault notes 16 §5 NFR-004 and 50 §3).
+# CI: `gitleaks git --redact` over the full history (job `gitleaks` in .github/workflows/ci.yml).
+# Local: `gitleaks git --redact .`  (gitleaks >= 8.25: [[allowlists]] with `condition`/`regexTarget`).
+#
+# Every allowlist entry below is a known, reviewed non-secret. Each one is scoped as narrowly as possible
+# (path AND pattern) so that a real secret added to the same file is still reported.
+
+title = "Nexlify-SCM gitleaks config"
+
+[extend]
+useDefault = true
+
+# 1. Test-only RSA key pair of the TestJwts fixture (platform-commons testFixtures).
+#    Generated for tests; the matching test JwtDecoder is auto-configured only when no
+#    nexlify.security.jwt.jwk-set-uri is set (i.e. in tests). Every deployed service verifies Keycloak JWKS, so these
+#    keys cannot mint a token any running service accepts. The "foreign" key exists to test signature rejection.
+[[allowlists]]
+description = "Test-fixture RSA keys (TestJwts), not trusted by any deployed service"
+paths = [
+  '''^backend/platform-commons/src/testFixtures/resources/nexlify/test-jwt-(signing|foreign)-key\.pem$''',
+]
+
+# 2. Dev-only Keycloak realm for Docker Compose. The client secrets of `application-client` and `nexlify-internal`
+#    are fixed development defaults; the Kubernetes stand never uses them: k8s/scripts/prepare.sh renders the realm
+#    with markers and the initContainer fills random values from the git-ignored overlays/*/.env.secrets.
+#    Only the `"secret": "…"` lines of this one file are allowed.
+[[allowlists]]
+description = "Dev Compose realm client secrets (replaced by random values in k8s via prepare.sh)"
+condition = "AND"
+regexTarget = "line"
+paths = ['''^Configuration/keycloak/realm-export\.json$''']
+regexes = ['''^\s*"secret"\s*:\s*"''']
+
+# 3. Same dev realm secret of the local Keycloak in the IntelliJ HTTP scratch file and in the legacy
+#    `backend/UserService` module (deleted in 2025, history only). Local Keycloak on localhost:9090 only.
+[[allowlists]]
+description = "Dev realm client secret in local HTTP scratch file / legacy UserService config (history)"
+condition = "AND"
+regexTarget = "line"
+paths = [
+  '''^http/get-token\.http$''',
+  '''^backend/UserService/src/main/resources/application\.yml$''',
+]
+regexes = ['''client[-_]secret\s*[:=]''']
+
+# 4. Fake opaque tokens used as literals in unit tests (no issuer produces them).
+[[allowlists]]
+description = "Fake opaque tokens in unit tests"
+regexes = ['''^opq_(acc|ref)_(test123|12345|67890)$''']
+
+# 5. Frontend fixture-mode Idempotency-Key values (human-readable import ids, not credentials).
+[[allowlists]]
+description = "Idempotency keys in frontend fixtures"
+condition = "AND"
+paths = ['''^frontend/src/api/.+/fixtures\.ts$''']
+regexes = ['''^imp-\d{4}-\d{2}-\d{2}-[a-z0-9-]+$''']
+
+# 6. Hard-coded mock API key shown on the old supplier settings mock screen (frontend, added in c7695a8, removed in
+#    6be33c8; history only). Nexlify never issued keys of this format.
+[[allowlists]]
+description = "Mock API key on a removed UI mock screen (history only)"
+condition = "AND"
+paths = ['''^frontend/src/routes/supplier/settings\.tsx$''']
+regexes = ['''^nex_live_sec_8914810294810928419$''']
+
+[[allowlists]]
+description = "Container image tags (repo:tag) in the stand's build comments, e.g. keycloak:26.0.0-nexlify"
+paths = ['''^k8s/images/keycloak/Dockerfile$''']
+regexes = ['''keycloak:26\.0\.0(-nexlify)?''']

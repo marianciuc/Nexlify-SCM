@@ -41,6 +41,8 @@ inventory:
     default-ttl: PT49H          # used when ReserveStock carries no expiresAt (payment window 48h + 1h)
     expiry-job-delay-ms: 60000
   provisional-ttl-days: 30
+  # orders facade for best-offers (vault 39 §5 POST /orders/cart/offer-comparison); k8s: http://orders:8082
+  orders-url: ${ORDERS_SERVICE_URL:http://localhost:8082}
 
 management:
   endpoints:

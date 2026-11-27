@@ -4,6 +4,7 @@ import { Eye, Inbox, Plus, Send } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { fixturesEnabled } from '@/api/fixtures-mode';
 import { useFleetDriversQuery, type FleetDriver } from '@/api/logistics';
 import {
   ActionsCell,
@@ -80,7 +81,8 @@ export function DriversScreen() {
               icon: Eye,
               onSelect: () => void navigate({ to: '/logistics/routes/$routeId', params: { routeId: d.nextTripId! } }),
             });
-          if (d.status === 'INVITED')
+          // No resend endpoint in logistic (POST /drivers/invitations answers 409 EMAIL_TAKEN): demo only.
+          if (d.status === 'INVITED' && fixturesEnabled())
             actions.push({
               label: t('logistics.driverList.resend'),
               icon: Send,

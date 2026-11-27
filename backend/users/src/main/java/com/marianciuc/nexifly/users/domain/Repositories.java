@@ -45,6 +45,16 @@ public final class Repositories {
         Optional<VerificationCase> findFirstByCompanyIdOrderBySubmittedAtDesc(UUID companyId);
 
         List<VerificationCase> findAllByStatusIn(Collection<VerificationCase.Status> statuses);
+
+        List<VerificationCase> findTop50ByChecksStatusAndChecksRequestedAtBeforeOrderByChecksRequestedAtAsc(
+                String checksStatus, java.time.Instant before);
+
+        Optional<VerificationCase> findFirstByCompanyIdAndRegistryRecordJsonIsNotNullOrderBySubmittedAtDesc(UUID companyId);
+    }
+
+    public interface KybMonitoringCheckRepository extends JpaRepository<KybMonitoringCheck, UUID> {
+        List<KybMonitoringCheck> findTop50ByCompletedAtIsNullAndRequestedAtBeforeOrderByRequestedAtAsc(
+                java.time.Instant before);
     }
 
     public interface CompanyDocumentRepository extends JpaRepository<CompanyDocument, UUID> {

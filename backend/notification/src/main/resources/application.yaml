@@ -53,6 +53,12 @@ nexlify:
     email-enabled: ${NOTIFICATION_EMAIL_ENABLED:true}
     allowed-origin-patterns: ${WS_ALLOWED_ORIGINS:http://localhost:*,http://127.0.0.1:*}
     platform-company-id: 00000000-0000-0000-0000-000000000001
+    # ADR-017 fan-out: every pod reads the domain topics in a group of its own and pushes to its own STOMP sessions.
+    # k8s: POD_NAME from the downward API; locally the port keeps two instances apart.
+    fanout:
+      enabled: ${NOTIFICATION_FANOUT_ENABLED:true}
+      group-id: notification-ws-${POD_NAME:local-${server.port}}
+      wait: PT5S
 
 management:
   endpoints:

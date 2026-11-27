@@ -8,6 +8,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HexFormat;
@@ -48,6 +49,8 @@ import com.marianciuc.nexifly.orders.repository.OrderSagaRepository;
 import com.marianciuc.nexifly.orders.risk.RiskPolicy;
 import com.marianciuc.nexifly.orders.risk.RiskReviewService;
 import com.marianciuc.nexifly.orders.saga.OrderSagaOrchestrator;
+import com.marianciuc.nexifly.orders.sourcing.CheckoutSourcing;
+import com.marianciuc.nexifly.orders.sourcing.SourcingCatalog;
 import com.marianciuc.nexifly.orders.web.Views;
 
 /**
@@ -73,11 +76,14 @@ public class CheckoutService {
     private final OrdersProperties props;
     private final TenantGuard guard;
     private final Clock clock;
+    private final CheckoutSourcing sourcing;
 
     public CheckoutService(PricingService pricing, DeliveryQuoteService delivery, CompanyDirectory directory,
                            CompanyRiskRepository risks, CheckoutGroupRepository groups, OrderRepository orders,
                            OrderSagaRepository sagas, OrderSagaOrchestrator saga, RiskReviewService riskReviews,
-                           OrderViewMapper views, OrdersProperties props, TenantGuard guard, Clock clock) {
+                           OrderViewMapper views, OrdersProperties props, TenantGuard guard, Clock clock,
+                           CheckoutSourcing sourcing) {
+        this.sourcing = sourcing;
         this.pricing = pricing;
         this.delivery = delivery;
         this.directory = directory;
@@ -96,11 +102,38 @@ public class CheckoutService {
     public record LineInput(String offerId, int quantity) {
     }
 
-    public record QuoteRequest(List<LineInput> lines, String locationId) {
+    /** @param requiredBy optional desired delivery date (ISO), filters sourcing options (vault 39 §2.1, BL-57) */
+    public record QuoteRequest(List<LineInput> lines, String locationId, String requiredBy) {
+        public QuoteRequest(List<LineInput> lines, String locationId) {
+            this(lines, locationId, null);
+        }
     }
 
     public record PlaceOrdersRequest(String locationId, List<LineInput> lines, Map<String, String> windows,
-                                     List<String> quoteIds, Boolean acceptChangedQuote) {
+                                     List<String> quoteIds, Boolean acceptChangedQuote, String requiredBy) {
+        public PlaceOrdersRequest(String locationId, List<LineInput> lines, Map<String, String> windows,
+                                  List<String> quoteIds, Boolean acceptChangedQuote) {
+            this(locationId, lines, windows, quoteIds, acceptChangedQuote, null);
+        }
+    }
+
+    private static LocalDate requiredBy(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        try {
+            return LocalDate.parse(raw.length() > 10 ? raw.substring(0, 10) : raw);
+        } catch (java.time.format.DateTimeParseException e) {
+            throw OrderErrors.unprocessable(OrderErrors.DELIVERY_DATE_UNREACHABLE, "requiredBy is not an ISO date");
+        }
+    }
+
+    /** Drop-off for sourcing distances; a lookup failure only means "no geo" (never blocks a quote). */
+    private Views.DeliveryLocation lookupLocation(UUID buyer, String locationId) {
+        if (locationId == null || locationId.isBlank()) return null;
+        try {
+            return directory.location(buyer, locationId);
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     // ------------------------------------------------------------------------------------- quote
@@ -110,6 +143,9 @@ public class CheckoutService {
         UUID buyer = user.companyId();
         List<PricedLine> priced = pricing.price(buyer, toInput(req.lines()));
         Map<UUID, List<PricedLine>> bySeller = groupBySeller(priced);
+        LocalDate requiredBy = requiredBy(req.requiredBy());
+        Views.DeliveryLocation location = lookupLocation(buyer, req.locationId());
+        Map<UUID, List<SourcingCatalog.Candidate>> options = sourcing.options(priced, location);
         List<Views.SellerDeliveryQuote> quotes = new ArrayList<>();
         BigDecimal goodsNet = BigDecimal.ZERO;
         BigDecimal deliveryNet = BigDecimal.ZERO;
@@ -117,7 +153,8 @@ public class CheckoutService {
         for (Map.Entry<UUID, List<PricedLine>> e : bySeller.entrySet()) {
             List<PricedLine> lines = e.getValue();
             OfferInfo any = lines.getFirst().offer();
-            DeliveryQuoteEn q = delivery.quote(buyer, e.getKey(), req.locationId() == null ? "" : req.locationId(), lines);
+            DeliveryQuoteEn q = sourcing.quote(buyer, e.getKey(), req.locationId(), location, lines,
+                    options.get(e.getKey()), requiredBy);
             quotes.add(delivery.view(q, any.sellerName(), any.sellerCity(), lines.size()));
             Totals t = totals(lines, q.getPriceNet());
             goodsNet = goodsNet.add(t.goodsNet);
@@ -159,6 +196,8 @@ public class CheckoutService {
 
         List<PricedLine> priced = pricing.price(buyer, toInput(req.lines()));
         Map<UUID, List<PricedLine>> bySeller = groupBySeller(priced);
+        LocalDate requiredBy = requiredBy(req.requiredBy());
+        Map<UUID, List<SourcingCatalog.Candidate>> options = null;
 
         // quotes: reuse the ones the buyer saw, re-quote expired/missing ones, 409 on a > 5 % change
         boolean accept = Boolean.TRUE.equals(req.acceptChangedQuote());
@@ -175,11 +214,15 @@ public class CheckoutService {
         List<DeliveryQuoteChangedException.Change> changes = new ArrayList<>();
         for (Map.Entry<UUID, List<PricedLine>> e : bySeller.entrySet()) {
             DeliveryQuoteEn old = seen.get(e.getKey());
-            if (old != null && delivery.isValid(old) && old.getLocationId().equals(req.locationId())) {
+            if (old != null && delivery.isValid(old) && old.getLocationId().equals(req.locationId())
+                    && java.util.Objects.equals(old.getRequiredBy(), requiredBy)
+                    && (old.getPreferredAllocation() == null || sameLines(old, e.getValue()))) {
                 chosen.put(e.getKey(), old);
                 continue;
             }
-            DeliveryQuoteEn fresh = delivery.quote(buyer, e.getKey(), req.locationId(), e.getValue());
+            if (options == null) options = sourcing.options(priced, location);
+            DeliveryQuoteEn fresh = sourcing.quote(buyer, e.getKey(), req.locationId(), location, e.getValue(),
+                    options.get(e.getKey()), requiredBy);
             chosen.put(e.getKey(), fresh);
             if (old != null && !accept && changedBeyondTolerance(old.getPriceNet(), fresh.getPriceNet())) {
                 changes.add(new DeliveryQuoteChangedException.Change(e.getKey().toString(),
@@ -296,6 +339,7 @@ public class CheckoutService {
         order.setRiskReview(review);
         order.setExternalRef(n.externalRef());
         order.setImportFlags(importReview ? String.join(",", new java.util.TreeSet<>(n.importFlags())) : null);
+        order.setPreferredAllocation(quote.getPreferredAllocation());
         int no = 1;
         for (PricedLine pl : lines) order.addLine(line(pl, no++));
         orders.save(order);
@@ -356,7 +400,9 @@ public class CheckoutService {
         if (priced.stream().anyMatch(p -> !p.offer().sellerId().equals(order.getSellerCompanyId()))) {
             throw OrderErrors.conflict(OrderErrors.ORDER_INVALID_TRANSITION, "An offer of the draft changed its seller");
         }
-        DeliveryQuoteEn quote = delivery.quote(buyer, order.getSellerCompanyId(), locationId, priced);
+        // same sourcing as checkout (BL-57, vault 39 §2.1): ranked option → preferredAllocation, else ADR-012 quote
+        DeliveryQuoteEn quote = sourcing.quoteSeller(buyer, order.getSellerCompanyId(), locationId, location, priced,
+                null);
         Totals t = totals(priced, quote.getPriceNet());
         OfferInfo sellerOffer = priced.getFirst().offer();
         RiskPolicy.BuyerRisk buyerRisk = risks.findById(buyer)
@@ -395,6 +441,7 @@ public class CheckoutService {
         order.setPaymentWindowHours((short) risk.paymentWindowHours());
         order.setRiskTier(risk.effectiveTier());
         order.setImportFlags(null);
+        order.setPreferredAllocation(quote.getPreferredAllocation());
         directory.rememberSeller(sellerOffer);
 
         OrderSagaEn s = sagas.findById(order.getId()).orElseGet(() -> OrderSagaEn.start(order.getId(),
@@ -429,6 +476,7 @@ public class CheckoutService {
         l.setCommissionRatePct(pl.commissionRatePct());
         l.setCommissionNet(pl.commissionNet());
         l.setUnitCostEstimate(pl.offer().unitCostEstimate());
+        if (pl.offer().categoryId() != null) l.setCategoryId(pl.offer().categoryId());
     }
 
     @Transactional(readOnly = true)
@@ -458,6 +506,15 @@ public class CheckoutService {
                 goodsNet.add(deliveryNet).add(vat).setScale(2, RoundingMode.HALF_UP));
     }
 
+    /** A reused sourced quote must allocate exactly the lines being ordered now (else it is re-quoted). */
+    private boolean sameLines(DeliveryQuoteEn q, List<PricedLine> lines) {
+        Map<String, Integer> need = new TreeMap<>();
+        lines.forEach(l -> need.merge(l.offer().id(), l.quantity(), Integer::sum));
+        Map<String, Integer> got = new TreeMap<>();
+        delivery.preferredAllocation(q).forEach(a -> got.merge(a.offerId(), a.qty(), Integer::sum));
+        return need.equals(got);
+    }
+
     private boolean changedBeyondTolerance(BigDecimal oldPrice, BigDecimal newPrice) {
         if (oldPrice.signum() == 0) return newPrice.signum() != 0;
         BigDecimal pct = newPrice.subtract(oldPrice).abs().multiply(new BigDecimal("100"))
@@ -483,6 +540,7 @@ public class CheckoutService {
         l.setCommissionRatePct(pl.commissionRatePct());
         l.setCommissionNet(pl.commissionNet());
         l.setUnitCostEstimate(pl.offer().unitCostEstimate());
+        l.setCategoryId(pl.offer().categoryId());
         return l;
     }
 
@@ -502,7 +560,8 @@ public class CheckoutService {
         String canonical = req.locationId() + "|" + lines + "|"
                 + new TreeMap<>(req.windows() == null ? Map.of() : req.windows()) + "|"
                 + (req.quoteIds() == null ? List.of() : req.quoteIds().stream().sorted().toList()) + "|"
-                + Boolean.TRUE.equals(req.acceptChangedQuote());
+                + Boolean.TRUE.equals(req.acceptChangedQuote())
+                + (req.requiredBy() == null || req.requiredBy().isBlank() ? "" : "|" + req.requiredBy());
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                     .digest(canonical.getBytes(StandardCharsets.UTF_8)));

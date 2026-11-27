@@ -1,0 +1,9 @@
+# Fast path for the k3d stand: wraps a dist/ already built on the host (same runtime stage as frontend/Dockerfile).
+#   VITE_API_URL=http://api.nexlify.localhost VITE_KEYCLOAK_URL=http://auth.nexlify.localhost \
+#     ./node_modules/.bin/vite build --outDir <dir>/dist && docker build -f frontend/Dockerfile.runtime <dir>
+# Context = the directory holding dist/ and nginx.conf.
+FROM nginxinc/nginx-unprivileged:1.27-alpine
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY dist /usr/share/nginx/html
+EXPOSE 8080
+CMD ["nginx", "-g", "daemon off;"]

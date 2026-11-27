@@ -18,6 +18,7 @@ public final class OrderErrors {
     public static final String CATALOG_OFFER_UNKNOWN = "CATALOG_OFFER_UNKNOWN";
     public static final String DELIVERY_QUOTE_CHANGED = "DELIVERY_QUOTE_CHANGED";
     public static final String GEO_MISSING = "GEO_MISSING";
+    public static final String DELIVERY_DATE_UNREACHABLE = "DELIVERY_DATE_UNREACHABLE";
     public static final String COMPANY_NOT_VERIFIED = "COMPANY_NOT_VERIFIED";
     public static final String IDEMPOTENCY_CONFLICT = "IDEMPOTENCY_CONFLICT";
     public static final String CHECKOUT_EMPTY = "CHECKOUT_EMPTY";

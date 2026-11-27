@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
+import com.marianciuc.nexifly.commons.scheduling.SkipLockedJob;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -26,6 +27,7 @@ public class ImportWorker {
     }
 
     @Scheduled(fixedDelayString = "${nexlify.integration.import.worker-interval-ms:1000}")
+    @SkipLockedJob("import_jobs leased FOR UPDATE SKIP LOCKED, ADR-019 (1) import worker")
     public void tick() {
         for (int i = 0; i < 5; i++) {
             Long jobId = lease();

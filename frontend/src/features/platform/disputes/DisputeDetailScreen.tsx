@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { Clock, Gavel, Map, PenLine, UserCheck } from 'lucide-react';
+import { Clock, Gavel, PenLine, UserCheck } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -261,10 +261,6 @@ export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
               <Button variant='outline' onClick={podDialog.openDialog}>
                 <PenLine aria-hidden />
                 {t('admin.disputes.detail.pod')}
-              </Button>
-              <Button variant='ghost' disabled title={t('admin.disputes.detail.trackingHint')}>
-                <Map aria-hidden />
-                {t('admin.disputes.detail.tracking')}
               </Button>
             </div>
           </Section>

@@ -54,6 +54,10 @@ public class TripStopEn {
     private double legKm;
     @Column(name = "leg_minutes")
     private int legMinutes;
+
+    /** 45 min driver break(s) taken on the leg to this stop (vault 38 §3). */
+    @Column(name = "break_before_min")
+    private int breakBeforeMin;
     /** JSON array of shipment ids served at this stop. */
     @Column(name = "shipment_ids", nullable = false)
     private String shipmentIds = "[]";

@@ -2,6 +2,7 @@ package com.marianciuc.nexifly.users.kyb;
 
 import com.marianciuc.nexifly.users.domain.Repositories.CompanyRepository;
 import com.marianciuc.nexifly.users.domain.Repositories.VerificationCaseRepository;
+import com.marianciuc.nexifly.users.domain.VerificationCase;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -11,8 +12,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Profile {@code local}: seeded KYB cases (db/seed) carry no registry results; run the mocked registry checks once so
- * the officer queue shows registries, risk factors and tiers.
+ * Profile {@code local}: seeded KYB cases (db/seed) carry no registry results, and cases scored before BL-54 have
+ * no registry record from integration. Ask the integration registry ACL once for them, so the officer queue shows
+ * registries, risk factors and tiers coming from the adapters (results arrive as {@code RegistryCheckCompleted};
+ * if integration is not up yet, {@link RegistryCheckDispatcher} retries).
  */
 @Component
 @Profile("local")
@@ -35,14 +38,11 @@ class KybSeedRefresher implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         tx.executeWithoutResult(status -> cases.findAll().stream()
-                .filter(v -> "[]".equals(v.getRegistriesJson()))
+                .filter(v -> !v.checksRunning() && ("[]".equals(v.getRegistriesJson()) || v.getRegistryRecordJson() == null))
                 .forEach(v -> companies.findById(v.getCompanyId()).ifPresent(c -> {
-                    kyb.runChecks(c, v);
-                    if (v.getDecisionTier() == null && v.getStatus() == com.marianciuc.nexifly.users.domain.VerificationCase.Status.VERIFIED) {
-                        v.setDecisionTier(v.getKybTier());
-                    }
-                    log.info("Seeded KYB case {} for {}: {} points, tier {}", v.getId(), c.getName(), v.getKybPoints(),
-                            v.getKybTier());
+                    kyb.startChecks(c, v, false);
+                    log.info("Seeded KYB case {} for {} ({}): registry checks requested from integration", v.getId(),
+                            c.getName(), v.getStatus() == VerificationCase.Status.VERIFIED ? "verified" : "open");
                 })));
     }
 }

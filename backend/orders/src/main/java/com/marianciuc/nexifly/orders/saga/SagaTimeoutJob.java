@@ -12,16 +12,16 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.marianciuc.nexifly.commons.observability.SagaMetrics;
 import com.marianciuc.nexifly.orders.config.OrdersProperties;
 import com.marianciuc.nexifly.orders.domain.OrderStatus;
 import com.marianciuc.nexifly.orders.domain.SagaStep;
 import com.marianciuc.nexifly.orders.domain.entity.OrderEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderSagaEn;
-import com.marianciuc.nexifly.orders.messaging.SagaMessages;
+import com.marianciuc.nexifly.orders.saga.SagaMessages;
 import com.marianciuc.nexifly.orders.repository.DisputeRepository;
 import com.marianciuc.nexifly.orders.repository.OrderRepository;
 import com.marianciuc.nexifly.orders.repository.OrderSagaRepository;
-import com.marianciuc.nexifly.orders.risk.RiskReviewService;
 
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 
@@ -40,18 +40,20 @@ public class SagaTimeoutJob {
     private final OrderRepository orders;
     private final DisputeRepository disputes;
     private final OrderSagaOrchestrator orchestrator;
-    private final RiskReviewService riskReviews;
+    private final RiskReviewTimeouts riskReviews;
     private final SagaMessages messages;
     private final OrdersProperties props;
     private final TransactionTemplate tx;
     private final Clock clock;
+    private final SagaMetrics metrics;
 
     @Value("${nexlify.orders.timeout-job.enabled:true}")
     private boolean enabled = true;
 
     public SagaTimeoutJob(OrderSagaRepository sagas, OrderRepository orders, DisputeRepository disputes,
-                          OrderSagaOrchestrator orchestrator, RiskReviewService riskReviews, SagaMessages messages,
-                          OrdersProperties props, TransactionTemplate tx, Clock clock) {
+                          OrderSagaOrchestrator orchestrator, RiskReviewTimeouts riskReviews, SagaMessages messages,
+                          OrdersProperties props, TransactionTemplate tx, Clock clock,
+                          SagaMetrics metrics) {
         this.sagas = sagas;
         this.orders = orders;
         this.disputes = disputes;
@@ -61,6 +63,7 @@ public class SagaTimeoutJob {
         this.props = props;
         this.tx = tx;
         this.clock = clock;
+        this.metrics = metrics;
     }
 
     @Scheduled(fixedDelayString = "${nexlify.orders.saga-timeout-job-delay:30s}", initialDelayString = "10s")
@@ -96,6 +99,8 @@ public class SagaTimeoutJob {
             return;
         }
         int max = props.maxCommandAttempts();
+        // saga_timeouts_total{step} feeds alert A6 (note 20)
+        metrics.timeout(String.valueOf(saga.getStep()));
         switch (saga.getStep()) {
             case RISK_REVIEW -> riskReviews.autoReject(order);
             case RESERVING -> {

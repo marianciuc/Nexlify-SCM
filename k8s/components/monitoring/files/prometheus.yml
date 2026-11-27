@@ -1,0 +1,47 @@
+# Prometheus for the k3d stand (note 20 §1, ADR-021): no Operator / ServiceMonitor — kubernetes_sd over the pods of
+# the namespace. A pod is scraped when it is a backend service (label app.kubernetes.io/component=backend, port "http")
+# or carries the annotation prometheus.io/scrape=true (path/port from prometheus.io/path|port).
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels: { stand: k3d }
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+scrape_configs:
+  - job_name: nexlify-pods
+    metrics_path: /actuator/prometheus
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces: { names: [nexlify] }
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape, __meta_kubernetes_pod_label_app_kubernetes_io_component]
+        separator: ;
+        regex: "true;.*|[^;]*;backend"
+        action: keep
+      # one target per pod: the named container port "http" (or the annotated port)
+      - source_labels: [__meta_kubernetes_pod_container_port_name, __meta_kubernetes_pod_annotation_prometheus_io_port]
+        separator: ;
+        regex: "http;|.*;.+"
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+        regex: (.+)
+        target_label: __metrics_path__
+      - source_labels: [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port]
+        regex: ([^:]+)(?::\d+)?;(\d+)
+        replacement: $1:$2
+        target_label: __address__
+      - source_labels: [__meta_kubernetes_pod_phase]
+        regex: Pending|Succeeded|Failed
+        action: drop
+      - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+        target_label: app
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: pod
+      - source_labels: [__meta_kubernetes_namespace]
+        target_label: namespace
+
+  - job_name: prometheus
+    static_configs:
+      - targets: [localhost:9090]

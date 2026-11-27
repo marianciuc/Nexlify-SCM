@@ -12,6 +12,7 @@ import com.marianciuc.nexifly.inventory.catalog.OfferStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
+import com.marianciuc.nexifly.commons.scheduling.SkipLockedJob;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,6 +42,7 @@ public class ProvisionalExpiryJob {
 
     @Scheduled(fixedDelayString = "${inventory.moderation.provisional-expiry-delay-ms:600000}",
             initialDelayString = "${inventory.moderation.provisional-expiry-initial-delay-ms:60000}")
+    @SkipLockedJob("master_products claimed FOR UPDATE OF m SKIP LOCKED, ADR-019 (1)")
     @Transactional
     public int expire() {
         Instant now = clock.instant();

@@ -37,8 +37,24 @@ spec:
               valueFrom: { secretKeyRef: { name: nexlify-secrets, key: POSTGRES_PASSWORD } }
             - name: KEYCLOAK_DB_PASSWORD
               valueFrom: { secretKeyRef: { name: nexlify-secrets, key: KEYCLOAK_DB_PASSWORD } }
-            - name: SVC_USERS ORDERS INVENTORY LOGISTIC BILLING NOTIFICATION ANALYTICS RFQ INTEGRATION_PASSWORD
-              valueFrom: { secretKeyRef: { name: nexlify-secrets, key: SVC_USERS ORDERS INVENTORY LOGISTIC BILLING NOTIFICATION ANALYTICS RFQ INTEGRATION_PASSWORD } }
+            - name: SVC_USERS_PASSWORD
+              valueFrom: { secretKeyRef: { name: nexlify-secrets, key: SVC_USERS_PASSWORD } }
+            - name: SVC_ORDERS_PASSWORD
+              valueFrom: { secretKeyRef: { name: nexlify-secrets, key: SVC_ORDERS_PASSWORD } }
+            - name: SVC_INVENTORY_PASSWORD
+              valueFrom: { secretKeyRef: { name: nexlify-secrets, key: SVC_INVENTORY_PASSWORD } }
+            - name: SVC_LOGISTIC_PASSWORD
+              valueFrom: { secretKeyRef: { name: nexlify-secrets, key: SVC_LOGISTIC_PASSWORD } }
+            - name: SVC_BILLING_PASSWORD
+              valueFrom: { secretKeyRef: { name: nexlify-secrets, key: SVC_BILLING_PASSWORD } }
+            - name: SVC_NOTIFICATION_PASSWORD
+              valueFrom: { secretKeyRef: { name: nexlify-secrets, key: SVC_NOTIFICATION_PASSWORD } }
+            - name: SVC_ANALYTICS_PASSWORD
+              valueFrom: { secretKeyRef: { name: nexlify-secrets, key: SVC_ANALYTICS_PASSWORD } }
+            - name: SVC_RFQ_PASSWORD
+              valueFrom: { secretKeyRef: { name: nexlify-secrets, key: SVC_RFQ_PASSWORD } }
+            - name: SVC_INTEGRATION_PASSWORD
+              valueFrom: { secretKeyRef: { name: nexlify-secrets, key: SVC_INTEGRATION_PASSWORD } }
           readinessProbe:
             exec: { command: [pg_isready, -U, postgres, -d, nexlify] }
             periodSeconds: 5

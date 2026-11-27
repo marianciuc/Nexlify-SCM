@@ -41,8 +41,8 @@
     </appender>
 
     <!-- Specific logger configurations -->
-    <logger name="works.marianciuc.logistic_commerce.gateway" level="INFO"/>
-    <logger name="works.marianciuc.logistic_commerce.gateway.filters" level="DEBUG"/>
+    <logger name="com.marianciuc.nexifly.gateway" level="INFO"/>
+    <logger name="com.marianciuc.nexifly.gateway.filters" level="DEBUG"/>
     <logger name="org.springframework.web" level="INFO"/>
     <logger name="org.springframework.security" level="INFO"/>
     <logger name="org.springframework.cloud.gateway" level="INFO"/>
@@ -59,13 +59,13 @@
             <appender-ref ref="CONSOLE"/>
             <appender-ref ref="ASYNC_FILE"/>
         </root>
-        <logger name="works.marianciuc.logistic_commerce.gateway" level="DEBUG"/>
+        <logger name="com.marianciuc.nexifly.gateway" level="DEBUG"/>
     </springProfile>
 
     <springProfile name="prod">
         <root level="WARN">
             <appender-ref ref="ASYNC_FILE"/>
         </root>
-        <logger name="works.marianciuc.logistic_commerce.gateway" level="INFO"/>
+        <logger name="com.marianciuc.nexifly.gateway" level="INFO"/>
     </springProfile>
 </configuration>

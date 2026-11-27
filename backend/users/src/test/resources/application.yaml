@@ -75,3 +75,10 @@ nexlify:
     keycloak:
       # Keycloak is replaced by fakes in tests (TestKeycloak): no user-events consumer.
       sync-listener-enabled: false
+      orphan-cleanup:
+        enabled: false
+    kyb:
+      # integration is replaced by TestRegistry; never reach a real one from tests
+      integration-url: http://localhost:1
+      dispatch-async: false
+      registry-listener-enabled: false

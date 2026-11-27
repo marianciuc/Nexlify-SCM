@@ -2,7 +2,9 @@ import { useNavigate } from '@tanstack/react-router';
 import { CircleCheck, CircleSlash, CircleX, Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { downloadInvoicePdf } from '@/api/billing/invoice-pdf';
 import { usePaymentQuery } from '@/api/billing/payments-queries';
+import { fixturesEnabled } from '@/api/fixtures-mode';
 import { usePurchaseOrderQuery } from '@/api/orders/purchase-queries';
 import { Notice } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
@@ -85,7 +87,17 @@ export function PaymentResultScreen({ paymentId }: { paymentId: string }) {
                 <Button size='sm' onClick={goToOrder}>
                   {t('buyer.paymentResult.toOrder')}
                 </Button>
-                <Button size='sm' variant='outline' onClick={() => toast.info(t('buyer.paymentResult.downloading'))}>
+                <Button
+                  size='sm'
+                  variant='outline'
+                  disabled={!p.invoiceNumber}
+                  onClick={() => {
+                    toast.info(t('buyer.paymentResult.downloading'));
+                    // The receipt is the paid invoice's PDF (billing `GET /invoices/{id}/pdf`); fixtures have no file.
+                    if (!fixturesEnabled() && p.invoiceNumber)
+                      downloadInvoicePdf(p.invoiceNumber).catch(() => toast.error(t('shell.pdf.errorTitle')));
+                  }}
+                >
                   <Upload aria-hidden />
                   {t('buyer.paymentResult.receipt')}
                 </Button>

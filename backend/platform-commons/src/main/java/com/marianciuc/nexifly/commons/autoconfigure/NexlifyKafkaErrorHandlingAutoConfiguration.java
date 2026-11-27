@@ -6,11 +6,14 @@ import java.util.Map;
 import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.commons.messaging.dlt.DeadLetterProperties;
 import com.marianciuc.nexifly.commons.messaging.dlt.DeadLetterValueSerializer;
+import com.marianciuc.nexifly.commons.observability.MessagingMetrics;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.TopicPartition;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
@@ -86,9 +89,12 @@ public class NexlifyKafkaErrorHandlingAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean(CommonErrorHandler.class)
-    public DefaultErrorHandler nexlifyKafkaErrorHandler(DeadLetterPublisher publisher, DeadLetterProperties props) {
+    public DefaultErrorHandler nexlifyKafkaErrorHandler(DeadLetterPublisher publisher, DeadLetterProperties props,
+                                                        ObjectProvider<MeterRegistry> meterRegistry) {
+        MessagingMetrics metrics = MessagingMetrics.of(meterRegistry.getIfAvailable());
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(publisher.template(),
                 (record, ex) -> {
+                    metrics.deadLettered(record.topic());
                     log.error("Kafka record {}-{}@{} failed, publishing to {}{}", record.topic(), record.partition(),
                             record.offset(), record.topic(), props.suffix(), ex);
                     return new TopicPartition(record.topic() + props.suffix(), -1);

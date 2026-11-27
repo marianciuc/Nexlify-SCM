@@ -510,7 +510,7 @@ public class BuyerRfqService {
 
     /** Seller's unit cost of a bid line (offer projection), else 85 % of the price as a neutral estimate. */
     static String unitCost(Bid.Line line, Map<UUID, Offer> offers) {
-        Offer offer = offers.get(RfqViews.uuid(line.effectiveOfferId()));
+        Offer offer = byId(offers, line.effectiveOfferId());
         if (offer != null && offer.unitCost() != null) {
             return offer.unitCost().setScale(3, java.math.RoundingMode.HALF_UP).toPlainString();
         }
@@ -740,18 +740,18 @@ public class BuyerRfqService {
     private Award.Line awardLine(Rfq.RfqLine rl, Bid.Line bl, BidMath.PlanOrderLine pl, Map<UUID, Offer> offers,
                                  Map<UUID, Product> products) {
         String offerId = bl.effectiveOfferId();
-        Offer offer = offers.get(RfqViews.uuid(offerId));
+        Offer offer = byId(offers, offerId);
         String productId = rl.descriptive() ? pl.mappedProductId()
                 : bl.getSubstitute() != null && offer != null && offer.masterProductId() != null
                 ? offer.masterProductId().toString() : Objects.requireNonNullElse(rl.getMasterProductId(),
                 offer == null || offer.masterProductId() == null ? null : offer.masterProductId().toString());
-        Product mapped = rl.descriptive() ? products.get(RfqViews.uuid(pl.mappedProductId())) : null;
+        Product mapped = rl.descriptive() ? byId(products, pl.mappedProductId()) : null;
         String name = mapped != null ? mapped.name()
                 : bl.getSubstitute() != null ? rl.getName() + " (" + bl.getSubstitute().name() + ")"
                 : Objects.requireNonNullElse(bl.getName(), rl.getName());
         String sku = bl.getSubstitute() != null ? bl.getSubstitute().sku() : offer == null ? null : offer.sku();
         // GTIN of the product actually delivered (RfqAwarded v2 lines[].gtin), null when unknown — never the SKU
-        Product delivered = mapped != null ? mapped : productId == null ? null : products.get(RfqViews.uuid(productId));
+        Product delivered = mapped != null ? mapped : byId(products, productId);
         String gtin = delivered != null && delivered.gtin() != null && !delivered.gtin().isBlank() ? delivered.gtin()
                 : bl.getSubstitute() == null && !rl.descriptive() ? rl.getGtin() : null;
         return new Award.Line(rl.getId(), offerId, productId, sku, name, gtin == null || gtin.isBlank() ? null : gtin,
@@ -766,6 +766,12 @@ public class BuyerRfqService {
             throw Errors.notFound("RFQ");
         }
         return value;
+    }
+
+    /** Null-safe lookup: ids that are not UUIDs match nothing (the directory returns immutable maps). */
+    private static <V> V byId(Map<UUID, V> map, String id) {
+        UUID key = RfqViews.uuid(id);
+        return key == null ? null : map.get(key);
     }
 
     private static boolean has(JsonNode node, String field) {

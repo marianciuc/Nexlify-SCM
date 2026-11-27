@@ -1,5 +1,6 @@
 plugins {
     id 'java-library'
+    id 'jacoco'
     // TestJwts + a test JwtDecoder for consumers: testImplementation testFixtures('com.marianciuc.nexifly:platform-commons')
     id 'java-test-fixtures'
     id 'io.spring.dependency-management' version '1.1.7'
@@ -31,9 +32,14 @@ dependencyManagement {
 }
 
 dependencies {
-    // Shipped to every consumer: scheduler lock for the outbox relay (ADR-019).
-    implementation "net.javacrumbs.shedlock:shedlock-spring:${shedlockVersion}"
+    // Shipped to every consumer: ShedLock for the outbox relay and every singleton @Scheduled job (ADR-019, BL-16).
+    // `api`, so a service can annotate its jobs with @SchedulerLock without its own dependency.
+    api "net.javacrumbs.shedlock:shedlock-spring:${shedlockVersion}"
     implementation "net.javacrumbs.shedlock:shedlock-provider-jdbc-template:${shedlockVersion}"
+
+    // ADR-021 / BL-43: Prometheus registry for every service (/actuator/prometheus; the endpoint itself comes with the
+    // service's spring-boot-starter-actuator). Metric conventions live in commons.observability.
+    api 'io.micrometer:micrometer-registry-prometheus'
 
     // ADR-005: every service is an OAuth2 resource server (Keycloak JWKS). Exported to consumers, so a service needs
     // no extra dependency (main code may use Jwt / JwtDecoder, e.g. notification's STOMP authentication).
@@ -49,6 +55,7 @@ dependencies {
     compileOnly 'org.springframework.boot:spring-boot-starter-kafka'
     compileOnly 'org.springframework.data:spring-data-commons'
     compileOnly 'org.springframework.boot:spring-boot-starter-data-redis'
+    compileOnly 'org.springframework.boot:spring-boot-starter-actuator'
     annotationProcessor 'org.springframework.boot:spring-boot-autoconfigure-processor'
     annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
 
@@ -59,6 +66,7 @@ dependencies {
     testImplementation 'org.springframework.boot:spring-boot-starter-kafka'
     testImplementation 'org.springframework.data:spring-data-commons'
     testImplementation 'org.springframework.boot:spring-boot-starter-data-redis'
+    testImplementation 'org.springframework.boot:spring-boot-starter-actuator'
     testImplementation 'org.springframework.boot:spring-boot-starter-flyway'
     testImplementation 'org.flywaydb:flyway-database-postgresql'
     testRuntimeOnly 'org.postgresql:postgresql'
@@ -76,8 +84,88 @@ dependencies {
     testFixturesApi 'org.springframework.security:spring-security-oauth2-jose'
     testFixturesImplementation 'org.springframework.boot:spring-boot-autoconfigure'
     testFixturesImplementation 'org.springframework.security:spring-security-oauth2-resource-server'
+    // ScheduledJobLockGuard: classpath scan for @Scheduled methods without @SchedulerLock (BL-16)
+    testFixturesImplementation 'org.springframework:spring-context'
+    testFixturesImplementation "net.javacrumbs.shedlock:shedlock-spring:${shedlockVersion}"
 }
 
 tasks.named('test') {
     useJUnitPlatform()
+}
+
+// =====================================================================================================================
+// Quality gates (BL-42 / WP-24): unit vs integration split, ArchUnit, JaCoCo (ADR-020, vault notes 16 §2/§8, 50 §2)
+//   ./gradlew test                 unit + ArchUnit (T-ARCH-01) + contract tests, no Docker
+//   ./gradlew integrationTest      @Tag("integration") — Testcontainers (PostgreSQL 16 / Kafka / Redis)
+//   ./gradlew jacocoTestReport jacocoTestCoverageVerification   merged unit + integration coverage, gate ≥ 75 %
+// =====================================================================================================================
+dependencies {
+    testImplementation 'com.tngtech.archunit:archunit-junit5:1.5.1'
+}
+
+jacoco {
+    toolVersion = '0.8.16'
+}
+
+tasks.named('test') {
+    useJUnitPlatform {
+        excludeTags 'integration'
+    }
+}
+
+def integrationTest = tasks.register('integrationTest', Test) {
+    description = 'Testcontainers integration tests (@Tag("integration"), vault note 16 §2).'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'integration'
+    }
+    shouldRunAfter tasks.named('test')
+}
+
+tasks.named('check') {
+    dependsOn integrationTest
+}
+
+// ADR-020: line + branch ≥ 75 % per package of the business-logic layer; controllers/web, DTOs and configuration are
+// not counted. Scope = the ADR-020 package names (note 50 §2);
+// feature packages without these names are reported, not gated (owner decision, OQ-2).
+def coverageIncludes = ['com.marianciuc.nexifly.*.domain*', 'com.marianciuc.nexifly.*.service*',
+                        'com.marianciuc.nexifly.*.saga*', 'com.marianciuc.nexifly.*.optimization*']
+def coverageExcludes = ['*.config*', '*.web*', '*.controller*', '*.dto*', '*.autoconfigure*']
+
+def allExecData = fileTree(layout.buildDirectory.dir('jacoco')).include('*.exec')
+
+tasks.named('jacocoTestReport') {
+    dependsOn tasks.named('test'), integrationTest
+    executionData.setFrom(allExecData)
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+tasks.named('jacocoTestCoverageVerification') {
+    dependsOn tasks.named('test'), integrationTest
+    executionData.setFrom(allExecData)
+    violationRules {
+        rule {
+            element = 'PACKAGE'
+            includes = coverageIncludes
+            excludes = coverageExcludes
+            limit {
+                counter = 'LINE'
+                minimum = 0.75
+            }
+            limit {
+                counter = 'BRANCH'
+                minimum = 0.75
+            }
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('jacocoTestCoverageVerification')
 }

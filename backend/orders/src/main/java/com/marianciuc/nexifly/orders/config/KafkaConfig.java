@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.TopicBuilder;
 import org.springframework.kafka.core.KafkaAdmin;
 
-import com.marianciuc.nexifly.orders.messaging.Topics;
+import com.marianciuc.nexifly.orders.support.Topics;
 
 /**
  * Topics orders owns (order-events + the three command topics, note 06 §2) plus the reply topics it listens to,

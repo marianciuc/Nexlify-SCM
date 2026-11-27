@@ -1,10 +1,12 @@
 package com.marianciuc.nexifly.commons.messaging;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
+import com.marianciuc.nexifly.commons.observability.MessagingMetrics;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.slf4j.Logger;
@@ -30,13 +32,20 @@ public class OutboxRelay implements DisposableBean {
     private final TransactionTemplate tx;
     private final KafkaTemplate<String, String> kafka;
     private final OutboxProperties props;
+    private final MessagingMetrics metrics;
 
     public OutboxRelay(JdbcTemplate jdbc, TransactionTemplate tx, KafkaTemplate<String, String> kafka,
                        OutboxProperties props) {
+        this(jdbc, tx, kafka, props, MessagingMetrics.NOOP);
+    }
+
+    public OutboxRelay(JdbcTemplate jdbc, TransactionTemplate tx, KafkaTemplate<String, String> kafka,
+                       OutboxProperties props, MessagingMetrics metrics) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.kafka = kafka;
         this.props = props;
+        this.metrics = metrics == null ? MessagingMetrics.NOOP : metrics;
     }
 
     @Scheduled(fixedDelayString = "${nexlify.outbox.relay.fixed-delay-ms:500}",
@@ -66,10 +75,12 @@ public class OutboxRelay implements DisposableBean {
                     rs.getString("correlation_id"), rs.getInt("attempts")), props.batchSize());
             int count = 0;
             for (Row row : rows) {
+                long started = System.nanoTime();
                 try {
                     kafka.send(toRecord(row)).get(props.sendTimeout().toMillis(), TimeUnit.MILLISECONDS);
                     jdbc.update("UPDATE outbox_events SET status = 'SENT', sent_at = now(), attempts = attempts + 1 "
                             + "WHERE id = ?", row.id());
+                    metrics.outboxPublished(Duration.ofNanos(System.nanoTime() - started));
                     count++;
                 } catch (Exception e) {
                     if (e instanceof InterruptedException) {
@@ -79,6 +90,7 @@ public class OutboxRelay implements DisposableBean {
                     String newStatus = attempts >= props.maxAttempts() ? "FAILED" : "PENDING";
                     jdbc.update("UPDATE outbox_events SET attempts = ?, status = ?, last_error = ? WHERE id = ?",
                             attempts, newStatus, truncate(String.valueOf(e.getMessage())), row.id());
+                    metrics.outboxPublishError("FAILED".equals(newStatus));
                     log.warn("Outbox event {} ({}) not published, attempt {}: {}", row.id(), row.eventType(),
                             attempts, e.getMessage());
                     break; // keep per-key ordering: retry this row first next cycle

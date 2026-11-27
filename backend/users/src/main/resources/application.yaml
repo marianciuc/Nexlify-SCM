@@ -46,6 +46,13 @@ nexlify:
       client-id: ${KEYCLOAK_CLIENT_ID:application-client}
       # Secret only from the environment (blank → login / code exchange answer 503 SSO_NOT_CONFIGURED).
       client-secret: ${KEYCLOAK_CLIENT_SECRET:}
+    # BL-54: KYB registry checks through the integration ACL (ADR-030, note 37 §4), system identity.
+    kyb:
+      integration-url: ${INTEGRATION_SERVICE_URL:http://localhost:8089}
+      redispatch-after: 5m
+      reverification-grace: 14d
+      monitoring-cron: "0 0 3 1 * *"     # 1st of every month (note 37 §6)
+      reverification-cron: "0 30 2 * * *"
   # ADR-022: password login (Keycloak direct grant) only in the `local` and `test` profiles; elsewhere 404.
   auth:
     password-login:

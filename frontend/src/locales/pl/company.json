@@ -916,7 +916,8 @@
         "date": "Data",
         "counterparty": "Kontrahent",
         "net": "Netto"
-      }
+      },
+      "downloadFailed": "Nie udało się pobrać pliku eksportu"
     }
   }
 }

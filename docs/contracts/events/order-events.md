@@ -44,7 +44,7 @@ Late events (order already CANCELLED): `StockReserved` → orders sends `Release
 
 | eventType | When | payload |
 |---|---|---|
-| `OrderSubmitted` | order created in SUBMITTED (checkout, RFQ, import) | `orderId*`, `orderNumber*`, `checkoutGroupId`, `buyerCompanyId*`, `sellerCompanyId*`, `buyerName`, `sellerName`, `deliveryCity` (display snapshot, e.g. the warehouse picking queue), `source*` (`CHECKOUT\|IMPORT\|RFQ`), `lines*[{offerId*, productId, sku, name, qty*, unitPriceNet*: money, vatRate*, lineNet*: money, priceSource*}]`, `goodsNet*: money`, `deliveryPriceNet*: money`, `commissionNet*: money`, `totalGross*: money`, `deliveryWindow*{from: ts, to: ts}`, `deliveryLocationId*`, `riskTier`, `rfqAwardId` (set for `source = RFQ`), `rfqId` |
+| `OrderSubmitted` | order created in SUBMITTED (checkout, RFQ, import) | `orderId*`, `orderNumber*`, `checkoutGroupId`, `buyerCompanyId*`, `sellerCompanyId*`, `buyerName`, `sellerName`, `deliveryCity` (display snapshot, e.g. the warehouse picking queue), `source*` (`CHECKOUT\|IMPORT\|RFQ`), `lines*[{offerId*, productId, sku, name, qty*, unitPriceNet*: money, vatRate*, lineNet*: money, priceSource*, masterProductId, categoryId, unit, commissionRatePct: number, commissionNet: money, unitCostEstimateNet: money}]`, `goodsNet*: money`, `deliveryPriceNet*: money`, `commissionNet*: money`, `totalGross*: money`, `deliveryWindow*{from: ts, to: ts}`, `deliveryLocationId*`, `riskTier`, `rfqAwardId` (set for `source = RFQ`), `rfqId` |
 | `OrderStatusChanged` | every FSM transition | `orderId*`, `orderNumber*`, `from` (null for creation), `to*`, `reason`, `changedBy` (userId or `SYSTEM`), `buyerCompanyId*`, `sellerCompanyId*`, `at*: ts` |
 | `OrderCancelled` | terminal cancel (CANCELLED / CANCELLED_OUT_OF_STOCK) | `orderId*`, `orderNumber*`, `buyerCompanyId*`, `sellerCompanyId*`, `reason*` (`BUYER\|SELLER\|PAYMENT_TIMEOUT\|OUT_OF_STOCK\|RESERVATION_TIMEOUT\|MODERATOR\|RISK_REJECTED\|COMPANY_BLOCKED`), `refundRequired*: bool`, `rfqAwardId` (RFQ orders) |
 | `OrderDisputed` | dispute opened (buyer or system) | `orderId*`, `disputeId*`, `disputeNumber*`, `buyerCompanyId*`, `sellerCompanyId*`, `reason*`, `openedBy*` (`BUYER\|SYSTEM`), `claimedAmount: money` (gross) |
@@ -54,3 +54,10 @@ Late events (order already CANCELLED): `StockReserved` → orders sends `Release
 | `OrderRiskReviewDecided` | finance approves/rejects | `orderId*`, `reviewId*`, `decision*` (`APPROVED\|REJECTED`), `decidedBy` |
 
 Consumers: notification, analytics, integration (and billing may use `OrderCompleted.commissionNet`).
+
+**Additive line snapshots (2026-11-26, vault 35 §10, BL-52 follow-up; `eventVersion` stays 1 — fields are only added,
+consumers ignore unknown fields):** `OrderSubmitted.lines[]` carries `masterProductId`, `categoryId` (leaf category of
+the master product at T1, null when inventory did not send it), `unit`, `commissionRatePct` (percent points, e.g. `3`),
+`commissionNet` (line commission snapshot; Σ lines = root `commissionNet`) and `unitCostEstimateNet` (seller's unit
+cost estimate at T1, **cost data** — analytics profit marts only; never show it to buyers, note 35 §12). The same line
+shape is used for every source (CHECKOUT, IMPORT, RFQ; RFQ lines take category/cost from the catalog when known).

@@ -112,6 +112,10 @@ class ReservationSagaIT extends IntegrationTestBase {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM batch_movements WHERE order_id = ? AND document_type = 'WZ'",
                 Integer.class, o2)).isEqualTo(1);
         assertThat(events(o2)).containsExactly("StockReserved", "StockConsumed");
+        // movements carry the batch landed cost (note 35 §11, additive)
+        String consumed = jdbc.queryForObject("SELECT payload::text FROM outbox_events WHERE aggregate_id = ? "
+                + "AND event_type = 'StockConsumed'", String.class, o2);
+        assertThat(consumed.replace(" ", "")).contains("\"unitCostNet\":\"6.00\"").contains("\"batchNumber\":\"TB-1\"");
     }
 
     @Test

@@ -1,0 +1,159 @@
+{
+  "comment": "WireMock-style stubs (mappings format) for the demo NIPs = backend/README.md canonical identity. Dates use WireMock response templating ({{now offset=...}}). Unknown NIPs are synthesized by MockRegistryTransport (note 24 §5.5 suffix rules).",
+  "mappings": [
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/taxation_customs/vies/rest-api/ms/PL/vat/5252812355"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "isValid": true,
+          "requestDate": "{{now format='yyyy-MM-dd'}}T00:00:00.000Z",
+          "userError": "VALID",
+          "name": "NEXLIFY PLATFORM SP. Z O.O.",
+          "address": "UL. WAŁY CHROBREGO 1 70-500 SZCZECIN",
+          "requestIdentifier": "",
+          "originalVatNumber": "5252812355",
+          "vatNumber": "5252812355"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/taxation_customs/vies/rest-api/ms/PL/vat/5833012343"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "isValid": true,
+          "requestDate": "{{now format='yyyy-MM-dd'}}T00:00:00.000Z",
+          "userError": "VALID",
+          "name": "HURTOWNIA BAŁTYK SP. Z O.O.",
+          "address": "UL. DŁUGIE POBRZEŻE 12 80-888 GDAŃSK",
+          "requestIdentifier": "",
+          "originalVatNumber": "5833012343",
+          "vatNumber": "5833012343"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/taxation_customs/vies/rest-api/ms/PL/vat/7122903451"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "isValid": true,
+          "requestDate": "{{now format='yyyy-MM-dd'}}T00:00:00.000Z",
+          "userError": "VALID",
+          "name": "AGRO-POL S.A.",
+          "address": "UL. ROLNICZA 7 70-001 SZCZECIN",
+          "requestIdentifier": "",
+          "originalVatNumber": "7122903451",
+          "vatNumber": "7122903451"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/taxation_customs/vies/rest-api/ms/PL/vat/7781405674"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "isValid": true,
+          "requestDate": "{{now format='yyyy-MM-dd'}}T00:00:00.000Z",
+          "userError": "VALID",
+          "name": "MEGA-TRADE SP. Z O.O.",
+          "address": "UL. GŁOGOWSKA 210 60-104 POZNAŃ",
+          "requestIdentifier": "",
+          "originalVatNumber": "7781405674",
+          "vatNumber": "7781405674"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/taxation_customs/vies/rest-api/ms/PL/vat/9591183208"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "isValid": true,
+          "requestDate": "{{now format='yyyy-MM-dd'}}T00:00:00.000Z",
+          "userError": "VALID",
+          "name": "HURTOWNIA BRACIA NOWAK SP. J.",
+          "address": "UL. PRZEMYSŁOWA 14 26-600 RADOM",
+          "requestIdentifier": "",
+          "originalVatNumber": "9591183208",
+          "vatNumber": "9591183208"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/taxation_customs/vies/rest-api/ms/PL/vat/5830000026"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "isValid": true,
+          "requestDate": "{{now format='yyyy-MM-dd'}}T00:00:00.000Z",
+          "userError": "VALID",
+          "name": "POMORZE BUD SP. Z O.O.",
+          "address": "UL. PORTOWA 3 81-350 GDYNIA",
+          "requestIdentifier": "",
+          "originalVatNumber": "5830000026",
+          "vatNumber": "5830000026"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/taxation_customs/vies/rest-api/ms/PL/vat/2040000036"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "isValid": true,
+          "requestDate": "{{now format='yyyy-MM-dd'}}T00:00:00.000Z",
+          "userError": "VALID",
+          "name": "LIKWIDATOR TRADE SP. Z O.O.",
+          "address": "UL. SMUTNA 1 00-001 WARSZAWA",
+          "requestIdentifier": "",
+          "originalVatNumber": "2040000036",
+          "vatNumber": "2040000036"
+        }
+      }
+    }
+  ]
+}

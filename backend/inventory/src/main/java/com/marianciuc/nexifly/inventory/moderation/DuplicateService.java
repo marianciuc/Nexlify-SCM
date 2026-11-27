@@ -36,6 +36,7 @@ import jakarta.persistence.LockModeType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -177,17 +178,15 @@ public class DuplicateService {
 
     /**
      * Nightly duplicate scan (flow 47 §4): ACTIVE products of the same top category scored pairwise; new pairs with
-     * score ≥ 0.70 are stored as PENDING (never re-proposing a decided pair). Single runner per cluster via a
-     * transaction-scoped advisory lock instead of ShedLock.
+     * score ≥ 0.70 are stored as PENDING (never re-proposing a decided pair). Single runner per cluster via ShedLock
+     * {@code inventory-duplicate-scan} (ADR-019 (3)); the lock wraps the transaction and the scan is idempotent, so no
+     * {@code lockAtLeastFor} is needed. Returns {@code null} when another instance holds the lock (ShedLock cannot
+     * proxy a primitive return type).
      */
     @Scheduled(cron = "${inventory.moderation.duplicate-scan-cron:0 10 3 * * *}", zone = "Europe/Warsaw")
+    @SchedulerLock(name = "inventory-duplicate-scan", lockAtMostFor = "PT30M")
     @Transactional
-    public int scan() {
-        Boolean locked = jdbc.queryForObject("SELECT pg_try_advisory_xact_lock(hashtext('inventory-duplicate-scan'))",
-                Boolean.class);
-        if (!Boolean.TRUE.equals(locked)) {
-            return 0;
-        }
+    public Integer scan() {
         Instant now = clock.instant();
         Map<String, Category> cats = categoryTree.all();
         Map<String, String> aliases = matching.aliasMap();

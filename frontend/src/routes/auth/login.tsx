@@ -9,6 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { Spinner } from '@/components/ui/spinner';
+import { clientReference } from '@/lib/client-ref';
 import { formatDateTime } from '@/lib/format';
 import { AuthLayout } from '@/patterns/AuthLayout';
 import useAuthStore from '@/service/auth/auth-store';
@@ -51,7 +52,7 @@ function LoginRedirectPage() {
   const [phase, setPhase] = React.useState<Phase>(() =>
     search.error === 'unavailable' ? 'unavailable' : fixturesEnabled() ? 'demo' : 'redirecting'
   );
-  const [failure, setFailure] = React.useState(() => ({ id: '7f3a-91c2', at: new Date() }));
+  const [failure, setFailure] = React.useState(() => ({ id: clientReference(), at: new Date() }));
 
   const start = React.useCallback(async () => {
     setPhase('redirecting');
@@ -61,11 +62,16 @@ function LoginRedirectPage() {
       window.location.assign(url);
       return;
     }
-    setFailure({ id: Math.random().toString(16).slice(2, 6) + '-' + Math.random().toString(16).slice(2, 6), at: new Date() });
+    setFailure({ id: clientReference(), at: new Date() });
     setPhase('unavailable');
   }, [getLoginUrl]);
 
+  // StrictMode (dev) mounts effects twice: a second start() would overwrite the stored `state` / PKCE verifier while
+  // the first redirect may already be leaving with the old pair → the callback fails as "session expired".
+  const autoStarted = React.useRef(false);
   React.useEffect(() => {
+    if (autoStarted.current) return;
+    autoStarted.current = true;
     if (phase === 'redirecting') void start();
     // Only on mount: retries go through the button.
     // eslint-disable-next-line react-hooks/exhaustive-deps

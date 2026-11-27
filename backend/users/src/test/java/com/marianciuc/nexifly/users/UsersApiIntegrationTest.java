@@ -1,5 +1,6 @@
 package com.marianciuc.nexifly.users;
 
+import org.junit.jupiter.api.Tag;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasItem;
@@ -44,7 +45,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
-@Import({TestContainers.class, TestKeycloak.class})
+@Import({TestContainers.class, TestKeycloak.class, TestRegistry.class})
+@Tag("integration")
 class UsersApiIntegrationTest {
 
     static final String PLATFORM = "00000000-0000-0000-0000-000000000001";

@@ -10,9 +10,8 @@ import com.marianciuc.nexifly.commons.messaging.IdempotentConsumer;
 import com.marianciuc.nexifly.commons.messaging.OutboxProperties;
 import com.marianciuc.nexifly.commons.messaging.OutboxRelay;
 import com.marianciuc.nexifly.commons.messaging.OutboxWriter;
-import net.javacrumbs.shedlock.core.LockProvider;
-import net.javacrumbs.shedlock.provider.jdbctemplate.JdbcTemplateLockProvider;
-import net.javacrumbs.shedlock.spring.annotation.EnableSchedulerLock;
+import com.marianciuc.nexifly.commons.observability.MessagingMetrics;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.beans.factory.ObjectProvider;
@@ -36,7 +35,8 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Outbox writer, idempotent consumer, ShedLock and the outbox relay. Needs the commons tables: add
+ * Outbox writer, idempotent consumer and the outbox relay (ShedLock: NexlifySchedulingAutoConfiguration). Needs the
+ * commons tables: add
  * {@code classpath:db/commons} to {@code spring.flyway.locations}.
  */
 @AutoConfiguration(afterName = {
@@ -63,8 +63,10 @@ public class NexlifyMessagingAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     @ConditionalOnBean(PlatformTransactionManager.class)
-    public IdempotentConsumer idempotentConsumer(DataSource dataSource, PlatformTransactionManager txManager) {
-        return new IdempotentConsumer(new JdbcTemplate(dataSource), new TransactionTemplate(txManager));
+    public IdempotentConsumer idempotentConsumer(DataSource dataSource, PlatformTransactionManager txManager,
+                                                 ObjectProvider<MeterRegistry> meterRegistry) {
+        return new IdempotentConsumer(new JdbcTemplate(dataSource), new TransactionTemplate(txManager),
+                MessagingMetrics.of(meterRegistry.getIfAvailable()));
     }
 
     @Configuration(proxyBeanMethods = false)
@@ -72,17 +74,8 @@ public class NexlifyMessagingAutoConfiguration {
     @ConditionalOnBean({KafkaProperties.class, PlatformTransactionManager.class})
     @ConditionalOnBooleanProperty(name = "nexlify.outbox.relay.enabled", matchIfMissing = true)
     @EnableScheduling
-    @EnableSchedulerLock(defaultLockAtMostFor = "PT30S")
     static class RelayConfiguration {
-
-        @Bean
-        @ConditionalOnMissingBean
-        public LockProvider lockProvider(DataSource dataSource) {
-            return new JdbcTemplateLockProvider(JdbcTemplateLockProvider.Configuration.builder()
-                    .withJdbcTemplate(new JdbcTemplate(dataSource))
-                    .usingDbTime()
-                    .build());
-        }
+        // ShedLock (lock provider + @EnableSchedulerLock) comes from NexlifySchedulingAutoConfiguration.
 
         /**
          * Own String/String producer (not a bean, so Boot's {@code KafkaTemplate} is untouched): services may
@@ -91,7 +84,8 @@ public class NexlifyMessagingAutoConfiguration {
         @Bean
         @ConditionalOnMissingBean
         public OutboxRelay outboxRelay(DataSource dataSource, PlatformTransactionManager txManager,
-                                       KafkaProperties kafkaProperties, OutboxProperties props) {
+                                       KafkaProperties kafkaProperties, OutboxProperties props,
+                                       ObjectProvider<MeterRegistry> meterRegistry) {
             Map<String, Object> config = new HashMap<>(kafkaProperties.buildProducerProperties());
             config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
             config.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
@@ -100,7 +94,8 @@ public class NexlifyMessagingAutoConfiguration {
             config.put(ProducerConfig.MAX_IN_FLIGHT_REQUESTS_PER_CONNECTION, 5);
             config.remove(ProducerConfig.TRANSACTIONAL_ID_CONFIG);
             KafkaTemplate<String, String> template = new KafkaTemplate<>(new DefaultKafkaProducerFactory<>(config));
-            return new OutboxRelay(new JdbcTemplate(dataSource), new TransactionTemplate(txManager), template, props);
+            return new OutboxRelay(new JdbcTemplate(dataSource), new TransactionTemplate(txManager), template, props,
+                    MessagingMetrics.of(meterRegistry.getIfAvailable()));
         }
     }
 }

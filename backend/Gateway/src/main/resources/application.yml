@@ -242,10 +242,12 @@ server:
 
 # Management endpoints - disable tracing metrics
 management:
+  # k8s sets MANAGEMENT_SERVER_PORT=8190 (relaxed binding → management.server.port): Prometheus scrapes there;
+  # the Service/Ingress expose only server.port. Unset locally → one port, metrics denied (SecurityConfig).
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,prometheus
   endpoint:
     health:
       show-details: never
@@ -297,7 +299,7 @@ resilience4j:
 logging:
   level:
     root: INFO
-    works.marianciuc.logistic_commerce.gateway: INFO
+    com.marianciuc.nexifly.gateway: INFO
     org.springframework.web: INFO
     org.springframework.security: INFO
     org.springframework.cloud.gateway: INFO

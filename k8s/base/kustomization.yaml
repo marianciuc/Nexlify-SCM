@@ -17,6 +17,7 @@ resources:
   - infra/redis
   - infra/keycloak
   - infra/mailpit
+  - infra/graphhopper
   - apps/gateway
   - apps/users
   - apps/orders

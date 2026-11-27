@@ -1,10 +1,24 @@
 import { Client, type IMessage } from '@stomp/stompjs';
 import { toast } from 'sonner';
 
+import { apiBaseUrl } from '@/api/http';
 import useAuthStore from '@/service/auth/auth-store';
-import useEnvironmentStore from '@/service/env/environment-store';
 
 import { useNotificationStore } from './notification-store';
+
+/**
+ * STOMP endpoint on the same gateway as the REST API (`VITE_API_URL`, dev env switcher in dev builds — see
+ * `apiBaseUrl`): http → ws, https → wss; a relative/empty base means the page's own origin.
+ */
+export function stompUrl(base: string): string {
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:8090';
+    const url = new URL(base || origin, origin);
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+    url.pathname = `${url.pathname.replace(/\/$/, '')}/ws/connect`;
+    url.search = '';
+    url.hash = '';
+    return url.toString();
+}
 
 class StompWebSocketService {
     private client: Client | null = null;
@@ -14,15 +28,7 @@ class StompWebSocketService {
         if (typeof window === 'undefined') return;
         if (this.client && this.client.active) return;
 
-        const { getBaseUrl } = useEnvironmentStore.getState();
-        // Extract host/port from baseUrl or default to 8090/8086
-        let wsUrl = 'ws://localhost:8090/ws/connect';
-        try {
-            const parsed = new URL(getBaseUrl());
-            wsUrl = `ws://${parsed.host}/ws/connect`;
-        } catch {
-            wsUrl = 'ws://localhost:8090/ws/connect';
-        }
+        const wsUrl = stompUrl(apiBaseUrl());
 
         // The access token lives in memory only (auth-store); never read it from Web Storage.
         const token = useAuthStore.getState().accessToken;

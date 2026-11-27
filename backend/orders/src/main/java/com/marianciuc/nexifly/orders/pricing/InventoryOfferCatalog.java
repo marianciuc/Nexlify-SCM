@@ -20,13 +20,16 @@ import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.commons.error.ErrorCodes;
 import com.marianciuc.nexifly.commons.http.InternalRestClients;
 import com.marianciuc.nexifly.orders.config.OrdersProperties;
-import com.marianciuc.nexifly.orders.messaging.Json;
+import com.marianciuc.nexifly.orders.support.Json;
 
 import tools.jackson.databind.JsonNode;
 
 /**
  * Sync price lookup in inventory (contract: docs/contracts/events/inventory-commands.md "Synchronous pricing
  * call"). Timeout 2 s; failure → 503 DEPENDENCY_UNAVAILABLE (the price is never taken from the client).
+ * Always called as {@code SYSTEM_INTERNAL} (note 33 §7 / note 35 §12: the cost snapshot {@code unitCostEstimate} is
+ * returned only to svc-orders, never to the buyer whose JWT would otherwise be propagated); buyer agreements are
+ * applied by orders, so inventory needs no buyer identity here.
  */
 @Component
 public class InventoryOfferCatalog implements OfferCatalog {
@@ -36,7 +39,7 @@ public class InventoryOfferCatalog implements OfferCatalog {
     private final RestClient http;
 
     public InventoryOfferCatalog(InternalRestClients clients, OrdersProperties props) {
-        this.http = clients.forService(props.inventoryUrl());
+        this.http = clients.forServiceAsSystem(props.inventoryUrl());
     }
 
     @Override
@@ -99,7 +102,7 @@ public class InventoryOfferCatalog implements OfferCatalog {
                 name == null ? id : name, gtin == null ? "" : gtin,
                 Json.has(n, "vatRate") ? new BigDecimal(n.path("vatRate").asString()) : null,
                 Json.has(n, "commissionRatePct") ? new BigDecimal(n.path("commissionRatePct").asString()) : null,
-                Json.money(n, "unitCostEstimate"), Json.str(n, "warehouseId"));
+                Json.money(n, "unitCostEstimate"), Json.str(n, "warehouseId"), Json.str(n, "categoryId"));
     }
 
     private static String str(JsonNode n, String field) {

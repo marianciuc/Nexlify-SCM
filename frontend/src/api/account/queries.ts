@@ -160,6 +160,7 @@ export function useInvitationQuery(token: string) {
       if (!fixturesEnabled()) return http<InvitationInfo>(`/api/v1/auth/invitations/${encodeURIComponent(token)}`, { auth: false });
       return fixtureResponse(() => INVITATIONS.find((item) => item.token === token) ?? { ...INVITATIONS[0]!, token });
     },
+    enabled: token.length > 0,
     retry: false,
   });
 }

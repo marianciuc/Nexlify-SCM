@@ -53,13 +53,20 @@ logistics:
     max-time-limit-s: 30
     max-iterations: 2000
     shift-start: "06:00"
-    shift-hours: 10
+    shift-hours: 10        # target shift; overtime above it × 1.5 (vault 38 §3)
+    max-shift-hours: 13    # hard limit (EU 561/2006 simplification, HoursOfServiceCheck)
     scheduler-enabled: ${LOGISTICS_PLANNING_SCHEDULER:false}
   graphhopper:
     enabled: ${GRAPHHOPPER_ENABLED:false}
     base-url: ${GRAPHHOPPER_BASE_URL:http://localhost:8989}
     timeout-ms: 2000
     threads: 8
+    # Matrix cache (vault 21 §3.4): L1 memory LRU in front of table distance_cache, key (profile, geohash-8 from/to,
+    # osm_version); /info is re-read every info-refresh so a re-imported graph invalidates the cache.
+    cache-max-entries: 50000
+    cache-ttl: 24h
+    info-refresh: 10m
+    circuit-open: 30s
   shipments:
     auto-ready: ${LOGISTICS_AUTO_READY:false}
   driver:

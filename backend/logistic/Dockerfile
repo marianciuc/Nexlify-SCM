@@ -10,10 +10,10 @@ COPY platform-commons platform-commons
 COPY logistic/gradlew logistic/build.gradle logistic/settings.gradle logistic/
 COPY logistic/gradle logistic/gradle
 WORKDIR /workspace/logistic
-RUN chmod +x ./gradlew && ./gradlew dependencies --no-daemon -q > /dev/null || true
+RUN --mount=type=cache,id=nexlify-gradle,target=/root/.gradle chmod +x ./gradlew && ./gradlew dependencies --no-daemon -q > /dev/null || true
 
 COPY logistic/src src
-RUN ./gradlew bootJar --no-daemon -x test
+RUN --mount=type=cache,id=nexlify-gradle,target=/root/.gradle ./gradlew bootJar --no-daemon -x test
 
 # ==============================================================================
 # Runtime Stage

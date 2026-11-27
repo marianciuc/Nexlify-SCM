@@ -2,11 +2,14 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 # Prerequisite: k8s/scripts/prepare.sh local  (creates or migrates .env.secrets + renders the realm).
 # Render: kubectl kustomize k8s/overlays/local    Apply: kubectl apply -k k8s/overlays/local
+# Overlay-level generators (nexlify-secrets) do not inherit the base namespace.
+namespace: nexlify
 resources:
   - ../../base
 components:
   - ../../components/network-policies
   - ../../components/ha-demo
+  - ../../components/monitoring
 
 secretGenerator:
   - name: nexlify-secrets
@@ -19,14 +22,15 @@ secretGenerator:
 
 # Image tag = git describe; set with: kustomize edit set image "nexlify/*=k3d-nexlify-registry.localhost:5111/*:<tag>"
 images:
-  - { name: nexlify/gateway, newName: k3d-nexlify-registry.localhost:5111/gateway, newTag: "0.3.0" }
+  - { name: nexlify/gateway, newName: k3d-nexlify-registry.localhost:5111/gateway, newTag: "0.3.2" }
   - { name: nexlify/users, newName: k3d-nexlify-registry.localhost:5111/users, newTag: "0.3.0" }
-  - { name: nexlify/orders, newName: k3d-nexlify-registry.localhost:5111/orders, newTag: "0.3.0" }
+  - { name: nexlify/orders, newName: k3d-nexlify-registry.localhost:5111/orders, newTag: "0.3.2" }
   - { name: nexlify/inventory, newName: k3d-nexlify-registry.localhost:5111/inventory, newTag: "0.3.0" }
   - { name: nexlify/logistic, newName: k3d-nexlify-registry.localhost:5111/logistic, newTag: "0.3.0" }
-  - { name: nexlify/billing, newName: k3d-nexlify-registry.localhost:5111/billing, newTag: "0.3.0" }
+  - { name: nexlify/billing, newName: k3d-nexlify-registry.localhost:5111/billing, newTag: "0.3.2" }
   - { name: nexlify/notification, newName: k3d-nexlify-registry.localhost:5111/notification, newTag: "0.3.0" }
   - { name: nexlify/analytics, newName: k3d-nexlify-registry.localhost:5111/analytics, newTag: "0.3.0" }
-  - { name: nexlify/rfq, newName: k3d-nexlify-registry.localhost:5111/rfq, newTag: "0.3.0" }
-  - { name: nexlify/integration, newName: k3d-nexlify-registry.localhost:5111/integration, newTag: "0.3.0" }
-  - { name: nexlify/frontend, newName: k3d-nexlify-registry.localhost:5111/frontend, newTag: "0.3.0" }
+  - { name: nexlify/rfq, newName: k3d-nexlify-registry.localhost:5111/rfq, newTag: "0.3.2" }
+  - { name: nexlify/integration, newName: k3d-nexlify-registry.localhost:5111/integration, newTag: "0.3.2" }
+  - { name: nexlify/frontend, newName: k3d-nexlify-registry.localhost:5111/frontend, newTag: "0.3.4" }
+  - { name: nexlify/keycloak, newName: k3d-nexlify-registry.localhost:5111/keycloak, newTag: "26.0.0-nexlify" }

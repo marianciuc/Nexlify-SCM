@@ -10,7 +10,6 @@ import type { ContractLine } from '@/api/catalog/seller-pricing-types';
 import { useSellerOffersQuery } from '@/api/catalog/seller-queries';
 import type { SellerOffer } from '@/api/catalog/seller-types';
 import { isApiError } from '@/api/http';
-import { SELLER_BUYERS } from '@/api/orders/sales-fixtures';
 import { useSalesOrdersQuery } from '@/api/orders/sales-queries';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
@@ -25,6 +24,7 @@ import { Button } from '@/components/ui/button';
 import { formatDate, formatDateTime, formatMoney, formatQuantity } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
+import { useSellerBuyers } from '../common/buyers';
 import { periodLabel } from '../pricing/format';
 
 import { ContractDialog } from './ContractDialog';
@@ -45,6 +45,7 @@ export function ContractDetailScreen({ contractId }: { contractId: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const query = useContractQuery(contractId);
+  const sellerBuyers = useSellerBuyers();
   const offers = useSellerOffersQuery();
   const orders = useSalesOrdersQuery();
   const end = useEndContractMutation();
@@ -122,7 +123,7 @@ export function ContractDetailScreen({ contractId }: { contractId: string }) {
   }
 
   const status = contractStatus(contract);
-  const legal = SELLER_BUYERS.find((b) => b.name === contract.buyer)?.legalName ?? contract.buyer;
+  const legal = sellerBuyers.find((b) => b.name === contract.buyer)?.legalName ?? contract.buyer;
   return (
     <DetailPage
       header={{

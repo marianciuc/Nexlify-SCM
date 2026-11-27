@@ -22,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.marianciuc.nexifly.commons.context.CurrentUser;
 import com.marianciuc.nexifly.orders.checkout.CheckoutService;
-import com.marianciuc.nexifly.orders.delivery.DeliveryQuoteService;
 import com.marianciuc.nexifly.orders.directory.CompanyDirectory;
 import com.marianciuc.nexifly.orders.domain.OrderErrors;
 import com.marianciuc.nexifly.orders.domain.OrderStatus;
@@ -32,6 +31,7 @@ import com.marianciuc.nexifly.orders.domain.entity.DeliveryQuoteEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderEn;
 import com.marianciuc.nexifly.orders.pricing.PricedLine;
 import com.marianciuc.nexifly.orders.pricing.PricingService;
+import com.marianciuc.nexifly.orders.sourcing.CheckoutSourcing;
 import com.marianciuc.nexifly.orders.repository.CheckoutGroupRepository;
 import com.marianciuc.nexifly.orders.repository.CompanyDirectoryRepository;
 import com.marianciuc.nexifly.orders.repository.CompanyRiskRepository;
@@ -79,7 +79,7 @@ public class OrderImportService {
 
     private final CheckoutService checkout;
     private final PricingService pricing;
-    private final DeliveryQuoteService delivery;
+    private final CheckoutSourcing sourcing;
     private final CompanyDirectory directory;
     private final CompanyDirectoryRepository directoryRepo;
     private final CompanyRiskRepository risks;
@@ -88,13 +88,13 @@ public class OrderImportService {
     private final JsonMapper json;
     private final Clock clock;
 
-    public OrderImportService(CheckoutService checkout, PricingService pricing, DeliveryQuoteService delivery,
+    public OrderImportService(CheckoutService checkout, PricingService pricing, CheckoutSourcing sourcing,
                               CompanyDirectory directory, CompanyDirectoryRepository directoryRepo,
                               CompanyRiskRepository risks, CheckoutGroupRepository groups, OrderRepository orders,
                               JsonMapper json, Clock clock) {
         this.checkout = checkout;
         this.pricing = pricing;
-        this.delivery = delivery;
+        this.sourcing = sourcing;
         this.directory = directory;
         this.directoryRepo = directoryRepo;
         this.risks = risks;
@@ -172,7 +172,8 @@ public class OrderImportService {
         if (!location.hasGeo()) {
             throw OrderErrors.unprocessable(OrderErrors.GEO_MISSING, "Delivery location has no coordinates");
         }
-        DeliveryQuoteEn quote = delivery.quote(buyer, seller, locationId, priced);
+        // same sourcing as checkout (BL-57, vault 39 §2.1); the chosen allocation goes to ReserveStock
+        DeliveryQuoteEn quote = sourcing.quoteSeller(buyer, seller, locationId, location, priced, null);
 
         RiskPolicy.BuyerRisk buyerRisk = risks.findById(buyer)
                 .map(r -> new RiskPolicy.BuyerRisk(r.getTier(), r.getScore() == null ? null : r.getScore().intValue(),

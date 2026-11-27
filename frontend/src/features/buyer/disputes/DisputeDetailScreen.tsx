@@ -3,6 +3,8 @@ import { Building2, CircleDot, MessagesSquare, PenLine, ShieldCheck, User } from
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useInvoicePdf } from '@/api/billing/invoice-pdf';
+import { fixturesEnabled } from '@/api/fixtures-mode';
 import { isApiError } from '@/api/http';
 import { useBuyerDisputeQuery } from '@/api/orders/buyer-docs-queries';
 import type { BuyerDispute, DisputeMessage } from '@/api/orders/buyer-docs-types';
@@ -40,6 +42,8 @@ export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
   const pod = useUrlDialog('DLG-107');
   const [pdfOpen, setPdfOpen] = React.useState(false);
   const data = query.data;
+  // The correction invoice (FK/…) is a billing invoice: its PDF comes from the same endpoint.
+  const correctionPdf = useInvoicePdf(pdfOpen ? data?.dispute.correctionNumber : null);
 
   if (!data) {
     const notFound = isApiError(query.error) && query.error.status === 404;
@@ -164,8 +168,10 @@ export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
         documentNumber={dispute.correctionNumber ?? ''}
         documentType={t('buyer.invoice.correctionType')}
         date={dispute.resolvedAt ? formatDate(dispute.resolvedAt) : undefined}
-        src={null}
-        onDownload={() => toast.info(t('buyer.invoice.downloading'), { duration: 3000 })}
+        src={correctionPdf.src}
+        loading={correctionPdf.loading}
+        error={correctionPdf.error}
+        onDownload={fixturesEnabled() ? () => toast.info(t('buyer.invoice.downloading'), { duration: 3000 }) : undefined}
       />
     </DetailPage>
   );

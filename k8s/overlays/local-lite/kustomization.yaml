@@ -2,9 +2,106 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 # Prerequisite: k8s/scripts/prepare.sh local-lite  (creates or migrates .env.secrets + renders the realm).
 # Render: kubectl kustomize k8s/overlays/local-lite    Apply: kubectl apply -k k8s/overlays/local-lite
-# 16 GB machines: everything at 1 replica (base default), no NetworkPolicies / HPA / PDB.
+# 16 GB machines / small Docker VMs: everything at 1 replica (base default), no NetworkPolicies / HPA / PDB,
+# no in-cluster GraphHopper (logistic uses its haversine fallback), JVMs trimmed (SerialGC, C1 only, smaller
+# limits), demo seed data (component demo-seed). Measured on the stand: ≈ 3.7 GiB working set for the namespace.
+# Overlay-level generators (nexlify-secrets) do not inherit the base namespace.
+namespace: nexlify
 resources:
   - ../../base
+components:
+  - ../../components/demo-seed
+  - ../../components/monitoring-lite   # Prometheus only (no Grafana), 384 Mi
+
+configMapGenerator:
+  # Overrides the image's JAVA_OPTS (ZGC, 75 % of the limit): small heaps, SerialGC, C1 only -> faster start, ~40 % less RSS.
+  - name: nexlify-common
+    behavior: merge
+    literals:
+      - JAVA_OPTS=-XX:+UseSerialGC -XX:MaxRAMPercentage=50 -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=48m -XX:MaxMetaspaceSize=256m -Xss512k -XX:+ExitOnOutOfMemoryError
+  # No GraphHopper on local-lite: haversine matrix + intercity fallback speeds (same as the dev `local` profile).
+  - name: logistic-config
+    behavior: merge
+    literals:
+      - GRAPHHOPPER_ENABLED=false
+      - LOGISTICS_ROUTING_FALLBACKVANKMH=80
+      - LOGISTICS_ROUTING_FALLBACKTRUCKKMH=70
+      - LOGISTICS_REPORTS_INCLUDEFALLBACKRUNS=true
+
+patches:
+  # GraphHopper (2-3 GiB) is left out on local-lite.
+  - target: { kind: Job, name: graphhopper-import }
+    patch: |-
+      $patch: delete
+      apiVersion: batch/v1
+      kind: Job
+      metadata: { name: graphhopper-import }
+  - target: { kind: Deployment, name: graphhopper }
+    patch: |-
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: graphhopper }
+  - target: { kind: Service, name: graphhopper }
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Service
+      metadata: { name: graphhopper }
+  - target: { kind: PersistentVolumeClaim, name: graphhopper-data }
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata: { name: graphhopper-data }
+  - target: { kind: ConfigMap, name: graphhopper-config }
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: ConfigMap
+      metadata: { name: graphhopper-config }
+  # Every backend service: smaller requests/limits (JAVA_OPTS above sizes the heap from the limit).
+  - target: { kind: Deployment, labelSelector: app.kubernetes.io/component=backend }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value: { requests: { cpu: 100m, memory: 320Mi }, limits: { memory: 480Mi } }
+  # One pod per Deployment at a time: a surge pod during a rollout would double a JVM's memory on a full node.
+  - target: { kind: Deployment, labelSelector: "app.kubernetes.io/component in (backend,api-gateway)" }
+    patch: |-
+      - op: replace
+        path: /spec/strategy
+        value: { type: RollingUpdate, rollingUpdate: { maxSurge: 0, maxUnavailable: 1 } }
+  # Slow laptops: 10 JVMs + Keycloak's first-start build compete for CPU, so allow 10 min to start (default 3 min).
+  - target: { kind: Deployment, labelSelector: "app.kubernetes.io/component in (backend,api-gateway,identity)" }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/startupProbe/failureThreshold
+        value: 120
+  - target: { kind: StatefulSet, name: kafka }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value: { requests: { cpu: 100m, memory: 384Mi }, limits: { memory: 640Mi } }
+      - op: test
+        path: /spec/template/spec/containers/0/env/14/name
+        value: KAFKA_HEAP_OPTS
+      - op: replace
+        path: /spec/template/spec/containers/0/env/14/value
+        value: "-Xms128m -Xmx256m"
+  - target: { kind: Deployment, name: keycloak }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value: { requests: { cpu: 100m, memory: 448Mi }, limits: { memory: 768Mi } }
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: JAVA_OPTS_KC_HEAP, value: "-XX:MaxRAMPercentage=50 -XX:InitialRAMPercentage=10" }
+  - target: { kind: StatefulSet, name: postgres }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value: { requests: { cpu: 100m, memory: 192Mi }, limits: { memory: 768Mi } }
 
 secretGenerator:
   - name: nexlify-secrets
@@ -17,14 +114,15 @@ secretGenerator:
 
 # Image tag = git describe; set with: kustomize edit set image "nexlify/*=k3d-nexlify-registry.localhost:5111/*:<tag>"
 images:
-  - { name: nexlify/gateway, newName: k3d-nexlify-registry.localhost:5111/gateway, newTag: "0.3.0" }
+  - { name: nexlify/gateway, newName: k3d-nexlify-registry.localhost:5111/gateway, newTag: "0.3.2" }
   - { name: nexlify/users, newName: k3d-nexlify-registry.localhost:5111/users, newTag: "0.3.0" }
-  - { name: nexlify/orders, newName: k3d-nexlify-registry.localhost:5111/orders, newTag: "0.3.0" }
+  - { name: nexlify/orders, newName: k3d-nexlify-registry.localhost:5111/orders, newTag: "0.3.2" }
   - { name: nexlify/inventory, newName: k3d-nexlify-registry.localhost:5111/inventory, newTag: "0.3.0" }
   - { name: nexlify/logistic, newName: k3d-nexlify-registry.localhost:5111/logistic, newTag: "0.3.0" }
-  - { name: nexlify/billing, newName: k3d-nexlify-registry.localhost:5111/billing, newTag: "0.3.0" }
+  - { name: nexlify/billing, newName: k3d-nexlify-registry.localhost:5111/billing, newTag: "0.3.2" }
   - { name: nexlify/notification, newName: k3d-nexlify-registry.localhost:5111/notification, newTag: "0.3.0" }
   - { name: nexlify/analytics, newName: k3d-nexlify-registry.localhost:5111/analytics, newTag: "0.3.0" }
-  - { name: nexlify/rfq, newName: k3d-nexlify-registry.localhost:5111/rfq, newTag: "0.3.0" }
-  - { name: nexlify/integration, newName: k3d-nexlify-registry.localhost:5111/integration, newTag: "0.3.0" }
-  - { name: nexlify/frontend, newName: k3d-nexlify-registry.localhost:5111/frontend, newTag: "0.3.0" }
+  - { name: nexlify/rfq, newName: k3d-nexlify-registry.localhost:5111/rfq, newTag: "0.3.2" }
+  - { name: nexlify/integration, newName: k3d-nexlify-registry.localhost:5111/integration, newTag: "0.3.2" }
+  - { name: nexlify/frontend, newName: k3d-nexlify-registry.localhost:5111/frontend, newTag: "0.3.4" }
+  - { name: nexlify/keycloak, newName: k3d-nexlify-registry.localhost:5111/keycloak, newTag: "26.0.0-nexlify" }

@@ -12,7 +12,7 @@ import org.springframework.web.client.RestClient;
 import com.marianciuc.nexifly.commons.http.InternalRestClients;
 import com.marianciuc.nexifly.orders.config.OrdersProperties;
 import com.marianciuc.nexifly.orders.domain.entity.CompanyDirectoryEn;
-import com.marianciuc.nexifly.orders.messaging.Json;
+import com.marianciuc.nexifly.orders.support.Json;
 import com.marianciuc.nexifly.orders.pricing.OfferInfo;
 import com.marianciuc.nexifly.orders.repository.CompanyDirectoryRepository;
 import com.marianciuc.nexifly.orders.web.Views;

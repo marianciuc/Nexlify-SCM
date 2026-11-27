@@ -39,7 +39,7 @@ class HttpDomainGatewayIdentityTest {
         when(clients.systemBuilder()).thenReturn(systemBuilder);
         when(clients.builder()).thenReturn(userBuilder);
         IntegrationProperties props = new IntegrationProperties("http://inventory", "http://orders", "http://billing",
-                null, null, null, null);
+                null, null, null, null, null);
         return new HttpDomainGateway(props, JsonMapper.builder().build(), clients);
     }
 

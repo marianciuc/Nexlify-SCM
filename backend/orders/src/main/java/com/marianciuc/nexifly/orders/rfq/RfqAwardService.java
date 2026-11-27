@@ -20,7 +20,9 @@ import org.springframework.stereotype.Service;
 
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import com.marianciuc.nexifly.orders.config.OrdersProperties;
-import com.marianciuc.nexifly.orders.delivery.DeliveryQuoteService;
+import com.marianciuc.nexifly.orders.directory.CompanyDirectory;
+import com.marianciuc.nexifly.orders.sourcing.CheckoutSourcing;
+import com.marianciuc.nexifly.orders.web.Views;
 import com.marianciuc.nexifly.orders.domain.OrderStatus;
 import com.marianciuc.nexifly.orders.domain.SagaStep;
 import com.marianciuc.nexifly.orders.domain.entity.CheckoutGroupEn;
@@ -29,7 +31,7 @@ import com.marianciuc.nexifly.orders.domain.entity.DeliveryQuoteEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderLineEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderSagaEn;
-import com.marianciuc.nexifly.orders.messaging.Json;
+import com.marianciuc.nexifly.orders.support.Json;
 import com.marianciuc.nexifly.orders.pricing.OfferCatalog;
 import com.marianciuc.nexifly.orders.pricing.OfferInfo;
 import com.marianciuc.nexifly.orders.pricing.PricedLine;
@@ -63,7 +65,8 @@ public class RfqAwardService {
     private final CheckoutGroupRepository groups;
     private final CompanyDirectoryRepository directory;
     private final CompanyRiskRepository risks;
-    private final DeliveryQuoteService delivery;
+    private final CheckoutSourcing sourcing;
+    private final CompanyDirectory companies;
     private final PricingService pricing;
     private final OrderSagaOrchestrator saga;
     private final RiskReviewService riskReviews;
@@ -73,14 +76,16 @@ public class RfqAwardService {
 
     public RfqAwardService(OrderRepository orders, OrderSagaRepository sagas, CheckoutGroupRepository groups,
                            CompanyDirectoryRepository directory, CompanyRiskRepository risks,
-                           DeliveryQuoteService delivery, PricingService pricing, OrderSagaOrchestrator saga,
-                           RiskReviewService riskReviews, OfferCatalog catalog, OrdersProperties props, Clock clock) {
+                           CheckoutSourcing sourcing, CompanyDirectory companies, PricingService pricing,
+                           OrderSagaOrchestrator saga, RiskReviewService riskReviews, OfferCatalog catalog,
+                           OrdersProperties props, Clock clock) {
         this.orders = orders;
         this.sagas = sagas;
         this.groups = groups;
         this.directory = directory;
         this.risks = risks;
-        this.delivery = delivery;
+        this.sourcing = sourcing;
+        this.companies = companies;
         this.pricing = pricing;
         this.saga = saga;
         this.riskReviews = riskReviews;
@@ -118,7 +123,7 @@ public class RfqAwardService {
         CompanyDirectoryEn sellerInfo = directory.findById(seller).orElse(null);
         CompanyDirectoryEn buyerInfo = directory.findById(buyer).orElse(null);
 
-        Map<String, OfferInfo> catalogOffers = catalogOffersWithoutGtin(award.path("lines"), buyer);
+        Map<String, OfferInfo> catalogOffers = catalogOffers(award.path("lines"), buyer);
         List<OrderLineEn> lines = new ArrayList<>();
         List<PricedLine> priced = new ArrayList<>();
         int no = 1;
@@ -148,11 +153,18 @@ public class RfqAwardService {
             line.setLineVat(PricingService.vat(lineNet, vatRate));
             line.setCommissionRatePct(rate);
             line.setCommissionNet(lineNet.multiply(rate).divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP));
+            OfferInfo known = catalogOffers.get(offerId);
+            if (known != null) {
+                line.setCategoryId(known.categoryId());
+                line.setUnitCostEstimate(known.unitCostEstimate());
+            }
             lines.add(line);
             OfferInfo info = new OfferInfo(offerId, line.getMasterProductId(), seller,
                     sellerInfo == null ? "" : sellerInfo.getName(), sellerInfo == null ? "" : sellerInfo.getCity(),
                     sellerInfo == null ? "" : sellerInfo.getNip(), 0, "ACTIVE", List.of(), "przetarg", 1, 1,
-                    line.getUnit(), null, 0, line.getProductName(), line.getGtin(), vatRate, rate, null, null);
+                    line.getUnit(), known == null ? null : known.deliveryFrom(), known == null ? 0 : known.weightKg(),
+                    line.getProductName(), line.getGtin(), vatRate, rate, line.getUnitCostEstimate(),
+                    known == null ? null : known.warehouseId(), line.getCategoryId());
             priced.add(new PricedLine(info, qty, unit, "przetarg", vatRate, lineNet, line.getLineVat(), rate,
                     line.getCommissionNet()));
         }
@@ -162,11 +174,17 @@ public class RfqAwardService {
         BigDecimal deliveryNet = Json.money(award, "deliveryPriceNet");
         String quoteId = Json.str(award, "deliveryQuoteId");
         String quoteSource = "RFQ";
+        String preferredAllocation = null;
+        Views.DeliveryLocation location = locationId == null || locationId.isBlank() ? null
+                : companies.location(buyer, locationId);
         if (deliveryNet == null) {
-            DeliveryQuoteEn q = delivery.quote(buyer, seller, locationId == null ? "" : locationId, priced);
+            // same sourcing as checkout (BL-57, vault 39 §2.1): ranked option → ReserveStock.preferredAllocation
+            DeliveryQuoteEn q = sourcing.quoteSeller(buyer, seller, locationId == null ? "" : locationId, location,
+                    priced, null);
             deliveryNet = q.getPriceNet();
             quoteId = q.getId().toString();
             quoteSource = q.isFallback() ? "FALLBACK" : "GRAPHHOPPER";
+            preferredAllocation = q.getPreferredAllocation();
         }
         deliveryNet = deliveryNet.setScale(2, RoundingMode.HALF_UP);
         BigDecimal goodsNet = lines.stream().map(OrderLineEn::getLineNet).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -211,6 +229,11 @@ public class RfqAwardService {
         order.setLocationAddress(buyerInfo == null ? "" : buyerInfo.getAddress());
         order.setLocationCity(buyerInfo == null ? "" : buyerInfo.getCity());
         order.setLocationHasGeo(true);
+        if (location != null && location.lat() != null && location.lon() != null) {
+            order.setLocationLat(location.lat());
+            order.setLocationLon(location.lon());
+        }
+        order.setPreferredAllocation(preferredAllocation);
         Instant[] window = window(root, award);
         order.setDeliveryWindowFrom(window[0]);
         order.setDeliveryWindowTo(window[1]);
@@ -259,18 +282,21 @@ public class RfqAwardService {
     }
 
     /** Best-effort catalog lookup for lines whose event carries no GTIN (older producers); empty on failure. */
-    private Map<String, OfferInfo> catalogOffersWithoutGtin(JsonNode lines, UUID buyer) {
-        List<String> missing = new ArrayList<>();
+    /**
+     * Catalog snapshot of the award's offers: GTIN fallback, category and cost estimate of the line, weight and
+     * pickup warehouse for the delivery quote. Prices always stay the awarded ones. Empty when inventory is down.
+     */
+    private Map<String, OfferInfo> catalogOffers(JsonNode lines, UUID buyer) {
+        List<String> ids = new ArrayList<>();
         for (JsonNode l : lines) {
-            String gtin = Json.str(l, "gtin");
             String offerId = Json.str(l, "offerId");
-            if ((gtin == null || gtin.isBlank()) && offerId != null) missing.add(offerId);
+            if (offerId != null) ids.add(offerId);
         }
-        if (missing.isEmpty()) return Map.of();
+        if (ids.isEmpty()) return Map.of();
         try {
-            return catalog.findOffers(missing, buyer);
+            return catalog.findOffers(ids, buyer);
         } catch (RuntimeException e) {
-            log.info("catalog GTIN lookup for RFQ award lines failed ({})", e.getMessage());
+            log.info("catalog lookup for RFQ award lines failed ({})", e.getMessage());
             return Map.of();
         }
     }

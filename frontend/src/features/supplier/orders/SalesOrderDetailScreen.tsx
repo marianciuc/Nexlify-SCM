@@ -3,6 +3,8 @@ import { ArrowRight, FileText, MessageSquareReply, PackageOpen, ReceiptText, Sen
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useInvoicePdf } from '@/api/billing/invoice-pdf';
+import { fixturesEnabled } from '@/api/fixtures-mode';
 import { isApiError } from '@/api/http';
 import { profitOf } from '@/api/orders/sales-fixtures';
 import { SELLER_CANCELLABLE, useSalesOrderQuery } from '@/api/orders/sales-queries';
@@ -39,7 +41,9 @@ export function SalesOrderDetailScreen({ orderId }: { orderId: string }) {
   const query = useSalesOrderQuery(orderId);
   const cancel = useUrlDialog('DLG-208');
   const respond = useUrlDialog('DLG-209');
-  const [doc, setDoc] = React.useState<{ number: string; type: string } | null>(null);
+  const [doc, setDoc] = React.useState<{ number: string; type: string; invoice?: boolean } | null>(null);
+  // Invoices have a PDF in billing; WZ has no PDF endpoint yet (inventory serves the document as JSON only).
+  const docFile = useInvoicePdf(doc?.invoice ? doc.number : null);
   const order = query.data;
 
   const back = <BackLink to='/supplier/orders'>{t('supplier.sales.orderDetail.back')}</BackLink>;
@@ -161,7 +165,7 @@ export function SalesOrderDetailScreen({ orderId }: { orderId: string }) {
                   number={order.goodsIssue.number}
                   caption={t(`supplier.sales.orderDetail.documents.wz.${order.goodsIssue.status}`)}
                   chip={<StatusChip machine='warehouseDocument' status={order.goodsIssue.status === 'DRAFT' ? 'DRAFT' : 'POSTED'} />}
-                  onOpen={() => setDoc({ number: order.goodsIssue!.number, type: t('supplier.sales.orderDetail.documents.wzType') })}
+                  onOpen={fixturesEnabled() ? () => setDoc({ number: order.goodsIssue!.number, type: t('supplier.sales.orderDetail.documents.wzType') }) : undefined}
                 />
               ) : null}
               {goodsInvoice ? (
@@ -176,7 +180,7 @@ export function SalesOrderDetailScreen({ orderId }: { orderId: string }) {
                       <StatusChip tone='success' icon={Send} label={t('supplier.sales.orderDetail.documents.sent')} />
                     )
                   }
-                  onOpen={() => setDoc({ number: goodsInvoice.number, type: t('supplier.sales.orderDetail.documents.invoiceType') })}
+                  onOpen={() => setDoc({ number: goodsInvoice.number, type: t('supplier.sales.orderDetail.documents.invoiceType'), invoice: true })}
                 />
               ) : null}
             </IconList>
@@ -206,8 +210,10 @@ export function SalesOrderDetailScreen({ orderId }: { orderId: string }) {
         onOpenChange={(open) => (open ? undefined : setDoc(null))}
         documentNumber={doc?.number ?? ''}
         documentType={doc?.type ?? ''}
-        src={null}
-        onDownload={() => toast.info(t('supplier.sales.orders.downloading'), { duration: 3000 })}
+        src={docFile.src}
+        loading={docFile.loading}
+        error={docFile.error}
+        onDownload={fixturesEnabled() ? () => toast.info(t('supplier.sales.orders.downloading'), { duration: 3000 }) : undefined}
       />
     </DetailPage>
   );
@@ -224,15 +230,20 @@ function DocumentRow({
   number: string;
   caption: string;
   chip: React.ReactNode;
-  onOpen: () => void;
+  /** Omitted when the document has no viewable file: the number is shown as plain text. */
+  onOpen?: () => void;
 }) {
   return (
     <IconListItem truncate
       icon={icon}
       title={
+        !onOpen ? (
+          <span className='type-mono truncate text-foreground'>{number}</span>
+        ) : (
         <button type='button' onClick={onOpen} className='type-mono truncate text-left text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none'>
           {number}
         </button>
+        )
       }
       caption={caption}
       trailing={chip}

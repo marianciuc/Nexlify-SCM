@@ -1,0 +1,8 @@
+Interface <com.marianciuc.nexifly.users.domain.Repositories$AppUserRepository> extends interface <org.springframework.data.jpa.repository.JpaRepository> in (Repositories.java:0)
+Interface <com.marianciuc.nexifly.users.domain.Repositories$AuditEntryRepository> extends interface <org.springframework.data.jpa.repository.JpaRepository> in (Repositories.java:0)
+Interface <com.marianciuc.nexifly.users.domain.Repositories$CompanyDocumentRepository> extends interface <org.springframework.data.jpa.repository.JpaRepository> in (Repositories.java:0)
+Interface <com.marianciuc.nexifly.users.domain.Repositories$CompanyLocationRepository> extends interface <org.springframework.data.jpa.repository.JpaRepository> in (Repositories.java:0)
+Interface <com.marianciuc.nexifly.users.domain.Repositories$CompanyRepository> extends interface <org.springframework.data.jpa.repository.JpaRepository> in (Repositories.java:0)
+Interface <com.marianciuc.nexifly.users.domain.Repositories$KybEventRepository> extends interface <org.springframework.data.jpa.repository.JpaRepository> in (Repositories.java:0)
+Interface <com.marianciuc.nexifly.users.domain.Repositories$KybMonitoringCheckRepository> extends interface <org.springframework.data.jpa.repository.JpaRepository> in (Repositories.java:0)
+Interface <com.marianciuc.nexifly.users.domain.Repositories$VerificationCaseRepository> extends interface <org.springframework.data.jpa.repository.JpaRepository> in (Repositories.java:0)

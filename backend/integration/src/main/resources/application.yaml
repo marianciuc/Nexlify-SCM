@@ -75,3 +75,17 @@ nexlify:
       # Hosts exempt from the SSRF guard (e.g. the mock-erp WireMock on the demo stand). Empty in production.
       allowed-hosts: []
       allow-http: false
+    # KYB registry adapters (note 24 §5.5, note 37 §2, ADR-030). MOCK = WireMock-style stubs (stand, OQ-9);
+    # LIVE only for the public APIs (white list, KRS, VIES) and only when explicitly switched on.
+    registries:
+      mode: ${NEXLIFY_REGISTRIES_MODE:MOCK}
+      live-registries: VAT_WHITELIST,KRS,VIES
+      timeout: 10s
+      cache-ttl: 24h
+      stale-after: 2m
+      # Optional directory with stub files overriding classpath:registry-mocks (monitoring demo: flip a fixture).
+      mock-fixtures-dir: ${NEXLIFY_REGISTRY_MOCKS_DIR:}
+      live-urls:
+        VAT_WHITELIST: https://wl-api.mf.gov.pl
+        KRS: https://api-krs.ms.gov.pl
+        VIES: https://ec.europa.eu

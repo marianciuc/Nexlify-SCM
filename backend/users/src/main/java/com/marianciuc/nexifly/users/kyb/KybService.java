@@ -56,13 +56,20 @@ import com.marianciuc.nexifly.users.kyb.KybDtos.RegistryField;
 import com.marianciuc.nexifly.users.kyb.KybDtos.UploadDocumentRequest;
 import com.marianciuc.nexifly.users.support.AuditLog;
 import com.marianciuc.nexifly.users.support.UserEvents;
+import com.marianciuc.nexifly.users.kyb.registry.RegistryApi;
+import com.marianciuc.nexifly.users.kyb.registry.RegistryMerge;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
-/** KYB cases: company submission, mocked registry checks, scoring, officer decisions (vault 37, WP-31). */
+/**
+ * KYB cases: company submission, registry checks through the integration ACL (asynchronous: request after commit,
+ * results via {@code RegistryCheckCompleted}, BL-54 / ADR-030), scoring, officer decisions (vault 37, WP-31).
+ */
 @Service
 public class KybService {
 
@@ -73,12 +80,14 @@ public class KybService {
     private static final Set<VerificationCase.Status> OPEN = EnumSet.of(VerificationCase.Status.PENDING,
             VerificationCase.Status.NEEDS_INFO, VerificationCase.Status.REVERIFICATION_DUE);
 
+    private static final Logger log = LoggerFactory.getLogger(KybService.class);
+
     private final CompanyRepository companies;
     private final AppUserRepository users;
     private final VerificationCaseRepository cases;
     private final CompanyDocumentRepository documents;
     private final KybEventRepository kybEvents;
-    private final MockRegistry registry;
+    private final RegistryCheckDispatcher dispatcher;
     private final AuditLog audit;
     private final UserEvents events;
     private final JsonMapper json;
@@ -86,14 +95,14 @@ public class KybService {
     private final Clock clock;
 
     public KybService(CompanyRepository companies, AppUserRepository users, VerificationCaseRepository cases,
-                      CompanyDocumentRepository documents, KybEventRepository kybEvents, MockRegistry registry,
+                      CompanyDocumentRepository documents, KybEventRepository kybEvents, RegistryCheckDispatcher dispatcher,
                       AuditLog audit, UserEvents events, JsonMapper json, UsersProperties props, Clock clock) {
         this.companies = companies;
         this.users = users;
         this.cases = cases;
         this.documents = documents;
         this.kybEvents = kybEvents;
-        this.registry = registry;
+        this.dispatcher = dispatcher;
         this.audit = audit;
         this.events = events;
         this.json = json;
@@ -175,8 +184,10 @@ public class KybService {
         Optional<VerificationCase> latest = cases.findFirstByCompanyIdOrderBySubmittedAtDesc(companyId);
         VerificationCase vc;
         Instant now = clock.instant();
+        boolean resubmission = false;
         if (latest.isPresent() && latest.get().getStatus() == VerificationCase.Status.NEEDS_INFO) {
             vc = latest.get();
+            resubmission = true;
             vc.setStatus(c.getStatus() == KybStatus.REVERIFICATION_DUE
                     ? VerificationCase.Status.REVERIFICATION_DUE : VerificationCase.Status.PENDING);
             vc.setInfoDocuments(null);
@@ -207,7 +218,7 @@ public class KybService {
         vc.setSlaDueAt(now.plus(props.kybSla()));
         vc.setApplicantEmail(TenantContext.current().flatMap(u -> users.findById(u.userId())).map(AppUser::getEmail)
                 .orElse(c.getEmail()));
-        runChecks(c, vc);
+        startChecks(c, vc, resubmission);
         cases.save(vc);
         documents.findAllByCompanyId(companyId).forEach(d -> d.setCaseId(vc.getId()));
         if (c.getStatus() != KybStatus.REVERIFICATION_DUE) {
@@ -216,8 +227,6 @@ public class KybService {
         c.setRejectionReason(null);
         c.setUpdatedAt(now);
         event(companyId, "SUBMITTED", audit.actorName(), vc.getRequestedCapabilities(), null, null, null);
-        events.verificationChecked(c, vc.getId(), vc.getType(), vc.getKybPoints(), vc.getKybTier().name(),
-                List.copyOf(flagCodes(vc)));
         audit.record("kyb.case.submit", c.getName());
         return companyVerification(companyId);
     }
@@ -268,6 +277,9 @@ public class KybService {
         String actor = audit.actorName();
         switch (req.decision().toUpperCase()) {
             case "APPROVE" -> {
+                if (v.checksRunning()) {
+                    throw new ConflictException("KYB_CHECKS_RUNNING", "Registry checks are still running");
+                }
                 if (v.getBlockingFlagCode() != null) {
                     throw new ValidationException("KYB_BLOCKING_FLAG", "Blocking flag " + v.getBlockingFlagCode()
                             + " must be resolved before approval");
@@ -276,7 +288,7 @@ public class KybService {
                 if (caps.isEmpty() || !Set.of("BUY", "SELL").containsAll(caps)) {
                     throw new ValidationException("KYB_CAPABILITIES_INVALID", "capabilities must be a non-empty subset of BUY, SELL");
                 }
-                if (caps.contains("SELL") && !registry.ibanWhitelisted(c.getNip(), c.getBankIban())) {
+                if (caps.contains("SELL") && !ibanWhitelisted(v, c)) {
                     throw new ValidationException("IBAN_NOT_WHITELISTED_FOR_SELL",
                             "SELL requires a bank account on the VAT white list");
                 }
@@ -351,16 +363,89 @@ public class KybService {
         VerificationCase v = kybCase(caseId);
         Company c = company(v.getCompanyId());
         requireOpen(v);
-        runChecks(c, v);
+        startChecks(c, v, true);
         audit.record("kyb.case.recheck", c.getName());
         return view(v, c);
     }
 
+    // =========================================================================== registry checks (integration ACL)
+
+    private static final List<String> REGISTRY_CARDS = List.of("VAT_WHITELIST", "REGON", "KRS", "VIES");
+
+    /**
+     * Marks the case's checks RUNNING and asks integration after commit. A first run shows every registry as
+     * Pending; a rerun keeps the answered registries visible and re-asks the unavailable ones (note 37 §4).
+     */
+    public void startChecks(Company c, VerificationCase v, boolean rerun) {
+        Instant now = clock.instant();
+        List<RegistryCheck> current = registries(v);
+        List<RegistryCheck> shown = new ArrayList<>();
+        for (String name : REGISTRY_CARDS) {
+            RegistryCheck old = current.stream().filter(r -> name.equals(r.registry())).findFirst().orElse(null);
+            boolean keep = rerun && old != null && !"Unavailable".equals(old.state()) && !"Pending".equals(old.state());
+            shown.add(keep ? old : new RegistryCheck(name, "Pending", "sprawdzanie", List.of(), now,
+                    old == null ? null : old.fieldKey(), "—", false));
+        }
+        v.setRegistriesJson(json.writeValueAsString(shown));
+        v.setChecksStatus("RUNNING");
+        v.setChecksRerun(rerun || v.getRegistryCheckId() != null);
+        v.setChecksRequestedAt(now);
+        v.setChecksDispatchedAt(null);
+        dispatcher.dispatchAfterCommit(v.getId());
+    }
+
+    /**
+     * {@code RegistryCheckCompleted} for a verification case: merge, score, store, emit
+     * {@code CompanyVerificationChecked}. Stale answers (older than the last applied one) are ignored.
+     *
+     * @return false when the event does not belong to a case or was already superseded
+     */
+    @Transactional
+    public boolean applyRegistryResults(RegistryApi.CheckCompleted e) {
+        VerificationCase v = cases.findById(e.caseId()).orElse(null);
+        if (v == null) {
+            return false;
+        }
+        Instant completedAt = e.completedAt() == null ? clock.instant() : e.completedAt();
+        if (v.getChecksCompletedAt() != null && !completedAt.isAfter(v.getChecksCompletedAt()) && !v.checksRunning()) {
+            log.info("KYB case {}: registry result of check {} at {} is not newer than the applied one, ignored",
+                    v.getId(), e.checkId(), completedAt);
+            return false;
+        }
+        Company c = company(v.getCompanyId());
+        RegistryRecord r = RegistryMerge.merge(c.getNip(), e.results() == null ? List.of() : e.results());
+        score(c, v, r, completedAt);
+        v.setChecksStatus(r.unavailableRegistries().isEmpty() ? "COMPLETED" : "PARTIAL");
+        v.setChecksCompletedAt(completedAt);
+        v.setRegistryCheckId(e.checkId());
+        v.setRegistryMode(RegistryMerge.mode(e));
+        v.setRegistryRecordJson(json.writeValueAsString(r));
+        if (v.getStatus() == VerificationCase.Status.VERIFIED && v.getDecisionTier() == null) {
+            v.setDecisionTier(v.getKybTier());
+        }
+        events.verificationChecked(c, v.getId(), v.getType(), v.getKybPoints(), v.getKybTier().name(),
+                List.copyOf(flagCodes(v)), v.getChecksStatus());
+        log.info("KYB case {} ({}): registry check {} from integration applied, mode {}, {} → {} points, tier {}{}",
+                v.getId(), c.getName(), e.checkId(), v.getRegistryMode(), v.getChecksStatus(), v.getKybPoints(),
+                v.getKybTier(), r.unavailableRegistries().isEmpty() ? "" : ", unavailable " + r.unavailableRegistries());
+        return true;
+    }
+
+    /** Stored registry record of a case, if it was scored through integration. */
+    public Optional<RegistryRecord> registryRecord(VerificationCase v) {
+        return v.getRegistryRecordJson() == null ? Optional.empty()
+                : Optional.of(json.readValue(v.getRegistryRecordJson(), RegistryRecord.class));
+    }
+
+    /** White-list status of the company's current IBAN: from the case's registry record, else the company flag. */
+    boolean ibanWhitelisted(VerificationCase v, Company c) {
+        return registryRecord(v).filter(RegistryRecord::whiteListAnswered).map(r -> r.ibanWhitelisted(c.getBankIban()))
+                .orElse("MATCH".equals(c.getBankWhitelist()));
+    }
+
     // =========================================================================== internals
 
-    void runChecks(Company c, VerificationCase v) {
-        RegistryRecord r = registry.lookup(c.getNip());
-        Instant now = clock.instant();
+    void score(Company c, VerificationCase v, RegistryRecord r, Instant now) {
         Map<String, CompanyDocument> docs = docsByType(c.getId());
         CompanyDocument poa = docs.get("POWER_OF_ATTORNEY");
         String applicantName = v.getApplicantEmail() == null ? null
@@ -371,17 +456,18 @@ public class KybService {
         boolean ibanOk = r.ibanWhitelisted(c.getBankIban());
         List<RegistryCheck> checks = new ArrayList<>();
         boolean vatOk = "Czynny".equalsIgnoreCase(r.statusVat());
+        String statusVat = r.statusVat() == null ? "—" : r.statusVat();
         checks.add(check(r, "VAT_WHITELIST", vatOk && (c.getBankIban() == null || ibanOk) ? "OK" : "Mismatch",
-                r.statusVat().toLowerCase(), List.of(
-                        new RegistryField("statusVat", r.statusVat(), null, vatOk ? null : true),
+                statusVat.toLowerCase(), List.of(
+                        new RegistryField("statusVat", statusVat, null, vatOk ? null : true),
                         new RegistryField("account", mask(c.getBankIban()), true, ibanOk ? null : true)),
                 now, "account", mask(c.getBankIban()), true));
         checks.add(check(r, "REGON", r.active() ? "OK" : "Mismatch", r.active() ? "aktywny" : "wykreślony", List.of(
                 new RegistryField("status", r.active() ? "Aktywny" : "Wykreślony", null, r.active() ? null : true),
-                new RegistryField("pkd", r.pkd(), true, null)), now, "pkd", r.pkd(), true));
+                new RegistryField("pkd", r.pkd() == null ? "—" : r.pkd(), true, null)), now, "pkd", r.pkd(), true));
         boolean krsOk = r.flags().isEmpty() && r.active();
         checks.add(check(r, "KRS", krsOk ? "OK" : "Mismatch", krsOk ? "aktywna" : "w likwidacji", List.of(
-                new RegistryField("legalForm", r.legalForm(), null, null),
+                new RegistryField("legalForm", r.legalForm() == null ? "—" : r.legalForm(), null, null),
                 new RegistryField("representation", String.join(", ", r.representatives()), null,
                         result.flagCodes().contains("NOT_REPRESENTATIVE") ? true : null)), now, "number", r.krs(), true));
         checks.add(check(r, "VIES", r.viesValid() ? "OK" : "Mismatch", r.viesValid() ? "ważny" : "nieważny", List.of(
@@ -436,7 +522,7 @@ public class KybService {
         return new KybCase(v.getId(), v.getCompanyId(), c == null ? "" : c.getName(), c == null ? "" : c.displayShortName(),
                 c == null ? "" : c.getNip(), v.getRequestedCapabilities(), v.getType(), v.getStatus().name(),
                 v.getSubmittedAt(), v.getSlaDueAt(), c == null || c.getBankIban() == null ? "" : c.getBankIban(),
-                c != null && registry.ibanWhitelisted(c.getNip(), c.getBankIban()),
+                c != null && ibanWhitelisted(v, c),
                 v.getRepresentatives().isBlank() ? List.of() : Arrays.asList(v.getRepresentatives().split("\\|")),
                 registries(v).stream().map(r -> new KybRegistryCheck(r.registry(), r.state(), r.fields(), r.checkedAt())).toList(),
                 docViews, factors,

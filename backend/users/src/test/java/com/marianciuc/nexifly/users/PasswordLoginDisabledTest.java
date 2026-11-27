@@ -1,5 +1,6 @@
 package com.marianciuc.nexifly.users;
 
+import org.junit.jupiter.api.Tag;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -17,7 +18,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest(properties = "nexlify.auth.password-login.enabled=false")
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
-@Import({TestContainers.class, TestKeycloak.class})
+@Import({TestContainers.class, TestKeycloak.class, TestRegistry.class})
+@Tag("integration")
 class PasswordLoginDisabledTest {
 
     @Autowired

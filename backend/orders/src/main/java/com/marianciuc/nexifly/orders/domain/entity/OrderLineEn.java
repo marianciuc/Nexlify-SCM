@@ -41,4 +41,6 @@ public class OrderLineEn {
     private BigDecimal commissionRatePct;
     private BigDecimal commissionNet;
     private BigDecimal unitCostEstimate;
+    /** Leaf category of the master product at T1 (snapshot for OrderSubmitted / profit marts); null when unknown. */
+    private String categoryId;
 }

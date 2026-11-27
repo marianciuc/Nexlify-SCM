@@ -43,7 +43,6 @@ class NotificationDispatcherTest {
     PreferencesService preferences = mock(PreferencesService.class);
     NotificationRepository notifications = mock(NotificationRepository.class);
     EmailOutboxRepository emails = mock(EmailOutboxRepository.class);
-    LivePusher pusher = mock(LivePusher.class);
     NotificationDispatcher dispatcher;
 
     RecipientEn purchaser = recipient("PURCHASER", "kupiec@example.com");
@@ -53,7 +52,7 @@ class NotificationDispatcherTest {
     void setUp() {
         RecipientService recipients = new RecipientService(mock(JdbcTemplate.class), recipientRepo, clock);
         dispatcher = new NotificationDispatcher(recipients, preferences, notifications, emails,
-                new EmailComposer(props), pusher, clock, props);
+                new EmailComposer(props), clock, props);
         when(recipientRepo.findByCompanyIdAndActiveTrue(COMPANY)).thenReturn(List.of(purchaser, finance));
         when(preferences.get(any())).thenReturn(NotificationPreferences.defaults());
         when(notifications.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -65,7 +64,7 @@ class NotificationDispatcherTest {
         assertThat(out).extracting(NotificationDispatcher.Delivery::userId).containsExactly(purchaser.getUserId());
         verify(notifications, times(1)).save(any(NotificationEn.class));
         verify(emails, times(1)).save(any(EmailOutboxEn.class));
-        verify(pusher).push(eq(purchaser.getUserId()), any()); // no tx → pushed at once
+        // no live push here: LiveFanoutConsumer pushes on every pod (ADR-017)
     }
 
     @Test

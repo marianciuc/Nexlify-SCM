@@ -21,11 +21,12 @@ import com.marianciuc.nexifly.orders.domain.entity.CompanyRiskEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderSagaEn;
 import com.marianciuc.nexifly.orders.domain.entity.RiskReviewEn;
-import com.marianciuc.nexifly.orders.messaging.SagaMessages;
+import com.marianciuc.nexifly.orders.saga.SagaMessages;
 import com.marianciuc.nexifly.orders.repository.CompanyRiskRepository;
 import com.marianciuc.nexifly.orders.repository.OrderRepository;
 import com.marianciuc.nexifly.orders.repository.RiskReviewRepository;
 import com.marianciuc.nexifly.orders.saga.OrderSagaOrchestrator;
+import com.marianciuc.nexifly.orders.saga.RiskReviewTimeouts;
 import com.marianciuc.nexifly.orders.web.Views;
 
 /**
@@ -33,7 +34,7 @@ import com.marianciuc.nexifly.orders.web.Views;
  * APPROVE → T3 (DRAFT → SUBMITTED, reservation starts); REJECT or 24 h without decision → CANCELLED{RISK_REJECTED}.
  */
 @Service
-public class RiskReviewService {
+public class RiskReviewService implements RiskReviewTimeouts {
 
     private final RiskReviewRepository reviews;
     private final OrderRepository orders;
@@ -123,6 +124,7 @@ public class RiskReviewService {
     }
 
     /** Saga timeout of RISK_REVIEW: 24 h without a decision → CANCELLED. */
+    @Override
     public void autoReject(OrderEn order) {
         if (order.getStatus() != OrderStatus.DRAFT) {
             saga.saga(order).moveTo(SagaStep.DONE, null, clock.instant());

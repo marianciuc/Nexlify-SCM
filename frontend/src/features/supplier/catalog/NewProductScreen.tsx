@@ -38,8 +38,10 @@ export function NewProductScreen({ step, from }: { step: NewProductStep; from?: 
     setDraft(patch);
     setDirty(true);
   }, []);
+  // There is no server-side draft endpoint for the catalog wizard (note 82 wants one): in live mode the "save draft"
+  // actions are hidden instead of pretending to save; the fixture demo keeps the in-memory draft.
+  const drafts = fixturesEnabled();
   const saveDraft = React.useCallback(() => {
-    // TODO(api): server-side draft (82: wizard drafts are saved after every step). Kept in memory for now.
     setDirty(false);
     toast.success(t('supplier.sales.wizard.draftSaved'));
   }, [t]);
@@ -50,8 +52,15 @@ export function NewProductScreen({ step, from }: { step: NewProductStep; from?: 
   }, [leaving, dirty, navigate]);
 
   const ctx = React.useMemo<CatalogWizardCtx>(
-    () => ({ step, draft, update, go, saveDraft, guard: { when: dirty && !leaving, onSaveDraft: async () => setDirty(false) } }),
-    [step, draft, update, go, saveDraft, dirty, leaving],
+    () => ({
+      step,
+      draft,
+      update,
+      go,
+      saveDraft: drafts ? saveDraft : undefined,
+      guard: { when: dirty && !leaving, onSaveDraft: drafts ? async () => setDirty(false) : undefined },
+    }),
+    [step, draft, update, go, saveDraft, drafts, dirty, leaving],
   );
 
   const useExisting = (product: CatalogProduct) => {

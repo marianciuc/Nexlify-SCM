@@ -1,6 +1,7 @@
 package com.marianciuc.nexifly.analytics.web;
 
 import com.marianciuc.nexifly.analytics.config.SecurityConfig;
+import com.marianciuc.nexifly.analytics.profit.ProfitAnalyticsService;
 import com.marianciuc.nexifly.analytics.service.BuyerAnalyticsService;
 import com.marianciuc.nexifly.analytics.service.PlatformAnalyticsService;
 import com.marianciuc.nexifly.analytics.service.RiskScoreService;
@@ -30,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Shape checks against the TS types and role checks (note 03 §5.1, T-AN-05). */
-@WebMvcTest(controllers = {AnalyticsController.class, RiskController.class})
+@WebMvcTest(controllers = {AnalyticsController.class, RiskController.class, ProfitController.class})
 @Import(SecurityConfig.class)
 @ImportAutoConfiguration({TestJwtDecoderAutoConfiguration.class, NexlifyJwtAutoConfiguration.class,
         NexlifySecurityAutoConfiguration.class, NexlifyWebAutoConfiguration.class})
@@ -48,6 +49,8 @@ class AnalyticsControllerTest {
     PlatformAnalyticsService platform;
     @MockitoBean
     RiskScoreService risk;
+    @MockitoBean
+    ProfitAnalyticsService profit;
 
     static MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder request, String roles, String caps) {
         return request.header("Authorization", TestJwts.bearer(UUID.randomUUID().toString(), TENANT.toString(), roles, caps));
@@ -147,6 +150,36 @@ class AnalyticsControllerTest {
                 .andExpect(jsonPath("$[0].isNew").value(false))
                 .andExpect(jsonPath("$[0].updatedAt").value("2026-11-26"));
         mvc.perform(as(get("/api/v1/risk/companies"), "PLATFORM_ADMIN", "PLATFORM"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void platformRevenueIsForPlatformFinanceOnly() throws Exception { // note 35 §9, §12
+        when(profit.platform(any(), any())).thenReturn(new Dto.PlatformRevenueReport("2026-11-01", "2026-11-30", 1, 1, 1,
+                "2648.00", "596.27", "3244.27", "79.44", "596.27", "433.65", "162.62", 27.3, "242.06", 7.46,
+                "3244.27", "242.06", 7.46, List.of(new Dto.PlatformRevenueMonth("2026-11", 79.44, 162.62, 0))));
+        mvc.perform(as(get("/api/v1/analytics/profit/platform"), "PLATFORM_ADMIN", "PLATFORM"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.revenue").value("242.06"))
+                .andExpect(jsonPath("$.takeRatePct").value(7.46))
+                .andExpect(jsonPath("$.months[0].logisticsMargin").value(162.62));
+        mvc.perform(as(get("/api/v1/analytics/profit/platform"), "COMPANY_ADMIN", "SELL"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void sellerProfitBreakdownIsTenantScoped() throws Exception {
+        when(profit.sellerBreakdown(eq(TENANT), any(), any(), eq("buyer"))).thenReturn(new Dto.SellerProfitBreakdown(
+                "2026-11-01", "2026-11-30", "buyer", 1, 2, 2, "2648.00", "2124.68", "0.00", "79.44", "443.88", 19.8, 16.8,
+                0.0, 0.0, List.of(new Dto.ProfitGroupRow("b1", "Pomorze Bud", 1, 160, "2648.00", "2124.68", "79.44",
+                "443.88", 19.8, 16.8))));
+        mvc.perform(as(get("/api/v1/analytics/profit/seller").param("groupBy", "buyer"), "SALES_MANAGER", "SELL"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.profit").value("443.88"))
+                .andExpect(jsonPath("$.rows[0].label").value("Pomorze Bud"));
+        mvc.perform(as(get("/api/v1/analytics/profit/seller"), "WAREHOUSE_OPERATOR", "SELL"))
+                .andExpect(status().isForbidden());
+        mvc.perform(as(get("/api/v1/analytics/profit/orders/" + UUID.randomUUID()), "PURCHASER", "BUY"))
                 .andExpect(status().isForbidden());
     }
 }

@@ -1,5 +1,6 @@
 plugins {
     id 'java'
+    id 'jacoco'
     id 'org.springframework.boot' version '4.0.8'
     id 'io.spring.dependency-management' version '1.1.7'
 }
@@ -24,6 +25,8 @@ ext {
 
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    // /actuator/prometheus on the management port only (ADR-021; never via the public port, ADR-005 p7)
+    runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
     implementation 'org.springframework.boot:spring-boot-starter-security'
     implementation 'org.springframework.boot:spring-boot-starter-webflux'
     implementation 'org.springdoc:springdoc-openapi-starter-webflux-ui:3.0.2'
@@ -49,4 +52,81 @@ dependencyManagement {
 }
 tasks.named('test') {
     useJUnitPlatform()
+}
+
+// =====================================================================================================================
+// Quality gates (BL-42 / WP-24): unit vs integration split, ArchUnit, JaCoCo (ADR-020, vault notes 16 §2/§8, 50 §2)
+//   ./gradlew test                 unit + ArchUnit (T-ARCH-01) + contract tests, no Docker
+//   ./gradlew integrationTest      @Tag("integration") — Testcontainers (PostgreSQL 16 / Kafka / Redis)
+//   ./gradlew jacocoTestReport jacocoTestCoverageVerification   merged unit + integration coverage, gate ≥ 75 %
+// =====================================================================================================================
+dependencies {
+    testImplementation 'com.tngtech.archunit:archunit-junit5:1.5.1'
+}
+
+jacoco {
+    toolVersion = '0.8.16'
+}
+
+tasks.named('test') {
+    useJUnitPlatform {
+        excludeTags 'integration'
+    }
+}
+
+def integrationTest = tasks.register('integrationTest', Test) {
+    description = 'Testcontainers integration tests (@Tag("integration"), vault note 16 §2).'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'integration'
+    }
+    shouldRunAfter tasks.named('test')
+}
+
+tasks.named('check') {
+    dependsOn integrationTest
+}
+
+// ADR-020: line + branch ≥ 75 % per package of the business-logic layer; controllers/web, DTOs and configuration are
+// not counted. Scope = the ADR-020 package names (note 50 §2);
+// feature packages without these names are reported, not gated (owner decision, OQ-2).
+def coverageIncludes = ['com.marianciuc.nexifly.*.domain*', 'com.marianciuc.nexifly.*.service*',
+                        'com.marianciuc.nexifly.*.saga*', 'com.marianciuc.nexifly.*.optimization*']
+def coverageExcludes = ['*.config*', '*.web*', '*.controller*', '*.dto*', '*.autoconfigure*']
+
+def allExecData = fileTree(layout.buildDirectory.dir('jacoco')).include('*.exec')
+
+tasks.named('jacocoTestReport') {
+    dependsOn tasks.named('test'), integrationTest
+    executionData.setFrom(allExecData)
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+tasks.named('jacocoTestCoverageVerification') {
+    dependsOn tasks.named('test'), integrationTest
+    executionData.setFrom(allExecData)
+    violationRules {
+        rule {
+            element = 'PACKAGE'
+            includes = coverageIncludes
+            excludes = coverageExcludes
+            limit {
+                counter = 'LINE'
+                minimum = 0.75
+            }
+            limit {
+                counter = 'BRANCH'
+                minimum = 0.75
+            }
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('jacocoTestCoverageVerification')
 }

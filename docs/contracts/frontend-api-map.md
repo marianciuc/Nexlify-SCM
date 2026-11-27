@@ -218,6 +218,7 @@ Workspaces: buyer catalog (`routes/buyer/catalog*`), supplier offers/pricing/war
 |---|---|---|---|---|---|---|
 | GET | /api/v1/catalog/master-products | `q, category, seller, availability(now), sort(relevance\|priceAsc\|priceDesc)` (`catalog/offers-types.ts:CatalogFilters`) | – | `catalog/offers-types.ts:CatalogPage` | `catalog/offers-queries.ts#useCatalogQuery` | **N** `GET /inventory/products`. Custom envelope with facets |
 | GET | /api/v1/catalog/master-products/{masterProductId} | – | – | `catalog/offers-types.ts:MasterProduct` (with `offers[]`) | `catalog/offers-queries.ts#useMasterProductQuery` | **N** `GET /inventory/products/{id}` |
+| GET | /api/v1/catalog/master-products/{masterProductId}/best-offers (alias `/catalog/products/{id}/best-offers`) | `qty` (default 1), `dropOffLocationId` (alias `dropOff`), `requiredBy` (ISO date) | – | `BestOffers {masterProductId, qty, requiredBy, deliveryQuoted, offers[{rank, best, offer: ProductOffer, unitPrice, priceSource, goodsNet, deliveryPriceNet\|null, deliveryFallback, earliestDeliveryDate, landedUnitPrice, landedTotal, available, partial}], excluded[{offerId, sellerId, reason: LOW_RELIABILITY\|DATE_UNREACHABLE\|OFFER_QTY_RULE\|OFFER_UNAVAILABLE\|<orders code>}]}` (backend `sourcing/BestOffersService.java`, **no TS type/UI yet**) | – | BL-57, vault 39 §2.2 / note 33 §7, PURCHASER, COMPANY_ADMIN. `landedUnitPrice = (unit price(qty) × qty + delivery) / qty`; sellers `S_s < 40` excluded; ETA > `requiredBy` excluded; `available < qty` → `partial` (ranked after complete offers). Prices/delivery per seller from orders `POST /api/v1/orders/cart/offer-comparison` (buyer JWT propagated; inventory env `ORDERS_SERVICE_URL`, default `http://localhost:8082`); orders down → catalog tier price, `deliveryQuoted = false` |
 | GET | /api/v1/catalog/offers | `ids` (comma-joined) | – | `MasterProduct['offers']` (array of offers) | `catalog/offers-queries.ts#useOffersByIdQuery` | – cart refresh. TODO mentions `POST /catalog/offers:batchGet` alternative |
 | GET | /api/v1/pricing/agreements | `role=buyer` | – | `orders/buyer-docs-types.ts:PriceAgreement[]` | `orders/buyer-docs-queries.ts#usePriceAgreementsQuery` | – buyer "Umowy" (`routes/buyer/contracts.tsx`) = seller contracts seen from the buyer |
 
@@ -350,9 +351,10 @@ Workspaces: buyer (`routes/buyer/{cart,checkout,orders,claims}`), supplier sales
 
 | METHOD | Path | Query | Request body | Response | Frontend fn | Status / notes |
 |---|---|---|---|---|---|---|
-| POST | /api/v1/checkout/quote | – | `{lines: orders/purchase-types.ts:PurchaseLineInput[], locationId}` | `orders/purchase-types.ts:CheckoutQuote` | `orders/purchase-queries.ts#useCheckoutQuoteQuery` | – **G!** A *query* done via POST (still sends IK). Calls logistics for delivery quote; cached 30 min |
+| POST | /api/v1/checkout/quote | – | `{lines: orders/purchase-types.ts:PurchaseLineInput[], locationId}` | `orders/purchase-types.ts:CheckoutQuote` | `orders/purchase-queries.ts#useCheckoutQuoteQuery` | – **G!** A *query* done via POST (still sends IK). Calls logistics for delivery quote; cached 30 min BL-57 (vault 39 §2.1) **API extension, not yet in TS types/UI**: optional request `requiredBy` (ISO date; also on `POST /checkout`); each `quotes[]` item carries `sourcingOptions[{rank, chosen, onTime, warehouses[{warehouseId, code, name}], shipments[{warehouseId, warehouseCode, vehicle, soloCost, price, earliestDate, fallback}], allocation[{warehouseId, offerId, qty}], soloCost, price, eta}]` (empty without sourcing); `price` = chosen option. No on-time option → 422 `DELIVERY_DATE_UNREACHABLE`. Logistic not answering within 2 s → orders fallback tariff (note 08 §4: Haversine pickup → drop-off × 1,3, VAN_3_5T 120/1,10/55 at 60 km/h ≤ 1 t, else TRUCK_12T 250/2,30/65 at 50 km/h, × 0,9625; distance from inventory sourcing `distanceKm`; unknown distance → note 35 §5 leg 90 km / 2,5 h = 596,27), `fallback = true`. The quoted price is fixed in the order (note 38 §5) — planner `C_alloc` may differ by design |
 | POST | /api/v1/checkout | – | `orders/purchase-types.ts:PlaceOrdersInput` | `orders/purchase-queries.ts:PlaceOrdersResult {checkoutGroupId, orders: PurchaseOrder[]}` | `orders/purchase-queries.ts#usePlaceOrdersMutation` | – **G!** **IK*** (per click). One order per seller. Errors 409 `DELIVERY_QUOTE_CHANGED` (+`changes`), 422 `ORDER_RISK_TOO_MANY_UNPAID`, 422 `GEO_MISSING`, 403 `COMPANY_NOT_VERIFIED`. Re-submit with `acceptChangedQuote:true` |
 | GET | /api/v1/checkout/{groupId}/orders | – | – | `PurchaseOrder[]` | `orders/purchase-queries.ts#useCheckoutGroupQuery` | – **G!** polled while reserving |
+| POST | /api/v1/orders/cart/offer-comparison | – | `{locationId, lines[{offerId, qty}]}` | `{quotes[{offerId, sellerCompanyId, qty, unitPriceNet, priceSource, goodsNet, deliveryPriceNet, soloCostNet, earliestDeliveryDate, fallback, warehouseId, error}]}` (decimal strings) | – (called by inventory best-offers, not by the SPA) | BL-57, vault 39 §5. PURCHASER/COMPANY_ADMIN JWT. Per offer: server price (agreements, tiers) + delivery quote of that seller for this offer alone (pickup = first sourcing option, else suggested warehouse; logistic down → orders fallback tariff). Read-only: no quote is stored. `error` = domain code (`OFFER_QTY_RULE`, `CATALOG_SKU_INACTIVE` …), amounts null |
 | GET | /api/v1/orders | `role=buyer` | – | `orders/purchase-types.ts:PurchaseOrder[]` | `orders/purchase-queries.ts#usePurchaseOrdersQuery` | **N** `GET /orders` exists (returns `Page<OrderResponse>`, filters customerId/supplierId/status). Needs buyer projection + array |
 | GET | /api/v1/orders | `role=seller` | – | `orders/sales-types.ts:SalesOrder[]` | `orders/sales-queries.ts#useSalesOrdersQuery` | **N** same endpoint; seller projection (buyer, batches, profit) |
 | GET | /api/v1/orders/{orderId} | (`role=seller` for seller) | – | buyer: `PurchaseOrder`; seller: `SalesOrder` | `orders/purchase-queries.ts#usePurchaseOrderQuery`, `orders/sales-queries.ts#useSalesOrderQuery` | **N** `GET /orders/{id}` exists (shape) |
@@ -474,7 +476,10 @@ GET /settings, PUT /settings) — reads `X-User-Id`. STOMP config in `config/Web
 | GET | /api/v1/analytics/platform/gmv-trend | – | – | `GmvTrendPoint[]` | `#useGmvTrendQuery` | **N** `GET /analytics/trends` |
 | GET | /api/v1/analytics/platform/new-companies | – | – | `NewCompaniesPoint[]` | `#useNewCompaniesSeriesQuery` | – |
 | GET | /api/v1/analytics/buyer | `period` (`DashboardPeriod`) | – | `orders/buyer-docs-types.ts:BuyerDashboardAnalytics` | `orders/buyer-docs-queries.ts#useBuyerAnalyticsQuery` | – OTIF, lead time, savings Σ(C_solo − P_delivery) (existing `/otif`, `/lead-time` are partial inputs) |
-| GET | /api/v1/analytics/seller/profit | `period` (`ProfitPeriod`) | – | `analytics/seller-types.ts:ProfitReport` | `analytics/seller-queries.ts#useProfitReportQuery` | – |
+| GET | /api/v1/analytics/seller/profit | `period` (`ProfitPeriod`) | – | `analytics/seller-types.ts:ProfitReport` | `analytics/seller-queries.ts#useProfitReportQuery` | – read from the profit marts (BL-52) |
+| GET | /api/v1/analytics/profit/orders/{orderId} | – | – | `orders/sales-types.ts:OrderProfit` | – (SCR-223 still reads `useSalesOrderQuery`) | BL-52, note 35 §9; own seller (else 404), FINANCE_OFFICER/PLATFORM_ADMIN any |
+| GET | /api/v1/analytics/profit/seller | `from`,`to` (ISO date, default last 30 d), `groupBy=offer\|category\|buyer` | – | `SellerProfitBreakdown` (backend `web/Dto.java`, no TS type yet) | – | BL-52; PROFIT_ROLES |
+| GET | /api/v1/analytics/profit/platform | `from`,`to` | – | `PlatformRevenueReport`; `months[]` = `finance/types.ts:PlatformFinanceMonth` | – (SCR-601 reads billing `/platform/finance/summary`) | BL-52; FINANCE_OFFICER, PLATFORM_ADMIN |
 | GET | /api/v1/analytics/seller/abc-xyz | – | – | `AbcXyzReport` | `analytics/seller-queries.ts#useAbcXyzQuery` | – (`/abc-analysis` is a partial near-match) |
 | GET | /api/v1/analytics/seller/scorecard | – | – | `SellerScorecard` | `analytics/seller-queries.ts#useSellerScorecardQuery` | – |
 | GET | /api/v1/analytics/seller/sales | `months=6` | – | `SalesTrendPoint[]` | `analytics/seller-queries.ts#useSellerSalesTrendQuery` | – |
@@ -486,6 +491,23 @@ GET /settings, PUT /settings) — reads `X-User-Id`. STOMP config in `config/Web
 (BuyerDashboardAnalytics, DashboardPeriod), `api/finance/types.ts` (CompanyRiskScore).
 
 **Existing controllers:** `AnalyticsController` (`/api/v1/analytics`: GET /kpi, /otif, /lead-time, /abc-analysis, /turnover, /trends). Uses `X-Tenant-Id`.
+
+**Profit marts (BL-52, note 35 §11).** `profit_facts` / `platform_revenue_facts` are built by `profit/ProfitMartListener`
+(consumer group `analytics-profit-marts`; first start replays the retained topics = backfill). Consumed fields:
+`OrderSubmitted` (`orderId`, `orderNumber`, `buyerCompanyId`, `sellerCompanyId`, `source`, `lines[{offerId, productId,
+name, qty, unitPriceNet, lineNet, priceSource}]`, `goodsNet`, `deliveryPriceNet`, `commissionNet`), `OrderCompleted`
+(`completedAt`, `commissionNet`), `OrderCancelled` / `OrderStatusChanged.to ∈ {CANCELLED, REJECTED}`, `CommissionAccrued`
+(`commissionNet`), `StockReceived` (`offerId`, `batchNumber`, `qty`, `unitCostNet`), `StockConsumed` (`orderId`,
+`movements[{offerId, batchNumber, qty}]`, `cogsNet`), `CostAdjusted` (`offerId`, `consumedQty`, `cogsAdjustmentNet`,
+`orderShares[{orderId|orderNo, qty}]`), `ShipmentPlanned` (`kind = ORDER`, `orderId`, `shipmentId`, `allocatedCostNet`,
+`soloCostNet`). Since 2026-11-26 orders publishes the additive line snapshots of note 35 §10 —
+`OrderSubmitted.lines[].{masterProductId, categoryId, unit, commissionRatePct, commissionNet, unitCostEstimateNet}` —
+and inventory `StockConsumed.movements[].unitCostNet`; the projector uses them when present. Fallbacks for older
+events: line commission = `lineNet × commissionRatePct` or the order total split by line revenue; unit cost estimate =
+batch landed cost (`StockReceived` / movement `unitCostNet`) or observed actual unit COGS; `categoryId` = the category
+last seen for the offer (`profit_facts`, then `order_line_facts`), else NULL; COGS split by movement `unitCostNet` ×
+qty, else batch cost, else line price. Local profile: `db/seed/R__analytics_profit_seed.sql`
+mirrors the orders/inventory seeds for the demo orders `…00a0-…` that never emitted events.
 
 ---
 

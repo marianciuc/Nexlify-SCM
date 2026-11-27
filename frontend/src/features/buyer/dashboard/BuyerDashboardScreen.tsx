@@ -3,6 +3,7 @@ import { AlarmClock, Banknote, Calendar, CreditCard, Gavel, PackageCheck, Receip
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { fixturesEnabled } from '@/api/fixtures-mode';
 import { useBuyerAnalyticsQuery, useBuyerInvoicesQuery } from '@/api/orders/buyer-docs-queries';
 import type { BuyerDashboardAnalytics, DashboardPeriod } from '@/api/orders/buyer-docs-types';
 import { BUYER_COMPANY } from '@/api/orders/purchase-fixtures';
@@ -40,7 +41,7 @@ const PERIODS: DashboardPeriod[] = ['7', '30', '90'];
 export function BuyerDashboardScreen() {
   const { t } = useTranslation();
   const firstName = useAuthStore((s) => s.userData?.firstName) || 'Anna';
-  const companyName = useAuthStore((s) => s.userData?.companyName) || BUYER_COMPANY;
+  const companyName = useAuthStore((s) => s.userData?.companyName) || (fixturesEnabled() ? BUYER_COMPANY : '');
   const [period, setPeriod] = React.useState<DashboardPeriod>('30');
   const [showSavings, setShowSavings] = React.useState(false);
   const orders = usePurchaseOrdersQuery();

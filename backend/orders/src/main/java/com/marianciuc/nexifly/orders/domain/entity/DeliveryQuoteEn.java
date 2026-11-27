@@ -30,5 +30,11 @@ public class DeliveryQuoteEn {
     private boolean fallback;
     private LocalDate earliestDate;
     private Instant validUntil;
+    /** Buyer's desired delivery date the quote was ranked for (vault 39 §2.1), nullable. */
+    private LocalDate requiredBy;
+    /** JSON {@code [{warehouseId, offerId, qty}]} of the chosen sourcing option; null without sourcing. */
+    private String preferredAllocation;
+    /** JSON of the ranked {@code Views.SourcingOption}s shown in the quote; null without sourcing. */
+    private String sourcingOptions;
     private Instant createdAt;
 }

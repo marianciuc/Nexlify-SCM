@@ -212,7 +212,8 @@ public class BuyerCatalogService {
                 extras ? VAT_RATE : null,
                 extras ? COMMISSION_PCT : null,
                 extras && internal ? Dec.money(o.getUnitCost()) : null,
-                extras ? warehouseId : null);
+                extras ? warehouseId : null,
+                extras && mp != null ? mp.getCategoryId() : null);
     }
 
     private static SellerSummary seller(Map<UUID, com.marianciuc.nexifly.inventory.catalog.SellerProfile> sellers, UUID id) {

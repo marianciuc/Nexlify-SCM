@@ -114,6 +114,8 @@ spec:
             matchLabels: { app.kubernetes.io/name: orders }
         - podSelector:
             matchLabels: { app.kubernetes.io/name: billing }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: rfq }
       ports:
         - { port: 8081, protocol: TCP }
 ---
@@ -131,6 +133,8 @@ spec:
             matchLabels: { app.kubernetes.io/name: gateway }
         - podSelector:
             matchLabels: { app.kubernetes.io/name: integration }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: inventory }
       ports:
         - { port: 8082, protocol: TCP }
 ---
@@ -169,6 +173,22 @@ spec:
             matchLabels: { app.kubernetes.io/name: orders }
       ports:
         - { port: 8084, protocol: TCP }
+---
+# GraphHopper is reached only by logistic (note 19 §8: logistic → graphhopper).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-graphhopper
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: graphhopper }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: logistic }
+      ports:
+        - { port: 8989, protocol: TCP }
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -244,6 +264,8 @@ spec:
     - from:
         - podSelector:
             matchLabels: { app.kubernetes.io/name: gateway }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: users }
       ports:
         - { port: 8089, protocol: TCP }
 ---
@@ -332,3 +354,85 @@ spec:
             matchLabels: { app.kubernetes.io/name: notification }
       ports:
         - { port: 6379, protocol: TCP }
+---
+# Monitoring (BL-43, note 19 §8 "prometheus → all metrics ports"): only the Prometheus pod may scrape the backend
+# services besides their regular callers. The gateway denies /actuator/** except health, so from outside only health
+# is reachable (ADR-005 p7); /actuator/{info,metrics,prometheus} are cluster-internal.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus-scrape
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/component: backend }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: prometheus }
+      ports:
+        - { port: 8081, endPort: 8089, protocol: TCP }
+---
+# Gateway metrics live on its management port 8190 (component api-gateway, not covered above).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus-scrape-gateway
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: gateway }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: prometheus }
+      ports:
+        - { port: 8190, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: prometheus }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: grafana }
+      ports:
+        - { port: 9090, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-traefik-grafana
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: grafana }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: traefik }
+      ports:
+        - { port: 3000, protocol: TCP }
+---
+# Dashboard «Бизнес» reads the analytics schema (note 20 §4).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-grafana-postgres
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: postgres }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: grafana }
+      ports:
+        - { port: 5432, protocol: TCP }

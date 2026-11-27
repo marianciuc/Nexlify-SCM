@@ -1,11 +1,13 @@
 package com.marianciuc.nexifly.commons.testapp;
 
+import org.junit.jupiter.api.Tag;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** One Postgres 16 and one Kafka 3.7 container per JVM, shared by every Spring test context. */
+@Tag("integration")
 public abstract class ContainersSupport {
 
     protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine");

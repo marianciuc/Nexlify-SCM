@@ -898,7 +898,8 @@
         "date": "Date",
         "counterparty": "Counterparty",
         "net": "Net"
-      }
+      },
+      "downloadFailed": "Could not download the export file"
     }
   }
 }

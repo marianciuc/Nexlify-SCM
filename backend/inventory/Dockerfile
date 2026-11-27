@@ -10,10 +10,10 @@ COPY platform-commons platform-commons
 COPY inventory/gradlew inventory/build.gradle inventory/settings.gradle inventory/
 COPY inventory/gradle inventory/gradle
 WORKDIR /workspace/inventory
-RUN chmod +x ./gradlew && ./gradlew dependencies --no-daemon -q > /dev/null || true
+RUN --mount=type=cache,id=nexlify-gradle,target=/root/.gradle chmod +x ./gradlew && ./gradlew dependencies --no-daemon -q > /dev/null || true
 
 COPY inventory/src src
-RUN ./gradlew bootJar --no-daemon -x test
+RUN --mount=type=cache,id=nexlify-gradle,target=/root/.gradle ./gradlew bootJar --no-daemon -x test
 
 # ==============================================================================
 # Runtime Stage

@@ -1,5 +1,6 @@
 package com.marianciuc.nexifly.analytics.projection;
 
+import org.junit.jupiter.api.Tag;
 import com.marianciuc.nexifly.analytics.service.BuyerAnalyticsService;
 import com.marianciuc.nexifly.analytics.service.RiskScoreService;
 import com.marianciuc.nexifly.analytics.service.SellerAnalyticsService;
@@ -24,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "spring.kafka.listener.auto-startup=false",
         "nexlify.outbox.relay.enabled=false",
         "nexlify.analytics.recompute-on-startup=false"})
+@Tag("integration")
 class ProjectionIntegrationTest {
 
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine");
@@ -126,13 +128,7 @@ class ProjectionIntegrationTest {
         assertThat(dashboard.otifTotal()).isEqualTo(1);
         assertThat(dashboard.savings()).isEqualTo("70.00"); // 250 solo − 180 delivery
         assertThat(dashboard.leadTimeDays()).isEqualTo(1.3);
-
-        Dto.ProfitReport profit = sellerAnalytics.profit(SELLER, "30d");
-        assertThat(profit.revenue()).isEqualTo("243.00");
-        assertThat(profit.cogs()).isEqualTo("177.50");
-        assertThat(profit.commission()).isEqualTo("7.29");
-        assertThat(profit.profit()).isEqualTo("58.21");
-        assertThat(profit.orders()).singleElement().satisfies(o -> assertThat(o.profit().rows()).hasSize(2));
+        // profit KPIs moved to the profit marts: ProfitMartIntegrationTest
     }
 
     @Test

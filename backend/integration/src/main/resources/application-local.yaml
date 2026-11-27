@@ -2,6 +2,8 @@
 spring:
   flyway:
     locations: classpath:db/migration,classpath:db/commons,classpath:db/seed
+    # V3__registry_adapters sorts before the already applied V900_x seeds on existing dev databases.
+    out-of-order: true
 
 nexlify:
   integration:

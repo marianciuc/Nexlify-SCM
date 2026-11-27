@@ -1,113 +1,265 @@
-name: Nexlify-SCM CI Pipeline
+# Nexlify-SCM CI (BL-42 / WP-24; vault notes 16 §2/§8, 19, 50 §2–§4).
+# Gates: gitleaks (full history), frontend (typecheck, lint, vitest, build), backend matrix per Gradle project
+# (unit + ArchUnit + contracts, Testcontainers integration tests, JaCoCo ≥ 75 % line+branch per ADR-020),
+# Kubernetes manifests (kustomize + kubeconform), Docker images (build + Trivy, CRITICAL → fail).
+# Third-party actions are pinned by commit SHA (supply chain, note 50 §3); CLI tools are downloaded by exact
+# version and verified against the published SHA-256.
+name: CI
 
 on:
   push:
     branches: [ "main", "dev" ]
   pull_request:
     branches: [ "main", "dev" ]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-jobs:
-  # ============================================================================
-  # Frontend Verification Job
-  # ============================================================================
-  frontend-check:
-    name: Frontend Quality & Build Gate
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+permissions:
+  contents: read
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413  # v6.1.0
+env:
+  GITLEAKS_VERSION: 8.30.1
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+  KUBECONFORM_VERSION: 0.8.0
+  KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
+  TRIVY_VERSION: 0.76.2
+  TRIVY_SHA256: bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
+  PNPM_VERSION: 12.3.4   # same as frontend/Dockerfile
+
+jobs:
+  # ==================================================================================================================
+  # Secrets in the whole git history (NFR-004, BL-06). Allowlist with justifications: .gitleaks.toml
+  # ==================================================================================================================
+  gitleaks:
+    name: Secrets scan (gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          version: 9
+          fetch-depth: 0
+
+      - name: Install gitleaks
+        run: |
+          curl -sSfL -o gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+          sudo install -m 0755 gitleaks /usr/local/bin/gitleaks
+
+      - name: gitleaks git (full history)
+        run: gitleaks git --config .gitleaks.toml --redact --verbose --exit-code 1 .
+
+  # ==================================================================================================================
+  # Frontend
+  # ==================================================================================================================
+  frontend:
+    name: Frontend (typecheck, lint, test, build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Setup Node.js 22
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with:
           node-version: 22
-          cache: 'pnpm'
-          cache-dependency-path: 'frontend/pnpm-lock.yaml'
+
+      - name: Enable pnpm via corepack
+        run: |
+          corepack enable
+          corepack prepare "pnpm@${PNPM_VERSION}" --activate
+          pnpm --version
+          echo "PNPM_STORE=$(pnpm store path --silent)" >> "$GITHUB_ENV"
+
+      - name: Cache pnpm store
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ${{ env.PNPM_STORE }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
 
       - name: Install dependencies
-        working-directory: frontend
-        run: pnpm install --frozen-lockfile
+        run: corepack pnpm install --frozen-lockfile
 
-      - name: Validate i18n translations
-        working-directory: frontend
-        run: pnpm validate:locale
+      - name: Validate i18n and generate translation types
+        run: |
+          pnpm validate:locale
+          pnpm generate:locale-types
 
-      - name: Generate translation types
-        working-directory: frontend
-        run: pnpm generate:locale-types
-
-      - name: TypeScript type checking
-        working-directory: frontend
+      - name: Typecheck
         run: pnpm typecheck
 
-      - name: Production Vite build
-        working-directory: frontend
+      - name: Lint
+        run: pnpm lint
+
+      - name: Unit tests (vitest)
+        run: pnpm test
+
+      - name: Production build
         run: pnpm build
 
-  # ============================================================================
-  # Backend Services Compilation & Unit Tests Matrix Job
-  # ============================================================================
-  backend-matrix:
-    name: Backend Service Build (${{ matrix.service }})
+  # ==================================================================================================================
+  # Backend: one job per independent Gradle project (no root build; services include ../platform-commons)
+  # ==================================================================================================================
+  backend:
+    name: Backend (${{ matrix.project }})
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        service:
-          - Gateway
-          - inventory
-          - orders
-          - logistic
-          - users
-          - billing
-          - analytics
-          - notification
-          - rfq
-          - integration
+        # java = toolchain languageVersion of the project's build.gradle (Gateway: 26, everything else: 25)
+        include:
+          - { project: platform-commons, java: '25', artifact: jar }
+          - { project: Gateway,          java: '26', artifact: bootJar }
+          - { project: users,            java: '25', artifact: bootJar }
+          - { project: orders,           java: '25', artifact: bootJar }
+          - { project: inventory,        java: '25', artifact: bootJar }
+          - { project: logistic,         java: '25', artifact: bootJar }
+          - { project: billing,          java: '25', artifact: bootJar }
+          - { project: notification,     java: '25', artifact: bootJar }
+          - { project: analytics,        java: '25', artifact: bootJar }
+          - { project: rfq,              java: '25', artifact: bootJar }
+          - { project: integration,      java: '25', artifact: bootJar }
+    defaults:
+      run:
+        working-directory: backend/${{ matrix.project }}
     steps:
-      - name: Checkout code
+      - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
-      - name: Set up Java 25
+      - name: Set up JDK ${{ matrix.java }}
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6  # v6.0.1
         with:
-          distribution: 'temurin'
-          java-version: '25'
+          distribution: temurin
+          java-version: ${{ matrix.java }}
 
-      - name: Setup Gradle cache
+      - name: Set up Gradle (cache)
         uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6  # v6.4.0
         with:
-          cache-read-only: false
+          cache-read-only: ${{ github.ref != 'refs/heads/dev' && github.ref != 'refs/heads/main' }}
 
-      - name: Build and Test ${{ matrix.service }}
-        working-directory: backend/${{ matrix.service }}
+      - name: Unit tests, ArchUnit (T-ARCH-01), contracts
         run: |
           chmod +x ./gradlew
-          ./gradlew test bootJar --no-daemon
+          ./gradlew test --no-daemon
 
-  # ============================================================================
-  # Kubernetes Manifest Validation
-  # ============================================================================
+      - name: Integration tests (Testcontainers)
+        run: ./gradlew integrationTest --no-daemon
+
+      - name: JaCoCo report + gate (ADR-020, ≥ 75 % line and branch)
+        run: ./gradlew jacocoTestReport jacocoTestCoverageVerification --no-daemon
+
+      - name: Package (${{ matrix.artifact }})
+        run: ./gradlew ${{ matrix.artifact }} --no-daemon
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: reports-${{ matrix.project }}
+          path: |
+            backend/${{ matrix.project }}/build/reports/jacoco
+            backend/${{ matrix.project }}/build/reports/tests
+            backend/${{ matrix.project }}/build/test-results
+          if-no-files-found: warn
+          retention-days: 14
+
+  # ==================================================================================================================
+  # Kubernetes manifests: kustomize build of both overlays + schema validation (note 50 §2, note 19)
+  # ==================================================================================================================
   k8s-validate:
-    name: Kubernetes Manifests Dry-Run
+    name: Kubernetes manifests (kustomize + kubeconform)
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        overlay: [ local, local-lite ]
     steps:
-      - name: Checkout code
+      - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
-      - name: Setup Kustomize
-        uses: imranismail/setup-kustomize@2ba527d4d055ab63514ba50a99456fc35684947f  # v2
-
-      - name: Validate Kustomize Build
+      - name: Install kubeconform
         run: |
-          kustomize build k8s/ > /dev/null
-          echo "Kustomize manifests verified successfully."
+          curl -sSfL -o kubeconform.tar.gz \
+            "https://github.com/yannh/kubeconform/releases/download/v${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
+          echo "${KUBECONFORM_SHA256}  kubeconform.tar.gz" | sha256sum -c -
+          tar -xzf kubeconform.tar.gz kubeconform
+          sudo install -m 0755 kubeconform /usr/local/bin/kubeconform
+
+      - name: Prepare overlay (random .env.secrets + realm template, both git-ignored)
+        run: bash k8s/scripts/prepare.sh "${{ matrix.overlay }}"
+
+      - name: kustomize build | kubeconform
+        run: |
+          kubectl version --client
+          kubectl kustomize "k8s/overlays/${{ matrix.overlay }}" > rendered.yaml
+          kubeconform -strict -summary -kubernetes-version 1.31.0 \
+            -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+            rendered.yaml
+
+  # ==================================================================================================================
+  # Docker images (context backend/ for services, frontend/ for the SPA) + Trivy image scan, CRITICAL → fail
+  # ==================================================================================================================
+  images:
+    name: Image (${{ matrix.image }})
+    needs: [ backend, frontend ]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: gateway,      context: backend,  dockerfile: backend/Gateway/Dockerfile }
+          - { image: users,        context: backend,  dockerfile: backend/users/Dockerfile }
+          - { image: orders,       context: backend,  dockerfile: backend/orders/Dockerfile }
+          - { image: inventory,    context: backend,  dockerfile: backend/inventory/Dockerfile }
+          - { image: logistic,     context: backend,  dockerfile: backend/logistic/Dockerfile }
+          - { image: billing,      context: backend,  dockerfile: backend/billing/Dockerfile }
+          - { image: notification, context: backend,  dockerfile: backend/notification/Dockerfile }
+          - { image: analytics,    context: backend,  dockerfile: backend/analytics/Dockerfile }
+          - { image: rfq,          context: backend,  dockerfile: backend/rfq/Dockerfile }
+          - { image: integration,  context: backend,  dockerfile: backend/integration/Dockerfile }
+          - { image: frontend,     context: frontend, dockerfile: frontend/Dockerfile }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      - name: Build nexlify/${{ matrix.image }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          tags: nexlify/${{ matrix.image }}:ci-${{ github.sha }}
+          load: true
+          push: false
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+      - name: Install Trivy
+        run: |
+          curl -sSfL -o trivy.tar.gz \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  trivy.tar.gz" | sha256sum -c -
+          tar -xzf trivy.tar.gz trivy
+          sudo install -m 0755 trivy /usr/local/bin/trivy
+
+      - name: Trivy image scan (CRITICAL → fail)
+        run: |
+          trivy image --no-progress --scanners vuln \
+            --severity CRITICAL --ignore-unfixed --exit-code 1 \
+            "nexlify/${{ matrix.image }}:ci-${{ github.sha }}"

@@ -9,7 +9,10 @@ import java.time.LocalTime;
 import java.time.ZonedDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
@@ -18,6 +21,7 @@ import com.marianciuc.nexifly.orders.domain.OrderStatus;
 import com.marianciuc.nexifly.orders.domain.entity.DisputeEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderAllocationEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderEn;
+import com.marianciuc.nexifly.orders.domain.entity.OrderInvoiceEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderLineEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderShipmentEn;
 import com.marianciuc.nexifly.orders.repository.DisputeRepository;
@@ -41,7 +45,22 @@ public class OrderViewMapper {
     }
 
     public Views.PurchaseOrder purchase(OrderEn o) {
-        Parts p = parts(o);
+        return purchase(o, parts(o));
+    }
+
+    /** A list page: invoices, shipments and disputes of all orders in three queries (no N+1 per order). */
+    public List<Views.PurchaseOrder> purchaseAll(List<OrderEn> page) {
+        Bulk b = bulk(page);
+        return page.stream().map(o -> purchase(o, b.parts(o))).toList();
+    }
+
+    /** Seller list page, same bulk loading as {@link #purchaseAll}. */
+    public List<Views.SalesOrder> salesAll(List<OrderEn> page) {
+        Bulk b = bulk(page);
+        return page.stream().map(o -> sales(o, b.parts(o))).toList();
+    }
+
+    private Views.PurchaseOrder purchase(OrderEn o, Parts p) {
         return new Views.PurchaseOrder(o.getId().toString(), o.getOrderNumber(), group(o), o.getStatus().name(),
                 o.isRiskReview(), seller(o), o.getPlacedAt(), o.getPlacedBy(), location(o), window(o),
                 o.getLines().stream().map(OrderViewMapper::line).toList(), money(o.getGoodsNet()),
@@ -57,7 +76,10 @@ public class OrderViewMapper {
     }
 
     public Views.SalesOrder sales(OrderEn o) {
-        Parts p = parts(o);
+        return sales(o, parts(o));
+    }
+
+    private Views.SalesOrder sales(OrderEn o, Parts p) {
         String stage = stage(o, p.rawShipments);
         boolean riskOrCancelled = "risk".equals(stage) || "cancelled".equals(stage);
         Optional<OrderShipmentEn> trip = p.rawShipments.stream().filter(s -> s.getTripNumber() != null).findFirst();
@@ -116,18 +138,40 @@ public class OrderViewMapper {
     }
 
     private Parts parts(OrderEn o) {
-        List<Views.OrderInvoiceRef> inv = invoices.findByOrderIdOrderByKindAsc(o.getId()).stream()
+        return parts(invoices.findByOrderIdOrderByKindAsc(o.getId()), shipments.findByOrderId(o.getId()),
+                disputes.findByOrderId(o.getId()).orElse(null));
+    }
+
+    private record Bulk(Map<UUID, List<OrderInvoiceEn>> invoices, Map<UUID, List<OrderShipmentEn>> shipments,
+                        Map<UUID, DisputeEn> disputes) {
+
+        Parts parts(OrderEn o) {
+            return OrderViewMapper.parts(invoices.getOrDefault(o.getId(), List.of()),
+                    shipments.getOrDefault(o.getId(), List.of()), disputes.get(o.getId()));
+        }
+    }
+
+    private Bulk bulk(List<OrderEn> page) {
+        if (page.isEmpty()) return new Bulk(Map.of(), Map.of(), Map.of());
+        List<UUID> ids = page.stream().map(OrderEn::getId).toList();
+        return new Bulk(
+                invoices.findByOrderIdInOrderByKindAsc(ids).stream()
+                        .collect(Collectors.groupingBy(OrderInvoiceEn::getOrderId)),
+                shipments.findByOrderIdIn(ids).stream().collect(Collectors.groupingBy(OrderShipmentEn::getOrderId)),
+                disputes.findByOrderIdIn(ids).stream().collect(Collectors.toMap(DisputeEn::getOrderId, d -> d, (a, b) -> a)));
+    }
+
+    private static Parts parts(List<OrderInvoiceEn> invoiceRows, List<OrderShipmentEn> ships, DisputeEn d) {
+        List<Views.OrderInvoiceRef> inv = invoiceRows.stream()
                 .map(i -> new Views.OrderInvoiceRef(i.getInvoiceId().toString(), i.getNumber(), i.getKind(),
                         money(i.getGross()), money(i.getPaid()), i.getStatus()))
                 .toList();
-        List<OrderShipmentEn> ships = shipments.findByOrderId(o.getId());
         Views.Shipment shipment = ships.stream()
                 .filter(s -> !OrderShipmentEn.CANCELLED.equals(s.getStatus()))
                 .max(Comparator.comparing(s -> s.getDeliveredAt() == null ? Instant.EPOCH : s.getDeliveredAt()))
                 .map(s -> new Views.Shipment(s.getShipmentNumber(), s.getTripNumber() == null ? "" : s.getTripNumber(),
                         s.getDriverName() == null ? "" : s.getDriverName(), s.getDeliveredAt(), s.getReceivedBy()))
                 .orElse(null);
-        DisputeEn d = disputes.findByOrderId(o.getId()).orElse(null);
         Views.PurchaseDispute dispute = d == null ? null : new Views.PurchaseDispute(d.getNumber(), d.getStatus(),
                 d.getReason(), d.getOpenedAt(), d.getOfferId(), d.getQuantity(), d.getDescription(),
                 money(d.getClaimGross()));

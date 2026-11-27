@@ -10,8 +10,11 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 import com.marianciuc.nexifly.commons.messaging.IdempotentConsumer;
+import com.marianciuc.nexifly.orders.support.Topics;
+import com.marianciuc.nexifly.orders.support.Json;
 import com.marianciuc.nexifly.orders.directory.ProjectionHandler;
 import com.marianciuc.nexifly.orders.rfq.RfqAwardService;
+import com.marianciuc.nexifly.orders.saga.BlockedCompanyOrders;
 import com.marianciuc.nexifly.orders.saga.OrderSagaOrchestrator;
 
 import tools.jackson.databind.JsonNode;
@@ -31,14 +34,16 @@ public class SagaEventListener {
     private final IdempotentConsumer idempotent;
     private final OrderSagaOrchestrator saga;
     private final ProjectionHandler projections;
+    private final BlockedCompanyOrders blockedCompanies;
     private final RfqAwardService rfqAwards;
     private final JsonMapper mapper;
 
     public SagaEventListener(IdempotentConsumer idempotent, OrderSagaOrchestrator saga, ProjectionHandler projections,
-                             RfqAwardService rfqAwards, JsonMapper mapper) {
+                             BlockedCompanyOrders blockedCompanies, RfqAwardService rfqAwards, JsonMapper mapper) {
         this.idempotent = idempotent;
         this.saga = saga;
         this.projections = projections;
+        this.blockedCompanies = blockedCompanies;
         this.rfqAwards = rfqAwards;
         this.mapper = mapper;
     }
@@ -124,7 +129,10 @@ public class SagaEventListener {
             case "CompanyRiskScored" -> projections::onCompanyRiskScored;
             case "CompanyRegistered" -> p -> projections.onCompanyStatus(p, null, type);
             case "CompanyVerified" -> p -> projections.onCompanyStatus(p, "VERIFIED", type);
-            case "CompanyBlocked" -> p -> projections.onCompanyStatus(p, "BLOCKED", type);
+            case "CompanyBlocked" -> p -> {
+                projections.onCompanyStatus(p, "BLOCKED", type);
+                blockedCompanies.cancelUnpaid(Json.uuid(p, "companyId"));
+            };
             default -> null;
         };
     }

@@ -1,5 +1,7 @@
 package com.marianciuc.nexifly.orders.order;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -40,9 +42,11 @@ public class OrderService {
     private final OrderSagaOrchestrator saga;
     private final OrderViewMapper views;
     private final TenantGuard guard;
+    private final Clock clock;
 
     public OrderService(OrderRepository orders, OrderShipmentRepository shipments, DisputeRepository disputes,
-                        OrderSagaOrchestrator saga, OrderViewMapper views, TenantGuard guard) {
+                        OrderSagaOrchestrator saga, OrderViewMapper views, TenantGuard guard, Clock clock) {
+        this.clock = clock;
         this.orders = orders;
         this.shipments = shipments;
         this.disputes = disputes;
@@ -51,17 +55,22 @@ public class OrderService {
         this.guard = guard;
     }
 
-    @Transactional(readOnly = true)
-    public List<Views.PurchaseOrder> buyerOrders(CurrentUser user) {
-        if (user.companyId() == null && isPlatform(user)) {
-            return orders.findAllByOrderByPlacedAtDesc().stream().map(views::purchase).toList();
-        }
-        return orders.findByBuyerCompanyIdOrderByPlacedAtDesc(user.companyId()).stream().map(views::purchase).toList();
+    /** Bounds of GET /orders from the request parameters (defaults relative to the {@link Clock}). */
+    public OrderListQuery listQuery(Integer page, Integer size, String status, LocalDate from, LocalDate to) {
+        return OrderListQuery.of(page, size, status, from, to, clock);
     }
 
     @Transactional(readOnly = true)
-    public List<Views.SalesOrder> sellerOrders(CurrentUser user) {
-        return orders.findBySellerCompanyIdOrderByPlacedAtDesc(user.companyId()).stream().map(views::sales).toList();
+    public List<Views.PurchaseOrder> buyerOrders(CurrentUser user, OrderListQuery q) {
+        List<OrderEn> page = user.companyId() == null && isPlatform(user)
+                ? orders.pageForPlatform(q.statuses(), q.from(), q.to(), q.pageable())
+                : orders.pageForBuyer(user.companyId(), q.statuses(), q.from(), q.to(), q.pageable());
+        return views.purchaseAll(page);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Views.SalesOrder> sellerOrders(CurrentUser user, OrderListQuery q) {
+        return views.salesAll(orders.pageForSeller(user.companyId(), q.statuses(), q.from(), q.to(), q.pageable()));
     }
 
     @Transactional(readOnly = true)

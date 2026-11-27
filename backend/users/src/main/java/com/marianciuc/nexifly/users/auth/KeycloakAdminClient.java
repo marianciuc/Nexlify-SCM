@@ -143,6 +143,28 @@ public class KeycloakAdminClient {
                 .toBodilessEntity();
     }
 
+    /** One page of realm users with attributes (orphan cleanup); service-account users are included by Keycloak. */
+    public List<Map<String, Object>> listUsers(int first, int max) {
+        List<Map<String, Object>> page = http.get()
+                .uri(admin("/users?first={first}&max={max}&briefRepresentation=false"), first, max)
+                .headers(h -> h.setBearerAuth(token()))
+                .retrieve()
+                .body(LIST);
+        return page == null ? List.of() : page;
+    }
+
+    public void deleteUser(String id) {
+        http.delete().uri(admin("/users/{id}"), id)
+                .headers(h -> h.setBearerAuth(token()))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /** The admin API is usable (service-account secret configured). */
+    public boolean configured() {
+        return cfg.clientSecret() != null && !cfg.clientSecret().isBlank();
+    }
+
     private String admin(String path) {
         return cfg.url() + "/admin/realms/" + cfg.realm() + path;
     }

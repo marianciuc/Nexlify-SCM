@@ -3,6 +3,7 @@ import { Check, Clock, Plus, ShoppingCart } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { fixturesEnabled } from '@/api/fixtures-mode';
 import { newIdempotencyKey } from '@/api/http';
 import { BUYER_COMPANY } from '@/api/orders/purchase-fixtures';
 import {
@@ -42,7 +43,7 @@ import { SellerDeliveryCard } from './SellerDeliveryCard';
 
 /** SCR-105 Zamówienie (checkout) — 84 SCR-105.01–06, DLG-102, DLG-103. */
 export function CheckoutScreen() {
-  const buyerName = useAuthStore((s) => s.userData?.companyName) || BUYER_COMPANY;
+  const buyerName = useAuthStore((s) => s.userData?.companyName) || (fixturesEnabled() ? BUYER_COMPANY : '');
   const { t } = useTranslation();
   const navigate = useNavigate();
   const items = useCartStore((s) => s.items);

@@ -10,10 +10,10 @@ COPY platform-commons platform-commons
 COPY orders/gradlew orders/build.gradle orders/settings.gradle orders/
 COPY orders/gradle orders/gradle
 WORKDIR /workspace/orders
-RUN chmod +x ./gradlew && ./gradlew dependencies --no-daemon -q > /dev/null || true
+RUN --mount=type=cache,id=nexlify-gradle,target=/root/.gradle chmod +x ./gradlew && ./gradlew dependencies --no-daemon -q > /dev/null || true
 
 COPY orders/src src
-RUN ./gradlew bootJar --no-daemon -x test
+RUN --mount=type=cache,id=nexlify-gradle,target=/root/.gradle ./gradlew bootJar --no-daemon -x test
 
 # ==============================================================================
 # Runtime Stage

@@ -20,7 +20,8 @@ public final class BuyerCatalogDtos {
     /**
      * priceSource: umowa | cennik | prog | bazowa | przetarg. status: ACTIVE | PAUSED | ARCHIVED.
      * The trailing fields are additive extras read by the orders service at checkout (not in the TS type):
-     * productName, gtin, vatRate, commissionRatePct, warehouseId (suggested pickup) and — for internal calls only —
+     * productName, gtin, vatRate, commissionRatePct, warehouseId (suggested pickup), categoryId (leaf category of the
+     * master product, snapshot for OrderSubmitted.lines[] / profit marts) and — for internal calls only —
      * unitCostEstimate. Null extras are omitted.
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -28,7 +29,7 @@ public final class BuyerCatalogDtos {
                                List<OfferTier> tiers, String priceSource, int moq, int step, int stock, String unit,
                                String deliveryFrom, double weightKg, String productName, String gtin,
                                Integer vatRate, Integer commissionRatePct, String unitCostEstimate,
-                               String warehouseId) {
+                               String warehouseId, String categoryId) {
     }
 
     public record ProductParam(String label, String value) {

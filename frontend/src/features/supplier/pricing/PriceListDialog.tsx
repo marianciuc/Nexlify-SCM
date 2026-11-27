@@ -6,7 +6,6 @@ import { marginPct } from '@/api/catalog/seller-pricing-math';
 import { marginViolations, useSavePriceListMutation } from '@/api/catalog/seller-pricing-queries';
 import type { PriceList, PriceListItem } from '@/api/catalog/seller-pricing-types';
 import { useSellerOffersQuery } from '@/api/catalog/seller-queries';
-import { SELLER_BUYERS } from '@/api/orders/sales-fixtures';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { Combobox } from '@/components/forms/Combobox';
@@ -19,6 +18,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatMoney, fromIsoDay, toIsoDay } from '@/lib/format';
 
+import { useSellerBuyers } from '../common/buyers';
 import { MarginChip, pct, sellerErrorCopy, useCanSeeMoney } from '../common/sales';
 
 
@@ -29,6 +29,7 @@ export function PriceListDialog({ open, onOpenChange, list }: { open: boolean; o
   const { t } = useTranslation();
   const money = useCanSeeMoney();
   const offersQuery = useSellerOffersQuery();
+  const sellerBuyers = useSellerBuyers();
   const save = useSavePriceListMutation();
   const offers = React.useMemo(() => (offersQuery.data ?? []).filter((o) => o.status !== 'ARCHIVED'), [offersQuery.data]);
   const [name, setName] = React.useState('');
@@ -172,7 +173,7 @@ export function PriceListDialog({ open, onOpenChange, list }: { open: boolean; o
             value={buyers}
             onChange={setBuyers}
             placeholder={t('supplier.sales.pricing.allBuyers')}
-            options={SELLER_BUYERS.map((b) => ({ value: b.name, label: b.name }))}
+            options={sellerBuyers.map((b) => ({ value: b.name, label: b.name }))}
           />
         </Field>
         <Field label={t('supplier.sales.priceList.from')} required>

@@ -3,6 +3,8 @@ import { CircleDot, CreditCard, FileText } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useInvoicePdf } from '@/api/billing/invoice-pdf';
+import { fixturesEnabled } from '@/api/fixtures-mode';
 import { isApiError } from '@/api/http';
 import { useBuyerInvoiceQuery } from '@/api/orders/buyer-docs-queries';
 import type {
@@ -55,6 +57,7 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
   const transfer = useUrlDialog('DLG-109');
   const pay = usePayOrderDialog();
   const [pdf, setPdf] = React.useState<{ number: string; type: string; date?: string } | null>(null);
+  const pdfFile = useInvoicePdf(pdf?.number);
 
   const back = (
     <BackLink to='/buyer/invoices' variant='link'>{t('buyer.invoice.back')}</BackLink>
@@ -143,8 +146,10 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
         documentNumber={pdf?.number ?? ''}
         documentType={pdf?.type ?? documentType}
         date={pdf?.date}
-        src={null}
-        onDownload={() => toast.info(t('buyer.invoice.downloading'), { duration: 3000 })}
+        src={pdfFile.src}
+        loading={pdfFile.loading}
+        error={pdfFile.error}
+        onDownload={fixturesEnabled() ? () => toast.info(t('buyer.invoice.downloading'), { duration: 3000 }) : undefined}
       />
     </DetailPage>
   );

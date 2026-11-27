@@ -27,7 +27,7 @@ import com.marianciuc.nexifly.orders.domain.entity.DisputeMessageEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderInvoiceEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderLineEn;
-import com.marianciuc.nexifly.orders.messaging.SagaMessages;
+import com.marianciuc.nexifly.orders.saga.SagaMessages;
 import com.marianciuc.nexifly.orders.order.OrderService;
 import com.marianciuc.nexifly.orders.order.OrderViewMapper;
 import com.marianciuc.nexifly.orders.pricing.PricingService;

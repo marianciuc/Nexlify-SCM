@@ -15,7 +15,9 @@ COPY . .
 # Vite inlines VITE_* at build time, so the API base URL is a build argument.
 ARG VITE_API_URL=http://localhost:8090
 ARG VITE_FIXTURES=false
-ENV VITE_API_URL=${VITE_API_URL} VITE_FIXTURES=${VITE_FIXTURES}
+# SSO entry point (Keycloak public URL, ADR-005): k3d stand = http://auth.nexlify.localhost
+ARG VITE_KEYCLOAK_URL=http://localhost:9090
+ENV VITE_API_URL=${VITE_API_URL} VITE_FIXTURES=${VITE_FIXTURES} VITE_KEYCLOAK_URL=${VITE_KEYCLOAK_URL}
 # `build` already runs validate:locale and generate:locale-types.
 RUN pnpm build
 

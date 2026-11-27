@@ -329,8 +329,9 @@ public class ReservationService {
                 m.setUnitCost(b.getUnitCost());
                 movements.save(m);
                 cogs = cogs.add(b.getUnitCost().multiply(BigDecimal.valueOf(want)));
+                // unitCostNet (additive, note 35 §11): batch landed cost, so analytics needs no StockReceived join
                 moved.add(mapOf("batchNumber", b.getBatchNo(), "qty", want, "warehouseId", b.getWarehouseId(),
-                        "offerId", l.getOfferId()));
+                        "offerId", l.getOfferId(), "unitCostNet", costString(b.getUnitCost())));
             }
             batches.saveAll(locked.values());
             lines.saveAll(scope);
@@ -431,6 +432,12 @@ public class ReservationService {
     }
 
     /** Map that tolerates null values (Map.of does not). */
+    /** Decimal string with at least 2 dp, trailing zeros beyond them dropped (6.0000 → "6.00", 8.7170 → "8.717"). */
+    static String costString(BigDecimal cost) {
+        BigDecimal c = (cost == null ? BigDecimal.ZERO : cost).stripTrailingZeros();
+        return (c.scale() < 2 ? c.setScale(2) : c).toPlainString();
+    }
+
     static Map<String, Object> mapOf(Object... kv) {
         Map<String, Object> m = new LinkedHashMap<>();
         for (int i = 0; i < kv.length; i += 2) {

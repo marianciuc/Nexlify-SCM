@@ -20,7 +20,7 @@ optional `name`, `city` are used when present).
 | `StockReservationFailed` | `orderId*`, `sellerCompanyId*`, `missing*[{offerId, productId (= offerId), sku, requested, available}]`, `reason* (INSUFFICIENT_STOCK\|OFFER_UNAVAILABLE\|NO_LINES)`. Nothing is reserved (all-or-nothing). |
 | `StockReservationReleased` | `orderId*`, `reservationId*`, `reason` (from the command; `EXPIRED` never appears here). |
 | `StockReservationExpired` | `orderId*`, `reservationId*` (soft reservation passed `expiresAt`; stock returned). |
-| `StockConsumed` | `orderId*`, `shipmentId*`, `reservationId*`, `wzNumber*`, `consumedAfterRelease*: bool`, `movements*[{batchNumber, qty, warehouseId, offerId}]`, `cogsNet*: money`. One per (shipment, reservation); idempotent per `shipmentId`. |
+| `StockConsumed` | `orderId*`, `shipmentId*`, `reservationId*`, `wzNumber*`, `consumedAfterRelease*: bool`, `movements*[{batchNumber, qty, warehouseId, offerId, unitCostNet}]` (`unitCostNet`: batch landed unit cost, decimal string ≥ 2 dp, additive 2026-11-26), `cogsNet*: money`. One per (shipment, reservation); idempotent per `shipmentId`. |
 
 ## 2. Stock (aggregateType `Offer` / `StockDocument` / `Warehouse`)
 

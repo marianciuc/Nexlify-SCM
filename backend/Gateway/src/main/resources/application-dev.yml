@@ -7,7 +7,7 @@ spring:
 logging:
   level:
     root: INFO
-    works.marianciuc.logistic_commerce.gateway: DEBUG
+    com.marianciuc.nexifly.gateway: DEBUG
     org.springframework.web: INFO
     org.springframework.security: INFO
     org.springframework.cloud.gateway: INFO
@@ -72,7 +72,7 @@ springdoc:
   group-configs:
     - group: gateway
       paths-to-match: /fallback/**
-      packages-to-scan: works.marianciuc.logistic_commerce.gateway
+      packages-to-scan: com.marianciuc.nexifly.gateway
 
 # OpenAPI Aggregation Configuration
 gateway:

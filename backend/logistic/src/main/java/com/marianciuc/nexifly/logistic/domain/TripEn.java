@@ -80,6 +80,13 @@ public class TripEn {
     private Integer actualDurationMin;
     @Column(name = "planned_cost", nullable = false)
     private BigDecimal plannedCost = BigDecimal.ZERO;
+
+    /** Mandatory driver breaks in the plan (HoursOfServiceCheck, vault 38 §3). */
+    @Column(name = "break_minutes")
+    private int breakMinutes;
+
+    @Column(name = "driving_minutes")
+    private Integer drivingMinutes;
     @Column(name = "actual_cost")
     private BigDecimal actualCost;
     @Column(name = "peak_weight_kg")

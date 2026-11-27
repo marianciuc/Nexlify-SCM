@@ -26,7 +26,7 @@ public class FakeOfferCatalog implements OfferCatalog {
         put(new OfferInfo(NPK, "mp-npk", AGRO, "Agro-Pol", "Szczecin", "8510000020", 82, "ACTIVE",
                 List.of(new OfferInfo.Tier(1, new BigDecimal("89.00")), new OfferInfo.Tier(50, new BigDecimal("85.00"))),
                 "cennik", 1, 1, "worek", null, 25, "Nawóz NPK 25 kg", "5901234000011", null, null,
-                new BigDecimal("62.00"), "wh-agro"));
+                new BigDecimal("62.00"), "wh-agro", "agro-fertilizers"));
         put(new OfferInfo(PASZA, "mp-pasza", AGRO, "Agro-Pol", "Szczecin", "8510000020", 82, "ACTIVE",
                 List.of(new OfferInfo.Tier(1, new BigDecimal("64.50"))), "bazowa", 1, 1, "worek", null, 30,
                 "Pasza 30 kg", "5901234000028", null, null, new BigDecimal("47.10"), "wh-agro"));
