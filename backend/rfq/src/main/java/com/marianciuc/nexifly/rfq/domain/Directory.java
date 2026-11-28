@@ -34,16 +34,33 @@ public final class Directory {
     public record Product(UUID id, String name, String gtin, String category, String unit, String status) {
     }
 
-    /** {@code moq} null = not known yet (row projected before OfferUpserted carried it): no MOQ check. */
+    /**
+     * {@code moq} / {@code orderMultiple} null = not known yet (row projected before OfferUpserted carried it): that
+     * part of the quantity rule is not checked.
+     */
     public record Offer(UUID id, UUID sellerCompanyId, UUID masterProductId, String sku, String status,
-                        BigDecimal netPrice, BigDecimal unitCost, Integer leadTimeDays, Integer moq) {
+                        BigDecimal netPrice, BigDecimal unitCost, Integer leadTimeDays, Integer moq,
+                        Integer orderMultiple) {
+
+        /** An offer whose order multiple is not known (I11 tests and older call sites). */
+        public Offer(UUID id, UUID sellerCompanyId, UUID masterProductId, String sku, String status,
+                     BigDecimal netPrice, BigDecimal unitCost, Integer leadTimeDays, Integer moq) {
+            this(id, sellerCompanyId, masterProductId, sku, status, netPrice, unitCost, leadTimeDays, moq, null);
+        }
+
         public boolean active() {
             return "ACTIVE".equals(status);
         }
 
-        /** I11: a quantity below the offer MOQ cannot be awarded (unknown MOQ → allowed). */
+        /** I5 / I11: a quantity below the offer MOQ cannot be bid or awarded (unknown MOQ → allowed). */
         public boolean belowMoq(BigDecimal quantity) {
             return moq != null && quantity != null && quantity.compareTo(BigDecimal.valueOf(moq)) < 0;
+        }
+
+        /** I5: a bid quantity is a whole number of order multiples (unknown or 1 → any quantity). */
+        public boolean offMultiple(BigDecimal quantity) {
+            return orderMultiple != null && orderMultiple > 1 && quantity != null
+                    && quantity.remainder(BigDecimal.valueOf(orderMultiple)).signum() != 0;
         }
     }
 }

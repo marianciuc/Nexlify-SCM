@@ -81,7 +81,15 @@
           "text": "Choose a shipping warehouse or add a company location.",
           "action": "Locations"
         },
-        "generic": "Try again in a moment."
+        "generic": "Try again in a moment.",
+        "OFFER_QTY_RULE": {
+          "title": "Invalid quantity (422 OFFER_QTY_RULE)",
+          "text": "The quantity does not meet the offer's minimum order quantity or order multiple."
+        },
+        "PARTIAL_QTY_NOT_ALLOWED": {
+          "title": "Partial quantities not accepted (422 PARTIAL_QTY_NOT_ALLOWED)",
+          "text": "Offer the full requested quantity on every line."
+        }
       },
       "board": {
         "title": "Requests for me",
@@ -249,6 +257,13 @@
           "lines": "Lines value",
           "delivery": "Delivery",
           "landed": "Total landed"
+        },
+        "qtyRule": {
+          "nonPositive": "Enter a quantity greater than zero.",
+          "overRequested": "At most the requested {{qty}} pcs.",
+          "partial": "The buyer does not accept partial quantities — offer {{qty}} pcs.",
+          "belowMoq": "Minimum order is {{moq}} pcs (multiple of {{step}}).",
+          "notMultiple": "Sold in multiples of {{step}} pcs (minimum {{moq}})."
         }
       },
       "substitute": {

@@ -354,6 +354,60 @@ class SellerRfqBidRulesTest {
         }
 
         @Test
+        void I5_quantityRespectsTheOfferMoqAndMultiple() {
+            // L1 asks for 400; my offer: MOQ 100, sold in multiples of 50
+            myOffers.add(new Offer(OFFER, A, P1, "FS-23", "ACTIVE", new BigDecimal("17.20"), new BigDecimal("14.00"),
+                    2, 100, 50));
+            assertCode(() -> service.saveBid(user("SELL"), rfq.getId(), submit(line("L1", OFFER.toString(), "17.20", 50,
+                    null))), "OFFER_QTY_RULE"); // below the MOQ (a multiple of 50 though)
+            assertCode(() -> service.saveBid(user("SELL"), rfq.getId(), submit(line("L1", OFFER.toString(), "17.20", 120,
+                    null))), "OFFER_QTY_RULE"); // above the MOQ but not a multiple of 50
+            assertCode(() -> service.saveBid(user("SELL"), rfq.getId(), submit(line("L1", OFFER.toString(), "17.20", 450,
+                    null))), "BID_OFFER_INVALID"); // a multiple, but more than requested (qtyOffered ≤ qty first)
+            // a draft is not validated (autosave while the seller is still typing)
+            service.saveBid(user("SELL"), rfq.getId(), new Dto.SaveBidPayload(null,
+                    List.of(line("L1", OFFER.toString(), "17.20", 120, null)), null, null, null, false));
+            verify(events, never()).bidSubmitted(any(), any(), anyLong());
+
+            service.saveBid(user("SELL"), rfq.getId(), submit(line("L1", OFFER.toString(), "17.20", 150, null)));
+            verify(events).bidSubmitted(eq(rfq), any(), eq(258_000L));
+        }
+
+        @Test
+        void I5_theSubstituteOfferRulesApplyAndUnknownValuesAreNotChecked() {
+            UUID sub = UUID.randomUUID();
+            myOffers.add(new Offer(OFFER, A, P1, "FS-23", "ACTIVE", new BigDecimal("17.20"), null, 2, 100, 50));
+            myOffers.add(new Offer(sub, A, UUID.randomUUID(), "FS-20", "ACTIVE", new BigDecimal("16.50"), null, 2, 1, 4));
+            Bid.Substitute substitute = new Bid.Substitute(sub.toString(), "Folia 20", "FS-20", "dostępna", "16.50");
+            // 150 fits the requested offer, but the substitute (the effective offer) is sold in fours
+            assertCode(() -> service.saveBid(user("SELL"), rfq.getId(), submit(line("L1", OFFER.toString(), "17.20", 150,
+                    substitute))), "OFFER_QTY_RULE");
+            service.saveBid(user("SELL"), rfq.getId(), submit(line("L1", OFFER.toString(), "17.20", 152, substitute)));
+
+            // MOQ / multiple not projected yet (offer upserted before the event carried them) → any quantity
+            assertThat(new Offer(sub, A, null, "S", "ACTIVE", null, null, 1, null).offMultiple(new BigDecimal("7")))
+                    .isFalse();
+            assertThat(new Offer(sub, A, null, "S", "ACTIVE", null, null, 1, null, 1).offMultiple(new BigDecimal("7")))
+                    .isFalse();
+            assertThat(new Offer(sub, A, null, "S", "ACTIVE", null, null, 1, null, 6).offMultiple(null)).isFalse();
+            assertThat(new Offer(sub, A, null, "S", "ACTIVE", null, null, 1, null, 6).offMultiple(new BigDecimal("12")))
+                    .isFalse();
+            assertThat(new Offer(sub, A, null, "S", "ACTIVE", null, null, 1, null, 6).offMultiple(new BigDecimal("12.5")))
+                    .isTrue();
+        }
+
+        @Test
+        void I5_partialQuantitiesOffAndARequestBelowTheMoqCannotBeBid() {
+            rfq.setPartialQuantities(false);
+            myOffers.add(new Offer(OFFER, A, P1, "FS-23", "ACTIVE", new BigDecimal("17.20"), null, 2, 500, null));
+            assertCode(() -> service.saveBid(user("SELL"), rfq.getId(), submit(line("L1", OFFER.toString(), "17.20", 300,
+                    null))), "PARTIAL_QTY_NOT_ALLOWED");
+            // qtyOffered = qty = 400 is required, yet the MOQ is 500: the rule cannot be met → OFFER_QTY_RULE
+            assertCode(() -> service.saveBid(user("SELL"), rfq.getId(), submit(line("L1", OFFER.toString(), "17.20", 400,
+                    null))), "OFFER_QTY_RULE");
+        }
+
+        @Test
         void validityMustCoverSevenDaysAfterTheDeadline() {
             Instant min = rfq.getDeadline().plus(SellerRfqService.MIN_VALIDITY_AFTER_DEADLINE);
             assertCode(() -> service.saveBid(user("SELL"), rfq.getId(), new Dto.SaveBidPayload(null,

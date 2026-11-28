@@ -42,7 +42,7 @@ public class PricingSupport {
     }
 
     public record OfferUpserted(String offerId, String masterProductId, String sellerCompanyId, String status,
-                                String netPrice, List<Map<String, Object>> tiers, int moq) {
+                                String netPrice, List<Map<String, Object>> tiers, int moq, int orderMultiple) {
     }
 
     private final OfferRepository offers;
@@ -193,7 +193,7 @@ public class PricingSupport {
         outbox.write("Offer", offer.getId(), properties.topics().events(), "OfferUpserted",
                 new OfferUpserted(offer.getId().toString(), offer.getMasterProductId().toString(),
                         offer.getSellerCompanyId().toString(), offer.getStatus().name(), Dec.money(offer.getNetPrice()),
-                        tiers, offer.getMoq()));
+                        tiers, offer.getMoq(), offer.getMultiple()));
     }
 
     public void publish(String aggregateType, UUID aggregateId, String eventType, Object payload) {

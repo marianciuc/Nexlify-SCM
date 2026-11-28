@@ -21,9 +21,10 @@ import {
  *   E2E_REAL_BACKEND=1 corepack pnpm exec playwright test e2e/real-backend-e2e10-split-award.spec.ts
  *
  * The tender of E2E-02 (L1 stretch film, L2 packing tape 100 szt., L3 free text "nitrile gloves" 10 op.) with L1 = 60 szt.:
- * Agro-Pol offers L1 only partially (40 of 60 = its offer MOQ 40), Mega-Trade offers L1 (25, MOQ 6) and L2. The
+ * Agro-Pol offers L1 only partially (40 of 60 = its offer MOQ 40), Mega-Trade offers L1 (24 = 4 × its order multiple
+ * 6, MOQ 6 — vault 23 I5 at bid submission) and L2. The
  * purchaser closes the bidding and builds the split **in the award screen** (SCR-120, flow 43 §3): L1 Agro-Pol 40 +
- * Mega-Trade 20 (the rest of the line, shortened from its 25, ≥ its MOQ); L2 and L3 (mapped to the gloves master
+ * Mega-Trade 20 (the rest of the line, shortened from its 24, ≥ its MOQ); L2 and L3 (mapped to the gloves master
  * product) go to Agro-Pol. Precondition: rfq's offer projection knows both MOQs (the sellers re-save their unchanged
  * MOQ / multiple → `OfferUpserted{moq}` → rfq). Checkpoints:
  *   1. I11 guards of `POST /award`: Σ awarded L1 > 60 and more than a bid offers → 422 AWARD_QTY_EXCEEDED; below
@@ -137,10 +138,12 @@ async function offerOf(request: APIRequestContext, buyer: ApiSession, view: Sell
 
 const RFQ_DLT = ['orders/rfq-events', 'rfq/order-events'];
 
-/** Awarded quantities of the split (L1 = 60): Agro-Pol offers 40 (its MOQ), Mega-Trade gets the rest of its 25. */
+/** Awarded quantities of the split (L1 = 60): Agro-Pol offers 40 (its MOQ), Mega-Trade gets the rest of its 24. */
 const L1_QTY = 60;
 const A_L1 = 40;
 const C_L1 = 20;
+/** Mega-Trade's L1 bid: a multiple of its film offer's order multiple 6 (I5 → 422 OFFER_QTY_RULE otherwise). */
+const C_BID = 24;
 
 test('E2E-02b: tender split in the award screen → two awards → two orders (A and C), line AWARDED 40 + 20', async ({ page, request }) => {
   test.setTimeout(480_000);
@@ -169,7 +172,7 @@ test('E2E-02b: tender split in the award screen → two awards → two orders (A
   expect(draft.lines.map((l) => l.awardStatus), 'lines start OPEN (note 23 §3)').toEqual(['OPEN', 'OPEN', 'OPEN']);
   expect((await apiOk<BuyerRfq>(request, buyer, 'POST', `/api/v1/rfq/${rfqId}/publish`)).status).toBe('PUBLISHED');
 
-  // 2. Agro-Pol: L1 only 40 of 60 (partial), L2 in full, L3 with a catalog substitute. Mega-Trade: L1 25, L2.
+  // 2. Agro-Pol: L1 only 40 of 60 (partial), L2 in full, L3 with a catalog substitute. Mega-Trade: L1 24, L2.
   const validUntil = new Date(Date.now() + 10 * 86400_000).toISOString();
   const sellerA = await apiLogin(request, SELLER_A);
   const viewA = await apiOk<SellerRfq>(request, sellerA, 'GET', `/api/v1/rfq/${rfqId}`);
@@ -203,7 +206,7 @@ test('E2E-02b: tender split in the award screen → two awards → two orders (A
     validUntil,
     submit: true,
     lines: [
-      { rfqLineId: l1.id, offerId: filmC, unitPrice: '28.90', quantity: 25, leadTimeDays: 3, skipped: false },
+      { rfqLineId: l1.id, offerId: filmC, unitPrice: '28.90', quantity: C_BID, leadTimeDays: 3, skipped: false },
       { rfqLineId: l2.id, offerId: await offerOf(request, buyer, viewC, l2.id, TAPE, MEGA_TRADE), unitPrice: '5.10', quantity: 100, leadTimeDays: 3, skipped: false },
       { rfqLineId: l3.id, skipped: true, quantity: 0 },
     ],
@@ -251,7 +254,7 @@ test('E2E-02b: tender split in the award screen → two awards → two orders (A
   ];
   const withQty = (quantity: number) => plan.map((p) => (p.sellerId === MEGA_TRADE ? { ...p, quantity } : p));
   let b = await apiLogin(request, BUYER);
-  for (const [quantity, why] of [[25, `Σ L1 = ${A_L1} + 25 > ${L1_QTY}`], [26, 'Mega-Trade offered 25']] as const) {
+  for (const [quantity, why] of [[C_BID, `Σ L1 = ${A_L1} + ${C_BID} > ${L1_QTY}`], [C_BID + 1, `Mega-Trade offered ${C_BID}`]] as const) {
     const rejected = await api<{ code: string }>(request, b, 'POST', `/api/v1/rfq/${rfqId}/award`, { rfqId, mode: 'PerItem', plan: withQty(quantity) });
     expect(rejected.status, `${why}: ${rejected.text.slice(0, 300)}`).toBe(422);
     expect(rejected.body.code).toBe('AWARD_QTY_EXCEEDED');
@@ -314,13 +317,13 @@ test('E2E-02b: tender split in the award screen → two awards → two orders (A
   await expect(l1Sum).toHaveText(new RegExp(`Przydzielono ${A_L1}\\sszt\\. z ${L1_QTY}`));
   await addSeller(FILM_ITEM, 'Mega-Trade');
 
-  // inline I11: above the bid (25) and the line (Σ 70 > 60), then below Mega-Trade's MOQ — "Przydziel" sends nothing
+  // inline I11: above the bid (24) and the line (Σ 70 > 60), then below Mega-Trade's MOQ — "Przydziel" sends nothing
   const awardPosts: string[] = [];
   page.on('request', (r) => {
     if (r.method() === 'POST' && r.url().endsWith(`/api/v1/rfq/${rfqId}/award`)) awardPosts.push(r.url());
   });
   await qtyInput(FILM_ITEM, 'Mega-Trade').fill('30');
-  await expect(l1Block.getByRole('alert')).toHaveText(/Oferta obejmuje maks\. 25\sszt\./);
+  await expect(l1Block.getByRole('alert')).toHaveText(new RegExp(`Oferta obejmuje maks\\. ${C_BID}\\sszt\\.`));
   await expect(l1Sum).toHaveText(new RegExp(`Przydzielono 70\\sszt\\. z ${L1_QTY}\\sszt\\. — Suma przekracza ilość z zapytania o 10\\sszt\\.`));
   await qtyInput(FILM_ITEM, 'Mega-Trade').fill(String(moqC - 1));
   await expect(l1Block.getByRole('alert')).toHaveText(new RegExp(`Poniżej minimum zamówienia oferty \\(MOQ ${moqC}\\sszt\\.\\)`));

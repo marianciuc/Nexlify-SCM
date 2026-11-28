@@ -1,10 +1,10 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeftRight, Ban, RotateCcw, Save, Send, Trash2 } from 'lucide-react';
+import { ArrowLeftRight, Ban, CircleAlert, RotateCcw, Save, Send, Trash2 } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useSellerOffersQuery, useSellerWarehousesQuery, type SellerOffer } from '@/api/catalog';
-import { bidLinesValue, deliveryQuoteFor, fromCents, parseDecimalInput, toCents, useSaveBidMutation, useSellerBidsQuery, useSellerRfqQuery, type BidLinePayload, type BidSubstitute, type SellerBid, type SellerRfq } from '@/api/rfq';
+import { bidLinesValue, bidQuantityIssue, deliveryQuoteFor, fromCents, parseDecimalInput, toCents, useSaveBidMutation, useSellerBidsQuery, useSellerRfqQuery, type BidLinePayload, type BidQuantityIssue, type BidSubstitute, type SellerBid, type SellerRfq } from '@/api/rfq';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell } from '@/components/data/DataTableCells';
@@ -44,8 +44,17 @@ interface FormCtx {
   lines: FormLine[];
   offers: SellerOffer[];
   readOnly: boolean;
+  /** I5 per line (index-aligned with `lines`), null = the quantity is fine. */
+  issues: (BidQuantityIssue | null)[];
   update: (index: number, patch: Partial<FormLine>) => void;
   openSubstitute: (index: number) => void;
+}
+
+/** I5 for one form line, checked against the effective offer (the substitute's when there is one). */
+function lineQuantityIssue(line: FormLine, offers: SellerOffer[], partialAllowed: boolean): BidQuantityIssue | null {
+  if (line.skipped) return null;
+  const offer = offers.find((o) => o.id === (line.substitute?.offerId ?? line.offerId));
+  return bidQuantityIssue(line.quantity, line.requested, partialAllowed, offer);
 }
 
 const priceInput = (value: string) => formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -151,23 +160,46 @@ function PriceCell({ index }: { index: number }) {
   );
 }
 
+function quantityIssueText(t: ReturnType<typeof useTranslation>['t'], issue: BidQuantityIssue): string {
+  const qty = (n: number) => formatNumber(n);
+  switch (issue.code) {
+    case 'BID_OFFER_INVALID':
+      return t(`supplier.sales.bidForm.qtyRule.${issue.kind}`, { qty: qty(issue.limit) });
+    case 'PARTIAL_QTY_NOT_ALLOWED':
+      return t('supplier.sales.bidForm.qtyRule.partial', { qty: qty(issue.limit) });
+    case 'OFFER_QTY_RULE':
+      return t(`supplier.sales.bidForm.qtyRule.${issue.kind}`, { moq: qty(issue.moq), step: qty(issue.multiple) });
+  }
+}
+
 function QuantityCell({ index }: { index: number }) {
   const { t } = useTranslation();
-  const { lines, readOnly, update } = useForm();
+  const { lines, issues, readOnly, update } = useForm();
   const line = lines[index]!;
+  const issue = issues[index] ?? null;
+  const errorId = `bid-qty-error-${line.rfqLineId}`;
   if (readOnly || line.skipped) {
     return <span className='type-body tabular-nums'>{line.skipped ? t('supplier.sales.bidForm.table.skipped') : `${formatNumber(line.quantity)} szt.`}</span>;
   }
   return (
-    <Input
-      inputMode='numeric'
-      value={String(line.quantity)}
-      suffix='szt.'
-      aria-label={t('supplier.sales.bidForm.table.quantityLabel', { name: line.name })}
-      aria-invalid={line.quantity > line.requested || line.quantity <= 0 || undefined}
-      className='h-8 w-28 tabular-nums'
-      onChange={(event) => update(index, { quantity: Number(event.target.value.replace(/\D/g, '')) || 0 })}
-    />
+    <div className='flex min-w-0 flex-col gap-1'>
+      <Input
+        inputMode='numeric'
+        value={String(line.quantity)}
+        suffix='szt.'
+        aria-label={t('supplier.sales.bidForm.table.quantityLabel', { name: line.name })}
+        aria-invalid={issue ? true : undefined}
+        aria-describedby={issue ? errorId : undefined}
+        className='h-8 w-28 tabular-nums'
+        onChange={(event) => update(index, { quantity: Number(event.target.value.replace(/\D/g, '')) || 0 })}
+      />
+      {issue ? (
+        <p id={errorId} role='alert' className='flex items-start gap-1 type-caption-strong text-destructive'>
+          <CircleAlert aria-hidden='true' className='mt-0.5 size-3.5 shrink-0' />
+          {quantityIssueText(t, issue)}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -260,7 +292,12 @@ export function BidFormScreen({ rfqId }: { rfqId: string }) {
     [substituteDialog],
   );
 
-  const ctx = React.useMemo<FormCtx>(() => ({ lines: lines ?? [], offers, readOnly, update, openSubstitute }), [lines, offers, readOnly, update, openSubstitute]);
+  const partialAllowed = rfq?.partialQuantities ?? true;
+  const issues = React.useMemo(() => (lines ?? []).map((line) => lineQuantityIssue(line, offers, partialAllowed)), [lines, offers, partialAllowed]);
+  const ctx = React.useMemo<FormCtx>(
+    () => ({ lines: lines ?? [], offers, readOnly, issues, update, openSubstitute }),
+    [lines, offers, readOnly, issues, update, openSubstitute],
+  );
 
   const columns = React.useMemo<DataTableColumn<FormLine>[]>(
     () => [
@@ -303,6 +340,8 @@ export function BidFormScreen({ rfqId }: { rfqId: string }) {
   const submit = (send: boolean) => {
     setTouched(true);
     if (send && !validUntil) return;
+    // I5: the backend would answer 422 — the inline errors on the quantity cells already say why
+    if (send && issues.some(Boolean)) return;
     save.mutate(
       {
         rfqId: rfq.id,

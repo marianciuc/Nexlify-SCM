@@ -2150,10 +2150,7 @@
           "type": "integer"
         },
         "orderMultiple": {
-          "type": [
-            "integer",
-            "null"
-          ]
+          "type": "integer"
         },
         "leadTimeDays": {
           "type": [

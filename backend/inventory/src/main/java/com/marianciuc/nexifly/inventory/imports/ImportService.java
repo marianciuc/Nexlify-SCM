@@ -264,6 +264,7 @@ public class ImportService {
         payload.put("status", o.getStatus().name());
         payload.put("netPrice", Dec.money(net));
         payload.put("moq", o.getMoq());
+        payload.put("orderMultiple", o.getMultiple());
         payload.put("source", "IMPORT");
         outbox.write("Offer", o.getId(), props.topics().events(), "OfferUpserted", payload);
         return new ImportResult("UPDATED", o.getId().toString(), o.getId().toString(), null, null, false);

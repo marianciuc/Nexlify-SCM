@@ -26,6 +26,7 @@ const SELLER_B = 'sales@megatrade.pl';
 const AGRO_POL = '00000000-0000-0000-0000-000000000020';
 const MEGA_TRADE = '00000000-0000-0000-0000-000000000030';
 const FILM = '20000000-0000-0000-0000-000000000001'; // Folia stretch 23 µm, 500 mm, 2,4 kg (both sellers)
+// 40 szt.: the film offer MOQ is 40 — a smaller bid is rejected with 422 OFFER_QTY_RULE (vault 23 I5)
 
 interface BuyerRfq {
   id: string;
@@ -83,7 +84,7 @@ test('E2E-04: buyer closes a tender before the deadline → no more bids, seller
   const deadline = new Date(Date.now() + 26 * 3600_000).toISOString();
   const draft = await apiOk<BuyerRfq>(request, buyer, 'POST', '/api/v1/rfq', {
     params: { title, deadline, currency: 'PLN', scope: 'INVITED', targetPriceVisible: false, partialQuantities: true, substitutesAllowed: false, awardPerLine: false, earlyAward: false },
-    lines: [{ id: 'l1', name: '', source: 'CATALOG', masterProductId: FILM, quantity: 20, unit: 'szt.', targetPrice: '30.00' }],
+    lines: [{ id: 'l1', name: '', source: 'CATALOG', masterProductId: FILM, quantity: 40, unit: 'szt.', targetPrice: '30.00' }],
     invitedSellerIds: [AGRO_POL, MEGA_TRADE],
   });
   rfqId = draft.id;
@@ -99,7 +100,7 @@ test('E2E-04: buyer closes a tender before the deadline → no more bids, seller
     rfqId,
     validUntil,
     submit: true,
-    lines: [{ rfqLineId: lineId, offerId: await offerOf(request, buyer, viewA, AGRO_POL), unitPrice: '29.40', quantity: 20, leadTimeDays: 2, skipped: false }],
+    lines: [{ rfqLineId: lineId, offerId: await offerOf(request, buyer, viewA, AGRO_POL), unitPrice: '29.40', quantity: 40, leadTimeDays: 2, skipped: false }],
   });
   expect(bidA.status).toBe('SUBMITTED');
 
@@ -129,7 +130,7 @@ test('E2E-04: buyer closes a tender before the deadline → no more bids, seller
     rfqId,
     validUntil,
     submit: true,
-    lines: [{ rfqLineId: lineId, offerId: await offerOf(request, buyer, viewB, MEGA_TRADE), unitPrice: '28.90', quantity: 20, leadTimeDays: 3, skipped: false }],
+    lines: [{ rfqLineId: lineId, offerId: await offerOf(request, buyer, viewB, MEGA_TRADE), unitPrice: '28.90', quantity: 36, leadTimeDays: 3, skipped: false }],
   });
   expect(lateBid.status, `late bid: ${lateBid.text}`).toBe(409);
   expect(lateBid.body.code).toBe('RFQ_NOT_OPEN');

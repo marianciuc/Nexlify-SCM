@@ -42,3 +42,30 @@ export function counterInRange(line: CounterLine, price: string | null | undefin
   const value = toCents(price);
   return value >= toCents(line.buyerPrice) && value <= toCents(line.myPrice);
 }
+
+/** Client mirror of the bid-quantity rules the backend checks on submit (vault 23 §2.1 I5). */
+export type BidQuantityIssue =
+  | { code: 'BID_OFFER_INVALID'; kind: 'nonPositive' | 'overRequested'; limit: number }
+  | { code: 'PARTIAL_QTY_NOT_ALLOWED'; limit: number }
+  | { code: 'OFFER_QTY_RULE'; kind: 'belowMoq' | 'notMultiple'; moq: number; multiple: number };
+
+/**
+ * I5: `qtyOffered ≤ qty`; with partial quantities off `qtyOffered = qty`; the (effective) offer's MOQ and order
+ * multiple are respected (422 OFFER_QTY_RULE). Same order of checks as `SellerRfqService.bidLine`; an offer that is
+ * not known (or a multiple of 1) is not checked.
+ */
+export function bidQuantityIssue(
+  quantity: number,
+  requested: number,
+  partialAllowed: boolean,
+  offer: { moq?: number | null; multiple?: number | null } | null | undefined,
+): BidQuantityIssue | null {
+  if (quantity <= 0) return { code: 'BID_OFFER_INVALID', kind: 'nonPositive', limit: requested };
+  if (quantity > requested) return { code: 'BID_OFFER_INVALID', kind: 'overRequested', limit: requested };
+  if (!partialAllowed && quantity !== requested) return { code: 'PARTIAL_QTY_NOT_ALLOWED', limit: requested };
+  const moq = offer?.moq && offer.moq >= 1 ? offer.moq : 1;
+  const multiple = offer?.multiple && offer.multiple >= 1 ? offer.multiple : 1;
+  if (quantity < moq) return { code: 'OFFER_QTY_RULE', kind: 'belowMoq', moq, multiple };
+  if (quantity % multiple !== 0) return { code: 'OFFER_QTY_RULE', kind: 'notMultiple', moq, multiple };
+  return null;
+}

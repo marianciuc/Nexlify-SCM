@@ -83,6 +83,14 @@
         "GTIN_EXISTS": {
           "title": "Produkt z tym GTIN już istnieje (409 GTIN_EXISTS)",
           "text": "Dodaj ofertę do istniejącej karty produktu."
+        },
+        "OFFER_QTY_RULE": {
+          "title": "Nieprawidłowa ilość (422 OFFER_QTY_RULE)",
+          "text": "Ilość nie spełnia minimum zamówienia lub wielokrotności oferty."
+        },
+        "PARTIAL_QTY_NOT_ALLOWED": {
+          "title": "Ilości częściowe niedozwolone (422 PARTIAL_QTY_NOT_ALLOWED)",
+          "text": "Zaoferuj pełną zapytaną ilość w każdej pozycji."
         }
       },
       "board": {
@@ -253,6 +261,13 @@
           "lines": "Wartość pozycji",
           "delivery": "Dostawa",
           "landed": "Razem landed"
+        },
+        "qtyRule": {
+          "nonPositive": "Podaj ilość większą od zera.",
+          "overRequested": "Maksymalnie zapytana ilość: {{qty}} szt.",
+          "partial": "Kupujący nie przyjmuje ilości częściowych — zaoferuj {{qty}} szt.",
+          "belowMoq": "Minimalna ilość to {{moq}} szt., wielokrotność {{step}}.",
+          "notMultiple": "Ilość musi być wielokrotnością {{step}} szt. (minimum {{moq}})."
         }
       },
       "substitute": {

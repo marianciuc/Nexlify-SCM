@@ -107,7 +107,8 @@ public class SellerOfferService {
         outbox.write("Offer", offer.getId(), props.topics().events(), "OfferUpserted", Map.of(
                 "offerId", offer.getId(), "masterProductId", offer.getMasterProductId(),
                 "sellerCompanyId", offer.getSellerCompanyId(), "status", target.name(),
-                "netPrice", Dec.money(offer.getNetPrice()), "actor", Caller.actor(), "moq", offer.getMoq()));
+                "netPrice", Dec.money(offer.getNetPrice()), "actor", Caller.actor(), "moq", offer.getMoq(),
+                "orderMultiple", offer.getMultiple()));
         return views.toSellerOffer(offer);
     }
 }

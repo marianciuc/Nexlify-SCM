@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 284 distinct codes, 553 throw sites, 12 generic (platform-commons) codes, 22 field-level `errors[].code` values.
+**Totals:** 284 distinct codes, 554 throw sites, 12 generic (platform-commons) codes, 22 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -336,7 +336,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `FREE_TEXT_UNMAPPED` | 422 | `BuyerRfqService.validatePlan` — ValidationException via Errors.unprocessable | “{line.getName()}” |
 | `MARGIN_BELOW_MIN` | 422 | `SellerRfqService.answerCounter` — ValidationException via Errors.unprocessable | “{String.valueOf(margin)}” |
 | `NOT_FOUND` | 404 | `Errors.notFound`, `RfqCloseController.close`, `RfqController.get`, `RfqController.resolve`, `RfqController.uuid` — NotFoundException | “RFQ not found”; “{what} not found”; “Resource not found” |
-| `OFFER_QTY_RULE` | 422 | `BuyerRfqService.validatePlan` — ValidationException via Errors.unprocessable | “{line.getName()}: {qty} < MOQ {offer.moq()}” |
+| `OFFER_QTY_RULE` | 422 | `BuyerRfqService.validatePlan`, `SellerRfqService.bidLine` — ValidationException via Errors.unprocessable | “{line.getName()}: {qty} < MOQ {offer.moq()}”; “{line.getName()}: {qty} (MOQ {moq}, multiple {multiple})” |
 | `PARTIAL_QTY_NOT_ALLOWED` | 422 | `SellerRfqService.bidLine` — ValidationException via Errors.unprocessable | “{rl.getId()}” |
 | `RFQ_DEADLINE_TOO_SOON` | 422 | `BuyerRfqService.publish` — ValidationException via Errors.unprocessable | “The deadline must be at least 24 h from now” |
 | `RFQ_DELIVERY_LOCATION_MISSING` | 422 | `BuyerRfqService.defaultLocation` — ValidationException via Errors.unprocessable | “The buyer company has no delivery location; add one in the company settings” |

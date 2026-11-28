@@ -9461,6 +9461,16 @@ export interface TranslationKeys_Supplier_Sales_Errors_GTIN_EXISTS {
   text: string;
 }
 
+export interface TranslationKeys_Supplier_Sales_Errors_OFFER_QTY_RULE {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Errors_PARTIAL_QTY_NOT_ALLOWED {
+  title: string;
+  text: string;
+}
+
 export interface TranslationKeys_Supplier_Sales_Errors {
   BID_OFFER_NOT_ACTIVE: TranslationKeys_Supplier_Sales_Errors_BID_OFFER_NOT_ACTIVE;
   BID_OFFER_INVALID: TranslationKeys_Supplier_Sales_Errors_BID_OFFER_INVALID;
@@ -9474,6 +9484,8 @@ export interface TranslationKeys_Supplier_Sales_Errors {
   WAREHOUSE_REQUIRED: TranslationKeys_Supplier_Sales_Errors_WAREHOUSE_REQUIRED;
   generic: string;
   GTIN_EXISTS: TranslationKeys_Supplier_Sales_Errors_GTIN_EXISTS;
+  OFFER_QTY_RULE: TranslationKeys_Supplier_Sales_Errors_OFFER_QTY_RULE;
+  PARTIAL_QTY_NOT_ALLOWED: TranslationKeys_Supplier_Sales_Errors_PARTIAL_QTY_NOT_ALLOWED;
 }
 
 export interface TranslationKeys_Supplier_Sales_Board_Kpi {
@@ -9653,6 +9665,14 @@ export interface TranslationKeys_Supplier_Sales_BidForm_Totals {
   landed: string;
 }
 
+export interface TranslationKeys_Supplier_Sales_BidForm_QtyRule {
+  nonPositive: string;
+  overRequested: string;
+  partial: string;
+  belowMoq: string;
+  notMultiple: string;
+}
+
 export interface TranslationKeys_Supplier_Sales_BidForm {
   title: string;
   meta: string;
@@ -9672,6 +9692,7 @@ export interface TranslationKeys_Supplier_Sales_BidForm {
   validity: TranslationKeys_Supplier_Sales_BidForm_Validity;
   quote: TranslationKeys_Supplier_Sales_BidForm_Quote;
   totals: TranslationKeys_Supplier_Sales_BidForm_Totals;
+  qtyRule: TranslationKeys_Supplier_Sales_BidForm_QtyRule;
 }
 
 export interface TranslationKeys_Supplier_Sales_Substitute_Attributes {
@@ -18709,6 +18730,10 @@ export type TranslationPath =
   | 'supplier.sales.errors.generic'
   | 'supplier.sales.errors.GTIN_EXISTS.title'
   | 'supplier.sales.errors.GTIN_EXISTS.text'
+  | 'supplier.sales.errors.OFFER_QTY_RULE.title'
+  | 'supplier.sales.errors.OFFER_QTY_RULE.text'
+  | 'supplier.sales.errors.PARTIAL_QTY_NOT_ALLOWED.title'
+  | 'supplier.sales.errors.PARTIAL_QTY_NOT_ALLOWED.text'
   | 'supplier.sales.board.title'
   | 'supplier.sales.board.subtitle'
   | 'supplier.sales.board.myBids'
@@ -18848,6 +18873,11 @@ export type TranslationPath =
   | 'supplier.sales.bidForm.totals.lines'
   | 'supplier.sales.bidForm.totals.delivery'
   | 'supplier.sales.bidForm.totals.landed'
+  | 'supplier.sales.bidForm.qtyRule.nonPositive'
+  | 'supplier.sales.bidForm.qtyRule.overRequested'
+  | 'supplier.sales.bidForm.qtyRule.partial'
+  | 'supplier.sales.bidForm.qtyRule.belowMoq'
+  | 'supplier.sales.bidForm.qtyRule.notMultiple'
   | 'supplier.sales.substitute.title'
   | 'supplier.sales.substitute.description'
   | 'supplier.sales.substitute.product'

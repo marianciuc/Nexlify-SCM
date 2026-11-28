@@ -334,6 +334,15 @@ public class SellerRfqService {
         if (!rfq.isPartialQuantities() && line.getQuantity().compareTo(rl.getQuantity()) != 0) {
             throw Errors.unprocessable("PARTIAL_QTY_NOT_ALLOWED", rl.getId());
         }
+        // I5 "the offer's multiple and MOQ are respected" (projected OfferUpserted.moq / orderMultiple of the
+        // effective offer — the substitute's when there is one; an unknown value is not checked)
+        if (offer != null && (offer.belowMoq(line.getQuantity()) || offer.offMultiple(line.getQuantity()))) {
+            String qty = line.getQuantity().stripTrailingZeros().toPlainString();
+            int moq = Objects.requireNonNullElse(offer.moq(), 1);
+            int multiple = Objects.requireNonNullElse(offer.orderMultiple(), 1);
+            throw Errors.unprocessable("OFFER_QTY_RULE", line.getName() + ": " + qty + " (MOQ " + moq + ", multiple "
+                    + multiple + ")");
+        }
         return line;
     }
 

@@ -123,13 +123,17 @@ class RfqProjectionsTest {
                 .formatted(offer, company, UUID.randomUUID())));
         // no moq in the event (older producer shape) → null: the stored MOQ is kept, an unknown one stays unchecked
         verify(directory).upsertOffer(eq(offer), eq(company), any(), any(), eq("ACTIVE"), eq(new BigDecimal("17.60")), any(), any(),
-                isNull());
+                isNull(), isNull());
         UUID withMoq = UUID.randomUUID();
         projections.apply("OfferUpserted", mapper.readTree("""
-                {"offerId":"%s","sellerCompanyId":"%s","masterProductId":"%s","status":"ACTIVE","netPrice":"18.00","moq":40}"""
+                {"offerId":"%s","sellerCompanyId":"%s","masterProductId":"%s","status":"ACTIVE","netPrice":"18.00","moq":40,"orderMultiple":20}"""
                 .formatted(withMoq, company, UUID.randomUUID())));
         verify(directory).upsertOffer(eq(withMoq), eq(company), any(), any(), eq("ACTIVE"), eq(new BigDecimal("18.00")), any(), any(),
-                eq(40));
+                eq(40), eq(20));
+        // I5: a non-positive or non-integral multiple is treated as unknown
+        assertThat(RfqProjections.orderMultiple(mapper.readTree("{\"orderMultiple\":0}"))).isNull();
+        assertThat(RfqProjections.orderMultiple(mapper.readTree("{\"orderMultiple\":\"6\"}"))).isNull();
+        assertThat(RfqProjections.orderMultiple(mapper.readTree("{\"orderMultiple\":6}"))).isEqualTo(6);
         // inventory sends categoryPath as an array (schema MasterProductUpserted): joined, never a DLT record
         UUID product = UUID.randomUUID();
         projections.apply("MasterProductUpserted", mapper.readTree("""

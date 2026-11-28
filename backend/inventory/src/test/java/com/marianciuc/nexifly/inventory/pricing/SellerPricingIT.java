@@ -234,7 +234,10 @@ class SellerPricingIT extends IntegrationTestBase {
         String upserted = jdbc.queryForObject("SELECT payload::text FROM outbox_events WHERE aggregate_id = ? "
                 + "AND event_type = 'OfferUpserted' ORDER BY seq DESC LIMIT 1", String.class, offerId);
         JsonNode event = JsonText.mapper().readTree(upserted);
-        assertThat((event.has("payload") ? event.path("payload") : event).path("moq").asInt()).isEqualTo(12);
+        JsonNode body = event.has("payload") ? event.path("payload") : event;
+        assertThat(body.path("moq").asInt()).isEqualTo(12);
+        // … and the order multiple (rfq checks I5 "the offer multiple is respected" at bid submission)
+        assertThat(body.path("orderMultiple").asInt()).isEqualTo(6);
         // vault 33 §3: the packaging belongs to the (ACTIVE, already profiled) master product → not the seller's call
         mvc.perform(salesManager(put("/api/v1/seller/offers/{id}/packaging", offerId), tenant)
                         .content("{\"moq\":12,\"multiple\":6," + pack + "}"))

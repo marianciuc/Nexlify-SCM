@@ -189,7 +189,9 @@ test('E2E-02: tender with a free-text line → bids → comparison → award →
   expect(Number(bidA.delivery?.total ?? 0), 'platform delivery quota of bid A').toBeGreaterThan(0);
 
   const sellerB = await apiLogin(request, SELLER_B);
-  const board = await apiOk<{ content: { id: string }[] }>(request, sellerB, 'GET', '/api/v1/rfq/seller?page=0&size=50');
+  // the open board (PUBLISHED, deadline ahead): `/seller` lists every past tender by deadline, so a fresh one falls
+  // off its first page once the stand has accumulated > 50 tenders
+  const board = await apiOk<{ content: { id: string }[] }>(request, sellerB, 'GET', '/api/v1/rfq/board/open?page=0&size=200');
   expect(board.content.map((r) => r.id), 'tender on Mega-Trade board').toContain(rfqId);
   const sellerViewB = await apiOk<SellerRfq>(request, sellerB, 'GET', `/api/v1/rfq/${rfqId}`);
   const filmB = offerOfLine(sellerViewB, l1.id) ?? (await offerOf(request, buyer, FILM, MEGA_TRADE));
@@ -198,7 +200,8 @@ test('E2E-02: tender with a free-text line → bids → comparison → award →
     validUntil,
     submit: true,
     lines: [
-      { rfqLineId: l1.id, offerId: filmB, unitPrice: '28.90', quantity: 40, leadTimeDays: 4, skipped: false },
+      // 36 of 40 (partial): Mega-Trade's film offer is sold in multiples of 6 (vault 23 I5 → 422 OFFER_QTY_RULE)
+      { rfqLineId: l1.id, offerId: filmB, unitPrice: '28.90', quantity: 36, leadTimeDays: 4, skipped: false },
       { rfqLineId: l2.id, skipped: true, quantity: 0 },
       { rfqLineId: l3.id, skipped: true, quantity: 0 },
     ],

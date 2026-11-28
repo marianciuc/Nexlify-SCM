@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { retryWhileAtUnpaidLimit } from './real-backend-helpers';
+import { ensureStock, retryWhileAtUnpaidLimit } from './real-backend-helpers';
 
 /**
  * Golden path against the REAL backend (no fixtures). Opt-in:
@@ -39,8 +39,18 @@ async function addToCart(page: Page, product: string): Promise<void> {
   await expect(page.getByRole('dialog')).toBeHidden();
 }
 
-test('purchaser buys from two sellers and pays both orders', async ({ page }) => {
+/** Stock the two cart lines need: the shared stand is drained by every run (precondition, like the other specs). */
+const STOCK = [
+  { email: 'warehouse@agropol.pl', productName: 'Nawóz NPK 15-15-15 25 kg', warehouseCode: 'STG1', minAvailable: 100, unitPrice: '62.00' },
+  { email: 'warehouse@megatrade.pl', productName: 'Paleta EUR 1200×800', warehouseCode: 'GDY1', minAvailable: 100, unitPrice: '41.00' },
+];
+
+test('purchaser buys from two sellers and pays both orders', async ({ page, request }) => {
   test.setTimeout(240_000);
+  for (const { email, ...stock } of STOCK) {
+    const received = await ensureStock(request, email, { ...stock, spec: 'GOLDEN' });
+    if (received > 0) test.info().annotations.push({ type: 'stock', description: `PZ +${received} ${stock.productName} into ${stock.warehouseCode} (precondition)` });
+  }
   const failures: string[] = [];
   page.on('response', (r) => {
     if (r.url().includes(':8090/api/') && r.status() >= 500) failures.push(`${r.status()} ${r.request().method()} ${r.url()}`);
