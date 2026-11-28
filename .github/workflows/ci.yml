@@ -1,7 +1,10 @@
 # Nexlify-SCM CI (BL-42 / WP-24; vault notes 16 §2/§8, 19, 50 §2–§4).
 # Gates: gitleaks (full history), frontend (typecheck, lint, vitest, build), backend matrix per Gradle project
 # (unit + ArchUnit + contracts, Testcontainers integration tests, JaCoCo ≥ 75 % line+branch per ADR-020),
-# Kubernetes manifests (kustomize + kubeconform), Docker images (build + Trivy, CRITICAL → fail).
+# Kubernetes manifests (kustomize + kubeconform), Docker images (build + Trivy, CRITICAL → fail, CycloneDX SBOM as
+# artifact), Trivy fs (dependencies + IaC, HIGH/CRITICAL → fail, accepted findings in .trivyignore.yaml), dependency
+# review on pull requests (high+ → fail). Push to GHCR (job `publish`) only for main (push or manual run on main).
+# Nightly real-backend E2E: e2e-nightly.yml. Local mirror of the non-push jobs: .github/scripts/ci-local.sh.
 # Third-party actions are pinned by commit SHA (supply chain, note 50 §3); CLI tools are downloaded by exact
 # version and verified against the published SHA-256.
 name: CI
@@ -55,6 +58,53 @@ jobs:
 
       - name: gitleaks git (full history)
         run: gitleaks git --config .gitleaks.toml --redact --verbose --exit-code 1 .
+
+  # ==================================================================================================================
+  # Dependency review (pull requests only, note 50 §2 security): new or changed dependencies with a known vulnerability
+  # of severity high or critical → fail. Needs the dependency graph of the repository (Settings → Code security).
+  # ==================================================================================================================
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Dependency review (high+ → fail)
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec  # v5.0.1
+        with:
+          fail-on-severity: high
+
+  # ==================================================================================================================
+  # Trivy fs (note 50 §2 security): dependencies of the lockfiles (frontend/pnpm-lock.yaml) and IaC (Dockerfiles,
+  # Kubernetes manifests), HIGH/CRITICAL → fail. Accepted findings, scoped and justified: .trivyignore.yaml.
+  # Java dependencies have no lockfile; they are scanned inside the images (job `images`).
+  # ==================================================================================================================
+  trivy-fs:
+    name: Trivy fs (dependencies, IaC)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Install Trivy
+        run: |
+          curl -sSfL -o trivy.tar.gz \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  trivy.tar.gz" | sha256sum -c -
+          tar -xzf trivy.tar.gz trivy
+          sudo install -m 0755 trivy /usr/local/bin/trivy
+          rm trivy.tar.gz trivy
+
+      - name: Trivy fs (HIGH/CRITICAL → fail)
+        run: |
+          trivy fs --no-progress --scanners vuln,misconfig \
+            --severity HIGH,CRITICAL --ignore-unfixed --ignorefile .trivyignore.yaml --exit-code 1 \
+            --skip-dirs '**/node_modules' --skip-dirs '**/build' --skip-dirs .claude --skip-dirs .ci-local \
+            .
 
   # ==================================================================================================================
   # Frontend
@@ -270,8 +320,92 @@ jobs:
           tar -xzf trivy.tar.gz trivy
           sudo install -m 0755 trivy /usr/local/bin/trivy
 
+      - name: SBOM (CycloneDX, OS packages + application dependencies of the image)
+        run: |
+          trivy image --no-progress --format cyclonedx --output "sbom-${{ matrix.image }}.cdx.json" \
+            "nexlify/${{ matrix.image }}:ci-${{ github.sha }}"
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: sbom-${{ matrix.image }}
+          path: sbom-${{ matrix.image }}.cdx.json
+          if-no-files-found: error
+
       - name: Trivy image scan (CRITICAL → fail)
         run: |
           trivy image --no-progress --scanners vuln \
             --severity CRITICAL --ignore-unfixed --exit-code 1 \
             "nexlify/${{ matrix.image }}:ci-${{ github.sha }}"
+
+  # ==================================================================================================================
+  # Push to GHCR (note 50 §2–§3, §6): only for main — a push to main or a manual run on main, never dev or pull
+  # requests. Runs after every gate is green; rebuilds from the GHA layer cache of `images`, attaches the BuildKit SBOM
+  # and provenance to the pushed image. Tags: sha-<short>, main and, when a tag v<X.Y.Z> points at the commit
+  # (tag main, then "Run workflow" on main), <X.Y.Z>. packages: write only here.
+  # ==================================================================================================================
+  publish:
+    name: Publish (${{ matrix.image }}) → GHCR
+    needs: [ gitleaks, trivy-fs, k8s-validate, images ]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: gateway,      context: backend,  dockerfile: backend/Gateway/Dockerfile }
+          - { image: users,        context: backend,  dockerfile: backend/users/Dockerfile }
+          - { image: orders,       context: backend,  dockerfile: backend/orders/Dockerfile }
+          - { image: inventory,    context: backend,  dockerfile: backend/inventory/Dockerfile }
+          - { image: logistic,     context: backend,  dockerfile: backend/logistic/Dockerfile }
+          - { image: billing,      context: backend,  dockerfile: backend/billing/Dockerfile }
+          - { image: notification, context: backend,  dockerfile: backend/notification/Dockerfile }
+          - { image: analytics,    context: backend,  dockerfile: backend/analytics/Dockerfile }
+          - { image: rfq,          context: backend,  dockerfile: backend/rfq/Dockerfile }
+          - { image: integration,  context: backend,  dockerfile: backend/integration/Dockerfile }
+          - { image: frontend,     context: frontend, dockerfile: frontend/Dockerfile }
+    steps:
+      - name: Checkout (with tags, for the version tag)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Image name and tags
+        id: meta
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          repo="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/nexlify-${IMAGE}"
+          tags="${repo}:sha-${GITHUB_SHA::7},${repo}:main"
+          version="$(git tag --points-at HEAD --list 'v[0-9]*' | sort -V | tail -n 1)"
+          if [[ -n "$version" ]]; then tags="${tags},${repo}:${version#v}"; fi
+          echo "tags=${tags}" >> "$GITHUB_OUTPUT"
+          echo "pushing: ${tags}"
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push ${{ matrix.image }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          push: true
+          sbom: true
+          provenance: mode=max
+          cache-from: type=gha,scope=${{ matrix.image }}

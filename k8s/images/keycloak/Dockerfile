@@ -9,3 +9,5 @@ RUN /opt/keycloak/bin/kc.sh build
 
 FROM quay.io/keycloak/keycloak:26.0.0
 COPY --from=builder /opt/keycloak/ /opt/keycloak/
+# The base image already runs as uid 1000; stated explicitly for the Trivy fs gate (DS-0002).
+USER 1000

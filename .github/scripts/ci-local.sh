@@ -2,10 +2,13 @@
 # Run the jobs of .github/workflows/ci.yml on a developer machine (no GitHub runner needed).
 #
 #   .github/scripts/ci-local.sh                 # all jobs
-#   .github/scripts/ci-local.sh gitleaks k8s    # selected jobs: gitleaks actionlint frontend backend k8s images
+#   .github/scripts/ci-local.sh gitleaks k8s    # selected jobs: gitleaks actionlint trivy-fs frontend backend k8s
+#                                               #                images sbom
 #
 # Requires: gitleaks, actionlint, kubeconform, kubectl, promtool, docker, corepack (Node), JDKs of the Gradle toolchains.
 # Trivy runs from its official image (aquasec/trivy, same version as CI), so it needs no local install.
+# Not mirrored: dependency-review (GitHub API, pull requests only), publish (GHCR push, main only) and the nightly
+# real-backend E2E (.github/scripts/e2e-real-backend.sh, scripts/remote.sh e2e).
 # Logs: .ci-local/<job>.log; exit code 1 if any job fails.
 set -uo pipefail
 
@@ -18,7 +21,7 @@ SERVICES=(platform-commons Gateway users orders inventory billing logistic notif
 IMAGES=(Gateway users orders inventory logistic billing notification analytics rfq integration)
 
 JOBS=("$@")
-[[ ${#JOBS[@]} -eq 0 ]] && JOBS=(gitleaks actionlint frontend backend k8s images)
+[[ ${#JOBS[@]} -eq 0 ]] && JOBS=(gitleaks actionlint trivy-fs frontend backend k8s images sbom)
 failed=()
 
 run() { # run <job> <command...>
@@ -30,6 +33,19 @@ run() { # run <job> <command...>
 job_gitleaks() { gitleaks git --config .gitleaks.toml --redact --exit-code 1 .; }
 
 job_actionlint() { actionlint; }
+
+trivy() { # trivy <args...>: official image, repo mounted read-only at /repo, DB cache in .ci-local/trivy-cache
+  docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$ROOT:/repo:ro" -w /repo \
+    -v "$LOGS/trivy-cache:/root/.cache" "aquasec/trivy:$TRIVY_VERSION" "$@"
+}
+
+# same flags as ci.yml job trivy-fs; node_modules/build outputs of a developer tree are skipped like in CI (absent there)
+job_trivy_fs() {
+  trivy fs --no-progress --scanners vuln,misconfig --severity HIGH,CRITICAL --ignore-unfixed \
+    --ignorefile .trivyignore.yaml --exit-code 1 --skip-dirs '**/node_modules' --skip-dirs '**/build' \
+    --skip-dirs .claude --skip-dirs .ci-local --skip-dirs '**/.gradle' --skip-dirs backend/.run \
+    --skip-dirs frontend/test-results --skip-dirs frontend/playwright-report .
+}
 
 job_frontend() {
   # package.json scripts call plain `pnpm`: expose corepack's shim without a global install
@@ -72,13 +88,27 @@ job_images() {
       docker build -q -t "nexlify/$name:ci-local" -f "backend/$i/Dockerfile" backend || { bad+=("$name:build"); continue; }
     fi
     echo "== trivy $name"
-    docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$LOGS/trivy-cache:/root/.cache" \
-      "aquasec/trivy:$TRIVY_VERSION" image --timeout 20m --no-progress --scanners vuln --severity CRITICAL \
+    trivy image --timeout 20m --no-progress --scanners vuln --severity CRITICAL \
       --ignore-unfixed --exit-code 1 "nexlify/$name:ci-local" || bad+=("$name:trivy")
   done
   [[ ${#bad[@]} -eq 0 ]] || { echo "image failures: ${bad[*]}"; return 1; }
 }
 
-for j in "${JOBS[@]}"; do run "$j" "job_$j"; done
+# CycloneDX SBOM per image, like the `images` job of ci.yml (artifact sbom-<image>) → .ci-local/sbom/<image>.cdx.json.
+# Uses the nexlify/<image>:ci-local images of job `images` (run it first).
+job_sbom() {
+  local i name bad=()
+  mkdir -p "$LOGS/sbom"
+  for i in "${IMAGES[@]}" frontend; do
+    name="$(echo "$i" | tr '[:upper:]' '[:lower:]')"
+    docker image inspect "nexlify/$name:ci-local" >/dev/null 2>&1 || { echo "nexlify/$name:ci-local missing (run job images)"; bad+=("$name"); continue; }
+    trivy image --timeout 20m --no-progress --quiet --format cyclonedx "nexlify/$name:ci-local" > "$LOGS/sbom/$name.cdx.json" \
+      && echo "== $name: $(grep -o '"bom-ref"' "$LOGS/sbom/$name.cdx.json" | wc -l | tr -d ' ') components → .ci-local/sbom/$name.cdx.json" \
+      || bad+=("$name")
+  done
+  [[ ${#bad[@]} -eq 0 ]] || { echo "sbom failures: ${bad[*]}"; return 1; }
+}
+
+for j in "${JOBS[@]}"; do run "$j" "job_${j//-/_}"; done
 if [[ ${#failed[@]} -gt 0 ]]; then echo "failed: ${failed[*]}"; exit 1; fi
 echo "ci-local: all jobs passed"

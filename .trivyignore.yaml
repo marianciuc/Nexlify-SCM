@@ -1,0 +1,25 @@
+# Accepted findings of the Trivy fs gate (ci.yml job `trivy-fs`, note 50 §2/§3: HIGH/CRITICAL → fail).
+# Every entry is scoped (purl or path) and justified; remove it as soon as the cause is gone. Image scans (`images`)
+# do not use this file. Run locally: .github/scripts/ci-local.sh trivy-fs
+misconfigurations:
+  - id: KSV-0014
+    paths:
+      - k8s/base/infra/kafka/statefulset.yaml
+      - k8s/base/infra/kafka/topics-job.yaml
+      - k8s/base/infra/keycloak/deployment.yaml
+      - k8s/base/infra/mailpit/deployment.yaml
+      - k8s/base/infra/postgres/statefulset.yaml
+      - k8s/base/infra/graphhopper/import-job.yaml
+    statement: >-
+      readOnlyRootFilesystem on third-party infrastructure images of the demo stand (Kafka, Keycloak incl. its
+      render-realm init container, Mailpit, PostgreSQL, the GraphHopper import job): they write into paths of the image
+      (Kafka logs/config, Keycloak's Quarkus build dir, PostgreSQL run dir; the import job's `prepare` step
+      apt-installs osmium-tool and `chown` fixes the volume owner as root). Non-root,
+      dropped capabilities and seccomp are set where the image supports it (note 19 §7).
+  - id: KSV-0014
+    paths:
+      - k8s/base/apps/frontend/deployment.yaml
+    statement: >-
+      nginx-unprivileged renders its config at container start (20-envsubst-on-templates.sh writes
+      /etc/nginx/conf.d/default.conf with the CSP of docker/10-nexlify-csp.envsh) and uses /var/cache/nginx; a read-only root needs emptyDir mounts for both (backlog, not a
+      CI change).
