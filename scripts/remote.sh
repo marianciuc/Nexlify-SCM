@@ -9,7 +9,8 @@
 #   scripts/remote.sh up [svc...]           # sync, compose infra (+routing), build+start services, Vite :3000
 #   scripts/remote.sh down                  # stop services and Vite (compose infra keeps running)
 #   scripts/remote.sh status                # health of services, infra containers, Vite
-#   scripts/remote.sh tunnel [stop]         # forward 3000 8090 9090 8025 8989 to localhost (stop the local stack first)
+#   scripts/remote.sh tunnel [stop]         # one-off forward of PORTS to localhost (stop the local stack first)
+#   scripts/remote.sh tunnel install        # always-on tunnel via a LaunchAgent (login, reconnects); uninstall|status
 #   scripts/remote.sh check [svc...]        # ./gradlew check per service (all when none given), test counts
 #   scripts/remote.sh e2e [spec...]         # real-backend Playwright specs on the host (default: all), pulls screenshots
 #   scripts/remote.sh ci [job...]           # .github/scripts/ci-local.sh on the host
@@ -29,7 +30,10 @@ SSH=(ssh -o ConnectTimeout=15 -o ServerAliveInterval=30 "$REMOTE")
 RENV='export PATH=$HOME/.local/bin:$HOME/.jdks/jdk26/bin:$HOME/bin:$PATH JAVA_HOME=$HOME/.jdks/jdk26 NEXLIFY_JAVA_HOME=$HOME/.jdks/jdk26 COREPACK_ENABLE_DOWNLOAD_PROMPT=0'
 # Same integration settings as the local E2E runs (E2E-03 HMAC delivery to a local receiver).
 RSTACK='export NEXLIFY_INTEGRATION_WEBHOOKS_ALLOWEDHOSTS=127.0.0.1,localhost NEXLIFY_INTEGRATION_WEBHOOKS_ALLOWHTTP=true HEALTH_TIMEOUT=600'
-PORTS=(3000 8090 9090 8025 8989)
+# Vite, Gateway, Keycloak, Mailpit, GraphHopper, Prometheus, Grafana, Postgres, Redis
+PORTS=(3000 8090 9090 8025 8989 9091 3001 5432 6379)
+LABEL=com.nexlify.remote-tunnel
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 
 remote() { "${SSH[@]}" "$RENV; cd ~/$RDIR && $*"; }
 
@@ -62,9 +66,49 @@ case "$cmd" in
       curl -s -o /dev/null -w 'vite :3000 %{http_code}\n' localhost:3000 || true"
     ;;
   tunnel)
-    if [[ "${1:-}" == stop ]]; then pkill -f "ssh -fN.*$REMOTE" && echo "tunnel stopped" || echo "no tunnel"; exit 0; fi
+    case "${1:-}" in
+      stop) pkill -f "ssh -fN.*$REMOTE" && echo "tunnel stopped" || echo "no tunnel"; exit 0 ;;
+      install)
+        # Always-on tunnel: a LaunchAgent runs `tunnel run` at login and restarts it whenever ssh exits
+        # (sleep, network change, host reboot). Logs: ~/Library/Logs/nexlify-tunnel.log
+        pkill -f "ssh -fN.*$REMOTE" || true
+        mkdir -p "$(dirname "$PLIST")"
+        cat > "$PLIST" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>$LABEL</string>
+  <key>ProgramArguments</key><array><string>/bin/bash</string><string>$ROOT/scripts/remote.sh</string><string>tunnel</string><string>run</string></array>
+  <key>EnvironmentVariables</key><dict><key>NEXLIFY_REMOTE</key><string>$REMOTE</string></dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>10</integer>
+  <key>StandardOutPath</key><string>$HOME/Library/Logs/nexlify-tunnel.log</string>
+  <key>StandardErrorPath</key><string>$HOME/Library/Logs/nexlify-tunnel.log</string>
+</dict></plist>
+EOF
+        launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+        launchctl bootstrap "gui/$(id -u)" "$PLIST"
+        echo "auto-tunnel installed ($LABEL): ${PORTS[*]} → $REMOTE; log ~/Library/Logs/nexlify-tunnel.log"
+        exit 0 ;;
+      uninstall)
+        launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true; rm -f "$PLIST"; echo "auto-tunnel removed"; exit 0 ;;
+      status)
+        launchctl print "gui/$(id -u)/$LABEL" 2>/dev/null | grep -E '^\s+(state|pid|last exit code)' || echo "auto-tunnel not installed"
+        for p in "${PORTS[@]}"; do printf '%-5s %s\n' "$p" "$(lsof -nP -iTCP:$p -sTCP:LISTEN 2>/dev/null | awk 'NR==2{print $1}')"; done
+        exit 0 ;;
+      run)
+        # Foreground tunnel for launchd. Ports already used by a local process are skipped (logged), not fatal.
+        args=(); for p in "${PORTS[@]}"; do
+          if lsof -ti "tcp:$p" -sTCP:LISTEN >/dev/null 2>&1; then echo "$(date +%T) port $p busy locally, not forwarded"
+          else args+=(-L "$p:localhost:$p"); fi
+        done
+        echo "$(date +%T) connecting $(( ${#args[@]} / 2 )) forwards → $REMOTE"
+        exec ssh -N -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
+          -o ExitOnForwardFailure=yes -o TCPKeepAlive=yes "${args[@]}" "$REMOTE" ;;
+    esac
     for p in "${PORTS[@]}"; do
-      if lsof -ti "tcp:$p" -sTCP:LISTEN >/dev/null 2>&1; then echo "port $p busy locally (stop the local stack: backend/scripts/dev-down.sh)" >&2; exit 1; fi
+      if lsof -ti "tcp:$p" -sTCP:LISTEN >/dev/null 2>&1; then echo "port $p busy locally (stop the local stack: backend/scripts/dev-down.sh, or the auto-tunnel is already up)" >&2; exit 1; fi
     done
     args=(); for p in "${PORTS[@]}"; do args+=(-L "$p:localhost:$p"); done
     ssh -fN -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 "${args[@]}" "$REMOTE"
@@ -96,5 +140,5 @@ case "$cmd" in
     ;;
   pull) pull "$@" ;;
   ssh) exec ssh -t "$REMOTE" "$RENV; cd ~/$RDIR && exec \$SHELL -l" ;;
-  *) sed -n '2,20p' "$0"; exit 1 ;;
+  *) sed -n '2,21p' "$0"; exit 1 ;;
 esac
