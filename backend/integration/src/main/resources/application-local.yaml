@@ -9,3 +9,9 @@ nexlify:
   integration:
     import:
       retry-delays: 500ms,1s
+    # GUS BIR1 test environment + GUS's published test key (anonymised data); used only with
+    # NEXLIFY_REGISTRIES_MODE=LIVE. Production URL/key come from env (NEXLIFY_REGISTRIES_REGON_URL / _KEY).
+    registries:
+      regon-key: ${NEXLIFY_REGISTRIES_REGON_KEY:abcde12345abcde12345}
+      live-urls:
+        REGON: ${NEXLIFY_REGISTRIES_REGON_URL:https://wyszukiwarkaregontest.stat.gov.pl/wsBIR/UslugaBIRzewnPubl.svc}

@@ -32,7 +32,7 @@ final class RegistryFixtures {
     }
 
     static IntegrationProperties.Registries cfg(String mode) {
-        return new IntegrationProperties.Registries(mode, null, Duration.ofMillis(300), null, null, null, null);
+        return new IntegrationProperties.Registries(mode, null, Duration.ofMillis(300), null, null, null, null, null);
     }
 
     static RegistryTransports mockTransports(String overrideDir) {

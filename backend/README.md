@@ -71,9 +71,12 @@ cd frontend && VITE_FIXTURES=false VITE_API_URL=http://localhost:8090 pnpm dev  
   (outside the repo), refuses non-test keys, takes the webhook secret from `stripe listen --print-secret`, restarts
   billing with `BILLING_PAYMENT_GATEWAY=stripe` and forwards test events to `:8085/api/v1/billing/webhooks/stripe`;
   `… off` switches back. Steps and test cards: header of the script.
-- KYB registries LIVE (BL-54): `cd integration && ./gradlew liveTest` hits the real white list, KRS and VIES
-  (read-only, ORLEN S.A. as subject; `@Tag("live")`, never part of `check`). REGON (BIR1 SOAP + key) and CEIDG
-  (token) stay MOCK; `NEXLIFY_REGISTRIES_MODE=LIVE` switches the service itself.
+- KYB registries LIVE (BL-54): `cd integration && ./gradlew liveTest` hits the real white list, KRS, VIES and the
+  GUS BIR1 *test* environment (read-only, ORLEN S.A. as subject; `@Tag("live")`, never part of `check`).
+  `NEXLIFY_REGISTRIES_MODE=LIVE` switches the service itself. REGON LIVE = GUS BIR1 SOAP client, only with a key:
+  profile `local` defaults to the BIR1 test environment and GUS's published test key `abcde12345abcde12345`;
+  production needs `NEXLIFY_REGISTRIES_REGON_KEY` (personal GUS key, env only) and optionally
+  `NEXLIFY_REGISTRIES_REGON_URL`; without a key REGON stays MOCK. CEIDG (token) stays MOCK.
 - Keycloak re-import (realm export changed): `docker compose -f Configuration/compose.yml rm -sf keycloak`,
   `docker exec nexlify-postgres psql -U postgres -c 'DROP DATABASE keycloak' -c 'CREATE DATABASE keycloak OWNER keycloak'`,
   `docker compose -f Configuration/compose.yml up -d keycloak`.

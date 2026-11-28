@@ -1,0 +1,44 @@
+
+--uuid:a646e6bd-753b-411b-9494-304dbc9ff03e+id=565687
+Content-ID: <http://tempuri.org/0>
+Content-Transfer-Encoding: 8bit
+Content-Type: application/xop+xml;charset=utf-8;type="application/soap+xml"
+
+<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope" xmlns:a="http://www.w3.org/2005/08/addressing"><s:Header><a:Action s:mustUnderstand="1">http://CIS/BIR/PUBL/2014/07/IUslugaBIRzewnPubl/DanePobierzPelnyRaportResponse</a:Action></s:Header><s:Body><DanePobierzPelnyRaportResponse xmlns="http://CIS/BIR/PUBL/2014/07"><DanePobierzPelnyRaportResult>&lt;root&gt;&#xD;
+  &lt;dane&gt;&#xD;
+    &lt;praw_pkdKod&gt;1920Z&lt;/praw_pkdKod&gt;&#xD;
+    &lt;praw_pkdNazwa&gt;WYTWARZANIE I PRZETWARZANIE PRODUKTÓW RAFINACJI ROPY NAFTOWEJ&lt;/praw_pkdNazwa&gt;&#xD;
+    &lt;praw_pkdPrzewazajace&gt;1&lt;/praw_pkdPrzewazajace&gt;&#xD;
+  &lt;/dane&gt;&#xD;
+  &lt;dane&gt;&#xD;
+    &lt;praw_pkdKod&gt;4671Z&lt;/praw_pkdKod&gt;&#xD;
+    &lt;praw_pkdNazwa&gt;SPRZEDAŻ HURTOWA PALIW I PRODUKTÓW POCHODNYCH&lt;/praw_pkdNazwa&gt;&#xD;
+    &lt;praw_pkdPrzewazajace&gt;0&lt;/praw_pkdPrzewazajace&gt;&#xD;
+  &lt;/dane&gt;&#xD;
+  &lt;dane&gt;&#xD;
+    &lt;praw_pkdKod&gt;4725Z&lt;/praw_pkdKod&gt;&#xD;
+    &lt;praw_pkdNazwa&gt;SPRZEDAŻ DETALICZNA NAPOJÓW ALKOHOLOWYCH I BEZALKOHOLOWYCH PROWADZONA W WYSPECJALIZOWANYCH SKLEPACH&lt;/praw_pkdNazwa&gt;&#xD;
+    &lt;praw_pkdPrzewazajace&gt;0&lt;/praw_pkdPrzewazajace&gt;&#xD;
+  &lt;/dane&gt;&#xD;
+  &lt;dane&gt;&#xD;
+    &lt;praw_pkdKod&gt;4730Z&lt;/praw_pkdKod&gt;&#xD;
+    &lt;praw_pkdNazwa&gt;SPRZEDAŻ DETALICZNA PALIW DO POJAZDÓW SILNIKOWYCH NA STACJACH PALIW&lt;/praw_pkdNazwa&gt;&#xD;
+    &lt;praw_pkdPrzewazajace&gt;0&lt;/praw_pkdPrzewazajace&gt;&#xD;
+  &lt;/dane&gt;&#xD;
+  &lt;dane&gt;&#xD;
+    &lt;praw_pkdKod&gt;5813Z&lt;/praw_pkdKod&gt;&#xD;
+    &lt;praw_pkdNazwa&gt;WYDAWANIE GAZET&lt;/praw_pkdNazwa&gt;&#xD;
+    &lt;praw_pkdPrzewazajace&gt;0&lt;/praw_pkdPrzewazajace&gt;&#xD;
+  &lt;/dane&gt;&#xD;
+  &lt;dane&gt;&#xD;
+    &lt;praw_pkdKod&gt;8412Z&lt;/praw_pkdKod&gt;&#xD;
+    &lt;praw_pkdNazwa&gt;KIEROWANIE W ZAKRESIE DZIAŁALNOŚCI ZWIĄZANEJ Z OCHRONĄ ZDROWIA, EDUKACJĄ, KULTURĄ ORAZ POZOSTAŁYMI USŁUGAMI SPOŁECZNYMI, Z WYŁĄCZENIEM ZABEZPIECZEŃ SPOŁECZNYCH&lt;/praw_pkdNazwa&gt;&#xD;
+    &lt;praw_pkdPrzewazajace&gt;0&lt;/praw_pkdPrzewazajace&gt;&#xD;
+  &lt;/dane&gt;&#xD;
+  &lt;dane&gt;&#xD;
+    &lt;praw_pkdKod&gt;8425Z&lt;/praw_pkdKod&gt;&#xD;
+    &lt;praw_pkdNazwa&gt;OCHRONA PRZECIWPOŻAROWA&lt;/praw_pkdNazwa&gt;&#xD;
+    &lt;praw_pkdPrzewazajace&gt;0&lt;/praw_pkdPrzewazajace&gt;&#xD;
+  &lt;/dane&gt;&#xD;
+&lt;/root&gt;</DanePobierzPelnyRaportResult></DanePobierzPelnyRaportResponse></s:Body></s:Envelope>
+--uuid:a646e6bd-753b-411b-9494-304dbc9ff03e+id=565687--

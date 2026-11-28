@@ -78,10 +78,13 @@ nexlify:
       allowed-hosts: []
       allow-http: false
     # KYB registry adapters (note 24 §5.5, note 37 §2, ADR-030). MOCK = WireMock-style stubs (stand, OQ-9);
-    # LIVE only for the public APIs (white list, KRS, VIES) and only when explicitly switched on.
+    # LIVE only when explicitly switched on: white list, KRS, VIES (key-less) and REGON (GUS BIR1 SOAP, only with a
+    # user key; without one REGON stays MOCK). CEIDG (token) stays MOCK.
     registries:
       mode: ${NEXLIFY_REGISTRIES_MODE:MOCK}
-      live-registries: VAT_WHITELIST,KRS,VIES
+      live-registries: VAT_WHITELIST,KRS,VIES,REGON
+      # GUS BIR1 user key - only from env (production key is personal to the operator).
+      regon-key: ${NEXLIFY_REGISTRIES_REGON_KEY:}
       timeout: 10s
       cache-ttl: 24h
       stale-after: 2m
@@ -91,3 +94,4 @@ nexlify:
         VAT_WHITELIST: https://wl-api.mf.gov.pl
         KRS: https://api-krs.ms.gov.pl
         VIES: https://ec.europa.eu
+        REGON: ${NEXLIFY_REGISTRIES_REGON_URL:https://wyszukiwarkaregon.stat.gov.pl/wsBIR/UslugaBIRzewnPubl.svc}

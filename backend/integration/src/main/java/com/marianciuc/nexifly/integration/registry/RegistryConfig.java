@@ -6,6 +6,7 @@ import java.util.concurrent.Executors;
 
 import com.marianciuc.nexifly.integration.config.IntegrationProperties;
 import com.marianciuc.nexifly.integration.events.IntegrationEvents;
+import com.marianciuc.nexifly.integration.registry.adapter.Bir1RegonTransport;
 import com.marianciuc.nexifly.integration.registry.adapter.LiveRegistryTransport;
 import com.marianciuc.nexifly.integration.registry.adapter.MockRegistryTransport;
 import com.marianciuc.nexifly.integration.registry.adapter.RegistryAdapters;
@@ -22,6 +23,8 @@ import tools.jackson.databind.json.JsonMapper;
 public class RegistryConfig {
 
     private static final Logger log = LoggerFactory.getLogger(RegistryConfig.class);
+    /** GUS ends a BIR1 session after 60 min without calls; renew a little earlier. */
+    private static final java.time.Duration BIR1_SESSION_TTL = java.time.Duration.ofMinutes(50);
 
     @Bean(destroyMethod = "shutdownNow")
     ExecutorService registryExecutor() {
@@ -32,7 +35,11 @@ public class RegistryConfig {
     RegistryTransports registryTransports(IntegrationProperties props, JsonMapper json, Clock clock) {
         IntegrationProperties.Registries cfg = props.registries();
         MockRegistryTransport mock = new MockRegistryTransport(json, clock, cfg.mockFixturesDir());
-        LiveRegistryTransport live = cfg.live() ? new LiveRegistryTransport(cfg.liveUrls(), cfg.timeout()) : null;
+        Bir1RegonTransport bir1 = cfg.live() && cfg.regonLive()
+                ? new Bir1RegonTransport(cfg.liveUrls().get("REGON"), cfg.regonKey(), cfg.timeout(), BIR1_SESSION_TTL,
+                        clock, json)
+                : null;
+        LiveRegistryTransport live = cfg.live() ? new LiveRegistryTransport(cfg.liveUrls(), cfg.timeout(), bir1) : null;
         log.info("KYB registries: mode {}{}", cfg.mode(), cfg.live() ? " (live: " + cfg.liveRegistries() + ")" : "");
         return new RegistryTransports(cfg, mock, live);
     }

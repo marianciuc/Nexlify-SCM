@@ -25,7 +25,7 @@ public record IntegrationProperties(
         domainTimeout = domainTimeout == null ? Duration.ofSeconds(10) : domainTimeout;
         importing = importing == null ? new Import(null, null, null, null) : importing;
         webhooks = webhooks == null ? new Webhooks(null, null, null, null, null) : webhooks;
-        registries = registries == null ? new Registries(null, null, null, null, null, null, null) : registries;
+        registries = registries == null ? new Registries(null, null, null, null, null, null, null, null) : registries;
     }
 
     public record Import(Long maxBytes, Integer maxRows, List<Duration> retryDelays, Integer unavailableThreshold) {
@@ -54,18 +54,24 @@ public record IntegrationProperties(
      * KYB registry adapters (note 24 §5.5, note 37 §2, ADR-030).
      *
      * @param mode          MOCK (stand default: WireMock-style stubs, OQ-9) or LIVE (public APIs only, off by default)
-     * @param liveRegistries registries that really go LIVE in LIVE mode; the rest (keyed GUS BIR1, CEIDG) stay MOCK
+     * @param liveRegistries registries that really go LIVE in LIVE mode; the rest (CEIDG: token) stay MOCK. REGON is
+     *                      dropped from the list when no BIR1 key / URL is configured
      * @param timeout       per-registry call timeout; exceeded → UNAVAILABLE (+15 points in users)
      * @param cacheTtl      cache of FOUND/NOT_FOUND answers (24 h); UNAVAILABLE is never cached
      * @param staleAfter    a RUNNING check older than this is re-executed by the sweeper (crash recovery)
      * @param mockFixturesDir optional directory with stub files overriding the classpath ones ("mutable fixtures")
-     * @param liveUrls      LIVE base URLs = the SSRF allow-list (A10): adapters never build hosts from input
+     * @param liveUrls      LIVE base URLs = the SSRF allow-list (A10): adapters never build hosts from input; REGON =
+     *                      the BIR1 service URL
+     * @param regonKey      GUS BIR1 user key (env {@code NEXLIFY_REGISTRIES_REGON_KEY}; the `local` profile uses GUS's
+     *                      published test key against the test environment)
      */
     public record Registries(String mode, List<String> liveRegistries, Duration timeout, Duration cacheTtl,
-                             Duration staleAfter, String mockFixturesDir, java.util.Map<String, String> liveUrls) {
+                             Duration staleAfter, String mockFixturesDir, java.util.Map<String, String> liveUrls,
+                             String regonKey) {
         public Registries {
             mode = mode == null || mode.isBlank() ? "MOCK" : mode.trim().toUpperCase();
-            liveRegistries = liveRegistries == null ? List.of("VAT_WHITELIST", "KRS", "VIES") : List.copyOf(liveRegistries);
+            liveRegistries = liveRegistries == null ? List.of("VAT_WHITELIST", "KRS", "VIES", "REGON")
+                    : List.copyOf(liveRegistries);
             timeout = timeout == null ? Duration.ofSeconds(10) : timeout;
             cacheTtl = cacheTtl == null ? Duration.ofHours(24) : cacheTtl;
             staleAfter = staleAfter == null ? Duration.ofMinutes(2) : staleAfter;
@@ -77,7 +83,16 @@ public record IntegrationProperties(
             if (liveUrls != null) {
                 urls.putAll(liveUrls);
             }
+            urls.values().removeIf(v -> v == null || v.isBlank());
             liveUrls = java.util.Map.copyOf(urls);
+            regonKey = regonKey == null || regonKey.isBlank() ? null : regonKey.trim();
+            if (regonKey == null || !liveUrls.containsKey("REGON")) {
+                liveRegistries = liveRegistries.stream().filter(r -> !"REGON".equals(r)).toList();
+            }
+        }
+
+        public boolean regonLive() {
+            return regonKey != null && liveUrls.containsKey("REGON");
         }
 
         public boolean live() {

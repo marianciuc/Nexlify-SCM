@@ -14,17 +14,23 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 /**
- * LIVE mode (off by default; OQ-9: only the public, key-less APIs - white list, KRS, VIES). The host comes only from
- * the configured allow-list {@code nexlify.integration.registries.live-urls} (A10/SSRF); the path is built by the
- * adapters from digits-only identifiers. Registries without a configured URL (GUS BIR1, CEIDG need keys) are
- * UNAVAILABLE in LIVE mode.
+ * LIVE mode (off by default): REST GETs to the public white list, KRS and VIES; REGON goes to the GUS BIR1 SOAP
+ * client ({@link Bir1RegonTransport}) when a user key is configured. The host comes only from the configured
+ * allow-list {@code nexlify.integration.registries.live-urls} (A10/SSRF); the path is built by the adapters from
+ * digits-only identifiers. Registries without a configured URL (CEIDG needs a token) are UNAVAILABLE in LIVE mode.
  */
-public class LiveRegistryTransport implements RegistryTransport {
+public class LiveRegistryTransport implements RegistryTransport, AutoCloseable {
 
     private final Map<String, String> baseUrls;
     private final RestClient http;
+    private final Bir1RegonTransport regon;
 
     public LiveRegistryTransport(Map<String, String> baseUrls, Duration timeout) {
+        this(baseUrls, timeout, null);
+    }
+
+    public LiveRegistryTransport(Map<String, String> baseUrls, Duration timeout, Bir1RegonTransport regon) {
+        this.regon = regon;
         this.baseUrls = Map.copyOf(baseUrls);
         HttpClient client = HttpClient.newBuilder().connectTimeout(timeout)
                 .followRedirects(HttpClient.Redirect.NEVER).build();
@@ -35,6 +41,12 @@ public class LiveRegistryTransport implements RegistryTransport {
 
     @Override
     public Reply get(RegistryName registry, String pathAndQuery) {
+        if (registry == RegistryName.REGON) {
+            if (regon == null) {
+                throw new RegistryUnavailableException("LIVE adapter for REGON is not configured (no BIR1 key)");
+            }
+            return regon.get(registry, pathAndQuery);
+        }
         String base = baseUrls.get(registry.name());
         if (base == null || base.isBlank()) {
             throw new RegistryUnavailableException("LIVE adapter for " + registry + " is not configured");
@@ -49,6 +61,13 @@ public class LiveRegistryTransport implements RegistryTransport {
                             new String(res.getBody().readAllBytes(), StandardCharsets.UTF_8)));
         } catch (RestClientException e) {
             throw new RegistryUnavailableException(registry + " LIVE call failed: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public void close() {
+        if (regon != null) {
+            regon.close();
         }
     }
 }
