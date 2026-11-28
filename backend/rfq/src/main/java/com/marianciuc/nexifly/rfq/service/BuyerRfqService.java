@@ -264,6 +264,8 @@ public class BuyerRfqService {
             l.setSpecification(Objects.requireNonNullElse(l.getSpecification(), ""));
             l.setCategory(Objects.requireNonNullElse(l.getCategory(), ""));
             l.setUnit(l.getUnit() == null || l.getUnit().isBlank() ? "szt." : l.getUnit());
+            l.setAwardStatus(Rfq.LINE_OPEN); // server-owned: set by the award only
+            l.setAwardedQuantity(BigDecimal.ZERO);
             UUID productId = RfqViews.uuid(l.getMasterProductId());
             if (l.descriptive()) {
                 l.setMasterProductId(null);
@@ -755,6 +757,7 @@ public class BuyerRfqService {
                 .displayName());
         result.setTargetNet(Cents.str(BidMath.targetTotal(refs)));
         rfq.setAward(result);
+        rfq.refreshLineAwards(store.awardsOfRfq(rfq.getId()));
         rfq.setStatus(Rfq.AWARDED);
         rfq.setMode(mode);
         rfq.setPlan(null);
@@ -783,7 +786,15 @@ public class BuyerRfqService {
             }
         }
         Set<String> failed = reAward ? new HashSet<>(rfq.getAward().getFailedLineIds()) : null;
+        // I11 under a split: a re-award tops a line up to its quantity, other sellers' live awards still count
         Map<String, BigDecimal> perLine = new HashMap<>();
+        if (reAward) {
+            for (Award a : store.awardsOfRfq(rfq.getId())) {
+                if (!Award.FAILED.equals(a.getStatus())) {
+                    a.getLines().forEach(l -> perLine.merge(l.rfqLineId(), l.quantity(), BigDecimal::add));
+                }
+            }
+        }
         for (Rfq.PlanLine p : plan) {
             Rfq.RfqLine line = rfq.line(p.rfqLineId());
             if (line == null || (failed != null && !failed.contains(line.getId()))) {

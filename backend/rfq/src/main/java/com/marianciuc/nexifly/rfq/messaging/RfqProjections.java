@@ -151,6 +151,7 @@ public class RfqProjections {
         Set<String> failed = new HashSet<>(rfq.getAward().getFailedLineIds());
         a.getLines().forEach(l -> failed.add(l.rfqLineId()));
         rfq.getAward().setFailedLineIds(failed.stream().sorted().toList());
+        rfq.refreshLineAwards(store.awardsOfRfq(rfq.getId()));
         rfq.setUpdatedAt(clock.instant());
         store.updateRfq(rfq);
         store.findBid(a.getBidId()).ifPresent(b -> {

@@ -86,6 +86,29 @@ class RfqProjectionsTest {
         verify(store).updateRfq(rfq);
     }
 
+    /** Split L1 (A 10 + B 5): A's order is out of stock → L1 OPEN again, B's 5 still held (flow 43 §5). */
+    @Test
+    void failedSplitLegReopensTheLineAndKeepsTheOtherLegsQuantity() {
+        Rfq.RfqLine l1 = new Rfq.RfqLine();
+        l1.setId("L1");
+        l1.setQuantity(new BigDecimal("15"));
+        l1.setAwardStatus(Rfq.LINE_AWARDED);
+        l1.setAwardedQuantity(new BigDecimal("15"));
+        rfq.getLines().add(l1);
+        Award other = new Award();
+        other.setId(UUID.randomUUID());
+        other.setRfqId(rfq.getId());
+        other.setBidId(UUID.randomUUID());
+        other.getLines().add(new Award.Line("L1", "o2", "p", "sku", "n", null, "szt.", new BigDecimal("5"), "1.00", "5.00", null));
+        when(store.awardsOfRfq(rfq.getId())).thenReturn(List.of(award, other));
+
+        projections.apply("OrderCancelled", mapper.readTree("""
+                {"orderId":"%s","rfqAwardId":"%s","reason":"OUT_OF_STOCK"}""".formatted(UUID.randomUUID(), award.getId())));
+
+        assertThat(l1.getAwardStatus()).isEqualTo(Rfq.LINE_OPEN);
+        assertThat(l1.getAwardedQuantity()).isEqualByComparingTo("5");
+    }
+
     @Test
     void directoryProjections() {
         UUID company = UUID.randomUUID();

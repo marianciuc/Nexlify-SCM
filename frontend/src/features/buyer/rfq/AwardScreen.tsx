@@ -91,7 +91,9 @@ export function AwardScreen({ requestId }: { requestId: string }) {
   const savings = whole && !reAward ? toCents(whole.total) - toCents(summary.net) : null;
   const unmapped = current.filter((p) => rfq.lines.find((l) => l.id === p.rfqLineId)?.source === 'DESCRIPTIVE' && !p.mappedProductId);
   const awardError = rfqErrorCopy(t, award.error);
-  const update = (lineId: string, patch: Partial<AwardPlanLine>) => setPlan(current.map((p) => (p.rfqLineId === lineId ? { ...p, ...patch } : p)));
+  // A split by quantity (flow 43 §3) has several entries per line: an entry is (line, seller).
+  const update = (lineId: string, sellerId: string, patch: Partial<AwardPlanLine>) =>
+    setPlan(current.map((p) => (p.rfqLineId === lineId && p.sellerId === sellerId ? { ...p, ...patch } : p)));
 
   const productOptions = (lineId: string, sellerId: string): ComboboxOption[] => {
     const proposals = rfq.bids
@@ -219,7 +221,7 @@ export function AwardScreen({ requestId }: { requestId: string }) {
                 const max = Math.min(line.quantity, bidLine.quantity);
                 return (
                   <AwardAllocationRow
-                    key={line.id}
+                    key={`${line.id}:${entry.sellerId}`}
                     className={line.source === 'DESCRIPTIVE' ? 'lg:flex-wrap' : 'lg:flex-wrap xl:flex-nowrap'}
                     title={line.name}
                     sku={line.gtin ?? undefined}
@@ -231,13 +233,13 @@ export function AwardScreen({ requestId }: { requestId: string }) {
                       </span>
                     }
                     quantity={entry.quantity}
-                    onQuantityChange={(quantity) => update(line.id, { quantity: Math.max(1, Math.min(max, Math.round(quantity) || 1)) })}
+                    onQuantityChange={(quantity) => update(line.id, entry.sellerId, { quantity: Math.max(1, Math.min(max, Math.round(quantity) || 1)) })}
                     requestedQuantity={max}
                     unit={line.unit}
                     value={fromCents(toCents(bidLine.unitPrice) * entry.quantity)}
                     productOptions={productOptions(line.id, entry.sellerId)}
                     mappedProductId={entry.mappedProductId ?? undefined}
-                    onMapProduct={(productId) => update(line.id, { mappedProductId: productId ?? null })}
+                    onMapProduct={(productId) => update(line.id, entry.sellerId, { mappedProductId: productId ?? null })}
                   />
                 );
               })}
@@ -250,7 +252,7 @@ export function AwardScreen({ requestId }: { requestId: string }) {
                 description={t('buyer.rfq.award.unmapped.text', { name: firstUnmapped.name, suggestion: suggestion ? t('buyer.rfq.award.unmapped.suggestion', { product: suggestion.label, seller: suggestion.description?.split(' ')[0] ?? '' }) : '' })}
                 action={
                   suggestion ? (
-                    <Button size='sm' variant='outline' onClick={() => update(firstUnmapped.id, { mappedProductId: suggestion.value })}>
+                    <Button size='sm' variant='outline' onClick={() => update(firstUnmapped.id, unmapped[0]!.sellerId, { mappedProductId: suggestion.value })}>
                       {t('buyer.rfq.award.unmapped.action')}
                     </Button>
                   ) : undefined

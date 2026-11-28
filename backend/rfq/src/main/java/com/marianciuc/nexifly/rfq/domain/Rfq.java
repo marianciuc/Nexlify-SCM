@@ -16,6 +16,11 @@ public class Rfq {
     public static final String NEGOTIATING = "NEGOTIATING";
     public static final String AWARDED = "AWARDED";
     public static final String CANCELLED = "CANCELLED";
+    /** Award status of a tender line (note 23 §3). */
+    public static final String LINE_OPEN = "OPEN";
+    public static final String LINE_AWARDED = "AWARDED";
+    public static final String LINE_PARTIALLY_AWARDED = "PARTIALLY_AWARDED";
+    public static final String LINE_NOT_AWARDED = "NOT_AWARDED";
 
     private UUID id;
     private String number;
@@ -58,6 +63,28 @@ public class Rfq {
         return lines.stream().filter(l -> l.getId().equals(lineId)).findFirst().orElse(null);
     }
 
+    /**
+     * Recomputes {@code awardStatus} / {@code awardedQuantity} of every line from the awards of this tender: the
+     * quantities of all non-failed awards add up (split award, I11); a line of a failed award is {@code OPEN} again
+     * (re-award, flow 43 §5) while it keeps the quantity other awards still hold.
+     */
+    public void refreshLineAwards(java.util.Collection<Award> awards) {
+        java.util.Set<String> failed = award == null ? java.util.Set.of() : java.util.Set.copyOf(award.getFailedLineIds());
+        java.util.Map<String, java.math.BigDecimal> awarded = new java.util.HashMap<>();
+        for (Award a : awards) {
+            if (!Award.FAILED.equals(a.getStatus())) {
+                a.getLines().forEach(l -> awarded.merge(l.rfqLineId(), l.quantity(), java.math.BigDecimal::add));
+            }
+        }
+        for (RfqLine line : lines) {
+            java.math.BigDecimal qty = awarded.getOrDefault(line.getId(), java.math.BigDecimal.ZERO);
+            line.setAwardedQuantity(qty);
+            line.setAwardStatus(failed.contains(line.getId()) ? LINE_OPEN
+                    : qty.signum() == 0 ? LINE_NOT_AWARDED
+                    : qty.compareTo(line.getQuantity()) >= 0 ? LINE_AWARDED : LINE_PARTIALLY_AWARDED);
+        }
+    }
+
     public boolean inActiveState() {
         return PUBLISHED.equals(status) || CLOSED.equals(status) || NEGOTIATING.equals(status);
     }
@@ -76,6 +103,10 @@ public class Rfq {
         private java.math.BigDecimal quantity = java.math.BigDecimal.ZERO;
         private String targetPrice;
         private Market market;
+        /** Server-owned, note 23 §3: {@code OPEN → AWARDED | PARTIALLY_AWARDED | NOT_AWARDED}. */
+        private String awardStatus = LINE_OPEN;
+        /** Σ quantity of the line over the non-failed awards (a split adds up several sellers, I11). */
+        private java.math.BigDecimal awardedQuantity = java.math.BigDecimal.ZERO;
 
         public boolean descriptive() {
             return "DESCRIPTIVE".equals(source);

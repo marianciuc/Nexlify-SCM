@@ -123,6 +123,61 @@ class BuyerRfqServiceTest {
         assertThat(result.rfq().award().bestWholeSeller()).isEqualTo("Agro-Pol");
     }
 
+    /** Flow 43 §3 (E2E-02b): L1 split by quantity A 250 + B 150 → two awards, line AWARDED 400, B partially. */
+    @Test
+    void quantitySplitOfOneLineGivesTwoAwardsAndAwardedLines() {
+        bidA = bid(rfq, A, Bid.SUBMITTED, "L1", "17.20", 250, "L2", "12.50", 100, "L3", "149.00", 30);
+        when(store.bidsOfRfq(rfq.getId())).thenReturn(List.of(bidA, bidB));
+        assertThat(rfq.getLines()).allSatisfy(l -> assertThat(l.getAwardStatus()).isEqualTo(Rfq.LINE_OPEN));
+
+        Dto.AwardRfqResult result = service.award(buyerUser(), rfq.getId(), payload("PerItem",
+                plan("L1", A, 250, null), plan("L1", B, 150, null), plan("L2", A, 100, null),
+                plan("L3", A, 30, UUID.randomUUID().toString())));
+
+        assertThat(saved).hasSize(2);
+        assertThat(result.orders()).hasSize(2);
+        verify(events, times(2)).awarded(eq(rfq), any(Award.class), eq("PerItem"), any());
+        Award toB = saved.stream().filter(a -> a.getSellerCompanyId().equals(B)).findFirst().orElseThrow();
+        assertThat(toB.getLines()).extracting(Award.Line::rfqLineId, l -> l.quantity().intValue())
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("L1", 150));
+        assertThat(toB.getGoodsNet()).isEqualTo("2490.00"); // 150 × 16,60
+        assertThat(rfq.getLines()).extracting(Rfq.RfqLine::getId, Rfq.RfqLine::getAwardStatus, l -> l.getAwardedQuantity().intValue())
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("L1", Rfq.LINE_AWARDED, 400),
+                        org.assertj.core.groups.Tuple.tuple("L2", Rfq.LINE_AWARDED, 100),
+                        org.assertj.core.groups.Tuple.tuple("L3", Rfq.LINE_AWARDED, 30));
+        assertThat(bidA.getStatus()).isEqualTo(Bid.ACCEPTED);
+        assertThat(bidB.getStatus()).isEqualTo(Bid.PARTIALLY_ACCEPTED); // offered L1 + L2, won part of L1
+    }
+
+    @Test
+    void lineStatusesOfAPartialAward() {
+        service.award(buyerUser(), rfq.getId(), payload("PerItem", plan("L1", A, 300, null), plan("L2", B, 100, null)));
+        assertThat(rfq.getLines()).extracting(Rfq.RfqLine::getAwardStatus)
+                .containsExactly(Rfq.LINE_PARTIALLY_AWARDED, Rfq.LINE_AWARDED, Rfq.LINE_NOT_AWARDED);
+    }
+
+    /** I11 under a split: re-awarding the lines of a failed leg counts the quantity the other leg still holds. */
+    @Test
+    void reAwardAfterAFailedSplitLegKeepsTheLineTotalWithinItsQuantity() {
+        service.award(buyerUser(), rfq.getId(), payload("PerItem",
+                plan("L1", A, 250, null), plan("L1", B, 150, null), plan("L2", A, 100, null),
+                plan("L3", A, 30, UUID.randomUUID().toString())));
+        Award toA = saved.stream().filter(a -> a.getSellerCompanyId().equals(A)).findFirst().orElseThrow();
+        toA.setStatus(Award.FAILED); // OrderCancelled{OUT_OF_STOCK} → RfqProjections.reopenLines
+        rfq.getAward().getFailedLineIds().addAll(List.of("L1", "L2", "L3"));
+        rfq.refreshLineAwards(saved);
+        assertThat(rfq.line("L1").getAwardStatus()).isEqualTo(Rfq.LINE_OPEN);
+        assertThat(rfq.line("L1").getAwardedQuantity().intValue()).isEqualTo(150);
+
+        assertCode(() -> service.award(buyerUser(), rfq.getId(), payload("PerItem", plan("L1", B, 400, null))),
+                "AWARD_QTY_EXCEEDED");
+        service.award(buyerUser(), rfq.getId(), payload("PerItem", plan("L1", B, 250, null), plan("L2", B, 100, null)));
+        assertThat(rfq.line("L1").getAwardStatus()).isEqualTo(Rfq.LINE_AWARDED);
+        assertThat(rfq.line("L1").getAwardedQuantity().intValue()).isEqualTo(400);
+        assertThat(rfq.line("L3").getAwardStatus()).isEqualTo(Rfq.LINE_OPEN); // still failed, not re-awarded
+        assertThat(rfq.getAward().getFailedLineIds()).containsExactly("L3");
+    }
+
     @Test
     void wholeAwardAcceptsTheWinnerAndRejectsTheOtherBid() {
         service.award(buyerUser(), rfq.getId(), payload("Total",

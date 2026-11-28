@@ -1184,6 +1184,12 @@
       },
       "RfqLine": {
         "properties": {
+          "awardStatus": {
+            "type": "string"
+          },
+          "awardedQuantity": {
+            "type": "number"
+          },
           "category": {
             "type": "string"
           },

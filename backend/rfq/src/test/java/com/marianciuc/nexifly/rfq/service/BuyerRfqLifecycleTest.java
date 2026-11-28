@@ -133,6 +133,8 @@ class BuyerRfqLifecycleTest {
             Rfq.RfqLine free = input("F", "DESCRIPTIVE", product.toString(), BigDecimal.TEN);
             free.setGtin("5900000000000");
             free.setMarket(new Rfq.Market(9, "1.00"));
+            catalog.setAwardStatus(Rfq.LINE_AWARDED); // server-owned (note 23 §3): a forged value is reset
+            catalog.setAwardedQuantity(BigDecimal.TEN);
             Dto.SaveRfqDraftPayload payload = new Dto.SaveRfqDraftPayload(null,
                     params("  Folie  ", NOW.plus(Duration.ofDays(3)), "PUBLIC", false),
                     new ArrayList<>(List.of(catalog, dup, dup2, free)),
@@ -167,6 +169,10 @@ class BuyerRfqLifecycleTest {
             assertThat(l1.getUnit()).isEqualTo("szt.");
             assertThat(l1.getTargetPrice()).isEqualTo("17.50");
             assertThat(l1.getMarket()).isEqualTo(new Rfq.Market(3, "15.00")); // the PAUSED offer is not market
+            assertThat(r.getLines()).allSatisfy(l -> {
+                assertThat(l.getAwardStatus()).isEqualTo(Rfq.LINE_OPEN);
+                assertThat(l.getAwardedQuantity()).isZero();
+            });
             assertThat(r.getLines()).extracting(Rfq.RfqLine::getId).doesNotHaveDuplicates().hasSize(4);
             assertThat(r.getLines().get(1).getMarket()).isNull(); // unknown product id → no market hint
             assertThat(r.getLines().get(2).getSource()).isEqualTo("CATALOG");
