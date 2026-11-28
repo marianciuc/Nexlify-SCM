@@ -41,7 +41,7 @@ sync() {
   rsync -az --delete \
     --exclude node_modules --exclude 'build/' --exclude .gradle --exclude '.run/' --exclude .ci-local \
     --exclude 'dist/' --exclude 'test-results/' --exclude 'playwright-report/' --exclude .idea --exclude .remember \
-    --exclude 'perf/.bin/' --exclude '.env.secrets' --exclude '.fablize/' \
+    --exclude 'perf/.bin/' --exclude 'perf/results/' --exclude '.env.secrets' --exclude '.fablize/' \
     "$ROOT/" "$REMOTE:$RDIR/"
 }
 
@@ -55,11 +55,11 @@ case "$cmd" in
     sync
     remote "docker compose -f Configuration/compose.yml --profile routing up -d"
     remote "$RSTACK; backend/scripts/dev-up.sh $*"
-    remote "cd frontend && corepack pnpm install --frozen-lockfile >/dev/null && (pgrep -f 'vite.*--port 3000' >/dev/null || \
+    remote "cd frontend && corepack pnpm install --frozen-lockfile >/dev/null && (pgrep -f '[v]ite.*--port 3000' >/dev/null || \
       (VITE_FIXTURES=false VITE_API_URL=http://localhost:8090 nohup corepack pnpm dev --host 0.0.0.0 --port 3000 \
        > ../backend/.run/vite.log 2>&1 < /dev/null &)) && echo 'vite :3000 up'"
     ;;
-  down) remote "backend/scripts/dev-down.sh; pkill -f 'vite.*--port 3000' || true" ;;
+  down) remote "backend/scripts/dev-down.sh; pkill -f '[v]ite.*--port 3000' || true" ;;
   status)
     remote "for p in 8081 8082 8083 8084 8085 8086 8087 8088 8089 8090; do printf '%s %s\n' \$p \"\$(curl -s -m3 localhost:\$p/actuator/health | grep -o '\"status\":\"[A-Z]*\"' | head -1)\"; done; \
       docker ps --format '{{.Names}} {{.Status}}' | grep '^nexlify-' | grep -v -- '-old'; \
