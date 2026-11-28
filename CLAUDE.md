@@ -18,7 +18,7 @@ over Tailscale with SSH key auth (`vm@100.116.3.32`, override with `NEXLIFY_REMO
 | Task | Command |
 | :-- | :-- |
 | Start everything on the host (infra + GraphHopper, 10 services, Vite :3000) | `scripts/remote.sh up` (restart some: `up orders billing`) |
-| Use it from this Mac (browser, curl, Playwright UI) | Always-on: `scripts/remote.sh tunnel install` (LaunchAgent `com.nexlify.remote-tunnel`, starts at login, reconnects; `tunnel status` / `tunnel uninstall`, log `~/Library/Logs/nexlify-tunnel.log`) → `localhost:3000` Vite, `8090` Gateway, `9090` Keycloak, `8025` Mailpit, `8989` GraphHopper, `9091` Prometheus, `3001` Grafana, `5432` Postgres, `6379` Redis. Ports busy locally are skipped — run `backend/scripts/dev-down.sh` and `tunnel install` again. One-off: `tunnel` / `tunnel stop` |
+| Use it from this Mac (browser, curl, Playwright UI) | Always-on: `scripts/remote.sh tunnel install` (LaunchAgent `com.nexlify.remote-tunnel`, starts at login, reconnects; `tunnel status` / `tunnel uninstall`, log `~/Library/Logs/nexlify-tunnel.log`) → `localhost:3000` Vite, `8090` Gateway, `9090` Keycloak, `8025` Mailpit, `8989` GraphHopper, `9091` Prometheus, `3001` Grafana, `5432` Postgres, `6379` Redis, `8880` k3d stand (`app.nexlify.localhost:8880`). Ports busy locally are skipped — run `backend/scripts/dev-down.sh` and `tunnel install` again. One-off: `tunnel` / `tunnel stop` |
 | Health | `scripts/remote.sh status` |
 | Backend tests (unit + integration, JaCoCo, ArchUnit) | `scripts/remote.sh check [svc...]` |
 | Real-backend E2E (needs `up`) | `scripts/remote.sh e2e [e2e/real-backend-e2e01-golden-path.spec.ts ...]` — screenshots pulled back to `docs/superpowers/w2-screens/` |

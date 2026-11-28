@@ -30,8 +30,8 @@ SSH=(ssh -o ConnectTimeout=15 -o ServerAliveInterval=30 "$REMOTE")
 RENV='export PATH=$HOME/.local/bin:$HOME/.jdks/jdk26/bin:$HOME/bin:$PATH JAVA_HOME=$HOME/.jdks/jdk26 NEXLIFY_JAVA_HOME=$HOME/.jdks/jdk26 COREPACK_ENABLE_DOWNLOAD_PROMPT=0'
 # Same integration settings as the local E2E runs (E2E-03 HMAC delivery to a local receiver).
 RSTACK='export NEXLIFY_INTEGRATION_WEBHOOKS_ALLOWEDHOSTS=127.0.0.1,localhost NEXLIFY_INTEGRATION_WEBHOOKS_ALLOWHTTP=true HEALTH_TIMEOUT=600'
-# Vite, Gateway, Keycloak, Mailpit, GraphHopper, Prometheus, Grafana, Postgres, Redis
-PORTS=(3000 8090 9090 8025 8989 9091 3001 5432 6379)
+# Vite, Gateway, Keycloak, Mailpit, GraphHopper, Prometheus, Grafana, Postgres, Redis, k3d stand ingress (HTTP_PORT=8880)
+PORTS=(3000 8090 9090 8025 8989 9091 3001 5432 6379 8880)
 LABEL=com.nexlify.remote-tunnel
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 
