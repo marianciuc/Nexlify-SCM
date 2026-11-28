@@ -1,0 +1,2 @@
+# Recorded GUS BIR1 SOAP/MTOM responses: CRLF is part of the wire format
+backend/integration/src/test/resources/bir1/*.txt -text
