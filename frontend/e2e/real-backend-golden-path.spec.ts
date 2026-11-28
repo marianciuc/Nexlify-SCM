@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { retryWhileAtUnpaidLimit } from './real-backend-helpers';
+
 /**
  * Golden path against the REAL backend (no fixtures). Opt-in:
  *
@@ -52,9 +54,15 @@ test('purchaser buys from two sellers and pays both orders', async ({ page }) =>
   await page.goto('/buyer/cart');
   await expect(page.getByText(/2 pozycje od 2 sprzedawców/)).toBeVisible(AFTER_RELOAD);
   await page.getByRole('button', { name: 'Przejdź do zamówienia' }).click();
-  const placed = page.waitForResponse((r) => r.request().method() === 'POST' && /\/api\/v1\/checkout$/.test(r.url()));
-  await page.getByRole('button', { name: 'Złóż zamówienia' }).click();
-  const placedBody = (await (await placed).json()) as { orders: { number: string }[] };
+  // The buyer is shared with the parallel checkout specs: a checkout at its unpaid-orders limit (R4) is repeated.
+  const placedRes = await retryWhileAtUnpaidLimit('checkout of the golden path', async () => {
+    const placed = page.waitForResponse((r) => r.request().method() === 'POST' && /\/api\/v1\/checkout$/.test(r.url()));
+    await page.getByRole('button', { name: 'Złóż zamówienia' }).click();
+    const res = await placed;
+    return { status: res.status(), body: await res.text() };
+  });
+  expect(placedRes.status, placedRes.body).toBeLessThan(300);
+  const placedBody = JSON.parse(placedRes.body) as { orders: { number: string }[] };
   const numbers = placedBody.orders.map((o) => o.number);
   expect(numbers).toHaveLength(2);
 

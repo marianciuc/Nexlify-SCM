@@ -11,6 +11,7 @@ import {
   ensureStock,
   poll,
   realBackendOnly,
+  retryWhileAtUnpaidLimit,
   session as apiLogin,
   ssoLogin,
   track5xx,
@@ -229,13 +230,19 @@ test('E2E-07: driver uploads PoD photos on a fresh trip, buyer and seller downlo
   const quote = await apiOk<{ quotes: { quoteId: string; sellerId: string; defaultWindowId: string }[] }>(request, buyer, 'POST', '/api/v1/checkout/quote', { lines, locationId: LOCATION });
   expect(quote.quotes, 'one seller quote').toHaveLength(1);
   const q = quote.quotes[0]!;
-  const placed = await apiOk<{ orders: { id: string; number: string }[] }>(request, buyer, 'POST', '/api/v1/checkout', {
-    locationId: LOCATION,
-    lines,
-    windows: { [q.sellerId]: q.defaultWindowId },
-    quoteIds: [q.quoteId],
-    acceptChangedQuote: true,
+  // The buyer is shared with the parallel checkout specs: a checkout at its unpaid-orders limit (R4) is repeated.
+  const placedRes = await retryWhileAtUnpaidLimit('checkout of E2E-07', async () => {
+    const r = await api(request, buyer, 'POST', '/api/v1/checkout', {
+      locationId: LOCATION,
+      lines,
+      windows: { [q.sellerId]: q.defaultWindowId },
+      quoteIds: [q.quoteId],
+      acceptChangedQuote: true,
+    });
+    return { status: r.status, body: r.text };
   });
+  expect(placedRes.status, placedRes.body).toBeLessThan(300);
+  const placed = JSON.parse(placedRes.body) as { orders: { id: string; number: string }[] };
   expect(placed.orders).toHaveLength(1);
   const placedOrder = placed.orders[0]!;
   created.push(placedOrder.id);
@@ -273,9 +280,13 @@ test('E2E-07: driver uploads PoD photos on a fresh trip, buyer and seller downlo
     return r.status === 200 && r.body.length === 1 && r.body[0]!.status === 'READY_FOR_PLANNING' ? r.body[0]! : null;
   }, `${placedOrder.number}: shipment READY_FOR_PLANNING`, 90_000);
 
+  // Trips that exist before planning (incl. the parked TR-0427 of a long-lived stand): the trip of this test must be
+  // new. Trip numbers are a sequence, so on a fresh stand without the parked trip a new trip may itself be TR-0427 —
+  // the guard compares with the trips that existed, not with the number.
+  const tripsBefore = new Set((await apiOk<{ id: string }[]>(request, await apiLogin(request, 'planner@nexlify.pl'), 'GET', '/api/v1/logistics/trips')).map((t) => t.id));
   const run = await planAndApprove(request, shipment.poolDate, shipment.shipmentNumber);
   const planned = (run.trips ?? []).find((t) => t.stops.some((st) => st.shipments?.some((sh) => sh.shipmentNumber === shipment.shipmentNumber)))!;
-  expect(planned.id, 'a trip created by this run, not the seeded one').not.toBe(SEEDED_TRIP);
+  expect(tripsBefore.has(planned.id), `trip ${planned.id} created by this run, not an existing one (e.g. the parked ${SEEDED_TRIP})`).toBe(false);
   const planner = await apiLogin(request, 'planner@nexlify.pl');
   await apiOk(request, planner, 'POST', `/api/v1/logistics/trips/${encodeURIComponent(planned.id)}/assignment`, { runId: run.id, driver: 'drv-mazur', plate: planned.plate });
   test.info().annotations.push({ type: 'trip', description: `run ${run.id} (${shipment.poolDate}) → ${planned.id} ${planned.vehicleType} ${planned.plate}, shipment ${shipment.shipmentNumber}` });

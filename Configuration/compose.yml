@@ -193,6 +193,12 @@ services:
       GH_REGIONS: ${GH_REGIONS:-zachodniopomorskie pomorskie kujawsko-pomorskie wielkopolskie mazowieckie lodzkie slaskie malopolskie}
       GH_PBF_URL: ${GH_PBF_URL:-}
       JAVA_OPTS: ${GH_JAVA_OPTS:--Xms1g -Xmx4g}
+    # Public resolvers for the Geofabrik/Maven downloads: on the WSL2 build host the default chain (Docker embedded DNS
+    # → Tailscale MagicDNS 100.100.100.100 → WSL 10.255.255.254 → Windows) times out under the 8 parallel downloads
+    # ("Could not resolve host: download.geofabrik.de"). Service names on the compose network still resolve (127.0.0.11).
+    dns:
+      - ${GH_DNS_1:-1.1.1.1}
+      - ${GH_DNS_2:-9.9.9.9}
     volumes:
       - nexlify-graphhopper:/data
       - ../k8s/base/infra/graphhopper:/config:ro

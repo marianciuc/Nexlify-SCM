@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page, type Request } from '@playwright/test';
 
 import {
   AFTER_RELOAD,
@@ -11,6 +11,7 @@ import {
   ensureStock,
   poll,
   realBackendOnly,
+  retryWhileAtUnpaidLimit,
   session as apiLogin,
   ssoLogin,
   track5xx,
@@ -297,6 +298,21 @@ test('E2E-01: checkout with two sellers → FEFO reservation → invoices → pa
   await addToCart(page, OTHER_PRODUCT);
   await page.goto('/buyer/cart');
   await expect(page.getByText(/2 pozycje od 2 sprzedawców/)).toBeVisible(AFTER_RELOAD);
+  // Checkout quotes by location (SCR-105 re-quotes when the location changes); the windows are picked from the quote
+  // of the location finally selected.
+  type CheckoutQuote = { quotes: { sellerName: string; windows: { id: string; available: boolean }[] }[] };
+  const quotes = new Map<string, CheckoutQuote>();
+  let quotedLocation = '';
+  const quoteLocation = (req: Request) => String((req.postDataJSON() as { locationId?: string } | null)?.locationId ?? '');
+  const isQuote = (req: Request) => req.method() === 'POST' && /\/api\/v1\/checkout\/quote$/.test(req.url());
+  page.on('request', (req) => {
+    if (isQuote(req)) quotedLocation = quoteLocation(req);
+  });
+  page.on('response', (r) => {
+    if (!isQuote(r.request()) || !r.ok()) return;
+    const location = quoteLocation(r.request());
+    void r.json().then((body: CheckoutQuote) => quotes.set(location, body)).catch(() => undefined);
+  });
   await page.getByRole('button', { name: 'Przejdź do zamówienia' }).click();
   // Geography that one VAN can serve within the EU 561 driving limits (HoursOfServiceCheck): Agro-Pol WAW1 →
   // Mega-Trade KRK1 → Katowice (≈ 380 km), same pool day. Single-seller products, stocked where sourcing for Katowice
@@ -305,9 +321,32 @@ test('E2E-01: checkout with two sellers → FEFO reservation → invoices → pa
   await page.getByRole('option', { name: new RegExp(`^${DELIVERY_LOCATION}`) }).click();
   await expect(page.locator('#scr105-location')).toContainText(DELIVERY_LOCATION);
   await expect(page.getByRole('button', { name: 'Złóż zamówienia' })).toBeEnabled({ timeout: 60_000 });
-  const placed = page.waitForResponse((r) => r.request().method() === 'POST' && /\/api\/v1\/checkout$/.test(r.url()));
-  await page.getByRole('button', { name: 'Złóż zamówienia' }).click();
-  const placedBody = (await (await placed).json()) as { checkoutGroupId: string; orders: { id: string; number: string }[] };
+  // The sellers' lead times differ (offers: Agro-Pol 2 days, Mega-Trade 3 days), so their default windows fall on
+  // different days on most weekdays. One trip needs one pool day: pick, on both cards, the 12:00 window of the later
+  // earliest date (window ids are `quoteId|yyyy-MM-dd|hour`; windows are workdays, so that day is on both cards).
+  const quote = await poll(async () => {
+    const q = quotes.get(quotedLocation);
+    return q && q.quotes.length === 2 ? q : null;
+  }, 'checkout quote of the selected location', 30_000);
+  const day = (id: string) => id.split('|')[1] ?? '';
+  const commonDay = quote.quotes.map((sq) => day(sq.windows[0]!.id)).sort().at(-1)!;
+  for (const sq of quote.quotes) {
+    const w = sq.windows.find((x) => x.available && day(x.id) === commonDay && x.id.endsWith('|12'))
+      ?? sq.windows.find((x) => x.available && day(x.id) === commonDay);
+    expect(w, `${sq.sellerName}: a delivery window on ${commonDay}`).toBeTruthy();
+    const radio = page.locator(`button[role=radio][value="${w!.id}"]`);
+    await radio.click();
+    await expect(radio).toHaveAttribute('aria-checked', 'true');
+  }
+  // The buyer is shared with the parallel checkout specs: a checkout at its unpaid-orders limit (R4) is repeated.
+  const placedRes = await retryWhileAtUnpaidLimit('checkout of E2E-01', async () => {
+    const placed = page.waitForResponse((r) => r.request().method() === 'POST' && /\/api\/v1\/checkout$/.test(r.url()));
+    await page.getByRole('button', { name: 'Złóż zamówienia' }).click();
+    const res = await placed;
+    return { status: res.status(), body: await res.text() };
+  });
+  expect(placedRes.status, placedRes.body).toBeLessThan(300);
+  const placedBody = JSON.parse(placedRes.body) as { checkoutGroupId: string; orders: { id: string; number: string }[] };
   created.push(...placedBody.orders.map((o) => o.id));
   await page.waitForURL(/\/buyer\/checkout\/done\?group=/, { timeout: 30_000 });
   const groupUrl = page.url();

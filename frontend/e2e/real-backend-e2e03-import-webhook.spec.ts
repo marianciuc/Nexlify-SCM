@@ -11,6 +11,7 @@ import {
   cancelOrders,
   poll,
   realBackendOnly,
+  retryWhileAtUnpaidLimit,
   ssoLogin,
   track5xx,
 } from './real-backend-helpers';
@@ -231,7 +232,7 @@ test('E2E-03 / 2: ERP order import → DRAFT for review → buyer submits → or
   page,
   request,
 }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(360_000);
   const failures = track5xx(page);
   const admin = await apiLogin(request, BUYER_ADMIN);
 
@@ -321,9 +322,14 @@ test('E2E-03 / 2: ERP order import → DRAFT for review → buyer submits → or
   await page.goto(`/buyer/orders/${order!.id}`);
   await expect(page.getByText('Import z ERP czeka na Twoją weryfikację')).toBeVisible({ timeout: 45_000 });
   await page.screenshot({ path: `${SCREENS}/e2e03-02-erp-draft-review.png`, fullPage: true });
-  const submitted = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith(`/orders/${order!.id}/submit`));
-  await page.getByRole('button', { name: 'Złóż zamówienie' }).click();
-  expect((await submitted).status()).toBeLessThan(300);
+  // The buyer is shared with the parallel checkout specs: a submit at its unpaid-orders limit (R4) is repeated.
+  const submit = await retryWhileAtUnpaidLimit('submit of the imported draft', async () => {
+    const submitted = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith(`/orders/${order!.id}/submit`));
+    await page.getByRole('button', { name: 'Złóż zamówienie' }).click();
+    const res = await submitted;
+    return { status: res.status(), body: await res.text() };
+  });
+  expect(submit.status, submit.body).toBeLessThan(300);
   await expect(page.getByText('Import z ERP czeka na Twoją weryfikację')).toBeHidden({ timeout: 20_000 });
 
   // OrderStatusChanged (order-events) → integration → outbound delivery for the buyer's subscription.

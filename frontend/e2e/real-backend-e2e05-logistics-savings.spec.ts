@@ -48,9 +48,18 @@ interface PlanningRun {
   soloCost: number;
 }
 
-/** Same months as the screen's picker (current month first, local time of the browser = this machine). */
-function currentMonth(now = new Date()): string {
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+/** Same months as the screen's picker (`reportMonths`: current month first, 6 months, local time of this machine). */
+function reportMonths(now = new Date()): string[] {
+  return Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  });
+}
+
+/** Picker label of a month (`Listopad 2026`), matched case-insensitively. */
+function monthTitle(month: string): RegExp {
+  const label = new Intl.DateTimeFormat('pl-PL', { month: 'long', year: 'numeric' }).format(new Date(`${month}-15T12:00:00`));
+  return new RegExp(`^${label}$`, 'i');
 }
 
 const near = (actual: number, expected: number, eps: number, what: string) =>
@@ -81,7 +90,12 @@ async function consistentSnapshot(request: APIRequestContext, month: string): Pr
 test('E2E-05: savings report = Σ solo − Σ plan of the approved runs of the month, shown on SCR-401', async ({ page, request }) => {
   test.setTimeout(240_000);
   const failures = track5xx(page);
-  const month = currentMonth();
+  // The month of the report: the current one, or — early in a month on a fresh stand, before any run of it was
+  // approved — the latest month of the screen's picker with approved runs (the seed approves one 6 days back).
+  const months = reportMonths();
+  const allRuns = await apiOk<PlanningRun[]>(request, await apiLogin(request, PLANNER), 'GET', '/api/v1/logistics/planning/runs');
+  const month = months.find((m) => allRuns.some((r) => r.status === 'APPROVED' && r.date.startsWith(m))) ?? months[0]!;
+  if (month !== months[0]) test.info().annotations.push({ type: 'note', description: `no approved run in ${months[0]} yet: report of ${month}` });
   const { report, runs } = await consistentSnapshot(request, month);
 
   // 1. The report covers exactly the approved runs of the month.
@@ -95,9 +109,13 @@ test('E2E-05: savings report = Σ solo − Σ plan of the approved runs of the m
     expect(run, `report run ${row.id} is an APPROVED run of ${month}`).toBeTruthy();
     expect(row.date).toBe(run!.date);
     near(row.cost + row.savings, run!.soloCost, 0.02, `run ${row.id}: cost + savings = solo cost`);
-    expect(row.trips).toBeGreaterThan(0);
+    // An approved run keeps its row when its orders are cancelled later (their trips are CANCELLED and not counted),
+    // e.g. after an aborted E2E-01/E2E-07 cleaned up: 0 trips is valid history, the cost basis stays.
+    expect(row.trips).toBeGreaterThanOrEqual(0);
     expect(row.shipments).toBeGreaterThanOrEqual(row.trips);
   }
+  const tripless = report.runsList.filter((r) => r.trips === 0).map((r) => r.number);
+  if (tripless.length) test.info().annotations.push({ type: 'note', description: `approved runs without active trips: ${tripless.join(', ')}` });
   const listed = new Set(report.runsList.map((r) => r.id));
   for (const run of approvedOfMonth.filter((r) => r.matrixSource === 'GRAPHHOPPER')) {
     expect(listed.has(String(run.id)), `GraphHopper run ${run.id} counted`).toBe(true);
@@ -128,14 +146,31 @@ test('E2E-05: savings report = Σ solo − Σ plan of the approved runs of the m
   near(point!.solo, solo, 0.05, 'cost series solo');
   near(point!.plan, plan, 0.05, 'cost series plan');
 
-  // 3. SCR-401 renders the same numbers.
+  // 3. SCR-401 renders the numbers of the report it loaded. Parallel specs (E2E-01, E2E-07) approve runs of this month
+  //    while this one runs, so the screen's report may already contain one more run than the snapshot above: the UI is
+  //    compared with the report response the page itself received, which must still satisfy the aggregates.
   await ssoLogin(page, PLANNER);
+  const pageReport = page.waitForResponse(
+    (r) => r.request().method() === 'GET' && r.url().includes(`/api/v1/logistics/reports?month=${month}`) && r.ok(),
+    AFTER_RELOAD
+  );
   await page.goto('/logistics/reports');
+  if (month !== months[0]) {
+    await page.getByRole('button', { name: monthTitle(months[0]!) }).click(AFTER_RELOAD);
+    await page.getByRole('menuitemradio', { name: monthTitle(month) }).click();
+  }
+  const shown = (await (await pageReport).json()) as LogisticsReport;
+  expect(shown.savings, 'report of the screen has a saving').not.toBeNull();
+  expect(shown.runs).toBe(shown.runsList.length);
+  near(shown.savings!, shown.runsList.reduce((s, r) => s + r.savings, 0), 0.05, 'screen report: savings = Σ run savings');
+  for (const row of report.runsList) {
+    expect(shown.runsList.some((r) => r.id === row.id), `run ${row.number} of the snapshot is still on the screen report`).toBe(true);
+  }
   await expect(page.getByRole('heading', { name: 'Raporty logistyki' })).toBeVisible(AFTER_RELOAD);
   await expect(page.getByText('Oszczędność vs kursy solo', { exact: true })).toBeVisible(AFTER_RELOAD);
-  await expect(page.getByText(moneyPattern(savings)).first(), 'KPI savings').toBeVisible(AFTER_RELOAD);
-  await expect(page.getByText(new RegExp(`${report.runs} przebieg`)).first()).toBeVisible();
-  for (const row of report.runsList.slice(0, 5)) {
+  await expect(page.getByText(moneyPattern(shown.savings!)).first(), 'KPI savings').toBeVisible(AFTER_RELOAD);
+  await expect(page.getByText(new RegExp(`${shown.runs} przebieg`)).first()).toBeVisible();
+  for (const row of shown.runsList.slice(0, 5)) {
     await expect(page.getByRole('row').filter({ hasText: String(row.number) }).first(), `run ${row.number} row`).toBeVisible();
   }
   await page.screenshot({ path: '../docs/superpowers/w2-screens/e2e05-logistics-savings.png', fullPage: true });

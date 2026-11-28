@@ -124,6 +124,36 @@ export async function poll<T>(fn: () => Promise<T | null | undefined | false>, w
   return last as T;
 }
 
+/**
+ * RiskPolicy R4 (note 36 §4) rejects new orders with 422 ORDER_RISK_TOO_MANY_UNPAID while the buyer has MAX_UNPAID
+ * orders awaiting payment (tier B: 5). Hurtownia Bałtyk is the buyer of every checkout spec and starts with 2 unpaid
+ * seed orders (ZAM/2026/11/0005, 0006); on a fresh stand it is tier B, so parallel specs that hold their orders
+ * unpaid for a few seconds can push it to the limit. `attempt` is repeated while R4 answers (the server is the only
+ * reliable arbiter: a pre-check would race with the other workers); any other answer is returned.
+ */
+export async function retryWhileAtUnpaidLimit(
+  what: string,
+  attempt: () => Promise<{ status: number; body: string }>,
+  timeout = 120_000
+): Promise<{ status: number; body: string; retries: number }> {
+  let last = { status: 0, body: '' };
+  let retries = 0;
+  await poll(
+    async () => {
+      last = await attempt();
+      if (last.status === 422 && last.body.includes('ORDER_RISK_TOO_MANY_UNPAID')) {
+        retries++;
+        return null;
+      }
+      return true;
+    },
+    `${what} (retried while the buyer is at the unpaid-orders limit of RiskPolicy R4)`,
+    timeout
+  );
+  if (retries) test.info().annotations.push({ type: 'risk-R4', description: `${what}: retried ${retries}× (buyer at the unpaid-orders limit)` });
+  return { ...last, retries };
+}
+
 /** Cancels the given orders as their buyer (best effort: already terminal orders answer 409). */
 export async function cancelOrders(request: APIRequestContext, buyerEmail: string, orderIds: string[]): Promise<void> {
   if (!orderIds.length) return;

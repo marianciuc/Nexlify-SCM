@@ -35,13 +35,20 @@ prepare() {
   fi
   start=$(date +%s)
   files=""
+  # Downloads survive flaky networks and container restarts: every error is retried (curl --retry alone skips DNS
+  # failures and resets), and a .part file resumes (-C -) instead of starting over. Partial files older than ~20 h
+  # may belong to an older daily Geofabrik extract, so they are dropped; a merge that fails drops the sources.
+  find "$OSM" -name '*.part' -mmin +1200 -delete 2>/dev/null || true
+  DL="curl -fsSL --retry 10 --retry-delay 15 --retry-all-errors --connect-timeout 30 -C -"
   if [ -n "$GH_PBF_URL" ]; then
-    curl -fsSL --retry 3 -C - -o "$OSM/src-single.osm.pbf" "$GH_PBF_URL"
+    if [ ! -s "$OSM/src-single.osm.pbf" ]; then
+      $DL -o "$OSM/src-single.part" "$GH_PBF_URL" && mv "$OSM/src-single.part" "$OSM/src-single.osm.pbf"
+    fi
     files="$OSM/src-single.osm.pbf"
   else
     for r in $GH_REGIONS; do
       if [ ! -s "$OSM/src-$r.osm.pbf" ]; then
-        ( curl -fsSL --retry 3 -o "$OSM/src-$r.part" "$GH_GEOFABRIK/$r-latest.osm.pbf" \
+        ( $DL -o "$OSM/src-$r.part" "$GH_GEOFABRIK/$r-latest.osm.pbf" \
             && mv "$OSM/src-$r.part" "$OSM/src-$r.osm.pbf" && echo "[gh] downloaded $r" ) &
       fi
       files="$files $OSM/src-$r.osm.pbf"
@@ -50,7 +57,7 @@ prepare() {
   fi
   for f in $files; do test -s "$f" || { echo "[gh] missing $f" >&2; exit 1; }; done
   # shellcheck disable=SC2086
-  osmium merge --overwrite -o "$OSM/merged.osm.pbf" $files
+  osmium merge --overwrite -o "$OSM/merged.osm.pbf" $files || { echo "[gh] merge failed, dropping the sources" >&2; rm -f $files; exit 1; }
   osmium tags-filter --overwrite -o "$OSM/region.osm.pbf" "$OSM/merged.osm.pbf" "w/highway=$HIGHWAYS"
   rm -f "$OSM/merged.osm.pbf"
   echo "$WANT" > "$OSM/source.txt"

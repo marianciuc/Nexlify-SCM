@@ -231,8 +231,13 @@ public class DeliveryQuoteService {
     /** Four 4-hour windows over two days; window id = {@code <quoteId>|<date>|<startHour>}. */
     public List<Views.DeliveryWindow> windows(DeliveryQuoteEn q) {
         List<Views.DeliveryWindow> out = new ArrayList<>();
+        // Two delivery days: the earliest date and the next workday (no weekend windows, like earliestDate).
+        LocalDate d = q.getEarliestDate();
         for (int day = 0; day < 2; day++) {
-            LocalDate d = q.getEarliestDate().plusDays(day);
+            if (day > 0) {
+                d = d.plusDays(1);
+                while (d.getDayOfWeek() == DayOfWeek.SATURDAY || d.getDayOfWeek() == DayOfWeek.SUNDAY) d = d.plusDays(1);
+            }
             for (int hour : new int[] {8, 12}) {
                 Instant start = d.atTime(LocalTime.of(hour, 0)).atZone(NexlifyTime.ZONE).toInstant();
                 Instant end = d.atTime(LocalTime.of(hour + 4, 0)).atZone(NexlifyTime.ZONE).toInstant();
