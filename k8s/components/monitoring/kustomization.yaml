@@ -1,19 +1,26 @@
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 # Monitoring for the k3d stand (vault note 20, note 19 §3, ADR-021, BL-43): Prometheus (kubernetes_sd over the pods of
-# the namespace, no Operator/ServiceMonitor) with the six NFR-008 alert rules, Grafana with provisioned datasources and
-# the four dashboards. Only in overlay `local` (local-lite stays without it). Scrape access: NetworkPolicy
-# allow-prometheus-scrape (component network-policies). Grafana: http://grafana.nexlify.localhost (admin / the
+# the namespace, no Operator/ServiceMonitor) with the six NFR-008 alert rules, Alertmanager mailing the alerts to
+# Mailpit, kafka-exporter (broker-side consumer lag for A4), Grafana with provisioned datasources and the four
+# dashboards. Overlay `local` uses it whole; local-lite through monitoring-lite (no Grafana). Scrape access:
+# NetworkPolicy allow-prometheus-scrape (component network-policies) + networkpolicies.yaml here. Grafana: http://grafana.nexlify.localhost (admin / the
 # GRAFANA_ADMIN_PASSWORD key of nexlify-secrets, default "admin").
-# The same files back the compose profile `monitoring` (Configuration/compose.yml).
+# The rule and dashboard files also back the compose profile `monitoring` (Configuration/compose.yml, own prometheus-compose.yml).
 resources:
   - prometheus.yaml
+  - alertmanager.yaml
+  - kafka-exporter.yaml
+  - networkpolicies.yaml
   - grafana.yaml
 
 configMapGenerator:
   - name: prometheus-config
     files:
       - prometheus.yml=files/prometheus.yml
+  - name: alertmanager-config
+    files:
+      - alertmanager.yml=files/alertmanager.yml
   - name: prometheus-rules
     files:
       - nexlify-nfr008.yml=files/alert-rules.yml

@@ -1,8 +1,8 @@
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 # Monitoring for overlay local-lite: the shared component `monitoring` (owned by the monitoring lane) reduced to
-# Prometheus only - no Grafana (Deployment/Service/Ingress/dashboards removed) and a 384 Mi limit, so the stand
-# still fits a 6 GiB k3d node. Targets: services on their http port, gateway on management :8091 (pod annotations).
+# Prometheus (+ the small Alertmanager and kafka-exporter, ≈ 60 Mi together) - no Grafana (Deployment/Service/
+# Ingress/dashboards removed) and a 384 Mi Prometheus limit, so the stand still fits a 6 GiB k3d node. Targets: services on their http port, gateway on management :8091 (pod annotations).
 components:
   - ../monitoring
 patches:

@@ -44,10 +44,12 @@ spec:
             - { name: KAFKA_TRANSACTION_STATE_LOG_MIN_ISR, value: "1" }
             - { name: KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS, value: "0" }
             - { name: KAFKA_NUM_PARTITIONS, value: "3" }
-            # Topics are auto-created like in the compose stack; note 19 wants a topics Job + auto-create off,
-            # which needs the final topic list from the services first.
             - { name: KAFKA_LOG_DIRS, value: /var/lib/kafka/data }
             - { name: KAFKA_HEAP_OPTS, value: "-Xms512m -Xmx768m" }
+            # note 19 §5.2 / F-25: topics only through the Job kafka-topics (topics-job.yaml); a misspelt topic name
+            # fails on the first send instead of creating a new topic. Compose keeps auto-create. Listed after
+            # KAFKA_HEAP_OPTS because local-lite patches env/14.
+            - { name: KAFKA_AUTO_CREATE_TOPICS_ENABLE, value: "false" }
           readinessProbe:
             tcpSocket: { port: client }
             periodSeconds: 10

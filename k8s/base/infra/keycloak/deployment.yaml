@@ -32,6 +32,9 @@ spec:
             - /bin/bash
             - -ec
             - |
+              # Keycloak exits on its first DB connect when Postgres is not accepting yet (from-scratch stand run 8:
+              # 1 restart, "Connection to postgres:5432 refused") — wait for it here (bash /dev/tcp, no extra image).
+              until (exec 3<>/dev/tcp/postgres/5432) 2>/dev/null; do echo "waiting for postgres:5432"; sleep 2; done
               realm="$(cat /realm-template/realm-export.json)"
               [ -n "$KEYCLOAK_CLIENT_SECRET" ] && [ -n "$NEXLIFY_INTERNAL_CLIENT_SECRET" ] || { echo "client secrets missing" >&2; exit 1; }
               realm="${realm//__KEYCLOAK_CLIENT_SECRET__/$KEYCLOAK_CLIENT_SECRET}"

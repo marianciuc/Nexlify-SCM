@@ -336,6 +336,9 @@ spec:
             matchLabels: { app.kubernetes.io/name: integration }
         - podSelector:
             matchLabels: { app.kubernetes.io/name: kafka }
+        # Job kafka-topics (F-25: auto-create is off, topics come from that Job)
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: kafka-topics }
       ports:
         - { port: 9092, protocol: TCP }
         - { port: 9093, protocol: TCP }

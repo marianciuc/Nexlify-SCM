@@ -5,7 +5,7 @@
 | Требование | Цель | Сценарий |
 | :-- | :-- | :-- |
 | NFR-001 | чтение p95 ≤ 300 мс при 50 RPS; checkout p95 ≤ 800 мс; `http_req_failed` < 1 % | `perf/api.js` (PERF-API): 50 RPS × 5 мин, 70 % каталог / 20 % заказы / 10 % checkout |
-| NFR-002 | 0 неуспешных запросов при `kubectl rollout restart deploy/orders deploy/inventory` | `perf/roll.js` (PERF-ROLL), нужен k3d с ≥ 2 репликами |
+| NFR-002 | 0 неуспешных запросов при `kubectl rollout restart deploy/orders deploy/inventory`; HPA inventory 2→4 под нагрузкой | `perf/roll.js` (PERF-ROLL) и `perf/hpa.js` (PERF-HPA), нужен k3d с ≥ 2 репликами |
 | NFR-009 / PERF-VRP-2 | прогон 100 отправлений / 10 ТС ≤ 30 с при прогретом кеше матрицы, решатель ≤ 20 с | `perf/vrp.js` + `perf/seed/vrp_pool.py` |
 | PERF-VRP-1 | холодная матрица 100 отправлений: измеряется, ориентир ≤ 120 с | то же, первый прогон даты |
 | PERF-VRP-3 | экономия к соло ≥ 15 % (демо-набор 60 отправлений) | `savingsPct` в CSV |
@@ -117,7 +117,53 @@ sleep 25; kubectl -n nexlify rollout restart deploy/orders deploy/inventory; wai
 **NFR-002 (rolling restart без неуспешных запросов) выполнен**: 0 из 7 284 запросов за два прогона; порог
 `http_req_failed rate==0` зелёный. Максимумы 0.7–1.3 с — запросы на прогревающийся JIT нового пода сразу после
 readiness. Правки readiness/preStop/graceful shutdown не понадобились. Вторая часть NFR-002 (HPA inventory 2→4
-под нагрузкой) этим сценарием не проверялась: 20 RPS чтения не поднимают CPU inventory до 70 %.
+под нагрузкой) этим сценарием не проверяется: 20 RPS смешанного чтения дают inventory ≈ 63 % от request, ниже
+цели 70 % — для неё отдельный сценарий PERF-HPA ниже.
+
+## PERF-HPA (NFR-002, часть 2: HPA inventory 2 → 4 и обратно)
+
+Цель note 19 §9 без изменений: HPA inventory `minReplicas 2`, `maxReplicas 4`, CPU 70 % от request 150m
+(`k8s/components/ha-demo/hpa.yaml`); metrics-server входит в k3s (`kube-system/metrics-server` 1/1). Сценарий
+`perf/hpa.js`: только чтение каталога (inventory) через Traefik → gateway ×2, `ramping-arrival-rate` 20 → 100 RPS
+за 30 с, затем 3,5 мин на 100 RPS. Лимит шлюза на стенде — спецификационный (20 req/s, burst 40 на пользователя),
+поэтому нагрузка распределена по 12 демо-аккаунтам (≤ 8,5 req/s на аккаунт, 0 ответов 429). Прогон короче 300 с —
+срока жизни токенов из `setup()`, без повторных логинов. Зонд перед прогоном: 100 RPS ≈ 1,3 CPU на inventory
+(4 пода: 210 % от request), т. е. на 2 подах ≈ 420 %.
+
+```bash
+HTTP_PORT=8880 k8s/scripts/alerts-synthetic.sh login on
+BASE_URL=http://api.nexlify.localhost:8880 k6 run --summary-export perf/results/hpa-k3d-<ts>.json perf/hpa.js &
+while true; do kubectl -n nexlify get hpa inventory --no-headers; kubectl top pods -n nexlify -l app.kubernetes.io/name=inventory; sleep 10; done
+HTTP_PORT=8880 k8s/scripts/alerts-synthetic.sh login off
+```
+
+Прогон 28.11.2026, стенд k3d overlay `local` (хост vm-1, k6 v1.4.2 на том же хосте), лог опроса раз в 10 с —
+`perf/results/hpa-k3d-2026-11-28T18-02-watch.log`, итог k6 — `hpa-k3d-2026-11-28T18-02.{txt,json}`:
+
+| Время | HPA (CPU от request) | Реплики (ready) | Что произошло |
+| :-- | :-- | :-- | :-- |
+| 18:02:59 | 5 % | 2 (2/2) | старт k6 |
+| 18:03:50 | 68 % | 2 (2/2) | 100 RPS достигнуто |
+| 18:04:01 | 110 % | желаемо 4 (2/4) | HPA: `New size: 4; reason: cpu resource utilization above target` (≈ 60 с от старта) |
+| 18:05:15 | 308 % | 4 (4/4) | новые поды Ready (старт JVM ≈ 70 с, ~1,4 CPU каждый во время старта) |
+| 18:07:02 | — | 4 | конец k6 |
+| 18:07:38 | 24 % → 6–12 % | 4 | нагрузки нет, окно стабилизации scale-down 300 с |
+| 18:12:34 | 10 % | 2 (2/2) | HPA: `New size: 2; reason: All metrics below target` (5 мин 32 с после конца нагрузки) |
+
+| Метрика | Значение |
+| :-- | :-- |
+| Запросов | 22 812 (94 RPS в среднем с учётом разгона) |
+| **Неуспешных** | **0 (0,00 %)**, 429 — 0, проверка `catalog 200` 100 % |
+| read p50 / p95 / p99 / max | 12 / 131 / 279 мс / 1,4 с (хвост — запросы на прогревающиеся новые поды и CPU стартующих JVM) |
+
+**NFR-002, часть HPA: выполнено** — inventory масштабировался 2 → 4 под нагрузкой и вернулся к 2 после неё, без
+неуспешных запросов; цель HPA (70 %) не снижалась.
+
+Первый прогон (17:38, `hpa-k3d-2026-11-28T17-38-relogin-storm.txt`) тоже показал 2 → 4 (17:38:55, 35 с от старта) и
+обратно 4 → 2 (17:51), но 4,70 % неуспешных: 1 714 из 1 732 — `POST /auth/login`, сценарий тогда перелогинивал
+каждый VU по каждому аккаунту через 4 мин (до 200 VU × 12 аккаунтов password grant в Keycloak за секунды, 429 и
+5xx users → письмо A2 HighErrorRate в Mailpit); чтений каталога упало 18 из 33 944. Сценарий исправлен (без
+перелогина, прогон в пределах жизни токена), это нагрузка на users/Keycloak, а не на inventory.
 
 ## Побочные эффекты прогонов (сделано)
 

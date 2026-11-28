@@ -1,0 +1,64 @@
+# Ingress allows for the pods this component adds (kafka-exporter, alertmanager) and for what they call. Additive to
+# the default-deny + allow lists of component network-policies (overlay `local`); harmless where that component is
+# not used (local-lite has no default-deny).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus-scrape-kafka-exporter
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: kafka-exporter }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: prometheus }
+      ports:
+        - { port: 9308, protocol: TCP }
+---
+# kafka-exporter → broker (metadata, ListGroups/DescribeGroups/OffsetFetch, ListOffsets)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-kafka-from-exporter
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: kafka }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: kafka-exporter }
+      ports:
+        - { port: 9092, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-alertmanager
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: alertmanager }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: prometheus }
+      ports:
+        - { port: 9093, protocol: TCP }
+---
+# alertmanager → Mailpit SMTP
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-mailpit-from-alertmanager
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: mailpit }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: alertmanager }
+      ports:
+        - { port: 1025, protocol: TCP }

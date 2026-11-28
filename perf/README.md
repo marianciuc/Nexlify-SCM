@@ -27,6 +27,7 @@ Run from the repository root (the VRP CSV is written to `perf/results/`).
 | :-- | :-- | :-- |
 | `api.js` — PERF-API | `constant-arrival-rate` 50 RPS × 5 min: 70 % catalog reads (`GET /catalog/master-products` with search/sort, `…/{id}`), 20 % order reads (`GET /orders?role=buyer`, `/orders/{id}`), 10 % checkout (`POST /checkout/quote` → `POST /checkout` → `POST /orders/{id}/cancel`) | `http_req_duration{type:read} p(95)<300`, `{type:checkout} p(95)<800`, `http_req_failed<0.01` |
 | `roll.js` — PERF-ROLL | 20 RPS reads (catalog/inventory + orders) × 3 min while `orders` and `inventory` restart | `http_req_failed == 0` |
+| `hpa.js` — PERF-HPA | catalog reads only (inventory), `ramping-arrival-rate` 20 → `RATE` (100) RPS in 30 s, 3.5 min at `RATE`, spread over 12 seed accounts (gateway limit 20 req/s per user on the stand); run on k3d with `kubectl get hpa inventory -w` | `http_req_failed<0.01` (the run is judged by the HPA going 2 → 4 → 2 with 0 failures, `PROTOCOL.md`) |
 | `vrp.js` — PERF-VRP | planner runs (`POST /logistics/planning/runs` → poll → reject), `RUNS` (10) per date | none; one CSV row per run: `solveMillis` (server `computedAt − createdAt`), `wallMillis`, `savingsPct` = (soloCost − Σ trip cost) / soloCost, `avgFill` = mean over trips of max(weight, LDM fill), `matrixSource` |
 
 `type:checkout` is the `POST /checkout` call only; the quote (`type:quote`) and the cancel (`type:cancel`) are
@@ -37,6 +38,7 @@ perf/.bin/k6 run perf/api.js                                   # full PERF-API (
 RATE=10 DURATION=30s perf/.bin/k6 run perf/api.js             # smoke
 perf/.bin/k6 run perf/roll.js & sleep 20 && kubectl -n nexlify rollout restart deploy/orders deploy/inventory; wait   # k3d
 DURATION=30s perf/.bin/k6 run perf/roll.js                    # local smoke (no rolling restart with dev-up.sh)
+BASE_URL=http://api.nexlify.localhost:8880 perf/.bin/k6 run perf/hpa.js   # k3d: HPA inventory 2 → 4 → 2 (password login on)
 DATES=2026-12-01,2026-12-02,2026-12-03 RUNS=10 perf/.bin/k6 run perf/vrp.js   # one date per pool size (25/50/100)
 RUN_IDS=1187,1188 perf/.bin/k6 run perf/vrp.js                # read-only metrics of finished runs
 ```
@@ -46,6 +48,7 @@ RUN_IDS=1187,1188 perf/.bin/k6 run perf/vrp.js                # read-only metric
 | `BASE_URL` | `http://localhost:8090` | all |
 | `PASSWORD` | `Demo1234!` | all |
 | `BUYERS` | `admin@baltyk.pl,purchaser@megatrade.pl,admin@megatrade.pl` | api, roll |
+| `READERS`, `RAMP`, `HOLD` | 12 seed accounts / `30s` / `3m30s` (`RATE` 100, `VUS`/`MAX_VUS` 80/200) | hpa |
 | `RATE`, `DURATION`, `VUS`, `MAX_VUS` | 50 / `5m` / 60 / 120 (roll: 20 / `3m` / 30 / 60) | api, roll |
 | `CHECKOUT_SHARE`, `ORDERS_SHARE` | 0.10 / 0.20 | api |
 | `DEBUG=1` | off | api: logs failing quote responses |

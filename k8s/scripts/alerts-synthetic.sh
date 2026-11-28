@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Synthetic checks of the six NFR-008 alerts on the k3d stand (vault note 20 §7, BL-43). Each check induces one
 # failure, polls Prometheus /api/v1/alerts until the alert is `firing` (prints the time from the fault), then restores
-# the stand and waits until the alert is gone. Unit tests of the same rules: promtool test rules
-# k8s/components/monitoring/files/alert-rules.test.yml (no stand needed).
+# the stand and waits until the alert is gone. With Alertmanager deployed (component monitoring) every check then also
+# waits for the alert's mail in Mailpit (FIRING and RESOLVED, note 20 §7). Unit tests of the same rules: promtool
+# test rules k8s/components/monitoring/files/alert-rules.test.yml (no stand needed).
 #
 #   k8s/scripts/alerts-synthetic.sh alerts               alerts Prometheus currently holds (name, state, labels)
 #   k8s/scripts/alerts-synthetic.sh a1 [deploy]          A1 ServiceDown: deploy (rfq) scaled to 0, then back
@@ -10,20 +11,27 @@
 #                                                        GET /companies/validate-tax-id → gateway answers 5xx
 #   k8s/scripts/alerts-synthetic.sh a3                   A3 OutboxBacklog: Kafka scaled to 0, 150 synthetic outbox rows
 #                                                        (topic synthetic-a3, no consumer) in orders → Kafka back, drained
+#   k8s/scripts/alerts-synthetic.sh a4 [deploy]          A4 ConsumerLag: deploy (analytics) scaled to 0, A4_RECORDS (600)
+#                                                        synthetic envelopes (eventType SyntheticA4, ignored by every
+#                                                        consumer) into A4_TOPIC (inventory-events) → broker-side lag of
+#                                                        its groups > 500 for 10 min → scale back, lag drains, resolved
 #   k8s/scripts/alerts-synthetic.sh a5                   A5 DltMessages: one broken-JSON record into order-events
 #   k8s/scripts/alerts-synthetic.sh a6                   A6 SagaTimeouts: billing scaled to 0, invoicing-timeout 1m on
 #                                                        orders, one checkout (password login, see `login`) → restore
 #   k8s/scripts/alerts-synthetic.sh login on|off         password login on users (NEXLIFY_AUTH_PASSWORDLOGIN_ENABLED;
 #                                                        ADR-022 keeps it off on the stand — on only for k6 / a6)
-# A4 ConsumerLag has no live check here: the lag metric is reported by the consumer itself, so a stopped consumer
-# (note 20 §7: scale analytics to 0) takes its series with it — see k8s/components/monitoring/README.md.
+#   k8s/scripts/alerts-synthetic.sh mail                 alert mails Alertmanager delivered to Mailpit (/api/v1/messages)
+#   k8s/scripts/alerts-synthetic.sh checkout             one order as admin@baltyk.pl (password login on), prints its id
 #
-# Env: HTTP_PORT (Traefik host port, 80), FIRE_TIMEOUT (seconds to wait for firing, 900), NS (nexlify).
+# Env: HTTP_PORT (Traefik host port, 80), FIRE_TIMEOUT (seconds to wait for firing, 900), MAIL_TIMEOUT (seconds to
+# wait for a mail, 360), NS (nexlify).
 set -euo pipefail
 NS="${NS:-nexlify}"
 HTTP_PORT="${HTTP_PORT:-80}"
 API="http://api.nexlify.localhost$([ "$HTTP_PORT" = 80 ] || echo ":$HTTP_PORT")/api/v1"
 FIRE_TIMEOUT="${FIRE_TIMEOUT:-900}"
+MAIL_TIMEOUT="${MAIL_TIMEOUT:-360}"   # RESOLVED mails wait for group_interval (5 min)
+MAILPIT="http://mail.nexlify.localhost$([ "$HTTP_PORT" = 80 ] || echo ":$HTTP_PORT")"
 k() { kubectl -n "$NS" "$@"; }
 log() { printf '[alerts %s] %s\n' "$(date +%T)" "$*"; }
 
@@ -45,22 +53,57 @@ wait_state() {
   while [ $SECONDS -lt $deadline ]; do
     line=$(alerts | awk -v n="$name" '$1 == n' | grep -F -- "${match:+\"${match%%=*}\": \"${match#*=}\"}" || true)
     if [ "$want" = firing ] && grep -q ' firing ' <<<"$line"; then
-      log "$name FIRING after $((SECONDS - T0)) s: $line"; return 0
+      log "$name FIRING after $((SECONDS - T0)) s: $line"; wait_mail FIRING "$name"; return 0
     fi
-    if [ "$want" = gone ] && [ -z "$line" ]; then log "$name resolved after $((SECONDS - T0)) s"; return 0; fi
+    if [ "$want" = gone ] && [ -z "$line" ]; then log "$name resolved after $((SECONDS - T0)) s"; wait_mail RESOLVED "$name"; return 0; fi
     [ -n "$line" ] && log "  $line"
     sleep 15
   done
   log "$name: not $want after ${FIRE_TIMEOUT} s"; return 1
 }
 
+mails() {  # Mailpit messages, newest first: created subject (to)
+  curl -sf -m 10 "$MAILPIT/api/v1/messages?limit=${1:-50}" | python3 -c '
+import json, sys
+for m in json.load(sys.stdin).get("messages", []):
+    print(m["Created"][:19], m["Subject"], "→", ",".join(t["Address"] for t in m.get("To") or []))'
+}
+
+# wait_mail <FIRING|RESOLVED> <alertname>: the Alertmanager mail of that alert in Mailpit (skipped without Alertmanager)
+wait_mail() {
+  local status="$1" name="$2" deadline=$((SECONDS + MAIL_TIMEOUT)) hit
+  k get deploy alertmanager >/dev/null 2>&1 || return 0
+  while [ $SECONDS -lt $deadline ]; do
+    hit=$(mails 50 | grep -F "[$status]" | grep -F " $name " | awk -v t="$MAIL_SINCE" 'substr($0,1,19) >= t' | head -1 || true)
+    if [ -n "$hit" ]; then log "mail in Mailpit after $((SECONDS - T0)) s: $hit"; return 0; fi
+    sleep 10
+  done
+  log "no [$status] $name mail in Mailpit after ${MAIL_TIMEOUT} s"; return 1
+}
+
 login() {
+  local old i code ok=0
+  old=$(k get pods -l app.kubernetes.io/name=users -o name)
   case "$1" in
     on)  k set env deploy/users NEXLIFY_AUTH_PASSWORDLOGIN_ENABLED=true ;;
     off) k set env deploy/users NEXLIFY_AUTH_PASSWORDLOGIN_ENABLED- ;;
     *) echo "login on|off" >&2; return 2 ;;
   esac
   k rollout status deploy/users --timeout=300s
+  # The old pod keeps answering until it is gone (preStop + graceful shutdown, and the gateway's pooled connections
+  # still reach it): wait for its deletion, then for 3 probes in a row with the new behaviour
+  # (off: 404 AUTH_PASSWORD_LOGIN_DISABLED; on: anything else — a wrong password answers 401).
+  # shellcheck disable=SC2086
+  [ -z "$old" ] || k wait --for=delete $old --timeout=120s >/dev/null 2>&1 || true
+  for i in $(seq 1 40); do
+    code=$(curl -s -o /dev/null -m 5 -w '%{http_code}' -H 'Content-Type: application/json' \
+      -d '{"email":"nobody@nexlify.localhost","password":"x"}' "$API/auth/login" || true)
+    if { [ "$1" = off ] && [ "$code" = 404 ]; } || { [ "$1" = on ] && [ "$code" != 404 ] && [ "$code" != 000 ]; }; then
+      ok=$((ok + 1)); [ $ok -ge 3 ] && { log "password login $1 (probe answered $code)"; return 0; }
+    else ok=0; fi
+    sleep 2
+  done
+  log "password login $1: still answering $code"; return 1
 }
 
 a1() {
@@ -96,7 +139,11 @@ psql_orders() {  # SQL as the orders role (search_path = orders)
   k exec -i postgres-0 -- sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -q -v ON_ERROR_STOP=1 -U postgres -d nexlify' <<<"SET search_path TO orders; $1"
 }
 
+kafka_topics() { k exec kafka-0 -- /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 "$@"; }
+
 a3() {
+  # auto.create.topics.enable=false (F-25): the drill's own topic must exist before the relay publishes to it
+  kafka_topics --create --if-not-exists --topic synthetic-a3 --partitions 1 --replication-factor 1
   log "A3: scale sts/kafka → 0, 150 synthetic outbox rows in orders.outbox_events (topic synthetic-a3)"; T0=$SECONDS
   k scale sts kafka --replicas=0
   k wait --for=delete pod/kafka-0 --timeout=120s || true
@@ -109,6 +156,60 @@ a3() {
   k scale sts kafka --replicas=1; k rollout status sts kafka --timeout=300s
   wait_state OutboxBacklog gone "service=orders"
   psql_orders "SELECT status, count(*) FROM outbox_events WHERE topic = 'synthetic-a3' GROUP BY status;"
+  kafka_topics --delete --topic synthetic-a3 || true
+}
+
+lag() {  # broker-side lag of the groups on a topic, as Prometheus sees it (kafka-exporter)
+  prom "/api/v1/query?query=kafka_consumergroup_lag_sum%7Btopic%3D%22$1%22%7D" | python3 -c '
+import json, sys
+r = json.load(sys.stdin)["data"]["result"]
+print(" ".join(x["metric"]["consumergroup"] + "=" + x["value"][1] for x in sorted(r, key=lambda x: x["metric"]["consumergroup"])))'
+}
+
+envelopes() {  # envelopes <count> <topic>: envelope v1 records with OutboxRelay's headers, eventType SyntheticA4
+  # (unknown to every consumer → ignored, no DLT)
+  COUNT="$1" python3 -c '
+import json, os, uuid, datetime
+now = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+for i in range(int(os.environ["COUNT"])):
+    eid, agg = str(uuid.uuid4()), str(uuid.uuid4())
+    env = {"eventId": eid, "eventType": "SyntheticA4", "eventVersion": 1, "occurredAt": now, "producer": "alerts-synthetic",
+           "aggregateType": "Synthetic", "aggregateId": agg, "correlationId": str(uuid.uuid4()), "causationId": None,
+           "tenantId": None, "payload": {"drill": "A4 ConsumerLag", "n": i}}
+    print(f"eventType:SyntheticA4,eventId:{eid}\t{agg}\t{json.dumps(env)}")' |
+    k exec -i kafka-0 -- /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic "$2" \
+      --property parse.headers=true --property parse.key=true --property key.separator=$'\t'
+}
+
+a4() {
+  local d="${1:-analytics}" topic="${A4_TOPIC:-inventory-events}" count="${A4_RECORDS:-600}" group="${A4_GROUP:-analytics-projections}" n i
+  n=$(k get deploy "$d" -o jsonpath='{.spec.replicas}')
+  # The broker knows a group's lag on a partition only once the group committed an offset there (kafka-exporter
+  # reports -1 and leaves the partition out of lag_sum otherwise; a fresh stand may have had no event on the topic
+  # yet — first run: only 1 of 3 partitions counted, 213 of 600). 30 records first (random keys → every partition),
+  # consumed while the consumer is still up, until no partition of the group reports -1.
+  envelopes 30 "$topic"
+  for i in $(seq 1 18); do
+    prom "/api/v1/query?query=min(kafka_consumergroup_lag%7Btopic%3D%22$topic%22,consumergroup%3D%22$group%22%7D)" |
+      grep -q '"0"\]' && break
+    sleep 10
+  done
+  log "A4: lag before: $(lag "$topic")"
+  log "A4: scale deploy/$d $n → 0, then $count synthetic envelopes into $topic"; T0=$SECONDS
+  k scale deploy "$d" --replicas=0
+  k wait --for=delete pod -l "app.kubernetes.io/name=$d" --timeout=120s || true
+  envelopes "$count" "$topic"
+  log "A4: produced $count records; lag now: $(lag "$topic")"
+  wait_state ConsumerLag firing "consumergroup=$group" || true
+  log "A4: lag at firing: $(lag "$topic")"
+  log "A4: restore deploy/$d → $n"; T0=$SECONDS
+  k scale deploy "$d" --replicas="$n"; k rollout status deploy "$d" --timeout=300s
+  wait_state ConsumerLag gone "consumergroup=$group"
+  log "A4: lag after: $(lag "$topic")"
+  prom '/api/v1/query?query=sum%20by%20(service,topic)%20(dlt_messages_total%3E0)' | python3 -c '
+import json, sys
+r = json.load(sys.stdin)["data"]["result"]
+print("  dlt_messages_total > 0:", [(x["metric"], x["value"][1]) for x in r] or "none")'
 }
 
 a5() {
@@ -166,13 +267,17 @@ for r in json.load(sys.stdin)["data"]["result"]: print("  increase(saga_timeouts
 
 cmd="${1:-alerts}"; shift || true
 T0=$SECONDS
+MAIL_SINCE=$(date -u +%Y-%m-%dT%H:%M:%S)   # Mailpit `Created` is UTC; only mails of this run count
 case "$cmd" in
   alerts) alerts ;;
   login) login "$@" ;;
   a1) a1 "$@" ;;
   a2) a2 ;;
   a3) a3 ;;
+  a4) a4 "$@" ;;
+  mail) mails "${1:-50}" ;;
+  checkout) checkout_one ;;
   a5) a5 ;;
   a6) a6 ;;
-  *) sed -n '2,22p' "$0"; exit 2 ;;
+  *) sed -n '2,30p' "$0"; exit 2 ;;
 esac

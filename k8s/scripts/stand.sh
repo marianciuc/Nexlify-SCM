@@ -18,8 +18,10 @@
 # Overlay: local (default; full stand, 3 k3d nodes) or local-lite. Env: JOBS (parallel image builds, 4),
 # REG_PUSH (localhost:5111), WAIT_TIMEOUT (seconds, 1200), CLUSTER (nexlify), HTTP_PORT (host port of Traefik, 80;
 # another port when :80 is taken, e.g. by Windows under WSL2 mirrored networking — the stand's URLs then carry it:
-# http://api.nexlify.localhost:<port>; the SSO redirect URIs of the realm only list port 80, so the browser login
-# needs :80), IMAGE_MODE (dockerfile = backend/<svc>/Dockerfile, the in-container Gradle build of CI; jar = the
+# http://api.nexlify.localhost:<port>: `deploy` writes the port into every public URL of the rendered manifests —
+# Keycloak KC_HOSTNAME and the services' issuer, CORS/WS origins, the frontend's CSP — the frontend bundle is built
+# with it, and prepare.sh adds it to the realm's redirect URIs / web origins, so the browser SSO login works on that
+# port), IMAGE_MODE (dockerfile = backend/<svc>/Dockerfile, the in-container Gradle build of CI; jar = the
 # host's ./gradlew bootJar wrapped by backend/Dockerfile.runtime, for slow networks / warm host caches), GH_CACHE (~/.cache/nexlify/graphhopper), GH_VOLUME (nexlify_nexlify-graphhopper).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -30,10 +32,15 @@ REG_PUSH="${REG_PUSH:-localhost:5111}"
 JOBS="${JOBS:-4}"
 WAIT_TIMEOUT="${WAIT_TIMEOUT:-1200}"
 HTTP_PORT="${HTTP_PORT:-80}"
+export HTTP_PORT   # prepare.sh renders the realm for it
 IMAGE_MODE="${IMAGE_MODE:-dockerfile}"
 GH_CACHE="${GH_CACHE:-$HOME/.cache/nexlify/graphhopper}"
 GH_VOLUME="${GH_VOLUME:-nexlify_nexlify-graphhopper}"
 BASE="http://%s.nexlify.localhost$([ "$HTTP_PORT" = 80 ] || echo ":$HTTP_PORT")"   # printf template: api/auth/app
+# Public URLs baked into the frontend bundle (Vite inlines VITE_* at build time). The image tag does not carry the
+# port: after changing HTTP_PORT on an existing cluster, rebuild the frontend and restart its pods.
+PUBLIC_API_URL=$(printf "$BASE" api); PUBLIC_AUTH_URL=$(printf "$BASE" auth)
+export PUBLIC_API_URL PUBLIC_AUTH_URL
 export DOCKER_BUILDKIT=1
 
 log() { printf '[stand %s] %s\n' "$(date +%T)" "$*"; }
@@ -72,8 +79,8 @@ build_one() {  # build_one <img> <tag>
   local img="$1" tag="$2" ref="$REG_PUSH/$1:$2" logf="${TMPDIR:-/tmp}/stand-build-$1.log" dir="$1" jre=25
   [ "$img" = gateway ] && { dir=Gateway; jre=26; }
   case "$img" in
-    frontend) docker build -t "$ref" --build-arg VITE_API_URL=http://api.nexlify.localhost \
-                --build-arg VITE_KEYCLOAK_URL=http://auth.nexlify.localhost frontend ;;
+    frontend) docker build -t "$ref" --build-arg VITE_API_URL="$PUBLIC_API_URL" \
+                --build-arg VITE_KEYCLOAK_URL="$PUBLIC_AUTH_URL" frontend ;;
     keycloak) docker build -t "$ref" k8s/images/keycloak ;;
     *)
       if [ "$IMAGE_MODE" = jar ]; then
@@ -124,6 +131,16 @@ third_party() {
   fi
 }
 
+# The overlay rendered for HTTP_PORT: every public URL http(s)://<host>.nexlify.localhost without a port gets
+# :HTTP_PORT (Keycloak KC_HOSTNAME → token `iss`, NEXLIFY_SECURITY_JWT_ISSUER, gateway CORS, notification WS
+# origins, frontend CSP, mail/payment links, Grafana root URL, the realm's redirect URIs). Ingress host rules carry no
+# scheme and stay as they are. HTTP_PORT=80: unchanged.
+render() {
+  if [ "$HTTP_PORT" = 80 ]; then kubectl kustomize "k8s/overlays/$1"
+  else kubectl kustomize "k8s/overlays/$1" | sed -E "s#(https?://[a-z0-9-]+\.nexlify\.localhost)([^:a-z0-9.-]|\$)#\1:$HTTP_PORT\2#g"
+  fi
+}
+
 deploy() {
   local overlay="$1"
   # k3s installs Traefik (and its CRDs, used by base/ingress/middlewares.yaml) by a Helm job after the node is Ready.
@@ -135,7 +152,7 @@ deploy() {
   if [ -s "$GH_CACHE/osm/region.osm.pbf" ] && kubectl kustomize "k8s/overlays/$overlay" | grep -q 'name: graphhopper-import'; then
     gh_preload
   fi
-  kubectl apply -k "k8s/overlays/$overlay"
+  render "$overlay" | kubectl apply -f -
 }
 
 gh_cache() {  # dev compose volume → GH_CACHE (filtered extract, its source list, the JAR; not the graph)
@@ -201,17 +218,22 @@ smoke() {
   code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "$api/actuator/env")
   check "gateway /actuator/env not exposed ($code)" "[ \"$code\" = 404 ] || [ \"$code\" = 401 ] || [ \"$code\" = 403 ]"
   issuer=$(curl -sf -m 10 "$auth/realms/nexlify/.well-known/openid-configuration" | grep -o '"issuer":"[^"]*"' | cut -d'"' -f4 || true)
-  check "keycloak issuer $issuer" "[ \"$issuer\" = http://auth.nexlify.localhost/realms/nexlify ]"
+  check "keycloak issuer $issuer" "[ \"$issuer\" = $auth/realms/nexlify ]"
   check "frontend app.nexlify.localhost 200" "curl -sf -m 10 -o /dev/null $app/"
   if kubectl -n "$NS" get deploy graphhopper >/dev/null 2>&1; then
     check "graphhopper /info from logistic" \
       "kubectl -n $NS exec deploy/logistic -- bash -c 'exec 3<>/dev/tcp/graphhopper/8989 && printf \"GET /info HTTP/1.0\r\nHost: graphhopper\r\n\r\n\" >&3 && grep -q bbox <&3'"
   fi
+  # F-25: 11 topics + 11 DLTs from the Job kafka-topics, nothing auto-created (auto.create.topics.enable=false)
   topics=$(kubectl -n "$NS" exec kafka-0 -- /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list 2>/dev/null | grep -vc '^__' || true)
-  check "kafka topics created ($topics)" "[ \"$topics\" -ge 10 ]"
+  check "kafka topics from Job kafka-topics ($topics, expected 22)" "[ \"$topics\" = 22 ]"
+  check "kafka auto.create.topics.enable=false" \
+    "kubectl -n $NS exec kafka-0 -- /opt/kafka/bin/kafka-configs.sh --bootstrap-server localhost:9092 --entity-type brokers --entity-name 1 --describe --all 2>/dev/null | grep 'auto.create.topics.enable=false' >/dev/null"
   if kubectl -n "$NS" get deploy prometheus >/dev/null 2>&1; then
     check "prometheus: every nexlify-pods target up" \
       "kubectl -n $NS exec deploy/prometheus -- wget -qO- 'http://localhost:9090/api/v1/query?query=min(up{job=\"nexlify-pods\"})' | grep -q '\"1\"\]'"
+    check "prometheus → alertmanager active" \
+      "kubectl -n $NS exec deploy/prometheus -- wget -qO- http://localhost:9090/api/v1/alertmanagers | grep 'alertmanager:9093' >/dev/null"
   fi
   return $fail
 }

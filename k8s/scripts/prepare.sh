@@ -8,8 +8,10 @@
 #     the markers __KEYCLOAK_CLIENT_SECRET__ / __NEXLIFY_INTERNAL_CLIENT_SECRET__ (the keycloak initContainer
 #     replaces them with the values of the nexlify-secrets Secret, so no secret lands in the ConfigMap; Keycloak
 #     26.0's own ${...} placeholders are not resolved on --import-realm) and whose application-client also accepts
-#     the stand's public URLs (app.nexlify.localhost).
-# Usage: k8s/scripts/prepare.sh [local|local-lite]
+#     the stand's public URLs: http://app.nexlify.localhost and, when HTTP_PORT (Traefik's host port, stand.sh) is not
+#     80, http://app.nexlify.localhost:<HTTP_PORT> (redirect URI, web origin = CORS of the discovery document / token
+#     calls, post-logout redirect).
+# Usage: [HTTP_PORT=8880] k8s/scripts/prepare.sh [local|local-lite]
 set -euo pipefail
 overlay="${1:-local}"
 k8s="$(cd "$(dirname "$0")/.." && pwd)"
@@ -17,33 +19,34 @@ repo="$(cd "$k8s/.." && pwd)"
 dir="$k8s/overlays/$overlay"
 [ -d "$dir" ] || { echo "unknown overlay: $overlay" >&2; exit 1; }
 
-python3 - "$repo/Configuration/keycloak/realm-export.json" "$k8s/base/infra/keycloak/realm-export.json" <<'PY'
+python3 - "$repo/Configuration/keycloak/realm-export.json" "$k8s/base/infra/keycloak/realm-export.json" "${HTTP_PORT:-80}" <<'PY'
 import json, sys
-src, dst = sys.argv[1], sys.argv[2]
+src, dst, port = sys.argv[1], sys.argv[2], sys.argv[3]
 realm = json.load(open(src, encoding="utf-8"))
 placeholders = {"application-client": "__KEYCLOAK_CLIENT_SECRET__",
                 "nexlify-internal": "__NEXLIFY_INTERNAL_CLIENT_SECRET__"}
-public = "http://app.nexlify.localhost"
+publics = ["http://app.nexlify.localhost"] + ([] if port == "80" else [f"http://app.nexlify.localhost:{port}"])
 for client in realm.get("clients", []):
     cid = client.get("clientId")
     if cid in placeholders:
         client["secret"] = placeholders[cid]
     if cid == "application-client":
-        for key, value in (("redirectUris", public + "/*"), ("webOrigins", public)):
-            values = client.setdefault(key, [])
-            if value not in values:
-                values.append(value)
-        attrs = client.setdefault("attributes", {})
-        uris = [u for u in attrs.get("post.logout.redirect.uris", "").split("##") if u]
-        if public + "/*" not in uris:
-            attrs["post.logout.redirect.uris"] = "##".join(uris + [public + "/*"])
+        for public in publics:
+            for key, value in (("redirectUris", public + "/*"), ("webOrigins", public)):
+                values = client.setdefault(key, [])
+                if value not in values:
+                    values.append(value)
+            attrs = client.setdefault("attributes", {})
+            uris = [u for u in attrs.get("post.logout.redirect.uris", "").split("##") if u]
+            if public + "/*" not in uris:
+                attrs["post.logout.redirect.uris"] = "##".join(uris + [public + "/*"])
 missing = set(placeholders) - {c.get("clientId") for c in realm.get("clients", [])}
 if missing:
     sys.exit(f"realm-export.json lacks clients {sorted(missing)}")
 with open(dst, "w", encoding="utf-8") as out:
     json.dump(realm, out, ensure_ascii=False, indent=2)
     out.write("\n")
-print(f"rendered {dst}")
+print(f"rendered {dst} (application-client accepts {', '.join(publics)})")
 PY
 
 rand() { openssl rand -base64 24 | tr -d '/+=' ; }

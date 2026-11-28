@@ -35,12 +35,20 @@ groups:
           summary: "{{ $labels.service }}: {{ $value }} outbox events not published"
           runbook: "broker down or ShedLock outbox-relay stuck (note 20 §6.2)"
       - alert: ConsumerLag            # A4
-        expr: max by (client_id) (kafka_consumer_fetch_manager_records_lag_max) > 500
+        # Broker-side lag (kafka-exporter): committed offset of the group vs. the end of the topic, summed over the
+        # topic's partitions. The consumer's own kafka_consumer_fetch_manager_records_lag_max disappears together
+        # with a stopped consumer, so it never fired for a dead one (k3d stand check, note 20 §7). The per-pod
+        # broadcast groups notification-ws-<pod> (ADR-017) are left behind by every notification restart and lag
+        # forever by design — not a consumer that should catch up. max_over_time[2m]: kafka-exporter leaves a group out
+        # of an occasional scrape (stand: 1–2 of 40 scrapes per series in 10 min), and one missing sample restarted
+        # the 10-min `for` (first live run). Not available in compose (no kafka-exporter).
+        expr: |
+          max by (consumergroup, topic) (max_over_time(kafka_consumergroup_lag_sum{consumergroup!~"notification-ws-.*"}[2m])) > 500
         for: 10m
         labels: { severity: warning, nfr: NFR-008, id: A4 }
         annotations:
-          summary: "consumer {{ $labels.client_id }} lags {{ $value }} records"
-          runbook: "scale the consumer, check its errors (note 20 §5 A4)"
+          summary: "consumer group {{ $labels.consumergroup }} lags {{ $value }} records on {{ $labels.topic }}"
+          runbook: "consumer down or too slow: kubectl get deploy, scale it / check its errors (note 20 §5 A4)"
       - alert: DltMessages            # A5
         expr: sum by (topic) (increase(dlt_messages_total[10m])) > 0
         for: 0m

@@ -1,0 +1,54 @@
+# F-25, note 19 §5.2 / §10 step 5: the broker runs with auto.create.topics.enable=false, the topics are created here.
+# Idempotent (--if-not-exists), waits for the broker, backoffLimit 10. List = what the services produce/consume
+# (grep of the code, note 06 §2): 8 event topics × 3 partitions (retention 14 d), 3 command topics × 3 partitions
+# (7 d), and a <topic>.DLT × 1 partition (30 d) for each — DeadLetterPublishingRecoverer (platform-commons) sends to
+# partition -1, so the DLT may have fewer partitions than its source. Replication 1 (single broker on the stand).
+# A Job is immutable: after editing this file `kubectl -n nexlify delete job kafka-topics` before `apply -k`.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kafka-topics
+  labels:
+    app.kubernetes.io/name: kafka-topics
+    app.kubernetes.io/component: broker
+spec:
+  backoffLimit: 10
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kafka-topics
+        app.kubernetes.io/component: broker
+    spec:
+      restartPolicy: OnFailure
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000           # appuser of apache/kafka
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: topics
+          image: apache/kafka:3.7.0      # same image as the broker: kafka-topics.sh
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: KAFKA_HEAP_OPTS, value: "-Xmx128m" }
+            - { name: EVENT_TOPICS, value: "order-events inventory-events billing-events logistics-events rfq-events user-events integration-events analytics-events" }
+            - { name: COMMAND_TOPICS, value: "inventory-commands billing-commands logistics-commands" }
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              B=kafka:9092; K=/opt/kafka/bin/kafka-topics.sh
+              until $K --bootstrap-server $B --list > /dev/null 2>&1; do echo "waiting for $B"; sleep 3; done
+              mk() { $K --bootstrap-server $B --create --if-not-exists --topic "$1" --partitions "$2" --replication-factor 1 --config retention.ms="$3"; }
+              for t in $EVENT_TOPICS; do mk "$t" 3 1209600000; mk "$t.DLT" 1 2592000000; done
+              for t in $COMMAND_TOPICS; do mk "$t" 3 604800000; mk "$t.DLT" 1 2592000000; done
+              $K --bootstrap-server $B --describe --exclude-internal | grep -E '^Topic:' | cut -f1,3,4,6
+              echo "topics: $($K --bootstrap-server $B --list --exclude-internal | wc -l)"
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 384Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
