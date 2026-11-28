@@ -34,8 +34,9 @@ public final class Dto {
     public record ProductRef(String id, String name) {
     }
 
+    /** {@code moq}: MOQ of the bid's (effective) offer, null when unknown (I11 check at the award). */
     public record BuyerBidLine(String rfqLineId, String unitPrice, BigDecimal quantity, BidSubstituteRef substitute,
-                               ProductRef proposedProduct) {
+                               ProductRef proposedProduct, Integer moq) {
     }
 
     public record BuyerBid(String id, String rfqId, String sellerId, String sellerName, String sellerCity,

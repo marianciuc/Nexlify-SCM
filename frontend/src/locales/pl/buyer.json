@@ -714,6 +714,14 @@
         "SPLIT_NOT_ALLOWED": {
           "title": "Podział niedozwolony",
           "description": "Zapytanie wymaga przydziału całości jednemu sprzedawcy."
+        },
+        "AWARD_QTY_EXCEEDED": {
+          "title": "Za duża ilość",
+          "description": "{{name}}: przydział przekracza ilość z zapytania lub z oferty."
+        },
+        "OFFER_QTY_RULE": {
+          "title": "Poniżej minimum zamówienia",
+          "description": "{{name}}: przydzielona ilość jest mniejsza niż MOQ oferty."
         }
       },
       "list": {
@@ -1408,7 +1416,23 @@
         "doneText": "Zamówienia zostały utworzone — zobacz wynik przydziału.",
         "notReady": "Przydział nie jest jeszcze możliwy",
         "notReadyText": "Przydzielisz pozycje po terminie składania ofert.",
-        "backToRequest": "Wróć do zapytania"
+        "backToRequest": "Wróć do zapytania",
+        "split": {
+          "sum": "Przydzielono {{awarded}} z {{requested}}",
+          "over": "Suma przekracza ilość z zapytania o {{qty}}",
+          "overOffer": "Oferta obejmuje maks. {{qty}}",
+          "belowMoq": "Poniżej minimum zamówienia oferty (MOQ {{qty}})",
+          "notAwarded": "{{name}} — pozycja nieprzydzielona",
+          "add": "Dodaj sprzedawcę",
+          "addLabel": "Dodaj sprzedawcę do pozycji „{{item}}”",
+          "candidate": "do {{qty}} · {{price}}/j.",
+          "candidateMoq": "do {{qty}} · {{price}}/j. · MOQ {{moq}}",
+          "removeLabel": "Usuń {{seller}} z pozycji „{{item}}”",
+          "issue": {
+            "AWARD_QTY_EXCEEDED": "{{name}}: przydział przekracza ilość z zapytania lub z oferty ({{qty}}).",
+            "OFFER_QTY_RULE": "{{name}}: przydzielona ilość jest mniejsza niż minimum zamówienia oferty (MOQ {{qty}})."
+          }
+        }
       },
       "confirmDialog": {
         "title": "Potwierdź przydział",

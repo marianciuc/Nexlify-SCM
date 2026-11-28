@@ -36,6 +36,8 @@ const KNOWN = new Set([
   'BID_EXPIRED',
   'SELLER_BLOCKED',
   'SPLIT_NOT_ALLOWED',
+  'AWARD_QTY_EXCEEDED',
+  'OFFER_QTY_RULE',
 ]);
 
 export interface RfqErrorCopy extends OperationError {

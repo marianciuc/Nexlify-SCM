@@ -694,6 +694,14 @@
         "SPLIT_NOT_ALLOWED": {
           "title": "Split not allowed",
           "description": "This request must be awarded as a whole to one seller."
+        },
+        "AWARD_QTY_EXCEEDED": {
+          "title": "Слишком большое количество",
+          "description": "{{name}}: присуждение больше количества из запроса или из ставки."
+        },
+        "OFFER_QTY_RULE": {
+          "title": "Меньше минимального заказа",
+          "description": "{{name}}: присуждённое количество меньше MOQ оффера."
         }
       },
       "list": {
@@ -1388,7 +1396,23 @@
         "doneText": "The orders have been created — see the award result.",
         "notReady": "The award is not possible yet",
         "notReadyText": "You can award the lines after the bid deadline.",
-        "backToRequest": "Back to the request"
+        "backToRequest": "Back to the request",
+        "split": {
+          "sum": "Присуждено {{awarded}} из {{requested}}",
+          "over": "Сумма превышает количество из запроса на {{qty}}",
+          "overOffer": "Ставка предлагает не больше {{qty}}",
+          "belowMoq": "Меньше минимального заказа оффера (MOQ {{qty}})",
+          "notAwarded": "{{name}} — позиция не присуждена",
+          "add": "Добавить продавца",
+          "addLabel": "Добавить продавца к позиции «{{item}}»",
+          "candidate": "до {{qty}} · {{price}}/ед.",
+          "candidateMoq": "до {{qty}} · {{price}}/ед. · MOQ {{moq}}",
+          "removeLabel": "Убрать {{seller}} из позиции «{{item}}»",
+          "issue": {
+            "AWARD_QTY_EXCEEDED": "{{name}}: присуждение больше количества из запроса или из ставки ({{qty}}).",
+            "OFFER_QTY_RULE": "{{name}}: присуждённое количество меньше минимального заказа оффера (MOQ {{qty}})."
+          }
+        }
       },
       "confirmDialog": {
         "title": "Confirm award",

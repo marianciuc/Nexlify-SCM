@@ -103,8 +103,10 @@ public class RfqViews {
             }
         }));
         Map<UUID, Product> products = directory.products(productIds);
+        Map<UUID, Offer> offers = directory.offers(bids.stream().flatMap(b -> b.getLines().stream())
+                .map(l -> uuid(l.effectiveOfferId())).filter(Objects::nonNull).collect(Collectors.toSet()));
         List<Dto.BuyerBid> buyerBids = bids.stream().filter(b -> !Bid.DRAFT.equals(b.getStatus()))
-                .map(b -> buyerBid(rfq, b, sellers, products, pricesHidden, now)).toList();
+                .map(b -> buyerBid(rfq, b, sellers, products, offers, pricesHidden, now)).toList();
         Dto.BuyerCounter buyerCounter = counter == null ? null : buyerCounter(counter, sellers, now);
         Dto.BuyerAwardResult award = rfq.getAward() == null ? null : awardResult(rfq.getAward(), awards);
         return new Dto.BuyerRfq(rfq.getId().toString(), rfq.getNumber(), rfq.getStatus(), rfq.getCreatedAt(),
@@ -119,7 +121,7 @@ public class RfqViews {
     }
 
     private Dto.BuyerBid buyerBid(Rfq rfq, Bid b, Map<UUID, Company> sellers, Map<UUID, Product> products,
-                                  boolean pricesHidden, Instant now) {
+                                  Map<UUID, Offer> offers, boolean pricesHidden, Instant now) {
         Company c = sellers.getOrDefault(b.getSellerCompanyId(), Company.unknown(b.getSellerCompanyId()));
         List<Dto.BuyerBidLine> lines = b.offeredLines().stream().map(l -> {
             Rfq.RfqLine rl = rfq.line(l.getRfqLineId());
@@ -131,8 +133,10 @@ public class RfqViews {
             }
             Dto.BidSubstituteRef sub = l.getSubstitute() == null ? null
                     : new Dto.BidSubstituteRef(l.getSubstitute().name(), l.getSubstitute().reason());
+            UUID offerId = uuid(l.effectiveOfferId());
+            Offer offer = offerId == null ? null : offers.get(offerId);
             return new Dto.BuyerBidLine(l.getRfqLineId(), pricesHidden ? "0.00" : l.effectivePrice(),
-                    l.getQuantity(), sub, proposed);
+                    l.getQuantity(), sub, proposed, offer == null ? null : offer.moq());
         }).toList();
         Bid.Delivery d = b.getDelivery();
         if (pricesHidden && d != null) {

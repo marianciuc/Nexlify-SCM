@@ -2986,6 +2986,16 @@ export interface TranslationKeys_Buyer_Rfq_Errors_SPLIT_NOT_ALLOWED {
   description: string;
 }
 
+export interface TranslationKeys_Buyer_Rfq_Errors_AWARD_QTY_EXCEEDED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Errors_OFFER_QTY_RULE {
+  title: string;
+  description: string;
+}
+
 export interface TranslationKeys_Buyer_Rfq_Errors {
   withCode: string;
   COMPANY_NOT_VERIFIED: TranslationKeys_Buyer_Rfq_Errors_COMPANY_NOT_VERIFIED;
@@ -3001,6 +3011,8 @@ export interface TranslationKeys_Buyer_Rfq_Errors {
   BID_EXPIRED: TranslationKeys_Buyer_Rfq_Errors_BID_EXPIRED;
   SELLER_BLOCKED: TranslationKeys_Buyer_Rfq_Errors_SELLER_BLOCKED;
   SPLIT_NOT_ALLOWED: TranslationKeys_Buyer_Rfq_Errors_SPLIT_NOT_ALLOWED;
+  AWARD_QTY_EXCEEDED: TranslationKeys_Buyer_Rfq_Errors_AWARD_QTY_EXCEEDED;
+  OFFER_QTY_RULE: TranslationKeys_Buyer_Rfq_Errors_OFFER_QTY_RULE;
 }
 
 export interface TranslationKeys_Buyer_Rfq_List_Kpi {
@@ -3818,6 +3830,25 @@ export interface TranslationKeys_Buyer_Rfq_Award_Unmapped {
   action: string;
 }
 
+export interface TranslationKeys_Buyer_Rfq_Award_Split_Issue {
+  AWARD_QTY_EXCEEDED: string;
+  OFFER_QTY_RULE: string;
+}
+
+export interface TranslationKeys_Buyer_Rfq_Award_Split {
+  sum: string;
+  over: string;
+  overOffer: string;
+  belowMoq: string;
+  notAwarded: string;
+  add: string;
+  addLabel: string;
+  candidate: string;
+  candidateMoq: string;
+  removeLabel: string;
+  issue: TranslationKeys_Buyer_Rfq_Award_Split_Issue;
+}
+
 export interface TranslationKeys_Buyer_Rfq_Award {
   title: string;
   mode: TranslationKeys_Buyer_Rfq_Award_Mode;
@@ -3840,6 +3871,7 @@ export interface TranslationKeys_Buyer_Rfq_Award {
   notReady: string;
   notReadyText: string;
   backToRequest: string;
+  split: TranslationKeys_Buyer_Rfq_Award_Split;
 }
 
 export interface TranslationKeys_Buyer_Rfq_ConfirmDialog_Table {
@@ -5316,6 +5348,8 @@ export interface TranslationKeys_Domain_Award {
   mapLabel: string;
   quantityFor: string;
   unmapped: string;
+  quantityForSupplier: string;
+  remove: string;
 }
 
 export interface TranslationKeys_Domain_Registry_State {
@@ -14793,6 +14827,10 @@ export type TranslationPath =
   | 'buyer.rfq.errors.SELLER_BLOCKED.description'
   | 'buyer.rfq.errors.SPLIT_NOT_ALLOWED.title'
   | 'buyer.rfq.errors.SPLIT_NOT_ALLOWED.description'
+  | 'buyer.rfq.errors.AWARD_QTY_EXCEEDED.title'
+  | 'buyer.rfq.errors.AWARD_QTY_EXCEEDED.description'
+  | 'buyer.rfq.errors.OFFER_QTY_RULE.title'
+  | 'buyer.rfq.errors.OFFER_QTY_RULE.description'
   | 'buyer.rfq.list.title'
   | 'buyer.rfq.list.subtitle'
   | 'buyer.rfq.list.new'
@@ -15347,6 +15385,18 @@ export type TranslationPath =
   | 'buyer.rfq.award.notReady'
   | 'buyer.rfq.award.notReadyText'
   | 'buyer.rfq.award.backToRequest'
+  | 'buyer.rfq.award.split.sum'
+  | 'buyer.rfq.award.split.over'
+  | 'buyer.rfq.award.split.overOffer'
+  | 'buyer.rfq.award.split.belowMoq'
+  | 'buyer.rfq.award.split.notAwarded'
+  | 'buyer.rfq.award.split.add'
+  | 'buyer.rfq.award.split.addLabel'
+  | 'buyer.rfq.award.split.candidate'
+  | 'buyer.rfq.award.split.candidateMoq'
+  | 'buyer.rfq.award.split.removeLabel'
+  | 'buyer.rfq.award.split.issue.AWARD_QTY_EXCEEDED'
+  | 'buyer.rfq.award.split.issue.OFFER_QTY_RULE'
   | 'buyer.rfq.confirmDialog.title'
   | 'buyer.rfq.confirmDialog.description_one'
   | 'buyer.rfq.confirmDialog.description'
@@ -16203,6 +16253,8 @@ export type TranslationPath =
   | 'domain.award.mapLabel'
   | 'domain.award.quantityFor'
   | 'domain.award.unmapped'
+  | 'domain.award.quantityForSupplier'
+  | 'domain.award.remove'
   | 'domain.registry.state.OK'
   | 'domain.registry.state.Mismatch'
   | 'domain.registry.state.Unavailable'

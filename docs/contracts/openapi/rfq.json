@@ -247,6 +247,10 @@
       },
       "BuyerBidLine": {
         "properties": {
+          "moq": {
+            "format": "int32",
+            "type": "integer"
+          },
           "proposedProduct": {
             "$ref": "#/components/schemas/ProductRef"
           },

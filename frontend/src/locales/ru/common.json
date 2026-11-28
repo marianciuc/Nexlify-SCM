@@ -499,7 +499,9 @@
       "pickProduct": "Choose a product…",
       "mapLabel": "Catalog product for “{{item}}”",
       "quantityFor": "Quantity — {{item}}",
-      "unmapped": "Choose a catalog product"
+      "unmapped": "Choose a catalog product",
+      "quantityForSupplier": "Количество — {{item}}, {{supplier}}",
+      "remove": "Убрать присуждение позиции «{{item}}»"
     },
     "registry": {
       "state": {

@@ -4,6 +4,9 @@ import { resetAllFixtures } from '@/api/fixture-store';
 import { ApiError } from '@/api/http';
 import { purchaseOrdersFixtures } from '@/api/orders/purchase-fixtures';
 import {
+  addSplitEntry,
+  awardedByLine,
+  awardPlanIssues,
   awardRfq,
   bestSplit,
   bestWhole,
@@ -19,11 +22,13 @@ import {
   pf02RfqDraft,
   planSummary,
   publishRfq,
+  removeSplitEntry,
   saveRfqDraft,
   scoreBids,
   sellerBidFixtures,
   sellerRfqFixtures,
   sendRfqCounter,
+  splitCandidates,
   targetTotal,
   answerRfqQuestion,
   cancelRfq,
@@ -105,6 +110,48 @@ describe('buyer RFQ — PF-02 numbers', () => {
     expect(sellerRfqFixtures.find((r) => r.id === PF02)?.status).toBe('AWARDED');
     expect(sellerBidFixtures.find((b) => b.rfqId === PF02)?.status).toBe('REJECTED');
     expect(counterOfferFixtures.find((c) => c.rfqId === PF02)?.status).toBe('EXPIRED');
+  });
+
+  it('splits a line by quantity between sellers: add / remove a bid, Σ vs requested, I11 offered and MOQ', () => {
+    const rfq = rfqOf(PF02);
+    const LINE = '0018-1';
+    const line = rfq.lines.find((l) => l.id === LINE)!;
+    const base = effectivePlan(rfq);
+    const winner = base.find((p) => p.rfqLineId === LINE)!;
+    expect(awardPlanIssues(rfq, base)).toEqual([]);
+    // the other bids quoting the line can take a part of it; the current winner is not offered twice
+    const candidates = splitCandidates(rfq, base, LINE);
+    expect(candidates.map((b) => b.sellerId)).not.toContain(winner.sellerId);
+    const second = candidates[0]!;
+    // the winner gives up 100 units: the added bid takes the rest (at most what it offers)
+    const shortened = base.map((p) => (p === winner ? { ...p, quantity: winner.quantity - 100 } : p));
+    const split = addSplitEntry(rfq, shortened, LINE, second.sellerId);
+    expect(split.filter((p) => p.rfqLineId === LINE).map((p) => [p.sellerId, p.quantity])).toEqual([
+      [winner.sellerId, winner.quantity - 100],
+      [second.sellerId, 100],
+    ]);
+    expect(awardedByLine(split)[LINE]).toBe(line.quantity);
+    expect(awardPlanIssues(rfq, split)).toEqual([]);
+    expect(splitCandidates(rfq, split, LINE).map((b) => b.sellerId)).not.toContain(second.sellerId);
+    expect(addSplitEntry(rfq, split, LINE, second.sellerId)).toEqual(split); // no duplicate (line, seller)
+
+    // Σ above the requested quantity → AWARD_QTY_EXCEEDED for the line
+    const over = split.map((p) =>
+      p.rfqLineId === LINE && p.sellerId === second.sellerId ? { ...p, quantity: 101 } : p.rfqLineId === '0018-4' ? { ...p, mappedProductId: 'narozniki-ochronne-50' } : p,
+    );
+    expect(awardPlanIssues(rfq, over)).toContainEqual({ code: 'AWARD_QTY_EXCEEDED', rfqLineId: LINE, limit: line.quantity, quantity: line.quantity + 1 });
+    expect(codeOf(() => awardRfq({ rfqId: PF02, plan: over, mode: 'PerItem' }))).toBe('AWARD_QTY_EXCEEDED');
+
+    // below the offer MOQ (known from OfferUpserted.moq) → OFFER_QTY_RULE; an unknown MOQ is not checked
+    const withMoq = { ...rfq, bids: rfq.bids.map((b) => (b.sellerId === second.sellerId ? { ...b, lines: b.lines.map((l) => (l.rfqLineId === LINE ? { ...l, moq: 120 } : l)) } : b)) };
+    expect(awardPlanIssues(withMoq, split)).toEqual([{ code: 'OFFER_QTY_RULE', rfqLineId: LINE, sellerId: second.sellerId, limit: 120, quantity: 100 }]);
+    expect(addSplitEntry(withMoq, shortened, LINE, second.sellerId).find((p) => p.sellerId === second.sellerId && p.rfqLineId === LINE)?.quantity).toBe(120);
+
+    // remove the added bid → back to one seller on the line, 100 units open again
+    const removed = removeSplitEntry(split, LINE, second.sellerId);
+    expect(removed).toEqual(shortened);
+    expect(awardedByLine(removed)[LINE]).toBe(line.quantity - 100);
+    expect(awardPlanIssues(rfq, removed)).toEqual([]);
   });
 
   it('answers and cancellation reach the seller fixtures', () => {

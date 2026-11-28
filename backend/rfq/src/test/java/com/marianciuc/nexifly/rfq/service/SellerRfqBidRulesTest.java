@@ -91,7 +91,7 @@ class SellerRfqBidRulesTest {
 
     Offer offer(UUID id, UUID product, String status) {
         Offer o = new Offer(id, A, product, "SKU-" + id.toString().substring(0, 4), status, new BigDecimal("17.20"),
-                new BigDecimal("14.00"), 2);
+                new BigDecimal("14.00"), 2, null);
         myOffers.add(o);
         return o;
     }

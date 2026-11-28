@@ -10,6 +10,7 @@ import type { PurchaseOrder, PurchaseOrderLine } from '@/api/orders/purchase-typ
 
 import {
   awardable,
+  awardPlanIssues,
   bestWhole,
   bidDeliveryCents,
   bidLineFor,
@@ -938,6 +939,9 @@ export function awardRfq({ rfqId, plan, mode }: AwardRfqPayload): { rfq: BuyerRf
   }
   const unmapped = plan.find((p) => rfq.lines.find((l) => l.id === p.rfqLineId)?.source === 'DESCRIPTIVE' && !p.mappedProductId);
   if (unmapped) throw error(422, 'FREE_TEXT_UNMAPPED', rfq.lines.find((l) => l.id === unmapped.rfqLineId)?.name);
+  // I11 like the backend: per line Σ ≤ requested, each entry ≤ the bid's quantity and ≥ the offer MOQ
+  const issue = awardPlanIssues(rfq, plan)[0];
+  if (issue) throw error(422, issue.code, rfq.lines.find((l) => l.id === issue.rfqLineId)?.name);
 
   // Scenario: the reservation of the last line fails — the line is open again (SCR-121 S2).
   const failedLineIds = fixtureScenario() === 'awardFailed' && !reAward && plan.length > 1 ? [plan[plan.length - 1]!.rfqLineId] : [];

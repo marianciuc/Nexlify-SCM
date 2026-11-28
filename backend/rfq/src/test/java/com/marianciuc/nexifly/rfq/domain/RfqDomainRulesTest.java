@@ -168,8 +168,8 @@ class RfqDomainRulesTest {
                     55.0, null, null, null, false, List.of(), null, null, null, null);
             assertThat(nullName.displayName()).isEqualTo("Firma 12345678");
             assertThat(nullName.reliabilityOrNew()).isEqualTo(55.0);
-            assertThat(new Directory.Offer(id, id, id, "S", "ACTIVE", null, null, null).active()).isTrue();
-            assertThat(new Directory.Offer(id, id, id, "S", "PAUSED", null, null, null).active()).isFalse();
+            assertThat(new Directory.Offer(id, id, id, "S", "ACTIVE", null, null, null, null).active()).isTrue();
+            assertThat(new Directory.Offer(id, id, id, "S", "PAUSED", null, null, null, null).active()).isFalse();
         }
     }
 

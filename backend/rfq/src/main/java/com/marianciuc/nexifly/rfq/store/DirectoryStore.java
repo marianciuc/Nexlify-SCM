@@ -169,26 +169,28 @@ public class DirectoryStore {
     }
 
     public void upsertOffer(UUID id, UUID sellerCompanyId, UUID masterProductId, String sku, String status,
-                            BigDecimal netPrice, BigDecimal unitCost, Integer leadTimeDays) {
+                            BigDecimal netPrice, BigDecimal unitCost, Integer leadTimeDays, Integer moq) {
         jdbc.update("""
                 INSERT INTO seller_offers (id, seller_company_id, master_product_id, sku, status, net_price, unit_cost,
-                                           lead_time_days, updated_at)
-                VALUES (:id, :seller, :product, :sku, COALESCE(:status, 'ACTIVE'), :price, :cost, :lead, now())
+                                           lead_time_days, moq, updated_at)
+                VALUES (:id, :seller, :product, :sku, COALESCE(:status, 'ACTIVE'), :price, :cost, :lead, :moq, now())
                 ON CONFLICT (id) DO UPDATE SET seller_company_id = :seller,
                     master_product_id = COALESCE(:product, seller_offers.master_product_id),
                     sku = COALESCE(:sku, seller_offers.sku), status = COALESCE(:status, seller_offers.status),
                     net_price = COALESCE(:price, seller_offers.net_price),
                     unit_cost = COALESCE(:cost, seller_offers.unit_cost),
-                    lead_time_days = COALESCE(:lead, seller_offers.lead_time_days), updated_at = now()
+                    lead_time_days = COALESCE(:lead, seller_offers.lead_time_days),
+                    moq = COALESCE(:moq, seller_offers.moq), updated_at = now()
                 """, new MapSqlParameterSource().addValue("id", id).addValue("seller", sellerCompanyId)
                 .addValue("product", masterProductId).addValue("sku", sku).addValue("status", status)
-                .addValue("price", netPrice).addValue("cost", unitCost).addValue("lead", leadTimeDays));
+                .addValue("price", netPrice).addValue("cost", unitCost).addValue("lead", leadTimeDays)
+                .addValue("moq", moq));
     }
 
     private static RowMapper<Offer> offerMapper() {
         return (rs, i) -> new Offer(rs.getObject("id", UUID.class), rs.getObject("seller_company_id", UUID.class),
                 rs.getObject("master_product_id", UUID.class), rs.getString("sku"), rs.getString("status"),
                 rs.getBigDecimal("net_price"), rs.getBigDecimal("unit_cost"),
-                (Integer) rs.getObject("lead_time_days"));
+                (Integer) rs.getObject("lead_time_days"), (Integer) rs.getObject("moq"));
     }
 }

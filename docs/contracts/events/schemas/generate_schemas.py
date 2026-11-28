@@ -239,7 +239,7 @@ TOPICS = {
             "offerId*": "uuid", "masterProductId*": "uuid", "sellerCompanyId*": "uuid",
             "status*": "enum:DRAFT|ACTIVE|PAUSED|ARCHIVED", "netPrice": "dec?",
             "tiers": [{"minQty": "int", "unitPrice": "dec"}], "source": "enum:IMPORT", "actor": "str",
-            "sellerSku": "str?", "listPriceNet": "dec?", "vatRate": "num", "moq": "int?", "orderMultiple": "int?",
+            "sellerSku": "str?", "listPriceNet": "dec?", "vatRate": "num", "moq": "int", "orderMultiple": "int?",
             "leadTimeDays": "int?"}),
         "OfferMarginOverridden": (["Offer"], 1, "OfferPricingService.override", {"offerId*": "uuid", "sellerCompanyId*": "uuid",
             "netPrice*": "dec", "marginPct*": "num", "reason*": "str", "validUntil*": "date", "approvedBy*": "str"}),

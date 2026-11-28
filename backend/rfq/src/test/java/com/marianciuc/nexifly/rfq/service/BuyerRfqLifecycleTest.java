@@ -117,10 +117,10 @@ class BuyerRfqLifecycleTest {
             when(directory.products(any())).thenReturn(Map.of(product,
                     new Product(product, "Folia stretch 23 µm", "5901234000017", "Opakowania › Folie", "szt.", "ACTIVE")));
             when(directory.offersOfProducts(any())).thenReturn(List.of(
-                    new Offer(UUID.randomUUID(), A, product, "A-1", "ACTIVE", new BigDecimal("16.504"), null, 2),
-                    new Offer(UUID.randomUUID(), B, product, "B-1", "ACTIVE", new BigDecimal("15"), null, 3),
-                    new Offer(UUID.randomUUID(), B, product, "B-2", "ACTIVE", null, null, 3),
-                    new Offer(UUID.randomUUID(), C, product, "C-1", "PAUSED", new BigDecimal("1"), null, 3)));
+                    new Offer(UUID.randomUUID(), A, product, "A-1", "ACTIVE", new BigDecimal("16.504"), null, 2, null),
+                    new Offer(UUID.randomUUID(), B, product, "B-1", "ACTIVE", new BigDecimal("15"), null, 3, null),
+                    new Offer(UUID.randomUUID(), B, product, "B-2", "ACTIVE", null, null, 3, null),
+                    new Offer(UUID.randomUUID(), C, product, "C-1", "PAUSED", new BigDecimal("1"), null, 3, null)));
             when(directory.sellers()).thenReturn(List.of(seller(A, "Agro-Pol", false), seller(B, "Mega-Trade", false),
                     buyerCompany));
         }
@@ -512,7 +512,7 @@ class BuyerRfqLifecycleTest {
         void counterKeepsTheMarginOfUntouchedLinesAndClampsTheWindow() {
             UUID offerL1 = UUID.fromString(bidA.line("L1").getOfferId());
             when(directory.offers(any())).thenReturn(Map.of(offerL1, new Offer(offerL1, A, UUID.randomUUID(), "A-1",
-                    "ACTIVE", new BigDecimal("17.20"), new BigDecimal("14.1234"), 2)));
+                    "ACTIVE", new BigDecimal("17.20"), new BigDecimal("14.1234"), 2, null)));
             ArgumentCaptor<Counter> saved = ArgumentCaptor.forClass(Counter.class);
 
             service.sendCounter(BUYER, rfq.getId(), payload(A.toString(), 500,
@@ -702,7 +702,7 @@ class BuyerRfqLifecycleTest {
         bidA.line("L1").setSubstitute(new Bid.Substitute(subOffer.toString(), "Folia 20 µm", "FS-20", "cheaper",
                 "16.00"));
         when(directory.offers(any())).thenReturn(Map.of(subOffer, new Offer(subOffer, A, subProduct, "FS-20-OFFER",
-                "ACTIVE", new BigDecimal("16.00"), null, 2)));
+                "ACTIVE", new BigDecimal("16.00"), null, 2, null)));
         when(directory.products(any())).thenReturn(Map.of(subProduct, new Product(subProduct, "Folia 20", "5900000000020",
                 "Opakowania", "szt.", "ACTIVE")));
         when(directory.companies(any())).thenReturn(Map.of(A, new Company(A, "Ryzyko", "Ryzyko", "Szczecin", "1",
@@ -730,7 +730,7 @@ class BuyerRfqLifecycleTest {
         UUID offerProduct = UUID.randomUUID();
         rfq.line("L1").setMasterProductId(null);
         when(directory.offers(any())).thenReturn(Map.of(offerL1, new Offer(offerL1, A, offerProduct, "A-SKU",
-                "ACTIVE", null, null, 2)));
+                "ACTIVE", null, null, 2, null)));
         when(directory.products(any())).thenReturn(Map.of(mapped, new Product(mapped, "Karton 60×40", " ", "Opakowania",
                 "szt.", "PROVISIONAL")));
 
@@ -780,6 +780,38 @@ class BuyerRfqLifecycleTest {
         assertCode(() -> service.award(user("BUY"), rfq.getId(), new Dto.AwardRfqPayload(null,
                 List.of(new Rfq.PlanLine("L1", A.toString(), null, null)), "Total")), "AWARD_EMPTY");
         verify(events, never()).awarded(any(), any(), anyString(), any());
+    }
+
+    @Test
+    void I11_anAwardLineIsNotLessThanTheOfferMoq() {
+        // split of L1 (400): A 360 + B 40; B's offer MOQ decides, an unknown MOQ (null) is not checked
+        UUID offerA = UUID.fromString(bidA.line("L1").getOfferId());
+        UUID offerB = UUID.fromString(bidB.line("L1").getOfferId());
+        List<Rfq.PlanLine> split = List.of(plan("L1", A, 360, null), plan("L1", B, 40, null));
+        when(directory.offers(any())).thenReturn(Map.of(
+                offerA, new Offer(offerA, A, null, "A-1", "ACTIVE", null, null, 2, null),
+                offerB, new Offer(offerB, B, null, "B-1", "ACTIVE", null, null, 3, 50)));
+        assertCode(() -> service.award(user("BUY"), rfq.getId(), new Dto.AwardRfqPayload(null, split, "PerItem")),
+                "OFFER_QTY_RULE");
+        verify(events, never()).awarded(any(), any(), anyString(), any());
+        assertThat(rfq.getStatus()).isNotEqualTo(Rfq.AWARDED);
+
+        // exactly the MOQ is allowed (≥), so is an offer whose MOQ is not projected yet
+        when(directory.offers(any())).thenReturn(Map.of(
+                offerA, new Offer(offerA, A, null, "A-1", "ACTIVE", null, null, 2, null),
+                offerB, new Offer(offerB, B, null, "B-1", "ACTIVE", null, null, 3, 40)));
+        service.award(user("BUY"), rfq.getId(), new Dto.AwardRfqPayload(null, split, "PerItem"));
+        assertThat(rfq.getStatus()).isEqualTo(Rfq.AWARDED);
+        assertThat(saved).hasSize(2);
+    }
+
+    @Test
+    void offerMoqIsUnknownUntilProjectedAndComparedAsQuantity() {
+        UUID id = UUID.randomUUID();
+        assertThat(new Offer(id, A, null, "S", "ACTIVE", null, null, 1, null).belowMoq(BigDecimal.ONE)).isFalse();
+        assertThat(new Offer(id, A, null, "S", "ACTIVE", null, null, 1, 10).belowMoq(new BigDecimal("9.5"))).isTrue();
+        assertThat(new Offer(id, A, null, "S", "ACTIVE", null, null, 1, 10).belowMoq(BigDecimal.TEN)).isFalse();
+        assertThat(new Offer(id, A, null, "S", "ACTIVE", null, null, 1, 10).belowMoq(null)).isFalse();
     }
 
     @Test
@@ -853,9 +885,9 @@ class BuyerRfqLifecycleTest {
                 new Company(C, null, null, null, null, false, true, true, false, null, null, null, null, false,
                         List.of(), null, null, null, null)));
         when(directory.allActiveOffers()).thenReturn(List.of(
-                new Offer(UUID.randomUUID(), A, product, "A-1", "ACTIVE", null, null, 1),
-                new Offer(UUID.randomUUID(), A, product, "A-2", "ACTIVE", null, null, 1),
-                new Offer(UUID.randomUUID(), A, null, "A-3", "ACTIVE", null, null, 1)));
+                new Offer(UUID.randomUUID(), A, product, "A-1", "ACTIVE", null, null, 1, null),
+                new Offer(UUID.randomUUID(), A, product, "A-2", "ACTIVE", null, null, 1, null),
+                new Offer(UUID.randomUUID(), A, null, "A-3", "ACTIVE", null, null, 1, null)));
         List<Dto.RfqSellerCandidate> candidates = service.sellerCandidates(BUYER);
         assertThat(candidates).extracting(Dto.RfqSellerCandidate::id).containsExactly(A.toString(), C.toString());
         assertThat(candidates.getFirst().productIds()).containsExactly(product.toString());
@@ -877,10 +909,10 @@ class BuyerRfqLifecycleTest {
         assertThat(BuyerRfqService.unitCost(line, Map.of())).isEqualTo("8.500");
         UUID id = UUID.randomUUID();
         line.setOfferId(id.toString());
-        assertThat(BuyerRfqService.unitCost(line, Map.of(id, new Offer(id, A, null, "S", "ACTIVE", null, null, 1))))
+        assertThat(BuyerRfqService.unitCost(line, Map.of(id, new Offer(id, A, null, "S", "ACTIVE", null, null, 1, null))))
                 .isEqualTo("8.500");
         assertThat(BuyerRfqService.unitCost(line, Map.of(id, new Offer(id, A, null, "S", "ACTIVE", null,
-                new BigDecimal("7.1"), 1)))).isEqualTo("7.100");
+                new BigDecimal("7.1"), 1, null)))).isEqualTo("7.100");
         assertThat(BuyerRfqService.newestFirst().compare(rfq, closedRfq(true))).isZero();
     }
 

@@ -34,10 +34,16 @@ public final class Directory {
     public record Product(UUID id, String name, String gtin, String category, String unit, String status) {
     }
 
+    /** {@code moq} null = not known yet (row projected before OfferUpserted carried it): no MOQ check. */
     public record Offer(UUID id, UUID sellerCompanyId, UUID masterProductId, String sku, String status,
-                        BigDecimal netPrice, BigDecimal unitCost, Integer leadTimeDays) {
+                        BigDecimal netPrice, BigDecimal unitCost, Integer leadTimeDays, Integer moq) {
         public boolean active() {
             return "ACTIVE".equals(status);
+        }
+
+        /** I11: a quantity below the offer MOQ cannot be awarded (unknown MOQ → allowed). */
+        public boolean belowMoq(BigDecimal quantity) {
+            return moq != null && quantity != null && quantity.compareTo(BigDecimal.valueOf(moq)) < 0;
         }
     }
 }

@@ -2147,10 +2147,7 @@
           "type": "number"
         },
         "moq": {
-          "type": [
-            "integer",
-            "null"
-          ]
+          "type": "integer"
         },
         "orderMultiple": {
           "type": [

@@ -659,7 +659,9 @@ public class BuyerRfqService {
         if (plan.isEmpty()) {
             throw Errors.unprocessable("AWARD_EMPTY", "The award plan is empty");
         }
-        validatePlan(rfq, plan, bids, sellers, now, reAward);
+        Map<UUID, Offer> offers = directory.offers(bids.stream().flatMap(b -> b.getLines().stream())
+                .map(l -> RfqViews.uuid(l.effectiveOfferId())).filter(Objects::nonNull).collect(Collectors.toSet()));
+        validatePlan(rfq, plan, bids, sellers, offers, now, reAward);
         String mode = "PerItem".equals(payload.mode()) ? "PerItem" : "Total";
 
         Map<String, Long> override = new HashMap<>();
@@ -672,8 +674,6 @@ public class BuyerRfqService {
             rfq.setDeliveryLocationId(defaultLocation(buyer));
         }
         Company buyerCompany = directory.companyOrUnknown(buyer);
-        Map<UUID, Offer> offers = directory.offers(bids.stream().flatMap(b -> b.getLines().stream())
-                .map(l -> RfqViews.uuid(l.effectiveOfferId())).filter(Objects::nonNull).collect(Collectors.toSet()));
         Set<UUID> productIds = plan.stream().map(p -> RfqViews.uuid(p.mappedProductId()))
                 .filter(Objects::nonNull).collect(Collectors.toCollection(HashSet::new));
         offers.values().stream().map(Offer::masterProductId).filter(Objects::nonNull).forEach(productIds::add);
@@ -769,7 +769,7 @@ public class BuyerRfqService {
     }
 
     private void validatePlan(Rfq rfq, List<Rfq.PlanLine> plan, List<Bid> bids, Map<UUID, Company> sellers,
-                              Instant now, boolean reAward) {
+                              Map<UUID, Offer> offers, Instant now, boolean reAward) {
         Set<String> sellerIds = plan.stream().map(Rfq.PlanLine::sellerId).collect(Collectors.toCollection(java.util.LinkedHashSet::new));
         if (sellerIds.size() > 1 && !rfq.isAwardPerLine()) {
             throw Errors.unprocessable("SPLIT_NOT_ALLOWED", "The tender is awarded as a whole to one seller");
@@ -805,6 +805,12 @@ public class BuyerRfqService {
             Bid.Line bl = bid.line(p.rfqLineId());
             if (bl == null || !bl.offered() || p.quantity().compareTo(bl.getQuantity()) > 0) {
                 throw Errors.unprocessable("AWARD_QTY_EXCEEDED", line.getName());
+            }
+            // I11 "not less than the offer MOQ" (the projected OfferUpserted.moq; unknown MOQ → no check)
+            Offer offer = byId(offers, bl.effectiveOfferId());
+            if (offer != null && offer.belowMoq(p.quantity())) {
+                String qty = p.quantity().stripTrailingZeros().toPlainString();
+                throw Errors.unprocessable("OFFER_QTY_RULE", line.getName() + ": " + qty + " < MOQ " + offer.moq());
             }
             BigDecimal total = perLine.merge(line.getId(), p.quantity(), BigDecimal::add);
             if (total.compareTo(line.getQuantity()) > 0) {

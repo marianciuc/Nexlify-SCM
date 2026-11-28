@@ -62,6 +62,8 @@ export interface BuyerBidLine {
   substitute: { name: string; reason: string } | null;
   /** Product proposed for a descriptive line (mapping candidate at the award). */
   proposedProduct: { id: string; name: string } | null;
+  /** MOQ of the bid's offer (I11: an award line is not less than it); null / absent = unknown, not checked. */
+  moq?: number | null;
 }
 
 export interface BuyerBidDelivery {

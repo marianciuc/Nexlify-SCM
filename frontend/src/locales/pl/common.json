@@ -499,7 +499,9 @@
       "pickProduct": "Wybierz produkt…",
       "mapLabel": "Produkt z katalogu dla „{{item}}”",
       "quantityFor": "Ilość — {{item}}",
-      "unmapped": "Wybierz produkt z katalogu"
+      "unmapped": "Wybierz produkt z katalogu",
+      "quantityForSupplier": "Ilość — {{item}}, {{supplier}}",
+      "remove": "Usuń przydział pozycji „{{item}}”"
     },
     "registry": {
       "state": {

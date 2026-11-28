@@ -269,3 +269,77 @@ export function bestLanded(rfq: Pick<BuyerRfq, 'lines' | 'bids'>): string | null
   if (whole) return whole.total;
   return fromCents(Math.min(...valid.map((b) => toCents(bidLandedTotal(b)))));
 }
+
+// ---------- SCR-120: split award by quantity (flow 43 §3, note 23 I11) ----------
+
+/** I11 violation of an award plan: the backend answers the same code with 422 at `POST /award`. */
+export interface AwardIssue {
+  code: 'AWARD_QTY_EXCEEDED' | 'OFFER_QTY_RULE';
+  rfqLineId: string;
+  /** Set for a per-entry issue (bid quantity, MOQ); absent when the line total exceeds the requested quantity. */
+  sellerId?: string;
+  /** Bound broken: offered quantity, the offer MOQ or the requested quantity. */
+  limit: number;
+  quantity: number;
+}
+
+/** Σ awarded quantity per request line. */
+export function awardedByLine(plan: ReadonlyArray<AwardPlanLine>): Record<string, number> {
+  const sums: Record<string, number> = {};
+  for (const p of plan) sums[p.rfqLineId] = (sums[p.rfqLineId] ?? 0) + p.quantity;
+  return sums;
+}
+
+/** Per-entry I11 check: not more than the bid offers, not less than the offer MOQ (unknown MOQ → no check). */
+export function awardEntryIssue(rfq: Pick<BuyerRfq, 'bids'>, entry: AwardPlanLine): AwardIssue | null {
+  const bid = rfq.bids.find((b) => b.sellerId === entry.sellerId);
+  const bidLine = bid ? bidLineFor(bid, entry.rfqLineId) : undefined;
+  const base = { rfqLineId: entry.rfqLineId, sellerId: entry.sellerId, quantity: entry.quantity };
+  if (!bidLine || entry.quantity > bidLine.quantity) return { ...base, code: 'AWARD_QTY_EXCEEDED', limit: bidLine?.quantity ?? 0 };
+  if (bidLine.moq != null && entry.quantity < bidLine.moq) return { ...base, code: 'OFFER_QTY_RULE', limit: bidLine.moq };
+  return null;
+}
+
+/** All I11 issues of a plan in request-line order: per entry first, then a line total above the requested quantity. */
+export function awardPlanIssues(rfq: Pick<BuyerRfq, 'lines' | 'bids'>, plan: ReadonlyArray<AwardPlanLine>): AwardIssue[] {
+  const sums = awardedByLine(plan);
+  const issues: AwardIssue[] = [];
+  for (const line of rfq.lines) {
+    for (const entry of plan.filter((p) => p.rfqLineId === line.id)) {
+      const issue = awardEntryIssue(rfq, entry);
+      if (issue) issues.push(issue);
+    }
+    const awarded = sums[line.id] ?? 0;
+    if (awarded > line.quantity) issues.push({ code: 'AWARD_QTY_EXCEEDED', rfqLineId: line.id, limit: line.quantity, quantity: awarded });
+  }
+  return issues;
+}
+
+/** Bids that can take (a part of) a line not yet given to them in the plan — "Dodaj sprzedawcę". */
+export function splitCandidates(rfq: Pick<BuyerRfq, 'bids'>, plan: ReadonlyArray<AwardPlanLine>, lineId: string): BuyerBid[] {
+  const taken = new Set(plan.filter((p) => p.rfqLineId === lineId).map((p) => p.sellerId));
+  return rfq.bids.filter((b) => awardable(b) && !taken.has(b.sellerId) && bidLineFor(b, lineId));
+}
+
+/**
+ * Adds a seller's bid to a line of the plan with the rest of the requested quantity (at least the offer MOQ,
+ * at most what the bid offers). A descriptive line keeps the product it is already mapped to (none → unmapped).
+ */
+export function addSplitEntry(rfq: Pick<BuyerRfq, 'lines' | 'bids'>, plan: ReadonlyArray<AwardPlanLine>, lineId: string, sellerId: string): AwardPlanLine[] {
+  const line = rfq.lines.find((l) => l.id === lineId);
+  const bid = rfq.bids.find((b) => b.sellerId === sellerId);
+  const bidLine = bid ? bidLineFor(bid, lineId) : undefined;
+  if (!line || !bidLine || plan.some((p) => p.rfqLineId === lineId && p.sellerId === sellerId)) return [...plan];
+  const rest = line.quantity - (awardedByLine(plan)[lineId] ?? 0);
+  const quantity = Math.max(1, Math.min(bidLine.quantity, Math.max(rest, bidLine.moq ?? 1)));
+  // the buyer maps a descriptive line explicitly (FREE_TEXT_UNMAPPED); a split entry follows the line's mapping
+  const mapped = plan.find((p) => p.rfqLineId === lineId)?.mappedProductId ?? null;
+  const entry: AwardPlanLine = { rfqLineId: lineId, sellerId, quantity, mappedProductId: mapped };
+  // keep the entries of a line together (the screen groups them per line)
+  const last = plan.map((p) => p.rfqLineId).lastIndexOf(lineId);
+  return last < 0 ? [...plan, entry] : [...plan.slice(0, last + 1), entry, ...plan.slice(last + 1)];
+}
+
+/** Removes one (line, seller) entry from the plan. */
+export const removeSplitEntry = (plan: ReadonlyArray<AwardPlanLine>, lineId: string, sellerId: string): AwardPlanLine[] =>
+  plan.filter((p) => !(p.rfqLineId === lineId && p.sellerId === sellerId));

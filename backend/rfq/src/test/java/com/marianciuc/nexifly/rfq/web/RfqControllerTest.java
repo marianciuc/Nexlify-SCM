@@ -78,7 +78,7 @@ class RfqControllerTest {
                 Map.of("L1", "153.60"));
         Dto.BuyerBid bid = new Dto.BuyerBid("b1", r.getId().toString(), SELLER.toString(), "Agro-Pol", "Szczecin", 92,
                 96.5, 0.8, 3, AT, AT, "SUBMITTED", List.of(new Dto.BuyerBidLine("L1", "17.00", BigDecimal.valueOf(400),
-                null, null)), d, false, false);
+                null, null, 40)), d, false, false);
         return new Dto.BuyerRfq(r.getId().toString(), r.getNumber(), "CLOSED", AT, AT, "Opakowania", AT, "PLN",
                 "CATEGORIES", false, true, true, true, false, "Opakowania", "loc-main", AT, List.of(line),
                 List.of(SELLER.toString()), 14, List.of(), List.of(bid), null, Rfq.Weights.defaults(), List.of(),
@@ -98,6 +98,7 @@ class RfqControllerTest {
                 .andExpect(jsonPath("$.lines[0].targetPrice").value("17.50"))
                 .andExpect(jsonPath("$.lines[0].market.offers").value(2))
                 .andExpect(jsonPath("$.bids[0].lines[0].unitPrice").value("17.00"))
+                .andExpect(jsonPath("$.bids[0].lines[0].moq").value(40))
                 .andExpect(jsonPath("$.bids[0].delivery.perLine.L1").value("153.60"))
                 .andExpect(jsonPath("$.bids[0].expired").value(false))
                 .andExpect(jsonPath("$.weights.price").value(0.6))

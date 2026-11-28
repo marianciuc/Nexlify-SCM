@@ -694,6 +694,14 @@
         "SPLIT_NOT_ALLOWED": {
           "title": "Split not allowed",
           "description": "This request must be awarded as a whole to one seller."
+        },
+        "AWARD_QTY_EXCEEDED": {
+          "title": "Quantity too large",
+          "description": "{{name}}: the award exceeds the requested or the offered quantity."
+        },
+        "OFFER_QTY_RULE": {
+          "title": "Below the minimum order",
+          "description": "{{name}}: the awarded quantity is below the offer MOQ."
         }
       },
       "list": {
@@ -1388,7 +1396,23 @@
         "doneText": "The orders have been created — see the award result.",
         "notReady": "The award is not possible yet",
         "notReadyText": "You can award the lines after the bid deadline.",
-        "backToRequest": "Back to the request"
+        "backToRequest": "Back to the request",
+        "split": {
+          "sum": "Awarded {{awarded}} of {{requested}}",
+          "over": "The total exceeds the requested quantity by {{qty}}",
+          "overOffer": "The bid offers at most {{qty}}",
+          "belowMoq": "Below the offer minimum order quantity (MOQ {{qty}})",
+          "notAwarded": "{{name}} — line not awarded",
+          "add": "Add seller",
+          "addLabel": "Add a seller to “{{item}}”",
+          "candidate": "up to {{qty}} · {{price}}/unit",
+          "candidateMoq": "up to {{qty}} · {{price}}/unit · MOQ {{moq}}",
+          "removeLabel": "Remove {{seller}} from “{{item}}”",
+          "issue": {
+            "AWARD_QTY_EXCEEDED": "{{name}}: the award exceeds the requested or the offered quantity ({{qty}}).",
+            "OFFER_QTY_RULE": "{{name}}: the awarded quantity is below the offer minimum order quantity (MOQ {{qty}})."
+          }
+        }
       },
       "confirmDialog": {
         "title": "Confirm award",

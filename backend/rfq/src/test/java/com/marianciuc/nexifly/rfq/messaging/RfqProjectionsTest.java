@@ -24,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -120,7 +121,15 @@ class RfqProjectionsTest {
         projections.apply("OfferUpserted", mapper.readTree("""
                 {"offerId":"%s","sellerCompanyId":"%s","masterProductId":"%s","status":"ACTIVE","listPriceNet":{"amount":"17.60","currency":"PLN"}}"""
                 .formatted(offer, company, UUID.randomUUID())));
-        verify(directory).upsertOffer(eq(offer), eq(company), any(), any(), eq("ACTIVE"), eq(new BigDecimal("17.60")), any(), any());
+        // no moq in the event (older producer shape) → null: the stored MOQ is kept, an unknown one stays unchecked
+        verify(directory).upsertOffer(eq(offer), eq(company), any(), any(), eq("ACTIVE"), eq(new BigDecimal("17.60")), any(), any(),
+                isNull());
+        UUID withMoq = UUID.randomUUID();
+        projections.apply("OfferUpserted", mapper.readTree("""
+                {"offerId":"%s","sellerCompanyId":"%s","masterProductId":"%s","status":"ACTIVE","netPrice":"18.00","moq":40}"""
+                .formatted(withMoq, company, UUID.randomUUID())));
+        verify(directory).upsertOffer(eq(withMoq), eq(company), any(), any(), eq("ACTIVE"), eq(new BigDecimal("18.00")), any(), any(),
+                eq(40));
         // inventory sends categoryPath as an array (schema MasterProductUpserted): joined, never a DLT record
         UUID product = UUID.randomUUID();
         projections.apply("MasterProductUpserted", mapper.readTree("""

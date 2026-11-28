@@ -175,8 +175,15 @@ public class RfqProjections {
         }
         directory.upsertOffer(offerId, seller, uuid(p.path("masterProductId")),
                 firstText(p, "sellerSku", "sku"), text(p, "status"), decimal(p, "listPriceNet", "netPrice", "price"),
-                decimal(p, "unitCost", "unitCostNet"), p.path("leadTimeDays").isNumber() ? p.path("leadTimeDays").asInt() : null);
+                decimal(p, "unitCost", "unitCostNet"), p.path("leadTimeDays").isNumber() ? p.path("leadTimeDays").asInt() : null,
+                moq(p));
         return true;
+    }
+
+    /** {@code OfferUpserted.moq} (I11); absent, null or not ≥ 1 → null: the stored MOQ is kept / stays unknown. */
+    static Integer moq(JsonNode p) {
+        JsonNode n = p.path("moq");
+        return n.isIntegralNumber() && n.asInt() >= 1 ? Integer.valueOf(n.asInt()) : null;
     }
 
     private boolean productUpserted(JsonNode p) {
