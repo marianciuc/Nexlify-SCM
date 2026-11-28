@@ -93,10 +93,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/template/spec/containers/0/resources
-        value: { requests: { cpu: 100m, memory: 448Mi }, limits: { memory: 768Mi } }
-      - op: add
-        path: /spec/template/spec/containers/0/env/-
-        value: { name: JAVA_OPTS_KC_HEAP, value: "-XX:MaxRAMPercentage=50 -XX:InitialRAMPercentage=10" }
+        value: { requests: { cpu: 100m, memory: 448Mi }, limits: { memory: 768Mi } }   # heap 50 %: base JAVA_OPTS_KC_HEAP
   - target: { kind: StatefulSet, name: postgres }
     patch: |-
       - op: replace

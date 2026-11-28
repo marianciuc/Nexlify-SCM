@@ -42,6 +42,12 @@ spec:
             - name: ANALYTICS_DB_PASSWORD
               valueFrom:
                 secretKeyRef: { name: nexlify-secrets, key: SVC_ANALYTICS_PASSWORD, optional: true }
+          # First start runs ~600 SQLite migrations (1–2 min while the stand boots): without a startup probe the
+          # liveness probe killed Grafana mid-migration on the full `local` run.
+          startupProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 5
+            failureThreshold: 60
           readinessProbe:
             httpGet: { path: /api/health, port: http }
             periodSeconds: 10

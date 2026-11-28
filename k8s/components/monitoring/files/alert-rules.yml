@@ -4,20 +4,28 @@ groups:
   - name: nexlify-nfr008
     rules:
       - alert: ServiceDown            # A1
-        expr: up{job="nexlify-pods"} == 0
+        # A pod that does not answer the scrape (up == 0), or an app scraped during the last hour that has no target
+        # left (all pods gone, e.g. `kubectl scale --replicas=0`): kubernetes_sd drops the target of a deleted pod, so
+        # `up == 0` alone never fires for that case (found by the synthetic check of note 20 §7 on the k3d stand).
+        expr: |
+          up{job="nexlify-pods"} == 0
+            or
+          (max by (app) (max_over_time(up{job="nexlify-pods"}[1h])) unless on (app) max by (app) (up{job="nexlify-pods"}))
         for: 2m
         labels: { severity: critical, nfr: NFR-008, id: A1 }
         annotations:
-          summary: "{{ $labels.app }} ({{ $labels.instance }}) does not answer the scrape"
+          summary: "{{ $labels.app }}{{ if $labels.instance }} ({{ $labels.instance }}){{ end }}: no healthy scrape target"
           runbook: "kubectl describe pod / kubectl logs (note 20 §5 A1)"
       - alert: HighErrorRate          # A2
+        # Grouped by the scrape-target label `app` (pod label app.kubernetes.io/name): the gateway's metrics carry no
+        # `service` tag, so `by (service)` lumped the gateway together with every untagged series (k3d stand check).
         expr: |
-          sum by (service) (rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
-            / sum by (service) (rate(http_server_requests_seconds_count[5m])) > 0.05
+          sum by (app) (rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+            / sum by (app) (rate(http_server_requests_seconds_count[5m])) > 0.05
         for: 5m
         labels: { severity: warning, nfr: NFR-008, id: A2 }
         annotations:
-          summary: "{{ $labels.service }}: more than 5 % 5xx for 5 min"
+          summary: "{{ $labels.app }}: more than 5 % 5xx for 5 min"
           runbook: "logs by correlationId from the ProblemDetail responses (note 20 §5 A2)"
       - alert: OutboxBacklog          # A3
         expr: max by (service) (outbox_pending) > 100

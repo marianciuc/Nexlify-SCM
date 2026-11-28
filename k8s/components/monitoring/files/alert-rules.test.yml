@@ -1,0 +1,174 @@
+# Unit tests of the six NFR-008 alerts (alert-rules.yml, note 20 §5/§7, BL-43): every rule fires on a synthetic
+# series that breaks its threshold for longer than its `for`, and stays silent just below the threshold / before `for`.
+#   promtool test rules k8s/components/monitoring/files/alert-rules.test.yml
+# (promtool from the Prometheus release that the stand runs, v2.55.1). Not part of any ConfigMap.
+rule_files:
+  - alert-rules.yml
+
+evaluation_interval: 15s
+
+tests:
+  # A1 ServiceDown: a pod of job nexlify-pods stops answering the scrape (up == 0) for 2 min.
+  - interval: 15s
+    input_series:
+      - series: 'up{job="nexlify-pods", app="rfq", instance="10.42.1.7:8088", pod="rfq-0"}'
+        values: '1 1 1 1 0x20'          # down from t = 60 s
+      - series: 'up{job="nexlify-pods", app="orders", instance="10.42.1.8:8082", pod="orders-0"}'
+        values: '1x24'
+      - series: 'up{job="prometheus", instance="localhost:9090"}'
+        values: '0x24'                  # another job: never alerts
+    alert_rule_test:
+      - eval_time: 2m                   # down for 1 min: pending, not firing
+        alertname: ServiceDown
+        exp_alerts: []
+      - eval_time: 3m30s                # down for 2.5 min
+        alertname: ServiceDown
+        exp_alerts:
+          - exp_labels: { severity: critical, nfr: NFR-008, id: A1, job: nexlify-pods, app: rfq, instance: "10.42.1.7:8088", pod: rfq-0 }
+            exp_annotations:
+              summary: "rfq (10.42.1.7:8088): no healthy scrape target"
+              runbook: "kubectl describe pod / kubectl logs (note 20 §5 A1)"
+
+  # A1 ServiceDown, scaled to 0: the pods are deleted, kubernetes_sd drops their targets and `up` simply ends
+  # (no `up == 0` sample) — the "app without any target" branch fires instead.
+  - interval: 15s
+    input_series:
+      - series: 'up{job="nexlify-pods", app="rfq", instance="10.42.1.7:8088", pod="rfq-a"}'
+        values: '1x8'                   # gone after t = 2 min
+      - series: 'up{job="nexlify-pods", app="orders", instance="10.42.1.8:8082", pod="orders-a"}'
+        values: '1x8'                   # replaced by orders-b (rolling restart): never alerts
+      - series: 'up{job="nexlify-pods", app="orders", instance="10.42.2.9:8082", pod="orders-b"}'
+        values: '_x7 1x38'
+      - series: 'up{job="nexlify-pods", app="inventory", instance="10.42.1.9:8083", pod="inventory-a"}'
+        values: '1x45'
+    alert_rule_test:
+      - eval_time: 3m                   # rfq without a target for ~1 min: pending
+        alertname: ServiceDown
+        exp_alerts: []
+      # promtool writes no staleness markers, so the ended series still counts for the 5-min lookback (until 7 min);
+      # a live Prometheus marks the target's series stale at once and fires 2 min after the scale-down.
+      - eval_time: 8m
+        alertname: ServiceDown
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: ServiceDown
+        exp_alerts:
+          - exp_labels: { severity: critical, nfr: NFR-008, id: A1, app: rfq }
+            exp_annotations:
+              summary: "rfq: no healthy scrape target"
+              runbook: "kubectl describe pod / kubectl logs (note 20 §5 A1)"
+
+  # A2 HighErrorRate: > 5 % of a service's requests are 5xx for 5 min.
+  - interval: 1m
+    input_series:
+      # orders: 6 errors + 60 ok per minute → 9.1 % 5xx
+      - series: 'http_server_requests_seconds_count{app="orders", service="orders", status="500", uri="/api/v1/orders"}'
+        values: '0+6x20'
+      - series: 'http_server_requests_seconds_count{app="orders", service="orders", status="200", uri="/api/v1/orders"}'
+        values: '0+60x20'
+      # inventory: 2 errors + 98 ok per minute → 2 %, below the threshold
+      - series: 'http_server_requests_seconds_count{app="inventory", service="inventory", status="503", uri="/api/v1/catalog"}'
+        values: '0+2x20'
+      - series: 'http_server_requests_seconds_count{app="inventory", service="inventory", status="200", uri="/api/v1/catalog"}'
+        values: '0+98x20'
+      # gateway: no `service` tag at all (as scraped from :8091), 30 errors + 10 ok per minute → fires on its own
+      - series: 'http_server_requests_seconds_count{app="gateway", status="500", uri="/api/v1/companies/validate-tax-id"}'
+        values: '0+30x20'
+      - series: 'http_server_requests_seconds_count{app="gateway", status="200", uri="/api/v1/catalog/master-products"}'
+        values: '0+10x20'
+    alert_rule_test:
+      - eval_time: 4m                   # ratio above 5 % but not yet for 5 min
+        alertname: HighErrorRate
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: HighErrorRate
+        exp_alerts:
+          - exp_labels: { severity: warning, nfr: NFR-008, id: A2, app: gateway }
+            exp_annotations:
+              summary: "gateway: more than 5 % 5xx for 5 min"
+              runbook: "logs by correlationId from the ProblemDetail responses (note 20 §5 A2)"
+          - exp_labels: { severity: warning, nfr: NFR-008, id: A2, app: orders }
+            exp_annotations:
+              summary: "orders: more than 5 % 5xx for 5 min"
+              runbook: "logs by correlationId from the ProblemDetail responses (note 20 §5 A2)"
+
+  # A3 OutboxBacklog: more than 100 unpublished outbox rows for 5 min (broker down).
+  - interval: 1m
+    input_series:
+      - series: 'outbox_pending{service="orders", pod="orders-a"}'
+        values: '10 40 80 150x10'       # > 100 from t = 3 min
+      - series: 'outbox_pending{service="orders", pod="orders-b"}'
+        values: '0x13'
+      - series: 'outbox_pending{service="billing", pod="billing-a"}'
+        values: '100x13'                # exactly 100 is not "> 100"
+    alert_rule_test:
+      - eval_time: 6m                   # 3 min over the threshold
+        alertname: OutboxBacklog
+        exp_alerts: []
+      - eval_time: 9m
+        alertname: OutboxBacklog
+        exp_alerts:
+          - exp_labels: { severity: warning, nfr: NFR-008, id: A3, service: orders }
+            exp_annotations:
+              summary: "orders: 150 outbox events not published"
+              runbook: "broker down or ShedLock outbox-relay stuck (note 20 §6.2)"
+
+  # A4 ConsumerLag: a consumer lags > 500 records for 10 min.
+  - interval: 1m
+    input_series:
+      - series: 'kafka_consumer_fetch_manager_records_lag_max{client_id="analytics-0", topic="order-events", service="analytics"}'
+        values: '0 200 600x15'          # > 500 from t = 2 min
+      - series: 'kafka_consumer_fetch_manager_records_lag_max{client_id="orders-0", topic="payment-events", service="orders"}'
+        values: '450x17'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: ConsumerLag
+        exp_alerts: []
+      - eval_time: 13m
+        alertname: ConsumerLag
+        exp_alerts:
+          - exp_labels: { severity: warning, nfr: NFR-008, id: A4, client_id: analytics-0 }
+            exp_annotations:
+              summary: "consumer analytics-0 lags 600 records"
+              runbook: "scale the consumer, check its errors (note 20 §5 A4)"
+
+  # A5 DltMessages: one message parked in a DLT fires at once (for: 0m) and clears after the 10-min window.
+  - interval: 1m
+    input_series:
+      - series: 'dlt_messages_total{topic="order-events", service="analytics", pod="analytics-a"}'
+        values: '0 0 0 1x20'            # +1 at t = 3 min
+      - series: 'dlt_messages_total{topic="payment-events", service="orders", pod="orders-a"}'
+        values: '0x23'                  # pre-registered, never incremented
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: DltMessages
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: DltMessages
+        exp_alerts:
+          - exp_labels: { severity: critical, nfr: NFR-008, id: A5, topic: order-events }
+            exp_annotations:
+              summary: "order-events: message parked in order-events.DLT after 3 attempts"
+              runbook: "note 20 §6.1 (find, classify, replay with the same eventId)"
+      - eval_time: 20m                  # no new DLT message for > 10 min
+        alertname: DltMessages
+        exp_alerts: []
+
+  # A6 SagaTimeouts: more than 3 saga step timeouts within 15 min (summed over steps and pods).
+  - interval: 1m
+    input_series:
+      - series: 'saga_timeouts_total{step="INVOICING", service="orders", pod="orders-a"}'
+        values: '0 0 1 2 2 2x20'        # 2 timeouts
+      - series: 'saga_timeouts_total{step="RESERVATION", service="orders", pod="orders-b"}'
+        values: '0 0 0 0 1 1 2 2x20'    # 2 timeouts → 4 in total from t = 6 min
+    alert_rule_test:
+      - eval_time: 5m                   # 3 timeouts: not "> 3"
+        alertname: SagaTimeouts
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: SagaTimeouts
+        exp_alerts:
+          - exp_labels: { severity: warning, nfr: NFR-008, id: A6 }
+            exp_annotations:
+              summary: "4 saga step timeouts in 15 min"
+              runbook: "look at the step label and the participant service (note 20 §6.3)"

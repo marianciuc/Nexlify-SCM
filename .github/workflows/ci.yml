@@ -25,6 +25,8 @@ env:
   GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
   KUBECONFORM_VERSION: 0.8.0
   KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
+  PROMETHEUS_VERSION: 2.55.1   # promtool for the alert unit tests; same as the stand's prom/prometheus image
+  PROMETHEUS_SHA256: 19700bdd42ec31ee162e4079ebda4cd0a44432df4daa637141bdbea4b1cd8927
   TRIVY_VERSION: 0.76.2
   TRIVY_SHA256: bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
   PNPM_VERSION: 12.3.4   # same as frontend/Dockerfile
@@ -208,6 +210,16 @@ jobs:
             -schema-location default \
             -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
             rendered.yaml
+
+      - name: Alert rules (promtool check + unit tests of the six NFR-008 alerts)
+        if: matrix.overlay == 'local'
+        run: |
+          curl -sSfL -o prometheus.tar.gz \
+            "https://github.com/prometheus/prometheus/releases/download/v${PROMETHEUS_VERSION}/prometheus-${PROMETHEUS_VERSION}.linux-amd64.tar.gz"
+          echo "${PROMETHEUS_SHA256}  prometheus.tar.gz" | sha256sum -c -
+          tar -xzf prometheus.tar.gz --strip-components=1 "prometheus-${PROMETHEUS_VERSION}.linux-amd64/promtool"
+          ./promtool check rules k8s/components/monitoring/files/alert-rules.yml
+          ./promtool test rules k8s/components/monitoring/files/alert-rules.test.yml
 
   # ==================================================================================================================
   # Docker images (context backend/ for services, frontend/ for the SPA) + Trivy image scan, CRITICAL → fail

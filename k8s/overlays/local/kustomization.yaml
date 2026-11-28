@@ -7,6 +7,7 @@ namespace: nexlify
 resources:
   - ../../base
 components:
+  - ../../components/demo-seed          # demo tenants/catalog/orders (stand-in for the seed Job of note 19 §11)
   - ../../components/network-policies
   - ../../components/ha-demo
   - ../../components/monitoring

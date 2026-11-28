@@ -126,6 +126,9 @@ docker build --build-arg VITE_API_URL=http://api.nexlify.localhost -t nexlify/fr
 
 ### k3d stand (BL-40)
 
+Full overlay in one command: `make demo-up` (`k8s/scripts/stand.sh`; steps, env, NFR-005 timings and the fixes of
+the first full run: [`k8s/README.md`](../k8s/README.md)). Manual steps for `local-lite`:
+
 ```bash
 k3d cluster create --config k8s/k3d/cluster.yaml          # registry k3d-nexlify-registry.localhost:5111, Traefik on :80
 #   16 GB laptop: add --agents 0 (one node)

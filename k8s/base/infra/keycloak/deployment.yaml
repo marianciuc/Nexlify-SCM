@@ -69,6 +69,12 @@ spec:
             - { name: KC_HTTP_ENABLED, value: "true" }
             - { name: KC_HTTP_PORT, value: "8080" }
             - { name: KC_PROXY_HEADERS, value: xforwarded }                   # behind Traefik
+            # Keycloak's default heap (70 % of the limit, initial 50 %) + non-heap exceeded 1 Gi while it created
+            # its schema: OOMKilled on the first full `local` run.
+            - { name: JAVA_OPTS_KC_HEAP, value: "-XX:MaxRAMPercentage=50 -XX:InitialRAMPercentage=10" }
+            # No CPU limit → the JVM sees every node core (20 on the build host) and starts as many JIT compiler and
+            # GC threads; their native arenas during the first start still blew a 1.5 Gi limit. 4 is plenty here.
+            - { name: JAVA_OPTS_APPEND, value: "-XX:ActiveProcessorCount=4 -XX:ReservedCodeCacheSize=128m" }
             - { name: KC_HEALTH_ENABLED, value: "true" }
             - { name: KC_METRICS_ENABLED, value: "true" }
             - { name: KC_BOOTSTRAP_ADMIN_USERNAME, value: admin }
@@ -89,8 +95,10 @@ spec:
             periodSeconds: 20
             failureThreshold: 3
           resources:
-            requests: { cpu: 250m, memory: 512Mi }
-            limits: { memory: 1Gi }
+            # 1 Gi was OOMKilled during the first start (schema creation + realm import) even with a 50 % heap:
+            # steady state ≈ 0.9 Gi working set on the full stand.
+            requests: { cpu: 250m, memory: 768Mi }
+            limits: { memory: 1536Mi }
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: [ALL] }

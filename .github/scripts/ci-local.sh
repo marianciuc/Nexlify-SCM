@@ -4,7 +4,7 @@
 #   .github/scripts/ci-local.sh                 # all jobs
 #   .github/scripts/ci-local.sh gitleaks k8s    # selected jobs: gitleaks actionlint frontend backend k8s images
 #
-# Requires: gitleaks, actionlint, kubeconform, kubectl, docker, corepack (Node), JDKs of the Gradle toolchains.
+# Requires: gitleaks, actionlint, kubeconform, kubectl, promtool, docker, corepack (Node), JDKs of the Gradle toolchains.
 # Trivy runs from its official image (aquasec/trivy, same version as CI), so it needs no local install.
 # Logs: .ci-local/<job>.log; exit code 1 if any job fails.
 set -uo pipefail
@@ -56,6 +56,8 @@ job_k8s() {
       -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
       "$LOGS/rendered-$o.yaml" || return 1
   done
+  promtool check rules k8s/components/monitoring/files/alert-rules.yml || return 1
+  promtool test rules k8s/components/monitoring/files/alert-rules.test.yml || return 1
 }
 
 job_images() {

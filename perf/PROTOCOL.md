@@ -98,9 +98,26 @@ dropped 13 (было 782–1704). Чтобы закрыть NFR-001 формал
 
 ## PERF-ROLL (NFR-002)
 
-Не измерялся: при `dev-up.sh` у каждого сервиса один процесс, rolling restart без простоя невозможен. k3d с
-`kubectl rollout restart` поверх 10 JVM dev-стенда на 16 ГБ не помещается. Сценарий `roll.js` не менялся
-(только jitter токенов в общем `lib/common.js`).
+На ноутбуке не измерялся (у `dev-up.sh` один процесс на сервис, k3d в 16 ГБ не помещается). Измерен 28.11.2026 на
+стенде k3d (overlay `local`, хост vm-1: 20 ядер / 31 ГБ, k6 v1.4.2 на том же хосте), `k8s/README.md`:
+orders ×2 и inventory ×2 (HPA 2–4), PDB `minAvailable: 1`, `maxSurge 1 / maxUnavailable 0`, preStop `sleep 10`,
+`server.shutdown=graceful` (25 с), readiness `/actuator/health/readiness`. Запросы идут через Traefik и gateway ×2.
+
+```bash
+k8s/scripts/alerts-synthetic.sh login on        # вход по паролю для k6 (ADR-022: на стенде выключен), потом `login off`
+BASE_URL=http://api.nexlify.localhost:8880 k6 run --summary-export perf/results/roll-k3d-<ts>.json perf/roll.js &
+sleep 25; kubectl -n nexlify rollout restart deploy/orders deploy/inventory; wait
+```
+
+| Прогон | Rolling restart orders + inventory | Запросов | Неуспешных | read p95 / p99 / max | Итераций (из 3600) | Файл |
+| :-- | :-- | --: | --: | :-- | --: | :-- |
+| 1 (06:13) | 06:14:08 → 06:15:32 (84 с, оба Deployment) | 3 646 | **0 (0.00 %)** | 48 / 113 / 1 290 мс | 3 601, 0 dropped | `roll-k3d-2026-11-28T06-13.txt` |
+| 2 (06:16) | 72 с | 3 638 | **0 (0.00 %)** | 25 / 48 / 691 мс | 3 601, 0 dropped | `roll-k3d-2026-11-28T06-16.txt` |
+
+**NFR-002 (rolling restart без неуспешных запросов) выполнен**: 0 из 7 284 запросов за два прогона; порог
+`http_req_failed rate==0` зелёный. Максимумы 0.7–1.3 с — запросы на прогревающийся JIT нового пода сразу после
+readiness. Правки readiness/preStop/graceful shutdown не понадобились. Вторая часть NFR-002 (HPA inventory 2→4
+под нагрузкой) этим сценарием не проверялась: 20 RPS чтения не поднимают CPU inventory до 70 %.
 
 ## Побочные эффекты прогонов (сделано)
 
