@@ -15,9 +15,11 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.marianciuc.nexifly.inventory.common.Roles;
+import com.marianciuc.nexifly.inventory.documents.DocumentDtos.BatchRecallView;
 import com.marianciuc.nexifly.inventory.documents.DocumentDtos.BatchView;
 import com.marianciuc.nexifly.inventory.documents.DocumentDtos.BlockBatchInput;
 import com.marianciuc.nexifly.inventory.documents.DocumentDtos.CancelInput;
+import com.marianciuc.nexifly.inventory.documents.DocumentDtos.RecallBatchInput;
 import com.marianciuc.nexifly.inventory.documents.DocumentDtos.RecountInput;
 import com.marianciuc.nexifly.inventory.documents.DocumentDtos.SaveCountsInput;
 import com.marianciuc.nexifly.inventory.documents.DocumentDtos.StartStocktakeInput;
@@ -38,12 +40,14 @@ public class WarehouseDocumentsController {
     private static final String DOC_ANY = Roles.STOCK_DOC_WRITE + " or " + Roles.STOCK_DOC_APPROVE;
 
     private final BatchService batches;
+    private final BatchRecallService recalls;
     private final StockDocumentService documents;
     private final StocktakeService stocktakes;
 
-    public WarehouseDocumentsController(BatchService batches, StockDocumentService documents,
-                                        StocktakeService stocktakes) {
+    public WarehouseDocumentsController(BatchService batches, BatchRecallService recalls,
+                                        StockDocumentService documents, StocktakeService stocktakes) {
         this.batches = batches;
+        this.recalls = recalls;
         this.documents = documents;
         this.stocktakes = stocktakes;
     }
@@ -67,6 +71,13 @@ public class WarehouseDocumentsController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void block(@PathVariable String batchId, @RequestBody BlockBatchInput body) {
         batches.block(batchId, body);
+    }
+
+    /** BL-50 (DLG-304): recall the batch and its MM descendants, notify the buyers of its forward trace. */
+    @PostMapping("/batches/{batchId}/recall")
+    @PreAuthorize(Roles.BATCH_RECALL)
+    public BatchRecallView recall(@PathVariable String batchId, @RequestBody(required = false) RecallBatchInput body) {
+        return recalls.recall(batchId, body);
     }
 
     // ------------------------------------------------------------------ documents

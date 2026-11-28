@@ -3,15 +3,16 @@ import { CircleCheck, Download, Megaphone, TriangleAlert, Truck, Warehouse } fro
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { fixturesEnabled } from '@/api/fixtures-mode';
-import { useBlockBatchMutation, type Batch, type BatchMovement } from '@/api/warehouse/batches';
+import { useRecallBatchMutation, type Batch, type BatchMovement } from '@/api/warehouse/batches';
 import { DataTable } from '@/components/data/DataTable';
 import { MonoCell, NumberCell, StatusCell, TextCell } from '@/components/data/DataTableCells';
+import { Field } from '@/components/forms/FormField';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { downloadCsv } from '@/lib/csv';
 import { formatQuantity } from '@/lib/format';
 
@@ -35,11 +36,17 @@ export interface RecallBatchDialogProps {
 /** DLG-304 Wycofanie partii (84 DLG-304.01 Pobierz listę odbiorców → CSV, .02 Zamknij; „Wycofaj i powiadom”). */
 export function RecallBatchDialog({ batch, open, onOpenChange }: RecallBatchDialogProps) {
   const { t } = useTranslation();
-  const mutation = useBlockBatchMutation();
+  const mutation = useRecallBatchMutation();
   const toError = useWarehouseError();
+  const [reason, setReason] = React.useState('');
+  const [submitted, setSubmitted] = React.useState(false);
 
   React.useEffect(() => {
-    if (open) mutation.reset();
+    if (open) {
+      mutation.reset();
+      setReason('');
+      setSubmitted(false);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when the dialog opens
   }, [open]);
 
@@ -141,20 +148,19 @@ export function RecallBatchDialog({ batch, open, onOpenChange }: RecallBatchDial
     );
   };
 
-  // Nothing left on hand → nothing to block; there is no recall/notify endpoint in inventory, so in live mode the
-  // dialog only lists the recipients (CSV) instead of confirming a recall that never reaches the API.
-  const canRecall = batch.onHand > 0 || fixturesEnabled();
+  // BL-50: the server recalls the batch (also a fully issued one — its buyers are still notified) and its MM
+  // descendants; a recalled batch is terminal, so the dialog then only lists the recipients (CSV).
+  const canRecall = batch.status !== 'RECALLED';
   const recall = () => {
-    if (batch.onHand === 0) {
-      toast.success(t('warehouse.batches.recall.done', { count: buyers.size }));
-      onOpenChange(false);
-      return;
-    }
+    setSubmitted(true);
+    if (!reason.trim()) return;
     mutation.mutate(
-      { id: batch.id, quantity: batch.onHand, reason: t('warehouse.batches.recall.blockReason') },
+      { id: batch.id, reason: reason.trim() },
       {
-        onSuccess: () => {
-          toast.success(t('warehouse.batches.recall.done', { count: buyers.size }));
+        onSuccess: result => {
+          toast.success(
+            t('warehouse.batches.recall.done', { count: result.affectedBuyerCompanyIds.length })
+          );
           onOpenChange(false);
         },
       }
@@ -207,6 +213,23 @@ export function RecallBatchDialog({ batch, open, onOpenChange }: RecallBatchDial
           }
         />
       </div>
+      {canRecall ? (
+        <Field
+          id='dlg304-reason'
+          label={t('warehouse.batches.recall.reason')}
+          required
+          error={
+            submitted && !reason.trim() ? t('warehouse.batches.recall.reasonRequired') : undefined
+          }
+        >
+          <Textarea
+            value={reason}
+            onChange={e => setReason(e.target.value.slice(0, 200))}
+            rows={2}
+            placeholder={t('warehouse.batches.recall.reasonPlaceholder')}
+          />
+        </Field>
+      ) : null}
       <Alert tone='warning'>
         <TriangleAlert aria-hidden />
         <AlertTitle>{t('warehouse.batches.recall.notice', { count: buyers.size })}</AlertTitle>

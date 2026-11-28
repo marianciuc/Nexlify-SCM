@@ -197,6 +197,11 @@ TOPICS = {
             "number*": "str", "refDocNo*": "str", "offerId*": "uuid", "batchNumber*": "str?", "deltaUnitCostNet*": "dec",
             "consumedQty*": "int", "cogsAdjustmentNet*": "dec",
             "orderShares*": [{"orderId": "uuid?", "orderNo": "str?", "qty": "int"}]}),
+        "BatchRecalled": (["Offer"], 1, "BatchRecallService.recall (BL-50, vault 34 §8/§10; no costs)", {
+            "stockItemId*": "uuid", "batchId*": "uuid", "batchNumber*": "str", "offerId*": "uuid",
+            "sellerCompanyId*": "uuid", "warehouseId*": "uuid", "reason*": "str", "recalledAt*": "ts",
+            "recalledBatchIds*": ["uuid"], "affectedOrders*": ["uuid"], "affectedOrderNumbers*": ["str"],
+            "affectedBuyerCompanyIds*": ["uuid"]}),
         "WarehouseUpserted": (["Warehouse"], 1, "WarehouseService", {"warehouseId*": "uuid", "ownerCompanyId*": "uuid",
             "code*": "str", "lat": "num?", "lon": "num?", "address*": "str?",
             "pickupWindows*": [{"from": "str", "to": "str", "label": "str?"}], "serviceTimeMin*": "int",

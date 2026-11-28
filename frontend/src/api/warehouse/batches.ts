@@ -13,7 +13,8 @@ import { stockFixtures } from './fixtures';
 // TODO(api): no batch endpoints in the backend yet; fixture mode serves the Figma demo data.
 
 /** Batch machine (82 SCR-303): „Kończy się termin” is derived from `expiresAt`, not a status. */
-export type BatchStatus = 'ACTIVE' | 'BLOCKED' | 'CONSUMED';
+/** `RECALLED` (BL-50) is terminal: never reservable again, free stock blocked. */
+export type BatchStatus = 'ACTIVE' | 'BLOCKED' | 'CONSUMED' | 'RECALLED';
 export type StockDocumentType = 'PZ' | 'PZK' | 'WZ' | 'MM' | 'RW' | 'PW' | 'INW';
 
 export interface BatchMovement {
@@ -68,6 +69,9 @@ export interface Batch {
   costCorrections?: number;
   status: BatchStatus;
   movements: BatchMovement[];
+  /** ISO instant of the recall (BL-50); absent while not recalled. */
+  recalledAt?: string;
+  recallReason?: string;
 }
 
 export const WAREHOUSE_NAMES: Record<string, string> = {
@@ -555,6 +559,136 @@ export function useBlockBatchMutation() {
           })
         );
         return updated;
+      });
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.batches(tenant) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.stock(tenant) }),
+      ]);
+    },
+  });
+}
+
+// ---------------------------------------------------------------- DLG-304 recall (BL-50)
+
+export interface RecallBatchInput {
+  id: string;
+  reason: string;
+  note?: string;
+}
+
+/** An order on the forward trace of the recalled stock (WZ issued and/or still reserved). */
+export interface RecallAffectedOrder {
+  orderId: string;
+  orderNo?: string;
+  buyerCompanyId?: string;
+  buyerName?: string;
+  issuedQty: number;
+  reservedQty: number;
+}
+
+/** `POST /api/v1/inventory/batches/{id}/recall` — the batch and its MM descendants become RECALLED. */
+export interface BatchRecallResult {
+  batchId: string;
+  batchNo: string;
+  offerId: string;
+  status: BatchStatus;
+  reason: string;
+  recalledAt: string;
+  recalledBatches: {
+    batchId: string;
+    batchNo: string;
+    warehouseCode: string;
+    onHand: number;
+    reserved: number;
+    blocked: number;
+  }[];
+  affectedOrders: RecallAffectedOrder[];
+  affectedBuyerCompanyIds: string[];
+}
+
+/**
+ * DLG-304 „Wycofaj i powiadom”: recall (vault 34 §8). The server blocks every unit that is not reserved (also in the
+ * warehouses the batch moved to) and emits `BatchRecalled` → notification to the seller and the affected buyers.
+ */
+export function useRecallBatchMutation() {
+  const queryClient = useQueryClient();
+  const tenant = useTenantId();
+  return useMutation({
+    mutationFn: async ({ id, reason, note }: RecallBatchInput): Promise<BatchRecallResult> => {
+      if (!fixturesEnabled()) {
+        return http<BatchRecallResult>(
+          `/api/v1/inventory/batches/${encodeURIComponent(id)}/recall`,
+          {
+            method: 'POST',
+            body: { reason, note },
+          }
+        );
+      }
+      return fixtureResponse(() => {
+        const current = batchFixtures.find(b => b.id === id);
+        if (!current)
+          throw new ApiError({ status: 404, code: 'NOT_FOUND', detail: 'Batch not found' });
+        if (current.status === 'RECALLED') {
+          throw new ApiError({
+            status: 409,
+            code: 'BATCH_ALREADY_RECALLED',
+            detail: 'Batch already recalled',
+          });
+        }
+        const recalledAt = new Date().toISOString();
+        const text = note ? `${reason} — ${note}` : reason;
+        batchFixtures.update(
+          b => b.id === id,
+          b => ({
+            ...b,
+            blocked: b.onHand,
+            blockReason: text,
+            status: 'RECALLED',
+            recalledAt,
+            recallReason: text,
+          })
+        );
+        stockFixtures.update(
+          s => s.batches.some(b => b.batchNo === current.batchNo),
+          s => ({
+            ...s,
+            blocked: s.blocked + (current.onHand - current.blocked),
+            batches: s.batches.map(b =>
+              b.batchNo === current.batchNo ? { ...b, blocked: current.onHand } : b
+            ),
+          })
+        );
+        const issued = current.movements.filter(m => m.documentType === 'WZ' && m.quantity < 0);
+        return {
+          batchId: current.id,
+          batchNo: current.batchNo,
+          offerId: '',
+          status: 'RECALLED' as const,
+          reason: text,
+          recalledAt,
+          recalledBatches: [
+            {
+              batchId: current.id,
+              batchNo: current.batchNo,
+              warehouseCode: current.warehouseCode,
+              onHand: current.onHand,
+              reserved: 0,
+              blocked: current.onHand,
+            },
+          ],
+          affectedOrders: issued.map(m => ({
+            orderId: m.orderNo ?? m.id,
+            orderNo: m.orderNo,
+            buyerName: m.buyerName,
+            issuedQty: -m.quantity,
+            reservedQty: 0,
+          })),
+          affectedBuyerCompanyIds: [
+            ...new Set(issued.flatMap(m => (m.buyerName ? [m.buyerName] : []))),
+          ],
+        };
       });
     },
     onSuccess: async () => {

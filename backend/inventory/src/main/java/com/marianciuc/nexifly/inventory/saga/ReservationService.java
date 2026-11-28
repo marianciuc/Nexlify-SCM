@@ -382,6 +382,9 @@ public class ReservationService {
         for (ReservationLine l : resLines) {
             Batch b = locked.get(l.getBatchId());
             b.setReserved(Math.max(0, b.getReserved() - l.open()));
+            if (b.isRecalled()) {
+                b.refreshStatus(); // released units of a recalled batch stay blocked (BL-50)
+            }
         }
         batches.saveAll(locked.values());
         r.setStatus(status);

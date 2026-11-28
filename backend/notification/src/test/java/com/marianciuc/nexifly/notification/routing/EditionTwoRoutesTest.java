@@ -335,6 +335,31 @@ class EditionTwoRoutesTest {
         }
 
         @Test
+        void batchRecallReachesTheSellerAndTheAdminOfEveryAffectedBuyer() {
+            UUID batch = UUID.randomUUID();
+            List<NotificationIntent> out = router.route(event("inventory-events", "BatchRecalled", """
+                    {"stockItemId":"%1$s","batchId":"%1$s","batchNumber":"L-2412-A","offerId":"%2$s",
+                     "sellerCompanyId":"%3$s","warehouseId":"%2$s","reason":"Zanieczyszczenie","recalledAt":"2026-11-28T10:00:00Z",
+                     "recalledBatchIds":["%1$s"],"affectedOrders":["%2$s","%4$s"],"affectedOrderNumbers":["ZAM/1","ZAM/2"],
+                     "affectedBuyerCompanyIds":["%5$s","%3$s"]}""".formatted(batch, UUID.randomUUID(), SELLER,
+                    UUID.randomUUID(), BUYER)));
+            assertThat(out).hasSize(2);
+            NotificationIntent seller = out.getFirst();
+            assertThat(seller.companyId()).isEqualTo(SELLER);
+            assertThat(seller.roles()).contains("SALES_MANAGER", "COMPANY_ADMIN", "WAREHOUSE_SUPERVISOR");
+            assertThat(seller.href()).isEqualTo("/supplier/inventory/batches/" + batch);
+            assertThat(seller.title()).contains("L-2412-A");
+            assertThat(seller.message()).contains("Zanieczyszczenie", "2");
+            assertThat(seller.email()).isTrue();
+            NotificationIntent buyer = out.get(1);
+            assertThat(buyer.companyId()).isEqualTo(BUYER);
+            assertThat(buyer.roles()).containsExactly("COMPANY_ADMIN");
+            assertThat(buyer.template()).isEqualTo("batch-recall");
+            assertThat(buyer.title()).contains("L-2412-A");
+            assertThat(buyer.message()).contains("Zanieczyszczenie");
+        }
+
+        @Test
         void rebalanceProposalIsADailyDigestForTheSupervisor() {
             NotificationIntent i = only(router.route(event("inventory-events", "RebalanceProposed", """
                     {"proposalId":"%s","ownerCompanyId":"%s","offerId":"%s","fromWarehouseId":"%s",

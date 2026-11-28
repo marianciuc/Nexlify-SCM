@@ -294,6 +294,7 @@ const SCREEN_MACHINES = {
         EXPIRING: ['warning', AlarmClock],
         BLOCKED: ['danger', Lock],
         CONSUMED: ['neutral', Package],
+        RECALLED: ['danger', Megaphone],
     },
     loadingDocument: {READY: ['success', CircleCheck], TO_SIGN: ['neutral', PenLine], SIGNED: ['success', CircleCheck]},
     // platform (SCR-703/723)

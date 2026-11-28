@@ -4962,6 +4962,7 @@ export interface TranslationKeys_Status_Batch {
   EXPIRING: string;
   BLOCKED: string;
   CONSUMED: string;
+  RECALLED: string;
 }
 
 export interface TranslationKeys_Status_LoadingDocument {
@@ -12019,6 +12020,9 @@ export interface TranslationKeys_Warehouse_Batches_Recall {
   done_few: string;
   done_many: string;
   done_other: string;
+  reason: string;
+  reasonRequired: string;
+  reasonPlaceholder: string;
 }
 
 export interface TranslationKeys_Warehouse_Batches_Trace_Blocked {
@@ -12083,6 +12087,11 @@ export interface TranslationKeys_Warehouse_Batches_Trace_Live {
   empty: string;
 }
 
+export interface TranslationKeys_Warehouse_Batches_Trace_Recalled {
+  title: string;
+  description: string;
+}
+
 export interface TranslationKeys_Warehouse_Batches_Trace {
   back: string;
   title: string;
@@ -12098,6 +12107,7 @@ export interface TranslationKeys_Warehouse_Batches_Trace {
   node: TranslationKeys_Warehouse_Batches_Trace_Node;
   columns: TranslationKeys_Warehouse_Batches_Trace_Columns;
   live: TranslationKeys_Warehouse_Batches_Trace_Live;
+  recalled: TranslationKeys_Warehouse_Batches_Trace_Recalled;
 }
 
 export interface TranslationKeys_Warehouse_Batches {
@@ -16013,6 +16023,7 @@ export type TranslationPath =
   | 'status.batch.EXPIRING'
   | 'status.batch.BLOCKED'
   | 'status.batch.CONSUMED'
+  | 'status.batch.RECALLED'
   | 'status.loadingDocument.READY'
   | 'status.loadingDocument.TO_SIGN'
   | 'status.loadingDocument.SIGNED'
@@ -20215,6 +20226,9 @@ export type TranslationPath =
   | 'warehouse.batches.recall.done_few'
   | 'warehouse.batches.recall.done_many'
   | 'warehouse.batches.recall.done_other'
+  | 'warehouse.batches.recall.reason'
+  | 'warehouse.batches.recall.reasonRequired'
+  | 'warehouse.batches.recall.reasonPlaceholder'
   | 'warehouse.batches.trace.back'
   | 'warehouse.batches.trace.title'
   | 'warehouse.batches.trace.expires'
@@ -20265,6 +20279,8 @@ export type TranslationPath =
   | 'warehouse.batches.trace.live.transfer'
   | 'warehouse.batches.trace.live.truncated'
   | 'warehouse.batches.trace.live.empty'
+  | 'warehouse.batches.trace.recalled.title'
+  | 'warehouse.batches.trace.recalled.description'
   | 'warehouse.orderTrace.crumb'
   | 'warehouse.orderTrace.title'
   | 'warehouse.orderTrace.graph'

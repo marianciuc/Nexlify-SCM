@@ -242,7 +242,8 @@
       "AVAILABLE": "Dostępna",
       "EXPIRING": "Kończy się termin",
       "BLOCKED": "Zablokowana",
-      "CONSUMED": "Zużyta"
+      "CONSUMED": "Zużyta",
+      "RECALLED": "Wycofana"
     },
     "loadingDocument": {
       "READY": "Gotowy",

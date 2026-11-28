@@ -53,10 +53,33 @@ public final class DocumentDtos {
             String pendingCostDelta,
             Integer costCorrections,
             String status,
-            List<BatchMovementView> movements) {
+            List<BatchMovementView> movements,
+            String recalledAt,
+            String recallReason) {
     }
 
     public record BlockBatchInput(Integer quantity, String reason, String note) {
+    }
+
+    /** BL-50 recall (DLG-304): reason required, note optional. */
+    public record RecallBatchInput(String reason, String note) {
+    }
+
+    /** One batch the recall marked RECALLED: the requested one and the batches its stock moved into by MM. */
+    public record RecalledBatch(String batchId, String batchNo, String warehouseCode, int onHand, int reserved,
+                                int blocked) {
+    }
+
+    /** An order on the forward trace of the recalled stock: issued by WZ and/or still reserved. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record RecallAffectedOrder(String orderId, String orderNo, String buyerCompanyId, String buyerName,
+                                      int issuedQty, int reservedQty) {
+    }
+
+    /** Answer of {@code POST /inventory/batches/{id}/recall}: what was recalled and who is affected. */
+    public record BatchRecallView(String batchId, String batchNo, String offerId, String status, String reason,
+                                  String recalledAt, List<RecalledBatch> recalledBatches,
+                                  List<RecallAffectedOrder> affectedOrders, List<String> affectedBuyerCompanyIds) {
     }
 
     // ------------------------------------------------------------------ documents.ts

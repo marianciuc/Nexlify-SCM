@@ -116,6 +116,7 @@ public class NotificationRouter {
             case "RebalanceProposed" -> rev2.rebalanceProposed(e);
             case "ProductProposalDecided" -> rev2.productProposalDecided(e);
             case "MasterProductMerged" -> rev2.masterProductMerged(e);
+            case "BatchRecalled" -> rev2.batchRecalled(e);
             // ------------------------------------------------------------------ analytics-events
             case "SellerReliabilityScored" -> rev2.sellerReliabilityScored(e);
             default -> List.of();

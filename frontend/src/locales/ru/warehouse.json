@@ -599,7 +599,10 @@
         "notice_other": "{{count}} buyers will be notified about the recall",
         "remaining": "The remaining {{qty}} ({{places}}) will be blocked automatically.",
         "done_one": "Batch recalled — {{count}} buyer notified",
-        "done_other": "Batch recalled — {{count}} buyers notified"
+        "done_other": "Batch recalled — {{count}} buyers notified",
+        "reason": "Причина отзыва",
+        "reasonRequired": "Укажите причину отзыва",
+        "reasonPlaceholder": "напр. рекламация поставщика, загрязнение"
       },
       "trace": {
         "back": "Stock and batches",
@@ -659,6 +662,10 @@
           "transfer": "{{doc}} → {{warehouse}}",
           "truncated": "дальнейший след за пределом 5 уровней",
           "empty": "По партии нет резервов, выдач и перемещений."
+        },
+        "recalled": {
+          "title": "Партия отозвана",
+          "description": "{{reason}} · {{date}} — партия не резервируется и не выдаётся, покупатели уведомлены."
         }
       }
     },

@@ -42,6 +42,9 @@ public class SecurityConfig {
     public HttpFirewall httpFirewall() {
         StrictHttpFirewall firewall = new StrictHttpFirewall();
         firewall.setAllowUrlEncodedSlash(true);
+        // With Tomcat passthrough the servlet path still contains "%2F", which the percent rule would reject (400 on
+        // e.g. GET /documents/WZ%2F2026%2F11%2F0014/pdf through the gateway; MockMvc skips Tomcat and never saw it).
+        firewall.setAllowUrlEncodedPercent(true);
         return firewall;
     }
 

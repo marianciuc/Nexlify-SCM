@@ -98,6 +98,12 @@ class RfqProjectionsTest {
                 {"offerId":"%s","sellerCompanyId":"%s","masterProductId":"%s","status":"ACTIVE","listPriceNet":{"amount":"17.60","currency":"PLN"}}"""
                 .formatted(offer, company, UUID.randomUUID())));
         verify(directory).upsertOffer(eq(offer), eq(company), any(), any(), eq("ACTIVE"), eq(new BigDecimal("17.60")), any(), any());
+        // inventory sends categoryPath as an array (schema MasterProductUpserted): joined, never a DLT record
+        UUID product = UUID.randomUUID();
+        projections.apply("MasterProductUpserted", mapper.readTree("""
+                {"masterProductId":"%s","name":"Folia","gtin":null,"categoryPath":["Opakowania","Folie"],"status":"PROVISIONAL"}"""
+                .formatted(product)));
+        verify(directory).upsertProduct(product, "Folia", null, "Opakowania › Folie", null, "PROVISIONAL");
     }
 
     @Test

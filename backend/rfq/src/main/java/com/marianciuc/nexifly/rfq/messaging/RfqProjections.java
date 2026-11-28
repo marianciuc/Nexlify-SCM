@@ -254,9 +254,22 @@ public class RfqProjections {
         return n.isNull() || n.isMissingNode() ? null : n.asString();
     }
 
+    /** Text of the first present field; an array (e.g. {@code MasterProductUpserted.categoryPath[]}) is joined. */
     static String firstText(JsonNode p, String... fields) {
         JsonNode n = firstNode(p, fields);
-        return n == null ? null : n.asString();
+        if (n == null) {
+            return null;
+        }
+        if (n.isArray()) {
+            java.util.List<String> parts = new java.util.ArrayList<>();
+            n.forEach(e -> {
+                if (e.isValueNode() && !e.isNull()) {
+                    parts.add(e.asString());
+                }
+            });
+            return parts.isEmpty() ? null : String.join(" › ", parts);
+        }
+        return n.isValueNode() ? n.asString() : null;
     }
 
     static JsonNode firstNode(JsonNode p, String... fields) {

@@ -286,3 +286,123 @@ export async function ensureStock(
   });
   return quantity;
 }
+
+// ---------------------------------------------------------------------------------------------- order → trip helpers
+// Used by E2E-05 / E2E-09 (warehouse cycle); E2E-01 and E2E-07 keep their own copies.
+
+export interface StopShipment {
+  orderNumber: string;
+  shipmentNumber: string;
+}
+export interface PlanTrip {
+  id: string;
+  date?: string;
+  vehicleType: string;
+  plate: string;
+  driver?: string | null;
+  runId?: string | null;
+  status?: string;
+  stops: { kind: string; status?: string; windowFrom?: string; windowTo?: string; eta?: string; shipments?: StopShipment[] }[];
+}
+export interface PlanningRun {
+  id: string;
+  date: string;
+  status: string;
+  matrixSource?: string;
+  trips?: PlanTrip[];
+  error?: string;
+}
+export interface DriverStop {
+  id: string;
+  type: string;
+  status: string;
+  shipments?: StopShipment[];
+  units?: { sscc: string; scanned: boolean }[];
+  seal?: { number: string; photos: number; recordedAt: string } | null;
+  pod?: { signerName: string; photos: number } | null;
+}
+export interface DriverTrip {
+  id: string;
+  number: string;
+  status: string;
+  stops: DriverStop[];
+}
+
+/** Driver app event (offline-queue shape) as driver@nexlify.pl on the given trip; returns the driver view. */
+export async function driverEvent(
+  request: APIRequestContext,
+  tripNumber: string,
+  type: string,
+  payload: Record<string, unknown>,
+  prefix = 'e2e'
+): Promise<DriverTrip> {
+  const driver = await session(request, 'driver@nexlify.pl');
+  const r = await apiOk<{ trip: DriverTrip }>(request, driver, 'POST', `/api/v1/logistics/driver/trips/${encodeURIComponent(tripNumber)}/events`, {
+    id: `${prefix}-${type}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    type,
+    tripId: tripNumber,
+    payload,
+  });
+  return r.trip;
+}
+
+/** Books the open rest of every invoice of the order by bank transfer (GOODS → seller finance, TRANSPORT → platform). */
+export async function payByTransfer(
+  request: APIRequestContext,
+  invoices: { id: string; number: string; kind: string; gross: string; paid: string }[],
+  sellerFinance: string,
+  spec: string
+): Promise<void> {
+  const bookedAt = new Date().toISOString().slice(0, 10);
+  for (const inv of invoices) {
+    const rest = Math.round(Number(inv.gross) * 100) - Math.round(Number(inv.paid) * 100);
+    if (rest <= 0) continue;
+    const booker = await session(request, inv.kind === 'GOODS' ? sellerFinance : 'finance@nexlify.pl');
+    await apiOk(request, booker, 'POST', `/api/v1/billing/invoices/${encodeURIComponent(inv.id)}/payments`, {
+      invoiceId: inv.id,
+      amount: (rest / 100).toFixed(2),
+      bookedAt,
+      reference: `${spec} ${inv.number}`,
+    });
+  }
+}
+
+/**
+ * The trip that carries `shipmentNumber` on `date`: an existing trip (another lane's approved run may already have
+ * planned it), else a planning run of that day — started here, or the open one another lane queued — computed and
+ * approved. A proposed run without the shipment (it was not ready yet when the run started) is rejected and retried.
+ */
+export async function tripFor(request: APIRequestContext, date: string, shipmentNumber: string, spec: string): Promise<{ trip: PlanTrip; runId: string | null; plannedHere: boolean }> {
+  const has = (t: PlanTrip) => t.stops.some((st) => st.shipments?.some((sh) => sh.shipmentNumber === shipmentNumber));
+  const open = ['QUEUED', 'MATRIX', 'SOLVING', 'PROPOSED'];
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const planner = await session(request, 'planner@nexlify.pl');
+    const existing = (await apiOk<PlanTrip[]>(request, planner, 'GET', '/api/v1/logistics/trips')).find(has);
+    if (existing) return { trip: existing, runId: existing.runId ?? null, plannedHere: false };
+    const started = await api<PlanningRun & { code?: string }>(request, planner, 'POST', '/api/v1/logistics/planning/runs', { date });
+    let runId: string;
+    if (started.status < 300) {
+      runId = started.body.id;
+    } else {
+      expect(started.body.code, `start run ${date}: ${started.text.slice(0, 300)}`).toBe('PLANNING_RUN_EXISTS');
+      const runs = await apiOk<PlanningRun[]>(request, planner, 'GET', '/api/v1/logistics/planning/runs');
+      const queued = runs.find((r) => r.date === date && open.includes(r.status));
+      if (!queued) continue; // finished meanwhile → look for the trip again
+      runId = queued.id;
+    }
+    const run = await poll(async () => {
+      const r = await api<PlanningRun>(request, await session(request, 'planner@nexlify.pl'), 'GET', `/api/v1/logistics/planning/runs/${runId}`);
+      return r.status === 200 && ['PROPOSED', 'FAILED', 'APPROVED', 'REJECTED'].includes(r.body.status) ? r.body : null;
+    }, `planning run ${runId} computed`, 180_000);
+    expect(run.status, `run ${runId}: ${run.error ?? ''}`).not.toBe('FAILED');
+    const ours = (run.trips ?? []).find(has);
+    if (run.status === 'PROPOSED' && ours) {
+      await apiOk(request, await session(request, 'planner@nexlify.pl'), 'POST', `/api/v1/logistics/planning/runs/${runId}/approve`);
+      return { trip: ours, runId, plannedHere: true };
+    }
+    if (run.status === 'PROPOSED') {
+      await api(request, await session(request, 'planner@nexlify.pl'), 'POST', `/api/v1/logistics/planning/runs/${runId}/reject`, { reason: 'OTHER', comment: `${spec}: run without the shipment of this test` });
+    }
+  }
+  throw new Error(`no trip of ${date} with ${shipmentNumber}`);
+}

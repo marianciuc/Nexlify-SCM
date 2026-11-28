@@ -605,7 +605,10 @@
         "done_one": "Partia wycofana — powiadomiono {{count}} kupującego",
         "done_few": "Partia wycofana — powiadomiono {{count}} kupujących",
         "done_many": "Partia wycofana — powiadomiono {{count}} kupujących",
-        "done_other": "Partia wycofana — powiadomiono {{count}} kupujących"
+        "done_other": "Partia wycofana — powiadomiono {{count}} kupujących",
+        "reason": "Przyczyna wycofania",
+        "reasonRequired": "Podaj przyczynę wycofania",
+        "reasonPlaceholder": "np. reklamacja jakościowa dostawcy, zanieczyszczenie"
       },
       "trace": {
         "back": "Stany i partie",
@@ -669,6 +672,10 @@
           "transfer": "{{doc}} → {{warehouse}}",
           "truncated": "dalszy ślad poza limitem 5 poziomów",
           "empty": "Brak rezerwacji, wydań i przesunięć tej partii."
+        },
+        "recalled": {
+          "title": "Partia wycofana",
+          "description": "{{reason}} · {{date}} — partia nie jest rezerwowana ani wydawana, kupujący zostali powiadomieni."
         }
       }
     },

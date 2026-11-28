@@ -88,6 +88,9 @@ public class BatchService {
                 .filter(b -> company.equals(b.getSellerCompanyId()))
                 .findFirst()
                 .orElseThrow(() -> new NotFoundException("Batch not found"));
+        if (batch.isRecalled()) {
+            throw new ConflictException("BATCH_ALREADY_RECALLED", "Batch " + batch.getBatchNo() + " is recalled");
+        }
         if (batch.getOnHand() == 0 || "CONSUMED".equals(batch.getStatus())) {
             throw new ConflictException("BATCH_ALREADY_CONSUMED", "Batch already consumed");
         }
@@ -138,7 +141,9 @@ public class BatchService {
                 b.getPendingCostDelta() == null ? null : Dec.money(b.getPendingCostDelta()),
                 b.getCostCorrections() == 0 ? null : b.getCostCorrections(),
                 b.getStatus(),
-                card.stream().map(BatchService::movement).toList());
+                card.stream().map(BatchService::movement).toList(),
+                b.getRecalledAt() == null ? null : b.getRecalledAt().toString(),
+                b.getRecallReason());
     }
 
     static BatchMovementView movement(BatchMovement m) {

@@ -277,6 +277,39 @@ final class EditionTwoRoutes {
                 e.text("proposalId"), "/supplier/catalog/proposals", "@source.catalog", "catalog-proposal", true));
     }
 
+    /**
+     * {@code BatchRecalled} (BL-50, note 12 §2 template {@code batch-recall}): the seller (sales, owner, warehouse
+     * supervisor) and the COMPANY_ADMIN of every buyer company on the batch's forward trace
+     * ({@code affectedBuyerCompanyIds[]}); in-app + e-mail at once. The event does not map orders to buyers, so the
+     * buyer text names the batch and the reason, not the order list.
+     */
+    List<NotificationIntent> batchRecalled(DomainEvent e) {
+        String batch = e.first("batchNumber", "batchId");
+        String reason = e.text("reason");
+        int orders = strings(e.payload(), "affectedOrders").size();
+        UUID seller = e.firstUuid("sellerCompanyId") != null ? e.firstUuid("sellerCompanyId") : e.tenantId();
+        List<NotificationIntent> out = new ArrayList<>();
+        String batchId = e.text("batchId");
+        Set<String> sellerRoles = new LinkedHashSet<>(SELLER);
+        sellerRoles.add("WAREHOUSE_SUPERVISOR");
+        if (seller != null) {
+            out.add(intent(seller, sellerRoles, STOCK, "orders", "batch-recall.seller",
+                    params("batch", batch, "reason", reason, "orders", String.valueOf(orders),
+                            "buyers", String.valueOf(uuids(e.payload(), "affectedBuyerCompanyIds").size())),
+                    batch, batchId == null ? "/supplier/inventory/batches" : "/supplier/inventory/batches/" + batchId,
+                    "@source.warehouse", "batch-recall", true));
+        }
+        for (UUID buyer : uuids(e.payload(), "affectedBuyerCompanyIds")) {
+            if (buyer.equals(seller)) {
+                continue;
+            }
+            out.add(intent(buyer, ADMIN, NotificationRouter.ALERT, "orders", "batch-recall.buyer",
+                    params("batch", batch, "reason", reason), batch, "/buyer/orders", "@source.orders",
+                    "batch-recall", true));
+        }
+        return out;
+    }
+
     /** {@code MasterProductMerged}: sellers of the moved offers ({@code offerMoves[].sellerCompanyId}). */
     List<NotificationIntent> masterProductMerged(DomainEvent e) {
         List<NotificationIntent> out = new ArrayList<>();

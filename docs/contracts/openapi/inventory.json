@@ -211,6 +211,47 @@
         },
         "type": "object"
       },
+      "BatchRecallView": {
+        "properties": {
+          "affectedBuyerCompanyIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "affectedOrders": {
+            "items": {
+              "$ref": "#/components/schemas/RecallAffectedOrder"
+            },
+            "type": "array"
+          },
+          "batchId": {
+            "type": "string"
+          },
+          "batchNo": {
+            "type": "string"
+          },
+          "offerId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "recalledAt": {
+            "type": "string"
+          },
+          "recalledBatches": {
+            "items": {
+              "$ref": "#/components/schemas/RecalledBatch"
+            },
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "BatchTrace": {
         "properties": {
           "batch": {
@@ -352,6 +393,12 @@
             "type": "string"
           },
           "productName": {
+            "type": "string"
+          },
+          "recallReason": {
+            "type": "string"
+          },
+          "recalledAt": {
             "type": "string"
           },
           "receiptNo": {
@@ -2379,6 +2426,68 @@
           "targetCoverDays": {
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "RecallAffectedOrder": {
+        "properties": {
+          "buyerCompanyId": {
+            "type": "string"
+          },
+          "buyerName": {
+            "type": "string"
+          },
+          "issuedQty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "orderNo": {
+            "type": "string"
+          },
+          "reservedQty": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "RecallBatchInput": {
+        "properties": {
+          "note": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RecalledBatch": {
+        "properties": {
+          "batchId": {
+            "type": "string"
+          },
+          "batchNo": {
+            "type": "string"
+          },
+          "blocked": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "onHand": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reserved": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "warehouseCode": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -5422,6 +5531,45 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        },
+        "tags": [
+          "warehouse-documents-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/batches/{batchId}/recall": {
+      "post": {
+        "operationId": "recall",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batchId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecallBatchInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchRecallView"
+                }
+              }
+            },
+            "description": "OK"
           }
         },
         "tags": [

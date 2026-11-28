@@ -55,18 +55,35 @@ public class Batch {
     private BigDecimal pendingCostDelta;
     @Column(name = "cost_corrections")
     private int costCorrections;
-    /** ACTIVE | BLOCKED | CONSUMED. */
+    /** ACTIVE | BLOCKED | CONSUMED | RECALLED (terminal, BL-50). */
     private String status = "ACTIVE";
+    /** Set by a recall (vault 34 §8): the batch never becomes available again. */
+    @Column(name = "recalled_at")
+    private Instant recalledAt;
+    @Column(name = "recall_reason")
+    private String recallReason;
+    @Column(name = "recalled_by")
+    private String recalledBy;
     @Version
     private long version;
 
     public int available() {
-        return Math.max(0, onHand - reserved - blocked);
+        return isRecalled() ? 0 : Math.max(0, onHand - reserved - blocked);
     }
 
-    /** Recomputes the status after a quantity change. */
+    public boolean isRecalled() {
+        return recalledAt != null;
+    }
+
+    /**
+     * Recomputes the status after a quantity change. A recalled batch stays RECALLED and keeps every unit that is not
+     * reserved blocked (a released reservation or a late receipt never becomes available stock).
+     */
     public void refreshStatus() {
-        if (onHand == 0) {
+        if (isRecalled()) {
+            blocked = Math.max(0, onHand - reserved);
+            status = "RECALLED";
+        } else if (onHand == 0) {
             status = "CONSUMED";
         } else if (blocked >= onHand) {
             status = "BLOCKED";

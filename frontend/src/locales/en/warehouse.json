@@ -587,7 +587,10 @@
         "notice_other": "{{count}} buyers will be notified about the recall",
         "remaining": "The remaining {{qty}} ({{places}}) will be blocked automatically.",
         "done_one": "Batch recalled — {{count}} buyer notified",
-        "done_other": "Batch recalled — {{count}} buyers notified"
+        "done_other": "Batch recalled — {{count}} buyers notified",
+        "reason": "Recall reason",
+        "reasonRequired": "Enter the recall reason",
+        "reasonPlaceholder": "e.g. supplier quality claim, contamination"
       },
       "trace": {
         "back": "Stock and batches",
@@ -647,6 +650,10 @@
           "transfer": "{{doc}} → {{warehouse}}",
           "truncated": "further trace beyond the 5-level limit",
           "empty": "No reservations, issues or transfers for this batch."
+        },
+        "recalled": {
+          "title": "Batch recalled",
+          "description": "{{reason}} · {{date}} — the batch is neither reserved nor issued; the buyers were notified."
         }
       }
     },

@@ -17,7 +17,7 @@ export function daysToExpiry(batch: Pick<Batch, 'expiresAt'>, now = new Date()):
 }
 
 /** List status of SCR-303: the machine status plus the derived „Kończy się termin”. */
-export type BatchListStatus = 'ACTIVE' | 'EXPIRING' | 'BLOCKED' | 'CONSUMED';
+export type BatchListStatus = 'ACTIVE' | 'EXPIRING' | 'BLOCKED' | 'CONSUMED' | 'RECALLED';
 
 export function batchListStatus(batch: Batch, now = new Date()): BatchListStatus {
   if (batch.status !== 'ACTIVE') return batch.status;

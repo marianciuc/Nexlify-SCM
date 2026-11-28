@@ -47,6 +47,8 @@ public final class Roles {
     public static final String STOCK_DOC_PDF = "hasAnyRole('COMPANY_ADMIN','WAREHOUSE_OPERATOR','WAREHOUSE_SUPERVISOR','COMPANY_FINANCE')";
     /** Pick lists (vault 34 §9 {@code GET /inventory/pick-lists}): warehouse operator (supervisor inherits). */
     public static final String PICK_LIST = "hasAnyRole('WAREHOUSE_OPERATOR','WAREHOUSE_SUPERVISOR')";
+    /** Batch recall (vault 34 §8, DLG-304 "WSV OWN"): warehouse supervisor or the company owner, own company. */
+    public static final String BATCH_RECALL = "hasAnyRole('WAREHOUSE_SUPERVISOR','COMPANY_ADMIN')";
     /** Rebalance approval. */
     public static final String REBALANCE_APPROVE = "hasAnyRole('COMPANY_ADMIN','WAREHOUSE_SUPERVISOR')";
     /** Picking list, ready for pickup, dock slots. */

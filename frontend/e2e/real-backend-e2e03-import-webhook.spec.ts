@@ -36,8 +36,9 @@ import {
  *    HMAC-SHA256(secret, t + "." + body)>` (any v1 may match: both secrets sign for 24 h after a rotation), fresh `t`,
  *    `X-Nexlify-Event-Id` = body `id`, envelope `nexlify.webhook.v1`. integration admits it only when started with
  *    `NEXLIFY_INTEGRATION_WEBHOOKS_ALLOWEDHOSTS=127.0.0.1` and `NEXLIFY_INTEGRATION_WEBHOOKS_ALLOWHTTP=true` (dev only;
- *    `allowed-hosts` is empty and `allow-http` false by default) — otherwise the save is refused with
- *    WEBHOOK_URL_FORBIDDEN, which is asserted and recorded as an annotation.
+ *    `allowed-hosts` is empty and `allow-http` false by default; `scripts/remote.sh up` and the local E2E runs set both).
+ *    The signed delivery is REQUIRED: a refused receiver URL fails the test, unless the stand cannot host the receiver
+ *    and the run opts out explicitly with `E2E_WEBHOOK_RECEIVER=off` (then it is recorded as an annotation).
  *
  * Every run uses fresh SKUs / ERP numbers, so the spec can be repeated.
  */
@@ -266,6 +267,11 @@ test('E2E-03 / 2: ERP order import → DRAFT for review → buyer submits → or
     expect(savedReceiver.status, savedReceiver.text).toBe(422);
     expect(savedReceiver.body.code).toBe('WEBHOOK_URL_FORBIDDEN');
     receiver.server.close();
+    expect(
+      process.env.E2E_WEBHOOK_RECEIVER,
+      'integration refused the local receiver (WEBHOOK_URL_FORBIDDEN): start it with NEXLIFY_INTEGRATION_WEBHOOKS_ALLOWEDHOSTS=127.0.0.1 ' +
+        'NEXLIFY_INTEGRATION_WEBHOOKS_ALLOWHTTP=true, or opt out with E2E_WEBHOOK_RECEIVER=off'
+    ).toBe('off');
     test.info().annotations.push({
       type: 'not covered',
       description:
@@ -382,6 +388,11 @@ test('E2E-03 / 2: ERP order import → DRAFT for review → buyer submits → or
       30_000
     );
     expect(recorded.code).toBe(200);
+    // Evidence in the run log (the line reporter prints stdout): what exactly was verified.
+    console.log(
+      `E2E-03 HMAC verified: ${String(hit.headers['x-nexlify-event-type'])} of ${order!.number} → ${receiver.url}, ` +
+        `t=${t}, v1 matches HMAC-SHA256(secret, t + "." + body) (${v1.length} signature(s)), delivery ${recorded.id} DELIVERED ${recorded.code}`
+    );
   }
   expect(failures, 'no 5xx from the gateway').toEqual([]);
 });

@@ -30,6 +30,11 @@ public class TraceQueries {
                                   int quantity) {
     }
 
+    /** An order that took (WZ) or holds (reservation) stock of the given batches — BL-50 recall recipients. */
+    public record AffectedOrder(UUID orderId, String orderNo, UUID buyerCompanyId, String buyerName, int issued,
+                                int reserved) {
+    }
+
     private final NamedParameterJdbcTemplate jdbc;
 
     public TraceQueries(NamedParameterJdbcTemplate jdbc) {
@@ -156,6 +161,74 @@ public class TraceQueries {
                 LIMIT 1
                 """, p, (rs, i) -> rs.getObject(1, UUID.class));
         return ids.isEmpty() ? null : ids.getFirst();
+    }
+
+    /**
+     * Orders on the forward trace of {@code batchIds} (BL-50): net WZ issues per order plus open reservation lines;
+     * the buyer comes from the WZ movement, else from the reservation (ReserveStock carries it), else from the picking
+     * queue. Ordered by the first touch of the batch stock.
+     */
+    public List<AffectedOrder> recallAffected(Collection<UUID> batchIds) {
+        if (batchIds.isEmpty()) {
+            return List.of();
+        }
+        MapSqlParameterSource p = new MapSqlParameterSource("ids", new LinkedHashSet<>(batchIds));
+        Map<UUID, AffectedOrder> out = new LinkedHashMap<>();
+        jdbc.query("""
+                SELECT m.order_id, MAX(m.order_no), MAX(CAST(m.buyer_company_id AS text)), MAX(m.buyer_name),
+                       -SUM(m.quantity), MIN(m.at)
+                FROM batch_movements m
+                WHERE m.batch_id IN (:ids) AND m.document_type = 'WZ' AND m.order_id IS NOT NULL
+                GROUP BY m.order_id HAVING SUM(m.quantity) < 0
+                ORDER BY 6
+                """, p, rs -> {
+            UUID order = rs.getObject(1, UUID.class);
+            String buyer = rs.getString(3);
+            out.put(order, new AffectedOrder(order, rs.getString(2), buyer == null ? null : UUID.fromString(buyer),
+                    rs.getString(4), rs.getInt(5), 0));
+        });
+        jdbc.query("""
+                SELECT r.order_id, MAX(r.order_number), MAX(CAST(r.buyer_company_id AS text)), SUM(l.qty - l.consumed_qty),
+                       MIN(r.created_at)
+                FROM reservation_lines l JOIN reservations r ON r.id = l.reservation_id
+                WHERE l.batch_id IN (:ids) AND r.status IN ('ACTIVE','CONFIRMED') AND l.qty > l.consumed_qty
+                GROUP BY r.order_id ORDER BY 5
+                """, p, rs -> {
+            UUID order = rs.getObject(1, UUID.class);
+            String buyer = rs.getString(3);
+            int reserved = rs.getInt(4);
+            out.merge(order, new AffectedOrder(order, rs.getString(2), buyer == null ? null : UUID.fromString(buyer),
+                    null, 0, reserved), (a, b) -> new AffectedOrder(a.orderId(), a.orderNo() != null ? a.orderNo() : b.orderNo(),
+                    a.buyerCompanyId() != null ? a.buyerCompanyId() : b.buyerCompanyId(), a.buyerName(), a.issued(),
+                    a.reserved() + b.reserved()));
+        });
+        if (out.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, UUID> buyers = new HashMap<>();
+        Map<UUID, String> names = new HashMap<>();
+        jdbc.query("""
+                SELECT order_id, MAX(CAST(buyer_company_id AS text)) FROM reservations
+                WHERE order_id IN (:ids) AND buyer_company_id IS NOT NULL GROUP BY order_id
+                """, new MapSqlParameterSource("ids", out.keySet()), rs -> {
+            buyers.put(rs.getObject(1, UUID.class), UUID.fromString(rs.getString(2)));
+        });
+        jdbc.query("""
+                SELECT order_id, MAX(CAST(buyer_company_id AS text)), MAX(buyer_name) FROM fulfilment_orders
+                WHERE order_id IN (:ids) GROUP BY order_id
+                """, new MapSqlParameterSource("ids", out.keySet()), rs -> {
+            UUID order = rs.getObject(1, UUID.class);
+            if (rs.getString(2) != null) {
+                buyers.putIfAbsent(order, UUID.fromString(rs.getString(2)));
+            }
+            if (rs.getString(3) != null && !rs.getString(3).isBlank()) {
+                names.put(order, rs.getString(3));
+            }
+        });
+        return out.values().stream().map(a -> new AffectedOrder(a.orderId(), a.orderNo(),
+                a.buyerCompanyId() != null ? a.buyerCompanyId() : buyers.get(a.orderId()),
+                a.buyerName() != null && !a.buyerName().isBlank() ? a.buyerName() : names.get(a.orderId()),
+                a.issued(), a.reserved())).toList();
     }
 
     private static List<Link> dedupe(List<Link> links) {

@@ -278,6 +278,9 @@ public class FulfilmentService {
             throw new ConflictException("BATCH_ALREADY_CONSUMED", "Batch not available");
         }
         from.setReserved(Math.max(0, from.getReserved() - qty));
+        if (from.isRecalled()) {
+            from.refreshStatus(); // the freed units of a recalled batch stay blocked (BL-50)
+        }
         to.setReserved(to.getReserved() + qty);
         if (line.getReservationLineId() != null) {
             reservationLines.findById(line.getReservationLineId()).ifPresent(rl -> rl.setBatchId(to.getId()));
@@ -495,6 +498,9 @@ public class FulfilmentService {
     private static String blockedReason(Batch b, LocalDate today) {
         if (b.getExpiresAt() != null && b.getExpiresAt().isBefore(today)) {
             return "przeterminowana";
+        }
+        if (b.isRecalled()) {
+            return "wycofana" + (b.getRecallReason() == null || b.getRecallReason().isBlank() ? "" : " · " + b.getRecallReason());
         }
         if ("BLOCKED".equals(b.getStatus()) || (b.getBlocked() > 0 && b.available() == 0)) {
             return "zablokowana" + (b.getBlockReason() == null || b.getBlockReason().isBlank() ? "" : " · " + b.getBlockReason());

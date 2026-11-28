@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 282 distinct codes, 548 throw sites, 12 generic (platform-commons) codes, 21 field-level `errors[].code` values.
+**Totals:** 284 distinct codes, 552 throw sites, 12 generic (platform-commons) codes, 22 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -140,7 +140,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `RISK_REVIEW_DECIDED` | 409 | `RiskReviewService.pending` — ConflictException via OrderErrors.conflict | “Risk review already decided” |
 | `VALIDATION_FAILED` | 400 | `DisputeService.resolve`, `OrderListQuery.of`, `OrderListQuery.statuses` — BadRequestException | “Credit amount must be positive”; “decision must be ACCEPT, CREDIT or REFUND”; “page must be ≥ 0 and size in 1..{MAX_SIZE} (got page={p}, size={s})”; “from must not be after to” … |
 
-## 5. inventory (96 codes)
+## 5. inventory (98 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -150,8 +150,10 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `ATTRIBUTE_TYPE_INVALID` | 422 | `CatalogAdminService.validate` — ValidationException | “type: TEXT \| NUMBER \| NUMBER_UNIT \| LIST \| FILE \| BOOLEAN” |
 | `ATTRIBUTE_VALUES_REQUIRED` | 422 | `CatalogAdminService.validate` — ValidationException | “LIST attributes need at least one value” |
 | `BATCH_ALREADY_CONSUMED` | 409 | `BatchService.block`, `FulfilmentService.changeBatch`, `StockDocumentService.batchConsumed` — ConflictException, DomainException | “Batch already consumed”; “Batch {batchNo} has already been consumed”; “Batch not available” |
+| `BATCH_ALREADY_RECALLED` | 409 | `BatchRecallService.recall`, `BatchService.block` — ConflictException | “Batch {root.getBatchNo()} is already recalled”; “Batch {batch.getBatchNo()} is recalled” |
 | `BATCH_BLOCK_INVALID` | 422 | `BatchService.block` — ValidationException | “Quantity must be zero or positive”; “Reason is required” |
 | `BATCH_INSUFFICIENT_QTY` | 422 | `BatchService.block` — ValidationException | “Only {max} units can be blocked; the rest is reserved for orders” |
+| `BATCH_RECALL_INVALID` | 422 | `BatchRecallService.recall` — ValidationException | “Reason is required” |
 | `CATALOG_CATEGORY_UNKNOWN` | 422 | `ModerationService.approve`, `ProposalSubmitService.submitProposal` — ValidationException | “Unknown category: {categoryId}”; “Unknown category: {product.category()}” |
 | `CATALOG_DATE_INVALID` | 422 | `BestOffersService.parseDate` — ValidationException | “requiredBy is not an ISO date” |
 | `CATALOG_INVALID_TRANSITION` | 409 | `CatalogAdminService.discontinue` — ConflictException | “Cannot discontinue a {mp.getStatus()} product” |
@@ -185,7 +187,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `MERGE_CHOICE_INVALID` | 422 | `DuplicateService.merge` — ValidationException | “choices: name\|gtin\|brand\|capacity\|category\|photos → A\|B” |
 | `MERGE_CYCLE` | 422 | `DuplicateService.merge`, `MasterMerger.merge`, `MasterMerger.resolveTarget` — ValidationException | “Product A is already merged into product B”; “{targetId} is already merged into {forbidden}”; “A product cannot be merged into itself”; “{to.getId()} is already merged into {from.getId()}” |
 | `NOTHING_TO_PACK` | 422 | `FulfilmentService.createHandlingUnit` — ValidationException | “No picked lines left to pack” |
-| `NOT_FOUND` | 404 | `BatchService.block`, `BatchService.get`, `CatalogAdminService.find`, `CatalogAdminService.requireCategory`, `CatalogAdminService.updateAttribute`, `ContractService.own` (+33) — NotFoundException | “Master product not found”; “Unknown action”; “Resource not found”; “Batch not found” … |
+| `NOT_FOUND` | 404 | `BatchRecallService.recall`, `BatchService.block`, `BatchService.get`, `CatalogAdminService.find`, `CatalogAdminService.requireCategory`, `CatalogAdminService.updateAttribute` (+34) — NotFoundException | “Master product not found”; “Unknown action”; “Resource not found”; “Batch not found” … |
 | `OFFER_BATCH_POLICY_INVALID` | 422 | `ProposalSubmitService.requireOffer` — ValidationException | “batchPolicy: FEFO \| FIFO \| LIFO” |
 | `OFFER_EXISTS` | 409 | `ProposalSubmitService.submitOffer` — ConflictException | “Offer exists for master product {masterId}” |
 | `OFFER_INVALID_TRANSITION` | 409 | `SellerOfferService.changeStatus` — ConflictException | “Offer cannot go from {offer.getStatus()} to {target}”; “Master product is {mp.getStatus()}” |
@@ -396,6 +398,7 @@ Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Patter
 | inventory | `BATCH_ALREADY_CONSUMED` | `batch`, `row` | `StockDocumentService.batchConsumed` |
 | inventory | `BATCH_BLOCK_INVALID` | `quantity`, `reason` | `BatchService.block` |
 | inventory | `BATCH_INSUFFICIENT_QTY` | `quantity` | `BatchService.block` |
+| inventory | `BATCH_RECALL_INVALID` | `reason` | `BatchRecallService.recall` |
 | inventory | `COSTING_PERIOD_CLOSED` | `period` | `StockDocumentService.checkPeriod` |
 | inventory | `DOCUMENT_INVALID` | `{k}` | `StockDocumentService.invalid` |
 | inventory | `ENUM` | `notify` | `StockLevelService.setReorderPoint` |

@@ -242,7 +242,8 @@
       "AVAILABLE": "Available",
       "EXPIRING": "Expiring soon",
       "BLOCKED": "Blocked",
-      "CONSUMED": "Consumed"
+      "CONSUMED": "Consumed",
+      "RECALLED": "Recalled"
     },
     "loadingDocument": {
       "READY": "Ready",

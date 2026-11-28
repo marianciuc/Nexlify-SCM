@@ -248,12 +248,16 @@ function BatchTraceContent({ batch, back }: { batch: Batch; back: React.ReactNod
                   <Button
                     variant='outline'
                     onClick={blockDialog.openDialog}
-                    disabled={batch.onHand === 0}
+                    disabled={batch.onHand === 0 || batch.status === 'RECALLED'}
                   >
                     <Lock aria-hidden />
                     {t('warehouse.batches.actions.block')}
                   </Button>
-                  <Button variant='destructive' onClick={recallDialog.openDialog}>
+                  <Button
+                    variant='destructive'
+                    onClick={recallDialog.openDialog}
+                    disabled={batch.status === 'RECALLED'}
+                  >
                     <TriangleAlert aria-hidden />
                     {t('warehouse.batches.trace.recall')}
                   </Button>
@@ -264,7 +268,18 @@ function BatchTraceContent({ batch, back }: { batch: Batch; back: React.ReactNod
         }}
         above={
           <>
-            {batch.status === 'BLOCKED' || batch.blocked > 0 ? (
+            {batch.status === 'RECALLED' ? (
+              <Alert tone='danger' layout='banner' data-state='RECALLED'>
+                <TriangleAlert aria-hidden />
+                <AlertTitle>{t('warehouse.batches.trace.recalled.title')}</AlertTitle>
+                <AlertDescription>
+                  {t('warehouse.batches.trace.recalled.description', {
+                    reason: batch.recallReason ?? t('warehouse.batches.trace.blocked.noReason'),
+                    date: batch.recalledAt ? formatDate(batch.recalledAt) : '—',
+                  })}
+                </AlertDescription>
+              </Alert>
+            ) : batch.status === 'BLOCKED' || batch.blocked > 0 ? (
               <Alert tone='warning' layout='banner' data-state='BLOCKED'>
                 <CircleAlert aria-hidden />
                 <AlertTitle>

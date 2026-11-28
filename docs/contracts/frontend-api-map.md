@@ -296,6 +296,7 @@ Workspaces: buyer catalog (`routes/buyer/catalog*`), supplier offers/pricing/war
 | GET | /api/v1/inventory/batches | `warehouse` (optional, warehouse code) | – | `warehouse/batches.ts:Batch[]` | `warehouse/batches.ts#useBatchesQuery`, `warehouse/documents.ts#useDocumentBatchesQuery`, `#useIssuableBatchesQuery` | – |
 | GET | /api/v1/inventory/batches/{batchId} | – | – | `Batch` | `warehouse/batches.ts#useBatchQuery` | – |
 | POST | /api/v1/inventory/batches/{id}/block | – | `{quantity, reason, note}` (`BlockBatchInput`) | — | `warehouse/batches.ts#useBlockBatchMutation` | – |
+| POST | /api/v1/inventory/batches/{id}/recall | – | `{reason, note}` (`RecallBatchInput`; WAREHOUSE_SUPERVISOR, COMPANY_ADMIN) | `BatchRecallView` `{batchId, batchNo, offerId, status, reason, recalledAt, recalledBatches[], affectedOrders[], affectedBuyerCompanyIds[]}` | `warehouse/batches.ts#useRecallBatchMutation` (DLG-304) | – (BL-50) |
 | GET | /api/v1/inventory/documents | – | – | `warehouse/documents.ts:StockDocument[]` | `warehouse/documents.ts#useStockDocumentsQuery` | – PZ/WZ/MM/… |
 | GET | /api/v1/inventory/documents/{docId} | – | – | `warehouse/documents.ts:StockDocumentDetail` | `#useStockDocumentQuery` | – |
 | PUT | /api/v1/inventory/documents/drafts | – | `warehouse/documents.ts:StockDocInput` (upsert; `id` optional inside) | `StockDocument` | `#useSaveStockDocumentDraftMutation` | – |

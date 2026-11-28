@@ -21,6 +21,7 @@
             "GoodsReceiptPosted",
             "StockAdjusted",
             "CostAdjusted",
+            "BatchRecalled",
             "WarehouseUpserted",
             "StockTransferDispatched",
             "StockTransferReceived",
@@ -309,6 +310,33 @@
           },
           "payload": {
             "$ref": "#/$defs/CostAdjusted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "BatchRecalled"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Offer"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/BatchRecalled"
           }
         }
       }
@@ -1326,6 +1354,74 @@
         "orderShares"
       ],
       "description": "Producer: StockDocumentService.emitCostAdjusted (PZK)"
+    },
+    "BatchRecalled": {
+      "type": "object",
+      "properties": {
+        "stockItemId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "batchId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "batchNumber": {
+          "type": "string"
+        },
+        "offerId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sellerCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "warehouseId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "recalledAt": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        },
+        "recalledBatchIds": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/uuid"
+          }
+        },
+        "affectedOrders": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/uuid"
+          }
+        },
+        "affectedOrderNumbers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "affectedBuyerCompanyIds": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/uuid"
+          }
+        }
+      },
+      "required": [
+        "stockItemId",
+        "batchId",
+        "batchNumber",
+        "offerId",
+        "sellerCompanyId",
+        "warehouseId",
+        "reason",
+        "recalledAt",
+        "recalledBatchIds",
+        "affectedOrders",
+        "affectedOrderNumbers",
+        "affectedBuyerCompanyIds"
+      ],
+      "description": "Producer: BatchRecallService.recall (BL-50, vault 34 §8/§10; no costs)"
     },
     "WarehouseUpserted": {
       "type": "object",
@@ -2605,6 +2701,40 @@
             "orderNo": "orderNo",
             "qty": 1
           }
+        ]
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "BatchRecalled",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "Offer",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "stockItemId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "batchId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "batchNumber": "batchNumber",
+        "offerId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "reason": "reason",
+        "recalledAt": "2026-11-26T09:30:00Z",
+        "recalledBatchIds": [
+          "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
+        ],
+        "affectedOrders": [
+          "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
+        ],
+        "affectedOrderNumbers": [
+          "affectedOrderNumbers"
+        ],
+        "affectedBuyerCompanyIds": [
+          "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
         ]
       }
     },

@@ -292,6 +292,120 @@ class StockLedgerIT extends IntegrationTestBase {
         call(buyer(get("/api/v1/inventory/trace/orders/{id}", s.order1())), status().isForbidden());
     }
 
+    // ------------------------------------------------------------------ recall (BL-50)
+
+    @Test
+    @DisplayName("BL-50 recall: batch + MM descendant RECALLED, free stock blocked, affected orders/buyers, BatchRecalled")
+    void recallBlocksTheTraceAndNamesTheAffectedOrders() throws Exception {
+        Scenario s = scenario();
+        JsonNode r = call(supervisor(post("/api/v1/inventory/batches/{id}/recall", s.batchA()))
+                .content(JsonText.write(Map.of("reason", "Zanieczyszczenie", "note", "reklamacja dostawcy"))),
+                status().isOk());
+        assertThat(r.get("status").asString()).isEqualTo("RECALLED");
+        assertThat(r.get("reason").asString()).isEqualTo("Zanieczyszczenie — reklamacja dostawcy");
+        assertThat(r.get("offerId").asString()).isEqualTo(offer.toString());
+        JsonNode a = find(r.get("recalledBatches"), "batchId", s.batchA().toString());
+        assertThat(a.get("warehouseCode").asString()).isEqualTo(codeA);
+        assertThat(a.get("onHand").asInt()).isEqualTo(55);
+        assertThat(a.get("reserved").asInt()).isEqualTo(10);
+        assertThat(a.get("blocked").asInt()).as("every unit that is not reserved").isEqualTo(45);
+        JsonNode b = find(r.get("recalledBatches"), "batchId", s.batchB().toString());
+        assertThat(b.get("warehouseCode").asString()).isEqualTo(codeB);
+        assertThat(b.get("blocked").asInt()).isEqualTo(30);
+        JsonNode issued = find(r.get("affectedOrders"), "orderId", s.order1().toString());
+        assertThat(issued.get("issuedQty").asInt()).isEqualTo(15);
+        assertThat(issued.get("reservedQty").asInt()).isZero();
+        assertThat(issued.get("buyerCompanyId").asString()).isEqualTo(BALTYK.toString());
+        JsonNode reserved = find(r.get("affectedOrders"), "orderId", s.order2().toString());
+        assertThat(reserved.get("reservedQty").asInt()).isEqualTo(10);
+        assertThat(reserved.get("orderNo").asString()).startsWith("ZAM/IT/");
+        assertThat(r.get("affectedBuyerCompanyIds").size()).isEqualTo(1);
+        assertThat(r.get("affectedBuyerCompanyIds").get(0).asString()).isEqualTo(BALTYK.toString());
+
+        // Batch card: RECALLED with the reason; the MM descendant too.
+        JsonNode card = call(supervisor(get("/api/v1/inventory/batches/{id}", s.batchA())), status().isOk());
+        assertThat(card.get("status").asString()).isEqualTo("RECALLED");
+        assertThat(card.get("recallReason").asString()).startsWith("Zanieczyszczenie");
+        assertThat(card.get("recalledAt").asString()).isNotBlank();
+        assertThat(card.get("blocked").asInt()).isEqualTo(45);
+        assertThat(jdbc.queryForObject("SELECT status FROM batches WHERE id = ?", String.class, s.batchB()))
+                .isEqualTo("RECALLED");
+
+        // One event keyed by the offer; no cost of the seller in it.
+        String payload = jdbc.queryForObject("SELECT payload::text FROM outbox_events WHERE event_type = 'BatchRecalled' "
+                + "AND aggregate_id = ?", String.class, offer);
+        JsonNode event = JsonText.mapper().readTree(payload).path("payload");
+        assertThat(event.get("stockItemId").asString()).isEqualTo(s.batchA().toString());
+        assertThat(event.get("batchNumber").asString()).isEqualTo(s.batchNo());
+        assertThat(event.get("affectedOrders").size()).isEqualTo(2);
+        assertThat(event.get("affectedBuyerCompanyIds").get(0).asString()).isEqualTo(BALTYK.toString());
+        assertThat(event.get("recalledBatchIds").size()).isEqualTo(2);
+        assertThat(payload).doesNotContain("unitCost").doesNotContain("10.00");
+
+        // Terminal: a second recall and a (un)block are refused; a released reservation stays blocked, never available.
+        JsonNode again = call(supervisor(post("/api/v1/inventory/batches/{id}/recall", s.batchA()))
+                .content(JsonText.write(Map.of("reason", "x"))), status().isConflict());
+        assertThat(again.get("code").asString()).isEqualTo("BATCH_ALREADY_RECALLED");
+        JsonNode unblock = call(supervisor(post("/api/v1/inventory/batches/{id}/block", s.batchA()))
+                .content(JsonText.write(Map.of("quantity", 0))), status().isConflict());
+        assertThat(unblock.get("code").asString()).isEqualTo("BATCH_ALREADY_RECALLED");
+        reservations.release(new com.marianciuc.nexifly.inventory.saga.SagaCommands.ReleaseReservation(s.order2(), null,
+                "CANCELLED"));
+        Map<String, Object> after = jdbc.queryForMap("SELECT on_hand, reserved, blocked, status FROM batches WHERE id = ?",
+                s.batchA());
+        assertThat(after).containsEntry("reserved", 0).containsEntry("blocked", 55).containsEntry("status", "RECALLED");
+
+        // A new order finds nothing to reserve in the recalled warehouse stock.
+        UUID late = order(5);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM reservations WHERE order_id = ? AND status = 'ACTIVE'",
+                Integer.class, late)).isZero();
+    }
+
+    @Test
+    @DisplayName("BL-50 recall: reason required (422), operator 403, foreign 404, consumed batch still recallable")
+    void recallRulesAndAccess() throws Exception {
+        Scenario s = scenario();
+        JsonNode noReason = call(supervisor(post("/api/v1/inventory/batches/{id}/recall", s.batchA()))
+                .content(JsonText.write(Map.of("reason", " "))), status().isUnprocessableContent());
+        assertThat(noReason.get("code").asString()).isEqualTo("BATCH_RECALL_INVALID");
+        call(operator(post("/api/v1/inventory/batches/{id}/recall", s.batchA()))
+                .content(JsonText.write(Map.of("reason", "x"))), status().isForbidden());
+        call(buyer(post("/api/v1/inventory/batches/{id}/recall", s.batchA()))
+                .content(JsonText.write(Map.of("reason", "x"))), status().isForbidden());
+        call(warehouse(post("/api/v1/inventory/batches/{id}/recall", s.batchA()))
+                .content(JsonText.write(Map.of("reason", "x"))), status().isNotFound());
+        call(supervisor(post("/api/v1/inventory/batches/{id}/recall", UUID.randomUUID()))
+                .content(JsonText.write(Map.of("reason", "x"))), status().isNotFound());
+
+        // Stock fully issued (nothing on hand): the recall still names the buyers who got it.
+        String batchNo = "RC-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        Map<String, Object> pzLine = line(batchNo, 15, "10.00");
+        pzLine.put("expiresAt", LocalDate.now(NexlifyTime.ZONE).plusDays(60).toString()); // FEFO: before the no-expiry batch
+        Map<String, Object> pz = new LinkedHashMap<>();
+        pz.put("type", "PZ");
+        pz.put("warehouseCode", codeA);
+        pz.put("date", LocalDate.now(NexlifyTime.ZONE).toString());
+        pz.put("supplierName", "Stretch-Pol sp. z o.o.");
+        pz.put("supplierDocNo", "FV IT/8");
+        pz.put("lines", List.of(pzLine));
+        pz.put("costs", List.of());
+        call(supervisor(post("/api/v1/inventory/documents")).content(JsonText.write(pz)), status().isOk());
+        UUID only = UUID.randomUUID();
+        reservations.reserve(new ReserveStock(only, "ZAM/IT/" + only.toString().substring(0, 6), seller, BALTYK,
+                List.of(new Line(offer, null, "SKU", 15)), new GeoPoint(52.2, 21.0), Instant.now().plusSeconds(3600),
+                List.of(new PreferredAllocation(whA, offer, 15))));
+        reservations.confirm(new ConfirmReservation(only, null));
+        reservations.consume(new ConsumeStock(only, null, UUID.randomUUID(), whA, BALTYK, null));
+        UUID consumed = batchId(whA, batchNo);
+        assertThat(jdbc.queryForObject("SELECT on_hand FROM batches WHERE id = ?", Integer.class, consumed))
+                .as("FEFO took the expiring batch for the whole order").isZero();
+        JsonNode r = call(as(post("/api/v1/inventory/batches/{id}/recall", consumed), seller, "COMPANY_ADMIN", "SELL")
+                .content(JsonText.write(Map.of("reason", "Wada produkcyjna"))), status().isOk());
+        assertThat(r.get("status").asString()).isEqualTo("RECALLED");
+        assertThat(r.get("affectedOrders").get(0).get("orderId").asString()).isEqualTo(only.toString());
+        assertThat(r.get("affectedOrders").get(0).get("issuedQty").asInt()).isEqualTo(15);
+    }
+
     // ------------------------------------------------------------------ valuation
 
     @Test

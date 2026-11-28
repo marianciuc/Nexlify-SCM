@@ -38,6 +38,7 @@ role. Platform roles live in the platform company (`nexlify.notification.platfor
 | `ImportJobCompleted` | `companyId`: COMPANY_ADMIN | ORDER (ALERT if `rowsFailed>0`) / orders | ✓ | only if `rowsFailed>0` | `integration-status` |
 | `ImportJobFailed`, `OutboundDeliveryFailed` | `companyId`: COMPANY_ADMIN | ALERT / orders | ✓ | ✓ | `integration-status` |
 | `StockLevelLow` | `sellerCompanyId`: WAREHOUSE_OPERATOR + `notify[]` (WSV→WAREHOUSE_SUPERVISOR, SAL→SALES_MANAGER, OWN→COMPANY_ADMIN) | STOCK / orders | ✓ | hourly digest | `low-stock` |
+| `BatchRecalled` (BL-50) | `sellerCompanyId` (else envelope `tenantId`): SALES_MANAGER, COMPANY_ADMIN, WAREHOUSE_SUPERVISOR → `/supplier/inventory/batches/{batchId}`; every `affectedBuyerCompanyIds[]`: COMPANY_ADMIN → `/buyer/orders` | STOCK / orders (seller), ALERT / orders (buyers) | ✓ | — | `batch-recall` (`batch-recall.seller`, `batch-recall.buyer`) |
 | `GoodsReceiptPosted`, `CostAdjusted` | `ownerCompanyId` (CostAdjusted: envelope `tenantId`): WAREHOUSE_SUPERVISOR, COMPANY_FINANCE | STOCK / orders | ✓ | — | `stock-document` |
 | `RebalanceProposed` | `ownerCompanyId`: WAREHOUSE_SUPERVISOR | STOCK / orders | ✓ | daily digest 17:00 | `rebalance-proposal` |
 | `ProductProposalDecided` (`APPROVED`, `LINKED`, `REJECTED`) | `proposerCompanyId`: SALES_MANAGER | STOCK / orders | ✓ | ✓ | `catalog-proposal` |
@@ -70,4 +71,4 @@ language); no amounts or bank data (note 12 §8).
 | `MasterProductMerged.offerMoves[]` had no `sellerCompanyId` | inventory sends `offerMoves[].sellerCompanyId` (owner of the moved offer) → `catalog-merged` |
 | `TransportDocumentIssued` (CMR / load plan) could be consumed before the trip's `ShipmentPlanned` (other message key) → no parties | the event is self-contained: logistic sends `sellerCompanyIds[]`, `buyerCompanyIds[]`, `shipmentNumber`; notification uses them when present and falls back to the projection for older events. (The outbox already writes `ShipmentPlanned` first — relay orders by `seq` — but per-key partitions do not keep that order across keys.) |
 
-Still open: `catalog-sla` (moderation queue SLA) and `BatchRecalled` are not events of the topics above; not routed.
+Still open: `catalog-sla` (moderation queue SLA) is not an event of the topics above; not routed. (`BatchRecalled` is routed since BL-50, 2026-11-28.)
