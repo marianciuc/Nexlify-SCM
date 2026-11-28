@@ -8,6 +8,13 @@ spring:
 server:
   port: 0
 
+# No Redis in CI: the Redis health contributor would turn /actuator/health into 503 DOWN (the rate limiter is mocked
+# or uses Testcontainers in the tests that need it).
+management:
+  health:
+    redis:
+      enabled: false
+
 springdoc:
   api-docs:
     enabled: true
