@@ -66,6 +66,14 @@ cd frontend && VITE_FIXTURES=false VITE_API_URL=http://localhost:8090 pnpm dev  
   a port that is already taken is freed first. The script fails (exit 1, log tail printed) if any service is not `UP`.
 - Flyway seeds (`db/seed`) run only with profile `local`. To get a pristine demo dataset drop the service schema
   (`DROP SCHEMA <svc> CASCADE; CREATE SCHEMA <svc> AUTHORIZATION svc_<svc>;`) and restart that service.
+- Stripe test mode (BL-30): billing runs on the FAKE gateway unless `STRIPE_SECRET_KEY` (sk_test_…) is set.
+  `backend/scripts/stripe-test-mode.sh` (on the build host, after `up`) reads the key from `~/.nexlify-stripe.env`
+  (outside the repo), refuses non-test keys, takes the webhook secret from `stripe listen --print-secret`, restarts
+  billing with `BILLING_PAYMENT_GATEWAY=stripe` and forwards test events to `:8085/api/v1/billing/webhooks/stripe`;
+  `… off` switches back. Steps and test cards: header of the script.
+- KYB registries LIVE (BL-54): `cd integration && ./gradlew liveTest` hits the real white list, KRS and VIES
+  (read-only, ORLEN S.A. as subject; `@Tag("live")`, never part of `check`). REGON (BIR1 SOAP + key) and CEIDG
+  (token) stay MOCK; `NEXLIFY_REGISTRIES_MODE=LIVE` switches the service itself.
 - Keycloak re-import (realm export changed): `docker compose -f Configuration/compose.yml rm -sf keycloak`,
   `docker exec nexlify-postgres psql -U postgres -c 'DROP DATABASE keycloak' -c 'CREATE DATABASE keycloak OWNER keycloak'`,
   `docker compose -f Configuration/compose.yml up -d keycloak`.

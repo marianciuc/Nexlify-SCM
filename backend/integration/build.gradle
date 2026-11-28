@@ -80,7 +80,7 @@ jacoco {
 
 tasks.named('test') {
     useJUnitPlatform {
-        excludeTags 'integration'
+        excludeTags 'integration', 'live'
     }
 }
 
@@ -93,6 +93,22 @@ def integrationTest = tasks.register('integrationTest', Test) {
         includeTags 'integration'
     }
     shouldRunAfter tasks.named('test')
+}
+
+// BL-54: LIVE registry smoke against the real public registries (network, read-only). Never part of `check`.
+tasks.register('liveTest', Test) {
+    description = 'LIVE KYB registry smoke (@Tag("live"), real wl-api.mf.gov.pl / api-krs.ms.gov.pl / VIES).'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'live'
+    }
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+        exceptionFormat = 'full'
+    }
 }
 
 tasks.named('check') {

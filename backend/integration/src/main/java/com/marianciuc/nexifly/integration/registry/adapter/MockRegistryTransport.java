@@ -285,7 +285,7 @@ public class MockRegistryTransport implements RegistryTransport {
             dane.putObject("dzial6");
             return ok(root);
         }
-        if ("/api/ceidg/v2/firmy".equals(path) && query.get("nip") != null && ID.matcher(query.get("nip")).matches()) {
+        if ("/api/ceidg/v3/firmy".equals(path) && query.get("nip") != null && ID.matcher(query.get("nip")).matches()) {
             String nip = query.get("nip");
             if (known.contains(nip) || !soleTrader(nip)) {
                 return new Reply(204, "");

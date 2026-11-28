@@ -202,12 +202,12 @@ public final class RegistryAdapters {
                     flags.add("RESTRUCTURING");
                 }
                 boolean deleted = text(odpis.path("naglowekA"), "dataWykreslenia") != null;
-                String street = text(adres, "ulica");
+                String street = street(adres);
                 return RegistryRecord.builder()
                         .legalName(text(podmiot, "nazwa"))
                         .legalForm(shortForm(text(podmiot, "formaPrawna")))
                         .krs(text(odpis.path("naglowekA"), "numerKRS"))
-                        .regon(text(podmiot.path("identyfikatory"), "regon"))
+                        .regon(regon9(text(podmiot.path("identyfikatory"), "regon")))
                         .address(street == null ? null : new Address(street, text(adres, "kodPocztowy"),
                                 titleCase(text(adres, "miejscowosc"))))
                         .startDate(date(text(odpis.path("naglowekA"), "dataRejestracjiWKRS")))
@@ -216,6 +216,29 @@ public final class RegistryAdapters {
                         .flags(flags)
                         .build();
             });
+        }
+
+        /**
+         * The live KRS splits the street: {@code ulica "CHEMIKÓW", nrDomu "7", nrLokalu}; a village address has no
+         * {@code ulica} (then the locality carries the house number). Upper case → title case, "UL." → "ul.".
+         */
+        static String street(JsonNode adres) {
+            String base = text(adres, "ulica");
+            String house = text(adres, "nrDomu");
+            if (base == null) {
+                base = house == null ? null : text(adres, "miejscowosc");
+            }
+            if (base == null) {
+                return null;
+            }
+            String flat = text(adres, "nrLokalu");
+            String number = house == null ? "" : " " + house + (flat == null ? "" : "/" + flat);
+            return titleCaseStreet(base) + number;
+        }
+
+        /** KRS reports the 14-digit REGON of the main unit ("61018820100000"); the canonical form is its 9 digits. */
+        static String regon9(String regon) {
+            return regon != null && regon.matches("\\d{9}00000") ? regon.substring(0, 9) : regon;
         }
 
         static String shortForm(String krsForm) {
@@ -242,7 +265,10 @@ public final class RegistryAdapters {
 
     // ------------------------------------------------------------------------------------------ CEIDG
 
-    /** {@code GET /api/ceidg/v2/firmy?nip=} (dane.biznes.gov.pl, token): sole traders. */
+    /**
+     * {@code GET /api/ceidg/v3/firmy?nip=} (dane.biznes.gov.pl, bearer token): sole traders. v2 is retired - the live
+     * gateway answers 404 "No context-path matches the request URI" (checked 2026-11-28, BL-54).
+     */
     public static final class CeidgAdapter extends Base implements RegistryPorts.CeidgPort {
 
         public CeidgAdapter(RegistryTransports t, JsonMapper json, Clock clock) {
@@ -252,7 +278,7 @@ public final class RegistryAdapters {
         @Override
         public Optional<RegistryRecord> find(String nip) {
             requireId(nip);
-            return call(RegistryName.CEIDG, "/api/ceidg/v2/firmy?nip=" + nip)
+            return call(RegistryName.CEIDG, "/api/ceidg/v3/firmy?nip=" + nip)
                     .map(root -> root.path("firmy"))
                     .filter(f -> f.isArray() && !f.isEmpty())
                     .map(f -> {
