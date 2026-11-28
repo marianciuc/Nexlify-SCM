@@ -89,8 +89,9 @@ case "$cmd" in
   perf)
     sync
     args="${*:-perf/api.js}"
-    remote "command -v k6 >/dev/null || [ -x perf/.bin/k6 ] || { mkdir -p perf/.bin && curl -fsSL https://github.com/grafana/k6/releases/download/v1.4.2/k6-v1.4.2-linux-amd64.tar.gz | tar xz -C perf/.bin --strip-components=1; }; \
-      K6=\$(command -v k6 || echo perf/.bin/k6); \$K6 run $args"
+    # Linux k6 lives in the host's ~/bin (perf/.bin holds the laptop's macOS binary and is not synced)
+    remote "[ -x \$HOME/bin/k6 ] || { mkdir -p \$HOME/bin && curl -fsSL https://github.com/grafana/k6/releases/download/v1.4.2/k6-v1.4.2-linux-amd64.tar.gz | tar xz -C \$HOME/bin --strip-components=1 k6-v1.4.2-linux-amd64/k6; }; \
+      \$HOME/bin/k6 run $args"
     pull perf/results
     ;;
   pull) pull "$@" ;;

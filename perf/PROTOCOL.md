@@ -124,3 +124,16 @@ Host load average 14 at start, 39 at the end (k6 + 10 JVMs + Kafka/Postgres/Keyc
 
 NFR-001 remains **not met on this stand**; tail latencies (max 12–18 s) coincide with host saturation. A formal
 measurement needs a dedicated environment (k3d with resources per note 19, or separate load-generator host).
+
+## Run on the build host (28.11.2026) — NFR-001 met
+
+Host `vm-1` (Ubuntu in WSL2, 20 logical cores, 31 GB; whole stack + k6 on it, `scripts/remote.sh perf -e RATE=50 -e DURATION=5m perf/api.js`),
+same scripts and code as the laptop runs → `perf/results/api-2026-11-28-vm1.json`.
+
+| Metric | Target | Result |
+| :-- | :-- | :-- |
+| read p95 | ≤ 300 ms | **62 ms** ✓ |
+| checkout p95 | ≤ 800 ms | **187 ms** ✓ |
+| http_req_failed | < 1 % | **0.00 %** ✓ |
+
+This confirms the laptop results above were bound by host saturation (16 GB, swap), not by the code.
