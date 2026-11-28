@@ -165,6 +165,20 @@ class ProjectionIntegrationTest {
             assertThat(row.nip()).isEqualTo("5833104512");
             assertThat(row.isNew()).isFalse();
         });
+
+        // T-RISK-05 heartbeat: a day later the unchanged tier is re-confirmed so orders' R8 (48 h) does not fire
+        // (recompute() directly: nightly() is held by ShedLock's lockAtLeastFor for a minute after the first run)
+        assertThat(riskScores.recompute()).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM outbox_events WHERE event_type = 'CompanyRiskScored'", Long.class))
+                .as("unchanged tier, last publication < 20 h ago: no heartbeat yet").isEqualTo(1);
+        jdbc.update("UPDATE risk_scores SET risk_published_at = now() - interval '25 hours' WHERE company_id = ?", BUYER);
+        assertThat(riskScores.recompute()).isEqualTo(1);
+        assertThat(jdbc.queryForList("""
+                SELECT (payload->'payload'->>'tier') || '/' || coalesce(payload->'payload'->>'previousTier', '-') FROM outbox_events
+                WHERE event_type = 'CompanyRiskScored' ORDER BY seq""", String.class))
+                .containsExactly("A/-", "A/A");
+        assertThat(jdbc.queryForObject("SELECT risk_published_at > now() - interval '1 hour' FROM risk_scores WHERE company_id = ?",
+                Boolean.class, BUYER)).isTrue();
     }
 
     @Test

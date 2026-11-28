@@ -30,17 +30,24 @@ public class ProjectionHandler {
         this.clock = clock;
     }
 
+    /**
+     * Upserts the buyer's tier and {@code computed_at} on every event, including analytics' daily heartbeat with an
+     * unchanged tier (note 36 §6), which is what keeps R8 (older than 48 h → tier C) from firing for quiet buyers.
+     * An event computed before the stored row (redelivery, replay) is ignored, so the projection never moves back.
+     */
     public void onCompanyRiskScored(JsonNode p) {
         UUID companyId = Json.uuid(p, "companyId");
         String tier = Json.str(p, "tier");
         if (companyId == null || tier == null) return;
+        Instant computed = Json.instant(p, "computedAt");
+        if (computed == null) computed = clock.instant();
         CompanyRiskEn r = risks.findById(companyId).orElseGet(CompanyRiskEn::new);
+        if (r.getComputedAt() != null && computed.isBefore(r.getComputedAt())) return;
         r.setCompanyId(companyId);
         r.setTier(tier);
         r.setScore(Json.has(p, "score") ? new BigDecimal(p.path("score").asString()) : null);
         r.setAgeDays(Json.has(p, "ageDays") ? p.path("ageDays").asInt() : null);
-        Instant computed = Json.instant(p, "computedAt");
-        r.setComputedAt(computed == null ? clock.instant() : computed);
+        r.setComputedAt(computed);
         risks.save(r);
     }
 

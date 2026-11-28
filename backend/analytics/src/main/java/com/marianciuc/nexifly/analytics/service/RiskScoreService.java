@@ -37,6 +37,12 @@ import java.util.stream.Collectors;
  * Buyer credit risk R_b and seller reliability S_s (note 36 §2-3, WP-30). Recomputed nightly (03:00) and lazily
  * when no scores exist; a tier change publishes {@code CompanyRiskScored} and crossing the 60/40 thresholds
  * publishes {@code SellerReliabilityScored} to {@code analytics-events} through the outbox.
+ *
+ * <p>An unchanged tier is still republished once its last publication is older than the heartbeat interval
+ * (note 36 §6 "раз в сутки (heartbeat для R8)"): orders treats a {@code company_risk} row older than 48 h as tier C,
+ * so a quiet buyer must be re-confirmed daily. The default 20 h makes every nightly run a heartbeat while restarts
+ * and lazy recomputes during the day do not duplicate it; at most one event per buyer per interval keeps the
+ * outbox (relayed in batches) from flooding.
  */
 @Slf4j
 @Service
@@ -51,11 +57,14 @@ public class RiskScoreService {
     private final Clock clock;
     private final boolean recomputeOnStartup;
     private final TransactionTemplate tx;
+    private final Duration riskHeartbeat;
 
     public RiskScoreService(FactsDao facts, OutboxWriter outbox, JdbcTemplate jdbc, Clock clock,
                             @Value("${nexlify.analytics.recompute-on-startup:true}") boolean recomputeOnStartup,
-                            PlatformTransactionManager txManager) {
+                            PlatformTransactionManager txManager,
+                            @Value("${nexlify.analytics.risk-heartbeat:PT20H}") Duration riskHeartbeat) {
         this.tx = new TransactionTemplate(txManager);
+        this.riskHeartbeat = riskHeartbeat;
         this.facts = facts;
         this.outbox = outbox;
         this.jdbc = jdbc;
@@ -117,13 +126,14 @@ public class RiskScoreService {
     }
 
     /**
-     * Payloads of note 36 §6. {@code CompanyRiskScored} on a tier change; {@code SellerReliabilityScored} on a badge
+     * Payloads of note 36 §6. {@code CompanyRiskScored} on a tier change or as the heartbeat (unchanged tier, last
+     * publication older than {@link #riskHeartbeat}; {@code previousTier == tier}); {@code SellerReliabilityScored} on a badge
      * change (NEW → OK/LOW/EXCLUDED, between bands, or back to NEW when the 90-day orders drop below 5).
      */
     private void publishChanges(FactsDao.Company c, FactsDao.ScoreRow before, KpiMath.BuyerRisk risk,
                                 SellerReliability reliability, Instant now) {
         UUID companyId = c.id();
-        if (risk != null && (before == null || !risk.tier().equals(before.buyerTier()))) {
+        if (risk != null && (before == null || !risk.tier().equals(before.buyerTier()) || heartbeatDue(before, now))) {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("companyId", companyId);
             payload.put("score", risk.score());
@@ -133,6 +143,7 @@ public class RiskScoreService {
             payload.put("ageDays", ageDays(c, now));
             payload.put("computedAt", now);
             outbox.write("Company", companyId, TOPIC, "CompanyRiskScored", 1, companyId, payload);
+            facts.markRiskPublished(companyId, now);
         }
         if (reliability != null) {
             Double score = reliability.score();
@@ -155,6 +166,10 @@ public class RiskScoreService {
                 outbox.write("Company", companyId, TOPIC, "SellerReliabilityScored", 1, companyId, payload);
             }
         }
+    }
+
+    private boolean heartbeatDue(FactsDao.ScoreRow before, Instant now) {
+        return before.riskPublishedAt() == null || !before.riskPublishedAt().plus(riskHeartbeat).isAfter(now);
     }
 
     /** Note 36 §3: NEW below 5 orders (no score), EXCLUDED &lt; 40, LOW &lt; 60, otherwise OK. */

@@ -123,7 +123,8 @@ public class FactsDao {
     }
 
     public record ScoreRow(UUID companyId, BigDecimal buyerRisk, String buyerTier, BigDecimal previousBuyerRisk,
-                           BigDecimal sellerScore, BigDecimal previousSellerScore, Instant updatedAt) {
+                           BigDecimal sellerScore, BigDecimal previousSellerScore, Instant updatedAt,
+                           Instant riskPublishedAt) {
     }
 
     public Map<UUID, ScoreRow> riskScores() {
@@ -132,7 +133,7 @@ public class FactsDao {
             ScoreRow row = new ScoreRow(rs.getObject("company_id", UUID.class), rs.getBigDecimal("buyer_risk"),
                     rs.getString("buyer_tier"), rs.getBigDecimal("previous_buyer_risk"),
                     rs.getBigDecimal("seller_score"), rs.getBigDecimal("previous_seller_score"),
-                    instant(rs, "updated_at"));
+                    instant(rs, "updated_at"), instant(rs, "risk_published_at"));
             result.put(row.companyId(), row);
         });
         return result;
@@ -154,6 +155,12 @@ public class FactsDao {
                     seller_score = EXCLUDED.seller_score
                 """, new MapSqlParameterSource("id", companyId).addValue("risk", buyerRisk).addValue("tier", tier)
                 .addValue("seller", sellerScore).addValue("at", Timestamp.from(at)));
+    }
+
+    /** Records that {@code CompanyRiskScored} for this buyer went to the outbox (tier change or heartbeat). */
+    public void markRiskPublished(UUID companyId, Instant at) {
+        jdbc.update("UPDATE risk_scores SET risk_published_at = :at WHERE company_id = :id",
+                new MapSqlParameterSource("id", companyId).addValue("at", Timestamp.from(at)));
     }
 
     // ------------------------------------------------------------------------------------------------

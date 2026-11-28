@@ -42,6 +42,9 @@ nexlify:
       # ADR-013 / T-AN-02: savings KPIs count only GraphHopper runs unless this is true (local profile).
       include-fallback-runs: false
     risk-job-cron: "0 0 3 * * *"
+    # Unchanged buyer tiers are republished (CompanyRiskScored heartbeat, note 36 §6) once the last publication is
+    # this old; < 24 h so each nightly run is a heartbeat and orders' R8 (48 h) never fires for a quiet buyer.
+    risk-heartbeat: PT20H
     profit:
       # Profit marts (BL-52, note 35 §11): own group, so its first start replays the retained topics (backfill).
       topics: order-events,billing-events,logistics-events,inventory-events

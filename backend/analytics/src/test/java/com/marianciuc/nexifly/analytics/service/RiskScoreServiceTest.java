@@ -65,8 +65,8 @@ class RiskScoreServiceTest {
                 company(C3, "Przewoźnik", "CARRY", "LOW", null, null),
                 company(C4, "Nowy", null, null, null, null)));
         when(facts.riskScores()).thenReturn(Map.of(
-                C1, new FactsDao.ScoreRow(C1, BigDecimal.ZERO, "A", null, null, null, NOW),
-                C2, new FactsDao.ScoreRow(C2, null, null, null, BigDecimal.valueOf(50), null, NOW)));
+                C1, new FactsDao.ScoreRow(C1, BigDecimal.ZERO, "A", null, null, null, NOW, NOW.minus(Duration.ofHours(1))),
+                C2, new FactsDao.ScoreRow(C2, null, null, null, BigDecimal.valueOf(50), null, NOW, null)));
         List<OrderRow> window = new ArrayList<>();
         for (int i = 0; i < 5; i++) {
             Instant at = NOW.minus(Duration.ofDays(5 + i));
@@ -93,6 +93,8 @@ class RiskScoreServiceTest {
 
         // C1 kept tier A → no event; C2 crossed the 60 band; C4 scored for the first time
         verify(outbox, never()).write(anyString(), eq(C1), anyString(), anyString(), anyInt(), any(), any());
+        verify(facts, never()).markRiskPublished(eq(C1), any());
+        verify(facts).markRiskPublished(C4, NOW);
         Map<String, Object> seller = payload(C2, "SellerReliabilityScored");
         // note 36 §6 shape: badge (not booleans), factors, orders90d, computedAt
         assertThat(seller).containsOnlyKeys("companyId", "score", "badge", "factors", "orders90d", "computedAt")
@@ -107,12 +109,39 @@ class RiskScoreServiceTest {
     }
 
     @Test
+    void unchangedTierIsRepublishedAsHeartbeatOnceTheLastPublicationIsOld() { // T-RISK-05, R8
+        UUID quiet = UUID.randomUUID();
+        UUID legacy = UUID.randomUUID();
+        when(facts.companies()).thenReturn(List.of(
+                company(C1, "Recent", "BUY", "LOW", null, NOW.minus(Duration.ofDays(400))),
+                company(quiet, "Quiet", "BUY", "LOW", null, NOW.minus(Duration.ofDays(400))),
+                company(legacy, "Legacy", "BUY", "LOW", null, NOW.minus(Duration.ofDays(400)))));
+        when(facts.riskScores()).thenReturn(Map.of(
+                C1, new FactsDao.ScoreRow(C1, BigDecimal.ZERO, "A", null, null, null, NOW, NOW.minus(Duration.ofHours(19))),
+                quiet, new FactsDao.ScoreRow(quiet, BigDecimal.ZERO, "A", null, null, null, NOW.minus(Duration.ofDays(5)),
+                        NOW.minus(Duration.ofHours(20))),
+                // published before risk_published_at existed (V4): republished once to refresh orders' projection
+                legacy, new FactsDao.ScoreRow(legacy, BigDecimal.ZERO, "A", null, null, null, NOW, null)));
+        Orders.fake(facts, List.of());
+
+        assertThat(service(true).recompute()).isEqualTo(3);
+
+        verify(outbox, never()).write(anyString(), eq(C1), anyString(), anyString(), anyInt(), any(), any());
+        verify(facts, never()).markRiskPublished(eq(C1), any());
+        assertThat(payload(quiet, "CompanyRiskScored")).containsEntry("tier", "A").containsEntry("previousTier", "A")
+                .containsEntry("computedAt", NOW);
+        assertThat(payload(legacy, "CompanyRiskScored")).containsEntry("tier", "A").containsEntry("previousTier", "A");
+        verify(facts).markRiskPublished(quiet, NOW);
+        verify(facts).markRiskPublished(legacy, NOW);
+    }
+
+    @Test
     void sameBandAndNewSellersPublishNothing() {
         UUID fresh = UUID.randomUUID();
         when(facts.companies()).thenReturn(List.of(company(C2, "S", "SELL", "LOW", null, null),
                 company(fresh, "N", "SELL", "LOW", null, null)));
         when(facts.riskScores()).thenReturn(Map.of(
-                C2, new FactsDao.ScoreRow(C2, null, null, null, BigDecimal.valueOf(95), null, NOW)));
+                C2, new FactsDao.ScoreRow(C2, null, null, null, BigDecimal.valueOf(95), null, NOW, null)));
         List<OrderRow> window = new ArrayList<>();
         for (int i = 0; i < 5; i++) {
             window.add(order(NOW.minus(Duration.ofDays(5 + i))).seller(C2).goods(100).build());
@@ -128,7 +157,7 @@ class RiskScoreServiceTest {
     void sellerDroppingBelowFiveOrdersIsPublishedAsNew() {
         when(facts.companies()).thenReturn(List.of(company(C2, "S", "SELL", "LOW", null, null)));
         when(facts.riskScores()).thenReturn(Map.of(
-                C2, new FactsDao.ScoreRow(C2, null, null, null, BigDecimal.valueOf(35), null, NOW)));
+                C2, new FactsDao.ScoreRow(C2, null, null, null, BigDecimal.valueOf(35), null, NOW, null)));
         Orders.fake(facts, List.of(order(NOW.minus(Duration.ofDays(2))).seller(C2).goods(100).build()));
 
         service(true).recompute();
@@ -175,8 +204,8 @@ class RiskScoreServiceTest {
         UUID unscored = UUID.randomUUID();
         when(facts.riskScores()).thenReturn(Map.of(), Map.of(
                 C1, new FactsDao.ScoreRow(C1, BigDecimal.valueOf(20), "A", BigDecimal.valueOf(40),
-                        new BigDecimal("87.64"), null, NOW.minus(Duration.ofDays(1))),
-                C2, new FactsDao.ScoreRow(C2, null, null, null, null, null, NOW.minus(Duration.ofDays(3)))));
+                        new BigDecimal("87.64"), null, NOW.minus(Duration.ofDays(1)), null),
+                C2, new FactsDao.ScoreRow(C2, null, null, null, null, null, NOW.minus(Duration.ofDays(3)), null)));
         when(facts.companies()).thenReturn(List.of(
                 company(C2, "Beta", "SELL", "HIGH", NOW.minus(Duration.ofDays(100)), null),
                 new FactsDao.Company(C1, null, null, "BUY", null, NOW.minus(Duration.ofDays(10)), null, false),
@@ -195,7 +224,7 @@ class RiskScoreServiceTest {
     @Test
     void companyScoresUseStoredScoresWithoutRecomputing() {
         when(facts.riskScores()).thenReturn(Map.of(
-                C1, new FactsDao.ScoreRow(C1, BigDecimal.TEN, "A", null, null, null, NOW)));
+                C1, new FactsDao.ScoreRow(C1, BigDecimal.TEN, "A", null, null, null, NOW, NOW)));
         when(facts.companies()).thenReturn(List.of(company(C1, "K", "BUY", "LOW", NOW.minus(Duration.ofDays(100)), null)));
         assertThat(service(true).companyScores()).singleElement()
                 .matches(r -> r.scoreChange() == null && !r.isNew() && "2026-11-26".equals(r.updatedAt()));
@@ -203,7 +232,7 @@ class RiskScoreServiceTest {
     }
 
     private RiskScoreService service(boolean recomputeOnStartup) {
-        return new RiskScoreService(facts, outbox, jdbc, clock, recomputeOnStartup, tx);
+        return new RiskScoreService(facts, outbox, jdbc, clock, recomputeOnStartup, tx, Duration.ofHours(20));
     }
 
     private void lockAcquired(boolean acquired) {
