@@ -114,12 +114,12 @@ images:
   - { name: nexlify/gateway, newName: k3d-nexlify-registry.localhost:5111/gateway, newTag: "0.3.2" }
   - { name: nexlify/users, newName: k3d-nexlify-registry.localhost:5111/users, newTag: "0.3.0" }
   - { name: nexlify/orders, newName: k3d-nexlify-registry.localhost:5111/orders, newTag: "0.3.2" }
-  - { name: nexlify/inventory, newName: k3d-nexlify-registry.localhost:5111/inventory, newTag: "0.3.0" }
+  - { name: nexlify/inventory, newName: k3d-nexlify-registry.localhost:5111/inventory, newTag: "0.3.1" }
   - { name: nexlify/logistic, newName: k3d-nexlify-registry.localhost:5111/logistic, newTag: "0.3.0" }
   - { name: nexlify/billing, newName: k3d-nexlify-registry.localhost:5111/billing, newTag: "0.3.2" }
   - { name: nexlify/notification, newName: k3d-nexlify-registry.localhost:5111/notification, newTag: "0.3.0" }
   - { name: nexlify/analytics, newName: k3d-nexlify-registry.localhost:5111/analytics, newTag: "0.3.0" }
-  - { name: nexlify/rfq, newName: k3d-nexlify-registry.localhost:5111/rfq, newTag: "0.3.2" }
+  - { name: nexlify/rfq, newName: k3d-nexlify-registry.localhost:5111/rfq, newTag: "0.3.3" }
   - { name: nexlify/integration, newName: k3d-nexlify-registry.localhost:5111/integration, newTag: "0.3.2" }
-  - { name: nexlify/frontend, newName: k3d-nexlify-registry.localhost:5111/frontend, newTag: "0.3.4" }
+  - { name: nexlify/frontend, newName: k3d-nexlify-registry.localhost:5111/frontend, newTag: "0.3.5" }
   - { name: nexlify/keycloak, newName: k3d-nexlify-registry.localhost:5111/keycloak, newTag: "26.0.0-nexlify" }
