@@ -68,6 +68,15 @@ public class UserEvents {
         outbox.write("Company", c.getId(), TOPIC, "CompanyReverificationRequired", 1, c.getId(), p);
     }
 
+    /**
+     * WS-0: computed entitlements of a company; consumers keep the highest {@code version}. Qualified names instead of
+     * imports keep the line numbers above stable for the frozen ArchUnit cycle store (ordered by line).
+     */
+    public void entitlementsChanged(UUID companyId, long version, com.marianciuc.nexifly.commons.plan.Entitlements e) {
+        outbox.write("Company", companyId, TOPIC, com.marianciuc.nexifly.commons.plan.EntitlementsPayload.EVENT_TYPE, 1,
+                companyId, com.marianciuc.nexifly.commons.plan.EntitlementsPayload.of(companyId, version, e));
+    }
+
     public void userInvited(AppUser u) {
         user("UserInvited", u);
     }

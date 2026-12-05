@@ -41,6 +41,17 @@ VALUES
      NULL, NULL, NULL, NULL, NULL, NULL, now() - interval '5 hours')
 ON CONFLICT DO NOTHING;
 
+-- WS-0: every demo company on MAGAZYN_PRO + MARKET (as V13 does for existing companies; on a fresh database V13 runs
+-- before this seed). Unpublished: EntitlementsPublisher sends the first CompanyEntitlementsChanged.
+INSERT INTO company_subscriptions (company_id, plan, modules, changed_at, changed_by, published_version, version)
+SELECT id, 'MAGAZYN_PRO', 'MARKET', now(), 'seed', 0, 1
+FROM companies
+WHERE id IN ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000010',
+             '00000000-0000-0000-0000-000000000020', '00000000-0000-0000-0000-000000000030',
+             '00000000-0000-0000-0000-000000000040', '00000000-0000-0000-0000-000000000050',
+             '00000000-0000-0000-0000-000000000060')
+ON CONFLICT (company_id) DO NOTHING;
+
 -- CANONICAL DEMO IDENTITY (F-41). This seed is the single source of truth for company / user identity; every other
 -- service seed copies these values (table in backend/README.md "Canonical demo identity"). Re-applied on databases
 -- seeded before the change (idempotent, keyed by id). NIPs pass the Polish NIP checksum (weights 6,5,7,2,3,4,5,6,7);

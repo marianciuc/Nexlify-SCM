@@ -10,6 +10,7 @@ class ScheduledJobsLockTest {
 
     @Test
     void everyScheduledJobIsLockedOrSkipLocked() {
-        assertThat(ScheduledJobLockGuard.assertAllScheduledJobsLocked("com.marianciuc.nexifly.users")).isNotEmpty();
+        assertThat(ScheduledJobLockGuard.assertAllScheduledJobsLocked("com.marianciuc.nexifly.users"))
+                .contains("EntitlementsPublisher#scheduled");
     }
 }
