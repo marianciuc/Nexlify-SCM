@@ -34,11 +34,12 @@ class InventoryUsageClientTest {
     @Test
     void warehouses_inventoryFailure_is503DependencyUnavailable() {
         server.expect(requestTo("http://inventory/api/v1/internal/inventory/plan-usage/" + COMPANY))
-                .andRespond(withServerError());
+                .andRespond(withServerError().body("boom at http://10.1.2.3:8083"));
 
         assertThatThrownBy(() -> client.warehouses(COMPANY)).isInstanceOfSatisfying(DomainException.class, e -> {
             assertThat(e.getCode()).isEqualTo("DEPENDENCY_UNAVAILABLE");
             assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+            assertThat(e.getDetail()).isEqualTo("inventory is unavailable").doesNotContain("10.1.2.3");
         });
     }
 }

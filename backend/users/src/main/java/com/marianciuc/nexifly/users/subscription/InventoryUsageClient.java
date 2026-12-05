@@ -19,6 +19,8 @@ import org.springframework.web.client.RestClientException;
 @Component
 public class InventoryUsageClient {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(InventoryUsageClient.class);
+
     private final RestClient http;
 
     @Autowired
@@ -44,8 +46,9 @@ public class InventoryUsageClient {
             }
             return usage.warehouses();
         } catch (RestClientException e) {
+            log.warn("inventory plan-usage call failed for company {}", companyId, e);
             throw new DomainException(ErrorCodes.DEPENDENCY_UNAVAILABLE, HttpStatus.SERVICE_UNAVAILABLE,
-                    "inventory is unavailable: " + e.getMessage());
+                    "inventory is unavailable");
         }
     }
 }

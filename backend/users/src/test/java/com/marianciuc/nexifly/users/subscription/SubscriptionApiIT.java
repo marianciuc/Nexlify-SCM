@@ -162,6 +162,33 @@ class SubscriptionApiIT {
     }
 
     @Test
+    void upgrade_withInventoryDown_passes() throws Exception {
+        Company c = PlanTestCompanies.register(mvc, users);
+        when(inventory.warehouses(any(UUID.class))).thenThrow(
+                new DomainException("DEPENDENCY_UNAVAILABLE", HttpStatus.SERVICE_UNAVAILABLE, "inventory is down"));
+
+        change(c, "{\"plan\":\"MAGAZYN\",\"modules\":[]}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.plan").value("MAGAZYN"));
+    }
+
+    @Test
+    void moduleToggle_onSamePlan_passesEvenWhenOverLimits() throws Exception {
+        Company c = PlanTestCompanies.register(mvc, users);
+        subscriptions.change(c.id(), Plan.MAGAZYN, Set.of(), true);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .post("/api/v1/companies/me/users/invitations").header("Authorization", c.adminBearer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"y@toggle.pl\",\"name\":\"Jan Test\",\"roles\":[\"WAREHOUSE_OPERATOR\"]}"))
+                .andExpect(status().is2xxSuccessful());
+        subscriptions.change(c.id(), Plan.START, Set.of(), true);   // platform override: 2 users on a 1-user plan
+        when(inventory.warehouses(any(UUID.class))).thenThrow(
+                new DomainException("DEPENDENCY_UNAVAILABLE", HttpStatus.SERVICE_UNAVAILABLE, "inventory is down"));
+
+        change(c, "{\"plan\":\"START\",\"modules\":[\"MARKET\"]}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.modules[0]").value("MARKET"));
+    }
+
+    @Test
     void enableTransport_is409_MODULE_NOT_AVAILABLE() throws Exception {
         Company c = PlanTestCompanies.register(mvc, users);
 

@@ -58,6 +58,7 @@ class SubscriptionServiceTest {
     private final InventoryUsageClient inventory = mock(InventoryUsageClient.class);
 
     {
+        service.setTransactionManager(mock(org.springframework.transaction.PlatformTransactionManager.class));
         service.setUsers(users);
         service.setInventory(inventory);
     }
@@ -146,7 +147,6 @@ class SubscriptionServiceTest {
 
         // read-modify-write of version only under the row lock (concurrent changes must not share a version)
         verify(subscriptions).findForUpdate(COMPANY);
-        verify(subscriptions, never()).findById(any());
 
         assertThat(saved.getPlan()).isEqualTo(Plan.MAGAZYN);
         assertThat(saved.getModules()).isEmpty();

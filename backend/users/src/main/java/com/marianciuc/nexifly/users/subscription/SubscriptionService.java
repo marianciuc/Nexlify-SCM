@@ -30,6 +30,8 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -48,6 +50,7 @@ public class SubscriptionService {
     private final Clock clock;
     private AppUserRepository users;
     private InventoryUsageClient inventory;
+    private TransactionTemplate tx;
     @PersistenceContext
     private EntityManager em;
 
@@ -65,6 +68,11 @@ public class SubscriptionService {
     @Autowired
     void setUsers(AppUserRepository users) {
         this.users = users;
+    }
+
+    @Autowired
+    void setTransactionManager(PlatformTransactionManager txManager) {
+        this.tx = new TransactionTemplate(txManager);
     }
 
     @Autowired
@@ -98,9 +106,10 @@ public class SubscriptionService {
 
     /**
      * Switches plan and modules, writes a history row and the event (version + 1). {@code platformOverride} = a
-     * platform admin acting: it skips the downgrade check; module availability always applies.
+     * platform admin acting: it skips the downgrade check; module availability always applies. The downgrade check
+     * only looks at limits the target plan tightens, so upgrades and module toggles always pass. The warehouse count
+     * is read from inventory BEFORE the transaction and the row lock are taken (no HTTP call under the lock).
      */
-    @Transactional
     public CompanySubscription change(UUID companyId, Plan plan, Set<PlanModule> modules, boolean platformOverride) {
         for (PlanModule m : modules) {
             ModuleDef def = plans.modules().get(m);
@@ -108,9 +117,20 @@ public class SubscriptionService {
                 throw new ConflictException(PlanErrors.MODULE_NOT_AVAILABLE, "Module " + m + " is not available yet");
             }
         }
+        Integer warehouses = null;
+        if (!platformOverride && tighter(plans.plans().get(plan).maxWarehouses(), currentLimits(companyId).maxWarehouses())) {
+            warehouses = inventory.warehouses(companyId);
+        }
+        Integer knownWarehouses = warehouses;
+        return tx.execute(status -> doChange(companyId, plan, modules, platformOverride, knownWarehouses));
+    }
+
+    private CompanySubscription doChange(UUID companyId, Plan plan, Set<PlanModule> modules, boolean platformOverride,
+                                         Integer warehouses) {
         CompanySubscription s = lock(companyId);
         if (!platformOverride) {
-            requireDowngradeAllowed(companyId, plan);
+            requireDowngradeAllowed(companyId, plan, s == null ? Entitlements.startDefaults() : entitlements(s),
+                    warehouses);
         }
         CompanySubscriptionHistory h = new CompanySubscriptionHistory();
         h.setId(UUID.randomUUID());
@@ -135,8 +155,7 @@ public class SubscriptionService {
         return publish(subscriptions.save(s));
     }
 
-    /** {@link #change} and the resulting subscription view, in one transaction. */
-    @Transactional
+    /** {@link #change} and the resulting subscription view. */
     public SubscriptionView changeAndView(UUID companyId, Plan plan, Set<PlanModule> modules, boolean platformOverride) {
         change(companyId, plan, modules, platformOverride);
         return view(companyId);
@@ -193,13 +212,25 @@ public class SubscriptionService {
         return s;
     }
 
-    /** Moving to a plan whose limits the company already exceeds is blocked (409 PLAN_DOWNGRADE_BLOCKED). */
-    private void requireDowngradeAllowed(UUID companyId, Plan target) {
+    private Entitlements currentLimits(UUID companyId) {
+        return subscriptions.findById(companyId).map(this::entitlements).orElseGet(Entitlements::startDefaults);
+    }
+
+    /** {@code null} = unlimited: a target limit is tighter when it is finite and below the current one. */
+    private static boolean tighter(Integer target, Integer current) {
+        return target != null && (current == null || target < current);
+    }
+
+    /**
+     * Moving to a plan that TIGHTENS a limit the company already exceeds is blocked (409 PLAN_DOWNGRADE_BLOCKED);
+     * limits that stay or loosen are not checked. {@code warehouses} was read before the lock (null = not read).
+     */
+    private void requireDowngradeAllowed(UUID companyId, Plan target, Entitlements current, Integer warehouses) {
         PlanDef def = plans.plans().get(target);
         if (def == null) {
             throw new IllegalStateException("nexlify.plans.plans has no entry for " + target);
         }
-        if (def.maxUsers() != null) {
+        if (tighter(def.maxUsers(), current.maxUsers())) {
             long used = usedUsers(companyId);
             if (used > def.maxUsers()) {
                 throw new ConflictException(PlanErrors.PLAN_DOWNGRADE_BLOCKED,
@@ -209,15 +240,15 @@ public class SubscriptionService {
                         .withProperty("current", used);
             }
         }
-        if (def.maxWarehouses() != null) {
-            int warehouses = inventory.warehouses(companyId);
-            if (warehouses > def.maxWarehouses()) {
+        if (tighter(def.maxWarehouses(), current.maxWarehouses())) {
+            // normally read before the lock; only a concurrent plan change can make it missing here
+            int count = warehouses != null ? warehouses : inventory.warehouses(companyId);
+            if (count > def.maxWarehouses()) {
                 throw new ConflictException(PlanErrors.PLAN_DOWNGRADE_BLOCKED,
-                        "Plan " + target + " allows " + def.maxWarehouses() + " warehouses, the company has "
-                                + warehouses)
+                        "Plan " + target + " allows " + def.maxWarehouses() + " warehouses, the company has " + count)
                         .withProperty("limit", PlanLimit.WAREHOUSES.name())
                         .withProperty("max", def.maxWarehouses())
-                        .withProperty("current", warehouses);
+                        .withProperty("current", count);
             }
         }
     }
