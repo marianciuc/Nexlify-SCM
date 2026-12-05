@@ -8,6 +8,8 @@
 #                                           kustomization.yaml) and push it to the k3d registry (localhost:5111)
 #   k8s/scripts/stand.sh deploy [overlay]   kubectl apply -k k8s/overlays/<overlay> (waits for the Traefik CRDs first)
 #   k8s/scripts/stand.sh wait               StatefulSets, Jobs, Deployments of the namespace Ready (WAIT_TIMEOUT, 1200 s)
+#   k8s/scripts/stand.sh realm-ui           merge the login-UI keys of the realm export (theme, i18n, locales) into the
+#                                           live realm (Configuration/keycloak/apply-realm-ui.sh; import skips an existing realm)
 #   k8s/scripts/stand.sh smoke              note 19 §12 checks through the ingress (*.nexlify.localhost → 127.0.0.1:80)
 #   k8s/scripts/stand.sh stop|start|down    k3d cluster stop / start / delete (the registry container is kept by stop)
 #   k8s/scripts/stand.sh gh-cache           copy the prepared OSM extract + GraphHopper JAR out of the dev compose
@@ -81,7 +83,7 @@ build_one() {  # build_one <img> <tag>
   case "$img" in
     frontend) docker build -t "$ref" --build-arg VITE_API_URL="$PUBLIC_API_URL" \
                 --build-arg VITE_KEYCLOAK_URL="$PUBLIC_AUTH_URL" frontend ;;
-    keycloak) docker build -t "$ref" k8s/images/keycloak ;;
+    keycloak) docker build -t "$ref" --build-context themes=Configuration/keycloak/themes k8s/images/keycloak ;;
     *)
       if [ "$IMAGE_MODE" = jar ]; then
         # fast path: the host's bootJar (built by images(), one service at a time) wrapped by backend/Dockerfile.runtime
@@ -247,6 +249,7 @@ case "$cmd" in
   images) images "$overlay" ;;
   deploy) deploy "$overlay" ;;
   wait) wait_ready ;;
+  realm-ui) bash Configuration/keycloak/apply-realm-ui.sh k8s ;;
   smoke) smoke ;;
   up)
     t0=$SECONDS
@@ -255,6 +258,7 @@ case "$cmd" in
     phase images images "$overlay"
     phase deploy deploy "$overlay"
     phase wait wait_ready
+    phase realm-ui bash Configuration/keycloak/apply-realm-ui.sh k8s
     t1=$SECONDS; log "── smoke"; rc=0; smoke || rc=$?   # report the timings even when a check fails
     log "── smoke done in $((SECONDS - t1)) s$([ "$rc" = 0 ] || echo ' (FAILED)')"; TIMINGS+=("smoke $((SECONDS - t1))")
     log "demo-up ($overlay) total $((SECONDS - t0)) s:"; printf '  %-12s %5s s\n' $(printf '%s\n' "${TIMINGS[@]}")

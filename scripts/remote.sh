@@ -53,7 +53,16 @@ case "$cmd" in
   run) sync; remote "$*" ;;
   up)
     sync
+    # The stopped containers of the old Nexlify version (`*-old`, nexlify-db) publish the same ports (9090 Keycloak,
+    # 5432 Postgres, 9092 Kafka); if one runs again (restart policy after a host reboot), the stand's containers come
+    # up without their ports and network. Refuse instead of starting a half-broken stack.
+    remote "busy=\$(docker ps --format '{{.Names}}' | grep -E '^(nexlify-.*-old|nexlify-db|redis-server|consul-server)\$' || true); \
+      [ -z \"\$busy\" ] || { echo \"old Nexlify containers are running and hold the stand's ports: \$busy\" >&2; \
+      echo 'stop them: docker stop <name> && docker update --restart=no <name>' >&2; exit 1; }"
     remote "docker compose -f Configuration/compose.yml --profile routing up -d"
+    # Keycloak runs start-dev with ./keycloak/themes mounted from this mirror: theme edits show on the next page load
+    # after any sync. Realm settings are imported only into an empty DB, so the login-UI keys are merged every time.
+    remote "Configuration/keycloak/apply-realm-ui.sh compose"
     remote "$RSTACK; backend/scripts/dev-up.sh $*"
     remote "cd frontend && corepack pnpm install --frozen-lockfile >/dev/null && (pgrep -f '[v]ite.*--port 3000' >/dev/null || \
       (VITE_FIXTURES=false VITE_API_URL=http://localhost:8090 nohup corepack pnpm dev --host 0.0.0.0 --port 3000 \
