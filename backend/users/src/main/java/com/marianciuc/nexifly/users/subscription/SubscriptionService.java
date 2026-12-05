@@ -82,7 +82,7 @@ public class SubscriptionService {
                 throw new ConflictException(PlanErrors.MODULE_NOT_AVAILABLE, "Module " + m + " is not available yet");
             }
         }
-        CompanySubscription s = subscriptions.findById(companyId).orElse(null);
+        CompanySubscription s = subscriptions.findForUpdate(companyId).orElse(null);
         CompanySubscriptionHistory h = new CompanySubscriptionHistory();
         h.setId(UUID.randomUUID());
         h.setCompanyId(companyId);

@@ -2,7 +2,14 @@ package com.marianciuc.nexifly.users.subscription;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.TimeUnit;
 
 import com.marianciuc.nexifly.commons.plan.Entitlements;
 import com.marianciuc.nexifly.commons.plan.EntitlementsPayload;
@@ -33,6 +40,8 @@ import org.springframework.test.context.ActiveProfiles;
 class SubscriptionIT {
 
     static final UUID BALTYK = UUID.fromString("00000000-0000-0000-0000-000000000010");
+    /** Mutated only by the concurrency test, and only to its seeded state (MAGAZYN_PRO + MARKET). */
+    static final UUID LIKWIDATOR = UUID.fromString("00000000-0000-0000-0000-000000000060");
 
     @Autowired
     SubscriptionService subscriptions;
@@ -78,6 +87,39 @@ class SubscriptionIT {
         publisher.publishPending();
 
         assertThat(events()).isEqualTo(before + 1);
+    }
+
+    @Test
+    void concurrentChanges_getDistinctConsecutiveVersions() throws Exception {
+        long before = jdbc.queryForObject("SELECT version FROM company_subscriptions WHERE company_id = ?",
+                Long.class, LIKWIDATOR);
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            List<CompletableFuture<Void>> runs = List.of(1, 2).stream()
+                    .map(i -> CompletableFuture.runAsync(() -> {
+                        try {
+                            start.await();
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            throw new IllegalStateException(e);
+                        }
+                        subscriptions.change(LIKWIDATOR, Plan.MAGAZYN_PRO, Set.of(PlanModule.MARKET), false);
+                    }, pool))
+                    .toList();
+            start.countDown();
+            CompletableFuture.allOf(runs.toArray(CompletableFuture[]::new)).get(30, TimeUnit.SECONDS);
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertThat(jdbc.queryForObject("SELECT version FROM company_subscriptions WHERE company_id = ?",
+                Long.class, LIKWIDATOR)).isEqualTo(before + 2);
+        assertThat(jdbc.queryForList("""
+                SELECT (payload->'payload'->>'version')::bigint FROM outbox_events
+                WHERE event_type = ? AND aggregate_id = ? AND (payload->'payload'->>'version')::bigint > ?
+                """, Long.class, EntitlementsPayload.EVENT_TYPE, LIKWIDATOR, before))
+                .containsExactlyInAnyOrder(before + 1, before + 2);
     }
 
     private int events() {

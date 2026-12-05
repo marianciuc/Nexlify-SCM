@@ -92,7 +92,7 @@ class SubscriptionServiceTest {
 
     @Test
     void change_unavailableModule_throwsModuleNotAvailable() {
-        when(subscriptions.findById(COMPANY)).thenReturn(Optional.of(subscription(Plan.MAGAZYN, 1)));
+        when(subscriptions.findForUpdate(COMPANY)).thenReturn(Optional.of(subscription(Plan.MAGAZYN, 1)));
 
         assertThatThrownBy(() -> service.change(COMPANY, Plan.MAGAZYN,
                 Set.of(PlanModule.MARKET, PlanModule.TRANSPORT), false))
@@ -105,12 +105,16 @@ class SubscriptionServiceTest {
 
     @Test
     void change_writesHistoryAndEventWithIncrementedVersion() {
-        when(subscriptions.findById(COMPANY))
+        when(subscriptions.findForUpdate(COMPANY))
                 .thenReturn(Optional.of(subscription(Plan.MAGAZYN_PRO, 3, PlanModule.MARKET)));
         when(subscriptions.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(audit.actorName()).thenReturn("Jan Admin");
 
         CompanySubscription saved = service.change(COMPANY, Plan.MAGAZYN, Set.of(), false);
+
+        // read-modify-write of version only under the row lock (concurrent changes must not share a version)
+        verify(subscriptions).findForUpdate(COMPANY);
+        verify(subscriptions, never()).findById(any());
 
         assertThat(saved.getPlan()).isEqualTo(Plan.MAGAZYN);
         assertThat(saved.getModules()).isEmpty();
