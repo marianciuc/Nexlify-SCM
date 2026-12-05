@@ -1,8 +1,6 @@
 package com.marianciuc.nexifly.inventory.plan;
 
 import java.time.Clock;
-import java.time.YearMonth;
-import java.time.ZoneId;
 import java.util.UUID;
 
 import com.marianciuc.nexifly.commons.plan.Entitlements;
@@ -17,10 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PlanUsageService {
 
-    /** The document limit is per calendar month in Polish time. */
-    static final ZoneId ZONE = ZoneId.of("Europe/Warsaw");
-
-    public record PlanUsage(long warehouses, Integer maxWarehouses, int documentsThisMonth,
+    public record CompanyUsage(long warehouses, Integer maxWarehouses, int documentsThisMonth,
                             Integer maxDocumentsPerMonth, String period) {
     }
 
@@ -30,20 +25,21 @@ public class PlanUsageService {
     private final EntitlementsProjection projection;
     private final JdbcTemplate jdbc;
     private final Clock clock;
+    private final PlanUsage planUsage;
 
-    public PlanUsageService(EntitlementsProjection projection, JdbcTemplate jdbc, Clock clock) {
+    public PlanUsageService(EntitlementsProjection projection, PlanUsage planUsage, JdbcTemplate jdbc, Clock clock) {
         this.projection = projection;
+        this.planUsage = planUsage;
         this.jdbc = jdbc;
         this.clock = clock;
     }
 
     @Transactional(readOnly = true)
-    public PlanUsage usage(UUID companyId) {
+    public CompanyUsage usage(UUID companyId) {
         Entitlements e = projection.forCompany(companyId);
-        String period = YearMonth.now(clock.withZone(ZONE)).toString();
-        Integer documents = jdbc.query("SELECT documents FROM plan_usage WHERE company_id = ? AND period = ?",
-                (rs, n) -> rs.getInt(1), companyId, period).stream().findFirst().orElse(0);
-        return new PlanUsage(warehouses(companyId), e.maxWarehouses(), documents, e.maxDocumentsPerMonth(), period);
+        String period = PlanUsage.period(clock);
+        return new CompanyUsage(warehouses(companyId), e.maxWarehouses(), planUsage.documentsThisMonth(companyId),
+                e.maxDocumentsPerMonth(), period);
     }
 
     @Transactional(readOnly = true)

@@ -526,6 +526,7 @@ public class StockDocumentService {
         doc.setNote(location == null || location.isBlank() ? "Stan początkowy (kreator produktu)"
                 : "Stan początkowy (kreator produktu) · lokalizacja " + location.trim());
         doc.setCounterparty("Stan początkowy");
+        planUsage.countUserDocument(sellerCompanyId);
         doc.setNumber(sequences.next(wh.getId(), wh.getCode(), "PZ"));
         StockDocumentLine l = new StockDocumentLine();
         l.setId(UUID.randomUUID());
@@ -650,6 +651,7 @@ public class StockDocumentService {
         if (doc.getNumber() != null && doc.getNumber().startsWith(prefix)) {
             return doc.getNumber();
         }
+        planUsage.countUserDocument(wh.getOwnerCompanyId());
         return sequences.next(wh.getId(), wh.getCode(), doc.getType());
     }
 
@@ -1055,5 +1057,12 @@ public class StockDocumentService {
         errors.add(new FieldViolation("batch", "BATCH_ALREADY_CONSUMED", batchNo));
         return new DomainException("BATCH_ALREADY_CONSUMED", HttpStatus.CONFLICT,
                 "Batch " + batchNo + " has already been consumed", errors);
+    }
+
+    private com.marianciuc.nexifly.inventory.plan.PlanUsage planUsage;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setPlanUsage(com.marianciuc.nexifly.inventory.plan.PlanUsage planUsage) {
+        this.planUsage = planUsage;
     }
 }

@@ -5,7 +5,7 @@ import java.util.UUID;
 import com.marianciuc.nexifly.inventory.common.Caller;
 import com.marianciuc.nexifly.inventory.common.Roles;
 import com.marianciuc.nexifly.inventory.plan.PlanUsageService.InternalPlanUsage;
-import com.marianciuc.nexifly.inventory.plan.PlanUsageService.PlanUsage;
+import com.marianciuc.nexifly.inventory.plan.PlanUsageService.CompanyUsage;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,7 +23,7 @@ public class PlanUsageController {
 
     @GetMapping("/api/v1/inventory/plan-usage")
     @PreAuthorize(Roles.WAREHOUSE_READ)
-    public PlanUsage usage() {
+    public CompanyUsage usage() {
         return service.usage(Caller.companyId());
     }
 

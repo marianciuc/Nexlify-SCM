@@ -291,6 +291,7 @@ public class ReservationService {
                     .collect(Collectors.toMap(SagaCommands.PickedQty::offerId, SagaCommands.PickedQty::qty, Integer::sum));
             Map<UUID, Batch> locked = batches.lockByIds(new TreeSet<>(scope.stream().map(ReservationLine::getBatchId).toList()))
                     .stream().collect(Collectors.toMap(Batch::getId, Function.identity()));
+            planUsage.countSystemDocument(r.getSellerCompanyId());
             String wz = numbering.next(r.getSellerCompanyId(), "WZ");
             Instant now = clock.instant();
             BigDecimal cogs = BigDecimal.ZERO;
@@ -449,5 +450,12 @@ public class ReservationService {
             m.put((String) kv[i], kv[i + 1]);
         }
         return m;
+    }
+
+    private com.marianciuc.nexifly.inventory.plan.PlanUsage planUsage;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setPlanUsage(com.marianciuc.nexifly.inventory.plan.PlanUsage planUsage) {
+        this.planUsage = planUsage;
     }
 }

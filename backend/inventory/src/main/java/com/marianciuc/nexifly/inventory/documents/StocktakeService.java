@@ -170,6 +170,7 @@ public class StocktakeService {
         s.setId(UUID.randomUUID());
         s.setOwnerCompanyId(company);
         s.setWarehouseId(wh.getId());
+        planUsage.countUserDocument(company);
         s.setNumber(sequences.next(wh.getId(), wh.getCode(), "INW"));
         s.setZoneId(zoneId);
         s.setBlind(in.blind() == null || in.blind());
@@ -484,5 +485,12 @@ public class StocktakeService {
                         Dec.money(l.getUnitCost()), posted ? null : reserved.get(l.getBatchId()))).toList(),
                 posted ? new PostedTotals(s.getPostedDifferences() == null ? 0 : s.getPostedDifferences(),
                         Dec.money(s.getPostedValue() == null ? BigDecimal.ZERO : s.getPostedValue())) : null);
+    }
+
+    private com.marianciuc.nexifly.inventory.plan.PlanUsage planUsage;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setPlanUsage(com.marianciuc.nexifly.inventory.plan.PlanUsage planUsage) {
+        this.planUsage = planUsage;
     }
 }
