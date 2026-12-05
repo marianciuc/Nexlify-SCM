@@ -63,19 +63,29 @@ public class EntitlementsProjection {
     /**
      * The one MARKET gate for offers: a seller may put an offer on the marketplace (create, resume, import) only with
      * the MARKET module, otherwise {@code MODULE_NOT_ENABLED} (402). Pausing and archiving need no module.
+     * <p>Reads under the company's row lock ({@link #lockForCompany}) inside the caller's transaction: a MARKET-off
+     * event ({@link #apply} + pause, one transaction) waits until the activation commits and then pauses it, or the
+     * activation waits for the event and sees MARKET off.
      */
-    @Transactional(readOnly = true)
+    @Transactional(propagation = Propagation.MANDATORY)
     public void requireMarket(UUID sellerCompanyId) {
-        forCompany(sellerCompanyId).requireModule(PlanModule.MARKET);
+        lockForCompany(sellerCompanyId).requireModule(PlanModule.MARKET);
     }
 
-    /** For actions that must not fail (moderator activation): without MARKET the offer stays off the marketplace. */
-    @Transactional(readOnly = true)
+    /**
+     * For actions that must not fail (moderator activation): without MARKET the offer stays off the marketplace.
+     * Same row lock as {@link #requireMarket}.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
     public boolean hasMarket(UUID sellerCompanyId) {
-        return forCompany(sellerCompanyId).has(PlanModule.MARKET);
+        return lockForCompany(sellerCompanyId).has(PlanModule.MARKET);
     }
 
-    /** Applies the event only when {@code payload.version()} >= the stored one. Returns true when applied. */
+    /**
+     * Applies the event only when {@code payload.version()} >= the stored one. Returns true when applied. The upsert
+     * locks the company's row until the caller's transaction commits (the listener pauses offers in that same
+     * transaction).
+     */
     @Transactional
     boolean apply(EntitlementsPayload payload) {
         Entitlements e = payload.toEntitlements();

@@ -61,6 +61,9 @@ public class EntitlementsListener {
         if (payload.companyId() == null) {
             return;
         }
+        // One transaction (IdempotentConsumer's TransactionTemplate on the JPA transaction manager; apply and
+        // pauseAllForCompany join it): the upsert's row lock is held until the pause commits, so an offer activation
+        // that passed the MARKET gate (same row lock) is either committed before the pause or sees MARKET off.
         idempotent.runOnce(env.eventId(), GROUP, () -> {
             if (!projection.apply(payload)) {
                 log.info("Stale entitlements v{} ignored for company {}", payload.version(), payload.companyId());
