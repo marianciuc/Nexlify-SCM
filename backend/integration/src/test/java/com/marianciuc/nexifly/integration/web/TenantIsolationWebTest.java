@@ -46,6 +46,8 @@ class TenantIsolationWebTest {
     @Autowired
     MockMvc mvc;
     @MockitoBean
+    com.marianciuc.nexifly.integration.plan.EntitlementsProjection projection;
+    @MockitoBean
     ConnectionRepository connections;
     @MockitoBean
     MappingProfileRepository profiles;
