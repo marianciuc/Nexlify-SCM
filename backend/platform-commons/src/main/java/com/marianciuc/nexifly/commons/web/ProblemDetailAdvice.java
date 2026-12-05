@@ -43,7 +43,7 @@ public class ProblemDetailAdvice extends ResponseEntityExceptionHandler {
         } else {
             log.debug("Domain error {}: {}", ex.getCode(), ex.getMessage());
         }
-        ProblemDetail pd = ProblemDetails.of(ex.getHttpStatus(), ex.getCode(), ex.getDetail(), ex.getErrors());
+        ProblemDetail pd = ProblemDetails.of(ex.getHttpStatus(), ex.getCode(), ex.getDetail(), ex.getErrors(), ex.getProperties());
         return ResponseEntity.status(ex.getHttpStatus()).body(pd);
     }
 
