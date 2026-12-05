@@ -23,6 +23,7 @@ import com.marianciuc.nexifly.inventory.catalog.OfferRepository;
 import com.marianciuc.nexifly.inventory.catalog.OfferStatus;
 import com.marianciuc.nexifly.inventory.common.Caller;
 import com.marianciuc.nexifly.inventory.common.Ids;
+import com.marianciuc.nexifly.inventory.plan.EntitlementsProjection;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import org.springframework.stereotype.Service;
@@ -53,10 +54,12 @@ public class ModerationService {
     private final ProposalViews views;
     private final EntityManager em;
     private final Clock clock;
+    private final EntitlementsProjection entitlements;
 
     public ModerationService(ProductProposalRepository proposals, OfferRepository offers,
                              MasterProductHistoryRepository history, CategoryTree categoryTree, MasterMerger merger,
-                             ModerationEvents events, ProposalViews views, EntityManager em, Clock clock) {
+                             ModerationEvents events, ProposalViews views, EntityManager em, Clock clock,
+                             EntitlementsProjection entitlements) {
         this.proposals = proposals;
         this.offers = offers;
         this.history = history;
@@ -66,6 +69,7 @@ public class ModerationService {
         this.views = views;
         this.em = em;
         this.clock = clock;
+        this.entitlements = entitlements;
     }
 
     // ------------------------------------------------------------------ reads
@@ -246,7 +250,7 @@ public class ModerationService {
         return p;
     }
 
-    /** The proposal's own offer: DRAFT (waiting for review) → ACTIVE. */
+    /** The proposal's own offer: DRAFT (waiting for review) → ACTIVE (PAUSED when the seller has no MARKET). */
     private Offer activateDraftOffer(ProductProposal p, Instant now) {
         if (p.getOfferId() == null) {
             return null;
@@ -255,7 +259,8 @@ public class ModerationService {
         if (offer == null || offer.getStatus() != OfferStatus.DRAFT) {
             return null;
         }
-        offer.setStatus(OfferStatus.ACTIVE);
+        // The moderator's decision never fails on the seller's plan: without MARKET the offer stays off the market.
+        offer.setStatus(entitlements.hasMarket(offer.getSellerCompanyId()) ? OfferStatus.ACTIVE : OfferStatus.PAUSED);
         offer.setUpdatedAt(now);
         return offer;
     }

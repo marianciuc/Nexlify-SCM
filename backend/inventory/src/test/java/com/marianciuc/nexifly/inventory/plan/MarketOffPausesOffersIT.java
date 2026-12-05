@@ -12,21 +12,18 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 class MarketOffPausesOffersIT extends IntegrationTestBase {
 
-    /** Seeded ACTIVE master product (also used by CompanyDirectoryIT). */
-    static final String MASTER = "20000000-0000-0000-0000-000000000004";
-
     @Autowired
     EntitlementsListener listener;
     @Autowired
     JdbcTemplate jdbc;
 
+    private UUID master;
+
     private UUID offer(UUID seller, String status) {
-        UUID id = UUID.randomUUID();
-        jdbc.update("""
-                INSERT INTO offers (id, master_product_id, seller_company_id, sku, status, net_price)
-                VALUES (?, ?::uuid, ?, ?, ?, 10.00)
-                """, id, MASTER, seller, "SKU-" + id.toString().substring(0, 8), status);
-        return id;
+        if (master == null) {
+            master = PlanTestOffers.master(jdbc);
+        }
+        return PlanTestOffers.offer(jdbc, master, seller, status);
     }
 
     private String status(UUID offer) {

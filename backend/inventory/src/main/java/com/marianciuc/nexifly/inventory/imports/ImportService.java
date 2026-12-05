@@ -31,6 +31,7 @@ import com.marianciuc.nexifly.inventory.common.Dec;
 import com.marianciuc.nexifly.inventory.common.JsonText;
 import com.marianciuc.nexifly.inventory.config.InventoryProperties;
 import com.marianciuc.nexifly.inventory.moderation.ProposalSubmitService;
+import com.marianciuc.nexifly.inventory.plan.EntitlementsProjection;
 import com.marianciuc.nexifly.inventory.stock.InitialStockPort;
 import com.marianciuc.nexifly.inventory.stock.Warehouse;
 import com.marianciuc.nexifly.inventory.stock.WarehouseRepository;
@@ -79,11 +80,12 @@ public class ImportService {
     private final OutboxWriter outbox;
     private final InventoryProperties props;
     private final Clock clock;
+    private final EntitlementsProjection entitlements;
 
     public ImportService(OfferRepository offers, MasterProductRepository products, OfferPriceHistoryRepository history,
                          WarehouseRepository warehouses, ProposalSubmitService proposals, OfferViews views,
                          ObjectProvider<InitialStockPort> receipts, OutboxWriter outbox, InventoryProperties props,
-                         Clock clock) {
+                         Clock clock, EntitlementsProjection entitlements) {
         this.offers = offers;
         this.products = products;
         this.history = history;
@@ -94,11 +96,13 @@ public class ImportService {
         this.outbox = outbox;
         this.props = props;
         this.clock = clock;
+        this.entitlements = entitlements;
     }
 
     @Transactional
     public ImportResult upsertOffer(String externalId, OfferImport in) {
         UUID seller = Caller.companyId();
+        entitlements.requireMarket(seller);
         String sku = in.externalSku() != null && !in.externalSku().isBlank() ? in.externalSku().trim() : externalId;
         BigDecimal net = Dec.parse(in.netPrice(), "netPrice").setScale(2, RoundingMode.HALF_UP);
         if (net.signum() <= 0) {

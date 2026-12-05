@@ -11,6 +11,7 @@ import java.util.UUID;
 
 import com.marianciuc.nexifly.commons.plan.Entitlements;
 import com.marianciuc.nexifly.commons.plan.EntitlementsPayload;
+import com.marianciuc.nexifly.commons.plan.PlanModule;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -57,6 +58,21 @@ public class EntitlementsProjection {
                 """, companyId, start.plan().name(), start.maxWarehouses(), start.maxUsers(),
                 start.maxDocumentsPerMonth(), Timestamp.from(clock.instant()));
         return jdbc.queryForObject(SELECT + " FOR UPDATE", (rs, n) -> read(companyId, rs), companyId);
+    }
+
+    /**
+     * The one MARKET gate for offers: a seller may put an offer on the marketplace (create, resume, import) only with
+     * the MARKET module, otherwise {@code MODULE_NOT_ENABLED} (402). Pausing and archiving need no module.
+     */
+    @Transactional(readOnly = true)
+    public void requireMarket(UUID sellerCompanyId) {
+        forCompany(sellerCompanyId).requireModule(PlanModule.MARKET);
+    }
+
+    /** For actions that must not fail (moderator activation): without MARKET the offer stays off the marketplace. */
+    @Transactional(readOnly = true)
+    public boolean hasMarket(UUID sellerCompanyId) {
+        return forCompany(sellerCompanyId).has(PlanModule.MARKET);
     }
 
     /** Applies the event only when {@code payload.version()} >= the stored one. Returns true when applied. */

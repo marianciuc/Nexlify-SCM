@@ -38,6 +38,7 @@ import com.marianciuc.nexifly.inventory.common.Caller;
 import com.marianciuc.nexifly.inventory.common.Ids;
 import com.marianciuc.nexifly.inventory.common.JsonText;
 import com.marianciuc.nexifly.inventory.config.InventoryProperties;
+import com.marianciuc.nexifly.inventory.plan.EntitlementsProjection;
 import com.marianciuc.nexifly.inventory.stock.InitialStockPort;
 import jakarta.persistence.EntityManager;
 import org.springframework.beans.factory.ObjectProvider;
@@ -70,6 +71,7 @@ public class ProposalSubmitService {
     private final Duration provisionalTtl;
     private final EntityManager em;
     private final MasterPackagingService packaging;
+    private final EntitlementsProjection entitlements;
 
     public ProposalSubmitService(MasterProductRepository products, MasterProductHistoryRepository productHistory,
                                  OfferRepository offers, OfferPriceHistoryRepository priceHistory,
@@ -77,9 +79,11 @@ public class ProposalSubmitService {
                                  SellerProfileRepository sellers, CategoryTree categoryTree, MatchingEngine matching,
                                  MasterMerger merger, ModerationEvents events,
                                  ObjectProvider<InitialStockPort> initialStock, Clock clock,
-                                 InventoryProperties properties, EntityManager em, MasterPackagingService packaging) {
+                                 InventoryProperties properties, EntityManager em, MasterPackagingService packaging,
+                                 EntitlementsProjection entitlements) {
         this.em = em;
         this.packaging = packaging;
+        this.entitlements = entitlements;
         this.products = products;
         this.productHistory = productHistory;
         this.offers = offers;
@@ -101,6 +105,7 @@ public class ProposalSubmitService {
     @Transactional
     public SellerDtos.SubmitNewProductResult submitProposal(SellerDtos.NewProductDraft draft) {
         UUID seller = Caller.companyId();
+        entitlements.requireMarket(seller);
         Instant now = clock.instant();
         SellerDtos.DraftProduct product = draft == null ? null : draft.product();
         if (product == null || product.name() == null || product.name().isBlank()) {
@@ -228,6 +233,7 @@ public class ProposalSubmitService {
     @Transactional
     public SellerDtos.SubmitNewProductResult submitOffer(SellerDtos.NewProductDraft draft) {
         UUID seller = Caller.companyId();
+        entitlements.requireMarket(seller);
         Instant now = clock.instant();
         SellerDtos.CatalogProduct ref = draft == null ? null : draft.masterProduct();
         if (ref == null || ref.id() == null || ref.id().isBlank()) {

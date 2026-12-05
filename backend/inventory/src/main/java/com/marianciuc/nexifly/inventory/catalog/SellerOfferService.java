@@ -116,6 +116,7 @@ public class SellerOfferService implements com.marianciuc.nexifly.inventory.plan
                     "Offer cannot go from " + offer.getStatus() + " to " + target);
         }
         if (target == OfferStatus.ACTIVE) {
+            entitlements.requireMarket(offer.getSellerCompanyId());
             MasterProduct mp = products.findById(offer.getMasterProductId()).orElseThrow();
             if (mp.getStatus() != MasterProductStatus.ACTIVE && mp.getStatus() != MasterProductStatus.PROVISIONAL) {
                 throw new ConflictException("OFFER_INVALID_TRANSITION", "Master product is " + mp.getStatus());
@@ -129,5 +130,14 @@ public class SellerOfferService implements com.marianciuc.nexifly.inventory.plan
                 "sellerCompanyId", offer.getSellerCompanyId(), "status", target.name(),
                 "netPrice", Dec.money(offer.getNetPrice()), "actor", Caller.actor(), "moq", offer.getMoq(),
                 "orderMultiple", offer.getMultiple()));
+    }
+
+    // MARKET gate (WS-0). Setter injection keeps the constructor and the lines above unchanged: the ArchUnit freeze
+    // store records them.
+    private com.marianciuc.nexifly.inventory.plan.EntitlementsProjection entitlements;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setEntitlements(com.marianciuc.nexifly.inventory.plan.EntitlementsProjection entitlements) {
+        this.entitlements = entitlements;
     }
 }
