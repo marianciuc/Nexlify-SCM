@@ -4,6 +4,13 @@
   "displayName": "Nexlify SCM Platform",
   "displayNameHtml": "<div class=\"kc-logo-text\"><span>Nexlify</span> SCM</div>",
   "loginTheme": "nexlify",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "pl",
+    "en",
+    "ru"
+  ],
+  "defaultLocale": "pl",
   "enabled": true,
   "sslRequired": "none",
   "registrationAllowed": true,

@@ -1,275 +1,1046 @@
 /* ==========================================================================
-   Nexlify SCM - Keycloak 26 Login Theme
-   Matches the design system of Nexlify-SCM (shadcn/ui, neutral zinc/slate palette)
+   Nexlify SCM: Keycloak 26 login theme, world "RAL fan deck".
+   Mirrors the SPA: tokens from frontend/src/styles.css (light in :root, night shift in .pf-v5-theme-dark),
+   layout from frontend/src/patterns/AuthLayout.tsx (variant "split"), rules from frontend/DESIGN.md.
+   template.ftl renders the frame (.nx-*); the pages keep keycloak.v2's PatternFly 5 form markup, restyled here.
+   Flat enamel: no gradients, no shadows at rest, corners 1 to 4px, one signal-yellow action per screen.
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
-
 :root {
-  --nexlify-font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --nexlify-bg: #f4f4f5;
-  --nexlify-card: #ffffff;
-  --nexlify-fg: #09090b;
-  --nexlify-muted-fg: #71717a;
-  --nexlify-border: #e4e4e7;
-  --nexlify-input-bg: #ffffff;
-  --nexlify-primary-btn: #18181b;
-  --nexlify-primary-btn-fg: #ffffff;
-  --nexlify-primary-btn-hover: #27272a;
-  --nexlify-radius: 8px;
-  --nexlify-radius-sm: 6px;
+  --nx-font: 'Barlow', ui-sans-serif, system-ui, sans-serif;
+  --nx-font-label: 'Barlow Semi Condensed', 'Barlow', ui-sans-serif, sans-serif;
+  --nx-font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+
+  --nx-background: oklch(0.958 0.007 97.4); /* #f2f1ec RAL 9016 */
+  --nx-foreground: oklch(0.205 0.006 271.1); /* #16171a RAL 9005 */
+  --nx-card: oklch(1 0 0); /* #ffffff */
+  --nx-muted: oklch(0.928 0.010 93.6); /* #e9e7e0 */
+  --nx-muted-foreground: oklch(0.480 0.011 258.4); /* #5a5e64 */
+  --nx-accent: oklch(0.941 0.014 258.3); /* #e6ecf5 */
+  --nx-accent-foreground: oklch(0.321 0.085 259.2); /* #16325e */
+  --nx-border: oklch(0.869 0.011 95.2); /* #d6d4cc */
+  --nx-input: oklch(0.630 0.014 91.6); /* #8c8980 */
+  --nx-primary: oklch(0.439 0.133 259.3); /* #1f4f9a gentian ink */
+  --nx-signal: oklch(0.813 0.167 82.0); /* #f7b500 RAL 1003 */
+  --nx-signal-hover: oklch(0.768 0.158 81.3); /* #e6a700 */
+  --nx-signal-foreground: oklch(0.205 0.006 271.1);
+  --nx-destructive: oklch(0.536 0.202 27.9); /* #c8201e RAL 3020 */
+
+  --nx-sidebar: oklch(0.372 0.097 259.2); /* #1e3f73 RAL 5010 */
+  --nx-sidebar-foreground: oklch(0.923 0.017 259.4); /* #dfe6f1 */
+  --nx-sidebar-border: oklch(0.454 0.104 257.9); /* #2f568f */
+  --nx-sidebar-ring: oklch(0.813 0.167 82.0);
+
+  --nx-info-fg: oklch(0.455 0.106 247.7);
+  --nx-info-bg: oklch(0.947 0.017 242.4);
+  --nx-info-border: oklch(0.543 0.121 247.3);
+  --nx-warning-fg: oklch(0.462 0.099 72.2);
+  --nx-warning-bg: oklch(0.964 0.039 91.2);
+  --nx-warning-border: oklch(0.813 0.167 82.0);
+  --nx-success-fg: oklch(0.451 0.099 161.9);
+  --nx-success-bg: oklch(0.946 0.022 167.5);
+  --nx-success-border: oklch(0.542 0.118 162.3);
+  --nx-danger-fg: oklch(0.466 0.173 27.7);
+  --nx-danger-bg: oklch(0.944 0.022 21.0);
+  --nx-danger-border: oklch(0.536 0.202 27.9);
+
+  /* Workspace enamels (fan deck) */
+  --nx-ws-buyer: oklch(0.543 0.121 247.3); /* RAL 5015 */
+  --nx-ws-seller: oklch(0.575 0.087 292.3); /* RAL 4005 */
+  --nx-ws-warehouse: oklch(0.813 0.167 82.0); /* RAL 1003 */
+  --nx-ws-logistics: oklch(0.542 0.118 162.3); /* RAL 6024 */
+  --nx-ws-driver: oklch(0.635 0.185 42.2); /* RAL 2009 */
+  --nx-ws-platform: oklch(0.536 0.202 27.9); /* RAL 3020 */
+  --nx-ws-company: oklch(0.360 0.011 236.9); /* RAL 7016 */
+
+  --nx-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --nx-dur-fast: 140ms;
+  --nx-radius-md: 3px;
+  --nx-radius-lg: 4px;
 }
 
+/* Night shift (OS dark mode; template.ftl toggles the class on <html>). */
 .pf-v5-theme-dark {
-  --nexlify-bg: #09090b;
-  --nexlify-card: #18181b;
-  --nexlify-fg: #fafafa;
-  --nexlify-muted-fg: #a1a1aa;
-  --nexlify-border: #27272a;
-  --nexlify-input-bg: #18181b;
-  --nexlify-primary-btn: #fafafa;
-  --nexlify-primary-btn-fg: #18181b;
-  --nexlify-primary-btn-hover: #e4e4e7;
+  --nx-background: oklch(0.187 0.006 271.1); /* #121316 */
+  --nx-foreground: oklch(0.939 0.007 97.4); /* #ecebe6 */
+  --nx-card: oklch(0.230 0.007 258.4); /* #1b1d20 */
+  --nx-muted: oklch(0.276 0.008 264.4); /* #26282c */
+  --nx-muted-foreground: oklch(0.713 0.010 106.6); /* #a3a39c */
+  --nx-accent: oklch(0.288 0.042 261.2); /* #1f2b40 */
+  --nx-accent-foreground: oklch(0.909 0.032 260.0); /* #d5e2f7 */
+  --nx-border: oklch(0.316 0.010 260.7); /* #2f3237 */
+  --nx-input: oklch(0.529 0.006 118.0); /* #6b6c68 */
+  --nx-primary: oklch(0.754 0.089 260.8); /* #8fb0e8 */
+  --nx-signal-hover: oklch(0.853 0.162 85.0); /* #ffc533 */
+  --nx-destructive: oklch(0.673 0.179 24.3); /* #f0605d */
+
+  --nx-sidebar: oklch(0.267 0.069 258.9); /* #0f2547 */
+  --nx-sidebar-foreground: oklch(0.883 0.026 261.1); /* #cfd9ea */
+  --nx-sidebar-border: oklch(0.360 0.089 259.6); /* #1f3c6b */
+
+  --nx-info-fg: oklch(0.833 0.060 246.3);
+  --nx-info-bg: oklch(0.263 0.046 250.0);
+  --nx-info-border: oklch(0.644 0.118 246.9);
+  --nx-warning-fg: oklch(0.893 0.127 87.9);
+  --nx-warning-bg: oklch(0.262 0.046 87.8);
+  --nx-success-fg: oklch(0.852 0.097 165.2);
+  --nx-success-bg: oklch(0.258 0.043 164.6);
+  --nx-success-border: oklch(0.676 0.133 162.3);
+  --nx-danger-fg: oklch(0.834 0.092 21.7);
+  --nx-danger-bg: oklch(0.270 0.060 25.0);
+  --nx-danger-border: oklch(0.673 0.179 24.3);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --nexlify-bg: #09090b;
-    --nexlify-card: #18181b;
-    --nexlify-fg: #fafafa;
-    --nexlify-muted-fg: #a1a1aa;
-    --nexlify-border: #27272a;
-    --nexlify-input-bg: #18181b;
-    --nexlify-primary-btn: #fafafa;
-    --nexlify-primary-btn-fg: #18181b;
-    --nexlify-primary-btn-hover: #e4e4e7;
+/* ---------- Base ------------------------------------------------------------------------------------------------ */
+
+html.login-pf,
+body.nx-body {
+  height: auto;
+  min-height: 100%;
+  margin: 0;
+  background: var(--nx-card);
+  background-image: none;
+  color: var(--nx-foreground);
+  font-family: var(--nx-font);
+  font-size: 14px;
+  line-height: 20px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* PF5 sets its own font stacks on many components: one family everywhere. */
+body.nx-body,
+.nx-body .pf-v5-c-form,
+.nx-body .pf-v5-c-button,
+.nx-body .pf-v5-c-form-control,
+.nx-body .pf-v5-c-form-control > :is(input, select, textarea),
+.nx-body .pf-v5-c-check,
+.nx-body .pf-v5-c-helper-text,
+.nx-body .pf-v5-c-title {
+  font-family: var(--nx-font);
+}
+
+.nx-body ::selection {
+  background: color-mix(in oklch, var(--nx-signal) 45%, transparent);
+  color: var(--nx-foreground);
+}
+
+.nx-body a {
+  color: var(--nx-primary);
+  text-decoration: none;
+  text-underline-offset: 4px;
+  font-weight: 500;
+}
+
+.nx-body a:hover {
+  text-decoration: underline;
+  color: var(--nx-primary);
+}
+
+.nx-body a:focus-visible,
+.nx-body button:focus-visible,
+.nx-body select:focus-visible {
+  outline: 2px solid var(--nx-primary);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.nx-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Frame: brand panel 640 + form panel ---------------------------------------------------------------- */
+
+.nx-auth {
+  display: grid;
+  min-height: 100dvh;
+  background: var(--nx-card);
+}
+
+@media (min-width: 1024px) {
+  .nx-auth {
+    grid-template-columns: 640px minmax(0, 1fr);
   }
 }
 
-html, body, #keycloak-bg {
-  font-family: var(--nexlify-font) !important;
-  background-color: var(--nexlify-bg) !important;
-  background-image: none !important;
-  color: var(--nexlify-fg) !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  min-height: 100vh !important;
-  display: flex !important;
-  flex-direction: column !important;
-  justify-content: center !important;
-  align-items: center !important;
+.nx-brand {
+  display: none;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 40px;
+  padding: 40px;
+  background: var(--nx-sidebar);
+  color: #fff;
 }
 
-/* Outer layout container */
-.pf-v5-c-login {
-  min-height: 100vh !important;
-  width: 100% !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 1.5rem 1rem !important;
-  box-sizing: border-box !important;
-  background: transparent !important;
+@media (min-width: 1024px) {
+  .nx-brand {
+    display: flex;
+  }
 }
 
-.pf-v5-c-login__container {
-  width: 100% !important;
-  max-width: 420px !important;
-  margin: 0 auto !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 1.5rem !important;
+.nx-brand__middle {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
 }
 
-/* Brand header */
-.pf-v5-c-login__header {
-  margin: 0 !important;
-  padding: 0 !important;
-  text-align: center !important;
-  display: flex !important;
-  justify-content: center !important;
+.nx-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 28rem;
 }
 
-#kc-header-wrapper {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 0.625rem !important;
-  text-decoration: none !important;
+/* Display (700, 28/34, -1.5 %): the auth hero line, the only place above 24px. */
+.nx-hero__title {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 2.125rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: #fff;
 }
 
-.kc-logo-text {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 0.625rem !important;
-  font-family: var(--nexlify-font) !important;
-  font-size: 1.125rem !important;
-  font-weight: 600 !important;
-  letter-spacing: -0.025em !important;
-  color: var(--nexlify-fg) !important;
+.nx-hero__text {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: color-mix(in oklch, var(--nx-sidebar-foreground) 80%, transparent);
 }
 
-.kc-logo-text::before {
-  content: '';
-  display: inline-flex;
-  width: 2rem;
-  height: 2rem;
-  border-radius: var(--nexlify-radius-sm);
-  background: url('../img/logo.svg') no-repeat center center / contain;
+.nx-brand__footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--nx-font-mono);
+  font-size: 0.625rem;
+  line-height: 1rem;
+  color: color-mix(in oklch, var(--nx-sidebar-foreground) 70%, transparent);
+}
+
+.nx-brand__chip {
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 1px solid #fff;
+  border-radius: 1px;
+  background: var(--nx-sidebar);
+}
+
+/* Fan deck: one enamel plate per workspace, fanned from a common rivet (AuthLayout WorkspaceFanDeck). */
+.nx-deck {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  height: 320px;
+}
+
+.nx-deck__swatch {
+  position: absolute;
+  bottom: 24px;
+  left: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 92%;
+  height: 56px;
+  box-sizing: border-box;
+  padding: 10px 16px 0;
+  border: 1px solid color-mix(in oklch, var(--nx-sidebar) 40%, transparent);
+  border-radius: var(--nx-radius-md);
+  background: var(--nx-ws);
+  color: #fff;
+  transform: rotate(var(--nx-angle, 0deg));
+  transform-origin: 28px 50%;
+}
+
+.nx-deck__rivet {
   flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  margin-top: 2px;
+  margin-right: auto;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in oklch, currentColor 40%, transparent);
+  border-radius: 9999px;
+  background: var(--nx-sidebar);
 }
 
-/* Main Card */
-.pf-v5-c-login__main {
-  background-color: var(--nexlify-card) !important;
-  border: 1px solid var(--nexlify-border) !important;
-  border-radius: var(--nexlify-radius) !important;
-  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1) !important;
-  padding: 1.5rem 2rem !important;
-  box-sizing: border-box !important;
+.nx-deck__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--nx-font-label);
+  font-size: 0.875rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
-/* Card Header */
-.pf-v5-c-login__main-header {
-  margin-bottom: 1.25rem !important;
-  padding: 0 !important;
+.nx-deck__ral {
+  flex-shrink: 0;
+  width: 4rem;
+  text-align: right;
+  font-family: var(--nx-font-mono);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 500;
+  opacity: 0.85;
 }
 
-#kc-page-title,
-.pf-v5-c-title {
-  font-family: var(--nexlify-font) !important;
-  font-size: 1.25rem !important;
-  font-weight: 600 !important;
-  letter-spacing: -0.025em !important;
-  color: var(--nexlify-fg) !important;
-  margin: 0 !important;
+.nx-ws-buyer { --nx-ws: var(--nx-ws-buyer); }
+.nx-ws-seller { --nx-ws: var(--nx-ws-seller); }
+.nx-ws-warehouse { --nx-ws: var(--nx-ws-warehouse); color: var(--nx-signal-foreground); }
+.nx-ws-logistics { --nx-ws: var(--nx-ws-logistics); }
+.nx-ws-driver { --nx-ws: var(--nx-ws-driver); }
+.nx-ws-platform { --nx-ws: var(--nx-ws-platform); }
+.nx-ws-company { --nx-ws: var(--nx-ws-company); }
+
+/* Brand lockup: fan-deck mark + "Nexlify" (700, -2 %) + mono SCM tag. */
+.nx-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  align-self: flex-start;
 }
 
-/* Form inputs & controls */
-.pf-v5-c-form__group {
-  margin-bottom: 1rem !important;
+.nx-lockup__word {
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--nx-foreground);
 }
 
-.pf-v5-c-form__label,
-.pf-v5-c-form__label-text {
-  font-family: var(--nexlify-font) !important;
-  font-size: 0.875rem !important;
-  font-weight: 500 !important;
-  color: var(--nexlify-fg) !important;
-  margin-bottom: 0.375rem !important;
+.nx-lockup__tag {
+  font-family: var(--nx-font-mono);
+  font-size: 0.625rem;
+  line-height: 1;
+  font-weight: 500;
+  color: var(--nx-muted-foreground);
 }
 
-.pf-v5-c-form-control,
-.pf-v5-c-form-control input {
-  font-family: var(--nexlify-font) !important;
-  font-size: 0.875rem !important;
-  height: 2.375rem !important;
-  border-radius: var(--nexlify-radius-sm) !important;
-  border: 1px solid var(--nexlify-border) !important;
-  background-color: var(--nexlify-input-bg) !important;
-  color: var(--nexlify-fg) !important;
-  padding: 0.5rem 0.75rem !important;
-  box-sizing: border-box !important;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+.nx-lockup--rail .nx-lockup__word { color: #fff; }
+.nx-lockup--rail .nx-lockup__tag { color: color-mix(in oklch, var(--nx-sidebar-foreground) 70%, transparent); }
+
+/* Form panel */
+.nx-panel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 48px 16px;
+  background: var(--nx-card);
 }
 
-.pf-v5-c-form-control input:focus,
-.pf-v5-c-form-control:focus-within {
-  outline: 2px solid var(--nexlify-fg) !important;
-  outline-offset: -1px !important;
-  border-color: var(--nexlify-fg) !important;
+.nx-column {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 400px;
 }
 
-/* Checkbox */
-.pf-v5-c-check {
-  font-family: var(--nexlify-font) !important;
-  font-size: 0.8125rem !important;
-  color: var(--nexlify-muted-fg) !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 0.5rem !important;
-  margin-top: 0.25rem !important;
+.nx-column__lockup {
+  display: flex;
 }
 
-.pf-v5-c-check__input {
-  border-radius: 4px !important;
-  border: 1px solid var(--nexlify-border) !important;
-  accent-color: var(--nexlify-primary-btn) !important;
+@media (min-width: 1024px) {
+  .nx-column__lockup {
+    display: none;
+  }
 }
 
-/* Primary Button */
-.pf-v5-c-button.pf-m-primary {
-  font-family: var(--nexlify-font) !important;
-  font-size: 0.875rem !important;
-  font-weight: 500 !important;
-  height: 2.5rem !important;
-  border-radius: var(--nexlify-radius-sm) !important;
-  background-color: var(--nexlify-primary-btn) !important;
-  color: var(--nexlify-primary-btn-fg) !important;
-  border: 1px solid transparent !important;
-  cursor: pointer !important;
-  transition: background-color 0.15s ease, opacity 0.15s ease !important;
-  width: 100% !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  margin-top: 0.5rem !important;
-  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05) !important;
+.nx-column__header {
+  margin: 0;
+  padding: 0;
 }
 
-.pf-v5-c-button.pf-m-primary:hover {
-  background-color: var(--nexlify-primary-btn-hover) !important;
+/* Heading 2 of the SPA's auth cards (600, 24/30, -1 %). */
+.nx-title {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--nx-foreground);
 }
 
-.pf-v5-c-button.pf-m-primary:active {
-  transform: scale(0.99) !important;
+.nx-column__body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
-/* Links & Secondary text */
-.pf-v5-c-button.pf-m-link,
-#kc-registration a,
-#kc-form-options a,
-#kc-info a {
-  font-family: var(--nexlify-font) !important;
-  font-size: 0.8125rem !important;
-  color: var(--nexlify-muted-fg) !important;
-  text-decoration: none !important;
+.nx-required {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--nx-muted-foreground);
 }
 
-.pf-v5-c-button.pf-m-link:hover,
-#kc-registration a:hover,
-#kc-form-options a:hover,
-#kc-info a:hover {
-  color: var(--nexlify-fg) !important;
-  text-decoration: underline !important;
+/* Language select, top-right like the SPA's corner controls. */
+.nx-locale {
+  position: absolute;
+  top: 12px;
+  right: 12px;
 }
 
-/* Alert messages (Error / Info) */
-.pf-v5-c-alert {
-  border-radius: var(--nexlify-radius-sm) !important;
-  font-size: 0.8125rem !important;
-  margin-bottom: 1rem !important;
-  padding: 0.75rem 1rem !important;
-  border: 1px solid #fecaca !important;
-  background-color: #fef2f2 !important;
-  color: #991b1b !important;
+.nx-locale select {
+  width: auto; /* PF5 stretches selects to 100 % */
+  height: 32px;
+  padding: 0 28px 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--nx-radius-md);
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%235a5e64' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 8px center / 12px;
+  color: var(--nx-foreground);
+  font: 500 0.8125rem/1 var(--nx-font);
+  appearance: none;
+  cursor: pointer;
+  transition: background-color var(--nx-dur-fast) var(--nx-ease-out);
 }
 
-.pf-v5-c-alert.pf-m-danger,
-.pf-v5-c-alert.pf-m-error {
-  border: 1px solid #fecaca !important;
-  background-color: #fef2f2 !important;
-  color: #991b1b !important;
+.nx-locale select:hover {
+  background-color: var(--nx-accent);
 }
 
-.pf-v5-theme-dark .pf-v5-c-alert.pf-m-danger {
-  border: 1px solid #7f1d1d !important;
-  background-color: #450a0a !important;
-  color: #fecaca !important;
+/* ---------- Forms (keycloak.v2 / PF5 markup) ------------------------------------------------------------------ */
+
+.nx-body #kc-form,
+.nx-body #kc-form-wrapper {
+  margin: 0;
+  padding: 0;
 }
 
-/* Clean up Patternfly extras */
-.pf-v5-c-login__main-footer {
-  margin-top: 1rem !important;
-  padding-top: 1rem !important;
-  border-top: 1px solid var(--nexlify-border) !important;
+.nx-body .pf-v5-c-form {
+  --pf-v5-c-form--GridGap: 16px;
+  display: grid;
+  gap: 16px;
+}
+
+.nx-body .pf-v5-c-form__group {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+/* Empty groups (remember-me switched off) must not add a gap. */
+.nx-body .pf-v5-c-form__group:not(:has(*)) {
+  display: none;
+}
+
+.nx-body .pf-v5-c-form__label,
+.nx-body .pf-v5-c-form__group-label {
+  display: block;
+  padding: 0;
+  margin: 0;
+}
+
+.nx-body label.pf-v5-c-form__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.nx-body .pf-v5-c-form__label-text {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: var(--nx-foreground);
+}
+
+.nx-body .pf-v5-c-form__label-required {
+  margin: 0;
+  color: var(--nx-destructive);
+  font-weight: 600;
+}
+
+/* Field: one white plate, input stroke at 60 % (full on hover), 3px corners, 48px (auth / lg). PF5 draws borders
+   with ::before / ::after on the wrapper; those are dropped and the wrapper itself becomes the field. */
+.nx-body .pf-v5-c-form-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 0;
+  border: 1px solid color-mix(in oklch, var(--nx-input) 60%, transparent);
+  border-radius: var(--nx-radius-md);
+  background: var(--nx-card);
+  color: var(--nx-foreground);
+  transition: border-color var(--nx-dur-fast) var(--nx-ease-out), box-shadow var(--nx-dur-fast) var(--nx-ease-out),
+    background-color var(--nx-dur-fast) var(--nx-ease-out);
+}
+
+.nx-body .pf-v5-c-form-control::before,
+.nx-body .pf-v5-c-form-control::after {
+  display: none;
+}
+
+.nx-body .pf-v5-c-form-control:hover {
+  border-color: var(--nx-input);
+}
+
+.nx-body .pf-v5-c-form-control:focus-within {
+  border-color: var(--nx-primary);
+  box-shadow: 0 0 0 1px var(--nx-primary);
+}
+
+.nx-body .pf-v5-c-form-control > input,
+.nx-body .pf-v5-c-form-control > select,
+.nx-body .pf-v5-c-form-control > textarea {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: inherit;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  caret-color: var(--nx-primary);
+  box-shadow: none;
+}
+
+.nx-body .pf-v5-c-form-control > textarea {
+  height: auto;
+  min-height: 96px;
+  padding: 12px 16px;
+}
+
+.nx-body .pf-v5-c-form-control > select {
+  padding-right: 40px;
+  appearance: none;
+  cursor: pointer;
+}
+
+.nx-body .pf-v5-c-form-control > input::placeholder {
+  color: var(--nx-muted-foreground);
+}
+
+/* Chrome autofill would paint the field yellow-blue; keep the plate. */
+.nx-body .pf-v5-c-form-control > input:-webkit-autofill {
+  -webkit-text-fill-color: var(--nx-foreground);
+  box-shadow: 0 0 0 1000px var(--nx-card) inset;
+  transition: background-color 9999s;
+}
+
+/* Read-only (attempted username) fills muted. */
+.nx-body .pf-v5-c-form-control.pf-m-readonly {
+  background: var(--nx-muted);
+}
+
+.nx-body .pf-v5-c-form-control.pf-m-readonly:hover {
+  border-color: color-mix(in oklch, var(--nx-input) 60%, transparent);
+}
+
+/* Error: traffic-red stroke over a 40 % danger tint with a trailing alert icon. */
+.nx-body .pf-v5-c-form-control.pf-m-error,
+.nx-body .pf-v5-c-form-control:has(> [aria-invalid='true']) {
+  border-color: var(--nx-destructive);
+  background: color-mix(in oklch, var(--nx-danger-bg) 40%, var(--nx-card));
+}
+
+.nx-body .pf-v5-c-form-control.pf-m-error:focus-within,
+.nx-body .pf-v5-c-form-control:has(> [aria-invalid='true']):focus-within {
+  box-shadow: 0 0 0 1px var(--nx-destructive);
+}
+
+.nx-body .pf-v5-c-form-control__utilities {
+  display: flex;
+  align-items: center;
+  padding-right: 14px;
+  pointer-events: none;
+}
+
+.nx-body .pf-v5-c-form-control__icon.pf-m-status,
+.nx-body .pf-v5-c-form-control__icon.pf-m-status i {
+  color: var(--nx-destructive);
+  font-size: 1rem;
+}
+
+.nx-body .pf-v5-c-form-control__toggle-icon {
+  position: absolute;
+  right: 14px;
+  color: var(--nx-muted-foreground);
+  pointer-events: none;
+}
+
+/* Input group (password + show toggle, attempted username + restart): the button sits inside the field. */
+.nx-body .pf-v5-c-input-group {
+  position: relative;
+  display: flex;
+  width: 100%;
+}
+
+.nx-body .pf-v5-c-input-group__item {
+  display: flex;
+  margin: 0;
+}
+
+.nx-body .pf-v5-c-input-group__item.pf-m-fill {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.nx-body .pf-v5-c-input-group:has(.pf-v5-c-button.pf-m-control) .pf-v5-c-form-control > input {
+  padding-right: 52px;
+}
+
+.nx-body .pf-v5-c-input-group .pf-v5-c-input-group__item:not(.pf-m-fill) {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  align-items: center;
+  padding-right: 4px;
+  border: 0; /* PF5 dark theme draws a divider on input-group items */
+  background: none;
+}
+
+/* The status icon would sit under the show-password toggle: the red stroke and message carry the error there. */
+.nx-body .pf-v5-c-input-group:has(.pf-v5-c-button.pf-m-control) .pf-v5-c-form-control__utilities {
+  display: none;
+}
+
+.nx-body .pf-v5-c-button.pf-m-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--nx-radius-md);
+  background: transparent;
+  color: var(--nx-muted-foreground);
+  cursor: pointer;
+  transition: background-color var(--nx-dur-fast) var(--nx-ease-out), color var(--nx-dur-fast) var(--nx-ease-out);
+}
+
+.nx-body .pf-v5-c-button.pf-m-control::after,
+.nx-body .pf-v5-c-button.pf-m-control::before {
+  display: none;
+}
+
+.nx-body .pf-v5-c-button.pf-m-control:hover {
+  background: var(--nx-accent);
+  color: var(--nx-accent-foreground);
+}
+
+.nx-body .pf-v5-c-button.pf-m-control i {
+  font-size: 0.875rem;
+}
+
+/* Tooltip of the "restart login" button. */
+.nx-body .kc-login-tooltip .kc-tooltip-text {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 10;
+  visibility: hidden;
+  opacity: 0;
+  min-width: 140px;
+  padding: 6px 8px;
+  border-radius: var(--nx-radius-lg);
+  background: var(--nx-foreground);
+  color: var(--nx-card);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  text-align: center;
+  box-shadow: 0 12px 28px -6px rgb(22 23 26 / 0.22), 0 2px 4px 0 rgb(22 23 26 / 0.06);
+  transition: opacity var(--nx-dur-fast) var(--nx-ease-out);
+}
+
+.nx-body .kc-login-tooltip:hover .kc-tooltip-text,
+.nx-body .kc-login-tooltip:focus-visible .kc-tooltip-text {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* Helper text: "Forgot password?" sits right-aligned under the password; errors in red caption. */
+.nx-body .pf-v5-c-form__helper-text {
+  margin: 0;
+}
+
+.nx-body .pf-v5-c-helper-text {
+  display: grid;
+  gap: 2px;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--nx-muted-foreground);
+}
+
+.nx-body .pf-v5-c-helper-text__item {
+  display: flex;
+  margin: 0;
+}
+
+.nx-body .pf-v5-c-helper-text__item-text {
+  color: inherit;
+}
+
+.nx-body .pf-v5-c-form__group:has(#password) .pf-v5-c-helper-text__item:has(a) {
+  justify-content: flex-end;
+}
+
+.nx-body .pf-v5-c-helper-text__item a {
+  font-size: 0.8125rem;
+}
+
+.nx-body .pf-v5-c-helper-text__item.pf-m-error,
+.nx-body .pf-v5-c-helper-text__item-text.pf-m-error,
+.nx-body .kc-feedback-text.pf-m-error,
+.nx-body [id^='input-error'] {
+  color: var(--nx-destructive);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.nx-body [id^='input-error-client'] ul {
+  margin: 0;
+  padding-left: 16px;
+}
+
+/* Checkbox (remember me, terms): native control in gentian, label in body. */
+.nx-body .pf-v5-c-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.nx-body .pf-v5-c-check__input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--nx-primary);
+  cursor: pointer;
+}
+
+.nx-body .pf-v5-c-check__label {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--nx-foreground);
+  cursor: pointer;
+}
+
+/* ---------- Buttons: signal yellow primary, white-plate secondary, gentian link --------------------------------- */
+
+.nx-body .pf-v5-c-form__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 0;
+}
+
+.nx-body .pf-v5-c-form__actions > * {
+  margin: 0;
+}
+
+.nx-body .pf-v5-c-button.pf-m-primary,
+.nx-body .pf-v5-c-button.pf-m-secondary,
+.nx-body .pf-v5-c-button.pf-m-tertiary,
+.nx-body .pf-v5-c-button.pf-m-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: var(--nx-radius-md);
+  font-size: 0.875rem;
+  line-height: 1;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--nx-dur-fast) var(--nx-ease-out), border-color var(--nx-dur-fast) var(--nx-ease-out),
+    color var(--nx-dur-fast) var(--nx-ease-out);
+}
+
+.nx-body .pf-v5-c-button::after {
+  display: none;
+}
+
+.nx-body .pf-v5-c-button.pf-m-block {
+  display: flex;
+  width: 100%;
+}
+
+.nx-body .pf-v5-c-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.nx-body .pf-v5-c-button.pf-m-primary {
+  background: var(--nx-signal);
+  color: var(--nx-signal-foreground);
+}
+
+.nx-body .pf-v5-c-button.pf-m-primary:hover {
+  background: var(--nx-signal-hover);
+  color: var(--nx-signal-foreground);
+}
+
+.nx-body .pf-v5-c-button.pf-m-secondary,
+.nx-body .pf-v5-c-button.pf-m-tertiary {
+  border-color: var(--nx-border);
+  background: var(--nx-card);
+  color: var(--nx-foreground);
+  font-weight: 500;
+}
+
+.nx-body .pf-v5-c-button.pf-m-secondary:hover,
+.nx-body .pf-v5-c-button.pf-m-tertiary:hover {
+  background: var(--nx-muted);
+  color: var(--nx-foreground);
+  text-decoration: none;
+}
+
+.nx-body .pf-v5-c-button.pf-m-danger {
+  background: var(--nx-destructive);
+  color: #fff;
+}
+
+.nx-body .pf-v5-c-button.pf-m-link {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nx-primary);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.nx-body .pf-v5-c-button.pf-m-link:hover {
+  text-decoration: underline;
+}
+
+.nx-body .pf-v5-c-button:focus-visible {
+  outline: 2px solid var(--nx-primary);
+  outline-offset: 2px;
+}
+
+.nx-body .pf-v5-c-button:disabled,
+.nx-body .pf-v5-c-button.pf-m-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* ---------- Alerts: status tint + enamel hairline + icon (SPA Alert tone=*) ------------------------------------ */
+
+.nx-alert {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 12px 16px;
+  border: 1px solid var(--nx-tone-border);
+  border-radius: var(--nx-radius-lg);
+  background: var(--nx-tone-bg);
+  color: var(--nx-tone-fg);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.nx-alert__icon {
+  display: flex;
+  padding-top: 1px;
+  font-size: 1rem;
+}
+
+.nx-alert__text {
+  font-weight: 600;
+}
+
+.nx-alert--danger { --nx-tone-bg: var(--nx-danger-bg); --nx-tone-fg: var(--nx-danger-fg); --nx-tone-border: var(--nx-danger-border); }
+.nx-alert--warning { --nx-tone-bg: var(--nx-warning-bg); --nx-tone-fg: var(--nx-warning-fg); --nx-tone-border: var(--nx-warning-border); }
+.nx-alert--success { --nx-tone-bg: var(--nx-success-bg); --nx-tone-fg: var(--nx-success-fg); --nx-tone-border: var(--nx-success-border); }
+.nx-alert--info { --nx-tone-bg: var(--nx-info-bg); --nx-tone-fg: var(--nx-info-fg); --nx-tone-border: var(--nx-info-border); }
+
+/* PF5 alerts used inside some pages (recovery codes, WebAuthn). */
+.nx-body .pf-v5-c-alert {
+  padding: 12px 16px;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-lg);
+  background: var(--nx-card);
+  box-shadow: none;
+  font-size: 0.875rem;
+}
+
+.nx-body .pf-v5-c-alert::before {
+  display: none;
+}
+
+.nx-body .pf-v5-c-alert.pf-m-warning { border-color: var(--nx-warning-border); background: var(--nx-warning-bg); color: var(--nx-warning-fg); }
+.nx-body .pf-v5-c-alert.pf-m-danger { border-color: var(--nx-danger-border); background: var(--nx-danger-bg); color: var(--nx-danger-fg); }
+.nx-body .pf-v5-c-alert.pf-m-info { border-color: var(--nx-info-border); background: var(--nx-info-bg); color: var(--nx-info-fg); }
+.nx-body .pf-v5-c-alert.pf-m-success { border-color: var(--nx-success-border); background: var(--nx-success-bg); color: var(--nx-success-fg); }
+
+/* ---------- Info band (registration link, instructions), social providers, misc pages ------------------------- */
+
+.nx-info {
+  padding-top: 16px;
+  border-top: 1px solid var(--nx-border);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--nx-muted-foreground);
+}
+
+.nx-info .pf-v5-c-login__main-footer-band {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.nx-info .pf-v5-c-login__main-footer-band-item {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--nx-muted-foreground);
+}
+
+/* "« Back to login" under the register / update forms: a plain caption link, not PF's centred footer band. */
+.nx-body #kc-form-options.pf-v5-c-login__main-footer-band-item {
+  margin: 4px 0 0;
+  padding: 0;
+  text-align: left;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.nx-social {
+  display: grid;
+  gap: 12px;
+}
+
+.nx-social hr {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--nx-border);
+}
+
+.nx-social h2 {
+  margin: 0;
+  font-family: var(--nx-font-label);
+  font-size: 0.6875rem;
+  line-height: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--nx-muted-foreground);
+}
+
+.nx-social .pf-v5-c-login__main-footer-links {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nx-social .pf-v5-c-login__main-footer-links-item a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-md);
+  background: var(--nx-card);
+  color: var(--nx-foreground);
+}
+
+.nx-social .pf-v5-c-login__main-footer-links-item a:hover {
+  background: var(--nx-muted);
+  text-decoration: none;
+}
+
+.nx-body .instruction,
+.nx-body #kc-info-message p,
+.nx-body #kc-error-message p {
+  margin: 0 0 12px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--nx-foreground);
+}
+
+.nx-attempted {
+  display: grid;
+  gap: 16px;
+}
+
+/* Select-authenticator list, OTP tiles, recovery codes. */
+.nx-body .pf-v5-c-data-list {
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-lg);
+  background: var(--nx-card);
+}
+
+.nx-body .pf-v5-c-data-list__item {
+  border-bottom: 1px solid var(--nx-border);
+  background: transparent;
+}
+
+.nx-body .pf-v5-c-data-list__item:last-child {
+  border-bottom: 0;
+}
+
+.nx-body .pf-v5-c-data-list__item.pf-m-clickable:hover {
+  background: color-mix(in oklch, var(--nx-accent) 40%, transparent);
+}
+
+.nx-body .pf-v5-c-tile {
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-lg);
+  background: var(--nx-card);
+}
+
+.nx-body .pf-v5-c-tile.pf-m-selected {
+  border-color: var(--nx-primary);
+  box-shadow: inset 0 0 0 1px var(--nx-primary);
+}
+
+.nx-body #kc-recovery-codes-list {
+  columns: 2;
+  font-family: var(--nx-font-mono);
+}
+
+.nx-body #certificate_subjectDN {
+  overflow-wrap: break-word;
+}
+
+.nx-body hr {
+  margin: 8px 0 16px;
+  border: 0;
+  border-top: 1px solid var(--nx-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-body *,
+  .nx-body *::before,
+  .nx-body *::after {
+    transition-duration: 0s !important;
+  }
 }

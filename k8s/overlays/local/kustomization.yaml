@@ -34,4 +34,4 @@ images:
   - { name: nexlify/rfq, newName: k3d-nexlify-registry.localhost:5111/rfq, newTag: "0.3.3" }
   - { name: nexlify/integration, newName: k3d-nexlify-registry.localhost:5111/integration, newTag: "0.3.2" }
   - { name: nexlify/frontend, newName: k3d-nexlify-registry.localhost:5111/frontend, newTag: "0.3.6" }
-  - { name: nexlify/keycloak, newName: k3d-nexlify-registry.localhost:5111/keycloak, newTag: "26.0.0-nexlify" }
+  - { name: nexlify/keycloak, newName: k3d-nexlify-registry.localhost:5111/keycloak, newTag: "26.0.0-nexlify.3" }
