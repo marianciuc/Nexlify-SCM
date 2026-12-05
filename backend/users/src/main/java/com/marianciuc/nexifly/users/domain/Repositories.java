@@ -31,6 +31,9 @@ public final class Repositories {
         List<AppUser> findAllByCompanyIdOrderByCreatedAtAsc(UUID companyId);
 
         Optional<AppUser> findByIdAndCompanyId(UUID id, UUID companyId);
+
+        /** Seats taken under a plan: users in the given statuses (ACTIVE and INVITED). */
+        long countByCompanyIdAndStatusIn(UUID companyId, Collection<String> statuses);
     }
 
     public interface CompanyLocationRepository extends JpaRepository<CompanyLocation, UUID> {

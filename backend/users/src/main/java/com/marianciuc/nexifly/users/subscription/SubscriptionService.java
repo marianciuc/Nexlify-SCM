@@ -1,6 +1,8 @@
 package com.marianciuc.nexifly.users.subscription;
 
 import java.time.Clock;
+import java.util.Arrays;
+import java.util.List;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -11,12 +13,22 @@ import com.marianciuc.nexifly.commons.error.ConflictException;
 import com.marianciuc.nexifly.commons.plan.Entitlements;
 import com.marianciuc.nexifly.commons.plan.Plan;
 import com.marianciuc.nexifly.commons.plan.PlanErrors;
+import com.marianciuc.nexifly.commons.plan.PlanLimit;
 import com.marianciuc.nexifly.commons.plan.PlanModule;
+import com.marianciuc.nexifly.users.domain.AppUser;
 import com.marianciuc.nexifly.users.domain.Company;
+import com.marianciuc.nexifly.users.domain.Repositories.AppUserRepository;
+import com.marianciuc.nexifly.users.subscription.SubscriptionDtos.Catalog;
+import com.marianciuc.nexifly.users.subscription.SubscriptionDtos.ModuleItem;
+import com.marianciuc.nexifly.users.subscription.SubscriptionDtos.PlanItem;
+import com.marianciuc.nexifly.users.subscription.SubscriptionDtos.SubscriptionView;
 import com.marianciuc.nexifly.users.subscription.PlanProperties.ModuleDef;
 import com.marianciuc.nexifly.users.subscription.PlanProperties.PlanDef;
 import com.marianciuc.nexifly.users.support.AuditLog;
 import com.marianciuc.nexifly.users.support.UserEvents;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +46,10 @@ public class SubscriptionService {
     private final UserEvents events;
     private final AuditLog audit;
     private final Clock clock;
+    private AppUserRepository users;
+    private InventoryUsageClient inventory;
+    @PersistenceContext
+    private EntityManager em;
 
     public SubscriptionService(CompanySubscriptionRepository subscriptions,
                                CompanySubscriptionHistoryRepository history, PlanProperties plans,
@@ -44,6 +60,16 @@ public class SubscriptionService {
         this.events = events;
         this.audit = audit;
         this.clock = clock;
+    }
+
+    @Autowired
+    void setUsers(AppUserRepository users) {
+        this.users = users;
+    }
+
+    @Autowired
+    void setInventory(InventoryUsageClient inventory) {
+        this.inventory = inventory;
     }
 
     /** Entitlements of the company; no subscription row → {@link Entitlements#startDefaults()}. */
@@ -72,7 +98,7 @@ public class SubscriptionService {
 
     /**
      * Switches plan and modules, writes a history row and the event (version + 1). {@code platformOverride} = a
-     * platform admin acting: it will skip the downgrade check (WS-0 later task); module availability always applies.
+     * platform admin acting: it skips the downgrade check; module availability always applies.
      */
     @Transactional
     public CompanySubscription change(UUID companyId, Plan plan, Set<PlanModule> modules, boolean platformOverride) {
@@ -82,7 +108,10 @@ public class SubscriptionService {
                 throw new ConflictException(PlanErrors.MODULE_NOT_AVAILABLE, "Module " + m + " is not available yet");
             }
         }
-        CompanySubscription s = subscriptions.findForUpdate(companyId).orElse(null);
+        CompanySubscription s = lock(companyId);
+        if (!platformOverride) {
+            requireDowngradeAllowed(companyId, plan);
+        }
         CompanySubscriptionHistory h = new CompanySubscriptionHistory();
         h.setId(UUID.randomUUID());
         h.setCompanyId(companyId);
@@ -104,6 +133,93 @@ public class SubscriptionService {
         h.setChangedBy(s.getChangedBy());
         history.save(h);
         return publish(subscriptions.save(s));
+    }
+
+    /** {@link #change} and the resulting subscription view, in one transaction. */
+    @Transactional
+    public SubscriptionView changeAndView(UUID companyId, Plan plan, Set<PlanModule> modules, boolean platformOverride) {
+        change(companyId, plan, modules, platformOverride);
+        return view(companyId);
+    }
+
+    @Transactional(readOnly = true)
+    public SubscriptionView view(UUID companyId) {
+        CompanySubscription s = subscriptions.findById(companyId).orElse(null);
+        Entitlements e = s == null ? Entitlements.startDefaults() : entitlements(s);
+        return new SubscriptionView(e.plan(), e.modules().stream().sorted().toList(),
+                e.features().stream().sorted().toList(), e.maxWarehouses(), e.maxUsers(), e.maxDocumentsPerMonth(),
+                usedUsers(companyId), s == null ? null : s.getChangedAt());
+    }
+
+    /** The plan catalogue as served by {@code GET /api/v1/plans}. */
+    public Catalog catalog() {
+        List<PlanItem> planItems = Arrays.stream(Plan.values()).filter(p -> plans.plans().containsKey(p)).map(p -> {
+            PlanDef d = plans.plans().get(p);
+            return new PlanItem(p, d.pricePln(), d.maxWarehouses(), d.maxUsers(), d.maxDocumentsPerMonth(),
+                    d.features().stream().sorted().toList());
+        }).toList();
+        List<ModuleItem> moduleItems = Arrays.stream(PlanModule.values()).filter(m -> plans.modules().containsKey(m))
+                .map(m -> new ModuleItem(m, plans.modules().get(m).available(), plans.modules().get(m).pricing()))
+                .toList();
+        return new Catalog(planItems, moduleItems);
+    }
+
+    /**
+     * A new seat (invitation, reactivation) must fit into the plan's user limit: PLAN_LIMIT_EXCEEDED otherwise. The
+     * company's subscription row is locked first, so parallel invitations cannot both take the last seat.
+     */
+    @Transactional
+    public void requireUserSeat(UUID companyId) {
+        CompanySubscription s = lock(companyId);
+        Entitlements e = s == null ? Entitlements.startDefaults() : entitlements(s);
+        e.requireRoom(PlanLimit.USERS, usedUsers(companyId));
+    }
+
+    /** Seats taken: users that are ACTIVE or INVITED. */
+    long usedUsers(UUID companyId) {
+        return users.countByCompanyIdAndStatusIn(companyId, List.of(AppUser.ACTIVE, AppUser.INVITED));
+    }
+
+    /**
+     * Serialises seat/plan changes of one company: {@code SELECT … FOR UPDATE} on its subscription row; a company
+     * without a row (not expected after V13) takes a transaction-scoped advisory lock instead.
+     */
+    private CompanySubscription lock(UUID companyId) {
+        CompanySubscription s = subscriptions.findForUpdate(companyId).orElse(null);
+        if (s == null) {
+            em.createNativeQuery("select cast(pg_advisory_xact_lock(hashtextextended(?1, 0)) as text)")
+                    .setParameter(1, "company-subscription:" + companyId).getSingleResult();
+        }
+        return s;
+    }
+
+    /** Moving to a plan whose limits the company already exceeds is blocked (409 PLAN_DOWNGRADE_BLOCKED). */
+    private void requireDowngradeAllowed(UUID companyId, Plan target) {
+        PlanDef def = plans.plans().get(target);
+        if (def == null) {
+            throw new IllegalStateException("nexlify.plans.plans has no entry for " + target);
+        }
+        if (def.maxUsers() != null) {
+            long used = usedUsers(companyId);
+            if (used > def.maxUsers()) {
+                throw new ConflictException(PlanErrors.PLAN_DOWNGRADE_BLOCKED,
+                        "Plan " + target + " allows " + def.maxUsers() + " users, the company has " + used)
+                        .withProperty("limit", PlanLimit.USERS.name())
+                        .withProperty("max", def.maxUsers())
+                        .withProperty("current", used);
+            }
+        }
+        if (def.maxWarehouses() != null) {
+            int warehouses = inventory.warehouses(companyId);
+            if (warehouses > def.maxWarehouses()) {
+                throw new ConflictException(PlanErrors.PLAN_DOWNGRADE_BLOCKED,
+                        "Plan " + target + " allows " + def.maxWarehouses() + " warehouses, the company has "
+                                + warehouses)
+                        .withProperty("limit", PlanLimit.WAREHOUSES.name())
+                        .withProperty("max", def.maxWarehouses())
+                        .withProperty("current", warehouses);
+            }
+        }
     }
 
     /** Entitlements of a stored subscription (plan catalogue + its modules). */

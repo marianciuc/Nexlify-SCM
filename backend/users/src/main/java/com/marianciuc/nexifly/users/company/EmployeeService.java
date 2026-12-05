@@ -73,6 +73,13 @@ public class EmployeeService {
         this.clock = clock;
     }
 
+    private com.marianciuc.nexifly.users.subscription.SubscriptionService subscriptions;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setSubscriptions(com.marianciuc.nexifly.users.subscription.SubscriptionService subscriptions) {
+        this.subscriptions = subscriptions;
+    }
+
     // ------------------------------------------------------------------------------------ company employees
 
     @Transactional(readOnly = true)
@@ -85,6 +92,7 @@ public class EmployeeService {
     public Employee invite(UUID companyId, InviteEmployee req) {
         Company c = company(companyId);
         RoleSelection sel = companyRoles(c, req.roles());
+        subscriptions.requireUserSeat(companyId);
         AppUser u = createInvited(c, req.email(), req.name(), sel.roles(), sel.owner(), req.warehouseId(), audit.actorName());
         audit.record("company.user.invite", u.getEmail());
         return toEmployee(u);
@@ -111,6 +119,7 @@ public class EmployeeService {
         AppUser u = employee(companyId, employeeId);
         if (active) {
             if (AppUser.DEACTIVATED.equals(u.getStatus())) {
+                subscriptions.requireUserSeat(companyId);
                 u.setStatus(u.getPasswordHash() == null ? AppUser.INVITED : AppUser.ACTIVE);
             }
         } else {

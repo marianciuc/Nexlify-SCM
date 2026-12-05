@@ -52,6 +52,7 @@ nexlify:
       # Secret only from the environment (blank → login / code exchange answer 503 SSO_NOT_CONFIGURED).
       client-secret: ${KEYCLOAK_CLIENT_SECRET:}
     # BL-54: KYB registry checks through the integration ACL (ADR-030, note 37 §4), system identity.
+    inventory-url: ${INVENTORY_SERVICE_URL:http://localhost:8083}
     kyb:
       integration-url: ${INTEGRATION_SERVICE_URL:http://localhost:8089}
       redispatch-after: 5m

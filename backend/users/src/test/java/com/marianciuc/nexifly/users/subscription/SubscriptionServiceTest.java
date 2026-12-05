@@ -24,6 +24,7 @@ import com.marianciuc.nexifly.commons.plan.Plan;
 import com.marianciuc.nexifly.commons.plan.PlanErrors;
 import com.marianciuc.nexifly.commons.plan.PlanFeature;
 import com.marianciuc.nexifly.commons.plan.PlanModule;
+import com.marianciuc.nexifly.users.domain.Repositories.AppUserRepository;
 import com.marianciuc.nexifly.users.subscription.PlanProperties.ModuleDef;
 import com.marianciuc.nexifly.users.subscription.PlanProperties.PlanDef;
 import com.marianciuc.nexifly.users.support.AuditLog;
@@ -53,6 +54,13 @@ class SubscriptionServiceTest {
     private final AuditLog audit = mock(AuditLog.class);
     private final SubscriptionService service = new SubscriptionService(subscriptions, history, PLANS, events, audit,
             Clock.fixed(NOW, ZoneOffset.UTC));
+    private final AppUserRepository users = mock(AppUserRepository.class);
+    private final InventoryUsageClient inventory = mock(InventoryUsageClient.class);
+
+    {
+        service.setUsers(users);
+        service.setInventory(inventory);
+    }
 
     private static CompanySubscription subscription(Plan plan, long version, PlanModule... modules) {
         CompanySubscription s = new CompanySubscription();
@@ -101,6 +109,30 @@ class SubscriptionServiceTest {
         verify(subscriptions, never()).save(any());
         verify(history, never()).save(any());
         verify(events, never()).entitlementsChanged(any(), anyLong(), any());
+    }
+
+    @Test
+    void change_downgradeBlockedByUsers_carriesLimitMaxCurrent_andInventoryIsNotAskedForUnlimited() {
+        when(subscriptions.findForUpdate(COMPANY)).thenReturn(Optional.of(subscription(Plan.MAGAZYN, 2)));
+        when(users.countByCompanyIdAndStatusIn(eq(COMPANY), any())).thenReturn(2L);
+
+        assertThatThrownBy(() -> service.change(COMPANY, Plan.START, Set.of(), false))
+                .isInstanceOfSatisfying(ConflictException.class, ex -> {
+                    assertThat(ex.getCode()).isEqualTo(PlanErrors.PLAN_DOWNGRADE_BLOCKED);
+                    assertThat(ex.getProperties()).containsEntry("limit", "USERS").containsEntry("max", 1)
+                            .containsEntry("current", 2L);
+                });
+        verify(subscriptions, never()).save(any());
+    }
+
+    @Test
+    void change_toUnlimitedWarehouses_doesNotCallInventory() {
+        when(subscriptions.findForUpdate(COMPANY)).thenReturn(Optional.of(subscription(Plan.MAGAZYN, 2)));
+        when(subscriptions.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.change(COMPANY, Plan.MAGAZYN_PRO, Set.of(), false);
+
+        verify(inventory, never()).warehouses(any());
     }
 
     @Test
