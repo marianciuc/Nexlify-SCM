@@ -9,8 +9,12 @@ import useAuthStore from '@/service/auth/auth-store';
 
 import {
   BANK_CHECK_MS,
+  PLAN_CATALOG_FIXTURE,
   addressesFixtures,
   advanceImportJob,
+  applySubscription,
+  readPlanUsage,
+  readSubscription,
   connectionsFixtures,
   deliveriesFixtures,
   demoIssues,
@@ -30,6 +34,7 @@ import {
 import { isValidPlIban, normalizeIban } from './iban';
 import type {
   ChangeBankAccountInput,
+  ChangeSubscriptionInput,
   CompanyAddress,
   CompanyProfile,
   CompanyRole,
@@ -44,6 +49,9 @@ import type {
   IntegrationConnection,
   IntegrationsSummary,
   InviteEmployeeInput,
+  PlanCatalog,
+  PlanUsage,
+  Subscription,
   SaveAddressInput,
   SaveWebhookInput,
   StartImportInput,
@@ -75,6 +83,9 @@ export const companyKeys = {
   webhooks: () => ['company', 'webhooks'] as const,
   deliveries: (webhookId: string) => ['company', 'deliveries', webhookId] as const,
   exports: () => ['company', 'exports'] as const,
+  subscription: () => ['company', 'subscription'] as const,
+  plans: () => ['plans'] as const,
+  planUsage: () => ['company', 'plan-usage'] as const,
 };
 
 const apiError = (status: number, code: string, detail = code) =>
@@ -863,5 +874,53 @@ export function useCreateExportMutation() {
       }, 600);
     },
     onSuccess: invalidate,
+  });
+}
+
+// ------------------------------------------------------------------------------------ plan and modules (WS-0)
+
+export function useSubscription() {
+  return useQuery<Subscription>({
+    queryKey: companyKeys.subscription(),
+    queryFn: () =>
+      fixturesEnabled() ? fixtureResponse(readSubscription) : http<Subscription>('/api/v1/companies/me/subscription'),
+    retry: queryRetry,
+  });
+}
+
+/** Public plan catalogue: prices and limits come from here, never from the UI. */
+export function usePlanCatalog() {
+  return useQuery<PlanCatalog>({
+    queryKey: companyKeys.plans(),
+    queryFn: () =>
+      fixturesEnabled() ? fixtureResponse(PLAN_CATALOG_FIXTURE) : http<PlanCatalog>('/api/v1/plans', { auth: false }),
+    retry: queryRetry,
+    staleTime: 60 * 60 * 1000,
+  });
+}
+
+/** Warehouses and documents of the month (svc-inventory); a 403 is possible for roles outside the warehouse read set. */
+export function usePlanUsage() {
+  return useQuery<PlanUsage>({
+    queryKey: companyKeys.planUsage(),
+    queryFn: () =>
+      fixturesEnabled() ? fixtureResponse(readPlanUsage) : http<PlanUsage>('/api/v1/inventory/plan-usage'),
+    retry: queryRetry,
+  });
+}
+
+/** SCR-813 plan / module change (COMPANY_ADMIN). 409 PLAN_DOWNGRADE_BLOCKED, 409 MODULE_NOT_AVAILABLE. */
+export function useChangeSubscription() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ChangeSubscriptionInput) =>
+      fixturesEnabled()
+        ? fixtureResponse(() => applySubscription(input))
+        : http<Subscription>('/api/v1/companies/me/subscription', { method: 'PUT', body: input }),
+    onSuccess: async () => {
+      // The JWT capabilities (BUY/SELL) depend on MARKET: re-read everything that shows the company.
+      await queryClient.invalidateQueries({ queryKey: companyKeys.subscription() });
+      await queryClient.invalidateQueries({ queryKey: companyKeys.planUsage() });
+    },
   });
 }

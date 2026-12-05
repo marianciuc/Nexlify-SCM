@@ -55,6 +55,7 @@ import { Route as DriverDocumentsRouteImport } from './routes/driver/documents'
 import { Route as DevComponentsRouteImport } from './routes/dev/components'
 import { Route as CompanyVerificationRouteImport } from './routes/company/verification'
 import { Route as CompanyUsersRouteImport } from './routes/company/users'
+import { Route as CompanySubscriptionRouteImport } from './routes/company/subscription'
 import { Route as CompanyProfileRouteImport } from './routes/company/profile'
 import { Route as CompanyOnboardingRouteImport } from './routes/company/onboarding'
 import { Route as CompanyLocationsRouteImport } from './routes/company/locations'
@@ -416,6 +417,11 @@ const CompanyVerificationRoute = CompanyVerificationRouteImport.update({
 const CompanyUsersRoute = CompanyUsersRouteImport.update({
   id: '/users',
   path: '/users',
+  getParentRoute: () => CompanyRouteRoute,
+} as any)
+const CompanySubscriptionRoute = CompanySubscriptionRouteImport.update({
+  id: '/subscription',
+  path: '/subscription',
   getParentRoute: () => CompanyRouteRoute,
 } as any)
 const CompanyProfileRoute = CompanyProfileRouteImport.update({
@@ -1156,6 +1162,7 @@ export interface FileRoutesByFullPath {
   '/company/locations': typeof CompanyLocationsRoute
   '/company/onboarding': typeof CompanyOnboardingRoute
   '/company/profile': typeof CompanyProfileRoute
+  '/company/subscription': typeof CompanySubscriptionRoute
   '/company/users': typeof CompanyUsersRoute
   '/company/verification': typeof CompanyVerificationRoute
   '/dev/components': typeof DevComponentsRoute
@@ -1323,6 +1330,7 @@ export interface FileRoutesByTo {
   '/company/locations': typeof CompanyLocationsRoute
   '/company/onboarding': typeof CompanyOnboardingRoute
   '/company/profile': typeof CompanyProfileRoute
+  '/company/subscription': typeof CompanySubscriptionRoute
   '/company/users': typeof CompanyUsersRoute
   '/company/verification': typeof CompanyVerificationRoute
   '/dev/components': typeof DevComponentsRoute
@@ -1494,6 +1502,7 @@ export interface FileRoutesById {
   '/company/locations': typeof CompanyLocationsRoute
   '/company/onboarding': typeof CompanyOnboardingRoute
   '/company/profile': typeof CompanyProfileRoute
+  '/company/subscription': typeof CompanySubscriptionRoute
   '/company/users': typeof CompanyUsersRoute
   '/company/verification': typeof CompanyVerificationRoute
   '/dev/components': typeof DevComponentsRoute
@@ -1676,6 +1685,7 @@ export interface FileRouteTypes {
     | '/company/locations'
     | '/company/onboarding'
     | '/company/profile'
+    | '/company/subscription'
     | '/company/users'
     | '/company/verification'
     | '/dev/components'
@@ -1843,6 +1853,7 @@ export interface FileRouteTypes {
     | '/company/locations'
     | '/company/onboarding'
     | '/company/profile'
+    | '/company/subscription'
     | '/company/users'
     | '/company/verification'
     | '/dev/components'
@@ -2013,6 +2024,7 @@ export interface FileRouteTypes {
     | '/company/locations'
     | '/company/onboarding'
     | '/company/profile'
+    | '/company/subscription'
     | '/company/users'
     | '/company/verification'
     | '/dev/components'
@@ -2502,6 +2514,13 @@ declare module '@tanstack/react-router' {
       path: '/users'
       fullPath: '/company/users'
       preLoaderRoute: typeof CompanyUsersRouteImport
+      parentRoute: typeof CompanyRouteRoute
+    }
+    '/company/subscription': {
+      id: '/company/subscription'
+      path: '/subscription'
+      fullPath: '/company/subscription'
+      preLoaderRoute: typeof CompanySubscriptionRouteImport
       parentRoute: typeof CompanyRouteRoute
     }
     '/company/profile': {
@@ -3657,6 +3676,7 @@ interface CompanyRouteRouteChildren {
   CompanyLocationsRoute: typeof CompanyLocationsRoute
   CompanyOnboardingRoute: typeof CompanyOnboardingRoute
   CompanyProfileRoute: typeof CompanyProfileRoute
+  CompanySubscriptionRoute: typeof CompanySubscriptionRoute
   CompanyUsersRoute: typeof CompanyUsersRoute
   CompanyVerificationRoute: typeof CompanyVerificationRoute
   CompanyIndexRoute: typeof CompanyIndexRoute
@@ -3673,6 +3693,7 @@ const CompanyRouteRouteChildren: CompanyRouteRouteChildren = {
   CompanyLocationsRoute: CompanyLocationsRoute,
   CompanyOnboardingRoute: CompanyOnboardingRoute,
   CompanyProfileRoute: CompanyProfileRoute,
+  CompanySubscriptionRoute: CompanySubscriptionRoute,
   CompanyUsersRoute: CompanyUsersRoute,
   CompanyVerificationRoute: CompanyVerificationRoute,
   CompanyIndexRoute: CompanyIndexRoute,

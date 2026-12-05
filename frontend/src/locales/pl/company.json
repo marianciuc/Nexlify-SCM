@@ -8,7 +8,8 @@
       "locations": "Adresy",
       "import": "Import danych",
       "integrations": "Integracje i webhooki",
-      "exports": "Eksporty"
+      "exports": "Eksporty",
+      "subscription": "Plan i moduły"
     },
     "crumbs": {
       "connection": "Połączenie",
@@ -87,6 +88,14 @@
       "DOCUMENT_CONTENT_MISSING": {
         "title": "Plik niedostępny",
         "description": "Ten dokument dodano przed zapisem plików — prześlij go ponownie."
+      },
+      "PLAN_DOWNGRADE_BLOCKED": {
+        "title": "Nie można obniżyć planu",
+        "description": "Obecne wykorzystanie przekracza limity wybranego planu. Zmniejsz liczbę magazynów lub użytkowników i spróbuj ponownie."
+      },
+      "MODULE_NOT_AVAILABLE": {
+        "title": "Moduł jest jeszcze niedostępny",
+        "description": "Tego modułu nie można jeszcze włączyć."
       }
     },
     "onboarding": {
@@ -949,6 +958,64 @@
         "net": "Netto"
       },
       "downloadFailed": "Nie udało się pobrać pliku eksportu"
+    },
+    "subscription": {
+      "title": "Plan i moduły",
+      "subtitle": "Plan decyduje o limitach i funkcjach magazynu, moduły dodają obszary platformy",
+      "loadError": "Nie udało się wczytać planu",
+      "readOnly": "Plan i moduły zmienia administrator firmy.",
+      "currentSince": "Zmieniony {{date}}",
+      "perMonth": "zł / mies.",
+      "unlimited": "bez limitu",
+      "plansTitle": "Plany",
+      "modulesTitle": "Moduły",
+      "usageTitle": "Wykorzystanie planu",
+      "choose": "Wybierz plan",
+      "currentBadge": "Aktualny",
+      "limits": {
+        "users": "Użytkownicy: {{value}}",
+        "warehouses": "Magazyny: {{value}}",
+        "documents": "Dokumenty / mies.: {{value}}"
+      },
+      "features": {
+        "FORECAST": "Prognozy zapasów",
+        "BIN_LOCATIONS": "Lokalizacje półkowe",
+        "API": "Integracje przez API"
+      },
+      "modules": {
+        "MARKET": {
+          "name": "Rynek",
+          "description": "Zakupy i sprzedaż na platformie: katalog, zamówienia, zapytania ofertowe"
+        },
+        "TRANSPORT": {
+          "name": "Transport",
+          "description": "Własna flota, planowanie tras i kierowcy"
+        },
+        "COURIERS": {
+          "name": "Kurierzy",
+          "description": "Etykiety kurierskie i śledzenie przesyłek"
+        },
+        "DEFERRED_PAYMENT": {
+          "name": "Płatność odroczona",
+          "description": "Terminy płatności finansowane przez partnera"
+        }
+      },
+      "pricing": {
+        "COMMISSION": "Prowizja od sprzedaży",
+        "PER_VEHICLE": "Opłata za pojazd",
+        "PER_LABEL": "Opłata za etykietę",
+        "PARTNER_FEE": "Opłata partnera"
+      },
+      "soon": "wkrótce",
+      "usage": {
+        "users": "Użytkownicy",
+        "warehouses": "Magazyny",
+        "documents": "Dokumenty w tym miesiącu",
+        "of": "{{used}} z {{max}}",
+        "unavailable": "Zużycie magazynów i dokumentów jest niedostępne dla Twojej roli"
+      },
+      "billingLater": "Płatności za plan zostaną włączone później",
+      "changed": "Plan i moduły zostały zapisane"
     }
   }
 }

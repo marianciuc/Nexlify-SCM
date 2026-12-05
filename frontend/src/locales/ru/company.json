@@ -8,7 +8,8 @@
       "locations": "Addresses",
       "import": "Data import",
       "integrations": "Integrations & webhooks",
-      "exports": "Exports"
+      "exports": "Exports",
+      "subscription": "План и модули"
     },
     "crumbs": {
       "connection": "Connection",
@@ -87,6 +88,14 @@
       "DOCUMENT_CONTENT_MISSING": {
         "title": "Файл недоступен",
         "description": "Документ добавлен до хранения файлов — загрузите его повторно."
+      },
+      "PLAN_DOWNGRADE_BLOCKED": {
+        "title": "Нельзя понизить план",
+        "description": "Текущее использование превышает лимиты выбранного плана. Уменьшите число складов или пользователей и повторите."
+      },
+      "MODULE_NOT_AVAILABLE": {
+        "title": "Модуль пока недоступен",
+        "description": "Этот модуль пока нельзя включить."
       }
     },
     "onboarding": {
@@ -931,6 +940,64 @@
         "net": "Net"
       },
       "downloadFailed": "Не удалось скачать файл экспорта"
+    },
+    "subscription": {
+      "title": "План и модули",
+      "subtitle": "План задаёт лимиты и функции склада, модули добавляют области платформы",
+      "loadError": "Не удалось загрузить план",
+      "readOnly": "План и модули меняет администратор компании.",
+      "currentSince": "Изменён {{date}}",
+      "perMonth": "зл / мес.",
+      "unlimited": "без лимита",
+      "plansTitle": "Планы",
+      "modulesTitle": "Модули",
+      "usageTitle": "Использование плана",
+      "choose": "Выбрать план",
+      "currentBadge": "Текущий",
+      "limits": {
+        "users": "Пользователи: {{value}}",
+        "warehouses": "Склады: {{value}}",
+        "documents": "Документы / мес.: {{value}}"
+      },
+      "features": {
+        "FORECAST": "Прогнозы запасов",
+        "BIN_LOCATIONS": "Ячейки хранения",
+        "API": "Интеграции через API"
+      },
+      "modules": {
+        "MARKET": {
+          "name": "Рынок",
+          "description": "Покупки и продажи на платформе: каталог, заказы, запросы предложений"
+        },
+        "TRANSPORT": {
+          "name": "Транспорт",
+          "description": "Собственный парк, планирование маршрутов и водители"
+        },
+        "COURIERS": {
+          "name": "Курьеры",
+          "description": "Курьерские этикетки и отслеживание посылок"
+        },
+        "DEFERRED_PAYMENT": {
+          "name": "Отсрочка платежа",
+          "description": "Отсрочка, финансируемая партнёром"
+        }
+      },
+      "pricing": {
+        "COMMISSION": "Комиссия с продаж",
+        "PER_VEHICLE": "Плата за машину",
+        "PER_LABEL": "Плата за этикетку",
+        "PARTNER_FEE": "Плата партнёра"
+      },
+      "soon": "скоро",
+      "usage": {
+        "users": "Пользователи",
+        "warehouses": "Склады",
+        "documents": "Документы в этом месяце",
+        "of": "{{used}} из {{max}}",
+        "unavailable": "Использование складов и документов недоступно для вашей роли"
+      },
+      "billingLater": "Оплата планов будет включена позже",
+      "changed": "План и модули сохранены"
     }
   }
 }

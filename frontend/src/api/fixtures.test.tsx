@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { usePlanUsage, useSubscription, useChangeSubscription } from './company';
 import { resetAllFixtures } from './fixture-store';
 import { FIXTURES_OVERRIDE_KEY, fixturesEnabled, setFixturesOverride } from './fixtures-mode';
 import { useConfirmReceiptMutation, usePurchaseOrdersQuery } from './orders/purchase-queries';
@@ -62,6 +63,22 @@ describe('fixtures mode', () => {
     await waitFor(() =>
       expect(result.current.orders.data!.find((o) => o.id === orderId)?.status).toBe('COMPLETED'),
     );
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('demo subscription is MAGAZYN_PRO with the MARKET module and can be changed', async () => {
+    setFixturesOverride(true);
+    global.fetch = vi.fn();
+    const { result } = renderHook(
+      () => ({ sub: useSubscription(), usage: usePlanUsage(), change: useChangeSubscription() }),
+      { wrapper: wrapper() },
+    );
+    await waitFor(() => expect(result.current.sub.isSuccess).toBe(true));
+    expect(result.current.sub.data).toMatchObject({ plan: 'MAGAZYN_PRO', modules: ['MARKET'] });
+    await waitFor(() => expect(result.current.usage.isSuccess).toBe(true));
+
+    await act(() => result.current.change.mutateAsync({ plan: 'START', modules: [] }));
+    await waitFor(() => expect(result.current.sub.data).toMatchObject({ plan: 'START', modules: [], maxWarehouses: 1 }));
     expect(global.fetch).not.toHaveBeenCalled();
   });
 });

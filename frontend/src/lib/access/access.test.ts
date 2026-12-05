@@ -46,6 +46,18 @@ describe('workspaces', () => {
     expect(canAccessWorkspace(subject(['COMPANY_ADMIN'], ['BUY']), 'supplier')).toBe(false);
   });
 
+  it('warehouse workspace is available to WSV without capabilities', () => {
+    expect(canAccessWorkspace(subject(['WAREHOUSE_SUPERVISOR'], []), 'warehouse')).toBe(true);
+    expect(canAccessWorkspace(subject(['WAREHOUSE_OPERATOR'], []), 'warehouse')).toBe(true);
+    expect(getDefaultLandingPath(subject(['WAREHOUSE_SUPERVISOR'], []))).toBe('/supplier/inventory/stock');
+  });
+
+  it('supplier workspace is not available without SELL', () => {
+    expect(canAccessWorkspace(subject(['SALES_MANAGER'], []), 'supplier')).toBe(false);
+    expect(canAccessWorkspace(subject(['SALES_MANAGER'], ['BUY']), 'supplier')).toBe(false);
+    expect(canAccessWorkspace(subject(['SALES_MANAGER'], ['SELL']), 'supplier')).toBe(true);
+  });
+
   it('lands each role on a route it may open', () => {
     expect(getDefaultLandingPath(subject(['PURCHASER'], ['BUY']))).toBe('/buyer/dashboard');
     expect(getDefaultLandingPath(subject(['COMPANY_FINANCE'], ['BUY']))).toBe('/buyer/dashboard');

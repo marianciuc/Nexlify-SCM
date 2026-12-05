@@ -18,6 +18,7 @@ import {
 } from './fixtures';
 import { normalizeNip } from './nip';
 import type {
+  CompanyCapabilityChoice,
   CompanyStatus,
   InvitationInfo,
   NotificationPreferences,
@@ -121,6 +122,12 @@ export function useTaxIdLookupMutation() {
   });
 }
 
+/** WAREHOUSE → [] (warehouse only), BUY → [BUY], BUY_SELL → [BUY, SELL]. */
+export function registrationCapabilities(choice: CompanyCapabilityChoice): Array<'BUY' | 'SELL'> {
+  if (choice === 'BUY_SELL') return ['BUY', 'SELL'];
+  return choice === 'BUY' ? ['BUY'] : [];
+}
+
 /** SCR-005 submit. Real API: POST /api/v1/companies/register (CreateCompanyRequest; admin fields TODO(api)). */
 export function useRegisterCompanyMutation() {
   return useMutation({
@@ -130,14 +137,14 @@ export function useRegisterCompanyMutation() {
         return http<RegisterCompanyResult>('/api/v1/companies/register', {
           method: 'POST',
           auth: false,
-          // TODO(api): admin name/phone, capabilities and consents are not in CreateCompanyRequest yet.
+          // TODO(api): admin name/phone and consents are not in CreateCompanyRequest yet.
           body: {
             name: input.companyName,
             tax_id: nip,
             email: input.email,
             address: { street: input.address },
             admin: { name: input.adminName, phone: input.phone },
-            capabilities: input.capabilities === 'BUY_SELL' ? ['BUY', 'SELL'] : ['BUY'],
+            capabilities: registrationCapabilities(input.capabilities),
           },
         });
       }

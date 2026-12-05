@@ -8,7 +8,8 @@
       "locations": "Addresses",
       "import": "Data import",
       "integrations": "Integrations & webhooks",
-      "exports": "Exports"
+      "exports": "Exports",
+      "subscription": "Plan and modules"
     },
     "crumbs": {
       "connection": "Connection",
@@ -87,6 +88,14 @@
       "DOCUMENT_CONTENT_MISSING": {
         "title": "File unavailable",
         "description": "This document was added before files were stored — upload it again."
+      },
+      "PLAN_DOWNGRADE_BLOCKED": {
+        "title": "The plan cannot be downgraded",
+        "description": "Current usage exceeds the limits of the chosen plan. Reduce the number of warehouses or users and try again."
+      },
+      "MODULE_NOT_AVAILABLE": {
+        "title": "The module is not available yet",
+        "description": "This module cannot be enabled yet."
       }
     },
     "onboarding": {
@@ -931,6 +940,64 @@
         "net": "Net"
       },
       "downloadFailed": "Could not download the export file"
+    },
+    "subscription": {
+      "title": "Plan and modules",
+      "subtitle": "The plan sets warehouse limits and features, modules add areas of the platform",
+      "loadError": "Could not load the plan",
+      "readOnly": "Only the company administrator can change the plan and modules.",
+      "currentSince": "Changed {{date}}",
+      "perMonth": "PLN / month",
+      "unlimited": "no limit",
+      "plansTitle": "Plans",
+      "modulesTitle": "Modules",
+      "usageTitle": "Plan usage",
+      "choose": "Choose plan",
+      "currentBadge": "Current",
+      "limits": {
+        "users": "Users: {{value}}",
+        "warehouses": "Warehouses: {{value}}",
+        "documents": "Documents / month: {{value}}"
+      },
+      "features": {
+        "FORECAST": "Stock forecasts",
+        "BIN_LOCATIONS": "Bin locations",
+        "API": "API integrations"
+      },
+      "modules": {
+        "MARKET": {
+          "name": "Marketplace",
+          "description": "Buying and selling on the platform: catalog, orders, requests for quotation"
+        },
+        "TRANSPORT": {
+          "name": "Transport",
+          "description": "Own fleet, route planning and drivers"
+        },
+        "COURIERS": {
+          "name": "Couriers",
+          "description": "Courier labels and parcel tracking"
+        },
+        "DEFERRED_PAYMENT": {
+          "name": "Deferred payment",
+          "description": "Payment terms financed by a partner"
+        }
+      },
+      "pricing": {
+        "COMMISSION": "Commission on sales",
+        "PER_VEHICLE": "Fee per vehicle",
+        "PER_LABEL": "Fee per label",
+        "PARTNER_FEE": "Partner fee"
+      },
+      "soon": "coming soon",
+      "usage": {
+        "users": "Users",
+        "warehouses": "Warehouses",
+        "documents": "Documents this month",
+        "of": "{{used}} of {{max}}",
+        "unavailable": "Warehouse and document usage is not available for your role"
+      },
+      "billingLater": "Plan payments will be enabled later",
+      "changed": "Plan and modules saved"
     }
   }
 }
