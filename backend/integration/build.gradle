@@ -121,7 +121,8 @@ tasks.named('check') {
 // not counted. Scope = the ADR-020 package names (note 50 §2);
 // feature packages without these names are reported, not gated (owner decision, OQ-2).
 def coverageIncludes = ['com.marianciuc.nexifly.*.domain*', 'com.marianciuc.nexifly.*.service*',
-                        'com.marianciuc.nexifly.*.saga*', 'com.marianciuc.nexifly.*.optimization*']
+                        'com.marianciuc.nexifly.*.saga*', 'com.marianciuc.nexifly.*.optimization*',
+                        'com.marianciuc.nexifly.*.plan*', 'com.marianciuc.nexifly.*.subscription*']
 def coverageExcludes = ['*.config*', '*.web*', '*.controller*', '*.dto*', '*.autoconfigure*']
 
 def allExecData = fileTree(layout.buildDirectory.dir('jacoco')).include('*.exec')
