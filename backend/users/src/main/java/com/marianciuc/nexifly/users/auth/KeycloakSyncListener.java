@@ -46,7 +46,8 @@ public class KeycloakSyncListener {
         try {
             switch (type) {
                 case "UserInvited", "UserRolesChanged" -> sync.syncUser(UUID.fromString(payload.path("userId").asString()));
-                case "CompanyVerified", "CompanyBlocked", "CompanyUnblocked" ->
+                // CompanyEntitlementsChanged: the MARKET module gates BUY/SELL in the claims
+                case "CompanyVerified", "CompanyBlocked", "CompanyUnblocked", "CompanyEntitlementsChanged" ->
                         sync.syncCompany(UUID.fromString(payload.path("companyId").asString()));
                 default -> {
                     return false;

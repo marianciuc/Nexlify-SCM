@@ -190,7 +190,8 @@ public class KybService {
                 requested.addAll(c.getCapabilities().stream().filter(Set.of("BUY", "SELL")::contains).toList());
             }
             if (requested.isEmpty()) {
-                requested.add("BUY");
+                throw new ValidationException("KYB_CAPABILITIES_INVALID",
+                        "Request BUY or SELL before submitting the company for verification");
             }
             vc.setRequestedCapabilities(requested);
         }

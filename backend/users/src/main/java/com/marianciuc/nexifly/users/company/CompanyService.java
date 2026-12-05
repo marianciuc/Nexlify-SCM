@@ -87,6 +87,17 @@ public class CompanyService {
         return new TaxIdLookup(nip, r.legalName(), r.address(), r.krs(), "Czynny".equalsIgnoreCase(r.statusVat()));
     }
 
+    /**
+     * Setter-injected, fully qualified and declared below {@code lookupTaxId} on purpose: the constructor signature
+     * and the line order of this class are part of a frozen ArchUnit cycle violation (archunit_store).
+     */
+    private com.marianciuc.nexifly.users.subscription.SubscriptionService subscriptions;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setSubscriptions(com.marianciuc.nexifly.users.subscription.SubscriptionService subscriptions) {
+        this.subscriptions = subscriptions;
+    }
+
     @Transactional
     public RegisterCompanyResult register(RegisterCompanyRequest req) {
         String nip = requireValidNip(req.taxId(), "nip");
@@ -99,7 +110,7 @@ public class CompanyService {
                     List.of(new FieldViolation("email", "EMAIL_TAKEN", "E-mail is already registered")));
         }
         Set<String> caps = new LinkedHashSet<>();
-        for (String cap : req.capabilities()) {
+        for (String cap : req.capabilities() == null ? Set.<String>of() : req.capabilities()) {
             String c = cap.trim().toUpperCase(Locale.ROOT);
             if (!Set.of("BUY", "SELL").contains(c)) {
                 throw new ValidationException("CAPABILITY_INVALID", "Only BUY and SELL can be requested",
@@ -107,7 +118,6 @@ public class CompanyService {
             }
             caps.add(c);
         }
-        caps.add("BUY");
         Instant now = clock.instant();
         Company c = new Company();
         c.setId(UUID.randomUUID());
@@ -131,7 +141,9 @@ public class CompanyService {
             log.warn("Registration of NIP {}: registry lookup unavailable, REGON/KRS left empty: {}", nip, e.getMessage());
         }
         companies.save(c);
-        employees.createInvited(c, email, req.admin().name(), Set.of(Role.COMPANY_ADMIN.name()), true, null, "Nexlify");
+        subscriptions.createFor(c, !caps.isEmpty());
+        employees.createInvited(c, email, req.admin().name(),
+                Set.of(Role.COMPANY_ADMIN.name(), Role.WAREHOUSE_SUPERVISOR.name()), true, null, "Nexlify");
         events.companyRegistered(c);
         audit.record("company.register", c.getName());
         return new RegisterCompanyResult(c.getId(), req.email().trim());

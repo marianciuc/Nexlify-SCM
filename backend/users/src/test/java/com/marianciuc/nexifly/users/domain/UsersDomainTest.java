@@ -2,6 +2,12 @@ package com.marianciuc.nexifly.users.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+import com.marianciuc.nexifly.users.auth.CompanyCapabilities;
+import com.marianciuc.nexifly.users.support.Role;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -98,5 +104,22 @@ class UsersDomainTest {
         assertThat(new KybEvent()).isNotNull();
         assertThat(new KybMonitoringCheck()).isNotNull();
         assertThat(new CompanyDocument()).isNotNull();
+    }
+
+    @Test
+    void effective_withoutMarket_dropsBuyAndSell_keepsPlatformAndCarry() {
+        Company c = new Company();
+        c.setStatus(KybStatus.VERIFIED);
+        c.setCapabilities(new LinkedHashSet<>(List.of("BUY", "SELL", "PLATFORM", "CARRY")));
+
+        assertThat(CompanyCapabilities.effective(c, false)).containsExactly("PLATFORM", "CARRY");
+        assertThat(CompanyCapabilities.effective(c, true)).containsExactly("BUY", "SELL", "PLATFORM", "CARRY");
+    }
+
+    @Test
+    void warehouseRoles_allowedForCompanyWithoutCapabilities() {
+        assertThat(Role.WAREHOUSE_SUPERVISOR.allowedFor(Set.of())).isTrue();
+        assertThat(Role.WAREHOUSE_OPERATOR.allowedFor(Set.of())).isTrue();
+        assertThat(Role.SALES_MANAGER.allowedFor(Set.of())).isFalse();
     }
 }

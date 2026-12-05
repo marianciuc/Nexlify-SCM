@@ -35,7 +35,7 @@ public final class CompanyDtos {
                                          @NotBlank @Email String email,
                                          @Valid @NotNull Address address,
                                          @Valid @NotNull Admin admin,
-                                         @NotEmpty Set<String> capabilities) {
+                                         Set<String> capabilities) {
         public record Address(@NotBlank String street) {
         }
 
