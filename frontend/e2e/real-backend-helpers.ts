@@ -25,7 +25,7 @@ export function realBackendOnly(): void {
  * (else "Spróbuj ponownie"), and the code exchange on /auth/callback (users → Keycloak → Redis) can take > 30 s.
  * Waits for the URL to commit instead of the `load` event of the landing page.
  */
-export async function ssoLogin(page: Page, email: string): Promise<void> {
+export async function ssoLogin(page: Page, email: string, password: string = PASSWORD): Promise<void> {
   await page.addInitScript(() => window.localStorage.setItem('i18nextLng', 'pl'));
   await page.goto('/auth/login');
   const retry = page.getByRole('button', { name: 'Spróbuj ponownie' });
@@ -41,7 +41,7 @@ export async function ssoLogin(page: Page, email: string): Promise<void> {
     .toBe(true);
   await page.locator('#username').waitFor({ timeout: 60_000 });
   await page.fill('#username', email);
-  await page.fill('#password', PASSWORD);
+  await page.fill('#password', password);
   await Promise.all([page.waitForURL(/localhost:3000\/(?!auth)/, { timeout: 90_000, waitUntil: 'commit' }), page.click('#kc-login')]);
 }
 
