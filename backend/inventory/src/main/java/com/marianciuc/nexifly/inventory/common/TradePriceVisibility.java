@@ -23,6 +23,10 @@ public final class TradePriceVisibility {
     private TradePriceVisibility() {
     }
 
+    /**
+     * {@code true} when there is no security context. Deliberately unlike {@code CostVisibility.canSeeCost()}, which
+     * answers {@code false} then: the endpoints are authenticated, and only a known operator without a price role is cut.
+     */
     public static boolean canSeeTradePrice() {
         return TenantContext.current().map(CurrentUser::roles)
                 .map(roles -> !roles.contains("WAREHOUSE_OPERATOR") || roles.stream().anyMatch(PRICE_ROLES::contains))

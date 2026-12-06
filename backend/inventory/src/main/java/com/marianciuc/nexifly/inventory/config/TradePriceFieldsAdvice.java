@@ -26,7 +26,10 @@ import tools.jackson.databind.node.ObjectNode;
 @Order(Ordered.LOWEST_PRECEDENCE)
 public class TradePriceFieldsAdvice implements ResponseBodyAdvice<Object> {
 
-    /** Marketplace controllers keep their own price fields (offers show {@code netPrice} to the operator today). */
+    /**
+     * Deny-list of marketplace packages: trade endpoints must not live in them, they would not be guarded.
+     * Marketplace controllers keep their own price fields (offers show {@code netPrice} to the operator today).
+     */
     private static final String[] MARKETPLACE_PACKAGES = {
             "com.marianciuc.nexifly.inventory.catalog.", "com.marianciuc.nexifly.inventory.pricing.",
             "com.marianciuc.nexifly.inventory.moderation."};
@@ -60,7 +63,7 @@ public class TradePriceFieldsAdvice implements ResponseBodyAdvice<Object> {
                 || TradePriceVisibility.canSeeTradePrice()) {
             return body;
         }
-        JsonNode tree = body instanceof JsonNode node ? node : mapper.valueToTree(body);
+        JsonNode tree = body instanceof JsonNode node ? node.deepCopy() : mapper.valueToTree(body);
         strip(tree);
         return tree;
     }

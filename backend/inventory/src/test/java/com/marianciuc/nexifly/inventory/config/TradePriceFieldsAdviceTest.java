@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -46,6 +47,7 @@ class TradePriceFieldsAdviceTest {
         callerWith("WAREHOUSE_OPERATOR");
         JsonNode body = JsonText.mapper().readTree(BODY);
         JsonNode out = (JsonNode) write(body);
+        assertThat(body.has("netPrice")).as("input is not mutated").isTrue();
         assertThat(out).isEqualTo(JsonText.mapper().readTree("{\"lines\":[{\"quantity\":2}]}"));
     }
 
@@ -74,5 +76,26 @@ class TradePriceFieldsAdviceTest {
         assertThat(write(problem)).isSameAs(problem);
         assertThat(write(42)).isEqualTo(42);
         assertThat(write("text")).isEqualTo("text");
+    }
+
+    @Test
+    void noSecurityContextLeavesBodyUntouched() throws Exception {
+        JsonNode body = JsonText.mapper().readTree(BODY);
+        assertThat(write(body)).isSameAs(body);
+    }
+
+    @Test
+    void marketplaceControllersAreExcludedAndOthersAreNot() throws Exception {
+        MethodParameter marketplace = new MethodParameter(
+                com.marianciuc.nexifly.inventory.catalog.SellerOfferController.class.getMethods()[0], -1);
+        for (java.lang.reflect.Method m : com.marianciuc.nexifly.inventory.catalog.SellerOfferController.class
+                .getDeclaredMethods()) {
+            assertThat(advice.supports(new MethodParameter(m, -1), null)).as(m.getName()).isFalse();
+        }
+        assertThat(advice.supports(marketplace, null)).isFalse();
+        for (java.lang.reflect.Method m : com.marianciuc.nexifly.inventory.product.ProductController.class
+                .getDeclaredMethods()) {
+            assertThat(advice.supports(new MethodParameter(m, -1), null)).as(m.getName()).isTrue();
+        }
     }
 }
