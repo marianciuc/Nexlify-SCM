@@ -183,7 +183,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `COUNTERPARTY_INVALID` | 422 | `CounterpartyService.invalid` — ValidationException | “{message}” |
 | `COUNTERPARTY_KIND_REQUIRED` | 422 | `CounterpartyService.apply` — ValidationException | “A counterparty is a customer, a supplier or both” |
 | `COUNTERPARTY_NIP_EXISTS` | 409 | `CounterpartyService.nipExists` — ConflictException | “A counterparty with NIP {nip} already exists” |
-| `COUNTERPARTY_NIP_INVALID` | 422 | `CounterpartyService.apply` — ValidationException | “NIP check digit or length is invalid: {shown}” |
+| `COUNTERPARTY_NIP_INVALID` | 422 | `CounterpartyService.apply`, `RegistryLookupService.lookup` — ValidationException | “NIP check digit or length is invalid: {shown}” |
 | `COUNTERPARTY_NOT_FOUND` | 404 | `CounterpartyService.notFound`, `StockDocumentService.chooseCounterparty` — NotFoundException | “Counterparty not found” |
 | `COUNTERPARTY_ROLE_REQUIRED` | 422 | `CounterpartyService.requireActive` — ValidationException | “Counterparty {c.getName()} is not marked as {kind.name().toLowerCase(Locale.ROOT)}” |
 | `DOCUMENT_ALREADY_POSTED` | 409 | `StockDocumentService.lockDraft` — ConflictException | “Document is {doc.getStatus()}” |
@@ -439,7 +439,7 @@ Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Patter
 | inventory | `COSTING_PERIOD_CLOSED` | `period` | `StockDocumentService.checkPeriod` |
 | inventory | `COUNTERPARTY_INVALID` | `{field}` | `CounterpartyService.invalid` |
 | inventory | `COUNTERPARTY_KIND_REQUIRED` | `isCustomer` | `CounterpartyService.apply` |
-| inventory | `COUNTERPARTY_NIP_INVALID` | `nip` | `CounterpartyService.apply` |
+| inventory | `COUNTERPARTY_NIP_INVALID` | `nip` | `CounterpartyService.apply`, `RegistryLookupService.lookup` |
 | inventory | `DOCUMENT_INVALID` | `{k}` | `StockDocumentService.invalid` |
 | inventory | `ENUM` | `notify` | `StockLevelService.setReorderPoint` |
 | inventory | `GTIN_INVALID` | `gtin` | `ProductService.apply`, `UnitService.replace` |

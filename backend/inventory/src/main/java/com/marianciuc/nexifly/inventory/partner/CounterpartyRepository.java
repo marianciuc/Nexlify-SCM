@@ -13,6 +13,8 @@ public interface CounterpartyRepository extends JpaRepository<Counterparty, UUID
 
     Optional<Counterparty> findByIdAndCompanyId(UUID id, UUID companyId);
 
+    Optional<Counterparty> findFirstByCompanyIdAndNip(UUID companyId, String nip);
+
     boolean existsByCompanyIdAndNipAndIdNot(UUID companyId, String nip, UUID id);
 
     /**

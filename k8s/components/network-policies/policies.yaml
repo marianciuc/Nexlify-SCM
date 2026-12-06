@@ -273,6 +273,9 @@ spec:
             matchLabels: { app.kubernetes.io/name: gateway }
         - podSelector:
             matchLabels: { app.kubernetes.io/name: users }
+        # inventory: counterparty form fills itself from the registries by NIP (system identity)
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: inventory }
       ports:
         - { port: 8089, protocol: TCP }
 ---

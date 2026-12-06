@@ -19,6 +19,7 @@ import com.marianciuc.nexifly.commons.web.PageResponse;
 import com.marianciuc.nexifly.inventory.common.Roles;
 import com.marianciuc.nexifly.inventory.partner.CounterpartyDtos.CounterpartyInput;
 import com.marianciuc.nexifly.inventory.partner.CounterpartyDtos.CounterpartyView;
+import com.marianciuc.nexifly.inventory.partner.RegistryDtos.RegistryLookupView;
 
 /** The company's counterparties (customers and suppliers of direct sales and purchases). */
 @RestController
@@ -26,9 +27,11 @@ import com.marianciuc.nexifly.inventory.partner.CounterpartyDtos.CounterpartyVie
 public class CounterpartyController {
 
     private final CounterpartyService service;
+    private final RegistryLookupService registries;
 
-    public CounterpartyController(CounterpartyService service) {
+    public CounterpartyController(CounterpartyService service, RegistryLookupService registries) {
         this.service = service;
+        this.registries = registries;
     }
 
     @GetMapping
@@ -42,6 +45,13 @@ public class CounterpartyController {
                 PageRequest.of(Math.max(0, page), Math.max(1, size), Sort.by("name").and(Sort.by("id"))));
         return new PageResponse<>(found.getContent(), found.getNumber(), found.getSize(), found.getTotalElements(),
                 found.getTotalPages());
+    }
+
+    /** Registry data for a NIP (always 200; an unreachable registry is {@code UNAVAILABLE}). */
+    @GetMapping("/lookup")
+    @PreAuthorize(Roles.COUNTERPARTY_WRITE)
+    public RegistryLookupView lookup(@RequestParam(required = false) String nip) {
+        return registries.lookup(nip);
     }
 
     @GetMapping("/{id}")
