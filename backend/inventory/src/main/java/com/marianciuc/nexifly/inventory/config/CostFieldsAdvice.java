@@ -29,7 +29,7 @@ public class CostFieldsAdvice implements ResponseBodyAdvice<Object> {
     static final Set<String> COST_KEYS = Set.of(
             "unitCost", "unitCostEstimate", "unitCostBefore", "unitCostAfter", "unitCostNet", "pendingCostDelta",
             "costCorrections", "marginPct", "stockValue", "costs", "cogs", "cogsNet", "minPrice", "exampleCost",
-            "landedCost", "lowMargin", "avgUnitCost", "totalValue", "enteredPrice", "valueDiff", "allocated");
+            "landedCost", "belowCost", "lowMargin", "avgUnitCost", "totalValue", "enteredPrice", "valueDiff", "allocated");
     /** Generic keys that are money only in stock/document payloads ({@code /api/v1/inventory/**}). */
     static final Set<String> STOCK_MONEY_KEYS = Set.of("value", "price");
 

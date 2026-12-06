@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 313 distinct codes, 683 throw sites, 12 generic (platform-commons) codes, 30 field-level `errors[].code` values.
+**Totals:** 314 distinct codes, 687 throw sites, 12 generic (platform-commons) codes, 31 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -152,7 +152,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `RISK_REVIEW_DECIDED` | 409 | `RiskReviewService.pending` — ConflictException via OrderErrors.conflict | “Risk review already decided” |
 | `VALIDATION_FAILED` | 400 | `DisputeService.resolve`, `OrderListQuery.of`, `OrderListQuery.statuses` — BadRequestException | “Credit amount must be positive”; “decision must be ACCEPT, CREDIT or REFUND”; “page must be ≥ 0 and size in 1..{MAX_SIZE} (got page={p}, size={s})”; “from must not be after to” … |
 
-## 6. inventory (122 codes)
+## 6. inventory (123 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -234,6 +234,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `PRICE_LIST_NAME_EXISTS` | 409 | `TradePriceListService.nameExists` — ConflictException | “A price list named {name} already exists” |
 | `PRICE_LIST_NOT_FOUND` | 404 | `CounterpartyService.priceList`, `TradePriceListService.notFound` — NotFoundException | “Price list not found” |
 | `PRICE_PERIOD_INVALID` | 422 | `PriceRules.period` — ValidationException | “validTo is before validFrom” |
+| `PRICE_QUANTITY_INVALID` | 422 | `TradePriceService.resolve` — ValidationException | “quantity must be greater than 0” |
 | `PRICE_TIER_INVALID` | 422 | `PriceRules.tier`, `ProductService.salePriceInvalid` — ValidationException | “{message}” |
 | `PRICING_INVALID_DATE` | 422 | `PricingSupport.date` — ValidationException | “{field} is required”; “{field} is not a date: {raw}” |
 | `PRICING_INVALID_MODE` | 422 | `OfferPricingService.savePrice` — ValidationException | “mode must be manual or rule” |
@@ -270,7 +271,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `TRANSFER_SAME_WAREHOUSE` | 422 | `TransferService.create` — ValidationException | “Source and destination must differ” |
 | `TRANSFER_WAREHOUSE_UNKNOWN` | 422 | `TransferService.create` — ValidationException | “Unknown source warehouse {in.from()}”; “Unknown destination warehouse {in.to()}” |
 | `UNIT_CONVERSION_INVALID` | 422 | `ProductService.apply`, `UnitService.convert`, `UnitService.invalid`, `UnitService.toBase` — ValidationException | “The base unit cannot be one of the product's additional units: {unit}”; “Unit {unitText.trim()} is not configured for this product”; “Quantity {quantity} {u.getUnitCode()} is above the supported stock quantity”; “{detail}” |
-| `VALIDATION_FAILED` | 400 | `CounterpartyPriceService.replace`, `CounterpartyService.search`, `CounterpartyService.text`, `FulfilmentService.changeBatch`, `ImportService.byGtin`, `ImportService.updatePrice` (+28) — BadRequestException | “Invalid counterpartyId: {counterpartyId}”; “Invalid date: {raw}”; “direction must be FORWARD or BACKWARD”; “Invalid 'at': expected YYYY-MM-DD or an ISO instant” … |
+| `VALIDATION_FAILED` | 400 | `CounterpartyPriceService.replace`, `CounterpartyService.search`, `CounterpartyService.text`, `FulfilmentService.changeBatch`, `ImportService.byGtin`, `ImportService.updatePrice` (+30) — BadRequestException | “Invalid counterpartyId: {counterpartyId}”; “Invalid date: {raw}”; “direction must be FORWARD or BACKWARD”; “Invalid 'at': expected YYYY-MM-DD or an ISO instant” … |
 | `WAREHOUSE_CODE_INVALID` | 422 | `WarehouseService.validCode` — ValidationException | “Code must be 2–8 letters/digits” |
 | `WAREHOUSE_CODE_LOCKED` | 422 | `WarehouseService.update` — ValidationException | “Code cannot change after the first document” |
 | `WAREHOUSE_CODE_TAKEN` | 409 | `WarehouseService.create`, `WarehouseService.update` — ConflictException | “Warehouse code already used: {code}” |
@@ -452,6 +453,7 @@ Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Patter
 | inventory | `ORDER_INVALID_TRANSITION` | `status` | `FulfilmentService.invalidTransition` |
 | inventory | `PICK_INVALID_QUANTITY` | `quantity` | `FulfilmentService.pick` |
 | inventory | `PRICE_PERIOD_INVALID` | `validTo` | `PriceRules.period` |
+| inventory | `PRICE_QUANTITY_INVALID` | `quantity` | `TradePriceService.resolve` |
 | inventory | `PRICE_TIER_INVALID` | `salePriceNet`, `{field}` | `PriceRules.tier`, `ProductService.salePriceInvalid` |
 | inventory | `REQUIRED` | `name` | `WarehouseService.validCode` |
 | inventory | `STOCKTAKE_INVALID` | `counted`, `lineId`, `locationId`, `productId`, `warehouseCode`, `zoneId` | `StocktakeService.addLine`, `StocktakeService.moveReservation`, `StocktakeService.saveCounts`, `StocktakeService.start`, `StocktakeService.unusable` |

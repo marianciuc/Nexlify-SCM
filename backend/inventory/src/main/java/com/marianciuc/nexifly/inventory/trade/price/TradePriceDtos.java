@@ -39,4 +39,20 @@ public final class TradePriceDtos {
     public record CounterpartyPriceView(String productId, String sku, String name, int minQty, BigDecimal netPrice,
                                         LocalDate validFrom, LocalDate validTo) {
     }
+
+    /** {@code date} null = today; {@code unit} blank = the base unit. */
+    public record ResolveRequest(UUID counterpartyId, LocalDate date, List<ResolveLineInput> lines) {
+    }
+
+    public record ResolveLineInput(UUID productId, String unit, Integer quantity) {
+    }
+
+    /**
+     * {@code unitNetPrice} is per line unit (base price x factor), null for MANUAL; {@code unitCost} and
+     * {@code belowCost} are filled for cost roles only.
+     */
+    public record ResolvedLine(UUID productId, String unit, int quantity, int baseQuantity, BigDecimal unitNetPrice,
+                               String priceSource, BigDecimal discountPct, String vatRate, BigDecimal unitCost,
+                               Boolean belowCost) {
+    }
 }

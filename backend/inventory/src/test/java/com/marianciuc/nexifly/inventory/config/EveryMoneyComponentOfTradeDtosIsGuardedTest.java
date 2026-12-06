@@ -30,9 +30,11 @@ class EveryMoneyComponentOfTradeDtosIsGuardedTest {
             Set.of("vatRate", "vatStatus", "paymentTermDays", "priceListId", "minQty");
     /**
      * Fully qualified names of records that are never serialised to a client (internal carriers). Every entry needs a
-     * reason in a comment next to it. Empty now.
+     * reason in a comment next to it.
      */
-    private static final Set<String> NEVER_SERIALISED = Set.of();
+    private static final Set<String> NEVER_SERIALISED = Set.of(
+            // pure input of PriceResolver, built inside TradePriceService and never a request or response body
+            "com.marianciuc.nexifly.inventory.trade.price.PriceResolver$ResolveInput");
 
     @Test
     void everyMoneyComponentIsInAGuardedSetOrAllowListed() throws Exception {
