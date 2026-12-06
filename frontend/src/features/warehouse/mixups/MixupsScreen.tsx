@@ -13,7 +13,7 @@ import {
 } from '@/api/warehouse/mixups';
 import { useSellerWarehousesQuery } from '@/api/warehouse/warehouses';
 import type { DataTableColumn } from '@/components/data/data-table-types';
-import { NumberCell, StatusCell, TextCell } from '@/components/data/DataTableCells';
+import { NumberCell, StatusCell } from '@/components/data/DataTableCells';
 import { FacetMenu } from '@/components/data/FacetMenu';
 import { FilterBar } from '@/components/data/FilterBar';
 import { EmptyState } from '@/components/feedback/EmptyState';
@@ -74,9 +74,7 @@ export function MixupsScreen() {
       header: t('warehouse.mixups.columns.shortage'),
       meta: { label: t('warehouse.mixups.columns.shortage'), mobile: 'title' },
       cell: ({ row }) => (
-        <TextCell title={row.original.shortageProductName} className='line-clamp-2 whitespace-normal break-words'>
-          {row.original.shortageProductName}
-        </TextCell>
+        <span className='block min-w-[6.5rem] whitespace-normal break-words'>{row.original.shortageProductName}</span>
       ),
     }),
     col.accessor('shortageQty', {
@@ -88,9 +86,7 @@ export function MixupsScreen() {
       header: t('warehouse.mixups.columns.surplus'),
       meta: { label: t('warehouse.mixups.columns.surplus') },
       cell: ({ row }) => (
-        <TextCell title={row.original.surplusProductName} className='line-clamp-2 whitespace-normal break-words'>
-          {row.original.surplusProductName}
-        </TextCell>
+        <span className='block min-w-[6.5rem] whitespace-normal break-words'>{row.original.surplusProductName}</span>
       ),
     }),
     col.accessor('surplusQty', {
