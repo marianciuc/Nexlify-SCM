@@ -73,6 +73,9 @@ class LabelPdfRendererTest {
         assertThat(byGtin.ean()).isFalse();
         assertThat(byGtin.barcode()).isEqualTo("96385074");
         assertThat(LabelPdfRenderer.product("X", "SKU", "szt.", "5901234123457").ean()).isTrue();
+        Label badCheck = LabelPdfRenderer.product("X", "SKU", "szt.", "5901234123458");
+        assertThat(badCheck.ean()).isFalse();
+        assertThat(badCheck.barcode()).isEqualTo("5901234123458");
         Label none = LabelPdfRenderer.product("X", "日本", "szt.", " ");
         assertThat(none.barcode()).isEmpty();
         // a label without a barcode is still printed
@@ -127,9 +130,45 @@ class LabelPdfRendererTest {
     }
 
     @Test
-    void longBarcodePayloadIsScaledIntoTheCell() throws Exception {
-        Label l = LabelPdfRenderer.location("A".repeat(60), "M", "Z");
-        assertThat(new PdfReader(renderer.render(Format.SINGLE_60X40, List.of(l))).getNumberOfPages()).isEqualTo(1);
+    void longCode128DrawsNoBarsButPrintsTheCodeAsText() throws Exception {
+        String code = "ABCDEFGHIJ".repeat(6) + "KLMN";
+        assertThat(code).hasSize(64);
+        Label l = LabelPdfRenderer.location(code, "M", "Z");
+        assertThat(renderer.barcodeModule(l, Format.SINGLE_60X40)).isZero();
+        byte[] pdf = renderer.render(Format.SINGLE_60X40, List.of(l));
+        assertThat(new PdfReader(pdf).getNumberOfPages()).isEqualTo(1);
+        assertThat(forms(pdf)).isZero();
+        assertThat(text(pdf, 1)).contains("ABCDEFGHIJ");
+    }
+
+    @Test
+    void shortCode128IsDrawnWithModuleOfAtLeast025Mm() throws Exception {
+        Label l = LabelPdfRenderer.location("A-01-02", "M", "Z");
+        assertThat(renderer.barcodeModule(l, Format.SINGLE_60X40)).isGreaterThanOrEqualTo(0.25f * MM - 0.001f);
+        byte[] pdf = renderer.render(Format.SINGLE_60X40, List.of(l));
+        assertThat(forms(pdf)).isEqualTo(1);
+        assertThat(text(pdf, 1)).contains("A-01-02");
+    }
+
+    @Test
+    void nameOfTwoLongWordsWrapsAndKeepsBothWords() throws Exception {
+        Label l = LabelPdfRenderer.product("Detergentkoncentrat Superuniwersalny", "S1", "szt.", null);
+        byte[] pdf = renderer.render(Format.SINGLE_60X40, List.of(l));
+        String t = text(pdf, 1);
+        assertThat(t).contains("Detergentkoncentrat").contains("Superuniwersalny").doesNotContain("...");
+        assertThat(new PdfReader(pdf).getNumberOfPages()).isEqualTo(1);
+    }
+
+    @Test
+    void a4CellsHaveNoGuideRectangle() throws Exception {
+        byte[] pdf = renderer.render(Format.A4_3X7, products(3));
+        assertThat(new String(new PdfReader(pdf).getPageContent(1),
+                java.nio.charset.StandardCharsets.ISO_8859_1)).doesNotContain(" re\n").doesNotContain(" re ");
+    }
+
+    private static int forms(byte[] pdf) {
+        String raw = new String(pdf, java.nio.charset.StandardCharsets.ISO_8859_1);
+        return (int) java.util.regex.Pattern.compile("/Subtype\\s*/Form").matcher(raw).results().count();
     }
 
     @Test

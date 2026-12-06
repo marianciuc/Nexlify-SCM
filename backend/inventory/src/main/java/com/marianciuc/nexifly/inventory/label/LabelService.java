@@ -79,7 +79,7 @@ public class LabelService {
     public byte[] productLabels(ProductLabels in) {
         UUID company = Caller.companyId();
         Format format = format(in == null ? null : in.format());
-        List<Wanted> wanted = in.documentId() != null && !in.documentId().isBlank()
+        List<Wanted> wanted = in != null && in.documentId() != null && !in.documentId().isBlank()
                 ? fromDocument(company, in) : fromItems(in.items());
         return renderer.render(format, expand(wanted, company));
     }
@@ -90,7 +90,7 @@ public class LabelService {
         Format format = format(in == null ? null : in.format());
         List<Wanted> wanted = new ArrayList<>();
         for (LocationItem item : requireItems(in.items())) {
-            wanted.add(new Wanted(Ids.uuid(item.locationId()), copies(item.copies())));
+            wanted.add(new Wanted(id(item == null ? null : item.locationId()), copies(item.copies())));
         }
         checkTotal(wanted);
         Map<UUID, Warehouse> wh = new HashMap<>();
@@ -117,7 +117,7 @@ public class LabelService {
         Format format = format(in == null ? null : in.format());
         List<Wanted> wanted = new ArrayList<>();
         for (BatchItem item : requireItems(in.items())) {
-            wanted.add(new Wanted(Ids.uuid(item.batchId()), copies(item.copies())));
+            wanted.add(new Wanted(id(item == null ? null : item.batchId()), copies(item.copies())));
         }
         checkTotal(wanted);
         Map<UUID, Batch> found = batches.findAllById(wanted.stream().map(Wanted::id).collect(Collectors.toSet()))
@@ -148,7 +148,7 @@ public class LabelService {
     private List<Wanted> fromItems(List<ProductItem> items) {
         List<Wanted> wanted = new ArrayList<>();
         for (ProductItem item : requireItems(items)) {
-            wanted.add(new Wanted(Ids.uuid(item.productId()), copies(item.copies())));
+            wanted.add(new Wanted(id(item == null ? null : item.productId()), copies(item.copies())));
         }
         return wanted;
     }
@@ -159,10 +159,10 @@ public class LabelService {
             case "UNIT" -> true;
             default -> throw new BadRequestException("per must be LINE or UNIT");
         };
-        StockDocument doc = documents.findByIdAndOwnerCompanyId(Ids.uuid(in.documentId()), company)
+        StockDocument doc = documents.findByIdAndOwnerCompanyId(id(in.documentId()), company)
                 .orElseThrow(() -> new NotFoundException("Stock document not found"));
-        if (!"PZ".equals(doc.getType())) {
-            throw new BadRequestException("Labels by document are printed for a PZ only");
+        if (!"PZ".equals(doc.getType()) || !StockDocument.POSTED.equals(doc.getStatus())) {
+            throw new BadRequestException("Labels by document are printed for a posted PZ only");
         }
         List<Wanted> wanted = new ArrayList<>();
         for (StockDocumentLine line : lines.findByDocumentIdOrderByLineNo(doc.getId())) {
@@ -214,10 +214,18 @@ public class LabelService {
     }
 
     private static <T> List<T> requireItems(List<T> items) {
-        if (items == null || items.isEmpty()) {
-            throw new BadRequestException("items must not be empty");
+        if (items == null || items.isEmpty() || items.contains(null)) {
+            throw new BadRequestException("items must not be empty or contain null");
         }
         return items;
+    }
+
+    private static UUID id(String raw) {
+        UUID id = Ids.uuidOrNull(raw);
+        if (id == null) {
+            throw new BadRequestException("id must be a UUID");
+        }
+        return id;
     }
 
     private static int copies(Integer raw) {

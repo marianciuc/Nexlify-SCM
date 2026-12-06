@@ -158,4 +158,59 @@ class LabelApiIT extends LocationItBase {
         mvc.perform(as(post(PRODUCTS), company, "SALES_MANAGER", "").content(products("A4_3X7", p, 1)))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void nullElementBlankAndMalformedIdsAre400() throws Exception {
+        newCompany(true);
+        for (String url : new String[] {PRODUCTS, LOCATIONS, BATCHES}) {
+            mvc.perform(owner(post(url)).content("{\"format\":\"A4_3X7\",\"items\":[null]}"))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+            mvc.perform(owner(post(url)).content("{\"format\":\"A4_3X7\",\"items\":[{}]}"))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+            mvc.perform(owner(post(url)).content(
+                    "{\"format\":\"A4_3X7\",\"items\":[{\"productId\":\" \",\"locationId\":\"\",\"batchId\":\" \"}]}"))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+            mvc.perform(owner(post(url)).content(
+                    "{\"format\":\"A4_3X7\",\"items\":[{\"productId\":\"nope\",\"locationId\":\"nope\",\"batchId\":\"nope\"}]}"))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        }
+    }
+
+    @Test
+    void draftOrCancelledPzIsRejected() throws Exception {
+        newCompany(true);
+        UUID p = product("SKU-DRAFT");
+        receive(p, "B1", 2, null);
+        String doc = jdbc.queryForObject("SELECT id::text FROM stock_documents WHERE owner_company_id = ? AND type = 'PZ'",
+                String.class, company);
+        String body = "{\"format\":\"A4_3X7\",\"documentId\":\"%s\"}".formatted(doc);
+        for (String st : new String[] {"DRAFT", "CANCELLED"}) {
+            jdbc.update("UPDATE stock_documents SET status = ? WHERE id = ?::uuid", st, doc);
+            mvc.perform(owner(post(PRODUCTS)).content(body))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        }
+        jdbc.update("UPDATE stock_documents SET status = 'POSTED' WHERE id = ?::uuid", doc);
+        pdf(owner(post(PRODUCTS)).content(body));
+    }
+
+    @Test
+    void wrongCheckDigitGtinStillGetsALabel() throws Exception {
+        newCompany(true);
+        UUID p = product("SKU-GTIN");
+        jdbc.update("UPDATE products SET gtin = '5901234123458' WHERE id = ?", p);
+        byte[] pdf = pdf(owner(post(PRODUCTS)).content(products("SINGLE_60X40", p, 1)));
+        assertThat(text(pdf)).contains("5901234123458");
+    }
+
+    @Test
+    void onlyRolesWithProductReadMayPrintLocationsAndBatches() throws Exception {
+        newCompany(true);
+        UUID batch = receive(product("SKU-ROLE"), "LOT-R", 1, null);
+        String loc = "{\"format\":\"A4_3X7\",\"items\":[{\"locationId\":\"%s\"}]}".formatted(anyLocation());
+        String bat = "{\"format\":\"A4_3X7\",\"items\":[{\"batchId\":\"%s\"}]}".formatted(batch);
+        pdf(as(post(LOCATIONS), company, "WAREHOUSE_OPERATOR", "").content(loc));
+        pdf(as(post(BATCHES), company, "WAREHOUSE_OPERATOR", "").content(bat));
+        mvc.perform(as(post(LOCATIONS), company, "SALES_MANAGER", "").content(loc)).andExpect(status().isForbidden());
+        mvc.perform(as(post(BATCHES), company, "SALES_MANAGER", "").content(bat)).andExpect(status().isForbidden());
+    }
 }

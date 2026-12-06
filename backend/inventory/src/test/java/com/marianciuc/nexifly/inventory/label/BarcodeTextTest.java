@@ -26,6 +26,8 @@ class BarcodeTextTest {
         assertThat(BarcodeText.ean13("5901234123457")).isEqualTo("5901234123457");
         assertThat(BarcodeText.ean13("012345678905")).isEqualTo("0012345678905");
         assertThat(BarcodeText.ean13("96385074")).isEmpty();
+        assertThat(BarcodeText.ean13("5901234123458")).isEmpty();
+        assertThat(BarcodeText.ean13("012345678906")).isEmpty();
         assertThat(BarcodeText.ean13("590123412345X")).isEmpty();
         assertThat(BarcodeText.ean13(null)).isEmpty();
     }

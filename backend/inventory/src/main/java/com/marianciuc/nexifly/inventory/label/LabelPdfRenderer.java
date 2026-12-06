@@ -45,8 +45,11 @@ public class LabelPdfRenderer {
         }
     }
 
-    /** One label: a bold title, up to three plain lines and a barcode ({@code ean} = EAN-13, else Code 128). */
-    public record Label(String title, List<String> lines, String barcode, boolean ean) {
+    /**
+     * One label: a bold title (up to two lines), plain lines (one line each, the first {@code wrapped} of them up to
+     * two) and a barcode ({@code ean} = EAN-13, else Code 128).
+     */
+    public record Label(String title, List<String> lines, int wrapped, String barcode, boolean ean) {
     }
 
     private static final float PADDING = 6f;
@@ -54,7 +57,9 @@ public class LabelPdfRenderer {
     private static final float LINE_SIZE = 8f;
     private static final float CAPTION_SIZE = 7f;
     private static final float BAR_HEIGHT = 24f;
-    private static final Color GUIDE = new Color(0xB0, 0xB4, 0xBA);
+    /** Narrowest Code 128 bar; below this a scanner cannot read it, so the code is printed as text instead. */
+    static final float MIN_MODULE = mm(0.25f);
+    private static final float EAN_MODULE = 0.9f;
 
     private final BaseFont regular;
     private final BaseFont bold;
@@ -72,11 +77,11 @@ public class LabelPdfRenderer {
         String ean = BarcodeText.ean13(gtin);
         boolean useEan = !ean.isEmpty();
         String payload = useEan ? ean : BarcodeText.code128(gtin == null || gtin.isBlank() ? sku : gtin.trim());
-        return new Label(name, List.of("SKU: " + nz(sku), "Jedn.: " + nz(unit)), payload, useEan);
+        return new Label(name, List.of("SKU: " + nz(sku), "Jedn.: " + nz(unit)), 0, payload, useEan);
     }
 
     public static Label location(String code, String warehouse, String zone) {
-        return new Label(code, List.of("Magazyn: " + nz(warehouse), "Strefa: " + nz(zone)),
+        return new Label(code, List.of("Magazyn: " + nz(warehouse), "Strefa: " + nz(zone)), 0,
                 BarcodeText.code128(code), false);
     }
 
@@ -85,7 +90,7 @@ public class LabelPdfRenderer {
         lines.add(nz(productName));
         lines.add("Magazyn: " + nz(warehouse) + (location == null || location.isBlank() ? "" : "  Lok.: " + location));
         lines.add("Ważne do: " + (expiresAt == null || expiresAt.isBlank() ? "-" : expiresAt));
-        return new Label("Partia " + nz(batchNo), lines, BarcodeText.code128(batchNo), false);
+        return new Label("Partia " + nz(batchNo), lines, 1, BarcodeText.code128(batchNo), false);
     }
 
     public byte[] render(Format format, List<Label> labels) {
@@ -110,7 +115,7 @@ public class LabelPdfRenderer {
                 int slot = i % perPage;
                 float x = (slot % format.columns) * format.cellWidth;
                 float top = page.getHeight() - (slot / format.columns) * format.cellHeight;
-                draw(cb, labels.get(i), x, top - format.cellHeight, format.cellWidth, format.cellHeight, sheet);
+                draw(cb, labels.get(i), format, x, top - format.cellHeight);
                 writer.setPageEmpty(false);
             }
             doc.close();
@@ -120,46 +125,108 @@ public class LabelPdfRenderer {
         return out.toByteArray();
     }
 
-    private void draw(PdfContentByte cb, Label label, float x, float y, float w, float h, boolean guide) {
-        if (guide) {
-            cb.saveState();
-            cb.setColorStroke(GUIDE);
-            cb.setLineWidth(0.4f);
-            cb.rectangle(x + 0.5f, y + 0.5f, w - 1f, h - 1f);
-            cb.stroke();
-            cb.restoreState();
+    /** Module (narrowest bar, points) the label's Code 128 is drawn with in {@code format}; 0 = no bars (EAN: its fixed module). */
+    float barcodeModule(Label label, Format format) {
+        if (label.barcode() == null || label.barcode().isEmpty()) {
+            return 0f;
         }
+        if (label.ean()) {
+            return EAN_MODULE;
+        }
+        Barcode128 bc = code128(label.barcode(), MIN_MODULE);
+        return bc.getBarcodeSize().getWidth() <= format.cellWidth - 2 * PADDING ? MIN_MODULE : 0f;
+    }
+
+    private static Barcode128 code128(String code, float module) {
+        Barcode128 bc = new Barcode128();
+        bc.setCodeType(Barcode.CODE128);
+        bc.setCode(code);
+        bc.setBarHeight(BAR_HEIGHT);
+        bc.setX(module);
+        bc.setFont(null);
+        bc.setSize(0);
+        bc.setBaseline(0);
+        return bc;
+    }
+
+    private void draw(PdfContentByte cb, Label label, Format format, float x, float y) {
+        float w = format.cellWidth;
+        float h = format.cellHeight;
         float inner = w - 2 * PADDING;
         float cursor = y + h - PADDING - TITLE_SIZE;
-        text(cb, bold, TITLE_SIZE, fit(bold, TITLE_SIZE, label.title(), inner), x + PADDING, cursor);
-        for (String line : label.lines()) {
-            cursor -= LINE_SIZE + 2;
-            text(cb, regular, LINE_SIZE, fit(regular, LINE_SIZE, line, inner), x + PADDING, cursor);
+        for (String line : wrap(bold, TITLE_SIZE, label.title(), inner)) {
+            text(cb, bold, TITLE_SIZE, line, x + PADDING, cursor);
+            cursor -= TITLE_SIZE + 2;
         }
-        if (label.barcode() == null || label.barcode().isEmpty()) {
+        cursor += 1;
+        for (int i = 0; i < label.lines().size(); i++) {
+            List<String> parts = i < label.wrapped() ? wrap(regular, LINE_SIZE, label.lines().get(i), inner)
+                    : List.of(fit(regular, LINE_SIZE, label.lines().get(i), inner));
+            for (String part : parts) {
+                text(cb, regular, LINE_SIZE, part, x + PADDING, cursor);
+                cursor -= LINE_SIZE + 2;
+            }
+        }
+        String code = label.barcode();
+        if (code == null || code.isEmpty()) {
             return;
         }
-        Barcode bc = label.ean() ? new BarcodeEAN() : new Barcode128();
+        float baseY = y + PADDING;
         if (label.ean()) {
+            BarcodeEAN bc = new BarcodeEAN();
             bc.setCodeType(Barcode.EAN13);
+            bc.setCode(code);
+            bc.setBarHeight(BAR_HEIGHT);
+            bc.setSize(CAPTION_SIZE);
+            bc.setBaseline(CAPTION_SIZE + 1);
+            bc.setFont(regular);
+            bc.setX(EAN_MODULE);
+            PdfTemplate t = bc.createTemplateWithBarcode(cb, Color.BLACK, Color.BLACK);
+            cb.addTemplate(t, x + PADDING + Math.max(0f, (inner - t.getWidth()) / 2f), baseY);
+        } else if (barcodeModule(label, format) > 0f) {
+            Barcode128 bc = code128(code, MIN_MODULE);
+            PdfTemplate t = bc.createTemplateWithBarcode(cb, Color.BLACK, null);
+            cb.addTemplate(t, x + PADDING + (inner - t.getWidth()) / 2f, baseY + CAPTION_SIZE + 2);
+            String cap = fit(regular, CAPTION_SIZE, code, inner);
+            text(cb, regular, CAPTION_SIZE, cap, x + PADDING + (inner - regular.getWidthPoint(cap, CAPTION_SIZE)) / 2f,
+                    baseY);
         } else {
-            bc.setCodeType(Barcode.CODE128);
+            text(cb, regular, LINE_SIZE, fit(regular, LINE_SIZE, code, inner), x + PADDING, baseY);
         }
-        bc.setCode(label.barcode());
-        bc.setBarHeight(BAR_HEIGHT);
-        bc.setSize(CAPTION_SIZE);
-        bc.setBaseline(CAPTION_SIZE + 1);
-        bc.setFont(regular);
-        bc.setX(0.8f);
-        PdfTemplate t = bc.createTemplateWithBarcode(cb, Color.BLACK, Color.BLACK);
-        float bw = t.getWidth();
-        float bh = t.getHeight();
-        float scale = Math.min(1f, Math.min(inner / bw, Math.max(0f, cursor - y - PADDING) / bh));
-        if (scale <= 0f) {
-            return;
+    }
+
+    /** At most two lines at word boundaries (a word wider than the line is broken); the end of line two is cut with "...". */
+    static List<String> wrap(BaseFont font, float size, String raw, float width) {
+        String s = raw == null ? "" : raw.replaceAll("[\\r\\n\\t]+", " ").trim();
+        if (font.getWidthPoint(s, size) <= width) {
+            return List.of(s);
         }
-        float bx = x + PADDING + (inner - bw * scale) / 2f;
-        cb.addTemplate(t, scale, 0, 0, scale, bx, y + PADDING);
+        String first = "";
+        int pos = 0;
+        while (pos < s.length()) {
+            int sp = s.indexOf(' ', pos);
+            String candidate = sp < 0 ? s : s.substring(0, sp);
+            if (font.getWidthPoint(candidate, size) > width) {
+                break;
+            }
+            first = candidate;
+            if (sp < 0) {
+                break;
+            }
+            pos = sp + 1;
+        }
+        if (first.isEmpty()) {
+            int end = s.length();
+            while (end > 1 && font.getWidthPoint(s.substring(0, end), size) > width) {
+                end--;
+            }
+            first = s.substring(0, end);
+        }
+        String rest = s.substring(first.length()).trim();
+        if (rest.isEmpty()) {
+            return List.of(first);
+        }
+        return List.of(first, fit(font, size, rest, width));
     }
 
     private static void text(PdfContentByte cb, BaseFont font, float size, String s, float x, float y) {
