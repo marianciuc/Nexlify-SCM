@@ -36,7 +36,7 @@ spring:
               order: 10
               uri: ${USER_SERVICE_URL:http://localhost:8081}
               predicates:
-                - Path=/api/v1/auth/**, /api/v1/users/**, /api/v1/companies/**, /api/v1/verification/**, /api/v1/admin/**, /api/v1/audit/**, /api/v1/platform/**
+                - Path=/api/v1/auth/**, /api/v1/users/**, /api/v1/companies/**, /api/v1/verification/**, /api/v1/admin/**, /api/v1/audit/**, /api/v1/platform/**, /api/v1/plans
 
             - id: orders-api
               order: 10
