@@ -71,9 +71,10 @@ public class ProductService {
     @Transactional
     public Product update(UUID id, ProductInput in) {
         Product p = require(Caller.companyId(), id);
+        String oldUnit = p.getBaseUnit();
         apply(p, in, false);
         Product saved = save(p);
-        mirrorToOffer(saved);
+        mirrorToOffer(saved, !saved.getBaseUnit().equals(oldUnit));
         return saved;
     }
 
@@ -152,6 +153,54 @@ public class ProductService {
         products.saveAndFlush(p);
         emit(p);
         return p;
+    }
+
+    /**
+     * Legacy offer creation (proposal, offer on a master, ERP upsert): the product behind the new offer, taken from the
+     * card data without the validation of the public API (it never rejects what the legacy path accepted: duplicated
+     * GTINs are legal here, a blank GTIN is null). An existing product is returned as is; an ARCHIVED one is
+     * reactivated (the seller offers that SKU again). Emits nothing: the caller announces the product once the offer
+     * row exists, so {@code published} is right.
+     */
+    @Transactional
+    public Product adoptOrCreateForOffer(UUID companyId, UUID id, String sku, String name, String gtin,
+                                         String unitText, String brand, String categoryId, String batchPolicy,
+                                         BigDecimal weightKg, BigDecimal grossWeightKg, String dimensionsMm) {
+        var existing = products.findById(id);
+        if (existing.isPresent()) {
+            Product p = existing.get();
+            if (!p.getCompanyId().equals(companyId)) {
+                throw notFound();
+            }
+            if (Product.ARCHIVED.equals(p.getStatus())) {
+                p.setStatus(Product.ACTIVE);
+                p.setUpdatedAt(clock.instant());
+                products.saveAndFlush(p);
+            }
+            return p;
+        }
+        Product p = new Product();
+        p.setId(id);
+        p.setCompanyId(companyId);
+        p.setSku(sku);
+        p.setName(name);
+        p.setGtin(gtin == null || gtin.isBlank() ? null : gtin.trim());
+        p.setBrand(brand == null ? "" : brand.length() > 128 ? brand.substring(0, 128) : brand);
+        p.setCategoryId(categoryId == null || categoryId.isBlank() ? null : categoryId);
+        p.setBaseUnit(jdbc.queryForObject("SELECT product_unit_code(:unit)",
+                new MapSqlParameterSource("unit", unitText), String.class));
+        if (batchPolicy != null && BATCH_POLICIES.contains(batchPolicy)) {
+            p.setBatchPolicy(batchPolicy);
+        }
+        p.setWeightKg(weightKg == null || weightKg.signum() < 0 ? BigDecimal.ZERO.setScale(3)
+                : weightKg.setScale(3, RoundingMode.HALF_UP));
+        p.setGrossWeightKg(grossWeightKg == null || grossWeightKg.signum() < 0 ? BigDecimal.ZERO.setScale(3)
+                : grossWeightKg.setScale(3, RoundingMode.HALF_UP));
+        p.setDimensionsMm(dimensionsMm == null ? "" : dimensionsMm.length() > 64 ? dimensionsMm.substring(0, 64)
+                : dimensionsMm);
+        p.setCreatedAt(clock.instant());
+        p.setUpdatedAt(clock.instant());
+        return products.saveAndFlush(p);
     }
 
     /** The company's product with this id, if any (another company's id is absent as well). */
@@ -303,15 +352,17 @@ public class ProductService {
     }
 
     /** Plain SQL, no entity: the offer's optimistic version belongs to the market side and is not bumped. */
-    private void mirrorToOffer(Product p) {
+    private void mirrorToOffer(Product p, boolean unitChanged) {
+        // the offer keeps the unit text it was created with (buyers read it) until the base unit really changes
         jdbc.update("""
                 UPDATE offers SET sku = :sku,
-                                  unit = (SELECT label FROM units WHERE code = :unit),
+                                  unit = CASE WHEN :unitChanged THEN (SELECT label FROM units WHERE code = :unit)
+                                              ELSE unit END,
                                   weight_kg = :weight, gross_weight_kg = :gross, dimensions_mm = :dims,
                                   batch_policy = :policy, min_shelf_days = :shelf
                 WHERE id = :id
                 """, new MapSqlParameterSource().addValue("id", p.getId()).addValue("sku", p.getSku())
-                .addValue("unit", p.getBaseUnit()).addValue("weight", p.getWeightKg())
+                .addValue("unit", p.getBaseUnit()).addValue("unitChanged", unitChanged).addValue("weight", p.getWeightKg())
                 .addValue("gross", p.getGrossWeightKg()).addValue("dims", p.getDimensionsMm())
                 .addValue("policy", p.getBatchPolicy()).addValue("shelf", p.getMinShelfDays()));
     }

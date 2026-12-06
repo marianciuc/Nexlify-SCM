@@ -40,7 +40,6 @@ import com.marianciuc.nexifly.inventory.common.JsonText;
 import com.marianciuc.nexifly.inventory.config.InventoryProperties;
 import com.marianciuc.nexifly.inventory.plan.EntitlementsProjection;
 import com.marianciuc.nexifly.inventory.product.Product;
-import com.marianciuc.nexifly.inventory.product.ProductDtos.ProductInput;
 import com.marianciuc.nexifly.inventory.product.ProductService;
 import com.marianciuc.nexifly.inventory.stock.InitialStockPort;
 import jakarta.persistence.EntityManager;
@@ -175,7 +174,7 @@ public class ProposalSubmitService {
 
         Product stocked = productFor(seller, offerId, offerDraft, master, product);
         Offer offer = reusable != null ? reusable : newOffer(offerId, seller, now);
-        fillOffer(offer, master, offerDraft, priced, stocked, productService.unitLabel(stocked.getBaseUnit()), now);
+        fillOffer(offer, master, offerDraft, priced, stocked, now);
         offer.setStatus(provisional ? OfferStatus.ACTIVE : OfferStatus.DRAFT);
         if (reusable == null) {
             em.persist(offer);
@@ -278,7 +277,7 @@ public class ProposalSubmitService {
 
         Product stocked = productFor(seller, offerId, offerDraft, master, draft.product());
         Offer offer = reusable != null ? reusable : newOffer(offerId, seller, now);
-        fillOffer(offer, master, offerDraft, priced, stocked, productService.unitLabel(stocked.getBaseUnit()), now);
+        fillOffer(offer, master, offerDraft, priced, stocked, now);
         offer.setStatus(OfferStatus.ACTIVE);
         if (reusable == null) {
             em.persist(offer);
@@ -376,21 +375,11 @@ public class ProposalSubmitService {
      */
     private Product productFor(UUID seller, UUID offerId, SellerDtos.DraftOffer d, MasterProduct master,
                                SellerDtos.DraftProduct draftProduct) {
-        Optional<Product> existing = productService.find(seller, offerId);
-        if (existing.isPresent()) {
-            return existing.get();
-        }
-        String sku = d.sku().trim();
-        Product created = productService.ensureForOffer(seller, offerId, sku, master.getName(), master.getGtin(),
-                master.getUnit());
         BigDecimal gross = draftProduct == null ? null : Similarity.decimalOrNull(draftProduct.grossWeightKg());
-        String dims = draftProduct == null || draftProduct.dimensionsMm() == null ? null
-                : draftProduct.dimensionsMm().length() > 64 ? draftProduct.dimensionsMm().substring(0, 64)
-                : draftProduct.dimensionsMm();
-        return productService.update(offerId, new ProductInput(sku, master.getName(), master.getGtin(), null,
-                master.getBrand(), master.getCategoryId(), created.getBaseUnit(), created.getVatRate(),
-                d.batchPolicy() == null ? "FEFO" : d.batchPolicy(), created.getMinShelfDays(), master.getWeightKg(),
-                gross, dims));
+        String dims = draftProduct == null ? null : draftProduct.dimensionsMm();
+        return productService.adoptOrCreateForOffer(seller, offerId, d.sku().trim(), master.getName(),
+                master.getGtin(), master.getUnit(), master.getBrand(), master.getCategoryId(),
+                d.batchPolicy() == null ? "FEFO" : d.batchPolicy(), master.getWeightKg(), gross, dims);
     }
 
     private static Offer newOffer(UUID id, UUID seller, Instant now) {
@@ -403,10 +392,10 @@ public class ProposalSubmitService {
 
     /** Market columns come from the draft; the columns the product owns are mirrored from it (one writer). */
     private static void fillOffer(Offer offer, MasterProduct master, SellerDtos.DraftOffer d,
-                                  OfferDraftPricing.Priced priced, Product product, String unitLabel, Instant now) {
+                                  OfferDraftPricing.Priced priced, Product product, Instant now) {
         offer.setMasterProductId(master.getId());
         offer.setSku(product.getSku());
-        offer.setUnit(unitLabel);
+        offer.setUnit(master.getUnit());
         offer.setNetPrice(priced.netPrice());
         offer.setUnitCost(priced.unitCost());
         offer.setPriceSource(priced.priceSource());

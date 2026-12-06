@@ -94,6 +94,14 @@ class ProductPublishIT extends IntegrationTestBase {
     }
 
     @Test
+    void warehouseOperatorCannotPublish() throws Exception {
+        companyWithMarket(true);
+        UUID id = product(OfferCreatesProductIT.gtin(), "chemicals-cleaning");
+        mvc.perform(as(post("/api/v1/inventory/products/{id}/publish", id), company, "WAREHOUSE_OPERATOR", "SELL")
+                .content(PUBLISH)).andExpect(status().isForbidden());
+    }
+
+    @Test
     void publishCreatesOfferWithProductId() throws Exception {
         companyWithMarket(true);
         UUID id = product(OfferCreatesProductIT.gtin(), "chemicals-cleaning");

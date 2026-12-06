@@ -16,12 +16,16 @@ import com.marianciuc.nexifly.inventory.common.JsonText;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import com.marianciuc.nexifly.inventory.product.ProductService;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.JsonNode;
 
 /** Every path that creates an offer creates (or adopts) the company product with the same id, explicitly. */
+@SuppressWarnings("unchecked")
 class OfferCreatesProductIT extends IntegrationTestBase {
 
     @Autowired
@@ -47,16 +51,110 @@ class OfferCreatesProductIT extends IntegrationTestBase {
         assertThat(offer.get("sku")).isEqualTo(sku);
         assertThat(offer.get("gross_weight_kg")).isEqualTo(product.get("gross_weight_kg"));
         assertThat(offer.get("dimensions_mm")).isEqualTo(product.get("dimensions_mm"));
-        // ProductUpserted: once when the product is inserted, last one tells that it is published now
-        assertThat(upserts(offerId)).isGreaterThanOrEqualTo(2);
+        // one ProductUpserted for the whole creation, written after the offer row exists
+        assertThat(upserts(offerId)).isEqualTo(1);
         assertThat(jdbc.queryForObject("""
                 SELECT payload->'payload'->>'published' FROM outbox_events
+                WHERE aggregate_id = ? AND event_type = 'ProductUpserted'""", String.class, offerId))
+                .isEqualTo("true");
+    }
+
+    @Autowired
+    ProductService productService;
+    @Autowired
+    PlatformTransactionManager tx;
+
+    @Test
+    void ensureForOfferEmitsProductUpsertedOnInsertOnly() {
+        UUID id = UUID.randomUUID();
+        UUID company = UUID.randomUUID();
+        new TransactionTemplate(tx).executeWithoutResult(t -> {
+            productService.ensureForOffer(company, id, "ENS-1", "Ensure", null, "szt.");
+            productService.ensureForOffer(company, id, "ENS-1", "Ensure", null, "szt.");
+        });
+        assertThat(upserts(id)).isEqualTo(1);
+    }
+
+    @Test
+    void legacyOfferKeepsTheUnitTextOfTheMasterAndTheProductMirrorsOnlyRealChanges() throws Exception {
+        String gtin = gtin();
+        Map<String, Object> proposal = draft("Sznurek Opak " + gtin, gtin, sku());
+        ((Map<String, Object>) proposal.get("product")).put("unit", "opakowanie");
+        JsonNode m = submit(as(post("/api/v1/catalog/proposals"), MEGA, "SALES_MANAGER", "BUY,SELL"), proposal);
+        String masterId = jdbc.queryForObject("SELECT master_product_id::text FROM product_proposals WHERE id = ?::uuid",
+                String.class, m.get("proposalId").asString());
+
+        String sku = sku();
+        UUID offerId = UUID.fromString(submit(seller(post("/api/v1/seller/offers")), offerDraft(masterId, sku))
+                .get("offerId").asString());
+        assertThat(jdbc.queryForObject("SELECT unit FROM offers WHERE id = ?", String.class, offerId))
+                .isEqualTo("opakowanie");
+        assertThat(jdbc.queryForObject("SELECT base_unit FROM products WHERE id = ?", String.class, offerId))
+                .isEqualTo("szt");
+
+        String name = jdbc.queryForObject("SELECT name FROM products WHERE id = ?", String.class, offerId);
+        String put = "{\"sku\":\"" + sku + "\",\"name\":\"" + name + "\",\"gtin\":\"" + gtin
+                + "\",\"baseUnit\":\"%s\",\"weightKg\":3}";
+        mvc.perform(as(put("/api/v1/inventory/products/{id}", offerId), AGRO, "COMPANY_ADMIN", "SELL")
+                .content(put.formatted("szt"))).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT unit FROM offers WHERE id = ?", String.class, offerId))
+                .isEqualTo("opakowanie");
+        assertThat(jdbc.queryForObject("SELECT weight_kg FROM offers WHERE id = ?", java.math.BigDecimal.class,
+                offerId)).isEqualByComparingTo("3");
+        mvc.perform(as(put("/api/v1/inventory/products/{id}", offerId), AGRO, "COMPANY_ADMIN", "SELL")
+                .content(put.formatted("kg"))).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT unit FROM offers WHERE id = ?", String.class, offerId))
+                .isEqualTo("kg");
+    }
+
+    @Test
+    void legacyOfferSucceedsWhenTheCompanyAlreadyHasAnActiveProductWithTheGtin() throws Exception {
+        String gtin = gtin();
+        String masterId = newMaster(gtin);
+        MvcResult own = mvc.perform(as(post("/api/v1/inventory/products"), AGRO, "COMPANY_ADMIN", "SELL")
+                .content("{\"sku\":\"" + sku() + "\",\"name\":\"Mój sznurek\",\"gtin\":\"" + gtin + "\"}"))
+                .andReturn();
+        assertThat(own.getResponse().getStatus()).isEqualTo(201);
+
+        submit(seller(post("/api/v1/seller/offers")), offerDraft(masterId, sku()));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM products WHERE company_id = ? AND gtin = ?", Long.class,
+                AGRO, gtin)).isEqualTo(2);
+    }
+
+    @Test
+    void legacyPathReactivatesAnArchivedProductItAdopts() throws Exception {
+        String sku = "ARC-" + UUID.randomUUID().toString().substring(0, 8);
+        MvcResult created = mvc.perform(as(post("/api/v1/inventory/products"), AGRO, "COMPANY_ADMIN", "SELL")
+                .content("{\"sku\":\"" + sku + "\",\"name\":\"Archiwalny\"}")).andReturn();
+        UUID id = UUID.fromString(JsonText.mapper().readTree(created.getResponse().getContentAsString()).get("id")
+                .asString());
+        mvc.perform(as(post("/api/v1/inventory/products/{id}/archive", id), AGRO, "COMPANY_ADMIN", "SELL"))
+                .andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT status FROM products WHERE id = ?", String.class, id))
+                .isEqualTo("ARCHIVED");
+
+        JsonNode r = submit(seller(post("/api/v1/seller/offers")), offerDraft(newMaster(), sku));
+        assertThat(r.get("offerId").asString()).isEqualTo(id.toString());
+        assertThat(jdbc.queryForObject("SELECT status FROM products WHERE id = ?", String.class, id))
+                .isEqualTo("ACTIVE");
+        assertThat(jdbc.queryForObject("""
+                SELECT payload->'payload'->>'status' FROM outbox_events
                 WHERE aggregate_id = ? AND event_type = 'ProductUpserted' ORDER BY seq DESC LIMIT 1""",
-                String.class, offerId)).isEqualTo("true");
-        assertThat(jdbc.queryForObject("""
-                SELECT payload->'payload'->>'published' FROM outbox_events
-                WHERE aggregate_id = ? AND event_type = 'ProductUpserted' ORDER BY seq ASC LIMIT 1""",
-                String.class, offerId)).isEqualTo("false");
+                String.class, id)).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void erpImportWithoutGtinStaysAValidationError() throws Exception {
+        String sku = "ERP-" + UUID.randomUUID().toString().substring(0, 8);
+        mvc.perform(put("/api/v1/catalog/offers/by-external/{id}", sku)
+                        .header("Authorization", TestJwts.system())
+                        .header("X-Acting-Company-Id", AGRO.toString())
+                        .contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON)
+                        .content("{\"externalSku\":\"" + sku + "\",\"name\":\"Bez GTIN\",\"netPrice\":\"22.40\","
+                                + "\"category\":\"chemicals-cleaning\",\"gtin\":\"\"}"))
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("GTIN_INVALID"));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM products WHERE company_id = ? AND sku = ?", Long.class,
+                AGRO, sku)).isZero();
     }
 
     @Test
@@ -127,7 +225,10 @@ class OfferCreatesProductIT extends IntegrationTestBase {
 
     /** A fresh PROVISIONAL master product made by another seller, so Agro has no offer on it. */
     private String newMaster() throws Exception {
-        String gtin = gtin();
+        return newMaster(gtin());
+    }
+
+    private String newMaster(String gtin) throws Exception {
         JsonNode r = submit(as(post("/api/v1/catalog/proposals"), MEGA, "SALES_MANAGER", "BUY,SELL"),
                 draft("Ręcznik Omikron " + gtin, gtin, sku()));
         return jdbc.queryForObject("SELECT master_product_id::text FROM product_proposals WHERE id = ?::uuid",
