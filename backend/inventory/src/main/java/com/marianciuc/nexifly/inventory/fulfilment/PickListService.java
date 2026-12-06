@@ -18,10 +18,10 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.marianciuc.nexifly.commons.error.BadRequestException;
 import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
-import com.marianciuc.nexifly.inventory.catalog.Offer;
 import com.marianciuc.nexifly.inventory.common.Caller;
 import com.marianciuc.nexifly.inventory.common.Ids;
 import com.marianciuc.nexifly.inventory.fulfilment.FulfilmentOrder.Status;
+import com.marianciuc.nexifly.inventory.product.ProductReads;
 import com.marianciuc.nexifly.inventory.stock.Batch;
 import com.marianciuc.nexifly.inventory.stock.BatchRepository;
 import com.marianciuc.nexifly.inventory.stock.Warehouse;
@@ -55,9 +55,12 @@ public class PickListService {
     private final FulfilmentLineRepository lines;
     private final BatchRepository batches;
     private final StockSupport support;
+    private final ProductReads productReads;
 
     public PickListService(FulfilmentService fulfilment, FulfilmentOrderRepository orders,
-                           FulfilmentLineRepository lines, BatchRepository batches, StockSupport support) {
+                           FulfilmentLineRepository lines, BatchRepository batches, StockSupport support,
+                           ProductReads productReads) {
+        this.productReads = productReads;
         this.fulfilment = fulfilment;
         this.orders = orders;
         this.lines = lines;
@@ -107,8 +110,9 @@ public class PickListService {
                 .toList()).stream().collect(Collectors.groupingBy(FulfilmentLine::getFulfilmentOrderId));
         List<UUID> offerIds = byOrder.values().stream().flatMap(List::stream).map(FulfilmentLine::getOfferId)
                 .distinct().toList();
-        Map<UUID, Offer> offers = support.offers(offerIds);
-        Map<UUID, String> names = support.productNames(offerIds);
+        Map<UUID, BigDecimal> unitWeights = productReads.unitWeights(offerIds);
+        Map<UUID, String> unitLabels = productReads.unitLabels(offerIds);
+        Map<UUID, String> names = productReads.names(offerIds);
         Map<UUID, Batch> allBatches = batches.findAllById(byOrder.values().stream().flatMap(List::stream)
                 .map(FulfilmentLine::getBatchId).distinct().toList()).stream()
                 .collect(Collectors.toMap(Batch::getId, Function.identity()));
@@ -118,11 +122,10 @@ public class PickListService {
             BigDecimal weight = BigDecimal.ZERO;
             for (FulfilmentLine l : byOrder.getOrDefault(o.getId(), List.of())) {
                 Batch b = allBatches.get(l.getBatchId());
-                Offer offer = offers.get(l.getOfferId());
-                BigDecimal unitWeight = FulfilmentService.unitWeight(offer);
+                BigDecimal unitWeight = unitWeights.getOrDefault(l.getOfferId(), BigDecimal.ZERO);
                 weight = weight.add(unitWeight.multiply(BigDecimal.valueOf(l.getQuantity())));
                 pls.add(new PickListLine(l.getId().toString(), l.getOfferId().toString(),
-                        names.getOrDefault(l.getOfferId(), ""), offer == null ? "szt." : offer.getUnit(),
+                        names.getOrDefault(l.getOfferId(), ""), unitLabels.getOrDefault(l.getOfferId(), "szt."),
                         b == null ? null : b.getId().toString(), b == null ? "" : b.getBatchNo(),
                         b == null ? "" : b.getLocation(),
                         b == null || b.getExpiresAt() == null ? null : b.getExpiresAt().toString(), l.getQuantity(),

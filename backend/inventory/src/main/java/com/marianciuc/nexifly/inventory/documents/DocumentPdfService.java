@@ -125,7 +125,7 @@ public class DocumentPdfService {
             total = total.add(value);
             rows.add(new PdfLine(p == null ? "" : p.name(), p == null ? null : p.gtin(), b.getBatchNo(),
                     b.getExpiresAt() == null ? null : b.getExpiresAt().toString(), qty,
-                    p == null ? "szt." : p.unit(), Dec.money(m.getUnitCost()), Dec.money(value)));
+                    p == null ? "szt." : p.baseUnitLabel(), Dec.money(m.getUnitCost()), Dec.money(value)));
         }
         BatchMovement first = mine.getFirst();
         Warehouse w = wh.get(owned.get(first.getBatchId()).getWarehouseId());

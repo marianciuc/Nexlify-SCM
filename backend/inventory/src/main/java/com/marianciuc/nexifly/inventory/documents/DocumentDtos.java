@@ -87,6 +87,7 @@ public final class DocumentDtos {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record StockDocLineInput(
             String id,
+            String productId,
             String productName,
             String shortName,
             String gtin,

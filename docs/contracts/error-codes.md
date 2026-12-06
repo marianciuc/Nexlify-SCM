@@ -221,6 +221,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `PRICING_INVALID_DATE` | 422 | `PricingSupport.date` — ValidationException | “{field} is required”; “{field} is not a date: {raw}” |
 | `PRICING_INVALID_MODE` | 422 | `OfferPricingService.savePrice` — ValidationException | “mode must be manual or rule” |
 | `PRICING_UNKNOWN_OFFER` | 422 | `PricingSupport.ownOfferRef` — ValidationException | “Unknown offer: {rawId}” |
+| `PRODUCT_AMBIGUOUS` | 409 | `StockRefs.decide` — ConflictException | “More than one product matches {what}; choose the product by id” |
 | `PRODUCT_GTIN_EXISTS` | 409 | `ProductService.apply` — ConflictException | “GTIN already used by an active product: {gtin}” |
 | `PRODUCT_HAS_STOCK` | 409 | `ProductService.archive` — ConflictException | “Product still has stock on hand: {onHand}” |
 | `PRODUCT_NOT_FOUND` | 404 | `ProductService.notFound` — NotFoundException | “Product not found” |

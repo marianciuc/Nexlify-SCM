@@ -383,7 +383,7 @@ public class StocktakeService {
             dl.setProductName(l.getProductName());
             dl.setShortName(l.getProductName());
             dl.setGtin(p == null ? null : p.gtin());
-            dl.setUnit(p == null ? "szt." : p.unit());
+            dl.setUnit(p == null ? "szt." : p.baseUnitLabel());
             dl.setWeightKgPerUnit(p == null ? BigDecimal.ZERO : p.weightKg());
             dl.setBatchNo(l.getBatchNo());
             dl.setExpiresAt(b.getExpiresAt());

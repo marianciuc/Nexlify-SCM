@@ -22,6 +22,8 @@ import com.marianciuc.nexifly.commons.money.Money;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import com.marianciuc.nexifly.inventory.catalog.Offer;
 import com.marianciuc.nexifly.inventory.catalog.OfferRepository;
+import com.marianciuc.nexifly.inventory.product.Product;
+import com.marianciuc.nexifly.inventory.product.ProductRepository;
 import com.marianciuc.nexifly.inventory.catalog.OfferStatus;
 import com.marianciuc.nexifly.inventory.common.DocumentNumbering;
 import com.marianciuc.nexifly.inventory.config.InventoryProperties;
@@ -65,6 +67,7 @@ public class ReservationService {
     private final BatchRepository batches;
     private final BatchMovementRepository movements;
     private final OfferRepository offers;
+    private final ProductRepository products;
     private final WarehouseRepository warehouses;
     private final StockLevelSettingRepository settings;
     private final DocumentNumbering numbering;
@@ -75,6 +78,7 @@ public class ReservationService {
 
     public ReservationService(ReservationRepository reservations, ReservationLineRepository lines,
                               BatchRepository batches, BatchMovementRepository movements, OfferRepository offers,
+                              ProductRepository products,
                               WarehouseRepository warehouses, StockLevelSettingRepository settings,
                               DocumentNumbering numbering, OutboxWriter outbox, InventoryProperties props,
                               JdbcTemplate jdbc, Clock clock) {
@@ -83,6 +87,7 @@ public class ReservationService {
         this.batches = batches;
         this.movements = movements;
         this.offers = offers;
+        this.products = products;
         this.warehouses = warehouses;
         this.settings = settings;
         this.numbering = numbering;
@@ -116,15 +121,19 @@ public class ReservationService {
                 .filter(o -> o.getSellerCompanyId().equals(cmd.sellerCompanyId()))
                 .collect(Collectors.toMap(Offer::getId, Function.identity()));
 
+        // the stock policy (batch policy, minimum shelf days) belongs to the product; the offer only gates the sale
+        Map<UUID, Product> cards = products.findAllById(offerMap.keySet()).stream()
+                .collect(Collectors.toMap(Product::getId, Function.identity()));
         List<Map<String, Object>> invalid = new ArrayList<>();
         List<Allocator.Demand> demands = new ArrayList<>();
         for (SagaCommands.Line l : cmdLines) {
             Offer o = offerMap.get(l.effectiveOfferId());
             int qty = l.qty() == null ? 0 : l.qty();
-            if (o == null || o.getStatus() != OfferStatus.ACTIVE || qty <= 0) {
+            Product card = o == null ? null : cards.get(o.getId());
+            if (o == null || card == null || o.getStatus() != OfferStatus.ACTIVE || qty <= 0) {
                 invalid.add(missing(l.effectiveOfferId(), l.sku(), qty, 0));
             } else {
-                demands.add(new Allocator.Demand(o.getId(), qty, o.getBatchPolicy(), o.getMinShelfDays()));
+                demands.add(new Allocator.Demand(o.getId(), qty, card.getBatchPolicy(), card.getMinShelfDays()));
             }
         }
         if (cmdLines.isEmpty() || !invalid.isEmpty()) {
@@ -418,10 +427,10 @@ public class ReservationService {
             int available = batches.findByOfferIdAndWarehouseId(pair.getKey(), pair.getValue()).stream()
                     .mapToInt(Batch::available).sum();
             if (available < s.getReorderPoint() && !s.isLowNotified()) {
-                Offer o = offers.findById(pair.getKey()).orElse(null);
+                Product card = products.findById(pair.getKey()).orElse(null);
                 // aggregate = the offer (key offerId), not the saga's "Order" aggregate type
                 outbox.write(OFFER_AGGREGATE, pair.getKey(), props.topics().events(), "StockLevelLow", 1, seller, mapOf("productId", pair.getKey(),
-                        "offerId", pair.getKey(), "sku", o == null ? null : o.getSku(), "warehouseId", pair.getValue(),
+                        "offerId", pair.getKey(), "sku", card == null ? null : card.getSku(), "warehouseId", pair.getValue(),
                         "available", available, "reorderPoint", s.getReorderPoint(), "sellerCompanyId", seller,
                         "notify", s.notifyRoles()));
                 s.setLowNotified(true);

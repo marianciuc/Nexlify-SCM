@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.marianciuc.nexifly.inventory.product.ProductLock;
 import com.marianciuc.nexifly.inventory.stock.Batch;
 import com.marianciuc.nexifly.inventory.stock.BatchMovement;
 import com.marianciuc.nexifly.inventory.stock.BatchRepository;
@@ -94,6 +95,7 @@ public class StockLedger {
     }
 
     public Batch receive(Locked locked, Receipt r, Booking booking) {
+        ProductLock.forReceipt(em, r.sellerCompanyId(), r.offerId());
         Optional<Batch> existing = locked.byKey(r.warehouseId(), r.offerId(), r.batchNo());
         Batch batch;
         if (existing.isPresent()) {
@@ -147,6 +149,9 @@ public class StockLedger {
      * one (the caller rejects shortages that would cut into reservations).
      */
     public BatchMovement adjust(Batch batch, int delta, Booking booking, boolean alsoReceived) {
+        if (delta > 0) {
+            ProductLock.forReceipt(em, batch.getSellerCompanyId(), batch.getOfferId());
+        }
         int onHand = batch.getOnHand() + delta;
         batch.setOnHand(onHand);
         if (alsoReceived) {

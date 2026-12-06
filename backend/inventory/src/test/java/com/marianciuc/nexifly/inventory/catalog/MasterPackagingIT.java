@@ -76,6 +76,26 @@ class MasterPackagingIT extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("Master packaging is written into the product row of every offer in the same transaction")
+    void packagingMirrorsIntoTheProductRow() throws Exception {
+        UUID tenant = UUID.randomUUID();
+        UUID other = UUID.randomUUID();
+        UUID m = master(tenant, "PROVISIONAL");
+        UUID mine = offer(m, tenant);
+        UUID theirs = offer(m, other);
+        mvc.perform(as(put("/api/v1/seller/offers/{id}/packaging", mine), tenant, "SALES_MANAGER", "SELL")
+                        .content("{\"moq\":6,\"multiple\":6,\"packaging\":" + BODY + "}"))
+                .andExpect(status().isOk());
+        for (UUID id : List.of(mine, theirs)) {
+            Map<String, Object> product = jdbc.queryForMap("SELECT gross_weight_kg, dimensions_mm FROM products WHERE id = ?", id);
+            Map<String, Object> offer = jdbc.queryForMap("SELECT gross_weight_kg, dimensions_mm FROM offers WHERE id = ?", id);
+            assertThat(product.get("dimensions_mm")).isEqualTo("400 × 300 × 200").isEqualTo(offer.get("dimensions_mm"));
+            assertThat((java.math.BigDecimal) product.get("gross_weight_kg")).isEqualByComparingTo("4.8")
+                    .isEqualByComparingTo((java.math.BigDecimal) offer.get("gross_weight_kg"));
+        }
+    }
+
+    @Test
     @DisplayName("Seller of an own PROVISIONAL product writes the master packaging via the offer facade; offers are synced")
     void provisionalOwnerWritesViaOfferFacade() throws Exception {
         UUID tenant = UUID.randomUUID();

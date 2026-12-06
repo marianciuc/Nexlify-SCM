@@ -8,9 +8,11 @@ import java.time.format.DateTimeParseException;
 import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -20,7 +22,6 @@ import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.commons.error.ValidationException;
 import com.marianciuc.nexifly.commons.messaging.OutboxWriter;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
-import com.marianciuc.nexifly.inventory.catalog.Offer;
 import com.marianciuc.nexifly.inventory.common.Caller;
 import com.marianciuc.nexifly.inventory.common.Dec;
 import com.marianciuc.nexifly.inventory.common.DocumentNumbering;
@@ -34,6 +35,7 @@ import com.marianciuc.nexifly.inventory.transfer.TransferDtos.DispatchTransferIn
 import com.marianciuc.nexifly.inventory.transfer.TransferDtos.ReceiveTransferInput;
 import com.marianciuc.nexifly.inventory.transfer.TransferDtos.Vehicle;
 import com.marianciuc.nexifly.inventory.transfer.TransferDtos.WarehouseTransfer;
+import com.marianciuc.nexifly.inventory.product.ProductLock;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -340,6 +342,7 @@ public class TransferService {
     // ---------------------------------------------------------------- internals
 
     private Batch landInto(StockTransfer t, Batch src, int qty, String mmIn, Instant now) {
+        ProductLock.forReceipt(em, t.getOwnerCompanyId(), t.getOfferId());
         Batch dest = batches.findByOfferIdAndWarehouseId(t.getOfferId(), t.getToWarehouseId()).stream()
                 .filter(b -> b.getBatchNo().equals(src.getBatchNo())).findFirst().orElse(null);
         if (dest == null) {
@@ -394,11 +397,18 @@ public class TransferService {
             throw new ValidationException("TRANSFER_PRODUCT_UNKNOWN", "productName is required");
         }
         String wanted = productName.trim();
-        Map<UUID, String> names = support.productNames(offerIds);
-        Map<UUID, Offer> offers = support.offers(offerIds);
+        // name and SKU come from the company's product card (a product may have no offer)
+        @SuppressWarnings("unchecked")
+        List<Object[]> cards = em.createNativeQuery("SELECT id, name, sku FROM products WHERE id IN (:ids)")
+                .setParameter("ids", offerIds).getResultList();
+        Set<UUID> hits = new HashSet<>();
+        for (Object[] c : cards) {
+            if (wanted.equalsIgnoreCase(String.valueOf(c[1]).trim()) || wanted.equalsIgnoreCase(String.valueOf(c[2]))) {
+                hits.add((UUID) c[0]);
+            }
+        }
         return offerIds.stream()
-                .filter(id -> wanted.equalsIgnoreCase(names.getOrDefault(id, "").trim())
-                        || (offers.get(id) != null && wanted.equalsIgnoreCase(offers.get(id).getSku())))
+                .filter(hits::contains)
                 .findFirst()
                 .orElseThrow(() -> new ValidationException("TRANSFER_PRODUCT_UNKNOWN",
                         "No stock of '" + wanted + "' in " + from.getCode()));

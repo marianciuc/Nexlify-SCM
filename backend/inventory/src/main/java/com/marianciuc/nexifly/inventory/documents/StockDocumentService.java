@@ -197,12 +197,9 @@ public class StockDocumentService {
                                                 Instant now) {
         List<StockDocumentLine> docLines = inputLines(doc, in, true);
         requireLines(docLines);
-        List<ProductInfo> candidates = refs.sellerProducts(company);
-        for (int i = 0; i < docLines.size(); i++) {
-            StockDocumentLine l = docLines.get(i);
-            ProductInfo p = StockRefs.match(candidates, l.getGtin(), l.getProductName(), l.getShortName())
-                    .orElseThrow(rowInvalid(i + 1, "default", "Unknown product: " + l.getProductName()));
-            applyProduct(l, p);
+        List<ProductInfo> candidates = refs.companyProducts(company);
+        for (StockDocumentLine l : docLines) {
+            applyProduct(l, resolveProduct(candidates, l));
         }
         Locked locked = ledger.lockOffers(offerIds(docLines));
         String number = number(doc, wh);
@@ -215,7 +212,7 @@ public class StockDocumentService {
                 pz ? Objects.requireNonNullElse(supplier, "PZ") : "PW");
         List<LineOut> priced = Costing.priceLines(lineIns(docLines), pz ? costIns(doc) : List.of());
         List<Map<String, Object>> eventLines = new ArrayList<>();
-        Map<UUID, ProductInfo> products = refs.products(offerIds(docLines));
+        Map<UUID, UUID> masters = refs.masterProductIds(offerIds(docLines));
         for (int i = 0; i < docLines.size(); i++) {
             StockDocumentLine l = docLines.get(i);
             BigDecimal unitCost = priced.get(i).exactUnitCost();
@@ -223,10 +220,9 @@ public class StockDocumentService {
                     l.getExpiresAt(), null, l.getQuantity(), unitCost, number,
                     supplier == null ? "przychód wewnętrzny" : supplier), booking);
             l.setBatchId(batch.getId());
-            ProductInfo p = products.get(l.getOfferId());
             Map<String, Object> line = new LinkedHashMap<>();
             line.put("offerId", l.getOfferId());
-            line.put("masterProductId", p == null ? null : p.masterProductId());
+            line.put("masterProductId", masters.get(l.getOfferId()));
             line.put("batchNumber", l.getBatchNo());
             line.put("expiryDate", l.getExpiresAt() == null ? null : l.getExpiresAt().toString());
             line.put("qty", l.getQuantity());
@@ -277,6 +273,11 @@ public class StockDocumentService {
                     .filter(t -> !t.getId().equals(wh.getId()))
                     .orElseThrow(() -> invalid("Invalid target warehouse", Map.of("reason", "target")));
         }
+        Set<UUID> typed = docLines.stream().map(StockDocumentService::requestedProduct).filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (!refs.ownProductIds(company, typed).containsAll(typed)) {
+            throw productNotFound();
+        }
         Set<String> numbers = docLines.stream().map(StockDocumentLine::getBatchNo).collect(Collectors.toSet());
         List<Object[]> keys = queries.batchKeys(company, wh.getId(), numbers);
         Locked locked = ledger.lockOffers(keys.stream().map(k -> (UUID) k[1]).collect(Collectors.toSet()));
@@ -285,8 +286,10 @@ public class StockDocumentService {
         List<Batch> picked = new ArrayList<>();
         for (int i = 0; i < docLines.size(); i++) {
             StockDocumentLine l = docLines.get(i);
+            UUID wanted = requestedProduct(l);
             List<Batch> candidates = keys.stream().filter(k -> l.getBatchNo().equals(k[2]))
-                    .map(k -> locked.byId((UUID) k[0])).flatMap(Optional::stream).toList();
+                    .map(k -> locked.byId((UUID) k[0])).flatMap(Optional::stream)
+                    .filter(b -> wanted == null || wanted.equals(b.getOfferId())).toList();
             if (candidates.isEmpty()) {
                 throw rowInvalid(i + 1, "default", "Unknown batch " + l.getBatchNo()).get();
             }
@@ -884,6 +887,7 @@ public class StockDocumentService {
             l.setDocumentId(doc.getId());
             l.setLineNo(i + 1);
             l.setLineKey(li.id() == null || li.id().isBlank() ? "l" + (i + 1) : li.id());
+            l.setRequestedProductId(blankToNull(li.productId()));
             l.setProductName(Objects.requireNonNullElse(li.productName(), ""));
             l.setShortName(li.shortName() == null || li.shortName().isBlank() ? l.getProductName() : li.shortName());
             l.setGtin(blankToNull(li.gtin()));
@@ -916,16 +920,59 @@ public class StockDocumentService {
         if (docLines.isEmpty()) {
             return;
         }
-        List<ProductInfo> candidates = refs.sellerProducts(company);
-        docLines.forEach(l -> StockRefs.match(candidates, l.getGtin(), l.getProductName(), l.getShortName())
-                .ifPresent(p -> l.setOfferId(p.offerId())));
+        List<ProductInfo> candidates = refs.companyProducts(company);
+        for (StockDocumentLine l : docLines) {
+            UUID typed = requestedProduct(l);
+            if (typed != null) {
+                candidates.stream().filter(p -> p.productId().equals(typed)).findFirst()
+                        .ifPresent(p -> l.setOfferId(p.productId()));
+                continue;
+            }
+            try {
+                StockRefs.match(candidates, l.getGtin(), l.getProductName(), l.getShortName())
+                        .ifPresent(p -> l.setOfferId(p.productId()));
+            } catch (ConflictException ambiguous) {
+                // a draft keeps the line unresolved; posting reports the ambiguity
+            }
+        }
+    }
+
+    /** The product id the caller typed on the line; {@code null} when none, a malformed one never matches. */
+    private static UUID requestedProduct(StockDocumentLine l) {
+        String raw = l.getRequestedProductId();
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return UUID.fromString(raw.trim());
+        } catch (IllegalArgumentException e) {
+            return new UUID(0, 0);
+        }
+    }
+
+    /**
+     * Posting is strict: an explicit {@code productId} must be an ACTIVE product of the company, otherwise the line is
+     * matched by GTIN, SKU and name; no product at all is {@code PRODUCT_NOT_FOUND} (nothing is created).
+     */
+    private static ProductInfo resolveProduct(List<ProductInfo> candidates, StockDocumentLine l) {
+        UUID typed = requestedProduct(l);
+        if (typed != null) {
+            return candidates.stream().filter(p -> p.productId().equals(typed)).findFirst()
+                    .orElseThrow(StockDocumentService::productNotFound);
+        }
+        return StockRefs.match(candidates, l.getGtin(), l.getProductName(), l.getShortName())
+                .orElseThrow(StockDocumentService::productNotFound);
+    }
+
+    private static NotFoundException productNotFound() {
+        return new NotFoundException("PRODUCT_NOT_FOUND", "Product not found");
     }
 
     private static void applyProduct(StockDocumentLine l, ProductInfo p) {
         if (p == null) {
             return;
         }
-        l.setOfferId(p.offerId());
+        l.setOfferId(p.productId());
         if (l.getProductName() == null || l.getProductName().isBlank()) {
             l.setProductName(p.name());
         }
@@ -936,7 +983,7 @@ public class StockDocumentService {
             l.setGtin(p.gtin());
         }
         if (l.getUnit() == null || l.getUnit().isBlank()) {
-            l.setUnit(p.unit());
+            l.setUnit(p.baseUnitLabel());
         }
     }
 

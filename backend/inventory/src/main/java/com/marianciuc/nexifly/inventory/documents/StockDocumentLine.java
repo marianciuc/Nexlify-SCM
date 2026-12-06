@@ -7,6 +7,7 @@ import java.util.UUID;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.Transient;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
@@ -28,6 +29,9 @@ public class StockDocumentLine {
     private String lineKey;
     @Column(name = "offer_id")
     private UUID offerId;
+    /** The product id as the caller typed it (not stored: posting resolves it, the stored column is {@code offerId}). */
+    @Transient
+    private String requestedProductId;
     @Column(name = "batch_id")
     private UUID batchId;
     @Column(name = "product_name")

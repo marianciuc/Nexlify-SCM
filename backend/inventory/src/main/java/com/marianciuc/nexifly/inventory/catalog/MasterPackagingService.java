@@ -25,6 +25,8 @@ import com.marianciuc.nexifly.inventory.common.Caller;
 import com.marianciuc.nexifly.inventory.common.Dec;
 import com.marianciuc.nexifly.inventory.common.Ids;
 import com.marianciuc.nexifly.inventory.config.InventoryProperties;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -76,9 +78,12 @@ public class MasterPackagingService {
     private final OutboxWriter outbox;
     private final InventoryProperties props;
     private final Clock clock;
+    private final NamedParameterJdbcTemplate jdbc;
 
     public MasterPackagingService(ProductPackagingRepository packaging, MasterProductRepository products,
-                                  OfferRepository offers, OutboxWriter outbox, InventoryProperties props, Clock clock) {
+                                  OfferRepository offers, OutboxWriter outbox, InventoryProperties props, Clock clock,
+                                  NamedParameterJdbcTemplate jdbc) {
+        this.jdbc = jdbc;
         this.packaging = packaging;
         this.products = products;
         this.offers = offers;
@@ -235,11 +240,19 @@ public class MasterPackagingService {
         packaging.save(row);
     }
 
-    private static void writeMirror(Offer offer, Packaging p) {
+    /**
+     * Writes the packaging into the offer and into the product of the same id (the product owns gross weight and
+     * dimensions; plain SQL in the caller's transaction, so offer and product cannot diverge).
+     */
+    private void writeMirror(Offer offer, Packaging p) {
         offer.setUnitsPerCarton(p.unitsPerCarton());
         offer.setCartonsPerPallet(p.cartonsPerPallet());
         offer.setGrossWeightKg(p.grossWeightKg());
         offer.setDimensionsMm(p.dimensionsMm());
+        jdbc.update("UPDATE products SET gross_weight_kg = :gross, dimensions_mm = :dims, updated_at = now() "
+                        + "WHERE id = :id",
+                new MapSqlParameterSource().addValue("gross", p.grossWeightKg()).addValue("dims", p.dimensionsMm())
+                        .addValue("id", offer.getId()));
     }
 
     // ---------------------------------------------------------------- events

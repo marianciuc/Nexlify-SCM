@@ -16,9 +16,7 @@ import java.util.stream.Collectors;
 import com.marianciuc.nexifly.commons.error.FieldViolation;
 import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.commons.error.ValidationException;
-import com.marianciuc.nexifly.inventory.catalog.MasterProduct;
 import com.marianciuc.nexifly.inventory.catalog.MasterProductRepository;
-import com.marianciuc.nexifly.inventory.catalog.Offer;
 import com.marianciuc.nexifly.inventory.catalog.OfferRepository;
 import com.marianciuc.nexifly.inventory.common.Caller;
 import com.marianciuc.nexifly.inventory.common.Dec;
@@ -31,6 +29,8 @@ import com.marianciuc.nexifly.inventory.transfer.RebalanceProposal;
 import com.marianciuc.nexifly.inventory.transfer.RebalanceProposalRepository;
 import com.marianciuc.nexifly.inventory.transfer.StockTransferRepository;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,22 +43,20 @@ public class StockLevelService {
     private final WarehouseRepository warehouses;
     private final BatchRepository batches;
     private final StockLevelSettingRepository settings;
-    private final OfferRepository offers;
-    private final MasterProductRepository products;
     private final StockTransferRepository transfers;
     private final RebalanceProposalRepository rebalance;
     private final JdbcTemplate jdbc;
     private final Clock clock;
 
     public StockLevelService(WarehouseRepository warehouses, BatchRepository batches,
-                             StockLevelSettingRepository settings, OfferRepository offers,
-                             MasterProductRepository products, StockTransferRepository transfers,
+                             StockLevelSettingRepository settings,
+                             // offers/products: signature kept as is (the frozen architecture store keys on it);
+                             // names and GTINs now come from the products table through jdbc
+                             OfferRepository offers, MasterProductRepository products, StockTransferRepository transfers,
                              RebalanceProposalRepository rebalance, JdbcTemplate jdbc, Clock clock) {
         this.warehouses = warehouses;
         this.batches = batches;
         this.settings = settings;
-        this.offers = offers;
-        this.products = products;
         this.transfers = transfers;
         this.rebalance = rebalance;
         this.jdbc = jdbc;
@@ -88,31 +86,37 @@ public class StockLevelService {
         }
         java.util.Set<Key> keys = new java.util.HashSet<>(grouped.keySet());
         keys.addAll(cfg.keySet());
-        Map<UUID, Offer> offerMap = offers.findAllById(keys.stream().map(Key::offerId).collect(Collectors.toSet()))
-                .stream().collect(Collectors.toMap(Offer::getId, Function.identity()));
-        Map<UUID, MasterProduct> mps = products.findAllById(offerMap.values().stream().map(Offer::getMasterProductId)
-                .collect(Collectors.toSet())).stream().collect(Collectors.toMap(MasterProduct::getId, Function.identity()));
+        // name and GTIN come from the company's product card (a product may have no offer)
+        record Card(String name, String gtin) {
+        }
+        Map<UUID, Card> cards = new HashMap<>();
+        if (!keys.isEmpty()) {
+            new NamedParameterJdbcTemplate(jdbc).query("SELECT id, name, gtin FROM products WHERE id IN (:ids)",
+                    new MapSqlParameterSource("ids", keys.stream().map(Key::offerId).collect(Collectors.toSet())),
+                    rs -> {
+                        cards.put(rs.getObject("id", UUID.class), new Card(rs.getString("name"), rs.getString("gtin")));
+                    });
+        }
 
         List<StockLevel> result = new ArrayList<>();
         for (Key k : keys) {
-            Offer offer = offerMap.get(k.offerId());
+            Card card = cards.get(k.offerId());
             StockLevelSetting s = cfg.get(k);
-            if (offer == null || s == null && grouped.getOrDefault(k, List.of()).isEmpty()) {
+            if (card == null || s == null && grouped.getOrDefault(k, List.of()).isEmpty()) {
                 continue;
             }
             if (s == null) {
                 s = new StockLevelSetting();
                 s.setId(UUID.nameUUIDFromBytes(("sl-" + k.offerId() + k.warehouseId()).getBytes()));
             }
-            MasterProduct mp = mps.get(offer.getMasterProductId());
             List<Batch> list = grouped.getOrDefault(k, List.of()).stream()
                     .sorted(Comparator.comparing(Batch::getExpiresAt, Comparator.nullsLast(Comparator.naturalOrder()))
                             .thenComparing(Batch::getReceivedAt))
                     .toList();
             BigDecimal value = list.stream().map(b -> b.getUnitCost().multiply(BigDecimal.valueOf(b.getOnHand())))
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
-            result.add(new StockLevel(s.getId().toString(), mp == null ? offer.getSku() : mp.getName(),
-                    mp == null || mp.getGtin() == null ? "" : mp.getGtin(), whs.get(k.warehouseId()).getCode(),
+            result.add(new StockLevel(s.getId().toString(), card.name(),
+                    card.gtin() == null ? "" : card.gtin(), whs.get(k.warehouseId()).getCode(),
                     list.stream().mapToInt(Batch::getOnHand).sum(), list.stream().mapToInt(Batch::getReserved).sum(),
                     list.stream().mapToInt(Batch::getBlocked).sum(), inTransit.get(k), s.getReorderPoint(),
                     s.notifyRoles(), Dec.money(value),
