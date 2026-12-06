@@ -127,7 +127,7 @@ updateMirrorsOfferColumns()            // seed product with an offer: PUT weight
 
 - [ ] **Step 9: Run** `./gradlew test --tests '*product*'` → PASS. Add the five product codes to `docs/contracts/error-codes.md`; `python3 docs/contracts/scripts/extract_error_codes.py --check` → OK.
 
-- [ ] **Step 10: Stand data rehearsal (spec §8), before any `remote.sh up` of this branch.** On the host, copy schema `inventory` of the stand database into a scratch database (`pg_dump -n inventory … | psql nexlify_ws1_check` inside the `nexlify-postgres` container), run the S1 snapshot query, apply this branch's migrations to the copy (Flyway of the inventory service pointed at the copy, local profile), run S1 again; the two result sets must be equal and `count(products) = count(offers)`. Put both outputs in the task report. Tasks 5, 6, 10 and 11 repeat this rehearsal for their own migration. From the first `remote.sh up inventory` on, the stand's schema is ahead of `dev`: do not start `dev`'s inventory against it.
+- [ ] **Step 10: Stand data rehearsal (spec §8), before any `remote.sh up` of this branch.** On the host, copy schema `inventory` of the stand database into a scratch database (`pg_dump -n inventory … | psql nexlify_ws1_check` inside the `nexlify-postgres` container), run the S1 snapshot query, apply this branch's migrations to the copy (Flyway of the inventory service pointed at the copy, local profile), run S1 again; the two result sets must be equal and `count(products) = count(offers)`. Put both outputs in the task report. Tasks 5, 6, 7, 10 and 11 repeat this rehearsal for their own migration. From the first `remote.sh up inventory` on, the stand's schema is ahead of `dev`: do not start `dev`'s inventory against it.
 
 - [ ] **Step 11: Host check and commit** — `scripts/remote.sh check inventory` → 0 failed, ArchUnit stores unchanged (`git status backend/inventory/src/test/resources/archunit_store` clean).
 
@@ -183,6 +183,7 @@ noOfferUpsertedInOutbox();
 ### Task 3: Document lines resolve company products
 
 **Files:**
+- Create: `INV/documents/ProductMovementsController.java` (the movements endpoint lives in `documents`, not in `product` — ruling 9)
 - Modify: `INV/documents/DocumentDtos.java:88-99` (`StockDocLineInput` + `productId`), `INV/documents/StockRefs.java` (source of `ProductInfo`, `match`), `INV/documents/StockDocumentService.java:203,299-301,877-924`, `INV/documents/StocktakeService.java:386-387`, `INV/saga/ReservationService.java:127` (policy from product)
 - Test: `INVT/documents/ProductLinesIT.java`, `INVT/documents/StockRefsMatchTest.java`
 
@@ -274,7 +275,7 @@ downgradedCompanyKeepsPlacements();       // entitlements → START: batches kee
 ### Task 6: Units of measure on products and document lines
 
 **Files:**
-- Create: `MIG/V15__product_units_levels.sql` (also carries Task 7's columns), `INV/product/ProductUnit.java`, `ProductUnitRepository.java`, `INV/product/UnitService.java`, `INV/product/UnitController.java`
+- Create: `MIG/V15__product_units.sql`, `INV/product/ProductUnit.java`, `ProductUnitRepository.java`, `INV/product/UnitService.java`, `INV/product/UnitController.java`
 - Modify: `INV/documents/StockDocumentLine.java` (`enteredQuantity`, `enteredUnit`), `INV/documents/StockDocumentService.java:877-912` (`inputLines`), `INV/documents/DocumentPdfService.java` / `StockDocumentPdfRenderer.java` (print entered quantity + unit), `INV/documents/StockRefs.java` (GTIN of an additional unit also matches)
 - Test: `INVT/product/UnitApiIT.java`, `INVT/documents/EnteredUnitIT.java`, `INVT/product/UnitConversionTest.java`
 
@@ -306,7 +307,7 @@ lineMatchedByUnitGtinDefaultsToThatUnit();   // GTIN of the carton, unit blank �
 ### Task 7: Min / max / reorder quantity and the low-stock check at one point
 
 **Files:**
-- Modify: `MIG/V15__product_units_levels.sql` (add `stock_levels.max_level int NULL`, `reorder_qty int NULL`, `CHECK (max_level IS NULL OR max_level >= reorder_point)`, `CHECK (reorder_qty IS NULL OR reorder_qty > 0)`), `INV/stock/StockLevelSetting.java`, `INV/stock/StockLevelService.java:114-145`, its controller
+- Create: `MIG/V16__stock_level_bounds.sql` (`stock_levels.max_level int NULL`, `reorder_qty int NULL`, `CHECK (max_level IS NULL OR max_level >= reorder_point)`, `CHECK (reorder_qty IS NULL OR reorder_qty > 0)`), `INV/stock/StockLevelSetting.java`, `INV/stock/StockLevelService.java:114-145`, its controller
 - Create: `INV/stock/LowStockMonitor.java`
 - Modify: `INV/saga/ReservationService.java:181,348,412-430` (delegate, delete private `checkLow`), `INV/documents/StockDocumentService.java` (after `postIssue`), `INV/documents/StocktakeService.java` (after a negative INW), `INV/transfer/TransferService.java` (after dispatch)
 - Test: `INVT/stock/LowStockMonitorIT.java`, `INVT/stock/StockLevelApiIT.java`
@@ -401,7 +402,7 @@ inventory422IsReturnedAsReport(); salesManagerIs403(); templateHasAllTwelveColum
 ### Task 10: Stocktake extra lines, similarity, hints from a stocktake, compensated INW
 
 **Files:**
-- Create: `MIG/V16__mixup.sql`, `INV/mixup/MixupHint.java`, `MixupHintRepository.java`, `ProductSimilarity.java`, `MixupProperties.java`, `StocktakeMixupService.java`, `MixupController.java`, `MixupDtos.java`; `INV/documents/StocktakeCompensations.java` (port interface)
+- Create: `MIG/V17__mixup.sql`, `INV/mixup/MixupHint.java`, `MixupHintRepository.java`, `ProductSimilarity.java`, `MixupProperties.java`, `StocktakeMixupService.java`, `MixupController.java`, `MixupDtos.java`; `INV/documents/StocktakeCompensations.java` (port interface)
 - Modify: `INV/documents/StocktakeService.java:205-430` (add line, post with compensation), `INV/documents/StocktakeLine.java` (`productId`, `locationId`, `added`), `INV/documents/StockDocumentLine.java` (`reason`, `linkedLineId`), stocktake controller, `backend/inventory/src/main/resources/application.yaml` (`inventory.mixup.*`), `backend/inventory/build.gradle`
 - Test: `INVT/mixup/ProductSimilarityTest.java`, `INVT/mixup/StocktakeMixupIT.java`, `INVT/documents/StocktakeAddLineIT.java`
 
@@ -440,7 +441,7 @@ foreignHintIs404(); operatorCannotDecide();
 ### Task 11: Movement anomalies (nightly job)
 
 **Files:**
-- Create: `MIG/V17__mixup_signals.sql`, `INV/mixup/IssueRefusalLog.java`, `MixupPairMemory.java`, `MovementAnomalyRules.java`, `MovementAnomalyJob.java`; port `INV/documents/IssueRefusals.java`
+- Create: `MIG/V18__mixup_signals.sql`, `INV/mixup/IssueRefusalLog.java`, `MixupPairMemory.java`, `MovementAnomalyRules.java`, `MovementAnomalyJob.java`; port `INV/documents/IssueRefusals.java`
 - Modify: `INV/documents/StockDocumentService.java` (`postIssue`: on insufficient stock call the port in a `REQUIRES_NEW` transaction, then rethrow), `application.yaml` (`inventory.mixup.cron: 0 15 3 * * *`)
 - Test: `INVT/mixup/MovementAnomalyRulesIT.java`, extend `INVT/.../ScheduledJobsLockTest.java` expectations if it enumerates jobs
 
@@ -548,7 +549,7 @@ it('requests the PDF with the chosen format and copies and opens it');   // Prin
   - Coverage of `inventory/product`, `location`, `label`, `mixup`, `integration/opening` ≥ 75 % lines and branches (`./gradlew jacocoTestReport` on the host, then `python3 /tmp/cov.py`).
   - `python3 docs/contracts/scripts/extract_error_codes.py --check`; `bash docs/contracts/scripts/check_contracts.sh`; `bash docs/contracts/scripts/freeze_openapi.sh` to refresh `inventory.json` and `integration.json`, review the diff (only additions plus the documented `zones` change), then `freeze_openapi.sh --check` → all ok.
   - `git status backend/*/src/test/resources/archunit_store` → clean.
-  - The stand data rehearsals of Tasks 1, 5, 6, 10, 11 are in their reports; drop the scratch database `nexlify_ws1_check`.
+  - The stand data rehearsals of Tasks 1, 5, 6, 7, 10, 11 are in their reports; drop the scratch database `nexlify_ws1_check`.
 
 - [ ] **Step 7: Vault** (`/Users/vladimirmarianciuc/Documents/Obsidian/DYPLOMA`, follow its own CLAUDE.md): BL rows in note 26, packages in 61, ADR-036 "Towar firmy; oferta jako publikacja towaru ze wspólnym identyfikatorem" and ADR-037 "Strefy i lokalizacje, jednostki miary" in 28, inventory notes 33 and 34, DDL in 07, glossary 27. Every number comes from this task's command output.
 
