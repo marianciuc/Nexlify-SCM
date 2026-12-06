@@ -107,7 +107,7 @@ BEGIN
            NEW.gross_weight_kg, NEW.dimensions_mm, 'ACTIVE', NEW.created_at, NEW.updated_at
     FROM master_products m
     WHERE m.id = NEW.master_product_id
-    ON CONFLICT (id) DO NOTHING;
+    ON CONFLICT DO NOTHING;  -- id or (company_id, sku) taken: the offer then fails cleanly on fk_offers_product
     RETURN NEW;
 END
 $$ LANGUAGE plpgsql;

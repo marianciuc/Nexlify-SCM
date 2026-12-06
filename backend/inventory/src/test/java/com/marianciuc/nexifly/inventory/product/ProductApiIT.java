@@ -41,6 +41,8 @@ class ProductApiIT extends IntegrationTestBase {
     @Autowired
     ObjectMapper json;
     @Autowired
+    ProductService products;
+    @Autowired
     PlatformTransactionManager tx;
 
     UUID company;
@@ -293,6 +295,19 @@ class ProductApiIT extends IntegrationTestBase {
         mvc.perform(admin(put("/api/v1/inventory/products/{id}", other)).content(body("SELF-1", "Drugi", null)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("PRODUCT_SKU_EXISTS"));
+    }
+
+    @Test
+    void ensureForOfferRejectsBlankSkuAndName() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> products.ensureForOffer(company, UUID.randomUUID(), " ", "Nazwa", null, "szt."))
+                .hasMessageContaining("sku");
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> products.ensureForOffer(company, UUID.randomUUID(), "E-1", null, null, "szt."))
+                .hasMessageContaining("name");
+        UUID id = UUID.randomUUID();
+        assertThat(products.ensureForOffer(company, id, "E-2", "Z oferty", null, "opak.").getBaseUnit()).isEqualTo("opak");
+        assertThat(products.ensureForOffer(company, id, "ignored", "ignored", null, "kg").getSku()).isEqualTo("E-2");
     }
 
     // ------------------------------------------------------------------------------------------ helpers

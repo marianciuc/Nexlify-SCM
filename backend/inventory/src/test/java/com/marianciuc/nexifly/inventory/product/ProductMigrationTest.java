@@ -1,6 +1,7 @@
 package com.marianciuc.nexifly.inventory.product;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.sql.Connection;
@@ -48,16 +49,7 @@ class ProductMigrationTest {
         flyway(ds, "12");
 
         // Phase B: the local seeds, in version order, on the same connection settings
-        Resource[] seeds = new PathMatchingResourcePatternResolver().getResources("classpath:db/seed/V9*.sql");
-        Arrays.sort(seeds, Comparator.comparing(Resource::getFilename));
-        assertThat(seeds).hasSize(12);
-        try (Connection c = ds.getConnection()) {
-            c.setAutoCommit(false); // like Flyway: one transaction per script (V903 uses ON COMMIT DROP)
-            for (Resource seed : seeds) {
-                ScriptUtils.executeSqlScript(c, seed);
-                c.commit();
-            }
-        }
+        applySeeds(ds, false);
         before = snapshot();
         assertThat(before).isNotEmpty();
 
@@ -68,6 +60,27 @@ class ProductMigrationTest {
     @AfterAll
     static void stop() {
         POSTGRES.stop();
+    }
+
+    /** V900..V912 in version order, one transaction per script like Flyway (V903 uses ON COMMIT DROP). */
+    static void applySeeds(DataSource ds, boolean includingResync) throws IOException, SQLException {
+        Resource[] seeds = new PathMatchingResourcePatternResolver().getResources("classpath:db/seed/V9*.sql");
+        Arrays.sort(seeds, Comparator.comparing(Resource::getFilename));
+        assertThat(seeds).hasSize(13);
+        try (Connection c = ds.getConnection()) {
+            c.setAutoCommit(false);
+            for (Resource seed : seeds) {
+                if (!includingResync && seed.getFilename().startsWith("V912")) {
+                    continue; // needs products, i.e. V13
+                }
+                ScriptUtils.executeSqlScript(c, seed);
+                c.commit();
+            }
+        }
+    }
+
+    static UUID anyMaster() {
+        return jdbc.queryForObject("SELECT id FROM master_products ORDER BY id LIMIT 1", UUID.class);
     }
 
     static void flyway(DataSource ds, String target) {
@@ -122,6 +135,39 @@ class ProductMigrationTest {
         assertThat(jdbc.queryForMap("SELECT name, brand, base_unit, unit_cost, status FROM products WHERE id = ?", id))
                 .containsEntry("name", "Trigger test").containsEntry("brand", "Marka")
                 .containsEntry("base_unit", "kg").containsEntry("status", "ACTIVE");
+    }
+
+    @Test
+    void offerWithTakenCompanySkuFailsOnProductForeignKeyNotOnSkuIndex() {
+        UUID company = UUID.randomUUID();
+        UUID product = UUID.randomUUID();
+        UUID master = anyMaster();
+        jdbc.update("INSERT INTO products (id, company_id, sku, name) VALUES (?, ?, 'TAKEN-1', 'Existing')", product, company);
+        assertThatThrownBy(() -> jdbc.update("""
+                INSERT INTO offers (id, master_product_id, seller_company_id, sku, status, net_price)
+                VALUES (?, ?, ?, 'TAKEN-1', 'ACTIVE', 1.00)""", UUID.randomUUID(), master, company))
+                .hasMessageContaining("fk_offers_product")
+                .hasMessageNotContaining("uq_products_company_sku");
+        assertThat(scalar("SELECT count(*) FROM products WHERE company_id = '" + company + "' AND sku = 'TAKEN-1'")).isEqualTo(1);
+    }
+
+    @Test
+    void seedsAfterV13LeaveProductsInLineWithOffersAndMasters() throws Exception {
+        // fresh-database order: every migration first, then the seeds V900..V912
+        String url = POSTGRES.getJdbcUrl() + (POSTGRES.getJdbcUrl().contains("?") ? "&" : "?") + "currentSchema=fresh";
+        DataSource ds = new DriverManagerDataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword());
+        Flyway.configure().dataSource(ds).locations("classpath:db/migration", "classpath:db/commons")
+                .schemas("fresh").defaultSchema("fresh").createSchemas(true).load().migrate();
+        applySeeds(ds, true);
+        JdbcTemplate fresh = new JdbcTemplate(ds);
+        assertThat(fresh.queryForObject("SELECT count(*) FROM products", Long.class))
+                .isEqualTo(fresh.queryForObject("SELECT count(*) FROM offers", Long.class)).isPositive();
+        assertThat(fresh.queryForObject("""
+                SELECT count(*) FROM offers o JOIN products p ON p.id = o.id JOIN master_products m ON m.id = o.master_product_id
+                WHERE p.gtin IS DISTINCT FROM m.gtin OR p.dimensions_mm <> o.dimensions_mm
+                   OR p.gross_weight_kg <> o.gross_weight_kg OR p.weight_kg <> o.weight_kg""", Long.class)).isZero();
+        List<String> gtins = fresh.queryForList("SELECT gtin FROM products WHERE gtin IS NOT NULL", String.class);
+        assertThat(gtins).isNotEmpty().allMatch(Gtin::isValid);
     }
 
     @Test

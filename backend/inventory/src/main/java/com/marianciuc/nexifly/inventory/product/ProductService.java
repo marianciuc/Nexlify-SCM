@@ -126,6 +126,12 @@ public class ProductService {
      */
     @Transactional
     public Product ensureForOffer(UUID companyId, UUID id, String sku, String name, String gtin, String unitText) {
+        if (sku == null || sku.isBlank()) {
+            throw new BadRequestException("sku is required");
+        }
+        if (name == null || name.isBlank()) {
+            throw new BadRequestException("name is required");
+        }
         var existing = products.findById(id);
         if (existing.isPresent()) {
             if (!existing.get().getCompanyId().equals(companyId)) {
@@ -194,7 +200,10 @@ public class ProductService {
             products.saveAndFlush(p);
         } catch (DataIntegrityViolationException e) {
             // a concurrent writer took the sku between our check and the insert
-            throw new ConflictException("PRODUCT_SKU_EXISTS", "SKU already used: " + p.getSku());
+            if (e.getMessage() != null && e.getMessage().contains("uq_products_company_sku")) {
+                throw new ConflictException("PRODUCT_SKU_EXISTS", "SKU already used: " + p.getSku());
+            }
+            throw e;
         }
         emit(p);
         return p;
