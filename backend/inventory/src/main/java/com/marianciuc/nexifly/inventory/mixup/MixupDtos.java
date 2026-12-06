@@ -25,6 +25,8 @@ public final class MixupDtos {
             String status,
             String decidedBy,
             String decidedAt,
-            String createdAt) {
+            String createdAt,
+            /** false for a hint that was decided or whose stocktake is posted: history, no actions. */
+            boolean decidable) {
     }
 }

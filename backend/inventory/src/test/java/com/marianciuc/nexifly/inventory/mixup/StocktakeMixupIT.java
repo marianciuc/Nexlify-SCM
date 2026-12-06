@@ -256,37 +256,121 @@ class StocktakeMixupIT extends LocationItBase {
                     INSERT INTO mixup_hints (id, company_id, warehouse_id, source, shortage_product_id, surplus_product_id,
                                              shortage_qty, surplus_qty, score, value_diff, status, created_at)
                     VALUES (?, ?, ?, 'ISSUE_REFUSED', ?, ?, 1, 1, 0.60, 0, 'NEW', now())""", hint, company, whId, x, y);
-            UUID[] users = {UUID.randomUUID(), UUID.randomUUID()};
-            String[] actions = {"accept", "dismiss"};
-            java.util.concurrent.CyclicBarrier gate = new java.util.concurrent.CyclicBarrier(2);
-            int[] codes = new int[2];
-            Thread[] threads = new Thread[2];
-            for (int i = 0; i < 2; i++) {
-                int n = i;
-                threads[i] = new Thread(() -> {
-                    try {
-                        gate.await();
-                        codes[n] = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                                        .post("/api/v1/inventory/mixup-hints/{id}/" + actions[n], hint)
-                                        .header("Authorization", com.marianciuc.nexifly.commons.test.TestJwts.bearer(
-                                                users[n].toString(), company.toString(), ROLES, ""))
-                                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON))
-                                .andReturn().getResponse().getStatus();
-                    } catch (Exception e) {
-                        codes[n] = -1;
-                    }
-                });
-                threads[i].start();
-            }
-            for (Thread t : threads) {
-                t.join();
-            }
-            assertThat(codes).containsExactlyInAnyOrder(200, 409);
-            int winner = codes[0] == 200 ? 0 : 1;
-            Map<String, Object> row = jdbc.queryForMap("SELECT status, decided_by FROM mixup_hints WHERE id = ?", hint);
-            assertThat(row.get("status")).isEqualTo(winner == 0 ? "ACCEPTED" : "DISMISSED");
-            assertThat(row.get("decided_by")).isEqualTo(users[winner].toString());
+            race(hint);
         }
+    }
+
+    @Test
+    void racingDecisionsOnAStocktakeHintHaveExactlyOneWinner() throws Exception {
+        count(6, 8);
+        UUID hint = UUID.fromString(hints().get(0).get("id").asString());
+        for (int round = 0; round < 6; round++) {
+            jdbc.update("UPDATE mixup_hints SET status = 'NEW', decided_by = NULL, decided_at = NULL WHERE id = ?", hint);
+            race(hint);
+        }
+    }
+
+    void race(UUID hint) throws Exception {
+        UUID[] users = {UUID.randomUUID(), UUID.randomUUID()};
+        String[] actions = {"accept", "dismiss"};
+        java.util.concurrent.CyclicBarrier gate = new java.util.concurrent.CyclicBarrier(2);
+        int[] codes = new int[2];
+        Thread[] threads = new Thread[2];
+        for (int i = 0; i < 2; i++) {
+            int n = i;
+            threads[i] = new Thread(() -> {
+                try {
+                    gate.await();
+                    codes[n] = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                                    .post("/api/v1/inventory/mixup-hints/{id}/" + actions[n], hint)
+                                    .header("Authorization", com.marianciuc.nexifly.commons.test.TestJwts.bearer(
+                                            users[n].toString(), company.toString(), ROLES, ""))
+                                    .contentType(org.springframework.http.MediaType.APPLICATION_JSON))
+                            .andReturn().getResponse().getStatus();
+                } catch (Exception e) {
+                    codes[n] = -1;
+                }
+            });
+            threads[i].start();
+        }
+        for (Thread t : threads) {
+            t.join();
+        }
+        assertThat(codes).containsExactlyInAnyOrder(200, 409);
+        int winner = codes[0] == 200 ? 0 : 1;
+        Map<String, Object> row = jdbc.queryForMap("SELECT status, decided_by FROM mixup_hints WHERE id = ?", hint);
+        assertThat(row.get("status")).isEqualTo(winner == 0 ? "ACCEPTED" : "DISMISSED");
+        assertThat(row.get("decided_by")).isEqualTo(users[winner].toString());
+    }
+
+    @Test
+    void aFailingHintRefreshDoesNotBlockThePosting() throws Exception {
+        UUID z = product("MX-3");
+        jdbc.update("UPDATE products SET name = 'Taśma pakowa 48mm biała', group_name = 'Taśmy', unit_cost = 4.00 WHERE id = ?", z);
+        UUID place = jdbc.queryForObject(
+                "SELECT id FROM warehouse_locations WHERE warehouse_id = ? AND code = 'A-02'", UUID.class, whId);
+        call(owner(post("/api/v1/inventory/stocktakes/{id}/lines", stocktakeId))
+                .content("{\"productId\":\"%s\",\"locationId\":\"%s\",\"counted\":3}".formatted(z, place)),
+                status().isOk());
+        count(4, 6); // X -6, Y +3, Z +3: hints X>Y and X>Z
+        JsonNode list = hints();
+        assertThat(list).hasSize(2);
+        String forY = StreamSupport.stream(list.spliterator(), false)
+                .filter(h -> h.get("surplusProductId").asString().equals(y.toString())).findFirst().orElseThrow()
+                .get("id").asString();
+        call(owner(post("/api/v1/inventory/mixup-hints/{id}/accept", forY)), status().isOk());
+        String extraLine = jdbc.queryForObject("SELECT id::text FROM stocktake_lines WHERE stocktake_id = ?::uuid AND added",
+                String.class, stocktakeId);
+        recount(extraLine, 0); // the pair X>Z is gone: the refresh will DELETE its hint ...
+        jdbc.execute("CREATE FUNCTION fail_hint_delete() RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'provoked'; END $$ "
+                + "LANGUAGE plpgsql");
+        jdbc.execute("CREATE TRIGGER t_fail_hint_delete BEFORE DELETE ON mixup_hints FOR EACH ROW "
+                + "EXECUTE FUNCTION fail_hint_delete()"); // ... and that fails inside the posting
+        try {
+            call(owner(post("/api/v1/inventory/stocktakes/{id}/post", stocktakeId)), status().isOk());
+        } finally {
+            jdbc.execute("DROP TRIGGER t_fail_hint_delete ON mixup_hints");
+            jdbc.execute("DROP FUNCTION fail_hint_delete()");
+        }
+        assertThat(jdbc.queryForObject("SELECT status FROM stocktakes WHERE id = ?::uuid", String.class, stocktakeId))
+                .isEqualTo("POSTED");
+        assertThat(onHand(x)).isEqualTo(4);
+        assertThat(onHand(y)).isEqualTo(6);
+        JsonNode lines = inw();
+        assertThat(line(lines, x, -3).get("reason").asString()).isEqualTo("STOCKTAKE_MIXUP");
+        assertThat(line(lines, y, 3).get("reason").asString()).isEqualTo("STOCKTAKE_MIXUP");
+        assertThat(line(lines, x, -3).get("linkedLineId").asString()).isEqualTo(line(lines, y, 3).get("id").asString());
+    }
+
+    @Test
+    void hintsOfAPostedStocktakeLeaveTheOpenListButStayReadable() throws Exception {
+        count(6, 8);
+        JsonNode open = hints();
+        assertThat(open.get(0).get("decidable").asBoolean()).isTrue();
+        assertThat(call(owner(get("/api/v1/inventory/mixup-hints").param("status", "NEW")), status().isOk())).hasSize(1);
+        call(owner(post("/api/v1/inventory/stocktakes/{id}/post", stocktakeId)), status().isOk());
+        assertThat(call(owner(get("/api/v1/inventory/mixup-hints").param("status", "NEW")), status().isOk())).isEmpty();
+        assertThat(call(owner(get("/api/v1/inventory/mixup-hints")), status().isOk())).isEmpty();
+        JsonNode all = call(owner(get("/api/v1/inventory/mixup-hints").param("status", "NEW")
+                .param("includeClosed", "true")), status().isOk());
+        assertThat(all).hasSize(1);
+        assertThat(all.get(0).get("decidable").asBoolean()).isFalse();
+        JsonNode ofStocktake = hints();
+        assertThat(ofStocktake).hasSize(1);
+        assertThat(ofStocktake.get(0).get("status").asString()).isEqualTo("NEW");
+        assertThat(ofStocktake.get(0).get("decidable").asBoolean()).isFalse();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM mixup_hints WHERE stocktake_id = ?::uuid", Integer.class,
+                stocktakeId)).isEqualTo(1); // the nightly rule still finds the row
+    }
+
+    @Test
+    void decidedHintsAreNotDecidableButListed() throws Exception {
+        count(6, 8);
+        String id = hints().get(0).get("id").asString();
+        JsonNode accepted = call(owner(post("/api/v1/inventory/mixup-hints/{id}/accept", id)), status().isOk());
+        assertThat(accepted.get("decidable").asBoolean()).isFalse();
+        assertThat(call(owner(get("/api/v1/inventory/mixup-hints").param("status", "ACCEPTED")), status().isOk()))
+                .hasSize(1);
     }
 
     static JsonNode line(JsonNode lines, UUID product, int qty) {

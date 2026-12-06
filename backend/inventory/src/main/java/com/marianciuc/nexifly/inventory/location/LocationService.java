@@ -102,6 +102,18 @@ public class LocationService {
         return l;
     }
 
+    /** The active locations among these ids that belong to the company's warehouse (one query). */
+    @Transactional(readOnly = true)
+    public Map<UUID, WarehouseLocation> activeOf(UUID companyId, UUID warehouseId, Collection<UUID> ids) {
+        if (ids.isEmpty() || !isOwner(companyId, warehouseId)) {
+            return Map.of();
+        }
+        Map<UUID, WarehouseLocation> out = new java.util.HashMap<>();
+        locations.findAllById(ids).stream().filter(l -> l.isActive() && l.getWarehouseId().equals(warehouseId))
+                .forEach(l -> out.put(l.getId(), l));
+        return out;
+    }
+
     /** Moves a batch to another location of its warehouse and writes a quantity-0 {@code RELOCATE} line on its card. */
     @Transactional
     public Placement move(UUID companyId, UUID batchId, UUID locationId) {

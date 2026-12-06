@@ -19,12 +19,11 @@ import com.marianciuc.nexifly.commons.error.BadRequestException;
 import com.marianciuc.nexifly.commons.error.ConflictException;
 import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.inventory.common.Caller;
+import com.marianciuc.nexifly.inventory.common.Chunks;
 import com.marianciuc.nexifly.inventory.common.Dec;
 import com.marianciuc.nexifly.inventory.common.Ids;
 import com.marianciuc.nexifly.inventory.documents.Stocktake;
 import com.marianciuc.nexifly.inventory.documents.StocktakeCompensations;
-import com.marianciuc.nexifly.inventory.documents.StocktakeLine;
-import com.marianciuc.nexifly.inventory.documents.StocktakeLineRepository;
 import com.marianciuc.nexifly.inventory.documents.StocktakeRepository;
 import com.marianciuc.nexifly.inventory.mixup.MixupDtos.HintView;
 import com.marianciuc.nexifly.inventory.mixup.ProductSimilarity.ProductFacts;
@@ -51,17 +50,15 @@ public class StocktakeMixupService implements StocktakeCompensations {
 
     private final MixupHintRepository hints;
     private final StocktakeRepository stocktakes;
-    private final StocktakeLineRepository lines;
     private final NamedParameterJdbcTemplate jdbc;
     private final Clock clock;
     private final PairFinder finder;
 
     public StocktakeMixupService(MixupHintRepository hints, StocktakeRepository stocktakes,
-                                 StocktakeLineRepository lines, NamedParameterJdbcTemplate jdbc,
+                                 NamedParameterJdbcTemplate jdbc,
                                  ProductSimilarity similarity, MixupProperties props, Clock clock) {
         this.hints = hints;
         this.stocktakes = stocktakes;
-        this.lines = lines;
         this.jdbc = jdbc;
         this.clock = clock;
         this.finder = new PairFinder(similarity, props);
@@ -79,80 +76,90 @@ public class StocktakeMixupService implements StocktakeCompensations {
         }
         Stocktake s = stocktakes.lockById(id).filter(x -> company.equals(x.getOwnerCompanyId()))
                 .orElseThrow(() -> new NotFoundException("Stocktake not found"));
-        List<MixupHint> existing = hints.findByStocktakeIdOrderByScoreDescCreatedAtAsc(s.getId());
         if (!"POSTED".equals(s.getStatus())) {
-            existing = refresh(s, existing);
+            refreshJdbc(s.getId());
         }
-        return views(existing);
+        return views(hints.findByStocktakeIdOrderByScoreDescCreatedAtAsc(s.getId()));
     }
 
-    private List<MixupHint> refresh(Stocktake s, List<MixupHint> existing) {
-        List<StocktakeLine> counted = lines.findByStocktakeIdOrderByLineNo(s.getId()).stream()
-                .filter(l -> l.getCounted() != null && l.diff() != 0 && l.getProductId() != null).toList();
+    /** A counted difference of a stocktake line. */
+    private record Diff(UUID productId, int diff, String location, BigDecimal unitCost) {
+    }
+
+    /**
+     * Plain JDBC on purpose (no JPA entity, no transactional repository proxy): the posting runs it inside a savepoint
+     * and must be able to roll it back without leaving rollback-only marks or half-flushed entities behind.
+     */
+    private void refreshJdbc(UUID stocktakeId) {
+        MapSqlParameterSource byStocktake = new MapSqlParameterSource("s", stocktakeId);
+        Map<String, Object> st = jdbc.queryForMap("SELECT owner_company_id, warehouse_id FROM stocktakes WHERE id = :s",
+                byStocktake);
+        List<Diff> counted = jdbc.query("""
+                SELECT product_id, counted - expected AS diff, location, unit_cost FROM stocktake_lines
+                WHERE stocktake_id = :s AND counted IS NOT NULL AND counted <> expected AND product_id IS NOT NULL
+                ORDER BY line_no""", byStocktake, (rs, i) -> new Diff(rs.getObject("product_id", UUID.class),
+                rs.getInt("diff"), rs.getString("location"), rs.getBigDecimal("unit_cost")));
         Map<UUID, PairFinder.Net> shortages = nets(counted, true);
         Map<UUID, PairFinder.Net> surpluses = nets(counted, false);
         List<PairFinder.Candidate> chosen = finder.find(shortages, surpluses, facts(shortages, surpluses));
-        Map<String, MixupHint> byPair = new HashMap<>();
-        existing.forEach(h -> byPair.put(h.getShortageProductId() + ">" + h.getSurplusProductId(), h));
+        Map<String, Object[]> existing = new HashMap<>(); // pair -> {id, status}
+        jdbc.query("SELECT id, shortage_product_id, surplus_product_id, status FROM mixup_hints WHERE stocktake_id = :s",
+                byStocktake, rs -> {
+                    existing.put(rs.getObject(2, UUID.class) + ">" + rs.getObject(3, UUID.class),
+                            new Object[] {rs.getObject(1, UUID.class), rs.getString(4)});
+                });
         Instant now = clock.instant();
-        List<MixupHint> out = new ArrayList<>();
         Set<String> kept = new java.util.HashSet<>();
         for (PairFinder.Candidate c : chosen) {
             String key = c.shortage().productId() + ">" + c.surplus().productId();
             kept.add(key);
-            MixupHint h = byPair.get(key);
-            if (h == null) {
-                h = new MixupHint();
-                h.setId(UUID.randomUUID());
-                h.setCompanyId(s.getOwnerCompanyId());
-                h.setWarehouseId(s.getWarehouseId());
-                h.setSource(MixupHint.STOCKTAKE);
-                h.setStocktakeId(s.getId());
-                h.setShortageProductId(c.shortage().productId());
-                h.setSurplusProductId(c.surplus().productId());
-                h.setCreatedAt(now);
-            } else if (!MixupHint.NEW.equals(h.getStatus())) {
-                out.add(h); // decided: stays as it was decided
-                continue;
+            Object[] known = existing.get(key);
+            if (known != null && !MixupHint.NEW.equals(known[1])) {
+                continue; // decided: stays as it was decided
             }
-            h.setShortageQty(c.shortage().qty());
-            h.setSurplusQty(c.surplus().qty());
-            h.setScore(BigDecimal.valueOf(c.score()).setScale(2, RoundingMode.HALF_UP));
-            h.setValueDiff(c.surplus().unitCost().subtract(c.shortage().unitCost())
-                    .multiply(BigDecimal.valueOf(c.shortage().qty())).setScale(2, RoundingMode.HALF_UP));
-            out.add(hints.save(h));
-        }
-        for (MixupHint h : existing) {
-            String key = h.getShortageProductId() + ">" + h.getSurplusProductId();
-            if (kept.contains(key)) {
-                continue;
-            }
-            if (MixupHint.NEW.equals(h.getStatus())) {
-                hints.delete(h); // the counts changed: the pair no longer qualifies
+            MapSqlParameterSource p = new MapSqlParameterSource("sq", c.shortage().qty()).addValue("uq", c.surplus().qty())
+                    .addValue("score", BigDecimal.valueOf(c.score()).setScale(2, RoundingMode.HALF_UP))
+                    .addValue("diff", c.surplus().unitCost().subtract(c.shortage().unitCost())
+                            .multiply(BigDecimal.valueOf(c.shortage().qty())).setScale(2, RoundingMode.HALF_UP));
+            if (known == null) {
+                jdbc.update("""
+                        INSERT INTO mixup_hints (id, company_id, warehouse_id, source, stocktake_id, shortage_product_id,
+                                                 surplus_product_id, shortage_qty, surplus_qty, score, value_diff, status,
+                                                 created_at)
+                        VALUES (:id, :c, :w, 'STOCKTAKE', :s, :x, :y, :sq, :uq, :score, :diff, 'NEW', :now)""",
+                        p.addValue("id", UUID.randomUUID()).addValue("c", st.get("owner_company_id"))
+                                .addValue("w", st.get("warehouse_id")).addValue("s", stocktakeId)
+                                .addValue("x", c.shortage().productId()).addValue("y", c.surplus().productId())
+                                .addValue("now", java.sql.Timestamp.from(now)));
             } else {
-                out.add(h);
+                jdbc.update("""
+                        UPDATE mixup_hints SET shortage_qty = :sq, surplus_qty = :uq, score = :score, value_diff = :diff
+                        WHERE id = :id""", p.addValue("id", known[0]));
             }
         }
-        hints.flush();
-        out.sort(Comparator.comparing(MixupHint::getScore).reversed().thenComparing(MixupHint::getCreatedAt));
-        return out;
+        existing.forEach((key, known) -> {
+            if (!kept.contains(key) && MixupHint.NEW.equals(known[1])) { // the counts changed: no longer a pair
+                jdbc.update("DELETE FROM mixup_hints WHERE id = :id AND status = 'NEW'",
+                        new MapSqlParameterSource("id", known[0]));
+            }
+        });
     }
 
-    private static Map<UUID, PairFinder.Net> nets(List<StocktakeLine> counted, boolean shortage) {
+    private static Map<UUID, PairFinder.Net> nets(List<Diff> counted, boolean shortage) {
         Map<UUID, Integer> sum = new LinkedHashMap<>();
-        Map<UUID, StocktakeLine> first = new HashMap<>();
-        for (StocktakeLine l : counted) {
-            sum.merge(l.getProductId(), l.diff(), Integer::sum);
+        Map<UUID, Diff> first = new HashMap<>();
+        for (Diff l : counted) {
+            sum.merge(l.productId(), l.diff(), Integer::sum);
             if ((l.diff() < 0) == shortage) {
-                first.putIfAbsent(l.getProductId(), l);
+                first.putIfAbsent(l.productId(), l);
             }
         }
         Map<UUID, PairFinder.Net> out = new LinkedHashMap<>();
         sum.forEach((product, net) -> {
             if (shortage ? net < 0 : net > 0) {
-                StocktakeLine l = first.get(product);
-                out.put(product, new PairFinder.Net(product, Math.abs(net), l.getLocation(),
-                        l.getUnitCost() == null ? BigDecimal.ZERO : l.getUnitCost()));
+                Diff l = first.get(product);
+                out.put(product, new PairFinder.Net(product, Math.abs(net), l.location(),
+                        l.unitCost() == null ? BigDecimal.ZERO : l.unitCost()));
             }
         });
         return out;
@@ -165,24 +172,26 @@ public class StocktakeMixupService implements StocktakeCompensations {
         if (all.isEmpty()) {
             return out;
         }
-        jdbc.query("SELECT id, name, group_name, brand, gtin FROM products WHERE id IN (:ids)",
-                new MapSqlParameterSource("ids", all.keySet()), rs -> {
-                    UUID id = rs.getObject("id", UUID.class);
-                    PairFinder.Net n = all.get(id);
-                    out.put(id, new ProductFacts(id, rs.getString("name"), rs.getString("group_name"),
-                            rs.getString("brand"), rs.getString("gtin"), n.location(), n.unitCost()));
-                });
+        for (List<UUID> chunk : Chunks.of(all.keySet())) {
+            jdbc.query("SELECT id, name, group_name, brand, gtin FROM products WHERE id IN (:ids)",
+                    new MapSqlParameterSource("ids", chunk), rs -> {
+                        UUID id = rs.getObject("id", UUID.class);
+                        PairFinder.Net n = all.get(id);
+                        out.put(id, new ProductFacts(id, rs.getString("name"), rs.getString("group_name"),
+                                rs.getString("brand"), rs.getString("gtin"), n.location(), n.unitCost()));
+                    });
+        }
         return out;
     }
 
     // ------------------------------------------------------------------ list and decisions
 
     @Transactional(readOnly = true)
-    public List<HintView> list(String status, UUID warehouseId) {
+    public List<HintView> list(String status, UUID warehouseId, boolean includeClosed) {
         if (status != null && !Set.of(MixupHint.NEW, MixupHint.ACCEPTED, MixupHint.DISMISSED).contains(status)) {
             throw new BadRequestException("status must be NEW, ACCEPTED or DISMISSED");
         }
-        return views(hints.search(Caller.companyId(), status, warehouseId));
+        return views(hints.search(Caller.companyId(), status, warehouseId, includeClosed));
     }
 
     @Transactional
@@ -220,12 +229,14 @@ public class StocktakeMixupService implements StocktakeCompensations {
         return views(List.of(hints.save(h))).getFirst();
     }
 
-    /** Port: called by the posting, in its transaction, before the accepted pairs are read. */
+    /**
+     * Port: called by the posting inside its transaction, before the accepted pairs are read. Deliberately not
+     * {@code @Transactional}: the caller wraps it in a savepoint, and a failing participant of that savepoint must not
+     * mark the posting's transaction rollback-only.
+     */
     @Override
-    @Transactional
     public void refreshFor(UUID stocktakeId) {
-        Stocktake s = stocktakes.findById(stocktakeId).orElseThrow(() -> new NotFoundException("Stocktake not found"));
-        refresh(s, hints.findByStocktakeIdOrderByScoreDescCreatedAtAsc(stocktakeId));
+        refreshJdbc(stocktakeId);
     }
 
     @Override
@@ -244,16 +255,28 @@ public class StocktakeMixupService implements StocktakeCompensations {
         Map<UUID, String> names = new HashMap<>();
         Set<UUID> ids = list.stream().flatMap(h -> java.util.stream.Stream.of(h.getShortageProductId(),
                 h.getSurplusProductId())).collect(Collectors.toSet());
-        jdbc.query("SELECT id, name FROM products WHERE id IN (:ids)", new MapSqlParameterSource("ids", ids),
-                rs -> {
-                    names.put(rs.getObject("id", UUID.class), rs.getString("name"));
-                });
+        for (List<UUID> chunk : Chunks.of(ids)) {
+            jdbc.query("SELECT id, name FROM products WHERE id IN (:ids)", new MapSqlParameterSource("ids", chunk),
+                    rs -> {
+                        names.put(rs.getObject("id", UUID.class), rs.getString("name"));
+                    });
+        }
+        Set<UUID> posted = new java.util.HashSet<>();
+        Set<UUID> stocktakeIds = list.stream().map(MixupHint::getStocktakeId).filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
+        for (List<UUID> chunk : Chunks.of(stocktakeIds)) {
+            jdbc.query("SELECT id FROM stocktakes WHERE status = 'POSTED' AND id IN (:ids)",
+                    new MapSqlParameterSource("ids", chunk), rs -> {
+                        posted.add(rs.getObject(1, UUID.class));
+                    });
+        }
         return list.stream().map(h -> new HintView(h.getId().toString(), h.getSource(),
                 h.getStocktakeId() == null ? null : h.getStocktakeId().toString(), h.getWarehouseId().toString(),
                 h.getShortageProductId().toString(), names.getOrDefault(h.getShortageProductId(), ""),
                 h.getSurplusProductId().toString(), names.getOrDefault(h.getSurplusProductId(), ""),
                 h.getShortageQty(), h.getSurplusQty(), h.getScore().doubleValue(), Dec.money(h.getValueDiff()),
                 h.getStatus(), h.getDecidedBy(), h.getDecidedAt() == null ? null : h.getDecidedAt().toString(),
-                h.getCreatedAt().toString())).toList();
+                h.getCreatedAt().toString(),
+                MixupHint.NEW.equals(h.getStatus()) && !posted.contains(h.getStocktakeId()))).toList();
     }
 }

@@ -8,6 +8,7 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -31,6 +32,7 @@ import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.commons.error.ValidationException;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import com.marianciuc.nexifly.inventory.common.Caller;
+import com.marianciuc.nexifly.inventory.common.Chunks;
 import com.marianciuc.nexifly.inventory.common.Dec;
 import com.marianciuc.nexifly.inventory.common.Ids;
 import com.marianciuc.nexifly.inventory.documents.DocumentDtos.AddStocktakeLineInput;
@@ -45,6 +47,7 @@ import com.marianciuc.nexifly.inventory.documents.StockRefs.ProductInfo;
 import com.marianciuc.nexifly.inventory.location.LocationService;
 import com.marianciuc.nexifly.inventory.location.WarehouseLocation;
 import com.marianciuc.nexifly.inventory.location.WarehouseZone;
+import com.marianciuc.nexifly.inventory.product.Product;
 import com.marianciuc.nexifly.inventory.product.ProductLock;
 import com.marianciuc.nexifly.inventory.stock.Batch;
 import com.marianciuc.nexifly.inventory.stock.LowStockMonitor;
@@ -491,8 +494,9 @@ public class StocktakeService {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
         Map<UUID, UUID> offerOf = new HashMap<>();
         if (!ofBatches.isEmpty()) {
-            queries.batchOwners(ofBatches.stream().map(StocktakeLine::getBatchId).toList())
-                    .forEach(r -> offerOf.put((UUID) r[0], (UUID) r[1]));
+            for (List<UUID> chunk : Chunks.of(ofBatches.stream().map(StocktakeLine::getBatchId).toList())) {
+                queries.batchOwners(chunk).forEach(r -> offerOf.put((UUID) r[0], (UUID) r[1]));
+            }
         }
         Set<UUID> productIds = new LinkedHashSet<>(offerOf.values());
         productIds.addAll(addedProducts);
@@ -509,21 +513,23 @@ public class StocktakeService {
                                 Objects.requireNonNullElse(reserved.get(l.getBatchId()), ""))));
             }
         }
-        // lines added during counting: the product and the location must still be usable, else the user must act
+        // lines added during counting: the product and the location must still be usable, else the user must act.
+        // One statement locks the products (FOR SHARE, id order) and one loads the locations.
         Map<UUID, WarehouseLocation> places = new HashMap<>();
-        for (StocktakeLine l : diffs) {
-            if (l.getBatchId() != null) {
-                continue;
-            }
-            try {
-                ProductLock.forReceipt(em, company, l.getProductId());
-            } catch (NotFoundException e) {
-                throw unusable(l, "its product is archived or no longer exists; recount the line to 0 or unarchive the product");
-            }
-            try {
-                places.put(l.getId(), locations.require(company, s.getWarehouseId(), l.getLocationId()));
-            } catch (NotFoundException e) {
-                throw unusable(l, "its location is deactivated or no longer exists; recount the line to 0 or restore the location");
+        List<StocktakeLine> added = diffs.stream().filter(l -> l.getBatchId() == null).toList();
+        if (!added.isEmpty()) {
+            Set<UUID> usableProducts = usableProducts(company, added);
+            Map<UUID, WarehouseLocation> activeLocations = locations.activeOf(company, s.getWarehouseId(),
+                    added.stream().map(StocktakeLine::getLocationId).collect(Collectors.toSet()));
+            for (StocktakeLine l : added) {
+                if (!usableProducts.contains(l.getProductId())) {
+                    throw unusable(l, "its product is archived or no longer exists; recount the line to 0 or unarchive the product");
+                }
+                WarehouseLocation place = activeLocations.get(l.getLocationId());
+                if (place == null) {
+                    throw unusable(l, "its location is deactivated or no longer exists; recount the line to 0 or restore the location");
+                }
+                places.put(l.getId(), place);
             }
         }
         Instant now = clock.instant();
@@ -546,15 +552,16 @@ public class StocktakeService {
         if (!addedProducts.isEmpty()) { // receipts of the added lines: products locked once, low-stock check below
             ledger.prepareReceipts(locked, company, s.getWarehouseId(), addedProducts);
         }
-        if (compensations != null) {
-            compensations.refreshFor(s.getId()); // hints exist even if nobody opened them
-        }
+        refreshHintsContained(s.getId());
         List<StocktakeCompensations.Compensation> pairs = compensations == null ? List.of()
                 : compensations.acceptedFor(s.getId());
         List<List<Segment>> plan = segments(diffs, pairs);
         List<StockDocumentLine> out = new ArrayList<>();
         List<Map<String, Object>> eventLines = new ArrayList<>();
-        Map<UUID, ProductInfo> products = refs.products(productIds);
+        Map<UUID, ProductInfo> products = new HashMap<>();
+        for (List<UUID> chunk : Chunks.of(productIds)) {
+            products.putAll(refs.products(chunk));
+        }
         Map<Integer, List<StockDocumentLine>> shortageOf = new HashMap<>();
         Map<Integer, List<StockDocumentLine>> surplusOf = new HashMap<>();
         Set<Map.Entry<UUID, UUID>> touched = new LinkedHashSet<>();
@@ -642,6 +649,59 @@ public class StocktakeService {
         ledger.refreshOfferCosts(touched.stream().map(Map.Entry::getKey).collect(Collectors.toCollection(LinkedHashSet::new)));
         lowStock.check(company, touched);
         return view(s, lines, wh, Map.of());
+    }
+
+    /**
+     * Builds the stocktake's hints so they exist even if nobody opened them. Hints must never block a stock document:
+     * the refresh runs inside a JDBC savepoint of the posting's own transaction (the JPA transaction manager does not
+     * allow Spring-managed nested transactions, so the savepoint is set on the connection the transaction holds). A
+     * plain try/catch would not do: after a SQL error PostgreSQL aborts the whole transaction, only a rollback to the
+     * savepoint revives it. A {@code REQUIRES_NEW} transaction was rejected on purpose: it would not see the stocktake's
+     * uncommitted lines and would wait for the stocktake row lock that the posting holds. A failure is logged and
+     * posting goes on with the pairs accepted so far.
+     */
+    private void refreshHintsContained(UUID stocktakeId) {
+        if (compensations == null) {
+            return;
+        }
+        em.flush(); // nothing pending may fail inside the savepoint
+        try {
+            plainJdbc.execute((org.springframework.jdbc.core.ConnectionCallback<Void>) connection -> {
+                java.sql.Savepoint savepoint = connection.setSavepoint();
+                try {
+                    compensations.refreshFor(stocktakeId);
+                    connection.releaseSavepoint(savepoint);
+                } catch (RuntimeException e) {
+                    connection.rollback(savepoint);
+                    throw e;
+                }
+                return null;
+            });
+        } catch (RuntimeException e) {
+            System.getLogger(StocktakeService.class.getName()).log(System.Logger.Level.WARNING,
+                    "Mix-up hints of stocktake " + stocktakeId + " not refreshed, posting goes on: " + e.getMessage());
+        }
+    }
+
+    /** Locks the products of the added lines (one statement, id order) and returns the usable (existing, ACTIVE) ones. */
+    @SuppressWarnings("unchecked")
+    private Set<UUID> usableProducts(UUID company, List<StocktakeLine> added) {
+        Set<UUID> ids = added.stream().map(StocktakeLine::getProductId).collect(Collectors.toCollection(LinkedHashSet::new));
+        Set<UUID> usable = new HashSet<>();
+        for (List<UUID> chunk : Chunks.of(ids.stream().sorted().toList())) {
+            List<Object[]> rows = em.createNativeQuery(
+                            "SELECT id, status FROM products WHERE company_id = :company AND id IN (:ids) ORDER BY id FOR SHARE")
+                    .setParameter("company", company).setParameter("ids", chunk).getResultList();
+            rows.stream().filter(r -> !Product.ARCHIVED.equals(r[1])).forEach(r -> usable.add((UUID) r[0]));
+        }
+        return usable;
+    }
+
+    private org.springframework.jdbc.core.JdbcTemplate plainJdbc;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setJdbcTemplate(org.springframework.jdbc.core.JdbcTemplate jdbc) {
+        this.plainJdbc = jdbc;
     }
 
     private static ValidationException unusable(StocktakeLine l, String why) {
