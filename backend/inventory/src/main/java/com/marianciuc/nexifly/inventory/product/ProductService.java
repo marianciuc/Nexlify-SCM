@@ -149,7 +149,34 @@ public class ProductService {
                 new MapSqlParameterSource("unit", unitText), String.class));
         p.setCreatedAt(clock.instant());
         p.setUpdatedAt(clock.instant());
-        return products.saveAndFlush(p);
+        products.saveAndFlush(p);
+        emit(p);
+        return p;
+    }
+
+    /** The company's product with this id, if any (another company's id is absent as well). */
+    @Transactional(readOnly = true)
+    public java.util.Optional<Product> find(UUID companyId, UUID id) {
+        return products.findByIdAndCompanyId(id, companyId);
+    }
+
+    /** The company's product with this exact SKU, if any. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<Product> findBySku(UUID companyId, String sku) {
+        return products.findByCompanyIdAndSku(companyId, sku);
+    }
+
+    /** Display label of a unit code ({@code szt} -> {@code szt.}); the code itself when it is unknown. */
+    @Transactional(readOnly = true)
+    public String unitLabel(String code) {
+        return jdbc.query("SELECT label FROM units WHERE code = :code", new MapSqlParameterSource("code", code),
+                rs -> rs.next() ? rs.getString(1) : code);
+    }
+
+    /** Announces the product again after its offer was created or revived: {@code published} has changed. */
+    @Transactional
+    public void announce(UUID companyId, UUID id) {
+        emit(require(companyId, id));
     }
 
     @Transactional(readOnly = true)

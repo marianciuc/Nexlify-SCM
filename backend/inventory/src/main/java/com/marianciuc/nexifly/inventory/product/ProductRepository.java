@@ -13,6 +13,8 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
 
     Optional<Product> findByIdAndCompanyId(UUID id, UUID companyId);
 
+    Optional<Product> findByCompanyIdAndSku(UUID companyId, String sku);
+
     boolean existsByCompanyIdAndSku(UUID companyId, String sku);
 
     boolean existsByCompanyIdAndSkuAndIdNot(UUID companyId, String sku, UUID id);
