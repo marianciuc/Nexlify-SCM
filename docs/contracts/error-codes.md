@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 308 distinct codes, 668 throw sites, 12 generic (platform-commons) codes, 27 field-level `errors[].code` values.
+**Totals:** 309 distinct codes, 667 throw sites, 12 generic (platform-commons) codes, 28 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -152,7 +152,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `RISK_REVIEW_DECIDED` | 409 | `RiskReviewService.pending` — ConflictException via OrderErrors.conflict | “Risk review already decided” |
 | `VALIDATION_FAILED` | 400 | `DisputeService.resolve`, `OrderListQuery.of`, `OrderListQuery.statuses` — BadRequestException | “Credit amount must be positive”; “decision must be ACCEPT, CREDIT or REFUND”; “page must be ≥ 0 and size in 1..{MAX_SIZE} (got page={p}, size={s})”; “from must not be after to” … |
 
-## 6. inventory (117 codes)
+## 6. inventory (118 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -180,9 +180,10 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `CONTRACT_INVALID` | 422 | `ContractService.create`, `ContractService.validate` — ValidationException | “buyer is required”; “body is required”; “minQty must be ≥ 1”; “validTo is before validFrom” |
 | `COSTING_PERIOD_CLOSED` | 422 | `StockDocumentService.checkPeriod` — ValidationException | “Costing period {month} is closed” |
 | `COUNTERPARTY_ARCHIVED` | 409 | `CounterpartyService.requireActive`, `StockDocumentService.chooseCounterparty` — ConflictException | “Counterparty is archived: {ref.name()}”; “Counterparty is archived: {c.getName()}” |
+| `COUNTERPARTY_INVALID` | 422 | `CounterpartyService.invalid` — ValidationException | “{message}” |
 | `COUNTERPARTY_KIND_REQUIRED` | 422 | `CounterpartyService.apply` — ValidationException | “A counterparty is a customer, a supplier or both” |
 | `COUNTERPARTY_NIP_EXISTS` | 409 | `CounterpartyService.nipExists` — ConflictException | “A counterparty with NIP {nip} already exists” |
-| `COUNTERPARTY_NIP_INVALID` | 422 | `CounterpartyService.apply` — ValidationException | “NIP check digit or length is invalid: {nip}” |
+| `COUNTERPARTY_NIP_INVALID` | 422 | `CounterpartyService.apply` — ValidationException | “NIP check digit or length is invalid: {shown}” |
 | `COUNTERPARTY_NOT_FOUND` | 404 | `CounterpartyService.notFound`, `StockDocumentService.chooseCounterparty` — NotFoundException | “Counterparty not found” |
 | `COUNTERPARTY_ROLE_REQUIRED` | 422 | `CounterpartyService.requireActive` — ValidationException | “Counterparty {c.getName()} is not marked as {kind.name().toLowerCase(Locale.ROOT)}” |
 | `DOCUMENT_ALREADY_POSTED` | 409 | `StockDocumentService.lockDraft` — ConflictException | “Document is {doc.getStatus()}” |
@@ -265,7 +266,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `TRANSFER_SAME_WAREHOUSE` | 422 | `TransferService.create` — ValidationException | “Source and destination must differ” |
 | `TRANSFER_WAREHOUSE_UNKNOWN` | 422 | `TransferService.create` — ValidationException | “Unknown source warehouse {in.from()}”; “Unknown destination warehouse {in.to()}” |
 | `UNIT_CONVERSION_INVALID` | 422 | `ProductService.apply`, `UnitService.convert`, `UnitService.invalid`, `UnitService.toBase` — ValidationException | “The base unit cannot be one of the product's additional units: {unit}”; “Unit {unitText.trim()} is not configured for this product”; “Quantity {quantity} {u.getUnitCode()} is above the supported stock quantity”; “{detail}” |
-| `VALIDATION_FAILED` | 400 | `CounterpartyService.apply`, `CounterpartyService.search`, `CounterpartyService.text`, `FulfilmentService.changeBatch`, `ImportService.byGtin`, `ImportService.updatePrice` (+22) — BadRequestException | “Invalid counterpartyId: {counterpartyId}”; “Invalid date: {raw}”; “direction must be FORWARD or BACKWARD”; “Invalid 'at': expected YYYY-MM-DD or an ISO instant” … |
+| `VALIDATION_FAILED` | 400 | `CounterpartyService.search`, `CounterpartyService.text`, `FulfilmentService.changeBatch`, `ImportService.byGtin`, `ImportService.updatePrice`, `LabelService.checkTotal` (+21) — BadRequestException | “Invalid counterpartyId: {counterpartyId}”; “Invalid date: {raw}”; “direction must be FORWARD or BACKWARD”; “Invalid 'at': expected YYYY-MM-DD or an ISO instant” … |
 | `WAREHOUSE_CODE_INVALID` | 422 | `WarehouseService.validCode` — ValidationException | “Code must be 2–8 letters/digits” |
 | `WAREHOUSE_CODE_LOCKED` | 422 | `WarehouseService.update` — ValidationException | “Code cannot change after the first document” |
 | `WAREHOUSE_CODE_TAKEN` | 409 | `WarehouseService.create`, `WarehouseService.update` — ConflictException | “Warehouse code already used: {code}” |
@@ -436,6 +437,7 @@ Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Patter
 | inventory | `BATCH_INSUFFICIENT_QTY` | `quantity` | `BatchService.block` |
 | inventory | `BATCH_RECALL_INVALID` | `reason` | `BatchRecallService.recall` |
 | inventory | `COSTING_PERIOD_CLOSED` | `period` | `StockDocumentService.checkPeriod` |
+| inventory | `COUNTERPARTY_INVALID` | `{field}` | `CounterpartyService.invalid` |
 | inventory | `COUNTERPARTY_KIND_REQUIRED` | `isCustomer` | `CounterpartyService.apply` |
 | inventory | `COUNTERPARTY_NIP_INVALID` | `nip` | `CounterpartyService.apply` |
 | inventory | `DOCUMENT_INVALID` | `{k}` | `StockDocumentService.invalid` |

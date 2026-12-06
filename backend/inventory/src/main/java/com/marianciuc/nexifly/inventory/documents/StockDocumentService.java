@@ -994,6 +994,7 @@ public class StockDocumentService {
      * {@code COUNTERPARTY_NOT_FOUND}; archived: 409 {@code COUNTERPARTY_ARCHIVED}); the printed counterparty text
      * (and the supplier of a PZ) then follow its name. Any other document type stores no counterparty id.
      */
+    // The customer/supplier kind is deliberately not checked here: a returned delivery to a supplier is a WZ to a supplier.
     private String chooseCounterparty(StockDocument doc, StockDocInput in, String type, UUID company) {
         if (doc.isTradeLinked()) {
             return null;

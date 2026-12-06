@@ -121,10 +121,14 @@ class CounterpartyApiIT extends IntegrationTestBase {
     @Test
     void invalidFieldsAre400() throws Exception {
         call(admin(post(URL)).content("{\"name\":\" \",\"isCustomer\":true}")).andExpect(status().isBadRequest());
-        call(admin(post(URL)).content("{\"name\":\"X\",\"isCustomer\":true,\"discountPct\":100.5}"))
-                .andExpect(status().isBadRequest());
-        call(admin(post(URL)).content("{\"name\":\"X\",\"isCustomer\":true,\"paymentTermDays\":-1}"))
-                .andExpect(status().isBadRequest());
+        for (String bad : new String[]{"\"discountPct\":100.5", "\"paymentTermDays\":-1",
+                "\"paymentTermDays\":366", "\"country\":\"POL\"", "\"country\":\"P1\"", "\"country\":\"P\""}) {
+            call(admin(post(URL)).content("{\"name\":\"X\",\"isCustomer\":true," + bad + "}"))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.code").value("COUNTERPARTY_INVALID"));
+        }
+        call(admin(post(URL)).content("{\"name\":\"X\",\"isCustomer\":true,\"paymentTermDays\":365}"))
+                .andExpect(status().isCreated());
         call(admin(post(URL)).content("{\"name\":\"" + "x".repeat(256) + "\",\"isCustomer\":true}"))
                 .andExpect(status().isBadRequest());
     }
@@ -233,5 +237,56 @@ class CounterpartyApiIT extends IntegrationTestBase {
         call(admin(post(URL + "/" + customer + "/archive"))).andExpect(status().isOk());
         assertThatThrownBy(() -> service.requireActive(company, customer, Kind.CUSTOMER))
                 .isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void nonWritersAreForbiddenAndFinanceCanRead() throws Exception {
+        String id = create(body("Chroniony", null, true, false));
+        for (MockHttpServletRequestBuilder b : new MockHttpServletRequestBuilder[]{
+                put(URL + "/" + id).content(body("Chroniony", null, true, false)),
+                post(URL + "/" + id + "/archive"), post(URL + "/" + id + "/restore")}) {
+            call(as(b, company, "WAREHOUSE_OPERATOR", "")).andExpect(status().isForbidden());
+        }
+        call(as(get(URL + "/" + id), company, "COMPANY_FINANCE", "")).andExpect(status().isOk());
+        call(as(get(URL), company, "COMPANY_FINANCE", "")).andExpect(status().isOk());
+        call(as(post(URL).content(body("Nie", null, true, false)), company, "COMPANY_FINANCE", ""))
+                .andExpect(status().isForbidden());
+        call(as(put(URL + "/" + id).content(body("Nie", null, true, false)), company, "COMPANY_FINANCE", ""))
+                .andExpect(status().isForbidden());
+        call(as(post(URL + "/" + id + "/archive"), company, "COMPANY_FINANCE", ""))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void updateKeepsArchivedStatus() throws Exception {
+        String id = create(body("Stary", null, true, false));
+        call(admin(post(URL + "/" + id + "/archive"))).andExpect(status().isOk());
+        call(admin(put(URL + "/" + id)).content(body("Stary zmieniony", null, true, true)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ARCHIVED"))
+                .andExpect(jsonPath("$.name").value("Stary zmieniony"));
+    }
+
+    @Test
+    void nipWithNbspAndLongGarbageInTheErrorIsHandled() throws Exception {
+        String nip = nip();
+        call(admin(post(URL)).content(body("Z NBSP", "PL\u00a0" + nip.substring(0, 3) + "\u00a0" + nip.substring(3),
+                true, false))).andExpect(status().isCreated()).andExpect(jsonPath("$.nip").value(nip));
+        String bad = call(admin(post(URL)).content(body("Zły", "9".repeat(200), true, false)))
+                .andExpect(status().isUnprocessableContent()).andReturn().getResponse()
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(bad).doesNotContain("9".repeat(40));
+    }
+
+    @Test
+    void duplicateNipConstraintIsRecognisedByNameOrSqlState() {
+        var byName = new org.hibernate.exception.ConstraintViolationException("dup",
+                new java.sql.SQLException("x", "00000"), "uq_counterparties_company_nip");
+        assertThat(CounterpartyService.isNipDuplicate(new org.springframework.dao.DataIntegrityViolationException(
+                "whatever", byName))).isTrue();
+        assertThat(CounterpartyService.isNipDuplicate(new org.springframework.dao.DataIntegrityViolationException(
+                "whatever", new java.sql.SQLException("x", "23505")))).isTrue();
+        assertThat(CounterpartyService.isNipDuplicate(new org.springframework.dao.DataIntegrityViolationException(
+                "uq_counterparties_company_nip in the text only", new java.sql.SQLException("x", "23503"))))
+                .isFalse();
     }
 }

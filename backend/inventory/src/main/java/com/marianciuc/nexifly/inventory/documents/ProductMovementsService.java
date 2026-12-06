@@ -98,6 +98,7 @@ public class ProductMovementsService {
                        td.trade_order_no
                 """ + join + """
                 LEFT JOIN counterparties cp ON cp.id = m.counterparty_id AND cp.company_id = :company
+                -- the document number is unique per company (uq_stock_documents_number): this join cannot multiply rows
                 LEFT JOIN stock_documents td ON td.owner_company_id = :company AND td.number = m.document_no
                     AND td.type = m.document_type AND td.trade_order_no IS NOT NULL
                 LEFT JOIN stock_documents d ON m.actor IS NULL AND d.owner_company_id = :company

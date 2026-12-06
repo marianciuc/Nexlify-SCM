@@ -165,7 +165,45 @@ class PlainDocumentCounterpartyIT extends LocationItBase {
                 + "AND type = 'WZ' AND counterparty_id = ?", company, cp);
         JsonNode linked = call(owner(get(url + "?counterpartyId=" + cp, product)), status().isOk());
         assertThat(linked.get("content").get(0).get("tradeOrderNumber").asString()).isEqualTo("ZS/2026/12/0042");
-        call(owner(get(url + "?counterpartyId=" + UUID.randomUUID(), product)), status().isOk())
-                .get("content").isEmpty();
+        assertThat(call(owner(get(url + "?counterpartyId=" + UUID.randomUUID(), product)), status().isOk())
+                .get("content").isEmpty()).isTrue();
+    }
+
+    @Test
+    void draftWhoseCounterpartyWasArchivedLaterCannotBePosted() throws Exception {
+        UUID cp = counterparty("Archiwizowany po szkicu");
+        Map<String, Object> d = doc("WZ", cp.toString(), 1);
+        JsonNode saved = draft(d, status().isOk());
+        call(owner(post("/api/v1/inventory/counterparties/{id}/archive", cp)), status().isOk());
+        d.put("id", saved.get("id").asString());
+        assertThat(post(d, status().isConflict()).get("code").asString()).isEqualTo("COUNTERPARTY_ARCHIVED");
+    }
+
+    @Test
+    void cancelOfPostedWzStillWorksAfterCounterpartyWasArchived() throws Exception {
+        UUID cp = counterparty("Archiwizowany po WZ");
+        JsonNode posted = post(doc("WZ", cp.toString(), 4), status().isOk());
+        call(owner(post("/api/v1/inventory/counterparties/{id}/archive", cp)), status().isOk());
+        call(owner(post("/api/v1/inventory/documents/{id}/cancel", posted.get("id").asString()))
+                .content("{\"reason\":\"pomyłka\"}"), status().is2xxSuccessful());
+        assertThat(jdbc.queryForObject("SELECT status FROM stock_documents WHERE id = ?::uuid", String.class,
+                posted.get("id").asString())).isEqualTo("CANCELLED");
+        assertThat(jdbc.queryForObject("SELECT COALESCE(SUM(on_hand), 0) FROM batches WHERE offer_id = ?",
+                Integer.class, product)).isEqualTo(50);
+    }
+
+    @Test
+    void mmAndPwStoreNoCounterparty() throws Exception {
+        UUID cp = counterparty("Bez MM i PW");
+        for (String type : List.of("MM", "PW")) {
+            Map<String, Object> d = doc(type, cp.toString(), 1);
+            if ("MM".equals(type)) {
+                d.put("targetWarehouseCode", whCode);
+            }
+            JsonNode saved = draft(d, status().isOk());
+            assertThat(saved.has("counterpartyId")).as(type).isFalse();
+            assertThat(jdbc.queryForObject("SELECT counterparty_id FROM stock_documents WHERE id = ?::uuid",
+                    UUID.class, saved.get("id").asString())).as(type).isNull();
+        }
     }
 }

@@ -31,11 +31,11 @@ public final class Nip {
         if (raw == null || raw.isBlank()) {
             return null;
         }
-        String v = raw.trim();
+        String v = raw.replaceAll("[\\p{Z}\\s]", "");
         if (v.regionMatches(true, 0, "PL", 0, 2)) {
             v = v.substring(2);
         }
-        v = v.replaceAll("[\\s-]", "");
+        v = v.replace("-", "");
         return v.isEmpty() ? null : v;
     }
 }

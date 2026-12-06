@@ -150,11 +150,25 @@ public class CounterpartyService {
         try {
             return repository.saveAndFlush(c);
         } catch (DataIntegrityViolationException e) {
-            if (e.getMessage() != null && e.getMessage().contains("uq_counterparties_company_nip")) {
+            if (isNipDuplicate(e)) {
                 throw nipExists(c.getNip());
             }
             throw e;
         }
+    }
+
+    /** A unique violation of the NIP index: by the constraint name Hibernate reports, or SQLState 23505 below it. */
+    static boolean isNipDuplicate(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof org.hibernate.exception.ConstraintViolationException cve
+                    && "uq_counterparties_company_nip".equalsIgnoreCase(cve.getConstraintName())) {
+                return true;
+            }
+            if (t instanceof java.sql.SQLException sql && "23505".equals(sql.getSQLState())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void stamp(Counterparty c) {
@@ -178,21 +192,25 @@ public class CounterpartyService {
         }
         String nip = Nip.normalize(in.nip());
         if (nip != null && !Nip.isValid(nip)) {
-            throw new ValidationException("COUNTERPARTY_NIP_INVALID", "NIP check digit or length is invalid: " + nip,
+            String shown = nip.length() > 32 ? nip.substring(0, 32) + "..." : nip;
+            throw new ValidationException("COUNTERPARTY_NIP_INVALID", "NIP check digit or length is invalid: " + shown,
                     List.of(new FieldViolation("nip", "COUNTERPARTY_NIP_INVALID",
                             "NIP must have 10 digits and a valid check digit")));
         }
         if (nip != null && repository.existsByCompanyIdAndNipAndIdNot(c.getCompanyId(), nip, c.getId())) {
             throw nipExists(nip);
         }
-        String country = text(in.country(), 2, "country", false);
+        String country = in.country() == null ? "" : in.country().trim();
+        if (!country.isEmpty() && !country.matches("\\p{Alpha}{2}") || country.length() > 2) {
+            throw invalid("country", "country must be a two-letter code");
+        }
         int days = in.paymentTermDays() == null ? 14 : in.paymentTermDays();
         BigDecimal discount = in.discountPct() == null ? BigDecimal.ZERO : in.discountPct();
-        if (days < 0) {
-            throw new BadRequestException("paymentTermDays must not be negative");
+        if (days < 0 || days > 365) {
+            throw invalid("paymentTermDays", "paymentTermDays must be between 0 and 365");
         }
         if (discount.signum() < 0 || discount.compareTo(BigDecimal.valueOf(100)) > 0) {
-            throw new BadRequestException("discountPct must be between 0 and 100");
+            throw invalid("discountPct", "discountPct must be between 0 and 100");
         }
         c.setName(name);
         c.setShortName(optional(in.shortName(), 64, "shortName"));
@@ -221,6 +239,11 @@ public class CounterpartyService {
                 ORDER BY company_id LIMIT 1""",
                 new MapSqlParameterSource("nip", nip).addValue("own", own),
                 rs -> rs.next() ? rs.getObject(1, UUID.class) : null);
+    }
+
+    private static ValidationException invalid(String field, String message) {
+        return new ValidationException("COUNTERPARTY_INVALID", message,
+                List.of(new FieldViolation(field, "COUNTERPARTY_INVALID", message)));
     }
 
     private static String text(String raw, int max, String field, boolean required) {
