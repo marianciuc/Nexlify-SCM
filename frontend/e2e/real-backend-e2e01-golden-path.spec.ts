@@ -578,11 +578,21 @@ test('E2E-01: checkout with two sellers → FEFO reservation → invoices → pa
   }
 
   // --- Checkpoint 8: analytics sees the logistics saving of both orders ---------------------------------------------
-  await poll(async () => {
+  // An order gets a savingsByOrder row only once analytics knows its solo cost, and that arrives with
+  // PlanningRunCompleted — so the row itself proves the event path. Its amount is max(0, C_solo − P_delivery), and
+  // P follows the tariff forecast ŝ (ADR-025: 28-day average of the stand's approved runs): below the break-even
+  // ŝ = m / (d_share · (1 + m)) ≈ 0.18 the price exceeds the solo cost and the saving is exactly 0. The sign is a
+  // property of the stand's run history, not of this scenario, so it is recorded, not asserted.
+  const savingsRows = await poll(async () => {
     const r = await api<{ savingsByOrder: { orderNumber: string; savings: string }[] }>(request, await apiLogin(request, BUYER), 'GET', '/api/v1/analytics/buyer?period=7');
     if (r.status !== 200) return false;
-    return [x, y].every((o) => r.body.savingsByOrder.some((s) => s.orderNumber === o.number && Number(s.savings) > 0));
-  }, 'analytics: savingsByOrder > 0 for both orders (PlanningRunCompleted → analytics)', 90_000);
+    const rows = [x, y].map((o) => r.body.savingsByOrder.find((s) => s.orderNumber === o.number));
+    return rows.every((s) => s !== undefined && Number.isFinite(Number(s.savings)) && Number(s.savings) >= 0) ? rows : false;
+  }, 'analytics: savingsByOrder row (≥ 0) for both orders (PlanningRunCompleted → analytics)', 90_000);
+  test.info().annotations.push({
+    type: 'savings',
+    description: (savingsRows as { orderNumber: string; savings: string }[]).map((s) => `${s.orderNumber}: ${s.savings}`).join(', '),
+  });
   test.info().annotations.push({
     type: 'deviation',
     description: 'flow 40 §5 names GET /logistics/savings?from=…; analytics has no such endpoint — per-order savings of GET /analytics/buyer and the trip km/cost of the run are asserted instead',
