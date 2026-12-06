@@ -62,6 +62,16 @@ public class StockDocument {
     private String orderNo;
     @Column(name = "auto_trip_no")
     private String autoTripNo;
+    /** Counterparty of a direct sale / purchase (or typed by a client on a plain document); no foreign key yet. */
+    @Column(name = "counterparty_id")
+    private UUID counterpartyId;
+    /** Written only by {@code StockDocumentService.saveDraftLinked}. */
+    @Column(name = "sales_order_id")
+    private UUID salesOrderId;
+    @Column(name = "purchase_order_id")
+    private UUID purchaseOrderId;
+    @Column(name = "trade_order_no")
+    private String tradeOrderNo;
     @Column(name = "stocktake_id")
     private UUID stocktakeId;
     private BigDecimal value = BigDecimal.ZERO;
@@ -81,6 +91,11 @@ public class StockDocument {
     private String cancelReason;
     @Version
     private Long version;
+
+    /** True when the document belongs to a direct sales or purchase order. */
+    public boolean isTradeLinked() {
+        return salesOrderId != null || purchaseOrderId != null;
+    }
 
     public boolean isDraft() {
         return DRAFT.equals(status);

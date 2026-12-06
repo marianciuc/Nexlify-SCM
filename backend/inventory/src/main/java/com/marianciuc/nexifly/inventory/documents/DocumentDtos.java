@@ -97,7 +97,15 @@ public final class DocumentDtos {
             Integer quantity,
             String price,
             Double weightKgPerUnit,
-            String location) {
+            String location,
+            String orderLineId) {
+
+        public StockDocLineInput(String id, String productId, String productName, String shortName, String gtin,
+                                 String unit, String batchNo, String expiresAt, Integer quantity, String price,
+                                 Double weightKgPerUnit, String location) {
+            this(id, productId, productName, shortName, gtin, unit, batchNo, expiresAt, quantity, price,
+                    weightKgPerUnit, location, null);
+        }
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -121,7 +129,16 @@ public final class DocumentDtos {
             List<StockDocLineInput> lines,
             List<StockDocCost> costs,
             String refDocNo,
-            CostCorrection correction) {
+            CostCorrection correction,
+            String counterpartyId) {
+
+        public StockDocInput(String id, String type, String warehouseCode, String targetWarehouseCode,
+                             String supplierName, String supplierDocNo, String date, String reason, String transport,
+                             String note, List<StockDocLineInput> lines, List<StockDocCost> costs, String refDocNo,
+                             CostCorrection correction) {
+            this(id, type, warehouseCode, targetWarehouseCode, supplierName, supplierDocNo, date, reason, transport,
+                    note, lines, costs, refDocNo, correction, null);
+        }
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -148,7 +165,8 @@ public final class DocumentDtos {
             /** {@code STOCKTAKE_MIXUP} on the lines of an accepted mix-up pair. */
             String reason,
             /** The {@code id} of the other line of a compensated pair. */
-            String linkedLineId) {
+            String linkedLineId,
+            String orderLineId) {
     }
 
     public record AutoCreated(String tripNo) {
@@ -178,7 +196,11 @@ public final class DocumentDtos {
             String createdBy,
             String postedAt,
             String postedBy,
-            AutoCreated autoCreated) {
+            AutoCreated autoCreated,
+            String counterpartyId,
+            String salesOrderId,
+            String purchaseOrderId,
+            String tradeOrderNo) {
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -218,13 +240,18 @@ public final class DocumentDtos {
             String postedAt,
             String postedBy,
             AutoCreated autoCreated,
+            String counterpartyId,
+            String salesOrderId,
+            String purchaseOrderId,
+            String tradeOrderNo,
             List<RelatedDocument> related) {
 
         static StockDocumentDetailView of(StockDocumentView d, List<RelatedDocument> related) {
             return new StockDocumentDetailView(d.id(), d.number(), d.type(), d.status(), d.warehouseCode(),
                     d.targetWarehouseCode(), d.supplierName(), d.supplierDocNo(), d.date(), d.reason(), d.transport(),
                     d.note(), d.costs(), d.refDocNo(), d.correction(), d.counterparty(), d.orderNo(), d.lines(),
-                    d.value(), d.createdBy(), d.postedAt(), d.postedBy(), d.autoCreated(), related);
+                    d.value(), d.createdBy(), d.postedAt(), d.postedBy(), d.autoCreated(), d.counterpartyId(), d.salesOrderId(), d.purchaseOrderId(),
+                    d.tradeOrderNo(), related);
         }
     }
 

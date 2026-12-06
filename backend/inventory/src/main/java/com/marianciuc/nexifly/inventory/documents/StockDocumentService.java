@@ -156,10 +156,37 @@ public class StockDocumentService {
     /** SCR-307.03 „Zapisz szkic”: upsert of a DRAFT (no stock effects, no number). */
     @Transactional
     public StockDocumentView saveDraft(StockDocInput in) {
+        return saveDraft(in, null);
+    }
+
+    /** The order a WZ / PZ draft belongs to; the only way to set the link columns of a document. */
+    public record TradeLink(UUID counterpartyId, UUID salesOrderId, UUID purchaseOrderId, String orderNo) {
+    }
+
+    /**
+     * {@link #saveDraft} for the {@code trade} package: also writes the order link of the document (counterparty,
+     * sales or purchase order, order number). Precondition: the caller has authorised itself (no role check here).
+     */
+    @Transactional
+    public StockDocumentView saveDraftLinked(StockDocInput in, TradeLink link) {
+        if (link == null || (link.salesOrderId() == null) == (link.purchaseOrderId() == null)) {
+            throw invalid("A trade link names exactly one of the sales and the purchase order",
+                    Map.of("reason", "tradeLink"));
+        }
+        return saveDraft(in, link);
+    }
+
+    private StockDocumentView saveDraft(StockDocInput in, TradeLink link) {
         UUID company = Caller.companyId();
         String type = type(in);
         Warehouse wh = warehouse(company, in.warehouseCode());
         StockDocument doc = in.id() == null || in.id().isBlank() ? newDocument(company) : lockDraft(company, in.id());
+        if (link != null) {
+            doc.setCounterpartyId(link.counterpartyId());
+            doc.setSalesOrderId(link.salesOrderId());
+            doc.setPurchaseOrderId(link.purchaseOrderId());
+            doc.setTradeOrderNo(link.orderNo());
+        }
         fill(doc, in, type, wh, company, false);
         List<StockDocumentLine> docLines;
         if ("PZK".equals(type)) {
@@ -168,6 +195,7 @@ public class StockDocumentService {
             docLines = inputLines(doc, in, false);
             resolveOffersLeniently(company, docLines);
         }
+        tradePorts(doc, port -> port.beforeSave(doc, docLines));
         docs.save(doc);
         replaceLines(doc, docLines);
         return view(doc, docLines, refs.warehouses(company));
@@ -218,12 +246,14 @@ public class StockDocumentService {
             case "PZK" -> postCorrection(company, doc, in, wh, now);
             default -> throw invalid("Unsupported document type", Map.of("reason", "type"));
         };
+        tradePorts(doc, port -> port.beforeSave(doc, docLines));
         doc.setStatus(StockDocument.POSTED);
         doc.setPostedAt(now);
         doc.setPostedBy(Caller.actor());
         docs.save(doc);
         replaceLines(doc, docLines);
         ledger.refreshOfferCosts(docLines.stream().map(StockDocumentLine::getOfferId).filter(Objects::nonNull).toList());
+        tradePorts(doc, port -> port.onPosted(doc, docLines));
         return view(doc, docLines, refs.warehouses(company));
     }
 
@@ -247,7 +277,7 @@ public class StockDocumentService {
         String target = pz ? "przyjęcie od " + Objects.requireNonNullElse(supplier, "dostawcy")
                 : "przychód wewnętrzny" + (doc.getReason() == null ? "" : " · " + reasonText(doc.getReason()));
         Booking booking = new Booking(number, doc.getType(), now, target,
-                pz ? Objects.requireNonNullElse(supplier, "PZ") : "PW");
+                pz ? Objects.requireNonNullElse(supplier, "PZ") : "PW", doc.getCounterpartyId());
         List<LineOut> priced = Costing.priceLines(lineIns(docLines), pz ? costIns(doc) : List.of());
         applyPricing(docLines, priced); // quantities and prices are in base units now
         List<Map<String, Object>> eventLines = new ArrayList<>();
@@ -384,7 +414,7 @@ public class StockDocumentService {
         String number = number(doc, wh);
         doc.setNumber(number);
         Booking out = new Booking(number, doc.getType(), now, doc.getCounterparty(),
-                mm ? target.getCode() : doc.getType());
+                mm ? target.getCode() : doc.getType(), doc.getCounterpartyId());
         Booking in2 = mm ? new Booking(number, "MM", now, doc.getCounterparty(), wh.getCode()) : null;
         List<Map<String, Object>> eventLines = new ArrayList<>();
         for (int i = 0; i < docLines.size(); i++) {
@@ -494,11 +524,13 @@ public class StockDocumentService {
             throw new ConflictException("STOCK_DOCUMENT_INVALID_TRANSITION", "Document is already cancelled");
         }
         List<StockDocumentLine> docLines = lines.findByDocumentIdOrderByLineNo(doc.getId());
+        boolean reversed = false;
         if (doc.isPosted()) {
             if (APPROVE_ROLES.stream().noneMatch(Caller::hasRole)) {
                 throw new ForbiddenException("STOCK_DOCUMENT_FORBIDDEN", "Reversal requires a warehouse supervisor");
             }
             reverse(company, doc, docLines, reason);
+            reversed = true;
         } else if ("PZK".equals(doc.getType())) {
             clearPendingDeltas(company, doc.getRefDocNo());
         }
@@ -507,6 +539,10 @@ public class StockDocumentService {
         doc.setCancelledBy(Caller.actor());
         doc.setCancelReason(blankToNull(reason));
         docs.save(doc);
+        if (reversed) {
+            // after the status change: the port recomputes from posted, non-reversed documents
+            tradePorts(doc, port -> port.onReversed(doc, docLines));
+        }
     }
 
     private void reverse(UUID company, StockDocument doc, List<StockDocumentLine> docLines, String reason) {
@@ -517,7 +553,8 @@ public class StockDocumentService {
         Locked locked = ledger.lockOffers(offerIds(docLines));
         Set<Map.Entry<UUID, UUID>> touched = new LinkedHashSet<>();
         Booking booking = new Booking(doc.getNumber(), doc.getType(), clock.instant(),
-                "storno " + doc.getNumber() + (blankToNull(reason) == null ? "" : " · " + reason.trim()), "storno");
+                "storno " + doc.getNumber() + (blankToNull(reason) == null ? "" : " · " + reason.trim()), "storno",
+                doc.getCounterpartyId());
         for (int i = 0; i < docLines.size(); i++) {
             StockDocumentLine l = docLines.get(i);
             if (l.getBatchId() == null) {
@@ -845,7 +882,11 @@ public class StockDocumentService {
                 d.getCreatedBy(),
                 d.getPostedAt() == null ? null : d.getPostedAt().toString(),
                 d.getPostedBy(),
-                d.getAutoTripNo() == null ? null : new AutoCreated(d.getAutoTripNo()));
+                d.getAutoTripNo() == null ? null : new AutoCreated(d.getAutoTripNo()),
+                d.getCounterpartyId() == null ? null : d.getCounterpartyId().toString(),
+                d.getSalesOrderId() == null ? null : d.getSalesOrderId().toString(),
+                d.getPurchaseOrderId() == null ? null : d.getPurchaseOrderId().toString(),
+                d.getTradeOrderNo());
     }
 
     private static StockDocLineView lineView(StockDocumentLine l, Map<String, String> labels, Map<UUID, String> keys) {
@@ -857,7 +898,8 @@ public class StockDocumentService {
                 l.getEnteredQuantity(), l.getEnteredUnit(),
                 l.getEnteredUnit() == null ? null : labels.getOrDefault(l.getEnteredUnit(), l.getEnteredUnit()),
                 l.getEnteredPrice() == null ? null : Dec.money(l.getEnteredPrice()),
-                l.getReason(), l.getLinkedLineId() == null ? null : keys.get(l.getLinkedLineId()));
+                l.getReason(), l.getLinkedLineId() == null ? null : keys.get(l.getLinkedLineId()),
+                l.getOrderLineId() == null ? null : l.getOrderLineId().toString());
     }
 
     private static Instant sortKey(StockDocument d) {
@@ -937,6 +979,11 @@ public class StockDocumentService {
             doc.setCostsJson(JsonText.write("PZ".equals(type) ? costs(in.costs(), strict) : List.of()));
         }
         doc.setCounterparty(counterparty(in, type));
+        if (!doc.isTradeLinked()) {
+            // the order link is written only by saveDraftLinked and survives every save; a counterparty typed by
+            // the client counts only on a document without an order link
+            doc.setCounterpartyId(Ids.uuidOrNull(in.counterpartyId()));
+        }
     }
 
     private static String counterparty(StockDocInput in, String type) {
@@ -997,6 +1044,7 @@ public class StockDocumentService {
             l.setLineNo(i + 1);
             l.setLineKey(li.id() == null || li.id().isBlank() ? "l" + (i + 1) : li.id());
             l.setRequestedProductId(blankToNull(li.productId()));
+            l.setOrderLineId(Ids.uuidOrNull(li.orderLineId()));
             l.setProductName(Objects.requireNonNullElse(li.productName(), ""));
             l.setShortName(li.shortName() == null || li.shortName().isBlank() ? l.getProductName() : li.shortName());
             l.setGtin(blankToNull(li.gtin()));
@@ -1322,6 +1370,21 @@ public class StockDocumentService {
         errors.add(new FieldViolation("batch", "BATCH_ALREADY_CONSUMED", batchNo));
         return new DomainException("BATCH_ALREADY_CONSUMED", HttpStatus.CONFLICT,
                 "Batch " + batchNo + " has already been consumed", errors);
+    }
+
+    private List<TradeDocumentPort> tradePorts = List.of();
+
+    /** Setter injection keeps the constructor stable; empty until {@code trade} provides its port. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setTradePorts(List<TradeDocumentPort> ports) {
+        this.tradePorts = ports == null ? List.of() : List.copyOf(ports);
+    }
+
+    /** Calls the trade ports for a document linked to a sales or purchase order; inside the caller's transaction. */
+    private void tradePorts(StockDocument doc, java.util.function.Consumer<TradeDocumentPort> call) {
+        if (doc.isTradeLinked()) {
+            tradePorts.forEach(call);
+        }
     }
 
     private com.marianciuc.nexifly.inventory.plan.PlanUsage planUsage;
