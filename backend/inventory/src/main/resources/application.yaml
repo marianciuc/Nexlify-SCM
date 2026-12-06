@@ -56,6 +56,18 @@ inventory:
     cost-tolerance: 0.20
     idle-days: 14               # issue / receipt rules: days without movement
     soon-days: 3                # receipt rule: "soon" window
+    cron: "0 15 3 * * *"        # nightly movement-anomaly rules (Europe/Warsaw)
+    lookback-days: 14           # refusals, receipts and manual compensations looked at
+    usage-window-days: 14       # mirrored usage: two consecutive windows of this length are compared
+    usage-ratio: 1.5            # ... one product rises by this factor while the other falls by it
+    usage-sum-tolerance: 0.15   # ... and their summed usage stays within this share
+    usage-min-qty: 10           # ... of at least this many units in the earlier window
+    stocktake-days: 60          # repeated pair: the later stocktake was posted within this many days
+    cooldown-days: 30           # a hint of the same pair and source is not created again for this long
+    candidate-limit: 500        # similar-product candidates read per driving product
+    max-hints-per-product: 3
+    memory-bonus: 0.15          # score added for a pair the user already settled by hand
+    refusal-retention-days: 90
 
 management:
   endpoints:

@@ -312,6 +312,14 @@ public class StockDocumentService {
                 .collect(Collectors.toSet()));
     }
 
+    /** Refused issues (port implemented in {@code mixup}); setter injection keeps the constructor text unchanged. */
+    private IssueRefusals refusals;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setRefusals(IssueRefusals refusals) {
+        this.refusals = refusals;
+    }
+
     private List<StockDocumentLine> postIssue(UUID company, StockDocument doc, StockDocInput in, Warehouse wh,
                                               Instant now) {
         List<StockDocumentLine> docLines = inputLines(doc, in, true);
@@ -351,10 +359,14 @@ public class StockDocumentService {
                     .findFirst().orElse(candidates.getFirst());
             convertToBase(l, products.get(batch.getOfferId()), unitGtins, false);
             if (batch.getOnHand() == 0 || "CONSUMED".equals(batch.getStatus())) {
+                IssueRefusals.recordQuietly(refusals, company, wh.getId(), batch.getOfferId(), doc.getType(),
+                        l.getQuantity(), 0);
                 throw batchConsumed(i + 1, batch.getBatchNo());
             }
             int left = remaining.computeIfAbsent(batch.getId(), id -> batch.available());
             if (l.getQuantity() > left) {
+                IssueRefusals.recordQuietly(refusals, company, wh.getId(), batch.getOfferId(), doc.getType(),
+                        l.getQuantity(), left);
                 throw rowInvalid(i + 1, "quantity", "Quantity above the available batch stock (" + left + ")").get();
             }
             remaining.put(batch.getId(), left - l.getQuantity());

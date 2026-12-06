@@ -8,7 +8,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  */
 @ConfigurationProperties(prefix = "inventory.mixup")
 public record MixupProperties(Weights weights, Double pairThreshold, Double quantityRatio, Double costTolerance,
-                              Integer idleDays, Integer soonDays) {
+                              Integer idleDays, Integer soonDays, Integer lookbackDays, Integer usageWindowDays,
+                              Double usageRatio, Double usageSumTolerance, Integer usageMinQty, Integer stocktakeDays,
+                              Integer cooldownDays, Integer candidateLimit, Integer maxHintsPerProduct,
+                              Double memoryBonus, Integer refusalRetentionDays) {
 
     public MixupProperties {
         weights = weights == null ? new Weights(null, null, null, null, null) : weights;
@@ -17,10 +20,22 @@ public record MixupProperties(Weights weights, Double pairThreshold, Double quan
         costTolerance = costTolerance == null ? 0.20 : costTolerance;
         idleDays = idleDays == null ? 14 : idleDays;
         soonDays = soonDays == null ? 3 : soonDays;
+        lookbackDays = lookbackDays == null ? 14 : lookbackDays;
+        usageWindowDays = usageWindowDays == null ? 14 : usageWindowDays;
+        usageRatio = usageRatio == null ? 1.5 : usageRatio;
+        usageSumTolerance = usageSumTolerance == null ? 0.15 : usageSumTolerance;
+        usageMinQty = usageMinQty == null ? 10 : usageMinQty;
+        stocktakeDays = stocktakeDays == null ? 60 : stocktakeDays;
+        cooldownDays = cooldownDays == null ? 30 : cooldownDays;
+        candidateLimit = candidateLimit == null ? 500 : candidateLimit;
+        maxHintsPerProduct = maxHintsPerProduct == null ? 3 : maxHintsPerProduct;
+        memoryBonus = memoryBonus == null ? 0.15 : memoryBonus;
+        refusalRetentionDays = refusalRetentionDays == null ? 90 : refusalRetentionDays;
     }
 
     public static MixupProperties defaults() {
-        return new MixupProperties(null, null, null, null, null, null);
+        return new MixupProperties(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null);
     }
 
     /** Share of each feature in the similarity score; they add up to 1. */
