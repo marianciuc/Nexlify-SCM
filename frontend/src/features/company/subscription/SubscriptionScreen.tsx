@@ -27,7 +27,6 @@ import { formatDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { StateFrame } from '@/patterns';
 import { SettingsPage } from '@/patterns/SettingsPage';
-import useAuthStore from '@/service/auth/auth-store';
 
 import { companyError } from '../common';
 
@@ -39,6 +38,8 @@ export const APPLY_MAX_MS = 30_000;
 interface ApplyTarget {
   plan: PlanItem;
   market: boolean;
+  /** The change switched the MARKET module on or off (BUY/SELL permissions follow it). */
+  marketToggled: boolean;
 }
 
 /**
@@ -53,13 +54,12 @@ function changeApplied(usage: PlanUsage, target: ApplyTarget): boolean {
   );
 }
 
-/**
- * BUY/SELL in the token follow MARKET: a fresh token makes menus and access follow without a re-login. Best-effort
- * and taken only once the change has been applied (Keycloak re-sync had its time); a failure never ends the session
- * or shows an error — the regular scheduled refresh picks the new claims up later.
- */
-function refreshClaimsQuietly() {
-  void useAuthStore.getState().refreshToken({ quiet: true });
+/** Success toast; a MARKET toggle adds the note that the new permissions arrive with the next token refresh. */
+function notifyChanged(t: (key: string) => string, marketToggled: boolean) {
+  toast.success(
+    t('company.subscription.changed'),
+    marketToggled ? { description: t('company.subscription.marketPermissionsNote') } : undefined
+  );
 }
 
 /** SCR-813 Plan i moduły (`/company/subscription`): OWN changes the plan and the modules, CFN reads. */
@@ -83,7 +83,6 @@ export function SubscriptionScreen() {
     const stop = window.setTimeout(() => {
       setApplying(null);
       setSlow(true);
-      refreshClaimsQuietly();
     }, APPLY_MAX_MS);
     return () => {
       window.clearInterval(poll);
@@ -93,8 +92,7 @@ export function SubscriptionScreen() {
   React.useEffect(() => {
     if (applying && usageData && changeApplied(usageData, applying)) {
       setApplying(null);
-      toast.success(t('company.subscription.changed'));
-      refreshClaimsQuietly();
+      notifyChanged(t, applying.marketToggled);
     }
   }, [applying, usageData, t]);
 
@@ -126,11 +124,11 @@ export function SubscriptionScreen() {
         onSuccess: () => {
           const target = catalog.plans.find((p) => p.code === plan);
           const usage = queryClient.getQueryData<PlanUsage>(companyKeys.planUsage());
-          const wanted = target ? { plan: target, market: modules.includes('MARKET') } : null;
+          const market = modules.includes('MARKET');
+          const wanted = target ? { plan: target, market, marketToggled: market !== subscription.modules.includes('MARKET') } : null;
           // No usage (e.g. 403 for this role) or already applied: nothing to wait for.
           if (!wanted || !usage || changeApplied(usage, wanted)) {
-            toast.success(t('company.subscription.changed'));
-            refreshClaimsQuietly();
+            notifyChanged(t, wanted?.marketToggled ?? false);
           } else setApplying(wanted);
         },
       }

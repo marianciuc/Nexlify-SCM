@@ -6792,6 +6792,7 @@ export interface TranslationKeys_Company_Subscription {
   usage: TranslationKeys_Company_Subscription_Usage;
   billingLater: string;
   changed: string;
+  marketPermissionsNote: string;
   applying: string;
   applyingSlow: string;
   planNames: TranslationKeys_Company_Subscription_PlanNames;
@@ -17197,6 +17198,7 @@ export type TranslationPath =
   | 'company.subscription.usage.unavailable'
   | 'company.subscription.billingLater'
   | 'company.subscription.changed'
+  | 'company.subscription.marketPermissionsNote'
   | 'company.subscription.applying'
   | 'company.subscription.applyingSlow'
   | 'company.subscription.planNames.START'

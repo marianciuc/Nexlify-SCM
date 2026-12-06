@@ -1013,6 +1013,7 @@
       },
       "billingLater": "Plan payments will be enabled later",
       "changed": "Plan and modules saved",
+      "marketPermissionsNote": "New permissions will appear within a few minutes or after you sign in again.",
       "applying": "Plan changes are being applied…",
       "applyingSlow": "The plan change may take a moment longer. Refresh the page shortly.",
       "planNames": {

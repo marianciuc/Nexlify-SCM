@@ -1031,6 +1031,7 @@
       },
       "billingLater": "Płatności za plan zostaną włączone później",
       "changed": "Plan i moduły zostały zapisane",
+      "marketPermissionsNote": "Nowe uprawnienia pojawią się w ciągu kilku minut lub po ponownym zalogowaniu.",
       "applying": "Zmiany planu są wprowadzane…",
       "applyingSlow": "Zmiana planu może potrwać jeszcze chwilę. Odśwież stronę za moment.",
       "planNames": {

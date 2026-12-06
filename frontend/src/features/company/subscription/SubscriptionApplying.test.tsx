@@ -65,8 +65,7 @@ function wrapper({ children }: { children: React.ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-const refreshToken = vi.fn(async (_options?: { quiet?: boolean }) => true);
-const realRefreshToken = useAuthStore.getState().refreshToken;
+const refreshToken = vi.fn(async () => true);
 
 beforeAll(() => initTestI18n('pl'));
 beforeEach(() => {
@@ -98,10 +97,9 @@ async function choosePlan() {
 }
 
 describe('SubscriptionScreen: applying the change (inventory projection lags)', () => {
-  it('shows "applying", disables controls, clears when usage reports the new limits, refreshes the token', async () => {
+  it('shows "applying", disables controls, clears when usage reports the new limits, no token refresh', async () => {
     await choosePlan();
     expect(screen.getByTestId('plan-applying').textContent).toContain('Zmiany planu są wprowadzane');
-    expect(refreshToken).not.toHaveBeenCalled(); // the token is refreshed once the change is applied
     expect(within(screen.getByTestId('module-MARKET')).getByRole('switch').hasAttribute('disabled')).toBe(true);
     expect(state.toastSuccess).not.toHaveBeenCalled();
 
@@ -111,8 +109,8 @@ describe('SubscriptionScreen: applying the change (inventory projection lags)', 
     });
     expect(screen.queryByTestId('plan-applying')).toBeNull();
     expect(state.toastSuccess).toHaveBeenCalledTimes(1);
-    expect(refreshToken).toHaveBeenCalledTimes(1);
-    expect(refreshToken).toHaveBeenCalledWith({ quiet: true });
+    expect(refreshToken).not.toHaveBeenCalled();
+    expect(state.toastSuccess).toHaveBeenCalledWith('Plan i moduły zostały zapisane', undefined); // plan-only: no note
     expect(within(screen.getByTestId('module-MARKET')).getByRole('switch').hasAttribute('disabled')).toBe(false);
   });
 
@@ -132,8 +130,7 @@ describe('SubscriptionScreen: applying the change (inventory projection lags)', 
     await choosePlan();
     expect(screen.queryByTestId('plan-applying')).toBeNull();
     expect(state.toastSuccess).toHaveBeenCalledTimes(1);
-    expect(refreshToken).toHaveBeenCalledTimes(1);
-    expect(refreshToken).toHaveBeenCalledWith({ quiet: true });
+    expect(refreshToken).not.toHaveBeenCalled();
   });
 
   it('does not wait when the limits already match (module toggle on the same plan limits)', async () => {
@@ -141,6 +138,8 @@ describe('SubscriptionScreen: applying the change (inventory projection lags)', 
     await choosePlan();
     expect(screen.queryByTestId('plan-applying')).toBeNull();
     expect(state.toastSuccess).toHaveBeenCalledTimes(1);
+    expect(state.toastSuccess.mock.calls[0]?.[1]).toBeUndefined(); // plan-only change: no permissions note
+    expect(refreshToken).not.toHaveBeenCalled();
   });
 
   it('MARKET-only toggle (limits unchanged) waits until inventory reports MARKET', async () => {
@@ -160,34 +159,9 @@ describe('SubscriptionScreen: applying the change (inventory projection lags)', 
     });
     expect(screen.queryByTestId('plan-applying')).toBeNull();
     expect(state.toastSuccess).toHaveBeenCalledTimes(1);
-  });
-
-  it('a failing token refresh after the change keeps the user signed in and shows the success state', async () => {
-    sessionStorage.setItem('nexlify_refresh_token', 'opq_ref_1');
-    useAuthStore.setState({ accessToken: 'opq_acc_1', refreshToken: realRefreshToken });
-    // the store's own (lazily imported) http client: right after a MARKET change the identity sync may still run
-    const fetchMock = vi.fn(async () =>
-      new Response(JSON.stringify({ status: 503, code: 'AUTH_IDENTITY_SYNC_FAILED', detail: 'sync' }), {
-        status: 503,
-        headers: { 'Content-Type': 'application/problem+json' },
-      })
-    );
-    vi.stubGlobal('fetch', fetchMock);
-    state.usage = usageFor(3, null);
-
-    await choosePlan();
-    await act(async () => {
-      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
-      await vi.waitFor(() => expect(useAuthStore.getState().isTokenRefreshing).toBeNull());
-      await vi.advanceTimersByTimeAsync(50);
+    expect(state.toastSuccess).toHaveBeenCalledWith('Plan i moduły zostały zapisane', {
+      description: 'Nowe uprawnienia pojawią się w ciągu kilku minut lub po ponownym zalogowaniu.',
     });
-
-    expect(state.toastSuccess).toHaveBeenCalledTimes(1);
-    expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toContain('/api/v1/auth/refresh'); // real refresh, 503
-    expect(useAuthStore.getState().isAuthenticated).toBe(true);
-    expect(useAuthStore.getState().accessToken).toBe('opq_acc_1');
-    expect(sessionStorage.getItem('nexlify_refresh_token')).toBe('opq_ref_1');
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByTestId('plan-MAGAZYN')).toBeTruthy();
+    expect(refreshToken).not.toHaveBeenCalled();
   });
 });
