@@ -258,6 +258,30 @@
         ],
         "type": "object"
       },
+      "FileInput": {
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "contentBase64": {
+            "type": "string"
+          },
+          "encoding": {
+            "type": "string"
+          },
+          "fileName": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "maxLength": 128,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ImportJob": {
         "properties": {
           "connectionId": {
@@ -275,6 +299,9 @@
           },
           "createdAt": {
             "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
             "type": "string"
           },
           "dryRun": {
@@ -309,6 +336,7 @@
             "format": "int32",
             "type": "integer"
           },
+          "result": {},
           "skipped": {
             "format": "int32",
             "type": "integer"
@@ -420,6 +448,24 @@
           },
           "webhooks": {
             "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Issue": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "column": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "rowNo": {
+            "format": "int32",
             "type": "integer"
           }
         },
@@ -588,6 +634,41 @@
               "UNAVAILABLE"
             ],
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Report": {
+        "properties": {
+          "documentNumbers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            },
+            "type": "array"
+          },
+          "productsExisting": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "productsToCreate": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "stockLines": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "valid": {
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -908,6 +989,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -955,6 +1045,108 @@
         },
         "tags": [
           "import-controller"
+        ]
+      }
+    },
+    "/api/v1/imports/opening-stock/apply": {
+      "post": {
+        "operationId": "apply",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "opening-stock-controller"
+        ]
+      }
+    },
+    "/api/v1/imports/opening-stock/template": {
+      "get": {
+        "operationId": "template",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "csv",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "format": "byte",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "opening-stock-controller"
+        ]
+      }
+    },
+    "/api/v1/imports/opening-stock/validate": {
+      "post": {
+        "operationId": "validate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "opening-stock-controller"
         ]
       }
     },
