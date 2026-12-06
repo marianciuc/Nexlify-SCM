@@ -13222,6 +13222,8 @@ export interface TranslationKeys_Warehouse_StockLevel {
   saved: string;
   tooBig: string;
   partial: string;
+  minRejected: string;
+  notifyNoneHint: string;
 }
 
 export interface TranslationKeys_Warehouse_Products_Columns {
@@ -21516,6 +21518,8 @@ export type TranslationPath =
   | 'warehouse.stockLevel.saved'
   | 'warehouse.stockLevel.tooBig'
   | 'warehouse.stockLevel.partial'
+  | 'warehouse.stockLevel.minRejected'
+  | 'warehouse.stockLevel.notifyNoneHint'
   | 'warehouse.products.crumb'
   | 'warehouse.products.title'
   | 'warehouse.products.subtitle'

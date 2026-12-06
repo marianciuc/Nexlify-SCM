@@ -1354,7 +1354,9 @@
       "save": "Save",
       "saved": "Stock levels saved",
       "tooBig": "The largest allowed value is {{max}}.",
-      "partial": "The notification settings were saved, but the stock levels (minimum, maximum, reorder quantity) were not. Correct them and save again."
+      "partial": "The notification settings were saved, but the stock levels (minimum, maximum, reorder quantity) were not. Correct them and save again.",
+      "minRejected": "The server rejected this minimum (the maximum may have changed). Refresh and correct the values.",
+      "notifyNoneHint": "With nothing ticked, nobody is notified about low stock."
     },
     "products": {
       "crumb": "Products",

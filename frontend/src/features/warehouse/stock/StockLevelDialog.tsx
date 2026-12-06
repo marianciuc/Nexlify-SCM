@@ -95,22 +95,30 @@ export function StockLevelDialog({ stock, open, onOpenChange }: StockLevelDialog
           ? bigMessage
           : t('warehouse.stockLevel.reorderQtyInvalid')
         : undefined,
-    notify: canNotify && notify.length === 0 ? t('warehouse.stockLevel.notifyRequired') : undefined,
   };
   // A field error from the server (e.g. max < min seen by another session) lands on its field too.
+  const RENDERED_FIELDS = ['min', 'max', 'reorderQty', 'reorderPoint'];
   const serverField = (field: string) =>
-    isApiError(mutation.error) && mutation.error.errors.some(e => e.field === field)
-      ? t(
-          field === 'max'
-            ? 'warehouse.stockLevel.maxBelowMin'
-            : 'warehouse.stockLevel.numberInvalid',
-          { min }
-        )
-      : undefined;
+    field === 'min' &&
+    isApiError(mutation.error) &&
+    mutation.error.errors.some(e => e.field === 'reorderPoint')
+      ? // the notify call carries the loaded minimum; the server rejects it (e.g. the maximum was lowered meanwhile)
+        t('warehouse.stockLevel.minRejected')
+      : isApiError(mutation.error) && mutation.error.errors.some(e => e.field === field)
+        ? t(
+            field === 'max'
+              ? 'warehouse.stockLevel.maxBelowMin'
+              : 'warehouse.stockLevel.numberInvalid',
+            { min }
+          )
+        : undefined;
   const shown = (key: 'min' | 'max' | 'reorderQty') =>
     (submitted ? errors[key] : undefined) ?? serverField(key);
+  // Handled = shown under a field; any other server answer stays visible as the generic alert.
   const serverHandled =
-    isApiError(mutation.error) && mutation.error.code === 'REORDER_POINT_INVALID';
+    isApiError(mutation.error) &&
+    mutation.error.code === 'REORDER_POINT_INVALID' &&
+    mutation.error.errors.some(e => RENDERED_FIELDS.includes(e.field ?? ''));
 
   const submit = () => {
     setSubmitted(true);
@@ -210,11 +218,9 @@ export function StockLevelDialog({ stock, open, onOpenChange }: StockLevelDialog
               </div>
             );
           })}
-          {submitted && errors.notify ? (
-            <p role='alert' className='type-caption text-destructive'>
-              {errors.notify}
-            </p>
-          ) : null}
+          <p className='type-caption text-muted-foreground'>
+            {t('warehouse.stockLevel.notifyNoneHint')}
+          </p>
         </fieldset>
       ) : null}
       {isNotifySavedError(mutation.error) ? (

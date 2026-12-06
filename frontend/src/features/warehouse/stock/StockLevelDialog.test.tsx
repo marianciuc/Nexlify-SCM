@@ -4,6 +4,7 @@ import * as React from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resetAllFixtures } from '@/api/fixture-store';
+import { ApiError } from '@/api/http';
 import { stockFixtures } from '@/api/warehouse/fixtures';
 import { initTestI18n } from '@/components/status/__tests__/test-i18n';
 import useAuthStore from '@/service/auth/auth-store';
@@ -111,5 +112,36 @@ describe('StockLevelDialog (DLG-302)', () => {
     save();
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(stock().notify).toContain('SAL');
+  });
+
+  it('shows a server rejection of the reorderPoint field on the minimum, never silently', async () => {
+    const original = stockFixtures.update.bind(stockFixtures);
+    vi.spyOn(stockFixtures, 'update').mockImplementationOnce(() => {
+      throw new ApiError({
+        status: 422,
+        code: 'REORDER_POINT_INVALID',
+        detail: 'x',
+        errors: [{ field: 'reorderPoint', message: 'MAX' }],
+      });
+    });
+    const onOpenChange = setup();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Sprzedawca' })); // notify changed: that call goes first
+    save();
+    expect(await screen.findByText(/Serwer odrzucił to minimum/)).toBeTruthy();
+    expect(field(/^Minimum/).getAttribute('aria-invalid')).toBe('true');
+    expect(onOpenChange).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+    void original;
+  });
+
+  it('an empty notify list is allowed: bounds still save and nobody is notified', async () => {
+    const onOpenChange = setup();
+    for (const box of screen.getAllByRole('checkbox')) {
+      if ((box as HTMLElement).getAttribute('data-state') === 'checked') fireEvent.click(box);
+    }
+    fireEvent.change(field(/^Minimum/), { target: { value: '44' } });
+    save();
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(stock()).toMatchObject({ reorderPoint: 44, notify: [] });
   });
 });

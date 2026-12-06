@@ -1398,7 +1398,9 @@
       "save": "Zapisz",
       "saved": "Zapisano poziomy zapasu",
       "tooBig": "Największa dozwolona wartość to {{max}}.",
-      "partial": "Powiadomienia zostały zapisane, ale poziomy zapasu (minimum, maksimum, ilość do zamówienia) nie. Popraw dane i zapisz ponownie."
+      "partial": "Powiadomienia zostały zapisane, ale poziomy zapasu (minimum, maksimum, ilość do zamówienia) nie. Popraw dane i zapisz ponownie.",
+      "minRejected": "Serwer odrzucił to minimum (maksimum mogło się zmienić). Odśwież i popraw wartości.",
+      "notifyNoneHint": "Bez zaznaczenia nikt nie dostanie powiadomienia o niskim stanie."
     },
     "products": {
       "crumb": "Towary",
