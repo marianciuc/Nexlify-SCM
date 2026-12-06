@@ -1,8 +1,10 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Check, Lock } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
+  companyKeys,
   useChangeSubscription,
   usePlanCatalog,
   usePlanUsage,
@@ -11,6 +13,7 @@ import {
   type PlanCode,
   type PlanItem,
   type PlanModuleCode,
+  type PlanUsage,
 } from '@/api/company';
 import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { SwitchField } from '@/components/forms';
@@ -24,8 +27,18 @@ import { formatDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { StateFrame } from '@/patterns';
 import { SettingsPage } from '@/patterns/SettingsPage';
+import useAuthStore from '@/service/auth/auth-store';
 
 import { companyError } from '../common';
+
+/** After a change inventory learns the new limits from an event: usage is polled this often, for at most this long. */
+export const APPLY_POLL_MS = 1_000;
+export const APPLY_MAX_MS = 30_000;
+
+/** The limits inventory's projection reports equal the ones of the chosen plan. */
+function limitsApplied(usage: PlanUsage, plan: PlanItem): boolean {
+  return usage.maxWarehouses === plan.maxWarehouses && usage.maxDocumentsPerMonth === plan.maxDocumentsPerMonth;
+}
 
 /** SCR-813 Plan i moduły (`/company/subscription`): OWN changes the plan and the modules, CFN reads. */
 export function SubscriptionScreen() {
@@ -35,6 +48,31 @@ export function SubscriptionScreen() {
   const usageQuery = usePlanUsage();
   const change = useChangeSubscription();
   const canChange = useAccessSubject().roles.includes('OWN');
+  const queryClient = useQueryClient();
+  /** Plan whose limits inventory has not reported yet ("applying changes"). */
+  const [applying, setApplying] = React.useState<PlanItem | null>(null);
+  const [slow, setSlow] = React.useState(false);
+  const usageData = usageQuery.data;
+
+  // Poll the usage (inventory's own projection) until it reports the new limits, bounded.
+  React.useEffect(() => {
+    if (!applying) return;
+    const poll = window.setInterval(() => void queryClient.invalidateQueries({ queryKey: companyKeys.planUsage() }), APPLY_POLL_MS);
+    const stop = window.setTimeout(() => {
+      setApplying(null);
+      setSlow(true);
+    }, APPLY_MAX_MS);
+    return () => {
+      window.clearInterval(poll);
+      window.clearTimeout(stop);
+    };
+  }, [applying, queryClient]);
+  React.useEffect(() => {
+    if (applying && usageData && limitsApplied(usageData, applying)) {
+      setApplying(null);
+      toast.success(t('company.subscription.changed'));
+    }
+  }, [applying, usageData, t]);
 
   const header = { title: t('company.subscription.title'), subtitle: t('company.subscription.subtitle') };
   const subscription = subscriptionQuery.data;
@@ -57,7 +95,21 @@ export function SubscriptionScreen() {
   }
 
   const apply = (plan: PlanCode, modules: PlanModuleCode[]) => {
-    change.mutate({ plan, modules }, { onSuccess: () => toast.success(t('company.subscription.changed')) });
+    setSlow(false);
+    change.mutate(
+      { plan, modules },
+      {
+        onSuccess: () => {
+          // BUY/SELL in the token follow MARKET: take a fresh token so menus and access follow without a re-login.
+          void useAuthStore.getState().refreshToken();
+          const target = catalog.plans.find((p) => p.code === plan);
+          const usage = queryClient.getQueryData<PlanUsage>(companyKeys.planUsage());
+          // No usage (e.g. 403 for this role) or already the new limits: nothing to wait for.
+          if (!target || !usage || limitsApplied(usage, target)) toast.success(t('company.subscription.changed'));
+          else setApplying(target);
+        },
+      }
+    );
   };
   const toggleModule = (code: PlanModuleCode, enabled: boolean) =>
     apply(
@@ -66,6 +118,7 @@ export function SubscriptionScreen() {
     );
 
   const error = change.isError ? companyError(t, change.error) : null;
+  const busy = change.isPending || applying !== null;
 
   return (
     <SettingsPage header={header}>
@@ -75,6 +128,15 @@ export function SubscriptionScreen() {
         </Notice>
       ) : !canChange ? (
         <InfoNote icon={Lock}>{t('company.subscription.readOnly')}</InfoNote>
+      ) : null}
+      {applying ? (
+        <div data-testid='plan-applying' role='status'>
+          <InfoNote icon={Lock}>{t('company.subscription.applying')}</InfoNote>
+        </div>
+      ) : slow ? (
+        <div data-testid='plan-applying-slow'>
+          <InfoNote icon={Lock}>{t('company.subscription.applyingSlow')}</InfoNote>
+        </div>
       ) : null}
 
       <Section
@@ -88,7 +150,7 @@ export function SubscriptionScreen() {
             plan={plan}
             current={plan.code === subscription.plan}
             canChange={canChange}
-            busy={change.isPending}
+            busy={busy}
             onChoose={() => apply(plan.code, subscription.modules)}
           />
         ))}
@@ -100,7 +162,7 @@ export function SubscriptionScreen() {
             key={module.code}
             module={module}
             enabled={subscription.modules.includes(module.code)}
-            disabled={!canChange || !module.available || change.isPending}
+            disabled={!canChange || !module.available || busy}
             onToggle={(enabled) => toggleModule(module.code, enabled)}
           />
         ))}
@@ -164,7 +226,7 @@ function PlanCard({ plan, current, canChange, busy, onChoose }: PlanCardProps) {
       className={cn('flex flex-col gap-3 rounded-lg border p-4', current ? 'border-primary bg-accent/30' : 'border-border')}
     >
       <div className='flex items-center justify-between gap-2'>
-        <h3 className='type-heading-3'>{plan.code.replace('_', ' ')}</h3>
+        <h3 className='type-heading-3'>{t(`company.subscription.planNames.${plan.code}`)}</h3>
         {current ? <Badge>{t('company.subscription.currentBadge')}</Badge> : null}
       </div>
       <p className='type-heading-2'>

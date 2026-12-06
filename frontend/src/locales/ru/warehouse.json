@@ -473,6 +473,11 @@
       "mapLabel": "Warehouse map",
       "tableLabel": "Warehouse list",
       "empty": "Add your first warehouse to start selling",
+      "emptyNoMarket": "Добавьте первый склад",
+      "subtitleNoMarket_one": "{{count}} склад",
+      "subtitleNoMarket_few": "{{count}} склада",
+      "subtitleNoMarket_many": "{{count}} складов",
+      "subtitleNoMarket_other": "{{count}} склада",
       "geoBanner": {
         "title": "The address coordinates could not be determined",
         "description": "422 GEO_MISSING · {{codes}} — open the warehouse and fix the pin on the map."

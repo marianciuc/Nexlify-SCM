@@ -42,6 +42,14 @@ describe('SubscriptionScreen (SCR-813)', () => {
     expect(within(screen.getByTestId('plan-MAGAZYN_PRO')).getByText(/^129 zł/)).toBeTruthy();
   });
 
+  it('plan cards show localized names, not codes', async () => {
+    render(<SubscriptionScreen />, { wrapper });
+    const pro = await screen.findByTestId('plan-MAGAZYN_PRO');
+    expect(within(pro).getByRole('heading', { name: 'Magazyn Pro' })).toBeTruthy();
+    expect(within(screen.getByTestId('plan-START')).getByRole('heading', { name: 'Start' })).toBeTruthy();
+    expect(screen.queryByText('MAGAZYN PRO')).toBeNull();
+  });
+
   it('unavailable modules are disabled and marked "wkrótce"', async () => {
     render(<SubscriptionScreen />, { wrapper });
     const transport = await screen.findByTestId('module-TRANSPORT');

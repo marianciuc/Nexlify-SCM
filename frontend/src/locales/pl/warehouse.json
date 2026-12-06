@@ -475,6 +475,11 @@
       "mapLabel": "Mapa magazynów",
       "tableLabel": "Lista magazynów",
       "empty": "Dodaj pierwszy magazyn, aby sprzedawać",
+      "emptyNoMarket": "Dodaj pierwszy magazyn",
+      "subtitleNoMarket_one": "{{count}} magazyn",
+      "subtitleNoMarket_few": "{{count}} magazyny",
+      "subtitleNoMarket_many": "{{count}} magazynów",
+      "subtitleNoMarket_other": "{{count}} magazynu",
       "geoBanner": {
         "title": "Nie udało się ustalić współrzędnych adresu",
         "description": "422 GEO_MISSING · {{codes}} — otwórz magazyn i popraw pinezkę na mapie."

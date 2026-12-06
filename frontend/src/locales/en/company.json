@@ -997,7 +997,14 @@
         "unavailable": "Warehouse and document usage is not available for your role"
       },
       "billingLater": "Plan payments will be enabled later",
-      "changed": "Plan and modules saved"
+      "changed": "Plan and modules saved",
+      "applying": "Plan changes are being applied…",
+      "applyingSlow": "The plan change may take a moment longer. Refresh the page shortly.",
+      "planNames": {
+        "START": "Start",
+        "MAGAZYN": "Warehouse",
+        "MAGAZYN_PRO": "Warehouse Pro"
+      }
     }
   }
 }

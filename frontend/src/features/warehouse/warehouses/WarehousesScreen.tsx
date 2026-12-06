@@ -3,6 +3,7 @@ import { CircleAlert, ListOrdered, Map as MapIcon, Pencil, Plus, Warehouse } fro
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useMarketEnabled } from '@/api/company';
 import { useSellerWarehousesQuery, type SellerWarehouse } from '@/api/warehouse/warehouses';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { ActionsCell, MonoCell, NumberCell, TextCell } from '@/components/data/DataTableCells';
@@ -24,6 +25,7 @@ const col = createColumnHelper<SellerWarehouse>();
 
 /** SCR-301 Magazyny (84 SCR-301.01 Dodaj, .02 wiersz → DLG-301, .03 mapa ↔ tabela; E1, X1 GEO_MISSING). */
 export function WarehousesScreen() {
+  const marketEnabled = useMarketEnabled();
   const { t } = useTranslation();
   const query = useSellerWarehousesQuery();
   const dialog = useUrlDialog('DLG-301');
@@ -126,7 +128,7 @@ export function WarehousesScreen() {
 
   const header = {
     title: t('warehouse.warehouses.title'),
-    subtitle: t('warehouse.warehouses.subtitle', { count: rows.length }),
+    subtitle: t(marketEnabled ? 'warehouse.warehouses.subtitle' : 'warehouse.warehouses.subtitleNoMarket', { count: rows.length }),
     actions: (
       <>
         <Button
@@ -147,7 +149,7 @@ export function WarehousesScreen() {
       {isEmpty ? (
         <div className='flex min-w-0 flex-col gap-6'>
           <PageHeader type='list' {...header} />
-          <StateFrame type='empty' icon={Warehouse} title={t('warehouse.warehouses.empty')} />
+          <StateFrame type='empty' icon={Warehouse} title={t(marketEnabled ? 'warehouse.warehouses.empty' : 'warehouse.warehouses.emptyNoMarket')} />
         </div>
       ) : (
         <ListPage<SellerWarehouse>

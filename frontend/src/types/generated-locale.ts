@@ -6742,6 +6742,12 @@ export interface TranslationKeys_Company_Subscription_Usage {
   unavailable: string;
 }
 
+export interface TranslationKeys_Company_Subscription_PlanNames {
+  START: string;
+  MAGAZYN: string;
+  MAGAZYN_PRO: string;
+}
+
 export interface TranslationKeys_Company_Subscription {
   title: string;
   subtitle: string;
@@ -6763,6 +6769,9 @@ export interface TranslationKeys_Company_Subscription {
   usage: TranslationKeys_Company_Subscription_Usage;
   billingLater: string;
   changed: string;
+  applying: string;
+  applyingSlow: string;
+  planNames: TranslationKeys_Company_Subscription_PlanNames;
 }
 
 export interface TranslationKeys_Company {
@@ -12092,6 +12101,11 @@ export interface TranslationKeys_Warehouse_Warehouses {
   mapLabel: string;
   tableLabel: string;
   empty: string;
+  emptyNoMarket: string;
+  subtitleNoMarket_one: string;
+  subtitleNoMarket_few: string;
+  subtitleNoMarket_many: string;
+  subtitleNoMarket_other: string;
   geoBanner: TranslationKeys_Warehouse_Warehouses_GeoBanner;
   columns: TranslationKeys_Warehouse_Warehouses_Columns;
   dialog: TranslationKeys_Warehouse_Warehouses_Dialog;
@@ -17147,6 +17161,11 @@ export type TranslationPath =
   | 'company.subscription.usage.unavailable'
   | 'company.subscription.billingLater'
   | 'company.subscription.changed'
+  | 'company.subscription.applying'
+  | 'company.subscription.applyingSlow'
+  | 'company.subscription.planNames.START'
+  | 'company.subscription.planNames.MAGAZYN'
+  | 'company.subscription.planNames.MAGAZYN_PRO'
   | 'driver.nav.map'
   | 'driver.nav.documents'
   | 'driver.nav.finish'
@@ -20364,6 +20383,12 @@ export type TranslationPath =
   | 'warehouse.warehouses.mapLabel'
   | 'warehouse.warehouses.tableLabel'
   | 'warehouse.warehouses.empty'
+  | 'warehouse.warehouses.emptyNoMarket'
+  | 'warehouse.warehouses.subtitleNoMarket_one'
+  | 'warehouse.warehouses.subtitleNoMarket'
+  | 'warehouse.warehouses.subtitleNoMarket_few'
+  | 'warehouse.warehouses.subtitleNoMarket_many'
+  | 'warehouse.warehouses.subtitleNoMarket_other'
   | 'warehouse.warehouses.geoBanner.title'
   | 'warehouse.warehouses.geoBanner.description'
   | 'warehouse.warehouses.columns.code'

@@ -888,6 +888,12 @@ export function useSubscription() {
   });
 }
 
+/** MARKET module of the company; `true` while unknown (the standard marketplace copy stays the default). */
+export function useMarketEnabled(): boolean {
+  const { data } = useSubscription();
+  return data ? data.modules.includes('MARKET') : true;
+}
+
 /** Public plan catalogue: prices and limits come from here, never from the UI. */
 export function usePlanCatalog() {
   return useQuery<PlanCatalog>({

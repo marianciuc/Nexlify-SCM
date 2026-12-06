@@ -4,6 +4,7 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { CompanyVerificationStatus } from '@/api/account';
+import { useSubscription } from '@/api/company';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { daysUntil, formatDate } from '@/lib/format';
@@ -18,6 +19,17 @@ const BANNER: Record<BannerStatus, { tone: 'warning' | 'info' | 'danger'; icon: 
   // Figma SCR-009 · Stan S3 draws BLOCKED on the warning strip; the chip elsewhere stays danger (81 §3).
   BLOCKED: { tone: 'warning', icon: Ban },
 };
+
+/**
+ * The KYB plate concerns trading ("Zamówienia i oferty odblokujemy po weryfikacji"), so a company without the MARKET
+ * module (warehouse only, WS-0: the warehouse works without verification) does not see it. Hidden while the
+ * subscription is loading (no flash); shown unchanged when it cannot be read.
+ */
+export function useCompanyBannerVisible(): boolean {
+  const subscription = useSubscription();
+  if (subscription.isError) return true;
+  return subscription.data?.modules.includes('MARKET') ?? false;
+}
 
 /** REVERIFICATION_DUE is announced 14 days ahead (82 SCR-009: "za 14/7/1 dzień"). */
 export const REVERIFICATION_WARNING_DAYS = 14;

@@ -1015,7 +1015,14 @@
         "unavailable": "Zużycie magazynów i dokumentów jest niedostępne dla Twojej roli"
       },
       "billingLater": "Płatności za plan zostaną włączone później",
-      "changed": "Plan i moduły zostały zapisane"
+      "changed": "Plan i moduły zostały zapisane",
+      "applying": "Zmiany planu są wprowadzane…",
+      "applyingSlow": "Zmiana planu może potrwać jeszcze chwilę. Odśwież stronę za moment.",
+      "planNames": {
+        "START": "Start",
+        "MAGAZYN": "Magazyn",
+        "MAGAZYN_PRO": "Magazyn Pro"
+      }
     }
   }
 }
