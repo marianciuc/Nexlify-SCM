@@ -69,6 +69,9 @@
         "title": "The document contains errors",
         "description": "Fix the rows marked in red."
       },
+      "DOCUMENT_PRICE_REQUIRED": {
+        "description": "Line {{row}}: enter the price."
+      },
       "COSTING_PERIOD_CLOSED": {
         "title": "The costing period is closed",
         "description": "Use a cost correction (PZK) in the current period."

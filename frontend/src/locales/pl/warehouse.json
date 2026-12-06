@@ -73,6 +73,9 @@
         "title": "Dokument zawiera błędy",
         "description": "Popraw wiersze oznaczone na czerwono."
       },
+      "DOCUMENT_PRICE_REQUIRED": {
+        "description": "Pozycja {{row}}: podaj cenę."
+      },
       "COSTING_PERIOD_CLOSED": {
         "title": "Okres kosztowy jest zamknięty",
         "description": "Użyj korekty (PZK) w bieżącym okresie."
