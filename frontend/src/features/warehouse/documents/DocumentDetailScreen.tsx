@@ -11,6 +11,7 @@ import {
   PackagePlus,
   Pencil,
   Percent,
+  Tag,
   TriangleAlert,
   Undo2,
   Upload,
@@ -19,7 +20,7 @@ import {
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { WAREHOUSE_NAMES, type StockDocumentType } from '@/api/warehouse/batches';
+import type { StockDocumentType } from '@/api/warehouse/batches';
 import {
   allocationRows,
   useCancelStockDocumentMutation,
@@ -55,8 +56,11 @@ import {
 } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
+import { PrintLabelsDialog } from '../labels/PrintLabelsDialog';
 import { staticColumns } from '../shared/columns';
 import { DocumentListItem } from '../shared/DocumentListItem';
+import { useUserLabel } from '../shared/user-label';
+import { useWarehouseOptions } from '../shared/warehouse-options';
 
 import { documentTarget, DOCUMENTS_PATH } from './doc-meta';
 
@@ -116,6 +120,9 @@ function DocumentDetail({ doc, back }: { doc: StockDocumentDetail; back: React.R
   const cancel = useCancelStockDocumentMutation();
   const canSeeCost = useCan('stock.viewCost');
   const canStorno = useCan('warehouseDocs.approve');
+  const userLabel = useUserLabel();
+  const { nameOf } = useWarehouseOptions();
+  const labelsDialog = useUrlDialog('DLG-324');
   const pdfDialog = useUrlDialog('DLG-010');
   const stornoDialog = useUrlDialog('DLG-011');
   // Live mode: the rendered PDF of `GET /inventory/documents/{id}/pdf` (note 34 §4); fixtures keep the HTML preview.
@@ -127,9 +134,9 @@ function DocumentDetail({ doc, back }: { doc: StockDocumentDetail; back: React.R
   const subtitle = [
     doc.counterparty,
     doc.status === 'DRAFT'
-      ? t('warehouse.stockDocs.detail.createdBy', { user: doc.createdBy })
+      ? t('warehouse.stockDocs.detail.createdBy', { user: userLabel(doc.createdBy) })
       : doc.postedAt
-        ? t('warehouse.stockDocs.detail.postedBy', { user: doc.postedBy ?? doc.createdBy, at: formatDateTime(doc.postedAt) })
+        ? t('warehouse.stockDocs.detail.postedBy', { user: userLabel(doc.postedBy ?? doc.createdBy), at: formatDateTime(doc.postedAt) })
         : null,
   ]
     .filter(Boolean)
@@ -139,7 +146,22 @@ function DocumentDetail({ doc, back }: { doc: StockDocumentDetail; back: React.R
     col.accessor('productName', {
       header: t('warehouse.stockDocs.lines.product'),
       meta: { label: t('warehouse.stockDocs.lines.product'), mobile: 'title' },
-      cell: info => <TextCell title={info.getValue()}>{info.getValue()}</TextCell>,
+      cell: ({ row }) => {
+        const line = row.original;
+        const linked = line.linkedLineId ? doc.lines.find(l => l.id === line.linkedLineId) : undefined;
+        return (
+          <span className='flex min-w-0 flex-col'>
+            <TextCell title={line.productName}>{line.productName}</TextCell>
+            {line.reason === 'STOCKTAKE_MIXUP' ? (
+              <span className='type-caption text-muted-foreground' data-testid='mixup-line'>
+                {linked
+                  ? t('warehouse.stockDocs.lines.mixupLinked', { product: linked.productName })
+                  : t('warehouse.stockDocs.lines.mixup')}
+              </span>
+            ) : null}
+          </span>
+        );
+      },
     }),
     col.accessor('batchNo', {
       header: t('warehouse.stockDocs.lines.batch'),
@@ -203,6 +225,12 @@ function DocumentDetail({ doc, back }: { doc: StockDocumentDetail; back: React.R
                   {t('warehouse.stockDocs.list.actions.continue')}
                 </Button>
               ) : null}
+              {doc.type === 'PZ' && doc.status === 'POSTED' ? (
+                <Button variant='outline' onClick={labelsDialog.openDialog}>
+                  <Tag aria-hidden />
+                  {t('warehouse.labels.print')}
+                </Button>
+              ) : null}
               <Button onClick={pdfDialog.openDialog}>
                 <File aria-hidden />
                 {t('warehouse.stockDocs.detail.pdf')}
@@ -234,19 +262,19 @@ function DocumentDetail({ doc, back }: { doc: StockDocumentDetail; back: React.R
                 items={[
                   {
                     label: t('warehouse.stockDocs.detail.warehouse'),
-                    value: `${doc.warehouseCode} · ${WAREHOUSE_NAMES[doc.warehouseCode] ?? doc.warehouseCode}`,
+                    value: `${doc.warehouseCode} · ${nameOf(doc.warehouseCode)}`,
                   },
                   ...(doc.targetWarehouseCode
                     ? [
                         {
                           label: t('warehouse.stockDocs.detail.target'),
-                          value: `${doc.targetWarehouseCode} · ${WAREHOUSE_NAMES[doc.targetWarehouseCode] ?? ''}`,
+                          value: `${doc.targetWarehouseCode} · ${nameOf(doc.targetWarehouseCode)}`,
                         },
                       ]
                     : []),
                   { label: t(`warehouse.stockDocs.detail.date.${DATE_KIND[doc.type]}`), value: formatDate(doc.date) },
                   ...(canSeeCost ? [{ label: t('warehouse.stockDocs.detail.value'), value: formatMoney(doc.value) }] : []),
-                  { label: t('warehouse.stockDocs.detail.createdByLabel'), value: doc.createdBy },
+                  { label: t('warehouse.stockDocs.detail.createdByLabel'), value: userLabel(doc.createdBy) },
                 ]}
               />
             </Section>
@@ -322,6 +350,11 @@ function DocumentDetail({ doc, back }: { doc: StockDocumentDetail; back: React.R
           </Section>
         ) : null}
       </DetailPage>
+      <PrintLabelsDialog
+        open={labelsDialog.open && doc.type === 'PZ' && doc.status === 'POSTED'}
+        onOpenChange={labelsDialog.onOpenChange}
+        subject={{ kind: 'document', documentId: doc.id, number }}
+      />
       <PdfViewerDialog
         open={pdfDialog.open}
         onOpenChange={pdfDialog.onOpenChange}

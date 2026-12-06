@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import { Bell, ExternalLink, History, Info, Pencil, Store } from 'lucide-react';
+import { Bell, ExternalLink, History, Info, Pencil, Store, Tag } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -13,6 +13,7 @@ import {
   type ProductMovementRow,
   type ProductView,
 } from '@/api/warehouse/products';
+import { useSellerWarehousesQuery } from '@/api/warehouse/warehouses';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataPagination } from '@/components/data/DataPagination';
 import { DataTable } from '@/components/data/DataTable';
@@ -31,8 +32,9 @@ import { useCan } from '@/lib/access';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
+import { PrintLabelsDialog } from '../labels/PrintLabelsDialog';
 import { staticColumns } from '../shared/columns';
-import { StockLevelDialog } from '../stock/StockLevelDialog';
+import { StockLevelDialog, type StockLevelDialogProps } from '../stock/StockLevelDialog';
 
 import { publishBlockedKey } from './product-model';
 import { ProductDialog } from './ProductDialog';
@@ -83,14 +85,45 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
   const editDialog = useUrlDialog('DLG-320');
   const publishDialog = useUrlDialog('DLG-321');
   const levelDialog = useUrlDialog('DLG-302');
+  const labelsDialog = useUrlDialog('DLG-324');
   const [levelId, setLevelId] = React.useState<string | null>(null);
   const [page, setPage] = React.useState(1);
   const movements = useProductMovementsQuery(product.id, page - 1, MOVEMENTS_PAGE_SIZE);
   const stock = useStockLevelsQuery();
-  const levels = React.useMemo(
-    () => (stock.data ?? []).filter(s => s.productName === product.name),
-    [stock.data, product.name]
-  );
+  const warehouses = useSellerWarehousesQuery();
+  // One row per warehouse of the company: levels can be set before the first receipt (the server creates the row).
+  const { levels, placeholders } = React.useMemo(() => {
+    const own = (stock.data ?? []).filter(s => s.productName === product.name);
+    const placeholders = new Map<string, NonNullable<StockLevelDialogProps['target']>>();
+    const rows = [...own];
+    for (const w of warehouses.data ?? []) {
+      if (own.some(s => s.warehouseCode === w.code)) continue;
+      const id = `new:${w.id}`;
+      placeholders.set(id, {
+        warehouseId: w.id,
+        warehouseCode: w.code,
+        productId: product.id,
+        productName: product.name,
+      });
+      rows.push({
+        id,
+        productName: product.name,
+        gtin: product.gtin ?? '',
+        warehouseCode: w.code,
+        onHand: 0,
+        reserved: 0,
+        blocked: 0,
+        inTransit: null,
+        reorderPoint: 0,
+        max: null,
+        reorderQty: null,
+        notify: [],
+        value: '0.00',
+        batches: [],
+      });
+    }
+    return { levels: rows, placeholders };
+  }, [stock.data, warehouses.data, product.name, product.id, product.gtin]);
   const selectedLevel = levels.find(l => l.id === levelId) ?? null;
   const archived = product.status === 'ARCHIVED';
   const showPublish = marketEnabled && canPublish && !product.published && !archived;
@@ -225,6 +258,10 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
             .join(' · '),
           actions: (
             <>
+              <Button variant='outline' onClick={labelsDialog.openDialog}>
+                <Tag aria-hidden />
+                {t('warehouse.labels.print')}
+              </Button>
               {showPublish ? (
                 <Button
                   variant='outline'
@@ -263,17 +300,17 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
               {
                 id: 'brand',
                 label: t('warehouse.products.dialog.brand'),
-                value: product.brand || '—',
+                value: product.brand?.trim() || '—',
               },
               {
                 id: 'group',
                 label: t('warehouse.products.dialog.groupName'),
-                value: product.groupName || '—',
+                value: product.groupName?.trim() || '—',
               },
               {
                 id: 'unit',
                 label: t('warehouse.products.dialog.baseUnit'),
-                value: product.baseUnitLabel,
+                value: product.baseUnitLabel || product.baseUnit || '—',
               },
               {
                 id: 'vat',
@@ -301,7 +338,7 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
               {
                 id: 'dims',
                 label: t('warehouse.products.dialog.dimensionsMm'),
-                value: product.dimensionsMm || '—',
+                value: product.dimensionsMm?.trim() || '—',
               },
             ]}
           />
@@ -406,8 +443,14 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
         open={publishDialog.open}
         onOpenChange={publishDialog.onOpenChange}
       />
+      <PrintLabelsDialog
+        open={labelsDialog.open}
+        onOpenChange={labelsDialog.onOpenChange}
+        subject={{ kind: 'products', items: [{ productId: product.id, name: product.name }] }}
+      />
       <StockLevelDialog
         stock={selectedLevel}
+        target={selectedLevel ? placeholders.get(selectedLevel.id) : undefined}
         open={levelDialog.open && Boolean(selectedLevel)}
         onOpenChange={levelDialog.onOpenChange}
       />

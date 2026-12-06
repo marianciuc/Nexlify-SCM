@@ -61,10 +61,21 @@ export interface StockDocLineInput {
   enteredUnit?: string | null;
   enteredUnitLabel?: string | null;
   enteredPrice?: string | null;
+  /**
+   * The server did not send the price (the caller's role has no cost right): `price` is a placeholder, not data.
+   * Saving such a line as it is would store 0.00 over the real price, so the forms ask for the price again first.
+   */
+  priceHidden?: boolean;
+  /** `STOCKTAKE_MIXUP` on the INW lines of an accepted mix-up pair (read-only). */
+  reason?: string;
+  /** The `id` of the other line of a compensated pair (read-only). */
+  linkedLineId?: string;
 }
 
 /** The line as the API wants it: an entered unit sends what was typed, the server converts to the base unit. */
-export function toWireLine(line: StockDocLineInput): StockDocLineInput {
+export function toWireLine(input: StockDocLineInput): StockDocLineInput {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- client-only marker, not part of the API
+  const { priceHidden, ...line } = input;
   if (!line.enteredUnit || line.enteredQuantity == null) return line;
   return {
     ...line,
@@ -162,13 +173,6 @@ export interface StockDocumentDetail extends StockDocument {
 }
 
 // ---------------------------------------------------------------- reference data (form selects)
-
-export const SUPPLIER_OPTIONS = [
-  'Stretch-Pol sp. z o.o.',
-  'Chemia-Prod sp. z o.o.',
-  'Tape-Pack sp. z o.o.',
-  'Karton-Pak S.A.',
-];
 
 export const WAREHOUSE_CODES = Object.keys(WAREHOUSE_NAMES);
 
@@ -933,6 +937,7 @@ export function withoutCostGaps<T extends StockDocument>(doc: T): T {
     lines: (doc.lines ?? []).map(l => ({
       ...l,
       price: l.price ?? '0.00',
+      priceHidden: l.price == null ? true : undefined,
       allocated: l.allocated ?? '0.00',
       unitCost: l.unitCost ?? '0.00',
       value: l.value ?? '0.00',

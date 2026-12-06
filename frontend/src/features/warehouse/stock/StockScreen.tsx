@@ -40,8 +40,11 @@ import { useCan } from '@/lib/access';
 import { formatDate, formatNumber } from '@/lib/format';
 import { ListPage } from '@/patterns/ListPage';
 
+import { useDocTypeAccess } from '../documents/doc-meta';
 import { staticColumns } from '../shared/columns';
 
+
+import { FirstRunSteps } from './FirstRunSteps';
 import { StockLevelDialog } from './StockLevelDialog';
 
 const available = (s: StockLevel) => s.onHand - s.reserved - s.blocked;
@@ -56,6 +59,7 @@ export function StockScreen() {
   const query = useStockLevelsQuery();
   const reorderDialog = useUrlDialog('DLG-302');
   const canManage = useCan('product.manage');
+  const canReceive = useDocTypeAccess()('PZ');
   const [search, setSearch] = React.useState('');
   const [warehouse, setWarehouse] = React.useState<string>('all');
   const [lowOnly, setLowOnly] = React.useState(false);
@@ -239,17 +243,20 @@ export function StockScreen() {
                 <Layers aria-hidden />
                 {t('warehouse.batches.title')}
               </Link>
-              <Link
-                to='/supplier/inventory/documents/new'
-                search={{ type: 'PZ' }}
-                className={buttonVariants({ variant: 'default' })}
-              >
-                <PackagePlus aria-hidden />
-                {t('warehouse.stock.receive')}
-              </Link>
+              {canReceive ? (
+                <Link
+                  to='/supplier/inventory/documents/new'
+                  search={{ type: 'PZ' }}
+                  className={buttonVariants({ variant: 'default' })}
+                >
+                  <PackagePlus aria-hidden />
+                  {t('warehouse.stock.receive')}
+                </Link>
+              ) : null}
             </>
           ),
         }}
+        above={<FirstRunSteps />}
         table={{
           label: t('warehouse.stock.tableLabel'),
           columns,
@@ -280,13 +287,15 @@ export function StockScreen() {
               title={t('warehouse.stock.empty.title')}
               description={t('warehouse.stock.empty.description')}
               actions={
-                <Link
-                  to='/supplier/inventory/documents/new'
-                  search={{ type: 'PZ' }}
-                  className={buttonVariants({ variant: 'default' })}
-                >
-                  {t('warehouse.stock.receive')}
-                </Link>
+                canReceive ? (
+                  <Link
+                    to='/supplier/inventory/documents/new'
+                    search={{ type: 'PZ' }}
+                    className={buttonVariants({ variant: 'default' })}
+                  >
+                    {t('warehouse.stock.receive')}
+                  </Link>
+                ) : undefined
               }
             />
           ),

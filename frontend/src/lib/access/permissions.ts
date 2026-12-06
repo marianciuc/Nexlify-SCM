@@ -28,6 +28,10 @@ export const PERMISSION_MATRIX = {
   'stock.viewCost': { OWN: 'own', SAL: 'own', WSV: 'own', CFN: 'own' },
   'warehouseDocs.manage': { WOP: 'own', WSV: 'own' },
   'warehouseDocs.approve': { WSV: 'own', CFN: 'own' },
+  /** Accept / dismiss a mix-up hint (`Roles.MIXUP_DECIDE`: supervisor, finance, company admin). */
+  'mixup.decide': { OWN: 'own', WSV: 'own', CFN: 'own' },
+  /** Opening-stock import (integration `OpeningStockController`: company admin, warehouse supervisor). */
+  'openingStock.import': { OWN: 'own', WSV: 'own' },
   'rebalance.approve': { OWN: 'own', WSV: 'own', PLN: 'read' },
   'checkout': { OWN: 'own', BUY: 'own', CFN: 'own' },
   'rfq.manage': { OWN: 'own', BUY: 'own', MOD: 'read' },

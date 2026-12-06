@@ -39,6 +39,16 @@ export interface LinesSectionProps extends LinesController {
 
 const col = createColumnHelper<StockDocLine>();
 
+/** The price of a line the caller's role may not see: said so, not shown as 0,00. */
+function HiddenPrice() {
+  const { t } = useTranslation();
+  return (
+    <span className='text-muted-foreground' title={t('warehouse.stockDocs.lines.priceHiddenTitle')}>
+      {t('warehouse.stockDocs.lines.priceHiddenShort')}
+    </span>
+  );
+}
+
 /** „Pozycje” card of the entry forms (SCR-307.01 / SCR-308.02 Dodaj pozycję → DLG-305). */
 export function LinesSection({ variant, lines, costs = [], errorRow, onAdd, onEdit, onRemove }: LinesSectionProps) {
   const { t } = useTranslation();
@@ -91,7 +101,12 @@ export function LinesSection({ variant, lines, costs = [], errorRow, onAdd, onEd
           col.accessor('price', {
             header: t('warehouse.stockDocs.lines.price'),
             meta: { type: 'number', label: t('warehouse.stockDocs.lines.price'), width: '120px' },
-            cell: info => <Money amount={info.getValue()} showBasis={false} size='inherit' />,
+            cell: info =>
+              info.row.original.priceHidden ? (
+                <HiddenPrice />
+              ) : (
+                <Money amount={info.getValue()} showBasis={false} size='inherit' />
+              ),
           }),
         ]
       : []),
@@ -103,7 +118,12 @@ export function LinesSection({ variant, lines, costs = [], errorRow, onAdd, onEd
         label: t(`warehouse.stockDocs.lines.${receipt ? 'unitCostWithCosts' : 'unitCost'}`),
         width: receipt ? '190px' : '120px',
       },
-      cell: info => <Money amount={info.getValue()} showBasis={false} size='inherit' />,
+      cell: info =>
+        info.row.original.priceHidden ? (
+          <HiddenPrice />
+        ) : (
+          <Money amount={info.getValue()} showBasis={false} size='inherit' />
+        ),
     }),
     col.accessor(l => lineGoodsValue(l), {
       id: 'value',
@@ -114,9 +134,12 @@ export function LinesSection({ variant, lines, costs = [], errorRow, onAdd, onEd
         width: '140px',
         mobile: 'trailing',
       },
-      cell: info => (
-        <Money amount={info.getValue()} showBasis={false} size='inherit' emphasize={receipt} />
-      ),
+      cell: info =>
+        info.row.original.priceHidden ? (
+          <HiddenPrice />
+        ) : (
+          <Money amount={info.getValue()} showBasis={false} size='inherit' emphasize={receipt} />
+        ),
     }),
     col.display({
       id: 'actions',

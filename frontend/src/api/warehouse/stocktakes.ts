@@ -33,6 +33,13 @@ export interface StocktakeLine {
   unitCost: string;
   /** Order whose reservation sits on this batch — a shortage here blocks posting (409). */
   reservedOrderNo?: string;
+  /** The product (`StocktakeLineView.productId`); absent in fixtures. */
+  productId?: string;
+  /** A line added during counting for a product that was not on the sheet (it has no system quantity: `expected` 0). */
+  added?: boolean;
+  /** User id of who added the line, and when (ISO instant). */
+  addedBy?: string;
+  addedAt?: string;
 }
 
 export interface Stocktake {
@@ -60,6 +67,8 @@ export const stocktakeTolerance = (expected: number) => Math.max(1, expected * 0
 
 export function stocktakeLineState(line: StocktakeLine): StocktakeLineState {
   if (line.counted === null) return 'PENDING';
+  // a line added while counting is the finding itself (nothing to compare with): no recount is asked for
+  if (line.added) return line.counted === 0 ? 'MATCH' : 'CONFIRMED';
   const diff = line.counted - line.expected;
   if (diff === 0) return 'MATCH';
   if (Math.abs(diff) <= stocktakeTolerance(line.expected)) return 'TOLERANCE';
@@ -243,6 +252,8 @@ function useStocktakeInvalidation() {
       queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.stocktakes(tenant) }),
       queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.stock(tenant) }),
       queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.batches(tenant) }),
+      // the hints follow the counts (the server rebuilds the undecided ones) and posting closes them
+      queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.mixups(tenant) }),
     ]);
 }
 
@@ -377,6 +388,56 @@ export function useMoveStocktakeReservationMutation() {
           ...s,
           lines: s.lines.map(l => (l.id === lineId ? { ...l, reservedOrderNo: undefined, recounted: true } : l)),
         }))
+      );
+    },
+    onSuccess: invalidate,
+  });
+}
+
+export interface AddStocktakeLineInput {
+  /** Stocktake id (or number). */
+  id: string;
+  productId: string;
+  locationId: string;
+  /** At least 1. */
+  counted: number;
+}
+
+/**
+ * `POST /stocktakes/{id}/lines` (STOCK_DOC_WRITE): a counted product that is not on the sheet. Only while the
+ * stocktake is COUNTING. 422 `STOCKTAKE_INVALID` when the sheet already has the product at that location (or it is
+ * outside the zone), 404 `PRODUCT_NOT_FOUND` / `LOCATION_NOT_FOUND`, 409 `STOCKTAKE_INVALID_TRANSITION` once closed.
+ */
+export function useAddStocktakeLineMutation() {
+  const invalidate = useStocktakeInvalidation();
+  return useMutation({
+    mutationFn: async ({ id, ...body }: AddStocktakeLineInput): Promise<Stocktake> => {
+      if (!fixturesEnabled()) {
+        return http<Stocktake>(`/api/v1/inventory/stocktakes/${encodeURIComponent(id)}/lines`, {
+          method: 'POST',
+          body,
+        });
+      }
+      return fixtureResponse(() =>
+        patch(id, ['COUNTING'], s => {
+          if (s.lines.some(l => l.productId === body.productId && l.location === body.locationId)) {
+            throw reject(422, 'STOCKTAKE_INVALID', 'The sheet already has this product at this location');
+          }
+          const line: StocktakeLine = {
+            id: `l${s.lines.length + 1}`,
+            location: body.locationId,
+            batchNo: `INW ${s.number}-${s.lines.length + 1}`,
+            productName: body.productId,
+            expected: 0,
+            counted: body.counted,
+            unitCost: '0.00',
+            productId: body.productId,
+            added: true,
+            addedBy: 'demo',
+            addedAt: new Date().toISOString(),
+          };
+          return { ...s, lines: [...s.lines, line], positions: s.positions + 1 };
+        })
       );
     },
     onSuccess: invalidate,

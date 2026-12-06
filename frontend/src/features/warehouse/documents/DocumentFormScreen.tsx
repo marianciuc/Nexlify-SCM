@@ -18,6 +18,8 @@ import {
   type StockDocLineInput,
   type StockDocument,
 } from '@/api/warehouse/documents';
+import { useSellerWarehousesQuery } from '@/api/warehouse/warehouses';
+import { Notice } from '@/components/feedback/Notice';
 import { BackLink } from '@/components/navigation/BackLink';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
@@ -29,10 +31,11 @@ import { useAuth } from '@/hooks/useAuthContext';
 import { DetailPage } from '@/patterns/DetailPage';
 
 import { OperationErrorBanner } from '../shared/OperationErrorBanner';
+import { useWarehouseOptions } from '../shared/warehouse-options';
 
 import { AdditionalCostDialog } from './AdditionalCostDialog';
 import { CorrectionForm } from './CorrectionForm';
-import { DOCUMENTS_PATH, NEW_DOCUMENT_PATH, useDocumentError } from './doc-meta';
+import { DOCUMENTS_PATH, NEW_DOCUMENT_PATH, useDocTypeAccess, useDocumentError } from './doc-meta';
 import { DocumentLineDialog } from './DocumentLineDialog';
 import { DEMO_SCENARIOS, emptyInput, parseDecimal } from './form-model';
 import { InternalDocumentForm } from './InternalDocumentForm';
@@ -94,10 +97,23 @@ export function DocumentFormScreen({ type, draftId, pzId }: DocumentFormScreenPr
   const demo = scenario !== null && [...DEMO_SCENARIOS, 'issued'].includes(scenario);
   const loadId = draftId ?? (type === 'PZK' && demo ? DEMO_PZK_DRAFT : undefined);
   const draft = useStockDocumentQuery(loadId);
+  const { options: warehouses } = useWarehouseOptions();
+  const warehousesQuery = useSellerWarehousesQuery();
 
   const back = (
     <BackLink to={DOCUMENTS_PATH} variant='link'>{t('warehouse.stockDocs.back')}</BackLink>
   );
+
+  if (!loadId && !demo && warehousesQuery.isLoading) {
+    return (
+      <DetailPage
+        header={{ eyebrow: back, title: t(`warehouse.stockDocs.form.title.${type}`) }}
+        state={{ type: 'loading' }}
+      >
+        {null}
+      </DetailPage>
+    );
+  }
 
   if (loadId && !draft.data) {
     return (
@@ -120,7 +136,15 @@ export function DocumentFormScreen({ type, draftId, pzId }: DocumentFormScreenPr
     ? fromDocument(draft.data, type)
     : demo && type !== 'PZK'
       ? DEMO_INPUTS[type]
-      : { ...emptyInput(type), refDocNo: type === 'PZK' ? pzId : undefined };
+      : {
+          ...emptyInput(type),
+          // the company's own warehouses, not the demo codes
+          ...(warehouses[0] ? { warehouseCode: warehouses[0].code } : {}),
+          ...(type === 'MM' && warehouses.length > 0
+            ? { targetWarehouseCode: (warehouses[1] ?? warehouses[0])?.code }
+            : {}),
+          refDocNo: type === 'PZK' ? pzId : undefined,
+        };
 
   return <DocumentForm key={`${type}:${loadId ?? ''}`} initial={initial} />;
 }
@@ -143,6 +167,10 @@ function DocumentForm({ initial }: { initial: StockDocInput }) {
   const [costId, setCostId] = React.useState<string | null>(null);
   const type = input.type;
   const internal = type !== 'PZ' && type !== 'PZK';
+  // COMPANY_ADMIN reads documents but the server refuses to save or post them (403); no buttons then
+  const allowed = useDocTypeAccess()(type);
+  // lines whose price the server did not send: saving would store 0,00 over it, so the price is asked for again
+  const hiddenPrices = input.lines.some(l => l.priceHidden);
 
   const update = (patch: Partial<StockDocInput>) => {
     setInput(prev => ({ ...prev, ...patch }));
@@ -222,20 +250,38 @@ function DocumentForm({ initial }: { initial: StockDocInput }) {
                     .join(' · ')
                 : t('warehouse.stockDocs.pzk.subtitleEmpty')
               : t(`warehouse.stockDocs.form.subtitle.${internal ? 'internal' : 'PZ'}`),
-          actions: (
+          actions: allowed ? (
             <>
-              <Button variant='outline' onClick={() => void saveDraft()} loading={save.isPending}>
+              <Button
+                variant='outline'
+                onClick={() => void saveDraft()}
+                loading={save.isPending}
+                disabled={hiddenPrices}
+              >
                 <Save aria-hidden />
                 {t('warehouse.stockDocs.form.saveDraft')}
               </Button>
-              <Button onClick={postDialog.openDialog}>
+              <Button onClick={postDialog.openDialog} disabled={hiddenPrices}>
                 {internal ? <Check aria-hidden /> : <Lock aria-hidden />}
                 {t(`warehouse.stockDocs.form.${type === 'PZK' ? 'postCorrection' : 'post'}`)}
               </Button>
             </>
-          ),
+          ) : undefined,
         }}
-        above={<OperationErrorBanner error={banner} />}
+        above={
+          <>
+            {!allowed ? (
+              <Notice tone='warning' layout='banner' title={t('warehouse.stockDocs.form.noAccess.title')}>
+                {t('warehouse.stockDocs.form.noAccess.text', { type })}
+              </Notice>
+            ) : hiddenPrices ? (
+              <Notice tone='warning' layout='banner' title={t('warehouse.stockDocs.form.hiddenPrices.title')}>
+                {t('warehouse.stockDocs.form.hiddenPrices.text')}
+              </Notice>
+            ) : null}
+            <OperationErrorBanner error={banner} />
+          </>
+        }
         tabs={
           internal ? (
             <Tabs

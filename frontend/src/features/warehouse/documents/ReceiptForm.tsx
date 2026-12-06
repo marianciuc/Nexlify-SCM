@@ -2,8 +2,7 @@ import { createColumnHelper } from '@tanstack/react-table';
 import { Pencil, Percent, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { WAREHOUSE_NAMES } from '@/api/warehouse/batches';
-import { allocationRows, documentTotals, SUPPLIER_OPTIONS, WAREHOUSE_CODES, type StockDocCost, type StockDocInput } from '@/api/warehouse/documents';
+import { allocationRows, documentTotals, type StockDocCost, type StockDocInput } from '@/api/warehouse/documents';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, TextCell } from '@/components/data/DataTableCells';
@@ -23,6 +22,7 @@ import { formatMoney, fromIsoDay, toIsoDay } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 import { staticColumns } from '../shared/columns';
+import { useWarehouseOptions } from '../shared/warehouse-options';
 
 import { LinesSection, type LinesController } from './LinesTable';
 
@@ -40,8 +40,14 @@ const costCol = createColumnHelper<StockDocCost>();
 /** SCR-307 Przyjęcie zewnętrzne (PZ): header, lines, additional costs with allocation, summary. */
 export function ReceiptForm({ input, update, lines, onAddCost, onEditCost, onRemoveCost }: ReceiptFormProps) {
   const { t } = useTranslation();
+  const { options: warehouses } = useWarehouseOptions();
   const totals = documentTotals(input.lines, input.costs);
   const reconciled = Number(totals.difference) === 0;
+  // lines the server sent without a price (no cost right): the sums would be 0,00, which is not the truth
+  const priceHidden = input.lines.some(l => l.priceHidden);
+  const hiddenText = (
+    <span className='text-muted-foreground'>{t('warehouse.stockDocs.lines.priceHiddenShort')}</span>
+  );
   const costLabel = (cost: StockDocCost) => {
     const kind = t(`warehouse.stockDocs.cost.kinds.${cost.kind}`);
     return cost.note ? `${kind} (${cost.note})` : kind;
@@ -95,27 +101,21 @@ export function ReceiptForm({ input, update, lines, onAddCost, onEditCost, onRem
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {WAREHOUSE_CODES.map(code => (
-                  <SelectItem key={code} value={code}>
-                    {code} · {WAREHOUSE_NAMES[code]}
+                {warehouses.map(w => (
+                  <SelectItem key={w.code} value={w.code}>
+                    {w.code} · {w.name}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </Field>
           <Field label={t('warehouse.stockDocs.receipt.supplier')}>
-            <Select value={input.supplierName ?? ''} onValueChange={supplierName => update({ supplierName })}>
-              <SelectTrigger className='w-full min-w-0'>
-                <SelectValue placeholder={t('warehouse.stockDocs.receipt.supplierPlaceholder')} />
-              </SelectTrigger>
-              <SelectContent>
-                {SUPPLIER_OPTIONS.map(name => (
-                  <SelectItem key={name} value={name}>
-                    {name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Input
+              value={input.supplierName ?? ''}
+              onChange={e => update({ supplierName: e.target.value })}
+              placeholder={t('warehouse.stockDocs.receipt.supplierPlaceholder')}
+              maxLength={200}
+            />
           </Field>
           <Field label={t('warehouse.stockDocs.receipt.supplierDocNo')}>
             <Input
@@ -144,11 +144,11 @@ export function ReceiptForm({ input, update, lines, onAddCost, onEditCost, onRem
                 items={[
                   {
                     label: t('warehouse.stockDocs.summary.goods'),
-                    value: formatMoney(totals.goods),
+                    value: priceHidden ? hiddenText : formatMoney(totals.goods),
                   },
                   {
                     label: t('warehouse.stockDocs.summary.costs'),
-                    value: formatMoney(totals.costs),
+                    value: priceHidden ? hiddenText : formatMoney(totals.costs),
                   },
                 ]}
               />
@@ -157,11 +157,17 @@ export function ReceiptForm({ input, update, lines, onAddCost, onEditCost, onRem
                 items={[
                   {
                     label: t('warehouse.stockDocs.summary.total'),
-                    value: <span className='type-heading-3'>{formatMoney(totals.total)}</span>,
+                    value: priceHidden ? (
+                      hiddenText
+                    ) : (
+                      <span className='type-heading-3'>{formatMoney(totals.total)}</span>
+                    ),
                   },
                   {
                     label: t('warehouse.stockDocs.summary.reconciliation'),
-                    value: (
+                    value: priceHidden ? (
+                      hiddenText
+                    ) : (
                       <span className={cn(reconciled ? 'text-status-success-fg' : 'text-destructive')}>
                         {t('warehouse.stockDocs.summary.difference', {
                           amount: formatMoney(totals.difference.replace('-', '')),

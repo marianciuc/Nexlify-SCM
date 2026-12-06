@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import { Archive, Eye, Package, PackageSearch, Pencil, Plus, Store } from 'lucide-react';
+import { Archive, Eye, Package, PackageSearch, Pencil, Plus, Store, Tag } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -26,6 +26,7 @@ import { useCan } from '@/lib/access';
 import { formatNumber } from '@/lib/format';
 import { ListPage } from '@/patterns/ListPage';
 
+import { PrintLabelsDialog } from '../labels/PrintLabelsDialog';
 import { staticColumns } from '../shared/columns';
 import { useWarehouseError } from '../shared/errors';
 
@@ -52,6 +53,7 @@ export function ProductsScreen() {
   const [page, setPage] = React.useState(1);
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [archiving, setArchiving] = React.useState<ProductView | null>(null);
+  const [labelsFor, setLabelsFor] = React.useState<ProductView | null>(null);
 
   const status: ProductStatus | '' = showArchived ? '' : 'ACTIVE';
   const query = useProductsQuery({ q: search, status, page: page - 1, size: PAGE_SIZE });
@@ -135,6 +137,7 @@ export function ProductsScreen() {
           <ActionsCell
             actions={[
               { label: t('warehouse.products.actions.open'), icon: Eye, onSelect: () => open(p) },
+              { label: t('warehouse.labels.print'), icon: Tag, onSelect: () => setLabelsFor(p) },
               ...(canManage
                 ? [
                     {
@@ -303,6 +306,11 @@ export function ProductsScreen() {
         product={selected}
         open={editDialog.open}
         onOpenChange={editDialog.onOpenChange}
+      />
+      <PrintLabelsDialog
+        open={labelsFor !== null}
+        onOpenChange={open => !open && setLabelsFor(null)}
+        subject={{ kind: 'products', items: labelsFor ? [{ productId: labelsFor.id, name: labelsFor.name }] : [] }}
       />
       <PublishProductDialog
         product={selected}

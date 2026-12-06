@@ -166,8 +166,15 @@ export async function http<T = unknown>(path: string, options: HttpOptions = {})
 }
 
 /** Binary GET (PDF, CSV file) with the same auth / 401-refresh handling as `http`. */
-export async function httpBlob(path: string, options: Omit<HttpOptions, 'method' | 'body'> = {}): Promise<Blob> {
-  const opts: HttpOptions = { ...options, method: 'GET', headers: { Accept: '*/*', ...options.headers } };
+export async function httpBlob(
+  path: string,
+  options: Omit<HttpOptions, 'method' | 'body'> & { method?: 'GET' | 'POST'; body?: unknown } = {}
+): Promise<Blob> {
+  const opts: HttpOptions = {
+    ...options,
+    method: options.method ?? 'GET',
+    headers: { Accept: '*/*', ...options.headers },
+  };
   let response = await send(path, opts);
   if (response.status === 401 && opts.auth !== false) {
     const refreshed = await useAuthStore.getState().refreshToken();

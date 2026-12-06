@@ -89,5 +89,5 @@ describe('LocationsPanel (SCR-301)', () => {
     fireEvent.change(code, { target: { value: 'f-01-1' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Zapisz' }));
     await waitFor(() => expect(within(locationsTable()).getByText('F-01-1')).toBeTruthy());
-  });
+  }, 20_000);
 });

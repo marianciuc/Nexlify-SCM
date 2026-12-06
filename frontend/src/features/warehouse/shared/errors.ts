@@ -33,6 +33,12 @@ const KNOWN = new Set([
   'LOCATION_HAS_STOCK',
   'LOCATION_NOT_FOUND',
   'REORDER_POINT_INVALID',
+  'STOCKTAKE_INVALID',
+  'MIXUP_HINT_CLOSED',
+  'MIXUP_HINT_NOT_FOUND',
+  'IDEMPOTENCY_CONFLICT',
+  'IMPORT_FILE_REJECTED',
+  'VALIDATION_FAILED',
 ]);
 
 export interface WarehouseErrorText extends OperationError {

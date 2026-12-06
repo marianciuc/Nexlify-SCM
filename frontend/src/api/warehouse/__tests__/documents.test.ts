@@ -9,6 +9,7 @@ import {
   documentTotals,
   priceLines,
   restoreEnteredUnits,
+  type StockDocLine,
 } from '../documents';
 
 describe('stock document costing', () => {
@@ -85,5 +86,27 @@ describe('stock document costing', () => {
       });
       expect(b).toBe(base);
     });
+  });
+});
+
+describe('documents of a role without cost rights', () => {
+  it('marks a line the server sent without a price, and never puts the marker on the wire', async () => {
+    const { withoutCostGaps, toWireLine } = await import('../documents');
+    const doc = withoutCostGaps({
+      ...documentFixtures.all()[0]!,
+      lines: [{ productId: 'p', sku: 'S', name: 'N', unit: 'szt.', quantity: 2 } as unknown as StockDocLine],
+    });
+    expect(doc.lines[0]!.priceHidden).toBe(true);
+    expect(doc.lines[0]!.price).toBe('0.00');
+    expect(toWireLine(doc.lines[0]!)).not.toHaveProperty('priceHidden');
+  });
+
+  it('does not mark a line that has a price', async () => {
+    const { withoutCostGaps } = await import('../documents');
+    const doc = withoutCostGaps({
+      ...documentFixtures.all()[0]!,
+      lines: [{ productId: 'p', sku: 'S', name: 'N', unit: 'szt.', quantity: 2, price: '4.00' } as unknown as StockDocLine],
+    });
+    expect(doc.lines[0]!.priceHidden).toBeUndefined();
   });
 });

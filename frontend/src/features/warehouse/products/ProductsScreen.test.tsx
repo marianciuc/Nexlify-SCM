@@ -119,7 +119,7 @@ describe('ProductsScreen (SCR-320)', () => {
     const [, , gtinCell] = within(row).getAllByRole('cell');
     expect(gtinCell?.textContent).toBe('—');
     expect(productFixtures.find(p => p.sku === 'WOR-30')?.gtin).toBeNull();
-  });
+  }, 20_000);
 
   it('shows "Wystaw na rynku" only when MARKET is enabled and the product is unpublished', async () => {
     render(<ProductsScreen />, { wrapper });

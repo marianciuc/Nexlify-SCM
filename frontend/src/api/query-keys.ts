@@ -18,6 +18,8 @@ export const queryKeys = {
     rebalance: (tenant: Tenant) => ['warehouse-rebalance', tenant] as const,
     products: (tenant: Tenant) => ['warehouse-products', tenant] as const,
     units: (tenant: Tenant) => ['warehouse-units', tenant] as const,
+    mixups: (tenant: Tenant) => ['warehouse-mixups', tenant] as const,
+    openingStock: (tenant: Tenant) => ['warehouse-opening-stock', tenant] as const,
     locations: (tenant: Tenant, warehouseId?: string) =>
       warehouseId === undefined
         ? (['warehouse-locations', tenant] as const)

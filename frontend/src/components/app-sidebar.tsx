@@ -5,6 +5,7 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useMarketEnabled } from '@/api/company';
+import { useNewMixupCount } from '@/api/warehouse/mixups';
 import { WorkspaceSwitcher } from '@/components/navigation/WorkspaceSwitcher';
 import { BrandLockup } from '@/components/shell/BrandLockup';
 import {
@@ -82,6 +83,22 @@ function useSelectionMarker(listRef: React.RefObject<HTMLElement | null>, marker
   }, [listRef, markerRef]);
 }
 
+/** Number of mix-up hints waiting for a decision (WS-1); nothing while there is none or it is unknown. */
+function NewMixupsBadge() {
+  const { t } = useTranslation();
+  const count = useNewMixupCount();
+  if (!count) return null;
+  return (
+    <span
+      data-testid='mixups-badge'
+      aria-label={t('warehouse.mixups.badge', { count })}
+      className='ml-auto rounded-full bg-sidebar-primary px-1.5 text-[0.6875rem] leading-5 font-semibold text-sidebar-primary-foreground tabular-nums group-data-[collapsible=icon]:hidden'
+    >
+      {count > 99 ? '99+' : count}
+    </span>
+  );
+}
+
 /**
  * Rail (RAL 5010, 256 / collapsed 64, Ctrl+B). Header = brand lockup + workspace fan deck (signature),
  * role-filtered menu (`src/workspaces/<ws>/menu.ts`), RAL label in the footer.
@@ -150,6 +167,7 @@ export function AppSidebar({ workspace, ...props }: React.ComponentProps<typeof 
                       <Link to={item.url} search={item.search} aria-current={active ? 'page' : undefined}>
                         {item.icon}
                         <span>{label}</span>
+                        {item.badge === 'newMixups' ? <NewMixupsBadge /> : null}
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>

@@ -8,7 +8,9 @@
       "stocktakes": "Stocktaking",
       "warehouses": "Warehouses",
       "transfers": "Transfers",
-      "products": "Товары"
+      "products": "Товары",
+      "mixups": "Пересорты",
+      "import": "Импорт остатков"
     },
     "crumbs": {
       "loading": "Loadings",
@@ -138,6 +140,30 @@
       "REORDER_POINT_INVALID": {
         "title": "Неверные уровни запаса",
         "description": "Максимум не может быть меньше минимума, а количество к заказу должно быть больше нуля."
+      },
+      "STOCKTAKE_INVALID": {
+        "title": "Эту строку нельзя добавить",
+        "description": "Строка уже есть в листе, в ячейке есть системный остаток или она вне области пересчёта."
+      },
+      "MIXUP_HINT_CLOSED": {
+        "title": "Подсказка уже закрыта",
+        "description": "Инвентаризация утверждена. Обновите страницу."
+      },
+      "MIXUP_HINT_NOT_FOUND": {
+        "title": "Подсказка не найдена",
+        "description": "Возможно, она удалена. Обновите страницу."
+      },
+      "IDEMPOTENCY_CONFLICT": {
+        "title": "Этот ключ уже использован для другого файла",
+        "description": "Выберите файл заново, чтобы начать новый импорт."
+      },
+      "IMPORT_FILE_REJECTED": {
+        "title": "Файл отклонён",
+        "description": "Проверьте формат (CSV или XLSX), размер и количество строк."
+      },
+      "VALIDATION_FAILED": {
+        "title": "Данные некорректны",
+        "description": "Проверьте значения, например число этикеток (не более 2000) и тип документа."
       }
     },
     "documents": {
@@ -816,7 +842,8 @@
           "typeValue": "Type: {{value}}",
           "statusValue": "Status: {{value}}",
           "warehouseValue": "Warehouse: {{value}}"
-        }
+        },
+        "readOnlyRole": "Ваша роль позволяет только просматривать документы этого типа."
       },
       "form": {
         "title": {
@@ -838,6 +865,14 @@
           "RW": "RW · internal issue",
           "PW": "PW · internal receipt",
           "MM": "MM · transfer"
+        },
+        "noAccess": {
+          "title": "Вы не можете оформить документ {{type}}",
+          "text": "Ваша роль не позволяет сохранять документ {{type}}. Его можно только просматривать."
+        },
+        "hiddenPrices": {
+          "title": "Цены скрыты для вашей роли",
+          "text": "Нет прав на просмотр цен. Введите цену каждой строки заново, иначе документ нельзя сохранить или провести."
         }
       },
       "pzk": {
@@ -913,7 +948,9 @@
         "pricePer": "за 1 {{unit}}",
         "productRepick": "Выбрать товар заново",
         "productRepickHint": "Эта позиция не связана с товаром из справочника. Выберите товар заново.",
-        "quantityTooBig": "Количество в базовой единице не может превышать {{max}}."
+        "quantityTooBig": "Количество в базовой единице не может превышать {{max}}.",
+        "priceHidden": "Цена (нет прав на цены)",
+        "priceHiddenPlaceholder": "введите цену заново"
       },
       "cost": {
         "title": "Additional cost",
@@ -969,13 +1006,17 @@
         "netValue": "Net value",
         "value": "Value",
         "edit": "Edit",
-        "remove": "Remove"
+        "remove": "Remove",
+        "priceHiddenShort": "нет прав на цены",
+        "priceHiddenTitle": "Цены скрыты для вашей роли",
+        "mixup": "Пересорт",
+        "mixupLinked": "Пересорт, связан с: {{product}}"
       },
       "receipt": {
         "header": "PZ header",
         "warehouse": "Warehouse",
         "supplier": "Supplier",
-        "supplierPlaceholder": "Choose a supplier",
+        "supplierPlaceholder": "Название поставщика (необязательно)",
         "supplierDocNo": "Supplier document no.",
         "supplierDocNoPlaceholder": "e.g. FV 1187/11/2026",
         "date": "Receipt date"
@@ -1119,7 +1160,8 @@
         "note": "Differences above max(1 pc; 0.5%) must be recounted before approval.",
         "submit": "Start",
         "started": "Started {{number}}",
-        "zoneOption": "Зона {{zone}} — {{name}}"
+        "zoneOption": "Зона {{zone}} — {{name}}",
+        "focus": "Проверить: {{products}}"
       },
       "sheet": {
         "back": "Stocktakes",
@@ -1159,7 +1201,9 @@
         "save": "Save count",
         "approve": "Approve differences",
         "saved": "Saved",
-        "archived": "Lines are archived with the INW document."
+        "archived": "Lines are archived with the INW document.",
+        "addLine": "Добавить строку",
+        "addedLine": "Добавлено вручную"
       },
       "post": {
         "title": "Approve stocktake",
@@ -1171,7 +1215,32 @@
         "irreversible": "This operation cannot be undone",
         "irreversibleText": "The corrections change batch quantities and cost of goods sold (COGS) in the profitability report.",
         "submit": "Approve and post",
-        "done": "Created {{number}}"
+        "done": "Created {{number}}",
+        "mixups": {
+          "title": "Пересорты",
+          "accepted_one": "{{count}} принятая подсказка будет проведена как пара связанных строк INW.",
+          "accepted_few": "{{count}} принятые подсказки будут проведены как пары связанных строк INW.",
+          "accepted_many": "{{count}} принятых подсказок будут проведены как пары связанных строк INW.",
+          "accepted_other": "{{count}} принятой подсказки будут проведены как пары связанных строк INW.",
+          "undecided_one": "{{count}} подсказка ждёт решения и будет закрыта без корректировки.",
+          "undecided_few": "{{count}} подсказки ждут решения и будут закрыты без корректировки.",
+          "undecided_many": "{{count}} подсказок ждут решения и будут закрыты без корректировки.",
+          "undecided_other": "{{count}} подсказки ждут решения и будут закрыты без корректировки."
+        }
+      },
+      "addLine": {
+        "title": "Добавить строку в пересчёт",
+        "description": "Товар, который посчитали, но которого не было в листе {{number}}.",
+        "product": "Товар",
+        "location": "Ячейка",
+        "locationPlaceholder": "Выберите ячейку",
+        "counted": "Посчитано",
+        "countedHint": "Не менее 1 единицы. Системный остаток в этой ячейке равен 0.",
+        "countedInvalid": "Введите целое число от 1.",
+        "required": "Обязательное поле",
+        "duplicate": "Эта строка уже есть в листе.",
+        "submit": "Добавить строку",
+        "done": "Строка добавлена: {{product}}"
       }
     },
     "transfers": {
@@ -1628,6 +1697,203 @@
         "placeholder": "Выберите ячейку",
         "submit": "Переместить",
         "done": "Партия {{batch}} теперь в {{location}}"
+      }
+    },
+    "user": {
+      "fallback": "Пользователь #{{id}}"
+    },
+    "firstRun": {
+      "title": "Первые шаги на складе",
+      "description": "Выполнено {{done}} из {{total}} шагов. Трёх достаточно, чтобы принять первый товар.",
+      "done": "Готово",
+      "todo": "Нужно сделать",
+      "warehouse": {
+        "title": "Добавьте склад",
+        "text": "Склад — это место хранения товара: название, адрес и ячейки.",
+        "action": "Добавить склад"
+      },
+      "product": {
+        "title": "Добавьте товар",
+        "text": "Карточка товара: SKU, единица, ставка НДС. Товар можно добавить и во время приёмки.",
+        "action": "Добавить товар"
+      },
+      "batch": {
+        "title": "Примите первую партию",
+        "text": "Документ PZ или импорт начальных остатков из файла CSV или XLSX.",
+        "receive": "Принять товар (PZ)",
+        "import": "Импортировать остатки"
+      }
+    },
+    "labels": {
+      "print": "Печать этикеток",
+      "title": "Печать этикеток",
+      "description_one": "Этикетка со штрихкодом для: {{first}}.",
+      "description_few": "Этикетки со штрихкодами для {{count}} позиций, например {{first}}.",
+      "description_many": "Этикетки со штрихкодами для {{count}} позиций, например {{first}}.",
+      "description_other": "Этикетки со штрихкодами для {{count}} позиции, например {{first}}.",
+      "descriptionDocument": "Этикетки товаров из приёмки {{number}}.",
+      "submit": "Создать PDF",
+      "format": "Формат листа",
+      "formats": {
+        "A4_3X7": {
+          "name": "Лист A4, 3 × 7",
+          "hint": "21 этикетка на листе A4 (70 × 42 мм)"
+        },
+        "SINGLE_60X40": {
+          "name": "Одиночная этикетка 60 × 40 мм",
+          "hint": "Одна этикетка на странице, для термопринтера"
+        }
+      },
+      "per": "Сколько этикеток",
+      "perOptions": {
+        "LINE": "Одна этикетка на строку документа",
+        "UNIT": "Одна этикетка на каждую единицу"
+      },
+      "copies": "Количество копий",
+      "copiesHint": "От 1 до {{max}} этикеток в одном файле.",
+      "copiesHintMany_one": "Копий этикетки.",
+      "copiesHintMany_few": "Копий каждой из {{count}} этикеток.",
+      "copiesHintMany_many": "Копий каждой из {{count}} этикеток.",
+      "copiesHintMany_other": "Копий каждой из {{count}} этикеток.",
+      "copiesInvalid": "Введите целое число от 1.",
+      "tooMany": "Не более {{max}} этикеток в одном файле, а вы просите {{total}}.",
+      "failed": "Не удалось создать этикетки",
+      "ready": "Файл PDF готов.",
+      "open": "Открыть PDF",
+      "download": "Скачать PDF"
+    },
+    "mixups": {
+      "title": "Пересорты",
+      "subtitle": "Подсказки о том, что два похожих товара перепутаны. Система сама ничего не меняет.",
+      "badge_one": "{{count}} новая подсказка о пересорте",
+      "badge_few": "{{count}} новые подсказки о пересорте",
+      "badge_many": "{{count}} новых подсказок о пересорте",
+      "badge_other": "{{count}} новой подсказки о пересорте",
+      "accepted": "Подсказка принята",
+      "dismissed": "Подсказка отклонена",
+      "accept": "Принять",
+      "dismiss": "Отклонить",
+      "openStocktake": "Открыть лист",
+      "createStocktake": "Создать инвентаризацию",
+      "note": "Принятие подсказки лишь помечает пару. Корректировка проводится при утверждении инвентаризации: две связанные строки INW вместо обычной недостачи и излишка.",
+      "noteReadOnly": "Подсказки принимает или отклоняет заведующий складом или бухгалтерия.",
+      "status": {
+        "NEW": "Новая",
+        "ACCEPTED": "Принята",
+        "DISMISSED": "Отклонена"
+      },
+      "decision": {
+        "ACCEPTED": "Принята: {{user}}, {{at}}",
+        "DISMISSED": "Отклонена: {{user}}, {{at}}"
+      },
+      "sources": {
+        "STOCKTAKE": "Инвентаризация",
+        "ISSUE_REFUSED": "Отказ в отгрузке",
+        "REPEATED_PAIR": "Повторяющаяся пара",
+        "MIRRORED_USAGE": "Зеркальные движения",
+        "RECEIPT_ERROR": "Ошибка приёмки"
+      },
+      "columns": {
+        "source": "Источник",
+        "shortage": "Не хватает",
+        "shortageQty": "Недостача",
+        "surplus": "Лишнее",
+        "surplusQty": "Излишек",
+        "score": "Сходство",
+        "valueDiff": "Разница в стоимости",
+        "status": "Статус"
+      },
+      "filters": {
+        "status": "Статус",
+        "warehouse": "Склад",
+        "all": "Все"
+      },
+      "empty": {
+        "NEW": "Новых подсказок нет",
+        "other": "Подсказок с таким статусом нет",
+        "description": "Подсказки появляются после инвентаризации и после ночного анализа складских движений."
+      },
+      "panel": {
+        "title_one": "Возможный пересорт ({{count}})",
+        "title_few": "Возможные пересорты ({{count}})",
+        "title_many": "Возможные пересорты ({{count}})",
+        "title_other": "Возможные пересорты ({{count}})",
+        "description": "Недостача одного товара и излишек другого могут быть ошибкой. Примите подсказку, и утверждение инвентаризации проведёт её как пару связанных строк.",
+        "descriptionClosed": "Инвентаризация утверждена, решения закрыты.",
+        "list": "Подсказки о пересортах",
+        "shortage": "Не хватает:",
+        "surplus": "Излишек:",
+        "meta": "Сходство {{score}} · разница в стоимости {{value}}"
+      }
+    },
+    "openingStock": {
+      "title": "Импорт начальных остатков",
+      "subtitle": "Загрузите товары и начальные остатки из файла. Сначала файл проверяется, ничего не сохраняется, пока вы не нажмёте «Применить».",
+      "noAccess": {
+        "title": "Нет прав на импорт",
+        "text": "Начальные остатки загружает заведующий складом или администратор компании."
+      },
+      "template": {
+        "title": "Шаблон файла",
+        "text": "До {{rows}} строк и до {{cell}} символов в ячейке. CSV (точка с запятой) или XLSX.",
+        "csv": "Скачать CSV",
+        "xlsx": "Скачать XLSX",
+        "failed": "Не удалось скачать шаблон. Повторите попытку.",
+        "columns": "Колонки: sku, name, gtin, unit, vat, group, warehouse, location, quantity, unit_cost, batch_no, expiry."
+      },
+      "file": {
+        "title": "Файл",
+        "text": "Выберите файл CSV или XLSX с заполненным шаблоном.",
+        "choose": "Выбрать файл",
+        "none": "Файл не выбран",
+        "input": "Файл с начальными остатками"
+      },
+      "errors": {
+        "type": "Выберите файл CSV или XLSX.",
+        "size": "Файл слишком большой (не более 16 МБ)."
+      },
+      "validating": "Проверяю файл…",
+      "summary": {
+        "productsToCreate": "Новые товары",
+        "productsExisting": "Существующие товары",
+        "stockLines": "Строки остатков",
+        "issues": "Замечания"
+      },
+      "valid": {
+        "title": "Файл корректен",
+        "text": "Нажмите «Применить», чтобы создать товары и документы PW."
+      },
+      "invalid": {
+        "title": "В файле есть ошибки",
+        "text": "Исправьте файл и загрузите его снова. Пока есть замечания, применить его нельзя."
+      },
+      "issues": {
+        "label": "Замечания к файлу",
+        "row": "Строка",
+        "column": "Колонка",
+        "message": "Описание",
+        "file": "файл",
+        "truncated": "Показаны первые 500 замечаний."
+      },
+      "apply": "Применить",
+      "retry": "Повторить",
+      "applying": "Идёт проведение остатков. Большой файл может обрабатываться до минуты, не закрывайте страницу.",
+      "retryHint": "Повтор использует тот же ключ, поэтому импорт не выполнится дважды.",
+      "done": {
+        "title": "Импортирован файл {{file}}",
+        "text": "Новых товаров: {{products}}, строк остатков: {{lines}}. Документы:"
+      },
+      "history": {
+        "title": "История импортов",
+        "text": "Импорты, выполненные в этом браузере.",
+        "textAdmin": "Все импорты начальных остатков в компании.",
+        "empty": "Импортов пока не было.",
+        "date": "Дата",
+        "file": "Файл",
+        "who": "Кто",
+        "products": "Новые товары",
+        "lines": "Строки",
+        "documents": "Документы PW"
       }
     }
   }

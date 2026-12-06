@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import { Lock, MapPin, Pencil, Plus } from 'lucide-react';
+import { Lock, MapPin, Pencil, Plus, Tag } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { useCan } from '@/lib/access';
 
+import { PrintLabelsDialog } from '../labels/PrintLabelsDialog';
 import { staticColumns } from '../shared/columns';
 
 import { LocationDialog } from './LocationDialog';
@@ -43,6 +44,7 @@ export function LocationsPanel({ warehouse }: { warehouse: SellerWarehouse }) {
   const zones = useZonesQuery(warehouse.id);
   const locations = useLocationsQuery(warehouse.id);
   const [editing, setEditing] = React.useState<Editing>(null);
+  const [labelsFor, setLabelsFor] = React.useState<LocationView | null>(null);
 
   const zoneRows = zones.data ?? [];
   const allLocations = locations.data ?? [];
@@ -119,14 +121,16 @@ export function LocationsPanel({ warehouse }: { warehouse: SellerWarehouse }) {
       id: 'actions',
       header: '',
       meta: { type: 'actions', width: '56px', mobile: 'hidden' },
-      cell: ({ row }) =>
-        manage ? (
-          <ActionsCell
-            actions={[
-              { label: t('warehouse.locations.edit'), icon: Pencil, onSelect: () => setEditing({ mode: 'location', item: row.original }) },
-            ]}
-          />
-        ) : null,
+      cell: ({ row }) => (
+        <ActionsCell
+          actions={[
+            { label: t('warehouse.labels.print'), icon: Tag, onSelect: () => setLabelsFor(row.original) },
+            ...(manage
+              ? [{ label: t('warehouse.locations.edit'), icon: Pencil, onSelect: () => setEditing({ mode: 'location' as const, item: row.original }) }]
+              : []),
+          ]}
+        />
+      ),
     }),
   ]);
 
@@ -195,6 +199,11 @@ export function LocationsPanel({ warehouse }: { warehouse: SellerWarehouse }) {
         item={editing?.item ?? null}
         open={editing !== null}
         onOpenChange={open => !open && setEditing(null)}
+      />
+      <PrintLabelsDialog
+        open={labelsFor !== null}
+        onOpenChange={open => !open && setLabelsFor(null)}
+        subject={{ kind: 'locations', items: labelsFor ? [{ locationId: labelsFor.id, name: labelsFor.code }] : [] }}
       />
     </>
   );

@@ -8,7 +8,9 @@
       "stocktakes": "Inwentaryzacja",
       "warehouses": "Magazyny",
       "transfers": "Przesunięcia",
-      "products": "Towary"
+      "products": "Towary",
+      "mixups": "Przesorty",
+      "import": "Import stanów"
     },
     "crumbs": {
       "loading": "Załadunki",
@@ -138,6 +140,30 @@
       "REORDER_POINT_INVALID": {
         "title": "Niepoprawne poziomy zapasu",
         "description": "Maksimum nie może być mniejsze niż minimum, a ilość do zamówienia musi być większa od zera."
+      },
+      "STOCKTAKE_INVALID": {
+        "title": "Nie można dodać tej pozycji",
+        "description": "Pozycja już jest na arkuszu, w tej lokalizacji jest stan systemowy albo lokalizacja leży poza zakresem spisu."
+      },
+      "MIXUP_HINT_CLOSED": {
+        "title": "Podpowiedź jest już zamknięta",
+        "description": "Inwentaryzacja została zatwierdzona. Odśwież stronę."
+      },
+      "MIXUP_HINT_NOT_FOUND": {
+        "title": "Nie znaleziono podpowiedzi",
+        "description": "Mogła zostać usunięta. Odśwież stronę."
+      },
+      "IDEMPOTENCY_CONFLICT": {
+        "title": "Ten klucz był użyty dla innego pliku",
+        "description": "Wybierz plik ponownie, aby rozpocząć nowy import."
+      },
+      "IMPORT_FILE_REJECTED": {
+        "title": "Plik został odrzucony",
+        "description": "Sprawdź format (CSV lub XLSX), rozmiar i liczbę wierszy."
+      },
+      "VALIDATION_FAILED": {
+        "title": "Dane są niepoprawne",
+        "description": "Sprawdź wpisane wartości, np. liczbę etykiet (najwyżej 2000) i typ dokumentu."
       }
     },
     "documents": {
@@ -830,7 +856,8 @@
           "typeValue": "Typ: {{value}}",
           "statusValue": "Status: {{value}}",
           "warehouseValue": "Magazyn: {{value}}"
-        }
+        },
+        "readOnlyRole": "Twoja rola pozwala tylko przeglądać dokumenty tego typu."
       },
       "form": {
         "title": {
@@ -852,6 +879,14 @@
           "RW": "RW · rozchód wewnętrzny",
           "PW": "PW · przychód wewnętrzny",
           "MM": "MM · przesunięcie"
+        },
+        "noAccess": {
+          "title": "Nie możesz wystawić dokumentu {{type}}",
+          "text": "Twoja rola nie pozwala na zapis dokumentu {{type}}. Możesz go tylko przeglądać."
+        },
+        "hiddenPrices": {
+          "title": "Ceny są ukryte dla Twojej roli",
+          "text": "Brak uprawnień do cen. Wpisz cenę każdej pozycji od nowa, inaczej nie zapiszesz ani nie zaksięgujesz dokumentu."
         }
       },
       "pzk": {
@@ -927,7 +962,9 @@
         "pricePer": "za 1 {{unit}}",
         "productRepick": "Wybierz towar ponownie",
         "productRepickHint": "Ta pozycja nie ma powiązanego towaru z kartoteki. Wybierz towar ponownie.",
-        "quantityTooBig": "Ilość w jednostce podstawowej nie może przekroczyć {{max}}."
+        "quantityTooBig": "Ilość w jednostce podstawowej nie może przekroczyć {{max}}.",
+        "priceHidden": "Cena (brak uprawnień do cen)",
+        "priceHiddenPlaceholder": "wpisz cenę od nowa"
       },
       "cost": {
         "title": "Koszt dodatkowy",
@@ -983,13 +1020,17 @@
         "netValue": "Wartość netto",
         "value": "Wartość",
         "edit": "Edytuj",
-        "remove": "Usuń"
+        "remove": "Usuń",
+        "priceHiddenShort": "brak uprawnień do cen",
+        "priceHiddenTitle": "Ceny są ukryte dla Twojej roli",
+        "mixup": "Przesort",
+        "mixupLinked": "Przesort, powiązany z: {{product}}"
       },
       "receipt": {
         "header": "Nagłówek PZ",
         "warehouse": "Magazyn",
         "supplier": "Dostawca",
-        "supplierPlaceholder": "Wybierz dostawcę",
+        "supplierPlaceholder": "Nazwa dostawcy (opcjonalnie)",
         "supplierDocNo": "Nr dokumentu dostawcy",
         "supplierDocNoPlaceholder": "np. FV 1187/11/2026",
         "date": "Data przyjęcia"
@@ -1133,7 +1174,8 @@
         "note": "Różnice większe niż max(1 szt.; 0,5 %) trzeba policzyć ponownie przed zatwierdzeniem.",
         "submit": "Rozpocznij",
         "started": "Rozpoczęto {{number}}",
-        "zoneOption": "Strefa {{zone}} — {{name}}"
+        "zoneOption": "Strefa {{zone}} — {{name}}",
+        "focus": "Do sprawdzenia: {{products}}"
       },
       "sheet": {
         "back": "Inwentaryzacje",
@@ -1173,7 +1215,9 @@
         "save": "Zapisz liczenie",
         "approve": "Zatwierdź różnice",
         "saved": "Zapisano",
-        "archived": "Pozycje zarchiwizowano z dokumentem INW."
+        "archived": "Pozycje zarchiwizowano z dokumentem INW.",
+        "addLine": "Dodaj pozycję",
+        "addedLine": "Dodana ręcznie"
       },
       "post": {
         "title": "Zatwierdź inwentaryzację",
@@ -1185,7 +1229,32 @@
         "irreversible": "Operacja jest nieodwracalna",
         "irreversibleText": "Korekty zmieniają stany partii i koszt własny (COGS) w raporcie rentowności.",
         "submit": "Zatwierdź i zaksięguj",
-        "done": "Utworzono {{number}}"
+        "done": "Utworzono {{number}}",
+        "mixups": {
+          "title": "Przesorty",
+          "accepted_one": "{{count}} przyjęta podpowiedź zostanie zaksięgowana jako para powiązanych pozycji INW.",
+          "accepted_few": "{{count}} przyjęte podpowiedzi zostaną zaksięgowane jako pary powiązanych pozycji INW.",
+          "accepted_many": "{{count}} przyjętych podpowiedzi zostanie zaksięgowanych jako pary powiązanych pozycji INW.",
+          "accepted_other": "{{count}} przyjętej podpowiedzi zostanie zaksięgowane jako pary powiązanych pozycji INW.",
+          "undecided_one": "{{count}} podpowiedź czeka na decyzję i zostanie zamknięta bez korekty.",
+          "undecided_few": "{{count}} podpowiedzi czekają na decyzję i zostaną zamknięte bez korekty.",
+          "undecided_many": "{{count}} podpowiedzi czeka na decyzję i zostanie zamkniętych bez korekty.",
+          "undecided_other": "{{count}} podpowiedzi czeka na decyzję i zostanie zamkniętych bez korekty."
+        }
+      },
+      "addLine": {
+        "title": "Dodaj pozycję do spisu",
+        "description": "Policzony towar, którego nie było na arkuszu {{number}}.",
+        "product": "Towar",
+        "location": "Lokalizacja",
+        "locationPlaceholder": "Wybierz lokalizację",
+        "counted": "Policzono",
+        "countedHint": "Co najmniej 1 sztuka. Stan systemowy w tej lokalizacji wynosi 0.",
+        "countedInvalid": "Wpisz liczbę całkowitą od 1.",
+        "required": "Pole wymagane",
+        "duplicate": "Ta pozycja już jest na arkuszu.",
+        "submit": "Dodaj pozycję",
+        "done": "Dodano pozycję: {{product}}"
       }
     },
     "transfers": {
@@ -1642,6 +1711,203 @@
         "placeholder": "Wybierz lokalizację",
         "submit": "Przenieś",
         "done": "Partia {{batch}} jest teraz w {{location}}"
+      }
+    },
+    "user": {
+      "fallback": "Użytkownik #{{id}}"
+    },
+    "firstRun": {
+      "title": "Pierwsze kroki w magazynie",
+      "description": "Wykonano {{done}} z {{total}} kroków. Wystarczą trzy, żeby przyjąć pierwszy towar.",
+      "done": "Gotowe",
+      "todo": "Do zrobienia",
+      "warehouse": {
+        "title": "Dodaj magazyn",
+        "text": "Magazyn to miejsce, w którym leży towar: nazwa, adres i lokalizacje.",
+        "action": "Dodaj magazyn"
+      },
+      "product": {
+        "title": "Dodaj towar",
+        "text": "Karta towaru: SKU, jednostka, stawka VAT. Możesz też dodać towar w trakcie przyjęcia.",
+        "action": "Dodaj towar"
+      },
+      "batch": {
+        "title": "Przyjmij pierwszą partię",
+        "text": "Dokument PZ albo import stanów otwarcia z pliku CSV lub XLSX.",
+        "receive": "Przyjmij towar (PZ)",
+        "import": "Importuj stany otwarcia"
+      }
+    },
+    "labels": {
+      "print": "Drukuj etykiety",
+      "title": "Drukuj etykiety",
+      "description_one": "Etykieta kodu kreskowego dla: {{first}}.",
+      "description_few": "Etykiety kodów kreskowych dla {{count}} pozycji, np. {{first}}.",
+      "description_many": "Etykiety kodów kreskowych dla {{count}} pozycji, np. {{first}}.",
+      "description_other": "Etykiety kodów kreskowych dla {{count}} pozycji, np. {{first}}.",
+      "descriptionDocument": "Etykiety towarów z przyjęcia {{number}}.",
+      "submit": "Utwórz PDF",
+      "format": "Format arkusza",
+      "formats": {
+        "A4_3X7": {
+          "name": "Arkusz A4, 3 × 7",
+          "hint": "21 etykiet na arkuszu A4 (70 × 42 mm)"
+        },
+        "SINGLE_60X40": {
+          "name": "Etykieta pojedyncza 60 × 40 mm",
+          "hint": "Jedna etykieta na stronę, do drukarki etykiet"
+        }
+      },
+      "per": "Ile etykiet",
+      "perOptions": {
+        "LINE": "Jedna etykieta na pozycję dokumentu",
+        "UNIT": "Jedna etykieta na każdą sztukę"
+      },
+      "copies": "Liczba kopii",
+      "copiesHint": "Od 1 do {{max}} etykiet w jednym pliku.",
+      "copiesHintMany_one": "Kopii każdej etykiety.",
+      "copiesHintMany_few": "Kopii każdej z {{count}} etykiet.",
+      "copiesHintMany_many": "Kopii każdej z {{count}} etykiet.",
+      "copiesHintMany_other": "Kopii każdej z {{count}} etykiet.",
+      "copiesInvalid": "Wpisz liczbę całkowitą od 1.",
+      "tooMany": "Najwyżej {{max}} etykiet w jednym pliku, a prosisz o {{total}}.",
+      "failed": "Nie udało się utworzyć etykiet",
+      "ready": "Plik PDF jest gotowy.",
+      "open": "Otwórz PDF",
+      "download": "Pobierz PDF"
+    },
+    "mixups": {
+      "title": "Przesorty",
+      "subtitle": "Podpowiedzi, że dwa podobne towary zostały pomylone. System niczego nie zmienia sam.",
+      "badge_one": "{{count}} nowa podpowiedź przesortu",
+      "badge_few": "{{count}} nowe podpowiedzi przesortów",
+      "badge_many": "{{count}} nowych podpowiedzi przesortów",
+      "badge_other": "{{count}} nowej podpowiedzi przesortów",
+      "accepted": "Podpowiedź przyjęta",
+      "dismissed": "Podpowiedź odrzucona",
+      "accept": "Przyjmij",
+      "dismiss": "Odrzuć",
+      "openStocktake": "Otwórz arkusz",
+      "createStocktake": "Utwórz inwentaryzację",
+      "note": "Przyjęcie podpowiedzi tylko oznacza parę. Korektę księguje dopiero zatwierdzenie inwentaryzacji: dwie powiązane pozycje INW zamiast zwykłej straty i nadwyżki.",
+      "noteReadOnly": "Podpowiedzi przyjmuje lub odrzuca kierownik magazynu albo księgowość.",
+      "status": {
+        "NEW": "Nowa",
+        "ACCEPTED": "Przyjęta",
+        "DISMISSED": "Odrzucona"
+      },
+      "decision": {
+        "ACCEPTED": "Przyjęta przez {{user}}, {{at}}",
+        "DISMISSED": "Odrzucona przez {{user}}, {{at}}"
+      },
+      "sources": {
+        "STOCKTAKE": "Inwentaryzacja",
+        "ISSUE_REFUSED": "Odmowa wydania",
+        "REPEATED_PAIR": "Powtarzająca się para",
+        "MIRRORED_USAGE": "Odwrotne ruchy",
+        "RECEIPT_ERROR": "Błąd przyjęcia"
+      },
+      "columns": {
+        "source": "Źródło",
+        "shortage": "Brakuje",
+        "shortageQty": "Niedobór",
+        "surplus": "Jest za dużo",
+        "surplusQty": "Nadwyżka",
+        "score": "Podobieństwo",
+        "valueDiff": "Różnica wartości",
+        "status": "Status"
+      },
+      "filters": {
+        "status": "Status",
+        "warehouse": "Magazyn",
+        "all": "Wszystkie"
+      },
+      "empty": {
+        "NEW": "Brak nowych podpowiedzi",
+        "other": "Brak podpowiedzi o tym statusie",
+        "description": "Podpowiedzi pojawiają się po inwentaryzacji i po nocnej analizie ruchów magazynowych."
+      },
+      "panel": {
+        "title_one": "Możliwy przesort ({{count}})",
+        "title_few": "Możliwe przesorty ({{count}})",
+        "title_many": "Możliwe przesorty ({{count}})",
+        "title_other": "Możliwe przesorty ({{count}})",
+        "description": "Brak jednego towaru i nadwyżka drugiego mogą oznaczać pomyłkę. Przyjmij podpowiedź, a zatwierdzenie spisu zaksięguje je jako parę powiązanych pozycji.",
+        "descriptionClosed": "Inwentaryzacja jest zatwierdzona, decyzje są zamknięte.",
+        "list": "Podpowiedzi przesortów",
+        "shortage": "Brakuje:",
+        "surplus": "Nadwyżka:",
+        "meta": "Podobieństwo {{score}} · różnica wartości {{value}}"
+      }
+    },
+    "openingStock": {
+      "title": "Import stanów otwarcia",
+      "subtitle": "Wczytaj towary i stany początkowe z pliku. Najpierw sprawdzimy plik, nic się nie zapisze, dopóki nie klikniesz „Zastosuj”.",
+      "noAccess": {
+        "title": "Brak uprawnień do importu",
+        "text": "Stany otwarcia wczytuje kierownik magazynu lub administrator firmy."
+      },
+      "template": {
+        "title": "Szablon pliku",
+        "text": "Do {{rows}} wierszy, do {{cell}} znaków w komórce. CSV (średnik) lub XLSX.",
+        "csv": "Pobierz CSV",
+        "xlsx": "Pobierz XLSX",
+        "failed": "Nie udało się pobrać szablonu. Spróbuj ponownie.",
+        "columns": "Kolumny: sku, name, gtin, unit, vat, group, warehouse, location, quantity, unit_cost, batch_no, expiry."
+      },
+      "file": {
+        "title": "Plik",
+        "text": "Wybierz plik CSV lub XLSX z wypełnionym szablonem.",
+        "choose": "Wybierz plik",
+        "none": "Nie wybrano pliku",
+        "input": "Plik ze stanami otwarcia"
+      },
+      "errors": {
+        "type": "Wybierz plik CSV lub XLSX.",
+        "size": "Plik jest za duży (najwyżej 16 MB)."
+      },
+      "validating": "Sprawdzam plik…",
+      "summary": {
+        "productsToCreate": "Nowe towary",
+        "productsExisting": "Istniejące towary",
+        "stockLines": "Pozycje stanu",
+        "issues": "Uwagi"
+      },
+      "valid": {
+        "title": "Plik jest poprawny",
+        "text": "Kliknij „Zastosuj”, aby utworzyć towary i dokumenty PW."
+      },
+      "invalid": {
+        "title": "W pliku są błędy",
+        "text": "Popraw plik i wczytaj go ponownie. Dopóki są uwagi, nie można go zastosować."
+      },
+      "issues": {
+        "label": "Uwagi do pliku",
+        "row": "Wiersz",
+        "column": "Kolumna",
+        "message": "Opis",
+        "file": "plik",
+        "truncated": "Pokazano pierwsze 500 uwag."
+      },
+      "apply": "Zastosuj",
+      "retry": "Spróbuj ponownie",
+      "applying": "Trwa księgowanie stanów. Przy dużym pliku może to potrwać do kilkudziesięciu sekund, nie zamykaj strony.",
+      "retryHint": "Ponowienie użyje tego samego klucza, więc import nie zostanie wykonany dwa razy.",
+      "done": {
+        "title": "Zaimportowano plik {{file}}",
+        "text": "Nowych towarów: {{products}}, pozycji stanu: {{lines}}. Dokumenty:"
+      },
+      "history": {
+        "title": "Historia importów",
+        "text": "Importy wykonane w tej przeglądarce.",
+        "textAdmin": "Wszystkie importy stanów otwarcia w firmie.",
+        "empty": "Nie wykonano jeszcze żadnego importu.",
+        "date": "Data",
+        "file": "Plik",
+        "who": "Kto",
+        "products": "Nowe towary",
+        "lines": "Pozycje",
+        "documents": "Dokumenty PW"
       }
     }
   }

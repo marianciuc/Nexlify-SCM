@@ -8,7 +8,9 @@
       "stocktakes": "Stocktaking",
       "warehouses": "Warehouses",
       "transfers": "Transfers",
-      "products": "Products"
+      "products": "Products",
+      "mixups": "Mix-ups",
+      "import": "Import opening stock"
     },
     "crumbs": {
       "loading": "Loadings",
@@ -134,6 +136,30 @@
       "REORDER_POINT_INVALID": {
         "title": "Invalid stock levels",
         "description": "The maximum cannot be below the minimum, and the reorder quantity must be above zero."
+      },
+      "STOCKTAKE_INVALID": {
+        "title": "This line cannot be added",
+        "description": "The line is already on the sheet, the location has system stock, or it is outside the count scope."
+      },
+      "MIXUP_HINT_CLOSED": {
+        "title": "The hint is already closed",
+        "description": "The stocktake has been posted. Refresh the page."
+      },
+      "MIXUP_HINT_NOT_FOUND": {
+        "title": "Hint not found",
+        "description": "It may have been removed. Refresh the page."
+      },
+      "IDEMPOTENCY_CONFLICT": {
+        "title": "This key was used for another file",
+        "description": "Choose the file again to start a new import."
+      },
+      "IMPORT_FILE_REJECTED": {
+        "title": "The file was rejected",
+        "description": "Check the format (CSV or XLSX), the size and the number of rows."
+      },
+      "VALIDATION_FAILED": {
+        "title": "The data is not valid",
+        "description": "Check the values, for example the number of labels (2000 at most) and the document type."
       }
     },
     "documents": {
@@ -802,7 +828,8 @@
           "typeValue": "Type: {{value}}",
           "statusValue": "Status: {{value}}",
           "warehouseValue": "Warehouse: {{value}}"
-        }
+        },
+        "readOnlyRole": "Your role can only view documents of this type."
       },
       "form": {
         "title": {
@@ -824,6 +851,14 @@
           "RW": "RW · internal issue",
           "PW": "PW · internal receipt",
           "MM": "MM · transfer"
+        },
+        "noAccess": {
+          "title": "You cannot issue a {{type}} document",
+          "text": "Your role cannot save a {{type}} document. You can only view it."
+        },
+        "hiddenPrices": {
+          "title": "Prices are hidden for your role",
+          "text": "No permission to see prices. Enter the price of each line again, otherwise you cannot save or post the document."
         }
       },
       "pzk": {
@@ -899,7 +934,9 @@
         "pricePer": "per 1 {{unit}}",
         "productRepick": "Pick the product again",
         "productRepickHint": "This line is not linked to a product of the catalogue. Pick the product again.",
-        "quantityTooBig": "The quantity in the base unit cannot exceed {{max}}."
+        "quantityTooBig": "The quantity in the base unit cannot exceed {{max}}.",
+        "priceHidden": "Price (no permission to prices)",
+        "priceHiddenPlaceholder": "enter the price again"
       },
       "cost": {
         "title": "Additional cost",
@@ -955,13 +992,17 @@
         "netValue": "Net value",
         "value": "Value",
         "edit": "Edit",
-        "remove": "Remove"
+        "remove": "Remove",
+        "priceHiddenShort": "no permission to prices",
+        "priceHiddenTitle": "Prices are hidden for your role",
+        "mixup": "Mix-up",
+        "mixupLinked": "Mix-up, linked to: {{product}}"
       },
       "receipt": {
         "header": "PZ header",
         "warehouse": "Warehouse",
         "supplier": "Supplier",
-        "supplierPlaceholder": "Choose a supplier",
+        "supplierPlaceholder": "Supplier name (optional)",
         "supplierDocNo": "Supplier document no.",
         "supplierDocNoPlaceholder": "e.g. FV 1187/11/2026",
         "date": "Receipt date"
@@ -1105,7 +1146,8 @@
         "note": "Differences above max(1 pc; 0.5%) must be recounted before approval.",
         "submit": "Start",
         "started": "Started {{number}}",
-        "zoneOption": "Zone {{zone}} — {{name}}"
+        "zoneOption": "Zone {{zone}} — {{name}}",
+        "focus": "To check: {{products}}"
       },
       "sheet": {
         "back": "Stocktakes",
@@ -1143,7 +1185,9 @@
         "save": "Save count",
         "approve": "Approve differences",
         "saved": "Saved",
-        "archived": "Lines are archived with the INW document."
+        "archived": "Lines are archived with the INW document.",
+        "addLine": "Add line",
+        "addedLine": "Added by hand"
       },
       "post": {
         "title": "Approve stocktake",
@@ -1155,7 +1199,28 @@
         "irreversible": "This operation cannot be undone",
         "irreversibleText": "The corrections change batch quantities and cost of goods sold (COGS) in the profitability report.",
         "submit": "Approve and post",
-        "done": "Created {{number}}"
+        "done": "Created {{number}}",
+        "mixups": {
+          "title": "Mix-ups",
+          "accepted_one": "{{count}} accepted hint will be booked as a pair of linked INW lines.",
+          "accepted_other": "{{count}} accepted hints will be booked as pairs of linked INW lines.",
+          "undecided_one": "{{count}} hint is waiting for a decision and will be closed without a correction.",
+          "undecided_other": "{{count}} hints are waiting for a decision and will be closed without a correction."
+        }
+      },
+      "addLine": {
+        "title": "Add a line to the count",
+        "description": "A product that was counted but was not on sheet {{number}}.",
+        "product": "Product",
+        "location": "Location",
+        "locationPlaceholder": "Choose a location",
+        "counted": "Counted",
+        "countedHint": "At least 1 unit. System stock in this location is 0.",
+        "countedInvalid": "Enter a whole number from 1.",
+        "required": "Required",
+        "duplicate": "This line is already on the sheet.",
+        "submit": "Add line",
+        "done": "Line added: {{product}}"
       }
     },
     "transfers": {
@@ -1596,6 +1661,195 @@
         "placeholder": "Select a location",
         "submit": "Move",
         "done": "Batch {{batch}} is now in {{location}}"
+      }
+    },
+    "user": {
+      "fallback": "User #{{id}}"
+    },
+    "firstRun": {
+      "title": "Getting started with the warehouse",
+      "description": "{{done}} of {{total}} steps done. Three are enough to receive the first goods.",
+      "done": "Done",
+      "todo": "To do",
+      "warehouse": {
+        "title": "Add a warehouse",
+        "text": "A warehouse is where goods are kept: a name, an address and locations.",
+        "action": "Add a warehouse"
+      },
+      "product": {
+        "title": "Add a product",
+        "text": "A product card: SKU, unit, VAT rate. You can also add a product while receiving.",
+        "action": "Add a product"
+      },
+      "batch": {
+        "title": "Receive the first batch",
+        "text": "A PZ document, or an opening-stock import from a CSV or XLSX file.",
+        "receive": "Receive goods (PZ)",
+        "import": "Import opening stock"
+      }
+    },
+    "labels": {
+      "print": "Print labels",
+      "title": "Print labels",
+      "description_one": "Barcode label for: {{first}}.",
+      "description_other": "Barcode labels for {{count}} items, e.g. {{first}}.",
+      "descriptionDocument": "Product labels from receipt {{number}}.",
+      "submit": "Create PDF",
+      "format": "Sheet format",
+      "formats": {
+        "A4_3X7": {
+          "name": "A4 sheet, 3 × 7",
+          "hint": "21 labels on an A4 sheet (70 × 42 mm)"
+        },
+        "SINGLE_60X40": {
+          "name": "Single label 60 × 40 mm",
+          "hint": "One label per page, for a label printer"
+        }
+      },
+      "per": "How many labels",
+      "perOptions": {
+        "LINE": "One label per document line",
+        "UNIT": "One label per unit"
+      },
+      "copies": "Copies",
+      "copiesHint": "From 1 to {{max}} labels in one file.",
+      "copiesHintMany_one": "Copies of the label.",
+      "copiesHintMany_other": "Copies of each of the {{count}} labels.",
+      "copiesInvalid": "Enter a whole number from 1.",
+      "tooMany": "At most {{max}} labels per file, you asked for {{total}}.",
+      "failed": "Could not create the labels",
+      "ready": "The PDF is ready.",
+      "open": "Open PDF",
+      "download": "Download PDF"
+    },
+    "mixups": {
+      "title": "Mix-ups",
+      "subtitle": "Hints that two similar products were swapped. The system changes nothing by itself.",
+      "badge_one": "{{count}} new mix-up hint",
+      "badge_other": "{{count}} new mix-up hints",
+      "accepted": "Hint accepted",
+      "dismissed": "Hint dismissed",
+      "accept": "Accept",
+      "dismiss": "Dismiss",
+      "openStocktake": "Open sheet",
+      "createStocktake": "Create stocktake",
+      "note": "Accepting a hint only marks the pair. The correction is booked when the stocktake is posted: two linked INW lines instead of a plain loss and surplus.",
+      "noteReadOnly": "Hints are accepted or dismissed by a warehouse supervisor or finance.",
+      "status": {
+        "NEW": "New",
+        "ACCEPTED": "Accepted",
+        "DISMISSED": "Dismissed"
+      },
+      "decision": {
+        "ACCEPTED": "Accepted by {{user}}, {{at}}",
+        "DISMISSED": "Dismissed by {{user}}, {{at}}"
+      },
+      "sources": {
+        "STOCKTAKE": "Stocktake",
+        "ISSUE_REFUSED": "Refused issue",
+        "REPEATED_PAIR": "Repeated pair",
+        "MIRRORED_USAGE": "Mirrored movements",
+        "RECEIPT_ERROR": "Receipt error"
+      },
+      "columns": {
+        "source": "Source",
+        "shortage": "Missing",
+        "shortageQty": "Shortage",
+        "surplus": "Too many",
+        "surplusQty": "Surplus",
+        "score": "Similarity",
+        "valueDiff": "Value difference",
+        "status": "Status"
+      },
+      "filters": {
+        "status": "Status",
+        "warehouse": "Warehouse",
+        "all": "All"
+      },
+      "empty": {
+        "NEW": "No new hints",
+        "other": "No hints with this status",
+        "description": "Hints appear after a stocktake and after the nightly analysis of stock movements."
+      },
+      "panel": {
+        "title_one": "Possible mix-up ({{count}})",
+        "title_other": "Possible mix-ups ({{count}})",
+        "description": "A shortage of one product and a surplus of another may be a mistake. Accept a hint and posting the count books it as a pair of linked lines.",
+        "descriptionClosed": "The stocktake is posted, decisions are closed.",
+        "list": "Mix-up hints",
+        "shortage": "Missing:",
+        "surplus": "Surplus:",
+        "meta": "Similarity {{score}} · value difference {{value}}"
+      }
+    },
+    "openingStock": {
+      "title": "Opening stock import",
+      "subtitle": "Load products and starting stock from a file. The file is checked first; nothing is saved until you click \"Apply\".",
+      "noAccess": {
+        "title": "No permission to import",
+        "text": "Opening stock is loaded by a warehouse supervisor or the company administrator."
+      },
+      "template": {
+        "title": "File template",
+        "text": "Up to {{rows}} rows and {{cell}} characters per cell. CSV (semicolon) or XLSX.",
+        "csv": "Download CSV",
+        "xlsx": "Download XLSX",
+        "failed": "Could not download the template. Try again.",
+        "columns": "Columns: sku, name, gtin, unit, vat, group, warehouse, location, quantity, unit_cost, batch_no, expiry."
+      },
+      "file": {
+        "title": "File",
+        "text": "Choose the CSV or XLSX file with the filled-in template.",
+        "choose": "Choose file",
+        "none": "No file selected",
+        "input": "Opening stock file"
+      },
+      "errors": {
+        "type": "Choose a CSV or XLSX file.",
+        "size": "The file is too large (16 MB at most)."
+      },
+      "validating": "Checking the file…",
+      "summary": {
+        "productsToCreate": "New products",
+        "productsExisting": "Existing products",
+        "stockLines": "Stock lines",
+        "issues": "Issues"
+      },
+      "valid": {
+        "title": "The file is valid",
+        "text": "Click \"Apply\" to create the products and PW documents."
+      },
+      "invalid": {
+        "title": "The file has errors",
+        "text": "Fix the file and load it again. It cannot be applied while there are issues."
+      },
+      "issues": {
+        "label": "File issues",
+        "row": "Row",
+        "column": "Column",
+        "message": "Description",
+        "file": "file",
+        "truncated": "The first 500 issues are shown."
+      },
+      "apply": "Apply",
+      "retry": "Try again",
+      "applying": "Posting the stock. A large file can take up to a minute; do not close the page.",
+      "retryHint": "Trying again uses the same key, so the import is not run twice.",
+      "done": {
+        "title": "Imported {{file}}",
+        "text": "New products: {{products}}, stock lines: {{lines}}. Documents:"
+      },
+      "history": {
+        "title": "Import history",
+        "text": "Imports made in this browser.",
+        "textAdmin": "All opening-stock imports in the company.",
+        "empty": "No import has been made yet.",
+        "date": "Date",
+        "file": "File",
+        "who": "By",
+        "products": "New products",
+        "lines": "Lines",
+        "documents": "PW documents"
       }
     }
   }

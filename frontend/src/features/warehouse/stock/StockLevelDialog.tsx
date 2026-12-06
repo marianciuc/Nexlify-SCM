@@ -3,7 +3,12 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isApiError } from '@/api/http';
-import { isNotifySavedError, useSaveStockLevelMutation, type StockLevel } from '@/api/warehouse';
+import {
+  isNotifySavedError,
+  useSaveStockLevelMutation,
+  type StockLevel,
+  type StockLevelBoundsInput,
+} from '@/api/warehouse';
 import { InfoNote } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms/FormField';
 import { FormDialog } from '@/components/overlays/FormDialog';
@@ -19,6 +24,11 @@ const NOTIFY_ROLES: StockLevel['notify'] = ['WSV', 'SAL', 'OWN'];
 
 export interface StockLevelDialogProps {
   stock: StockLevel | null;
+  /**
+   * Set when `stock` is a placeholder for a product without a stock row in this warehouse: the levels are saved by
+   * product and warehouse (the server creates the row) and the notify roles are not offered.
+   */
+  target?: StockLevelBoundsInput['target'];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -42,12 +52,12 @@ const sameRoles = (a: readonly string[], b: readonly string[]) =>
  * DLG-302 Poziomy zapasu (84 DLG-302.01 Zapisz → toast, .02 Anuluj): minimum (= reorder point, the
  * StockLevelLow threshold), maximum and the quantity to reorder. Server rule: maximum >= minimum.
  */
-export function StockLevelDialog({ stock, open, onOpenChange }: StockLevelDialogProps) {
+export function StockLevelDialog({ stock, target, open, onOpenChange }: StockLevelDialogProps) {
   const { t } = useTranslation();
   const mutation = useSaveStockLevelMutation();
   const toError = useWarehouseError();
   // The notify settings sit behind another endpoint (WAREHOUSE_WRITE): no role, no controls.
-  const canNotify = useCan('warehouse.manage');
+  const canNotify = useCan('warehouse.manage') && !target;
   const [min, setMin] = React.useState('');
   const [max, setMax] = React.useState('');
   const [reorderQty, setReorderQty] = React.useState('');
@@ -129,6 +139,7 @@ export function StockLevelDialog({ stock, open, onOpenChange }: StockLevelDialog
         min: minValue as number,
         max: maxValue ?? null,
         reorderQty: qtyValue ?? null,
+        ...(target ? { target } : {}),
         // Only what the notify endpoint owns, and only when it changed.
         ...(canNotify && !sameRoles(notify, stock.notify)
           ? { notify, currentReorderPoint: stock.reorderPoint }

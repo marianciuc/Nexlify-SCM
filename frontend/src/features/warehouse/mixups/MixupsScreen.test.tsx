@@ -1,0 +1,76 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import * as React from 'react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { resetAllFixtures } from '@/api/fixture-store';
+import { mixupFixtures } from '@/api/warehouse/mixups';
+import { initTestI18n } from '@/components/status/__tests__/test-i18n';
+import useAuthStore from '@/service/auth/auth-store';
+
+import { installDomPolyfills } from '../__tests__/dom-polyfills';
+
+import { MixupsScreen } from './MixupsScreen';
+
+vi.mock('@/api/fixtures-mode', () => ({ fixturesEnabled: () => true }));
+vi.mock('@tanstack/react-router', async importOriginal => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  Link: ({ children, className }: { children: React.ReactNode; className?: string }) => (
+    <a href='#' className={className}>
+      {children}
+    </a>
+  ),
+  useNavigate: () => vi.fn(),
+}));
+
+const asRole = (role: string) =>
+  useAuthStore.setState({
+    isAuthenticated: true,
+    userData: { id: 'u1', email: 'u1@example.com', firstName: 'Jan', lastName: 'Kowalski', companyId: 'c1', roles: [role] },
+  });
+
+function renderScreen() {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MixupsScreen />
+    </QueryClientProvider>
+  );
+}
+
+beforeAll(async () => {
+  await initTestI18n('pl');
+  installDomPolyfills();
+});
+beforeEach(() => {
+  resetAllFixtures();
+  asRole('WAREHOUSE_SUPERVISOR');
+});
+afterEach(cleanup);
+
+describe('MixupsScreen (SCR-323)', () => {
+  it('lists the new hints with both products and the source', async () => {
+    renderScreen();
+    expect((await screen.findAllByText('Taśma pakowa 48 mm × 66 m, brązowa')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Taśma pakowa 48 mm × 66 m, przezroczysta').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Powtarzająca się para').length).toBeGreaterThan(0);
+  });
+
+  it('a supervisor dismisses a hint; the decision shows who and when', async () => {
+    renderScreen();
+    const cells = await screen.findAllByText('Folia stretch 23 µm, 500 mm, 2,4 kg');
+    const row = cells.map(c => c.closest('tr')).find(Boolean)!;
+    fireEvent.click(within(row).getByRole('button', { name: 'Odrzuć' }));
+    await waitFor(() => expect(mixupFixtures.find(h => h.id === 'hint-2')?.status).toBe('DISMISSED'));
+    // the NEW filter no longer lists it
+    await waitFor(() => expect(screen.queryByText('Folia stretch 23 µm, 500 mm, 2,4 kg')).toBeNull());
+  });
+
+  it('an operator reads the hints but gets no decision buttons', async () => {
+    asRole('WAREHOUSE_OPERATOR');
+    renderScreen();
+    await screen.findAllByText('Taśma pakowa 48 mm × 66 m, brązowa');
+    expect(screen.queryByRole('button', { name: 'Odrzuć' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Przyjmij' })).toBeNull();
+    expect(screen.getByText(/kierownik magazynu albo księgowość/)).toBeTruthy();
+  });
+});

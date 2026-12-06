@@ -30,10 +30,12 @@ const ALL = 'ALL';
 export interface NewStocktakeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Opened from a mix-up hint: its warehouse is preselected and the two products are named as the ones to count first. */
+  focus?: { warehouseId?: string; products: string[] };
 }
 
 /** DLG-308 Nowa inwentaryzacja (84 DLG-308.01 Rozpocznij → SCR-312, .02 Anuluj). */
-export function NewStocktakeDialog({ open, onOpenChange }: NewStocktakeDialogProps) {
+export function NewStocktakeDialog({ open, onOpenChange, focus }: NewStocktakeDialogProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const mutation = useStartStocktakeMutation();
@@ -42,7 +44,10 @@ export function NewStocktakeDialog({ open, onOpenChange }: NewStocktakeDialogPro
   const warehousesQuery = useSellerWarehousesQuery();
   const warehouses = React.useMemo(() => warehousesQuery.data ?? [], [warehousesQuery.data]);
   const [warehouseCode, setWarehouseCode] = React.useState('');
-  const warehouse = warehouses.find(w => w.code === warehouseCode) ?? warehouses[0];
+  const warehouse =
+    warehouses.find(w => w.code === warehouseCode) ??
+    warehouses.find(w => w.id === focus?.warehouseId) ??
+    warehouses[0];
   const zonesQuery = useZonesQuery(warehouse?.id);
   const zones = zonesQuery.data ?? [];
   const [scope, setScope] = React.useState(ALL);
@@ -121,6 +126,11 @@ export function NewStocktakeDialog({ open, onOpenChange }: NewStocktakeDialogPro
         checked={blind}
         onCheckedChange={setBlind}
       />
+      {focus && focus.products.length > 0 ? (
+        <InfoNote icon={Info}>
+          {t('warehouse.stocktake.newDialog.focus', { products: focus.products.join(' · ') })}
+        </InfoNote>
+      ) : null}
       <InfoNote icon={Info}>{t('warehouse.stocktake.newDialog.note')}</InfoNote>
     </FormDialog>
   );

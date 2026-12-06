@@ -70,6 +70,12 @@ export interface StockLevelBoundsInput {
   notify?: StockLevel['notify'];
   /** The reorder point as loaded; the notify endpoint takes one, the bounds call right after sets the new minimum. */
   currentReorderPoint?: number;
+  /**
+   * A product that has no stock row in the warehouse yet: `id` is not a stock-level id then, and the levels are saved
+   * by product and warehouse (`PUT /warehouses/{warehouseId}/stock-levels/{productId}`, PRODUCT_WRITE), which creates
+   * the row. The notify roles are not part of that call.
+   */
+  target?: { warehouseId: string; warehouseCode: string; productId: string; productName: string };
 }
 
 /** Set on the error of a save that stopped half way: the notify settings had already been saved. */
@@ -90,7 +96,52 @@ export function useSaveStockLevelMutation() {
       reorderQty,
       notify,
       currentReorderPoint,
+      target,
     }: StockLevelBoundsInput) => {
+      if (target) {
+        if (!fixturesEnabled()) {
+          await http(
+            `/api/v1/inventory/warehouses/${encodeURIComponent(target.warehouseId)}/stock-levels/${encodeURIComponent(target.productId)}`,
+            { method: 'PUT', body: { min, max, reorderQty } }
+          );
+          return;
+        }
+        await fixtureResponse(() => {
+          if (max !== null && max < min) {
+            throw reject(422, 'REORDER_POINT_INVALID', 'min, max and reorderQty are invalid', { max: 'MAX' });
+          }
+          const row = stockFixtures.find(
+            s => s.productName === target.productName && s.warehouseCode === target.warehouseCode
+          );
+          if (row) {
+            stockFixtures.update(
+              s => s.id === row.id,
+              s => ({ ...s, reorderPoint: min, max, reorderQty })
+            );
+          } else {
+            stockFixtures.upsert(
+              {
+                id: `lvl-${target.productId}-${target.warehouseCode}`,
+                productName: target.productName,
+                gtin: '',
+                warehouseCode: target.warehouseCode,
+                onHand: 0,
+                reserved: 0,
+                blocked: 0,
+                inTransit: null,
+                reorderPoint: min,
+                max,
+                reorderQty,
+                notify: ['WSV', 'OWN'],
+                value: '0.00',
+                batches: [],
+              },
+              s => s.id
+            );
+          }
+        });
+        return;
+      }
       const url = `/api/v1/inventory/stock-levels/${encodeURIComponent(id)}`;
       let notifySaved = false;
       try {

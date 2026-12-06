@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import { ArrowLeftRight, Check, CircleCheck, RefreshCw, Save } from 'lucide-react';
+import { ArrowLeftRight, Check, CircleCheck, Plus, RefreshCw, Save } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -32,13 +32,16 @@ import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
+import { useCan } from '@/lib/access';
 import { formatNumber } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
+import { StocktakeMixupPanel } from '../mixups/StocktakeMixupPanel';
 import { staticColumns } from '../shared/columns';
 import { useWarehouseError } from '../shared/errors';
 import { OperationErrorBanner } from '../shared/OperationErrorBanner';
 
+import { AddStocktakeLineDialog } from './AddStocktakeLineDialog';
 import { PostStocktakeDialog } from './PostStocktakeDialog';
 import { signed, stocktakeScope, useStocktakeZones } from './stocktake-model';
 
@@ -54,6 +57,9 @@ export function StocktakeSheetScreen({ stocktakeId }: { stocktakeId: string }) {
   const recount = useRecountStocktakeMutation();
   const moveReservation = useMoveStocktakeReservationMutation();
   const postDialog = useUrlDialog('DLG-309');
+  const addLineDialog = useUrlDialog('DLG-325');
+  const canCount = useCan('warehouseDocs.manage');
+  const canPost = useCan('warehouseDocs.approve');
   const toError = useWarehouseError();
   const [drafts, setDrafts] = React.useState<Record<string, string>>({});
   // X1 frame (132:37183) is reachable with `?scenario=shortageReserved` or by posting a reserved shortage.
@@ -122,22 +128,35 @@ export function StocktakeSheetScreen({ stocktakeId }: { stocktakeId: string }) {
     col.accessor('batchNo', {
       header: t('warehouse.stocktake.sheet.columns.batch'),
       meta: { type: 'mono', label: t('warehouse.stocktake.sheet.columns.batch'), width: '120px' },
-      cell: info => (
-        <MonoCell>
-          <Link
-            to='/supplier/inventory/batches/$batchId'
-            params={{ batchId: info.getValue() }}
-            className='hover:text-primary hover:underline'
-          >
-            {info.getValue()}
-          </Link>
-        </MonoCell>
-      ),
+      cell: ({ row, getValue }) =>
+        row.original.added && !closed ? (
+          // the batch of an added line exists only after posting
+          <MonoCell>—</MonoCell>
+        ) : (
+          <MonoCell>
+            <Link
+              to='/supplier/inventory/batches/$batchId'
+              params={{ batchId: getValue() }}
+              className='hover:text-primary hover:underline'
+            >
+              {getValue()}
+            </Link>
+          </MonoCell>
+        ),
     }),
     col.accessor('productName', {
       header: t('warehouse.stocktake.sheet.columns.product'),
       meta: { label: t('warehouse.stocktake.sheet.columns.product'), mobile: 'title' },
-      cell: info => <TextCell title={info.getValue()}>{info.getValue()}</TextCell>,
+      cell: ({ row }) => (
+        <span className='flex min-w-0 flex-col'>
+          <TextCell title={row.original.productName}>{row.original.productName}</TextCell>
+          {row.original.added ? (
+            <span className='type-caption text-muted-foreground' data-testid='added-line'>
+              {t('warehouse.stocktake.sheet.addedLine')}
+            </span>
+          ) : null}
+        </span>
+      ),
     }),
     col.accessor('expected', {
       header: t('warehouse.stocktake.sheet.columns.expected'),
@@ -292,14 +311,22 @@ export function StocktakeSheetScreen({ stocktakeId }: { stocktakeId: string }) {
                 <Save aria-hidden />
                 {t('warehouse.stocktake.sheet.save')}
               </Button>
-              <Button
-                onClick={postDialog.openDialog}
-                disabled={stocktake.status !== 'COUNTED' || needsRecount}
-                title={needsRecount ? t('warehouse.stocktake.sheet.countedBanner.recount') : undefined}
-              >
-                <Check aria-hidden />
-                {t('warehouse.stocktake.sheet.approve')}
-              </Button>
+              {counting && canCount ? (
+                <Button variant='outline' onClick={addLineDialog.openDialog}>
+                  <Plus aria-hidden />
+                  {t('warehouse.stocktake.sheet.addLine')}
+                </Button>
+              ) : null}
+              {canPost ? (
+                <Button
+                  onClick={postDialog.openDialog}
+                  disabled={stocktake.status !== 'COUNTED' || needsRecount}
+                  title={needsRecount ? t('warehouse.stocktake.sheet.countedBanner.recount') : undefined}
+                >
+                  <Check aria-hidden />
+                  {t('warehouse.stocktake.sheet.approve')}
+                </Button>
+              ) : null}
             </>
           ),
         }}
@@ -326,6 +353,7 @@ export function StocktakeSheetScreen({ stocktakeId }: { stocktakeId: string }) {
           </div>
         }
       >
+        <StocktakeMixupPanel stocktake={stocktake} />
         <Section title={t('warehouse.stocktake.sheet.differences')}>
           <DataTable<StocktakeLine>
             label={t('warehouse.stocktake.sheet.differences')}
@@ -341,6 +369,11 @@ export function StocktakeSheetScreen({ stocktakeId }: { stocktakeId: string }) {
           />
         </Section>
       </DetailPage>
+      <AddStocktakeLineDialog
+        stocktake={stocktake}
+        open={addLineDialog.open && counting}
+        onOpenChange={addLineDialog.onOpenChange}
+      />
       <PostStocktakeDialog
         stocktake={stocktake}
         open={postDialog.open && stocktake.status === 'COUNTED'}

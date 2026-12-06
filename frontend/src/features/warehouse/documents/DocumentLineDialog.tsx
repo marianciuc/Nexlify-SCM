@@ -102,8 +102,11 @@ export function DocumentLineDialog({
     setPicked(undefined);
     setUnit(entered ? line!.enteredUnit! : BASE);
     setQuantity(line ? formatNumber(entered ? line.enteredQuantity! : line.quantity) : '');
+    // a price the server did not send (no cost right) is not 0,00: the field stays empty and says so
     setPrice(
-      line ? (entered && line.enteredPrice ? line.enteredPrice : line.price).replace('.', ',') : ''
+      line && !line.priceHidden
+        ? (entered && line.enteredPrice ? line.enteredPrice : line.price).replace('.', ',')
+        : ''
     );
     setPriceTouched(Boolean(line));
     setBatchNo(line?.batchNo ?? '');
@@ -385,9 +388,11 @@ export function DocumentLineDialog({
                 label={t('warehouse.stockDocs.line.price')}
                 required
                 hint={
-                  factor > 1 && chosen
-                    ? t('warehouse.stockDocs.line.pricePer', { unit: chosen.label })
-                    : undefined
+                  line?.priceHidden
+                    ? t('warehouse.stockDocs.line.priceHidden')
+                    : factor > 1 && chosen
+                      ? t('warehouse.stockDocs.line.pricePer', { unit: chosen.label })
+                      : undefined
                 }
                 error={
                   touched && errors.price ? t('warehouse.stockDocs.line.priceInvalid') : undefined
@@ -401,6 +406,7 @@ export function DocumentLineDialog({
                     setPriceTouched(true);
                   }}
                   suffix='zł'
+                  placeholder={line?.priceHidden ? t('warehouse.stockDocs.line.priceHiddenPlaceholder') : undefined}
                   aria-invalid={touched && errors.price}
                 />
               </Field>

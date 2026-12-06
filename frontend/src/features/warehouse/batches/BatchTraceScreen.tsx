@@ -8,6 +8,7 @@ import {
   Lock,
   MoveRight,
   Percent,
+  Tag,
   TriangleAlert,
   Upload,
 } from 'lucide-react';
@@ -42,6 +43,7 @@ import {
 import { DetailPage } from '@/patterns/DetailPage';
 
 import { documentHref } from '../documents/doc-meta';
+import { PrintLabelsDialog } from '../labels/PrintLabelsDialog';
 import { MoveBatchDialog } from '../locations/MoveBatchDialog';
 import { staticColumns } from '../shared/columns';
 
@@ -88,6 +90,7 @@ function BatchTraceContent({ batch, back }: { batch: Batch; back: React.ReactNod
   const blockDialog = useUrlDialog('DLG-303');
   const recallDialog = useUrlDialog('DLG-304');
   const moveDialog = useUrlDialog('DLG-323');
+  const labelsDialog = useUrlDialog('DLG-324');
   const canManageStructure = useCan('product.manage');
   const hasBinLocations = useHasFeature('BIN_LOCATIONS');
   const canMove = canManageStructure && hasBinLocations;
@@ -247,6 +250,10 @@ function BatchTraceContent({ batch, back }: { batch: Batch; back: React.ReactNod
           ].join(' · '),
           actions: (
             <>
+              <Button variant='outline' onClick={labelsDialog.openDialog}>
+                <Tag aria-hidden />
+                {t('warehouse.labels.print')}
+              </Button>
               <Button variant='ghost' onClick={exportTrace}>
                 <Download aria-hidden />
                 {t('warehouse.batches.trace.export')}
@@ -388,6 +395,11 @@ function BatchTraceContent({ batch, back }: { batch: Batch; back: React.ReactNod
         onOpenChange={recallDialog.onOpenChange}
       />
       <MoveBatchDialog batch={batch} open={moveDialog.open} onOpenChange={moveDialog.onOpenChange} />
+      <PrintLabelsDialog
+        open={labelsDialog.open}
+        onOpenChange={labelsDialog.onOpenChange}
+        subject={{ kind: 'batches', items: [{ batchId: batch.id, name: batch.batchNo }] }}
+      />
     </>
   );
 }
