@@ -39,6 +39,7 @@ import com.marianciuc.nexifly.inventory.fulfilment.FulfilmentOrder.Status;
 import com.marianciuc.nexifly.inventory.product.ProductReads;
 import com.marianciuc.nexifly.inventory.stock.Batch;
 import com.marianciuc.nexifly.inventory.stock.BatchRepository;
+import com.marianciuc.nexifly.inventory.stock.LowStockMonitor;
 import com.marianciuc.nexifly.inventory.stock.ReservationLine;
 import com.marianciuc.nexifly.inventory.stock.ReservationLineRepository;
 import com.marianciuc.nexifly.inventory.stock.Warehouse;
@@ -73,6 +74,14 @@ public class FulfilmentService {
     private final JdbcTemplate jdbc;
     private final EntityManager em;
     private final Clock clock;
+
+    private LowStockMonitor lowStock;
+
+    /** Setter injection keeps the constructor unchanged. */
+    @org.springframework.beans.factory.annotation.Autowired
+    void setLowStock(LowStockMonitor lowStock) {
+        this.lowStock = lowStock;
+    }
 
     public FulfilmentService(FulfilmentOrderRepository orders, FulfilmentLineRepository lines,
                              HandlingUnitRepository units, FulfilmentOrderRefRepository refs,
@@ -284,6 +293,7 @@ public class FulfilmentService {
             from.refreshStatus(); // the freed units of a recalled batch stay blocked (BL-50)
         }
         to.setReserved(to.getReserved() + qty);
+        lowStock.check(company, java.util.Set.of(Map.entry(line.getOfferId(), o.getWarehouseId())));
         if (line.getReservationLineId() != null) {
             reservationLines.findById(line.getReservationLineId()).ifPresent(rl -> rl.setBatchId(to.getId()));
         }

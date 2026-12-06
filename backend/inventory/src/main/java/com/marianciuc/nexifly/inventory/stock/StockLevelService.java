@@ -146,8 +146,8 @@ public class StockLevelService {
         }
         s.setReorderPoint(withinMax(s, in.reorderPoint()));
         s.notifyRoles(notify);
-        s.setLowNotified(false);
         settings.save(s);
+        lowStock.check(Caller.companyId(), java.util.Set.of(Map.entry(s.getOfferId(), s.getWarehouseId())));
     }
 
     /** Offers below the reorder point in some warehouse, plus open rebalance proposals (dashboard). */
@@ -233,7 +233,15 @@ public class StockLevelService {
         s.setReorderPoint(in.min());
         s.setMaxLevel(in.max());
         s.setReorderQty(in.reorderQty());
-        s.setLowNotified(false);
         settings.save(s);
+        lowStock.check(Caller.companyId(), java.util.Set.of(Map.entry(s.getOfferId(), s.getWarehouseId())));
+    }
+
+    private LowStockMonitor lowStock;
+
+    /** Setter injection keeps the constructor (frozen ArchUnit cycle texts) unchanged. */
+    @org.springframework.beans.factory.annotation.Autowired
+    void setLowStock(LowStockMonitor lowStock) {
+        this.lowStock = lowStock;
     }
 }

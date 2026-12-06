@@ -271,7 +271,6 @@ public class TransferService {
         payload.put("batches", moved);
         payload.put("dispatchedAt", now);
         outbox.write(AGGREGATE, t.getId(), TOPIC, "StockTransferDispatched", 1, t.getOwnerCompanyId(), payload);
-        lowStock.check(t.getOwnerCompanyId(), java.util.Set.of(Map.entry(t.getOfferId(), t.getFromWarehouseId())));
         return t;
     }
 
@@ -346,6 +345,7 @@ public class TransferService {
         }
         t.setStatus(Status.CANCELLED);
         t.setUpdatedAt(clock.instant());
+        lowStock.check(company, java.util.Set.of(Map.entry(t.getOfferId(), t.getFromWarehouseId())));
         return view(t, support.warehousesOf(company));
     }
 

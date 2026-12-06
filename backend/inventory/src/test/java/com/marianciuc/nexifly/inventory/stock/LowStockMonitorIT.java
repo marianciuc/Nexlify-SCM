@@ -41,7 +41,7 @@ class LowStockMonitorIT extends LocationItBase {
                 status().isNoContent());
     }
 
-    void issue(String type, String batchNo, int qty) throws Exception {
+    String issue(String type, String batchNo, int qty) throws Exception {
         Map<String, Object> line = new LinkedHashMap<>();
         line.put("id", "l1");
         line.put("productId", product.toString());
@@ -58,7 +58,8 @@ class LowStockMonitorIT extends LocationItBase {
         if ("RW".equals(type)) {
             doc.put("reason", "DAMAGE");
         }
-        call(owner(post("/api/v1/inventory/documents")).content(JsonText.write(doc)), status().isOk());
+        return call(owner(post("/api/v1/inventory/documents")).content(JsonText.write(doc)), status().isOk())
+                .get("id").asString();
     }
 
     List<JsonNode> lows() {
@@ -154,5 +155,62 @@ class LowStockMonitorIT extends LocationItBase {
         receive(product, "B1", 12, null);
         issue("WZ", "B1", 11);
         assertThat(lows()).isEmpty();
+    }
+
+    @Test
+    void blockingABatchBelowMinEmitsOnce() throws Exception {
+        UUID b = receive(product, "B1", 12, null);
+        bounds(10, null, null);
+        call(owner(post("/api/v1/inventory/batches/{id}/block", b)).content("{\"quantity\":5,\"reason\":\"QC\"}"),
+                status().is2xxSuccessful());
+        assertThat(lows()).hasSize(1);
+        assertThat(lows().getFirst().path("available").asInt()).isEqualTo(7);
+        call(owner(post("/api/v1/inventory/batches/{id}/block", b)).content("{\"quantity\":6,\"reason\":\"QC\"}"),
+                status().is2xxSuccessful());
+        assertThat(lows()).hasSize(1);
+    }
+
+    @Test
+    void recallBelowMinEmits() throws Exception {
+        UUID b = receive(product, "B1", 12, null);
+        bounds(10, null, null);
+        call(owner(post("/api/v1/inventory/batches/{id}/recall", b)).content("{\"reason\":\"jakosc\"}"),
+                status().is2xxSuccessful());
+        assertThat(lows()).hasSize(1);
+        assertThat(lows().getFirst().path("available").asInt()).isZero();
+    }
+
+    @Test
+    void reversingAPzBelowMinEmits() throws Exception {
+        receive(product, "B1", 12, null);
+        String pz = jdbc.queryForObject("SELECT id::text FROM stock_documents WHERE owner_company_id = ? AND type = 'PZ'",
+                String.class, company);
+        bounds(10, null, null);
+        call(owner(post("/api/v1/inventory/documents/{id}/cancel", pz)).content("{\"reason\":\"blad\"}"),
+                status().is2xxSuccessful());
+        assertThat(lows()).hasSize(1);
+        assertThat(lows().getFirst().path("available").asInt()).isZero();
+    }
+
+    @Test
+    void reversingAWzAboveMinResetsFlag() throws Exception {
+        receive(product, "B1", 12, null);
+        bounds(10, null, null);
+        String wz = issue("WZ", "B1", 5);
+        assertThat(notified()).isTrue();
+        call(owner(post("/api/v1/inventory/documents/{id}/cancel", wz)).content("{\"reason\":\"blad\"}"),
+                status().is2xxSuccessful());
+        assertThat(notified()).isFalse();
+        issue("WZ", "B1", 5);
+        assertThat(lows()).hasSize(2);
+    }
+
+    @Test
+    void raisingTheMinimumAboveStockEmitsImmediately() throws Exception {
+        receive(product, "B1", 12, null);
+        bounds(20, null, null);
+        assertThat(lows()).hasSize(1);
+        bounds(20, null, null);
+        assertThat(lows()).hasSize(1);
     }
 }

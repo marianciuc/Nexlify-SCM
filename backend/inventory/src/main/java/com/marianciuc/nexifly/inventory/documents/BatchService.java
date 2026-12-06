@@ -24,6 +24,7 @@ import com.marianciuc.nexifly.inventory.stock.Batch;
 import com.marianciuc.nexifly.inventory.stock.BatchMovement;
 import com.marianciuc.nexifly.inventory.stock.BatchMovementRepository;
 import com.marianciuc.nexifly.inventory.stock.BatchRepository;
+import com.marianciuc.nexifly.inventory.stock.LowStockMonitor;
 import com.marianciuc.nexifly.inventory.stock.Warehouse;
 
 /** SCR-303 / SCR-304 batches with their batch card, DLG-303 blocking (frontend {@code warehouse/batches.ts}). */
@@ -33,11 +34,14 @@ public class BatchService {
     private final BatchRepository batches;
     private final BatchMovementRepository movements;
     private final StockRefs refs;
+    private final LowStockMonitor lowStock;
 
-    public BatchService(BatchRepository batches, BatchMovementRepository movements, StockRefs refs) {
+    public BatchService(BatchRepository batches, BatchMovementRepository movements, StockRefs refs,
+                        LowStockMonitor lowStock) {
         this.batches = batches;
         this.movements = movements;
         this.refs = refs;
+        this.lowStock = lowStock;
     }
 
     @Transactional(readOnly = true)
@@ -107,6 +111,7 @@ public class BatchService {
         String text = blocked == 0 ? null : note == null ? reason : reason + " — " + note;
         batch.setBlockReason(text == null || text.length() <= 255 ? text : text.substring(0, 255));
         batch.refreshStatus();
+        lowStock.check(company, java.util.Set.of(Map.entry(batch.getOfferId(), batch.getWarehouseId())));
     }
 
     List<BatchView> views(List<Batch> rows, Map<UUID, Warehouse> wh) {

@@ -28,6 +28,7 @@ import com.marianciuc.nexifly.inventory.documents.TraceQueries.AffectedOrder;
 import com.marianciuc.nexifly.inventory.documents.TraceQueries.Link;
 import com.marianciuc.nexifly.inventory.stock.Batch;
 import com.marianciuc.nexifly.inventory.stock.BatchRepository;
+import com.marianciuc.nexifly.inventory.stock.LowStockMonitor;
 import com.marianciuc.nexifly.inventory.stock.Warehouse;
 
 /**
@@ -49,14 +50,16 @@ public class BatchRecallService {
     private final StockRefs refs;
     private final StockEvents events;
     private final Clock clock;
+    private final LowStockMonitor lowStock;
 
     public BatchRecallService(BatchRepository batches, TraceQueries queries, StockRefs refs, StockEvents events,
-                              Clock clock) {
+                              LowStockMonitor lowStock, Clock clock) {
         this.batches = batches;
         this.queries = queries;
         this.refs = refs;
         this.events = events;
         this.clock = clock;
+        this.lowStock = lowStock;
     }
 
     @Transactional
@@ -108,6 +111,8 @@ public class BatchRecallService {
             b.refreshStatus();
         }
         batches.saveAll(locked.values());
+        lowStock.check(company, locked.values().stream().map(b -> Map.entry(b.getOfferId(), b.getWarehouseId()))
+                .collect(java.util.stream.Collectors.toSet()));
 
         List<AffectedOrder> affected = queries.recallAffected(locked.keySet());
         List<String> buyers = affected.stream().map(AffectedOrder::buyerCompanyId).filter(Objects::nonNull)
