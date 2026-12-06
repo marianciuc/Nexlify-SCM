@@ -125,4 +125,33 @@ class UnitApiIT extends IntegrationTestBase {
                 .andExpect(status().isForbidden());
         mvc.perform(as(get(url()), company, "WAREHOUSE_OPERATOR", "")).andExpect(status().isOk());
     }
+
+    @Test
+    void unitGtinUsedByAnotherProductOrUnitIs409() throws Exception {
+        UUID other = UUID.randomUUID();
+        jdbc.update("INSERT INTO products (id, company_id, sku, name, gtin, created_at, updated_at) VALUES (?, ?, 'U-2', 'Inny', ?, now(), now())",
+                other, company, GTIN);
+        mvc.perform(admin(put(url())).content("[{\"unitCode\":\"karton\",\"factor\":12,\"gtin\":\"" + GTIN + "\"}]"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PRODUCT_GTIN_EXISTS"));
+        jdbc.update("UPDATE products SET gtin = NULL WHERE id = ?", other);
+        jdbc.update("INSERT INTO product_units (product_id, unit_code, factor, gtin) VALUES (?, 'opak', 6, ?)", other, GTIN);
+        mvc.perform(admin(put(url())).content("[{\"unitCode\":\"karton\",\"factor\":12,\"gtin\":\"" + GTIN + "\"}]"))
+                .andExpect(status().isConflict());
+        mvc.perform(admin(put("/api/v1/inventory/products/" + other + "/units"))
+                        .content("[{\"unitCode\":\"opak\",\"factor\":6,\"gtin\":\"" + GTIN + "\"}]"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void baseUnitCannotBecomeAnAdditionalUnit() throws Exception {
+        mvc.perform(admin(put(url())).content("[{\"unitCode\":\"karton\",\"factor\":12}]")).andExpect(status().isOk());
+        mvc.perform(admin(put("/api/v1/inventory/products/" + product))
+                        .content("{\"sku\":\"U-1\",\"name\":\"Taśma\",\"baseUnit\":\"karton\"}"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("UNIT_CONVERSION_INVALID"));
+        mvc.perform(admin(put("/api/v1/inventory/products/" + product))
+                        .content("{\"sku\":\"U-1\",\"name\":\"Taśma\",\"baseUnit\":\"kg\"}"))
+                .andExpect(status().isOk());
+    }
 }

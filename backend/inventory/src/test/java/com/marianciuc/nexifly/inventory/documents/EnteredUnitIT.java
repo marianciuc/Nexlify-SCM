@@ -99,7 +99,7 @@ class EnteredUnitIT extends IntegrationTestBase {
 
     Map<String, Object> storedLine(JsonNode posted) {
         return jdbc.queryForMap("""
-                SELECT quantity, price, unit_cost, entered_quantity, entered_unit, unit, value
+                SELECT quantity, price, unit_cost, entered_quantity, entered_unit, entered_price, unit, value
                 FROM stock_document_lines WHERE document_id = ?::uuid""", posted.get("id").asString());
     }
 
@@ -115,6 +115,13 @@ class EnteredUnitIT extends IntegrationTestBase {
         assertThat((BigDecimal) stored.get("unit_cost")).isEqualByComparingTo("2.00");
         assertThat((BigDecimal) stored.get("value")).isEqualByComparingTo("72.00");
         assertThat(posted.get("value").asString()).isEqualTo("72.00");
+        assertThat((BigDecimal) stored.get("entered_price")).isEqualByComparingTo("24.00");
+        JsonNode view = posted.get("lines").get(0);
+        assertThat(view.get("quantity").asInt()).isEqualTo(36);
+        assertThat(view.get("enteredQuantity").asInt()).isEqualTo(3);
+        assertThat(view.get("enteredUnit").asString()).isEqualTo("karton");
+        assertThat(view.get("enteredUnitLabel").asString()).isEqualTo("karton");
+        assertThat(view.get("enteredPrice").asString()).isEqualTo("24.00");
         assertThat(jdbc.queryForObject("SELECT unit_cost FROM products WHERE id = ?", BigDecimal.class, product))
                 .isEqualByComparingTo("2.0000");
     }
@@ -167,5 +174,184 @@ class EnteredUnitIT extends IntegrationTestBase {
         Map<String, Object> stored = storedLine(wz);
         assertThat(stored.get("quantity")).isEqualTo(12);
         assertThat(stored.get("entered_quantity")).isEqualTo(1);
+    }
+
+    // ------------------------------------------------------------------ money
+
+    JsonNode postDoc(String type, List<Map<String, Object>> lines, List<Map<String, Object>> costs,
+                     Map<String, Object> extra, ResultMatcher expected) throws Exception {
+        Map<String, Object> d = new LinkedHashMap<>();
+        d.put("type", type);
+        d.put("warehouseCode", wh);
+        d.put("date", LocalDate.now(NexlifyTime.ZONE).toString());
+        d.put("lines", lines);
+        d.put("costs", costs);
+        if ("PZ".equals(type)) {
+            d.put("supplierName", "Dostawca");
+            d.put("supplierDocNo", "FV 1");
+        }
+        d.putAll(extra);
+        return call(as(post("/api/v1/inventory/documents"), company, ROLES, "").content(JsonText.write(d)), expected);
+    }
+
+    Map<String, Object> lineNo(String id, Map<String, Object> l) {
+        l.put("id", id);
+        return l;
+    }
+
+    BigDecimal batchUnitCost(String batchNo) {
+        return jdbc.queryForObject("SELECT unit_cost FROM batches WHERE offer_id = ? AND batch_no = ?", BigDecimal.class,
+                product, batchNo);
+    }
+
+    @Test
+    void sub_groszBasePriceKeepsTheExactLineValue() throws Exception {
+        JsonNode posted = post("PZ", line(null, "karton", 1, "10.00", "B-10"), status().isOk());
+        Map<String, Object> stored = storedLine(posted);
+        assertThat(stored.get("quantity")).isEqualTo(12);
+        assertThat((BigDecimal) stored.get("value")).isEqualByComparingTo("10.00");
+        assertThat((BigDecimal) stored.get("entered_price")).isEqualByComparingTo("10.00");
+        assertThat(posted.get("value").asString()).isEqualTo("10.00");
+        assertThat(batchUnitCost("B-10")).isEqualByComparingTo("0.8333");
+        assertThat(posted.get("lines").get(0).get("value").asString()).isEqualTo("10.00");
+    }
+
+    @Test
+    void threeCartonsAt25AreWorth75() throws Exception {
+        JsonNode posted = post("PZ", line(null, "karton", 3, "25.00", "B-11"), status().isOk());
+        assertThat((BigDecimal) storedLine(posted).get("value")).isEqualByComparingTo("75.00");
+        assertThat(posted.get("value").asString()).isEqualTo("75.00");
+        assertThat(batchUnitCost("B-11")).isEqualByComparingTo("2.0833");
+    }
+
+    @Test
+    void additionalCostIsAllocatedOnExactLineValues() throws Exception {
+        Map<String, Object> carton = lineNo("l1", line(null, "karton", 1, "10.00", "B-12"));
+        Map<String, Object> base = lineNo("l2", line(null, "szt", 5, "2.00", "B-13"));
+        Map<String, Object> cost = new LinkedHashMap<>();
+        cost.put("id", "c1");
+        cost.put("kind", "TRANSPORT");
+        cost.put("amount", "7.00");
+        cost.put("key", "value");
+        JsonNode posted = postDoc("PZ", List.of(carton, base), List.of(cost), Map.of(), status().isOk());
+        assertThat(posted.get("value").asString()).isEqualTo("27.00");
+        BigDecimal goods = BigDecimal.ZERO;
+        BigDecimal allocated = BigDecimal.ZERO;
+        BigDecimal values = BigDecimal.ZERO;
+        for (JsonNode l : posted.get("lines")) {
+            allocated = allocated.add(new BigDecimal(l.get("allocated").asString()));
+            values = values.add(new BigDecimal(l.get("value").asString()));
+        }
+        assertThat(allocated).isEqualByComparingTo("7.00");
+        assertThat(values).isEqualByComparingTo("27.00");
+        assertThat(onHand()).isEqualTo(17);
+    }
+
+    @Test
+    void baseOnlyDocumentIsCostedAsBefore() throws Exception {
+        JsonNode posted = post("PZ", line(null, null, 7, "1.23", "B-14"), status().isOk());
+        Map<String, Object> stored = storedLine(posted);
+        assertThat(stored.get("entered_price")).isNull();
+        assertThat((BigDecimal) stored.get("value")).isEqualByComparingTo("8.61");
+        assertThat(batchUnitCost("B-14")).isEqualByComparingTo("1.2300");
+        JsonNode view = posted.get("lines").get(0);
+        assertThat(view.has("enteredPrice")).isFalse();
+        assertThat(view.has("enteredUnit")).isFalse();
+    }
+
+    @Test
+    void pdfOfBaseOnlyLineIsUnchangedAndEnteredLineShowsEnteredPrice() throws Exception {
+        JsonNode base = post("PZ", line(null, null, 5, "2.00", "B-15"), status().isOk());
+        JsonNode cartons = post("PZ", line(null, "karton", 1, "10.00", "B-16"), status().isOk());
+        String baseText = pdfText(base.get("id").asString());
+        assertThat(baseText).contains("B-15").contains("5").contains("szt.").contains("2.00");
+        assertThat(baseText).doesNotContain("karton");
+        String cartonText = pdfText(cartons.get("id").asString());
+        assertThat(cartonText).contains("1 karton").contains("10.00");
+    }
+
+    String pdfText(String id) throws Exception {
+        byte[] pdf = mvc.perform(as(get("/api/v1/inventory/documents/{id}/pdf", id), company, ROLES, "")
+                        .accept(org.springframework.http.MediaType.APPLICATION_PDF))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        PdfReader reader = new PdfReader(pdf);
+        try {
+            return new PdfTextExtractor(reader).getTextFromPage(1);
+        } finally {
+            reader.close();
+        }
+    }
+
+    // ------------------------------------------------------------------ issues
+
+    @Test
+    void rwInCartonsIssuesBaseQuantity() throws Exception {
+        post("PZ", line(null, "karton", 3, "24.00", "B-20"), status().isOk());
+        JsonNode rw = postDoc("RW", List.of(line(null, "karton", 1, "0", "B-20")), List.of(), Map.of("reason", "DAMAGE"),
+                status().isOk());
+        assertThat(onHand()).isEqualTo(24);
+        assertThat(storedLine(rw).get("quantity")).isEqualTo(12);
+        assertThat(storedLine(rw).get("entered_unit")).isEqualTo("karton");
+        assertThat(storedLine(rw).get("entered_price")).isNull();
+    }
+
+    @Test
+    void mmInCartonsMovesBaseQuantity() throws Exception {
+        post("PZ", line(null, "karton", 3, "24.00", "B-21"), status().isOk());
+        String other = "EV" + company.toString().substring(0, 6).toUpperCase();
+        jdbc.update("INSERT INTO warehouses (id, owner_company_id, code, name) VALUES (?, ?, ?, 'Drugi')",
+                UUID.randomUUID(), company, other);
+        JsonNode mm = postDoc("MM", List.of(line(null, "karton", 2, "0", "B-21")), List.of(),
+                Map.of("targetWarehouseCode", other), status().isOk());
+        assertThat(storedLine(mm).get("quantity")).isEqualTo(24);
+        assertThat(jdbc.queryForObject("""
+                SELECT COALESCE(SUM(b.on_hand), 0) FROM batches b JOIN warehouses w ON w.id = b.warehouse_id
+                WHERE b.offer_id = ? AND w.code = ?""", Integer.class, product, other)).isEqualTo(24);
+        assertThat(onHand()).isEqualTo(36);
+    }
+
+    @Test
+    void issueAboveAvailabilityInCartonsIsRefused() throws Exception {
+        post("PZ", line(null, "karton", 1, "24.00", "B-22"), status().isOk());
+        JsonNode err = post("WZ", line(null, "karton", 2, "0", "B-22"), status().isUnprocessableContent());
+        assertThat(err.get("code").asString()).isEqualTo("DOCUMENT_INVALID");
+        assertThat(onHand()).isEqualTo(12);
+    }
+
+    // ------------------------------------------------------------------ PZK
+
+    @Test
+    void pzkCopiesEnteredFieldsAndCorrectsByExactlyOneCartonPrice() throws Exception {
+        JsonNode pz = post("PZ", line(null, "karton", 1, "10.00", "B-30"), status().isOk());
+        Map<String, Object> extra = new LinkedHashMap<>();
+        extra.put("refDocNo", pz.get("number").asString());
+        extra.put("correction", Map.of("costKind", "TRANSPORT", "amount", "-10.00", "key", "value"));
+        JsonNode pzk = postDoc("PZK", List.of(), List.of(), extra, status().isOk());
+        Map<String, Object> stored = storedLine(pzk);
+        assertThat(stored.get("entered_quantity")).isEqualTo(1);
+        assertThat(stored.get("entered_unit")).isEqualTo("karton");
+        assertThat((BigDecimal) stored.get("entered_price")).isEqualByComparingTo("10.00");
+        assertThat((BigDecimal) stored.get("value")).isEqualByComparingTo("-10.00");
+        assertThat(pzk.get("value").asString()).isEqualTo("-10.00");
+        assertThat(batchUnitCost("B-30")).isEqualByComparingTo("0.0000");
+    }
+
+    @Test
+    void draftTotalIsQuantityTimesEnteredPriceAndEqualsThePostedValue() throws Exception {
+        Map<String, Object> d = new LinkedHashMap<>();
+        d.put("type", "PZ");
+        d.put("warehouseCode", wh);
+        d.put("date", LocalDate.now(NexlifyTime.ZONE).toString());
+        d.put("lines", List.of(line(null, "karton", 1, "10.00", "B-40")));
+        d.put("costs", List.of());
+        d.put("supplierName", "Dostawca");
+        JsonNode draft = call(as(put("/api/v1/inventory/documents/drafts"), company, ROLES, "")
+                .content(JsonText.write(d)), status().isOk());
+        assertThat(draft.get("value").asString()).isEqualTo("10.00");
+        assertThat(draft.get("lines").get(0).has("enteredUnit")).isFalse();
+        d.put("id", draft.get("id").asString());
+        JsonNode posted = call(as(post("/api/v1/inventory/documents"), company, ROLES, "").content(JsonText.write(d)),
+                status().isOk());
+        assertThat(posted.get("value").asString()).isEqualTo("10.00");
     }
 }

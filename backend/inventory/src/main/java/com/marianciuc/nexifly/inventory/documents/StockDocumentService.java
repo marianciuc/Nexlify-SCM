@@ -206,7 +206,7 @@ public class StockDocumentService {
             StockDocumentLine l = docLines.get(i);
             ProductInfo p = resolveProduct(candidates, unitGtins, l);
             applyProduct(l, p);
-            convertToBase(l, p, unitGtins);
+            convertToBase(l, p, unitGtins, true);
         }
         Locked locked = ledger.lockOffers(offerIds(docLines));
         String number = number(doc, wh);
@@ -307,7 +307,7 @@ public class StockDocumentService {
                             && StockRefs.match(List.of(products.get(b.getOfferId())), unitGtins, l.getGtin(),
                             l.getProductName(), l.getShortName()).isPresent())
                     .findFirst().orElse(candidates.getFirst());
-            convertToBase(l, products.get(batch.getOfferId()), unitGtins);
+            convertToBase(l, products.get(batch.getOfferId()), unitGtins, false);
             if (batch.getOnHand() == 0 || "CONSUMED".equals(batch.getStatus())) {
                 throw batchConsumed(i + 1, batch.getBatchNo());
             }
@@ -614,6 +614,7 @@ public class StockDocumentService {
             l.setQuantity(src.getQuantity());
             l.setEnteredQuantity(src.getEnteredQuantity());
             l.setEnteredUnit(src.getEnteredUnit());
+            l.setEnteredPrice(src.getEnteredPrice());
             l.setPrice(src.getPrice());
             l.setWeightKgPerUnit(src.getWeightKgPerUnit());
             l.setAllocated(Costing.fromGr(part));
@@ -748,6 +749,8 @@ public class StockDocumentService {
     // =================================================================== mapping
 
     StockDocumentView view(StockDocument d, List<StockDocumentLine> docLines, Map<UUID, Warehouse> wh) {
+        Map<String, String> labels = docLines.stream().anyMatch(l -> l.getEnteredUnit() != null)
+                ? refs.unitLabels() : Map.of();
         Warehouse w = wh.get(d.getWarehouseId());
         Warehouse t = d.getTargetWarehouseId() == null ? null : wh.get(d.getTargetWarehouseId());
         return new StockDocumentView(
@@ -768,7 +771,7 @@ public class StockDocumentService {
                 d.getCorrectionJson() == null ? null : JsonText.read(d.getCorrectionJson(), CORRECTION, null),
                 d.getCounterparty(),
                 d.getOrderNo(),
-                docLines.stream().map(StockDocumentService::lineView).toList(),
+                docLines.stream().map(l -> lineView(l, labels)).toList(),
                 Dec.money(d.getValue()),
                 d.getCreatedBy(),
                 d.getPostedAt() == null ? null : d.getPostedAt().toString(),
@@ -776,11 +779,14 @@ public class StockDocumentService {
                 d.getAutoTripNo() == null ? null : new AutoCreated(d.getAutoTripNo()));
     }
 
-    private static StockDocLineView lineView(StockDocumentLine l) {
+    private static StockDocLineView lineView(StockDocumentLine l, Map<String, String> labels) {
         return new StockDocLineView(l.getLineKey(), l.getProductName(), l.getShortName(), blankToNull(l.getGtin()),
                 l.getUnit(), l.getBatchNo(), l.getExpiresAt() == null ? null : l.getExpiresAt().toString(),
                 l.getQuantity(), Dec.money(l.getPrice()), l.getWeightKgPerUnit().doubleValue(),
-                Dec.money(l.getAllocated()), Dec.money(l.getUnitCost()), Dec.money(l.getValue()));
+                Dec.money(l.getAllocated()), Dec.money(l.getUnitCost()), Dec.money(l.getValue()),
+                l.getEnteredQuantity(), l.getEnteredUnit(),
+                l.getEnteredUnit() == null ? null : labels.getOrDefault(l.getEnteredUnit(), l.getEnteredUnit()),
+                l.getEnteredPrice() == null ? null : Dec.money(l.getEnteredPrice()));
     }
 
     private static Instant sortKey(StockDocument d) {
@@ -993,7 +999,8 @@ public class StockDocumentService {
      * Turns the quantity and price typed in an additional unit of the product into base units (ruling 8). A blank unit
      * on a line found by the GTIN of an additional unit defaults to that unit.
      */
-    private void convertToBase(StockDocumentLine l, ProductInfo p, Map<String, Map<UUID, String>> unitGtins) {
+    private void convertToBase(StockDocumentLine l, ProductInfo p, Map<String, Map<UUID, String>> unitGtins,
+                               boolean priced) {
         if (p == null) {
             return;
         }
@@ -1001,12 +1008,15 @@ public class StockDocumentService {
         if (typed == null && l.getGtin() != null && !l.getGtin().trim().equals(p.gtin())) {
             typed = unitGtins.getOrDefault(l.getGtin().trim(), Map.of()).get(p.productId());
         }
+        BigDecimal typedPrice = l.getPrice();
         UnitService.Converted c = units.toBase(p.productId(), p.baseUnit(), p.baseUnitLabel(), typed, l.getQuantity(),
                 l.getPrice());
         l.setQuantity(c.baseQuantity());
         l.setPrice(c.basePrice());
         l.setEnteredQuantity(c.enteredQuantity());
         l.setEnteredUnit(c.enteredUnit());
+        // received lines are valued at entered quantity x entered price; issued lines are valued at batch cost
+        l.setEnteredPrice(c.enteredUnit() != null && priced ? typedPrice : null);
         if (c.enteredUnit() != null) {
             l.setUnit(p.baseUnitLabel());
         }
@@ -1046,7 +1056,9 @@ public class StockDocumentService {
     }
 
     private static List<LineIn> lineIns(List<StockDocumentLine> docLines) {
-        return docLines.stream().map(l -> new LineIn(l.getQuantity(), l.getPrice(), l.getWeightKgPerUnit())).toList();
+        return docLines.stream().map(l -> new LineIn(l.getQuantity(), l.getPrice(), l.getWeightKgPerUnit(),
+                l.getEnteredQuantity() == null || l.getEnteredPrice() == null ? null
+                        : (long) l.getEnteredQuantity() * Costing.toGr(l.getEnteredPrice()))).toList();
     }
 
     private void replaceLines(StockDocument doc, List<StockDocumentLine> docLines) {

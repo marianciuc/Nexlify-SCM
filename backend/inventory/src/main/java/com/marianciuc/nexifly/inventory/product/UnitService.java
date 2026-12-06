@@ -14,6 +14,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.marianciuc.nexifly.commons.error.ConflictException;
 import com.marianciuc.nexifly.commons.error.FieldViolation;
 import com.marianciuc.nexifly.commons.error.ValidationException;
 import com.marianciuc.nexifly.inventory.common.Caller;
@@ -92,6 +93,9 @@ public class UnitService {
                         List.of(new FieldViolation("gtin", "GTIN_INVALID",
                                 "GTIN must have 8, 12, 13 or 14 digits and a valid check digit")));
             }
+            if (gtin != null && units.gtinUsedElsewhere(p.getCompanyId(), productId, gtin)) {
+                throw new ConflictException("PRODUCT_GTIN_EXISTS", "GTIN already used by another product or unit: " + gtin);
+            }
             rows.add(new ProductUnit(productId, code, in.factor(), gtin));
         }
         units.deleteByProductId(productId);
@@ -104,13 +108,6 @@ public class UnitService {
     }
 
     // ------------------------------------------------------------------------------------------------ conversion
-
-    /** Conversion for a product entity; the base label is the dictionary label of its base unit. */
-    @Transactional(readOnly = true)
-    public Converted toBase(Product p, String unitText, int quantity, BigDecimal price) {
-        String baseLabel = isBlank(unitText) ? null : labels(units.dictionary()).get(p.getBaseUnit());
-        return toBase(p.getId(), p.getBaseUnit(), baseLabel, unitText, quantity, price);
-    }
 
     /**
      * Ruling 8: blank text, the base unit's code or label ({@code baseLabel} is the text printed for it, the offer's
@@ -175,10 +172,6 @@ public class UnitService {
             end--;
         }
         return t.substring(0, end).trim();
-    }
-
-    private static boolean isBlank(String s) {
-        return s == null || s.isBlank();
     }
 
     private static ValidationException invalid(String detail, String field) {

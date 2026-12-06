@@ -138,7 +138,11 @@ public final class DocumentDtos {
             double weightKgPerUnit,
             String allocated,
             String unitCost,
-            String value) {
+            String value,
+            Integer enteredQuantity,
+            String enteredUnit,
+            String enteredUnitLabel,
+            String enteredPrice) {
     }
 
     public record AutoCreated(String tripNo) {

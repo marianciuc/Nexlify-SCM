@@ -225,7 +225,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `PRICING_INVALID_MODE` | 422 | `OfferPricingService.savePrice` — ValidationException | “mode must be manual or rule” |
 | `PRICING_UNKNOWN_OFFER` | 422 | `PricingSupport.ownOfferRef` — ValidationException | “Unknown offer: {rawId}” |
 | `PRODUCT_AMBIGUOUS` | 409 | `StockRefs.decide` — ConflictException | “More than one product matches {what}; choose the product by id” |
-| `PRODUCT_GTIN_EXISTS` | 409 | `ProductService.apply` — ConflictException | “GTIN already used by an active product: {gtin}” |
+| `PRODUCT_GTIN_EXISTS` | 409 | `ProductService.apply`, `UnitService.replace` — ConflictException | “GTIN already used by an active product: {gtin}”; “GTIN already used by another product or unit: {gtin}” |
 | `PRODUCT_HAS_STOCK` | 409 | `ProductService.archive` — ConflictException | “Product still has stock on hand: {onHand}” |
 | `PRODUCT_NOT_FOUND` | 404 | `ProductLock.forReceipt`, `ProductService.notFound`, `StockDocumentService.productNotFound` — NotFoundException | “Product not found” |
 | `PRODUCT_SKU_EXISTS` | 409 | `ProductService.apply`, `ProductService.save` — ConflictException | “SKU already used: {p.getSku()}”; “SKU already used: {sku}” |
@@ -250,7 +250,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `TRANSFER_INVALID_QUANTITY` | 422 | `TransferService.create`, `TransferService.receive` — ValidationException | “quantity must be positive”; “receivedQuantity must be between 0 and {t.getQuantity()}” |
 | `TRANSFER_INVALID_TRANSITION` | 409 | `TransferService.requireStatus` — ConflictException | “Transfer is {t.getStatus()}” |
 | `TRANSFER_NEEDED_BY_REQUIRED` | 422 | `TransferService.parseDate` — ValidationException | “neededBy is required”; “neededBy must be an ISO date” |
-| `UNIT_CONVERSION_INVALID` | 422 | `UnitService.replace`, `UnitService.toBase`, `UnitService.convert` — ValidationException | “Unknown unit: {code}”; “The base unit cannot be an additional unit: {code}”; “Unit listed twice: {code}”; “Factor must be at least 2”; “Unit {text} is not configured for this product”; “Quantity {n} {unit} is above the supported stock quantity” |
+| `UNIT_CONVERSION_INVALID` | 422 | `ProductService.apply`, `UnitService.replace`, `UnitService.toBase`, `UnitService.convert` — ValidationException | “The base unit cannot be one of the product's additional units: {code}”; “Unknown unit: {code}”; “The base unit cannot be an additional unit: {code}”; “Unit listed twice: {code}”; “Factor must be at least 2”; “Unit {text} is not configured for this product”; “Quantity {n} {unit} is above the supported stock quantity” |
 | `TRANSFER_NOT_INSERTABLE` | 422 | `TransferService.create` — ValidationException | “No return trip available before the requested date” |
 | `TRANSFER_PRODUCT_UNKNOWN` | 422 | `TransferService.resolveOffer` — ValidationException | “Offer has no stock in {from.getCode()}”; “productName is required”; “No stock of '{wanted}' in {from.getCode()}” |
 | `TRANSFER_SAME_WAREHOUSE` | 422 | `TransferService.create` — ValidationException | “Source and destination must differ” |

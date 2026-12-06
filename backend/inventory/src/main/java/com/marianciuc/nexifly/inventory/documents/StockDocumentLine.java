@@ -48,6 +48,9 @@ public class StockDocumentLine {
     private Integer enteredQuantity;
     @Column(name = "entered_unit")
     private String enteredUnit;
+    /** Unit price as entered (per entered unit); set on received lines entered in an additional unit. */
+    @Column(name = "entered_price")
+    private BigDecimal enteredPrice;
     @Column(name = "batch_no")
     private String batchNo = "";
     @Column(name = "expires_at")

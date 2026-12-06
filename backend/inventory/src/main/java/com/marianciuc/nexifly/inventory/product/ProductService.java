@@ -311,6 +311,12 @@ public class ProductService {
         if (count("SELECT count(*) FROM units WHERE code = :v", unit) == 0) {
             throw new BadRequestException("Unknown baseUnit: " + unit);
         }
+        if (!fresh && !unit.equals(p.getBaseUnit()) && Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM product_units WHERE product_id = :id AND unit_code = :v)",
+                new MapSqlParameterSource("id", p.getId()).addValue("v", unit), Boolean.class))) {
+            throw new ValidationException("UNIT_CONVERSION_INVALID",
+                    "The base unit cannot be one of the product's additional units: " + unit);
+        }
         String vat = in.vatRate() == null || in.vatRate().isBlank()
                 ? "23" : in.vatRate().trim().toUpperCase(Locale.ROOT);
         if (!VAT_RATES.contains(vat)) {

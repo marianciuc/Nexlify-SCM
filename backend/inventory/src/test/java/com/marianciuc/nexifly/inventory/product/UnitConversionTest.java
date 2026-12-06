@@ -25,7 +25,6 @@ class UnitConversionTest {
     final UUID id = UUID.randomUUID();
     final ProductUnitRepository repo = mock(ProductUnitRepository.class);
     UnitService service;
-    Product product;
 
     @BeforeEach
     void setUp() {
@@ -33,14 +32,15 @@ class UnitConversionTest {
                 new Row("karton", "karton"), new Row("paleta", "paleta")));
         when(repo.findByProductIdOrderByUnitCode(id)).thenReturn(List.of(new ProductUnit(id, "karton", 12, null)));
         service = new UnitService(repo, mock(ProductService.class));
-        product = new Product();
-        product.setId(id);
-        product.setBaseUnit("szt");
+    }
+
+    Converted toBase(String text, int quantity, BigDecimal price) {
+        return service.toBase(id, "szt", "szt.", text, quantity, price);
     }
 
     @Test
     void additionalUnitIsConvertedWithQuantityAndPrice() {
-        Converted c = service.toBase(product, "karton", 3, new BigDecimal("24.00"));
+        Converted c = toBase("karton", 3, new BigDecimal("24.00"));
         assertThat(c.baseQuantity()).isEqualTo(36);
         assertThat(c.basePrice()).isEqualByComparingTo("2.0000");
         assertThat(c.enteredQuantity()).isEqualTo(3);
@@ -49,13 +49,13 @@ class UnitConversionTest {
 
     @Test
     void additionalUnitLabelAndCaseAreAccepted() {
-        assertThat(service.toBase(product, " Karton ", 1, BigDecimal.ONE).baseQuantity()).isEqualTo(12);
+        assertThat(toBase(" Karton ", 1, BigDecimal.ONE).baseQuantity()).isEqualTo(12);
     }
 
     @Test
     void blankAndBaseUnitAreAlreadyBase() {
         for (String text : new String[]{"", null, "  ", "szt", "szt.", "SZT."}) {
-            Converted c = service.toBase(product, text, 5, new BigDecimal("2"));
+            Converted c = toBase(text, 5, new BigDecimal("2"));
             assertThat(c.baseQuantity()).as("[%s]", text).isEqualTo(5);
             assertThat(c.basePrice()).isEqualByComparingTo("2");
             assertThat(c.enteredQuantity()).isNull();
@@ -72,33 +72,33 @@ class UnitConversionTest {
 
     @Test
     void dictionaryUnitNotConfiguredForTheProductIsRejected() {
-        assertThatThrownBy(() -> service.toBase(product, "paleta", 1, BigDecimal.ONE))
+        assertThatThrownBy(() -> toBase("paleta", 1, BigDecimal.ONE))
                 .isInstanceOfSatisfying(ValidationException.class,
                         e -> assertThat(e.getCode()).isEqualTo("UNIT_CONVERSION_INVALID"));
     }
 
     @Test
     void freeTextIsTreatedAsBase() {
-        Converted c = service.toBase(product, "rolka", 5, BigDecimal.ONE);
+        Converted c = toBase("rolka", 5, BigDecimal.ONE);
         assertThat(c.baseQuantity()).isEqualTo(5);
         assertThat(c.enteredUnit()).isNull();
     }
 
     @Test
     void overflowOfTheBaseQuantityIsRejected() {
-        assertThatThrownBy(() -> service.toBase(product, "karton", 200_000_000, BigDecimal.ONE))
+        assertThatThrownBy(() -> toBase("karton", 200_000_000, BigDecimal.ONE))
                 .isInstanceOfSatisfying(ValidationException.class,
                         e -> assertThat(e.getCode()).isEqualTo("UNIT_CONVERSION_INVALID"));
     }
 
     @Test
     void basePriceRoundsHalfUpToFourDecimals() {
-        assertThat(service.toBase(product, "karton", 1, new BigDecimal("10")).basePrice())
+        assertThat(toBase("karton", 1, new BigDecimal("10")).basePrice())
                 .isEqualByComparingTo("0.8333");
     }
 
     @Test
     void missingPriceStaysMissing() {
-        assertThat(service.toBase(product, "karton", 1, null).basePrice()).isNull();
+        assertThat(toBase("karton", 1, null).basePrice()).isNull();
     }
 }

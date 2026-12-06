@@ -87,14 +87,16 @@ public class DocumentPdfService {
         List<StockDocumentLine> docLines = lines.findByDocumentIdOrderByLineNo(d.getId());
         Map<String, String> unitLabels = docLines.stream().anyMatch(l -> l.getEnteredUnit() != null)
                 ? refs.unitLabels() : Map.of();
-        // a line entered in an additional unit prints what was typed (3 karton); other lines print the base quantity
+        // a line entered in an additional unit prints what was typed (3 karton at the entered price); other lines print the base quantity and unit cost
         List<PdfLine> rows = docLines.stream()
                 .map(l -> new PdfLine(l.getProductName(), blank(l.getGtin()), l.getBatchNo(),
                         l.getExpiresAt() == null ? null : l.getExpiresAt().toString(),
                         l.getEnteredUnit() == null ? l.getQuantity() : l.getEnteredQuantity(),
                         l.getEnteredUnit() == null ? l.getUnit()
                                 : unitLabels.getOrDefault(l.getEnteredUnit(), l.getEnteredUnit()),
-                        Dec.money(l.getUnitCost()), Dec.money(l.getValue())))
+                        l.getEnteredUnit() != null && l.getEnteredPrice() != null ? Dec.money(l.getEnteredPrice())
+                                : Dec.money(l.getUnitCost()),
+                        Dec.money(l.getValue())))
                 .toList();
         List<PdfCost> costs = JsonText.read(d.getCostsJson(), COSTS, List.of()).stream()
                 .map(c -> new PdfCost(c.kind(), c.note(), c.amount(), c.key())).toList();
