@@ -208,8 +208,21 @@ public class OpeningStockService {
                 }
             }
             List<Row> rows = new ArrayList<>();
+            long chars = 0;
             for (ParsedRow parsed : file.rows()) {
                 Map<String, String> v = new java.util.HashMap<>();
+                for (var cell : parsed.values().entrySet()) { // CSV and XLSX alike: logical size before JSON
+                    int length = cell.getValue() == null ? 0 : cell.getValue().length();
+                    if (length > XlsxReader.MAX_CELL_CHARS) {
+                        throw new FileRejected("Wartość w wierszu " + parsed.rowNo() + ", kolumna „" + cell.getKey()
+                                + "”, ma więcej niż " + XlsxReader.MAX_CELL_CHARS + " znaków.");
+                    }
+                    chars += length;
+                }
+                if (chars > XlsxReader.MAX_SHEET_CHARS) {
+                    throw new FileRejected("Plik zawiera więcej niż " + XlsxReader.MAX_SHEET_CHARS / (1024 * 1024)
+                            + " MB tekstu.");
+                }
                 parsed.values().forEach((k, value) -> v.putIfAbsent(normalize(k), value == null ? "" : value.trim()));
                 if (v.entrySet().stream().noneMatch(e -> HEADERS.contains(e.getKey()) && !e.getValue().isBlank())) {
                     continue;

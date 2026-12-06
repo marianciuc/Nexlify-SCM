@@ -54,7 +54,9 @@ public class InventoryOpeningStockClient {
         this.userClient = client;
     }
 
-    /** {@code idempotencyKey} is sent as {@code Idempotency-Key} of an apply; a dry run needs none. */
+    /** {@code idempotencyKey} is sent as {@code X-Opening-Stock-Key} of an apply (a dry run needs none). Deliberately not
+     * {@code Idempotency-Key}: the platform filter would store a failed (4xx) answer of this user and replay it for
+     * the same key and file after the cause is fixed; inventory keeps its own run row and request hash. */
     public Response send(boolean dryRun, String jsonBody, String idempotencyKey) {
         String url = props.inventoryUrl() + "/api/v1/inventory/opening-stock?dryRun=" + dryRun;
         try {
@@ -63,7 +65,7 @@ public class InventoryOpeningStockClient {
                     .accept(MediaType.APPLICATION_JSON)
                     .headers(h -> {
                         if (!dryRun && idempotencyKey != null) {
-                            h.set("Idempotency-Key", idempotencyKey);
+                            h.set("X-Opening-Stock-Key", idempotencyKey);
                         }
                     })
                     .body(jsonBody)

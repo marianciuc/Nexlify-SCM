@@ -42,8 +42,18 @@ public class LowStockMonitor implements LowStockCheck {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void check(UUID companyId, Set<Map.Entry<UUID, UUID>> pairs) {
+        if (pairs.isEmpty()) {
+            return;
+        }
+        // one query for all pairs: a query per pair would flush the persistence context each time, and a document
+        // with thousands of lines (the opening-stock import) would be quadratic
+        Map<Map.Entry<UUID, UUID>, StockLevelSetting> byPair = new LinkedHashMap<>();
+        settings.findByOfferIdInAndWarehouseIdIn(
+                        pairs.stream().map(Map.Entry::getKey).collect(java.util.stream.Collectors.toSet()),
+                        pairs.stream().map(Map.Entry::getValue).collect(java.util.stream.Collectors.toSet()))
+                .forEach(s -> byPair.put(Map.entry(s.getOfferId(), s.getWarehouseId()), s));
         for (var pair : pairs) {
-            StockLevelSetting s = settings.findByOfferIdAndWarehouseId(pair.getKey(), pair.getValue()).orElse(null);
+            StockLevelSetting s = byPair.get(Map.entry(pair.getKey(), pair.getValue()));
             if (s == null) {
                 continue;
             }

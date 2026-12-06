@@ -35,6 +35,9 @@ public final class XlsxReader {
     public static final long MAX_INFLATED_BYTES = 50L * 1024 * 1024;
     public static final int MAX_ENTRIES = 200;
     private static final int MAX_COLUMNS = 200;
+    /** Logical size: a cell, and the sum of all resolved cells of the sheet (shared strings amplify a small file). */
+    public static final int MAX_CELL_CHARS = 1024;
+    public static final long MAX_SHEET_CHARS = 16L * 1024 * 1024;
 
     private static final String WORKBOOK = "xl/workbook.xml";
     private static final String RELS = "xl/_rels/workbook.xml.rels";
@@ -211,6 +214,7 @@ public final class XlsxReader {
         StringBuilder value = null;
         boolean inValue = false;
         int phonetic = 0;
+        long resolvedChars = 0;
         while (r.hasNext()) {
             switch (r.next()) {
                 case XMLStreamConstants.START_ELEMENT -> {
@@ -247,7 +251,17 @@ public final class XlsxReader {
                         case "rPh" -> phonetic--;
                         case "c" -> {
                             if (value != null) {
-                                cells.put(column, cellText(type, value.toString(), shared));
+                                String text = cellText(type, value.toString(), shared);
+                                if (text.length() > MAX_CELL_CHARS) {
+                                    throw new FileRejected("Komórka w wierszu " + rowNumber + " ma więcej niż "
+                                            + MAX_CELL_CHARS + " znaków.");
+                                }
+                                resolvedChars += text.length();
+                                if (resolvedChars > MAX_SHEET_CHARS) {
+                                    throw new FileRejected("Arkusz zawiera więcej niż " + MAX_SHEET_CHARS / (1024 * 1024)
+                                            + " MB tekstu komórek.");
+                                }
+                                cells.put(column, text);
                             }
                             value = null;
                         }

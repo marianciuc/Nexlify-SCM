@@ -142,7 +142,7 @@ public class OpeningStockService {
         String hash = null;
         if (!dryRun) {
             if (!KEY.matcher(key).matches()) {
-                throw new BadRequestException("Idempotency-Key is required to apply: 1 to 128 characters of "
+                throw new BadRequestException("X-Opening-Stock-Key is required to apply: 1 to 128 characters of "
                         + "A-Z a-z 0-9 . _ : -");
             }
             hash = sha256(JsonText.write(rows));
@@ -180,7 +180,8 @@ public class OpeningStockService {
             }
         }
         boolean binLocations = entitlements.forCompany(company).has(com.marianciuc.nexifly.commons.plan.PlanFeature.BIN_LOCATIONS);
-        List<Line> resolved = resolveBatches(binLocations ? lines : withoutLocations(lines), issues, binLocations);
+        List<Line> resolved = resolveBatches(binLocations ? lines : withoutLocations(lines), issues, binLocations,
+                defaultBatchesTaken(company, rows));
         checkValues(resolved, issues);
         int toCreate = (int) specs.keySet().stream().filter(k -> !existing.containsKey(k)).count();
         int present = specs.size() - toCreate;
@@ -364,8 +365,13 @@ public class OpeningStockService {
         return Integer.parseInt(digits);
     }
 
-    /** Rows without a batch number get the default one; stock in several locations of one SKU/warehouse stays apart. */
-    private List<Line> resolveBatches(List<Line> lines, Issues issues, boolean binLocations) {
+    /**
+     * Rows without a batch number get the default one; stock in several locations of one SKU/warehouse stays apart.
+     * A generated number that an earlier import already used for the product in that warehouse gets a suffix
+     * ({@code -2}, {@code -3} ...): merging into the old batch would silently drop the row's location. The same
+     * query runs in the dry run and in the apply, so both name the batches alike.
+     */
+    private List<Line> resolveBatches(List<Line> lines, Issues issues, boolean binLocations, Set<String> taken) {
         String base = "BO-" + LocalDate.now(clock.withZone(NexlifyTime.ZONE)).format(STAMP);
         Map<String, Set<String>> locations = new HashMap<>();
         for (Line l : lines) {
@@ -380,6 +386,10 @@ public class OpeningStockService {
             if (batch.isEmpty()) {
                 batch = locations.get(l.sku() + "\u0000" + l.warehouse()).size() > 1 && !l.location().isEmpty()
                         ? withSuffix(base, l.location()) : base;
+                String generated = batch;
+                for (int n = 2; taken.contains(l.sku() + "\u0000" + l.warehouse() + "\u0000" + batch); n++) {
+                    batch = generated + "-" + n;
+                }
             }
             String key = l.sku() + "\u0000" + l.warehouse() + "\u0000" + batch;
             Integer first = seen.putIfAbsent(key, l.rowNo());
@@ -446,6 +456,11 @@ public class OpeningStockService {
     }
 
     private BigDecimal cost(int no, String raw, Issues issues) {
+        if (AMBIGUOUS.matcher(stripSpaces(raw)).matches()) {
+            issues.add(no, "unit_cost", "INVALID_NUMBER", "Cena „" + raw + "” jest niejednoznaczna (separator "
+                    + "tysięcy czy ułamek?). Zapisz ją bez separatorów tysięcy, np. 1000 albo 1,0.");
+            return BigDecimal.ZERO;
+        }
         String v = stripSpaces(raw).replace(',', '.');
         if (!PLAIN_DECIMAL.matcher(v).matches()) {
             issues.add(no, "unit_cost", "INVALID_NUMBER", "Cena jednostkowa nie jest liczbą: " + raw);
@@ -531,6 +546,23 @@ public class OpeningStockService {
                     new MapSqlParameterSource("c", company).addValue("skus", skus), rs -> {
                         out.put(rs.getString("sku"), new Existing(rs.getObject("id", UUID.class),
                                 rs.getString("base_unit"), "ACTIVE".equals(rs.getString("status"))));
+                    });
+        }
+        return out;
+    }
+
+    /** (sku, warehouse code, batch no) of the default-named batches ({@code BO-...}) the file's products already have. */
+    private Set<String> defaultBatchesTaken(UUID company, List<Row> rows) {
+        Set<String> skus = distinct(rows, Row::sku);
+        Set<String> codes = distinct(rows, Row::warehouse);
+        Set<String> out = new HashSet<>();
+        if (!skus.isEmpty() && !codes.isEmpty()) {
+            jdbc.query("SELECT p.sku, w.code, b.batch_no FROM batches b JOIN products p ON p.id = b.offer_id "
+                            + "JOIN warehouses w ON w.id = b.warehouse_id WHERE b.seller_company_id = :c "
+                            + "AND p.sku IN (:skus) AND w.code IN (:codes) AND b.batch_no LIKE 'BO-%'",
+                    new MapSqlParameterSource("c", company).addValue("skus", skus).addValue("codes", codes), rs -> {
+                        out.add(rs.getString("sku") + "\u0000" + rs.getString("code") + "\u0000"
+                                + rs.getString("batch_no"));
                     });
         }
         return out;

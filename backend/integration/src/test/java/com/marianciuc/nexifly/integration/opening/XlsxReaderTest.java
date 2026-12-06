@@ -203,4 +203,45 @@ class XlsxReaderTest {
         assertThat(file.rows()).hasSize(1);
         assertThat(List.copyOf(file.rows().getFirst().values().values())).isEqualTo(OpeningStockTemplate.EXAMPLE);
     }
+
+    private static String columnName(int index) {
+        StringBuilder n = new StringBuilder();
+        for (int i = index + 1; i > 0; i = (i - 1) / 26) {
+            n.insert(0, (char) ('A' + (i - 1) % 26));
+        }
+        return n.toString();
+    }
+
+    @Test
+    void sharedStringAmplificationIsRejectedQuickly() {
+        // one 1000-character shared string (under the cell cap) referenced by 90 x 200 cells: ~18 M characters
+        StringBuilder sheet = new StringBuilder("<row r=\"1\"><c r=\"A1\" t=\"s\"><v>1</v></c><c r=\"B1\" t=\"s\"><v>2</v></c></row>");
+        for (int row = 2; row < 92; row++) {
+            sheet.append("<row r=\"").append(row).append("\">");
+            for (int col = 0; col < 200; col++) {
+                sheet.append("<c r=\"").append(columnName(col)).append(row).append("\" t=\"s\"><v>0</v></c>");
+            }
+            sheet.append("</row>");
+        }
+        String shared = "<si><t>" + "x".repeat(1000) + "</t></si><si><t>sku</t></si><si><t>name</t></si>";
+        byte[] file = zip(workbook(sheet.toString(), shared));
+        assertThat(file.length).as("the archive itself is small").isLessThan(512 * 1024);
+
+        long start = System.nanoTime();
+        assertThatThrownBy(() -> XlsxReader.read(file)).isInstanceOf(FileRejected.class)
+                .hasMessageContaining("MB tekstu");
+        assertThat((System.nanoTime() - start) / 1_000_000).as("rejected without reading the whole amplified sheet")
+                .isLessThan(5_000);
+    }
+
+    @Test
+    void cellOverTheCharacterCapIsRejectedAndOneAtTheCapPasses() {
+        String head = "<si><t>sku</t></si><si><t>name</t></si>";
+        String sheet = "<row r=\"1\"><c r=\"A1\" t=\"s\"><v>0</v></c><c r=\"B1\" t=\"s\"><v>1</v></c></row>"
+                + "<row r=\"2\"><c r=\"A2\" t=\"s\"><v>2</v></c>" + inline("B2", "ok") + "</row>";
+        ParsedFile ok = XlsxReader.read(zip(workbook(sheet, head + "<si><t>" + "a".repeat(1024) + "</t></si>")));
+        assertThat(ok.rows().getFirst().values().get("sku")).hasSize(1024);
+        assertThatThrownBy(() -> XlsxReader.read(zip(workbook(sheet, head + "<si><t>" + "a".repeat(1025) + "</t></si>"))))
+                .isInstanceOf(FileRejected.class).hasMessageContaining("1024");
+    }
 }

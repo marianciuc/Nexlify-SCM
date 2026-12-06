@@ -249,6 +249,10 @@ public class StockDocumentService {
         applyPricing(docLines, priced); // quantities and prices are in base units now
         List<Map<String, Object>> eventLines = new ArrayList<>();
         Map<UUID, UUID> masters = refs.masterProductIds(offerIds(docLines));
+        // after number(): the document counter (plan usage) serialises concurrent documents BEFORE the product
+        // share locks are taken, exactly as the per-line locks did; locking earlier deadlocks two documents of
+        // one product at refreshOfferCosts
+        ledger.prepareReceipts(locked, company, wh.getId(), offerIds(docLines));
         for (int i = 0; i < docLines.size(); i++) {
             StockDocumentLine l = docLines.get(i);
             BigDecimal unitCost = priced.get(i).exactUnitCost();
@@ -277,6 +281,7 @@ public class StockDocumentService {
                 events.emit("Offer", l.getOfferId(), StockEvents.STOCK_RECEIVED, received);
             }
         }
+        ledger.finishReceipts(company, locked); // low-stock check once per pair, after every line
         doc.setValue(Costing.fromGr(Costing.totalGr(lineIns(docLines), pz ? costIns(doc) : List.of())));
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("documentId", doc.getId());

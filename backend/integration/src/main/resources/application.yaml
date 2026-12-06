@@ -52,6 +52,10 @@ management:
 # ADR-016: integration is an Anti-Corruption Layer. It applies imports through the domains' public HTTP APIs
 # (never by writing to foreign topics) and only publishes to its own topic `integration-events`.
 nexlify:
+  idempotency:
+    # apply is idempotent by its stored job; a failed apply must reach the service again with the same key and file
+    excluded-paths:
+      - /api/v1/imports/opening-stock/apply
   integration:
     inventory-url: ${INVENTORY_SERVICE_URL:http://localhost:8083}
     orders-url: ${ORDERS_SERVICE_URL:http://localhost:8082}

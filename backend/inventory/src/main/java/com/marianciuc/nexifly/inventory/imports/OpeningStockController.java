@@ -32,7 +32,7 @@ public class OpeningStockController {
     @PostMapping
     @PreAuthorize(Roles.PRODUCT_WRITE)
     public ResponseEntity<Report> run(@RequestParam(defaultValue = "true") boolean dryRun,
-                                      @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                                      @RequestHeader(value = "X-Opening-Stock-Key", required = false) String key,
                                       @Valid @RequestBody Request request) {
         Report report = service.run(request.rows(), dryRun, key);
         return ResponseEntity.status(report.valid() ? HttpStatus.OK : HttpStatus.UNPROCESSABLE_CONTENT).body(report);

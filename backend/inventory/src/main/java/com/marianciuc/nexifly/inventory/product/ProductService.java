@@ -81,6 +81,11 @@ public class ProductService {
      * GTINs, known units and VAT rates, none of them has an offer). One batched save and one flush instead of a flush
      * and six queries per product; each product still emits the same {@code ProductUpserted}. The database
      * constraints stay the last line of defence.
+     *
+     * <p><b>Warning:</b> this CLEARS the persistence context of the current transaction after writing (so that the
+     * later queries of a large import do not dirty-check thousands of managed entities): every entity the caller
+     * loaded before is detached, and the returned products are detached too. It is public only because the importer
+     * lives in another package; it is not a general-purpose create.
      */
     @Transactional
     public List<Product> createPrevalidated(List<ProductInput> inputs) {

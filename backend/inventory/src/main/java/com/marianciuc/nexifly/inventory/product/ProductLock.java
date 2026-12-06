@@ -26,4 +26,23 @@ public final class ProductLock {
             throw new NotFoundException("PRODUCT_NOT_FOUND", "Product not found");
         }
     }
+
+    /**
+     * The same guard for all products of one document in a single statement, locked in id order. Any missing,
+     * foreign or ARCHIVED product is {@code PRODUCT_NOT_FOUND}.
+     */
+    @SuppressWarnings("unchecked")
+    public static void forReceipt(EntityManager em, UUID companyId, java.util.Collection<UUID> productIds) {
+        java.util.Set<UUID> ids = new java.util.LinkedHashSet<>(productIds);
+        if (ids.isEmpty()) {
+            return;
+        }
+        List<Object[]> rows = em.createNativeQuery(
+                        "SELECT id, status FROM products WHERE company_id = :company AND id IN (:ids) "
+                                + "ORDER BY id FOR SHARE")
+                .setParameter("company", companyId).setParameter("ids", ids).getResultList();
+        if (rows.size() != ids.size() || rows.stream().anyMatch(r -> Product.ARCHIVED.equals(r[1]))) {
+            throw new NotFoundException("PRODUCT_NOT_FOUND", "Product not found");
+        }
+    }
 }

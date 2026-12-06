@@ -50,6 +50,13 @@ management:
       exposure:
         include: health,info,metrics
 
+# The opening-stock import keeps its own idempotency (X-Opening-Stock-Key + run row + request hash) and its failures
+# depend on state (plan limit, archived product, SKU race): the platform filter must not replay a stored 4xx.
+nexlify:
+  idempotency:
+    excluded-paths:
+      - /api/v1/inventory/opening-stock
+
 logging:
   level:
     root: INFO

@@ -59,9 +59,9 @@ class OpeningStockIT extends LocationItBase {
     }
 
     /**
-     * The platform {@code IdempotencyKeyFilter} keys on (user, key, path): the same user repeating a key never reaches
-     * the service (replay, 422 {@code IDEMPOTENCY_KEY_REUSED} or 409 {@code IDEMPOTENCY_IN_PROGRESS}). Tests of the
-     * service's own per-company idempotency therefore repeat the key as ANOTHER user of the same company.
+     * The key travels as {@code X-Opening-Stock-Key} and the path is excluded from the platform
+     * {@code IdempotencyKeyFilter} (it would replay a stored 4xx), so every repeat reaches the service, whoever sends
+     * it: idempotency is per company.
      */
     private MvcResult run(boolean dryRun, List<Map<String, Object>> rows, String roles, String key, UUID user)
             throws Exception {
@@ -71,7 +71,7 @@ class OpeningStockIT extends LocationItBase {
                 .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                 .accept(org.springframework.http.MediaType.APPLICATION_JSON)
                 .content(JsonText.write(Map.of("rows", rows)));
-        return mvc.perform(key == null ? request : request.header("Idempotency-Key", key)).andReturn();
+        return mvc.perform(key == null ? request : request.header("X-Opening-Stock-Key", key)).andReturn();
     }
 
     private static final UUID OTHER_USER = UUID.fromString("00000000-0000-0000-0000-0000000000bb");
@@ -214,6 +214,12 @@ class OpeningStockIT extends LocationItBase {
         report(true, List.of(row(2, "OS-QC", "QC", whCode, "12.00"), row(3, "OS-QD", "QD", whCode, "12,00")), 200);
         JsonNode exponent = report(true, List.of(with(row(2, "OS-QE", "QE", whCode, "1"), "unitCost", "1e3")), 422);
         assertThat(issueOn(exponent, "unit_cost").get("code").asString()).isEqualTo("INVALID_NUMBER");
+        for (String ambiguous : List.of("1.000", "1,000", "2 000,000")) {
+            JsonNode a = report(true, List.of(with(row(2, "OS-QF", "QF", whCode, "1"), "unitCost", ambiguous)), 422);
+            assertThat(issueOn(a, "unit_cost").get("message").asString()).contains("niejednoznaczna");
+        }
+        report(true, List.of(with(row(2, "OS-QG", "QG", whCode, "1"), "unitCost", "1,25"),
+                with(row(3, "OS-QH", "QH", whCode, "1"), "unitCost", "1.0")), 200);
         JsonNode costNoQty = report(true, List.of(with(row(2, "OS-Q6", "Q6", whCode, "0"), "unitCost", "4,50")), 422);
         assertThat(issueOn(costNoQty, "quantity").get("code").asString()).isEqualTo("INVALID_NUMBER");
     }
@@ -404,13 +410,72 @@ class OpeningStockIT extends LocationItBase {
         newCompany(false);
         List<Map<String, Object>> rows = List.of(row(2, "OS-K", "K", whCode, "4"));
         MvcResult first = run(false, rows, ROLES, "key-1");
-        MvcResult second = run(false, rows, ROLES, "key-1", OTHER_USER);
+        MvcResult second = run(false, rows, ROLES, "key-1");
         assertThat(first.getResponse().getStatus()).isEqualTo(200);
         assertThat(second.getResponse().getStatus()).isEqualTo(200);
         assertThat(second.getResponse().getContentAsString()).isEqualTo(first.getResponse().getContentAsString());
         assertThat(onHand("OS-K")).isEqualTo(4);
         assertThat(counts().get(2)).isEqualTo(1);
         assertThat(counts().get(4)).isEqualTo(1);
+    }
+
+    /**
+     * Regression guard for the quadratic apply: every query of the receipt loop used to flush (and dirty-check) the
+     * growing persistence context. Independent of wall time: the number of Hibernate flushes of a 200-line import
+     * must not grow with the number of lines.
+     */
+    @Test
+    void applyDoesNotFlushPerLine() throws Exception {
+        newCompany(false);
+        var stats = emf.unwrap(org.hibernate.SessionFactory.class).getStatistics();
+        stats.setStatisticsEnabled(true);
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (int i = 0; i < 200; i++) {
+            rows.add(row(i + 2, "OS-FL-" + i, "Flush " + i, whCode, "3"));
+        }
+        stats.clear();
+        MvcResult r = run(false, rows, ROLES, "key-flush");
+        assertThat(r.getResponse().getStatus()).as(r.getResponse().getContentAsString()).isEqualTo(200);
+        long flushes = stats.getFlushCount();
+        long statements = stats.getPrepareStatementCount();
+        assertThat(flushes).as("flushes for 200 lines").isLessThan(40);
+        assertThat(statements).as("JPA statements for 200 lines (linear: about 7 per line)").isLessThan(200L * 12);
+        assertThat(onHand("OS-FL-199")).isEqualTo(3);
+    }
+
+    /** A failure that depends on state is not replayed: fix the cause, repeat the same key and file, it applies. */
+    @Test
+    void sameKeyAndFileAppliesOnceTheCauseOfAFailureIsFixed() throws Exception {
+        newCompany(false);
+        UUID archived = product("OS-SF");
+        jdbc.update("UPDATE products SET status = 'ARCHIVED' WHERE id = ?", archived);
+        List<Map<String, Object>> rows = List.of(row(2, "OS-SF", "SF", whCode, "6"));
+        MvcResult failed = run(false, rows, ROLES, "key-sf");
+        assertThat(failed.getResponse().getStatus()).isEqualTo(422);
+        assertThat(failed.getResponse().getContentAsString()).contains("PRODUCT_ARCHIVED");
+        jdbc.update("UPDATE products SET status = 'ACTIVE' WHERE id = ?", archived);
+        MvcResult fixed = run(false, rows, ROLES, "key-sf");
+        assertThat(fixed.getResponse().getStatus()).as(fixed.getResponse().getContentAsString()).isEqualTo(200);
+        assertThat(onHand("OS-SF")).isEqualTo(6);
+        MvcResult again = run(false, rows, ROLES, "key-sf");
+        assertThat(again.getResponse().getContentAsString()).isEqualTo(fixed.getResponse().getContentAsString());
+        assertThat(onHand("OS-SF")).isEqualTo(6);
+        assertThat(counts().get(2)).isEqualTo(1);
+    }
+
+    @Test
+    void defaultBatchOfAnEarlierImportIsNotSwallowed() throws Exception {
+        newCompany(true);
+        Map<String, Object> first = with(row(2, "OS-DB", "DB", whCode, "5"), "location", "A-01");
+        Map<String, Object> second = with(row(2, "OS-DB", "DB", whCode, "7"), "location", "B-02");
+        assertThat(report(false, List.of(first), 200).get("valid").asBoolean()).isTrue();
+        assertThat(report(true, List.of(second), 200).get("valid").asBoolean()).isTrue();
+        assertThat(report(false, List.of(second), 200).get("valid").asBoolean()).isTrue();
+        assertThat(jdbc.queryForList("""
+                SELECT b.batch_no || '/' || wl.code || '/' || b.on_hand FROM batches b
+                JOIN warehouse_locations wl ON wl.id = b.location_id
+                JOIN products p ON p.id = b.offer_id WHERE p.company_id = ? AND p.sku = 'OS-DB' ORDER BY b.batch_no
+                """, String.class, company)).hasSize(2).anyMatch(v -> v.contains("-2/B-02/7")).anyMatch(v -> v.endsWith("/A-01/5"));
     }
 
     @Test
@@ -433,10 +498,9 @@ class OpeningStockIT extends LocationItBase {
         MvcResult other = run(false, bigger, ROLES, "key-d", OTHER_USER);
         assertThat(other.getResponse().getStatus()).isEqualTo(409);
         assertThat(other.getResponse().getContentAsString()).contains("IDEMPOTENCY_CONFLICT");
-        // the same user is stopped earlier, by the platform filter
         MvcResult sameUser = run(false, bigger, ROLES, "key-d");
-        assertThat(sameUser.getResponse().getStatus()).isEqualTo(422);
-        assertThat(sameUser.getResponse().getContentAsString()).contains("IDEMPOTENCY_KEY_REUSED");
+        assertThat(sameUser.getResponse().getStatus()).isEqualTo(409);
+        assertThat(sameUser.getResponse().getContentAsString()).contains("IDEMPOTENCY_CONFLICT");
         assertThat(onHand("OS-D2")).isZero();
     }
 
@@ -489,7 +553,7 @@ class OpeningStockIT extends LocationItBase {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM opening_stock_runs WHERE company_id = ?", Long.class,
                 company)).isZero();
         // the same key works once the file is fixed
-        assertThat(run(false, List.of(row(2, "OS-FK", "FK", whCode, "2")), ROLES, "key-f", OTHER_USER).getResponse()
+        assertThat(run(false, List.of(row(2, "OS-FK", "FK", whCode, "2")), ROLES, "key-f").getResponse()
                 .getStatus()).isEqualTo(200);
         MvcResult none = run(false, List.of(row(2, "OS-NK", "NK", whCode, "2")), ROLES, null);
         assertThat(none.getResponse().getStatus()).isEqualTo(400);
@@ -536,6 +600,9 @@ class OpeningStockIT extends LocationItBase {
         assertThat(doc.get("issues").get(0).get("rowNo").asInt()).isEqualTo(3);
         report(false, List.of(with(row(2, "OS-V5", "V5", whCode, "1000"), "unitCost", "9999999999")), 200);
     }
+
+    @Autowired
+    jakarta.persistence.EntityManagerFactory emf;
 
     @Autowired
     StockDocumentService documents;

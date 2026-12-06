@@ -129,6 +129,23 @@ class OpeningStockServiceTest {
     }
 
     @Test
+    void rejectedApplyStoresNothingAndTheSameKeyAndFileAppliesOnceTheCauseIsFixed() {
+        when(jobs.findByCompanyIdAndIdempotencyKey(COMPANY, "key-r")).thenReturn(Optional.empty());
+        when(gateway.send(eq(false), anyString(), eq("key-r"))).thenReturn(new Response(422, BAD),
+                new Response(200, OK));
+
+        ApplyResult first = service.apply(csv(CSV, "key-r"), null);
+        assertThat(first.status()).isEqualTo("REJECTED");
+        assertThat(first.jobId()).isNull();
+        verify(jobs, never()).saveAndFlush(any());
+
+        ApplyResult second = service.apply(csv(CSV, "key-r"), null);
+        assertThat(second.jobId()).isEqualTo("3100");
+        assertThat(second.report().valid()).isTrue();
+        verify(gateway, org.mockito.Mockito.times(2)).send(eq(false), anyString(), eq("key-r"));
+    }
+
+    @Test
     void timeoutStoresNoJobAndTheRetryCallsInventoryAgainWithTheSameKey() {
         when(jobs.findByCompanyIdAndIdempotencyKey(COMPANY, "key-t")).thenReturn(Optional.empty());
         when(gateway.send(eq(false), anyString(), eq("key-t"))).thenReturn(new Response(0, ""), new Response(200, OK));
@@ -151,7 +168,8 @@ class OpeningStockServiceTest {
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
         InventoryOpeningStockClient client = new InventoryOpeningStockClient(props, builder.build());
         server.expect(requestTo("http://inventory/api/v1/inventory/opening-stock?dryRun=false"))
-                .andExpect(header("Idempotency-Key", "k-9"))
+                .andExpect(header("X-Opening-Stock-Key", "k-9"))
+                .andExpect(headerDoesNotExist("Idempotency-Key"))
                 .andRespond(withStatus(HttpStatus.OK).body(OK));
         server.expect(requestTo("http://inventory/api/v1/inventory/opening-stock?dryRun=true"))
                 .andExpect(headerDoesNotExist("Idempotency-Key"))
@@ -272,6 +290,13 @@ class OpeningStockServiceTest {
     void headersDifferingOnlyInCaseAreRejected() {
         assertThatThrownBy(() -> service.rows(csv("SKU;sku;name\n1;2;3\n", null)))
                 .isInstanceOf(ValidationException.class).hasMessageContaining("więcej niż raz");
+    }
+
+    @Test
+    void aValueOverTheCharacterCapIsRejectedBeforeItIsSerialised() {
+        assertThat(service.rows(csv("sku;name\nA;" + "n".repeat(1024) + "\n", null))).hasSize(1);
+        assertThatThrownBy(() -> service.rows(csv("sku;name\nA;" + "n".repeat(1025) + "\n", null)))
+                .isInstanceOf(ValidationException.class).extracting("code").isEqualTo("IMPORT_FILE_REJECTED");
     }
 
     @Test
