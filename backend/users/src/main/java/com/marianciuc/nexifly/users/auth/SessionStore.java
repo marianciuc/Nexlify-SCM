@@ -93,6 +93,17 @@ public class SessionStore {
 
     /** Atomically consumes a refresh token (GETDEL) so a replayed token cannot be rotated twice. */
     public Optional<RefreshData> consumeRefresh(String refreshToken) {
+        Optional<RefreshData> rd = takeRefresh(refreshToken);
+        rd.ifPresent(r -> dropAccess(r.accessToken()));
+        return rd;
+    }
+
+    /**
+     * Like {@link #consumeRefresh} but the old opaque access token stays valid (until its TTL): the caller drops it
+     * with {@link #dropAccess} once the new pair is issued, or puts the refresh token back with
+     * {@link #restoreRefresh} when the rotation failed transiently, so the session survives.
+     */
+    public Optional<RefreshData> takeRefresh(String refreshToken) {
         if (refreshToken == null || !refreshToken.startsWith(REFRESH_PREFIX)) {
             return Optional.empty();
         }
@@ -101,9 +112,22 @@ public class SessionStore {
             return Optional.empty();
         }
         RefreshData rd = json.readValue(raw, RefreshData.class);
-        redis.delete(ACCESS_KEY + rd.accessToken());
         redis.opsForSet().remove(USER_KEY + rd.userId(), refreshToken);
         return Optional.of(rd);
+    }
+
+    public void dropAccess(String accessToken) {
+        if (accessToken != null) {
+            redis.delete(ACCESS_KEY + accessToken);
+        }
+    }
+
+    /** Puts a taken refresh token back (same opaque value, full refresh TTL) — rotation failed, session kept. */
+    public void restoreRefresh(String refreshToken, RefreshData rd) {
+        redis.opsForValue().set(REFRESH_KEY + refreshToken, json.writeValueAsString(rd), props.refreshTtl());
+        String userKey = USER_KEY + rd.userId();
+        redis.opsForSet().add(userKey, refreshToken);
+        redis.expire(userKey, props.refreshTtl());
     }
 
     /**

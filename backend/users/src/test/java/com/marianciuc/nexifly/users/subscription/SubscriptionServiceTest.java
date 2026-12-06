@@ -169,4 +169,55 @@ class SubscriptionServiceTest {
         verify(events).entitlementsChanged(eq(COMPANY), eq(4L), e.capture());
         assertThat(e.getValue()).isEqualTo(new Entitlements(Plan.MAGAZYN, Set.of(), Set.of(), 3, 3, null));
     }
+    @Test
+    void change_samePlanAndModules_isNoOp() {
+        CompanySubscription current = subscription(Plan.MAGAZYN, 5, PlanModule.MARKET);
+        when(subscriptions.findForUpdate(COMPANY)).thenReturn(Optional.of(current));
+
+        CompanySubscription result = service.change(COMPANY, Plan.MAGAZYN, Set.of(PlanModule.MARKET), false);
+
+        assertThat(result.getVersion()).isEqualTo(5);
+        assertThat(result.getChangedAt()).isEqualTo(NOW.minusSeconds(3600));
+        verify(subscriptions, never()).save(any());
+        verify(history, never()).save(any());
+        verify(events, never()).entitlementsChanged(any(), anyLong(), any());
+    }
+
+    @Test
+    void change_nullModules_keepsCurrentModules() {
+        when(subscriptions.findForUpdate(COMPANY))
+                .thenReturn(Optional.of(subscription(Plan.START, 2, PlanModule.MARKET)));
+        when(subscriptions.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        CompanySubscription saved = service.change(COMPANY, Plan.MAGAZYN, null, false);
+
+        assertThat(saved.getPlan()).isEqualTo(Plan.MAGAZYN);
+        assertThat(saved.getModules()).containsExactly("MARKET");
+        assertThat(saved.getVersion()).isEqualTo(3);
+    }
+
+    @Test
+    void change_nullModules_samePlan_isNoOp() {
+        when(subscriptions.findForUpdate(COMPANY))
+                .thenReturn(Optional.of(subscription(Plan.START, 2, PlanModule.MARKET)));
+
+        assertThat(service.change(COMPANY, Plan.START, null, false).getVersion()).isEqualTo(2);
+        verify(subscriptions, never()).save(any());
+        verify(events, never()).entitlementsChanged(any(), anyLong(), any());
+    }
+
+    @Test
+    void change_planMissingFromCatalogue_is409PlanNotAvailable() {
+        SubscriptionService partial = new SubscriptionService(subscriptions, history,
+                new PlanProperties(Map.of(Plan.START, new PlanDef(0, 1, 1, 50, Set.of())), PLANS.modules()), events,
+                audit, Clock.fixed(NOW, ZoneOffset.UTC));
+        partial.setTransactionManager(mock(org.springframework.transaction.PlatformTransactionManager.class));
+        partial.setUsers(users);
+        partial.setInventory(inventory);
+
+        assertThatThrownBy(() -> partial.change(COMPANY, Plan.MAGAZYN_PRO, Set.of(), false))
+                .isInstanceOfSatisfying(ConflictException.class,
+                        ex -> assertThat(ex.getCode()).isEqualTo(SubscriptionService.PLAN_NOT_AVAILABLE));
+        verify(subscriptions, never()).save(any());
+    }
 }

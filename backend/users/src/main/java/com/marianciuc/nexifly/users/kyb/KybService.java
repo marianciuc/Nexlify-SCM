@@ -142,7 +142,7 @@ public class KybService {
                 info,
                 checks.stream().map(r -> new CompanyRegistryResult(r.registry(), r.state(), r.status(), r.fieldKey(),
                         r.value(), r.mono(), r.checkedAt())).toList(),
-                docDtos);
+                docDtos, submittableCapabilities(c));
     }
 
     /**
@@ -157,9 +157,28 @@ public class KybService {
 
     @Transactional
     public CompanyVerification submit(UUID companyId) {
+        return submit(companyId, null);
+    }
+
+    /**
+     * Submits the company for verification. {@code capabilities} (optional, WS-0): {@code [BUY]} or
+     * {@code [BUY, SELL]} replaces the company's requested capabilities for this submission (a warehouse-only company
+     * that switched MARKET on chooses them here); requesting any needs the MARKET module (402 MODULE_NOT_ENABLED).
+     * {@code null} = the stored requested capabilities (former behaviour).
+     */
+    @Transactional
+    public CompanyVerification submit(UUID companyId, java.util.Collection<String> capabilities) {
         Company c = company(companyId);
         if (c.isBlocked()) {
             throw new ForbiddenException("COMPANY_BLOCKED", "A blocked company cannot submit a verification");
+        }
+        Set<String> provided = capabilities == null ? null : requestedCapabilities(capabilities);
+        if (provided != null) {
+            if (!subscriptions.marketEnabled(companyId)) {
+                throw com.marianciuc.nexifly.commons.plan.PlanErrors.moduleNotEnabled(
+                        com.marianciuc.nexifly.commons.plan.PlanModule.MARKET);
+            }
+            c.setRequestedCapabilities(new LinkedHashSet<>(provided));
         }
         Optional<VerificationCase> latest = cases.findFirstByCompanyIdOrderBySubmittedAtDesc(companyId);
         VerificationCase vc;
@@ -173,6 +192,9 @@ public class KybService {
             vc.setInfoDocuments(null);
             vc.setInfoMessage(null);
             vc.setInfoDueAt(null);
+            if (provided != null) {
+                vc.setRequestedCapabilities(new LinkedHashSet<>(provided));
+            }
         } else if (c.getStatus() == KybStatus.PENDING) {
             throw new ConflictException("VERIFICATION_ALREADY_SUBMITTED", "The verification is already in progress");
         } else if (c.getStatus() == KybStatus.VERIFIED) {
@@ -592,5 +614,46 @@ public class KybService {
         }
         String n = RegistryRecord.normalizeIban(iban);
         return n.length() <= 8 ? n : n.substring(0, 4) + " … " + n.substring(n.length() - 4);
+    }
+
+    // =========================================================================== WS-0: capabilities at submission
+
+    private com.marianciuc.nexifly.users.subscription.SubscriptionService subscriptions;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setSubscriptions(com.marianciuc.nexifly.users.subscription.SubscriptionService subscriptions) {
+        this.subscriptions = subscriptions;
+    }
+
+    /**
+     * Capabilities chosen at submission, normalised like at registration (trimmed, upper case, BUY / SELL only);
+     * allowed: {@code [BUY]} or {@code [BUY, SELL]} — empty or SELL without BUY → 422 KYB_CAPABILITIES_INVALID.
+     */
+    static Set<String> requestedCapabilities(java.util.Collection<String> raw) {
+        Set<String> caps = new LinkedHashSet<>();
+        for (String cap : raw) {
+            String c = cap == null ? "" : cap.trim().toUpperCase(java.util.Locale.ROOT);
+            if (!Set.of("BUY", "SELL").contains(c)) {
+                throw new ValidationException("KYB_CAPABILITIES_INVALID", "capabilities must be [BUY] or [BUY, SELL]");
+            }
+            caps.add(c);
+        }
+        if (!caps.contains("BUY")) {
+            throw new ValidationException("KYB_CAPABILITIES_INVALID", "capabilities must be [BUY] or [BUY, SELL]");
+        }
+        return caps;
+    }
+
+    /**
+     * What a submission without a {@code capabilities} body would request: the requested BUY/SELL, else the granted
+     * ones (same rule as {@link #submit}). Empty = the company must choose them in the submission (WS-0).
+     */
+    private static List<String> submittableCapabilities(Company c) {
+        Set<String> requested = new LinkedHashSet<>(c.getRequestedCapabilities());
+        requested.retainAll(Set.of("BUY", "SELL"));
+        if (requested.isEmpty()) {
+            requested.addAll(c.getCapabilities().stream().filter(Set.of("BUY", "SELL")::contains).toList());
+        }
+        return List.copyOf(requested);
     }
 }

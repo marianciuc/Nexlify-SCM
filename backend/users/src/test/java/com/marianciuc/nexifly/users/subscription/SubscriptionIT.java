@@ -91,6 +91,9 @@ class SubscriptionIT {
 
     @Test
     void concurrentChanges_getDistinctConsecutiveVersions() throws Exception {
+        // WS-0 F8: re-applying the current plan and modules is a no-op, so the two concurrent changes go to two
+        // different targets that both differ from a known starting point
+        subscriptions.change(LIKWIDATOR, Plan.MAGAZYN, Set.of(), true);
         long before = jdbc.queryForObject("SELECT version FROM company_subscriptions WHERE company_id = ?",
                 Long.class, LIKWIDATOR);
         CountDownLatch start = new CountDownLatch(1);
@@ -104,7 +107,8 @@ class SubscriptionIT {
                             Thread.currentThread().interrupt();
                             throw new IllegalStateException(e);
                         }
-                        subscriptions.change(LIKWIDATOR, Plan.MAGAZYN_PRO, Set.of(PlanModule.MARKET), false);
+                        subscriptions.change(LIKWIDATOR, Plan.MAGAZYN_PRO,
+                                i == 1 ? Set.of(PlanModule.MARKET) : Set.of(), false);
                     }, pool))
                     .toList();
             start.countDown();

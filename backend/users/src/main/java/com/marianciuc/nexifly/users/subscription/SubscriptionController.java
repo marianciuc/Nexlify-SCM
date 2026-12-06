@@ -28,10 +28,10 @@ public class SubscriptionController {
         return subscriptions.view(TenantContext.requireCompanyId());
     }
 
-    /** Downgrades are checked against current usage (409 PLAN_DOWNGRADE_BLOCKED). */
+    /** Downgrades are checked against current usage (409 PLAN_DOWNGRADE_BLOCKED); no {@code modules} = keep them. */
     @PutMapping
     @PreAuthorize("hasRole('COMPANY_ADMIN')")
     public SubscriptionView change(@Valid @RequestBody ChangeSubscription body) {
-        return subscriptions.changeAndView(TenantContext.requireCompanyId(), body.plan(), body.modulesOrEmpty(), false);
+        return subscriptions.changeAndView(TenantContext.requireCompanyId(), body.plan(), body.modules(), false);
     }
 }

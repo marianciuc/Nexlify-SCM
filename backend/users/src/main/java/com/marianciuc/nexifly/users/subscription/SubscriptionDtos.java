@@ -30,10 +30,7 @@ public final class SubscriptionDtos {
                                    long usedUsers, Instant changedAt) {
     }
 
+    /** {@code modules} absent / {@code null} = keep the company's current modules; {@code []} = no modules. */
     public record ChangeSubscription(@NotNull Plan plan, Set<PlanModule> modules) {
-
-        public Set<PlanModule> modulesOrEmpty() {
-            return modules == null ? Set.of() : modules;
-        }
     }
 }

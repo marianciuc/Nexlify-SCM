@@ -42,6 +42,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class SubscriptionService {
 
+    /** A plan code the catalogue ({@code nexlify.plans.plans}) does not offer. */
+    public static final String PLAN_NOT_AVAILABLE = "PLAN_NOT_AVAILABLE";
+
     private final CompanySubscriptionRepository subscriptions;
     private final CompanySubscriptionHistoryRepository history;
     private final PlanProperties plans;
@@ -109,16 +112,23 @@ public class SubscriptionService {
      * platform admin acting: it skips the downgrade check; module availability always applies. The downgrade check
      * only looks at limits the target plan tightens, so upgrades and module toggles always pass. The warehouse count
      * is read from inventory BEFORE the transaction and the row lock are taken (no HTTP call under the lock).
+     * {@code modules == null} keeps the company's current modules (an empty set = no modules). A plan missing from
+     * the catalogue → 409 PLAN_NOT_AVAILABLE. Same plan and modules as now → no-op: no version bump, no history row,
+     * no event.
      */
     public CompanySubscription change(UUID companyId, Plan plan, Set<PlanModule> modules, boolean platformOverride) {
-        for (PlanModule m : modules) {
+        PlanDef target = plans.plans().get(plan);
+        if (target == null) {
+            throw new ConflictException(PLAN_NOT_AVAILABLE, "Plan " + plan + " is not offered");
+        }
+        for (PlanModule m : modules == null ? Set.<PlanModule>of() : modules) {
             ModuleDef def = plans.modules().get(m);
             if (def == null || !def.available()) {
                 throw new ConflictException(PlanErrors.MODULE_NOT_AVAILABLE, "Module " + m + " is not available yet");
             }
         }
         Integer warehouses = null;
-        if (!platformOverride && tighter(plans.plans().get(plan).maxWarehouses(), currentLimits(companyId).maxWarehouses())) {
+        if (!platformOverride && tighter(target.maxWarehouses(), currentLimits(companyId).maxWarehouses())) {
             warehouses = inventory.warehouses(companyId);
         }
         Integer knownWarehouses = warehouses;
@@ -128,6 +138,10 @@ public class SubscriptionService {
     private CompanySubscription doChange(UUID companyId, Plan plan, Set<PlanModule> modules, boolean platformOverride,
                                          Integer warehouses) {
         CompanySubscription s = lock(companyId);
+        Set<PlanModule> target = modules != null ? modules : s == null ? Set.of() : modulesOf(s);
+        if (s != null && s.getPlan() == plan && s.getModules().equals(codes(target))) {
+            return s;
+        }
         if (!platformOverride) {
             requireDowngradeAllowed(companyId, plan, s == null ? Entitlements.startDefaults() : entitlements(s),
                     warehouses);
@@ -143,7 +157,7 @@ public class SubscriptionService {
             h.setFromModules(new LinkedHashSet<>(s.getModules()));
         }
         s.setPlan(plan);
-        s.setModules(codes(modules));
+        s.setModules(codes(target));
         s.setChangedAt(clock.instant());
         s.setChangedBy(audit.actorName());
         s.setVersion(s.getVersion() + 1);
@@ -259,10 +273,15 @@ public class SubscriptionService {
         if (def == null) {
             throw new IllegalStateException("nexlify.plans.plans has no entry for " + s.getPlan());
         }
+        return new Entitlements(s.getPlan(), modulesOf(s), def.features(), def.maxWarehouses(), def.maxUsers(),
+                def.maxDocumentsPerMonth());
+    }
+
+    /** Modules of a stored subscription. */
+    private static Set<PlanModule> modulesOf(CompanySubscription s) {
         Set<PlanModule> modules = EnumSet.noneOf(PlanModule.class);
         s.getModules().forEach(code -> modules.add(PlanModule.valueOf(code)));
-        return new Entitlements(s.getPlan(), modules, def.features(), def.maxWarehouses(), def.maxUsers(),
-                def.maxDocumentsPerMonth());
+        return modules;
     }
 
     /** Module codes in declaration order (stable CSV). */

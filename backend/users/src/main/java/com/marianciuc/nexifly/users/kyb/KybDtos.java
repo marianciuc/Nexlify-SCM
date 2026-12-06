@@ -92,13 +92,24 @@ public final class KybDtos {
     public record CompanyInfoRequest(String message, Instant dueAt) {
     }
 
+    /**
+     * {@code requestedCapabilities} (WS-0): BUY/SELL a submission without a body would request; empty = the company
+     * (registered warehouse-only) chooses them in {@code POST …/verification/submit}.
+     */
     public record CompanyVerification(String status, Instant submittedAt, LocalDate validUntil,
                                       Instant reverificationDueAt, String rejectionReason,
                                       CompanyInfoRequest infoRequest, List<CompanyRegistryResult> registries,
-                                      List<CompanyDocumentDto> documents) {
+                                      List<CompanyDocumentDto> documents, List<String> requestedCapabilities) {
     }
 
     public record UploadDocumentRequest(@NotBlank String type, @NotBlank String fileName,
                                         @NotNull @Positive @Max(10_485_760) Long sizeBytes) {
+    }
+
+    /**
+     * Body of {@code POST /companies/me/verification/submit} (optional, WS-0): {@code capabilities} = {@code [BUY]} or
+     * {@code [BUY, SELL]}; absent = the company's stored requested capabilities.
+     */
+    public record SubmitVerificationRequest(List<String> capabilities) {
     }
 }

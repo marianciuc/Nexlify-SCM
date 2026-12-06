@@ -54,18 +54,30 @@ public class EntitlementsPublisher {
         }
     }
 
-    /** One transaction: event per unpublished row, then {@code published_version = version}. */
+    /**
+     * One short transaction per unpublished row: event, then {@code published_version = version}. A row that fails
+     * (e.g. a plan missing from the catalogue) is logged and skipped, so it cannot block the other companies; it is
+     * retried on the next run.
+     */
     public void publishPending() {
-        Integer sent = tx.execute(status -> {
-            int n = 0;
-            for (CompanySubscription s : subscriptions.findUnpublished()) {
-                events.entitlementsChanged(s.getCompanyId(), s.getVersion(), service.entitlements(s));
-                n += subscriptions.markPublished(s.getCompanyId(), s.getVersion());
+        java.util.List<CompanySubscription> pending = subscriptions.findUnpublished();
+        int sent = 0;
+        int failed = 0;
+        for (CompanySubscription s : pending) {
+            try {
+                Integer n = tx.execute(status -> {
+                    events.entitlementsChanged(s.getCompanyId(), s.getVersion(), service.entitlements(s));
+                    return subscriptions.markPublished(s.getCompanyId(), s.getVersion());
+                });
+                sent += n == null ? 0 : n;
+            } catch (RuntimeException e) {
+                failed++;
+                log.error("CompanyEntitlementsChanged for company {} (version {}) not published, skipped: {}",
+                        s.getCompanyId(), s.getVersion(), e.getMessage(), e);
             }
-            return n;
-        });
-        if (sent != null && sent > 0) {
-            log.info("Published CompanyEntitlementsChanged for {} companies", sent);
+        }
+        if (sent > 0 || failed > 0) {
+            log.info("Published CompanyEntitlementsChanged for {} companies, {} failed", sent, failed);
         }
     }
 }

@@ -123,7 +123,7 @@ public class PlatformAdminController {
             @PathVariable UUID companyId,
             @Valid @RequestBody com.marianciuc.nexifly.users.subscription.SubscriptionDtos.ChangeSubscription body) {
         companies.get(companyId);
-        return subscriptions.changeAndView(companyId, body.plan(), body.modulesOrEmpty(), true);
+        return subscriptions.changeAndView(companyId, body.plan(), body.modules(), true);
     }
 
     // ------------------------------------------------------------------------------ settings & audit

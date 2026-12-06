@@ -214,6 +214,57 @@ class SubscriptionApiIT {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void put_withoutModules_keepsMarket_andEmptyListRemovesIt() throws Exception {
+        Company c = PlanTestCompanies.register(mvc, users);
+        subscriptions.change(c.id(), Plan.START, Set.of(com.marianciuc.nexifly.commons.plan.PlanModule.MARKET), true);
+
+        change(c, "{\"plan\":\"MAGAZYN\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.plan").value("MAGAZYN"))
+                .andExpect(jsonPath("$.modules[0]").value("MARKET"));
+        change(c, "{\"plan\":\"MAGAZYN\",\"modules\":null}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.modules[0]").value("MARKET"));
+
+        change(c, "{\"plan\":\"MAGAZYN\",\"modules\":[]}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.modules.length()").value(0));
+        assertThat(subscriptions.marketEnabled(c.id())).isFalse();
+    }
+
+    @Test
+    void platformAdmin_putWithoutModules_keepsMarket_andEmptyListRemovesIt() throws Exception {
+        Company c = PlanTestCompanies.register(mvc, users);
+        subscriptions.change(c.id(), Plan.START, Set.of(com.marianciuc.nexifly.commons.plan.PlanModule.MARKET), true);
+        String admin = TestJwts.bearer(PLATFORM_ADMIN, PLATFORM, "PLATFORM_ADMIN", "PLATFORM");
+
+        mvc.perform(put("/api/v1/platform/companies/" + c.id() + "/subscription").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"plan\":\"MAGAZYN_PRO\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.plan").value("MAGAZYN_PRO"))
+                .andExpect(jsonPath("$.modules[0]").value("MARKET"));
+
+        mvc.perform(put("/api/v1/platform/companies/" + c.id() + "/subscription").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"plan\":\"MAGAZYN_PRO\",\"modules\":[]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.modules.length()").value(0));
+    }
+
+    @Test
+    void put_sameplanAndModules_isNoOp_noEventNoHistory() throws Exception {
+        Company c = PlanTestCompanies.register(mvc, users);
+        change(c, "{\"plan\":\"MAGAZYN\",\"modules\":[\"MARKET\"]}").andExpect(status().isOk());
+        int before = events(c.id());
+        Integer history = jdbc.queryForObject("SELECT count(*) FROM company_subscription_history WHERE company_id = ?",
+                Integer.class, c.id());
+
+        change(c, "{\"plan\":\"MAGAZYN\",\"modules\":[\"MARKET\"]}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.plan").value("MAGAZYN"))
+                .andExpect(jsonPath("$.modules[0]").value("MARKET"));
+
+        assertThat(events(c.id())).isEqualTo(before);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM company_subscription_history WHERE company_id = ?",
+                Integer.class, c.id())).isEqualTo(history);
+    }
+
     private ResultActions change(Company c, String body) throws Exception {
         return mvc.perform(put("/api/v1/companies/me/subscription").header("Authorization", c.adminBearer())
                 .contentType(MediaType.APPLICATION_JSON).content(body));
