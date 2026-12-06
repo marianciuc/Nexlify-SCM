@@ -271,8 +271,15 @@ public class StockLedger {
         m.setQuantity(quantity);
         m.setBalanceAfter(batch.getOnHand());
         m.setUnitCost(unitCost == null ? BigDecimal.ZERO : unitCost.setScale(4, RoundingMode.HALF_UP));
+        m.setActor(documentActor());
         em.persist(m);
         return m;
+    }
+
+    /** The booking user, null outside a user request (no system actor on the card). */
+    private static String documentActor() {
+        String actor = com.marianciuc.nexifly.inventory.common.Caller.actor();
+        return "SYSTEM".equals(actor) ? null : actor;
     }
 
     /**

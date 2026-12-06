@@ -925,8 +925,8 @@ public class StockDocumentService {
         doc.setNote(blankToNull(in.note()));
         doc.setRefDocNo("PZK".equals(type) ? blankToNull(in.refDocNo()) : null);
         doc.setCorrectionJson("PZK".equals(type) && in.correction() != null ? JsonText.write(in.correction()) : null);
-        // a role that cannot see cost is sent a document without them, so it sends none back: keep what is stored
-        boolean keepCosts = "PZ".equals(type) && in.costs() == null && !CostVisibility.canSeeCost()
+        // a role that cannot see cost is sent a document without them and cannot change them: keep what is stored
+        boolean keepCosts = "PZ".equals(type) && !CostVisibility.canSeeCost()
                 && in.id() != null && !in.id().isBlank() && doc.getCostsJson() != null;
         if (!keepCosts) {
             doc.setCostsJson(JsonText.write("PZ".equals(type) ? costs(in.costs(), strict) : List.of()));
@@ -981,7 +981,8 @@ public class StockDocumentService {
         List<StockDocLineInput> input = in.lines() == null ? List.of() : in.lines();
         List<StockDocumentLine> out = new ArrayList<>();
         // a cost-blind role never sees the price of a stored line, so it cannot send it back (C1)
-        List<StockDocumentLine> stored = !CostVisibility.canSeeCost() && in.id() != null && !in.id().isBlank()
+        boolean blind = !CostVisibility.canSeeCost();
+        List<StockDocumentLine> stored = blind && in.id() != null && !in.id().isBlank()
                 ? lines.findByDocumentIdOrderByLineNo(doc.getId()) : List.of();
         for (int i = 0; i < input.size(); i++) {
             StockDocLineInput li = input.get(i);
@@ -1007,8 +1008,19 @@ public class StockDocumentService {
                 l.setExpiresAt(li.expiresAt() == null || li.expiresAt().isBlank() ? null
                         : LocalDate.parse(li.expiresAt().substring(0, Math.min(10, li.expiresAt().length()))));
                 BigDecimal price = Dec.parseOrNull(li.price());
-                if (price == null) {
-                    price = storedPrice(stored, li);
+                if (blind) {
+                    // R2: a cost-blind caller never overwrites what it cannot see, and never books free goods silently
+                    StockDocumentLine match = findStored(stored, li);
+                    if (match != null) {
+                        price = carriedPrice(match, li);
+                        if (price != null) {
+                            l.setEnteredPrice(match.getEnteredPrice());
+                        }
+                    }
+                    if (price == null && ("PZ".equals(doc.getType()) || "PW".equals(doc.getType()))) {
+                        throw rowInvalid(row, "price", "Price required for line " + row + ": "
+                                + (match == null ? "it has no price" : "the stored price cannot be converted")).get();
+                    }
                 }
                 l.setPrice(price == null ? BigDecimal.ZERO : price);
             } catch (DateTimeParseException | NumberFormatException e) {
@@ -1029,29 +1041,52 @@ public class StockDocumentService {
     }
 
     /**
-     * The price a draft line already has, for an input line that carries none: the stored line with the same line id
-     * (or, when the input has no id, the same product and batch). Not carried when the unit changed (the stored price
-     * is per the old unit) or when the line now names another product.
+     * The stored draft line an input line stands for: the one with the same line id, else the same product and batch.
+     * A stored line of another product (known once resolved while saving) is no match.
      */
-    private static BigDecimal storedPrice(List<StockDocumentLine> stored, StockDocLineInput li) {
+    private static StockDocumentLine findStored(List<StockDocumentLine> stored, StockDocLineInput li) {
         if (stored.isEmpty()) {
             return null;
         }
         String key = blankToNull(li.id());
         UUID product = Ids.uuidOrNull(blankToNull(li.productId()));
         String batch = li.batchNo() == null ? "" : li.batchNo().trim();
-        String unit = li.unit() == null || li.unit().isBlank() ? "szt." : li.unit();
-        // a stored draft line knows its product only when it was resolved while saving ({@code offer_id})
-        java.util.function.Predicate<StockDocumentLine> compatible = s ->
-                (product == null || s.getOfferId() == null || product.equals(s.getOfferId()))
-                        && unit.equals(s.getUnit());
+        java.util.function.Predicate<StockDocumentLine> sameProduct =
+                s -> product == null || s.getOfferId() == null || product.equals(s.getOfferId());
         Optional<StockDocumentLine> match = key == null ? Optional.empty()
-                : stored.stream().filter(s -> key.equals(s.getLineKey())).filter(compatible).findFirst();
+                : stored.stream().filter(s -> key.equals(s.getLineKey())).filter(sameProduct).findFirst();
         if (match.isEmpty() && product != null) {
             match = stored.stream().filter(s -> product.equals(s.getOfferId()) && batch.equals(s.getBatchNo()))
-                    .filter(compatible).findFirst();
+                    .findFirst();
         }
-        return match.map(StockDocumentLine::getPrice).orElse(null);
+        return match.orElse(null);
+    }
+
+    /**
+     * The stored price of a matched line, per the unit now typed on the line: unchanged when the unit is the same,
+     * converted through the product's unit factors when it changed (the price per base unit stays the same), null when
+     * that is impossible (unknown product, unit not configured).
+     */
+    private BigDecimal carriedPrice(StockDocumentLine match, StockDocLineInput li) {
+        String unit = li.unit() == null || li.unit().isBlank() ? "szt." : li.unit();
+        if (unit.equals(match.getUnit())) {
+            return match.getPrice();
+        }
+        UUID product = match.getOfferId() != null ? match.getOfferId() : Ids.uuidOrNull(blankToNull(li.productId()));
+        ProductInfo info = product == null ? null : refs.products(Set.of(product)).get(product);
+        if (info == null) {
+            return null;
+        }
+        try {
+            int from = units.toBase(product, info.baseUnit(), info.baseUnitLabel(), match.getUnit(), 1,
+                    BigDecimal.ONE).baseQuantity();
+            int to = units.toBase(product, info.baseUnit(), info.baseUnitLabel(), unit, 1, BigDecimal.ONE)
+                    .baseQuantity();
+            return match.getPrice().multiply(BigDecimal.valueOf(to)).divide(BigDecimal.valueOf(from), 4,
+                    RoundingMode.HALF_UP);
+        } catch (ValidationException unknownUnit) {
+            return null;
+        }
     }
 
     private void resolveOffersLeniently(UUID company, List<StockDocumentLine> docLines) {

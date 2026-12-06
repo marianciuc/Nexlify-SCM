@@ -27,7 +27,8 @@ public class ProductMovementsService {
     private static final int MAX_SIZE = 200;
 
     /**
-     * {@code actor}: user id that posted the document (null for a relocation or a movement without a stock document).
+     * {@code actor}: user id that booked the movement (stored on the movement since V22; older rows: the poster of the
+     * document with the same number, type, instant and warehouse). Null for transfers, relocations and system rows.
      * {@code kind}: RECEIPT, ISSUE, TRANSFER (MM), RELOCATE, STOCKTAKE (INW) or CORRECTION (PZK, cost only).
      */
     public record MovementRow(Instant at, String kind, String documentNumber, String documentType,
@@ -81,9 +82,12 @@ public class ProductMovementsService {
         Long total = jdbc.queryForObject("SELECT count(*) " + join + where, params, Long.class);
         params.addValue("limit", pageSize).addValue("offset", (long) pageNo * pageSize);
         List<MovementRow> rows = jdbc.query("""
-                SELECT m.at, m.document_type, m.document_no, m.quantity, m.order_no, b.batch_no, w.code, d.posted_by
+                SELECT m.at, m.document_type, m.document_no, m.quantity, m.order_no, b.batch_no, w.code,
+                       COALESCE(m.actor, d.posted_by) AS posted_by
                 """ + join + """
-                LEFT JOIN stock_documents d ON d.owner_company_id = :company AND d.number = m.document_no
+                LEFT JOIN stock_documents d ON m.actor IS NULL AND d.owner_company_id = :company
+                    AND d.number = m.document_no AND d.type = m.document_type AND d.posted_at = m.at
+                    AND b.warehouse_id IN (d.warehouse_id, d.target_warehouse_id)
                 """ + where + " ORDER BY m.at DESC, m.id DESC LIMIT :limit OFFSET :offset", params,
                 ProductMovementsService::row);
         long count = total == null ? 0 : total;

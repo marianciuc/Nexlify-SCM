@@ -215,7 +215,7 @@ class CostBlindDocumentsIT extends IntegrationTestBase {
     }
 
     @Test
-    void newLineWithoutPriceByTheOperatorKeepsTodaysBehaviourZero() throws Exception {
+    void newLineWithoutPriceByTheOperatorIs422AndNothingIsSaved() throws Exception {
         String b1 = unique("C1Z");
         String b2 = unique("C1Y");
         String id = save(supervisor(put("/api/v1/inventory/documents/drafts")), doc("PZ", "SZC1",
@@ -223,9 +223,12 @@ class CostBlindDocumentsIT extends IntegrationTestBase {
         Map<String, Object> blind = doc("PZ", "SZC1", List.of(line("l1", FOLIA, FOLIA_GTIN, b1, 10, null),
                 line("l9", TASMA, null, b2, 3, null)), null);
         blind.put("id", id);
-        call(operator(put("/api/v1/inventory/documents/drafts")).content(JsonText.write(blind)), status().isOk());
+        JsonNode error = call(operator(put("/api/v1/inventory/documents/drafts")).content(JsonText.write(blind)),
+                status().isUnprocessableContent());
+        assertThat(error.get("code").asString()).isEqualTo("DOCUMENT_INVALID");
+        assertThat(error.get("errors").toString()).contains("\"row\"").contains("\"price\"");
+        assertThat(storedLines(id)).hasSize(1);
         assertThat(price(id, "l1")).isEqualByComparingTo("10.00");
-        assertThat(price(id, "l9")).isEqualByComparingTo("0");
     }
 
     @Test
@@ -240,10 +243,10 @@ class CostBlindDocumentsIT extends IntegrationTestBase {
         assertThat(price(id, "l1")).isEqualByComparingTo("11.00");
         assertThat(costsJson(id)).doesNotContain("TRANSPORT");
 
-        // and a changed price of the cost-blind role itself is honoured (it was typed deliberately)
+        // a price sent by the cost-blind role for a stored line is ignored: it cannot see what it would overwrite
         changed.put("lines", List.of(line("l1", FOLIA, FOLIA_GTIN, batch, 10, "12.00")));
         call(operator(put("/api/v1/inventory/documents/drafts")).content(JsonText.write(changed)), status().isOk());
-        assertThat(price(id, "l1")).isEqualByComparingTo("12.00");
+        assertThat(price(id, "l1")).isEqualByComparingTo("11.00");
     }
 
     // ------------------------------------------------------------------ issue-type drafts
