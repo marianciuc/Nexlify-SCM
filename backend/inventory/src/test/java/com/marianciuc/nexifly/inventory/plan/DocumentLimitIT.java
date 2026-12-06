@@ -99,13 +99,83 @@ class DocumentLimitIT extends IntegrationTestBase {
     @Test
     void failedDocument_doesNotConsumeQuota() throws Exception {
         Seller s = seller(10);
-        String body = """
-                {"type":"PZ","warehouseCode":"%s","date":"%s","lines":[{"id":"l1","productName":"Nieznany produkt",
-                 "unit":"szt.","batchNo":"B1","quantity":5,"price":"10.00","weightKgPerUnit":1.0}],"costs":[]}
-                """.formatted(s.warehouse(), LocalDate.now(NexlifyTime.ZONE));
-        mvc.perform(as(post("/api/v1/inventory/documents"), s.company(), "WAREHOUSE_SUPERVISOR", "SELL")
-                .content(body)).andExpect(status().is4xxClientError());
+        UUID warehouseId = jdbc.queryForObject("SELECT id FROM warehouses WHERE owner_company_id = ?", UUID.class,
+                s.company());
+        String[] number = new String[1];
+        // the document takes its number (and the quota) and only then fails: its transaction rolls the +1 back
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> tx.executeWithoutResult(t -> {
+            number[0] = documents.createInitialReceiptDraft(s.company(), s.offer(), warehouseId, 7, "B-FAIL", null,
+                    null, null);
+            assertThat(used(s.company())).isEqualTo(11);
+            throw new IllegalStateException("failure after the number was issued");
+        })).hasMessageContaining("failure after the number was issued");
+
+        assertThat(number[0]).isNotNull();
         assertThat(used(s.company())).isEqualTo(10);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stock_documents WHERE number = ?", Integer.class,
+                number[0])).isZero();
+    }
+
+    /** A second warehouse (SQL: START allows one) and stock of the seller's offer in the first one. */
+    private String stockForTransfer(Seller s) {
+        UUID from = jdbc.queryForObject("SELECT id FROM warehouses WHERE owner_company_id = ?", UUID.class, s.company());
+        String to = "DM" + s.company().toString().substring(0, 6).toUpperCase();
+        jdbc.update("INSERT INTO warehouses (id, owner_company_id, code, name) VALUES (?, ?, ?, 'Drugi')",
+                UUID.randomUUID(), s.company(), to);
+        jdbc.update("""
+                INSERT INTO batches (id, seller_company_id, offer_id, warehouse_id, batch_no, received_at, received,
+                                     on_hand, unit_cost)
+                VALUES (?, ?, ?, ?, 'MM-1', now(), 100, 100, 6.00)""", UUID.randomUUID(), s.company(), s.offer(), from);
+        return to;
+    }
+
+    private ResultActions postMm(Seller s, String to) throws Exception {
+        String body = """
+                {"from":"%s","to":"%s","offerId":"%s","quantity":5,"neededBy":"%s"}
+                """.formatted(s.warehouse(), to, s.offer(), LocalDate.now(NexlifyTime.ZONE).plusDays(5));
+        return mvc.perform(as(post("/api/v1/inventory/transfers"), s.company(), "WAREHOUSE_SUPERVISOR", "SELL")
+                .content(body));
+    }
+
+    @Test
+    void transferMm_countsUpToTheLimit_thenIs402() throws Exception {
+        Seller s = seller(49);
+        String to = stockForTransfer(s);
+
+        postMm(s, to).andExpect(status().isOk());
+        assertThat(used(s.company())).isEqualTo(50);
+
+        postMm(s, to).andExpect(status().isPaymentRequired())
+                .andExpect(jsonPath("$.code").value("PLAN_LIMIT_EXCEEDED"))
+                .andExpect(jsonPath("$.limit").value("DOCUMENTS_PER_MONTH"))
+                .andExpect(jsonPath("$.max").value(50));
+        assertThat(used(s.company())).isEqualTo(50);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stock_transfers WHERE owner_company_id = ?",
+                Integer.class, s.company())).isEqualTo(1);
+    }
+
+    private ResultActions startInw(Seller s) throws Exception {
+        String body = """
+                {"warehouseCode":"%s","zoneId":null,"blind":true,"counterName":"Ewa Lis"}
+                """.formatted(s.warehouse());
+        return mvc.perform(as(post("/api/v1/inventory/stocktakes"), s.company(), "WAREHOUSE_SUPERVISOR", "SELL")
+                .content(body));
+    }
+
+    @Test
+    void stocktakeInw_countsUpToTheLimit_thenIs402() throws Exception {
+        Seller s = seller(49);
+
+        startInw(s).andExpect(status().isOk());
+        assertThat(used(s.company())).isEqualTo(50);
+
+        startInw(s).andExpect(status().isPaymentRequired())
+                .andExpect(jsonPath("$.code").value("PLAN_LIMIT_EXCEEDED"))
+                .andExpect(jsonPath("$.limit").value("DOCUMENTS_PER_MONTH"))
+                .andExpect(jsonPath("$.current").value(50));
+        assertThat(used(s.company())).isEqualTo(50);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stocktakes WHERE owner_company_id = ?",
+                Integer.class, s.company())).isEqualTo(1);
     }
 
     @Test
@@ -182,6 +252,13 @@ class DocumentLimitIT extends IntegrationTestBase {
         mvc.perform(as(get("/api/v1/inventory/plan-usage"), s.company(), "WAREHOUSE_SUPERVISOR", "SELL"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.documentsThisMonth").value(7))
-                .andExpect(jsonPath("$.maxDocumentsPerMonth").value(50));
+                .andExpect(jsonPath("$.maxDocumentsPerMonth").value(50))
+                .andExpect(jsonPath("$.marketEnabled").value(false));
+        listener.onMessage(PlanEvents.start(s.company(), 1));
+        listener.onMessage(PlanEvents.magazyn(s.company(), 2, List.of("MARKET")));
+        mvc.perform(as(get("/api/v1/inventory/plan-usage"), s.company(), "WAREHOUSE_SUPERVISOR", "SELL"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.marketEnabled").value(true))
+                .andExpect(jsonPath("$.maxDocumentsPerMonth").doesNotExist());
     }
 }

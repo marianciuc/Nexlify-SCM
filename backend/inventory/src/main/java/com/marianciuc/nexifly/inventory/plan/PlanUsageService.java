@@ -15,8 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PlanUsageService {
 
+    /** {@code marketEnabled}: MARKET in this service's entitlements projection (lags users by the event). */
     public record CompanyUsage(long warehouses, Integer maxWarehouses, int documentsThisMonth,
-                            Integer maxDocumentsPerMonth, String period) {
+                            Integer maxDocumentsPerMonth, String period, boolean marketEnabled) {
     }
 
     public record InternalPlanUsage(long warehouses) {
@@ -39,7 +40,7 @@ public class PlanUsageService {
         Entitlements e = projection.forCompany(companyId);
         String period = PlanUsage.period(clock);
         return new CompanyUsage(warehouses(companyId), e.maxWarehouses(), planUsage.documentsThisMonth(companyId),
-                e.maxDocumentsPerMonth(), period);
+                e.maxDocumentsPerMonth(), period, e.has(com.marianciuc.nexifly.commons.plan.PlanModule.MARKET));
     }
 
     @Transactional(readOnly = true)
