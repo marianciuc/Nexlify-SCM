@@ -481,7 +481,15 @@ public class ProductService {
         p.setGrossWeightKg(weight(in.grossWeightKg(), "grossWeightKg"));
         p.setDimensionsMm(text(in.dimensionsMm(), 64, "dimensionsMm", false));
         if (canSetSalePrice()) {
-            p.setSalePriceNet(salePrice(in.salePriceNet()));
+            boolean clear = Boolean.TRUE.equals(in.clearSalePrice());
+            if (clear && in.salePriceNet() != null) {
+                throw salePriceInvalid("salePriceNet and clearSalePrice cannot be sent together");
+            }
+            if (clear) {
+                p.setSalePriceNet(null);
+            } else if (in.salePriceNet() != null) {
+                p.setSalePriceNet(salePrice(in.salePriceNet()));
+            } // otherwise the stored price stays
         } // anybody else (a warehouse operator) neither sees nor sets it: the stored value stays
     }
 
@@ -490,17 +498,23 @@ public class ProductService {
         return Caller.hasRole("COMPANY_ADMIN") || Caller.hasRole("WAREHOUSE_SUPERVISOR");
     }
 
+    private static final BigDecimal MAX_SALE_PRICE = new BigDecimal("99999999999.9999");
+
+    /** Range is checked before scaling: scaling a huge exponent would materialise it. */
     private static BigDecimal salePrice(BigDecimal raw) {
-        if (raw == null) {
-            return null;
+        if (raw.signum() < 0 || raw.precision() - raw.scale() > 11) {
+            throw salePriceInvalid("salePriceNet must be between 0 and 99999999999.9999");
         }
         BigDecimal price = raw.setScale(4, RoundingMode.HALF_UP);
-        if (price.signum() < 0 || price.compareTo(new BigDecimal("99999999999.9999")) > 0) {
-            throw new ValidationException("PRICE_TIER_INVALID", "salePriceNet must be between 0 and 99999999999.9999",
-                    List.of(new FieldViolation("salePriceNet", "PRICE_TIER_INVALID",
-                            "salePriceNet must be between 0 and 99999999999.9999")));
+        if (price.compareTo(MAX_SALE_PRICE) > 0) {
+            throw salePriceInvalid("salePriceNet must be between 0 and 99999999999.9999");
         }
         return price;
+    }
+
+    private static ValidationException salePriceInvalid(String message) {
+        return new ValidationException("PRICE_TIER_INVALID", message,
+                List.of(new FieldViolation("salePriceNet", "PRICE_TIER_INVALID", message)));
     }
 
     private long count(String sql, String value) {

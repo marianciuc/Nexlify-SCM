@@ -44,7 +44,7 @@ public class CounterpartyPriceService {
     @Transactional
     public List<CounterpartyPriceView> replace(UUID counterpartyId, List<CounterpartyPriceInput> input) {
         UUID company = Caller.companyId();
-        counterparties.require(company, counterpartyId);
+        counterparties.requireLocked(company, counterpartyId); // concurrent replaces of one set queue up
         List<CounterpartyPriceInput> in = input == null ? List.of() : input;
         PriceRules.sizeOk(in.size());
         Set<String> seen = new HashSet<>();

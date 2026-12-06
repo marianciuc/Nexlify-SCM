@@ -48,10 +48,14 @@ final class PriceRules {
         if (raw == null) {
             throw new BadRequestException("netPrice is required");
         }
-        BigDecimal price = raw.setScale(4, RoundingMode.HALF_UP);
-        if (price.signum() < 0) {
+        if (raw.signum() < 0) {
             throw tier("netPrice", "netPrice must not be negative");
         }
+        // magnitude first: scaling a number like 1e999999999 would materialise a gigantic value
+        if (raw.precision() - raw.scale() > 11) {
+            throw tier("netPrice", "netPrice is too large");
+        }
+        BigDecimal price = raw.setScale(4, RoundingMode.HALF_UP);
         if (price.compareTo(MAX_PRICE) > 0) {
             throw tier("netPrice", "netPrice is too large");
         }

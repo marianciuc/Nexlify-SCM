@@ -12,6 +12,10 @@ public interface CounterpartyPriceRepository extends JpaRepository<CounterpartyP
 
     List<CounterpartyPrice> findByCounterpartyId(UUID counterpartyId);
 
+    /** The prices of the given products only (price resolution). */
+    List<CounterpartyPrice> findByCounterpartyIdAndProductIdIn(UUID counterpartyId,
+                                                                java.util.Collection<UUID> productIds);
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("DELETE FROM CounterpartyPrice p WHERE p.counterpartyId = :counterpartyId")
     void deleteByCounterpartyId(@Param("counterpartyId") UUID counterpartyId);

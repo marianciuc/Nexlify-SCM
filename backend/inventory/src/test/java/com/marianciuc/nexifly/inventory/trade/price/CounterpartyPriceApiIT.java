@@ -136,4 +136,54 @@ class CounterpartyPriceApiIT extends IntegrationTestBase {
         call(as(put(url), company, "WAREHOUSE_OPERATOR", "").content("[]")).andExpect(status().isForbidden());
         call(as(put(url), company, "PURCHASER", "").content("[]")).andExpect(status().isForbidden());
     }
+
+    @Test
+    void overlappingPeriodsWithSameMinQtyAreAllowed() throws Exception {
+        String url = CP + "/" + customer + "/prices";
+        call(sales(put(url)).content("[" + price(productA, 1, "1", "2026-01-01", "2026-06-30") + ","
+                + price(productA, 1, "2", "2026-03-01", "2026-12-31") + "]")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+        call(sales(get(url))).andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
+    void sameProductMinQtyAndValidFromTwiceIs422() throws Exception {
+        String url = CP + "/" + customer + "/prices";
+        call(sales(put(url)).content("[" + price(productA, 1, "1", "2026-01-01", null) + ","
+                + price(productA, 1, "2", "2026-01-01", "2026-02-01") + "]"))
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("PRICE_TIER_INVALID"));
+    }
+
+    @Test
+    void hugeExponentPriceIs422Fast() throws Exception {
+        long t0 = System.nanoTime();
+        call(sales(put(CP + "/" + customer + "/prices")).content("[" + price(productA, 1, "1e999999999", null, null)
+                + "]")).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("PRICE_TIER_INVALID"));
+        assertThat((System.nanoTime() - t0) / 1_000_000).isLessThan(5_000);
+    }
+
+    @Test
+    void concurrentReplacesOfOneSetAllSucceed() throws Exception {
+        String url = CP + "/" + customer + "/prices";
+        int n = 6;
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(n);
+        java.util.concurrent.CyclicBarrier barrier = new java.util.concurrent.CyclicBarrier(n);
+        try {
+            java.util.List<java.util.concurrent.Future<Integer>> results = new java.util.ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                results.add(pool.submit(() -> {
+                    barrier.await();
+                    return mvc.perform(sales(put(url)).content("[" + price(productA, 1, "1", null, null) + ","
+                            + price(productA, 10, "0.9", null, null) + "]")).andReturn().getResponse().getStatus();
+                }));
+            }
+            for (var f : results) {
+                assertThat(f.get(60, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(200);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        call(sales(get(url))).andExpect(jsonPath("$.length()").value(2));
+    }
 }

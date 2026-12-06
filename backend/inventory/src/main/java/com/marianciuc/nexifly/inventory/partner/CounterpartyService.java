@@ -100,6 +100,18 @@ public class CounterpartyService {
         return repository.findByIdAndCompanyId(id, companyId).orElseThrow(CounterpartyService::notFound);
     }
 
+    /** As {@link #require}, taking the row {@code FOR UPDATE} so that writers of its dependent rows queue up. */
+    @Transactional
+    public Counterparty requireLocked(UUID companyId, UUID id) {
+        List<UUID> locked = jdbc.queryForList(
+                "SELECT id FROM counterparties WHERE id = :id AND company_id = :company FOR UPDATE",
+                new MapSqlParameterSource("id", id).addValue("company", companyId), UUID.class);
+        if (locked.isEmpty()) {
+            throw notFound();
+        }
+        return require(companyId, id);
+    }
+
     /** As {@link #require}, but the counterparty must be ACTIVE and play the role {@code kind}. */
     @Transactional(readOnly = true)
     public Counterparty requireActive(UUID companyId, UUID id, Kind kind) {

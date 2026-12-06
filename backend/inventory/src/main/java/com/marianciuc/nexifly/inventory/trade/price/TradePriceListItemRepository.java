@@ -13,6 +13,9 @@ public interface TradePriceListItemRepository extends JpaRepository<TradePriceLi
 
     List<TradePriceListItem> findByPriceListIdOrderByMinQtyAsc(UUID priceListId);
 
+    /** The tiers of the given products only (price resolution). */
+    List<TradePriceListItem> findByPriceListIdAndProductIdIn(UUID priceListId, Collection<UUID> productIds);
+
     List<TradePriceListItem> findByPriceListIdIn(Collection<UUID> priceListIds);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)

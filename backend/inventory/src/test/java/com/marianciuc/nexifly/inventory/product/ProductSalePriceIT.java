@@ -65,8 +65,7 @@ class ProductSalePriceIT extends IntegrationTestBase {
         mvc.perform(admin(get(URL + "?q=S-1"))).andExpect(jsonPath("$.content[0].salePriceNet").value(12.3457));
         mvc.perform(admin(put(URL + "/" + id)).content(body("S-1", "0"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.salePriceNet").value(0.0));
-        mvc.perform(admin(put(URL + "/" + id)).content(body("S-1", null))).andExpect(status().isOk());
-        assertThat(stored(id)).isNull();
+        assertThat(stored(id)).isEqualByComparingTo("0");
         mvc.perform(admin(post(URL)).content(body("S-2", null))).andExpect(status().isCreated());
     }
 
@@ -91,13 +90,60 @@ class ProductSalePriceIT extends IntegrationTestBase {
     }
 
     @Test
+    void putWithoutPriceKeepsIt() throws Exception {
+        String id = id(mvc.perform(admin(post(URL)).content(body("S-1", "7.5"))).andReturn().getResponse()
+                .getContentAsString());
+        mvc.perform(admin(put(URL + "/" + id)).content(body("S-1", null))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.salePriceNet").value(7.5));
+        mvc.perform(admin(put(URL + "/" + id)).content(body("S-1", "null"))).andExpect(status().isOk());
+        assertThat(stored(id)).isEqualByComparingTo("7.5");
+    }
+
+    @Test
+    void clearFlagClearsIt() throws Exception {
+        String id = id(mvc.perform(admin(post(URL)).content(body("S-1", "7.5"))).andReturn().getResponse()
+                .getContentAsString());
+        mvc.perform(admin(put(URL + "/" + id)).content(
+                "{\"sku\":\"S-1\",\"name\":\"N\",\"clearSalePrice\":false}")).andExpect(status().isOk());
+        assertThat(stored(id)).isEqualByComparingTo("7.5");
+        mvc.perform(admin(put(URL + "/" + id)).content(
+                "{\"sku\":\"S-1\",\"name\":\"N\",\"clearSalePrice\":true}")).andExpect(status().isOk());
+        assertThat(stored(id)).isNull();
+    }
+
+    @Test
+    void operatorClearFlagIsIgnored() throws Exception {
+        String res = mvc.perform(operator(post(URL)).content(
+                "{\"sku\":\"S-9\",\"name\":\"N\",\"clearSalePrice\":true,\"salePriceNet\":5}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        assertThat(stored(id(res))).isNull();
+    }
+
+    @Test
+    void priceTogetherWithClearFlagIs422() throws Exception {
+        mvc.perform(admin(post(URL)).content(
+                "{\"sku\":\"S-1\",\"name\":\"N\",\"clearSalePrice\":true,\"salePriceNet\":5}"))
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("PRICE_TIER_INVALID"));
+        Integer n = jdbc.queryForObject("SELECT count(*) FROM products WHERE company_id = ?", Integer.class, company);
+        assertThat(n).isZero();
+    }
+
+    @Test
     void negativeIs422() throws Exception {
         mvc.perform(admin(post(URL)).content(body("S-1", "-0.0001"))).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("PRICE_TIER_INVALID"));
-        mvc.perform(admin(post(URL)).content(body("S-1", "1e12"))).andExpect(status().isUnprocessableContent());
+        mvc.perform(admin(post(URL)).content(body("S-1", "1e12"))).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("PRICE_TIER_INVALID"));
+        long t0 = System.nanoTime();
+        mvc.perform(admin(post(URL)).content(body("S-1", "1e999999999"))).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("PRICE_TIER_INVALID"));
+        assertThat((System.nanoTime() - t0) / 1_000_000).isLessThan(5_000);
+        Integer n = jdbc.queryForObject("SELECT count(*) FROM products WHERE company_id = ?", Integer.class, company);
+        assertThat(n).isZero();
         String id = id(mvc.perform(admin(post(URL)).content(body("S-1", "3"))).andReturn().getResponse()
                 .getContentAsString());
-        mvc.perform(admin(put(URL + "/" + id)).content(body("S-1", "-1"))).andExpect(status().isUnprocessableContent());
+        mvc.perform(admin(put(URL + "/" + id)).content(body("S-1", "-1"))).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("PRICE_TIER_INVALID"));
         assertThat(stored(id)).isEqualByComparingTo("3");
     }
 }

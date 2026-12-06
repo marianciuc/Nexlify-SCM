@@ -90,7 +90,7 @@ public class TradePriceListService {
 
     @Transactional
     public PriceListView update(UUID id, PriceListInput in) {
-        TradePriceList list = require(Caller.companyId(), id);
+        TradePriceList list = lists.findForUpdate(id, Caller.companyId()).orElseThrow(TradePriceListService::notFound);
         apply(list, in);
         return view(save(list, in));
     }
@@ -153,7 +153,7 @@ public class TradePriceListService {
         try {
             lists.saveAndFlush(list);
         } catch (DataIntegrityViolationException e) {
-            if (e.getMessage() != null && e.getMessage().contains("uq_trade_price_lists_company_name")) {
+            if (isNameDuplicate(e)) {
                 throw nameExists(list.getName());
             }
             throw e;
@@ -162,6 +162,20 @@ public class TradePriceListService {
         items.saveAll(rows);
         items.flush();
         return list;
+    }
+
+    /** A unique violation of the name constraint: by the constraint name Hibernate reports, or SQLState 23505 below it. */
+    static boolean isNameDuplicate(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof org.hibernate.exception.ConstraintViolationException cve
+                    && "uq_trade_price_lists_company_name".equalsIgnoreCase(cve.getConstraintName())) {
+                return true;
+            }
+            if (t instanceof java.sql.SQLException sql && "23505".equals(sql.getSQLState())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private List<TradePriceListItem> rows(TradePriceList list, List<PriceItemInput> input) {

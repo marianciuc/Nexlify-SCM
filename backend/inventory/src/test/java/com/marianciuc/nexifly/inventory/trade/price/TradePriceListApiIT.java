@@ -228,4 +228,47 @@ class TradePriceListApiIT extends IntegrationTestBase {
                 Integer.class, cpId, list);
         assertThat(assigned).isEqualTo(1);
     }
+
+    @Test
+    void hugeExponentPriceIs422Fast() throws Exception {
+        String a = product(company, "A-1");
+        long t0 = System.nanoTime();
+        call(sales(post(URL)).content("{\"name\":\"Huge\",\"items\":[" + item(a, 1, "1e999999999") + "]}"))
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("PRICE_TIER_INVALID"));
+        assertThat((System.nanoTime() - t0) / 1_000_000).isLessThan(5_000);
+    }
+
+    @Test
+    void concurrentPutsOfOneListAllSucceed() throws Exception {
+        String a = product(company, "A-1");
+        String id = create("Wyścig", "[" + item(a, 1, "1") + "]");
+        int n = 6;
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(n);
+        java.util.concurrent.CyclicBarrier barrier = new java.util.concurrent.CyclicBarrier(n);
+        try {
+            java.util.List<java.util.concurrent.Future<Integer>> results = new java.util.ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                results.add(pool.submit(() -> {
+                    barrier.await();
+                    return mvc.perform(sales(put(URL + "/" + id)).content("{\"name\":\"Wyścig\",\"items\":["
+                            + item(a, 1, "2") + "," + item(a, 5, "1") + "]}")).andReturn().getResponse().getStatus();
+                }));
+            }
+            for (var f : results) {
+                assertThat(f.get(60, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(200);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        call(sales(get(URL + "/" + id))).andExpect(jsonPath("$.items.length()").value(2));
+    }
+
+    @Test
+    void nameDuplicateIsRecognisedByConstraintOrSqlState() {
+        var cause = new java.sql.SQLException("dup", "23505");
+        assertThat(TradePriceListService.isNameDuplicate(new RuntimeException(cause))).isTrue();
+        assertThat(TradePriceListService.isNameDuplicate(new RuntimeException(new java.sql.SQLException("x", "23503"))))
+                .isFalse();
+        assertThat(TradePriceListService.isNameDuplicate(new RuntimeException("boom"))).isFalse();
+    }
 }
