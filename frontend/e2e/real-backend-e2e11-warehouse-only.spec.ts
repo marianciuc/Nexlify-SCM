@@ -79,7 +79,7 @@ test.describe('E2E-11 warehouse-only company (WS-0)', () => {
     await expect(page.getByText('Co będzie robić Twoja firma?')).toBeVisible();
     await expect(page.getByText('Magazyn i zakupy na rynku')).toBeVisible();
     await expect(page.getByText('Magazyn, zakupy i sprzedaż na rynku')).toBeVisible();
-    await page.getByRole('radio', { name: /^Magazyn/ }).first().check().catch(() => undefined);
+    await expect(page.getByRole('radio', { name: /^Magazyn/ }).first()).toBeChecked();
     await page.getByLabel('Akceptuję regulamin platformy').check();
     await page.getByLabel(/Zapoznałem/).check();
     await page.screenshot({ path: `${SCREENS}/ws0-registration-choice.png`, fullPage: true });
@@ -135,28 +135,18 @@ test.describe('E2E-11 warehouse-only company (WS-0)', () => {
     await expect(page.getByText('Zapisano magazyn')).toBeHidden({ timeout: 20_000 });
     await page.screenshot({ path: `${SCREENS}/ws0-subscription.png`, fullPage: true });
 
-    // 6. MAGAZYN → second warehouse
+    // 6. MAGAZYN: the screen shows "applying" until inventory reports the new limits, then the success toast
     await page.getByTestId('plan-MAGAZYN').getByRole('button', { name: 'Wybierz plan' }).click();
     await expect(page.getByTestId('plan-MAGAZYN')).toHaveAttribute('data-current', 'true', AFTER_RELOAD);
+    await expect(page.getByText('Plan i moduły zostały zapisane')).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByTestId('plan-applying')).toBeHidden();
+    await expect(page.getByTestId('plan-applying-slow')).toBeHidden();
     await page.goto('/supplier/inventory/map');
     await expect(page.getByRole('button', { name: 'Dodaj magazyn' })).toBeVisible(AFTER_RELOAD);
-    // inventory learns the new limit from CompanyEntitlementsChanged (Kafka): retry until it accepts
-    let saved = false;
-    for (let attempt = 0; attempt < 12 && !saved; attempt++) {
-      await addWarehouse(page, `F${RUN.slice(-4)}`);
-      try {
-        await expect(page.getByText('Zapisano magazyn')).toBeVisible({ timeout: 5_000 });
-        saved = true;
-      } catch {
-        const dlg = page.getByTestId('plan-upgrade-dialog');
-        if (await dlg.isVisible()) await dlg.getByRole('button', { name: 'Zamknij' }).click();
-        await page.reload();
-        await expect(page.getByRole('button', { name: 'Dodaj magazyn' })).toBeVisible(AFTER_RELOAD);
-        await page.waitForTimeout(2_000);
-      }
-    }
-    expect(saved, 'second warehouse created after the change to MAGAZYN').toBe(true);
-
+    // one attempt: the limit is already the new one in inventory
+    await addWarehouse(page, `G${RUN.slice(-4)}`);
+    await expect(page.getByText('Zapisano magazyn').first()).toBeVisible();
+    await expect(page.getByTestId('plan-upgrade-dialog')).toBeHidden();
     expect(failures5xx, '5xx answers of the gateway').toEqual([]);
   });
 });
