@@ -388,7 +388,8 @@ public class OpeningStockService {
                         ? withSuffix(base, l.location()) : base;
                 String generated = batch;
                 for (int n = 2; taken.contains(l.sku() + "\u0000" + l.warehouse() + "\u0000" + batch); n++) {
-                    batch = generated + "-" + n;
+                    String suffix = "-" + n;
+                    batch = generated.substring(0, Math.min(generated.length(), MAX_BATCH - suffix.length())) + suffix;
                 }
             }
             String key = l.sku() + "\u0000" + l.warehouse() + "\u0000" + batch;

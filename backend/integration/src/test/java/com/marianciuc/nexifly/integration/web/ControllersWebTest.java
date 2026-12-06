@@ -176,7 +176,7 @@ class ControllersWebTest {
 
     @Test
     void importsShapesAndAcceptedStatus() throws Exception {
-        when(imports.list(null)).thenReturn(List.of(job("COMPLETED_WITH_ERRORS")));
+        when(imports.list(null, null)).thenReturn(List.of(job("COMPLETED_WITH_ERRORS")));
         when(imports.get("2211")).thenReturn(job("COMPLETED_WITH_ERRORS"));
         when(imports.start(any())).thenReturn(new ImportService.StartResult(job("RECEIVED"), true));
         mvc.perform(admin(get("/api/v1/imports")))
@@ -194,10 +194,12 @@ class ControllersWebTest {
     }
 
     @Test
-    void warehouseSupervisorMayReadAJobButNotListOrStartImports() throws Exception {
+    void warehouseSupervisorMayReadAndListJobsButNotStartImports() throws Exception {
         when(imports.get("2211")).thenReturn(job("COMPLETED"));
         mvc.perform(as(get("/api/v1/imports/2211"), "WAREHOUSE_SUPERVISOR")).andExpect(status().isOk());
-        mvc.perform(as(get("/api/v1/imports"), "WAREHOUSE_SUPERVISOR")).andExpect(status().isForbidden());
+        mvc.perform(as(get("/api/v1/imports"), "WAREHOUSE_SUPERVISOR")).andExpect(status().isOk());
+        mvc.perform(as(get("/api/v1/imports"), "PURCHASER")).andExpect(status().isForbidden());
+        mvc.perform(as(get("/api/v1/imports"), "WAREHOUSE_OPERATOR")).andExpect(status().isForbidden());
         mvc.perform(as(post("/api/v1/imports"), "WAREHOUSE_SUPERVISOR").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"connectionId\":\"c1\",\"kind\":\"OFFERS\",\"fileName\":\"o.csv\",\"sizeBytes\":10,"
                         + "\"idempotencyKey\":\"k1\",\"dryRun\":false,\"content\":\"sku\\nA\"}"))

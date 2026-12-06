@@ -9,9 +9,14 @@ import com.marianciuc.nexifly.inventory.moderation.Similarity;
 import org.springframework.stereotype.Component;
 
 /**
- * Similarity of two products that may be mixed up in a warehouse: 0.25 same group or brand, 0.35 name (trigram
- * similarity of the normalised names, as the catalogue matching), 0.15 same GTIN manufacturer prefix (first 7 digits),
- * 0.10 neighbouring location, 0.15 unit cost within 20 %. A feature with a missing value scores 0.
+ * Similarity of two products that may be mixed up in a warehouse: the weighted share of the features both products
+ * HAVE, {@code sum(w * s) / sum(w)} over the present features only (a missing value is not evidence against). Name
+ * (trigram similarity of the normalised names, 0.35) is always present; group or brand (0.25) when both products have
+ * a group or both have a brand (1 on a match); GTIN manufacturer prefix (first 7 digits, 0.15) when both GTINs have at
+ * least 7 digits; neighbouring location (0.10) when both batches lie in a NON-default location (a facts value
+ * {@code locationCode == null} means no usable location: blank or the warehouse's default one); unit cost within 20 %
+ * (0.15) when both costs are positive. The name must also reach {@code inventory.mixup.name-floor}
+ * ({@link #pairScore}), a rule every hint source applies.
  */
 @Component
 public class ProductSimilarity {
@@ -49,26 +54,46 @@ public class ProductSimilarity {
 
     double score(Prepared a, Prepared b) {
         MixupProperties.Weights w = props.weights();
-        double score = 0;
-        if (!a.group().isEmpty() && a.group().equals(b.group()) || !a.brand().isEmpty() && a.brand().equals(b.brand())) {
-            score += w.groupOrBrand();
+        double name = w.name();
+        double sum = name * jaccard(a.trigrams(), b.trigrams());
+        double total = name;
+        if (!a.group().isEmpty() && !b.group().isEmpty() || !a.brand().isEmpty() && !b.brand().isEmpty()) {
+            total += w.groupOrBrand();
+            if (!a.group().isEmpty() && a.group().equals(b.group()) || !a.brand().isEmpty() && a.brand().equals(b.brand())) {
+                sum += w.groupOrBrand();
+            }
         }
-        score += w.name() * jaccard(a.trigrams(), b.trigrams());
-        if (!a.gtinPrefix().isEmpty() && a.gtinPrefix().equals(b.gtinPrefix())) {
-            score += w.gtinPrefix();
+        if (!a.gtinPrefix().isEmpty() && !b.gtinPrefix().isEmpty()) {
+            total += w.gtinPrefix();
+            if (a.gtinPrefix().equals(b.gtinPrefix())) {
+                sum += w.gtinPrefix();
+            }
         }
-        if (adjacent(a.location(), b.location())) {
-            score += w.location();
+        if (!a.location().isEmpty() && !b.location().isEmpty()) {
+            total += w.location();
+            if (adjacent(a.location(), b.location())) {
+                sum += w.location();
+            }
         }
-        if (costClose(a.cost(), b.cost())) {
-            score += w.cost();
+        if (a.cost() != null && b.cost() != null && a.cost().signum() > 0 && b.cost().signum() > 0) {
+            total += w.cost();
+            if (costClose(a.cost(), b.cost())) {
+                sum += w.cost();
+            }
         }
-        return Math.min(1.0, score);
+        return Math.min(1.0, sum / total);
     }
 
-    /** The name feature alone, 0..1 (Jaccard of the trigram sets; the score weights it by {@code weights.name}). */
-    double nameSimilarity(Prepared a, Prepared b) {
-        return jaccard(a.trigrams(), b.trigrams());
+    /**
+     * The score of a pair that may become a hint: -1 when the names are too different (below the name floor), else the
+     * score plus {@code bonus} (a remembered manual fix), capped at 1.0; -1 when that is under the pair threshold.
+     */
+    double pairScore(Prepared a, Prepared b, double bonus) {
+        if (jaccard(a.trigrams(), b.trigrams()) < props.nameFloor() - 1e-9) {
+            return -1;
+        }
+        double s = Math.min(1.0, score(a, b) + bonus);
+        return s >= props.pairThreshold() - 1e-9 ? s : -1;
     }
 
     /** Same location, or the same code up to the last dash segment ({@code A-01-02} and {@code A-01-03}). */

@@ -8,6 +8,7 @@ import com.marianciuc.nexifly.users.company.dto.CompanyDtos.ChangeBankAccount;
 import com.marianciuc.nexifly.users.company.dto.CompanyDtos.CompanyAddress;
 import com.marianciuc.nexifly.users.company.dto.CompanyDtos.CompanyProfile;
 import com.marianciuc.nexifly.users.company.dto.CompanyDtos.CompanyStatus;
+import com.marianciuc.nexifly.users.company.dto.CompanyDtos.DirectoryEntry;
 import com.marianciuc.nexifly.users.company.dto.CompanyDtos.Employee;
 import com.marianciuc.nexifly.users.company.dto.CompanyDtos.InviteEmployee;
 import com.marianciuc.nexifly.users.company.dto.CompanyDtos.SaveAddress;
@@ -104,6 +105,12 @@ public class CompanyMeController {
     @PreAuthorize(ADMIN)
     public List<Employee> employees() {
         return employees.employees(tenant());
+    }
+
+    /** Id and name of every member of the caller's company, for any authenticated member (who/when in the UI). */
+    @GetMapping("/users/directory")
+    public List<DirectoryEntry> directory() {
+        return employees.directory(tenant());
     }
 
     @PostMapping("/users/invitations")

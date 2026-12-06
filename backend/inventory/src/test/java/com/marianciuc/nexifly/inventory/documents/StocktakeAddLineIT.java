@@ -58,6 +58,10 @@ class StocktakeAddLineIT extends StocktakeItBase {
         assertThat(line.get("productId").asString()).isEqualTo(extra.toString());
         assertThat(line.get("quantity").asInt()).isEqualTo(3);
         assertThat(line.get("unitCost").asString()).isEqualTo("7.50");
+        // the stocktake sheet's added line now points at the batch it created
+        UUID createdBatch = jdbc.queryForObject("SELECT id FROM batches WHERE offer_id = ?", UUID.class, extra);
+        assertThat(jdbc.queryForObject("SELECT batch_id FROM stocktake_lines WHERE stocktake_id = ?::uuid AND added",
+                UUID.class, id)).isEqualTo(createdBatch);
     }
 
     @Test

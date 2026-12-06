@@ -2,7 +2,7 @@
 
 > Generated from `backend/users/src/main/java` by `python3 docs/contracts/scripts/users_endpoints.py`; do not edit by hand. `users` has no `springdoc-openapi` dependency (its SecurityConfig permits `/v3/api-docs/**`, but the endpoint answers 404), so this file replaces a frozen OpenAPI spec. See `README.md`.
 
-**60 operations** in 13 controllers. Base URL through the gateway: `http://localhost:8090` (direct: `:8081`). Errors: ProblemDetail, codes in `../error-codes.md` §1 and §3. `Idempotency-Key` is optional on POST/PUT/PATCH (commons `IdempotencyKeyFilter`).
+**61 operations** in 13 controllers. Base URL through the gateway: `http://localhost:8090` (direct: `:8081`). Errors: ProblemDetail, codes in `../error-codes.md` §1 and §3. `Idempotency-Key` is optional on POST/PUT/PATCH (commons `IdempotencyKeyFilter`).
 
 Auth column: Spring Security SpEL from `@PreAuthorize` (method, else class); without it the rule comes from `SecurityConfig` (`permitAll` list, otherwise `/api/**` authenticated). Roles are Keycloak realm roles; `principal.hasCapability('X')` checks the company capability claim.
 
@@ -35,6 +35,7 @@ Auth column: Spring Security SpEL from `@PreAuthorize` (method, else class); wit
 | GET | `/api/v1/companies/me/subscription` | `isAuthenticated()` | — | `SubscriptionView` | `SubscriptionController.get` |
 | PUT | `/api/v1/companies/me/subscription` | `hasRole('COMPANY_ADMIN')` | body: `ChangeSubscription` | `SubscriptionView` | `SubscriptionController.change` |
 | GET | `/api/v1/companies/me/users` | `hasRole('COMPANY_ADMIN')` | — | `List<Employee>` | `CompanyMeController.employees` |
+| GET | `/api/v1/companies/me/users/directory` | `isAuthenticated()` | — | `List<DirectoryEntry>` | `CompanyMeController.directory` |
 | POST | `/api/v1/companies/me/users/invitations` | `hasRole('COMPANY_ADMIN')` | body: `InviteEmployee` | `Employee` | `CompanyMeController.invite` |
 | POST | `/api/v1/companies/me/users/{employeeId}/activate` | `hasRole('COMPANY_ADMIN')` | path: employeeId: UUID | `Employee` | `CompanyMeController.activate` |
 | POST | `/api/v1/companies/me/users/{employeeId}/deactivate` | `hasRole('COMPANY_ADMIN')` | path: employeeId: UUID | `Employee` | `CompanyMeController.deactivate` |
@@ -115,6 +116,7 @@ Record components as declared (Bean Validation annotations omitted; see source f
 | `CompanyAddress` | `id: UUID`, `name: String`, `street: String`, `postalCode: String`, `city: String`, `contact: String`, `window: String`, `kind: String`, `liftRequired: boolean`, `geo: Geo`, `address: String`, `hasGeo: boolean` |
 | `SubscriptionView` | `plan: Plan`, `modules: List<PlanModule>`, `features: List<PlanFeature>`, `maxWarehouses: Integer`, `maxUsers: Integer`, `maxDocumentsPerMonth: Integer`, `usedUsers: long`, `changedAt: Instant` |
 | `Employee` | `id: UUID`, `name: String`, `email: String`, `roles: List<String>`, `status: String`, `form: String`, `inviteExpiresInHours: Long`, `warehouseId: String`, `activeSessions: int`, `openCarts: int` |
+| `DirectoryEntry` | `id: UUID`, `name: String` |
 | `CompanyVerification` | `status: String`, `submittedAt: Instant`, `validUntil: LocalDate`, `reverificationDueAt: Instant`, `rejectionReason: String`, `infoRequest: CompanyInfoRequest`, `registries: List<CompanyRegistryResult>`, `documents: List<CompanyDocumentDto>`, `requestedCapabilities: List<String>` |
 | `RegisterCompanyResult` | `companyId: UUID`, `email: String` |
 | `TaxIdLookup` | `nip: String`, `name: String`, `address: String`, `krs: String`, `vatActive: boolean` |
@@ -135,6 +137,7 @@ Record components as declared (Bean Validation annotations omitted; see source f
 - `POST /api/v1/auth/logout` — The frontend calls logout with GET (fire-and-forget); POST is kept for API clients.
 - `GET /api/v1/companies/by-nip/{nip}` — 200 {companyId, name, nip, status, blocked}; 422 NIP_INVALID; 404 COMPANY_NOT_FOUND.
 - `PUT /api/v1/companies/me/subscription` — Downgrades are checked against current usage (409 PLAN_DOWNGRADE_BLOCKED); no `modules` = keep them.
+- `GET /api/v1/companies/me/users/directory` — Id and name of every member of the caller's company, for any authenticated member (who/when in the UI).
 - `POST /api/v1/companies/me/verification/documents` — Former JSON metadata-only upload: answers 415 DOCUMENT_MULTIPART_REQUIRED (the file goes as multipart).
 - `POST /api/v1/companies/me/verification/documents` — Multipart upload (parts type and file): PDF/JPEG/PNG by signature, at most 10 MB; replaces the same type.
 - `DELETE /api/v1/companies/me/verification/documents/{type}` — Withdraws an uploaded document that is not accepted yet (409 DOCUMENT_ACCEPTED otherwise).

@@ -32,6 +32,10 @@ class LocationActiveOfIT extends LocationItBase {
         var found = service.activeOf(company, whId, List.of(active, inactive, foreignPlace, UUID.randomUUID()));
         assertThat(found.keySet()).containsExactly(active);
         assertThat(service.activeOf(company, whId, List.of())).isEmpty();
+        // a stocktake line without a location id must not break the lookup
+        assertThat(service.activeOf(company, whId, java.util.Arrays.asList(active, null, null)).keySet())
+                .containsExactly(active);
+        assertThat(service.activeOf(company, whId, java.util.Collections.singletonList(null))).isEmpty();
         assertThat(service.activeOf(UUID.randomUUID(), whId, List.of(active))).isEmpty();
     }
 }

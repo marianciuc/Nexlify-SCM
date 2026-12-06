@@ -479,6 +479,23 @@ class OpeningStockIT extends LocationItBase {
     }
 
     @Test
+    void generatedBatchSuffixNeverExceedsTheColumn() throws Exception {
+        newCompany(true);
+        String l1 = "ZONE-" + "A".repeat(58);
+        String l2 = "ZONE-" + "B".repeat(58);
+        List<Map<String, Object>> first = List.of(with(row(2, "OS-LB", "LB", whCode, "5"), "location", l1),
+                with(row(3, "OS-LB", "LB", whCode, "6"), "location", l2));
+        List<Map<String, Object>> second = List.of(with(row(2, "OS-LB", "LB", whCode, "7"), "location", l1),
+                with(row(3, "OS-LB", "LB", whCode, "8"), "location", l2));
+        assertThat(report(false, first, 200).get("valid").asBoolean()).isTrue();
+        assertThat(report(false, second, 200).get("valid").asBoolean()).isTrue(); // the generated names are taken: -2
+        List<String> batches = jdbc.queryForList("""
+                SELECT b.batch_no FROM batches b JOIN products p ON p.id = b.offer_id
+                WHERE p.company_id = ? AND p.sku = 'OS-LB'""", String.class, company);
+        assertThat(batches).hasSize(4).allMatch(n -> n.length() <= 64).anyMatch(n -> n.endsWith("-2"));
+    }
+
+    @Test
     void historyShowsWhoAppliedTheImport() throws Exception {
         newCompany(false);
         assertThat(run(false, List.of(row(2, "OS-WHO", "Who", whCode, "4")), ROLES, "key-who").getResponse()

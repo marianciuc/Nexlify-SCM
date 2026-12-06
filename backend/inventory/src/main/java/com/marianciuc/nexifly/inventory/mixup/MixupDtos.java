@@ -13,7 +13,12 @@ public final class MixupDtos {
             String id,
             String source,
             String stocktakeId,
+            /** Number of the source stocktake (null for a movement hint) and when it was started / posted. */
+            String stocktakeNumber,
+            String stocktakeStartedAt,
+            String stocktakePostedAt,
             String warehouseId,
+            String warehouseCode,
             String shortageProductId,
             String shortageProductName,
             String surplusProductId,

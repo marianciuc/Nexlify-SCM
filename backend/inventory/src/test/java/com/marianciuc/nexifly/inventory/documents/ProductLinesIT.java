@@ -328,6 +328,13 @@ class ProductLinesIT extends IntegrationTestBase {
         assertThat(rows.get(2).get("kind").asString()).isEqualTo("RECEIPT");
         assertThat(rows.get(1).get("kind").asString()).isEqualTo("ISSUE");
         assertThat(rows.get(0).get("kind").asString()).isEqualTo("STOCKTAKE");
+        // who posted the document of each movement: the document's posted_by (a user id)
+        for (JsonNode row : rows) {
+            String posted = jdbc.queryForObject("SELECT posted_by FROM stock_documents WHERE number = ?", String.class,
+                    row.get("documentNumber").asString());
+            assertThat(posted).isNotBlank();
+            assertThat(row.get("actor").asString()).isEqualTo(posted);
+        }
 
         JsonNode filtered = call(owner(get("/api/v1/inventory/products/{id}/movements", p)
                 .param("from", LocalDate.now(NexlifyTime.ZONE).plusDays(1).toString())), status().isOk());

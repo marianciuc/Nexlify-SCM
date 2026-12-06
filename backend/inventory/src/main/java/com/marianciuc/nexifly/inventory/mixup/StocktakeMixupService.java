@@ -47,6 +47,8 @@ public class StocktakeMixupService implements StocktakeCompensations {
 
     /** At most this many hints per shortage product and per surplus product (the best by score). */
     static final int PER_PRODUCT = 3;
+    static final int DEFAULT_LIMIT = 200;
+    static final int MAX_LIMIT = 1000;
 
     private final MixupHintRepository hints;
     private final StocktakeRepository stocktakes;
@@ -101,7 +103,7 @@ public class StocktakeMixupService implements StocktakeCompensations {
                 rs.getInt("diff"), rs.getString("location"), rs.getBigDecimal("unit_cost")));
         Map<UUID, PairFinder.Net> shortages = nets(counted, true);
         Map<UUID, PairFinder.Net> surpluses = nets(counted, false);
-        List<PairFinder.Candidate> chosen = finder.find(shortages, surpluses, facts(shortages, surpluses));
+        List<PairFinder.Candidate> chosen = finder.find(shortages, surpluses, facts(stocktakeId, shortages, surpluses));
         Map<String, Object[]> existing = new HashMap<>(); // pair -> {id, status}
         jdbc.query("SELECT id, shortage_product_id, surplus_product_id, status FROM mixup_hints WHERE stocktake_id = :s",
                 byStocktake, rs -> {
@@ -165,20 +167,27 @@ public class StocktakeMixupService implements StocktakeCompensations {
         return out;
     }
 
-    private Map<UUID, ProductFacts> facts(Map<UUID, PairFinder.Net> shortages, Map<UUID, PairFinder.Net> surpluses) {
+    private Map<UUID, ProductFacts> facts(UUID stocktakeId, Map<UUID, PairFinder.Net> shortages, Map<UUID, PairFinder.Net> surpluses) {
         Map<UUID, PairFinder.Net> all = new HashMap<>(shortages);
         all.putAll(surpluses);
         Map<UUID, ProductFacts> out = new HashMap<>();
         if (all.isEmpty()) {
             return out;
         }
+        // the warehouse's default location is no evidence of neighbourhood: such a line gives no location to the facts
+        List<String> defaults = jdbc.queryForList("""
+                SELECT l.code FROM warehouse_locations l JOIN stocktakes s ON s.warehouse_id = l.warehouse_id
+                WHERE s.id = :s AND l.is_default""", new MapSqlParameterSource("s", stocktakeId), String.class);
+        String defaultCode = defaults.isEmpty() ? null : defaults.getFirst();
         for (List<UUID> chunk : Chunks.of(all.keySet())) {
             jdbc.query("SELECT id, name, group_name, brand, gtin FROM products WHERE id IN (:ids)",
                     new MapSqlParameterSource("ids", chunk), rs -> {
                         UUID id = rs.getObject("id", UUID.class);
                         PairFinder.Net n = all.get(id);
+                        String where = n.location() == null || n.location().isBlank() || n.location().equals(defaultCode)
+                                ? null : n.location();
                         out.put(id, new ProductFacts(id, rs.getString("name"), rs.getString("group_name"),
-                                rs.getString("brand"), rs.getString("gtin"), n.location(), n.unitCost()));
+                                rs.getString("brand"), rs.getString("gtin"), where, n.unitCost()));
                     });
         }
         return out;
@@ -186,12 +195,15 @@ public class StocktakeMixupService implements StocktakeCompensations {
 
     // ------------------------------------------------------------------ list and decisions
 
+    /** The newest {@code limit} hints (default 200, at most 1000), newest first. */
     @Transactional(readOnly = true)
-    public List<HintView> list(String status, UUID warehouseId, boolean includeClosed) {
+    public List<HintView> list(String status, UUID warehouseId, boolean includeClosed, Integer limit) {
         if (status != null && !Set.of(MixupHint.NEW, MixupHint.ACCEPTED, MixupHint.DISMISSED).contains(status)) {
             throw new BadRequestException("status must be NEW, ACCEPTED or DISMISSED");
         }
-        return views(hints.search(Caller.companyId(), status, warehouseId, includeClosed));
+        return views(hints.search(Caller.companyId(), status, warehouseId, includeClosed,
+                org.springframework.data.domain.PageRequest.of(0, limit == null ? DEFAULT_LIMIT
+                        : Math.min(MAX_LIMIT, Math.max(1, limit)))));
     }
 
     @Transactional
@@ -262,21 +274,45 @@ public class StocktakeMixupService implements StocktakeCompensations {
                     });
         }
         Set<UUID> posted = new java.util.HashSet<>();
+        Map<UUID, String[]> sources = new HashMap<>(); // stocktake -> {number, startedAt, postedAt}
         Set<UUID> stocktakeIds = list.stream().map(MixupHint::getStocktakeId).filter(java.util.Objects::nonNull)
                 .collect(Collectors.toSet());
         for (List<UUID> chunk : Chunks.of(stocktakeIds)) {
-            jdbc.query("SELECT id FROM stocktakes WHERE status = 'POSTED' AND id IN (:ids)",
+            jdbc.query("SELECT id, number, started_at, posted_at, status FROM stocktakes WHERE id IN (:ids)",
                     new MapSqlParameterSource("ids", chunk), rs -> {
-                        posted.add(rs.getObject(1, UUID.class));
+                        java.sql.Timestamp started = rs.getTimestamp("started_at");
+                        java.sql.Timestamp postedAt = rs.getTimestamp("posted_at");
+                        boolean isPosted = "POSTED".equals(rs.getString("status"));
+                        sources.put(rs.getObject("id", UUID.class), new String[] {rs.getString("number"),
+                                started == null ? null : started.toInstant().toString(),
+                                isPosted && postedAt != null ? postedAt.toInstant().toString() : null});
+                        if (isPosted) {
+                            posted.add(rs.getObject("id", UUID.class));
+                        }
+                    });
+        }
+        Map<UUID, String> warehouseCodes = new HashMap<>();
+        Set<UUID> warehouseIds = list.stream().map(MixupHint::getWarehouseId).collect(Collectors.toSet());
+        for (List<UUID> chunk : Chunks.of(warehouseIds)) {
+            jdbc.query("SELECT id, code FROM warehouses WHERE id IN (:ids)", new MapSqlParameterSource("ids", chunk),
+                    rs -> {
+                        warehouseCodes.put(rs.getObject("id", UUID.class), rs.getString("code"));
                     });
         }
         return list.stream().map(h -> new HintView(h.getId().toString(), h.getSource(),
-                h.getStocktakeId() == null ? null : h.getStocktakeId().toString(), h.getWarehouseId().toString(),
+                h.getStocktakeId() == null ? null : h.getStocktakeId().toString(),
+                at(sources.get(h.getStocktakeId()), 0), at(sources.get(h.getStocktakeId()), 1),
+                at(sources.get(h.getStocktakeId()), 2), h.getWarehouseId().toString(),
+                warehouseCodes.get(h.getWarehouseId()),
                 h.getShortageProductId().toString(), names.getOrDefault(h.getShortageProductId(), ""),
                 h.getSurplusProductId().toString(), names.getOrDefault(h.getSurplusProductId(), ""),
                 h.getShortageQty(), h.getSurplusQty(), h.getScore().doubleValue(), Dec.money(h.getValueDiff()),
                 h.getStatus(), h.getDecidedBy(), h.getDecidedAt() == null ? null : h.getDecidedAt().toString(),
                 h.getCreatedAt().toString(),
                 MixupHint.NEW.equals(h.getStatus()) && !posted.contains(h.getStocktakeId()))).toList();
+    }
+
+    private static String at(String[] source, int i) {
+        return source == null ? null : source[i];
     }
 }

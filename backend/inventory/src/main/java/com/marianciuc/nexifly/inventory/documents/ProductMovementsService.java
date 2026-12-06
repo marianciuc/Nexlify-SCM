@@ -26,9 +26,13 @@ public class ProductMovementsService {
 
     private static final int MAX_SIZE = 200;
 
-    /** {@code kind}: RECEIPT, ISSUE, TRANSFER (MM), RELOCATE, STOCKTAKE (INW) or CORRECTION (PZK, cost only). */
+    /**
+     * {@code actor}: user id that posted the document (null for a relocation or a movement without a stock document).
+     * {@code kind}: RECEIPT, ISSUE, TRANSFER (MM), RELOCATE, STOCKTAKE (INW) or CORRECTION (PZK, cost only).
+     */
     public record MovementRow(Instant at, String kind, String documentNumber, String documentType,
-                              String warehouseCode, String batchNo, int quantity, String orderNumber) {
+                              String warehouseCode, String batchNo, int quantity, String orderNumber,
+                              String actor) {
     }
 
     private final ProductService products;
@@ -77,8 +81,10 @@ public class ProductMovementsService {
         Long total = jdbc.queryForObject("SELECT count(*) " + join + where, params, Long.class);
         params.addValue("limit", pageSize).addValue("offset", (long) pageNo * pageSize);
         List<MovementRow> rows = jdbc.query("""
-                SELECT m.at, m.document_type, m.document_no, m.quantity, m.order_no, b.batch_no, w.code
-                """ + join + where + " ORDER BY m.at DESC, m.id DESC LIMIT :limit OFFSET :offset", params,
+                SELECT m.at, m.document_type, m.document_no, m.quantity, m.order_no, b.batch_no, w.code, d.posted_by
+                """ + join + """
+                LEFT JOIN stock_documents d ON d.owner_company_id = :company AND d.number = m.document_no
+                """ + where + " ORDER BY m.at DESC, m.id DESC LIMIT :limit OFFSET :offset", params,
                 ProductMovementsService::row);
         long count = total == null ? 0 : total;
         return new PageResponse<>(rows, pageNo, pageSize, count, (int) ((count + pageSize - 1) / pageSize));
@@ -88,7 +94,7 @@ public class ProductMovementsService {
         String type = rs.getString("document_type");
         int qty = rs.getInt("quantity");
         return new MovementRow(rs.getTimestamp("at").toInstant(), kind(type, qty), rs.getString("document_no"), type,
-                rs.getString("code"), rs.getString("batch_no"), qty, rs.getString("order_no"));
+                rs.getString("code"), rs.getString("batch_no"), qty, rs.getString("order_no"), rs.getString("posted_by"));
     }
 
     static String kind(String type, int quantity) {

@@ -71,6 +71,10 @@ public final class CompanyDtos {
                            Long inviteExpiresInHours, String warehouseId, int activeSessions, int openCarts) {
     }
 
+    /** A member of the caller's company as other services show it: id and display name only. */
+    public record DirectoryEntry(UUID id, String name) {
+    }
+
     /** {@code company/types.ts:InviteEmployeeInput}. */
     public record InviteEmployee(@NotBlank @Email String email, @NotBlank String name, @NotEmpty Set<String> roles,
                                  String warehouseId) {

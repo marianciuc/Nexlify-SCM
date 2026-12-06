@@ -4,6 +4,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * {@code inventory.mixup.*}: weights and thresholds of the product similarity and of the hint rules.
+ * {@code nameFloor} is the least name similarity (trigram Jaccard) any pair needs, whatever the other features say.
  * {@code idleDays} and {@code soonDays} belong to the rules that watch issues and receipts (not the stocktake rule).
  */
 @ConfigurationProperties(prefix = "inventory.mixup")
@@ -12,7 +13,7 @@ public record MixupProperties(Weights weights, Double pairThreshold, Double quan
                               Double usageRatio, Double usageSumTolerance, Integer usageMinQty, Integer stocktakeDays,
                               Integer cooldownDays, Integer candidateLimit, Integer maxHintsPerProduct,
                               Double memoryBonus, Integer refusalRetentionDays, Integer stocktakeCandidateLimit,
-                              Integer stocktakeMaxDifferences, Double movementMinNameSimilarity,
+                              Integer stocktakeMaxDifferences, Double nameFloor,
                               Integer movementMaxHintsPerProduct, Integer manualCompensationMaxLines) {
 
     public MixupProperties {
@@ -35,7 +36,7 @@ public record MixupProperties(Weights weights, Double pairThreshold, Double quan
         refusalRetentionDays = refusalRetentionDays == null ? 90 : refusalRetentionDays;
         stocktakeCandidateLimit = stocktakeCandidateLimit == null ? 50 : stocktakeCandidateLimit;
         stocktakeMaxDifferences = stocktakeMaxDifferences == null ? 2000 : stocktakeMaxDifferences;
-        movementMinNameSimilarity = movementMinNameSimilarity == null ? 0.35 : movementMinNameSimilarity;
+        nameFloor = nameFloor == null ? 0.35 : nameFloor;
         movementMaxHintsPerProduct = movementMaxHintsPerProduct == null ? 1 : movementMaxHintsPerProduct;
         manualCompensationMaxLines = manualCompensationMaxLines == null ? 20 : manualCompensationMaxLines;
     }

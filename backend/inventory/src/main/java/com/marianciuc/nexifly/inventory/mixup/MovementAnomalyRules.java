@@ -274,7 +274,8 @@ public class MovementAnomalyRules {
         String word = x.name() == null ? "" : x.name().trim().split("\\s+", 2)[0].toLowerCase();
         List<Candidate> out = jdbc.query("""
                 SELECT p.id, p.name, p.group_name, p.brand, p.gtin, p.unit_cost,
-                       (SELECT min(NULLIF(b.location, '')) FROM batches b WHERE b.offer_id = p.id AND b.warehouse_id = :w) AS loc,
+                       (SELECT min(l.code) FROM batches b JOIN warehouse_locations l ON l.id = b.location_id
+                        WHERE b.offer_id = p.id AND b.warehouse_id = :w AND NOT l.is_default) AS loc,
                        (SELECT coalesce(sum(b.on_hand), 0) FROM batches b WHERE b.offer_id = p.id AND b.warehouse_id = :w) AS on_hand
                 FROM products p
                 WHERE p.company_id = :c AND p.id <> :x AND p.status = 'ACTIVE'
@@ -517,21 +518,13 @@ public class MovementAnomalyRules {
 
     /** Name floor and pair threshold of the movement rules (without the memory bonus). */
     private boolean similar(Prepared a, Prepared b) {
-        return similarity.nameSimilarity(a, b) >= props.movementMinNameSimilarity() - 1e-9
-                && similarity.score(a, b) >= similarity.threshold() - 1e-9;
+        return similarity.pairScore(a, b, 0) >= 0;
     }
 
     /** Score of a movement pair (+ memory bonus, capped at 1.0), or -1 when the names are too different or it is low. */
     private double pairScore(Run r, UUID warehouseId, Fact a, Fact b) {
-        if (similarity.nameSimilarity(a.prepared(), b.prepared()) < props.movementMinNameSimilarity() - 1e-9) {
-            return -1;
-        }
-        double s = similarity.score(a.prepared(), b.prepared());
-        if (r.remembered.contains(MixupPairMemory.key(warehouseId, a.facts().id(), b.facts().id()))) {
-            s += props.memoryBonus();
-        }
-        s = Math.min(1.0, s);
-        return s >= similarity.threshold() - 1e-9 ? s : -1;
+        boolean remembered = r.remembered.contains(MixupPairMemory.key(warehouseId, a.facts().id(), b.facts().id()));
+        return similarity.pairScore(a.prepared(), b.prepared(), remembered ? props.memoryBonus() : 0);
     }
 
     /** Loads (once per run and warehouse) the facts of the products not known yet; company predicate included. */
@@ -543,7 +536,8 @@ public class MovementAnomalyRules {
             chunk.forEach(id -> cache.put(id, null));
             jdbc.query("""
                     SELECT p.id, p.name, p.group_name, p.brand, p.gtin, p.unit_cost,
-                           (SELECT min(NULLIF(b.location, '')) FROM batches b WHERE b.offer_id = p.id AND b.warehouse_id = :w) AS loc
+                           (SELECT min(l.code) FROM batches b JOIN warehouse_locations l ON l.id = b.location_id
+                        WHERE b.offer_id = p.id AND b.warehouse_id = :w AND NOT l.is_default) AS loc
                     FROM products p WHERE p.company_id = :c AND p.id IN (:ids)""",
                     new MapSqlParameterSource("w", warehouseId).addValue("c", r.company).addValue("ids", chunk),
                     rs -> {

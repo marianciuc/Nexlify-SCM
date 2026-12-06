@@ -418,6 +418,44 @@ class StocktakeMixupIT extends LocationItBase {
     }
 
     @Test
+    void hintViewNamesTheSourceStocktakeAndWarehouse() throws Exception {
+        count(6, 8);
+        JsonNode h = hints().get(0);
+        String number = jdbc.queryForObject("SELECT number FROM stocktakes WHERE id = ?::uuid", String.class, stocktakeId);
+        assertThat(h.get("stocktakeNumber").asString()).isEqualTo(number);
+        assertThat(h.get("warehouseCode").asString()).isEqualTo(whCode);
+        assertThat(h.get("stocktakeStartedAt").asString()).isNotBlank();
+        assertThat(h.has("stocktakePostedAt")).isFalse();
+        JsonNode listed = call(owner(get("/api/v1/inventory/mixup-hints")), status().isOk()).get(0);
+        assertThat(listed.get("stocktakeNumber").asString()).isEqualTo(number);
+        assertThat(listed.get("warehouseCode").asString()).isEqualTo(whCode);
+        assertThat(listed.get("stocktakeStartedAt").asString()).isEqualTo(h.get("stocktakeStartedAt").asString());
+        call(owner(post("/api/v1/inventory/stocktakes/{id}/post", stocktakeId)), status().isOk());
+        JsonNode closed = call(owner(get("/api/v1/inventory/mixup-hints").param("includeClosed", "true")), status().isOk())
+                .get(0);
+        assertThat(closed.get("stocktakePostedAt").asString()).isNotBlank();
+    }
+
+    @Test
+    void listIsCappedNewestFirstAndKeepsItsArrayShape() throws Exception {
+        count(6, 8);
+        hints();
+        UUID other = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO mixup_hints (id, company_id, warehouse_id, source, shortage_product_id, surplus_product_id,
+                                         shortage_qty, surplus_qty, score, status, created_at)
+                VALUES (?, ?, ?, 'ISSUE_REFUSED', ?, ?, 1, 1, 0.60, 'NEW', now() + interval '1 hour')""", other, company,
+                whId, x, y);
+        JsonNode one = call(owner(get("/api/v1/inventory/mixup-hints").param("limit", "1")), status().isOk());
+        assertThat(one).hasSize(1);
+        assertThat(one.get(0).get("id").asString()).isEqualTo(other.toString());
+        assertThat(one.get(0).has("stocktakeNumber")).isFalse(); // a movement hint has no stocktake
+        assertThat(one.get(0).get("warehouseCode").asString()).isEqualTo(whCode);
+        assertThat(call(owner(get("/api/v1/inventory/mixup-hints")), status().isOk())).hasSize(2);
+        assertThat(call(owner(get("/api/v1/inventory/mixup-hints").param("limit", "0")), status().isOk())).hasSize(1);
+    }
+
+    @Test
     void foreignHintIs404() throws Exception {
         count(6, 8);
         String id = hints().get(0).get("id").asString();

@@ -19,6 +19,7 @@ import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.commons.error.ValidationException;
 import com.marianciuc.nexifly.users.auth.KeycloakSync;
 import com.marianciuc.nexifly.users.auth.SessionStore;
+import com.marianciuc.nexifly.users.company.dto.CompanyDtos.DirectoryEntry;
 import com.marianciuc.nexifly.users.company.dto.CompanyDtos.Employee;
 import com.marianciuc.nexifly.users.company.dto.CompanyDtos.InviteEmployee;
 import com.marianciuc.nexifly.users.company.dto.InvitationInfo;
@@ -86,6 +87,24 @@ public class EmployeeService {
     public List<Employee> employees(UUID companyId) {
         return users.findAllByCompanyIdOrderByCreatedAtAsc(companyId).stream().filter(u -> !u.isDeleted())
                 .map(this::toEmployee).toList();
+    }
+
+    /**
+     * Who is who in the company: id and name of every member, deactivated and removed ones included (history names
+     * them). The name is first + last name; with none stored, the local part of the e-mail address. No e-mail, roles
+     * or status leave this method, so any member may read it.
+     */
+    @Transactional(readOnly = true)
+    public List<DirectoryEntry> directory(UUID companyId) {
+        return users.findAllByCompanyIdOrderByCreatedAtAsc(companyId).stream().map(u -> {
+            String name = u.fullName();
+            if (name.isEmpty()) {
+                String email = u.getEmail() == null ? "" : u.getEmail();
+                int at = email.indexOf('@');
+                name = at > 0 ? email.substring(0, at) : email;
+            }
+            return new DirectoryEntry(u.getId(), name);
+        }).toList();
     }
 
     @Transactional

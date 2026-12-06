@@ -572,6 +572,7 @@ public class StocktakeService {
             if (l.getBatchId() == null) {
                 b = ledger.receive(locked, new StockLedger.Receipt(company, l.getProductId(), s.getWarehouseId(),
                         addedBatchNo(s, l), null, places.get(l.getId()).getCode(), l.diff(), l.getUnitCost(), s.getNumber(), ""), booking);
+                l.setBatchId(b.getId()); // the added line now points at the batch it created
             } else {
                 b = locked.byId(l.getBatchId()).orElse(null);
                 if (b == null) {

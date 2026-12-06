@@ -105,11 +105,12 @@ public class LocationService {
     /** The active locations among these ids that belong to the company's warehouse (one query). */
     @Transactional(readOnly = true)
     public Map<UUID, WarehouseLocation> activeOf(UUID companyId, UUID warehouseId, Collection<UUID> ids) {
-        if (ids.isEmpty() || !isOwner(companyId, warehouseId)) {
+        List<UUID> present = ids.stream().filter(java.util.Objects::nonNull).distinct().toList();
+        if (present.isEmpty() || !isOwner(companyId, warehouseId)) {
             return Map.of();
         }
         Map<UUID, WarehouseLocation> out = new java.util.HashMap<>();
-        locations.findAllById(ids).stream().filter(l -> l.isActive() && l.getWarehouseId().equals(warehouseId))
+        locations.findAllById(present).stream().filter(l -> l.isActive() && l.getWarehouseId().equals(warehouseId))
                 .forEach(l -> out.put(l.getId(), l));
         return out;
     }

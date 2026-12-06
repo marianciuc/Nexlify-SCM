@@ -61,8 +61,8 @@ final class PairFinder {
                 window = window.subList(0, props.stocktakeCandidateLimit());
             }
             for (Net y : window) {
-                double score = similarity.score(px, prepared.get(y.productId()));
-                if (score >= similarity.threshold() - 1e-9) {
+                double score = similarity.pairScore(px, prepared.get(y.productId()), 0);
+                if (score >= 0) {
                     all.add(new Candidate(x, y, score));
                 }
             }

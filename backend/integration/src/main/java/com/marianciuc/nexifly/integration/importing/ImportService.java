@@ -134,12 +134,23 @@ public class ImportService {
         return new StartResult(toDto(job), true);
     }
 
+    private static final int DEFAULT_LIST_LIMIT = 200;
+    private static final int MAX_LIST_LIMIT = 1000;
+
     @Transactional(readOnly = true)
-    public List<ImportJob> list(String connectionId) {
+    public List<ImportJob> list(String connectionId, Integer limit) {
         UUID companyId = Actor.companyId();
-        List<ImportJobEn> found = connectionId == null || connectionId.isBlank()
-                ? jobs.findByCompanyIdOrderByCreatedAtDesc(companyId)
-                : jobs.findByCompanyIdAndConnectionIdOrderByCreatedAtDesc(companyId, parseUuid(connectionId));
+        var page = org.springframework.data.domain.PageRequest.of(0,
+                limit == null ? DEFAULT_LIST_LIMIT : Math.min(MAX_LIST_LIMIT, Math.max(1, limit)));
+        var user = Actor.user();
+        List<ImportJobEn> found;
+        if (!user.hasRole("COMPANY_ADMIN") && !user.hasRole("INTEGRATION_CLIENT")) { // a warehouse supervisor
+            found = jobs.findByCompanyIdAndKindOrderByCreatedAtDesc(companyId, "OPENING_STOCK", page);
+        } else if (connectionId == null || connectionId.isBlank()) {
+            found = jobs.findByCompanyIdOrderByCreatedAtDesc(companyId, page);
+        } else {
+            found = jobs.findByCompanyIdAndConnectionIdOrderByCreatedAtDesc(companyId, parseUuid(connectionId), page);
+        }
         Map<UUID, String> names = new HashMap<>();
         connections.findByCompanyIdOrderByCreatedAtDesc(companyId).forEach(c -> names.put(c.getId(), c.getName()));
         return found.stream().map(j -> toDto(j, names.get(j.getConnectionId()), List.of(), result(j))).toList();

@@ -35,8 +35,9 @@ public class MixupController {
     @PreAuthorize(Roles.MIXUP_READ)
     public List<HintView> list(@RequestParam(required = false) String status,
                                @RequestParam(required = false) UUID warehouseId,
-                               @RequestParam(defaultValue = "false") boolean includeClosed) {
-        return service.list(status, warehouseId, includeClosed);
+                               @RequestParam(defaultValue = "false") boolean includeClosed,
+                               @RequestParam(required = false) Integer limit) {
+        return service.list(status, warehouseId, includeClosed, limit);
     }
 
     @PostMapping("/mixup-hints/{id}/accept")

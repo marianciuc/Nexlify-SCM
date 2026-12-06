@@ -1,7 +1,11 @@
 package com.marianciuc.nexifly.integration.importing;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.marianciuc.nexifly.commons.context.CurrentUser;
@@ -17,6 +21,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import tools.jackson.databind.json.JsonMapper;
@@ -42,14 +47,14 @@ class ImportServiceOpeningStockTest {
         job.setCompanyId(COMPANY);
         job.setKind("OPENING_STOCK");
         job.setResultJson("{\"valid\":true,\"documentNumbers\":[\"PW/MAG-1/2026/12/1\"]}");
-        when(jobs.findByCompanyIdOrderByCreatedAtDesc(COMPANY)).thenReturn(List.of(job));
+        when(jobs.findByCompanyIdOrderByCreatedAtDesc(eq(COMPANY), any(Pageable.class))).thenReturn(List.of(job));
         when(jobs.findById(3100L)).thenReturn(Optional.of(job));
         when(connections.findByCompanyIdOrderByCreatedAtDesc(COMPANY)).thenReturn(List.of());
         ImportService service = new ImportService(jobs, mock(ImportRowRepository.class), connections,
                 new TenantGuard(), mock(IntegrationEvents.class), Clock.systemUTC(), JsonMapper.builder().build(),
                 new IntegrationProperties(null, null, null, null, null, null, null, null, null));
 
-        ImportJob listed = service.list(null).getFirst();
+        ImportJob listed = service.list(null, null).getFirst();
         ImportJob read = service.get("3100");
 
         assertThat(listed.connectionId()).isNull();
@@ -118,5 +123,43 @@ class ImportServiceOpeningStockTest {
         assertThat(service.get("1").kind()).isEqualTo("OPENING_STOCK");
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.get("2"))
                 .isInstanceOf(com.marianciuc.nexifly.commons.error.ForbiddenException.class);
+    }
+
+    @Test
+    void supervisorListsOnlyOpeningStockJobsNewestFirstWithCreator() {
+        ImportJobRepository jobs = mock(ImportJobRepository.class);
+        ImportJobEn mine = job(5L, "OPENING_STOCK", "anna@firma.pl");
+        mine.setResultJson("{\"valid\":true}");
+        org.mockito.ArgumentCaptor<Pageable> page = org.mockito.ArgumentCaptor.forClass(Pageable.class);
+        when(jobs.findByCompanyIdAndKindOrderByCreatedAtDesc(eq(COMPANY), eq("OPENING_STOCK"), page.capture()))
+                .thenReturn(List.of(mine));
+        ConnectionRepository connections = mock(ConnectionRepository.class);
+        ImportService service = serviceWith(jobs, connections, "WAREHOUSE_SUPERVISOR");
+
+        List<ImportJob> listed = service.list("00000000-0000-0000-0000-000000000001", null);
+
+        assertThat(listed).hasSize(1);
+        assertThat(listed.getFirst().kind()).isEqualTo("OPENING_STOCK");
+        assertThat(listed.getFirst().createdBy()).isEqualTo("anna@firma.pl");
+        assertThat(listed.getFirst().result().toString()).contains("valid");
+        assertThat(page.getValue().getPageSize()).isEqualTo(200);
+        verify(jobs, never()).findByCompanyIdOrderByCreatedAtDesc(any(), any(Pageable.class));
+        verify(jobs, never()).findByCompanyIdAndConnectionIdOrderByCreatedAtDesc(any(), any(), any(Pageable.class));
+    }
+
+    @Test
+    void adminStillSeesEveryKindAndTheLimitIsClamped() {
+        ImportJobRepository jobs = mock(ImportJobRepository.class);
+        org.mockito.ArgumentCaptor<Pageable> page = org.mockito.ArgumentCaptor.forClass(Pageable.class);
+        when(jobs.findByCompanyIdOrderByCreatedAtDesc(eq(COMPANY), page.capture()))
+                .thenReturn(List.of(job(1L, "OFFERS", "a"), job(2L, "OPENING_STOCK", "b")));
+        ConnectionRepository connections = mock(ConnectionRepository.class);
+        ImportService service = serviceWith(jobs, connections, "COMPANY_ADMIN");
+
+        assertThat(service.list(null, 5000)).extracting(ImportJob::kind).containsExactly("OFFERS", "OPENING_STOCK");
+        assertThat(page.getValue().getPageSize()).isEqualTo(1000);
+        service.list(null, 0);
+        assertThat(page.getValue().getPageSize()).isEqualTo(1);
+        verify(jobs, never()).findByCompanyIdAndKindOrderByCreatedAtDesc(any(), any(), any(Pageable.class));
     }
 }

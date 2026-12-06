@@ -23,7 +23,8 @@ public interface MixupHintRepository extends JpaRepository<MixupHint, UUID> {
               AND (:includeClosed = true OR h.status <> 'NEW' OR h.stocktakeId IS NULL
                    OR h.stocktakeId NOT IN (SELECT s.id FROM Stocktake s WHERE s.status = 'POSTED'))
             ORDER BY h.createdAt DESC, h.id""")
-    List<MixupHint> search(UUID company, String status, UUID warehouse, boolean includeClosed);
+    List<MixupHint> search(UUID company, String status, UUID warehouse, boolean includeClosed,
+                           org.springframework.data.domain.Pageable page);
 
     @Query("SELECT h FROM MixupHint h WHERE h.id IN :ids")
     List<MixupHint> byIds(Collection<UUID> ids);
