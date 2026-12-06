@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 
 import { expect, test, type Page } from '@playwright/test';
 
-import { AFTER_RELOAD, realBackendOnly, ssoLogin, track5xx } from './real-backend-helpers';
+import { AFTER_RELOAD, gotoSettled, realBackendOnly, ssoLogin, track5xx } from './real-backend-helpers';
 
 /**
  * E2E-11 "warehouse only" (WS-0 plans and modules), against the REAL backend:
@@ -101,7 +101,7 @@ test.describe('E2E-11 warehouse-only company (WS-0)', () => {
     await ssoLogin(page, EMAIL, NEW_PASSWORD);
 
     // 3. no market workspaces / sections in the menu: the switcher offers no "Zakupy" / "Sprzedaż"
-    await page.goto('/supplier/inventory/map');
+    await gotoSettled(page, '/supplier/inventory/map');
     await expect(page.getByRole('button', { name: 'Dodaj magazyn' })).toBeVisible(AFTER_RELOAD);
     await page.getByRole('button', { name: /Przestrzeń robocza/ }).click();
     const workspaces = await page.locator('a[data-fan-tab]').evaluateAll((els) => els.map((e) => e.getAttribute('data-workspace') ?? ''));
@@ -141,7 +141,7 @@ test.describe('E2E-11 warehouse-only company (WS-0)', () => {
     await expect(page.getByText('Plan i moduły zostały zapisane')).toBeVisible({ timeout: 45_000 });
     await expect(page.getByTestId('plan-applying')).toBeHidden();
     await expect(page.getByTestId('plan-applying-slow')).toBeHidden();
-    await page.goto('/supplier/inventory/map');
+    await gotoSettled(page, '/supplier/inventory/map');
     await expect(page.getByRole('button', { name: 'Dodaj magazyn' })).toBeVisible(AFTER_RELOAD);
     // one attempt: the limit is already the new one in inventory
     await addWarehouse(page, `G${RUN.slice(-4)}`);
