@@ -144,6 +144,18 @@ class TransferIT extends IntegrationTestBase {
     }
 
     @Test
+    void transferFromAWarehouseWithoutStockIsAnUnknownProductNotAServerError() throws Exception {
+        java.util.UUID empty = java.util.UUID.randomUUID();
+        jdbc.update("INSERT INTO warehouses (id, owner_company_id, code, name) VALUES (?, ?, 'EMPTY1', 'Pusty')",
+                empty, AGRO);
+        mvc.perform(warehouse(post("/api/v1/inventory/transfers")).content("""
+                        {"from":"EMPTY1","to":"WAW1","productName":"Folia stretch","quantity":1,"neededBy":"%s"}
+                        """.formatted(neededBy(5))))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("TRANSFER_PRODUCT_UNKNOWN"));
+    }
+
+    @Test
     void rejectsUninsertableUnknownAndOversizedRequests() throws Exception {
         mvc.perform(warehouse(post("/api/v1/inventory/transfers")).content("""
                         {"from":"SZC1","to":"WAW1","productName":"Rękawice nitrylowe M, 100 szt.","quantity":5,"neededBy":"%s"}

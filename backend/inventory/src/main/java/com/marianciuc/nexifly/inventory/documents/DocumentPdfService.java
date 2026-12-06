@@ -81,6 +81,25 @@ public class DocumentPdfService {
         return new Pdf(name, renderer.render(model));
     }
 
+    /**
+     * The cost printed next to the quantity: per entered unit for a line entered in an additional unit (the entered
+     * price of a receipt, the batch cost times units-per-entered-unit for an issue), per base unit otherwise.
+     */
+    private static String printedCost(StockDocumentLine l) {
+        if (l.getEnteredUnit() == null) {
+            return Dec.money(l.getUnitCost());
+        }
+        if (l.getEnteredPrice() != null) {
+            return Dec.money(l.getEnteredPrice());
+        }
+        Integer entered = l.getEnteredQuantity();
+        if (entered == null || entered <= 0 || l.getPrice() == null) {
+            return Dec.money(l.getUnitCost());
+        }
+        return Dec.money(l.getPrice().multiply(BigDecimal.valueOf(l.getQuantity()))
+                .divide(BigDecimal.valueOf(entered), 4, java.math.RoundingMode.HALF_UP));
+    }
+
     PdfDocument fromDocument(StockDocument d, Map<UUID, Warehouse> wh, boolean showCost) {
         Warehouse w = wh.get(d.getWarehouseId());
         Warehouse t = d.getTargetWarehouseId() == null ? null : wh.get(d.getTargetWarehouseId());
@@ -94,8 +113,7 @@ public class DocumentPdfService {
                         l.getEnteredUnit() == null ? l.getQuantity() : l.getEnteredQuantity(),
                         l.getEnteredUnit() == null ? l.getUnit()
                                 : unitLabels.getOrDefault(l.getEnteredUnit(), l.getEnteredUnit()),
-                        l.getEnteredUnit() != null && l.getEnteredPrice() != null ? Dec.money(l.getEnteredPrice())
-                                : Dec.money(l.getUnitCost()),
+                        printedCost(l),
                         Dec.money(l.getValue())))
                 .toList();
         List<PdfCost> costs = JsonText.read(d.getCostsJson(), COSTS, List.of()).stream()

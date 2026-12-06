@@ -248,6 +248,36 @@ class EnteredUnitIT extends IntegrationTestBase {
     }
 
     @Test
+    void weightTypedPerCartonIsStoredPerBaseUnitSoLandedCostFollowsTheWeight() throws Exception {
+        Map<String, Object> carton = lineNo("l1", line(null, "karton", 2, "24.00", "B-W1"));
+        carton.put("weightKgPerUnit", 12.0); // per carton
+        Map<String, Object> base = lineNo("l2", line(null, "szt", 6, "2.00", "B-W2"));
+        base.put("weightKgPerUnit", 1.0);
+        Map<String, Object> cost = new LinkedHashMap<>();
+        cost.put("id", "c1");
+        cost.put("kind", "TRANSPORT");
+        cost.put("amount", "30.00");
+        cost.put("key", "weight");
+        JsonNode posted = postDoc("PZ", List.of(carton, base), List.of(cost), Map.of(), status().isOk());
+        assertThat(jdbc.queryForObject("SELECT weight_kg_per_unit FROM stock_document_lines WHERE document_id = ?::uuid "
+                + "AND line_key = 'l1'", BigDecimal.class, posted.get("id").asString())).isEqualByComparingTo("1.0000");
+        // 24 base units x 1 kg and 6 x 1 kg: the cost is split 24 : 6
+        assertThat(posted.get("lines").get(0).get("allocated").asString()).isEqualTo("24.00");
+        assertThat(posted.get("lines").get(1).get("allocated").asString()).isEqualTo("6.00");
+    }
+
+    @Test
+    void issuePdfPrintsTheCostPerEnteredUnitNextToACartonQuantity() throws Exception {
+        post("PZ", line(null, "karton", 5, "30.00", "B-P1"), status().isOk()); // 2.50 per base unit
+        for (String type : List.of("WZ", "RW")) {
+            JsonNode issue = postDoc(type, List.of(line(null, "karton", 2, "0", "B-P1")), List.of(),
+                    "RW".equals(type) ? Map.of("reason", "DAMAGE") : Map.of(), status().isOk());
+            String text = pdfText(issue.get("id").asString());
+            assertThat(text).as(type).contains("2 karton").contains("30.00").contains("60.00").doesNotContain("2.50");
+        }
+    }
+
+    @Test
     void baseOnlyDocumentIsCostedAsBefore() throws Exception {
         JsonNode posted = post("PZ", line(null, null, 7, "1.23", "B-14"), status().isOk());
         Map<String, Object> stored = storedLine(posted);

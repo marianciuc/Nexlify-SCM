@@ -34,6 +34,7 @@ import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.commons.error.ValidationException;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import com.marianciuc.nexifly.inventory.common.Caller;
+import com.marianciuc.nexifly.inventory.common.CostVisibility;
 import com.marianciuc.nexifly.inventory.common.Dec;
 import com.marianciuc.nexifly.inventory.common.Ids;
 import com.marianciuc.nexifly.inventory.common.JsonText;
@@ -924,7 +925,12 @@ public class StockDocumentService {
         doc.setNote(blankToNull(in.note()));
         doc.setRefDocNo("PZK".equals(type) ? blankToNull(in.refDocNo()) : null);
         doc.setCorrectionJson("PZK".equals(type) && in.correction() != null ? JsonText.write(in.correction()) : null);
-        doc.setCostsJson(JsonText.write("PZ".equals(type) ? costs(in.costs(), strict) : List.of()));
+        // a role that cannot see cost is sent a document without them, so it sends none back: keep what is stored
+        boolean keepCosts = "PZ".equals(type) && in.costs() == null && !CostVisibility.canSeeCost()
+                && in.id() != null && !in.id().isBlank() && doc.getCostsJson() != null;
+        if (!keepCosts) {
+            doc.setCostsJson(JsonText.write("PZ".equals(type) ? costs(in.costs(), strict) : List.of()));
+        }
         doc.setCounterparty(counterparty(in, type));
     }
 
@@ -974,6 +980,9 @@ public class StockDocumentService {
     private List<StockDocumentLine> inputLines(StockDocument doc, StockDocInput in, boolean strict) {
         List<StockDocLineInput> input = in.lines() == null ? List.of() : in.lines();
         List<StockDocumentLine> out = new ArrayList<>();
+        // a cost-blind role never sees the price of a stored line, so it cannot send it back (C1)
+        List<StockDocumentLine> stored = !CostVisibility.canSeeCost() && in.id() != null && !in.id().isBlank()
+                ? lines.findByDocumentIdOrderByLineNo(doc.getId()) : List.of();
         for (int i = 0; i < input.size(); i++) {
             StockDocLineInput li = input.get(i);
             StockDocumentLine l = new StockDocumentLine();
@@ -998,6 +1007,9 @@ public class StockDocumentService {
                 l.setExpiresAt(li.expiresAt() == null || li.expiresAt().isBlank() ? null
                         : LocalDate.parse(li.expiresAt().substring(0, Math.min(10, li.expiresAt().length()))));
                 BigDecimal price = Dec.parseOrNull(li.price());
+                if (price == null) {
+                    price = storedPrice(stored, li);
+                }
                 l.setPrice(price == null ? BigDecimal.ZERO : price);
             } catch (DateTimeParseException | NumberFormatException e) {
                 throw rowInvalid(row, "default", "Invalid line data").get();
@@ -1014,6 +1026,32 @@ public class StockDocumentService {
         applyPricing(out, Costing.priceLines(lineIns(out), costs));
         doc.setValue(Costing.fromGr(Costing.totalGr(lineIns(out), costs)));
         return out;
+    }
+
+    /**
+     * The price a draft line already has, for an input line that carries none: the stored line with the same line id
+     * (or, when the input has no id, the same product and batch). Not carried when the unit changed (the stored price
+     * is per the old unit) or when the line now names another product.
+     */
+    private static BigDecimal storedPrice(List<StockDocumentLine> stored, StockDocLineInput li) {
+        if (stored.isEmpty()) {
+            return null;
+        }
+        String key = blankToNull(li.id());
+        UUID product = Ids.uuidOrNull(blankToNull(li.productId()));
+        String batch = li.batchNo() == null ? "" : li.batchNo().trim();
+        String unit = li.unit() == null || li.unit().isBlank() ? "szt." : li.unit();
+        // a stored draft line knows its product only when it was resolved while saving ({@code offer_id})
+        java.util.function.Predicate<StockDocumentLine> compatible = s ->
+                (product == null || s.getOfferId() == null || product.equals(s.getOfferId()))
+                        && unit.equals(s.getUnit());
+        Optional<StockDocumentLine> match = key == null ? Optional.empty()
+                : stored.stream().filter(s -> key.equals(s.getLineKey())).filter(compatible).findFirst();
+        if (match.isEmpty() && product != null) {
+            match = stored.stream().filter(s -> product.equals(s.getOfferId()) && batch.equals(s.getBatchNo()))
+                    .filter(compatible).findFirst();
+        }
+        return match.map(StockDocumentLine::getPrice).orElse(null);
     }
 
     private void resolveOffersLeniently(UUID company, List<StockDocumentLine> docLines) {
@@ -1089,6 +1127,14 @@ public class StockDocumentService {
         l.setEnteredPrice(c.enteredUnit() != null && priced ? typedPrice : null);
         if (c.enteredUnit() != null) {
             l.setUnit(p.baseUnitLabel());
+            if (c.enteredQuantity() != null && c.enteredQuantity() > 0 && l.getWeightKgPerUnit() != null) {
+                // the weight was typed per entered unit (a carton); landed cost is allocated per base unit
+                int factor = c.baseQuantity() / c.enteredQuantity();
+                if (factor > 1) {
+                    l.setWeightKgPerUnit(l.getWeightKgPerUnit().divide(BigDecimal.valueOf(factor), 4,
+                            RoundingMode.HALF_UP));
+                }
+            }
         }
     }
 

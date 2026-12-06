@@ -228,9 +228,10 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `PRICING_INVALID_MODE` | 422 | `OfferPricingService.savePrice` — ValidationException | “mode must be manual or rule” |
 | `PRICING_UNKNOWN_OFFER` | 422 | `PricingSupport.ownOfferRef` — ValidationException | “Unknown offer: {rawId}” |
 | `PRODUCT_AMBIGUOUS` | 409 | `StockRefs.decide` — ConflictException | “More than one product matches {what}; choose the product by id” |
-| `PRODUCT_GTIN_EXISTS` | 409 | `ProductService.apply`, `UnitService.replace` — ConflictException | “GTIN already used by an active product: {gtin}”; “GTIN already used by another product or unit: {gtin}” |
-| `PRODUCT_HAS_STOCK` | 409 | `ProductService.archive` — ConflictException | “Product still has stock on hand: {onHand}” |
+| `PRODUCT_GTIN_EXISTS` | 409 | `ProductService.apply`, `ProductService.restore`, `UnitService.replace` — ConflictException | “GTIN already used by an active product: {gtin}”; “GTIN already used by another product or unit: {gtin}” |
+| `PRODUCT_HAS_STOCK` | 409 | `ProductService.apply`, `ProductService.archive` — ConflictException | “The base unit cannot change: the product has stock or posted documents in {baseUnit}”; “Product still has stock on hand: {onHand}”; “Product is on its way between warehouses ({inTransit} transfer(s) in transit)” |
 | `PRODUCT_NOT_FOUND` | 404 | `LabelService.expand`, `ProductLock.forReceipt`, `ProductService.notFound`, `StockDocumentService.productNotFound` — NotFoundException | “Product not found” |
+| `PRODUCT_PUBLISHED` | 409 | `ProductService.archive` — ConflictException | “Product has a live offer ({offer}); archive the offer first” |
 | `PRODUCT_SKU_EXISTS` | 409 | `ProductService.apply`, `ProductService.createPrevalidated`, `ProductService.save` — ConflictException | “A SKU of the file is already used”; “SKU already used: {p.getSku()}”; “SKU already used: {sku}” |
 | `PROPOSAL_ALREADY_DECIDED` | 409 | `ModerationService.lockOpen` — ConflictException | “Proposal is {p.getStatus()}” |
 | `PROPOSAL_INVALID_STATE` | 409 | `ModerationService.lockOpen` — ConflictException | “Proposal has no product card” |

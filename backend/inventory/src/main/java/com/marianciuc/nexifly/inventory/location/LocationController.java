@@ -73,7 +73,7 @@ public class LocationController {
     }
 
     @PostMapping("/batches/{batchId}/move")
-    @PreAuthorize(Roles.PRODUCT_WRITE)
+    @PreAuthorize(Roles.BATCH_MOVE)
     public Placement move(@PathVariable String batchId, @RequestBody MoveInput body) {
         return service.move(Caller.companyId(), Ids.uuid(batchId), Ids.uuidOrNull(body == null ? null : body.locationId()));
     }

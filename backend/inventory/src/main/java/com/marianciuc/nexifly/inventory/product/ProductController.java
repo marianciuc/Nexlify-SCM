@@ -54,7 +54,7 @@ public class ProductController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize(Roles.PRODUCT_WRITE)
+    @PreAuthorize(Roles.PRODUCT_CREATE)
     public ProductView create(@RequestBody ProductInput input) {
         return service.view(service.create(input).getId());
     }
@@ -70,6 +70,14 @@ public class ProductController {
     public ProductView archive(@PathVariable String id) {
         java.util.UUID uuid = ProductService.id(id);
         service.archive(uuid);
+        return service.view(uuid);
+    }
+
+    @PostMapping("/{id}/restore")
+    @PreAuthorize(Roles.PRODUCT_WRITE)
+    public ProductView restore(@PathVariable String id) {
+        java.util.UUID uuid = ProductService.id(id);
+        service.restore(uuid);
         return service.view(uuid);
     }
 }

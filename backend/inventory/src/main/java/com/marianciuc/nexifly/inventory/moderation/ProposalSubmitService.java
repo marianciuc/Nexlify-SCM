@@ -397,7 +397,9 @@ public class ProposalSubmitService {
         offer.setSku(product.getSku());
         offer.setUnit(master.getUnit());
         offer.setNetPrice(priced.netPrice());
-        offer.setUnitCost(priced.unitCost());
+        // an adopted product that already has stock keeps its real cost; the seller-typed draft cost is only a guess
+        offer.setUnitCost(product.getUnitCost() != null && product.getUnitCost().signum() > 0
+                ? product.getUnitCost() : priced.unitCost());
         offer.setPriceSource(priced.priceSource());
         offer.setPriceMode(priced.priceMode());
         offer.tiers(priced.tiers());

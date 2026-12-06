@@ -244,16 +244,19 @@ class ProductApiIT extends IntegrationTestBase {
     }
 
     @Test
-    void operatorCanReadNotWrite() throws Exception {
+    void operatorCanReadAndCreateButNotUpdate() throws Exception {
         UUID id = createOk("OP-1", "Operator czyta", null);
         mvc.perform(as(get("/api/v1/inventory/products"), company, "WAREHOUSE_OPERATOR", "SELL"))
                 .andExpect(status().isOk());
         mvc.perform(as(get("/api/v1/inventory/products/{id}", id), company, "WAREHOUSE_OPERATOR", "SELL"))
                 .andExpect(status().isOk());
         mvc.perform(as(post("/api/v1/inventory/products"), company, "WAREHOUSE_OPERATOR", "SELL")
-                        .content(body("OP-2", "Nie wolno", null)))
+                        .content(body("OP-2", "Z dialogu PZ", null)))
+                .andExpect(status().isCreated());
+        mvc.perform(as(put("/api/v1/inventory/products/{id}", id), company, "WAREHOUSE_OPERATOR", "SELL")
+                        .content(body("OP-1", "Nie wolno", null)))
                 .andExpect(status().isForbidden());
-        mvc.perform(as(get("/api/v1/inventory/products"), company, "SALES_MANAGER", "SELL"))
+        mvc.perform(as(get("/api/v1/inventory/products"), company, "PURCHASER", "BUY"))
                 .andExpect(status().isForbidden());
     }
 

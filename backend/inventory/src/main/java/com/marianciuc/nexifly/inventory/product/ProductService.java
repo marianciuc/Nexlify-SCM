@@ -66,6 +66,14 @@ public class ProductService {
         this.entityManager = entityManager;
     }
 
+    /** Republishes the live offer of a product (port implemented in {@code pricing}; keeps this package acyclic). */
+    private OfferEvents offerEvents;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setOfferEvents(OfferEvents offerEvents) {
+        this.offerEvents = offerEvents;
+    }
+
     @Transactional
     public Product create(ProductInput in) {
         Product p = new Product();
@@ -127,10 +135,36 @@ public class ProductService {
     public Product update(UUID id, ProductInput in) {
         Product p = require(Caller.companyId(), id);
         String oldUnit = p.getBaseUnit();
+        String oldSku = p.getSku();
+        if (!unitOf(in).equals(oldUnit)) {
+            // a receipt takes this row FOR SHARE before it creates a batch: no stock can appear after the check
+            lockRow(id, p.getCompanyId());
+        }
         apply(p, in, false);
         Product saved = save(p);
         mirrorToOffer(saved, !saved.getBaseUnit().equals(oldUnit));
+        if (!saved.getSku().equals(oldSku) && offerEvents != null) {
+            offerEvents.republish(saved.getId()); // the mirrored offers.sku changed
+        }
         return saved;
+    }
+
+    private void lockRow(UUID id, UUID company) {
+        jdbc.queryForList("SELECT id FROM products WHERE id = :id AND company_id = :company FOR UPDATE",
+                new MapSqlParameterSource("id", id).addValue("company", company), UUID.class);
+    }
+
+    private static String unitOf(ProductInput in) {
+        return in.baseUnit() == null || in.baseUnit().isBlank() ? "szt" : in.baseUnit().trim().toLowerCase(Locale.ROOT);
+    }
+
+    /** True when the product has (had) stock: a batch row, or a line of a posted document. */
+    private boolean hasStockHistory(UUID id) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM batches WHERE offer_id = :id)
+                    OR EXISTS (SELECT 1 FROM stock_document_lines l JOIN stock_documents d ON d.id = l.document_id
+                               WHERE l.offer_id = :id AND d.status = 'POSTED')""",
+                new MapSqlParameterSource("id", id), Boolean.class));
     }
 
     /**
@@ -155,7 +189,37 @@ public class ProductService {
         if (Product.ARCHIVED.equals(p.getStatus())) {
             return;
         }
+        Long inTransit = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM stock_transfers WHERE offer_id = :id AND status = 'IN_TRANSIT'",
+                new MapSqlParameterSource("id", id), Long.class);
+        if (inTransit != null && inTransit > 0) {
+            throw new ConflictException("PRODUCT_HAS_STOCK", "Product is on its way between warehouses ("
+                    + inTransit + " transfer(s) in transit)");
+        }
+        String offer = jdbc.query("SELECT status FROM offers WHERE id = :id", new MapSqlParameterSource("id", id),
+                rs -> rs.next() ? rs.getString(1) : null);
+        if (offer != null && !"ARCHIVED".equals(offer)) {
+            throw new ConflictException("PRODUCT_PUBLISHED",
+                    "Product has a live offer (" + offer + "); archive the offer first");
+        }
         p.setStatus(Product.ARCHIVED);
+        save(p);
+    }
+
+    /** Brings an archived product back to ACTIVE (same event as an update). */
+    @Transactional
+    public void restore(UUID id) {
+        UUID company = Caller.companyId();
+        lockRow(id, company);
+        Product p = require(company, id);
+        if (Product.ACTIVE.equals(p.getStatus())) {
+            return;
+        }
+        if (p.getGtin() != null && products.existsByCompanyIdAndGtinAndStatusAndIdNot(company, p.getGtin(),
+                Product.ACTIVE, id)) {
+            throw new ConflictException("PRODUCT_GTIN_EXISTS", "GTIN already used by an active product: " + p.getGtin());
+        }
+        p.setStatus(Product.ACTIVE);
         save(p);
     }
 
@@ -362,10 +426,14 @@ public class ProductService {
                 : products.existsByCompanyIdAndGtinAndStatusAndIdNot(company, gtin, Product.ACTIVE, p.getId()))) {
             throw new ConflictException("PRODUCT_GTIN_EXISTS", "GTIN already used by an active product: " + gtin);
         }
-        String unit = in.baseUnit() == null || in.baseUnit().isBlank()
-                ? "szt" : in.baseUnit().trim().toLowerCase(Locale.ROOT);
+        String unit = unitOf(in);
         if (count("SELECT count(*) FROM units WHERE code = :v", unit) == 0) {
             throw new BadRequestException("Unknown baseUnit: " + unit);
+        }
+        if (!fresh && !unit.equals(p.getBaseUnit()) && hasStockHistory(p.getId())) {
+            // quantities, batch costs and document lines are in the old unit: changing it would relabel them silently
+            throw new ConflictException("PRODUCT_HAS_STOCK", "The base unit cannot change: the product has stock or "
+                    + "posted documents in " + p.getBaseUnit());
         }
         if (!fresh && !unit.equals(p.getBaseUnit()) && Boolean.TRUE.equals(jdbc.queryForObject(
                 "SELECT EXISTS (SELECT 1 FROM product_units WHERE product_id = :id AND unit_code = :v)",

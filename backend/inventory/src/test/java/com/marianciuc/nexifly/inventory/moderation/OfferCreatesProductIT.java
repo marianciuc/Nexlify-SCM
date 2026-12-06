@@ -190,6 +190,26 @@ class OfferCreatesProductIT extends IntegrationTestBase {
     }
 
     @Test
+    void adoptedProductWithStockKeepsItsRealCostOnTheOffer() throws Exception {
+        String sku = "COST-" + UUID.randomUUID().toString().substring(0, 8);
+        MvcResult created = mvc.perform(as(post("/api/v1/inventory/products"), AGRO, "COMPANY_ADMIN", "SELL")
+                .content("{\"sku\":\"" + sku + "\",\"name\":\"Z kosztem\"}")).andReturn();
+        UUID productId = UUID.fromString(JsonText.mapper().readTree(created.getResponse().getContentAsString())
+                .get("id").asString());
+        jdbc.update("UPDATE products SET unit_cost = 5.5000 WHERE id = ?", productId);
+
+        submit(seller(post("/api/v1/seller/offers")), offerDraft(newMaster(), sku));
+        assertThat(jdbc.queryForObject("SELECT unit_cost FROM offers WHERE id = ?", java.math.BigDecimal.class,
+                productId)).isEqualByComparingTo("5.50");
+
+        // a product without cost still takes the cost of the draft
+        String free = "COST-" + UUID.randomUUID().toString().substring(0, 8);
+        JsonNode r = submit(seller(post("/api/v1/seller/offers")), offerDraft(newMaster(), free));
+        assertThat(jdbc.queryForObject("SELECT unit_cost FROM offers WHERE id = ?::uuid", java.math.BigDecimal.class,
+                r.get("offerId").asString())).isGreaterThan(java.math.BigDecimal.ZERO);
+    }
+
+    @Test
     void legacyPathKeepsOfferSkuExists() throws Exception {
         String sku = sku();
         submit(seller(post("/api/v1/seller/offers")), offerDraft(newMaster(), sku));

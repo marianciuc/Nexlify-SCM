@@ -155,7 +155,9 @@ class LabelApiIT extends LocationItBase {
         newCompany(true);
         UUID p = product("SKU-OP");
         pdf(as(post(PRODUCTS), company, "WAREHOUSE_OPERATOR", "").content(products("A4_3X7", p, 1)));
-        mvc.perform(as(post(PRODUCTS), company, "SALES_MANAGER", "").content(products("A4_3X7", p, 1)))
+        // the sales manager reads products now (I5) and may print them; roles outside the warehouse side may not
+        pdf(as(post(PRODUCTS), company, "SALES_MANAGER", "").content(products("A4_3X7", p, 1)));
+        mvc.perform(as(post(PRODUCTS), company, "PURCHASER", "").content(products("A4_3X7", p, 1)))
                 .andExpect(status().isForbidden());
     }
 
@@ -210,7 +212,45 @@ class LabelApiIT extends LocationItBase {
         String bat = "{\"format\":\"A4_3X7\",\"items\":[{\"batchId\":\"%s\"}]}".formatted(batch);
         pdf(as(post(LOCATIONS), company, "WAREHOUSE_OPERATOR", "").content(loc));
         pdf(as(post(BATCHES), company, "WAREHOUSE_OPERATOR", "").content(bat));
-        mvc.perform(as(post(LOCATIONS), company, "SALES_MANAGER", "").content(loc)).andExpect(status().isForbidden());
-        mvc.perform(as(post(BATCHES), company, "SALES_MANAGER", "").content(bat)).andExpect(status().isForbidden());
+        mvc.perform(as(post(LOCATIONS), company, "PURCHASER", "").content(loc)).andExpect(status().isForbidden());
+        mvc.perform(as(post(BATCHES), company, "PURCHASER", "").content(bat)).andExpect(status().isForbidden());
+    }
+
+    private UUID zoneOf(String code, String name) throws Exception {
+        return UUID.fromString(call(owner(post("/api/v1/inventory/warehouses/" + whId + "/zones")).content(
+                "{\"code\":\"%s\",\"name\":\"%s\",\"kind\":\"STORAGE\"}".formatted(code, name)),
+                status().isCreated()).get("id").asString());
+    }
+
+    private String locationLabelText(UUID zoneId, String code) throws Exception {
+        UUID loc = UUID.randomUUID();
+        jdbc.update("INSERT INTO warehouse_locations (id, warehouse_id, zone_id, code) VALUES (?, ?, ?, ?)", loc, whId,
+                zoneId, code);
+        return text(pdf(owner(post(LOCATIONS)).content(
+                "{\"format\":\"SINGLE_60X40\",\"items\":[{\"locationId\":\"%s\"}]}".formatted(loc))));
+    }
+
+    @Test
+    void zonePrintsOnceWhenItsCodeEqualsItsName() throws Exception {
+        newCompany(true);
+        UUID zone = zoneOf("X1", "X1");
+        String text = locationLabelText(zone, "Z-1");
+        assertThat(text).contains("Strefa: X1").doesNotContain("X1 X1");
+    }
+
+    @Test
+    void zoneWithADifferentNameKeepsBoth() throws Exception {
+        newCompany(true);
+        UUID zone = zoneOf("X1", "Regały");
+        assertThat(locationLabelText(zone, "Z-2")).contains("X1 Regały");
+    }
+
+    @Test
+    void nullBodyIs400OnAllThreeEndpoints() throws Exception {
+        newCompany(true);
+        for (String url : new String[] {PRODUCTS, LOCATIONS, BATCHES}) {
+            mvc.perform(owner(post(url)).content("null"))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        }
     }
 }

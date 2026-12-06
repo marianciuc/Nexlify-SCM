@@ -66,8 +66,19 @@ public final class Roles {
     /** Read mix-up hints (WS-1): everybody who reads products, and those who may decide on them. */
     public static final String MIXUP_READ = "hasAnyRole('COMPANY_ADMIN','WAREHOUSE_SUPERVISOR','WAREHOUSE_OPERATOR','COMPANY_FINANCE')";
 
-    /** Company products (WS-1) — read. */
-    public static final String PRODUCT_READ = "hasAnyRole('COMPANY_ADMIN','WAREHOUSE_SUPERVISOR','WAREHOUSE_OPERATOR')";
+    /**
+     * Company products (WS-1) — create only: the operator adds a product from the PZ line dialog (spec §5.5); update,
+     * archive, restore, units and bounds stay {@link #PRODUCT_WRITE}.
+     */
+    public static final String PRODUCT_CREATE = "hasAnyRole('COMPANY_ADMIN','WAREHOUSE_SUPERVISOR','WAREHOUSE_OPERATOR')";
+    /** Putaway of a batch to a location (WS-1): the operator who has just received it moves it. */
+    public static final String BATCH_MOVE = "hasAnyRole('COMPANY_ADMIN','WAREHOUSE_SUPERVISOR','WAREHOUSE_OPERATOR')";
+
+    /**
+     * Company products (WS-1) — read. The sales manager and finance read the cards (not the cost fields: those are cut
+     * from the response by {@code CostFieldsAdvice} for roles without 💰).
+     */
+    public static final String PRODUCT_READ = "hasAnyRole('COMPANY_ADMIN','WAREHOUSE_SUPERVISOR','WAREHOUSE_OPERATOR','SALES_MANAGER','COMPANY_FINANCE')";
 
     private Roles() {
     }

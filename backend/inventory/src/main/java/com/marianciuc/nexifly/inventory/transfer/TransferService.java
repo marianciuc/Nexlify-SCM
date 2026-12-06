@@ -414,7 +414,7 @@ public class TransferService {
         // name and SKU come from the company's product card (a product may have no offer)
         @SuppressWarnings("unchecked")
         List<Object[]> cards = em.createNativeQuery("SELECT id, name, sku FROM products WHERE id IN (:ids)")
-                .setParameter("ids", offerIds).getResultList();
+                .setParameter("ids", offerIds.isEmpty() ? List.of(new UUID(0, 0)) : offerIds).getResultList(); // never IN ()
         Set<UUID> hits = new HashSet<>();
         for (Object[] c : cards) {
             if (wanted.equalsIgnoreCase(String.valueOf(c[1]).trim()) || wanted.equalsIgnoreCase(String.valueOf(c[2]))) {

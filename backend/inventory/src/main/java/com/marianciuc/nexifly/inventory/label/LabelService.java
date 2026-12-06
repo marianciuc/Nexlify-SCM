@@ -80,7 +80,7 @@ public class LabelService {
         UUID company = Caller.companyId();
         Format format = format(in == null ? null : in.format());
         List<Wanted> wanted = in != null && in.documentId() != null && !in.documentId().isBlank()
-                ? fromDocument(company, in) : fromItems(in.items());
+                ? fromDocument(company, in) : fromItems(in == null ? null : in.items());
         return renderer.render(format, expand(wanted, company));
     }
 
@@ -89,7 +89,7 @@ public class LabelService {
         UUID company = Caller.companyId();
         Format format = format(in == null ? null : in.format());
         List<Wanted> wanted = new ArrayList<>();
-        for (LocationItem item : requireItems(in.items())) {
+        for (LocationItem item : requireItems(in == null ? null : in.items())) {
             wanted.add(new Wanted(id(item == null ? null : item.locationId()), copies(item.copies())));
         }
         checkTotal(wanted);
@@ -105,7 +105,8 @@ public class LabelService {
             WarehouseZone zone = loc.getZoneId() == null ? null
                     : zoneById.computeIfAbsent(loc.getZoneId(), id -> zones.findById(id).orElse(null));
             Label label = LabelPdfRenderer.location(loc.getCode(), warehouse.getCode() + " " + warehouse.getName(),
-                    zone == null ? "" : zone.getCode() + " " + zone.getName());
+                    zone == null ? "" : zone.getCode().equals(zone.getName()) ? zone.getCode()
+                            : zone.getCode() + " " + zone.getName());
             repeat(out, label, w.copies());
         }
         return renderer.render(format, out);
@@ -116,7 +117,7 @@ public class LabelService {
         UUID company = Caller.companyId();
         Format format = format(in == null ? null : in.format());
         List<Wanted> wanted = new ArrayList<>();
-        for (BatchItem item : requireItems(in.items())) {
+        for (BatchItem item : requireItems(in == null ? null : in.items())) {
             wanted.add(new Wanted(id(item == null ? null : item.batchId()), copies(item.copies())));
         }
         checkTotal(wanted);
