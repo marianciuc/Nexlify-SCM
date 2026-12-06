@@ -168,7 +168,7 @@ Workspaces: all (auth), company admin (`routes/company`, `/settings`), platform 
 | POST | /api/v1/companies/me/verification/documents | – | multipart: parts `type` (`CompanyDocumentType`) + `file` (`company/types.ts:UploadCompanyDocumentInput`); PDF/JPEG/PNG by signature, ≤ 10 MB | `CompanyVerification` (documents carry `mime`, `sha256` once stored) | `company/queries.ts#useUploadCompanyDocumentMutation` | – vault 37 §3.1/§7; JSON body → 415 `DOCUMENT_MULTIPART_REQUIRED`; 413 `DOCUMENT_TOO_LARGE`, 415 `DOCUMENT_TYPE_NOT_ALLOWED` |
 | GET | /api/v1/companies/me/verification/documents/{type}/file | – | – | file bytes (`attachment`, ETag = sha256) | `company/document-files.ts#downloadCompanyDocument` | – own documents only (COMPANY_ADMIN); 404 `DOCUMENT_NOT_FOUND` / `DOCUMENT_CONTENT_MISSING` |
 | DELETE | /api/v1/companies/me/verification/documents/{type} | – | – | `CompanyVerification` | – (not used by the UI yet) | – 409 `DOCUMENT_ACCEPTED` |
-| POST | /api/v1/companies/me/verification/submit | – | – | `CompanyVerification` | `company/queries.ts#useSubmitVerificationMutation` | – |
+| POST | /api/v1/companies/me/verification/submit | – | optional `{capabilities: ["BUY"] \| ["BUY","SELL"]}` (WS-0: company without requested capabilities) | `CompanyVerification` (+`requestedCapabilities`) | `company/queries.ts#useSubmitVerificationMutation` | **E** users `KybSubmitController`; 402 `MODULE_NOT_ENABLED` without MARKET, 422 `KYB_CAPABILITIES_INVALID` |
 | GET | /api/v1/companies/me/users | – | – | `company/types.ts:Employee[]` | `company/queries.ts#useEmployeesQuery` | **N** `GET /companies/{companyId}/employees` |
 | POST | /api/v1/companies/me/users/invitations | – | `company/types.ts:InviteEmployeeInput` | `Employee` | `company/queries.ts#useInviteEmployeeMutation` | **N** `POST /companies/{companyId}/employees` |
 | PUT | /api/v1/companies/me/users/{employeeId}/roles | – | `{roles: company/types.ts:CompanyRole[]}` | `Employee` | `company/queries.ts#useUpdateEmployeeRolesMutation` | – |
@@ -214,9 +214,9 @@ Recommended: add `/me` aliases that resolve `companyId` from the gateway-injecte
 | METHOD | Path | Query | Request body | Response | Frontend fn | Status / notes |
 |---|---|---|---|---|---|---|
 | GET | /api/v1/companies/me/subscription | – | – | `company/types.ts:Subscription` (plan, modules, effective entitlements) | `company/queries.ts#useSubscription` | **E** users `SubscriptionController` |
-| PUT | /api/v1/companies/me/subscription | – | `{plan, modules[]}` | `Subscription` | `company/queries.ts#useChangeSubscription` | **E** OWN only; 409 `PLAN_DOWNGRADE_BLOCKED`, `MODULE_NOT_AVAILABLE` |
+| PUT | /api/v1/companies/me/subscription | – | `{plan, modules[]}` (`modules` absent = keep the current ones, `[]` = none) | `Subscription` | `company/queries.ts#useChangeSubscription` | **E** OWN only; 409 `PLAN_DOWNGRADE_BLOCKED`, `MODULE_NOT_AVAILABLE`, `PLAN_NOT_AVAILABLE`; same plan + modules = no-op |
 | GET | /api/v1/plans | – | – (auth:false) | `company/types.ts:PlanCatalog` | `company/queries.ts#usePlanCatalog` | **E** users `PlanCatalogController`, public |
-| GET | /api/v1/inventory/plan-usage | – | – | `company/types.ts:PlanUsage` (warehouses, users, documents this month) | `company/queries.ts#usePlanUsage` | **E** inventory `PlanUsageController` |
+| GET | /api/v1/inventory/plan-usage | – | – | `company/types.ts:PlanUsage` (warehouses, users, documents this month, `marketEnabled` of inventory's projection) | `company/queries.ts#usePlanUsage` | **E** inventory `PlanUsageController` |
 
 Any call can answer 402 (`PLAN_LIMIT_EXCEEDED`, `FEATURE_NOT_IN_PLAN`, `MODULE_NOT_ENABLED`); `lib/query-client.ts` opens `PlanUpgradeDialog`
 from the global query/mutation error handler, `ApiError.extra` carries `limit`, `max`, `current`, `feature`, `module`.

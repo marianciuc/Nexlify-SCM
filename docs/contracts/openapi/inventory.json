@@ -778,6 +778,9 @@
             "format": "int32",
             "type": "integer"
           },
+          "marketEnabled": {
+            "type": "boolean"
+          },
           "maxDocumentsPerMonth": {
             "format": "int32",
             "type": "integer"

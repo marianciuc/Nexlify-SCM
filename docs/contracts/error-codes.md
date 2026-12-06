@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 289 distinct codes, 563 throw sites, 12 generic (platform-commons) codes, 22 field-level `errors[].code` values.
+**Totals:** 290 distinct codes, 566 throw sites, 12 generic (platform-commons) codes, 22 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -56,7 +56,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `DEPENDENCY_UNAVAILABLE` | 503 | `FallbackController.fallback` — ProblemDetail | “The requested service is currently unavailable. Please try again later.” |
 | `RATE_LIMITED` | 429 | `RateLimitGlobalFilter.reject` — ProblemDetail | “Too many requests, retry in {retryAfter} s” |
 
-## 4. users (55 codes)
+## 4. users (56 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -91,7 +91,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `INVITATION_EXPIRED` | 410 | `EmployeeService.acceptInvitation` — DomainException | “The invitation has expired” |
 | `INVITATION_NOT_FOUND` | 404 | `EmployeeService.acceptInvitation`, `EmployeeService.invitation` — NotFoundException | “Invitation not found” |
 | `KYB_BLOCKING_FLAG` | 422 | `KybService.decide` — ValidationException | “Blocking flag {v.getBlockingFlagCode()} must be resolved before approval” |
-| `KYB_CAPABILITIES_INVALID` | 422 | `KybService.decide`, `KybService.submit` — ValidationException | “Request BUY or SELL before submitting the company for verification”; “capabilities must be a non-empty subset of BUY, SELL” |
+| `KYB_CAPABILITIES_INVALID` | 422 | `KybService.decide`, `KybService.requestedCapabilities`, `KybService.submit` — ValidationException | “Request BUY or SELL before submitting the company for verification”; “capabilities must be a non-empty subset of BUY, SELL”; “capabilities must be [BUY] or [BUY, SELL]” |
 | `KYB_CASE_CLOSED` | 409 | `KybService.requireOpen` — ConflictException | “The case is already decided” |
 | `KYB_CASE_NOT_FOUND` | 404 | `KybDocumentService.caseFile`, `KybService.kybCase` — NotFoundException | “Verification case not found” |
 | `KYB_CHECKS_RUNNING` | 409 | `KybService.decide` — ConflictException | “Registry checks are still running” |
@@ -105,6 +105,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `NIP_INVALID` | 422 | `CompanyService.requireValidNip` — ValidationException | “NIP checksum is invalid” |
 | `NOT_FOUND` | 404 | `AuthService.me` — NotFoundException | “User not found” |
 | `PLAN_DOWNGRADE_BLOCKED` | 409 | `SubscriptionService.requireDowngradeAllowed` — ConflictException | “Plan {target} allows {def.maxUsers()} users, the company has {used}”; “Plan {target} allows {def.maxWarehouses()} warehouses, the company has {count}” |
+| `PLAN_NOT_AVAILABLE` | 409 | `SubscriptionService.change` — ConflictException | “Plan {plan} is not offered” |
 | `POSTAL_CODE_INVALID` | 422 | `LocationService.validate` — ValidationException | “Postal code must be NN-NNN” |
 | `REGISTRY_UNAVAILABLE` | 503 | `CompanyService.lookupTaxId` — DomainException | “Registries are temporarily unavailable, please try again” |
 | `ROLE_NOT_ALLOWED_FOR_COMPANY` | 422 | `EmployeeService.companyRoles`, `EmployeeService.platformRoles` — ValidationException | “Role {role.name()} requires a capability the company does not have”; “Only platform roles can be assigned to staff” |
