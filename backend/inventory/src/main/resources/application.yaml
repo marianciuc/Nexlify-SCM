@@ -68,6 +68,12 @@ inventory:
     max-hints-per-product: 3
     memory-bonus: 0.15          # score added for a pair the user already settled by hand
     refusal-retention-days: 90
+    # Stocktake hints: per shortage product at most this many surplus products are scored (the best by a cheap
+    # prefilter: same group, brand, GTIN prefix, first name word; then closest quantity); and at most this many
+    # shortage and this many surplus products (the largest differences) are considered at all. Beyond the caps the rest
+    # is simply not looked at (no error); the stocktake itself is unaffected.
+    stocktake-candidate-limit: 50
+    stocktake-max-differences: 2000
 
 management:
   endpoints:

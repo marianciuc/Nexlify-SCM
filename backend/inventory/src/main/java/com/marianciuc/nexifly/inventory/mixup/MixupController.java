@@ -26,13 +26,13 @@ public class MixupController {
 
     /** Builds the pairs not known yet for the stocktake and returns all of them. */
     @GetMapping("/stocktakes/{id}/mixup-hints")
-    @PreAuthorize(Roles.PRODUCT_READ)
+    @PreAuthorize(Roles.MIXUP_READ)
     public List<HintView> ofStocktake(@PathVariable String id) {
         return service.forStocktake(id);
     }
 
     @GetMapping("/mixup-hints")
-    @PreAuthorize(Roles.PRODUCT_READ)
+    @PreAuthorize(Roles.MIXUP_READ)
     public List<HintView> list(@RequestParam(required = false) String status,
                                @RequestParam(required = false) UUID warehouseId) {
         return service.list(status, warehouseId);

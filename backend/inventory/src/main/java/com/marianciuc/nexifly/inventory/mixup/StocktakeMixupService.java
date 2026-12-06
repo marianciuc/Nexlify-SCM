@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -52,25 +53,18 @@ public class StocktakeMixupService implements StocktakeCompensations {
     private final StocktakeRepository stocktakes;
     private final StocktakeLineRepository lines;
     private final NamedParameterJdbcTemplate jdbc;
-    private final ProductSimilarity similarity;
     private final Clock clock;
+    private final PairFinder finder;
 
     public StocktakeMixupService(MixupHintRepository hints, StocktakeRepository stocktakes,
                                  StocktakeLineRepository lines, NamedParameterJdbcTemplate jdbc,
-                                 ProductSimilarity similarity, Clock clock) {
+                                 ProductSimilarity similarity, MixupProperties props, Clock clock) {
         this.hints = hints;
         this.stocktakes = stocktakes;
         this.lines = lines;
         this.jdbc = jdbc;
-        this.similarity = similarity;
         this.clock = clock;
-    }
-
-    /** One product's net difference in the stocktake: first line gives the place and cost. */
-    private record Net(UUID productId, int qty, String location, BigDecimal unitCost) {
-    }
-
-    private record Candidate(Net shortage, Net surplus, double score) {
+        this.finder = new PairFinder(similarity, props);
     }
 
     // ------------------------------------------------------------------ stocktake hints
@@ -95,15 +89,15 @@ public class StocktakeMixupService implements StocktakeCompensations {
     private List<MixupHint> refresh(Stocktake s, List<MixupHint> existing) {
         List<StocktakeLine> counted = lines.findByStocktakeIdOrderByLineNo(s.getId()).stream()
                 .filter(l -> l.getCounted() != null && l.diff() != 0 && l.getProductId() != null).toList();
-        Map<UUID, Net> shortages = nets(counted, true);
-        Map<UUID, Net> surpluses = nets(counted, false);
-        List<Candidate> chosen = candidates(shortages, surpluses, facts(shortages, surpluses));
+        Map<UUID, PairFinder.Net> shortages = nets(counted, true);
+        Map<UUID, PairFinder.Net> surpluses = nets(counted, false);
+        List<PairFinder.Candidate> chosen = finder.find(shortages, surpluses, facts(shortages, surpluses));
         Map<String, MixupHint> byPair = new HashMap<>();
         existing.forEach(h -> byPair.put(h.getShortageProductId() + ">" + h.getSurplusProductId(), h));
         Instant now = clock.instant();
         List<MixupHint> out = new ArrayList<>();
         Set<String> kept = new java.util.HashSet<>();
-        for (Candidate c : chosen) {
+        for (PairFinder.Candidate c : chosen) {
             String key = c.shortage().productId() + ">" + c.surplus().productId();
             kept.add(key);
             MixupHint h = byPair.get(key);
@@ -144,7 +138,7 @@ public class StocktakeMixupService implements StocktakeCompensations {
         return out;
     }
 
-    private static Map<UUID, Net> nets(List<StocktakeLine> counted, boolean shortage) {
+    private static Map<UUID, PairFinder.Net> nets(List<StocktakeLine> counted, boolean shortage) {
         Map<UUID, Integer> sum = new LinkedHashMap<>();
         Map<UUID, StocktakeLine> first = new HashMap<>();
         for (StocktakeLine l : counted) {
@@ -153,19 +147,19 @@ public class StocktakeMixupService implements StocktakeCompensations {
                 first.putIfAbsent(l.getProductId(), l);
             }
         }
-        Map<UUID, Net> out = new LinkedHashMap<>();
+        Map<UUID, PairFinder.Net> out = new LinkedHashMap<>();
         sum.forEach((product, net) -> {
             if (shortage ? net < 0 : net > 0) {
                 StocktakeLine l = first.get(product);
-                out.put(product, new Net(product, Math.abs(net), l.getLocation(),
+                out.put(product, new PairFinder.Net(product, Math.abs(net), l.getLocation(),
                         l.getUnitCost() == null ? BigDecimal.ZERO : l.getUnitCost()));
             }
         });
         return out;
     }
 
-    private Map<UUID, ProductFacts> facts(Map<UUID, Net> shortages, Map<UUID, Net> surpluses) {
-        Map<UUID, Net> all = new HashMap<>(shortages);
+    private Map<UUID, ProductFacts> facts(Map<UUID, PairFinder.Net> shortages, Map<UUID, PairFinder.Net> surpluses) {
+        Map<UUID, PairFinder.Net> all = new HashMap<>(shortages);
         all.putAll(surpluses);
         Map<UUID, ProductFacts> out = new HashMap<>();
         if (all.isEmpty()) {
@@ -174,66 +168,11 @@ public class StocktakeMixupService implements StocktakeCompensations {
         jdbc.query("SELECT id, name, group_name, brand, gtin FROM products WHERE id IN (:ids)",
                 new MapSqlParameterSource("ids", all.keySet()), rs -> {
                     UUID id = rs.getObject("id", UUID.class);
-                    Net n = all.get(id);
+                    PairFinder.Net n = all.get(id);
                     out.put(id, new ProductFacts(id, rs.getString("name"), rs.getString("group_name"),
                             rs.getString("brand"), rs.getString("gtin"), n.location(), n.unitCost()));
                 });
         return out;
-    }
-
-    private List<Candidate> candidates(Map<UUID, Net> shortages, Map<UUID, Net> surpluses,
-                                       Map<UUID, ProductFacts> facts) {
-        Map<UUID, ProductSimilarity.Prepared> prepared = new HashMap<>();
-        facts.forEach((id, f) -> prepared.put(id, similarity.prepare(f)));
-        List<Net> bySurplusQty = surpluses.values().stream().filter(n -> prepared.containsKey(n.productId()))
-                .sorted(Comparator.comparingInt(Net::qty)).toList();
-        List<Candidate> all = new ArrayList<>();
-        for (Net x : shortages.values()) {
-            if (!prepared.containsKey(x.productId())) {
-                continue;
-            }
-            // the window of comparable surplus quantities; candidates are re-checked by the exact ratio
-            int from = firstAtLeast(bySurplusQty, (int) Math.floor(x.qty() / 2.0));
-            for (int i = from; i < bySurplusQty.size() && bySurplusQty.get(i).qty() <= 2L * x.qty(); i++) {
-                Net y = bySurplusQty.get(i);
-                if (y.productId().equals(x.productId()) || !similarity.quantityComparable(x.qty(), y.qty())) {
-                    continue;
-                }
-                double score = similarity.score(prepared.get(x.productId()), prepared.get(y.productId()));
-                if (score >= similarity.threshold() - 1e-9) {
-                    all.add(new Candidate(x, y, score));
-                }
-            }
-        }
-        all.sort(Comparator.comparingDouble(Candidate::score).reversed()
-                .thenComparing(c -> c.shortage().productId()).thenComparing(c -> c.surplus().productId()));
-        Map<UUID, Integer> perShortage = new HashMap<>();
-        Map<UUID, Integer> perSurplus = new HashMap<>();
-        List<Candidate> chosen = new ArrayList<>();
-        for (Candidate c : all) {
-            if (perShortage.getOrDefault(c.shortage().productId(), 0) >= PER_PRODUCT
-                    || perSurplus.getOrDefault(c.surplus().productId(), 0) >= PER_PRODUCT) {
-                continue;
-            }
-            perShortage.merge(c.shortage().productId(), 1, Integer::sum);
-            perSurplus.merge(c.surplus().productId(), 1, Integer::sum);
-            chosen.add(c);
-        }
-        return chosen;
-    }
-
-    private static int firstAtLeast(List<Net> sorted, int qty) {
-        int lo = 0;
-        int hi = sorted.size();
-        while (lo < hi) {
-            int mid = (lo + hi) >>> 1;
-            if (sorted.get(mid).qty() < qty) {
-                lo = mid + 1;
-            } else {
-                hi = mid;
-            }
-        }
-        return lo;
     }
 
     // ------------------------------------------------------------------ list and decisions
@@ -259,10 +198,15 @@ public class StocktakeMixupService implements StocktakeCompensations {
     private HintView decide(String rawId, String decision) {
         UUID company = Caller.companyId();
         UUID id = Ids.uuid(rawId);
-        MixupHint probe = hints.findById(id).filter(h -> company.equals(h.getCompanyId()))
-                .orElseThrow(() -> new NotFoundException("MIXUP_HINT_NOT_FOUND", "Hint not found"));
+        // only ids before the locks: the hint itself is read after them, so the status check sees fresh data
+        List<Optional<UUID>> probe = jdbc.query("SELECT stocktake_id FROM mixup_hints WHERE id = :id AND company_id = :c",
+                new MapSqlParameterSource("id", id).addValue("c", company),
+                (rs, i) -> Optional.ofNullable(rs.getObject(1, UUID.class)));
+        if (probe.isEmpty()) {
+            throw new NotFoundException("MIXUP_HINT_NOT_FOUND", "Hint not found");
+        }
         // the stocktake row first (as posting does), then the hint: a decision cannot interleave with the posting
-        Stocktake s = probe.getStocktakeId() == null ? null : stocktakes.lockById(probe.getStocktakeId()).orElse(null);
+        Stocktake s = probe.getFirst().isEmpty() ? null : stocktakes.lockById(probe.getFirst().get()).orElse(null);
         MixupHint h = hints.lockById(id).orElseThrow(() -> new NotFoundException("MIXUP_HINT_NOT_FOUND", "Hint not found"));
         if (decision.equals(h.getStatus())) {
             return views(List.of(h)).getFirst();
@@ -274,6 +218,14 @@ public class StocktakeMixupService implements StocktakeCompensations {
         h.setDecidedBy(Caller.actor());
         h.setDecidedAt(clock.instant());
         return views(List.of(hints.save(h))).getFirst();
+    }
+
+    /** Port: called by the posting, in its transaction, before the accepted pairs are read. */
+    @Override
+    @Transactional
+    public void refreshFor(UUID stocktakeId) {
+        Stocktake s = stocktakes.findById(stocktakeId).orElseThrow(() -> new NotFoundException("Stocktake not found"));
+        refresh(s, hints.findByStocktakeIdOrderByScoreDescCreatedAtAsc(stocktakeId));
     }
 
     @Override

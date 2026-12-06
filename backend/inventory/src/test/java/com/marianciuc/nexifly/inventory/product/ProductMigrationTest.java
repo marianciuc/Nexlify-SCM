@@ -62,16 +62,16 @@ class ProductMigrationTest {
         POSTGRES.stop();
     }
 
-    /** V900..V912 in version order, one transaction per script like Flyway (V903 uses ON COMMIT DROP). */
+    /** V900..V913 in version order, one transaction per script like Flyway (V903 uses ON COMMIT DROP). */
     static void applySeeds(DataSource ds, boolean includingResync) throws IOException, SQLException {
         Resource[] seeds = new PathMatchingResourcePatternResolver().getResources("classpath:db/seed/V9*.sql");
         Arrays.sort(seeds, Comparator.comparing(Resource::getFilename));
-        assertThat(seeds).hasSize(13);
+        assertThat(seeds).hasSize(14);
         try (Connection c = ds.getConnection()) {
             c.setAutoCommit(false);
             for (Resource seed : seeds) {
-                if (!includingResync && seed.getFilename().startsWith("V912")) {
-                    continue; // needs products, i.e. V13
+                if (!includingResync && (seed.getFilename().startsWith("V912") || seed.getFilename().startsWith("V913"))) {
+                    continue; // need products (V13) and the V19 columns of stocktake_lines
                 }
                 ScriptUtils.executeSqlScript(c, seed);
                 c.commit();

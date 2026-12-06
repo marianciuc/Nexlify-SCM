@@ -13,6 +13,12 @@ public interface StocktakeCompensations {
     record Compensation(UUID shortageProductId, UUID surplusProductId) {
     }
 
+    /**
+     * Builds / refreshes the undecided hints of the stocktake from its current counts (decided ones stay as decided);
+     * posting calls it first, so hints exist for a stocktake nobody looked at.
+     */
+    void refreshFor(UUID stocktakeId);
+
     /** Accepted pairs of the stocktake, oldest decision first. */
     List<Compensation> acceptedFor(UUID stocktakeId);
 }

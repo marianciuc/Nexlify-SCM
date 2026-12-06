@@ -11,7 +11,8 @@ public record MixupProperties(Weights weights, Double pairThreshold, Double quan
                               Integer idleDays, Integer soonDays, Integer lookbackDays, Integer usageWindowDays,
                               Double usageRatio, Double usageSumTolerance, Integer usageMinQty, Integer stocktakeDays,
                               Integer cooldownDays, Integer candidateLimit, Integer maxHintsPerProduct,
-                              Double memoryBonus, Integer refusalRetentionDays) {
+                              Double memoryBonus, Integer refusalRetentionDays, Integer stocktakeCandidateLimit,
+                              Integer stocktakeMaxDifferences) {
 
     public MixupProperties {
         weights = weights == null ? new Weights(null, null, null, null, null) : weights;
@@ -31,11 +32,13 @@ public record MixupProperties(Weights weights, Double pairThreshold, Double quan
         maxHintsPerProduct = maxHintsPerProduct == null ? 3 : maxHintsPerProduct;
         memoryBonus = memoryBonus == null ? 0.15 : memoryBonus;
         refusalRetentionDays = refusalRetentionDays == null ? 90 : refusalRetentionDays;
+        stocktakeCandidateLimit = stocktakeCandidateLimit == null ? 50 : stocktakeCandidateLimit;
+        stocktakeMaxDifferences = stocktakeMaxDifferences == null ? 2000 : stocktakeMaxDifferences;
     }
 
     public static MixupProperties defaults() {
         return new MixupProperties(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null);
+                null, null, null);
     }
 
     /** Share of each feature in the similarity score; they add up to 1. */

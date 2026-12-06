@@ -311,12 +311,15 @@ public class StockLedger {
         }
     }
 
+    /**
+     * Conflict-safe: the stock-level bounds endpoint may create the same (product, warehouse) row meanwhile, so the row
+     * is inserted with {@code ON CONFLICT DO NOTHING} (column defaults are those of a new entity).
+     */
     private void newLevelRow(UUID offerId, UUID warehouseId) {
-        StockLevelSetting s = new StockLevelSetting();
-        s.setId(UUID.randomUUID());
-        s.setOfferId(offerId);
-        s.setWarehouseId(warehouseId);
-        em.persist(s);
+        jdbc.update("""
+                INSERT INTO stock_levels (id, offer_id, warehouse_id) VALUES (:id, :offer, :wh)
+                ON CONFLICT (offer_id, warehouse_id) DO NOTHING""",
+                new MapSqlParameterSource("id", UUID.randomUUID()).addValue("offer", offerId).addValue("wh", warehouseId));
     }
 
     private static String trim(String value, int max) {

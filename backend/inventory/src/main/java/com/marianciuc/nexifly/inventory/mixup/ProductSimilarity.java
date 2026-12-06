@@ -23,7 +23,7 @@ public class ProductSimilarity {
 
     /** Facts prepared once per product: normalised text and trigrams are not recomputed for every pair. */
     record Prepared(String group, String brand, Set<String> trigrams, String gtinPrefix, String location,
-                    BigDecimal cost) {
+                    BigDecimal cost, String firstWord) {
     }
 
     private static final int GTIN_PREFIX = 7;
@@ -40,10 +40,11 @@ public class ProductSimilarity {
 
     Prepared prepare(ProductFacts f) {
         String gtin = f.gtin() == null ? "" : f.gtin().trim();
-        return new Prepared(token(f.groupName()), token(f.brand()),
-                Similarity.trigrams(Similarity.normalizeName(f.name(), Map.of())),
+        String name = Similarity.normalizeName(f.name(), Map.of());
+        return new Prepared(token(f.groupName()), token(f.brand()), Similarity.trigrams(name),
                 gtin.length() >= GTIN_PREFIX ? gtin.substring(0, GTIN_PREFIX) : "",
-                f.locationCode() == null ? "" : f.locationCode().trim(), f.unitCost());
+                f.locationCode() == null ? "" : f.locationCode().trim(), f.unitCost(),
+                name.isEmpty() ? "" : name.split(" ")[0]);
     }
 
     double score(Prepared a, Prepared b) {
@@ -84,6 +85,14 @@ public class ProductSimilarity {
             return false;
         }
         return (double) Math.min(a, b) / Math.max(a, b) >= props.quantityRatio() - 1e-9;
+    }
+
+    /** Cheap prefilter before the full score: how many of group, brand, GTIN prefix and first name word agree. */
+    int cheap(Prepared a, Prepared b) {
+        return (!a.group().isEmpty() && a.group().equals(b.group()) ? 1 : 0)
+                + (!a.brand().isEmpty() && a.brand().equals(b.brand()) ? 1 : 0)
+                + (!a.gtinPrefix().isEmpty() && a.gtinPrefix().equals(b.gtinPrefix()) ? 1 : 0)
+                + (!a.firstWord().isEmpty() && a.firstWord().equals(b.firstWord()) ? 1 : 0);
     }
 
     double threshold() {

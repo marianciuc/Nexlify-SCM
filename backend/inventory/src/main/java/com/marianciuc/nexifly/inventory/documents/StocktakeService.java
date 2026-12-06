@@ -509,6 +509,23 @@ public class StocktakeService {
                                 Objects.requireNonNullElse(reserved.get(l.getBatchId()), ""))));
             }
         }
+        // lines added during counting: the product and the location must still be usable, else the user must act
+        Map<UUID, WarehouseLocation> places = new HashMap<>();
+        for (StocktakeLine l : diffs) {
+            if (l.getBatchId() != null) {
+                continue;
+            }
+            try {
+                ProductLock.forReceipt(em, company, l.getProductId());
+            } catch (NotFoundException e) {
+                throw unusable(l, "its product is archived or no longer exists; recount the line to 0 or unarchive the product");
+            }
+            try {
+                places.put(l.getId(), locations.require(company, s.getWarehouseId(), l.getLocationId()));
+            } catch (NotFoundException e) {
+                throw unusable(l, "its location is deactivated or no longer exists; recount the line to 0 or restore the location");
+            }
+        }
         Instant now = clock.instant();
         Map<UUID, Warehouse> wh = refs.warehouses(company);
         StockDocument doc = new StockDocument();
@@ -529,6 +546,9 @@ public class StocktakeService {
         if (!addedProducts.isEmpty()) { // receipts of the added lines: products locked once, low-stock check below
             ledger.prepareReceipts(locked, company, s.getWarehouseId(), addedProducts);
         }
+        if (compensations != null) {
+            compensations.refreshFor(s.getId()); // hints exist even if nobody opened them
+        }
         List<StocktakeCompensations.Compensation> pairs = compensations == null ? List.of()
                 : compensations.acceptedFor(s.getId());
         List<List<Segment>> plan = segments(diffs, pairs);
@@ -544,7 +564,7 @@ public class StocktakeService {
             Batch b;
             if (l.getBatchId() == null) {
                 b = ledger.receive(locked, new StockLedger.Receipt(company, l.getProductId(), s.getWarehouseId(),
-                        addedBatchNo(s, l), null, l.getLocation(), l.diff(), l.getUnitCost(), s.getNumber(), ""), booking);
+                        addedBatchNo(s, l), null, places.get(l.getId()).getCode(), l.diff(), l.getUnitCost(), s.getNumber(), ""), booking);
             } else {
                 b = locked.byId(l.getBatchId()).orElse(null);
                 if (b == null) {
@@ -622,6 +642,12 @@ public class StocktakeService {
         ledger.refreshOfferCosts(touched.stream().map(Map.Entry::getKey).collect(Collectors.toCollection(LinkedHashSet::new)));
         lowStock.check(company, touched);
         return view(s, lines, wh, Map.of());
+    }
+
+    private static ValidationException unusable(StocktakeLine l, String why) {
+        return new ValidationException("STOCKTAKE_INVALID",
+                "Line " + l.getLineNo() + " (" + l.getProductName() + " in " + l.getLocation() + "): " + why,
+                List.of(new FieldViolation("lineId", "STOCKTAKE_INVALID", l.getId().toString())));
     }
 
     /** Batch number of the batch an added line is received into: unique per stocktake line, within the column's 64. */

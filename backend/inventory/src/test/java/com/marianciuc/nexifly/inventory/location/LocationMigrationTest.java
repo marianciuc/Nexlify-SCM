@@ -99,16 +99,27 @@ class LocationMigrationTest {
     static void seeds(DataSource ds, boolean resync) throws IOException, SQLException {
         Resource[] all = new PathMatchingResourcePatternResolver().getResources("classpath:db/seed/V9*.sql");
         Arrays.sort(all, Comparator.comparing(Resource::getFilename));
-        assertThat(all).hasSize(13);
+        assertThat(all).hasSize(14);
         try (Connection c = ds.getConnection()) {
             c.setAutoCommit(false);
             for (Resource seed : all) {
-                boolean isResync = seed.getFilename().startsWith("V912");
+                boolean isResync = seed.getFilename().startsWith("V912") || seed.getFilename().startsWith("V913");
+                if (seed.getFilename().startsWith("V913") && !hasV19(c)) {
+                    continue; // backfill of the V19 columns: only once V19 is applied
+                }
                 if (isResync == resync) {
                     ScriptUtils.executeSqlScript(c, seed);
                     c.commit();
                 }
             }
+        }
+    }
+
+    private static boolean hasV19(Connection c) throws SQLException {
+        try (var st = c.createStatement(); var rs = st.executeQuery("""
+                SELECT 1 FROM information_schema.columns WHERE table_schema = 'inventory'
+                  AND table_name = 'stocktake_lines' AND column_name = 'product_id'""")) {
+            return rs.next();
         }
     }
 

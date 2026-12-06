@@ -131,6 +131,162 @@ class StocktakeMixupIT extends LocationItBase {
         assertThat(plain.has("linkedLineId")).isFalse();
         assertThat(onHand(x)).isEqualTo(6);
         assertThat(onHand(y)).isEqualTo(8);
+        // each side at its own product cost: X 2.00, Y 3.50
+        assertThat(shortage.get("unitCost").asString()).isEqualTo("2.00");
+        assertThat(shortage.get("value").asString()).isEqualTo("-8.00");
+        assertThat(mixSurplus.get("unitCost").asString()).isEqualTo("3.50");
+        assertThat(mixSurplus.get("value").asString()).isEqualTo("14.00");
+        assertThat(plain.get("value").asString()).isEqualTo("3.50");
+        // compensated part 4 x (3.50 - 2.00) = 6.00, plus the ordinary +1 at 3.50
+        assertThat(call(owner(get("/api/v1/inventory/documents/{id}", doc)), status().isOk()).get("value").asString())
+                .isEqualTo("9.50");
+        assertThat(movements(x)).containsExactly("INW:-4:6");
+        assertThat(movements(y)).containsExactly("INW:5:8");
+    }
+
+    /** INW movements of the product's batches as {@code type:qty:balanceAfter}. */
+    java.util.List<String> movements(UUID product) {
+        return jdbc.queryForList("""
+                SELECT m.document_type || ':' || m.quantity || ':' || m.balance_after FROM batch_movements m
+                JOIN batches b ON b.id = m.batch_id WHERE b.offer_id = ? AND m.document_type = 'INW'""",
+                String.class, product);
+    }
+
+    JsonNode inw() throws Exception {
+        UUID doc = jdbc.queryForObject("SELECT document_id FROM stocktakes WHERE id = ?::uuid", UUID.class, stocktakeId);
+        return call(owner(get("/api/v1/inventory/documents/{id}", doc)), status().isOk()).get("lines");
+    }
+
+    void recount(String line, int counted) throws Exception {
+        call(owner(post("/api/v1/inventory/stocktakes/{id}/recount", stocktakeId)).content("{\"lineId\":\"%s\"}"
+                .formatted(line)), status().isOk());
+        call(owner(put("/api/v1/inventory/stocktakes/{id}/counts", stocktakeId))
+                .content("{\"counts\":{\"%s\":%d}}".formatted(line, counted)), status().isOk());
+    }
+
+    @Test
+    void recountAfterAcceptShrinksThePair() throws Exception {
+        count(6, 8);
+        call(owner(post("/api/v1/inventory/mixup-hints/{id}/accept", hints().get(0).get("id").asString())),
+                status().isOk());
+        recount(lineY, 6); // Y +3 now: only 3 units of the shortage of 4 are compensated
+        call(owner(post("/api/v1/inventory/stocktakes/{id}/post", stocktakeId)), status().isOk());
+        JsonNode lines = inw();
+        assertThat(lines).hasSize(3);
+        assertThat(line(lines, x, -3).get("reason").asString()).isEqualTo("STOCKTAKE_MIXUP");
+        assertThat(line(lines, y, 3).get("reason").asString()).isEqualTo("STOCKTAKE_MIXUP");
+        assertThat(line(lines, x, -1).has("reason")).isFalse();
+    }
+
+    @Test
+    void recountThatChangesTheSignCompensatesNothing() throws Exception {
+        count(6, 8);
+        call(owner(post("/api/v1/inventory/mixup-hints/{id}/accept", hints().get(0).get("id").asString())),
+                status().isOk());
+        recount(lineY, 2); // Y is short now as well
+        call(owner(post("/api/v1/inventory/stocktakes/{id}/post", stocktakeId)), status().isOk());
+        JsonNode lines = inw();
+        assertThat(StreamSupport.stream(lines.spliterator(), false).filter(l -> l.has("reason")).count()).isZero();
+        assertThat(lines).hasSize(2);
+    }
+
+    @Test
+    void acceptAfterThePostingIs409() throws Exception {
+        count(6, 8);
+        String id = hints().get(0).get("id").asString();
+        call(owner(post("/api/v1/inventory/stocktakes/{id}/post", stocktakeId)), status().isOk());
+        mvc.perform(owner(post("/api/v1/inventory/mixup-hints/{id}/accept", id))).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("MIXUP_HINT_CLOSED"));
+    }
+
+    @Test
+    void postingWithoutAnyHintRequestBuildsTheHints() throws Exception {
+        count(6, 8);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM mixup_hints WHERE stocktake_id = ?::uuid", Integer.class,
+                stocktakeId)).isZero();
+        call(owner(post("/api/v1/inventory/stocktakes/{id}/post", stocktakeId)), status().isOk());
+        assertThat(jdbc.queryForList("SELECT status FROM mixup_hints WHERE stocktake_id = ?::uuid", String.class,
+                stocktakeId)).containsExactly("NEW");
+    }
+
+    @Test
+    void oneShortageInTwoAcceptedPairsIsSplitInDecisionOrder() throws Exception {
+        UUID z = product("MX-3");
+        jdbc.update("UPDATE products SET name = 'Taśma pakowa 48mm biała', group_name = 'Taśmy', unit_cost = 4.00 WHERE id = ?", z);
+        UUID place = jdbc.queryForObject(
+                "SELECT id FROM warehouse_locations WHERE warehouse_id = ? AND code = 'A-02'", UUID.class, whId);
+        call(owner(post("/api/v1/inventory/stocktakes/{id}/lines", stocktakeId))
+                .content("{\"productId\":\"%s\",\"locationId\":\"%s\",\"counted\":3}".formatted(z, place)),
+                status().isOk());
+        count(4, 6); // X -6, Y +3, Z +3
+        JsonNode list = hints();
+        assertThat(list).hasSize(2);
+        for (UUID surplus : new UUID[] {y, z}) { // Y decided first
+            String id = StreamSupport.stream(list.spliterator(), false)
+                    .filter(h -> h.get("surplusProductId").asString().equals(surplus.toString())).findFirst().orElseThrow()
+                    .get("id").asString();
+            call(owner(post("/api/v1/inventory/mixup-hints/{id}/accept", id)), status().isOk());
+        }
+        call(owner(post("/api/v1/inventory/stocktakes/{id}/post", stocktakeId)), status().isOk());
+        JsonNode lines = inw();
+        assertThat(lines).hasSize(4);
+        java.util.List<JsonNode> shortages = StreamSupport.stream(lines.spliterator(), false)
+                .filter(l -> l.get("productId").asString().equals(x.toString())).toList();
+        assertThat(shortages).hasSize(2).allMatch(l -> l.get("quantity").asInt() == -3);
+        assertThat(shortages.get(0).get("linkedLineId").asString()).isEqualTo(line(lines, y, 3).get("id").asString());
+        assertThat(shortages.get(1).get("linkedLineId").asString()).isEqualTo(line(lines, z, 3).get("id").asString());
+    }
+
+    @Test
+    void financeReadsAndDecides() throws Exception {
+        count(6, 8);
+        String id = hints().get(0).get("id").asString();
+        mvc.perform(as(get("/api/v1/inventory/mixup-hints"), company, "COMPANY_FINANCE", "")).andExpect(status().isOk());
+        mvc.perform(as(get("/api/v1/inventory/stocktakes/{id}/mixup-hints", stocktakeId), company, "COMPANY_FINANCE", ""))
+                .andExpect(status().isOk());
+        mvc.perform(as(post("/api/v1/inventory/mixup-hints/{id}/accept", id), company, "COMPANY_FINANCE", ""))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void racingDecisionsHaveExactlyOneWinner() throws Exception {
+        for (int round = 0; round < 6; round++) {
+            UUID hint = UUID.randomUUID();
+            jdbc.update("""
+                    INSERT INTO mixup_hints (id, company_id, warehouse_id, source, shortage_product_id, surplus_product_id,
+                                             shortage_qty, surplus_qty, score, value_diff, status, created_at)
+                    VALUES (?, ?, ?, 'ISSUE_REFUSED', ?, ?, 1, 1, 0.60, 0, 'NEW', now())""", hint, company, whId, x, y);
+            UUID[] users = {UUID.randomUUID(), UUID.randomUUID()};
+            String[] actions = {"accept", "dismiss"};
+            java.util.concurrent.CyclicBarrier gate = new java.util.concurrent.CyclicBarrier(2);
+            int[] codes = new int[2];
+            Thread[] threads = new Thread[2];
+            for (int i = 0; i < 2; i++) {
+                int n = i;
+                threads[i] = new Thread(() -> {
+                    try {
+                        gate.await();
+                        codes[n] = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                                        .post("/api/v1/inventory/mixup-hints/{id}/" + actions[n], hint)
+                                        .header("Authorization", com.marianciuc.nexifly.commons.test.TestJwts.bearer(
+                                                users[n].toString(), company.toString(), ROLES, ""))
+                                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON))
+                                .andReturn().getResponse().getStatus();
+                    } catch (Exception e) {
+                        codes[n] = -1;
+                    }
+                });
+                threads[i].start();
+            }
+            for (Thread t : threads) {
+                t.join();
+            }
+            assertThat(codes).containsExactlyInAnyOrder(200, 409);
+            int winner = codes[0] == 200 ? 0 : 1;
+            Map<String, Object> row = jdbc.queryForMap("SELECT status, decided_by FROM mixup_hints WHERE id = ?", hint);
+            assertThat(row.get("status")).isEqualTo(winner == 0 ? "ACCEPTED" : "DISMISSED");
+            assertThat(row.get("decided_by")).isEqualTo(users[winner].toString());
+        }
     }
 
     static JsonNode line(JsonNode lines, UUID product, int qty) {
