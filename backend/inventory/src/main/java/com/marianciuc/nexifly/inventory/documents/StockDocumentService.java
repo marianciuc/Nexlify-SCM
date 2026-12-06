@@ -911,6 +911,11 @@ public class StockDocumentService {
         if (doc.getNumber() != null && !type.equals(doc.getType()) && doc.getType() != null) {
             throw invalid("The type of a numbered draft cannot change", Map.of("reason", "type"));
         }
+        if (doc.getType() != null && !type.equals(doc.getType()) && !CostVisibility.canSeeCost()) {
+            // prices and costs of a stored draft are invisible to this caller: a type change would rewrite them
+            throw invalid("The type of an existing draft cannot be changed by a role that cannot see costs",
+                    Map.of("reason", "type"));
+        }
         doc.setType(type);
         doc.setWarehouseId(wh.getId());
         doc.setDocDate(strict ? date(in.date()) : dateOrToday(in.date()));
@@ -926,7 +931,7 @@ public class StockDocumentService {
         doc.setRefDocNo("PZK".equals(type) ? blankToNull(in.refDocNo()) : null);
         doc.setCorrectionJson("PZK".equals(type) && in.correction() != null ? JsonText.write(in.correction()) : null);
         // a role that cannot see cost is sent a document without them and cannot change them: keep what is stored
-        boolean keepCosts = "PZ".equals(type) && !CostVisibility.canSeeCost()
+        boolean keepCosts = !CostVisibility.canSeeCost()
                 && in.id() != null && !in.id().isBlank() && doc.getCostsJson() != null;
         if (!keepCosts) {
             doc.setCostsJson(JsonText.write("PZ".equals(type) ? costs(in.costs(), strict) : List.of()));
@@ -1041,7 +1046,8 @@ public class StockDocumentService {
     }
 
     /**
-     * The stored draft line an input line stands for: the one with the same line id, else the same product and batch.
+     * The stored draft line an input line stands for: the one with the same line id; only a line WITHOUT an id falls
+     * back to the same product and batch.
      * A stored line of another product (known once resolved while saving) is no match.
      */
     private static StockDocumentLine findStored(List<StockDocumentLine> stored, StockDocLineInput li) {
@@ -1053,13 +1059,12 @@ public class StockDocumentService {
         String batch = li.batchNo() == null ? "" : li.batchNo().trim();
         java.util.function.Predicate<StockDocumentLine> sameProduct =
                 s -> product == null || s.getOfferId() == null || product.equals(s.getOfferId());
-        Optional<StockDocumentLine> match = key == null ? Optional.empty()
-                : stored.stream().filter(s -> key.equals(s.getLineKey())).filter(sameProduct).findFirst();
-        if (match.isEmpty() && product != null) {
-            match = stored.stream().filter(s -> product.equals(s.getOfferId()) && batch.equals(s.getBatchNo()))
-                    .findFirst();
+        if (key != null) {
+            // a line with a key is the stored line of that key, or a new line (never another stored line)
+            return stored.stream().filter(s -> key.equals(s.getLineKey())).filter(sameProduct).findFirst().orElse(null);
         }
-        return match.orElse(null);
+        return product == null ? null : stored.stream()
+                .filter(s -> product.equals(s.getOfferId()) && batch.equals(s.getBatchNo())).findFirst().orElse(null);
     }
 
     /**

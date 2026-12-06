@@ -178,6 +178,12 @@ class CostBlindResidualIT extends IntegrationTestBase {
             assertThat(save.get("errors").toString()).contains("\"price\"");
             opPost(c, status().isUnprocessableContent());
         }
+        // "paleta" is a dictionary unit that this product does not have: the conversion is impossible, not merely odd
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM units WHERE code = 'paleta'", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM product_units WHERE product_id = ? AND unit_code = 'paleta'",
+                Integer.class, product)).isZero();
+        JsonNode unit = opSave(cases.get(2), status().isUnprocessableContent());
+        assertThat(unit.get("detail").asString()).contains("cannot be converted");
         assertThat(storedPrice(id, "l1")).isEqualByComparingTo("10.00");
     }
 
@@ -230,5 +236,78 @@ class CostBlindResidualIT extends IntegrationTestBase {
         assertThat((BigDecimal) row.get("price")).isEqualByComparingTo("2.00");
         // 3 cartons x 24.00 = 72.00 + 12.00 transport over 36 pieces
         assertThat(batchCost("F-1")).isEqualByComparingTo("2.3333");
+    }
+
+    // R3 ---------------------------------------------------------------------------------------------------
+
+    String type(String docId) {
+        return jdbc.queryForObject("SELECT type FROM stock_documents WHERE id = ?::uuid", String.class, docId);
+    }
+
+    @Test
+    void aCostBlindCallerCannotChangeTheTypeOfAnExistingDraft() throws Exception {
+        String id = draft(pz(null, List.of(line("l1", product, "szt.", 10, "10.00", "G-1")), transport("50.00")));
+        for (String type : List.of("PW", "WZ", "RW")) {
+            Map<String, Object> d = pz(id, List.of(line("l1", product, "szt.", 10, null, "G-1")), null);
+            d.put("type", type);
+            d.put("reason", "DAMAGE");
+            JsonNode save = opSave(d, status().isUnprocessableContent());
+            assertThat(save.get("code").asString()).isEqualTo("DOCUMENT_INVALID");
+            assertThat(save.get("errors").toString()).contains("\"field\":\"reason\"").contains("\"message\":\"type\"")
+                    .doesNotContain("\"row\"");
+            // PW and RW are supervisor-level documents: the operator is refused for the role before the type is looked at
+            opPost(d, "WZ".equals(type) ? status().isUnprocessableContent() : status().isForbidden());
+        }
+        assertThat(type(id)).isEqualTo("PZ");
+        assertThat(costs(id)).contains("50.00");
+        assertThat(storedPrice(id, "l1")).isEqualByComparingTo("10.00");
+        // and back as PZ nothing was lost
+        opSave(pz(id, List.of(line("l1", product, "szt.", 10, null, "G-1")), null), status().isOk());
+        assertThat(costs(id)).contains("50.00");
+    }
+
+    @Test
+    void aWzDraftCannotBecomeAPzByACostBlindCaller() throws Exception {
+        Map<String, Object> wz = pz(null, List.of(line("l1", product, "szt.", 3, "0", "H-1")), null);
+        wz.put("type", "WZ");
+        String id = draft(wz);
+        Map<String, Object> asPz = pz(id, List.of(line("l1", product, "szt.", 3, null, "H-1")), null);
+        JsonNode err = opSave(asPz, status().isUnprocessableContent());
+        assertThat(err.toString()).contains("\"message\":\"type\"");
+        opPost(asPz, status().isUnprocessableContent());
+        assertThat(type(id)).isEqualTo("WZ");
+    }
+
+    @Test
+    void aSupervisorStillChangesTheTypeOfADraft() throws Exception {
+        String id = draft(pz(null, List.of(line("l1", product, "szt.", 10, "10.00", "I-1")), null));
+        Map<String, Object> d = pz(id, List.of(line("l1", product, "szt.", 10, "10.00", "I-1")), null);
+        d.put("type", "PW");
+        d.put("reason", "OTHER");
+        call(sup(put("/api/v1/inventory/documents/drafts")).content(JsonText.write(d)), status().isOk());
+        assertThat(type(id)).isEqualTo("PW");
+    }
+
+    @Test
+    void aKeyedLineThatMatchesNoStoredKeyIsNewEvenWithTheSameProductAndBatch() throws Exception {
+        String id = draft(pz(null, List.of(line("l1", product, "szt.", 10, "10.00", "J-1")), null));
+        opSave(pz(id, List.of(line("l1", product, "szt.", 10, null, "J-1"),
+                line("l2", product, "szt.", 4, "3.00", "J-1")), null), status().isOk());
+        assertThat(storedPrice(id, "l1")).isEqualByComparingTo("10.00");
+        assertThat(storedPrice(id, "l2")).isEqualByComparingTo("3.00");
+        // without a price the fresh key is a new line without price
+        opSave(pz(id, List.of(line("l1", product, "szt.", 10, null, "J-1"),
+                line("l7", product, "szt.", 4, null, "J-1")), null), status().isUnprocessableContent());
+        // a key of a stored line with another product is a new line too: a typed price counts, none is refused
+        opSave(pz(id, List.of(line("l1", other, "szt.", 10, "5.00", "J-1")), null), status().isOk());
+        assertThat(storedPrice(id, "l1")).isEqualByComparingTo("5.00");
+    }
+
+    @Test
+    void aLineWithoutAKeyStillMatchesByProductAndBatch() throws Exception {
+        String id = draft(pz(null, List.of(line("l1", product, "szt.", 10, "10.00", "K-1")), null));
+        opSave(pz(id, List.of(line(null, product, "szt.", 12, null, "K-1")), null), status().isOk());
+        assertThat(jdbc.queryForObject("SELECT price FROM stock_document_lines WHERE document_id = ?::uuid",
+                BigDecimal.class, id)).isEqualByComparingTo("10.00");
     }
 }
