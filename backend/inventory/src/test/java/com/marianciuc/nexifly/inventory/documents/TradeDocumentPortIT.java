@@ -92,6 +92,7 @@ class TradeDocumentPortIT extends LocationItBase {
     void setUp() throws Exception {
         newCompany(false);
         counterparty(customer);
+        salesOrder(salesOrder);
         product = product("TD-" + UUID.randomUUID().toString().substring(0, 6));
         receive(product, "B1", 100, null);
         port.calls.clear();
@@ -110,6 +111,15 @@ class TradeDocumentPortIT extends LocationItBase {
         jdbc.update("""
                 INSERT INTO counterparties (id, company_id, name, is_customer, is_supplier)
                 VALUES (?, ?, 'Kontrahent testowy', true, true)""", id, company);
+    }
+
+    /** V26 gave sales_order_id its foreign key: the linked order must exist. */
+    void salesOrder(UUID id) {
+        jdbc.update("""
+                INSERT INTO sales_orders (id, company_id, status, counterparty_id, warehouse_id, order_date,
+                                          payment_term_days)
+                VALUES (?, ?, 'CONFIRMED', ?, (SELECT id FROM warehouses WHERE owner_company_id = ? AND code = ?),
+                        current_date, 14)""", id, company, customer, company, whCode);
     }
 
     void asSupervisor() {

@@ -6,6 +6,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -66,6 +67,9 @@ public class TradePriceService {
         }
         Counterparty counterparty = counterparties.require(company, counterpartyId);
         List<ResolveLineInput> in = lines == null ? List.of() : lines;
+        if (in.isEmpty()) {
+            return List.of();
+        }
         PriceRules.sizeOk(in.size());
         for (ResolveLineInput line : in) {
             if (line == null) {
@@ -87,10 +91,14 @@ public class TradePriceService {
         boolean cost = CostVisibility.canSeeCost();
 
         List<ResolvedLine> out = new ArrayList<>(in.size());
+        Map<UUID, String> labels = new HashMap<>();
+        Map<String, Integer> factors = new HashMap<>(); // one conversion per distinct (product, unit) pair
         for (ResolveLineInput line : in) {
             Product product = found.get(line.productId());
-            int factor = factor(product, line);
-            int baseQuantity = Math.multiplyExact(line.quantity(), factor); // toBase already rejected an overflow
+            int factor = factors.computeIfAbsent(product.getId() + "/" + line.unit(),
+                    k -> factor(product, line.unit(), labels.computeIfAbsent(product.getId(),
+                            id -> products.unitLabel(product.getBaseUnit()))));
+            int baseQuantity = baseQuantity(line.quantity(), factor);
             Resolved r = PriceResolver.resolve(new ResolveInput(on, baseQuantity, counterparty.getDiscountPct(),
                     own.getOrDefault(product.getId(), List.of()), listed.getOrDefault(product.getId(), List.of()),
                     product.getSalePriceNet()));
@@ -107,11 +115,19 @@ public class TradePriceService {
         return out;
     }
 
-    private int factor(Product product, ResolveLineInput line) {
-        String label = products.unitLabel(product.getBaseUnit());
-        UnitService.Converted c = units.toBase(product.getId(), product.getBaseUnit(), label, line.unit(),
-                line.quantity(), null);
-        return c.baseQuantity() / line.quantity();
+    private int factor(Product product, String unit, String label) {
+        // probed with one unit: the factor is the same for every quantity of the pair
+        return units.toBase(product.getId(), product.getBaseUnit(), label, unit, 1, null).baseQuantity();
+    }
+
+    /** Quantity in base units; an overflow is a conversion error, never a 500. */
+    private static int baseQuantity(int quantity, int factor) {
+        try {
+            return Math.multiplyExact(quantity, factor);
+        } catch (ArithmeticException e) {
+            throw new ValidationException(UnitService.UNIT_CONVERSION_INVALID,
+                    "Quantity " + quantity + " is above the supported stock quantity");
+        }
     }
 
     private static BigDecimal perLineUnit(BigDecimal basePrice, int factor) {

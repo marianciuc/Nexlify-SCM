@@ -145,4 +145,43 @@ class TradePriceResolveIT extends IntegrationTestBase {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(body).doesNotContain("unitNetPrice", "discountPct", "priceSource", "unitCost", "belowCost");
     }
+
+    @Test
+    void emptyLinesAnswerAnEmptyListAfterTheCounterpartyCheck() throws Exception {
+        String cp = customer("");
+        resolve(company, "SALES_MANAGER", cp, "[]").andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        resolve(UUID.randomUUID(), "SALES_MANAGER", cp, "[]").andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("COUNTERPARTY_NOT_FOUND"));
+    }
+
+    @Test
+    void priceListOutsideItsOwnPeriodFallsBackToBase() throws Exception {
+        String p = product("PER-1", "10.0");
+        String list = created("/api/v1/inventory/trade-price-lists",
+                "{\"name\":\"Stara\",\"validFrom\":\"2026-01-01\",\"validTo\":\"2026-03-31\",\"items\":[{\"productId\":\""
+                        + p + "\",\"minQty\":1,\"netPrice\":5}]}");
+        String cp = customer(",\"priceListId\":\"" + list + "\"");
+        // the resolve date of these tests is 2026-06-15: after the list ended
+        resolve(company, "SALES_MANAGER", cp, "[" + line(p, null, 1) + "]")
+                .andExpect(jsonPath("$[0].priceSource").value("BASE")).andExpect(jsonPath("$[0].unitNetPrice").value(10.0));
+        mvc.perform(as(post(RESOLVE), company, "SALES_MANAGER", "").content("{\"counterpartyId\":\"" + cp
+                + "\",\"date\":\"2026-02-01\",\"lines\":[" + line(p, null, 1) + "]}"))
+                .andExpect(jsonPath("$[0].priceSource").value("PRICE_LIST")).andExpect(jsonPath("$[0].unitNetPrice").value(5.0));
+    }
+
+    @Test
+    void costZeroMeansUnknownAndCartonCostIsMultipliedByFactor() throws Exception {
+        String p = product("COST-1", "20.0");
+        String cp = customer("");
+        resolve(company, "SALES_MANAGER", cp, "[" + line(p, null, 1) + "]")
+                .andExpect(jsonPath("$[0].unitCost").doesNotExist()).andExpect(jsonPath("$[0].belowCost").doesNotExist());
+        jdbc.update("UPDATE products SET unit_cost = 1.5 WHERE id = ?::uuid", p);
+        mvc.perform(as(put("/api/v1/inventory/products/" + p + "/units"), company, ADMIN, "")
+                .content("[{\"unitCode\":\"karton\",\"factor\":12}]")).andExpect(status().isOk());
+        resolve(company, "SALES_MANAGER", cp, "[" + line(p, "karton", 2) + "," + line(p, "karton", 5) + "]")
+                .andExpect(jsonPath("$[0].unitCost").value(18.0)).andExpect(jsonPath("$[0].belowCost").value(false))
+                .andExpect(jsonPath("$[1].unitCost").value(18.0)).andExpect(jsonPath("$[1].unitNetPrice").value(240.0));
+        resolve(company, "SALES_MANAGER", cp, "[" + line(p, "karton", 200000000) + "]")
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("UNIT_CONVERSION_INVALID"));
+    }
 }

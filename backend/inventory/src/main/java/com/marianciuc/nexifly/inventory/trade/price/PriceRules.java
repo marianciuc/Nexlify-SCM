@@ -19,16 +19,16 @@ import com.marianciuc.nexifly.inventory.product.Product;
 import com.marianciuc.nexifly.inventory.product.ProductService;
 
 /** Checks shared by price lists and individual prices: periods, tiers and the products they name. */
-final class PriceRules {
+public final class PriceRules {
 
-    static final int MAX_ROWS = 2000;
+    public static final int MAX_ROWS = 2000;
     /** numeric(15,4) holds 11 integer digits. */
     static final BigDecimal MAX_PRICE = new BigDecimal("99999999999.9999");
 
     private PriceRules() {
     }
 
-    static void period(LocalDate from, LocalDate to) {
+    public static void period(LocalDate from, LocalDate to) {
         if (from != null && to != null && to.isBefore(from)) {
             throw new ValidationException("PRICE_PERIOD_INVALID", "validTo is before validFrom",
                     List.of(new FieldViolation("validTo", "PRICE_PERIOD_INVALID", "validTo must not be before validFrom")));
@@ -44,7 +44,7 @@ final class PriceRules {
     }
 
     /** The price rounded to 4 decimals; missing is 400, negative or too large is 422. */
-    static BigDecimal netPrice(BigDecimal raw) {
+    public static BigDecimal netPrice(BigDecimal raw) {
         if (raw == null) {
             throw new BadRequestException("netPrice is required");
         }
@@ -66,18 +66,18 @@ final class PriceRules {
         return price;
     }
 
-    static ValidationException tier(String field, String message) {
+    public static ValidationException tier(String field, String message) {
         return new ValidationException("PRICE_TIER_INVALID", message,
                 List.of(new FieldViolation(field, "PRICE_TIER_INVALID", message)));
     }
 
-    static void sizeOk(int rows) {
+    public static void sizeOk(int rows) {
         if (rows > MAX_ROWS) {
             throw new BadRequestException("At most " + MAX_ROWS + " rows per request");
         }
     }
 
-    static UUID productId(UUID raw) {
+    public static UUID productId(UUID raw) {
         if (raw == null) {
             throw new BadRequestException("productId is required");
         }
@@ -85,7 +85,7 @@ final class PriceRules {
     }
 
     /** The company's products behind these ids; a foreign or unknown one is 404 PRODUCT_NOT_FOUND. */
-    static Map<UUID, Product> products(ProductService products, UUID company, Iterable<UUID> ids) {
+    public static Map<UUID, Product> products(ProductService products, UUID company, Iterable<UUID> ids) {
         Set<UUID> distinct = new LinkedHashSet<>();
         ids.forEach(distinct::add);
         Map<UUID, Product> found = products.findAll(company, distinct).stream()

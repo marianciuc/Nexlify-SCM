@@ -110,7 +110,7 @@ class ResolverBoundaryTest {
     }
 
     @Test
-    void twoTiersSameMinQtyCannotExist() {
+    void equalMinQtyTakesLaterValidFrom() {
         // storage allows overlapping periods with one minQty; the resolver takes the later validFrom
         Resolved r = resolve(1, "0", List.of(tier(1, "1", LocalDate.of(2026, 1, 1), null),
                 tier(1, "2", LocalDate.of(2026, 3, 1), null), tier(1, "0.5", null, null)), List.of(), null);
