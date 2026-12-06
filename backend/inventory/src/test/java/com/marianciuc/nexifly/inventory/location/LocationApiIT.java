@@ -146,6 +146,38 @@ class LocationApiIT extends LocationItBase {
     }
 
     @Test
+    void relocationShowsInProductMovementsAndIsNoDocument() throws Exception {
+        newCompany(true);
+        UUID p = product("RL-1");
+        UUID id = receive(p, "B1", 7, null);
+        String url = "/api/v1/inventory/products/" + p + "/movements";
+        int receipts = call(owner(get(url)), status().isOk()).get("content").size();
+        String target = location("R-01", zone("R", "Strefa R", "STORAGE"));
+        call(owner(post("/api/v1/inventory/batches/{id}/move", id)).content("{\"locationId\":\"" + target + "\"}"),
+                status().isOk());
+        JsonNode rows = call(owner(get(url)), status().isOk()).get("content");
+        assertThat(rows).hasSize(receipts + 1);
+        assertThat(rows.get(0).get("kind").asString()).isEqualTo("RELOCATE");
+        assertThat(rows.get(0).get("quantity").asInt()).isZero();
+        assertThat(StreamSupport.stream(rows.spliterator(), false).filter(r -> r.get("kind").asString().equals("RECEIPT")))
+                .hasSize(receipts);
+        mvc.perform(owner(get("/api/v1/inventory/documents/RELOCATE/pdf")).accept(org.springframework.http.MediaType.APPLICATION_PDF)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void overlongLocationTextIsValidationNotAConstraintError() throws Exception {
+        newCompany(true);
+        UUID p = product("LL-1");
+        String longCode = "L".repeat(65);
+        String doc = """
+                {"type":"PZ","warehouseCode":"%s","date":"%s","supplierName":"D","supplierDocNo":"1","costs":[],
+                 "lines":[{"id":"l1","productId":"%s","batchNo":"B1","quantity":1,"price":"1.00","location":"%s"}]}"""
+                .formatted(whCode, java.time.LocalDate.now(com.marianciuc.nexifly.commons.time.NexlifyTime.ZONE), p, longCode);
+        mvc.perform(owner(post("/api/v1/inventory/documents")).content(doc)).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("DOCUMENT_INVALID"));
+    }
+
+    @Test
     void inactiveLocationReceivesNothing() throws Exception {
         newCompany(true);
         UUID p = product("I-1");

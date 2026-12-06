@@ -102,7 +102,9 @@ public class DocumentPdfService {
 
     /** WZ (or any booking) known only from the batch cards of the company's batches. */
     Optional<PdfDocument> fromCard(UUID company, String number, Map<UUID, Warehouse> wh, boolean showCost) {
-        List<BatchMovement> card = movements.findByDocumentNoOrderByAtAsc(number);
+        // a relocation is a card line, not a document
+        List<BatchMovement> card = movements.findByDocumentNoOrderByAtAsc(number).stream()
+                .filter(m -> !"RELOCATE".equals(m.getDocumentType())).toList();
         if (card.isEmpty()) {
             return Optional.empty();
         }

@@ -26,7 +26,7 @@ public class ProductMovementsService {
 
     private static final int MAX_SIZE = 200;
 
-    /** {@code kind}: RECEIPT, ISSUE, TRANSFER (MM), STOCKTAKE (INW) or CORRECTION (PZK, cost only). */
+    /** {@code kind}: RECEIPT, ISSUE, TRANSFER (MM), RELOCATE, STOCKTAKE (INW) or CORRECTION (PZK, cost only). */
     public record MovementRow(Instant at, String kind, String documentNumber, String documentType,
                               String warehouseCode, String batchNo, int quantity, String orderNumber) {
     }
@@ -96,6 +96,7 @@ public class ProductMovementsService {
             case "INW" -> "STOCKTAKE";
             case "PZK" -> "CORRECTION";
             case "MM" -> "TRANSFER";
+            case "RELOCATE" -> "RELOCATE";
             default -> quantity >= 0 ? "RECEIPT" : "ISSUE";
         };
     }

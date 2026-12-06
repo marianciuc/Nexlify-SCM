@@ -202,7 +202,7 @@ public class LocationService {
         z.setCode(code);
         z.setName(name(in.name(), code));
         z.setKind(kind(in.kind()));
-        return view(zones.saveAndFlush(z));
+        return view(saveUnique(zones, z, code));
     }
 
     @Transactional
@@ -242,7 +242,7 @@ public class LocationService {
         l.setZoneId(zone.getId());
         l.setCode(code);
         l.setActive(in.active() == null || in.active());
-        return view(locations.saveAndFlush(l), zone);
+        return view(saveUnique(locations, l, code), zone);
     }
 
     @Transactional
@@ -283,6 +283,20 @@ public class LocationService {
     }
 
     // ---------------------------------------------------------------- internals
+
+    /** Saves; a race on the unique (warehouse, code) constraint becomes LOCATION_CODE_EXISTS, anything else is rethrown. */
+    private static <T> T saveUnique(org.springframework.data.jpa.repository.JpaRepository<T, UUID> repo, T entity,
+                                    String code) {
+        try {
+            return repo.saveAndFlush(entity);
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            String m = String.valueOf(e.getMostSpecificCause().getMessage());
+            if (m.contains("uq_warehouse_zones_code") || m.contains("uq_warehouse_locations_code")) {
+                throw codeExists(code);
+            }
+            throw e;
+        }
+    }
 
     private void requireManage(UUID companyId, UUID warehouseId) {
         projection.forCompany(companyId).requireFeature(PlanFeature.BIN_LOCATIONS);

@@ -540,7 +540,11 @@ public class StockDocumentService {
         l.setBatchNo(batchNo == null || batchNo.isBlank()
                 ? "INIT-%02d%02d".formatted(today.getYear() % 100, today.getMonthValue()) : batchNo.trim());
         l.setExpiresAt(expiresAt);
-        l.setLocationCode(blankToNull(location == null ? null : location.trim()));
+        String place = blankToNull(location == null ? null : location.trim());
+        if (place != null && place.length() > MAX_LOCATION) {
+            throw invalid("Location is longer than " + MAX_LOCATION + " characters", Map.of("location", place.length()));
+        }
+        l.setLocationCode(place);
         l.setPrice(unitCost == null ? BigDecimal.ZERO : unitCost);
         applyProduct(l, p);
         l.setWeightKgPerUnit(p.weightKg());
@@ -895,8 +899,12 @@ public class StockDocumentService {
             l.setGtin(blankToNull(li.gtin()));
             l.setUnit(li.unit() == null || li.unit().isBlank() ? "szt." : li.unit());
             l.setBatchNo(li.batchNo() == null ? "" : li.batchNo().trim());
-            l.setLocationCode(blankToNull(li.location() == null ? null : li.location().trim()));
             int row = i + 1;
+            String place = blankToNull(li.location() == null ? null : li.location().trim());
+            if (place != null && place.length() > MAX_LOCATION) {
+                throw rowInvalid(row, "location", "Location is longer than " + MAX_LOCATION + " characters").get();
+            }
+            l.setLocationCode(place);
             try {
                 l.setExpiresAt(li.expiresAt() == null || li.expiresAt().isBlank() ? null
                         : LocalDate.parse(li.expiresAt().substring(0, Math.min(10, li.expiresAt().length()))));
@@ -1085,6 +1093,8 @@ public class StockDocumentService {
     }
 
     // =================================================================== errors (frontend codes, 85 §5)
+
+    private static final int MAX_LOCATION = 64;
 
     static ValidationException invalid(String detail, Map<String, ?> fields) {
         List<FieldViolation> errors = new ArrayList<>();

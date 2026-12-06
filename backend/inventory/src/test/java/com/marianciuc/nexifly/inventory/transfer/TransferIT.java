@@ -116,6 +116,10 @@ class TransferIT extends IntegrationTestBase {
                 SELECT unit_cost::text FROM batches WHERE warehouse_id = ?::uuid AND offer_id = ?::uuid AND batch_no = 'RN-2607'
                 """, String.class, POZ1, RN_OFFER);
         assertThat(cost).isEqualTo("15.2000");
+        assertThat(jdbc.queryForObject("""
+                SELECT c.code FROM batches b JOIN warehouse_locations c ON c.id = b.location_id
+                WHERE b.warehouse_id = ?::uuid AND b.offer_id = ?::uuid AND b.batch_no = 'RN-2607'
+                """, String.class, POZ1, RN_OFFER)).isEqualTo("PRZYJĘCIA");
         assertThat(outbox("StockTransferReceived", id)).isEqualTo(1);
 
         mvc.perform(warehouse(post("/api/v1/inventory/transfers/{id}/receive", id)).content("{}"))
