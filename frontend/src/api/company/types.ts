@@ -90,6 +90,16 @@ export interface CompanyVerification {
   infoRequest: { message: string; dueAt: string } | null;
   registries: CompanyRegistryResult[];
   documents: CompanyDocument[];
+  /**
+   * WS-0: BUY/SELL a submission without a choice would request. Empty = the company (registered warehouse-only) picks
+   * them in the submission; absent (older backend / fixtures) = nothing to pick.
+   */
+  requestedCapabilities?: CompanyCapability[];
+}
+
+/** `POST /companies/me/verification/submit` body (optional): `["BUY"]` or `["BUY","SELL"]`. */
+export interface SubmitVerificationInput {
+  capabilities?: CompanyCapability[];
 }
 
 /** Multipart `POST /companies/me/verification/documents` (parts `type`, `file`; vault 37 §7). */
@@ -380,6 +390,8 @@ export interface PlanUsage {
   maxDocumentsPerMonth: number | null;
   /** `YYYY-MM`. */
   period: string;
+  /** MARKET in inventory's projection (lags the subscription change by an event). */
+  marketEnabled?: boolean;
 }
 
 /** `PUT /api/v1/companies/me/subscription`. */

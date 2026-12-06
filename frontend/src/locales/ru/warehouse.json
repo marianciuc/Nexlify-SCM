@@ -190,6 +190,10 @@
         "afterDescription": "After 14:00 new orders go to picking on the next day.",
         "hm": "{{h}} h {{m}} min",
         "m": "{{m}} min"
+      },
+      "marketOff": {
+        "title": "Отгрузки WZ требуют модуля «Рынок»",
+        "text": "Здесь выполняются заказы с рынка. Включите модуль «Рынок» в настройках плана, чтобы получать заказы."
       }
     },
     "picking": {

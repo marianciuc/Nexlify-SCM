@@ -35,9 +35,31 @@ import { companyError } from '../common';
 export const APPLY_POLL_MS = 1_000;
 export const APPLY_MAX_MS = 30_000;
 
-/** The limits inventory's projection reports equal the ones of the chosen plan. */
-function limitsApplied(usage: PlanUsage, plan: PlanItem): boolean {
-  return usage.maxWarehouses === plan.maxWarehouses && usage.maxDocumentsPerMonth === plan.maxDocumentsPerMonth;
+/** What the change should look like in inventory's projection: the chosen plan's limits and the MARKET module. */
+interface ApplyTarget {
+  plan: PlanItem;
+  market: boolean;
+}
+
+/**
+ * Inventory's projection reports the target: the plan's limits and, when the usage carries it, the MARKET flag
+ * (a MARKET-only toggle leaves the limits unchanged).
+ */
+function changeApplied(usage: PlanUsage, target: ApplyTarget): boolean {
+  return (
+    usage.maxWarehouses === target.plan.maxWarehouses &&
+    usage.maxDocumentsPerMonth === target.plan.maxDocumentsPerMonth &&
+    (usage.marketEnabled === undefined || usage.marketEnabled === target.market)
+  );
+}
+
+/**
+ * BUY/SELL in the token follow MARKET: a fresh token makes menus and access follow without a re-login. Best-effort
+ * and taken only once the change has been applied (Keycloak re-sync had its time); a failure never ends the session
+ * or shows an error — the regular scheduled refresh picks the new claims up later.
+ */
+function refreshClaimsQuietly() {
+  void useAuthStore.getState().refreshToken({ quiet: true });
 }
 
 /** SCR-813 Plan i moduły (`/company/subscription`): OWN changes the plan and the modules, CFN reads. */
@@ -49,8 +71,8 @@ export function SubscriptionScreen() {
   const change = useChangeSubscription();
   const canChange = useAccessSubject().roles.includes('OWN');
   const queryClient = useQueryClient();
-  /** Plan whose limits inventory has not reported yet ("applying changes"). */
-  const [applying, setApplying] = React.useState<PlanItem | null>(null);
+  /** Change inventory has not reported yet ("applying changes"). */
+  const [applying, setApplying] = React.useState<ApplyTarget | null>(null);
   const [slow, setSlow] = React.useState(false);
   const usageData = usageQuery.data;
 
@@ -61,6 +83,7 @@ export function SubscriptionScreen() {
     const stop = window.setTimeout(() => {
       setApplying(null);
       setSlow(true);
+      refreshClaimsQuietly();
     }, APPLY_MAX_MS);
     return () => {
       window.clearInterval(poll);
@@ -68,9 +91,10 @@ export function SubscriptionScreen() {
     };
   }, [applying, queryClient]);
   React.useEffect(() => {
-    if (applying && usageData && limitsApplied(usageData, applying)) {
+    if (applying && usageData && changeApplied(usageData, applying)) {
       setApplying(null);
       toast.success(t('company.subscription.changed'));
+      refreshClaimsQuietly();
     }
   }, [applying, usageData, t]);
 
@@ -100,13 +124,14 @@ export function SubscriptionScreen() {
       { plan, modules },
       {
         onSuccess: () => {
-          // BUY/SELL in the token follow MARKET: take a fresh token so menus and access follow without a re-login.
-          void useAuthStore.getState().refreshToken();
           const target = catalog.plans.find((p) => p.code === plan);
           const usage = queryClient.getQueryData<PlanUsage>(companyKeys.planUsage());
-          // No usage (e.g. 403 for this role) or already the new limits: nothing to wait for.
-          if (!target || !usage || limitsApplied(usage, target)) toast.success(t('company.subscription.changed'));
-          else setApplying(target);
+          const wanted = target ? { plan: target, market: modules.includes('MARKET') } : null;
+          // No usage (e.g. 403 for this role) or already applied: nothing to wait for.
+          if (!wanted || !usage || changeApplied(usage, wanted)) {
+            toast.success(t('company.subscription.changed'));
+            refreshClaimsQuietly();
+          } else setApplying(wanted);
         },
       }
     );

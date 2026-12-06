@@ -15,6 +15,7 @@ import { isApiError } from '@/api/http';
 import { IconList, IconListItem } from '@/components/data/IconList';
 import { MarginMeter } from '@/components/domain/orders/MarginMeter';
 import { TierPriceTable } from '@/components/domain/orders/TierPriceTable';
+import { isPlanRestriction } from '@/components/domain/plan/plan-upgrade-store';
 import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms/FormField';
 import { KeyValueList } from '@/components/layout/KeyValueList';
@@ -123,7 +124,7 @@ function OfferDetailContent({ detail, back }: { detail: OfferDetail; back: React
     } catch (e) {
       const v = marginViolations(e)[0];
       if (v) setBanner({ code: 'MARGIN_BELOW_MIN', margin: v.marginPct });
-      else toast.error(t('supplier.sales.apiErrors.generic.title'));
+      else if (!isPlanRestriction(e)) toast.error(t('supplier.sales.apiErrors.generic.title'));
     }
   };
 

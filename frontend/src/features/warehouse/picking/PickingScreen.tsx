@@ -436,7 +436,7 @@ function PickingContent({ order, back }: { order: FulfillmentOrder; back: React.
                         ),
                       onError: error => {
                         const text = toError(error);
-                        toast.error(text?.title ?? '', { description: text?.description });
+                        if (text) toast.error(text.title, { description: text.description });
                       },
                     }
                   )

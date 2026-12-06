@@ -190,6 +190,10 @@
         "afterDescription": "Po 14:00 nowe zamówienia trafiają do kompletacji następnego dnia.",
         "hm": "{{h}} godz. {{m}} min",
         "m": "{{m}} min"
+      },
+      "marketOff": {
+        "title": "Wydania WZ wymagają modułu Rynek",
+        "text": "Tu realizuje się zamówienia z rynku. Włącz moduł Rynek w ustawieniach planu, aby przyjmować zamówienia."
       }
     },
     "picking": {

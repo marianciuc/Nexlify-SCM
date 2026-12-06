@@ -19,6 +19,7 @@ import type {
   CompanyDocument,
   CompanyProfile,
   CompanyRegistryResult,
+  CompanyCapability,
   CompanyVerification,
   Employee,
   ExportJob,
@@ -240,7 +241,7 @@ const SLA_MS = 24 * 3600 * 1000;
  * DLG-803 "Wyślij": the company becomes PENDING and its KYB case is created / refreshed in the platform
  * store, so the verification officer sees it at the top of SCR-711 with a fresh 24 h SLA.
  */
-export function submitVerification(): CompanyVerification {
+export function submitVerification(capabilities?: CompanyCapability[]): CompanyVerification {
   const before = readVerification();
   const profile = readProfile();
   const now = new Date();
@@ -255,7 +256,7 @@ export function submitVerification(): CompanyVerification {
     slaDueAt,
     companyName: profile.name,
     nip: profile.nip,
-    requestedCapabilities: profile.capabilities,
+    requestedCapabilities: capabilities ?? profile.capabilities,
     iban: profile.bank.iban,
     ibanWhitelisted: profile.bank.whitelist === 'MATCH',
     decision: null,
@@ -775,6 +776,7 @@ export function readPlanUsage(): PlanUsage {
     documentsThisMonth: 37,
     maxDocumentsPerMonth: sub.maxDocumentsPerMonth,
     period: new Date().toISOString().slice(0, 7),
+    marketEnabled: sub.modules.includes('MARKET'),
   };
 }
 

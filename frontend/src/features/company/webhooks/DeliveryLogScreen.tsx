@@ -14,6 +14,7 @@ import {
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { ActionsCell, MonoCell, NumberCell, TextCell } from '@/components/data/DataTableCells';
 import { FacetMenu } from '@/components/data/FacetMenu';
+import { isPlanRestriction } from '@/components/domain/plan/plan-upgrade-store';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { BackLink } from '@/components/navigation/BackLink';
 import { useCrumbLabel } from '@/components/navigation/crumb-label';
@@ -67,7 +68,8 @@ export function DeliveryLogScreen({ webhookId }: { webhookId: string }) {
         setSelection({});
         toast.success(t('company.deliveryLog.resent', { count: ids.length }));
       } catch (error) {
-        toast.error(companyError(t, error)?.title ?? t('company.errors.generic.title'));
+        // a 402 plan restriction is answered by the global upgrade dialog: no second (generic) toast
+        if (!isPlanRestriction(error)) toast.error(companyError(t, error)?.title ?? t('company.errors.generic.title'));
       }
     },
     [resendOne, t]

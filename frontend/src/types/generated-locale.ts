@@ -5566,6 +5566,11 @@ export interface TranslationKeys_Company_Errors_MODULE_NOT_AVAILABLE {
   description: string;
 }
 
+export interface TranslationKeys_Company_Errors_KYB_CAPABILITIES_INVALID {
+  title: string;
+  description: string;
+}
+
 export interface TranslationKeys_Company_Errors {
   copyFailed: string;
   generic: TranslationKeys_Company_Errors_Generic;
@@ -5585,6 +5590,7 @@ export interface TranslationKeys_Company_Errors {
   DOCUMENT_CONTENT_MISSING: TranslationKeys_Company_Errors_DOCUMENT_CONTENT_MISSING;
   PLAN_DOWNGRADE_BLOCKED: TranslationKeys_Company_Errors_PLAN_DOWNGRADE_BLOCKED;
   MODULE_NOT_AVAILABLE: TranslationKeys_Company_Errors_MODULE_NOT_AVAILABLE;
+  KYB_CAPABILITIES_INVALID: TranslationKeys_Company_Errors_KYB_CAPABILITIES_INVALID;
 }
 
 export interface TranslationKeys_Company_Onboarding_Banner_Done {
@@ -5891,6 +5897,22 @@ export interface TranslationKeys_Company_Verification_SubmitDialog_Capability {
   SELL: string;
 }
 
+export interface TranslationKeys_Company_Verification_SubmitDialog_MarketChoice_BUY {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Verification_SubmitDialog_MarketChoice_BUY_SELL {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Verification_SubmitDialog_MarketChoice {
+  legend: string;
+  BUY: TranslationKeys_Company_Verification_SubmitDialog_MarketChoice_BUY;
+  BUY_SELL: TranslationKeys_Company_Verification_SubmitDialog_MarketChoice_BUY_SELL;
+}
+
 export interface TranslationKeys_Company_Verification_SubmitDialog {
   title: string;
   description: string;
@@ -5909,6 +5931,7 @@ export interface TranslationKeys_Company_Verification_SubmitDialog {
   consent: string;
   submit: string;
   sent: string;
+  marketChoice: TranslationKeys_Company_Verification_SubmitDialog_MarketChoice;
 }
 
 export interface TranslationKeys_Company_Verification {
@@ -11686,6 +11709,11 @@ export interface TranslationKeys_Warehouse_Fulfillment_Cutoff {
   m: string;
 }
 
+export interface TranslationKeys_Warehouse_Fulfillment_MarketOff {
+  title: string;
+  text: string;
+}
+
 export interface TranslationKeys_Warehouse_Fulfillment {
   title: string;
   subtitle: string;
@@ -11701,6 +11729,7 @@ export interface TranslationKeys_Warehouse_Fulfillment {
   openPicking: string;
   empty: string;
   cutoff: TranslationKeys_Warehouse_Fulfillment_Cutoff;
+  marketOff: TranslationKeys_Warehouse_Fulfillment_MarketOff;
 }
 
 export interface TranslationKeys_Warehouse_Picking_ReadyBlocked {
@@ -16505,6 +16534,8 @@ export type TranslationPath =
   | 'company.errors.PLAN_DOWNGRADE_BLOCKED.description'
   | 'company.errors.MODULE_NOT_AVAILABLE.title'
   | 'company.errors.MODULE_NOT_AVAILABLE.description'
+  | 'company.errors.KYB_CAPABILITIES_INVALID.title'
+  | 'company.errors.KYB_CAPABILITIES_INVALID.description'
   | 'company.onboarding.title'
   | 'company.onboarding.subtitle'
   | 'company.onboarding.progressLabel'
@@ -16679,6 +16710,11 @@ export type TranslationPath =
   | 'company.verification.submitDialog.consent'
   | 'company.verification.submitDialog.submit'
   | 'company.verification.submitDialog.sent'
+  | 'company.verification.submitDialog.marketChoice.legend'
+  | 'company.verification.submitDialog.marketChoice.BUY.title'
+  | 'company.verification.submitDialog.marketChoice.BUY.description'
+  | 'company.verification.submitDialog.marketChoice.BUY_SELL.title'
+  | 'company.verification.submitDialog.marketChoice.BUY_SELL.description'
   | 'company.users.title'
   | 'company.users.subtitle'
   | 'company.users.invite'
@@ -20172,6 +20208,8 @@ export type TranslationPath =
   | 'warehouse.fulfillment.cutoff.afterDescription'
   | 'warehouse.fulfillment.cutoff.hm'
   | 'warehouse.fulfillment.cutoff.m'
+  | 'warehouse.fulfillment.marketOff.title'
+  | 'warehouse.fulfillment.marketOff.text'
   | 'warehouse.picking.back'
   | 'warehouse.picking.title'
   | 'warehouse.picking.statusPicking'

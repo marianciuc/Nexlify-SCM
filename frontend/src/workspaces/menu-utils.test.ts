@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { toAccessSubject } from '@/lib/access';
 
-import { WORKSPACE_MENUS, filterMenu, findActiveItemKey } from '.';
+import { WORKSPACE_MENUS, filterMenu, findActiveItemKey, menuItemKey } from '.';
 
 describe('workspace menus', () => {
   it('longest match wins for the active item', () => {
@@ -23,6 +23,16 @@ describe('workspace menus', () => {
     const urls = (s: typeof planner) => filterMenu(WORKSPACE_MENUS.logistics, s).map((i) => i.url);
     expect(urls(planner)).toContain('/logistics/planner');
     expect(urls(dispatcher)).not.toContain('/logistics/planner'); // SCR-402 is PLN only
+  });
+
+  it('hides MARKET-only items (Wydania WZ) for a company without the MARKET module', () => {
+    const supervisor = toAccessSubject({ roles: ['COMPANY_ADMIN', 'WAREHOUSE_SUPERVISOR'], companyCapabilities: [] });
+    const keys = (marketEnabled?: boolean) =>
+      filterMenu(WORKSPACE_MENUS.warehouse, supervisor, { marketEnabled }).map((i) => menuItemKey(i));
+    expect(keys(false)).not.toContain('/supplier/orders?view=fulfillment');
+    expect(keys(false)).toContain('/supplier/inventory/documents');
+    expect(keys(true)).toContain('/supplier/orders?view=fulfillment');
+    expect(keys(undefined)).toContain('/supplier/orders?view=fulfillment'); // unknown / loading: unchanged
   });
 
   it('an exact item (platform Pulpit at /admin) does not match sub-paths', () => {

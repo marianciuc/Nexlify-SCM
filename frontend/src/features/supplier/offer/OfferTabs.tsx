@@ -7,6 +7,7 @@ import type { OfferDetail, OfferWarehouseStock, PriceHistoryEntry } from '@/api/
 import { isApiError } from '@/api/http';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
+import { isPlanRestriction } from '@/components/domain/plan/plan-upgrade-store';
 import { Field } from '@/components/forms/FormField';
 import { NumberStepper } from '@/components/forms/NumberStepper';
 import { KeyValueList } from '@/components/layout/KeyValueList';
@@ -84,7 +85,7 @@ export function OfferPackagingTab({ detail, onBanner }: { detail: OfferDetail; o
     } catch (e) {
       if (isApiError(e) && e.code === 'PACKAGING_INVALID') onBanner({ code: 'PACKAGING_INVALID' });
       else if (isApiError(e) && e.code === 'PACKAGING_MASTER_LOCKED') toast.error(t('supplier.sales.offer.packaging.locked'));
-      else toast.error(t('supplier.sales.apiErrors.generic.title'));
+      else if (!isPlanRestriction(e)) toast.error(t('supplier.sales.apiErrors.generic.title'));
     }
   };
 

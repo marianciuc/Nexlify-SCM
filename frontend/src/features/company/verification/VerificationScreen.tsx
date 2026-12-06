@@ -9,6 +9,7 @@ import {
   useCompanyVerificationQuery,
   useSubmitVerificationMutation,
   useUploadCompanyDocumentMutation,
+  type CompanyCapability,
   type CompanyDocument,
   type CompanyDocumentStatus,
   type CompanyDocumentType,
@@ -24,6 +25,8 @@ import {
   Field,
   FileUpload,
   formatFileSize,
+  RadioCard,
+  RadioCardGroup,
   type FileRejection,
   type UploadItem,
 } from '@/components/forms';
@@ -375,20 +378,34 @@ function UploadDocumentDialog({ open, onOpenChange, initialType }: { open: boole
   );
 }
 
-/** DLG-803 Wyślij do weryfikacji — summary + consent; creates / refreshes the KYB case of the operator. */
-function SubmitVerificationDialog({ open, onOpenChange, verification }: { open: boolean; onOpenChange: (open: boolean) => void; verification: CompanyVerification }) {
+type MarketChoice = 'BUY' | 'BUY_SELL';
+
+/** «Kupujemy na rynku» / «Kupujemy i sprzedajemy na rynku» (SELL never without BUY, as at registration). */
+const MARKET_CHOICES: Record<MarketChoice, CompanyCapability[]> = { BUY: ['BUY'], BUY_SELL: ['BUY', 'SELL'] };
+
+/**
+ * DLG-803 Wyślij do weryfikacji — summary + consent; creates / refreshes the KYB case of the operator. A company
+ * without requested capabilities (warehouse-only registration that later switched MARKET on) chooses them here.
+ */
+export function SubmitVerificationDialog({ open, onOpenChange, verification }: { open: boolean; onOpenChange: (open: boolean) => void; verification: CompanyVerification }) {
   const { t } = useTranslation();
   const profile = useCompanyProfileQuery().data;
   const submit = useSubmitVerificationMutation();
   const [consent, setConsent] = React.useState(false);
+  /** WS-0: a company registered warehouse-only has no requested BUY/SELL — it chooses them here. */
+  const mustChoose = verification.requestedCapabilities?.length === 0;
+  const [choice, setChoice] = React.useState<MarketChoice | ''>('');
   const { reset } = submit;
 
   React.useEffect(() => {
     if (open) {
       setConsent(false);
+      setChoice('');
       reset();
     }
   }, [open, reset]);
+  const chosen: CompanyCapability[] | undefined = mustChoose && choice ? MARKET_CHOICES[choice] : undefined;
+  const shownCapabilities = chosen ?? verification.requestedCapabilities ?? profile?.capabilities ?? [];
 
   const uploaded = verification.documents.filter(hasFile).length;
   const registriesOk = verification.registries.every((r) => r.state === 'OK');
@@ -406,10 +423,10 @@ function SubmitVerificationDialog({ open, onOpenChange, verification }: { open: 
         </>
       }
       submitting={submit.isPending}
-      submitDisabled={!consent || !profile}
+      submitDisabled={!consent || !profile || (mustChoose && !chosen)}
       error={companyError(t, submit.error)}
       onSubmit={() =>
-        submit.mutate(undefined, {
+        submit.mutate(chosen ? { capabilities: chosen } : undefined, {
           onSuccess: () => {
             toast.success(t('company.verification.submitDialog.sent'));
             onOpenChange(false);
@@ -430,10 +447,27 @@ function SubmitVerificationDialog({ open, onOpenChange, verification }: { open: 
           {
             id: 'capabilities',
             label: t('company.verification.submitDialog.capabilities'),
-            value: (profile?.capabilities ?? []).map((c) => t(`company.verification.submitDialog.capability.${c}`)).join(', ') || '—',
+            value: shownCapabilities.map((c) => t(`company.verification.submitDialog.capability.${c}`)).join(', ') || '—',
           },
         ]}
       />
+      {mustChoose ? (
+        <fieldset className='grid gap-2' data-testid='verification-market-choice'>
+          <legend className='type-body-strong mb-2 text-foreground'>{t('company.verification.submitDialog.marketChoice.legend')}</legend>
+          <RadioCardGroup value={choice} onValueChange={(value) => setChoice(value as MarketChoice)}>
+            <RadioCard
+              value='BUY'
+              title={t('company.verification.submitDialog.marketChoice.BUY.title')}
+              description={t('company.verification.submitDialog.marketChoice.BUY.description')}
+            />
+            <RadioCard
+              value='BUY_SELL'
+              title={t('company.verification.submitDialog.marketChoice.BUY_SELL.title')}
+              description={t('company.verification.submitDialog.marketChoice.BUY_SELL.description')}
+            />
+          </RadioCardGroup>
+        </fieldset>
+      ) : null}
       <CheckRow checked={consent} onCheckedChange={setConsent} label={t('company.verification.submitDialog.consent')} />
     </FormDialog>
   );

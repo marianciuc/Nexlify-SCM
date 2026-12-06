@@ -96,6 +96,10 @@
       "MODULE_NOT_AVAILABLE": {
         "title": "Модуль пока недоступен",
         "description": "Этот модуль пока нельзя включить."
+      },
+      "KYB_CAPABILITIES_INVALID": {
+        "title": "Выберите, что компания будет делать на рынке",
+        "description": "Отметьте «Покупаем на рынке» или «Покупаем и продаём на рынке» и отправьте заявку ещё раз."
       }
     },
     "onboarding": {
@@ -346,7 +350,18 @@
         },
         "consent": "I consent to my company's data being checked in public registries",
         "submit": "Submit",
-        "sent": "Application submitted"
+        "sent": "Application submitted",
+        "marketChoice": {
+          "legend": "Что компания будет делать на рынке?",
+          "BUY": {
+            "title": "Покупаем на рынке",
+            "description": "Заказы и запросы предложений у поставщиков платформы."
+          },
+          "BUY_SELL": {
+            "title": "Покупаем и продаём на рынке",
+            "description": "А также собственные предложения и продажи другим компаниям."
+          }
+        }
       }
     },
     "users": {

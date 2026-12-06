@@ -131,6 +131,28 @@ describe('auth-store (F-22: tokens never in localStorage)', () => {
         expect(sessionStorage.getItem(SESSION_REFRESH_TOKEN_KEY)).toBe('opq_ref_1');
     });
 
+    it('a quiet refresh (after a plan change) keeps the session when the server answers 503', async () => {
+        useAuthStore.getState().updateAuth(pair(1));
+        global.fetch = vi.fn().mockResolvedValue(jsonResponse(503, {code: 'AUTH_IDENTITY_SYNC_FAILED'}));
+
+        expect(await useAuthStore.getState().refreshToken({quiet: true})).toBe(false);
+
+        expect(useAuthStore.getState().isAuthenticated).toBe(true);
+        expect(useAuthStore.getState().accessToken).toBe('opq_acc_1');
+        expect(sessionStorage.getItem(SESSION_REFRESH_TOKEN_KEY)).toBe('opq_ref_1');
+        expect(useAuthStore.getState().isTokenRefreshing).toBeNull();
+    });
+
+    it('a quiet refresh still ends the session when the refresh token is rejected (401)', async () => {
+        useAuthStore.getState().updateAuth(pair(1));
+        global.fetch = vi.fn().mockResolvedValue(jsonResponse(401, {code: 'AUTH_REFRESH_INVALID'}));
+
+        expect(await useAuthStore.getState().refreshToken({quiet: true})).toBe(false);
+
+        expect(useAuthStore.getState().isAuthenticated).toBe(false);
+        expect(sessionStorage.getItem(SESSION_REFRESH_TOKEN_KEY)).toBeNull();
+    });
+
     it('login() fails without a fabricated session when the gateway rejects the credentials', async () => {
         global.fetch = vi.fn().mockResolvedValue(jsonResponse(401, {code: 'INVALID_CREDENTIALS'}));
 

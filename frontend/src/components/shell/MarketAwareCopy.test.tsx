@@ -7,7 +7,7 @@ import { useMarketEnabled } from '@/api/company';
 import { initTestI18n } from '@/components/status/__tests__/test-i18n';
 import { WarehousesScreen } from '@/features/warehouse/warehouses/WarehousesScreen';
 
-import { useCompanyBannerVisible } from './CompanyStatusBanner';
+import { CompanyStatusBanner, useCompanyBannerVisible } from './CompanyStatusBanner';
 
 const state = vi.hoisted(() => ({ modules: [] as string[], fail: false }));
 
@@ -49,7 +49,7 @@ describe('KYB banner visibility (warehouse works without verification)', () => {
   it('hidden for a company without MARKET', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const shared = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-    const { result } = renderHook(() => ({ visible: useCompanyBannerVisible(), market: useMarketEnabled() }), { wrapper: shared });
+    const { result } = renderHook(() => ({ visible: useCompanyBannerVisible('NOT_VERIFIED'), market: useMarketEnabled() }), { wrapper: shared });
     expect(result.current.visible).toBe(false); // loading: no flash
     await waitFor(() => expect(result.current.market).toBe(false)); // subscription read: no MARKET
     expect(result.current.visible).toBe(false);
@@ -57,14 +57,42 @@ describe('KYB banner visibility (warehouse works without verification)', () => {
 
   it('shown, unchanged, for a company with MARKET', async () => {
     state.modules = ['MARKET'];
-    const { result } = renderHook(() => useCompanyBannerVisible(), { wrapper });
+    const { result } = renderHook(() => useCompanyBannerVisible('NOT_VERIFIED'), { wrapper });
     await waitFor(() => expect(result.current).toBe(true));
   });
 
   it('shown when the subscription cannot be read', async () => {
     state.fail = true;
-    const { result } = renderHook(() => useCompanyBannerVisible(), { wrapper });
+    const { result } = renderHook(() => useCompanyBannerVisible('NOT_VERIFIED'), { wrapper });
     await waitFor(() => expect(result.current).toBe(true));
+  });
+});
+
+describe('company banner per status without MARKET (only NOT_VERIFIED is hidden)', () => {
+  it.each(['PENDING', 'REVERIFICATION_DUE', 'BLOCKED', 'VERIFIED', 'REJECTED'] as const)('%s is shown without MARKET', async (status) => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const shared = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const { result } = renderHook(() => ({ visible: useCompanyBannerVisible(status), market: useMarketEnabled() }), { wrapper: shared });
+    expect(result.current.visible).toBe(true); // no wait for the subscription
+    await waitFor(() => expect(result.current.market).toBe(false));
+    expect(result.current.visible).toBe(true);
+  });
+
+  it('NOT_VERIFIED is hidden without MARKET and shown with it', async () => {
+    const { result } = renderHook(() => useCompanyBannerVisible('NOT_VERIFIED'), { wrapper });
+    await waitFor(() => expect(result.current).toBe(false));
+    state.modules = ['MARKET'];
+    const withMarket = renderHook(() => useCompanyBannerVisible('NOT_VERIFIED'), { wrapper });
+    await waitFor(() => expect(withMarket.result.current).toBe(true));
+  });
+
+  it('BLOCKED renders the plate for a company without MARKET', async () => {
+    function Shell() {
+      const visible = useCompanyBannerVisible('BLOCKED');
+      return visible ? <CompanyStatusBanner status='BLOCKED' /> : null;
+    }
+    const { container } = render(<Shell />, { wrapper });
+    expect(container.querySelector('[data-company-status="BLOCKED"]')).not.toBeNull();
   });
 });
 

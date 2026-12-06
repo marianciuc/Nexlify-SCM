@@ -66,7 +66,7 @@ export function AppShell({ workspace, bannerAriaLabel, children }: AppShellProps
   const [open, setOpen] = useSidebarOpenState();
   const subject = useAccessSubject();
   const company = useCompanyStatusQuery();
-  const bannerVisible = useCompanyBannerVisible();
+  const bannerVisible = useCompanyBannerVisible(company.data?.status);
 
   React.useEffect(() => rememberWorkspace(workspace), [workspace]);
 

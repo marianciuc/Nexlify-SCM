@@ -186,6 +186,10 @@
         "afterDescription": "After 14:00 new orders go to picking on the next day.",
         "hm": "{{h}} h {{m}} min",
         "m": "{{m}} min"
+      },
+      "marketOff": {
+        "title": "Goods issues need the Market module",
+        "text": "Market orders are fulfilled here. Turn on the Market module in the plan settings to receive orders."
       }
     },
     "picking": {

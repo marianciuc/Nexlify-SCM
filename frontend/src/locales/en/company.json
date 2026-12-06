@@ -96,6 +96,10 @@
       "MODULE_NOT_AVAILABLE": {
         "title": "The module is not available yet",
         "description": "This module cannot be enabled yet."
+      },
+      "KYB_CAPABILITIES_INVALID": {
+        "title": "Choose what the company will do on the market",
+        "description": "Select “We buy on the market” or “We buy and sell on the market” and send the request again."
       }
     },
     "onboarding": {
@@ -346,7 +350,18 @@
         },
         "consent": "I consent to my company's data being checked in public registries",
         "submit": "Submit",
-        "sent": "Application submitted"
+        "sent": "Application submitted",
+        "marketChoice": {
+          "legend": "What will the company do on the market?",
+          "BUY": {
+            "title": "We buy on the market",
+            "description": "Orders and requests for quotes from the platform’s suppliers."
+          },
+          "BUY_SELL": {
+            "title": "We buy and sell on the market",
+            "description": "Plus your own offers and sales to other companies."
+          }
+        }
       }
     },
     "users": {

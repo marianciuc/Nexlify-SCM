@@ -39,6 +39,7 @@ import type {
   CompanyProfile,
   CompanyRole,
   CompanyVerification,
+  SubmitVerificationInput,
   CreateConnectionInput,
   CreateExportInput,
   CreatedConnection,
@@ -220,14 +221,20 @@ export function useUploadCompanyDocumentMutation() {
 export function useSubmitVerificationMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => {
-      if (!fixturesEnabled()) return http<CompanyVerification>('/api/v1/companies/me/verification/submit', { method: 'POST' });
+    mutationFn: (input: SubmitVerificationInput | void) => {
+      const capabilities = input?.capabilities;
+      if (!fixturesEnabled()) {
+        return http<CompanyVerification>('/api/v1/companies/me/verification/submit', {
+          method: 'POST',
+          ...(capabilities ? { body: { capabilities } } : {}),
+        });
+      }
       return fixtureResponse(() => {
         const current = readVerification();
         if (current.status === 'BLOCKED') throw apiError(409, 'COMPANY_BLOCKED');
         const missing = current.documents.some((d) => d.type !== 'BANK_CONFIRMATION' && (d.status === 'MISSING' || d.status === 'REJECTED'));
         if (missing) throw apiError(422, 'KYB_DOCUMENTS_MISSING');
-        return submitVerification();
+        return submitVerification(capabilities);
       });
     },
     onSuccess: () => invalidateVerification(queryClient),

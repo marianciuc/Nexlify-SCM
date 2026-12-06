@@ -96,6 +96,10 @@
       "MODULE_NOT_AVAILABLE": {
         "title": "Moduł jest jeszcze niedostępny",
         "description": "Tego modułu nie można jeszcze włączyć."
+      },
+      "KYB_CAPABILITIES_INVALID": {
+        "title": "Wybierz, co firma będzie robić na rynku",
+        "description": "Zaznacz „Kupujemy na rynku” albo „Kupujemy i sprzedajemy na rynku” i wyślij wniosek ponownie."
       }
     },
     "onboarding": {
@@ -352,7 +356,18 @@
         },
         "consent": "Wyrażam zgodę na sprawdzenie danych firmy w rejestrach publicznych",
         "submit": "Wyślij",
-        "sent": "Wniosek wysłany"
+        "sent": "Wniosek wysłany",
+        "marketChoice": {
+          "legend": "Co firma będzie robić na rynku?",
+          "BUY": {
+            "title": "Kupujemy na rynku",
+            "description": "Zamówienia i zapytania ofertowe u dostawców platformy."
+          },
+          "BUY_SELL": {
+            "title": "Kupujemy i sprzedajemy na rynku",
+            "description": "Do tego własne oferty i sprzedaż innym firmom."
+          }
+        }
       }
     },
     "users": {

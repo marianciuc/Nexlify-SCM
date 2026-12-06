@@ -217,7 +217,7 @@ export function RegistrationWizard() {
               label={t('auth.registration.capabilities')}
               required
               render={({ field }) => (
-                <RadioCardGroup value={field.value} onValueChange={field.onChange} className='sm:grid-cols-3'>
+                <RadioCardGroup value={field.value} onValueChange={field.onChange} className='grid-cols-1'>
                   <RadioCard value='WAREHOUSE' icon={Warehouse} title={t('auth.registration.warehouse')} description={t('auth.registration.warehouseText')} />
                   <RadioCard value='BUY' icon={ShoppingCart} title={t('auth.registration.buy')} description={t('auth.registration.buyText')} />
                   <RadioCard value='BUY_SELL' icon={Store} title={t('auth.registration.buySell')} description={t('auth.registration.buySellText')} />

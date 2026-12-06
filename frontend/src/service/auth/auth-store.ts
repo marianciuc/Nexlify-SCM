@@ -57,7 +57,12 @@ interface AuthState {
     loginWithCode: (code: string, redirectUri: string, codeVerifier?: string | null, nonce?: string | null) => Promise<void>;
     getKeycloakLoginUrl: () => Promise<string>;
     logout: () => void;
-    refreshToken: () => Promise<boolean>;
+    /**
+     * Rotates the token pair. {@code quiet}: best-effort refresh (e.g. to pick up new claims after a plan change) —
+     * a server error (5xx, e.g. the identity sync still running) keeps the current session; the regular scheduled
+     * refresh retries later. A rejected refresh token (4xx) still ends the session.
+     */
+    refreshToken: (options?: { quiet?: boolean }) => Promise<boolean>;
     hasPermissions: (scopes: SecurityScope[]) => boolean;
     addAuthHeader: (request: Request) => Promise<Request>;
     clearAuth: () => void;
@@ -330,7 +335,7 @@ const useAuthStore = create<AuthState>((set, get) => {
             writeSession(SESSION_FORCE_LOGIN_KEY, '1');
         },
 
-        refreshToken: async (): Promise<boolean> => {
+        refreshToken: async (options?: { quiet?: boolean }): Promise<boolean> => {
             const inFlight = get().isTokenRefreshing;
             if (inFlight) return inFlight;
 
@@ -351,7 +356,9 @@ const useAuthStore = create<AuthState>((set, get) => {
                 } catch (error) {
                     // Rejected (expired, revoked or already rotated): the session is over.
                     // Network failure: keep the refresh token so a later attempt can still restore the session.
-                    if (failureStatus(error) !== 0) get().clearAuth();
+                    // Quiet refresh + server error (5xx): the backend kept the session, keep it here too.
+                    const status = failureStatus(error);
+                    if (status !== 0 && !(options?.quiet && status >= 500)) get().clearAuth();
                     return false;
                 } finally {
                     set({isLoading: false, isTokenRefreshing: null});

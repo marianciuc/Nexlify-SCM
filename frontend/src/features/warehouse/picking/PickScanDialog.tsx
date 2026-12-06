@@ -35,7 +35,10 @@ export function PickScanDialog({ order, open, onOpenChange }: PickScanDialogProp
           toast.success(
             t('warehouse.pickScan.done', { product: line.productName, qty: formatNumber(quantity) })
           ),
-        onError: error => toast.error(toError(error)?.title ?? ''),
+        onError: error => {
+          const text = toError(error);
+          if (text) toast.error(text.title);
+        },
       }
     );
 
