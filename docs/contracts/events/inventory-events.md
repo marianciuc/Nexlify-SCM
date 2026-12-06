@@ -12,6 +12,13 @@ Also consumed by inventory (for reference): `inventory-commands` (see `inventory
 `user-events` (`CompanyRegistered`, `CompanyVerified`, `CompanyBlocked`, `CompanyUnblocked` → seller/buyer directory, group `inventory-directory`;
 optional `name`, `city` are used when present).
 
+**Meaning of `offerId` in stock events (WS-1).** `offerId` (and `productId` where both are sent) means "product id; equals the
+offer id when the product is published". A company can keep products in its warehouse that have no marketplace offer, so the
+stock events (`StockReceived`, `StockConsumed`, `StockLevelLow`, `CostAdjusted`, `StockAdjusted`, `StockTransferDispatched`,
+`RebalanceProposed`) can carry an id that no consumer has seen through `OfferUpserted`. A consumer must not look the offer
+up and must not fail on an unknown id: skip or store the id as is (an exception ends in `inventory-events.DLT`). The field
+is not renamed. New events and APIs say `productId`.
+
 ## 1. Saga replies (aggregateType `Order`, aggregateId = orderId, tenantId = seller)
 
 | eventType | payload |
@@ -56,6 +63,7 @@ with the saga replies is kept. Consumers dispatch on `eventType`, never on `aggr
 | `ProductProposed` | proposalId | `proposalId*`, `proposerCompanyId*`, `status*`, `name*`, `gtin*`, `brand`, `categoryId`, `matchScore*`, `masterProductId`, `offerId`, `submittedAt*`. |
 | `ProductProposalDecided` | proposalId | `proposalId*`, `proposerCompanyId*`, `decision* (AUTO_LINKED\|PROVISIONAL_CREATED\|APPROVED\|LINKED\|REJECTED)`, `masterProductId`, `offerId`, `reason`, `comment`. |
 | `OfferUpserted` | offerId | Always: `offerId*`, `masterProductId*`, `sellerCompanyId*`, `status* (DRAFT\|ACTIVE\|PAUSED\|ARCHIVED)`, `moq` (int ≥ 1, the offer MOQ; in every shape since 2026-11-28, additive — rfq projects it for I11 "award not less than the offer MOQ"; a consumer treats an absent `moq` as unknown), `orderMultiple` (int ≥ 1, the order multiple; in every shape since 2026-11-28, additive — rfq projects it for I5 "a bid quantity respects the offer multiple and MOQ"; absent = unknown). The rest depends on the producer (4 shapes): price change and MOQ / multiple change (`PricingSupport`, also `PUT /seller/offers/{id}/packaging`) `netPrice`, `tiers[{minQty, unitPrice}]`; seller edit (`SellerOfferService`) `netPrice`, `actor`; ERP import (`ImportService`) `netPrice`, `source = IMPORT`; moderation (`ModerationEvents`) `listPriceNet`, `sellerSku`, `vatRate` (number `23`; a string `"23"` until 2026-11-27), `leadTimeDays` and no `netPrice`. `netPrice`/`listPriceNet` are decimal strings. Consumers read the fields they need when present. |
+| `ProductUpserted` | productId | aggregateType `Product`, tenantId = the owning company. `productId*`, `companyId*`, `sku*`, `name*`, `gtin` (nullable), `baseUnit*`, `vatRate*` (`23\|8\|5\|0\|ZW`), `groupName` (nullable), `brand` (nullable), `status*`, `published*: bool` (the product has a marketplace offer that is not ARCHIVED). Written by `ProductService` on every create, update, archive and publication change of a company product (warehouse card, with or without a marketplace offer). A product that is not published has no `OfferUpserted`: a consumer must not expect one before it sees stock events of that id. |
 | `OfferMarginOverridden` | offerId | `offerId*`, `sellerCompanyId*`, `netPrice*`, `marginPct*`, `reason* (CLEARANCE\|EXPIRING_BATCH\|STRATEGIC)`, `validUntil*`, `approvedBy*` (audit of a price below the 5 % margin floor). |
 | `ProductLogisticsProfileChanged` | offerId | `productId*` (= offerId), `offerId*`, `masterProductId*`, `sellerCompanyId*`, `moq*`, `multiple*`, `packaging*[{level (CARTON\|PALLET; UNIT is never sent), unitsPerLevel, palletType, lengthMm, widthMm, heightMm, grossWeightKg, stackable, maxStackLayers, thisSideUp, fragile}]` (always one CARTON and one PALLET level). |
 | `PriceContractSaved` / `PriceContractEnded` | contractId | `contractId*`, `number*`, `sellerCompanyId*`, `buyerCompanyId` (nullable), `validFrom*: date`, `validTo*: date`, `ended*: bool` (`true` in `PriceContractEnded`), `lines*[{offerId*, netPrice*: decimal string, minQty*}]`. No buyer name and no `created` flag: read the buyer from the users directory. |

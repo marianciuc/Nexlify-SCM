@@ -35,6 +35,7 @@
             "OfferUpserted",
             "OfferMarginOverridden",
             "ProductLogisticsProfileChanged",
+            "ProductUpserted",
             "PriceContractSaved",
             "PriceContractEnded"
           ]
@@ -688,6 +689,33 @@
           },
           "payload": {
             "$ref": "#/$defs/ProductLogisticsProfileChanged"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ProductUpserted"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Product"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/ProductUpserted"
           }
         }
       }
@@ -2305,6 +2333,64 @@
       ],
       "description": "Producer: OfferPricingService.logisticsProfile"
     },
+    "ProductUpserted": {
+      "type": "object",
+      "properties": {
+        "productId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "companyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "sku": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "gtin": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "baseUnit": {
+          "type": "string"
+        },
+        "vatRate": {
+          "type": "string"
+        },
+        "groupName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "brand": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "type": "string"
+        },
+        "published": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "productId",
+        "companyId",
+        "sku",
+        "name",
+        "baseUnit",
+        "vatRate",
+        "status",
+        "published"
+      ],
+      "description": "Producer: ProductService.emit"
+    },
     "PriceContractSaved": {
       "type": "object",
       "properties": {
@@ -3085,6 +3171,31 @@
             "fragile": true
           }
         ]
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "ProductUpserted",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "Product",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "productId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "companyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "sku": "sku",
+        "name": "name",
+        "gtin": "gtin",
+        "baseUnit": "baseUnit",
+        "vatRate": "vatRate",
+        "groupName": "groupName",
+        "brand": "brand",
+        "status": "status",
+        "published": true
       }
     },
     {

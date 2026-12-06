@@ -196,4 +196,26 @@ class InventoryEventsListenerTest {
         listener.onMessage(json.write(Map.of("eventType", "WarehouseUpserted", "payload", Map.of())));
         verify(idempotent, never()).runOnce(any(), anyString(), any());
     }
+
+    @Test
+    void stockAndProductEventsOfAnUnpublishedProductAreIgnored() {
+        UUID product = UUID.randomUUID();
+        UUID company = UUID.randomUUID();
+        UUID warehouse = UUID.randomUUID();
+        UUID doc = UUID.randomUUID();
+        send("StockReceived", Map.of("warehouseId", warehouse, "productId", product, "offerId", product,
+                "batchNumber", "B1", "qty", 12, "documentId", doc, "unitCostNet", "4.50"));
+        send("StockConsumed", Map.of("reservationId", UUID.randomUUID(), "wzNumber", "WZ/1", "consumedAfterRelease", false,
+                "movements", List.of(Map.of("offerId", product, "batchNumber", "B1", "qty", 2, "unitCostNet", "4.50")),
+                "cogsNet", "9.00"));
+        send("StockLevelLow", Map.of("productId", product, "offerId", product, "sku", "SKU-1", "warehouseId", warehouse,
+                "available", 3, "reorderPoint", 5, "sellerCompanyId", company, "notify", List.of("WAREHOUSE")));
+        send("CostAdjusted", Map.of("documentId", doc, "offerId", product, "batchNumber", "B1", "consumedQty", 2,
+                "cogsAdjustmentNet", "0.20", "orderShares", List.of()));
+        send("StockAdjusted", Map.of("documentId", doc, "type", "RW", "warehouseId", warehouse,
+                "lines", List.of(Map.of("offerId", product, "qty", -1)), "valueNet", "4.50"));
+        send("ProductUpserted", Map.of("productId", product, "companyId", company, "sku", "SKU-1", "name", "Klej",
+                "baseUnit", "szt", "vatRate", "23", "status", "ACTIVE", "published", false));
+        verifyNoInteractions(pickupPoints, profiles, shipments);
+    }
 }

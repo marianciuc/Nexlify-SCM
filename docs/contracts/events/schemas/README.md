@@ -12,14 +12,14 @@ Machine-readable counterpart of the prose contracts in `docs/contracts/events/*.
 | `inventory-commands.schema.json` | `inventory-commands` | `orders` | 4 |
 | `billing-commands.schema.json` | `billing-commands` | `orders` | 4 |
 | `logistics-commands.schema.json` | `logistics-commands` | `orders` | 2 |
-| `inventory-events.schema.json` | `inventory-events` | `inventory-service` | 25 |
+| `inventory-events.schema.json` | `inventory-events` | `inventory-service` | 27 |
 | `billing-events.schema.json` | `billing-events` | `billing-service` | 10 |
 | `logistics-events.schema.json` | `logistics-events` | `logistic` | 13 |
 | `rfq-events.schema.json` | `rfq-events` | `rfq-service` | 8 |
 | `user-events.schema.json` | `user-events` | `users` | 9 |
 | `integration-events.schema.json` | `integration-events` | `integration-service` | 4 |
 | `analytics-events.schema.json` | `analytics-events` (`analytics-events.md`) | `analytics-service` | 2 |
-| **Total** | 11 topics | | **90** |
+| **Total** | 11 topics | | **91** |
 
 notification and Gateway produce no events (they have no `OutboxWriter` call sites).
 
