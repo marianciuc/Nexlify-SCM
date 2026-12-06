@@ -12,6 +12,7 @@
 #   scripts/remote.sh tunnel [stop]         # one-off forward of PORTS to localhost (stop the local stack first)
 #   scripts/remote.sh tunnel install        # always-on tunnel via a LaunchAgent (login, reconnects); uninstall|status
 #   scripts/remote.sh check [svc...]        # ./gradlew check per service (all when none given), test counts
+#   scripts/remote.sh k3d start|stop|status # the k3d demo stand; kept stopped when not in use (9 GB RAM, idle CPU)
 #   scripts/remote.sh e2e [spec...]         # real-backend Playwright specs on the host (default: all), pulls screenshots
 #   scripts/remote.sh ci [job...]           # .github/scripts/ci-local.sh on the host
 #   scripts/remote.sh perf [k6 args...]     # k6 PERF scenarios on the host (default: perf/api.js), pulls perf/results
@@ -35,7 +36,14 @@ PORTS=(3000 8090 9090 8025 8989 9091 3001 5432 6379 8880)
 LABEL=com.nexlify.remote-tunnel
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 
-remote() { "${SSH[@]}" "$RENV; cd ~/$RDIR && $*"; }
+# Keep the host usable for its owner: Gradle takes at most 8 of the 20 cores, runs at low priority and lets idle
+# daemons go after 10 minutes (written once to the host's ~/.gradle/gradle.properties); Playwright runs 4 browsers.
+RTUNE='export PW_WORKERS=${PW_WORKERS:-4}; grep -qs nexlify-stand $HOME/.gradle/gradle.properties || { mkdir -p $HOME/.gradle; printf "# nexlify-stand\norg.gradle.workers.max=8\norg.gradle.priority=low\norg.gradle.daemon.idletimeout=600000\n" >> $HOME/.gradle/gradle.properties; }'
+# Tests, E2E and CI jobs run niced (CPU and disk), so the running stand and the desktop stay responsive.
+RLOW='renice -n 10 -p $$ >/dev/null 2>&1; ionice -c3 -p $$ >/dev/null 2>&1'
+
+remote() { "${SSH[@]}" "$RENV; $RTUNE; cd ~/$RDIR && $*"; }
+heavy() { "${SSH[@]}" "$RENV; $RTUNE; $RLOW; cd ~/$RDIR && $*"; }
 
 sync() {
   rsync -az --delete \
@@ -126,7 +134,7 @@ EOF
   check)
     sync
     svcs="${*:-platform-commons Gateway users orders inventory billing logistic notification rfq analytics integration}"
-    remote "cd backend && for s in $svcs; do (cd \$s && ./gradlew check -q > /tmp/chk-\$s.log 2>&1); rc=\$?; \
+    heavy "cd backend && for s in $svcs; do (cd \$s && ./gradlew check -q > /tmp/chk-\$s.log 2>&1); rc=\$?; \
       t=\$(cat \$s/build/test-results/*/*.xml 2>/dev/null | grep -o 'tests=\"[0-9]*\"' | grep -o '[0-9]*' | paste -sd+ | bc); \
       f=\$(cat \$s/build/test-results/*/*.xml 2>/dev/null | grep -o '<testsuite [^>]*' | grep -o 'failures=\"[0-9]*\"\|errors=\"[0-9]*\"' | grep -o '[0-9]*' | paste -sd+ | bc); \
       echo \"\$s rc=\$rc tests=\${t:-0} failed=\${f:-0}\"; [ \$rc -eq 0 ] || tail -20 /tmp/chk-\$s.log; done"
@@ -134,11 +142,20 @@ EOF
   e2e)
     sync
     specs="${*:-e2e/real-backend-*.spec.ts}"
-    rc=0; remote "cd frontend && E2E_REAL_BACKEND=1 corepack pnpm exec playwright test $specs --reporter=line" || rc=$?
+    rc=0; heavy "cd frontend && E2E_REAL_BACKEND=1 corepack pnpm exec playwright test $specs --reporter=line" || rc=$?
     pull docs/superpowers/w2-screens frontend/test-results 2>/dev/null || true
     exit $rc
     ;;
-  ci) sync; remote ".github/scripts/ci-local.sh $*" ;;
+  ci) sync; heavy ".github/scripts/ci-local.sh $*" ;;
+  k3d)
+    # The k3d demo stand (app.nexlify.localhost:8880) is a second copy of the whole stack: ~9 GB of RAM and constant
+    # CPU even when idle. Keep it stopped unless it is being shown or tested.
+    case "${1:-status}" in
+      start|stop) remote "k3d cluster $1 nexlify" ;;
+      status) remote "k3d cluster list" ;;
+      *) echo "usage: scripts/remote.sh k3d start|stop|status" >&2; exit 1 ;;
+    esac
+    ;;
   perf)
     sync
     args="${*:-perf/api.js}"
@@ -149,5 +166,5 @@ EOF
     ;;
   pull) pull "$@" ;;
   ssh) exec ssh -t "$REMOTE" "$RENV; cd ~/$RDIR && exec \$SHELL -l" ;;
-  *) sed -n '2,21p' "$0"; exit 1 ;;
+  *) sed -n '2,22p' "$0"; exit 1 ;;
 esac
