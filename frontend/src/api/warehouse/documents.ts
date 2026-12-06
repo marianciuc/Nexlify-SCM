@@ -16,7 +16,7 @@ import {
   type StockDocumentType,
 } from './batches';
 import { stockFixtures } from './fixtures';
-import { productFixtures } from './products';
+import { productFixtures, type ProductUnitView, type ProductView } from './products';
 
 // ================================================================ SCR-306 … SCR-310 Dokumenty magazynowe
 // TODO(api): no stock-document endpoints in the backend yet (vault 30-Services/34); fixture mode serves
@@ -219,8 +219,20 @@ export function allocateGrosze(total: number, weights: number[]): number[] {
   return parts.map(p => p * sign);
 }
 
+/**
+ * Goods value of a line in grosze. A line typed in an additional unit is valued exactly (entered quantity x entered
+ * price, like the server's Costing): its base unit price is not a whole number of grosze (10,00 per 12 pcs).
+ */
+const goodsGr = (line: StockDocLineInput) =>
+  line.enteredUnit && line.enteredQuantity != null && line.enteredPrice
+    ? line.enteredQuantity * toGr(line.enteredPrice)
+    : Math.round(line.quantity * toGr(line.price));
+
+/** Goods value of a line (without additional costs) — decimal string, equal to what the server posts. */
+export const lineGoodsValue = (line: StockDocLineInput) => fromGr(goodsGr(line));
+
 const keyWeight = (line: StockDocLineInput, key: CostAllocationKey) =>
-  key === 'weight' ? line.quantity * line.weightKgPerUnit : line.quantity * Number(line.price);
+  key === 'weight' ? line.quantity * line.weightKgPerUnit : goodsGr(line) / 100;
 
 /** Lines with allocated additional costs, cost-inclusive unit cost and value. */
 export function priceLines(lines: StockDocLineInput[], costs: StockDocCost[]): StockDocLine[] {
@@ -234,7 +246,7 @@ export function priceLines(lines: StockDocLineInput[], costs: StockDocCost[]): S
     });
   });
   return lines.map((line, i) => {
-    const goods = Math.round(line.quantity * toGr(line.price));
+    const goods = goodsGr(line);
     const value = goods + allocated[i]!;
     return {
       ...line,
@@ -255,7 +267,7 @@ export interface DocumentTotals {
 
 export function documentTotals(lines: StockDocLineInput[], costs: StockDocCost[]): DocumentTotals {
   const priced = priceLines(lines, costs);
-  const goods = lines.reduce((s, l) => s + Math.round(l.quantity * toGr(l.price)), 0);
+  const goods = lines.reduce((s, l) => s + goodsGr(l), 0);
   const costSum = costs.reduce((s, c) => s + toGr(c.amount), 0);
   const allocated = priced.reduce((s, l) => s + toGr(l.allocated), 0);
   return {
@@ -288,7 +300,7 @@ export function allocationRows(
     id: line.id,
     name: line.shortName,
     weightKg: Math.round(line.quantity * line.weightKgPerUnit * 100) / 100,
-    value: fromGr(Math.round(line.quantity * toGr(line.price))),
+    value: fromGr(goodsGr(line)),
     share: sum > 0 ? weights[i]! / sum : 0,
     allocated: fromGr(parts[i]!),
   }));
@@ -908,6 +920,65 @@ export function useStockDocumentsQuery() {
 }
 
 /** One document with related documents; `null` when the number is unknown. */
+/**
+ * The server cuts every money field from the answer for a caller who may not see costs (a warehouse operator): the
+ * keys are absent, not null. Fills them with neutral values so the screens render; they hide the cost columns
+ * themselves (`stock.viewCost`).
+ */
+export function withoutCostGaps<T extends StockDocument>(doc: T): T {
+  return {
+    ...doc,
+    value: doc.value ?? '0.00',
+    costs: doc.costs ?? [],
+    lines: (doc.lines ?? []).map(l => ({
+      ...l,
+      price: l.price ?? '0.00',
+      allocated: l.allocated ?? '0.00',
+      unitCost: l.unitCost ?? '0.00',
+      value: l.value ?? '0.00',
+    })),
+  };
+}
+
+/**
+ * A saved draft keeps its lines as typed: the unit is the CODE of an additional unit (`opak`), the quantity and the
+ * price are per that unit (the server converts to the base unit only when the document is posted). The form works
+ * with the entered* fields, so a reopened draft line is rebuilt from the product's units.
+ */
+export async function restoreEnteredUnits<L extends StockDocLineInput>(lines: L[]): Promise<L[]> {
+  const base = '/api/v1/inventory/products';
+  const ids = [...new Set(lines.filter(l => l.productId && !l.enteredUnit).map(l => l.productId!))];
+  const info = new Map<string, { baseLabel: string; units: ProductUnitView[] } | null>(
+    await Promise.all(
+      ids.map(async (id): Promise<[string, { baseLabel: string; units: ProductUnitView[] } | null]> => {
+        try {
+          const [product, units] = await Promise.all([
+            http<ProductView>(`${base}/${encodeURIComponent(id)}`),
+            http<ProductUnitView[]>(`${base}/${encodeURIComponent(id)}/units`),
+          ]);
+          return [id, { baseLabel: product.baseUnitLabel, units }];
+        } catch {
+          return [id, null];
+        }
+      })
+    )
+  );
+  return lines.map(line => {
+    const extra = info.get(line.productId ?? '')?.units.find(u => u.unitCode === line.unit);
+    if (!line.productId || line.enteredUnit || !extra) return line;
+    return {
+      ...line,
+      unit: info.get(line.productId)!.baseLabel,
+      enteredQuantity: line.quantity,
+      enteredUnit: extra.unitCode,
+      enteredUnitLabel: extra.label,
+      enteredPrice: line.price,
+      quantity: line.quantity * extra.factor,
+      price: (Number(line.price) / extra.factor).toFixed(4),
+    };
+  });
+}
+
 export function useStockDocumentQuery(docId: string | undefined) {
   const tenant = useTenantId();
   return useQuery({
@@ -915,7 +986,9 @@ export function useStockDocumentQuery(docId: string | undefined) {
     queryKey: [...queryKeys.warehouse.documents(tenant), 'detail', docId, fixtureScenario()],
     queryFn: async (): Promise<StockDocumentDetail | null> => {
       if (!fixturesEnabled()) {
-        return http<StockDocumentDetail>(`/api/v1/inventory/documents/${encodeURIComponent(docId!)}`); // TODO(api)
+        const doc = await http<StockDocumentDetail>(`/api/v1/inventory/documents/${encodeURIComponent(docId!)}`); // TODO(api)
+        const safe = withoutCostGaps(doc);
+        return safe.status === 'DRAFT' ? { ...safe, lines: await restoreEnteredUnits(safe.lines) } : safe;
       }
       return fixtureResponse(() => {
         const all = allDocuments();

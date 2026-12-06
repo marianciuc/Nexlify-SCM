@@ -1333,8 +1333,8 @@
     "stockLevel": {
       "title": "Stock levels",
       "description": "{{product}} · {{warehouse}}",
-      "min": "Minimum (reorder point)",
-      "minHint": "We notify when available stock falls below it",
+      "min": "Minimum",
+      "minHint": "Reorder point: we notify when available stock falls below it",
       "minInvalid": "Enter a whole number, 0 or more.",
       "max": "Maximum",
       "maxHint": "Empty = no upper limit",

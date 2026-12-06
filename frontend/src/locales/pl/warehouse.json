@@ -1377,8 +1377,8 @@
     "stockLevel": {
       "title": "Poziomy zapasu",
       "description": "{{product}} · {{warehouse}}",
-      "min": "Minimum (punkt zamawiania)",
-      "minHint": "Powiadomimy, gdy dostępne spadnie poniżej",
+      "min": "Minimum",
+      "minHint": "Punkt zamawiania: powiadomimy, gdy dostępne spadnie poniżej",
       "minInvalid": "Podaj liczbę całkowitą, 0 lub więcej.",
       "max": "Maksimum",
       "maxHint": "Puste = bez górnej granicy",

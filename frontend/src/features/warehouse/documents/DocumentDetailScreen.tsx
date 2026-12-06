@@ -45,6 +45,7 @@ import { StatusChip } from '@/components/status/StatusChip';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
+import { useCan } from '@/lib/access';
 import {
   formatDate,
   formatDateTime,
@@ -113,13 +114,15 @@ function DocumentDetail({ doc, back }: { doc: StockDocumentDetail; back: React.R
   const { t } = useTranslation();
   const navigate = useNavigate();
   const cancel = useCancelStockDocumentMutation();
+  const canSeeCost = useCan('stock.viewCost');
+  const canStorno = useCan('warehouseDocs.approve');
   const pdfDialog = useUrlDialog('DLG-010');
   const stornoDialog = useUrlDialog('DLG-011');
   // Live mode: the rendered PDF of `GET /inventory/documents/{id}/pdf` (note 34 §4); fixtures keep the HTML preview.
   const pdf = useStockDocumentPdf(pdfDialog.open ? doc.id : null);
   const number = doc.number ?? t('warehouse.stockDocs.list.draftNumber', { type: doc.type });
   const batches = [...new Set(doc.lines.map(l => l.batchNo))];
-  const costs = doc.costs.filter(c => Number(c.amount) > 0);
+  const costs = canSeeCost ? doc.costs.filter(c => Number(c.amount) > 0) : [];
 
   const subtitle = [
     doc.counterparty,
@@ -158,7 +161,7 @@ function DocumentDetail({ doc, back }: { doc: StockDocumentDetail; back: React.R
       meta: { type: 'number', label: t('warehouse.stockDocs.lines.quantity'), width: '110px' },
       cell: info => <NumberCell>{formatQuantity(info.getValue(), info.row.original.unit)}</NumberCell>,
     }),
-    col.accessor('unitCost', {
+    ...(canSeeCost ? [col.accessor('unitCost', {
       header: t('warehouse.stockDocs.lines.unitCost'),
       meta: { type: 'number', label: t('warehouse.stockDocs.lines.unitCost'), width: '110px' },
       cell: info => <Money amount={info.getValue()} showBasis={false} size='inherit' />,
@@ -167,7 +170,7 @@ function DocumentDetail({ doc, back }: { doc: StockDocumentDetail; back: React.R
       header: t('warehouse.stockDocs.lines.value'),
       meta: { type: 'number', label: t('warehouse.stockDocs.lines.value'), width: '140px', mobile: 'trailing' },
       cell: info => <Money amount={info.getValue()} showBasis={false} size='inherit' emphasize />,
-    }),
+    })] : []),
   ]);
 
   const relatedCaption = (rel: RelatedDocument) =>
@@ -188,7 +191,7 @@ function DocumentDetail({ doc, back }: { doc: StockDocumentDetail; back: React.R
           subtitle,
           actions: (
             <>
-              {doc.status === 'POSTED' ? (
+              {doc.status === 'POSTED' && canStorno ? (
                 <Button variant='outline' onClick={stornoDialog.openDialog}>
                   <Undo2 aria-hidden />
                   {t('warehouse.stockDocs.detail.storno')}
@@ -242,7 +245,7 @@ function DocumentDetail({ doc, back }: { doc: StockDocumentDetail; back: React.R
                       ]
                     : []),
                   { label: t(`warehouse.stockDocs.detail.date.${DATE_KIND[doc.type]}`), value: formatDate(doc.date) },
-                  { label: t('warehouse.stockDocs.detail.value'), value: formatMoney(doc.value) },
+                  ...(canSeeCost ? [{ label: t('warehouse.stockDocs.detail.value'), value: formatMoney(doc.value) }] : []),
                   { label: t('warehouse.stockDocs.detail.createdByLabel'), value: doc.createdBy },
                 ]}
               />

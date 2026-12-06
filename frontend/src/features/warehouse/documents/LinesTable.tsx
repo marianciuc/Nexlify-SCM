@@ -2,7 +2,13 @@ import { createColumnHelper } from '@tanstack/react-table';
 import { CircleAlert, PackagePlus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { priceLines, type StockDocCost, type StockDocLine, type StockDocLineInput } from '@/api/warehouse/documents';
+import {
+  lineGoodsValue,
+  priceLines,
+  type StockDocCost,
+  type StockDocLine,
+  type StockDocLineInput,
+} from '@/api/warehouse/documents';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, MonoCell, NumberCell, TextCell } from '@/components/data/DataTableCells';
@@ -99,7 +105,7 @@ export function LinesSection({ variant, lines, costs = [], errorRow, onAdd, onEd
       },
       cell: info => <Money amount={info.getValue()} showBasis={false} size='inherit' />,
     }),
-    col.accessor(l => (l.quantity * Number(l.price)).toFixed(2), {
+    col.accessor(l => lineGoodsValue(l), {
       id: 'value',
       header: t(`warehouse.stockDocs.lines.${receipt ? 'netValue' : 'value'}`),
       meta: {

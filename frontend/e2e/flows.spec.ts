@@ -493,6 +493,8 @@ test('PF-04 company verification: documents → submit → officer queue → app
 // ---------- PF-05 ----------
 
 test('PF-05 warehouse: PZ with additional cost → batch trace → stock increases', async ({ page }) => {
+  // The fixture numbers a document by the current month; the seeded PZ series (…/2026/11/0042) is November's.
+  await page.clock.setFixedTime(new Date('2026-11-20T10:00:00'));
   await startDemo(page, 'Magazyn');
   const stock = page.getByRole('table', { name: 'Stany magazynowe' });
   const foliaSzc1 = stock.getByRole('row', { name: new RegExp(`^${FOLIA} SZC1 `) });

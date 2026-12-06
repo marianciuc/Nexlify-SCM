@@ -33,6 +33,7 @@ vi.mock('@tanstack/react-router', async importOriginal => ({
 vi.mock('@/components/navigation/BackLink', () => ({
   BackLink: ({ children }: { children: React.ReactNode }) => <a href='/back'>{children}</a>,
 }));
+vi.mock('@/components/navigation/crumb-label', () => ({ useCrumbLabel: () => undefined }));
 // `?dialog=` needs a router; the dialogs themselves are what is under test.
 vi.mock('@/components/overlays/useUrlDialog', async () => {
   const react = await import('react');

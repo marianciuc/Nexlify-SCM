@@ -22,6 +22,7 @@ import { InfoNote } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
 import { BackLink } from '@/components/navigation/BackLink';
+import { useCrumbLabel } from '@/components/navigation/crumb-label';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
@@ -50,6 +51,7 @@ export function ProductCardScreen({ productId }: { productId: string }) {
   const { t } = useTranslation();
   const query = useProductQuery(productId);
   const product = query.data;
+  useCrumbLabel(product ? product.sku : undefined);
   const back = (
     <BackLink to='/supplier/inventory/products'>{t('warehouse.products.card.back')}</BackLink>
   );
@@ -261,12 +263,12 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
               {
                 id: 'brand',
                 label: t('warehouse.products.dialog.brand'),
-                value: product.brand ?? '—',
+                value: product.brand || '—',
               },
               {
                 id: 'group',
                 label: t('warehouse.products.dialog.groupName'),
-                value: product.groupName ?? '—',
+                value: product.groupName || '—',
               },
               {
                 id: 'unit',
@@ -294,12 +296,12 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
               {
                 id: 'weight',
                 label: t('warehouse.products.dialog.weightKg'),
-                value: product.weightKg === null ? '—' : `${formatNumber(product.weightKg)} kg`,
+                value: !product.weightKg ? '—' : `${formatNumber(product.weightKg)} kg`,
               },
               {
                 id: 'dims',
                 label: t('warehouse.products.dialog.dimensionsMm'),
-                value: product.dimensionsMm ?? '—',
+                value: product.dimensionsMm || '—',
               },
             ]}
           />
