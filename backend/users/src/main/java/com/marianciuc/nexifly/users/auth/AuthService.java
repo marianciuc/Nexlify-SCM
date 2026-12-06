@@ -115,81 +115,21 @@ public class AuthService {
         return start(user, device, sso.tokens());
     }
 
-    /**
-     * Rotates the opaque pair. A transient identity failure (503 AUTH_IDENTITY_SYNC_FAILED / SSO_UNAVAILABLE, e.g.
-     * right after a plan change while Keycloak is being re-synced) does NOT end the session: the old opaque access
-     * token stays valid and the same opaque refresh token is put back with the newest valid Keycloak refresh token,
-     * so the next refresh simply retries. Any other failure consumes the pair as before.
-     *
-     * <p>Revocation always wins over an in-flight refresh: the restore re-checks the user and the company and is an
-     * atomic no-op once {@code revokeAll} / logout bumped the revocation epoch (then 401), and a pair issued while a
-     * revocation ran is discarded (see {@link SessionStore#unchangedSince}).
-     */
     public TokenResponse refresh(String refreshToken) {
-        SessionStore.Taken taken = sessions.takeRefresh(refreshToken)
+        SessionStore.RefreshData rd = sessions.consumeRefresh(refreshToken)
                 .orElseThrow(AuthService::refreshInvalid);
-        SessionStore.RefreshData rd = taken.data();
-        Verified v;
-        AppUser user;
-        String[] latestKeycloakRefresh = {rd.keycloakRefreshToken()};
-        try {
-            if (rd.keycloakRefreshToken() == null || rd.keycloakRefreshToken().isBlank()) {
-                throw refreshInvalid();
-            }
-            user = users.findById(rd.userId()).orElseThrow(this::invalidCredentials);
-            ensureActive(user);
-            // Keycloak rotates its refresh token; identity is rebuilt from the database, so role / capability changes
-            // take effect on refresh (a stale JWT is re-synced in verified()).
-            KeycloakClient.KeycloakTokens rotated = keycloak.refresh(rd.keycloakRefreshToken());
-            latestKeycloakRefresh[0] = rotated.refreshToken();
-            v = verified(user, rotated, latestKeycloakRefresh);
-        } catch (DomainException e) {
-            if (e.getHttpStatus() == HttpStatus.SERVICE_UNAVAILABLE && latestKeycloakRefresh[0] != null) {
-                keepForRetry(taken, latestKeycloakRefresh[0], e);
-            } else {
-                sessions.release(taken);
-            }
-            throw e;
-        } catch (RuntimeException e) {
-            sessions.release(taken);
-            throw e;
+        if (rd.keycloakRefreshToken() == null || rd.keycloakRefreshToken().isBlank()) {
+            throw refreshInvalid();
         }
-        sessions.release(taken);
+        AppUser user = users.findById(rd.userId()).orElseThrow(this::invalidCredentials);
+        ensureActive(user);
+        // Keycloak rotates its refresh token; identity is rebuilt from the database, so role / capability changes
+        // take effect on refresh (a stale JWT is re-synced in verified()).
+        Verified v = verified(user, keycloak.refresh(rd.keycloakRefreshToken()));
         Duration ttl = accessTtl(v.jwt());
         SessionStore.Issued issued = sessions.issue(identity(user, rd.device(), v), rd.sessionId(), rd.createdAt(),
                 v.tokens().refreshToken(), ttl);
-        if (!sessions.unchangedSince(taken)) {
-            // revoked (logout, deactivation, company block) while this refresh was in flight
-            sessions.discard(issued, rd.userId());
-            throw refreshInvalid();
-        }
         return response(issued, ttl);
-    }
-
-    /**
-     * Puts the session back after a transient failure, unless the user or the company was meanwhile deactivated /
-     * blocked or the session revoked: then the pair is gone and the client gets 401 (sign in again).
-     */
-    private void keepForRetry(SessionStore.Taken taken, String keycloakRefresh, DomainException cause) {
-        SessionStore.RefreshData rd = taken.data();
-        AppUser fresh = users.findById(rd.userId()).orElse(null);
-        boolean active = fresh != null && !AppUser.DEACTIVATED.equals(fresh.getStatus()) && !fresh.isDeleted()
-                && !AppUser.INVITED.equals(fresh.getStatus());
-        boolean blocked = fresh != null && fresh.getCompanyId() != null
-                && companies.findById(fresh.getCompanyId()).map(Company::isBlocked).orElse(true);
-        if (!active || blocked) {
-            sessions.release(taken);
-            throw refreshInvalid();
-        }
-        boolean restored = sessions.restoreRefresh(taken, new SessionStore.RefreshData(rd.sessionId(), rd.userId(),
-                rd.accessToken(), rd.device(), rd.createdAt(), keycloakRefresh, rd.keycloakSessionId()));
-        if (!restored) {
-            log.info("Refresh of session {} failed ({}) after a revocation, session not restored", rd.sessionId(),
-                    cause.getCode());
-            throw refreshInvalid();
-        }
-        log.warn("Refresh of session {} failed transiently ({}), session kept for a retry", rd.sessionId(),
-                cause.getCode());
     }
 
     /**
@@ -247,15 +187,6 @@ public class AuthService {
      * missed, e.g. Keycloak was down) is healed here: sync the user, refresh once, check again.
      */
     Verified verified(AppUser user, KeycloakClient.KeycloakTokens tokens) {
-        return verified(user, tokens, null);
-    }
-
-    /**
-     * {@code latest != null} = refresh path: the Keycloak session is kept on failure (no logout) and
-     * {@code latest[0]} always holds the newest Keycloak refresh token still valid, so the caller can keep the
-     * session for a retry.
-     */
-    private Verified verified(AppUser user, KeycloakClient.KeycloakTokens tokens, String[] latest) {
         SessionData expected = identity(user, null, null);
         Jwt jwt = decode(tokens.accessToken());
         if (matches(jwt, expected)) {
@@ -265,9 +196,6 @@ public class AuthService {
         try {
             keycloakSync.syncUser(user);
             tokens = keycloak.refresh(tokens.refreshToken());
-            if (latest != null) {
-                latest[0] = tokens.refreshToken();
-            }
         } catch (RestClientException | IllegalStateException e) {
             log.error("Keycloak sync of {} failed during login: {}", user.getId(), e.getMessage());
             throw identityOutOfSync();
@@ -275,9 +203,7 @@ public class AuthService {
         jwt = decode(tokens.accessToken());
         if (!matches(jwt, expected)) {
             log.error("Keycloak claims of {} still do not match after sync: {}", user.getId(), jwt.getClaims());
-            if (latest == null) {
-                keycloak.logout(tokens.refreshToken());
-            }
+            keycloak.logout(tokens.refreshToken());
             throw identityOutOfSync();
         }
         return new Verified(tokens, jwt);
