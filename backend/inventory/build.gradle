@@ -112,7 +112,8 @@ tasks.named('check') {
 // feature packages without these names are reported, not gated (owner decision, OQ-2).
 def coverageIncludes = ['com.marianciuc.nexifly.*.domain*', 'com.marianciuc.nexifly.*.service*',
                         'com.marianciuc.nexifly.*.saga*', 'com.marianciuc.nexifly.*.optimization*',
-                        'com.marianciuc.nexifly.*.plan*', 'com.marianciuc.nexifly.*.subscription*']
+                        'com.marianciuc.nexifly.*.plan*', 'com.marianciuc.nexifly.*.subscription*',
+                        'com.marianciuc.nexifly.inventory.product*']
 def coverageExcludes = ['*.config*', '*.web*', '*.controller*', '*.dto*', '*.autoconfigure*']
 
 def allExecData = fileTree(layout.buildDirectory.dir('jacoco')).include('*.exec')

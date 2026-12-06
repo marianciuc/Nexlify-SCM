@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 290 distinct codes, 566 throw sites, 12 generic (platform-commons) codes, 22 field-level `errors[].code` values.
+**Totals:** 294 distinct codes, 581 throw sites, 12 generic (platform-commons) codes, 23 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -152,7 +152,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `RISK_REVIEW_DECIDED` | 409 | `RiskReviewService.pending` — ConflictException via OrderErrors.conflict | “Risk review already decided” |
 | `VALIDATION_FAILED` | 400 | `DisputeService.resolve`, `OrderListQuery.of`, `OrderListQuery.statuses` — BadRequestException | “Credit amount must be positive”; “decision must be ACCEPT, CREDIT or REFUND”; “page must be ≥ 0 and size in 1..{MAX_SIZE} (got page={p}, size={s})”; “from must not be after to” … |
 
-## 6. inventory (98 codes)
+## 6. inventory (102 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -166,7 +166,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `BATCH_BLOCK_INVALID` | 422 | `BatchService.block` — ValidationException | “Quantity must be zero or positive”; “Reason is required” |
 | `BATCH_INSUFFICIENT_QTY` | 422 | `BatchService.block` — ValidationException | “Only {max} units can be blocked; the rest is reserved for orders” |
 | `BATCH_RECALL_INVALID` | 422 | `BatchRecallService.recall` — ValidationException | “Reason is required” |
-| `CATALOG_CATEGORY_UNKNOWN` | 422 | `ModerationService.approve`, `ProposalSubmitService.submitProposal` — ValidationException | “Unknown category: {categoryId}”; “Unknown category: {product.category()}” |
+| `CATALOG_CATEGORY_UNKNOWN` | 422 | `ModerationService.approve`, `ProductService.apply`, `ProposalSubmitService.submitProposal` — ValidationException | “Unknown category: {categoryId}”; “Unknown category: {product.category()}”; “Unknown category: {category}” |
 | `CATALOG_DATE_INVALID` | 422 | `BestOffersService.parseDate` — ValidationException | “requiredBy is not an ISO date” |
 | `CATALOG_INVALID_TRANSITION` | 409 | `CatalogAdminService.discontinue` — ConflictException | “Cannot discontinue a {mp.getStatus()} product” |
 | `CATALOG_NAME_REQUIRED` | 422 | `CatalogAdminService.update` — ValidationException | “name is required” |
@@ -182,7 +182,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `DOCUMENT_ALREADY_POSTED` | 409 | `StockDocumentService.lockDraft` — ConflictException | “Document is {doc.getStatus()}” |
 | `DOCUMENT_INVALID` | 422 | `StockDocumentService.invalid` — ValidationException | “{detail}” |
 | `GTIN_EXISTS` | 409 | `ProposalSubmitService.submitProposal` — ConflictException | “GTIN exists: {sameGtin.get().getId()}” |
-| `GTIN_INVALID` | 422 | `ProposalSubmitService.submitProposal` — ValidationException | “GTIN check digit is invalid: {gtin}” |
+| `GTIN_INVALID` | 422 | `ProductService.apply`, `ProposalSubmitService.submitProposal` — ValidationException | “GTIN check digit is invalid: {gtin}”; “GTIN check digit or length is invalid: {gtin}” |
 | `HU_REQUIRED` | 422 | `FulfilmentService.markReady` — ValidationException | “No handling units” |
 | `IMPORT_DOCUMENT_TYPE_UNSUPPORTED` | 422 | `ImportService.receipt` — ValidationException via ImportService.invalid | “Only PZ receipts can be imported” |
 | `IMPORT_OFFER_UNKNOWN` | 422 | `ImportService.receipt` — ValidationException via ImportService.invalid | “No offer of this seller for GTIN/SKU {(gtin != null ? gtin : sku)}” |
@@ -221,6 +221,10 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `PRICING_INVALID_DATE` | 422 | `PricingSupport.date` — ValidationException | “{field} is required”; “{field} is not a date: {raw}” |
 | `PRICING_INVALID_MODE` | 422 | `OfferPricingService.savePrice` — ValidationException | “mode must be manual or rule” |
 | `PRICING_UNKNOWN_OFFER` | 422 | `PricingSupport.ownOfferRef` — ValidationException | “Unknown offer: {rawId}” |
+| `PRODUCT_GTIN_EXISTS` | 409 | `ProductService.apply` — ConflictException | “GTIN already used by an active product: {gtin}” |
+| `PRODUCT_HAS_STOCK` | 409 | `ProductService.archive` — ConflictException | “Product still has stock on hand: {onHand}” |
+| `PRODUCT_NOT_FOUND` | 404 | `ProductService.notFound` — NotFoundException | “Product not found” |
+| `PRODUCT_SKU_EXISTS` | 409 | `ProductService.apply`, `ProductService.save` — ConflictException | “SKU already used: {p.getSku()}”; “SKU already used: {sku}” |
 | `PROPOSAL_ALREADY_DECIDED` | 409 | `ModerationService.lockOpen` — ConflictException | “Proposal is {p.getStatus()}” |
 | `PROPOSAL_INVALID_STATE` | 409 | `ModerationService.lockOpen` — ConflictException | “Proposal has no product card” |
 | `PROPOSAL_NAME_REQUIRED` | 422 | `ProposalSubmitService.submitProposal` — ValidationException | “product.name is required” |
@@ -246,7 +250,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `TRANSFER_PRODUCT_UNKNOWN` | 422 | `TransferService.resolveOffer` — ValidationException | “Offer has no stock in {from.getCode()}”; “productName is required”; “No stock of '{wanted}' in {from.getCode()}” |
 | `TRANSFER_SAME_WAREHOUSE` | 422 | `TransferService.create` — ValidationException | “Source and destination must differ” |
 | `TRANSFER_WAREHOUSE_UNKNOWN` | 422 | `TransferService.create` — ValidationException | “Unknown source warehouse {in.from()}”; “Unknown destination warehouse {in.to()}” |
-| `VALIDATION_FAILED` | 400 | `FulfilmentService.changeBatch`, `ImportService.byGtin`, `ImportService.updatePrice`, `PickListService.day`, `TraceService.direction`, `ValuationService.instant` — BadRequestException | “direction must be FORWARD or BACKWARD”; “Invalid 'at': expected YYYY-MM-DD or an ISO instant”; “batchNo is required”; “Invalid 'date': expected YYYY-MM-DD” … |
+| `VALIDATION_FAILED` | 400 | `FulfilmentService.changeBatch`, `ImportService.byGtin`, `ImportService.updatePrice`, `PickListService.day`, `ProductService.apply`, `ProductService.search` (+4) — BadRequestException | “direction must be FORWARD or BACKWARD”; “Invalid 'at': expected YYYY-MM-DD or an ISO instant”; “batchNo is required”; “Invalid 'date': expected YYYY-MM-DD” … |
 | `WAREHOUSE_CODE_INVALID` | 422 | `WarehouseService.validCode` — ValidationException | “Code must be 2–8 letters/digits” |
 | `WAREHOUSE_CODE_LOCKED` | 422 | `WarehouseService.update` — ValidationException | “Code cannot change after the first document” |
 | `WAREHOUSE_CODE_TAKEN` | 409 | `WarehouseService.create`, `WarehouseService.update` — ConflictException | “Warehouse code already used: {code}” |
@@ -415,6 +419,7 @@ Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Patter
 | inventory | `COSTING_PERIOD_CLOSED` | `period` | `StockDocumentService.checkPeriod` |
 | inventory | `DOCUMENT_INVALID` | `{k}` | `StockDocumentService.invalid` |
 | inventory | `ENUM` | `notify` | `StockLevelService.setReorderPoint` |
+| inventory | `GTIN_INVALID` | `gtin` | `ProductService.apply` |
 | inventory | `MIN` | `reorderPoint` | `StockLevelService.setReorderPoint` |
 | inventory | `ORDER_INVALID_TRANSITION` | `status` | `FulfilmentService.invalidTransition` |
 | inventory | `PICK_INVALID_QUANTITY` | `quantity` | `FulfilmentService.pick` |

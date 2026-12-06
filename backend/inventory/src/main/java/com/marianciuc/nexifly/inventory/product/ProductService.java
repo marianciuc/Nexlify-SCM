@@ -1,0 +1,325 @@
+package com.marianciuc.nexifly.inventory.product;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Clock;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import com.marianciuc.nexifly.commons.error.BadRequestException;
+import com.marianciuc.nexifly.commons.error.ConflictException;
+import com.marianciuc.nexifly.commons.error.FieldViolation;
+import com.marianciuc.nexifly.commons.error.NotFoundException;
+import com.marianciuc.nexifly.commons.error.ValidationException;
+import com.marianciuc.nexifly.commons.messaging.OutboxWriter;
+import com.marianciuc.nexifly.inventory.common.Caller;
+import com.marianciuc.nexifly.inventory.common.Ids;
+import com.marianciuc.nexifly.inventory.config.InventoryProperties;
+import com.marianciuc.nexifly.inventory.product.ProductDtos.ProductInput;
+import com.marianciuc.nexifly.inventory.product.ProductDtos.ProductView;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Company products (WS-1). The product id equals the company's offer id when there is one; market data stays on
+ * {@code offers}, which keeps a mirror of the shared columns written only by {@link #mirrorToOffer}.
+ * {@code offers} and {@code batches} are reached through SQL so the package depends on nothing but common/config.
+ */
+@Service
+public class ProductService {
+
+    public static final String PRODUCT_UPSERTED = "ProductUpserted";
+
+    private static final Set<String> VAT_RATES = Set.of("23", "8", "5", "0", "ZW");
+    private static final Set<String> BATCH_POLICIES = Set.of("FEFO", "FIFO", "LIFO");
+
+    private final ProductRepository products;
+    private final NamedParameterJdbcTemplate jdbc;
+    private final OutboxWriter outbox;
+    private final InventoryProperties props;
+    private final Clock clock;
+
+    public ProductService(ProductRepository products, NamedParameterJdbcTemplate jdbc, OutboxWriter outbox,
+                          InventoryProperties props, Clock clock) {
+        this.products = products;
+        this.jdbc = jdbc;
+        this.outbox = outbox;
+        this.props = props;
+        this.clock = clock;
+    }
+
+    @Transactional
+    public Product create(ProductInput in) {
+        Product p = new Product();
+        p.setId(UUID.randomUUID());
+        p.setCompanyId(Caller.companyId());
+        p.setCreatedAt(clock.instant());
+        apply(p, in, true);
+        return save(p);
+    }
+
+    @Transactional
+    public Product update(UUID id, ProductInput in) {
+        Product p = require(Caller.companyId(), id);
+        apply(p, in, false);
+        Product saved = save(p);
+        mirrorToOffer(saved);
+        return saved;
+    }
+
+    /**
+     * Archives a product that has no stock. The product row is locked {@code FOR UPDATE} first: a receipt takes the
+     * same row {@code FOR SHARE} before it creates a batch, so stock cannot appear between the check and the update.
+     */
+    @Transactional
+    public void archive(UUID id) {
+        UUID company = Caller.companyId();
+        List<UUID> locked = jdbc.queryForList(
+                "SELECT id FROM products WHERE id = :id AND company_id = :company FOR UPDATE",
+                new MapSqlParameterSource().addValue("id", id).addValue("company", company), UUID.class);
+        if (locked.isEmpty()) {
+            throw notFound();
+        }
+        Long onHand = jdbc.queryForObject("SELECT COALESCE(SUM(on_hand), 0) FROM batches WHERE offer_id = :id",
+                new MapSqlParameterSource("id", id), Long.class);
+        if (onHand != null && onHand > 0) {
+            throw new ConflictException("PRODUCT_HAS_STOCK", "Product still has stock on hand: " + onHand);
+        }
+        Product p = require(company, id);
+        if (Product.ARCHIVED.equals(p.getStatus())) {
+            return;
+        }
+        p.setStatus(Product.ARCHIVED);
+        save(p);
+    }
+
+    @Transactional(readOnly = true)
+    public Product require(UUID companyId, UUID id) {
+        return products.findByIdAndCompanyId(id, companyId).orElseThrow(ProductService::notFound);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Product> search(UUID companyId, String q, String status, Pageable pageable) {
+        String wanted = status == null ? "" : status.trim().toUpperCase(Locale.ROOT);
+        if (!wanted.isEmpty() && !Product.ACTIVE.equals(wanted) && !Product.ARCHIVED.equals(wanted)) {
+            throw new BadRequestException("status must be ACTIVE or ARCHIVED");
+        }
+        String needle = q == null ? "" : q.trim().toLowerCase(Locale.ROOT)
+                .replace("!", "!!").replace("%", "!%").replace("_", "!_");
+        return products.search(companyId, "%" + needle + "%", wanted, pageable);
+    }
+
+    /**
+     * The product with this id, created from the offer's data when it does not exist yet (offers created by older
+     * code paths). The base unit follows the migration rule: the unit text without a trailing dot, when it is a
+     * dictionary code, otherwise {@code szt}.
+     */
+    @Transactional
+    public Product ensureForOffer(UUID companyId, UUID id, String sku, String name, String gtin, String unitText) {
+        var existing = products.findById(id);
+        if (existing.isPresent()) {
+            if (!existing.get().getCompanyId().equals(companyId)) {
+                throw notFound();
+            }
+            return existing.get();
+        }
+        Product p = new Product();
+        p.setId(id);
+        p.setCompanyId(companyId);
+        p.setSku(sku);
+        p.setName(name);
+        p.setGtin(gtin == null || gtin.isBlank() ? null : gtin.trim());
+        p.setBaseUnit(jdbc.queryForObject("SELECT product_unit_code(:unit)",
+                new MapSqlParameterSource("unit", unitText), String.class));
+        p.setCreatedAt(clock.instant());
+        p.setUpdatedAt(clock.instant());
+        return products.saveAndFlush(p);
+    }
+
+    @Transactional(readOnly = true)
+    public ProductView view(UUID id) {
+        return views(List.of(require(Caller.companyId(), id))).getFirst();
+    }
+
+    /** Response shapes of several products with one query for offers and one for unit labels. */
+    @Transactional(readOnly = true)
+    public List<ProductView> views(List<Product> list) {
+        if (list.isEmpty()) {
+            return List.of();
+        }
+        Map<String, String> labels = new LinkedHashMap<>();
+        jdbc.query("SELECT code, label FROM units", rs -> {
+            labels.put(rs.getString("code"), rs.getString("label"));
+        });
+        Map<UUID, String> offerStatus = new LinkedHashMap<>();
+        jdbc.query("SELECT id, status FROM offers WHERE id IN (:ids)",
+                new MapSqlParameterSource("ids", list.stream().map(Product::getId).collect(Collectors.toSet())),
+                rs -> {
+                    offerStatus.put(rs.getObject("id", UUID.class), rs.getString("status"));
+                });
+        return list.stream().map(p -> {
+            String offer = offerStatus.get(p.getId());
+            return new ProductView(p.getId().toString(), p.getSku(), p.getName(), p.getGtin(), p.getGroupName(),
+                    p.getBrand(), p.getCategoryId(), p.getBaseUnit(),
+                    labels.getOrDefault(p.getBaseUnit(), p.getBaseUnit()), p.getVatRate(), p.getBatchPolicy(),
+                    p.getMinShelfDays(), p.getWeightKg(), p.getGrossWeightKg(), p.getDimensionsMm(), p.getStatus(),
+                    p.getUnitCost(), offer != null && !"ARCHIVED".equals(offer), offer);
+        }).toList();
+    }
+
+    /** Parses a path id: a malformed one cannot exist, so it is a 404 like any foreign id. */
+    public static UUID id(String raw) {
+        try {
+            return Ids.uuid(raw);
+        } catch (NotFoundException e) {
+            throw notFound();
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------ internals
+
+    private Product save(Product p) {
+        p.setUpdatedAt(clock.instant());
+        try {
+            products.saveAndFlush(p);
+        } catch (DataIntegrityViolationException e) {
+            // a concurrent writer took the sku between our check and the insert
+            throw new ConflictException("PRODUCT_SKU_EXISTS", "SKU already used: " + p.getSku());
+        }
+        emit(p);
+        return p;
+    }
+
+    private void apply(Product p, ProductInput in, boolean fresh) {
+        String sku = text(in.sku(), 64, "sku", true);
+        String name = text(in.name(), 255, "name", true);
+        String gtin = text(in.gtin(), 14, "gtin", false);
+        if (gtin.isEmpty()) {
+            gtin = null;
+        } else if (!Gtin.isValid(gtin)) {
+            throw new ValidationException("GTIN_INVALID", "GTIN check digit or length is invalid: " + gtin,
+                    List.of(new FieldViolation("gtin", "GTIN_INVALID",
+                            "GTIN must have 8, 12, 13 or 14 digits and a valid check digit")));
+        }
+        UUID company = p.getCompanyId();
+        if (fresh ? products.existsByCompanyIdAndSku(company, sku)
+                : products.existsByCompanyIdAndSkuAndIdNot(company, sku, p.getId())) {
+            throw new ConflictException("PRODUCT_SKU_EXISTS", "SKU already used: " + sku);
+        }
+        if (gtin != null && !Product.ARCHIVED.equals(p.getStatus())
+                && (fresh ? products.existsByCompanyIdAndGtinAndStatus(company, gtin, Product.ACTIVE)
+                : products.existsByCompanyIdAndGtinAndStatusAndIdNot(company, gtin, Product.ACTIVE, p.getId()))) {
+            throw new ConflictException("PRODUCT_GTIN_EXISTS", "GTIN already used by an active product: " + gtin);
+        }
+        String unit = in.baseUnit() == null || in.baseUnit().isBlank()
+                ? "szt" : in.baseUnit().trim().toLowerCase(Locale.ROOT);
+        if (count("SELECT count(*) FROM units WHERE code = :v", unit) == 0) {
+            throw new BadRequestException("Unknown baseUnit: " + unit);
+        }
+        String vat = in.vatRate() == null || in.vatRate().isBlank()
+                ? "23" : in.vatRate().trim().toUpperCase(Locale.ROOT);
+        if (!VAT_RATES.contains(vat)) {
+            throw new BadRequestException("vatRate must be one of 23, 8, 5, 0, ZW");
+        }
+        String policy = in.batchPolicy() == null || in.batchPolicy().isBlank()
+                ? "FEFO" : in.batchPolicy().trim().toUpperCase(Locale.ROOT);
+        if (!BATCH_POLICIES.contains(policy)) {
+            throw new BadRequestException("batchPolicy must be FEFO, FIFO or LIFO");
+        }
+        int shelf = in.minShelfDays() == null ? 7 : in.minShelfDays();
+        if (shelf < 0) {
+            throw new BadRequestException("minShelfDays must not be negative");
+        }
+        String category = text(in.categoryId(), 64, "categoryId", false);
+        if (category.isEmpty()) {
+            category = null;
+        } else if (count("SELECT count(*) FROM categories WHERE id = :v", category) == 0) {
+            throw new ValidationException("CATALOG_CATEGORY_UNKNOWN", "Unknown category: " + category);
+        }
+        p.setSku(sku);
+        p.setName(name);
+        p.setGtin(gtin);
+        p.setGroupName(text(in.groupName(), 128, "groupName", false));
+        p.setBrand(text(in.brand(), 128, "brand", false));
+        p.setCategoryId(category);
+        p.setBaseUnit(unit);
+        p.setVatRate(vat);
+        p.setBatchPolicy(policy);
+        p.setMinShelfDays(shelf);
+        p.setWeightKg(weight(in.weightKg(), "weightKg"));
+        p.setGrossWeightKg(weight(in.grossWeightKg(), "grossWeightKg"));
+        p.setDimensionsMm(text(in.dimensionsMm(), 64, "dimensionsMm", false));
+    }
+
+    private long count(String sql, String value) {
+        Long n = jdbc.queryForObject(sql, new MapSqlParameterSource("v", value), Long.class);
+        return n == null ? 0 : n;
+    }
+
+    /** Plain SQL, no entity: the offer's optimistic version belongs to the market side and is not bumped. */
+    private void mirrorToOffer(Product p) {
+        jdbc.update("""
+                UPDATE offers SET sku = :sku,
+                                  unit = (SELECT label FROM units WHERE code = :unit),
+                                  weight_kg = :weight, gross_weight_kg = :gross, dimensions_mm = :dims,
+                                  batch_policy = :policy, min_shelf_days = :shelf
+                WHERE id = :id
+                """, new MapSqlParameterSource().addValue("id", p.getId()).addValue("sku", p.getSku())
+                .addValue("unit", p.getBaseUnit()).addValue("weight", p.getWeightKg())
+                .addValue("gross", p.getGrossWeightKg()).addValue("dims", p.getDimensionsMm())
+                .addValue("policy", p.getBatchPolicy()).addValue("shelf", p.getMinShelfDays()));
+    }
+
+    private void emit(Product p) {
+        String offer = jdbc.query("SELECT status FROM offers WHERE id = :id",
+                new MapSqlParameterSource("id", p.getId()), rs -> rs.next() ? rs.getString(1) : null);
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("productId", p.getId());
+        payload.put("companyId", p.getCompanyId());
+        payload.put("sku", p.getSku());
+        payload.put("name", p.getName());
+        payload.put("gtin", p.getGtin());
+        payload.put("baseUnit", p.getBaseUnit());
+        payload.put("vatRate", p.getVatRate());
+        payload.put("groupName", p.getGroupName());
+        payload.put("brand", p.getBrand());
+        payload.put("status", p.getStatus());
+        payload.put("published", offer != null && !"ARCHIVED".equals(offer));
+        outbox.write("Product", p.getId(), props.topics().events(), PRODUCT_UPSERTED, 1, p.getCompanyId(), payload);
+    }
+
+    private static String text(String raw, int max, String field, boolean required) {
+        String v = raw == null ? "" : raw.trim();
+        if (required && v.isEmpty()) {
+            throw new BadRequestException(field + " is required");
+        }
+        if (v.length() > max) {
+            throw new BadRequestException(field + " is longer than " + max + " characters");
+        }
+        return v;
+    }
+
+    private static BigDecimal weight(BigDecimal raw, String field) {
+        if (raw == null) {
+            return BigDecimal.ZERO.setScale(3);
+        }
+        if (raw.signum() < 0) {
+            throw new BadRequestException(field + " must not be negative");
+        }
+        return raw.setScale(3, RoundingMode.HALF_UP);
+    }
+
+    private static NotFoundException notFound() {
+        return new NotFoundException("PRODUCT_NOT_FOUND", "Product not found");
+    }
+}

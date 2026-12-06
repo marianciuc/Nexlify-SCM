@@ -185,20 +185,29 @@ public class StockLedger {
     }
 
     /**
-     * Keeps {@code offers.unit_cost} = weighted average cost of the on-hand batches (all warehouses); offers without
-     * stock keep their last cost. Plain SQL so the catalog entity's optimistic version is not bumped.
+     * Keeps {@code products.unit_cost} = weighted average cost of the on-hand batches (all warehouses), and mirrors the
+     * same value to {@code offers.unit_cost} when the offer row exists; products without stock keep their last cost.
+     * Plain SQL so the catalog entity's optimistic version is not bumped.
      */
     public void refreshOfferCosts(Collection<UUID> offerIds) {
         if (offerIds.isEmpty()) {
             return;
         }
         em.flush();
+        MapSqlParameterSource ids = new MapSqlParameterSource("ids", new LinkedHashSet<>(offerIds));
         jdbc.update("""
-                UPDATE offers o SET unit_cost = s.avg_cost
+                UPDATE products p SET unit_cost = s.avg_cost
                 FROM (SELECT offer_id, ROUND(SUM(on_hand * unit_cost) / SUM(on_hand), 4) AS avg_cost
                       FROM batches WHERE offer_id IN (:ids) GROUP BY offer_id HAVING SUM(on_hand) > 0) s
-                WHERE o.id = s.offer_id
-                """, new MapSqlParameterSource("ids", new LinkedHashSet<>(offerIds)));
+                WHERE p.id = s.offer_id
+                """, ids);
+        jdbc.update("""
+                UPDATE offers o SET unit_cost = p.unit_cost
+                FROM products p
+                WHERE o.id = p.id AND o.id IN (:ids)
+                  AND p.id IN (SELECT offer_id FROM batches WHERE offer_id IN (:ids) GROUP BY offer_id
+                               HAVING SUM(on_hand) > 0)
+                """, ids);
     }
 
     private void ensureLevelRow(UUID offerId, UUID warehouseId) {

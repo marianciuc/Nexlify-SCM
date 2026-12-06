@@ -58,6 +58,11 @@ public final class Roles {
     /** Fulfilment / dock — read (dispatcher can look). */
     public static final String FULFILMENT_READ = "hasAnyRole('WAREHOUSE_OPERATOR','WAREHOUSE_SUPERVISOR','COMPANY_ADMIN','LOGISTICS_OPERATOR')";
 
+    /** Company products (WS-1) — write. */
+    public static final String PRODUCT_WRITE = "hasAnyRole('COMPANY_ADMIN','WAREHOUSE_SUPERVISOR')";
+    /** Company products (WS-1) — read. */
+    public static final String PRODUCT_READ = "hasAnyRole('COMPANY_ADMIN','WAREHOUSE_SUPERVISOR','WAREHOUSE_OPERATOR')";
+
     private Roles() {
     }
 }
