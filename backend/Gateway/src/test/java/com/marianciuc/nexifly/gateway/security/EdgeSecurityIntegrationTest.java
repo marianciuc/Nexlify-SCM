@@ -196,6 +196,27 @@ class EdgeSecurityIntegrationTest {
     }
 
     @Test
+    void planCatalogueIsPublicAndRoutedToUsers() throws Exception {
+        Map<String, Object> seen = call(web.get().uri("/api/v1/plans"));
+        assertThat(seen.get("service")).isEqualTo("users");
+        assertThat(headers(seen)).doesNotContainKeys("x-user-id", "authorization");
+    }
+
+    @Test
+    void planCatalogueIsPublicForGetOnly() {
+        web.post().uri("/api/v1/plans").contentType(MediaType.APPLICATION_JSON).bodyValue("{}").exchange()
+                .expectStatus().isUnauthorized();
+    }
+
+    @Test
+    void internalPlanUsageIsNeverForwardedFromOutside() {
+        String path = "/api/v1/internal/inventory/plan-usage/00000000-0000-0000-0000-000000000010";
+        // no route matches /api/v1/internal/**: 404 with and without a session, the inventory stub is never reached
+        web.get().uri(path).exchange().expectStatus().isNotFound();
+        web.get().uri(path).header("Authorization", "Bearer " + TOKEN).exchange().expectStatus().isNotFound();
+    }
+
+    @Test
     void authMeIsNotPublic() {
         web.get().uri("/api/v1/auth/me").exchange().expectStatus().isUnauthorized();
     }
@@ -211,6 +232,8 @@ class EdgeSecurityIntegrationTest {
         expected.put("/api/v1/risk/companies", "analytics");
         expected.put("/api/v1/risk/reviews", "orders");
         expected.put("/api/v1/platform/staff", "users");
+        expected.put("/api/v1/plans", "users");
+        expected.put("/api/v1/inventory/plan-usage", "inventory");
         expected.put("/api/v1/verification/cases", "users");
         expected.put("/api/v1/admin/companies", "users");
         expected.put("/api/v1/audit/entries", "users");

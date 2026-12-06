@@ -72,6 +72,7 @@ const routes: Array<{ path: string; role: Role }> = [
     '/company/locations', '/company/integrations', '/company/integrations/con-optima',
     '/company/integrations/con-optima/mapping', '/company/integrations/imports/2211',
     '/company/integrations/webhooks', '/company/integrations/webhooks/all/log', '/company/integrations/exports',
+    '/company/subscription',
   ].map((path) => ({ path, role: 'owner' as const })),
   ...[
     '/admin', '/admin/analytics', '/admin/settings', '/admin/system-audit',

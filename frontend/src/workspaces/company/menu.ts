@@ -1,4 +1,4 @@
-import { Building2, Download, FileSpreadsheet, ListChecks, MapPin, ShieldCheck, Users, Webhook } from 'lucide-react';
+import { Building2, Layers, Download, FileSpreadsheet, ListChecks, MapPin, ShieldCheck, Users, Webhook } from 'lucide-react';
 import { createElement } from 'react';
 
 import { MenuItemType, type Item } from '../types';
@@ -27,6 +27,12 @@ export const companyMenu: Item[] = [
     url: '/company/verification',
     type: MenuItemType.ITEM,
     icon: createElement(ShieldCheck, { size: 16 }),
+  },
+  {
+    title: 'company.menu.subscription',
+    url: '/company/subscription',
+    type: MenuItemType.ITEM,
+    icon: createElement(Layers, { size: 16 }),
   },
   {
     title: 'company.menu.users',

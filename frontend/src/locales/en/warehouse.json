@@ -186,6 +186,10 @@
         "afterDescription": "After 14:00 new orders go to picking on the next day.",
         "hm": "{{h}} h {{m}} min",
         "m": "{{m}} min"
+      },
+      "marketOff": {
+        "title": "Goods issues need the Market module",
+        "text": "Market orders are fulfilled here. Turn on the Market module in the plan settings to receive orders."
       }
     },
     "picking": {
@@ -461,6 +465,9 @@
       "mapLabel": "Warehouse map",
       "tableLabel": "Warehouse list",
       "empty": "Add your first warehouse to start selling",
+      "emptyNoMarket": "Add your first warehouse",
+      "subtitleNoMarket_one": "{{count}} warehouse",
+      "subtitleNoMarket_other": "{{count}} warehouses",
       "geoBanner": {
         "title": "The address coordinates could not be determined",
         "description": "422 GEO_MISSING · {{codes}} — open the warehouse and fix the pin on the map."

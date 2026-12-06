@@ -20,6 +20,8 @@ export type Item = {
   search?: Record<string, string>;
   /** Permission checked with `can`; defaults to `route:<url>` (screen registry 82, then workspace membership). */
   permission?: Permission;
+  /** Plan module the item needs (WS-0): hidden for a company without it (e.g. marketplace order fulfilment). */
+  module?: 'MARKET';
   icon: ReactNode;
   type: MenuItemType;
   children?: Item[];

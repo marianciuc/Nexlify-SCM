@@ -90,6 +90,16 @@ export interface CompanyVerification {
   infoRequest: { message: string; dueAt: string } | null;
   registries: CompanyRegistryResult[];
   documents: CompanyDocument[];
+  /**
+   * WS-0: BUY/SELL a submission without a choice would request. Empty = the company (registered warehouse-only) picks
+   * them in the submission; absent (older backend / fixtures) = nothing to pick.
+   */
+  requestedCapabilities?: CompanyCapability[];
+}
+
+/** `POST /companies/me/verification/submit` body (optional): `["BUY"]` or `["BUY","SELL"]`. */
+export interface SubmitVerificationInput {
+  capabilities?: CompanyCapability[];
 }
 
 /** Multipart `POST /companies/me/verification/documents` (parts `type`, `file`; vault 37 §7). */
@@ -328,4 +338,64 @@ export interface IntegrationsSummary {
   webhooks: number;
   /** Delivered share over 7 days, 0–100. */
   deliveredPct: number;
+}
+
+// ------------------------------------------------------------------------------- plan and modules (WS-0)
+
+export type PlanCode = 'START' | 'MAGAZYN' | 'MAGAZYN_PRO';
+export type PlanModuleCode = 'MARKET' | 'TRANSPORT' | 'COURIERS' | 'DEFERRED_PAYMENT';
+export type PlanFeatureCode = 'FORECAST' | 'BIN_LOCATIONS' | 'API';
+/** How a module is paid (no billing yet — informational). */
+export type ModulePricing = 'COMMISSION' | 'PER_VEHICLE' | 'PER_LABEL' | 'PARTNER_FEE';
+
+/** A `null` limit means unlimited. */
+export interface PlanItem {
+  code: PlanCode;
+  pricePln: number;
+  maxWarehouses: number | null;
+  maxUsers: number | null;
+  maxDocumentsPerMonth: number | null;
+  features: PlanFeatureCode[];
+}
+
+export interface ModuleItem {
+  code: PlanModuleCode;
+  available: boolean;
+  pricing: ModulePricing;
+}
+
+/** `GET /api/v1/plans` (public). */
+export interface PlanCatalog {
+  plans: PlanItem[];
+  modules: ModuleItem[];
+}
+
+/** `GET /api/v1/companies/me/subscription`. */
+export interface Subscription {
+  plan: PlanCode;
+  modules: PlanModuleCode[];
+  features: PlanFeatureCode[];
+  maxWarehouses: number | null;
+  maxUsers: number | null;
+  maxDocumentsPerMonth: number | null;
+  usedUsers: number;
+  changedAt: string;
+}
+
+/** `GET /api/v1/inventory/plan-usage`. */
+export interface PlanUsage {
+  warehouses: number;
+  maxWarehouses: number | null;
+  documentsThisMonth: number;
+  maxDocumentsPerMonth: number | null;
+  /** `YYYY-MM`. */
+  period: string;
+  /** MARKET in inventory's projection (lags the subscription change by an event). */
+  marketEnabled?: boolean;
+}
+
+/** `PUT /api/v1/companies/me/subscription`. */
+export interface ChangeSubscriptionInput {
+  plan: PlanCode;
+  modules: PlanModuleCode[];
 }

@@ -553,6 +553,20 @@
       "resend": "Resend",
       "attempts_few": "{{count}} attempts",
       "attempts_many": "{{count}} attempts"
+    },
+    "planUpgrade": {
+      "title": "Для этой функции нужен план выше",
+      "PLAN_LIMIT_EXCEEDED": "Достигнут лимит плана: {{max}} ({{limit}}). Перейдите на план выше, чтобы продолжить.",
+      "FEATURE_NOT_IN_PLAN": "Эта функция не входит в ваш план.",
+      "MODULE_NOT_ENABLED": "Модуль «{{module}}» не включён в вашей компании.",
+      "limits": {
+        "WAREHOUSES": "склады",
+        "USERS": "пользователи",
+        "DOCUMENTS_PER_MONTH": "документы в месяц"
+      },
+      "change": "Сменить план",
+      "askAdmin": "Попросите администратора компании сменить план",
+      "close": "Закрыть"
     }
   }
 }

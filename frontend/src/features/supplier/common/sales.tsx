@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 
 import { MIN_MARGIN_PCT, WARN_MARGIN_PCT } from '@/api/catalog/seller-pricing-math';
 import { isScenario } from '@/api/fixture-scenario';
+import { isPlanRestriction } from '@/components/domain/plan/plan-upgrade-store';
 import { StatusChip } from '@/components/status/StatusChip';
 import { useCan, useAccessSubject, can } from '@/lib/access';
 import { apiErrorCopy } from '@/lib/api-error-copy';
@@ -85,7 +86,9 @@ export interface SellerErrorCopy {
  * Title + text of an API error for the seller dialogs: `supplier.sales.apiErrors.<CODE>.{title,text}` when the code
  * has copy (vault 85 §5), otherwise the generic text with the correlation id.
  */
-export function sellerErrorCopy(t: TFunction, error: unknown, params: Record<string, unknown> = {}): SellerErrorCopy {
+export function sellerErrorCopy(t: TFunction, error: unknown, params: Record<string, unknown> = {}): SellerErrorCopy | null {
+  // a 402 plan restriction is answered by the global upgrade dialog, no second banner in the form
+  if (isPlanRestriction(error)) return null;
   const { code, title, description } = apiErrorCopy(t, error, {
     scope: 'supplier.sales.apiErrors',
     textKey: 'text',

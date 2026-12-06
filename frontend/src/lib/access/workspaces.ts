@@ -63,7 +63,8 @@ export const WORKSPACES: Record<WorkspaceId, WorkspaceDef> = {
     id: 'warehouse',
     prefix: '/supplier',
     roles: ['WOP', 'WSV', 'OWN'],
-    capabilities: ['SELL'],
+    // WS-0: the warehouse is the base product of every company, no marketplace capability needed.
+    capabilities: [],
     landing: ['/supplier/inventory/stock'],
     marker: 'ws-warehouse',
     icon: Warehouse,

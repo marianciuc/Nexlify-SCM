@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, ShoppingCart, Store } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, ShoppingCart, Store, Warehouse } from 'lucide-react';
 import * as React from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -29,7 +29,7 @@ function buildSchema(t: (key: string) => string) {
     adminName: required,
     phone: z.string().trim().optional(),
     email: required.email(t('auth.registration.errors.email')),
-    capabilities: z.enum(['BUY', 'BUY_SELL']),
+    capabilities: z.enum(['WAREHOUSE', 'BUY', 'BUY_SELL']),
     acceptTerms: z.boolean().refine(Boolean, t('auth.registration.errors.consent')),
     acceptPrivacy: z.boolean().refine(Boolean, t('auth.registration.errors.consent')),
   });
@@ -65,7 +65,7 @@ export function RegistrationWizard() {
       adminName: '',
       phone: '',
       email: '',
-      capabilities: 'BUY',
+      capabilities: 'WAREHOUSE',
       acceptTerms: false,
       acceptPrivacy: false,
     },
@@ -217,7 +217,8 @@ export function RegistrationWizard() {
               label={t('auth.registration.capabilities')}
               required
               render={({ field }) => (
-                <RadioCardGroup value={field.value} onValueChange={field.onChange} className='sm:grid-cols-2'>
+                <RadioCardGroup value={field.value} onValueChange={field.onChange} className='grid-cols-1'>
+                  <RadioCard value='WAREHOUSE' icon={Warehouse} title={t('auth.registration.warehouse')} description={t('auth.registration.warehouseText')} />
                   <RadioCard value='BUY' icon={ShoppingCart} title={t('auth.registration.buy')} description={t('auth.registration.buyText')} />
                   <RadioCard value='BUY_SELL' icon={Store} title={t('auth.registration.buySell')} description={t('auth.registration.buySellText')} />
                 </RadioCardGroup>

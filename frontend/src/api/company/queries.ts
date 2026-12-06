@@ -9,8 +9,12 @@ import useAuthStore from '@/service/auth/auth-store';
 
 import {
   BANK_CHECK_MS,
+  PLAN_CATALOG_FIXTURE,
   addressesFixtures,
   advanceImportJob,
+  applySubscription,
+  readPlanUsage,
+  readSubscription,
   connectionsFixtures,
   deliveriesFixtures,
   demoIssues,
@@ -30,10 +34,12 @@ import {
 import { isValidPlIban, normalizeIban } from './iban';
 import type {
   ChangeBankAccountInput,
+  ChangeSubscriptionInput,
   CompanyAddress,
   CompanyProfile,
   CompanyRole,
   CompanyVerification,
+  SubmitVerificationInput,
   CreateConnectionInput,
   CreateExportInput,
   CreatedConnection,
@@ -44,6 +50,9 @@ import type {
   IntegrationConnection,
   IntegrationsSummary,
   InviteEmployeeInput,
+  PlanCatalog,
+  PlanUsage,
+  Subscription,
   SaveAddressInput,
   SaveWebhookInput,
   StartImportInput,
@@ -75,6 +84,9 @@ export const companyKeys = {
   webhooks: () => ['company', 'webhooks'] as const,
   deliveries: (webhookId: string) => ['company', 'deliveries', webhookId] as const,
   exports: () => ['company', 'exports'] as const,
+  subscription: () => ['company', 'subscription'] as const,
+  plans: () => ['plans'] as const,
+  planUsage: () => ['company', 'plan-usage'] as const,
 };
 
 const apiError = (status: number, code: string, detail = code) =>
@@ -209,14 +221,20 @@ export function useUploadCompanyDocumentMutation() {
 export function useSubmitVerificationMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => {
-      if (!fixturesEnabled()) return http<CompanyVerification>('/api/v1/companies/me/verification/submit', { method: 'POST' });
+    mutationFn: (input: SubmitVerificationInput | void) => {
+      const capabilities = input?.capabilities;
+      if (!fixturesEnabled()) {
+        return http<CompanyVerification>('/api/v1/companies/me/verification/submit', {
+          method: 'POST',
+          ...(capabilities ? { body: { capabilities } } : {}),
+        });
+      }
       return fixtureResponse(() => {
         const current = readVerification();
         if (current.status === 'BLOCKED') throw apiError(409, 'COMPANY_BLOCKED');
         const missing = current.documents.some((d) => d.type !== 'BANK_CONFIRMATION' && (d.status === 'MISSING' || d.status === 'REJECTED'));
         if (missing) throw apiError(422, 'KYB_DOCUMENTS_MISSING');
-        return submitVerification();
+        return submitVerification(capabilities);
       });
     },
     onSuccess: () => invalidateVerification(queryClient),
@@ -863,5 +881,59 @@ export function useCreateExportMutation() {
       }, 600);
     },
     onSuccess: invalidate,
+  });
+}
+
+// ------------------------------------------------------------------------------------ plan and modules (WS-0)
+
+export function useSubscription() {
+  return useQuery<Subscription>({
+    queryKey: companyKeys.subscription(),
+    queryFn: () =>
+      fixturesEnabled() ? fixtureResponse(readSubscription) : http<Subscription>('/api/v1/companies/me/subscription'),
+    retry: queryRetry,
+  });
+}
+
+/** MARKET module of the company; `true` while unknown (the standard marketplace copy stays the default). */
+export function useMarketEnabled(): boolean {
+  const { data } = useSubscription();
+  return data ? data.modules.includes('MARKET') : true;
+}
+
+/** Public plan catalogue: prices and limits come from here, never from the UI. */
+export function usePlanCatalog() {
+  return useQuery<PlanCatalog>({
+    queryKey: companyKeys.plans(),
+    queryFn: () =>
+      fixturesEnabled() ? fixtureResponse(PLAN_CATALOG_FIXTURE) : http<PlanCatalog>('/api/v1/plans', { auth: false }),
+    retry: queryRetry,
+    staleTime: 60 * 60 * 1000,
+  });
+}
+
+/** Warehouses and documents of the month (svc-inventory); a 403 is possible for roles outside the warehouse read set. */
+export function usePlanUsage() {
+  return useQuery<PlanUsage>({
+    queryKey: companyKeys.planUsage(),
+    queryFn: () =>
+      fixturesEnabled() ? fixtureResponse(readPlanUsage) : http<PlanUsage>('/api/v1/inventory/plan-usage'),
+    retry: queryRetry,
+  });
+}
+
+/** SCR-813 plan / module change (COMPANY_ADMIN). 409 PLAN_DOWNGRADE_BLOCKED, 409 MODULE_NOT_AVAILABLE. */
+export function useChangeSubscription() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ChangeSubscriptionInput) =>
+      fixturesEnabled()
+        ? fixtureResponse(() => applySubscription(input))
+        : http<Subscription>('/api/v1/companies/me/subscription', { method: 'PUT', body: input }),
+    onSuccess: async () => {
+      // The JWT capabilities (BUY/SELL) depend on MARKET: re-read everything that shows the company.
+      await queryClient.invalidateQueries({ queryKey: companyKeys.subscription() });
+      await queryClient.invalidateQueries({ queryKey: companyKeys.planUsage() });
+    },
   });
 }

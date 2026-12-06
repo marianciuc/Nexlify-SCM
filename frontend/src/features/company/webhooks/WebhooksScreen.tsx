@@ -21,6 +21,7 @@ import {
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, MonoCell, TextCell } from '@/components/data/DataTableCells';
+import { isPlanRestriction } from '@/components/domain/plan/plan-upgrade-store';
 import { WebhookDeliveryRow, type WebhookDeliveryState } from '@/components/domain/platform';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { InfoNote, Notice } from '@/components/feedback/Notice';
@@ -427,7 +428,8 @@ function SecretDialog({ open, onOpenChange, webhook }: { open: boolean; onOpenCh
               toast.success(t('company.webhooks.secretDialog.rotated'));
             },
             (error: unknown) => {
-              toast.error(companyError(t, error)?.title ?? t('company.errors.generic.title'));
+              // a 402 plan restriction is answered by the global upgrade dialog: no second (generic) toast
+              if (!isPlanRestriction(error)) toast.error(companyError(t, error)?.title ?? t('company.errors.generic.title'));
               throw error;
             }
           )

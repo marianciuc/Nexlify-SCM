@@ -79,6 +79,7 @@ public class ConnectionService {
     /** DLG-808/809: the API key is generated here and returned exactly once; only its SHA-256 is stored. */
     @Transactional
     public CreatedConnection create(CreateConnectionInput input) {
+        entitlements.forCompany(Actor.companyId()).requireFeature(com.marianciuc.nexifly.commons.plan.PlanFeature.API);
         CurrentUser user = Actor.user();
         String secret = LIVE_PREFIX + Hashing.randomToken(32);
         ConnectionEn c = new ConnectionEn();
@@ -222,5 +223,13 @@ public class ConnectionService {
     static IntegrationConnection toDto(ConnectionEn c) {
         return new IntegrationConnection(c.getId().toString(), c.getName(), c.getType(), c.scopeList(), c.getKeyMask(),
                 c.getLastUsedAt(), c.getStatus(), c.getCreatedAt(), c.getCreatedBy(), c.getRateLimitPerMinute());
+    }
+
+    private com.marianciuc.nexifly.integration.plan.EntitlementsProjection entitlements;
+
+    /** WS-0: setter injection keeps the constructor signature (ArchUnit freeze store is keyed by it). */
+    @org.springframework.beans.factory.annotation.Autowired
+    void setEntitlements(com.marianciuc.nexifly.integration.plan.EntitlementsProjection entitlements) {
+        this.entitlements = entitlements;
     }
 }

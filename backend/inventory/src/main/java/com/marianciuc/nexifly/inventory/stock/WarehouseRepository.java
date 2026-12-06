@@ -17,5 +17,7 @@ public interface WarehouseRepository extends JpaRepository<Warehouse, UUID> {
 
     boolean existsByOwnerCompanyIdAndCode(UUID ownerCompanyId, String code);
 
+    long countByOwnerCompanyId(UUID ownerCompanyId);
+
     List<Warehouse> findByIdIn(Collection<UUID> ids);
 }

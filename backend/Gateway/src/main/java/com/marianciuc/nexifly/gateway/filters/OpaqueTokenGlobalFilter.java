@@ -63,6 +63,7 @@ public class OpaqueTokenGlobalFilter implements GlobalFilter, Ordered {
             new PublicRoute(null, "/api/v1/auth/invitations/", true),
             new PublicRoute(HttpMethod.GET, "/api/v1/companies/validate-tax-id", false),
             new PublicRoute(HttpMethod.POST, "/api/v1/companies/register", false),
+            new PublicRoute(HttpMethod.GET, "/api/v1/plans", false),
             new PublicRoute(HttpMethod.POST, "/api/v1/billing/webhooks/", true));
 
     private final ReactiveStringRedisTemplate redis;

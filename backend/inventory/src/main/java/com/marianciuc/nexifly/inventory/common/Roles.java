@@ -35,6 +35,8 @@ public final class Roles {
     public static final String STOCK_READ = "hasAnyRole('COMPANY_ADMIN','SALES_MANAGER','WAREHOUSE_OPERATOR','WAREHOUSE_SUPERVISOR','COMPANY_FINANCE','PLATFORM_MODERATOR','SYSTEM_INTERNAL')";
     /** ERP imports by the integration service (system identity + X-Acting-Company-Id). */
     public static final String SYSTEM_IMPORT = "hasRole('SYSTEM_INTERNAL')";
+    /** Service-to-service reads ({@code /api/v1/internal/**}): system identity only. */
+    public static final String SYSTEM_INTERNAL = SYSTEM_IMPORT;
     /** PZ, WZ, MM, stocktake lines (operator level). */
     public static final String STOCK_DOC_WRITE = "hasAnyRole('WAREHOUSE_OPERATOR','WAREHOUSE_SUPERVISOR')";
     /** Landed costs, PZK, RW, PW, reversal, stocktake approval (supervisor level). */

@@ -12,6 +12,7 @@ import com.marianciuc.nexifly.users.domain.AppUser;
 import com.marianciuc.nexifly.users.domain.Company;
 import com.marianciuc.nexifly.users.domain.Repositories.AppUserRepository;
 import com.marianciuc.nexifly.users.domain.Repositories.CompanyRepository;
+import com.marianciuc.nexifly.users.subscription.SubscriptionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -34,8 +35,11 @@ public class KeycloakSync {
     private final KeycloakAdminClient admin;
     private final AppUserRepository users;
     private final CompanyRepository companies;
+    private final SubscriptionService subscriptions;
 
-    public KeycloakSync(KeycloakAdminClient admin, AppUserRepository users, CompanyRepository companies) {
+    public KeycloakSync(KeycloakAdminClient admin, AppUserRepository users, CompanyRepository companies,
+                        SubscriptionService subscriptions) {
+        this.subscriptions = subscriptions;
         this.admin = admin;
         this.users = users;
         this.companies = companies;
@@ -58,7 +62,8 @@ public class KeycloakSync {
     /** @return Keycloak id of the (created or updated) user */
     public String syncUser(AppUser user) {
         Company company = user.getCompanyId() == null ? null : companies.findById(user.getCompanyId()).orElse(null);
-        Map<String, Object> rep = representation(user, company);
+        boolean market = company != null && subscriptions.marketEnabled(company.getId());
+        Map<String, Object> rep = representation(user, company, market);
         String id = admin.findUserIdByEmail(user.getEmail()).orElse(null);
         if (id == null) {
             id = admin.createUser(rep);
@@ -68,7 +73,7 @@ public class KeycloakSync {
         }
         admin.setRealmRoles(id, roles(user));
         log.debug("Keycloak sync: {} → roles {}, capabilities {}", user.getEmail(), roles(user),
-                CompanyCapabilities.effective(company));
+                CompanyCapabilities.effective(company, market));
         return id;
     }
 
@@ -91,11 +96,11 @@ public class KeycloakSync {
         return roles;
     }
 
-    static Map<String, Object> representation(AppUser user, Company company) {
+    static Map<String, Object> representation(AppUser user, Company company, boolean marketEnabled) {
         Map<String, Object> attributes = new LinkedHashMap<>();
         attributes.put("nexlify_user_id", List.of(user.getId().toString()));
         attributes.put("company_id", user.getCompanyId() == null ? List.of() : List.of(user.getCompanyId().toString()));
-        attributes.put("company_capabilities", CompanyCapabilities.effective(company));
+        attributes.put("company_capabilities", CompanyCapabilities.effective(company, marketEnabled));
         Map<String, Object> rep = new LinkedHashMap<>();
         rep.put("username", user.getEmail());
         rep.put("email", user.getEmail());

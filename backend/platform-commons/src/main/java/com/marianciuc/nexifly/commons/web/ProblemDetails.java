@@ -1,6 +1,7 @@
 package com.marianciuc.nexifly.commons.web;
 
 import java.util.List;
+import java.util.Map;
 
 import com.marianciuc.nexifly.commons.context.CorrelationId;
 import com.marianciuc.nexifly.commons.error.ErrorCodes;
@@ -20,10 +21,18 @@ public final class ProblemDetails {
     }
 
     public static ProblemDetail of(HttpStatusCode status, String code, String detail, List<FieldViolation> errors) {
+        return of(status, code, detail, errors, Map.of());
+    }
+
+    public static ProblemDetail of(HttpStatusCode status, String code, String detail, List<FieldViolation> errors,
+            Map<String, Object> properties) {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(status, detail);
         pd.setProperty(CODE, code);
         if (errors != null && !errors.isEmpty()) {
             pd.setProperty(ERRORS, errors);
+        }
+        if (properties != null) {
+            properties.forEach(pd::setProperty);
         }
         return enrich(pd);
     }

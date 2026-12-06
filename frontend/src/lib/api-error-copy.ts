@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 
 import { isApiError } from '@/api/http';
+import { isPlanRestriction } from '@/components/domain/plan/plan-upgrade-store';
 import type { OperationError } from '@/components/overlays/FormDialog';
 
 /**
@@ -74,13 +75,17 @@ export function apiErrorCopy(
   };
 }
 
-/** Same, `null` when there is no error (FormDialog `error` prop). */
+/**
+ * Same, `null` when there is no error (FormDialog `error` prop) and for a 402 plan restriction: that one is answered by
+ * the global `PlanUpgradeDialog`, so the form must not show a second banner behind it.
+ */
 export function operationErrorCopy(
   t: TFunction,
   error: unknown,
   options: ApiErrorCopyOptions
 ): ApiErrorCopy | null {
-  return error ? apiErrorCopy(t, error, options) : null;
+  if (!error || isPlanRestriction(error)) return null;
+  return apiErrorCopy(t, error, options);
 }
 
 /** API error code (`BID_OFFER_NOT_ACTIVE`, …) of a failed mutation, `generic` for a non-API error, `null` without error. */

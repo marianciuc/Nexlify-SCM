@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useMarketEnabled } from '@/api/company';
 import { WorkspaceSwitcher } from '@/components/navigation/WorkspaceSwitcher';
 import { BrandLockup } from '@/components/shell/BrandLockup';
 import {
@@ -94,7 +95,11 @@ export function AppSidebar({ workspace, ...props }: React.ComponentProps<typeof 
   const companyName = useAuthStore((state) => state.userData?.companyName);
   const { state } = useSidebar();
   const collapsed = state === 'collapsed';
-  const menu = React.useMemo(() => flatten(filterMenu(WORKSPACE_MENUS[workspace], subject)), [workspace, subject]);
+  const marketEnabled = useMarketEnabled();
+  const menu = React.useMemo(
+    () => flatten(filterMenu(WORKSPACE_MENUS[workspace], subject, { marketEnabled })),
+    [workspace, subject, marketEnabled]
+  );
   const activeKey = findActiveItemKey(menu, location.pathname, location.search as Record<string, unknown>);
   const listRef = React.useRef<HTMLDivElement>(null);
   const markerRef = React.useRef<HTMLSpanElement>(null);

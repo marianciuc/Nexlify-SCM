@@ -39,6 +39,7 @@ import {
   type BuyerBid,
   type BuyerRfq,
 } from '@/api/rfq';
+import { isPlanRestriction } from '@/components/domain/plan/plan-upgrade-store';
 import {
   cellKey,
   ComparisonMatrix,
@@ -115,7 +116,12 @@ export function CompareScreen({ requestId, dialog, sellerId }: { requestId: stri
   const sheetBid = rfq.bids.find((b) => b.sellerId === sellerId) ?? rfq.bids[0];
 
   const patch = (change: { mode?: BuyerAwardMode; plan?: AwardPlanLine[] | null; shortlist?: string[] }) =>
-    evaluate.mutate({ rfqId: rfq.id, ...change }, { onError: (error) => toast.error(rfqErrorCopy(t, error)?.title ?? '') });
+    evaluate.mutate({ rfqId: rfq.id, ...change }, {
+      onError: (error) => {
+        const copy = rfqErrorCopy(t, error);
+        if (copy && !isPlanRestriction(error)) toast.error(copy.title);
+      },
+    });
 
   const suppliers: MatrixSupplier[] = rfq.bids.map((bid) => ({
     id: bid.sellerId,

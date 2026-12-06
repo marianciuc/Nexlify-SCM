@@ -131,5 +131,25 @@ describe('http', () => {
     expect(sessionStorage.getItem('nexlify_refresh_token')).toBe('opq_ref_new');
     useAuthStore.getState().clearAuth();
   });
-});
 
+  it('ApiError keeps extra problem fields (limit, max, current)', async () => {
+    global.fetch = vi.fn().mockResolvedValue(
+      jsonResponse(402, {
+        type: 'about:blank',
+        title: 'Payment Required',
+        status: 402,
+        detail: 'Plan limit WAREHOUSES reached (1 of 1)',
+        instance: '/api/v1/warehouses',
+        code: 'PLAN_LIMIT_EXCEEDED',
+        limit: 'WAREHOUSES',
+        max: 1,
+        current: 1,
+      })
+    );
+    await expect(http('/api/v1/warehouses', { method: 'POST', body: {} })).rejects.toMatchObject({
+      status: 402,
+      code: 'PLAN_LIMIT_EXCEEDED',
+      extra: { limit: 'WAREHOUSES', max: 1, current: 1 },
+    });
+  });
+});

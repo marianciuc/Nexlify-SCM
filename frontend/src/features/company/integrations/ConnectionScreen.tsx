@@ -14,6 +14,7 @@ import { isApiError } from '@/api/http';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, NumberCell, TextCell } from '@/components/data/DataTableCells';
+import { isPlanRestriction } from '@/components/domain/plan/plan-upgrade-store';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { InfoNote } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
@@ -191,7 +192,8 @@ export function ConnectionScreen({ connectionId }: { connectionId: string }) {
           revoke.mutateAsync(connectionId).then(
             () => toast.success(t('company.connection.revokeDialog.done')),
             (error: unknown) => {
-              toast.error(companyError(t, error)?.title ?? t('company.errors.generic.title'));
+              // a 402 plan restriction is answered by the global upgrade dialog: no second (generic) toast
+              if (!isPlanRestriction(error)) toast.error(companyError(t, error)?.title ?? t('company.errors.generic.title'));
               throw error;
             }
           )

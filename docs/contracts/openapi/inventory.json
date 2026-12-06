@@ -772,6 +772,33 @@
         },
         "type": "object"
       },
+      "CompanyUsage": {
+        "properties": {
+          "documentsThisMonth": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "marketEnabled": {
+            "type": "boolean"
+          },
+          "maxDocumentsPerMonth": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxWarehouses": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "period": {
+            "type": "string"
+          },
+          "warehouses": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "ContractHistoryEntry": {
         "properties": {
           "at": {
@@ -1190,6 +1217,15 @@
           },
           "proposalId": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "InternalPlanUsage": {
+        "properties": {
+          "warehouses": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -5442,6 +5478,37 @@
         ]
       }
     },
+    "/api/v1/internal/inventory/plan-usage/{companyId}": {
+      "get": {
+        "operationId": "internalUsage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalPlanUsage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "plan-usage-controller"
+        ]
+      }
+    },
     "/api/v1/inventory/batches": {
       "get": {
         "operationId": "batches",
@@ -5882,6 +5949,26 @@
         },
         "tags": [
           "pick-list-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/plan-usage": {
+      "get": {
+        "operationId": "usage",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyUsage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "plan-usage-controller"
         ]
       }
     },

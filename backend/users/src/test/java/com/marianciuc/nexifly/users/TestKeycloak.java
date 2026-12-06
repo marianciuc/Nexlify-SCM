@@ -23,6 +23,7 @@ import com.marianciuc.nexifly.users.config.UsersProperties;
 import com.marianciuc.nexifly.users.domain.AppUser;
 import com.marianciuc.nexifly.users.domain.Repositories.AppUserRepository;
 import com.marianciuc.nexifly.users.domain.Repositories.CompanyRepository;
+import com.marianciuc.nexifly.users.subscription.SubscriptionService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -44,8 +45,9 @@ public class TestKeycloak {
     @Primary
     FakeKeycloakClient fakeKeycloakClient(UsersProperties props, JsonMapper json,
                                           ObjectProvider<AppUserRepository> users,
-                                          ObjectProvider<CompanyRepository> companies) {
-        return new FakeKeycloakClient(props, json, users, companies);
+                                          ObjectProvider<CompanyRepository> companies,
+                                          ObjectProvider<SubscriptionService> subscriptions) {
+        return new FakeKeycloakClient(props, json, users, companies, subscriptions);
     }
 
     @Bean
@@ -64,14 +66,17 @@ public class TestKeycloak {
 
         private final ObjectProvider<AppUserRepository> users;
         private final ObjectProvider<CompanyRepository> companies;
+        private final ObjectProvider<SubscriptionService> subscriptions;
         private final Map<String, Grant> refreshTokens = new ConcurrentHashMap<>();
         /** E-mails whose next token carries stale claims (Keycloak missed a sync). */
         public final Set<String> staleOnce = ConcurrentHashMap.newKeySet();
         public final List<String> loggedOut = new CopyOnWriteArrayList<>();
 
         FakeKeycloakClient(UsersProperties props, JsonMapper json, ObjectProvider<AppUserRepository> users,
-                           ObjectProvider<CompanyRepository> companies) {
+                           ObjectProvider<CompanyRepository> companies,
+                           ObjectProvider<SubscriptionService> subscriptions) {
             super(props, json);
+            this.subscriptions = subscriptions;
             this.users = users;
             this.companies = companies;
         }
@@ -126,7 +131,8 @@ public class TestKeycloak {
         private KeycloakTokens issue(String email, String sid) {
             AppUser user = users.getObject().findByEmailIgnoreCase(email).orElseThrow();
             List<String> caps = user.getCompanyId() == null ? List.of()
-                    : CompanyCapabilities.effective(companies.getObject().findById(user.getCompanyId()).orElse(null));
+                    : CompanyCapabilities.effective(companies.getObject().findById(user.getCompanyId()).orElse(null),
+                            subscriptions.getObject().marketEnabled(user.getCompanyId()));
             if (staleOnce.remove(email)) {
                 caps = List.of("STALE");
             }

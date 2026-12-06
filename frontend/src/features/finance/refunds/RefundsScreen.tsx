@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useExecuteRefundMutation, useManualRefundsQuery, type ManualRefund } from '@/api/finance';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { ActionsCell, MonoCell, NumberCell, TextCell } from '@/components/data/DataTableCells';
+import { isPlanRestriction } from '@/components/domain/plan/plan-upgrade-store';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { InfoNote } from '@/components/feedback/Notice';
 import { ConfirmDialog } from '@/components/overlays/ConfirmDialog';
@@ -108,7 +109,7 @@ export function RefundsScreen() {
       toast.success(t('finance.refunds.done', { number: selected.number }));
     } catch (error) {
       const err = financeOperationError(t, error, 'finance.refunds');
-      toast.error(err?.title ?? t('finance.common.saveErrorTitle'), { description: err?.description });
+      if (!isPlanRestriction(error)) toast.error(err?.title ?? t('finance.common.saveErrorTitle'), { description: err?.description });
       throw error;
     }
   };

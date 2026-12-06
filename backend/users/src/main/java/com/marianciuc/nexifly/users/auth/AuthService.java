@@ -20,6 +20,7 @@ import com.marianciuc.nexifly.users.domain.AppUser;
 import com.marianciuc.nexifly.users.domain.Company;
 import com.marianciuc.nexifly.users.domain.Repositories.AppUserRepository;
 import com.marianciuc.nexifly.users.domain.Repositories.CompanyRepository;
+import com.marianciuc.nexifly.users.subscription.SubscriptionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -62,11 +63,13 @@ public class AuthService {
     private final Clock clock;
     private final boolean passwordLoginEnabled;
     private final LoginStamps loginStamps;
+    private final SubscriptionService subscriptions;
 
     public AuthService(AppUserRepository users, CompanyRepository companies, SessionStore sessions,
                        KeycloakClient keycloak, KeycloakSync keycloakSync, JwtDecoder jwtDecoder, UsersProperties props,
                        Clock clock, @Value("${nexlify.auth.password-login.enabled:false}") boolean passwordLoginEnabled,
-                       LoginStamps loginStamps) {
+                       LoginStamps loginStamps, SubscriptionService subscriptions) {
+        this.subscriptions = subscriptions;
         this.users = users;
         this.companies = companies;
         this.sessions = sessions;
@@ -160,7 +163,7 @@ public class AuthService {
         Company company = user.getCompanyId() == null ? null : companies.findById(user.getCompanyId()).orElse(null);
         return new SessionData(null, user.getId(), user.getEmail(), nz(user.getFirstName()), nz(user.getLastName()),
                 user.getCompanyId(), company == null ? null : company.getName(), List.copyOf(user.getRoles()),
-                CompanyCapabilities.effective(company), props.defaultScopes(), "development",
+                CompanyCapabilities.effective(company, company != null && subscriptions.marketEnabled(company.getId())), props.defaultScopes(), "development",
                 verified == null ? null : verified.tokens().accessToken(), device, null,
                 verified == null ? null : verified.jwt().getClaimAsString("sid"));
     }

@@ -1,9 +1,13 @@
-import {QueryClient} from '@tanstack/react-query';
+import {MutationCache, QueryCache, QueryClient} from '@tanstack/react-query';
 
 import {installFixtureBridge} from '@/api/fixture-bridge';
 import {onFixturesModeChange} from '@/api/fixtures-mode';
+import {openPlanUpgradeOnError} from '@/components/domain/plan/plan-upgrade-store';
 
 export const queryClient = new QueryClient({
+    // WS-0: a 402 plan restriction from any request opens the upgrade dialog (the caller still gets the error).
+    queryCache: new QueryCache({onError: openPlanUpgradeOnError}),
+    mutationCache: new MutationCache({onError: openPlanUpgradeOnError}),
     defaultOptions: {
         queries: {
             retry: (failureCount, error: any) => {

@@ -15,6 +15,7 @@ import { MenuItemType, type Item } from '../types';
  * Magazyn sidebar (Figma page 1:8 Sidebar "Nawigacja"): Przyjęcia PZ, Wydania WZ, Stany i partie,
  * Inwentaryzacja, Rampy i sloty. Pulpit is added by its batch. Przesunięcia (SCR-313…315) and Magazyny
  * (SCR-301) have no item in the Figma sidebar — they are appended so the screens are reachable.
+ * Wydania WZ is the fulfilment of marketplace orders: hidden for a company without the MARKET module (WS-0).
  */
 export const warehouseMenu: Item[] = [
   {
@@ -27,6 +28,7 @@ export const warehouseMenu: Item[] = [
     title: 'warehouse.nav.dispatches',
     url: '/supplier/orders',
     search: { view: 'fulfillment' },
+    module: 'MARKET',
     type: MenuItemType.ITEM,
     icon: createElement(Upload, { size: 16 }),
   },

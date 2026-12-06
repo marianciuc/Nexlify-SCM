@@ -42,6 +42,6 @@ containers of an old Nexlify version renamed `*-old` (`nexlify-keycloak-old`, `n
 - JaCoCo gate ≥ 75 % (ADR-020); error codes: one HTTP status per code (`docs/contracts/scripts/extract_error_codes.py --check`);
   contracts gate: `bash docs/contracts/scripts/check_contracts.sh`; frozen OpenAPI: `docs/contracts/scripts/freeze_openapi.sh --check` (needs the stack).
 - Do not use `pnpm -s` (unsupported); call `corepack pnpm <script>`.
-- Demo data: password `Demo1234!` for all seeded users (`backend/README.md`). Trip `TR-0427` is a parked
-  IN_PROGRESS demo trip — do not touch it. E2E specs replenish their own stock (`ensureStock`).
+- Demo data: password `Demo1234!` for all seeded users (`backend/README.md`). E2E specs replenish their own stock
+  (`ensureStock`).
 - Push and anything outward-facing only when the owner asks.

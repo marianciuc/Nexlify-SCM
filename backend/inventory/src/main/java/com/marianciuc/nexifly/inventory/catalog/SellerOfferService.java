@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** "Moje oferty" (SCR-202): list, KPI summary and status FSM (pause / archive / resume). */
 @Service
-public class SellerOfferService {
+public class SellerOfferService implements com.marianciuc.nexifly.inventory.plan.OfferPauser {
 
     /** Margin below which an offer counts as "low margin" in the summary (warning threshold, note 35 §3). */
     static final double WARN_MARGIN_PCT = 10;
@@ -82,6 +82,26 @@ public class SellerOfferService {
             case "resume" -> OfferStatus.ACTIVE;
             default -> throw new NotFoundException("Unknown action");
         };
+        transition(offer, target);
+        return views.toSellerOffer(offer);
+    }
+
+    /** MARKET switched off (WS-0): every ACTIVE offer of the seller goes through the "pause" transition. */
+    @Override
+    @Transactional
+    public int pauseAllForCompany(UUID sellerCompanyId) {
+        int paused = 0;
+        for (Offer offer : offers.findBySellerCompanyId(sellerCompanyId)) {
+            if (offer.getStatus() == OfferStatus.ACTIVE) {
+                transition(offer, OfferStatus.PAUSED);
+                paused++;
+            }
+        }
+        return paused;
+    }
+
+    /** Status FSM step + {@code OfferUpserted}; no-op when the offer already has the target status. */
+    private void transition(Offer offer, OfferStatus target) {
         Set<OfferStatus> allowedFrom = switch (target) {
             case PAUSED -> Set.of(OfferStatus.ACTIVE);
             case ARCHIVED -> Set.of(OfferStatus.ACTIVE, OfferStatus.PAUSED, OfferStatus.DRAFT);
@@ -89,13 +109,14 @@ public class SellerOfferService {
             default -> Set.of();
         };
         if (offer.getStatus() == target) {
-            return views.toSellerOffer(offer);
+            return;
         }
         if (!allowedFrom.contains(offer.getStatus())) {
             throw new ConflictException("OFFER_INVALID_TRANSITION",
                     "Offer cannot go from " + offer.getStatus() + " to " + target);
         }
         if (target == OfferStatus.ACTIVE) {
+            entitlements.requireMarket(offer.getSellerCompanyId());
             MasterProduct mp = products.findById(offer.getMasterProductId()).orElseThrow();
             if (mp.getStatus() != MasterProductStatus.ACTIVE && mp.getStatus() != MasterProductStatus.PROVISIONAL) {
                 throw new ConflictException("OFFER_INVALID_TRANSITION", "Master product is " + mp.getStatus());
@@ -109,6 +130,14 @@ public class SellerOfferService {
                 "sellerCompanyId", offer.getSellerCompanyId(), "status", target.name(),
                 "netPrice", Dec.money(offer.getNetPrice()), "actor", Caller.actor(), "moq", offer.getMoq(),
                 "orderMultiple", offer.getMultiple()));
-        return views.toSellerOffer(offer);
+    }
+
+    // MARKET gate (WS-0). Setter injection keeps the constructor and the lines above unchanged: the ArchUnit freeze
+    // store records them.
+    private com.marianciuc.nexifly.inventory.plan.EntitlementsProjection entitlements;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setEntitlements(com.marianciuc.nexifly.inventory.plan.EntitlementsProjection entitlements) {
+        this.entitlements = entitlements;
     }
 }

@@ -58,6 +58,12 @@ public class TestApplication {
             throw new com.marianciuc.nexifly.commons.error.BadRequestException("from must be YYYY-MM-DD");
         }
 
+        @GetMapping("/with-property")
+        Map<String, String> withProperty() {
+            throw new com.marianciuc.nexifly.commons.error.DomainException("PLAN_LIMIT_EXCEEDED",
+                    org.springframework.http.HttpStatus.PAYMENT_REQUIRED, "Plan limit reached").withProperty("limit", "USERS");
+        }
+
         @PostMapping("/create")
         Map<String, String> create(@Valid @RequestBody CreateRequest request) {
             return Map.of("name", request.name());

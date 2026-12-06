@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { apiErrorParams } from '@/api/warehouse';
+import { isPlanRestriction } from '@/components/domain/plan/plan-upgrade-store';
 import type { OperationError } from '@/components/overlays/FormDialog';
 import { apiErrorCopy } from '@/lib/api-error-copy';
 
@@ -39,6 +40,8 @@ export function useWarehouseError() {
   const { t } = useTranslation();
   return (error: unknown, extra: Record<string, string> = {}): WarehouseErrorText | null => {
     if (!error) return null;
+    // a 402 plan restriction is answered by the global upgrade dialog; no second "service unavailable" banner
+    if (isPlanRestriction(error)) return null;
     const { code, title, description } = apiErrorCopy(t, error, {
       scope: 'warehouse.errors',
       known: KNOWN,

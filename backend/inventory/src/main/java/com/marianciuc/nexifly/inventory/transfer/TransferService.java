@@ -150,6 +150,7 @@ public class TransferService {
         StockTransfer t = new StockTransfer();
         t.setId(UUID.randomUUID());
         t.setOwnerCompanyId(company);
+        planUsage.countUserDocument(company);
         t.setNumber(numbering.next(company, "MM"));
         t.setFromWarehouseId(from.getId());
         t.setToWarehouseId(to.getId());
@@ -455,5 +456,12 @@ public class TransferService {
                 t.getTripNo(), t.getTripNote(), t.getRunNo(), t.getDriverName(), vehicle, iso(t.getScheduledAt()),
                 iso(t.getIssuedAt()), iso(t.getDepartedAt()), iso(t.getEta()), iso(t.getReceivedAt()), t.getMmOut(),
                 t.getMmIn(), t.getFailReason());
+    }
+
+    private com.marianciuc.nexifly.inventory.plan.PlanUsage planUsage;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setPlanUsage(com.marianciuc.nexifly.inventory.plan.PlanUsage planUsage) {
+        this.planUsage = planUsage;
     }
 }

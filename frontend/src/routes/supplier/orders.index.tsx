@@ -1,8 +1,11 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 
+import { useMarketEnabled } from '@/api/company';
 import { SalesOrdersScreen } from '@/features/supplier/orders/SalesOrdersScreen';
 import { FULFILLMENT_TABS, type FulfillmentTab } from '@/features/warehouse/fulfillment/fulfillment-model';
 import { FulfillmentQueueScreen } from '@/features/warehouse/fulfillment/FulfillmentQueueScreen';
+import { StateFrame } from '@/patterns';
 
 export interface SupplierOrdersSearch {
   /** `fulfillment` = Magazyn SCR-316 Do realizacji; absent = Sprzedaż SCR-213 Zamówienia sprzedaży. */
@@ -29,10 +32,25 @@ function SupplierOrdersRoute() {
   return <SalesOrdersScreen />;
 }
 
-/** SCR-316 Do realizacji. */
+/**
+ * SCR-316 Do realizacji. Fulfilment of marketplace orders: a company without the MARKET module (WS-0, warehouse
+ * only) has none, so the screen says so instead of an always-empty queue (its menu entry is hidden too).
+ */
 function FulfillmentView() {
+  const { t } = useTranslation();
   const { tab = 'toPick' } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
+  const marketEnabled = useMarketEnabled();
+  if (!marketEnabled) {
+    return (
+      <StateFrame
+        type='noPermission'
+        title={t('warehouse.fulfillment.marketOff.title')}
+        description={t('warehouse.fulfillment.marketOff.text')}
+        onBack={() => void navigate({ to: '/workspace' })}
+      />
+    );
+  }
   return (
     <FulfillmentQueueScreen
       tab={tab}

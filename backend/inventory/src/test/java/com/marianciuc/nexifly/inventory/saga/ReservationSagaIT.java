@@ -118,6 +118,29 @@ class ReservationSagaIT extends IntegrationTestBase {
         assertThat(consumed.replace(" ", "")).contains("\"unitCostNet\":\"6.00\"").contains("\"batchNumber\":\"TB-1\"");
     }
 
+    /**
+     * WS-0: a shipment's WZ is a system document — counted, never blocked by the plan. A START seller (no
+     * entitlements row = START defaults, 50 documents a month) already at 50 still ships, and the counter becomes 51.
+     */
+    @Test
+    void shipmentWz_ofStartSellerAtTheDocumentLimit_isCountedNotBlocked() {
+        String period = java.time.YearMonth.now(com.marianciuc.nexifly.commons.time.NexlifyTime.ZONE).toString();
+        jdbc.update("INSERT INTO plan_usage (company_id, period, documents) VALUES (?, ?, 50)", seller, period);
+        UUID orderId = UUID.randomUUID();
+        service.reserve(reserve(orderId, 10));
+        UUID resId = jdbc.queryForObject("SELECT id FROM reservations WHERE order_id = ?", UUID.class, orderId);
+        service.confirm(new SagaCommands.ConfirmReservation(orderId, resId));
+
+        service.consume(new ConsumeStock(orderId, resId, UUID.randomUUID(), warehouse, BALTYK, List.of()));
+
+        assertThat(onHand()).isEqualTo(90);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM batch_movements WHERE order_id = ? AND document_type = 'WZ'",
+                Integer.class, orderId)).isEqualTo(1);
+        assertThat(events(orderId)).containsExactly("StockReserved", "StockConsumed");
+        assertThat(jdbc.queryForObject("SELECT documents FROM plan_usage WHERE company_id = ? AND period = ?",
+                Integer.class, seller, period)).isEqualTo(51);
+    }
+
     @Test
     void expiryJobReleasesSoftReservation() {
         UUID orderId = UUID.randomUUID();

@@ -93,4 +93,12 @@ class ProblemDetailAdviceTest extends ContainersSupport {
         mvc.perform(get("/test/missing").header("X-Correlation-Id", "<script>"))
                 .andExpect(header().string("X-Correlation-Id", not(containsString("script"))));
     }
+
+    @Test
+    void domainExceptionPropertiesAreRenderedAsTopLevelFields() throws Exception {
+        mvc.perform(get("/test/with-property"))
+                .andExpect(status().isPaymentRequired())
+                .andExpect(jsonPath("$.code").value("PLAN_LIMIT_EXCEEDED"))
+                .andExpect(jsonPath("$.limit").value("USERS"));
+    }
 }

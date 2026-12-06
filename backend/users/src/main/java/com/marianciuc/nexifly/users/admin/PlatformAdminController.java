@@ -107,6 +107,25 @@ public class PlatformAdminController {
         return employees.updateStaffRoles(TenantContext.requireCompanyId(), staffId, body.roles());
     }
 
+    // ------------------------------------------------------------------------------ subscriptions
+
+    private com.marianciuc.nexifly.users.subscription.SubscriptionService subscriptions;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setSubscriptions(com.marianciuc.nexifly.users.subscription.SubscriptionService subscriptions) {
+        this.subscriptions = subscriptions;
+    }
+
+    /** Sets any plan of any company (support, sales deals): no downgrade check. */
+    @PutMapping("/api/v1/platform/companies/{companyId}/subscription")
+    @PreAuthorize("hasRole('PLATFORM_ADMIN')")
+    public com.marianciuc.nexifly.users.subscription.SubscriptionDtos.SubscriptionView setSubscription(
+            @PathVariable UUID companyId,
+            @Valid @RequestBody com.marianciuc.nexifly.users.subscription.SubscriptionDtos.ChangeSubscription body) {
+        companies.get(companyId);
+        return subscriptions.changeAndView(companyId, body.plan(), body.modules(), true);
+    }
+
     // ------------------------------------------------------------------------------ settings & audit
 
     @GetMapping("/api/v1/platform/settings")

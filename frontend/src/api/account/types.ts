@@ -49,7 +49,8 @@ export interface TaxIdLookup {
   vatActive: boolean;
 }
 
-export type CompanyCapabilityChoice = 'BUY' | 'BUY_SELL';
+/** WAREHOUSE = warehouse only (no marketplace capability); BUY / BUY_SELL add the matching company capabilities. */
+export type CompanyCapabilityChoice = 'WAREHOUSE' | 'BUY' | 'BUY_SELL';
 
 export interface RegisterCompanyInput {
   nip: string;

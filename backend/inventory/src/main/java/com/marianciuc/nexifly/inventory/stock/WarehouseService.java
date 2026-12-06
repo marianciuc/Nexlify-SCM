@@ -62,6 +62,8 @@ public class WarehouseService {
     @Transactional
     public SellerWarehouse create(SellerWarehouseInput in) {
         UUID company = Caller.companyId();
+        projection.lockForCompany(company).requireRoom(com.marianciuc.nexifly.commons.plan.PlanLimit.WAREHOUSES,
+                warehouses.countByOwnerCompanyId(company));
         String code = validCode(in);
         if (warehouses.existsByOwnerCompanyIdAndCode(company, code)) {
             throw new ConflictException("WAREHOUSE_CODE_TAKEN", "Warehouse code already used: " + code);
@@ -171,5 +173,14 @@ public class WarehouseService {
         return new SellerWarehouse(w.getId().toString(), w.getCode(), w.getName(), w.getAddress(),
                 w.getLat() == null ? null : w.getLat().doubleValue(), w.getLng() == null ? null : w.getLng().doubleValue(),
                 w.getDocks(), w.getHours(), w.getZones(), Dec.money(value), fill);
+    }
+
+    // Plan limit check (WS-0). Setter injection keeps the constructor and the lines above unchanged: the ArchUnit
+    // freeze store records them.
+    private com.marianciuc.nexifly.inventory.plan.EntitlementsProjection projection;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setProjection(com.marianciuc.nexifly.inventory.plan.EntitlementsProjection projection) {
+        this.projection = projection;
     }
 }

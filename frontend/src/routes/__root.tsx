@@ -2,6 +2,7 @@ import { Outlet, createRootRoute } from '@tanstack/react-router';
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
 import * as React from 'react';
 
+import { PlanUpgradeDialog } from '../components/domain/plan/PlanUpgradeDialog.tsx';
 import AuthProvider from '../context/AuthContext.tsx';
 import { NotFoundScreen } from '../features/shell/NotFoundScreen.tsx';
 import { ServiceErrorScreen } from '../features/shell/ServiceErrorScreen.tsx';
@@ -13,6 +14,7 @@ const Root = () => {
   return (
     <AuthProvider>
       <Outlet />
+      <PlanUpgradeDialog />
       {DemoRoleBar ? (
         <React.Suspense fallback={null}>
           <DemoRoleBar />

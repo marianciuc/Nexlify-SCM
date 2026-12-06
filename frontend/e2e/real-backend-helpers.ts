@@ -20,12 +20,40 @@ export function realBackendOnly(): void {
   test.describe.configure({ mode: 'serial' });
 }
 
+const pendingRefresh = new WeakMap<Page, Set<unknown>>();
+
+/** Counts the page's in-flight `POST /api/v1/auth/refresh` calls (see `gotoSettled`). Idempotent per page. */
+function watchRefresh(page: Page): void {
+  if (pendingRefresh.has(page)) return;
+  const pending = new Set<unknown>();
+  pendingRefresh.set(page, pending);
+  const isRefresh = (url: string, method: string) => method === 'POST' && url.includes('/api/v1/auth/refresh');
+  page.on('request', (r) => isRefresh(r.url(), r.method()) && pending.add(r));
+  page.on('requestfinished', (r) => pending.delete(r));
+  page.on('requestfailed', (r) => pending.delete(r));
+}
+
+/**
+ * Full-page navigation that does not race the app's scheduled token refresh. Refresh tokens rotate server-side
+ * (GETDEL), so a reload that aborts a refresh in flight loses the rotated token: the new page gets 401 on its
+ * restore, falls back to a fresh Keycloak sign-in and lands on the default workspace, not on `url`.
+ * Waits (condition, not a sleep) until no refresh is in flight, then navigates and asserts the URL survived.
+ */
+export async function gotoSettled(page: Page, url: string): Promise<void> {
+  watchRefresh(page);
+  const pending = pendingRefresh.get(page)!;
+  await expect.poll(() => pending.size, { message: 'in-flight token refresh', timeout: 30_000, intervals: [50, 100, 250] }).toBe(0);
+  await page.goto(url);
+  await expect(page, 'deep link survived the session restore').toHaveURL(new RegExp(`${url.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}$`), { timeout: 30_000 });
+}
+
 /**
  * SSO sign-in that tolerates a loaded dev machine: the login screen gives Keycloak 4 s for its discovery document
  * (else "Spróbuj ponownie"), and the code exchange on /auth/callback (users → Keycloak → Redis) can take > 30 s.
  * Waits for the URL to commit instead of the `load` event of the landing page.
  */
-export async function ssoLogin(page: Page, email: string): Promise<void> {
+export async function ssoLogin(page: Page, email: string, password: string = PASSWORD): Promise<void> {
+  watchRefresh(page);
   await page.addInitScript(() => window.localStorage.setItem('i18nextLng', 'pl'));
   await page.goto('/auth/login');
   const retry = page.getByRole('button', { name: 'Spróbuj ponownie' });
@@ -41,7 +69,7 @@ export async function ssoLogin(page: Page, email: string): Promise<void> {
     .toBe(true);
   await page.locator('#username').waitFor({ timeout: 60_000 });
   await page.fill('#username', email);
-  await page.fill('#password', PASSWORD);
+  await page.fill('#password', password);
   await Promise.all([page.waitForURL(/localhost:3000\/(?!auth)/, { timeout: 90_000, waitUntil: 'commit' }), page.click('#kc-login')]);
 }
 

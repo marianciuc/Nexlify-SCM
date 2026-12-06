@@ -51,6 +51,37 @@ nexlify:
       client-id: ${KEYCLOAK_CLIENT_ID:application-client}
       # Secret only from the environment (blank → login / code exchange answer 503 SSO_NOT_CONFIGURED).
       client-secret: ${KEYCLOAK_CLIENT_SECRET:}
+  # WS-0 plan catalogue (zł/month; an absent limit = unlimited) and modules (pricing: COMMISSION | PER_VEHICLE |
+  # PER_LABEL | PARTNER_FEE; only available modules can be switched on).
+  plans:
+    publisher-enabled: false  # tests call EntitlementsPublisher.publishPending() directly
+    plans:
+      START:
+        price-pln: 0
+        max-warehouses: 1
+        max-users: 1
+        max-documents-per-month: 50
+      MAGAZYN:
+        price-pln: 49
+        max-warehouses: 3
+        max-users: 3
+      "[MAGAZYN_PRO]":
+        price-pln: 129
+        max-users: 10
+        features: FORECAST, BIN_LOCATIONS, API
+    modules:
+      MARKET:
+        available: true
+        pricing: COMMISSION
+      TRANSPORT:
+        available: false
+        pricing: PER_VEHICLE
+      COURIERS:
+        available: false
+        pricing: PER_LABEL
+      "[DEFERRED_PAYMENT]":
+        available: false
+        pricing: PARTNER_FEE
   # ADR-022: password login (Keycloak direct grant) only in the `local` and `test` profiles; elsewhere 404.
   auth:
     password-login:

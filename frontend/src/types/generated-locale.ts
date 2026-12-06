@@ -2057,6 +2057,8 @@ export interface TranslationKeys_Auth_Registration {
   rateLimitText: string;
   genericTitle: string;
   errors: TranslationKeys_Auth_Registration_Errors;
+  warehouse: string;
+  warehouseText: string;
 }
 
 export interface TranslationKeys_Auth_Registered {
@@ -5414,6 +5416,23 @@ export interface TranslationKeys_Domain_Webhook {
   resend: string;
 }
 
+export interface TranslationKeys_Domain_PlanUpgrade_Limits {
+  WAREHOUSES: string;
+  USERS: string;
+  DOCUMENTS_PER_MONTH: string;
+}
+
+export interface TranslationKeys_Domain_PlanUpgrade {
+  title: string;
+  PLAN_LIMIT_EXCEEDED: string;
+  FEATURE_NOT_IN_PLAN: string;
+  MODULE_NOT_ENABLED: string;
+  limits: TranslationKeys_Domain_PlanUpgrade_Limits;
+  change: string;
+  askAdmin: string;
+  close: string;
+}
+
 export interface TranslationKeys_Domain {
   offerRow: TranslationKeys_Domain_OfferRow;
   tierPrice: TranslationKeys_Domain_TierPrice;
@@ -5429,6 +5448,7 @@ export interface TranslationKeys_Domain {
   checklist: TranslationKeys_Domain_Checklist;
   import: TranslationKeys_Domain_Import;
   webhook: TranslationKeys_Domain_Webhook;
+  planUpgrade: TranslationKeys_Domain_PlanUpgrade;
 }
 
 export interface TranslationKeys_Company_Menu {
@@ -5440,6 +5460,7 @@ export interface TranslationKeys_Company_Menu {
   import: string;
   integrations: string;
   exports: string;
+  subscription: string;
 }
 
 export interface TranslationKeys_Company_Crumbs {
@@ -5535,6 +5556,21 @@ export interface TranslationKeys_Company_Errors_DOCUMENT_CONTENT_MISSING {
   description: string;
 }
 
+export interface TranslationKeys_Company_Errors_PLAN_DOWNGRADE_BLOCKED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Errors_MODULE_NOT_AVAILABLE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Errors_KYB_CAPABILITIES_INVALID {
+  title: string;
+  description: string;
+}
+
 export interface TranslationKeys_Company_Errors {
   copyFailed: string;
   generic: TranslationKeys_Company_Errors_Generic;
@@ -5552,6 +5588,9 @@ export interface TranslationKeys_Company_Errors {
   DOCUMENT_TOO_LARGE: TranslationKeys_Company_Errors_DOCUMENT_TOO_LARGE;
   DOCUMENT_FILE_REQUIRED: TranslationKeys_Company_Errors_DOCUMENT_FILE_REQUIRED;
   DOCUMENT_CONTENT_MISSING: TranslationKeys_Company_Errors_DOCUMENT_CONTENT_MISSING;
+  PLAN_DOWNGRADE_BLOCKED: TranslationKeys_Company_Errors_PLAN_DOWNGRADE_BLOCKED;
+  MODULE_NOT_AVAILABLE: TranslationKeys_Company_Errors_MODULE_NOT_AVAILABLE;
+  KYB_CAPABILITIES_INVALID: TranslationKeys_Company_Errors_KYB_CAPABILITIES_INVALID;
 }
 
 export interface TranslationKeys_Company_Onboarding_Banner_Done {
@@ -5858,6 +5897,22 @@ export interface TranslationKeys_Company_Verification_SubmitDialog_Capability {
   SELL: string;
 }
 
+export interface TranslationKeys_Company_Verification_SubmitDialog_MarketChoice_BUY {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Verification_SubmitDialog_MarketChoice_BUY_SELL {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Verification_SubmitDialog_MarketChoice {
+  legend: string;
+  BUY: TranslationKeys_Company_Verification_SubmitDialog_MarketChoice_BUY;
+  BUY_SELL: TranslationKeys_Company_Verification_SubmitDialog_MarketChoice_BUY_SELL;
+}
+
 export interface TranslationKeys_Company_Verification_SubmitDialog {
   title: string;
   description: string;
@@ -5876,6 +5931,7 @@ export interface TranslationKeys_Company_Verification_SubmitDialog {
   consent: string;
   submit: string;
   sent: string;
+  marketChoice: TranslationKeys_Company_Verification_SubmitDialog_MarketChoice;
 }
 
 export interface TranslationKeys_Company_Verification {
@@ -6655,6 +6711,93 @@ export interface TranslationKeys_Company_Exports {
   downloadFailed: string;
 }
 
+export interface TranslationKeys_Company_Subscription_Limits {
+  users: string;
+  warehouses: string;
+  documents: string;
+}
+
+export interface TranslationKeys_Company_Subscription_Features {
+  FORECAST: string;
+  BIN_LOCATIONS: string;
+  API: string;
+}
+
+export interface TranslationKeys_Company_Subscription_Modules_MARKET {
+  name: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Subscription_Modules_TRANSPORT {
+  name: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Subscription_Modules_COURIERS {
+  name: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Subscription_Modules_DEFERRED_PAYMENT {
+  name: string;
+  description: string;
+}
+
+export interface TranslationKeys_Company_Subscription_Modules {
+  MARKET: TranslationKeys_Company_Subscription_Modules_MARKET;
+  TRANSPORT: TranslationKeys_Company_Subscription_Modules_TRANSPORT;
+  COURIERS: TranslationKeys_Company_Subscription_Modules_COURIERS;
+  DEFERRED_PAYMENT: TranslationKeys_Company_Subscription_Modules_DEFERRED_PAYMENT;
+}
+
+export interface TranslationKeys_Company_Subscription_Pricing {
+  COMMISSION: string;
+  PER_VEHICLE: string;
+  PER_LABEL: string;
+  PARTNER_FEE: string;
+}
+
+export interface TranslationKeys_Company_Subscription_Usage {
+  users: string;
+  warehouses: string;
+  documents: string;
+  of: string;
+  unavailable: string;
+}
+
+export interface TranslationKeys_Company_Subscription_PlanNames {
+  START: string;
+  MAGAZYN: string;
+  MAGAZYN_PRO: string;
+}
+
+export interface TranslationKeys_Company_Subscription {
+  title: string;
+  subtitle: string;
+  loadError: string;
+  readOnly: string;
+  currentSince: string;
+  perMonth: string;
+  unlimited: string;
+  plansTitle: string;
+  modulesTitle: string;
+  usageTitle: string;
+  choose: string;
+  currentBadge: string;
+  limits: TranslationKeys_Company_Subscription_Limits;
+  features: TranslationKeys_Company_Subscription_Features;
+  modules: TranslationKeys_Company_Subscription_Modules;
+  pricing: TranslationKeys_Company_Subscription_Pricing;
+  soon: string;
+  usage: TranslationKeys_Company_Subscription_Usage;
+  billingLater: string;
+  changed: string;
+  marketPermissionsNote: string;
+  applying: string;
+  applyingSlow: string;
+  planNames: TranslationKeys_Company_Subscription_PlanNames;
+}
+
 export interface TranslationKeys_Company {
   menu: TranslationKeys_Company_Menu;
   crumbs: TranslationKeys_Company_Crumbs;
@@ -6672,6 +6815,7 @@ export interface TranslationKeys_Company {
   webhooks: TranslationKeys_Company_Webhooks;
   deliveryLog: TranslationKeys_Company_DeliveryLog;
   exports: TranslationKeys_Company_Exports;
+  subscription: TranslationKeys_Company_Subscription;
 }
 
 export interface TranslationKeys_Driver_Nav {
@@ -11566,6 +11710,11 @@ export interface TranslationKeys_Warehouse_Fulfillment_Cutoff {
   m: string;
 }
 
+export interface TranslationKeys_Warehouse_Fulfillment_MarketOff {
+  title: string;
+  text: string;
+}
+
 export interface TranslationKeys_Warehouse_Fulfillment {
   title: string;
   subtitle: string;
@@ -11581,6 +11730,7 @@ export interface TranslationKeys_Warehouse_Fulfillment {
   openPicking: string;
   empty: string;
   cutoff: TranslationKeys_Warehouse_Fulfillment_Cutoff;
+  marketOff: TranslationKeys_Warehouse_Fulfillment_MarketOff;
 }
 
 export interface TranslationKeys_Warehouse_Picking_ReadyBlocked {
@@ -11981,6 +12131,11 @@ export interface TranslationKeys_Warehouse_Warehouses {
   mapLabel: string;
   tableLabel: string;
   empty: string;
+  emptyNoMarket: string;
+  subtitleNoMarket_one: string;
+  subtitleNoMarket_few: string;
+  subtitleNoMarket_many: string;
+  subtitleNoMarket_other: string;
   geoBanner: TranslationKeys_Warehouse_Warehouses_GeoBanner;
   columns: TranslationKeys_Warehouse_Warehouses_Columns;
   dialog: TranslationKeys_Warehouse_Warehouses_Dialog;
@@ -14303,6 +14458,8 @@ export type TranslationPath =
   | 'auth.registration.errors.required'
   | 'auth.registration.errors.email'
   | 'auth.registration.errors.consent'
+  | 'auth.registration.warehouse'
+  | 'auth.registration.warehouseText'
   | 'auth.registered.title'
   | 'auth.registered.text'
   | 'auth.registered.next'
@@ -16312,6 +16469,16 @@ export type TranslationPath =
   | 'domain.webhook.attempts_other'
   | 'domain.webhook.details'
   | 'domain.webhook.resend'
+  | 'domain.planUpgrade.title'
+  | 'domain.planUpgrade.PLAN_LIMIT_EXCEEDED'
+  | 'domain.planUpgrade.FEATURE_NOT_IN_PLAN'
+  | 'domain.planUpgrade.MODULE_NOT_ENABLED'
+  | 'domain.planUpgrade.limits.WAREHOUSES'
+  | 'domain.planUpgrade.limits.USERS'
+  | 'domain.planUpgrade.limits.DOCUMENTS_PER_MONTH'
+  | 'domain.planUpgrade.change'
+  | 'domain.planUpgrade.askAdmin'
+  | 'domain.planUpgrade.close'
   | 'company.menu.onboarding'
   | 'company.menu.profile'
   | 'company.menu.verification'
@@ -16320,6 +16487,7 @@ export type TranslationPath =
   | 'company.menu.import'
   | 'company.menu.integrations'
   | 'company.menu.exports'
+  | 'company.menu.subscription'
   | 'company.crumbs.connection'
   | 'company.crumbs.mapping'
   | 'company.crumbs.importReport'
@@ -16363,6 +16531,12 @@ export type TranslationPath =
   | 'company.errors.DOCUMENT_FILE_REQUIRED.description'
   | 'company.errors.DOCUMENT_CONTENT_MISSING.title'
   | 'company.errors.DOCUMENT_CONTENT_MISSING.description'
+  | 'company.errors.PLAN_DOWNGRADE_BLOCKED.title'
+  | 'company.errors.PLAN_DOWNGRADE_BLOCKED.description'
+  | 'company.errors.MODULE_NOT_AVAILABLE.title'
+  | 'company.errors.MODULE_NOT_AVAILABLE.description'
+  | 'company.errors.KYB_CAPABILITIES_INVALID.title'
+  | 'company.errors.KYB_CAPABILITIES_INVALID.description'
   | 'company.onboarding.title'
   | 'company.onboarding.subtitle'
   | 'company.onboarding.progressLabel'
@@ -16537,6 +16711,11 @@ export type TranslationPath =
   | 'company.verification.submitDialog.consent'
   | 'company.verification.submitDialog.submit'
   | 'company.verification.submitDialog.sent'
+  | 'company.verification.submitDialog.marketChoice.legend'
+  | 'company.verification.submitDialog.marketChoice.BUY.title'
+  | 'company.verification.submitDialog.marketChoice.BUY.description'
+  | 'company.verification.submitDialog.marketChoice.BUY_SELL.title'
+  | 'company.verification.submitDialog.marketChoice.BUY_SELL.description'
   | 'company.users.title'
   | 'company.users.subtitle'
   | 'company.users.invite'
@@ -16981,6 +17160,50 @@ export type TranslationPath =
   | 'company.exports.csv.counterparty'
   | 'company.exports.csv.net'
   | 'company.exports.downloadFailed'
+  | 'company.subscription.title'
+  | 'company.subscription.subtitle'
+  | 'company.subscription.loadError'
+  | 'company.subscription.readOnly'
+  | 'company.subscription.currentSince'
+  | 'company.subscription.perMonth'
+  | 'company.subscription.unlimited'
+  | 'company.subscription.plansTitle'
+  | 'company.subscription.modulesTitle'
+  | 'company.subscription.usageTitle'
+  | 'company.subscription.choose'
+  | 'company.subscription.currentBadge'
+  | 'company.subscription.limits.users'
+  | 'company.subscription.limits.warehouses'
+  | 'company.subscription.limits.documents'
+  | 'company.subscription.features.FORECAST'
+  | 'company.subscription.features.BIN_LOCATIONS'
+  | 'company.subscription.features.API'
+  | 'company.subscription.modules.MARKET.name'
+  | 'company.subscription.modules.MARKET.description'
+  | 'company.subscription.modules.TRANSPORT.name'
+  | 'company.subscription.modules.TRANSPORT.description'
+  | 'company.subscription.modules.COURIERS.name'
+  | 'company.subscription.modules.COURIERS.description'
+  | 'company.subscription.modules.DEFERRED_PAYMENT.name'
+  | 'company.subscription.modules.DEFERRED_PAYMENT.description'
+  | 'company.subscription.pricing.COMMISSION'
+  | 'company.subscription.pricing.PER_VEHICLE'
+  | 'company.subscription.pricing.PER_LABEL'
+  | 'company.subscription.pricing.PARTNER_FEE'
+  | 'company.subscription.soon'
+  | 'company.subscription.usage.users'
+  | 'company.subscription.usage.warehouses'
+  | 'company.subscription.usage.documents'
+  | 'company.subscription.usage.of'
+  | 'company.subscription.usage.unavailable'
+  | 'company.subscription.billingLater'
+  | 'company.subscription.changed'
+  | 'company.subscription.marketPermissionsNote'
+  | 'company.subscription.applying'
+  | 'company.subscription.applyingSlow'
+  | 'company.subscription.planNames.START'
+  | 'company.subscription.planNames.MAGAZYN'
+  | 'company.subscription.planNames.MAGAZYN_PRO'
   | 'driver.nav.map'
   | 'driver.nav.documents'
   | 'driver.nav.finish'
@@ -19987,6 +20210,8 @@ export type TranslationPath =
   | 'warehouse.fulfillment.cutoff.afterDescription'
   | 'warehouse.fulfillment.cutoff.hm'
   | 'warehouse.fulfillment.cutoff.m'
+  | 'warehouse.fulfillment.marketOff.title'
+  | 'warehouse.fulfillment.marketOff.text'
   | 'warehouse.picking.back'
   | 'warehouse.picking.title'
   | 'warehouse.picking.statusPicking'
@@ -20198,6 +20423,12 @@ export type TranslationPath =
   | 'warehouse.warehouses.mapLabel'
   | 'warehouse.warehouses.tableLabel'
   | 'warehouse.warehouses.empty'
+  | 'warehouse.warehouses.emptyNoMarket'
+  | 'warehouse.warehouses.subtitleNoMarket_one'
+  | 'warehouse.warehouses.subtitleNoMarket'
+  | 'warehouse.warehouses.subtitleNoMarket_few'
+  | 'warehouse.warehouses.subtitleNoMarket_many'
+  | 'warehouse.warehouses.subtitleNoMarket_other'
   | 'warehouse.warehouses.geoBanner.title'
   | 'warehouse.warehouses.geoBanner.description'
   | 'warehouse.warehouses.columns.code'

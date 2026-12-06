@@ -6,7 +6,7 @@ import { useCompanyStatusQuery } from '@/api/account';
 import { AppSidebar } from '@/components/app-sidebar';
 import { SessionTimeoutProvider } from '@/components/auth/SessionTimeoutProvider';
 import { Topbar } from '@/components/navigation/Topbar';
-import { CompanyStatusBanner } from '@/components/shell/CompanyStatusBanner';
+import { CompanyStatusBanner, useCompanyBannerVisible } from '@/components/shell/CompanyStatusBanner';
 import { rememberWorkspace } from '@/components/shell/session-helpers';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { ROLE_BY_CODE, canOpenPath, findScreen, useAccessSubject, type WorkspaceId } from '@/lib/access';
@@ -66,6 +66,7 @@ export function AppShell({ workspace, bannerAriaLabel, children }: AppShellProps
   const [open, setOpen] = useSidebarOpenState();
   const subject = useAccessSubject();
   const company = useCompanyStatusQuery();
+  const bannerVisible = useCompanyBannerVisible(company.data?.status);
 
   React.useEffect(() => rememberWorkspace(workspace), [workspace]);
 
@@ -85,7 +86,7 @@ export function AppShell({ workspace, bannerAriaLabel, children }: AppShellProps
         <SidebarInset className='min-w-0 overflow-x-clip'>
           <Topbar workspace={workspace} ariaLabel={bannerAriaLabel} />
           <main id='main-content' tabIndex={-1} className='flex min-w-0 flex-1 flex-col gap-6 overflow-x-clip px-4 py-5 outline-none md:px-8 md:py-7'>
-            {company.data ? (
+            {company.data && bannerVisible ? (
               <CompanyStatusBanner
                 status={company.data.status}
                 reverificationDueAt={company.data.reverificationDueAt}

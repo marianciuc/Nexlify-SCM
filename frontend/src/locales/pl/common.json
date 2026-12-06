@@ -553,6 +553,20 @@
       "attempts_other": "{{count}} próby",
       "details": "Szczegóły",
       "resend": "Wyślij ponownie"
+    },
+    "planUpgrade": {
+      "title": "Ta funkcja wymaga wyższego planu",
+      "PLAN_LIMIT_EXCEEDED": "Osiągnięto limit planu: {{max}} ({{limit}}). Przejdź na wyższy plan, aby kontynuować.",
+      "FEATURE_NOT_IN_PLAN": "Ta funkcja nie wchodzi w skład Twojego planu.",
+      "MODULE_NOT_ENABLED": "Moduł „{{module}}” nie jest włączony w Twojej firmie.",
+      "limits": {
+        "WAREHOUSES": "magazyny",
+        "USERS": "użytkownicy",
+        "DOCUMENTS_PER_MONTH": "dokumenty w miesiącu"
+      },
+      "change": "Zmień plan",
+      "askAdmin": "Poproś administratora firmy o zmianę planu",
+      "close": "Zamknij"
     }
   }
 }

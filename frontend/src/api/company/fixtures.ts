@@ -11,10 +11,15 @@ import { kybCasesFixtures } from '@/api/platform/fixtures';
 import type { KybCase, KybDocument } from '@/api/platform/types';
 
 import type {
+  ChangeSubscriptionInput,
+  PlanCatalog,
+  PlanUsage,
+  Subscription,
   CompanyAddress,
   CompanyDocument,
   CompanyProfile,
   CompanyRegistryResult,
+  CompanyCapability,
   CompanyVerification,
   Employee,
   ExportJob,
@@ -236,7 +241,7 @@ const SLA_MS = 24 * 3600 * 1000;
  * DLG-803 "Wyślij": the company becomes PENDING and its KYB case is created / refreshed in the platform
  * store, so the verification officer sees it at the top of SCR-711 with a fresh 24 h SLA.
  */
-export function submitVerification(): CompanyVerification {
+export function submitVerification(capabilities?: CompanyCapability[]): CompanyVerification {
   const before = readVerification();
   const profile = readProfile();
   const now = new Date();
@@ -251,7 +256,7 @@ export function submitVerification(): CompanyVerification {
     slaDueAt,
     companyName: profile.name,
     nip: profile.nip,
-    requestedCapabilities: profile.capabilities,
+    requestedCapabilities: capabilities ?? profile.capabilities,
     iban: profile.bank.iban,
     ibanWhitelisted: profile.bank.whitelist === 'MATCH',
     decision: null,
@@ -720,3 +725,75 @@ export const exportsFixtures = createFixtureCollection<ExportJob>(() => [
   { id: 'exp-2', fileName: 'zamowienia_2026-10.csv', kind: 'ORDERS', period: '10.2026', createdAt: '2026-11-01T06:00:00+01:00', sizeKb: 212, status: 'READY' },
   { id: 'exp-1', fileName: 'stany_2026-11-21.csv', kind: 'STOCK', period: '21.11.2026', createdAt: '2026-11-21T18:00:00+01:00', sizeKb: 38, status: 'READY' },
 ]);
+
+// ---------------------------------------------------------------------------------- plan and modules (WS-0)
+
+/** Mirrors `nexlify.plans` of svc-users (the UI never hard-codes these — it reads them from the API). */
+export const PLAN_CATALOG_FIXTURE: PlanCatalog = {
+  plans: [
+    { code: 'START', pricePln: 0, maxWarehouses: 1, maxUsers: 1, maxDocumentsPerMonth: 50, features: [] },
+    { code: 'MAGAZYN', pricePln: 49, maxWarehouses: 3, maxUsers: 3, maxDocumentsPerMonth: null, features: [] },
+    {
+      code: 'MAGAZYN_PRO',
+      pricePln: 129,
+      maxWarehouses: null,
+      maxUsers: 10,
+      maxDocumentsPerMonth: null,
+      features: ['FORECAST', 'BIN_LOCATIONS', 'API'],
+    },
+  ],
+  modules: [
+    { code: 'MARKET', available: true, pricing: 'COMMISSION' },
+    { code: 'TRANSPORT', available: false, pricing: 'PER_VEHICLE' },
+    { code: 'COURIERS', available: false, pricing: 'PER_LABEL' },
+    { code: 'DEFERRED_PAYMENT', available: false, pricing: 'PARTNER_FEE' },
+  ],
+};
+
+/** Demo company: MAGAZYN_PRO + MARKET. */
+export const subscriptionFixtures = createFixtureCollection<Subscription>(() => [
+  {
+    plan: 'MAGAZYN_PRO',
+    modules: ['MARKET'],
+    features: ['FORECAST', 'BIN_LOCATIONS', 'API'],
+    maxWarehouses: null,
+    maxUsers: 10,
+    maxDocumentsPerMonth: null,
+    usedUsers: 4,
+    changedAt: '2026-11-02T09:00:00+01:00',
+  },
+]);
+
+export function readSubscription(): Subscription {
+  return subscriptionFixtures.all()[0]!;
+}
+
+export function readPlanUsage(): PlanUsage {
+  const sub = readSubscription();
+  return {
+    warehouses: 2,
+    maxWarehouses: sub.maxWarehouses,
+    documentsThisMonth: 37,
+    maxDocumentsPerMonth: sub.maxDocumentsPerMonth,
+    period: new Date().toISOString().slice(0, 7),
+    marketEnabled: sub.modules.includes('MARKET'),
+  };
+}
+
+export function applySubscription(input: ChangeSubscriptionInput): Subscription {
+  const plan = PLAN_CATALOG_FIXTURE.plans.find((p) => p.code === input.plan)!;
+  const modules = input.modules.filter((m) => PLAN_CATALOG_FIXTURE.modules.find((x) => x.code === m)?.available);
+  return subscriptionFixtures.update(
+    () => true,
+    (s) => ({
+      ...s,
+      plan: plan.code,
+      modules,
+      features: plan.features,
+      maxWarehouses: plan.maxWarehouses,
+      maxUsers: plan.maxUsers,
+      maxDocumentsPerMonth: plan.maxDocumentsPerMonth,
+      changedAt: new Date().toISOString(),
+    })
+  )!;
+}

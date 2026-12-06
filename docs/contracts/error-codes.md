@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 284 distinct codes, 554 throw sites, 12 generic (platform-commons) codes, 22 field-level `errors[].code` values.
+**Totals:** 290 distinct codes, 566 throw sites, 12 generic (platform-commons) codes, 22 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -37,7 +37,15 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `INTERNAL_ERROR` | 500 | FallbackProblemAdvice, ErrorCodes.forStatus(500) | Unhandled exception (incl. `IllegalStateException`/`IllegalArgumentException` thrown in request paths). Message is not leaked: `detail = "Unexpected error"`. |
 | `DEPENDENCY_UNAVAILABLE` | 503 | Gateway FallbackController (circuit breaker open), ErrorCodes.forStatus(503), orders InventoryOfferCatalog | A dependency is unavailable (note 05 §7.1: CircuitBreaker open); any 503 ProblemDetail without its own code. |
 
-## 2. Gateway (6 codes)
+## 2. platform-commons (3 codes)
+
+| Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
+|---|---|---|---|
+| `FEATURE_NOT_IN_PLAN` | 402 | `PlanErrors.featureNotInPlan` — DomainException | “Feature {f} is not included in the current plan” |
+| `MODULE_NOT_ENABLED` | 402 | `PlanErrors.moduleNotEnabled` — DomainException | “Module {m} is not enabled for this company” |
+| `PLAN_LIMIT_EXCEEDED` | 402 | `PlanErrors.limitExceeded` — DomainException | “Plan limit {limit} reached ({current} of {max})” |
+
+## 3. Gateway (6 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -48,7 +56,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `DEPENDENCY_UNAVAILABLE` | 503 | `FallbackController.fallback` — ProblemDetail | “The requested service is currently unavailable. Please try again later.” |
 | `RATE_LIMITED` | 429 | `RateLimitGlobalFilter.reject` — ProblemDetail | “Too many requests, retry in {retryAfter} s” |
 
-## 3. users (52 codes)
+## 4. users (56 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -68,6 +76,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `COMPANY_NOT_BLOCKABLE` | 422 | `AdminCompanyService.block` — ValidationException | “The platform operator cannot be blocked” |
 | `COMPANY_NOT_BLOCKED` | 409 | `AdminCompanyService.unblock` — ConflictException | “The company is not blocked” |
 | `COMPANY_NOT_FOUND` | 404 | `AdminCompanyService.company`, `CompanyService.byNip`, `CompanyService.company`, `CreditLimitService.requireReadable`, `EmployeeService.company`, `InternalCompanyController.billingProfile` (+4) — NotFoundException | “Company not found” |
+| `DEPENDENCY_UNAVAILABLE` | 503 | `InventoryUsageClient.warehouses` — DomainException | “inventory returned an empty plan usage”; “inventory is unavailable” |
 | `DOCUMENT_ACCEPTED` | 409 | `KybDocumentService.delete` — ConflictException | “An accepted document cannot be withdrawn” |
 | `DOCUMENT_CONTENT_MISSING` | 404 | `KybDocumentService.file` — NotFoundException | “The file of this document was not stored (uploaded before file storage); upload it again” |
 | `DOCUMENT_FILE_REQUIRED` | 422 | `KybDocumentService.upload` — ValidationException | “A non-empty file (part 'file') is required” |
@@ -82,7 +91,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `INVITATION_EXPIRED` | 410 | `EmployeeService.acceptInvitation` — DomainException | “The invitation has expired” |
 | `INVITATION_NOT_FOUND` | 404 | `EmployeeService.acceptInvitation`, `EmployeeService.invitation` — NotFoundException | “Invitation not found” |
 | `KYB_BLOCKING_FLAG` | 422 | `KybService.decide` — ValidationException | “Blocking flag {v.getBlockingFlagCode()} must be resolved before approval” |
-| `KYB_CAPABILITIES_INVALID` | 422 | `KybService.decide` — ValidationException | “capabilities must be a non-empty subset of BUY, SELL” |
+| `KYB_CAPABILITIES_INVALID` | 422 | `KybService.decide`, `KybService.requestedCapabilities`, `KybService.submit` — ValidationException | “Request BUY or SELL before submitting the company for verification”; “capabilities must be a non-empty subset of BUY, SELL”; “capabilities must be [BUY] or [BUY, SELL]” |
 | `KYB_CASE_CLOSED` | 409 | `KybService.requireOpen` — ConflictException | “The case is already decided” |
 | `KYB_CASE_NOT_FOUND` | 404 | `KybDocumentService.caseFile`, `KybService.kybCase` — NotFoundException | “Verification case not found” |
 | `KYB_CHECKS_RUNNING` | 409 | `KybService.decide` — ConflictException | “Registry checks are still running” |
@@ -92,8 +101,11 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `KYB_TIER_INVALID` | 422 | `KybService.parseTier` — ValidationException | “tier must be LOW, MEDIUM or HIGH” |
 | `LAST_COMPANY_ADMIN` | 422 | `EmployeeService.requireAnotherActiveAdmin` — ValidationException | “The company must keep at least one active administrator” |
 | `LOCATION_NOT_FOUND` | 404 | `LocationService.owned`, `LocationService.upsert` — NotFoundException | “Address not found” |
+| `MODULE_NOT_AVAILABLE` | 409 | `SubscriptionService.change` — ConflictException | “Module {m} is not available yet” |
 | `NIP_INVALID` | 422 | `CompanyService.requireValidNip` — ValidationException | “NIP checksum is invalid” |
 | `NOT_FOUND` | 404 | `AuthService.me` — NotFoundException | “User not found” |
+| `PLAN_DOWNGRADE_BLOCKED` | 409 | `SubscriptionService.requireDowngradeAllowed` — ConflictException | “Plan {target} allows {def.maxUsers()} users, the company has {used}”; “Plan {target} allows {def.maxWarehouses()} warehouses, the company has {count}” |
+| `PLAN_NOT_AVAILABLE` | 409 | `SubscriptionService.change` — ConflictException | “Plan {plan} is not offered” |
 | `POSTAL_CODE_INVALID` | 422 | `LocationService.validate` — ValidationException | “Postal code must be NN-NNN” |
 | `REGISTRY_UNAVAILABLE` | 503 | `CompanyService.lookupTaxId` — DomainException | “Registries are temporarily unavailable, please try again” |
 | `ROLE_NOT_ALLOWED_FOR_COMPANY` | 422 | `EmployeeService.companyRoles`, `EmployeeService.platformRoles` — ValidationException | “Role {role.name()} requires a capability the company does not have”; “Only platform roles can be assigned to staff” |
@@ -105,7 +117,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `USER_NOT_FOUND` | 404 | `EmployeeService.employee` — NotFoundException | “Employee not found” |
 | `VERIFICATION_ALREADY_SUBMITTED` | 409 | `KybService.submit` — ConflictException | “The verification is already in progress” |
 
-## 4. orders (30 codes)
+## 5. orders (30 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -140,7 +152,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `RISK_REVIEW_DECIDED` | 409 | `RiskReviewService.pending` — ConflictException via OrderErrors.conflict | “Risk review already decided” |
 | `VALIDATION_FAILED` | 400 | `DisputeService.resolve`, `OrderListQuery.of`, `OrderListQuery.statuses` — BadRequestException | “Credit amount must be positive”; “decision must be ACCEPT, CREDIT or REFUND”; “page must be ≥ 0 and size in 1..{MAX_SIZE} (got page={p}, size={s})”; “from must not be after to” … |
 
-## 5. inventory (98 codes)
+## 6. inventory (98 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -190,7 +202,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `NOT_FOUND` | 404 | `BatchRecallService.recall`, `BatchService.block`, `BatchService.get`, `CatalogAdminService.find`, `CatalogAdminService.requireCategory`, `CatalogAdminService.updateAttribute` (+34) — NotFoundException | “Master product not found”; “Unknown action”; “Resource not found”; “Batch not found” … |
 | `OFFER_BATCH_POLICY_INVALID` | 422 | `ProposalSubmitService.requireOffer` — ValidationException | “batchPolicy: FEFO \| FIFO \| LIFO” |
 | `OFFER_EXISTS` | 409 | `ProposalSubmitService.submitOffer` — ConflictException | “Offer exists for master product {masterId}” |
-| `OFFER_INVALID_TRANSITION` | 409 | `SellerOfferService.changeStatus` — ConflictException | “Offer cannot go from {offer.getStatus()} to {target}”; “Master product is {mp.getStatus()}” |
+| `OFFER_INVALID_TRANSITION` | 409 | `SellerOfferService.transition` — ConflictException | “Offer cannot go from {offer.getStatus()} to {target}”; “Master product is {mp.getStatus()}” |
 | `OFFER_MASTER_REQUIRED` | 422 | `ProposalSubmitService.submitOffer` — ValidationException | “masterProduct.id is required” |
 | `OFFER_NOT_FOUND` | 404 | `SellerOfferService.changeStatus` — NotFoundException | “Offer not found” |
 | `OFFER_QTY_RULE` | 422 | `ProposalSubmitService.requireOffer` — ValidationException | “moq and multiple must be ≥ 1” |
@@ -243,7 +255,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `WAREHOUSE_REQUIRED` | 422 | `ProposalSubmitService.initialReceipt` — ValidationException | “stock.warehouseId is required” |
 | `WAREHOUSE_UNKNOWN` | 422 | `ImportService.receipt`, `ImportService.resolveWarehouse` — ValidationException via ImportService.invalid | “Seller has no warehouse”; “Unknown warehouse code {code}” |
 
-## 6. logistic (45 codes)
+## 7. logistic (45 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -293,7 +305,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Select at least one vehicle class” |
 | `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
 
-## 7. billing (15 codes)
+## 8. billing (15 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -313,7 +325,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `TRANSFER_ALREADY_ASSIGNED` | 409 | `PlatformFinanceService.assign` — ConflictException | “{t.getAssignedInvoice()}” |
 | `VALIDATION_FAILED` | 400 | `Amounts.parse`, `InvoiceCalculator.calculate`, `InvoiceCalculator.normalizeRate`, `InvoiceService.correctOrderInFull`, `InvoiceService.issueCreditNote`, `InvoiceService.issueForOrder` (+3) — BadRequestException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “validFrom must be YYYY-MM-DD”; “period must be YYYY-MM” … |
 
-## 8. rfq (34 codes)
+## 9. rfq (34 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -352,7 +364,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `SPLIT_NOT_ALLOWED` | 422 | `BuyerRfqService.patchEvaluation`, `BuyerRfqService.validatePlan` — ValidationException via Errors.unprocessable | “The tender does not allow a per-line award”; “The tender is awarded as a whole to one seller” |
 | `VALIDATION_ERROR` | 422 | `BuyerRfqService.answerQuestion`, `BuyerRfqService.patchEvaluation`, `SellerRfqService.answerCounter`, `SellerRfqService.askQuestion` — ValidationException via Errors.unprocessable | “Answer must not be empty”; “Unknown award mode {mode}”; “Question must not be empty”; “Unknown line {lineId}” … |
 
-## 9. integration (10 codes)
+## 10. integration (10 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -367,14 +379,14 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `REGISTRY_CHECK_NOT_FOUND` | 404 | `RegistryCheckService.get` — NotFoundException | “Registry check not found” |
 | `WEBHOOK_URL_FORBIDDEN` | 422 | `SsrfGuard.forbidden` — ValidationException | “{detail}” |
 
-## 10. notification (2 codes)
+## 11. notification (2 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
 | `NOTIFICATION_NOT_FOUND` | 404 | `NotificationQueryService.markRead` — NotFoundException | “Notification not found” |
 | `UNAUTHENTICATED` | 401 | `SecurityConfig.filterChain` — ProblemDetail | “Authentication required” |
 
-## 11. analytics (4 codes)
+## 12. analytics (4 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -383,7 +395,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `ANALYTICS_INVALID_RANGE` | 422 | `LogisticsSavingsService.savings`, `ProfitAnalyticsService.range` — ValidationException | “from/to must be ISO dates (YYYY-MM-DD)”; “from must be ≤ to and the range ≤ {MAX_RANGE_DAYS} days” |
 | `ORDER_PROFIT_NOT_FOUND` | 404 | `ProfitAnalyticsService.order` — NotFoundException | “No profit facts for order {orderId}” |
 
-## 12. Field-level codes in `errors[].code`
+## 13. Field-level codes in `errors[].code`
 
 Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Pattern`, `Positive`, …), the following codes are put into `errors[]` explicitly (`new FieldViolation(field, code, message)`).
 
@@ -412,7 +424,7 @@ Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Patter
 | inventory | `WAREHOUSE_CODE_INVALID` | `code` | `WarehouseService.validCode` |
 | inventory | `WAREHOUSE_CODE_LOCKED` | `code` | `WarehouseService.update` |
 
-## 13. Not covered by a static code / notes
+## 14. Not covered by a static code / notes
 
 - Rate limiting: Gateway `RateLimitGlobalFilter` (order HIGHEST+10, after the opaque-token filter) uses Spring Cloud Gateway's `RedisRateLimiter` on every `/api/**` route; the built-in `RequestRateLimiter` route filter is not used because it answers 429 with an empty body. Redis errors fail open.
 - `billing` `CompanyProfileUnavailableException` and `integration` `RegistryUnavailableException` are not `DomainException`s on purpose: they are retried by the Kafka error handler / turned into `UNAVAILABLE` registry results; only Kafka handlers and jobs reach them (no HTTP path), so they have no HTTP code.

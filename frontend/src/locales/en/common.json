@@ -549,6 +549,20 @@
       "attempts_other": "{{count}} attempts",
       "details": "Details",
       "resend": "Resend"
+    },
+    "planUpgrade": {
+      "title": "This feature requires a higher plan",
+      "PLAN_LIMIT_EXCEEDED": "Plan limit reached: {{max}} ({{limit}}). Move to a higher plan to continue.",
+      "FEATURE_NOT_IN_PLAN": "This feature is not part of your plan.",
+      "MODULE_NOT_ENABLED": "The “{{module}}” module is not enabled for your company.",
+      "limits": {
+        "WAREHOUSES": "warehouses",
+        "USERS": "users",
+        "DOCUMENTS_PER_MONTH": "documents per month"
+      },
+      "change": "Change plan",
+      "askAdmin": "Ask your company administrator to change the plan",
+      "close": "Close"
     }
   }
 }

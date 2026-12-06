@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { isApiError } from '@/api/http';
 import { apiErrorParams } from '@/api/warehouse';
 import type { StockDocFormType, StockDocument } from '@/api/warehouse/documents';
+import { isPlanRestriction } from '@/components/domain/plan/plan-upgrade-store';
 import type { DocumentType } from '@/components/money/DocumentNumber';
 import { formatMonth } from '@/lib/format';
 
@@ -40,7 +41,7 @@ export interface DocumentErrorText {
 export function useDocumentError() {
   const { t } = useTranslation();
   return (error: unknown): DocumentErrorText | null => {
-    if (!error) return null;
+    if (!error || isPlanRestriction(error)) return null; // a plan 402 is answered by the global upgrade dialog
     if (!isApiError(error) || !KNOWN.includes(error.code)) {
       return {
         code: 'generic',

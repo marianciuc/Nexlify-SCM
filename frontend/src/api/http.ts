@@ -21,8 +21,17 @@ export class ApiError extends Error {
   readonly detail: string;
   readonly errors: ApiFieldError[];
   readonly correlationId?: string;
+  /** Every ProblemDetail field except the standard ones (e.g. `limit`, `max`, `current` of PLAN_LIMIT_EXCEEDED). */
+  readonly extra: Record<string, unknown>;
 
-  constructor(init: { status: number; code: string; detail: string; errors?: ApiFieldError[]; correlationId?: string }) {
+  constructor(init: {
+    status: number;
+    code: string;
+    detail: string;
+    errors?: ApiFieldError[];
+    correlationId?: string;
+    extra?: Record<string, unknown>;
+  }) {
     super(init.detail || init.code);
     this.name = 'ApiError';
     this.status = init.status;
@@ -30,7 +39,16 @@ export class ApiError extends Error {
     this.detail = init.detail;
     this.errors = init.errors ?? [];
     this.correlationId = init.correlationId;
+    this.extra = init.extra ?? {};
   }
+}
+
+const STANDARD_PROBLEM_FIELDS = new Set([
+  'type', 'title', 'status', 'detail', 'instance', 'code', 'errorCode', 'message', 'errors', 'correlationId', 'traceId',
+]);
+
+function extraFields(body: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(body).filter(([key]) => !STANDARD_PROBLEM_FIELDS.has(key)));
 }
 
 export function isApiError(error: unknown): error is ApiError {
@@ -102,6 +120,7 @@ async function toApiError(response: Response): Promise<ApiError> {
       };
     }),
     correlationId: (body.correlationId as string | undefined) ?? (body.traceId as string | undefined) ?? headerCorrelation,
+    extra: extraFields(body),
   });
 }
 

@@ -23,6 +23,8 @@ import com.marianciuc.nexifly.users.domain.Company;
 import com.marianciuc.nexifly.users.domain.KybStatus;
 import com.marianciuc.nexifly.users.domain.Repositories.AppUserRepository;
 import com.marianciuc.nexifly.users.domain.Repositories.CompanyRepository;
+import com.marianciuc.nexifly.users.subscription.SubscriptionService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.web.client.ResourceAccessException;
@@ -34,10 +36,16 @@ class KeycloakSyncTest {
     private final KeycloakAdminClient admin = mock(KeycloakAdminClient.class);
     private final AppUserRepository users = mock(AppUserRepository.class);
     private final CompanyRepository companies = mock(CompanyRepository.class);
-    private final KeycloakSync sync = new KeycloakSync(admin, users, companies);
+    private final SubscriptionService subscriptions = mock(SubscriptionService.class);
+    private final KeycloakSync sync = new KeycloakSync(admin, users, companies, subscriptions);
 
     private final UUID companyId = UUID.randomUUID();
     private final AppUser user = user("purchaser@acme.pl", AppUser.ACTIVE);
+
+    @BeforeEach
+    void marketEnabled() {
+        when(subscriptions.marketEnabled(companyId)).thenReturn(true);
+    }
 
     private AppUser user(String email, String status) {
         AppUser u = new AppUser();
@@ -110,6 +118,21 @@ class KeycloakSyncTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void withoutMarketModuleTheClaimDropsBuyAndSell() {
+        when(subscriptions.marketEnabled(companyId)).thenReturn(false);
+        when(companies.findById(companyId)).thenReturn(Optional.of(company(KybStatus.VERIFIED, false)));
+        when(admin.findUserIdByEmail("purchaser@acme.pl")).thenReturn(Optional.of("kc-1"));
+
+        sync.syncUser(user);
+
+        ArgumentCaptor<Map<String, Object>> rep = ArgumentCaptor.forClass(Map.class);
+        verify(admin).updateUser(eq("kc-1"), rep.capture());
+        assertThat(((Map<String, Object>) rep.getValue().get("attributes")).get("company_capabilities"))
+                .isEqualTo(List.of());
+    }
+
+    @Test
     void listenerDispatchesUserAndCompanyEventsAndRethrowsFailures() {
         KeycloakSync mocked = mock(KeycloakSync.class);
         KeycloakSyncListener listener = new KeycloakSyncListener(mocked, JsonMapper.builder().build());
@@ -119,9 +142,11 @@ class KeycloakSyncTest {
                 .isTrue();
         assertThat(listener.handle("{\"eventType\":\"CompanyBlocked\",\"payload\":{\"companyId\":\"" + companyId + "\"}}"))
                 .isTrue();
+        assertThat(listener.handle("{\"eventType\":\"CompanyEntitlementsChanged\",\"payload\":{\"companyId\":\"" + companyId + "\"}}"))
+                .isTrue();
         assertThat(listener.handle("{\"eventType\":\"CompanyRegistered\",\"payload\":{}}")).isFalse();
         verify(mocked).syncUser(userId);
-        verify(mocked).syncCompany(companyId);
+        verify(mocked, org.mockito.Mockito.times(2)).syncCompany(companyId);
 
         org.mockito.Mockito.doThrow(new ResourceAccessException("down")).when(mocked).syncUser(userId);
         assertThatThrownBy(() -> listener.handle(
