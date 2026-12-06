@@ -135,7 +135,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `DISPUTE_WINDOW_CLOSED` | 409 | `DisputeService.open` — ConflictException via OrderErrors.conflict | “Dispute window (72 h) is closed” |
 | `FORBIDDEN_ROLE` | 403 | `DisputeController.message` — ForbiddenException | “Company or platform role required” |
 | `GEO_MISSING` | 422 | `CheckoutService.place`, `CheckoutService.submitDraft`, `OrderImportService.importOrder` — DomainException via OrderErrors.unprocessable | “Delivery location is required”; “Delivery location has no coordinates” |
-| `IDEMPOTENCY_CONFLICT` | 409 | `CheckoutService.replay` — ConflictException via OrderErrors.conflict | “Idempotency-Key reused with a different request body” |
+| `IDEMPOTENCY_CONFLICT` | 409 | `CheckoutService.replay` — ConflictException via OrderErrors.conflict; also inventory `OpeningStockService.run`, integration `OpeningStockService.stored` and `ImportService.start` — ConflictException | “Idempotency-Key reused with a different request body”; “Idempotency key already used by another import; use a new key.” |
 | `NOT_FOUND` | 404 | `OrderErrors.orderNotFound` — NotFoundException | “Resource not found” |
 | `OFFER_QTY_RULE` | 422 | `OrderImportService.line`, `PricingService.price` — DomainException via OrderErrors.unprocessable | “Quantity must be positive”; “Quantity {q} violates MOQ {offer.moq()} / step {offer.step()} of {offerId}” |
 | `ORDER_CONCURRENT_UPDATE` | 409 | `OrderConcurrencyProblemAdvice.concurrentUpdate` — ProblemDetail | “The order was changed by another request; reload it and retry” |
@@ -373,15 +373,16 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `SPLIT_NOT_ALLOWED` | 422 | `BuyerRfqService.patchEvaluation`, `BuyerRfqService.validatePlan` — ValidationException via Errors.unprocessable | “The tender does not allow a per-line award”; “The tender is awarded as a whole to one seller” |
 | `VALIDATION_ERROR` | 422 | `BuyerRfqService.answerQuestion`, `BuyerRfqService.patchEvaluation`, `SellerRfqService.answerCounter`, `SellerRfqService.askQuestion` — ValidationException via Errors.unprocessable | “Answer must not be empty”; “Unknown award mode {mode}”; “Question must not be empty”; “Unknown line {lineId}” … |
 
-## 10. integration (10 codes)
+## 10. integration (11 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
 | `CONNECTION_REVOKED` | 409 | `ImportService.start` — ConflictException | “Połączenie jest unieważnione.” |
-| `DEPENDENCY_UNAVAILABLE` | 503 | `ExportService.create` — DomainException | “Źródło danych eksportu jest niedostępne. Spróbuj ponownie później.” |
-| `IMPORT_CONTENT_INVALID` | 422 | `ImportService.resolveContent` — ValidationException | “contentBase64 nie jest poprawnym Base64.” |
-| `IMPORT_ENCODING_UNSUPPORTED` | 422 | `ImportService.resolveContent` — ValidationException | “Nieobsługiwane kodowanie {input.encoding()}” |
-| `IMPORT_FILE_TOO_LARGE` | 413 | `ImportService.start` — DomainException | “Plik przekracza limit {props.importing().maxBytes() / (1024 * 1024)} MB.” |
+| `DEPENDENCY_UNAVAILABLE` | 503 | `ExportService.create`, `OpeningStockService.forward` — DomainException | “Źródło danych eksportu jest niedostępne. Spróbuj ponownie później.”; “inventory is unavailable” |
+| `IMPORT_CONTENT_INVALID` | 422 | `ImportService.resolveContent`, `OpeningStockService.bytes` — ValidationException | “contentBase64 nie jest poprawnym Base64.” |
+| `IMPORT_ENCODING_UNSUPPORTED` | 422 | `ImportService.resolveContent`, `OpeningStockService.charset` — ValidationException | “Nieobsługiwane kodowanie {input.encoding()}” |
+| `IMPORT_FILE_REJECTED` | 422 | `OpeningStockService.rows` — ValidationException | The opening-stock file cannot be used as a whole: empty, no `sku`/`name` header, no data rows, more than 5 000 rows, not a valid XLSX (over 50 MiB inflated, DOCTYPE, too many entries), XLSX sent as text. Row problems are not errors: they are `issues` of the 422 report body. |
+| `IMPORT_FILE_TOO_LARGE` | 413 | `ImportService.start`, `OpeningStockService.checkSize` — DomainException | “Plik przekracza limit {props.importing().maxBytes() / (1024 * 1024)} MB.” |
 | `IMPORT_SCOPE_NOT_ALLOWED` | 422 | `ImportService.start` — ValidationException | “Połączenie nie ma uprawnienia {input.kind()}.” |
 | `MAPPING_INVALID` | 422 | `ConnectionService.saveMapping`, `ConnectionService.validateColumns` — ValidationException | “connectionId w treści nie zgadza się ze ścieżką.”; “Pole {row.field()} jest zmapowane dwa razy.”; “Kolumna {row.column()} jest użyta dwa razy.”; “Mapowanie musi zawierać kolumnę SKU (externalSku).” |
 | `NOT_FOUND` | 404 | `ConnectionService.owned`, `ExportService.file`, `ImportService.get`, `ImportService.parseUuid`, `WebhookService.parse`, `WebhookService.resend` — NotFoundException | “Resource not found”; “Import job not found”; “Not found” |

@@ -32,6 +32,8 @@ public class ImportController {
         return service.list(connectionId);
     }
 
+    /** A warehouse supervisor may read only the report of an OPENING_STOCK job (checked in the service). */
+    @PreAuthorize("hasAnyRole('COMPANY_ADMIN', 'INTEGRATION_CLIENT', 'WAREHOUSE_SUPERVISOR')")
     @GetMapping("/{jobId}")
     public ImportJob get(@PathVariable String jobId) {
         return service.get(jobId);

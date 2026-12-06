@@ -86,6 +86,16 @@ public class StockRefs {
                 new MapSqlParameterSource("company", companyId), MAPPER);
     }
 
+    /** The company's ACTIVE products among these ids (PW/PZ lines that name their product). */
+    public List<ProductInfo> activeProducts(UUID companyId, Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.query(SELECT + " WHERE p.company_id = :company AND p.status = 'ACTIVE' AND p.id IN (:ids)"
+                        + " ORDER BY p.created_at, p.id",
+                new MapSqlParameterSource("ids", new LinkedHashSet<>(ids)).addValue("company", companyId), MAPPER);
+    }
+
     /** GTINs of the additional units of the company's products: gtin to product id to unit code. */
     public Map<String, Map<UUID, String>> unitGtins(UUID companyId) {
         Map<String, Map<UUID, String>> out = new HashMap<>();

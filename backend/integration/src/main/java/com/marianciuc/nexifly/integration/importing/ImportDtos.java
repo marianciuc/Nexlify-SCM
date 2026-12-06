@@ -21,10 +21,26 @@ public final class ImportDtos {
                                  String detail, String fix, List<IssueValue> values) {
     }
 
+    /**
+     * {@code connectionId} / {@code connectionName} are null / empty for jobs without a connection (kind
+     * OPENING_STOCK). {@code result} is the stored report of an OPENING_STOCK job (valid, counts, documentNumbers,
+     * issues) and null for every other kind. {@code createdBy} is who started the job (e-mail, else user id);
+     * null for jobs stored before it was recorded.
+     */
     public record ImportJob(String id, String connectionId, String connectionName, String fileName, String kind,
                             Instant createdAt, String status, Integer totalRows, int created, int updated,
                             int skipped, int errorCount, int progress, boolean dryRun, String idempotencyKey,
-                            List<ImportRowIssue> issues, String failureMessage, String correlationId) {
+                            List<ImportRowIssue> issues, String failureMessage, String correlationId,
+                            Object result, String createdBy) {
+
+        public ImportJob(String id, String connectionId, String connectionName, String fileName, String kind,
+                         Instant createdAt, String status, Integer totalRows, int created, int updated, int skipped,
+                         int errorCount, int progress, boolean dryRun, String idempotencyKey,
+                         List<ImportRowIssue> issues, String failureMessage, String correlationId) {
+            this(id, connectionId, connectionName, fileName, kind, createdAt, status, totalRows, created, updated,
+                    skipped, errorCount, progress, dryRun, idempotencyKey, issues, failureMessage, correlationId, null,
+                    null);
+        }
     }
 
     /**

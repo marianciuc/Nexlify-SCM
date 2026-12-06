@@ -194,6 +194,18 @@ class ControllersWebTest {
     }
 
     @Test
+    void warehouseSupervisorMayReadAJobButNotListOrStartImports() throws Exception {
+        when(imports.get("2211")).thenReturn(job("COMPLETED"));
+        mvc.perform(as(get("/api/v1/imports/2211"), "WAREHOUSE_SUPERVISOR")).andExpect(status().isOk());
+        mvc.perform(as(get("/api/v1/imports"), "WAREHOUSE_SUPERVISOR")).andExpect(status().isForbidden());
+        mvc.perform(as(post("/api/v1/imports"), "WAREHOUSE_SUPERVISOR").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"connectionId\":\"c1\",\"kind\":\"OFFERS\",\"fileName\":\"o.csv\",\"sizeBytes\":10,"
+                        + "\"idempotencyKey\":\"k1\",\"dryRun\":false,\"content\":\"sku\\nA\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(as(get("/api/v1/imports/2211"), "PURCHASER")).andExpect(status().isForbidden());
+    }
+
+    @Test
     void webhookShapesAndSsrfError() throws Exception {
         Webhook w = new Webhook("w1", "https://erp.example.com/h", List.of("order.status_changed"), "ACTIVE", null, null,
                 "whsec_••••3f9a", "erp.example.com");

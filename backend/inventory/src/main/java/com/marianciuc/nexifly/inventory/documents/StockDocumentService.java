@@ -73,6 +73,8 @@ public class StockDocumentService {
     static final Set<String> FORM_TYPES = Set.of("PZ", "PZK", "WZ", "MM", "RW", "PW");
     static final Set<String> APPROVE_TYPES = Set.of("PZK", "RW", "PW");
     static final List<String> WRITE_ROLES = List.of("WAREHOUSE_OPERATOR", "WAREHOUSE_SUPERVISOR");
+    /** The roles of {@code Roles.PRODUCT_WRITE}. */
+    static final List<String> PRODUCT_WRITE_ROLES = List.of("COMPANY_ADMIN", "WAREHOUSE_SUPERVISOR");
     static final List<String> APPROVE_ROLES = List.of("WAREHOUSE_SUPERVISOR", "COMPANY_FINANCE");
     static final Set<String> COST_KINDS = Set.of("TRANSPORT", "CUSTOMS", "INSURANCE", "OTHER");
 
@@ -175,9 +177,32 @@ public class StockDocumentService {
     /** DLG-307.01 „Zatwierdź”: numbers the document, makes it immutable and books the stock effects. */
     @Transactional
     public StockDocumentView post(StockDocInput in) {
+        return doPost(in, StockDocumentService::requireRole);
+    }
+
+    /**
+     * Posts the PW of an opening-stock import. The authority is the product-writer role of the import endpoint
+     * ({@code Roles.PRODUCT_WRITE}: COMPANY_ADMIN or WAREHOUSE_SUPERVISOR; the owner of a company that has just
+     * signed up is a COMPANY_ADMIN, who may not post a PW by hand), checked here as well as by the controller.
+     * Everything else - numbering, costing, movements, events, plan usage - is that of {@link #post}.
+     */
+    @Transactional
+    public StockDocumentView postOpeningBalance(StockDocInput in) {
+        if (PRODUCT_WRITE_ROLES.stream().noneMatch(Caller::hasRole)) {
+            throw new ForbiddenException("STOCK_DOCUMENT_FORBIDDEN", "Opening balance requires one of "
+                    + PRODUCT_WRITE_ROLES);
+        }
+        if (!"PW".equals(type(in))) {
+            throw invalid("Opening balance is a PW", Map.of("reason", "type"));
+        }
+        return doPost(in, t -> {
+        });
+    }
+
+    private StockDocumentView doPost(StockDocInput in, java.util.function.Consumer<String> authority) {
         UUID company = Caller.companyId();
         String type = type(in);
-        requireRole(type);
+        authority.accept(type);
         StockDocument doc = in.id() == null || in.id().isBlank() ? newDocument(company) : lockDraft(company, in.id());
         Warehouse wh = warehouse(company, in.warehouseCode());
         LocalDate date = date(in.date());
@@ -203,7 +228,7 @@ public class StockDocumentService {
                                                 Instant now) {
         List<StockDocumentLine> docLines = inputLines(doc, in, true);
         requireLines(docLines);
-        List<ProductInfo> candidates = refs.companyProducts(company);
+        List<ProductInfo> candidates = candidatesFor(company, docLines);
         Map<String, Map<UUID, String>> unitGtins = refs.unitGtins(company);
         for (int i = 0; i < docLines.size(); i++) {
             StockDocumentLine l = docLines.get(i);
@@ -271,6 +296,15 @@ public class StockDocumentService {
             events.emit("StockDocument", doc.getId(), StockEvents.STOCK_ADJUSTED, payload);
         }
         return docLines;
+    }
+
+    /** When every line names its product, only those products are loaded instead of the whole catalogue. */
+    private List<ProductInfo> candidatesFor(UUID company, List<StockDocumentLine> docLines) {
+        if (!docLines.stream().allMatch(l -> requestedProduct(l) != null)) {
+            return refs.companyProducts(company);
+        }
+        return refs.activeProducts(company, docLines.stream().map(StockDocumentService::requestedProduct)
+                .collect(Collectors.toSet()));
     }
 
     private List<StockDocumentLine> postIssue(UUID company, StockDocument doc, StockDocInput in, Warehouse wh,
