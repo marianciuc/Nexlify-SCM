@@ -95,6 +95,7 @@ class TradeDocumentPortIT extends LocationItBase {
         salesOrder(salesOrder);
         product = product("TD-" + UUID.randomUUID().toString().substring(0, 6));
         receive(product, "B1", 100, null);
+        orderLine(orderLine, 1);
         port.calls.clear();
         port.lineCounts.clear();
         port.failBeforeSave = false;
@@ -120,6 +121,15 @@ class TradeDocumentPortIT extends LocationItBase {
                                           payment_term_days)
                 VALUES (?, ?, 'CONFIRMED', ?, (SELECT id FROM warehouses WHERE owner_company_id = ? AND code = ?),
                         current_date, 14)""", id, company, customer, company, whCode);
+    }
+
+    /** The sales listener checks the lines of a linked WZ against the order: the order lines must exist. */
+    void orderLine(UUID id, int lineNo) {
+        jdbc.update("""
+                INSERT INTO sales_order_lines (id, order_id, line_no, product_id, unit_code, quantity, base_quantity,
+                                               net_price, price_source, vat_rate, line_net, line_vat, line_gross)
+                VALUES (?, ?, ?, ?, 'szt.', 1000, 1000, 1.0000, 'MANUAL', '23', 1000.00, 230.00, 1230.00)""", id,
+                salesOrder, lineNo, product);
     }
 
     void asSupervisor() {
@@ -311,6 +321,7 @@ class TradeDocumentPortIT extends LocationItBase {
 
         // an explicit id wins
         UUID other = UUID.randomUUID();
+        orderLine(other, 2);
         StockDocumentView second = documents.saveDraftLinked(wz(null, 1, null, orderLine.toString()), link());
         assertThat(documents.saveDraft(wz(second.id(), 1, null, other.toString())).lines().getFirst().orderLineId())
                 .isEqualTo(other.toString());
@@ -331,7 +342,7 @@ class TradeDocumentPortIT extends LocationItBase {
     }
 
     @Test
-    void newLineOnLinkedDraftHasNullOrderLineId() {
+    void newLineOnLinkedDraftTakesTheOnlyOrderLineOfItsProduct() {
         StockDocumentView draft = documents.saveDraftLinked(wz(null, 5, null, orderLine.toString()), link());
         StockDocLineInput kept = new StockDocLineInput("l1", product.toString(), "", null, null, null, "B1", null, 2,
                 "0", null, null, null);
@@ -342,7 +353,8 @@ class TradeDocumentPortIT extends LocationItBase {
                 null, null);
         StockDocumentView saved = documents.saveDraft(in);
         assertThat(saved.lines().get(0).orderLineId()).isEqualTo(orderLine.toString());
-        assertThat(saved.lines().get(1).orderLineId()).isNull();
+        // a new line carries no id of its own; the sales listener gives it the only line of its product in the order
+        assertThat(saved.lines().get(1).orderLineId()).isEqualTo(orderLine.toString());
     }
 
     @Test

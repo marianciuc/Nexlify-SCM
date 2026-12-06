@@ -33,9 +33,11 @@ public class SalesOrderController {
     private static final int MAX_PAGE_SIZE = 100;
 
     private final SalesOrderService service;
+    private final SalesIssueService issueService;
 
-    public SalesOrderController(SalesOrderService service) {
+    public SalesOrderController(SalesOrderService service, SalesIssueService issueService) {
         this.service = service;
+        this.issueService = issueService;
     }
 
     @GetMapping
@@ -87,6 +89,18 @@ public class SalesOrderController {
     @PreAuthorize(Roles.SALES_WRITE)
     public SalesOrderView close(@PathVariable String id) {
         return service.close(id(id));
+    }
+
+    /** "Wydaj": the DRAFT WZ of what the order still has to issue; posting it is an ordinary document post. */
+    @PostMapping("/{id}/issue")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize(Roles.STOCK_DOC_WRITE)
+    public IssueResult issue(@PathVariable String id) {
+        return new IssueResult(issueService.issue(id(id)).toString());
+    }
+
+    /** The id of the WZ draft created by {@code issue}. */
+    public record IssueResult(String documentId) {
     }
 
     /** A malformed id cannot exist: the same 404 as a foreign one. */
