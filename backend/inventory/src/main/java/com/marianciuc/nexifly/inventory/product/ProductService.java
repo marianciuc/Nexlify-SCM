@@ -502,8 +502,11 @@ public class ProductService {
 
     /** Range is checked before scaling: scaling a huge exponent would materialise it. */
     private static BigDecimal salePrice(BigDecimal raw) {
-        if (raw.signum() < 0 || raw.precision() - raw.scale() > 11) {
+        if (raw.signum() < 0 || (long) raw.precision() - raw.scale() > 11) {
             throw salePriceInvalid("salePriceNet must be between 0 and 99999999999.9999");
+        }
+        if (raw.scale() > 12) { // rounding away a huge scale divides by a power of ten of that size
+            throw salePriceInvalid("salePriceNet has too many decimal places");
         }
         BigDecimal price = raw.setScale(4, RoundingMode.HALF_UP);
         if (price.compareTo(MAX_SALE_PRICE) > 0) {

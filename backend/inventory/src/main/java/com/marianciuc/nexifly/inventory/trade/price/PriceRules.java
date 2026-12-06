@@ -52,8 +52,12 @@ final class PriceRules {
             throw tier("netPrice", "netPrice must not be negative");
         }
         // magnitude first: scaling a number like 1e999999999 would materialise a gigantic value
-        if (raw.precision() - raw.scale() > 11) {
+        if ((long) raw.precision() - raw.scale() > 11) { // long: the scale may be near Integer.MIN_VALUE
             throw tier("netPrice", "netPrice is too large");
+        }
+        // and the other end: rounding away a scale like 2000000000 divides by a power of ten of that size
+        if (raw.scale() > 12) {
+            throw tier("netPrice", "netPrice has too many decimal places");
         }
         BigDecimal price = raw.setScale(4, RoundingMode.HALF_UP);
         if (price.compareTo(MAX_PRICE) > 0) {
