@@ -11,7 +11,16 @@ public final class ProductDtos {
     public record ProductInput(String sku, String name, String gtin, String groupName, String brand,
                                String categoryId, String baseUnit, String vatRate, String batchPolicy,
                                Integer minShelfDays, BigDecimal weightKg, BigDecimal grossWeightKg,
-                               String dimensionsMm) {
+                               String dimensionsMm, BigDecimal salePriceNet) {
+
+        /** Input without a sale price (importers and tests that never set one). */
+        public ProductInput(String sku, String name, String gtin, String groupName, String brand,
+                            String categoryId, String baseUnit, String vatRate, String batchPolicy,
+                            Integer minShelfDays, BigDecimal weightKg, BigDecimal grossWeightKg,
+                            String dimensionsMm) {
+            this(sku, name, gtin, groupName, brand, categoryId, baseUnit, vatRate, batchPolicy, minShelfDays,
+                    weightKg, grossWeightKg, dimensionsMm, null);
+        }
     }
 
     /**
@@ -22,6 +31,6 @@ public final class ProductDtos {
                               String categoryId, String baseUnit, String baseUnitLabel, String vatRate,
                               String batchPolicy, int minShelfDays, BigDecimal weightKg, BigDecimal grossWeightKg,
                               String dimensionsMm, String status, BigDecimal unitCost, boolean published,
-                              String offerStatus) {
+                              String offerStatus, BigDecimal salePriceNet) {
     }
 }

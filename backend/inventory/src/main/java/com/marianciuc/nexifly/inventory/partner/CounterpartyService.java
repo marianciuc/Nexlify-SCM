@@ -227,9 +227,26 @@ public class CounterpartyService {
         c.setSupplier(supplier);
         c.setPaymentTermDays(days);
         c.setDiscountPct(discount.setScale(2, RoundingMode.HALF_UP));
-        c.setPriceListId(in.priceListId());
+        c.setPriceListId(priceList(in.priceListId(), c.getCompanyId()));
         c.setNote(in.note() == null || in.note().isBlank() ? null : in.note().trim());
         c.setPlatformCompanyId(nip == null ? null : platformCompany(nip, c.getCompanyId()));
+    }
+
+    /**
+     * The price list must be the company's own ({@code trade} owns the table; this leaf package reaches it through SQL
+     * and a foreign key backs the check up).
+     */
+    private UUID priceList(UUID id, UUID company) {
+        if (id == null) {
+            return null;
+        }
+        Boolean exists = jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM trade_price_lists WHERE id = :id AND company_id = :company)",
+                new MapSqlParameterSource("id", id).addValue("company", company), Boolean.class);
+        if (!Boolean.TRUE.equals(exists)) {
+            throw new NotFoundException("PRICE_LIST_NOT_FOUND", "Price list not found");
+        }
+        return id;
     }
 
     private UUID platformCompany(String nip, UUID own) {
