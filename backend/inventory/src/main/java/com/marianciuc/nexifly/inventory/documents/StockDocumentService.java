@@ -1034,7 +1034,8 @@ public class StockDocumentService {
         List<StockDocumentLine> out = new ArrayList<>();
         // a cost-blind role never sees the price of a stored line, so it cannot send it back (C1)
         boolean blind = !CostVisibility.canSeeCost();
-        List<StockDocumentLine> stored = blind && in.id() != null && !in.id().isBlank()
+        boolean linked = doc.isTradeLinked();
+        List<StockDocumentLine> stored = (blind || linked) && in.id() != null && !in.id().isBlank()
                 ? lines.findByDocumentIdOrderByLineNo(doc.getId()) : List.of();
         for (int i = 0; i < input.size(); i++) {
             StockDocLineInput li = input.get(i);
@@ -1044,7 +1045,16 @@ public class StockDocumentService {
             l.setLineNo(i + 1);
             l.setLineKey(li.id() == null || li.id().isBlank() ? "l" + (i + 1) : li.id());
             l.setRequestedProductId(blankToNull(li.productId()));
-            l.setOrderLineId(Ids.uuidOrNull(li.orderLineId()));
+            if (linked) {
+                // an explicit id wins; a line re-sent without it (editors do not know the field) keeps its stored
+                // link, matched by line key only; a plain document never carries an order line
+                UUID orderLine = Ids.uuidOrNull(li.orderLineId());
+                if (orderLine == null && blankToNull(li.id()) != null) {
+                    StockDocumentLine match = findStored(stored, li);
+                    orderLine = match == null ? null : match.getOrderLineId();
+                }
+                l.setOrderLineId(orderLine);
+            }
             l.setProductName(Objects.requireNonNullElse(li.productName(), ""));
             l.setShortName(li.shortName() == null || li.shortName().isBlank() ? l.getProductName() : li.shortName());
             l.setGtin(blankToNull(li.gtin()));
