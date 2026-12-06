@@ -252,4 +252,24 @@ describe('DocumentLineDialog (DLG-305) — products', () => {
       quantity: 10,
     });
   });
+
+  it('a cost-blind role must type a price on a NEW line, and a stored hidden-price line stays priceless', async () => {
+    useAuthStore.setState({
+      isAuthenticated: true,
+      userData: { id: 'u2', email: '', firstName: '', lastName: '', companyId: 'cmp-nowak', roles: ['WAREHOUSE_OPERATOR'] },
+    });
+    const onSubmit = setup();
+    fireEvent.click(picker());
+    fireEvent.click(await screen.findByRole('option', { name: /Folia stretch/ }));
+    fireEvent.change(quantity(), { target: { value: '5' } });
+    fireEvent.change(batchNo(), { target: { value: 'OP-1' } });
+    fireEvent.change(price(), { target: { value: '' } });
+    add();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(within(dialog()).getByText('Podaj cenę większą od zera.')).toBeTruthy();
+    fireEvent.change(price(), { target: { value: '3,20' } });
+    add();
+    expect(onSubmit.mock.calls[0]![0]).toMatchObject({ price: '3.20', quantity: 5 });
+    expect(onSubmit.mock.calls[0]![0].priceHidden).toBeUndefined();
+  });
 });

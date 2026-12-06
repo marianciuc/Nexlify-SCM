@@ -70,6 +70,17 @@ export function useWarehouseError() {
         description: t('warehouse.errors.RATE_LIMITED.description'),
       };
     }
+    // a cost-blind role saved a NEW receipt line without a typed price: 422 DOCUMENT_INVALID {row: n, reason: price}
+    if (isApiError(error) && error.status === 422 && error.code === 'DOCUMENT_INVALID') {
+      const params = apiErrorParams(error);
+      if (params.reason === 'price' && params.row) {
+        return {
+          code: 'DOCUMENT_INVALID',
+          title: t('warehouse.errors.DOCUMENT_INVALID.title'),
+          description: t('warehouse.errors.DOCUMENT_PRICE_REQUIRED.description', { row: params.row }),
+        };
+      }
+    }
     const { code, title, description } = apiErrorCopy(t, error, {
       scope: 'warehouse.errors',
       known: KNOWN,

@@ -74,35 +74,39 @@ export function MixupsScreen() {
       header: t('warehouse.mixups.columns.shortage'),
       meta: { label: t('warehouse.mixups.columns.shortage'), mobile: 'title' },
       cell: ({ row }) => (
-        <TextCell title={row.original.shortageProductName}>{row.original.shortageProductName}</TextCell>
+        <TextCell title={row.original.shortageProductName} className='line-clamp-2 whitespace-normal break-words'>
+          {row.original.shortageProductName}
+        </TextCell>
       ),
     }),
     col.accessor('shortageQty', {
       header: t('warehouse.mixups.columns.shortageQty'),
-      meta: { type: 'number', label: t('warehouse.mixups.columns.shortageQty'), width: '80px' },
+      meta: { type: 'number', label: t('warehouse.mixups.columns.shortageQty'), width: '64px' },
       cell: info => <NumberCell>{`−${qtyText(info.getValue())}`}</NumberCell>,
     }),
     col.accessor('surplusProductName', {
       header: t('warehouse.mixups.columns.surplus'),
       meta: { label: t('warehouse.mixups.columns.surplus') },
       cell: ({ row }) => (
-        <TextCell title={row.original.surplusProductName}>{row.original.surplusProductName}</TextCell>
+        <TextCell title={row.original.surplusProductName} className='line-clamp-2 whitespace-normal break-words'>
+          {row.original.surplusProductName}
+        </TextCell>
       ),
     }),
     col.accessor('surplusQty', {
       header: t('warehouse.mixups.columns.surplusQty'),
-      meta: { type: 'number', label: t('warehouse.mixups.columns.surplusQty'), width: '80px' },
+      meta: { type: 'number', label: t('warehouse.mixups.columns.surplusQty'), width: '64px' },
       cell: info => <NumberCell>{`+${qtyText(info.getValue())}`}</NumberCell>,
     }),
     col.accessor('score', {
       header: t('warehouse.mixups.columns.score'),
-      meta: { type: 'number', label: t('warehouse.mixups.columns.score'), width: '90px' },
+      meta: { type: 'number', label: t('warehouse.mixups.columns.score'), width: '72px' },
       cell: info => <NumberCell>{scorePercent(info.getValue())}</NumberCell>,
     }),
     col.display({
       id: 'source',
       header: t('warehouse.mixups.columns.source'),
-      meta: { label: t('warehouse.mixups.columns.source'), width: '210px' },
+      meta: { label: t('warehouse.mixups.columns.source'), width: '160px' },
       cell: ({ row }) => {
         const hint = row.original;
         const when = hint.stocktakeStartedAt ?? hint.createdAt;
@@ -131,19 +135,19 @@ export function MixupsScreen() {
           col.display({
             id: 'valueDiff',
             header: t('warehouse.mixups.columns.valueDiff'),
-            meta: { type: 'number', label: t('warehouse.mixups.columns.valueDiff'), width: '100px' },
+            meta: { type: 'number', label: t('warehouse.mixups.columns.valueDiff'), width: '90px' },
             cell: ({ row }) => <NumberCell>{valueDiffText(row.original)}</NumberCell>,
           }),
         ]
       : []),
     col.accessor('status', {
       header: t('warehouse.mixups.columns.status'),
-      meta: { type: 'status', label: t('warehouse.mixups.columns.status'), width: '200px', mobile: 'trailing' },
+      meta: { type: 'status', label: t('warehouse.mixups.columns.status'), width: '180px', mobile: 'trailing' },
       cell: ({ row }) => {
         const text = decisionText(row.original);
         return (
           <StatusCell>
-            <span className='flex min-w-0 max-w-56 flex-col items-start gap-1' data-testid='mixup-status-cell'>
+            <span className='flex min-w-0 max-w-56 flex-col items-start gap-1 py-1' data-testid='mixup-status-cell'>
               <MixupStatusChip status={row.original.status} />
               {text ? (
                 <span className='type-caption whitespace-normal break-words text-muted-foreground'>{text}</span>
@@ -156,13 +160,13 @@ export function MixupsScreen() {
     col.display({
       id: 'actions',
       header: '',
-      meta: { type: 'actions', width: '240px', mobile: 'hidden' },
+      meta: { type: 'actions', width: '140px', mobile: 'hidden' },
       cell: ({ row }) => {
         const hint = row.original;
         const open = hint.status === 'NEW' && hint.decidable;
         const fromStocktake = hint.source === 'STOCKTAKE' && hint.stocktakeId;
         return (
-          <div className='flex flex-nowrap justify-end gap-1' data-row-interactive=''>
+          <div className='flex flex-wrap items-center justify-end gap-1' data-row-interactive=''>
             {fromStocktake ? (
               <Link
                 to='/supplier/inventory/stocktakes/$id'
