@@ -86,6 +86,29 @@ public class StockRefs {
                 new MapSqlParameterSource("company", companyId), MAPPER);
     }
 
+    /** GTINs of the additional units of the company's products: gtin to product id to unit code. */
+    public Map<String, Map<UUID, String>> unitGtins(UUID companyId) {
+        Map<String, Map<UUID, String>> out = new HashMap<>();
+        jdbc.query("""
+                SELECT pu.gtin, pu.product_id, pu.unit_code FROM product_units pu
+                JOIN products p ON p.id = pu.product_id
+                WHERE p.company_id = :company AND pu.gtin IS NOT NULL""", new MapSqlParameterSource("company", companyId),
+                rs -> {
+                    out.computeIfAbsent(rs.getString("gtin"), g -> new HashMap<>())
+                            .put(rs.getObject("product_id", UUID.class), rs.getString("unit_code"));
+                });
+        return out;
+    }
+
+    /** Printed label per unit code. */
+    public Map<String, String> unitLabels() {
+        Map<String, String> out = new HashMap<>();
+        jdbc.query("SELECT code, label FROM units", rs -> {
+            out.put(rs.getString("code"), rs.getString("label"));
+        });
+        return out;
+    }
+
     /** Which of the ids are products of the company (any status). */
     public Set<UUID> ownProductIds(UUID companyId, Collection<UUID> ids) {
         if (ids.isEmpty()) {
@@ -116,8 +139,19 @@ public class StockRefs {
      */
     public static Optional<ProductInfo> match(List<ProductInfo> candidates, String gtin, String productName,
                                               String shortName) {
+        return match(candidates, Map.of(), gtin, productName, shortName);
+    }
+
+    /**
+     * As {@link #match(List, String, String, String)}; the GTIN of an additional unit of a product
+     * ({@code unitGtins}: gtin to product id to unit code) matches that product too.
+     */
+    public static Optional<ProductInfo> match(List<ProductInfo> candidates, Map<String, Map<UUID, String>> unitGtins,
+                                              String gtin, String productName, String shortName) {
         if (gtin != null && !gtin.isBlank()) {
-            Optional<ProductInfo> hit = decide(candidates, p -> gtin.trim().equals(p.gtin()), "GTIN " + gtin.trim());
+            Map<UUID, String> ofUnits = unitGtins.getOrDefault(gtin.trim(), Map.of());
+            Optional<ProductInfo> hit = decide(candidates,
+                    p -> gtin.trim().equals(p.gtin()) || ofUnits.containsKey(p.productId()), "GTIN " + gtin.trim());
             if (hit.isPresent()) {
                 return hit;
             }

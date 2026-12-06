@@ -40,6 +40,14 @@ public class StockDocumentLine {
     private String shortName = "";
     private String gtin;
     private String unit = "szt.";
+    /** The unit text as the caller typed it (not stored: posting converts it, the stored columns are {@code entered*}). */
+    @Transient
+    private String requestedUnit;
+    /** Quantity and unit code as entered when the line was entered in an additional unit of the product; else null. */
+    @Column(name = "entered_quantity")
+    private Integer enteredQuantity;
+    @Column(name = "entered_unit")
+    private String enteredUnit;
     @Column(name = "batch_no")
     private String batchNo = "";
     @Column(name = "expires_at")

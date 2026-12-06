@@ -250,6 +250,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `TRANSFER_INVALID_QUANTITY` | 422 | `TransferService.create`, `TransferService.receive` — ValidationException | “quantity must be positive”; “receivedQuantity must be between 0 and {t.getQuantity()}” |
 | `TRANSFER_INVALID_TRANSITION` | 409 | `TransferService.requireStatus` — ConflictException | “Transfer is {t.getStatus()}” |
 | `TRANSFER_NEEDED_BY_REQUIRED` | 422 | `TransferService.parseDate` — ValidationException | “neededBy is required”; “neededBy must be an ISO date” |
+| `UNIT_CONVERSION_INVALID` | 422 | `UnitService.replace`, `UnitService.toBase`, `UnitService.convert` — ValidationException | “Unknown unit: {code}”; “The base unit cannot be an additional unit: {code}”; “Unit listed twice: {code}”; “Factor must be at least 2”; “Unit {text} is not configured for this product”; “Quantity {n} {unit} is above the supported stock quantity” |
 | `TRANSFER_NOT_INSERTABLE` | 422 | `TransferService.create` — ValidationException | “No return trip available before the requested date” |
 | `TRANSFER_PRODUCT_UNKNOWN` | 422 | `TransferService.resolveOffer` — ValidationException | “Offer has no stock in {from.getCode()}”; “productName is required”; “No stock of '{wanted}' in {from.getCode()}” |
 | `TRANSFER_SAME_WAREHOUSE` | 422 | `TransferService.create` — ValidationException | “Source and destination must differ” |
@@ -428,6 +429,7 @@ Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Patter
 | inventory | `ORDER_INVALID_TRANSITION` | `status` | `FulfilmentService.invalidTransition` |
 | inventory | `PICK_INVALID_QUANTITY` | `quantity` | `FulfilmentService.pick` |
 | inventory | `REQUIRED` | `name` | `WarehouseService.validCode` |
+| inventory | `UNIT_CONVERSION_INVALID` | `unitCode`, `factor` | `UnitService.invalid` |
 | inventory | `STOCKTAKE_INVALID` | `lineId`, `warehouseCode`, `zoneId` | `StocktakeService.saveCounts`, `StocktakeService.start` |
 | inventory | `STOCKTAKE_SHORTAGE_RESERVED` | `batch`, `order`, `qty` | `StocktakeService.post` |
 | inventory | `WAREHOUSE_CODE_INVALID` | `code` | `WarehouseService.validCode` |

@@ -57,6 +57,7 @@ import com.marianciuc.nexifly.inventory.stock.Batch;
 import com.marianciuc.nexifly.inventory.stock.BatchMovement;
 import com.marianciuc.nexifly.inventory.stock.BatchMovementRepository;
 import com.marianciuc.nexifly.inventory.stock.BatchRepository;
+import com.marianciuc.nexifly.inventory.product.UnitService;
 import com.marianciuc.nexifly.inventory.stock.Warehouse;
 
 import tools.jackson.core.type.TypeReference;
@@ -98,12 +99,13 @@ public class StockDocumentService {
     private final StockRefs refs;
     private final DocumentSequences sequences;
     private final StockEvents events;
+    private final UnitService units;
     private final Clock clock;
 
     public StockDocumentService(StockDocumentRepository docs, StockDocumentLineRepository lines,
                                 BatchRepository batches, BatchMovementRepository movements, StockQueries queries,
                                 StockLedger ledger, StockRefs refs, DocumentSequences sequences, StockEvents events,
-                                Clock clock) {
+                                UnitService units, Clock clock) {
         this.docs = docs;
         this.lines = lines;
         this.batches = batches;
@@ -113,6 +115,7 @@ public class StockDocumentService {
         this.refs = refs;
         this.sequences = sequences;
         this.events = events;
+        this.units = units;
         this.clock = clock;
     }
 
@@ -198,8 +201,12 @@ public class StockDocumentService {
         List<StockDocumentLine> docLines = inputLines(doc, in, true);
         requireLines(docLines);
         List<ProductInfo> candidates = refs.companyProducts(company);
-        for (StockDocumentLine l : docLines) {
-            applyProduct(l, resolveProduct(candidates, l));
+        Map<String, Map<UUID, String>> unitGtins = refs.unitGtins(company);
+        for (int i = 0; i < docLines.size(); i++) {
+            StockDocumentLine l = docLines.get(i);
+            ProductInfo p = resolveProduct(candidates, unitGtins, l);
+            applyProduct(l, p);
+            convertToBase(l, p, unitGtins);
         }
         Locked locked = ledger.lockOffers(offerIds(docLines));
         String number = number(doc, wh);
@@ -211,6 +218,7 @@ public class StockDocumentService {
         Booking booking = new Booking(number, doc.getType(), now, target,
                 pz ? Objects.requireNonNullElse(supplier, "PZ") : "PW");
         List<LineOut> priced = Costing.priceLines(lineIns(docLines), pz ? costIns(doc) : List.of());
+        applyPricing(docLines, priced); // quantities and prices are in base units now
         List<Map<String, Object>> eventLines = new ArrayList<>();
         Map<UUID, UUID> masters = refs.masterProductIds(offerIds(docLines));
         for (int i = 0; i < docLines.size(); i++) {
@@ -282,6 +290,7 @@ public class StockDocumentService {
         List<Object[]> keys = queries.batchKeys(company, wh.getId(), numbers);
         Locked locked = ledger.lockOffers(keys.stream().map(k -> (UUID) k[1]).collect(Collectors.toSet()));
         Map<UUID, ProductInfo> products = refs.products(keys.stream().map(k -> (UUID) k[1]).collect(Collectors.toSet()));
+        Map<String, Map<UUID, String>> unitGtins = refs.unitGtins(company);
         Map<UUID, Integer> remaining = new HashMap<>();
         List<Batch> picked = new ArrayList<>();
         for (int i = 0; i < docLines.size(); i++) {
@@ -295,9 +304,10 @@ public class StockDocumentService {
             }
             Batch batch = candidates.stream()
                     .filter(b -> products.containsKey(b.getOfferId())
-                            && StockRefs.match(List.of(products.get(b.getOfferId())), l.getGtin(), l.getProductName(),
-                            l.getShortName()).isPresent())
+                            && StockRefs.match(List.of(products.get(b.getOfferId())), unitGtins, l.getGtin(),
+                            l.getProductName(), l.getShortName()).isPresent())
                     .findFirst().orElse(candidates.getFirst());
+            convertToBase(l, products.get(batch.getOfferId()), unitGtins);
             if (batch.getOnHand() == 0 || "CONSUMED".equals(batch.getStatus())) {
                 throw batchConsumed(i + 1, batch.getBatchNo());
             }
@@ -602,6 +612,8 @@ public class StockDocumentService {
             l.setExpiresAt(src.getExpiresAt());
             l.setLocationCode(src.getLocationCode());
             l.setQuantity(src.getQuantity());
+            l.setEnteredQuantity(src.getEnteredQuantity());
+            l.setEnteredUnit(src.getEnteredUnit());
             l.setPrice(src.getPrice());
             l.setWeightKgPerUnit(src.getWeightKgPerUnit());
             l.setAllocated(Costing.fromGr(part));
@@ -898,6 +910,7 @@ public class StockDocumentService {
             l.setShortName(li.shortName() == null || li.shortName().isBlank() ? l.getProductName() : li.shortName());
             l.setGtin(blankToNull(li.gtin()));
             l.setUnit(li.unit() == null || li.unit().isBlank() ? "szt." : li.unit());
+            l.setRequestedUnit(blankToNull(li.unit()));
             l.setBatchNo(li.batchNo() == null ? "" : li.batchNo().trim());
             int row = i + 1;
             String place = blankToNull(li.location() == null ? null : li.location().trim());
@@ -965,14 +978,38 @@ public class StockDocumentService {
      * Posting is strict: an explicit {@code productId} must be an ACTIVE product of the company, otherwise the line is
      * matched by GTIN, SKU and name; no product at all is {@code PRODUCT_NOT_FOUND} (nothing is created).
      */
-    private static ProductInfo resolveProduct(List<ProductInfo> candidates, StockDocumentLine l) {
+    private static ProductInfo resolveProduct(List<ProductInfo> candidates, Map<String, Map<UUID, String>> unitGtins,
+                                              StockDocumentLine l) {
         UUID typed = requestedProduct(l);
         if (typed != null) {
             return candidates.stream().filter(p -> p.productId().equals(typed)).findFirst()
                     .orElseThrow(StockDocumentService::productNotFound);
         }
-        return StockRefs.match(candidates, l.getGtin(), l.getProductName(), l.getShortName())
+        return StockRefs.match(candidates, unitGtins, l.getGtin(), l.getProductName(), l.getShortName())
                 .orElseThrow(StockDocumentService::productNotFound);
+    }
+
+    /**
+     * Turns the quantity and price typed in an additional unit of the product into base units (ruling 8). A blank unit
+     * on a line found by the GTIN of an additional unit defaults to that unit.
+     */
+    private void convertToBase(StockDocumentLine l, ProductInfo p, Map<String, Map<UUID, String>> unitGtins) {
+        if (p == null) {
+            return;
+        }
+        String typed = l.getRequestedUnit();
+        if (typed == null && l.getGtin() != null && !l.getGtin().trim().equals(p.gtin())) {
+            typed = unitGtins.getOrDefault(l.getGtin().trim(), Map.of()).get(p.productId());
+        }
+        UnitService.Converted c = units.toBase(p.productId(), p.baseUnit(), p.baseUnitLabel(), typed, l.getQuantity(),
+                l.getPrice());
+        l.setQuantity(c.baseQuantity());
+        l.setPrice(c.basePrice());
+        l.setEnteredQuantity(c.enteredQuantity());
+        l.setEnteredUnit(c.enteredUnit());
+        if (c.enteredUnit() != null) {
+            l.setUnit(p.baseUnitLabel());
+        }
     }
 
     private static NotFoundException productNotFound() {

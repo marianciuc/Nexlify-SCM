@@ -84,9 +84,16 @@ public class DocumentPdfService {
     PdfDocument fromDocument(StockDocument d, Map<UUID, Warehouse> wh, boolean showCost) {
         Warehouse w = wh.get(d.getWarehouseId());
         Warehouse t = d.getTargetWarehouseId() == null ? null : wh.get(d.getTargetWarehouseId());
-        List<PdfLine> rows = lines.findByDocumentIdOrderByLineNo(d.getId()).stream()
+        List<StockDocumentLine> docLines = lines.findByDocumentIdOrderByLineNo(d.getId());
+        Map<String, String> unitLabels = docLines.stream().anyMatch(l -> l.getEnteredUnit() != null)
+                ? refs.unitLabels() : Map.of();
+        // a line entered in an additional unit prints what was typed (3 karton); other lines print the base quantity
+        List<PdfLine> rows = docLines.stream()
                 .map(l -> new PdfLine(l.getProductName(), blank(l.getGtin()), l.getBatchNo(),
-                        l.getExpiresAt() == null ? null : l.getExpiresAt().toString(), l.getQuantity(), l.getUnit(),
+                        l.getExpiresAt() == null ? null : l.getExpiresAt().toString(),
+                        l.getEnteredUnit() == null ? l.getQuantity() : l.getEnteredQuantity(),
+                        l.getEnteredUnit() == null ? l.getUnit()
+                                : unitLabels.getOrDefault(l.getEnteredUnit(), l.getEnteredUnit()),
                         Dec.money(l.getUnitCost()), Dec.money(l.getValue())))
                 .toList();
         List<PdfCost> costs = JsonText.read(d.getCostsJson(), COSTS, List.of()).stream()

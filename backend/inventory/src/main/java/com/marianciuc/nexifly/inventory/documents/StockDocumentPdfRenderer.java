@@ -105,7 +105,7 @@ public class StockDocumentPdfRenderer {
             doc.add(spacer());
 
             List<String> headers = new ArrayList<>(List.of("Lp.", "Nazwa towaru", "Partia", "Termin", "Ilość", "J.m."));
-            List<Float> widths = new ArrayList<>(List.of(0.5f, 4.0f, 1.4f, 1.2f, 0.9f, 0.7f));
+            List<Float> widths = new ArrayList<>(List.of(0.5f, 3.7f, 1.4f, 1.2f, 0.9f, 1.0f));
             if (d.showCost()) {
                 headers.addAll(List.of("Koszt jedn.", "Wartość"));
                 widths.addAll(List.of(1.2f, 1.3f));
