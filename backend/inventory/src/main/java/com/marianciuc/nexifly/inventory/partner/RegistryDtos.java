@@ -57,8 +57,8 @@ public final class RegistryDtos {
 
     /**
      * {@code warning} (never an error code): {@code REGISTRY_UNAVAILABLE} - no registry answered, or the VAT white
-     * list did not (so {@code vatStatus} is missing, not "not a payer"); {@code ENTITY_INACTIVE} - a registry reports
-     * the entity as closed (wins over the other one); {@code null} - nothing to flag. {@code mode}: MOCK when any
+     * list did not (so {@code vatStatus} is missing, not "not a payer"); {@code ENTITY_INACTIVE} - a business registry (not
+     * the VAT white list, whose "active" only means "on the VAT register") reports the entity as closed (wins over the other one); {@code null} - nothing to flag. {@code mode}: MOCK when any
      * registry that contributed data was a mock, LIVE only when all were live.
      */
     public record RegistryLookupView(String result, String warning, String mode, String name, String street,

@@ -179,6 +179,29 @@ class RegistryLookupTest {
     }
 
     @Test
+    void inactiveWhiteListAloneDoesNotMeanClosedBusiness() {
+        server.expect(requestTo(URL)).andRespond(withSuccess("""
+                {"mode":"MOCK","results":[
+                 {"registry":"VAT_WHITELIST","status":"FOUND","mode":"MOCK",
+                  "record":{"active":false,"statusVat":"Wykreslony"}},
+                 {"registry":"REGON","status":"FOUND","mode":"MOCK","record":{"legalName":"Firma","active":true}}]}""",
+                MediaType.APPLICATION_JSON));
+
+        RegistryLookupResult r = client.lookup(NIP);
+
+        assertThat(r.warning()).isNull();
+        assertThat(r.vatStatus()).isEqualTo("Wykreslony");
+
+        server.reset();
+        server.expect(requestTo(URL)).andRespond(withSuccess("""
+                {"mode":"MOCK","results":[
+                 {"registry":"VAT_WHITELIST","status":"FOUND","mode":"MOCK","record":{"active":false}},
+                 {"registry":"REGON","status":"FOUND","mode":"MOCK","record":{"legalName":"Firma","active":false}}]}""",
+                MediaType.APPLICATION_JSON));
+        assertThat(client.lookup(NIP).warning()).isEqualTo("ENTITY_INACTIVE");
+    }
+
+    @Test
     void foundRecordWithNullAddressKeepsTheRestOfTheData() {
         server.expect(requestTo(URL)).andRespond(withSuccess("""
                 {"mode":"MOCK","results":[

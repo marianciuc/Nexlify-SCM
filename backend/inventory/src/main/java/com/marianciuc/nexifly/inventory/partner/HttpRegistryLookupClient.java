@@ -92,7 +92,9 @@ public class HttpRegistryLookupClient implements RegistryLookupClient {
                 break;
             }
         }
-        boolean inactive = found.stream().anyMatch(r -> r.record() != null && Boolean.FALSE.equals(r.record().active()));
+        boolean inactive = found.stream().anyMatch(r -> !WHITE_LIST.equals(r.registry()) && r.record() != null
+                && Boolean.FALSE.equals(r.record().active()));
+        // the white list's own 'active' only says "still on the VAT register": it stays visible through vatStatus
         boolean whiteListDown = results.stream()
                 .anyMatch(r -> WHITE_LIST.equals(r.registry()) && RegistryDtos.UNAVAILABLE.equals(r.status()));
         String warning = inactive ? RegistryDtos.ENTITY_INACTIVE : whiteListDown ? RegistryDtos.REGISTRY_UNAVAILABLE : null;
