@@ -8,7 +8,9 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import jakarta.persistence.EntityManager;
@@ -25,6 +27,7 @@ import com.marianciuc.nexifly.inventory.stock.BatchMovement;
 import com.marianciuc.nexifly.inventory.location.LocationService;
 import com.marianciuc.nexifly.inventory.location.WarehouseLocation;
 import com.marianciuc.nexifly.inventory.stock.BatchRepository;
+import com.marianciuc.nexifly.inventory.stock.LowStockMonitor;
 import com.marianciuc.nexifly.inventory.stock.StockLevelSetting;
 import com.marianciuc.nexifly.inventory.stock.StockLevelSettingRepository;
 
@@ -40,6 +43,7 @@ public class StockLedger {
     private final StockLevelSettingRepository levels;
     private final EntityManager em;
     private final NamedParameterJdbcTemplate jdbc;
+    private LowStockMonitor lowStock;
 
     public StockLedger(BatchRepository batches, StockLevelSettingRepository levels, EntityManager em,
                        NamedParameterJdbcTemplate jdbc) {
@@ -98,6 +102,11 @@ public class StockLedger {
     private LocationService locations;
 
     @org.springframework.beans.factory.annotation.Autowired
+    void setLowStock(LowStockMonitor lowStock) {
+        this.lowStock = lowStock;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
     void setLocations(LocationService locations) {
         this.locations = locations;
     }
@@ -143,6 +152,7 @@ public class StockLedger {
         }
         ensureLevelRow(r.offerId(), r.warehouseId());
         movement(batch, booking, r.quantity(), r.unitCost());
+        lowStock.check(r.sellerCompanyId(), Set.of(Map.entry(r.offerId(), r.warehouseId())));
         return batch;
     }
 

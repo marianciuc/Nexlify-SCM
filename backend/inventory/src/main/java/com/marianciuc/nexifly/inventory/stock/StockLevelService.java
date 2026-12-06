@@ -118,7 +118,7 @@ public class StockLevelService {
             result.add(new StockLevel(s.getId().toString(), card.name(),
                     card.gtin() == null ? "" : card.gtin(), whs.get(k.warehouseId()).getCode(),
                     list.stream().mapToInt(Batch::getOnHand).sum(), list.stream().mapToInt(Batch::getReserved).sum(),
-                    list.stream().mapToInt(Batch::getBlocked).sum(), inTransit.get(k), s.getReorderPoint(),
+                    list.stream().mapToInt(Batch::getBlocked).sum(), inTransit.get(k), s.getReorderPoint(), s.getMaxLevel(), s.getReorderQty(),
                     s.notifyRoles(), Dec.money(value),
                     list.stream().filter(b -> b.getOnHand() > 0)
                             .map(b -> new StockBatch(b.getBatchNo(), b.getExpiresAt() == null ? null : b.getExpiresAt().toString(),
@@ -144,7 +144,7 @@ public class StockLevelService {
             throw new ValidationException("REORDER_NOTIFY_INVALID", "notify must be WSV, SAL or OWN",
                     List.of(new FieldViolation("notify", "ENUM", "WSV | SAL | OWN")));
         }
-        s.setReorderPoint(in.reorderPoint());
+        s.setReorderPoint(withinMax(s, in.reorderPoint()));
         s.notifyRoles(notify);
         s.setLowNotified(false);
         settings.save(s);
@@ -201,5 +201,39 @@ public class StockLevelService {
             result.put(rs.getObject(1, UUID.class), rs.getDouble(2) / 30.0);
         }, company, java.sql.Timestamp.from(clock.instant().minus(Duration.ofDays(30))));
         return result;
+    }
+
+    private static int withinMax(StockLevelSetting s, int reorderPoint) {
+        if (s.getMaxLevel() != null && reorderPoint > s.getMaxLevel()) {
+            throw new ValidationException("REORDER_POINT_INVALID", "reorderPoint must be ≤ max level",
+                    List.of(new FieldViolation("reorderPoint", "MAX", "must be ≤ max level")));
+        }
+        return reorderPoint;
+    }
+
+    /** Min / max / reorder quantity of a stock level; {@code min} is the reorder point. */
+    @Transactional
+    public void setBounds(String rawId, WarehouseDtos.StockLevelBoundsInput in) {
+        StockLevelSetting s = settings.findById(Ids.uuid(rawId))
+                .filter(x -> warehouses.findById(x.getWarehouseId())
+                        .map(w -> w.getOwnerCompanyId().equals(Caller.companyId())).orElse(false))
+                .orElseThrow(() -> new NotFoundException("STOCK_LEVEL_NOT_FOUND", "Stock level not found"));
+        List<FieldViolation> bad = new ArrayList<>();
+        if (in == null || in.min() == null || in.min() < 0) {
+            bad.add(new FieldViolation("min", "MIN", "must be ≥ 0"));
+        } else if (in.max() != null && in.max() < in.min()) {
+            bad.add(new FieldViolation("max", "MAX", "must be ≥ min"));
+        }
+        if (in != null && in.reorderQty() != null && in.reorderQty() <= 0) {
+            bad.add(new FieldViolation("reorderQty", "MIN", "must be > 0"));
+        }
+        if (!bad.isEmpty()) {
+            throw new ValidationException("REORDER_POINT_INVALID", "min, max and reorderQty are invalid", bad);
+        }
+        s.setReorderPoint(in.min());
+        s.setMaxLevel(in.max());
+        s.setReorderQty(in.reorderQty());
+        s.setLowNotified(false);
+        settings.save(s);
     }
 }

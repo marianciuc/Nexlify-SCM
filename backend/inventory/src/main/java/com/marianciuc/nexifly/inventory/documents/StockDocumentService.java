@@ -58,6 +58,7 @@ import com.marianciuc.nexifly.inventory.stock.BatchMovement;
 import com.marianciuc.nexifly.inventory.stock.BatchMovementRepository;
 import com.marianciuc.nexifly.inventory.stock.BatchRepository;
 import com.marianciuc.nexifly.inventory.product.UnitService;
+import com.marianciuc.nexifly.inventory.stock.LowStockMonitor;
 import com.marianciuc.nexifly.inventory.stock.Warehouse;
 
 import tools.jackson.core.type.TypeReference;
@@ -100,12 +101,13 @@ public class StockDocumentService {
     private final DocumentSequences sequences;
     private final StockEvents events;
     private final UnitService units;
+    private final LowStockMonitor lowStock;
     private final Clock clock;
 
     public StockDocumentService(StockDocumentRepository docs, StockDocumentLineRepository lines,
                                 BatchRepository batches, BatchMovementRepository movements, StockQueries queries,
                                 StockLedger ledger, StockRefs refs, DocumentSequences sequences, StockEvents events,
-                                UnitService units, Clock clock) {
+                                UnitService units, LowStockMonitor lowStock, Clock clock) {
         this.docs = docs;
         this.lines = lines;
         this.batches = batches;
@@ -116,6 +118,7 @@ public class StockDocumentService {
         this.sequences = sequences;
         this.events = events;
         this.units = units;
+        this.lowStock = lowStock;
         this.clock = clock;
     }
 
@@ -347,6 +350,8 @@ public class StockDocumentService {
             line.put("reason", doc.getReason());
             eventLines.add(line);
         }
+        lowStock.check(company, picked.stream().map(b -> Map.entry(b.getOfferId(), wh.getId()))
+                .collect(Collectors.toSet()));
         List<LineOut> priced = Costing.priceLines(lineIns(docLines), List.of());
         applyPricing(docLines, priced);
         doc.setValue(Costing.fromGr(Costing.totalGr(lineIns(docLines), List.of())));

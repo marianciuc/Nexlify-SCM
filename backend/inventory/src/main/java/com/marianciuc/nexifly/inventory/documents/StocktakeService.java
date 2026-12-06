@@ -43,6 +43,7 @@ import com.marianciuc.nexifly.inventory.documents.StockRefs.ProductInfo;
 import com.marianciuc.nexifly.inventory.location.LocationService;
 import com.marianciuc.nexifly.inventory.location.WarehouseZone;
 import com.marianciuc.nexifly.inventory.stock.Batch;
+import com.marianciuc.nexifly.inventory.stock.LowStockMonitor;
 import com.marianciuc.nexifly.inventory.stock.BatchRepository;
 import com.marianciuc.nexifly.inventory.stock.ReservationLine;
 import com.marianciuc.nexifly.inventory.stock.ReservationLineRepository;
@@ -74,12 +75,13 @@ public class StocktakeService {
     private final StockEvents events;
     private final EntityManager em;
     private final Clock clock;
+    private final LowStockMonitor lowStock;
 
     public StocktakeService(StocktakeRepository stocktakes, StocktakeLineRepository stocktakeLines,
                             StockDocumentRepository docs, StockDocumentLineRepository docLines,
                             BatchRepository batches, ReservationLineRepository reservationLines, StockQueries queries,
                             StockLedger ledger, StockRefs refs, DocumentSequences sequences, StockEvents events,
-                            EntityManager em, Clock clock) {
+                            LowStockMonitor lowStock, EntityManager em, Clock clock) {
         this.stocktakes = stocktakes;
         this.stocktakeLines = stocktakeLines;
         this.docs = docs;
@@ -92,6 +94,7 @@ public class StocktakeService {
         this.sequences = sequences;
         this.events = events;
         this.em = em;
+        this.lowStock = lowStock;
         this.clock = clock;
     }
 
@@ -434,6 +437,9 @@ public class StocktakeService {
         payload.put("valueNet", Dec.money(total));
         events.emit("StockDocument", doc.getId(), StockEvents.STOCK_ADJUSTED, payload);
         ledger.refreshOfferCosts(offerOf.values());
+        lowStock.check(company, diffs.stream().map(l -> locked.byId(l.getBatchId()).orElse(null))
+                .filter(Objects::nonNull).map(b -> Map.entry(b.getOfferId(), b.getWarehouseId()))
+                .collect(Collectors.toSet()));
         return view(s, lines, wh, Map.of());
     }
 

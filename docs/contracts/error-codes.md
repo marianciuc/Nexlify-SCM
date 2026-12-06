@@ -236,7 +236,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `PROPOSAL_STALE` | 409 | `RebalanceService.accept`, `RebalanceService.reject` — ConflictException | “Proposal is no longer valid”; “Warehouse no longer available”; “Stock levels changed since the proposal”; “Proposal is no longer open” |
 | `REBALANCE_INVALID_THRESHOLDS` | 422 | `RebalanceService.saveThresholds` — ValidationException | “minCoverDays, maxCoverDays and targetCoverDays are required”; “Expected 0 < minCoverDays < targetCoverDays ≤ maxCoverDays ≤ 365” |
 | `REORDER_NOTIFY_INVALID` | 422 | `StockLevelService.setReorderPoint` — ValidationException | “notify must be WSV, SAL or OWN” |
-| `REORDER_POINT_INVALID` | 422 | `StockLevelService.setReorderPoint` — ValidationException | “reorderPoint must be ≥ 0” |
+| `REORDER_POINT_INVALID` | 422 | `StockLevelService.setReorderPoint`, `StockLevelService.setBounds`, `StockLevelService.withinMax` — ValidationException | “reorderPoint must be ≥ 0”; “min, max and reorderQty are invalid” (min < 0 or missing, max < min, reorderQty ≤ 0); “reorderPoint must be ≤ max level” |
 | `STOCKTAKE_INVALID` | 422 | `StocktakeService.saveCounts`, `StocktakeService.start` — ValidationException | “Unknown warehouse”; “Zone does not belong to the warehouse”; “Unknown line {e.getKey()}”; “Counted quantity must be zero or positive” |
 | `STOCKTAKE_INVALID_TRANSITION` | 409 | `StocktakeService.lock` — ConflictException | “Stocktake is {s.getStatus()}” |
 | `STOCKTAKE_RESERVATION_NOT_MOVABLE` | 409 | `StocktakeService.moveReservation` — ConflictException | “Other batches of the product hold only {capacity} of the {needed} reserved units” |

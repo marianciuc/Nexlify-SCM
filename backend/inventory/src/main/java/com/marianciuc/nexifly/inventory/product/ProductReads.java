@@ -33,6 +33,14 @@ public class ProductReads {
         return out;
     }
 
+    /** SKU per product id; unknown ids are absent. */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> skus(Collection<UUID> ids) {
+        Map<UUID, String> out = new HashMap<>();
+        query("SELECT id, sku AS v FROM products WHERE id IN (:ids)", ids, out::put);
+        return out;
+    }
+
     /** Weight of one base unit per product id; unknown ids are absent. */
     @Transactional(readOnly = true)
     public Map<UUID, BigDecimal> unitWeights(Collection<UUID> ids) {

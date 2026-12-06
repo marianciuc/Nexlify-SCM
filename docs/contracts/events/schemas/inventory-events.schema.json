@@ -1043,6 +1043,12 @@
         "reorderPoint": {
           "type": "integer"
         },
+        "maxLevel": {
+          "type": "integer"
+        },
+        "reorderQty": {
+          "type": "integer"
+        },
         "sellerCompanyId": {
           "$ref": "common.schema.json#/$defs/uuid"
         },
@@ -1062,7 +1068,7 @@
         "reorderPoint",
         "sellerCompanyId"
       ],
-      "description": "Producer: ReservationService.checkLow (aggregateType Offer, aggregateId = offerId)"
+      "description": "Producer: LowStockMonitor.check (aggregateType Offer, aggregateId = offerId)"
     },
     "StockReceived": {
       "type": "object",
@@ -2660,6 +2666,8 @@
         "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "available": 1,
         "reorderPoint": 1,
+        "maxLevel": 1,
+        "reorderQty": 1,
         "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "notify": [
           "notify"

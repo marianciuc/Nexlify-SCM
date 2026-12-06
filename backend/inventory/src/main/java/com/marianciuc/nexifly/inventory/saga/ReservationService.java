@@ -35,6 +35,7 @@ import com.marianciuc.nexifly.inventory.stock.Batch;
 import com.marianciuc.nexifly.inventory.stock.BatchMovement;
 import com.marianciuc.nexifly.inventory.stock.BatchMovementRepository;
 import com.marianciuc.nexifly.inventory.stock.BatchRepository;
+import com.marianciuc.nexifly.inventory.stock.LowStockMonitor;
 import com.marianciuc.nexifly.inventory.stock.Reservation;
 import com.marianciuc.nexifly.inventory.stock.ReservationLine;
 import com.marianciuc.nexifly.inventory.stock.ReservationLineRepository;
@@ -75,6 +76,7 @@ public class ReservationService {
     private final InventoryProperties props;
     private final JdbcTemplate jdbc;
     private final Clock clock;
+    private LowStockMonitor lowStock;
 
     public ReservationService(ReservationRepository reservations, ReservationLineRepository lines,
                               BatchRepository batches, BatchMovementRepository movements, OfferRepository offers,
@@ -416,30 +418,14 @@ public class ReservationService {
                 .map(r -> reservations.lockById(r.getId()).orElse(r)).toList();
     }
 
-    // ------------------------------------------------------------------------------------------------ StockLevelLow
+    /** Setter injection keeps the constructor (it appears in frozen ArchUnit cycle texts) unchanged. */
+    @org.springframework.beans.factory.annotation.Autowired
+    void setLowStock(LowStockMonitor lowStock) {
+        this.lowStock = lowStock;
+    }
 
     private void checkLow(UUID seller, Set<Map.Entry<UUID, UUID>> pairs) {
-        for (var pair : pairs) {
-            StockLevelSetting s = settings.findByOfferIdAndWarehouseId(pair.getKey(), pair.getValue()).orElse(null);
-            if (s == null || s.getReorderPoint() <= 0) {
-                continue;
-            }
-            int available = batches.findByOfferIdAndWarehouseId(pair.getKey(), pair.getValue()).stream()
-                    .mapToInt(Batch::available).sum();
-            if (available < s.getReorderPoint() && !s.isLowNotified()) {
-                Product card = products.findById(pair.getKey()).orElse(null);
-                // aggregate = the offer (key offerId), not the saga's "Order" aggregate type
-                outbox.write(OFFER_AGGREGATE, pair.getKey(), props.topics().events(), "StockLevelLow", 1, seller, mapOf("productId", pair.getKey(),
-                        "offerId", pair.getKey(), "sku", card == null ? null : card.getSku(), "warehouseId", pair.getValue(),
-                        "available", available, "reorderPoint", s.getReorderPoint(), "sellerCompanyId", seller,
-                        "notify", s.notifyRoles()));
-                s.setLowNotified(true);
-                settings.save(s);
-            } else if (available >= s.getReorderPoint() && s.isLowNotified()) {
-                s.setLowNotified(false);
-                settings.save(s);
-            }
-        }
+        lowStock.check(seller, pairs);
     }
 
     private void publish(UUID aggregateId, UUID tenant, String eventType, Map<String, Object> payload) {

@@ -33,7 +33,7 @@ is not renamed. New events and APIs say `productId`.
 
 | eventType | key | payload |
 |---|---|---|
-| `StockLevelLow` | offerId | aggregateType `Offer` (until 2026-11-27 the saga's `Order` was written by mistake). `productId*` (= offerId), `offerId*`, `sku*` (nullable), `warehouseId*`, `available*`, `reorderPoint*`, `sellerCompanyId*`, `notify[]` (`WSV\|SAL\|OWN`). Once per crossing below the reorder point (re-armed when stock recovers). |
+| `StockLevelLow` | offerId | aggregateType `Offer` (until 2026-11-27 the saga's `Order` was written by mistake). `productId*` (= offerId), `offerId*`, `sku*` (nullable), `warehouseId*`, `available*`, `reorderPoint*`, `maxLevel` (optional, present when the stock level has a maximum; additive), `reorderQty` (optional, present when set; additive), `sellerCompanyId*`, `notify[]` (`WSV\|SAL\|OWN`). Once per crossing below the reorder point (re-armed when stock recovers). Written by `LowStockMonitor.check` after every path that changes availability: saga reserve and consume, WZ/RW/MM, a negative INW, transfer creation and dispatch, and receipts. |
 | `StockReceived` | offerId | `warehouseId*`, `productId*` (= offerId, vault 06 name), `offerId*` (vault 34 §10; added 2026-11-27), `batchNumber*`, `qty*`, `expiryDate`, `documentId*`, `unitCostNet*` (decimal string). Per PZ line. No `masterProductId`: resolve it from the offer. |
 | `GoodsReceiptPosted` | documentId | `documentId*`, `number*`, `warehouseId*`, `ownerCompanyId*`, `postedAt*`, `lines*[]`, `totalValueNet*`. |
 | `StockAdjusted` | documentId | `documentId*`, `number*`, `type* (PW\|RW\|WZ\|MM\|INW)`, `warehouseId*`, `targetWarehouseId` (MM), `reason`, `reversal` (storno), `lines*[]`, `valueNet`. |

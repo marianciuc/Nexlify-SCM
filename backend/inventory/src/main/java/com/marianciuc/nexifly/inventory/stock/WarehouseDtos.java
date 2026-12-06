@@ -27,8 +27,13 @@ public final class WarehouseDtos {
     /** notify: WSV | SAL | OWN. */
     public record StockLevel(String id, String productName, String gtin, String warehouseCode, int onHand,
                              int reserved, int blocked, Integer inTransit, int reorderPoint,
+                             Integer max, Integer reorderQty,
                              @JsonProperty("notify") List<String> notifyRoles,
                              String value, List<StockBatch> batches) {
+    }
+
+    /** {@code PUT /stock-levels/{id}}: min = reorder point, max and reorderQty optional. */
+    public record StockLevelBoundsInput(Integer min, Integer max, Integer reorderQty) {
     }
 
     public record ReorderPointInput(Integer reorderPoint, @JsonProperty("notify") List<String> notifyRoles) {

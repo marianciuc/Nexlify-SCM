@@ -180,9 +180,10 @@ TOPICS = {
             "reservationId*": "uuid", "wzNumber*": "str", "consumedAfterRelease*": "bool",
             "movements*": [{"batchNumber": "str?", "qty": "int", "warehouseId": "uuid", "offerId": "uuid", "unitCostNet": "dec"}],
             "cogsNet*": "money"}),
-        "StockLevelLow": (["Offer"], 1, "ReservationService.checkLow (aggregateType Offer, aggregateId = offerId)", {
+        "StockLevelLow": (["Offer"], 1, "LowStockMonitor.check (aggregateType Offer, aggregateId = offerId)", {
             "productId*": "uuid", "offerId*": "uuid", "sku*": "str?", "warehouseId*": "uuid", "available*": "int",
-            "reorderPoint*": "int", "sellerCompanyId*": "uuid", "notify": ["str"]}),
+            "reorderPoint*": "int", "maxLevel": "int", "reorderQty": "int", "sellerCompanyId*": "uuid",
+            "notify": ["str"]}),
         "StockReceived": (["Offer"], 1, "StockDocumentService (PZ line)", {"warehouseId*": "uuid", "productId*": "uuid",
             "offerId*": "uuid",
             "batchNumber*": "str?", "qty*": "int", "expiryDate": "date?", "documentId*": "uuid", "unitCostNet*": "dec"}),

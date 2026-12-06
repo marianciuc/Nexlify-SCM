@@ -6,6 +6,7 @@ import com.marianciuc.nexifly.inventory.common.Roles;
 import com.marianciuc.nexifly.inventory.stock.WarehouseDtos.LowStockItem;
 import com.marianciuc.nexifly.inventory.stock.WarehouseDtos.ReorderPointInput;
 import com.marianciuc.nexifly.inventory.stock.WarehouseDtos.StockLevel;
+import com.marianciuc.nexifly.inventory.stock.WarehouseDtos.StockLevelBoundsInput;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,6 +34,13 @@ public class StockLevelController {
     @PreAuthorize(Roles.WAREHOUSE_WRITE)
     public ResponseEntity<Void> reorderPoint(@PathVariable String id, @RequestBody ReorderPointInput input) {
         service.setReorderPoint(id, input);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/api/v1/inventory/stock-levels/{id}")
+    @PreAuthorize(Roles.PRODUCT_WRITE)
+    public ResponseEntity<Void> bounds(@PathVariable String id, @RequestBody StockLevelBoundsInput input) {
+        service.setBounds(id, input);
         return ResponseEntity.noContent().build();
     }
 

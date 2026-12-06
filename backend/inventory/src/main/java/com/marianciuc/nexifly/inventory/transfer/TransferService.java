@@ -25,6 +25,7 @@ import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import com.marianciuc.nexifly.inventory.common.Caller;
 import com.marianciuc.nexifly.inventory.common.Dec;
 import com.marianciuc.nexifly.inventory.common.DocumentNumbering;
+import com.marianciuc.nexifly.inventory.common.LowStockCheck;
 import com.marianciuc.nexifly.inventory.common.Ids;
 import com.marianciuc.nexifly.inventory.stock.Batch;
 import com.marianciuc.nexifly.inventory.stock.BatchRepository;
@@ -59,6 +60,7 @@ public class TransferService {
     private final OutboxWriter outbox;
     private final EntityManager em;
     private final Clock clock;
+    private LowStockCheck lowStock;
 
     public TransferService(StockTransferRepository transfers, StockTransferLineRepository lines,
                            BatchRepository batches, StockSupport support, DocumentNumbering numbering,
@@ -71,6 +73,12 @@ public class TransferService {
         this.outbox = outbox;
         this.em = em;
         this.clock = clock;
+    }
+
+    /** Setter injection keeps the constructor (it appears in frozen ArchUnit cycle texts) unchanged. */
+    @org.springframework.beans.factory.annotation.Autowired
+    void setLowStock(LowStockCheck lowStock) {
+        this.lowStock = lowStock;
     }
 
     // ---------------------------------------------------------------- queries
@@ -183,6 +191,7 @@ public class TransferService {
             line.setQty(a.getValue());
             em.persist(line);
         }
+        lowStock.check(company, java.util.Set.of(Map.entry(offerId, t.getFromWarehouseId())));
         return t;
     }
 
@@ -262,6 +271,7 @@ public class TransferService {
         payload.put("batches", moved);
         payload.put("dispatchedAt", now);
         outbox.write(AGGREGATE, t.getId(), TOPIC, "StockTransferDispatched", 1, t.getOwnerCompanyId(), payload);
+        lowStock.check(t.getOwnerCompanyId(), java.util.Set.of(Map.entry(t.getOfferId(), t.getFromWarehouseId())));
         return t;
     }
 
