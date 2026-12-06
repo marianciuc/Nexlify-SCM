@@ -413,8 +413,10 @@ public class StockDocumentService {
         }
         String number = number(doc, wh);
         doc.setNumber(number);
+        String buyer = "WZ".equals(doc.getType()) && doc.getCounterpartyId() != null
+                ? refs.counterpartyName(company, doc.getCounterpartyId()).orElse(null) : null;
         Booking out = new Booking(number, doc.getType(), now, doc.getCounterparty(),
-                mm ? target.getCode() : doc.getType(), doc.getCounterpartyId());
+                mm ? target.getCode() : doc.getType(), doc.getCounterpartyId(), buyer);
         Booking in2 = mm ? new Booking(number, "MM", now, doc.getCounterparty(), wh.getCode()) : null;
         List<Map<String, Object>> eventLines = new ArrayList<>();
         for (int i = 0; i < docLines.size(); i++) {
@@ -958,6 +960,10 @@ public class StockDocumentService {
             throw invalid("The type of an existing draft cannot be changed by a role that cannot see costs",
                     Map.of("reason", "type"));
         }
+        String counterpartyName = chooseCounterparty(doc, in, type, company);
+        if ("PZ".equals(type) && counterpartyName != null) {
+            in = withSupplier(in, counterpartyName);
+        }
         doc.setType(type);
         doc.setWarehouseId(wh.getId());
         doc.setDocDate(strict ? date(in.date()) : dateOrToday(in.date()));
@@ -978,12 +984,42 @@ public class StockDocumentService {
         if (!keepCosts) {
             doc.setCostsJson(JsonText.write("PZ".equals(type) ? costs(in.costs(), strict) : List.of()));
         }
-        doc.setCounterparty(counterparty(in, type));
-        if (!doc.isTradeLinked()) {
-            // the order link is written only by saveDraftLinked and survives every save; a counterparty typed by
-            // the client counts only on a document without an order link
-            doc.setCounterpartyId(Ids.uuidOrNull(in.counterpartyId()));
+        doc.setCounterparty("WZ".equals(type) && counterpartyName != null
+                ? counterpartyName.substring(0, Math.min(512, counterpartyName.length())) : counterparty(in, type));
+    }
+
+    /**
+     * Returns the name of the counterparty chosen by the client, which counts only on a plain PZ / WZ (a document
+     * with an order link keeps its own counterparty through every save). It must be an ACTIVE counterparty of the company (unknown, foreign or malformed id: 404
+     * {@code COUNTERPARTY_NOT_FOUND}; archived: 409 {@code COUNTERPARTY_ARCHIVED}); the printed counterparty text
+     * (and the supplier of a PZ) then follow its name. Any other document type stores no counterparty id.
+     */
+    private String chooseCounterparty(StockDocument doc, StockDocInput in, String type, UUID company) {
+        if (doc.isTradeLinked()) {
+            return null;
         }
+        boolean plain = "PZ".equals(type) || "WZ".equals(type);
+        String raw = in.counterpartyId();
+        if (!plain || raw == null || raw.isBlank()) {
+            doc.setCounterpartyId(null);
+            return null;
+        }
+        UUID id = Ids.uuidOrNull(raw.trim());
+        StockRefs.CounterpartyRef ref = id == null ? null : refs.counterpartyRef(company, id).orElse(null);
+        if (ref == null) {
+            throw new NotFoundException("COUNTERPARTY_NOT_FOUND", "Counterparty not found");
+        }
+        if (ref.archived()) {
+            throw new ConflictException("COUNTERPARTY_ARCHIVED", "Counterparty is archived: " + ref.name());
+        }
+        doc.setCounterpartyId(id);
+        return ref.name();
+    }
+
+    private static StockDocInput withSupplier(StockDocInput in, String supplier) {
+        return new StockDocInput(in.id(), in.type(), in.warehouseCode(), in.targetWarehouseCode(), supplier,
+                in.supplierDocNo(), in.date(), in.reason(), in.transport(), in.note(), in.lines(), in.costs(),
+                in.refDocNo(), in.correction(), in.counterpartyId());
     }
 
     private static String counterparty(StockDocInput in, String type) {

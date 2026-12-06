@@ -28,8 +28,9 @@ public class ProductMovementsController {
                                                @RequestParam(required = false) String from,
                                                @RequestParam(required = false) String to,
                                                @RequestParam(required = false) String warehouseId,
+                                               @RequestParam(required = false) String counterpartyId,
                                                @RequestParam(defaultValue = "0") int page,
                                                @RequestParam(defaultValue = "20") int size) {
-        return service.movements(id, from, to, warehouseId, page, size);
+        return service.movements(id, from, to, warehouseId, counterpartyId, page, size);
     }
 }

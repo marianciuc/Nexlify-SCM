@@ -29,11 +29,14 @@ public class ProductMovementsService {
     /**
      * {@code actor}: user id that booked the movement (stored on the movement since V22; older rows: the poster of the
      * document with the same number, type, instant and warehouse). Null for transfers, relocations and system rows.
+     * {@code counterpartyId}/{@code counterpartyName}: the counterparty of the document that booked the movement;
+     * {@code tradeOrderNumber}: number of the direct sales / purchase order of that document (both null otherwise).
      * {@code kind}: RECEIPT, ISSUE, TRANSFER (MM), RELOCATE, STOCKTAKE (INW) or CORRECTION (PZK, cost only).
      */
     public record MovementRow(Instant at, String kind, String documentNumber, String documentType,
                               String warehouseCode, String batchNo, int quantity, String orderNumber,
-                              String actor) {
+                              String actor, String counterpartyId, String counterpartyName,
+                              String tradeOrderNumber) {
     }
 
     private final ProductService products;
@@ -45,8 +48,8 @@ public class ProductMovementsService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<MovementRow> movements(String rawId, String from, String to, String warehouse, int page,
-                                               int size) {
+    public PageResponse<MovementRow> movements(String rawId, String from, String to, String warehouse,
+                                               String counterpartyId, int page, int size) {
         UUID company = Caller.companyId();
         UUID id = ProductService.id(rawId);
         products.require(company, id);
@@ -74,6 +77,14 @@ public class ProductMovementsService {
                 params.addValue("whCode", warehouse.trim());
             }
         }
+        if (counterpartyId != null && !counterpartyId.isBlank()) {
+            UUID cp = Ids.uuidOrNull(counterpartyId.trim());
+            if (cp == null) {
+                throw new BadRequestException("Invalid counterpartyId: " + counterpartyId);
+            }
+            where.append(" AND m.counterparty_id = :cp");
+            params.addValue("cp", cp);
+        }
         String join = """
                 FROM batch_movements m
                 JOIN batches b ON b.id = m.batch_id
@@ -83,8 +94,12 @@ public class ProductMovementsService {
         params.addValue("limit", pageSize).addValue("offset", (long) pageNo * pageSize);
         List<MovementRow> rows = jdbc.query("""
                 SELECT m.at, m.document_type, m.document_no, m.quantity, m.order_no, b.batch_no, w.code,
-                       COALESCE(m.actor, d.posted_by) AS posted_by
+                       COALESCE(m.actor, d.posted_by) AS posted_by, m.counterparty_id, cp.name AS counterparty_name,
+                       td.trade_order_no
                 """ + join + """
+                LEFT JOIN counterparties cp ON cp.id = m.counterparty_id AND cp.company_id = :company
+                LEFT JOIN stock_documents td ON td.owner_company_id = :company AND td.number = m.document_no
+                    AND td.type = m.document_type AND td.trade_order_no IS NOT NULL
                 LEFT JOIN stock_documents d ON m.actor IS NULL AND d.owner_company_id = :company
                     AND d.number = m.document_no AND d.type = m.document_type AND d.posted_at = m.at
                     AND b.warehouse_id IN (d.warehouse_id, d.target_warehouse_id)
@@ -98,7 +113,10 @@ public class ProductMovementsService {
         String type = rs.getString("document_type");
         int qty = rs.getInt("quantity");
         return new MovementRow(rs.getTimestamp("at").toInstant(), kind(type, qty), rs.getString("document_no"), type,
-                rs.getString("code"), rs.getString("batch_no"), qty, rs.getString("order_no"), rs.getString("posted_by"));
+                rs.getString("code"), rs.getString("batch_no"), qty, rs.getString("order_no"), rs.getString("posted_by"),
+                rs.getObject("counterparty_id", UUID.class) == null ? null
+                        : rs.getObject("counterparty_id", UUID.class).toString(),
+                rs.getString("counterparty_name"), rs.getString("trade_order_no"));
     }
 
     static String kind(String type, int quantity) {

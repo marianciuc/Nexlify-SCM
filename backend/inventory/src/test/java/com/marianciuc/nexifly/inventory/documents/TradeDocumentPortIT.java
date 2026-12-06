@@ -91,6 +91,7 @@ class TradeDocumentPortIT extends LocationItBase {
     @BeforeEach
     void setUp() throws Exception {
         newCompany(false);
+        counterparty(customer);
         product = product("TD-" + UUID.randomUUID().toString().substring(0, 6));
         receive(product, "B1", 100, null);
         port.calls.clear();
@@ -103,6 +104,12 @@ class TradeDocumentPortIT extends LocationItBase {
     @AfterEach
     void clear() {
         SecurityContextHolder.clearContext();
+    }
+
+    void counterparty(UUID id) {
+        jdbc.update("""
+                INSERT INTO counterparties (id, company_id, name, is_customer, is_supplier)
+                VALUES (?, ?, 'Kontrahent testowy', true, true)""", id, company);
     }
 
     void asSupervisor() {
@@ -176,6 +183,7 @@ class TradeDocumentPortIT extends LocationItBase {
     @Test
     void clientCannotSetOrderIds() throws Exception {
         UUID other = UUID.randomUUID();
+        counterparty(other);
         UUID order = UUID.randomUUID();
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("type", "WZ");
