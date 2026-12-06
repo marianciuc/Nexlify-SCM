@@ -79,7 +79,7 @@ export function DocumentLineDialog({
 }: DocumentLineDialogProps) {
   const { t } = useTranslation();
   const receipt = docType === 'PZ' || docType === 'PW';
-  const canCreateProduct = useCan('product.manage');
+  const canCreateProduct = useCan('product.create');
   const batches = useIssuableBatchesQuery(warehouseCode, open && !receipt);
   // `undefined` = the user has not touched the picker: the line's own product (when editing) applies.
   const [picked, setPicked] = React.useState<ProductView | null | undefined>(undefined);
@@ -168,12 +168,18 @@ export function DocumentLineDialog({
     if (next) setPrice(next.unitCost.replace('.', ','));
   };
 
+  // A line whose price the server hid from this role keeps it there: saving sends no price and the server keeps the
+  // stored one, as long as the product and the unit stay the same (otherwise the price is asked for, like for a new line).
+  const sameProduct = !line?.productId || !product || product.id === line.productId;
+  const sameUnit = unit === (line?.enteredUnit && line.enteredQuantity != null ? line.enteredUnit : BASE);
+  const keepHiddenPrice = Boolean(line?.priceHidden) && sameProduct && sameUnit;
+
   const errors = {
     product: receipt && !product,
     batch: !batchNo.trim() || (!receipt && !batch && !line),
     quantity: qty === null || qty <= 0 || !Number.isInteger(qty),
     quantityTooBig: qty !== null && Number.isInteger(qty) && qty * factor > MAX_INT,
-    price: receipt && (unitPrice === null || unitPrice <= 0),
+    price: receipt && !keepHiddenPrice && (unitPrice === null || unitPrice <= 0),
   };
   const invalid = Object.values(errors).some(Boolean);
   const quantityError = errors.quantity
@@ -200,12 +206,13 @@ export function DocumentLineDialog({
         batchNo: batchNo.trim(),
         expiresAt: expiresAt ? toIsoDay(expiresAt) : null,
         quantity: qty! * factor,
-        price: basePrice.toFixed(inBase ? 2 : 4),
+        price: keepHiddenPrice ? line!.price : basePrice.toFixed(inBase ? 2 : 4),
+        priceHidden: keepHiddenPrice ? true : undefined,
         weightKgPerUnit: p.weightKg ?? 1,
         enteredQuantity: inBase ? null : qty!,
         enteredUnit: inBase ? null : chosen!.value,
         enteredUnitLabel: inBase ? null : chosen!.label,
-        enteredPrice: inBase ? null : unitPrice!.toFixed(2),
+        enteredPrice: keepHiddenPrice ? null : inBase ? null : unitPrice!.toFixed(2),
       });
     } else {
       onSubmit({
@@ -219,6 +226,7 @@ export function DocumentLineDialog({
         expiresAt: batch?.expiresAt ?? line?.expiresAt ?? null,
         quantity: qty!,
         price: batch?.unitCost ?? line!.price,
+        priceHidden: line?.priceHidden && !batch ? true : undefined,
         weightKgPerUnit: line?.weightKgPerUnit ?? 1,
       });
     }
@@ -384,6 +392,11 @@ export function DocumentLineDialog({
           </Field>
           {receipt ? (
             <>
+              {keepHiddenPrice ? (
+                <Field label={t('warehouse.stockDocs.line.price')} hint={t('warehouse.stockDocs.line.priceKept')}>
+                  <Input readOnly value={t('warehouse.stockDocs.lines.priceHiddenShort')} data-testid='price-kept' />
+                </Field>
+              ) : (
               <Field
                 label={t('warehouse.stockDocs.line.price')}
                 required
@@ -410,6 +423,7 @@ export function DocumentLineDialog({
                   aria-invalid={touched && errors.price}
                 />
               </Field>
+              )}
               <Field
                 label={t('warehouse.stockDocs.line.batchNo')}
                 required

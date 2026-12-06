@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { initTestI18n } from '@/components/status/__tests__/test-i18n';
 import useAuthStore from '@/service/auth/auth-store';
@@ -45,4 +45,19 @@ describe('useUserLabel', () => {
     expect(result.current('anna@example.com')).toBe('anna@example.com');
     expect(result.current(null)).toBe('—');
   });
+
+  it('reads the name from the company directory for every role (an operator too)', async () => {
+    useAuthStore.setState({
+      isAuthenticated: true,
+      userData: { id: ME, email: 'o@example.com', firstName: 'Olek', lastName: 'Operator', companyId: 'c', roles: ['WAREHOUSE_OPERATOR'] },
+    });
+    const fetchMock = vi.fn(async (..._args: unknown[]) =>
+      new Response(JSON.stringify([{ id: OTHER, name: 'Anna Nowak' }]), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const { result } = renderHook(() => useUserLabel(), { wrapper });
+    await waitFor(() => expect(result.current(OTHER)).toBe('Anna Nowak'));
+    expect(String(fetchMock.mock.calls[0]![0])).toContain('/api/v1/companies/me/users/directory');
+  });
 });
+afterEach(() => vi.unstubAllGlobals());

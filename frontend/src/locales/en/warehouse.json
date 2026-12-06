@@ -106,8 +106,8 @@
         "description": "Check the number of digits (8, 12, 13 or 14) and the check digit."
       },
       "PRODUCT_HAS_STOCK": {
-        "title": "The product still has stock",
-        "description": "Bring the stock to zero (issue, RW or stocktake), then archive the product."
+        "title": "The product has stock or movements",
+        "description": "The product has stock, a transfer in transit or posted documents, so it cannot be archived and its base unit cannot be changed. Bring the stock to zero, wait for the transfer to arrive and try again."
       },
       "PRODUCT_NOT_FOUND": {
         "title": "Product not found",
@@ -168,6 +168,10 @@
       "RATE_LIMITED": {
         "title": "Too many import attempts",
         "description": "An import can be started at most 5 times a minute. Wait a moment and try again."
+      },
+      "PRODUCT_PUBLISHED": {
+        "title": "The product is listed on the market",
+        "description": "Archive the offer of this product first, then archive the product."
       }
     },
     "documents": {
@@ -866,7 +870,7 @@
         },
         "hiddenPrices": {
           "title": "Prices are hidden for your role",
-          "text": "No permission to see prices. Enter the price of each line again, otherwise you cannot save or post the document."
+          "text": "Stored prices stay unchanged. You can save and post the document; prices of new lines are entered when receiving."
         }
       },
       "pzk": {
@@ -944,7 +948,8 @@
         "productRepickHint": "This line is not linked to a product of the catalogue. Pick the product again.",
         "quantityTooBig": "The quantity in the base unit cannot exceed {{max}}.",
         "priceHidden": "Price (no permission to prices)",
-        "priceHiddenPlaceholder": "enter the price again"
+        "priceHiddenPlaceholder": "enter the price again",
+        "priceKept": "The price stays unchanged"
       },
       "cost": {
         "title": "Additional cost",
@@ -1476,7 +1481,8 @@
         "open": "Open card",
         "edit": "Edit product",
         "publish": "List on the market",
-        "archive": "Archive"
+        "archive": "Archive",
+        "restore": "Restore"
       },
       "archive": {
         "title": "Archive product {{name}}?",
@@ -1592,7 +1598,8 @@
             "RELOCATE": "Relocation",
             "STOCKTAKE": "Stocktake",
             "CORRECTION": "Cost correction"
-          }
+          },
+          "actor": "By"
         }
       },
       "publishBlocked": {
@@ -1600,6 +1607,9 @@
         "gtin": "Fill in the GTIN to publish the product on the marketplace",
         "category": "Fill in the category to publish the product on the marketplace",
         "action": "Complete the product data"
+      },
+      "restore": {
+        "done": "{{name}} restored"
       }
     },
     "locations": {
@@ -1855,8 +1865,7 @@
       },
       "history": {
         "title": "Import history",
-        "text": "Imports made in this browser.",
-        "textAdmin": "All opening-stock imports in the company.",
+        "text": "All opening-stock imports of the company.",
         "empty": "No import has been made yet.",
         "date": "Date",
         "file": "File",

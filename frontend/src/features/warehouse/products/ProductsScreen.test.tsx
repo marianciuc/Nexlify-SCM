@@ -292,3 +292,41 @@ describe('ProductsScreen (SCR-320)', () => {
     expect(await screen.findByRole('dialog', { name: 'Towar' })).toBeTruthy();
   });
 });
+
+describe('product screens follow the role matrix of the products API', () => {
+  it('an operator may add a product but gets no edit or archive in the row menu', async () => {
+    signIn(['WAREHOUSE_OPERATOR']);
+    render(<ProductsScreen />, { wrapper });
+    await waitFor(() => expect(inTable(FOLIA)).toBeTruthy());
+    expect(screen.getByRole('button', { name: /Dodaj towar/ })).toBeTruthy();
+    await openRowMenu(FOLIA);
+    expect(await screen.findByRole('menuitem', { name: 'Otwórz kartę' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'Edytuj towar' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Archiwizuj' })).toBeNull();
+  });
+
+  it('a sales manager and a finance user read the list: no add button, no edit', async () => {
+    for (const role of ['SALES_MANAGER', 'COMPANY_FINANCE']) {
+      signIn([role]);
+      const view = render(<ProductsScreen />, { wrapper });
+      await waitFor(() => expect(inTable(FOLIA)).toBeTruthy());
+      expect(screen.queryByRole('button', { name: /Dodaj towar/ }), role).toBeNull();
+      await openRowMenu(FOLIA);
+      expect(screen.queryByRole('menuitem', { name: 'Edytuj towar' }), role).toBeNull();
+      view.unmount();
+    }
+  });
+
+  it('a supervisor restores an archived product from the row menu', async () => {
+    signIn(['WAREHOUSE_SUPERVISOR']);
+    productFixtures.update(p => p.name === KARTON, p => ({ ...p, status: 'ARCHIVED' }));
+    render(<ProductsScreen />, { wrapper });
+    fireEvent.keyDown(await screen.findByRole('button', { name: /Status/ }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: /archiw/i }));
+    await screen.findAllByText(KARTON, undefined, { timeout: 3000 });
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    await openRowMenu(KARTON);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Przywróć' }));
+    await waitFor(() => expect(productFixtures.find(p => p.name === KARTON)?.status).toBe('ACTIVE'));
+  });
+});

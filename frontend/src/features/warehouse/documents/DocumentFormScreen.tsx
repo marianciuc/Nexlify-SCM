@@ -66,6 +66,7 @@ const fromDocument = (doc: StockDocument, type: StockDocFormType): StockDocInput
   note: doc.note,
   lines: doc.lines,
   costs: doc.costs,
+  costsHidden: doc.costsHidden,
   refDocNo: doc.refDocNo,
   correction: doc.correction
     ? { ...doc.correction, amount: signedAmount(doc.correction.amount) }
@@ -169,7 +170,7 @@ function DocumentForm({ initial }: { initial: StockDocInput }) {
   const internal = type !== 'PZ' && type !== 'PZK';
   // COMPANY_ADMIN reads documents but the server refuses to save or post them (403); no buttons then
   const allowed = useDocTypeAccess()(type);
-  // lines whose price the server did not send: saving would store 0,00 over it, so the price is asked for again
+  // lines whose price the server did not send (no cost right): saving sends none and the server keeps the stored one
   const hiddenPrices = input.lines.some(l => l.priceHidden);
 
   const update = (patch: Partial<StockDocInput>) => {
@@ -256,12 +257,11 @@ function DocumentForm({ initial }: { initial: StockDocInput }) {
                 variant='outline'
                 onClick={() => void saveDraft()}
                 loading={save.isPending}
-                disabled={hiddenPrices}
               >
                 <Save aria-hidden />
                 {t('warehouse.stockDocs.form.saveDraft')}
               </Button>
-              <Button onClick={postDialog.openDialog} disabled={hiddenPrices}>
+              <Button onClick={postDialog.openDialog}>
                 {internal ? <Check aria-hidden /> : <Lock aria-hidden />}
                 {t(`warehouse.stockDocs.form.${type === 'PZK' ? 'postCorrection' : 'post'}`)}
               </Button>
@@ -275,7 +275,7 @@ function DocumentForm({ initial }: { initial: StockDocInput }) {
                 {t('warehouse.stockDocs.form.noAccess.text', { type })}
               </Notice>
             ) : hiddenPrices ? (
-              <Notice tone='warning' layout='banner' title={t('warehouse.stockDocs.form.hiddenPrices.title')}>
+              <Notice tone='info' layout='banner' title={t('warehouse.stockDocs.form.hiddenPrices.title')}>
                 {t('warehouse.stockDocs.form.hiddenPrices.text')}
               </Notice>
             ) : null}

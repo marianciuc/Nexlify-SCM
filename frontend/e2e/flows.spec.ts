@@ -505,8 +505,8 @@ test('PF-05 warehouse: PZ with additional cost → batch trace → stock increas
   await page.getByRole('button', { name: 'Nowy dokument' }).click();
   await page.getByRole('menuitem', { name: /^PZ/ }).click();
   await expect(page.getByRole('heading', { name: 'Przyjęcie zewnętrzne (PZ)', level: 1 })).toBeVisible();
-  await page.getByRole('region', { name: 'Nagłówek PZ' }).getByRole('combobox').nth(1).click();
-  await page.getByRole('option', { name: 'Stretch-Pol sp. z o.o.' }).click();
+  // the supplier is free text since WS-1 (a standalone warehouse has no supplier on the platform)
+  await page.getByRole('textbox', { name: 'Dostawca' }).fill('Stretch-Pol sp. z o.o.');
   await page.getByRole('textbox', { name: 'Nr dokumentu dostawcy' }).fill('FV 2001/11/2026');
 
   await page.getByRole('region', { name: 'Pozycje' }).getByRole('button', { name: 'Dodaj pozycję' }).first().click();

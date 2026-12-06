@@ -2,16 +2,17 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { fixtureResponse } from '@/api/fixture-store';
 import { fixturesEnabled } from '@/api/fixtures-mode';
-import { http, httpBlob, isApiError, newIdempotencyKey } from '@/api/http';
+import { http, httpBlob, isApiError } from '@/api/http';
 import { queryKeys } from '@/api/query-keys';
 import { useTenantId } from '@/api/tenant';
+import { sha256Hex } from '@/lib/sha256';
 
 import { invalidateProductScreens } from './products';
 
 // ================================================================ Import stanów otwarcia (SCR-322)
 // `integration` service: `POST /api/v1/imports/opening-stock/{validate,apply}`, `GET .../template`,
 // `GET /api/v1/imports[/{id}]` for the history (OpeningStockController, ImportController).
-// Roles: COMPANY_ADMIN and WAREHOUSE_SUPERVISOR; the job LIST is COMPANY_ADMIN only, a supervisor reads one job by id.
+// Roles: COMPANY_ADMIN and WAREHOUSE_SUPERVISOR; both read the job list (the supervisor's holds OPENING_STOCK jobs only).
 
 /** Limits of the service (rows, characters per cell, megabytes of cell text). */
 export const OPENING_MAX_ROWS = 5000;
@@ -83,7 +84,7 @@ export interface OpeningJob {
   totalRows: number | null;
   created: number;
   updated: number;
-  /** E-mail (else user id) of who applied the import; null for jobs from before it was recorded. */
+  /** Display name or e-mail of who applied the import (not a user id); null for jobs from before it was recorded. */
   createdBy: string | null;
   result: OpeningReport | null;
 }
@@ -129,18 +130,13 @@ export async function openingFileInput(
   }
 }
 
-/** A key the server accepts (`[A-Za-z0-9._:-]{1,128}`); a UUID is one. Only the fallback of `openingKeyOf`. */
-export const newOpeningKey = () => `os-${newIdempotencyKey()}`;
-
 /**
  * The idempotency key of a file's apply: `os-` + SHA-256 (hex) of its bytes, so the same file gives the same key after
- * a page reload and the server cannot post it twice. Without `crypto.subtle` (an insecure context) a random key is taken.
+ * a page reload and the server cannot post it twice. Web Crypto when available, a pure-JS SHA-256 otherwise (plain HTTP
+ * from a host other than localhost has no `crypto.subtle`): the key never depends on the context.
  */
 export async function openingKeyOf(file: Blob): Promise<string> {
-  const subtle = typeof crypto !== 'undefined' ? crypto.subtle : undefined;
-  if (!subtle) return newOpeningKey();
-  const digest = await subtle.digest('SHA-256', await bytesOf(file));
-  return `os-${Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')}`;
+  return `os-${await sha256Hex(await bytesOf(file))}`;
 }
 
 // ---------------------------------------------------------------- fixtures (demo mode)
@@ -225,30 +221,8 @@ export type ApplyOpeningOutcome =
   | { applied: true; result: OpeningApplyResult }
   | { applied: false; report: OpeningReport };
 
-const JOBS_KEY_PREFIX = 'nexlify.openingJobs.';
-
-/** Ids of the imports this browser applied: a supervisor cannot list jobs, but can read one by id. */
-export function rememberedJobIds(userId: string | undefined): string[] {
-  try {
-    const raw = window.localStorage.getItem(`${JOBS_KEY_PREFIX}${userId ?? ''}`);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-function rememberJobId(userId: string | undefined, id: string) {
-  try {
-    const next = [id, ...rememberedJobIds(userId).filter(known => known !== id)].slice(0, 50);
-    window.localStorage.setItem(`${JOBS_KEY_PREFIX}${userId ?? ''}`, JSON.stringify(next));
-  } catch {
-    // storage unavailable: the history of a supervisor just stays empty
-  }
-}
-
 /** Applies the file. A valid file posts products and one PW per warehouse (about 20 s for 5 000 rows). */
-export function useApplyOpeningMutation(userId?: string) {
+export function useApplyOpeningMutation() {
   const queryClient = useQueryClient();
   const tenant = useTenantId();
   return useMutation({
@@ -270,7 +244,6 @@ export function useApplyOpeningMutation(userId?: string) {
             result: report,
           };
           fixtureJobs = [job, ...fixtureJobs];
-          rememberJobId(userId, job.id);
           return {
             applied: true,
             result: { jobId: job.id, fileName: job.fileName, status: job.status, createdAt: job.createdAt, report },
@@ -283,7 +256,6 @@ export function useApplyOpeningMutation(userId?: string) {
           body: { ...file, idempotencyKey },
           idempotencyKey,
         });
-        rememberJobId(userId, result.jobId);
         return { applied: true, result };
       } catch (error) {
         const report = reportOfError(error);
@@ -304,7 +276,10 @@ export function useApplyOpeningMutation(userId?: string) {
 export const isRetryableApply = (error: unknown) =>
   isApiError(error) && (error.status === 0 || error.status >= 500);
 
-/** `COMPANY_ADMIN`: all jobs of the company, OPENING_STOCK ones only. */
+/**
+ * `GET /api/v1/imports?limit=`: newest first. COMPANY_ADMIN gets every kind (filtered here to OPENING_STOCK), a
+ * WAREHOUSE_SUPERVISOR gets the OPENING_STOCK jobs only. `createdBy` is a display name or e-mail, not a user id.
+ */
 export function useOpeningJobsQuery(enabled: boolean) {
   const tenant = useTenantId();
   return useQuery({
@@ -312,22 +287,8 @@ export function useOpeningJobsQuery(enabled: boolean) {
     queryKey: [...queryKeys.warehouse.openingStock(tenant), 'list'],
     queryFn: async (): Promise<OpeningJob[]> => {
       if (fixturesEnabled()) return fixtureResponse(() => fixtureJobs);
-      const jobs = await http<OpeningJob[]>(BASE);
+      const jobs = await http<OpeningJob[]>(BASE, { query: { limit: 200 } });
       return jobs.filter(job => job.kind === 'OPENING_STOCK');
-    },
-  });
-}
-
-/** `WAREHOUSE_SUPERVISOR`: the jobs this browser applied, read one by one (`GET /imports/{id}` allows OPENING_STOCK). */
-export function useOpeningJobsByIdQuery(ids: string[], enabled: boolean) {
-  const tenant = useTenantId();
-  return useQuery({
-    enabled: enabled && ids.length > 0,
-    queryKey: [...queryKeys.warehouse.openingStock(tenant), 'by-id', ids],
-    queryFn: async (): Promise<OpeningJob[]> => {
-      if (fixturesEnabled()) return fixtureResponse(() => fixtureJobs.filter(job => ids.includes(job.id)));
-      const settled = await Promise.allSettled(ids.map(id => http<OpeningJob>(`${BASE}/${encodeURIComponent(id)}`)));
-      return settled.flatMap(r => (r.status === 'fulfilled' && r.value.kind === 'OPENING_STOCK' ? [r.value] : []));
     },
   });
 }

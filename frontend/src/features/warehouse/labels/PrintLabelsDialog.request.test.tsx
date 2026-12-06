@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ApiError } from '@/api/http';
 import { initTestI18n } from '@/components/status/__tests__/test-i18n';
 
 import { installDomPolyfills } from '../__tests__/dom-polyfills';
@@ -73,5 +74,15 @@ describe('PrintLabelsDialog request (DLG-324)', () => {
       </QueryClientProvider>
     );
     await waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:labels'));
+  });
+
+  it('shows the server message of a refused request (400 as the stand answers it), not a generic text', async () => {
+    httpBlob.mockRejectedValue(
+      new ApiError({ status: 400, code: 'VALIDATION_FAILED', detail: 'At most 2000 labels per request' })
+    );
+    renderDialog();
+    fireEvent.click(await screen.findByRole('button', { name: /Utwórz PDF/ }));
+    expect(await screen.findByText('At most 2000 labels per request')).toBeTruthy();
+    expect(screen.getByText('Nie udało się utworzyć etykiet')).toBeTruthy();
   });
 });

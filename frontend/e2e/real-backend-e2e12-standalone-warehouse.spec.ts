@@ -124,8 +124,14 @@ test.describe('E2E-12 standalone warehouse (WS-1)', () => {
     await expect(page).toHaveURL(/\/auth\/login/, { timeout: 30_000 });
     await ssoLogin(page, ADMIN_EMAIL, ADMIN_PASSWORD);
 
-    // 1. the stock screen of an empty company: three first-run steps, none done
-    await gotoSettled(page, '/supplier/inventory/stock');
+    // 1. signing in lands on the workspace picker (the owner has two: Magazyn and Firma, no market ones); "Magazyn"
+    //    opens the stock screen of an empty company: three first-run steps, none done
+    await expect(page).toHaveURL(/\/workspace/, { timeout: 30_000 });
+    await expect(page.getByRole('link', { name: /^Magazyn / })).toBeVisible(AFTER_RELOAD);
+    await expect(page.getByRole('link', { name: /^Firma / })).toBeVisible();
+    await expect(page.getByRole('link', { name: /^(Zakupy|Sprzedaż) / })).toHaveCount(0);
+    await page.getByRole('link', { name: /^Magazyn / }).click();
+    await expect(page).toHaveURL(/\/supplier\/inventory\/stock/, { timeout: 30_000 });
     const steps = page.getByTestId('first-run-steps');
     await expect(steps).toBeVisible(AFTER_RELOAD);
     await expect(steps.locator('li[data-done="false"]')).toHaveCount(3);
@@ -149,7 +155,6 @@ test.describe('E2E-12 standalone warehouse (WS-1)', () => {
     const product = page.getByRole('dialog');
     await product.getByLabel('SKU').fill(`TAS-BRZ-${RUN}`);
     await product.getByLabel('Nazwa').first().fill(BROWN);
-    await product.getByLabel('Marka').fill('Tape-Pack'); // brand (or group) is part of the mix-up score: without it two tapes score 0.48 < 0.50
     await product.getByRole('button', { name: 'Zapisz towar' }).click();
     await expect(page.getByText('Zapisano towar').first()).toBeVisible({ timeout: 30_000 });
 
@@ -170,7 +175,7 @@ test.describe('E2E-12 standalone warehouse (WS-1)', () => {
     expect(accepted.status(), await accepted.text()).toBeLessThan(300);
   });
 
-  test('supervisor: PZ 20 + 20 (new product from the line dialog), RW 6', async ({ page, request }) => {
+  test('supervisor: PZ 20 + 20 (new product from the line dialog), RW 6', async ({ page }) => {
     failures5xx = failures5xx.concat(track5xx(page));
     await ssoLogin(page, SUPERVISOR_EMAIL, SUPERVISOR_PASSWORD);
     await openNewDocument(page, 'PZ');
@@ -192,12 +197,11 @@ test.describe('E2E-12 standalone warehouse (WS-1)', () => {
     await page.getByRole('button', { name: 'Dodaj pozycję' }).first().click();
     line = page.getByRole('dialog');
     await line.getByRole('combobox').first().click();
-    await page.getByRole('combobox', { name: /Szukaj towaru/ }).fill(CLEAR).catch(() => undefined);
+    await page.getByPlaceholder(/Szukaj towaru/).fill(CLEAR);
     await page.getByRole('option', { name: /Nowy towar/ }).click();
     const created = page.getByRole('dialog').last();
     await created.getByLabel('SKU').fill(`TAS-PRZ-${RUN}`);
     await created.getByLabel('Nazwa').first().fill(CLEAR);
-    await created.getByLabel('Marka').fill('Tape-Pack');
     await created.getByRole('button', { name: 'Zapisz towar' }).click();
     await expect(page.getByText('Zapisano towar').first()).toBeVisible({ timeout: 30_000 });
     line = page.getByRole('dialog');
@@ -229,7 +233,7 @@ test.describe('E2E-12 standalone warehouse (WS-1)', () => {
     await page.screenshot({ path: `${SCREENS}/ws1-e2e12-03-rw-posted.png`, fullPage: true });
   });
 
-  test('stocktake with a mix-up: count, recount, accept the hint, post', async ({ page, request }) => {
+  test('stocktake with a mix-up: count, recount, accept the hint, post', async ({ page }) => {
     failures5xx = failures5xx.concat(track5xx(page));
     await ssoLogin(page, SUPERVISOR_EMAIL, SUPERVISOR_PASSWORD);
     if (process.env.E2E12_SHEET) {
@@ -259,9 +263,16 @@ test.describe('E2E-12 standalone warehouse (WS-1)', () => {
     const panel = page.getByRole('list', { name: 'Podpowiedzi przesortów' });
     await expect(panel).toBeVisible({ timeout: 30_000 });
     await expect(panel.getByRole('listitem')).toHaveCount(1);
+    // without any brand or group on either product the pair still scores: shortage = transparent 4, surplus = brown 4
+    const hint = panel.getByRole('listitem').first();
+    await expect(hint).toContainText(new RegExp(`Brakuje:\\s*${CLEAR}\\s*\\(−4\\)`));
+    await expect(hint).toContainText(new RegExp(`Nadwyżka:\\s*${BROWN}\\s*\\(\\+4\\)`));
     await page.screenshot({ path: `${SCREENS}/ws1-e2e12-04-stocktake-mixup.png`, fullPage: true });
     await panel.getByRole('button', { name: 'Przyjmij' }).click();
     await expect(page.getByText('Podpowiedź przyjęta').first()).toBeVisible({ timeout: 20_000 });
+    // who decided is a name (the directory), never "Użytkownik #…"
+    await expect(hint).toContainText('Karol Kierownik');
+    await expect(hint).not.toContainText('Użytkownik #');
 
     await page.getByRole('button', { name: 'Zatwierdź różnice' }).first().click();
     const post = page.getByRole('alertdialog').or(page.getByRole('dialog')).last();
@@ -269,6 +280,24 @@ test.describe('E2E-12 standalone warehouse (WS-1)', () => {
     await page.screenshot({ path: `${SCREENS}/ws1-e2e12-05-post-dialog.png` });
     await post.getByRole('button', { name: 'Zatwierdź i zaksięguj' }).click();
     await expect(page.getByText(/Utworzono INW/).first()).toBeVisible({ timeout: 30_000 });
+  });
+
+  test('readable names: the PZ detail and the mix-up list name people, not "Użytkownik #…"', async ({ page, request }) => {
+    failures5xx = failures5xx.concat(track5xx(page));
+    const who = await login(request, SUPERVISOR_EMAIL, SUPERVISOR_PASSWORD);
+    const docs = await call<{ content?: { number: string; type: string }[] } | { number: string; type: string }[]>(request, who, 'GET', '/api/v1/inventory/documents?size=50');
+    const pz = (Array.isArray(docs.body) ? docs.body : (docs.body.content ?? [])).find((d) => d.type === 'PZ');
+    expect(pz, 'the PZ of the run').toBeTruthy();
+    await ssoLogin(page, SUPERVISOR_EMAIL, SUPERVISOR_PASSWORD);
+    await gotoSettled(page, `/supplier/inventory/documents/${encodeURIComponent(pz!.number)}`);
+    await expect(page.getByText(/Karol Kierownik/).first()).toBeVisible(AFTER_RELOAD);
+    await expect(page.getByText(/Użytkownik #/)).toHaveCount(0);
+    await page.screenshot({ path: `${SCREENS}/ws1-doc-users.png`, fullPage: true });
+
+    await gotoSettled(page, '/supplier/inventory/mixups');
+    // the accepted hint is history: the list shows it once the status filter includes accepted ones
+    await expect(page.getByRole('heading', { name: 'Przesorty' }).first()).toBeVisible(AFTER_RELOAD);
+    await expect(page.getByText(/Użytkownik #/)).toHaveCount(0);
   });
 
   test('API: INW with two linked STOCKTAKE_MIXUP lines, stock 18 / 16, no offers, no DLT growth', async ({ request }) => {

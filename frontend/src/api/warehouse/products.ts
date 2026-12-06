@@ -105,6 +105,8 @@ export interface ProductMovementRow {
   batchNo: string | null;
   quantity: number;
   orderNumber: string | null;
+  /** User id that posted the document (null for a relocation or a document posted by the system). */
+  actor: string | null;
 }
 
 export interface ProductsQuery {
@@ -408,6 +410,7 @@ function movementsFixture(
         batchNo: b.batchNo,
         quantity: m.quantity,
         orderNumber: m.orderNo ?? null,
+        actor: null,
       }))
     )
     .sort((a, b) => b.at.localeCompare(a.at));
@@ -574,6 +577,27 @@ export function useArchiveProductMutation() {
         return productFixtures.update(
           p => p.id === id,
           p => ({ ...p, status: 'ARCHIVED' })
+        )!;
+      });
+    },
+    onSuccess: invalidate,
+  });
+}
+
+/** `POST /products/{id}/restore` (admin, supervisor): an archived product is ACTIVE again; 409 PRODUCT_GTIN_EXISTS if its GTIN is taken. */
+export function useRestoreProductMutation() {
+  const invalidate = useInvalidateProducts();
+  return useMutation({
+    mutationFn: async (id: string): Promise<ProductView> => {
+      if (!fixturesEnabled()) {
+        return http<ProductView>(`${BASE}/products/${encodeURIComponent(id)}/restore`, { method: 'POST' });
+      }
+      return fixtureResponse(() => {
+        const found = productFixtures.find(p => p.id === id);
+        if (!found) throw reject(404, 'PRODUCT_NOT_FOUND', 'Product not found');
+        return productFixtures.update(
+          p => p.id === id,
+          p => ({ ...p, status: 'ACTIVE' })
         )!;
       });
     },

@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import { Bell, ExternalLink, History, Info, Pencil, Store, Tag } from 'lucide-react';
+import { ArchiveRestore, Bell, ExternalLink, History, Info, Pencil, Store, Tag } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -9,6 +9,7 @@ import { useStockLevelsQuery, type StockLevel } from '@/api/warehouse';
 import {
   publishBlockers,
   useProductMovementsQuery,
+  useRestoreProductMutation,
   useProductQuery,
   type ProductMovementRow,
   type ProductView,
@@ -24,6 +25,7 @@ import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
 import { BackLink } from '@/components/navigation/BackLink';
 import { useCrumbLabel } from '@/components/navigation/crumb-label';
+import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
@@ -34,6 +36,8 @@ import { DetailPage } from '@/patterns/DetailPage';
 
 import { PrintLabelsDialog } from '../labels/PrintLabelsDialog';
 import { staticColumns } from '../shared/columns';
+import { useWarehouseError } from '../shared/errors';
+import { useUserLabel } from '../shared/user-label';
 import { StockLevelDialog, type StockLevelDialogProps } from '../stock/StockLevelDialog';
 
 import { publishBlockedKey } from './product-model';
@@ -82,6 +86,10 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
   const marketEnabled = useMarketEnabled();
   const canManage = useCan('product.manage');
   const canPublish = useCan('offer.manage');
+  const canPrintLabels = useCan('labels.print');
+  const userLabel = useUserLabel();
+  const restore = useRestoreProductMutation();
+  const toError = useWarehouseError();
   const editDialog = useUrlDialog('DLG-320');
   const publishDialog = useUrlDialog('DLG-321');
   const levelDialog = useUrlDialog('DLG-302');
@@ -230,6 +238,11 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
       },
       cell: info => <NumberCell>{signed(info.getValue())}</NumberCell>,
     }),
+    movementCol.accessor('actor', {
+      header: t('warehouse.products.card.movements.actor'),
+      meta: { label: t('warehouse.products.card.movements.actor') },
+      cell: info => <TextCell>{userLabel(info.getValue())}</TextCell>,
+    }),
     movementCol.accessor('orderNumber', {
       header: t('warehouse.products.card.movements.order'),
       meta: { label: t('warehouse.products.card.movements.order') },
@@ -258,10 +271,30 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
             .join(' · '),
           actions: (
             <>
+              {canPrintLabels ? (
               <Button variant='outline' onClick={labelsDialog.openDialog}>
                 <Tag aria-hidden />
                 {t('warehouse.labels.print')}
               </Button>
+              ) : null}
+              {canManage && archived ? (
+                <Button
+                  variant='outline'
+                  loading={restore.isPending}
+                  onClick={() =>
+                    restore.mutate(product.id, {
+                      onSuccess: () => toast.success(t('warehouse.products.restore.done', { name: product.name })),
+                      onError: error =>
+                        toast.error(toError(error)?.title ?? t('warehouse.errors.generic.title'), {
+                          description: toError(error)?.description,
+                        }),
+                    })
+                  }
+                >
+                  <ArchiveRestore aria-hidden />
+                  {t('warehouse.products.actions.restore')}
+                </Button>
+              ) : null}
               {showPublish ? (
                 <Button
                   variant='outline'
@@ -444,7 +477,7 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
         onOpenChange={publishDialog.onOpenChange}
       />
       <PrintLabelsDialog
-        open={labelsDialog.open}
+        open={labelsDialog.open && canPrintLabels}
         onOpenChange={labelsDialog.onOpenChange}
         subject={{ kind: 'products', items: [{ productId: product.id, name: product.name }] }}
       />

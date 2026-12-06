@@ -50,25 +50,25 @@ beforeEach(resetAllFixtures);
 afterEach(cleanup);
 
 describe('label actions are offered only to roles the label endpoints accept (labels.print)', () => {
-  it('a posted PZ: the supervisor gets "Drukuj etykiety", the finance role (403 on the server) does not', async () => {
+  it('a posted PZ: the supervisor gets "Drukuj etykiety", a planner (403 on the server) does not', async () => {
     asRole('WAREHOUSE_SUPERVISOR');
     wrap(<DocumentDetailScreen docId='PZ/SZC1/2026/11/0042' />);
     expect(await screen.findByRole('button', { name: /Drukuj etykiety/ })).toBeTruthy();
     cleanup();
 
-    asRole('COMPANY_FINANCE');
+    asRole('LOGISTICS_PLANNER');
     wrap(<DocumentDetailScreen docId='PZ/SZC1/2026/11/0042' />);
     await screen.findByRole('button', { name: /PDF/ });
     expect(screen.queryByRole('button', { name: /Drukuj etykiety/ })).toBeNull();
   });
 
-  it('a batch: the operator gets "Drukuj etykiety", the sales manager (403 on the server) does not', async () => {
+  it('a batch: the operator gets "Drukuj etykiety", a planner (403 on the server) does not', async () => {
     asRole('WAREHOUSE_OPERATOR');
     wrap(<BatchTraceScreen batchId='F-2611-07' />);
     expect(await screen.findByRole('button', { name: /Drukuj etykiety/ })).toBeTruthy();
     cleanup();
 
-    asRole('SALES_MANAGER');
+    asRole('LOGISTICS_PLANNER');
     wrap(<BatchTraceScreen batchId='F-2611-07' />);
     await screen.findByRole('button', { name: /Eksport|Eksportuj/ });
     expect(screen.queryByRole('button', { name: /Drukuj etykiety/ })).toBeNull();

@@ -74,8 +74,18 @@ export interface StockDocLineInput {
 
 /** The line as the API wants it: an entered unit sends what was typed, the server converts to the base unit. */
 export function toWireLine(input: StockDocLineInput): StockDocLineInput {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- client-only marker, not part of the API
+   
   const { priceHidden, ...line } = input;
+  if (priceHidden) {
+    // The caller has no cost right and never saw the price: send none, the server keeps the stored one (never 0).
+    const blind: Partial<StockDocLineInput> & Record<string, unknown> = { ...line };
+    for (const key of ['price', 'enteredPrice', 'allocated', 'unitCost', 'value']) delete blind[key];
+    if (line.enteredUnit && line.enteredQuantity != null) {
+      blind.unit = line.enteredUnit;
+      blind.quantity = line.enteredQuantity;
+    }
+    return blind as StockDocLineInput;
+  }
   if (!line.enteredUnit || line.enteredQuantity == null) return line;
   return {
     ...line,
@@ -85,7 +95,15 @@ export function toWireLine(input: StockDocLineInput): StockDocLineInput {
   };
 }
 
-const toWire = (input: StockDocInput): StockDocInput => ({ ...input, lines: input.lines.map(toWireLine) });
+/**
+ * A caller without cost rights never saw the document's additional costs: `costs: null` tells the server to keep them
+ * (an empty list would clear them).
+ */
+const toWire = (input: StockDocInput) => {
+   
+  const { costsHidden, ...rest } = input;
+  return { ...rest, costs: costsHidden ? null : input.costs, lines: input.lines.map(toWireLine) };
+};
 
 export interface StockDocLine extends StockDocLineInput {
   /** Additional cost allocated to the line — decimal string. */
@@ -132,6 +150,8 @@ export interface StockDocInput {
   note?: string;
   lines: StockDocLineInput[];
   costs: StockDocCost[];
+  /** The server sent no costs (no cost right): they are kept on save, `costs: null` goes on the wire. */
+  costsHidden?: boolean;
   /** PZK: corrected PZ number and the correction itself. */
   refDocNo?: string;
   correction?: CostCorrection;
@@ -934,6 +954,7 @@ export function withoutCostGaps<T extends StockDocument>(doc: T): T {
     ...doc,
     value: doc.value ?? '0.00',
     costs: doc.costs ?? [],
+    costsHidden: doc.costs == null ? true : undefined,
     lines: (doc.lines ?? []).map(l => ({
       ...l,
       price: l.price ?? '0.00',

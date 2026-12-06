@@ -114,4 +114,33 @@ describe('MixupsScreen (SCR-323)', () => {
     expect(screen.queryByText('Różnica wartości')).toBeNull();
     expect(screen.queryByText(/75,50/)).toBeNull();
   });
+
+  it('the Źródło column tells the same pair from different stocktakes apart: source, number as a link, warehouse, date', async () => {
+    mixupFixtures.set([
+      ...mixupFixtures.all().filter(h => h.id === 'hint-1'),
+    ]);
+    mixupFixtures.update(h => h.id === 'hint-1', h => ({ ...h, source: 'STOCKTAKE', stocktakeId: 'st-1', stocktakeNumber: 'INW/SZC1/2026/12/0003', stocktakeStartedAt: '2026-12-03T08:00:00Z' }));
+    mixupFixtures.upsert(
+      { ...mixupFixtures.find(h => h.id === 'hint-1')!, id: 'hint-3', stocktakeId: 'st-2', stocktakeNumber: 'INW/SZC1/2026/12/0004', stocktakeStartedAt: '2026-12-05T08:00:00Z' },
+      h => h.id
+    );
+    renderScreen();
+    await screen.findAllByText('INW/SZC1/2026/12/0003');
+    const sources = screen.getAllByTestId('mixup-source').map(c => c.textContent ?? '');
+    expect(new Set(sources).size).toBe(2); // the list is rendered twice (table and stacked), one entry per hint each
+    expect(sources.some(c => c.includes('Inwentaryzacja') && c.includes('INW/SZC1/2026/12/0003') && c.includes('SZC1') && /2026/.test(c))).toBe(true);
+    expect(sources.some(c => c.includes('INW/SZC1/2026/12/0004'))).toBe(true);
+    expect(screen.getAllByRole('link', { name: 'INW/SZC1/2026/12/0004' }).length).toBeGreaterThan(0);
+  });
+
+  it('a movement-rule hint shows its source, warehouse and created date, and no stocktake link', async () => {
+    renderScreen();
+    const cells = await screen.findAllByText('Folia stretch 23 µm, 500 mm, 2,4 kg');
+    const row = cells.map(c => c.closest('tr')).find(Boolean)!;
+    const source = within(row).getByTestId('mixup-source');
+    expect(source.textContent).toContain('Odmowa wydania');
+    expect(source.textContent).toContain('SZC1');
+    expect(source.textContent).toMatch(/2026/);
+    expect(within(source).queryByRole('link')).toBeNull();
+  });
 });

@@ -25,12 +25,26 @@ describe('roles', () => {
 });
 
 describe('labels.print', () => {
-  it('is allowed to the owner, supervisor and operator only (LabelController: PRODUCT_READ)', () => {
-    for (const role of ['COMPANY_ADMIN', 'WAREHOUSE_SUPERVISOR', 'WAREHOUSE_OPERATOR']) {
+  it('is allowed to the owner, supervisor and operator only (LabelController: PRODUCT_READ, widened to sales and finance)', () => {
+    for (const role of ['COMPANY_ADMIN', 'WAREHOUSE_SUPERVISOR', 'WAREHOUSE_OPERATOR', 'SALES_MANAGER', 'COMPANY_FINANCE']) {
       expect(can(subject([role]), 'labels.print'), role).toBe(true);
     }
-    for (const role of ['SALES_MANAGER', 'COMPANY_FINANCE']) {
+    for (const role of ['LOGISTICS_PLANNER', 'PURCHASER']) {
       expect(can(subject([role]), 'labels.print'), role).toBe(false);
+    }
+  });
+});
+
+describe('product permissions follow Roles.PRODUCT_CREATE / PRODUCT_WRITE / BATCH_MOVE', () => {
+  it('the operator creates products and moves batches but does not manage them; sales and finance only read', () => {
+    expect(can(subject(['WAREHOUSE_OPERATOR']), 'product.create')).toBe(true);
+    expect(can(subject(['WAREHOUSE_OPERATOR']), 'batch.move')).toBe(true);
+    expect(can(subject(['WAREHOUSE_OPERATOR']), 'product.manage')).toBe(false);
+    for (const role of ['SALES_MANAGER', 'COMPANY_FINANCE']) {
+      expect(can(subject([role]), 'product.create'), role).toBe(false);
+      expect(can(subject([role]), 'product.manage'), role).toBe(false);
+      expect(canOpenPath(subject([role]), '/supplier/inventory/products'), role).toBe(true);
+      expect(canOpenPath(subject([role]), '/supplier/inventory/products/p1'), role).toBe(true);
     }
   });
 });

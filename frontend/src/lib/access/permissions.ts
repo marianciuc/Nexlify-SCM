@@ -23,11 +23,16 @@ export const PERMISSION_MATRIX = {
   'price.belowMargin': { OWN: 'own' },
   'commission.rate': { ADM: 'all', FIN: 'all' },
   'warehouse.manage': { OWN: 'own', WOP: 'own', WSV: 'own', PLN: 'read', DSP: 'read', MOD: 'read' },
+  /** Edit, archive, restore, units and stock levels of a product (`Roles.PRODUCT_WRITE`). */
   'product.manage': { OWN: 'own', WSV: 'own' },
+  /** Create a product (`Roles.PRODUCT_CREATE`: the operator may too, e.g. while receiving goods). */
+  'product.create': { OWN: 'own', WSV: 'own', WOP: 'own' },
+  /** Move a batch to another location (`Roles.BATCH_MOVE`). */
+  'batch.move': { OWN: 'own', WSV: 'own', WOP: 'own' },
   'stock.view': { OWN: 'own', SAL: 'own', WOP: 'own', WSV: 'own', CFN: 'own', MOD: 'read' },
   'stock.viewCost': { OWN: 'own', SAL: 'own', WSV: 'own', CFN: 'own' },
-  /** Label PDFs (`LabelController`: company admin, warehouse supervisor, warehouse operator). */
-  'labels.print': { OWN: 'own', WSV: 'own', WOP: 'own' },
+  /** Label PDFs (`LabelController`: `PRODUCT_READ` = admin, supervisor, operator, sales manager, finance). */
+  'labels.print': { OWN: 'own', WSV: 'own', WOP: 'own', SAL: 'own', CFN: 'own' },
   'warehouseDocs.manage': { WOP: 'own', WSV: 'own' },
   'warehouseDocs.approve': { WSV: 'own', CFN: 'own' },
   /** Accept / dismiss a mix-up hint (`Roles.MIXUP_DECIDE`: supervisor, finance, company admin). */

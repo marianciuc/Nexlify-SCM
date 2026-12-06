@@ -110,8 +110,8 @@
         "description": "Sprawdź liczbę cyfr (8, 12, 13 lub 14) i cyfrę kontrolną."
       },
       "PRODUCT_HAS_STOCK": {
-        "title": "Towar ma jeszcze stan",
-        "description": "Wyzeruj stan (wydanie, RW lub inwentaryzacja), a potem zarchiwizuj towar."
+        "title": "Towar ma stan albo ruchy",
+        "description": "Towar ma stan, przesunięcie w drodze albo zaksięgowane dokumenty, więc nie można go zarchiwizować ani zmienić jednostki podstawowej. Wyzeruj stan, poczekaj na dostawę przesunięcia i spróbuj ponownie."
       },
       "PRODUCT_NOT_FOUND": {
         "title": "Nie znaleziono towaru",
@@ -172,6 +172,10 @@
       "RATE_LIMITED": {
         "title": "Za dużo prób importu",
         "description": "Import można uruchomić najwyżej 5 razy na minutę. Poczekaj chwilę i spróbuj ponownie."
+      },
+      "PRODUCT_PUBLISHED": {
+        "title": "Towar jest wystawiony na rynku",
+        "description": "Najpierw zarchiwizuj ofertę tego towaru, potem zarchiwizuj towar."
       }
     },
     "documents": {
@@ -894,7 +898,7 @@
         },
         "hiddenPrices": {
           "title": "Ceny są ukryte dla Twojej roli",
-          "text": "Brak uprawnień do cen. Wpisz cenę każdej pozycji od nowa, inaczej nie zapiszesz ani nie zaksięgujesz dokumentu."
+          "text": "Zapisane ceny zostają bez zmian. Możesz zapisać i zaksięgować dokument; ceny nowych pozycji wpisuje się przy przyjęciu."
         }
       },
       "pzk": {
@@ -972,7 +976,8 @@
         "productRepickHint": "Ta pozycja nie ma powiązanego towaru z kartoteki. Wybierz towar ponownie.",
         "quantityTooBig": "Ilość w jednostce podstawowej nie może przekroczyć {{max}}.",
         "priceHidden": "Cena (brak uprawnień do cen)",
-        "priceHiddenPlaceholder": "wpisz cenę od nowa"
+        "priceHiddenPlaceholder": "wpisz cenę od nowa",
+        "priceKept": "Cena zostaje bez zmian"
       },
       "cost": {
         "title": "Koszt dodatkowy",
@@ -1524,7 +1529,8 @@
         "open": "Otwórz kartę",
         "edit": "Edytuj towar",
         "publish": "Wystaw na rynku",
-        "archive": "Archiwizuj"
+        "archive": "Archiwizuj",
+        "restore": "Przywróć"
       },
       "archive": {
         "title": "Zarchiwizować towar {{name}}?",
@@ -1642,7 +1648,8 @@
             "RELOCATE": "Zmiana lokalizacji",
             "STOCKTAKE": "Inwentaryzacja",
             "CORRECTION": "Korekta kosztu"
-          }
+          },
+          "actor": "Kto"
         }
       },
       "publishBlocked": {
@@ -1650,6 +1657,9 @@
         "gtin": "Uzupełnij GTIN, aby wystawić towar na rynku",
         "category": "Uzupełnij kategorię, aby wystawić towar na rynku",
         "action": "Uzupełnij dane towaru"
+      },
+      "restore": {
+        "done": "Przywrócono {{name}}"
       }
     },
     "locations": {
@@ -1913,8 +1923,7 @@
       },
       "history": {
         "title": "Historia importów",
-        "text": "Importy wykonane w tej przeglądarce.",
-        "textAdmin": "Wszystkie importy stanów otwarcia w firmie.",
+        "text": "Wszystkie importy stanów otwarcia w firmie.",
         "empty": "Nie wykonano jeszcze żadnego importu.",
         "date": "Data",
         "file": "Plik",

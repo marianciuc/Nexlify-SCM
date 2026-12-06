@@ -21,6 +21,7 @@ import { InfoNote } from '@/components/feedback/Notice';
 import { toast } from '@/components/overlays/toast';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/lib/access';
+import { formatDate } from '@/lib/format';
 import { ListPage } from '@/patterns/ListPage';
 
 import { staticColumns } from '../shared/columns';
@@ -71,12 +72,7 @@ export function MixupsScreen() {
       header: t('warehouse.mixups.columns.shortage'),
       meta: { label: t('warehouse.mixups.columns.shortage'), mobile: 'title' },
       cell: ({ row }) => (
-        <span className='flex min-w-0 flex-col'>
-          <TextCell title={row.original.shortageProductName}>{row.original.shortageProductName}</TextCell>
-          <span className='type-caption text-muted-foreground'>
-            {t(`warehouse.mixups.sources.${row.original.source}`)}
-          </span>
-        </span>
+        <TextCell title={row.original.shortageProductName}>{row.original.shortageProductName}</TextCell>
       ),
     }),
     col.accessor('shortageQty', {
@@ -100,6 +96,33 @@ export function MixupsScreen() {
       header: t('warehouse.mixups.columns.score'),
       meta: { type: 'number', label: t('warehouse.mixups.columns.score'), width: '90px' },
       cell: info => <NumberCell>{scorePercent(info.getValue())}</NumberCell>,
+    }),
+    col.display({
+      id: 'source',
+      header: t('warehouse.mixups.columns.source'),
+      meta: { label: t('warehouse.mixups.columns.source'), width: '210px' },
+      cell: ({ row }) => {
+        const hint = row.original;
+        const when = hint.stocktakeStartedAt ?? hint.createdAt;
+        return (
+          <span className='flex min-w-0 flex-col' data-testid='mixup-source'>
+            <span>{t(`warehouse.mixups.sources.${hint.source}`)}</span>
+            {hint.stocktakeId ? (
+              <Link
+                to='/supplier/inventory/stocktakes/$id'
+                params={{ id: hint.stocktakeId }}
+                className='font-mono type-caption text-primary hover:underline'
+                data-row-interactive=''
+              >
+                {hint.stocktakeNumber ?? hint.stocktakeId}
+              </Link>
+            ) : null}
+            <span className='type-caption text-muted-foreground'>
+              {[hint.warehouseCode, formatDate(when)].filter(Boolean).join(' · ')}
+            </span>
+          </span>
+        );
+      },
     }),
     ...(canViewCost
       ? [

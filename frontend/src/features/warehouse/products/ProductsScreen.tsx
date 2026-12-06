@@ -1,12 +1,13 @@
 import { useNavigate } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import { Archive, Eye, Package, PackageSearch, Pencil, Plus, Store, Tag } from 'lucide-react';
+import { Archive, ArchiveRestore, Eye, Package, PackageSearch, Pencil, Plus, Store, Tag } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useMarketEnabled } from '@/api/company';
 import {
   useArchiveProductMutation,
+  useRestoreProductMutation,
   publishBlockers,
   useProductsQuery,
   type ProductStatus,
@@ -43,10 +44,13 @@ export function ProductsScreen() {
   const navigate = useNavigate();
   const marketEnabled = useMarketEnabled();
   const canManage = useCan('product.manage');
+  const canCreate = useCan('product.create');
+  const canPrintLabels = useCan('labels.print');
   const canPublish = useCan('offer.manage');
   const editDialog = useUrlDialog('DLG-320');
   const publishDialog = useUrlDialog('DLG-321');
   const archive = useArchiveProductMutation();
+  const restore = useRestoreProductMutation();
   const toError = useWarehouseError();
   const [search, setSearch] = React.useState('');
   const [showArchived, setShowArchived] = React.useState(false);
@@ -137,7 +141,9 @@ export function ProductsScreen() {
           <ActionsCell
             actions={[
               { label: t('warehouse.products.actions.open'), icon: Eye, onSelect: () => open(p) },
-              { label: t('warehouse.labels.print'), icon: Tag, onSelect: () => setLabelsFor(p) },
+              ...(canPrintLabels
+                ? [{ label: t('warehouse.labels.print'), icon: Tag, onSelect: () => setLabelsFor(p) }]
+                : []),
               ...(canManage
                 ? [
                     {
@@ -173,6 +179,16 @@ export function ProductsScreen() {
                         onSelect: () => edit(p.id),
                       },
                     ]
+                : []),
+              ...(canManage && p.status === 'ARCHIVED'
+                ? [
+                    {
+                      label: t('warehouse.products.actions.restore'),
+                      icon: ArchiveRestore,
+                      separated: true,
+                      onSelect: () => restoreProduct(p),
+                    },
+                  ]
                 : []),
               ...(canManage && p.status === 'ACTIVE'
                 ? [
@@ -218,6 +234,11 @@ export function ProductsScreen() {
     setArchiving(null);
   };
   const archiveError = toError(archive.error);
+  const restoreProduct = (p: ProductView) =>
+    restore.mutate(p.id, {
+      onSuccess: () => toast.success(t('warehouse.products.restore.done', { name: p.name })),
+      onError: error => toast.error(toError(error)?.title ?? t('warehouse.errors.generic.title'), { description: toError(error)?.description }),
+    });
 
   return (
     <>
@@ -226,7 +247,7 @@ export function ProductsScreen() {
           title: t('warehouse.products.title'),
           count: query.isLoading || query.isError ? undefined : formatNumber(total),
           subtitle: t('warehouse.products.subtitle'),
-          actions: canManage ? (
+          actions: canCreate ? (
             <Button onClick={() => edit(null)}>
               <Plus aria-hidden />
               {t('warehouse.products.add')}
@@ -286,7 +307,7 @@ export function ProductsScreen() {
               title={t('warehouse.products.empty.title')}
               description={t('warehouse.products.empty.description')}
               actions={
-                canManage ? (
+                canCreate ? (
                   <Button onClick={() => edit(null)}>
                     <Plus aria-hidden />
                     {t('warehouse.products.empty.add')}

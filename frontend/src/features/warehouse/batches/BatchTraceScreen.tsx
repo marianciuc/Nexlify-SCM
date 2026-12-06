@@ -91,10 +91,10 @@ function BatchTraceContent({ batch, back }: { batch: Batch; back: React.ReactNod
   const recallDialog = useUrlDialog('DLG-304');
   const moveDialog = useUrlDialog('DLG-323');
   const labelsDialog = useUrlDialog('DLG-324');
-  const canManageStructure = useCan('product.manage');
+  const canMoveBatch = useCan('batch.move');
   const canPrintLabels = useCan('labels.print');
   const hasBinLocations = useHasFeature('BIN_LOCATIONS');
-  const canMove = canManageStructure && hasBinLocations;
+  const canMove = canMoveBatch && hasBinLocations;
   const canSupervise = useCanSuperviseBatches();
   // Live mode: server trace FORWARD (note 34 §8) — reservations, WZ per order with shipments, MM chain.
   const trace = useBatchTraceQuery(batch.id);

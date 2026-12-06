@@ -11688,6 +11688,11 @@ export interface TranslationKeys_Warehouse_Errors_RATE_LIMITED {
   description: string;
 }
 
+export interface TranslationKeys_Warehouse_Errors_PRODUCT_PUBLISHED {
+  title: string;
+  description: string;
+}
+
 export interface TranslationKeys_Warehouse_Errors {
   HU_UNKNOWN: TranslationKeys_Warehouse_Errors_HU_UNKNOWN;
   HU_WRONG_STOP: TranslationKeys_Warehouse_Errors_HU_WRONG_STOP;
@@ -11725,6 +11730,7 @@ export interface TranslationKeys_Warehouse_Errors {
   VALIDATION_FAILED: TranslationKeys_Warehouse_Errors_VALIDATION_FAILED;
   IMPORT_FILE_TOO_LARGE: TranslationKeys_Warehouse_Errors_IMPORT_FILE_TOO_LARGE;
   RATE_LIMITED: TranslationKeys_Warehouse_Errors_RATE_LIMITED;
+  PRODUCT_PUBLISHED: TranslationKeys_Warehouse_Errors_PRODUCT_PUBLISHED;
 }
 
 export interface TranslationKeys_Warehouse_Documents {
@@ -12703,6 +12709,7 @@ export interface TranslationKeys_Warehouse_StockDocs_Line {
   quantityTooBig: string;
   priceHidden: string;
   priceHiddenPlaceholder: string;
+  priceKept: string;
 }
 
 export interface TranslationKeys_Warehouse_StockDocs_Cost_Kinds {
@@ -13371,6 +13378,7 @@ export interface TranslationKeys_Warehouse_Products_Actions {
   edit: string;
   publish: string;
   archive: string;
+  restore: string;
 }
 
 export interface TranslationKeys_Warehouse_Products_Archive {
@@ -13490,6 +13498,7 @@ export interface TranslationKeys_Warehouse_Products_Card_Movements {
   batch: string;
   order: string;
   kinds: TranslationKeys_Warehouse_Products_Card_Movements_Kinds;
+  actor: string;
 }
 
 export interface TranslationKeys_Warehouse_Products_Card {
@@ -13511,6 +13520,10 @@ export interface TranslationKeys_Warehouse_Products_PublishBlocked {
   gtin: string;
   category: string;
   action: string;
+}
+
+export interface TranslationKeys_Warehouse_Products_Restore {
+  done: string;
 }
 
 export interface TranslationKeys_Warehouse_Products {
@@ -13535,6 +13548,7 @@ export interface TranslationKeys_Warehouse_Products {
   publish: TranslationKeys_Warehouse_Products_Publish;
   card: TranslationKeys_Warehouse_Products_Card;
   publishBlocked: TranslationKeys_Warehouse_Products_PublishBlocked;
+  restore: TranslationKeys_Warehouse_Products_Restore;
 }
 
 export interface TranslationKeys_Warehouse_Locations_Columns {
@@ -13847,7 +13861,6 @@ export interface TranslationKeys_Warehouse_OpeningStock_Done {
 export interface TranslationKeys_Warehouse_OpeningStock_History {
   title: string;
   text: string;
-  textAdmin: string;
   empty: string;
   date: string;
   file: string;
@@ -20921,6 +20934,8 @@ export type TranslationPath =
   | 'warehouse.errors.IMPORT_FILE_TOO_LARGE.description'
   | 'warehouse.errors.RATE_LIMITED.title'
   | 'warehouse.errors.RATE_LIMITED.description'
+  | 'warehouse.errors.PRODUCT_PUBLISHED.title'
+  | 'warehouse.errors.PRODUCT_PUBLISHED.description'
   | 'warehouse.documents.pickList'
   | 'warehouse.documents.labels'
   | 'warehouse.documents.wz'
@@ -21531,6 +21546,7 @@ export type TranslationPath =
   | 'warehouse.stockDocs.line.quantityTooBig'
   | 'warehouse.stockDocs.line.priceHidden'
   | 'warehouse.stockDocs.line.priceHiddenPlaceholder'
+  | 'warehouse.stockDocs.line.priceKept'
   | 'warehouse.stockDocs.cost.title'
   | 'warehouse.stockDocs.cost.description'
   | 'warehouse.stockDocs.cost.save'
@@ -21969,6 +21985,7 @@ export type TranslationPath =
   | 'warehouse.products.actions.edit'
   | 'warehouse.products.actions.publish'
   | 'warehouse.products.actions.archive'
+  | 'warehouse.products.actions.restore'
   | 'warehouse.products.archive.title'
   | 'warehouse.products.archive.description'
   | 'warehouse.products.archive.confirm'
@@ -22069,10 +22086,12 @@ export type TranslationPath =
   | 'warehouse.products.card.movements.kinds.RELOCATE'
   | 'warehouse.products.card.movements.kinds.STOCKTAKE'
   | 'warehouse.products.card.movements.kinds.CORRECTION'
+  | 'warehouse.products.card.movements.actor'
   | 'warehouse.products.publishBlocked.both'
   | 'warehouse.products.publishBlocked.gtin'
   | 'warehouse.products.publishBlocked.category'
   | 'warehouse.products.publishBlocked.action'
+  | 'warehouse.products.restore.done'
   | 'warehouse.locations.title'
   | 'warehouse.locations.description'
   | 'warehouse.locations.warehouse'
@@ -22267,7 +22286,6 @@ export type TranslationPath =
   | 'warehouse.openingStock.done.text'
   | 'warehouse.openingStock.history.title'
   | 'warehouse.openingStock.history.text'
-  | 'warehouse.openingStock.history.textAdmin'
   | 'warehouse.openingStock.history.empty'
   | 'warehouse.openingStock.history.date'
   | 'warehouse.openingStock.history.file'

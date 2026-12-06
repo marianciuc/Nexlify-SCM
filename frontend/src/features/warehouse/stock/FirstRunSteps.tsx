@@ -24,7 +24,7 @@ interface Step {
  */
 export function FirstRunSteps() {
   const { t } = useTranslation();
-  const canManage = useCan('product.manage');
+  const canCreateProduct = useCan('product.create');
   // warehouses may be created by the operator too (WAREHOUSE_WRITE), products only by supervisor and owner
   const canManageWarehouse = useCan('warehouse.manage');
   const canReceive = useCan('warehouseDocs.manage');
@@ -58,7 +58,7 @@ export function FirstRunSteps() {
     {
       id: 'product',
       done: hasProduct,
-      link: canManage ? (
+      link: canCreateProduct ? (
         <Link
           to='/supplier/inventory/products'
           search={{ dialog: 'DLG-320' }}

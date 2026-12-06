@@ -34,7 +34,12 @@ export interface MixupHint {
   id: string;
   source: MixupSource;
   stocktakeId?: string;
+  /** `INW/SZC1/2026/12/0003`, `stocktakeStartedAt` (ISO) and `stocktakePostedAt` (only once posted): of the stocktake's hints. */
+  stocktakeNumber?: string;
+  stocktakeStartedAt?: string;
+  stocktakePostedAt?: string;
   warehouseId: string;
+  warehouseCode: string;
   shortageProductId: string;
   shortageProductName: string;
   surplusProductId: string;
@@ -62,6 +67,7 @@ const INITIAL_HINTS: MixupHint[] = [
     id: 'hint-1',
     source: 'REPEATED_PAIR',
     warehouseId: 'SZC1',
+    warehouseCode: 'SZC1',
     shortageProductId: 'prd-tasma',
     shortageProductName: 'Taśma pakowa 48 mm × 66 m, brązowa',
     surplusProductId: 'prd-tasma-clear',
@@ -78,6 +84,7 @@ const INITIAL_HINTS: MixupHint[] = [
     id: 'hint-2',
     source: 'ISSUE_REFUSED',
     warehouseId: 'SZC1',
+    warehouseCode: 'SZC1',
     shortageProductId: 'prd-folia',
     shortageProductName: 'Folia stretch 23 µm, 500 mm, 2,4 kg',
     surplusProductId: 'prd-folia-20',

@@ -11,9 +11,7 @@ import {
   isRetryableApply,
   openingFileInput,
   openingKeyOf,
-  rememberedJobIds,
   useApplyOpeningMutation,
-  useOpeningJobsByIdQuery,
   useOpeningJobsQuery,
   useValidateOpeningMutation,
   type OpeningFileInput,
@@ -26,7 +24,6 @@ import { Section } from '@/components/layout/Section';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/lib/access';
 import { formatDateTime, formatNumber } from '@/lib/format';
-import useAuthStore from '@/service/auth/auth-store';
 
 import { useWarehouseError } from '../shared/errors';
 import { OperationErrorBanner } from '../shared/OperationErrorBanner';
@@ -69,12 +66,10 @@ function DocumentLinks({ numbers }: { numbers: string[] }) {
 export function OpeningStockScreen() {
   const { t } = useTranslation();
   const canImport = useCan('openingStock.import');
-  const isAdmin = useCan('company.users');
-  const userId = useAuthStore(state => state.userData?.id);
   const userLabel = useUserLabel();
   const toError = useWarehouseError();
   const validate = useValidateOpeningMutation();
-  const apply = useApplyOpeningMutation(userId);
+  const apply = useApplyOpeningMutation();
   const [picked, setPicked] = React.useState<Picked | null>(null);
   const [report, setReport] = React.useState<OpeningReport | null>(null);
   const [applied, setApplied] = React.useState<{ jobId: string; fileName: string; report: OpeningReport } | null>(null);
@@ -82,12 +77,10 @@ export function OpeningStockScreen() {
   const [templateError, setTemplateError] = React.useState<ReturnType<typeof toError>>(null);
   const fileRef = React.useRef<HTMLInputElement>(null);
 
-  const adminJobs = useOpeningJobsQuery(isAdmin);
-  const remembered = React.useMemo(() => rememberedJobIds(userId), [userId, apply.isSuccess]);
-  const ownJobs = useOpeningJobsByIdQuery(remembered, !isAdmin);
-  const jobs: OpeningJob[] = (isAdmin ? adminJobs.data : ownJobs.data) ?? [];
+  const jobsQuery = useOpeningJobsQuery(canImport);
+  const jobs: OpeningJob[] = jobsQuery.data ?? [];
 
-  const historyFailure = isAdmin ? adminJobs.error : ownJobs.error;
+  const historyFailure = jobsQuery.error;
   const historyError = historyFailure ? toError(historyFailure) : null;
 
   const onFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -351,7 +344,7 @@ export function OpeningStockScreen() {
       <Section
         flush
         title={t('warehouse.openingStock.history.title')}
-        description={t(isAdmin ? 'warehouse.openingStock.history.textAdmin' : 'warehouse.openingStock.history.text')}
+        description={t('warehouse.openingStock.history.text')}
       >
         {historyError ? (
           <div className='p-4'>

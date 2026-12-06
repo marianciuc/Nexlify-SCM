@@ -159,7 +159,7 @@ describe('OpeningStockScreen requests (SCR-322)', () => {
     Object.defineProperty(big, 'size', { value: 10 * 1024 * 1024 + 1 });
     pick(big);
     expect((await screen.findByRole('alert')).textContent).toContain('najwyżej 10 MB');
-    expect(calls).toHaveLength(0);
+    expect(callTo('/opening-stock')).toHaveLength(0);
   });
 
   it('says so when the file cannot be read, instead of an unhandled rejection', async () => {
@@ -214,13 +214,23 @@ describe('OpeningStockScreen requests (SCR-322)', () => {
   });
 
   it('a failed history is an error, not "Nie wykonano jeszcze żadnego importu"', async () => {
-    useAuthStore.setState({
-      isAuthenticated: true,
-      userData: { id: 'u1', email: 'u1@example.com', firstName: 'Jan', lastName: 'Kowalski', companyId: 'c1', roles: ['COMPANY_ADMIN'] },
-    });
-    handler = call => (call.url.endsWith('/api/v1/imports') ? json(500, { code: 'INTERNAL' }) : json(200, []));
+    handler = call => (call.url.includes('/api/v1/imports?') ? json(500, { code: 'INTERNAL' }) : json(200, []));
     renderScreen();
     await waitFor(() => expect(document.querySelector('[data-error-code]')).toBeTruthy());
     expect(screen.queryByText('Nie wykonano jeszcze żadnego importu.')).toBeNull();
+  });
+
+  it('lists the imports from the backend for a supervisor too, with the display name as it came', async () => {
+    handler = call =>
+      call.url.includes('/api/v1/imports?')
+        ? json(200, [
+            { id: 'j9', kind: 'OPENING_STOCK', fileName: 'stany.csv', createdAt: '2026-12-06T10:00:00Z', status: 'COMPLETED', totalRows: 1, created: 1, updated: 0, createdBy: 'Anna Nowak', result: REPORT },
+          ])
+        : json(200, []);
+    renderScreen();
+    expect(await screen.findByText('Anna Nowak')).toBeTruthy();
+    expect(callTo('/api/v1/imports?')[0]!.url).toContain('limit=200');
+    expect(screen.queryByText(/w tej przeglądarce/)).toBeNull();
+    expect(window.localStorage.length).toBe(0);
   });
 });
