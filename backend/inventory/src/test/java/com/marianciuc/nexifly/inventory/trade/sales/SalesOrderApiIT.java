@@ -34,7 +34,7 @@ class SalesOrderApiIT extends SalesOrderItBase {
                 .andExpect(jsonPath("$.status").value("DRAFT"))
                 .andExpect(jsonPath("$.number").doesNotExist())
                 .andExpect(jsonPath("$.paymentTermDays").value(30))
-                .andExpect(jsonPath("$.dueDate").value("2026-07-15"))
+                .andExpect(jsonPath("$.dueDate").doesNotExist()) // the expected issue date, never computed
                 .andExpect(jsonPath("$.lines[0].priceSource").value("PRICE_LIST"))
                 .andExpect(jsonPath("$.lines[0].netPrice").value(8.0))
                 .andExpect(jsonPath("$.lines[0].lineNet").value(16.0))
@@ -304,6 +304,12 @@ class SalesOrderApiIT extends SalesOrderItBase {
         create(body(line(p, null, 1, "1E-999999999", "null"))).andExpect(status().is4xxClientError());
         create(body(line(p, null, 1, "5", "100.01"))).andExpect(status().isBadRequest());
         create(body(line(p, null, 1, "5", "-1"))).andExpect(status().isBadRequest());
+        for (String bad : new String[] {"+999999999-12-31", "-999999999-01-01", "1999-12-31", "2101-01-01"}) {
+            create(body().replace("2026-06-15", bad)).andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.code").value("PRICE_PERIOD_INVALID"));
+            create(body().replace("\"orderDate\"", "\"dueDate\":\"" + bad + "\",\"orderDate\""))
+                    .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("PRICE_PERIOD_INVALID"));
+        }
         create(body(line(p, null, 1, "5", "1e999999999"))).andExpect(status().is4xxClientError());
         create(body().replace("\"orderDate\":\"2026-06-15\"", "\"orderDate\":\"2026-06-15\",\"dueDate\":\"2026-06-01\""))
                 .andExpect(status().isUnprocessableContent());
@@ -375,6 +381,53 @@ class SalesOrderApiIT extends SalesOrderItBase {
         facts.saveAndFlush(f);
         assertThat(facts.findByOrderLineId(f.getOrderLineId())).hasSize(1);
         jdbc.update("DELETE FROM trade_line_facts WHERE document_line_id = ?", line);
+    }
+
+    @Test
+    void dueDateIsTheExpectedIssueDateAndStaysAsGiven() throws Exception {
+        String p = product("DD-1", "10.0");
+        String id = created(SO, body(line(p, 1)).replace("\"orderDate\"", "\"dueDate\":\"2026-06-20\",\"orderDate\""));
+        get(id, SALES).andExpect(jsonPath("$.dueDate").value("2026-06-20"));
+        create(body(line(p, 1)).replace("\"orderDate\"", "\"dueDate\":\"2026-06-15\",\"orderDate\""))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void confirmWithArchivedProductIs422() throws Exception {
+        String p = product("AR-2", "10.0");
+        String id = created(SO, body(line(p, 1)));
+        mvc.perform(as(post("/api/v1/inventory/products/" + p + "/archive"), company, ADMIN, ""))
+                .andExpect(status().is2xxSuccessful());
+        verb(id, "confirm").andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("SALES_ORDER_PRODUCT_ARCHIVED"));
+        get(id, SALES).andExpect(jsonPath("$.status").value("DRAFT")).andExpect(jsonPath("$.number").doesNotExist());
+    }
+
+    @Test
+    void listDatesAreBoundedAndForeignCounterpartyIsEmpty() throws Exception {
+        String p = product("LF-1", "10.0");
+        created(SO, body(line(p, 1)));
+        mvc.perform(as(get(SO + "?from=+999999999-01-01"), company, SALES, "")).andExpect(status().isBadRequest());
+        mvc.perform(as(get(SO + "?to=1900-01-01"), company, SALES, "")).andExpect(status().isBadRequest());
+        mvc.perform(as(get(SO + "?counterpartyId=" + UUID.randomUUID()), company, SALES, ""))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+        UUID stranger = UUID.randomUUID();
+        String res = mvc.perform(as(post(CP), stranger, ADMIN, "").content("{\"name\":\"Obcy\",\"isCustomer\":true}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String foreign = json.readTree(res).get("id").asString();
+        mvc.perform(as(get(SO + "?counterpartyId=" + foreign), company, SALES, ""))
+                .andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    @Test
+    void secondConfirmIs409AndNumberIsNotBurnt() throws Exception {
+        String p = product("SC-1", "10.0");
+        String first = created(SO, body(line(p, 1)));
+        verb(first, "confirm").andExpect(jsonPath("$.number").value(matchesPattern("ZS/\\d{4}/\\d{2}/0001")));
+        verb(first, "confirm").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("SALES_ORDER_INVALID_TRANSITION"));
+        String next = created(SO, body(line(p, 1)));
+        verb(next, "confirm").andExpect(jsonPath("$.number").value(matchesPattern("ZS/\\d{4}/\\d{2}/0002")));
     }
 
     private String warehouseOfAnotherCompany() {

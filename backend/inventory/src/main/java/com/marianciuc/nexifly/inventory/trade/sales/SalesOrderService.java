@@ -68,6 +68,8 @@ public class SalesOrderService {
     public static final String SALES_ORDER_PRODUCT_ARCHIVED = "SALES_ORDER_PRODUCT_ARCHIVED";
 
     private static final int MAX_TERM_DAYS = 3650;
+    private static final LocalDate MIN_DATE = LocalDate.of(2000, 1, 1);
+    private static final LocalDate MAX_DATE = LocalDate.of(2100, 12, 31);
     private static final Set<String> STATUSES = Set.of(SalesOrder.DRAFT, SalesOrder.CONFIRMED,
             SalesOrder.PARTIALLY_ISSUED, SalesOrder.ISSUED, SalesOrder.CANCELLED, SalesOrder.CLOSED);
     private static final Set<String> OPEN = Set.of(SalesOrder.DRAFT, SalesOrder.CONFIRMED, SalesOrder.PARTIALLY_ISSUED);
@@ -141,7 +143,15 @@ public class SalesOrderService {
             throw new ValidationException(SALES_ORDER_EMPTY, "The order has no lines");
         }
         Counterparty cp = counterparties.requireActive(order.getCompanyId(), order.getCounterpartyId(), Kind.CUSTOMER);
+        Map<UUID, Product> current = products.findAll(order.getCompanyId(),
+                lines.stream().map(SalesOrderLine::getProductId).collect(Collectors.toSet())).stream()
+                .collect(Collectors.toMap(Product::getId, p -> p));
         for (SalesOrderLine line : lines) {
+            Product product = current.get(line.getProductId());
+            if (product != null && Product.ARCHIVED.equals(product.getStatus())) {
+                throw new ValidationException(SALES_ORDER_PRODUCT_ARCHIVED,
+                        "Product " + product.getSku() + " is archived");
+            }
             if (line.getNetPrice() == null) {
                 throw new ValidationException(SALES_ORDER_LINE_PRICE_MISSING, "Line " + line.getLineNo() + " has no price",
                         List.of(new FieldViolation("lines[" + (line.getLineNo() - 1) + "].netPrice",
@@ -164,8 +174,10 @@ public class SalesOrderService {
         SalesOrder order = lock(id);
         requireStatus(order, "cancel", SalesOrder.DRAFT, SalesOrder.CONFIRMED);
         Boolean open = jdbc.queryForObject("""
-                SELECT EXISTS (SELECT 1 FROM stock_documents WHERE sales_order_id = :id AND status = 'DRAFT')
-                """, new MapSqlParameterSource("id", order.getId()), Boolean.class);
+                SELECT EXISTS (SELECT 1 FROM stock_documents WHERE owner_company_id = :company AND sales_order_id = :id
+                                                    AND status = 'DRAFT')
+                """, new MapSqlParameterSource("id", order.getId()).addValue("company", order.getCompanyId()),
+                Boolean.class);
         if (Boolean.TRUE.equals(open)) {
             throw new ConflictException(SALES_ORDER_OPEN_DOCUMENT, "The order has a draft issue document; delete it first");
         }
@@ -206,6 +218,11 @@ public class SalesOrderService {
         String wanted = status == null || status.isBlank() ? "" : status.trim().toUpperCase(Locale.ROOT);
         if (!wanted.isEmpty() && !STATUSES.contains(wanted)) {
             throw new BadRequestException("Unknown status " + status);
+        }
+        for (LocalDate d : new LocalDate[] {from, to}) {
+            if (d != null && (d.isBefore(MIN_DATE) || d.isAfter(MAX_DATE))) {
+                throw new BadRequestException("from and to must be between 2000-01-01 and 2100-12-31");
+            }
         }
         MapSqlParameterSource p = new MapSqlParameterSource("company", Caller.companyId()).addValue("status", wanted)
                 .addValue("cp", counterpartyId).addValue("from", from).addValue("to", to)
@@ -269,7 +286,11 @@ public class SalesOrderService {
         Counterparty cp = counterparties.requireActive(company, in.counterpartyId(), Kind.CUSTOMER);
         warehouses.findById(in.warehouseId()).filter(w -> company.equals(w.getOwnerCompanyId()))
                 .orElseThrow(() -> new NotFoundException("WAREHOUSE_NOT_FOUND", "Warehouse not found"));
-        LocalDate orderDate = in.orderDate() != null ? in.orderDate() : LocalDate.now(clock.withZone(NexlifyTime.ZONE));
+        LocalDate orderDate = in.orderDate() != null ? bounded(in.orderDate(), "orderDate")
+                : LocalDate.now(clock.withZone(NexlifyTime.ZONE));
+        if (in.dueDate() != null) {
+            bounded(in.dueDate(), "dueDate");
+        }
         int term = in.paymentTermDays() != null ? in.paymentTermDays() : cp.getPaymentTermDays();
         if (term < 0 || term > MAX_TERM_DAYS) {
             throw new BadRequestException("paymentTermDays must be between 0 and " + MAX_TERM_DAYS);
@@ -282,7 +303,7 @@ public class SalesOrderService {
         order.setWarehouseId(in.warehouseId());
         order.setOrderDate(orderDate);
         order.setPaymentTermDays(term);
-        order.setDueDate(in.dueDate() != null ? in.dueDate() : orderDate.plusDays(term));
+        order.setDueDate(in.dueDate()); // the expected issue date: null when not given
         order.setCustomerRef(text(in.customerRef(), 64, "customerRef"));
         order.setNote(text(in.note(), 2000, "note"));
         touch(order);
@@ -331,14 +352,16 @@ public class SalesOrderService {
         List<ResolvedLine> resolved = toPrice.isEmpty() ? List.of()
                 : prices.resolve(cp.getId(), order.getOrderDate(), toPrice);
         Map<UUID, String> labels = new HashMap<>();
+        Map<String, UnitService.Converted> factors = new HashMap<>(); // one conversion per distinct (product, unit)
         List<SalesOrderLine> out = new ArrayList<>(input.size());
         int priced = 0;
         for (int i = 0; i < input.size(); i++) {
             LineInput in1 = input.get(i);
             Product product = found.get(in1.productId());
-            UnitService.Converted c = units.toBase(product.getId(), product.getBaseUnit(),
-                    labels.computeIfAbsent(product.getId(), k -> products.unitLabel(product.getBaseUnit())),
-                    in1.unit(), in1.quantity(), null);
+            UnitService.Converted c = factors.computeIfAbsent(product.getId() + "/" + in1.unit(),
+                    k -> units.toBase(product.getId(), product.getBaseUnit(),
+                            labels.computeIfAbsent(product.getId(), id -> products.unitLabel(product.getBaseUnit())),
+                            in1.unit(), 1, null));
             SalesOrderLine line = new SalesOrderLine();
             line.setId(UUID.randomUUID());
             line.setOrderId(order.getId());
@@ -346,7 +369,7 @@ public class SalesOrderService {
             line.setProductId(product.getId());
             line.setUnitCode(c.enteredUnit() != null ? c.enteredUnit() : product.getBaseUnit());
             line.setQuantity(in1.quantity());
-            line.setBaseQuantity(c.baseQuantity());
+            line.setBaseQuantity(TradePriceService.baseQuantity(in1.quantity(), c.baseQuantity()));
             line.setVatRate(product.getVatRate());
             line.setDiscountPct(discount(in1.discountPct()));
             if (in1.netPrice() != null) {
@@ -369,6 +392,14 @@ public class SalesOrderService {
             out.add(line);
         }
         return out;
+    }
+
+    private static LocalDate bounded(LocalDate date, String field) {
+        if (date.isBefore(MIN_DATE) || date.isAfter(MAX_DATE)) {
+            throw new ValidationException("PRICE_PERIOD_INVALID", field + " is out of range",
+                    List.of(new FieldViolation(field, "PRICE_PERIOD_INVALID", field + " must be between 2000-01-01 and 2100-12-31")));
+        }
+        return date;
     }
 
     private static BigDecimal discount(BigDecimal raw) {
@@ -474,9 +505,9 @@ public class SalesOrderService {
                     level == null ? null : wanted.get(l.getProductId()) > level.afterOtherOrders()));
         }
         List<DocRef> docs = jdbc.query("""
-                SELECT id, number, type, status FROM stock_documents WHERE sales_order_id = :id
-                ORDER BY doc_date, id
-                """, new MapSqlParameterSource("id", order.getId()), (rs, i) -> new DocRef(rs.getString("id"),
+                SELECT id, number, type, status FROM stock_documents
+                WHERE owner_company_id = :company AND sales_order_id = :id ORDER BY doc_date, id
+                """, new MapSqlParameterSource("id", order.getId()).addValue("company", company), (rs, i) -> new DocRef(rs.getString("id"),
                 rs.getString("number"), rs.getString("type"), rs.getString("status")));
         return new SalesOrderView(order.getId().toString(), order.getNumber(), order.getStatus(),
                 order.getCounterpartyId().toString(), cpName, order.getWarehouseId().toString(),

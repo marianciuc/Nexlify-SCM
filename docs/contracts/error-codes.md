@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 321 distinct codes, 707 throw sites, 12 generic (platform-commons) codes, 32 field-level `errors[].code` values.
+**Totals:** 321 distinct codes, 710 throw sites, 12 generic (platform-commons) codes, 32 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -233,7 +233,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `PRICE_LIST_INVALID` | 422 | `PriceListService.save` — ValidationException | “name is required”; “validTo is before validFrom”; “Duplicate offer {offer.getId()}” |
 | `PRICE_LIST_NAME_EXISTS` | 409 | `TradePriceListService.nameExists` — ConflictException | “A price list named {name} already exists” |
 | `PRICE_LIST_NOT_FOUND` | 404 | `CounterpartyService.priceList`, `TradePriceListService.notFound` — NotFoundException | “Price list not found” |
-| `PRICE_PERIOD_INVALID` | 422 | `PriceRules.period`, `SalesOrderService.fill` — ValidationException | “validTo is before validFrom”; “dueDate is before orderDate” |
+| `PRICE_PERIOD_INVALID` | 422 | `PriceRules.period`, `SalesOrderService.bounded`, `SalesOrderService.fill` — ValidationException | “validTo is before validFrom”; “dueDate is before orderDate”; “{field} is out of range” |
 | `PRICE_QUANTITY_INVALID` | 422 | `SalesOrderService.lines`, `TradePriceService.resolve` — ValidationException | “quantity must be greater than 0” |
 | `PRICE_TIER_INVALID` | 422 | `PriceRules.tier`, `ProductService.salePriceInvalid` — ValidationException | “{message}” |
 | `PRICING_INVALID_DATE` | 422 | `PricingSupport.date` — ValidationException | “{field} is required”; “{field} is not a date: {raw}” |
@@ -259,7 +259,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `SALES_ORDER_NOT_EDITABLE` | 409 | `SalesOrderService.update` — ConflictException | “Only a draft order can be edited” |
 | `SALES_ORDER_NOT_FOUND` | 404 | `SalesOrderController.id`, `SalesOrderService.notFound` — NotFoundException | “Sales order not found” |
 | `SALES_ORDER_OPEN_DOCUMENT` | 409 | `SalesOrderService.cancel` — ConflictException | “The order has a draft issue document; delete it first” |
-| `SALES_ORDER_PRODUCT_ARCHIVED` | 422 | `SalesOrderService.lines` — ValidationException | “Product {p.getSku()} is archived” |
+| `SALES_ORDER_PRODUCT_ARCHIVED` | 422 | `SalesOrderService.confirm`, `SalesOrderService.lines` — ValidationException | “Product {product.getSku()} is archived”; “Product {p.getSku()} is archived” |
 | `STOCKTAKE_INVALID` | 422 | `StocktakeService.addLine`, `StocktakeService.moveReservation`, `StocktakeService.saveCounts`, `StocktakeService.start`, `StocktakeService.unusable` — ValidationException | “Unknown warehouse”; “Zone does not belong to the warehouse”; “Unknown line {e.getKey()}”; “Counted quantity must be zero or positive” … |
 | `STOCKTAKE_INVALID_TRANSITION` | 409 | `StocktakeService.lock` — ConflictException | “Stocktake is {s.getStatus()}” |
 | `STOCKTAKE_RESERVATION_NOT_MOVABLE` | 409 | `StocktakeService.moveReservation` — ConflictException | “Other batches of the product hold only {capacity} of the {needed} reserved units” |
@@ -459,7 +459,7 @@ Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Patter
 | inventory | `MIN` | `min`, `reorderPoint`, `reorderQty` | `StockLevelService.checkBounds`, `StockLevelService.setReorderPoint` |
 | inventory | `ORDER_INVALID_TRANSITION` | `status` | `FulfilmentService.invalidTransition` |
 | inventory | `PICK_INVALID_QUANTITY` | `quantity` | `FulfilmentService.pick` |
-| inventory | `PRICE_PERIOD_INVALID` | `dueDate`, `validTo` | `PriceRules.period`, `SalesOrderService.fill` |
+| inventory | `PRICE_PERIOD_INVALID` | `dueDate`, `validTo`, `{field}` | `PriceRules.period`, `SalesOrderService.bounded`, `SalesOrderService.fill` |
 | inventory | `PRICE_QUANTITY_INVALID` | `quantity` | `SalesOrderService.lines`, `TradePriceService.resolve` |
 | inventory | `PRICE_TIER_INVALID` | `salePriceNet`, `{field}` | `PriceRules.tier`, `ProductService.salePriceInvalid` |
 | inventory | `REQUIRED` | `name` | `WarehouseService.validCode` |

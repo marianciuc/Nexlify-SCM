@@ -121,7 +121,7 @@ public class TradePriceService {
     }
 
     /** Quantity in base units; an overflow is a conversion error, never a 500. */
-    private static int baseQuantity(int quantity, int factor) {
+    public static int baseQuantity(int quantity, int factor) {
         try {
             return Math.multiplyExact(quantity, factor);
         } catch (ArithmeticException e) {
