@@ -158,6 +158,9 @@ spec:
             matchLabels: { app.kubernetes.io/name: orders }
         - podSelector:
             matchLabels: { app.kubernetes.io/name: integration }
+        # users: WS-0 plan downgrade guard (internal plan-usage)
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: users }
       ports:
         - { port: 8083, protocol: TCP }
 ---
