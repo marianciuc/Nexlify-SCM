@@ -213,4 +213,52 @@ class LowStockMonitorIT extends LocationItBase {
         bounds(20, null, null);
         assertThat(lows()).hasSize(1);
     }
+
+    @Test
+    void stocktakeShortageAndSurplusInOnePairEndingAboveMinEmitsNothing() throws Exception {
+        receive(product, "B1", 12, null);
+        receive(product, "B2", 3, null);
+        bounds(14, null, null);
+        JsonNode sheet = call(owner(post("/api/v1/inventory/stocktakes")).content(
+                "{\"warehouseCode\":\"%s\",\"zoneId\":null,\"blind\":true,\"counterName\":\"Ewa\"}".formatted(whCode)),
+                status().isOk());
+        String id = sheet.get("id").asString();
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (JsonNode l : sheet.get("lines")) {
+            counts.put(l.get("id").asString(), "B1".equals(l.get("batchNo").asString()) ? 9 : 6);
+        }
+        call(owner(put("/api/v1/inventory/stocktakes/{id}/counts", id)).content(JsonText.write(Map.of("counts", counts))),
+                status().isOk());
+        call(owner(post("/api/v1/inventory/stocktakes/{id}/post", id)), status().isOk());
+        assertThat(lows()).isEmpty();
+        assertThat(notified()).isFalse();
+    }
+
+    @Test
+    void minimumSetToZeroAndBackEmitsAgain() throws Exception {
+        receive(product, "B1", 5, null);
+        bounds(10, null, null);
+        assertThat(lows()).hasSize(1);
+        assertThat(notified()).isTrue();
+        bounds(0, null, null);
+        assertThat(notified()).isFalse();
+        bounds(10, null, null);
+        assertThat(lows()).hasSize(2);
+    }
+
+    @Test
+    void cancellingATransferResetsTheFlag() throws Exception {
+        plan(company, true);
+        String other = "T" + company.toString().substring(0, 6).toUpperCase();
+        warehouse(company, other);
+        receive(product, "B1", 12, null);
+        bounds(10, null, null);
+        JsonNode t = call(owner(post("/api/v1/inventory/transfers")).content(
+                "{\"from\":\"%s\",\"to\":\"%s\",\"productName\":\"Produkt LOW-1\",\"quantity\":5,\"neededBy\":\"%s\",\"offerId\":\"%s\"}"
+                        .formatted(whCode, other, LocalDate.now(NexlifyTime.ZONE).plusDays(7), product)),
+                status().is2xxSuccessful());
+        assertThat(lows()).hasSize(1);
+        call(owner(post("/api/v1/inventory/transfers/{id}/cancel", t.get("id").asString())), status().is2xxSuccessful());
+        assertThat(notified()).isFalse();
+    }
 }

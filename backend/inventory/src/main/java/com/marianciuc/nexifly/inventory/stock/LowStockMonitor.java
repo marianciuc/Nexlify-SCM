@@ -44,7 +44,14 @@ public class LowStockMonitor implements LowStockCheck {
     public void check(UUID companyId, Set<Map.Entry<UUID, UUID>> pairs) {
         for (var pair : pairs) {
             StockLevelSetting s = settings.findByOfferIdAndWarehouseId(pair.getKey(), pair.getValue()).orElse(null);
-            if (s == null || s.getReorderPoint() <= 0) {
+            if (s == null) {
+                continue;
+            }
+            if (s.getReorderPoint() <= 0) {
+                if (s.isLowNotified()) { // no minimum: nothing is low, re-arm
+                    s.setLowNotified(false);
+                    settings.save(s);
+                }
                 continue;
             }
             int available = batches.findByOfferIdAndWarehouseId(pair.getKey(), pair.getValue()).stream()

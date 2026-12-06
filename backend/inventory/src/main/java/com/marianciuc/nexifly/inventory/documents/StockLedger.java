@@ -183,9 +183,7 @@ public class StockLedger {
             batch.setBlockReason(null);
         }
         batch.refreshStatus();
-        BatchMovement m = movement(batch, booking, delta, batch.getUnitCost());
-        lowStock.check(batch.getSellerCompanyId(), Set.of(Map.entry(batch.getOfferId(), batch.getWarehouseId())));
-        return m;
+        return movement(batch, booking, delta, batch.getUnitCost());
     }
 
     /** Cost-only change (PZK): quantity 0 on the batch card. */

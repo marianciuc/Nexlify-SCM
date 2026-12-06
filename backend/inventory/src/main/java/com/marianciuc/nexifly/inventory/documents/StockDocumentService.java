@@ -461,6 +461,7 @@ public class StockDocumentService {
                     "A posted stocktake is corrected with a new stocktake, not reversed");
         }
         Locked locked = ledger.lockOffers(offerIds(docLines));
+        Set<Map.Entry<UUID, UUID>> touched = new LinkedHashSet<>();
         Booking booking = new Booking(doc.getNumber(), doc.getType(), clock.instant(),
                 "storno " + doc.getNumber() + (blankToNull(reason) == null ? "" : " · " + reason.trim()), "storno");
         for (int i = 0; i < docLines.size(); i++) {
@@ -471,6 +472,10 @@ public class StockDocumentService {
             Batch batch = locked.byId(l.getBatchId()).orElse(null);
             if (batch == null) {
                 continue;
+            }
+            touched.add(Map.entry(batch.getOfferId(), batch.getWarehouseId()));
+            if ("MM".equals(doc.getType()) && doc.getTargetWarehouseId() != null) {
+                touched.add(Map.entry(batch.getOfferId(), doc.getTargetWarehouseId()));
             }
             switch (doc.getType()) {
                 case "PZ", "PW" -> {
@@ -500,6 +505,7 @@ public class StockDocumentService {
                 }
             }
         }
+        lowStock.check(company, touched); // once per pair, after every line of the reversal
         if (!"PZK".equals(doc.getType())) {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("documentId", doc.getId());
