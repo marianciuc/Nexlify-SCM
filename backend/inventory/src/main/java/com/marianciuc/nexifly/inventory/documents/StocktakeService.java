@@ -13,6 +13,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -39,6 +40,8 @@ import com.marianciuc.nexifly.inventory.documents.DocumentDtos.StocktakeView;
 import com.marianciuc.nexifly.inventory.documents.StockLedger.Booking;
 import com.marianciuc.nexifly.inventory.documents.StockLedger.Locked;
 import com.marianciuc.nexifly.inventory.documents.StockRefs.ProductInfo;
+import com.marianciuc.nexifly.inventory.location.LocationService;
+import com.marianciuc.nexifly.inventory.location.WarehouseZone;
 import com.marianciuc.nexifly.inventory.stock.Batch;
 import com.marianciuc.nexifly.inventory.stock.BatchRepository;
 import com.marianciuc.nexifly.inventory.stock.ReservationLine;
@@ -90,6 +93,14 @@ public class StocktakeService {
         this.events = events;
         this.em = em;
         this.clock = clock;
+    }
+
+    // Setter injection keeps the constructor above unchanged (the ArchUnit freeze store records it).
+    private LocationService locations;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setLocations(LocationService locations) {
+        this.locations = locations;
     }
 
     // =================================================================== line state (mirrors stocktakeLineState)
@@ -150,19 +161,23 @@ public class StocktakeService {
                 .orElseThrow(() -> new ValidationException("STOCKTAKE_INVALID", "Unknown warehouse",
                         List.of(new FieldViolation("warehouseCode", "STOCKTAKE_INVALID", "unknown"))));
         String zoneId = in.zoneId() == null || in.zoneId().isBlank() ? null : in.zoneId().trim();
-        String prefix = null;
+        Set<UUID> zoneLocations = null;
         if (zoneId != null) {
-            int dash = zoneId.lastIndexOf('-');
-            prefix = dash >= 0 ? zoneId.substring(dash + 1) : zoneId;
-            if (dash >= 0 && !zoneId.substring(0, dash).equals(wh.getCode()) || prefix.isBlank()) {
+            // A zone UUID, or the legacy "{WH}-{zone code}" form; either must be a zone of this warehouse.
+            Optional<WarehouseZone> zone = locations.zoneOfScope(wh.getId(), wh.getCode(), zoneId);
+            if (zone.isPresent()) {
+                zoneLocations = locations.locationIdsOf(zone.get().getId());
+            } else if (zoneId.startsWith(wh.getCode() + "-") && zoneId.length() > wh.getCode().length() + 1) {
+                zoneLocations = Set.of(); // legacy id of this warehouse for a zone without locations: empty sheet
+            } else {
                 throw new ValidationException("STOCKTAKE_INVALID", "Zone does not belong to the warehouse",
                         List.of(new FieldViolation("zoneId", "STOCKTAKE_INVALID", zoneId)));
             }
         }
-        String zonePrefix = prefix == null ? null : prefix + "-";
+        Set<UUID> inZone = zoneLocations;
         List<Batch> scope = batches.findByWarehouseIdIn(List.of(wh.getId())).stream()
                 .filter(b -> company.equals(b.getSellerCompanyId()) && b.getOnHand() > 0)
-                .filter(b -> zonePrefix == null || (b.getLocation() != null && b.getLocation().startsWith(zonePrefix)))
+                .filter(b -> inZone == null || inZone.contains(b.getLocationId()))
                 .sorted(Comparator.comparing(Batch::getLocation).thenComparing(Batch::getBatchNo))
                 .toList();
         Map<UUID, ProductInfo> products = refs.products(scope.stream().map(Batch::getOfferId).collect(Collectors.toSet()));

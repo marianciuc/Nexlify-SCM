@@ -44,6 +44,9 @@ public class StockDocumentLine {
     private String batchNo = "";
     @Column(name = "expires_at")
     private LocalDate expiresAt;
+    /** Where a receipt line is to be put away (code); blank = the warehouse's default location. */
+    @Column(name = "location_code")
+    private String locationCode;
     private int quantity;
     private BigDecimal price = BigDecimal.ZERO;
     @Column(name = "weight_kg_per_unit")

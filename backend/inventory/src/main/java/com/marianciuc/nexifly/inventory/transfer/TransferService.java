@@ -361,6 +361,10 @@ public class TransferService {
             dest.setOnHand(qty);
             dest.refreshStatus();
             em.persist(dest);
+            // No location is set here: the insert trigger of V14 puts the new batch into the destination warehouse's
+            // default location; the refresh loads it so a later flush of this entity keeps it.
+            em.flush();
+            em.refresh(dest);
             return dest;
         }
         dest = batches.lockByIds(List.of(dest.getId())).getFirst();

@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 294 distinct codes, 581 throw sites, 12 generic (platform-commons) codes, 23 field-level `errors[].code` values.
+**Totals:** 297 distinct codes, 601 throw sites, 12 generic (platform-commons) codes, 23 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -152,7 +152,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `RISK_REVIEW_DECIDED` | 409 | `RiskReviewService.pending` — ConflictException via OrderErrors.conflict | “Risk review already decided” |
 | `VALIDATION_FAILED` | 400 | `DisputeService.resolve`, `OrderListQuery.of`, `OrderListQuery.statuses` — BadRequestException | “Credit amount must be positive”; “decision must be ACCEPT, CREDIT or REFUND”; “page must be ≥ 0 and size in 1..{MAX_SIZE} (got page={p}, size={s})”; “from must not be after to” … |
 
-## 6. inventory (102 codes)
+## 6. inventory (106 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -192,6 +192,9 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `INVENTORY_INVALID_AMOUNT` | 422 | `Dec.parse`, `OfferDraftPricing.price`, `PricingSupport.price` — ValidationException | “{field} is required”; “{field} is not a decimal: {value}”; “price is required”; “unitCost must not be negative” … |
 | `INVENTORY_INVALID_DATE` | 422 | `ProposalSubmitService.initialReceipt` — ValidationException | “stock.expiry must be YYYY-MM-DD” |
 | `LINK_TARGET_REQUIRED` | 422 | `ModerationService.link` — ValidationException | “masterProductId is required” |
+| `LOCATION_CODE_EXISTS` | 409 | `LocationService.codeExists` — ConflictException | “Code already used in this warehouse: {code}” |
+| `LOCATION_HAS_STOCK` | 409 | `LocationService.updateLocation` — ConflictException | “Location holds stock: {l.getCode()}” |
+| `LOCATION_NOT_FOUND` | 404 | `LocationService.notFound` — NotFoundException | “Location not found” |
 | `MARGIN_BELOW_MIN` | 422 | `ImportService.updateOffer`, `MarkupRuleService.apply`, `OfferDraftPricing.checkMargin`, `PricingSupport.marginError` — ValidationException | “{JsonText.write(List.of(violation))}”; “minMarginPct”; “{JsonText.write(violations)}” |
 | `MARGIN_OVERRIDE_BELOW_COST` | 422 | `OfferPricingService.overrideMargin` — ValidationException | “A price below cost requires the EXPIRING_BATCH reason” |
 | `MARGIN_OVERRIDE_INVALID` | 422 | `OfferPricingService.overrideMargin` — ValidationException | “reason must be CLEARANCE, EXPIRING_BATCH or STRATEGIC”; “validUntil is in the past” |
@@ -199,7 +202,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `MERGE_CHOICE_INVALID` | 422 | `DuplicateService.merge` — ValidationException | “choices: name\|gtin\|brand\|capacity\|category\|photos → A\|B” |
 | `MERGE_CYCLE` | 422 | `DuplicateService.merge`, `MasterMerger.merge`, `MasterMerger.resolveTarget` — ValidationException | “Product A is already merged into product B”; “{targetId} is already merged into {forbidden}”; “A product cannot be merged into itself”; “{to.getId()} is already merged into {from.getId()}” |
 | `NOTHING_TO_PACK` | 422 | `FulfilmentService.createHandlingUnit` — ValidationException | “No picked lines left to pack” |
-| `NOT_FOUND` | 404 | `BatchRecallService.recall`, `BatchService.block`, `BatchService.get`, `CatalogAdminService.find`, `CatalogAdminService.requireCategory`, `CatalogAdminService.updateAttribute` (+34) — NotFoundException | “Master product not found”; “Unknown action”; “Resource not found”; “Batch not found” … |
+| `NOT_FOUND` | 404 | `BatchRecallService.recall`, `BatchService.block`, `BatchService.get`, `CatalogAdminService.find`, `CatalogAdminService.requireCategory`, `CatalogAdminService.updateAttribute` (+35) — NotFoundException | “Master product not found”; “Unknown action”; “Resource not found”; “Batch not found” … |
 | `OFFER_BATCH_POLICY_INVALID` | 422 | `ProposalSubmitService.requireOffer` — ValidationException | “batchPolicy: FEFO \| FIFO \| LIFO” |
 | `OFFER_EXISTS` | 409 | `ProposalSubmitService.submitOffer` — ConflictException | “Offer exists for master product {masterId}” |
 | `OFFER_INVALID_TRANSITION` | 409 | `SellerOfferService.transition` — ConflictException | “Offer cannot go from {offer.getStatus()} to {target}”; “Master product is {mp.getStatus()}” |
@@ -224,7 +227,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `PRODUCT_AMBIGUOUS` | 409 | `StockRefs.decide` — ConflictException | “More than one product matches {what}; choose the product by id” |
 | `PRODUCT_GTIN_EXISTS` | 409 | `ProductService.apply` — ConflictException | “GTIN already used by an active product: {gtin}” |
 | `PRODUCT_HAS_STOCK` | 409 | `ProductService.archive` — ConflictException | “Product still has stock on hand: {onHand}” |
-| `PRODUCT_NOT_FOUND` | 404 | `ProductService.notFound` — NotFoundException | “Product not found” |
+| `PRODUCT_NOT_FOUND` | 404 | `ProductLock.forReceipt`, `ProductService.notFound`, `StockDocumentService.productNotFound` — NotFoundException | “Product not found” |
 | `PRODUCT_SKU_EXISTS` | 409 | `ProductService.apply`, `ProductService.save` — ConflictException | “SKU already used: {p.getSku()}”; “SKU already used: {sku}” |
 | `PROPOSAL_ALREADY_DECIDED` | 409 | `ModerationService.lockOpen` — ConflictException | “Proposal is {p.getStatus()}” |
 | `PROPOSAL_INVALID_STATE` | 409 | `ModerationService.lockOpen` — ConflictException | “Proposal has no product card” |
@@ -251,12 +254,12 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `TRANSFER_PRODUCT_UNKNOWN` | 422 | `TransferService.resolveOffer` — ValidationException | “Offer has no stock in {from.getCode()}”; “productName is required”; “No stock of '{wanted}' in {from.getCode()}” |
 | `TRANSFER_SAME_WAREHOUSE` | 422 | `TransferService.create` — ValidationException | “Source and destination must differ” |
 | `TRANSFER_WAREHOUSE_UNKNOWN` | 422 | `TransferService.create` — ValidationException | “Unknown source warehouse {in.from()}”; “Unknown destination warehouse {in.to()}” |
-| `VALIDATION_FAILED` | 400 | `FulfilmentService.changeBatch`, `ImportService.byGtin`, `ImportService.updatePrice`, `PickListService.day`, `ProductService.apply`, `ProductService.search` (+4) — BadRequestException | “direction must be FORWARD or BACKWARD”; “Invalid 'at': expected YYYY-MM-DD or an ISO instant”; “batchNo is required”; “Invalid 'date': expected YYYY-MM-DD” … |
+| `VALIDATION_FAILED` | 400 | `FulfilmentService.changeBatch`, `ImportService.byGtin`, `ImportService.updatePrice`, `LocationService.kind`, `LocationService.newCode`, `LocationService.updateLocation` (+10) — BadRequestException | “Invalid date: {raw}”; “direction must be FORWARD or BACKWARD”; “Invalid 'at': expected YYYY-MM-DD or an ISO instant”; “batchNo is required” … |
 | `WAREHOUSE_CODE_INVALID` | 422 | `WarehouseService.validCode` — ValidationException | “Code must be 2–8 letters/digits” |
 | `WAREHOUSE_CODE_LOCKED` | 422 | `WarehouseService.update` — ValidationException | “Code cannot change after the first document” |
 | `WAREHOUSE_CODE_TAKEN` | 409 | `WarehouseService.create`, `WarehouseService.update` — ConflictException | “Warehouse code already used: {code}” |
 | `WAREHOUSE_NAME_REQUIRED` | 422 | `WarehouseService.validCode` — ValidationException | “Name is required” |
-| `WAREHOUSE_NOT_FOUND` | 404 | `WarehouseService.update` — NotFoundException | “Warehouse not found” |
+| `WAREHOUSE_NOT_FOUND` | 404 | `LocationService.requireOwner`, `WarehouseService.update` — NotFoundException | “Warehouse not found” |
 | `WAREHOUSE_REQUIRED` | 422 | `ProposalSubmitService.initialReceipt` — ValidationException | “stock.warehouseId is required” |
 | `WAREHOUSE_UNKNOWN` | 422 | `ImportService.receipt`, `ImportService.resolveWarehouse` — ValidationException via ImportService.invalid | “Seller has no warehouse”; “Unknown warehouse code {code}” |
 

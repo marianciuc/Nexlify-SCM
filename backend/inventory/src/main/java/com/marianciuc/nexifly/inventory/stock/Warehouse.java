@@ -29,7 +29,6 @@ public class Warehouse {
     private BigDecimal lng;
     private int docks = 1;
     private String hours = "";
-    private String zones = "";
     @Column(name = "capacity_units")
     private int capacityUnits = 10000;
     private boolean active = true;

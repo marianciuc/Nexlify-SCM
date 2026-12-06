@@ -96,7 +96,8 @@ public final class DocumentDtos {
             String expiresAt,
             Integer quantity,
             String price,
-            Double weightKgPerUnit) {
+            Double weightKgPerUnit,
+            String location) {
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)

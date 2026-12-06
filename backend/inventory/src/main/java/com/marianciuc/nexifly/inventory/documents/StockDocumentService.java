@@ -217,7 +217,7 @@ public class StockDocumentService {
             StockDocumentLine l = docLines.get(i);
             BigDecimal unitCost = priced.get(i).exactUnitCost();
             Batch batch = ledger.receive(locked, new Receipt(company, l.getOfferId(), wh.getId(), l.getBatchNo(),
-                    l.getExpiresAt(), null, l.getQuantity(), unitCost, number,
+                    l.getExpiresAt(), l.getLocationCode(), l.getQuantity(), unitCost, number,
                     supplier == null ? "przychód wewnętrzny" : supplier), booking);
             l.setBatchId(batch.getId());
             Map<String, Object> line = new LinkedHashMap<>();
@@ -540,6 +540,7 @@ public class StockDocumentService {
         l.setBatchNo(batchNo == null || batchNo.isBlank()
                 ? "INIT-%02d%02d".formatted(today.getYear() % 100, today.getMonthValue()) : batchNo.trim());
         l.setExpiresAt(expiresAt);
+        l.setLocationCode(blankToNull(location == null ? null : location.trim()));
         l.setPrice(unitCost == null ? BigDecimal.ZERO : unitCost);
         applyProduct(l, p);
         l.setWeightKgPerUnit(p.weightKg());
@@ -595,6 +596,7 @@ public class StockDocumentService {
             l.setUnit(src.getUnit());
             l.setBatchNo(src.getBatchNo());
             l.setExpiresAt(src.getExpiresAt());
+            l.setLocationCode(src.getLocationCode());
             l.setQuantity(src.getQuantity());
             l.setPrice(src.getPrice());
             l.setWeightKgPerUnit(src.getWeightKgPerUnit());
@@ -893,6 +895,7 @@ public class StockDocumentService {
             l.setGtin(blankToNull(li.gtin()));
             l.setUnit(li.unit() == null || li.unit().isBlank() ? "szt." : li.unit());
             l.setBatchNo(li.batchNo() == null ? "" : li.batchNo().trim());
+            l.setLocationCode(blankToNull(li.location() == null ? null : li.location().trim()));
             int row = i + 1;
             try {
                 l.setExpiresAt(li.expiresAt() == null || li.expiresAt().isBlank() ? null

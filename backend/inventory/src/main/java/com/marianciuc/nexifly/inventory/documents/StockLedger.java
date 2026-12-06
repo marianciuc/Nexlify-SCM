@@ -22,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.marianciuc.nexifly.inventory.product.ProductLock;
 import com.marianciuc.nexifly.inventory.stock.Batch;
 import com.marianciuc.nexifly.inventory.stock.BatchMovement;
+import com.marianciuc.nexifly.inventory.location.LocationService;
+import com.marianciuc.nexifly.inventory.location.WarehouseLocation;
 import com.marianciuc.nexifly.inventory.stock.BatchRepository;
 import com.marianciuc.nexifly.inventory.stock.StockLevelSetting;
 import com.marianciuc.nexifly.inventory.stock.StockLevelSettingRepository;
@@ -33,8 +35,6 @@ import com.marianciuc.nexifly.inventory.stock.StockLevelSettingRepository;
  */
 @Component
 public class StockLedger {
-
-    public static final String DEFAULT_LOCATION = "PRZYJĘCIA";
 
     private final BatchRepository batches;
     private final StockLevelSettingRepository levels;
@@ -94,6 +94,14 @@ public class StockLedger {
                           String location, int quantity, BigDecimal unitCost, String receiptNo, String supplierName) {
     }
 
+    // Setter injection keeps the constructor above unchanged (the ArchUnit freeze store records it).
+    private LocationService locations;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setLocations(LocationService locations) {
+        this.locations = locations;
+    }
+
     public Batch receive(Locked locked, Receipt r, Booking booking) {
         ProductLock.forReceipt(em, r.sellerCompanyId(), r.offerId());
         Optional<Batch> existing = locked.byKey(r.warehouseId(), r.offerId(), r.batchNo());
@@ -124,7 +132,8 @@ public class StockLedger {
             batch.setReceivedAt(booking.at());
             batch.setSupplierName(r.supplierName() == null ? "" : r.supplierName());
             batch.setExpiresAt(r.expiresAt());
-            batch.setLocation(r.location() == null || r.location().isBlank() ? DEFAULT_LOCATION : r.location());
+            WarehouseLocation place = locations.resolveForReceipt(r.sellerCompanyId(), r.warehouseId(), r.location());
+            batch.placeAt(place.getId(), place.getCode());
             batch.setReceived(r.quantity());
             batch.setOnHand(r.quantity());
             batch.setUnitCost(r.unitCost().setScale(4, RoundingMode.HALF_UP));
