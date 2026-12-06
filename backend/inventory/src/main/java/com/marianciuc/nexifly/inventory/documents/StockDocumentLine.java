@@ -66,4 +66,9 @@ public class StockDocumentLine {
     @Column(name = "unit_cost")
     private BigDecimal unitCost = BigDecimal.ZERO;
     private BigDecimal value = BigDecimal.ZERO;
+    /** {@code STOCKTAKE_MIXUP} on the lines of an accepted mix-up pair; null on ordinary lines. */
+    private String reason;
+    /** The other line of a compensated pair. */
+    @Column(name = "linked_line_id")
+    private UUID linkedLineId;
 }

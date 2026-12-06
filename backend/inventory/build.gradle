@@ -116,7 +116,8 @@ def coverageIncludes = ['com.marianciuc.nexifly.*.domain*', 'com.marianciuc.nexi
                         'com.marianciuc.nexifly.inventory.product*',
                         'com.marianciuc.nexifly.inventory.location*',
                         'com.marianciuc.nexifly.inventory.label*',
-                        'com.marianciuc.nexifly.inventory.imports*']
+                        'com.marianciuc.nexifly.inventory.imports*',
+                        'com.marianciuc.nexifly.inventory.mixup*']
 def coverageExcludes = ['*.config*', '*.web*', '*.controller*', '*.dto*', '*.autoconfigure*']
 
 def allExecData = fileTree(layout.buildDirectory.dir('jacoco')).include('*.exec')

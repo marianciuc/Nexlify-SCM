@@ -33,15 +33,19 @@ import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import com.marianciuc.nexifly.inventory.common.Caller;
 import com.marianciuc.nexifly.inventory.common.Dec;
 import com.marianciuc.nexifly.inventory.common.Ids;
+import com.marianciuc.nexifly.inventory.documents.DocumentDtos.AddStocktakeLineInput;
 import com.marianciuc.nexifly.inventory.documents.DocumentDtos.PostedTotals;
 import com.marianciuc.nexifly.inventory.documents.DocumentDtos.StartStocktakeInput;
 import com.marianciuc.nexifly.inventory.documents.DocumentDtos.StocktakeLineView;
 import com.marianciuc.nexifly.inventory.documents.DocumentDtos.StocktakeView;
 import com.marianciuc.nexifly.inventory.documents.StockLedger.Booking;
 import com.marianciuc.nexifly.inventory.documents.StockLedger.Locked;
+import com.marianciuc.nexifly.inventory.documents.StocktakeCompensations.Compensation;
 import com.marianciuc.nexifly.inventory.documents.StockRefs.ProductInfo;
 import com.marianciuc.nexifly.inventory.location.LocationService;
+import com.marianciuc.nexifly.inventory.location.WarehouseLocation;
 import com.marianciuc.nexifly.inventory.location.WarehouseZone;
+import com.marianciuc.nexifly.inventory.product.ProductLock;
 import com.marianciuc.nexifly.inventory.stock.Batch;
 import com.marianciuc.nexifly.inventory.stock.LowStockMonitor;
 import com.marianciuc.nexifly.inventory.stock.BatchRepository;
@@ -61,6 +65,8 @@ public class StocktakeService {
     static final String COUNTING = "COUNTING";
     static final String COUNTED = "COUNTED";
     static final String POSTED = "POSTED";
+    /** Reason on the INW lines of an accepted mix-up pair. */
+    static final String MIXUP = "STOCKTAKE_MIXUP";
 
     private final StocktakeRepository stocktakes;
     private final StocktakeLineRepository stocktakeLines;
@@ -104,6 +110,14 @@ public class StocktakeService {
     @org.springframework.beans.factory.annotation.Autowired
     void setLocations(LocationService locations) {
         this.locations = locations;
+    }
+
+    /** Accepted mix-up pairs (port implemented in {@code mixup}); without it every line posts as an ordinary one. */
+    private StocktakeCompensations compensations;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setCompensations(StocktakeCompensations compensations) {
+        this.compensations = compensations;
     }
 
     // =================================================================== line state (mirrors stocktakeLineState)
@@ -206,6 +220,8 @@ public class StocktakeService {
             l.setStocktakeId(s.getId());
             l.setLineNo(i + 1);
             l.setBatchId(b.getId());
+            l.setProductId(b.getOfferId());
+            l.setLocationId(b.getLocationId());
             l.setLocation(b.getLocation());
             l.setBatchNo(b.getBatchNo());
             ProductInfo p = products.get(b.getOfferId());
@@ -254,7 +270,7 @@ public class StocktakeService {
             line.setRecounted(true);
         } else {
             for (StocktakeLine l : lines) {
-                String state = state(l, reserved.containsKey(l.getBatchId()));
+                String state = state(l, l.getBatchId() != null && reserved.containsKey(l.getBatchId()));
                 if (Set.of("RECOUNT", "RESERVED", "CONFIRMED").contains(state)) {
                     l.setCounted(null);
                     l.setRecounted(true);
@@ -276,6 +292,10 @@ public class StocktakeService {
         Stocktake s = lock(idOrNumber, COUNTING, COUNTED);
         List<StocktakeLine> lines = stocktakeLines.findByStocktakeIdOrderByLineNo(s.getId());
         StocktakeLine line = line(lines, lineId);
+        if (line.getBatchId() == null) {
+            throw new ValidationException("STOCKTAKE_INVALID", "A line added during counting has no batch to move from",
+                    List.of(new FieldViolation("lineId", "STOCKTAKE_INVALID", lineId)));
+        }
         UUID offerId = queries.batchOwners(List.of(line.getBatchId())).stream().map(r -> (UUID) r[1]).findFirst()
                 .orElseThrow(() -> new NotFoundException("Batch not found"));
         Locked locked = ledger.lockOffers(List.of(offerId));
@@ -329,8 +349,136 @@ public class StocktakeService {
     }
 
     /**
+     * A product found where the sheet has no line for it: the line is counted at once ({@code expected} 0) and a
+     * surplus posts as a new batch of the product in the location. A product/location pair that already has a sheet
+     * line (or stock) is {@code STOCKTAKE_INVALID}: the count belongs on that line.
+     */
+    @Transactional
+    public StocktakeView addLine(String idOrNumber, AddStocktakeLineInput in) {
+        Stocktake s = lock(idOrNumber, OPEN, COUNTING);
+        UUID company = s.getOwnerCompanyId();
+        UUID productId = in == null ? null : Ids.uuidOrNull(in.productId());
+        UUID locationId = in == null ? null : Ids.uuidOrNull(in.locationId());
+        List<FieldViolation> bad = new ArrayList<>();
+        if (productId == null) {
+            bad.add(new FieldViolation("productId", "STOCKTAKE_INVALID", "required"));
+        }
+        if (locationId == null) {
+            bad.add(new FieldViolation("locationId", "STOCKTAKE_INVALID", "required"));
+        }
+        if (in == null || in.counted() == null || in.counted() < 1) {
+            bad.add(new FieldViolation("counted", "STOCKTAKE_INVALID", "must be at least 1"));
+        }
+        if (!bad.isEmpty()) {
+            throw new ValidationException("STOCKTAKE_INVALID", "Product, location and a counted quantity are required", bad);
+        }
+        ProductLock.forReceipt(em, company, productId); // 404 PRODUCT_NOT_FOUND: foreign, unknown or archived
+        WarehouseLocation place = locations.require(company, s.getWarehouseId(), locationId); // 404 LOCATION_NOT_FOUND
+        if (s.getZoneId() != null) {
+            Optional<WarehouseZone> zone = locations.zoneOfScope(s.getWarehouseId(), refs.warehouses(company)
+                    .get(s.getWarehouseId()).getCode(), s.getZoneId());
+            if (zone.isPresent() && !locations.locationIdsOf(zone.get().getId()).contains(locationId)) {
+                throw new ValidationException("STOCKTAKE_INVALID", "Location is outside the zone of the stocktake",
+                        List.of(new FieldViolation("locationId", "STOCKTAKE_INVALID", "outside zone")));
+            }
+        }
+        List<StocktakeLine> lines = stocktakeLines.findByStocktakeIdOrderByLineNo(s.getId());
+        boolean onSheet = lines.stream()
+                .anyMatch(l -> productId.equals(l.getProductId()) && locationId.equals(l.getLocationId()));
+        Number stored = (Number) em.createNativeQuery(
+                        "SELECT count(*) FROM batches WHERE offer_id = :p AND location_id = :l AND on_hand > 0")
+                .setParameter("p", productId).setParameter("l", locationId).getSingleResult();
+        if (onSheet || stored.intValue() > 0) {
+            throw new ValidationException("STOCKTAKE_INVALID", "The product is already counted in this location",
+                    List.of(new FieldViolation("productId", "STOCKTAKE_INVALID", "already on the sheet")));
+        }
+        BigDecimal cost = (BigDecimal) em.createNativeQuery("SELECT unit_cost FROM products WHERE id = :p")
+                .setParameter("p", productId).getSingleResult();
+        String name = (String) em.createNativeQuery("SELECT name FROM products WHERE id = :p")
+                .setParameter("p", productId).getSingleResult();
+        Instant now = clock.instant();
+        StocktakeLine l = new StocktakeLine();
+        l.setId(UUID.randomUUID());
+        l.setStocktakeId(s.getId());
+        l.setLineNo(lines.stream().mapToInt(StocktakeLine::getLineNo).max().orElse(0) + 1);
+        l.setProductId(productId);
+        l.setLocationId(locationId);
+        l.setLocation(place.getCode());
+        l.setBatchNo("");
+        l.setProductName(name);
+        l.setExpected(0);
+        l.setCounted(in.counted());
+        l.setCountedAt(now);
+        l.setUnitCost(cost == null ? BigDecimal.ZERO : cost);
+        l.setAdded(true);
+        l.setAddedBy(Caller.actor());
+        l.setAddedAt(now);
+        em.persist(l);
+        lines.add(l);
+        s.setPositions(s.getPositions() + 1);
+        return view(s, lines);
+    }
+
+    /** One planned INW line: the part of a stocktake line that is a mix-up compensation, or the ordinary rest. */
+    private record Segment(StocktakeLine line, int qty, int pair) {
+    }
+
+    /**
+     * Splits the stocktake lines into document segments: for each accepted pair (in the order of the port) the
+     * compensated quantity {@code min(shortage left, surplus left)} is taken from the shortage product's negative lines
+     * and the surplus product's positive lines (sheet order); the rest of every line stays an ordinary segment
+     * ({@code pair} = -1). Counts changed after the decision simply shrink or cancel the compensation.
+     */
+    private List<List<Segment>> segments(List<StocktakeLine> diffs, List<Compensation> pairs) {
+        Map<UUID, Integer> net = new HashMap<>();
+        diffs.forEach(l -> net.merge(l.getProductId(), l.diff(), Integer::sum));
+        Map<StocktakeLine, Integer> left = new java.util.IdentityHashMap<>();
+        diffs.forEach(l -> left.put(l, Math.abs(l.diff())));
+        Map<StocktakeLine, List<Segment>> compensated = new java.util.IdentityHashMap<>();
+        for (int i = 0; i < pairs.size(); i++) {
+            UUID x = pairs.get(i).shortageProductId();
+            UUID y = pairs.get(i).surplusProductId();
+            int shortage = -Math.min(0, net.getOrDefault(x, 0));
+            int surplus = Math.max(0, net.getOrDefault(y, 0));
+            int c = Math.min(shortage, surplus);
+            if (c <= 0) {
+                continue;
+            }
+            net.merge(x, c, Integer::sum);
+            net.merge(y, -c, Integer::sum);
+            for (int side = 0; side < 2; side++) {
+                UUID product = side == 0 ? x : y;
+                int remaining = c;
+                for (StocktakeLine l : diffs) {
+                    if (remaining == 0) {
+                        break;
+                    }
+                    if (!product.equals(l.getProductId()) || (side == 0) != (l.diff() < 0) || left.get(l) == 0) {
+                        continue;
+                    }
+                    int take = Math.min(remaining, left.get(l));
+                    left.merge(l, -take, Integer::sum);
+                    compensated.computeIfAbsent(l, k -> new ArrayList<>()).add(new Segment(l, take, i));
+                    remaining -= take;
+                }
+            }
+        }
+        List<List<Segment>> out = new ArrayList<>();
+        for (StocktakeLine l : diffs) {
+            List<Segment> segs = new ArrayList<>(compensated.getOrDefault(l, List.of()));
+            if (left.get(l) > 0) {
+                segs.add(new Segment(l, left.get(l), -1));
+            }
+            out.add(segs);
+        }
+        return out;
+    }
+
+    /**
      * DLG-309: 409 STOCKTAKE_SHORTAGE_RESERVED while a shortage would cut into reserved stock; otherwise the INW
-     * document is created and the batch quantities are corrected (batch card INW lines).
+     * document is created and the batch quantities are corrected (batch card INW lines). Lines added during counting
+     * are received into new batches; the pairs the user accepted as mix-ups post as compensated lines of the document.
+     * The low-stock check runs once, after every line.
      */
     @Transactional
     public StocktakeView post(String idOrNumber) {
@@ -338,14 +486,19 @@ public class StocktakeService {
         UUID company = s.getOwnerCompanyId();
         List<StocktakeLine> lines = stocktakeLines.findByStocktakeIdOrderByLineNo(s.getId());
         List<StocktakeLine> diffs = lines.stream().filter(l -> l.getCounted() != null && l.diff() != 0).toList();
+        List<StocktakeLine> ofBatches = diffs.stream().filter(l -> l.getBatchId() != null).toList();
+        Set<UUID> addedProducts = diffs.stream().filter(l -> l.getBatchId() == null).map(StocktakeLine::getProductId)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         Map<UUID, UUID> offerOf = new HashMap<>();
-        if (!diffs.isEmpty()) {
-            queries.batchOwners(diffs.stream().map(StocktakeLine::getBatchId).toList())
+        if (!ofBatches.isEmpty()) {
+            queries.batchOwners(ofBatches.stream().map(StocktakeLine::getBatchId).toList())
                     .forEach(r -> offerOf.put((UUID) r[0], (UUID) r[1]));
         }
-        Locked locked = ledger.lockOffers(new LinkedHashSet<>(offerOf.values()));
-        Map<UUID, String> reserved = reservedOrders(diffs);
-        for (StocktakeLine l : diffs) {
+        Set<UUID> productIds = new LinkedHashSet<>(offerOf.values());
+        productIds.addAll(addedProducts);
+        Locked locked = ledger.lockOffers(productIds);
+        Map<UUID, String> reserved = reservedOrders(ofBatches);
+        for (StocktakeLine l : ofBatches) {
             Batch b = locked.byId(l.getBatchId()).orElse(null);
             if (b != null && l.diff() < 0 && b.getOnHand() + l.diff() < b.getReserved()) {
                 throw new DomainException("STOCKTAKE_SHORTAGE_RESERVED", HttpStatus.CONFLICT,
@@ -373,43 +526,67 @@ public class StocktakeService {
         doc.setPostedAt(now);
         doc.setPostedBy(Caller.actor());
         Booking booking = new Booking(s.getNumber(), "INW", now, doc.getCounterparty(), "INW");
+        if (!addedProducts.isEmpty()) { // receipts of the added lines: products locked once, low-stock check below
+            ledger.prepareReceipts(locked, company, s.getWarehouseId(), addedProducts);
+        }
+        List<StocktakeCompensations.Compensation> pairs = compensations == null ? List.of()
+                : compensations.acceptedFor(s.getId());
+        List<List<Segment>> plan = segments(diffs, pairs);
         List<StockDocumentLine> out = new ArrayList<>();
         List<Map<String, Object>> eventLines = new ArrayList<>();
-        Map<UUID, ProductInfo> products = refs.products(new LinkedHashSet<>(offerOf.values()));
+        Map<UUID, ProductInfo> products = refs.products(productIds);
+        Map<Integer, List<StockDocumentLine>> shortageOf = new HashMap<>();
+        Map<Integer, List<StockDocumentLine>> surplusOf = new HashMap<>();
+        Set<Map.Entry<UUID, UUID>> touched = new LinkedHashSet<>();
         BigDecimal total = BigDecimal.ZERO;
-        for (StocktakeLine l : diffs) {
-            Batch b = locked.byId(l.getBatchId()).orElse(null);
-            if (b == null) {
-                continue;
+        for (int i = 0; i < diffs.size(); i++) {
+            StocktakeLine l = diffs.get(i);
+            Batch b;
+            if (l.getBatchId() == null) {
+                b = ledger.receive(locked, new StockLedger.Receipt(company, l.getProductId(), s.getWarehouseId(),
+                        addedBatchNo(s, l), null, l.getLocation(), l.diff(), l.getUnitCost(), s.getNumber(), ""), booking);
+            } else {
+                b = locked.byId(l.getBatchId()).orElse(null);
+                if (b == null) {
+                    continue;
+                }
+                int newOnHand = Math.max(0, b.getOnHand() + l.diff());
+                int delta = newOnHand - b.getOnHand();
+                if (delta != 0) {
+                    ledger.adjust(b, delta, booking, false);
+                }
             }
-            int newOnHand = Math.max(0, b.getOnHand() + l.diff());
-            int delta = newOnHand - b.getOnHand();
-            if (delta != 0) {
-                ledger.adjust(b, delta, booking, false);
-            }
+            touched.add(Map.entry(b.getOfferId(), b.getWarehouseId()));
             BigDecimal unitCost = new BigDecimal(Dec.money(l.getUnitCost()));
-            BigDecimal value = unitCost.multiply(BigDecimal.valueOf(l.diff())).setScale(2, RoundingMode.HALF_UP);
-            total = total.add(value);
-            StockDocumentLine dl = new StockDocumentLine();
-            dl.setId(UUID.randomUUID());
-            dl.setDocumentId(doc.getId());
-            dl.setLineNo(out.size() + 1);
-            dl.setLineKey("l" + (out.size() + 1));
-            dl.setOfferId(b.getOfferId());
-            dl.setBatchId(b.getId());
             ProductInfo p = products.get(b.getOfferId());
-            dl.setProductName(l.getProductName());
-            dl.setShortName(l.getProductName());
-            dl.setGtin(p == null ? null : p.gtin());
-            dl.setUnit(p == null ? "szt." : p.baseUnitLabel());
-            dl.setWeightKgPerUnit(p == null ? BigDecimal.ZERO : p.weightKg());
-            dl.setBatchNo(l.getBatchNo());
-            dl.setExpiresAt(b.getExpiresAt());
-            dl.setQuantity(l.diff());
-            dl.setPrice(l.getUnitCost());
-            dl.setUnitCost(unitCost);
-            dl.setValue(value);
-            out.add(dl);
+            for (Segment seg : plan.get(i)) {
+                int signed = l.diff() < 0 ? -seg.qty() : seg.qty();
+                BigDecimal value = unitCost.multiply(BigDecimal.valueOf(signed)).setScale(2, RoundingMode.HALF_UP);
+                total = total.add(value);
+                StockDocumentLine dl = new StockDocumentLine();
+                dl.setId(UUID.randomUUID());
+                dl.setDocumentId(doc.getId());
+                dl.setLineNo(out.size() + 1);
+                dl.setLineKey("l" + (out.size() + 1));
+                dl.setOfferId(b.getOfferId());
+                dl.setBatchId(b.getId());
+                dl.setProductName(l.getProductName());
+                dl.setShortName(l.getProductName());
+                dl.setGtin(p == null ? null : p.gtin());
+                dl.setUnit(p == null ? "szt." : p.baseUnitLabel());
+                dl.setWeightKgPerUnit(p == null ? BigDecimal.ZERO : p.weightKg());
+                dl.setBatchNo(b.getBatchNo());
+                dl.setExpiresAt(b.getExpiresAt());
+                dl.setQuantity(signed);
+                dl.setPrice(l.getUnitCost());
+                dl.setUnitCost(unitCost);
+                dl.setValue(value);
+                if (seg.pair() >= 0) {
+                    dl.setReason(MIXUP);
+                    (signed < 0 ? shortageOf : surplusOf).computeIfAbsent(seg.pair(), k -> new ArrayList<>()).add(dl);
+                }
+                out.add(dl);
+            }
             Map<String, Object> ev = new LinkedHashMap<>();
             ev.put("offerId", b.getOfferId());
             ev.put("batchNumber", b.getBatchNo());
@@ -418,6 +595,12 @@ public class StocktakeService {
             ev.put("reason", l.diff() < 0 ? "STOCKTAKE_SHORTAGE" : "STOCKTAKE_SURPLUS");
             eventLines.add(ev);
         }
+        // the lines of a compensated pair point to each other (every shortage line to the first surplus line and back)
+        shortageOf.forEach((pair, shortages) -> {
+            StockDocumentLine firstSurplus = surplusOf.get(pair).getFirst();
+            shortages.forEach(x -> x.setLinkedLineId(firstSurplus.getId()));
+            surplusOf.get(pair).forEach(y -> y.setLinkedLineId(shortages.getFirst().getId()));
+        });
         doc.setValue(total);
         docs.save(doc);
         docLines.saveAll(out);
@@ -436,11 +619,16 @@ public class StocktakeService {
         payload.put("lines", eventLines);
         payload.put("valueNet", Dec.money(total));
         events.emit("StockDocument", doc.getId(), StockEvents.STOCK_ADJUSTED, payload);
-        ledger.refreshOfferCosts(offerOf.values());
-        lowStock.check(company, diffs.stream().map(l -> locked.byId(l.getBatchId()).orElse(null))
-                .filter(Objects::nonNull).map(b -> Map.entry(b.getOfferId(), b.getWarehouseId()))
-                .collect(Collectors.toSet()));
+        ledger.refreshOfferCosts(touched.stream().map(Map.Entry::getKey).collect(Collectors.toCollection(LinkedHashSet::new)));
+        lowStock.check(company, touched);
         return view(s, lines, wh, Map.of());
+    }
+
+    /** Batch number of the batch an added line is received into: unique per stocktake line, within the column's 64. */
+    private static String addedBatchNo(Stocktake s, StocktakeLine l) {
+        String suffix = "-" + l.getLineNo();
+        String base = "INW " + s.getNumber();
+        return base.substring(0, Math.min(base.length(), 64 - suffix.length())) + suffix;
     }
 
     // =================================================================== helpers
@@ -466,7 +654,7 @@ public class StocktakeService {
 
     /** Batch → first order (id) holding an open reservation on it. */
     private Map<UUID, String> reservedOrders(List<StocktakeLine> lines) {
-        Set<UUID> ids = lines.stream().map(StocktakeLine::getBatchId).collect(Collectors.toSet());
+        Set<UUID> ids = lines.stream().map(StocktakeLine::getBatchId).filter(Objects::nonNull).collect(Collectors.toSet());
         if (ids.isEmpty()) {
             return Map.of();
         }
@@ -503,7 +691,11 @@ public class StocktakeService {
                 s.getStatus(),
                 lines.stream().map(l -> new StocktakeLineView(l.getId().toString(), l.getLocation(), l.getBatchNo(),
                         l.getProductName(), l.getExpected(), l.getCounted(), l.isRecounted() ? Boolean.TRUE : null,
-                        Dec.money(l.getUnitCost()), posted ? null : reserved.get(l.getBatchId()))).toList(),
+                        Dec.money(l.getUnitCost()),
+                        posted || l.getBatchId() == null ? null : reserved.get(l.getBatchId()),
+                        l.getProductId() == null ? null : l.getProductId().toString(),
+                        l.isAdded() ? Boolean.TRUE : null, l.getAddedBy(),
+                        l.getAddedAt() == null ? null : l.getAddedAt().toString())).toList(),
                 posted ? new PostedTotals(s.getPostedDifferences() == null ? 0 : s.getPostedDifferences(),
                         Dec.money(s.getPostedValue() == null ? BigDecimal.ZERO : s.getPostedValue())) : null);
     }

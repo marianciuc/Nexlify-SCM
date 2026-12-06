@@ -60,6 +60,9 @@ public final class Roles {
 
     /** Company products (WS-1) — write. */
     public static final String PRODUCT_WRITE = "hasAnyRole('COMPANY_ADMIN','WAREHOUSE_SUPERVISOR')";
+    /** Accept or dismiss a mix-up hint (WS-1): approvers of stock documents and the company admin. */
+    public static final String MIXUP_DECIDE = "hasAnyRole('WAREHOUSE_SUPERVISOR','COMPANY_FINANCE','COMPANY_ADMIN')";
+
     /** Company products (WS-1) — read. */
     public static final String PRODUCT_READ = "hasAnyRole('COMPANY_ADMIN','WAREHOUSE_SUPERVISOR','WAREHOUSE_OPERATOR')";
 

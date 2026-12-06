@@ -43,6 +43,19 @@ inventory:
   provisional-ttl-days: 30
   # orders facade for best-offers (vault 39 §5 POST /orders/cart/offer-comparison); k8s: http://orders:8082
   orders-url: ${ORDERS_SERVICE_URL:http://localhost:8082}
+  # Mix-up hints (shortage of X + surplus of the similar Y): similarity weights (sum 1), thresholds of the rules.
+  mixup:
+    weights:
+      group-or-brand: 0.25      # same group or brand
+      name: 0.35                # trigram similarity of the normalised names
+      gtin-prefix: 0.15         # same GTIN manufacturer prefix (first 7 digits)
+      location: 0.10            # same or neighbouring location (same code up to the last dash segment)
+      cost: 0.15                # unit cost within cost-tolerance
+    pair-threshold: 0.50        # a pair scoring at least this is offered
+    quantity-ratio: 0.50        # min/max of the shortage and surplus quantity
+    cost-tolerance: 0.20
+    idle-days: 14               # issue / receipt rules: days without movement
+    soon-days: 3                # receipt rule: "soon" window
 
 management:
   endpoints:

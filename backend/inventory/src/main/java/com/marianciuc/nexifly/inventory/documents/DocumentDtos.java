@@ -144,7 +144,11 @@ public final class DocumentDtos {
             Integer enteredQuantity,
             String enteredUnit,
             String enteredUnitLabel,
-            String enteredPrice) {
+            String enteredPrice,
+            /** {@code STOCKTAKE_MIXUP} on the lines of an accepted mix-up pair. */
+            String reason,
+            /** The {@code id} of the other line of a compensated pair. */
+            String linkedLineId) {
     }
 
     public record AutoCreated(String tripNo) {
@@ -239,7 +243,12 @@ public final class DocumentDtos {
             @JsonInclude(JsonInclude.Include.ALWAYS) Integer counted,
             Boolean recounted,
             String unitCost,
-            String reservedOrderNo) {
+            String reservedOrderNo,
+            String productId,
+            /** true on a line added during counting. */
+            Boolean added,
+            String addedBy,
+            String addedAt) {
     }
 
     public record PostedTotals(int differences, String value) {
@@ -267,5 +276,8 @@ public final class DocumentDtos {
     }
 
     public record RecountInput(String lineId) {
+    }
+
+    public record AddStocktakeLineInput(String productId, String locationId, Integer counted) {
     }
 }

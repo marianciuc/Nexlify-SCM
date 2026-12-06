@@ -36,6 +36,10 @@ public final class WarehouseDtos {
     public record StockLevelBoundsInput(Integer min, Integer max, Integer reorderQty) {
     }
 
+    /** Id of the stock-level row (the id of {@code GET /stock-levels}). */
+    public record StockLevelRef(String id) {
+    }
+
     public record ReorderPointInput(Integer reorderPoint, @JsonProperty("notify") List<String> notifyRoles) {
     }
 

@@ -801,6 +801,10 @@ public class StockDocumentService {
     StockDocumentView view(StockDocument d, List<StockDocumentLine> docLines, Map<UUID, Warehouse> wh) {
         Map<String, String> labels = docLines.stream().anyMatch(l -> l.getEnteredUnit() != null)
                 ? refs.unitLabels() : Map.of();
+        Map<UUID, String> keys = docLines.stream().anyMatch(l -> l.getLinkedLineId() != null)
+                ? docLines.stream().collect(java.util.stream.Collectors.toMap(StockDocumentLine::getId,
+                        StockDocumentLine::getLineKey))
+                : Map.of();
         Warehouse w = wh.get(d.getWarehouseId());
         Warehouse t = d.getTargetWarehouseId() == null ? null : wh.get(d.getTargetWarehouseId());
         return new StockDocumentView(
@@ -821,7 +825,7 @@ public class StockDocumentService {
                 d.getCorrectionJson() == null ? null : JsonText.read(d.getCorrectionJson(), CORRECTION, null),
                 d.getCounterparty(),
                 d.getOrderNo(),
-                docLines.stream().map(l -> lineView(l, labels)).toList(),
+                docLines.stream().map(l -> lineView(l, labels, keys)).toList(),
                 Dec.money(d.getValue()),
                 d.getCreatedBy(),
                 d.getPostedAt() == null ? null : d.getPostedAt().toString(),
@@ -829,7 +833,7 @@ public class StockDocumentService {
                 d.getAutoTripNo() == null ? null : new AutoCreated(d.getAutoTripNo()));
     }
 
-    private static StockDocLineView lineView(StockDocumentLine l, Map<String, String> labels) {
+    private static StockDocLineView lineView(StockDocumentLine l, Map<String, String> labels, Map<UUID, String> keys) {
         return new StockDocLineView(l.getLineKey(), l.getOfferId() == null ? null : l.getOfferId().toString(),
                 l.getProductName(), l.getShortName(), blankToNull(l.getGtin()),
                 l.getUnit(), l.getBatchNo(), l.getExpiresAt() == null ? null : l.getExpiresAt().toString(),
@@ -837,7 +841,8 @@ public class StockDocumentService {
                 Dec.money(l.getAllocated()), Dec.money(l.getUnitCost()), Dec.money(l.getValue()),
                 l.getEnteredQuantity(), l.getEnteredUnit(),
                 l.getEnteredUnit() == null ? null : labels.getOrDefault(l.getEnteredUnit(), l.getEnteredUnit()),
-                l.getEnteredPrice() == null ? null : Dec.money(l.getEnteredPrice()));
+                l.getEnteredPrice() == null ? null : Dec.money(l.getEnteredPrice()),
+                l.getReason(), l.getLinkedLineId() == null ? null : keys.get(l.getLinkedLineId()));
     }
 
     private static Instant sortKey(StockDocument d) {

@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 297 distinct codes, 601 throw sites, 12 generic (platform-commons) codes, 23 field-level `errors[].code` values.
+**Totals:** 301 distinct codes, 648 throw sites, 12 generic (platform-commons) codes, 25 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -135,7 +135,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `DISPUTE_WINDOW_CLOSED` | 409 | `DisputeService.open` — ConflictException via OrderErrors.conflict | “Dispute window (72 h) is closed” |
 | `FORBIDDEN_ROLE` | 403 | `DisputeController.message` — ForbiddenException | “Company or platform role required” |
 | `GEO_MISSING` | 422 | `CheckoutService.place`, `CheckoutService.submitDraft`, `OrderImportService.importOrder` — DomainException via OrderErrors.unprocessable | “Delivery location is required”; “Delivery location has no coordinates” |
-| `IDEMPOTENCY_CONFLICT` | 409 | `CheckoutService.replay` — ConflictException via OrderErrors.conflict; also inventory `OpeningStockService.run`, integration `OpeningStockService.stored` and `ImportService.start` — ConflictException | “Idempotency-Key reused with a different request body”; “Idempotency key already used by another import; use a new key.” |
+| `IDEMPOTENCY_CONFLICT` | 409 | `CheckoutService.replay` — ConflictException via OrderErrors.conflict | “Idempotency-Key reused with a different request body” |
 | `NOT_FOUND` | 404 | `OrderErrors.orderNotFound` — NotFoundException | “Resource not found” |
 | `OFFER_QTY_RULE` | 422 | `OrderImportService.line`, `PricingService.price` — DomainException via OrderErrors.unprocessable | “Quantity must be positive”; “Quantity {q} violates MOQ {offer.moq()} / step {offer.step()} of {offerId}” |
 | `ORDER_CONCURRENT_UPDATE` | 409 | `OrderConcurrencyProblemAdvice.concurrentUpdate` — ProblemDetail | “The order was changed by another request; reload it and retry” |
@@ -152,7 +152,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `RISK_REVIEW_DECIDED` | 409 | `RiskReviewService.pending` — ConflictException via OrderErrors.conflict | “Risk review already decided” |
 | `VALIDATION_FAILED` | 400 | `DisputeService.resolve`, `OrderListQuery.of`, `OrderListQuery.statuses` — BadRequestException | “Credit amount must be positive”; “decision must be ACCEPT, CREDIT or REFUND”; “page must be ≥ 0 and size in 1..{MAX_SIZE} (got page={p}, size={s})”; “from must not be after to” … |
 
-## 6. inventory (106 codes)
+## 6. inventory (110 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -182,8 +182,9 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `DOCUMENT_ALREADY_POSTED` | 409 | `StockDocumentService.lockDraft` — ConflictException | “Document is {doc.getStatus()}” |
 | `DOCUMENT_INVALID` | 422 | `StockDocumentService.invalid` — ValidationException | “{detail}” |
 | `GTIN_EXISTS` | 409 | `ProposalSubmitService.submitProposal` — ConflictException | “GTIN exists: {sameGtin.get().getId()}” |
-| `GTIN_INVALID` | 422 | `ProductService.apply`, `ProposalSubmitService.submitProposal` — ValidationException | “GTIN check digit is invalid: {gtin}”; “GTIN check digit or length is invalid: {gtin}” |
+| `GTIN_INVALID` | 422 | `ProductService.apply`, `ProposalSubmitService.submitProposal`, `UnitService.replace` — ValidationException | “GTIN check digit is invalid: {gtin}”; “GTIN check digit or length is invalid: {gtin}” |
 | `HU_REQUIRED` | 422 | `FulfilmentService.markReady` — ValidationException | “No handling units” |
+| `IDEMPOTENCY_CONFLICT` | 409 | `OpeningStockService.run` — ConflictException | “Idempotency key already used for another file; use a new key.” |
 | `IMPORT_DOCUMENT_TYPE_UNSUPPORTED` | 422 | `ImportService.receipt` — ValidationException via ImportService.invalid | “Only PZ receipts can be imported” |
 | `IMPORT_OFFER_UNKNOWN` | 422 | `ImportService.receipt` — ValidationException via ImportService.invalid | “No offer of this seller for GTIN/SKU {(gtin != null ? gtin : sku)}” |
 | `IMPORT_PRICE_INVALID` | 422 | `ImportService.upsertOffer` — ValidationException via ImportService.invalid | “netPrice must be > 0” |
@@ -194,15 +195,17 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `LINK_TARGET_REQUIRED` | 422 | `ModerationService.link` — ValidationException | “masterProductId is required” |
 | `LOCATION_CODE_EXISTS` | 409 | `LocationService.codeExists` — ConflictException | “Code already used in this warehouse: {code}” |
 | `LOCATION_HAS_STOCK` | 409 | `LocationService.updateLocation` — ConflictException | “Location holds stock: {l.getCode()}” |
-| `LOCATION_NOT_FOUND` | 404 | `LocationService.notFound` — NotFoundException | “Location not found” |
+| `LOCATION_NOT_FOUND` | 404 | `LabelService.locationNotFound`, `LocationService.notFound` — NotFoundException | “Location not found” |
 | `MARGIN_BELOW_MIN` | 422 | `ImportService.updateOffer`, `MarkupRuleService.apply`, `OfferDraftPricing.checkMargin`, `PricingSupport.marginError` — ValidationException | “{JsonText.write(List.of(violation))}”; “minMarginPct”; “{JsonText.write(violations)}” |
 | `MARGIN_OVERRIDE_BELOW_COST` | 422 | `OfferPricingService.overrideMargin` — ValidationException | “A price below cost requires the EXPIRING_BATCH reason” |
 | `MARGIN_OVERRIDE_INVALID` | 422 | `OfferPricingService.overrideMargin` — ValidationException | “reason must be CLEARANCE, EXPIRING_BATCH or STRATEGIC”; “validUntil is in the past” |
 | `MARKUP_RULE_INVALID` | 422 | `MarkupRuleService.apply` — ValidationException | “scope must be category, product or all”; “rounding must be 0.01, 0.05, 0.10 or 1.00”; “markupPct must be ≥ 0”; “minMarginPct is required (< 100)” … |
 | `MERGE_CHOICE_INVALID` | 422 | `DuplicateService.merge` — ValidationException | “choices: name\|gtin\|brand\|capacity\|category\|photos → A\|B” |
 | `MERGE_CYCLE` | 422 | `DuplicateService.merge`, `MasterMerger.merge`, `MasterMerger.resolveTarget` — ValidationException | “Product A is already merged into product B”; “{targetId} is already merged into {forbidden}”; “A product cannot be merged into itself”; “{to.getId()} is already merged into {from.getId()}” |
+| `MIXUP_HINT_CLOSED` | 409 | `StocktakeMixupService.decide` — ConflictException | “The hint is already decided or its stocktake is posted” |
+| `MIXUP_HINT_NOT_FOUND` | 404 | `StocktakeMixupService.decide` — NotFoundException | “Hint not found” |
 | `NOTHING_TO_PACK` | 422 | `FulfilmentService.createHandlingUnit` — ValidationException | “No picked lines left to pack” |
-| `NOT_FOUND` | 404 | `BatchRecallService.recall`, `BatchService.block`, `BatchService.get`, `CatalogAdminService.find`, `CatalogAdminService.requireCategory`, `CatalogAdminService.updateAttribute` (+35) — NotFoundException | “Master product not found”; “Unknown action”; “Resource not found”; “Batch not found” … |
+| `NOT_FOUND` | 404 | `BatchRecallService.recall`, `BatchService.block`, `BatchService.get`, `CatalogAdminService.find`, `CatalogAdminService.requireCategory`, `CatalogAdminService.updateAttribute` (+38) — NotFoundException | “Master product not found”; “Unknown action”; “Resource not found”; “Batch not found” … |
 | `OFFER_BATCH_POLICY_INVALID` | 422 | `ProposalSubmitService.requireOffer` — ValidationException | “batchPolicy: FEFO \| FIFO \| LIFO” |
 | `OFFER_EXISTS` | 409 | `ProposalSubmitService.submitOffer` — ConflictException | “Offer exists for master product {masterId}” |
 | `OFFER_INVALID_TRANSITION` | 409 | `SellerOfferService.transition` — ConflictException | “Offer cannot go from {offer.getStatus()} to {target}”; “Master product is {mp.getStatus()}” |
@@ -227,8 +230,8 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `PRODUCT_AMBIGUOUS` | 409 | `StockRefs.decide` — ConflictException | “More than one product matches {what}; choose the product by id” |
 | `PRODUCT_GTIN_EXISTS` | 409 | `ProductService.apply`, `UnitService.replace` — ConflictException | “GTIN already used by an active product: {gtin}”; “GTIN already used by another product or unit: {gtin}” |
 | `PRODUCT_HAS_STOCK` | 409 | `ProductService.archive` — ConflictException | “Product still has stock on hand: {onHand}” |
-| `PRODUCT_NOT_FOUND` | 404 | `ProductLock.forReceipt`, `ProductService.notFound`, `StockDocumentService.productNotFound` — NotFoundException | “Product not found” |
-| `PRODUCT_SKU_EXISTS` | 409 | `ProductService.apply`, `ProductService.save` — ConflictException | “SKU already used: {p.getSku()}”; “SKU already used: {sku}” |
+| `PRODUCT_NOT_FOUND` | 404 | `LabelService.expand`, `ProductLock.forReceipt`, `ProductService.notFound`, `StockDocumentService.productNotFound` — NotFoundException | “Product not found” |
+| `PRODUCT_SKU_EXISTS` | 409 | `ProductService.apply`, `ProductService.createPrevalidated`, `ProductService.save` — ConflictException | “A SKU of the file is already used”; “SKU already used: {p.getSku()}”; “SKU already used: {sku}” |
 | `PROPOSAL_ALREADY_DECIDED` | 409 | `ModerationService.lockOpen` — ConflictException | “Proposal is {p.getStatus()}” |
 | `PROPOSAL_INVALID_STATE` | 409 | `ModerationService.lockOpen` — ConflictException | “Proposal has no product card” |
 | `PROPOSAL_NAME_REQUIRED` | 422 | `ProposalSubmitService.submitProposal` — ValidationException | “product.name is required” |
@@ -236,31 +239,31 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `PROPOSAL_STALE` | 409 | `RebalanceService.accept`, `RebalanceService.reject` — ConflictException | “Proposal is no longer valid”; “Warehouse no longer available”; “Stock levels changed since the proposal”; “Proposal is no longer open” |
 | `REBALANCE_INVALID_THRESHOLDS` | 422 | `RebalanceService.saveThresholds` — ValidationException | “minCoverDays, maxCoverDays and targetCoverDays are required”; “Expected 0 < minCoverDays < targetCoverDays ≤ maxCoverDays ≤ 365” |
 | `REORDER_NOTIFY_INVALID` | 422 | `StockLevelService.setReorderPoint` — ValidationException | “notify must be WSV, SAL or OWN” |
-| `REORDER_POINT_INVALID` | 422 | `StockLevelService.setReorderPoint`, `StockLevelService.setBounds`, `StockLevelService.withinMax` — ValidationException | “reorderPoint must be ≥ 0”; “min, max and reorderQty are invalid” (min < 0 or missing, max < min, reorderQty ≤ 0); “reorderPoint must be ≤ max level” |
-| `STOCKTAKE_INVALID` | 422 | `StocktakeService.saveCounts`, `StocktakeService.start` — ValidationException | “Unknown warehouse”; “Zone does not belong to the warehouse”; “Unknown line {e.getKey()}”; “Counted quantity must be zero or positive” |
+| `REORDER_POINT_INVALID` | 422 | `StockLevelService.checkBounds`, `StockLevelService.setReorderPoint`, `StockLevelService.withinMax` — ValidationException | “reorderPoint must be ≥ 0”; “reorderPoint must be ≤ max level”; “min, max and reorderQty are invalid” |
+| `STOCKTAKE_INVALID` | 422 | `StocktakeService.addLine`, `StocktakeService.moveReservation`, `StocktakeService.saveCounts`, `StocktakeService.start` — ValidationException | “Unknown warehouse”; “Zone does not belong to the warehouse”; “Unknown line {e.getKey()}”; “Counted quantity must be zero or positive” … |
 | `STOCKTAKE_INVALID_TRANSITION` | 409 | `StocktakeService.lock` — ConflictException | “Stocktake is {s.getStatus()}” |
 | `STOCKTAKE_RESERVATION_NOT_MOVABLE` | 409 | `StocktakeService.moveReservation` — ConflictException | “Other batches of the product hold only {capacity} of the {needed} reserved units” |
 | `STOCKTAKE_SHORTAGE_RESERVED` | 409 | `StocktakeService.post` — DomainException | “Shortage on reserved stock of batch {l.getBatchNo()}” |
-| `STOCK_DOCUMENT_FORBIDDEN` | 403 | `StockDocumentService.cancel`, `StockDocumentService.requireRole` — ForbiddenException | “Reversal requires a warehouse supervisor”; “{type} requires one of {roles}” |
+| `STOCK_DOCUMENT_FORBIDDEN` | 403 | `StockDocumentService.cancel`, `StockDocumentService.postOpeningBalance`, `StockDocumentService.requireRole` — ForbiddenException | “Opening balance requires one of {PRODUCT_WRITE_ROLES}”; “Reversal requires a warehouse supervisor”; “{type} requires one of {roles}” |
 | `STOCK_DOCUMENT_INVALID_TRANSITION` | 409 | `StockDocumentService.cancel`, `StockDocumentService.reverse` — ConflictException | “Document is already cancelled”; “A posted stocktake is corrected with a new stocktake, not reversed” |
-| `STOCK_LEVEL_NOT_FOUND` | 404 | `StockLevelService.setReorderPoint` — NotFoundException | “Stock level not found” |
+| `STOCK_LEVEL_NOT_FOUND` | 404 | `StockLevelService.setBounds`, `StockLevelService.setReorderPoint` — NotFoundException | “Stock level not found” |
 | `TIERS_NOT_MONOTONIC` | 422 | `OfferDraftPricing.tiers`, `OfferPricingService.saveTiers` — ValidationException | “tier minQty ≥ 1 and price > 0 required”; “tiers must have ascending minQty and non-increasing prices”; “At least the base tier is required”; “Tier quantities must be ≥ 1 and prices > 0” … |
 | `TRANSFER_INSUFFICIENT_STOCK` | 422 | `TransferService.open` — ValidationException | “Source warehouse can release only {(quantity - left)} units” |
 | `TRANSFER_INVALID` | 422 | `TransferService.create`, `TransferService.parseInstant` — ValidationException | “Body is required”; “Invalid date-time {raw}” |
 | `TRANSFER_INVALID_QUANTITY` | 422 | `TransferService.create`, `TransferService.receive` — ValidationException | “quantity must be positive”; “receivedQuantity must be between 0 and {t.getQuantity()}” |
 | `TRANSFER_INVALID_TRANSITION` | 409 | `TransferService.requireStatus` — ConflictException | “Transfer is {t.getStatus()}” |
 | `TRANSFER_NEEDED_BY_REQUIRED` | 422 | `TransferService.parseDate` — ValidationException | “neededBy is required”; “neededBy must be an ISO date” |
-| `UNIT_CONVERSION_INVALID` | 422 | `ProductService.apply`, `UnitService.replace`, `UnitService.toBase`, `UnitService.convert` — ValidationException | “The base unit cannot be one of the product's additional units: {code}”; “Unknown unit: {code}”; “The base unit cannot be an additional unit: {code}”; “Unit listed twice: {code}”; “Factor must be at least 2”; “Unit {text} is not configured for this product”; “Quantity {n} {unit} is above the supported stock quantity” |
 | `TRANSFER_NOT_INSERTABLE` | 422 | `TransferService.create` — ValidationException | “No return trip available before the requested date” |
 | `TRANSFER_PRODUCT_UNKNOWN` | 422 | `TransferService.resolveOffer` — ValidationException | “Offer has no stock in {from.getCode()}”; “productName is required”; “No stock of '{wanted}' in {from.getCode()}” |
 | `TRANSFER_SAME_WAREHOUSE` | 422 | `TransferService.create` — ValidationException | “Source and destination must differ” |
 | `TRANSFER_WAREHOUSE_UNKNOWN` | 422 | `TransferService.create` — ValidationException | “Unknown source warehouse {in.from()}”; “Unknown destination warehouse {in.to()}” |
-| `VALIDATION_FAILED` | 400 | `FulfilmentService.changeBatch`, `ImportService.byGtin`, `ImportService.updatePrice`, `LocationService.kind`, `LocationService.newCode`, `LocationService.updateLocation` (+10) — BadRequestException | “Invalid date: {raw}”; “direction must be FORWARD or BACKWARD”; “Invalid 'at': expected YYYY-MM-DD or an ISO instant”; “batchNo is required” … |
+| `UNIT_CONVERSION_INVALID` | 422 | `ProductService.apply`, `UnitService.convert`, `UnitService.invalid`, `UnitService.toBase` — ValidationException | “The base unit cannot be one of the product's additional units: {unit}”; “Unit {unitText.trim()} is not configured for this product”; “Quantity {quantity} {u.getUnitCode()} is above the supported stock quantity”; “{detail}” |
+| `VALIDATION_FAILED` | 400 | `FulfilmentService.changeBatch`, `ImportService.byGtin`, `ImportService.updatePrice`, `LabelService.checkTotal`, `LabelService.copies`, `LabelService.format` (+18) — BadRequestException | “Invalid date: {raw}”; “direction must be FORWARD or BACKWARD”; “Invalid 'at': expected YYYY-MM-DD or an ISO instant”; “batchNo is required” … |
 | `WAREHOUSE_CODE_INVALID` | 422 | `WarehouseService.validCode` — ValidationException | “Code must be 2–8 letters/digits” |
 | `WAREHOUSE_CODE_LOCKED` | 422 | `WarehouseService.update` — ValidationException | “Code cannot change after the first document” |
 | `WAREHOUSE_CODE_TAKEN` | 409 | `WarehouseService.create`, `WarehouseService.update` — ConflictException | “Warehouse code already used: {code}” |
 | `WAREHOUSE_NAME_REQUIRED` | 422 | `WarehouseService.validCode` — ValidationException | “Name is required” |
-| `WAREHOUSE_NOT_FOUND` | 404 | `LocationService.requireOwner`, `WarehouseService.update` — NotFoundException | “Warehouse not found” |
+| `WAREHOUSE_NOT_FOUND` | 404 | `LocationService.requireOwner`, `StockLevelService.setBounds`, `WarehouseService.update` — NotFoundException | “Warehouse not found” |
 | `WAREHOUSE_REQUIRED` | 422 | `ProposalSubmitService.initialReceipt` — ValidationException | “stock.warehouseId is required” |
 | `WAREHOUSE_UNKNOWN` | 422 | `ImportService.receipt`, `ImportService.resolveWarehouse` — ValidationException via ImportService.invalid | “Seller has no warehouse”; “Unknown warehouse code {code}” |
 
@@ -373,20 +376,23 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `SPLIT_NOT_ALLOWED` | 422 | `BuyerRfqService.patchEvaluation`, `BuyerRfqService.validatePlan` — ValidationException via Errors.unprocessable | “The tender does not allow a per-line award”; “The tender is awarded as a whole to one seller” |
 | `VALIDATION_ERROR` | 422 | `BuyerRfqService.answerQuestion`, `BuyerRfqService.patchEvaluation`, `SellerRfqService.answerCounter`, `SellerRfqService.askQuestion` — ValidationException via Errors.unprocessable | “Answer must not be empty”; “Unknown award mode {mode}”; “Question must not be empty”; “Unknown line {lineId}” … |
 
-## 10. integration (11 codes)
+## 10. integration (14 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
 | `CONNECTION_REVOKED` | 409 | `ImportService.start` — ConflictException | “Połączenie jest unieważnione.” |
-| `DEPENDENCY_UNAVAILABLE` | 503 | `ExportService.create`, `OpeningStockService.forward` — DomainException | “Źródło danych eksportu jest niedostępne. Spróbuj ponownie później.”; “inventory is unavailable” |
+| `DEPENDENCY_UNAVAILABLE` | 503 | `ExportService.create`, `OpeningStockService.forward` — DomainException | “Źródło danych eksportu jest niedostępne. Spróbuj ponownie później.”; “{dryRun                     ?}inventory is unavailable{:}inventory did not answer: the outcome of the import is unknown. Repeat the request with the same idempotencyKey: it is safe, an import that was applied is returned instead of applied twice.” |
+| `FORBIDDEN_ROLE` | 403 | `ImportService.get` — ForbiddenException | “Role not allowed to read this import job” |
+| `IDEMPOTENCY_CONFLICT` | 409 | `ImportService.start`, `OpeningStockService.stored` — ConflictException | “Idempotency key already used by another import; use a new key.”; “Idempotency key already used by another import or another file; use a new key.” |
 | `IMPORT_CONTENT_INVALID` | 422 | `ImportService.resolveContent`, `OpeningStockService.bytes` — ValidationException | “contentBase64 nie jest poprawnym Base64.” |
-| `IMPORT_ENCODING_UNSUPPORTED` | 422 | `ImportService.resolveContent`, `OpeningStockService.charset` — ValidationException | “Nieobsługiwane kodowanie {input.encoding()}” |
-| `IMPORT_FILE_REJECTED` | 422 | `OpeningStockService.rows` — ValidationException | The opening-stock file cannot be used as a whole: empty, no `sku`/`name` header, no data rows, more than 5 000 rows, not a valid XLSX (over 50 MiB inflated, DOCTYPE, too many entries), XLSX sent as text. Row problems are not errors: they are `issues` of the 422 report body. |
+| `IMPORT_ENCODING_UNSUPPORTED` | 422 | `ImportService.resolveContent`, `OpeningStockService.charset` — ValidationException | “Nieobsługiwane kodowanie {input.encoding()}”; “Nieobsługiwane kodowanie {encoding}” |
+| `IMPORT_FILE_REJECTED` | 422 | `OpeningStockService.rows` — ValidationException | “{e.getMessage()}” |
 | `IMPORT_FILE_TOO_LARGE` | 413 | `ImportService.start`, `OpeningStockService.checkSize` — DomainException | “Plik przekracza limit {props.importing().maxBytes() / (1024 * 1024)} MB.” |
 | `IMPORT_SCOPE_NOT_ALLOWED` | 422 | `ImportService.start` — ValidationException | “Połączenie nie ma uprawnienia {input.kind()}.” |
 | `MAPPING_INVALID` | 422 | `ConnectionService.saveMapping`, `ConnectionService.validateColumns` — ValidationException | “connectionId w treści nie zgadza się ze ścieżką.”; “Pole {row.field()} jest zmapowane dwa razy.”; “Kolumna {row.column()} jest użyta dwa razy.”; “Mapowanie musi zawierać kolumnę SKU (externalSku).” |
 | `NOT_FOUND` | 404 | `ConnectionService.owned`, `ExportService.file`, `ImportService.get`, `ImportService.parseUuid`, `WebhookService.parse`, `WebhookService.resend` — NotFoundException | “Resource not found”; “Import job not found”; “Not found” |
 | `REGISTRY_CHECK_NOT_FOUND` | 404 | `RegistryCheckService.get` — NotFoundException | “Registry check not found” |
+| `VALIDATION_FAILED` | 400 | `OpeningStockController.template`, `OpeningStockService.apply` — BadRequestException | “format must be csv or xlsx”; “idempotencyKey is required: 1 to 128 characters of A-Z a-z 0-9 . _ : -” |
 | `WEBHOOK_URL_FORBIDDEN` | 422 | `SsrfGuard.forbidden` — ValidationException | “{detail}” |
 
 ## 11. notification (2 codes)
@@ -425,14 +431,15 @@ Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Patter
 | inventory | `COSTING_PERIOD_CLOSED` | `period` | `StockDocumentService.checkPeriod` |
 | inventory | `DOCUMENT_INVALID` | `{k}` | `StockDocumentService.invalid` |
 | inventory | `ENUM` | `notify` | `StockLevelService.setReorderPoint` |
-| inventory | `GTIN_INVALID` | `gtin` | `ProductService.apply` |
-| inventory | `MIN` | `reorderPoint` | `StockLevelService.setReorderPoint` |
+| inventory | `GTIN_INVALID` | `gtin` | `ProductService.apply`, `UnitService.replace` |
+| inventory | `MAX` | `max`, `reorderPoint` | `StockLevelService.checkBounds`, `StockLevelService.withinMax` |
+| inventory | `MIN` | `min`, `reorderPoint`, `reorderQty` | `StockLevelService.checkBounds`, `StockLevelService.setReorderPoint` |
 | inventory | `ORDER_INVALID_TRANSITION` | `status` | `FulfilmentService.invalidTransition` |
 | inventory | `PICK_INVALID_QUANTITY` | `quantity` | `FulfilmentService.pick` |
 | inventory | `REQUIRED` | `name` | `WarehouseService.validCode` |
-| inventory | `UNIT_CONVERSION_INVALID` | `unitCode`, `factor` | `UnitService.invalid` |
-| inventory | `STOCKTAKE_INVALID` | `lineId`, `warehouseCode`, `zoneId` | `StocktakeService.saveCounts`, `StocktakeService.start` |
+| inventory | `STOCKTAKE_INVALID` | `counted`, `lineId`, `locationId`, `productId`, `warehouseCode`, `zoneId` | `StocktakeService.addLine`, `StocktakeService.moveReservation`, `StocktakeService.saveCounts`, `StocktakeService.start` |
 | inventory | `STOCKTAKE_SHORTAGE_RESERVED` | `batch`, `order`, `qty` | `StocktakeService.post` |
+| inventory | `UNIT_CONVERSION_INVALID` | `{field}` | `UnitService.invalid` |
 | inventory | `WAREHOUSE_CODE_INVALID` | `code` | `WarehouseService.validCode` |
 | inventory | `WAREHOUSE_CODE_LOCKED` | `code` | `WarehouseService.update` |
 
@@ -441,6 +448,7 @@ Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Patter
 - Rate limiting: Gateway `RateLimitGlobalFilter` (order HIGHEST+10, after the opaque-token filter) uses Spring Cloud Gateway's `RedisRateLimiter` on every `/api/**` route; the built-in `RequestRateLimiter` route filter is not used because it answers 429 with an empty body. Redis errors fail open.
 - `billing` `CompanyProfileUnavailableException` and `integration` `RegistryUnavailableException` are not `DomainException`s on purpose: they are retried by the Kafka error handler / turned into `UNAVAILABLE` registry results; only Kafka handlers and jobs reach them (no HTTP path), so they have no HTTP code.
 - `integration` `HttpDomainGateway` reads `code` (or `errorCode`/`title`) from a downstream ProblemDetail; such codes belong to the callee and are listed under it.
+- Non-literal code expression `code == null \|\| code.isBlank() ? ErrorCodes.forStatus(http) : code` in `OpeningStockService.forward` (backend/integration/src/main/java/com/marianciuc/nexifly/integration/opening/OpeningStockService.java:168) — see source.
 - Non-literal code expression `ex.getCode()` in `CheckoutController.quoteChanged` (backend/orders/src/main/java/com/marianciuc/nexifly/orders/checkout/CheckoutController.java:62) — resolves to `DELIVERY_QUOTE_CHANGED` (re-rendered with `changes[]`).
 - Non-literal code expression `code` in `Errors.status` (backend/rfq/src/main/java/com/marianciuc/nexifly/rfq/service/Errors.java:32) — helper without call sites (unused).
 

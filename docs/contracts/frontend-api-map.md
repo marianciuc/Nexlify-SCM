@@ -305,6 +305,7 @@ Workspaces: buyer catalog (`routes/buyer/catalog*`), supplier offers/pricing/war
 | GET | /api/v1/seller/warehouses | – | – | `catalog/seller-types.ts:SellerWarehouse` `[]\|Page` (different, slimmer type) | `catalog/seller-queries.ts#useSellerWarehousesQuery` | – duplicate of `/warehouses` (§14) |
 | GET | /api/v1/inventory/stock-levels | – | – | `warehouse/types.ts:StockLevel[]` | `warehouse/queries.ts#useStockLevelsQuery` | **N** `GET /inventory/items` |
 | PUT | /api/v1/inventory/stock-levels/{id}/reorder-point | – | `{reorderPoint, notify}` (`warehouse/queries.ts:ReorderPointInput`) | — | `warehouse/queries.ts#useSetReorderPointMutation` | – |
+| PUT | /api/v1/inventory/warehouses/{warehouseId}/stock-levels/{productId} | – | `{min, max?, reorderQty?}` (PRODUCT_WRITE; ACTIVE product of the company, row created when missing) | `{id}` (the stock-level id of `GET /stock-levels`) | – (WS-1 backend; frontend pending) | – 404 `PRODUCT_NOT_FOUND` / `WAREHOUSE_NOT_FOUND`, 422 `REORDER_POINT_INVALID` |
 | GET | /api/v1/inventory/stock/low | – | – | `analytics/seller-types.ts:LowStockItem[]` | `analytics/seller-queries.ts#useSellerLowStockQuery` | – seller dashboard. TODO comment says `/inventory/stock?belowReorderPoint=true` (§14) |
 | GET | /api/v1/inventory/batches | `warehouse` (optional, warehouse code) | – | `warehouse/batches.ts:Batch[]` | `warehouse/batches.ts#useBatchesQuery`, `warehouse/documents.ts#useDocumentBatchesQuery`, `#useIssuableBatchesQuery` | – |
 | GET | /api/v1/inventory/batches/{batchId} | – | – | `Batch` | `warehouse/batches.ts#useBatchQuery` | – |
@@ -321,6 +322,11 @@ Workspaces: buyer catalog (`routes/buyer/catalog*`), supplier offers/pricing/war
 | PUT | /api/v1/inventory/stocktakes/{id}/counts | – | `{counts}` (`SaveCountsInput.counts`) | `Stocktake` | `#useSaveStocktakeCountsMutation` | – |
 | POST | /api/v1/inventory/stocktakes/{id}/recount | – | `{lineId?}` | `Stocktake` | `#useRecountStocktakeMutation` | – |
 | POST | /api/v1/inventory/stocktakes/{id}/lines/{lineId}/move-reservation | – | – | `Stocktake` | `#useMoveStocktakeReservationMutation` | – |
+| POST | /api/v1/inventory/stocktakes/{id}/lines | – | `{productId, locationId, counted}` (STOCK_DOC_WRITE; extra line for a product not on the sheet; `counted` ≥ 1) | `Stocktake` (line has `productId`, `added`, `addedBy`, `addedAt`) | – (WS-1 backend; frontend pending) | – 404 `PRODUCT_NOT_FOUND` / `LOCATION_NOT_FOUND`, 422 `STOCKTAKE_INVALID` (already on the sheet / zone), 409 `STOCKTAKE_INVALID_TRANSITION` |
+| GET | /api/v1/inventory/stocktakes/{id}/mixup-hints | – | – (PRODUCT_READ; builds the missing pairs) | `HintView[]` `{id, source, stocktakeId, warehouseId, shortage/surplusProductId+Name, shortageQty, surplusQty, score, valueDiff, status, decidedBy, decidedAt, createdAt}` | – (WS-1 backend; frontend pending) | – |
+| GET | /api/v1/inventory/mixup-hints | `status` (NEW\|ACCEPTED\|DISMISSED), `warehouseId` | – (PRODUCT_READ) | `HintView[]` | – (WS-1 backend; frontend pending) | – |
+| POST | /api/v1/inventory/mixup-hints/{id}/accept | – | – (WAREHOUSE_SUPERVISOR, COMPANY_FINANCE, COMPANY_ADMIN) | `HintView` | – (WS-1 backend; frontend pending) | – posts nothing; the pair posts as compensated INW lines (`reason` STOCKTAKE_MIXUP, `linkedLineId`) with the stocktake. 404 `MIXUP_HINT_NOT_FOUND`, 409 `MIXUP_HINT_CLOSED` |
+| POST | /api/v1/inventory/mixup-hints/{id}/dismiss | – | – (same roles) | `HintView` | – (WS-1 backend; frontend pending) | – |
 | POST | /api/v1/inventory/stocktakes/{id}/post | – | – | `Stocktake` | `#usePostStocktakeMutation` | – |
 | GET | /api/v1/inventory/transfers | – | – | `warehouse/transfers.ts:WarehouseTransfer[]` | `warehouse/transfers.ts#useWarehouseTransfersQuery` | **N** `GET /inventory/transfers` exists (shape/paging differ) |
 | GET | /api/v1/inventory/transfers/{id} | – | – | `WarehouseTransfer` | `#useWarehouseTransferQuery` | **N** exists (shape) |
