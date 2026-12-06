@@ -120,6 +120,7 @@ function DocumentDetail({ doc, back }: { doc: StockDocumentDetail; back: React.R
   const cancel = useCancelStockDocumentMutation();
   const canSeeCost = useCan('stock.viewCost');
   const canStorno = useCan('warehouseDocs.approve');
+  const canPrintLabels = useCan('labels.print');
   const userLabel = useUserLabel();
   const { nameOf } = useWarehouseOptions();
   const labelsDialog = useUrlDialog('DLG-324');
@@ -225,7 +226,7 @@ function DocumentDetail({ doc, back }: { doc: StockDocumentDetail; back: React.R
                   {t('warehouse.stockDocs.list.actions.continue')}
                 </Button>
               ) : null}
-              {doc.type === 'PZ' && doc.status === 'POSTED' ? (
+              {doc.type === 'PZ' && doc.status === 'POSTED' && canPrintLabels ? (
                 <Button variant='outline' onClick={labelsDialog.openDialog}>
                   <Tag aria-hidden />
                   {t('warehouse.labels.print')}
@@ -351,7 +352,7 @@ function DocumentDetail({ doc, back }: { doc: StockDocumentDetail; back: React.R
         ) : null}
       </DetailPage>
       <PrintLabelsDialog
-        open={labelsDialog.open && doc.type === 'PZ' && doc.status === 'POSTED'}
+        open={labelsDialog.open && doc.type === 'PZ' && doc.status === 'POSTED' && canPrintLabels}
         onOpenChange={labelsDialog.onOpenChange}
         subject={{ kind: 'document', documentId: doc.id, number }}
       />

@@ -421,7 +421,9 @@ export function useAddStocktakeLineMutation() {
       return fixtureResponse(() =>
         patch(id, ['COUNTING'], s => {
           if (s.lines.some(l => l.productId === body.productId && l.location === body.locationId)) {
-            throw reject(422, 'STOCKTAKE_INVALID', 'The sheet already has this product at this location');
+            throw reject(422, 'STOCKTAKE_INVALID', 'The product is already counted in this location', {
+              productId: 'already on the sheet',
+            });
           }
           const line: StocktakeLine = {
             id: `l${s.lines.length + 1}`,

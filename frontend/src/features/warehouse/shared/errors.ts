@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
+import { isApiError } from '@/api/http';
 import { apiErrorParams } from '@/api/warehouse';
 import { isPlanRestriction } from '@/components/domain/plan/plan-upgrade-store';
 import type { OperationError } from '@/components/overlays/FormDialog';
@@ -38,6 +39,7 @@ const KNOWN = new Set([
   'MIXUP_HINT_NOT_FOUND',
   'IDEMPOTENCY_CONFLICT',
   'IMPORT_FILE_REJECTED',
+  'IMPORT_FILE_TOO_LARGE',
   'VALIDATION_FAILED',
 ]);
 
@@ -59,6 +61,14 @@ export function useWarehouseError() {
     if (!error) return null;
     // a 402 plan restriction is answered by the global upgrade dialog; no second "service unavailable" banner
     if (isPlanRestriction(error)) return null;
+    // the gateway bucket of /imports/** (5 POST per minute) answers 429 with a body of its own: one copy for any code
+    if (isApiError(error) && error.status === 429) {
+      return {
+        code: 'RATE_LIMITED',
+        title: t('warehouse.errors.RATE_LIMITED.title'),
+        description: t('warehouse.errors.RATE_LIMITED.description'),
+      };
+    }
     const { code, title, description } = apiErrorCopy(t, error, {
       scope: 'warehouse.errors',
       known: KNOWN,

@@ -26,6 +26,7 @@ import {
 import { Notice } from '@/components/feedback/Notice';
 import { Section } from '@/components/layout/Section';
 import { BackLink } from '@/components/navigation/BackLink';
+import { useCrumbLabel } from '@/components/navigation/crumb-label';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { StatusChip } from '@/components/status/StatusChip';
@@ -33,13 +34,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { useCan } from '@/lib/access';
-import { formatNumber } from '@/lib/format';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
 import { StocktakeMixupPanel } from '../mixups/StocktakeMixupPanel';
 import { staticColumns } from '../shared/columns';
 import { useWarehouseError } from '../shared/errors';
 import { OperationErrorBanner } from '../shared/OperationErrorBanner';
+import { useUserLabel } from '../shared/user-label';
 
 import { AddStocktakeLineDialog } from './AddStocktakeLineDialog';
 import { PostStocktakeDialog } from './PostStocktakeDialog';
@@ -61,6 +63,7 @@ export function StocktakeSheetScreen({ stocktakeId }: { stocktakeId: string }) {
   const canCount = useCan('warehouseDocs.manage');
   const canPost = useCan('warehouseDocs.approve');
   const toError = useWarehouseError();
+  const userLabel = useUserLabel();
   const [drafts, setDrafts] = React.useState<Record<string, string>>({});
   // X1 frame (132:37183) is reachable with `?scenario=shortageReserved` or by posting a reserved shortage.
   const [shortage, setShortage] = React.useState(() => isScenario('shortageReserved'));
@@ -70,6 +73,8 @@ export function StocktakeSheetScreen({ stocktakeId }: { stocktakeId: string }) {
   );
 
   const stocktake = query.data;
+  // the URL may carry the stocktake's id; the crumb shows its number
+  useCrumbLabel(stocktake?.number);
   if (!stocktake) {
     return (
       <DetailPage
@@ -152,7 +157,12 @@ export function StocktakeSheetScreen({ stocktakeId }: { stocktakeId: string }) {
           <TextCell title={row.original.productName}>{row.original.productName}</TextCell>
           {row.original.added ? (
             <span className='type-caption text-muted-foreground' data-testid='added-line'>
-              {t('warehouse.stocktake.sheet.addedLine')}
+              {row.original.addedBy || row.original.addedAt
+                ? t('warehouse.stocktake.sheet.addedLineBy', {
+                    user: userLabel(row.original.addedBy),
+                    at: row.original.addedAt ? formatDateTime(row.original.addedAt) : '—',
+                  })
+                : t('warehouse.stocktake.sheet.addedLine')}
             </span>
           ) : null}
         </span>

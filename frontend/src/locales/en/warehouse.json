@@ -160,6 +160,14 @@
       "VALIDATION_FAILED": {
         "title": "The data is not valid",
         "description": "Check the values, for example the number of labels (2000 at most) and the document type."
+      },
+      "IMPORT_FILE_TOO_LARGE": {
+        "title": "The file is too large",
+        "description": "The server takes files up to 10 MB. Split the file into smaller parts."
+      },
+      "RATE_LIMITED": {
+        "title": "Too many import attempts",
+        "description": "An import can be started at most 5 times a minute. Wait a moment and try again."
       }
     },
     "documents": {
@@ -1187,7 +1195,8 @@
         "saved": "Saved",
         "archived": "Lines are archived with the INW document.",
         "addLine": "Add line",
-        "addedLine": "Added by hand"
+        "addedLine": "Added by hand",
+        "addedLineBy": "Added manually · {{user}} · {{at}}"
       },
       "post": {
         "title": "Approve stocktake",
@@ -1220,7 +1229,8 @@
         "required": "Required",
         "duplicate": "This line is already on the sheet.",
         "submit": "Add line",
-        "done": "Line added: {{product}}"
+        "done": "Line added: {{product}}",
+        "outsideZone": "This location is outside the zone of this stocktake."
       }
     },
     "transfers": {
@@ -1664,7 +1674,8 @@
       }
     },
     "user": {
-      "fallback": "User #{{id}}"
+      "fallback": "User #{{id}}",
+      "system": "System"
     },
     "firstRun": {
       "title": "Getting started with the warehouse",
@@ -1779,7 +1790,9 @@
         "list": "Mix-up hints",
         "shortage": "Missing:",
         "surplus": "Surplus:",
-        "meta": "Similarity {{score}} · value difference {{value}}"
+        "meta": "Similarity {{score}} · value difference {{value}}",
+        "metaNoCost": "Similarity {{score}}",
+        "titleFailed": "Mix-ups"
       }
     },
     "openingStock": {
@@ -1806,7 +1819,8 @@
       },
       "errors": {
         "type": "Choose a CSV or XLSX file.",
-        "size": "The file is too large (16 MB at most)."
+        "size": "The file is too large (10 MB at most).",
+        "read": "The file could not be read. Choose it again."
       },
       "validating": "Checking the file…",
       "summary": {

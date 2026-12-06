@@ -72,6 +72,17 @@ describe('FirstRunSteps', () => {
     expect(screen.queryByRole('link', { name: 'Importuj stany otwarcia' })).toBeNull();
   });
 
+  it('offers the warehouse step to an operator (may write warehouses) but not the product step (supervisor and owner only)', async () => {
+    warehouseFixtures.set([]);
+    productFixtures.set([]);
+    stockFixtures.set([]);
+    asRole('WAREHOUSE_OPERATOR');
+    renderSteps();
+    await screen.findByTestId('first-run-steps');
+    expect(screen.getByRole('link', { name: 'Dodaj magazyn' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Dodaj towar' })).toBeNull();
+  });
+
   it('disappears once a warehouse, a product and a batch exist', async () => {
     renderSteps();
     await waitFor(() => expect(screen.queryByTestId('first-run-steps')).toBeNull());

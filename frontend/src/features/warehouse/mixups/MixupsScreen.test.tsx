@@ -73,4 +73,45 @@ describe('MixupsScreen (SCR-323)', () => {
     expect(screen.queryByRole('button', { name: 'Przyjmij' })).toBeNull();
     expect(screen.getByText(/kierownik magazynu albo księgowość/)).toBeTruthy();
   });
+
+  it('shows the quantities and the similarity of each pair', async () => {
+    renderScreen();
+    const cells = await screen.findAllByText('Taśma pakowa 48 mm × 66 m, brązowa');
+    const row = cells.map(c => c.closest('tr')).find(Boolean)!;
+    expect(within(row).getAllByText('−4').length).toBeGreaterThan(0);
+    expect(within(row).getAllByText('+4').length).toBeGreaterThan(0);
+    expect(within(row).getAllByText(/87\s?%/).length).toBeGreaterThan(0);
+    const second = (await screen.findAllByText('Folia stretch 23 µm, 500 mm, 2,4 kg')).map(c => c.closest('tr')).find(Boolean)!;
+    expect(within(second).getAllByText('−12').length).toBeGreaterThan(0);
+    expect(within(second).getAllByText('+30').length).toBeGreaterThan(0);
+    expect(within(second).getAllByText(/66\s?%/).length).toBeGreaterThan(0);
+  });
+
+  it('"Utwórz inwentaryzację" opens NewStocktakeDialog with both products of the pair named', async () => {
+    renderScreen();
+    const cells = await screen.findAllByText('Taśma pakowa 48 mm × 66 m, brązowa');
+    const row = cells.map(c => c.closest('tr')).find(Boolean)!;
+    fireEvent.click(within(row).getByRole('button', { name: 'Utwórz inwentaryzację' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Nowa inwentaryzacja')).toBeTruthy();
+    expect(
+      within(dialog).getByText(
+        'Do sprawdzenia: Taśma pakowa 48 mm × 66 m, brązowa · Taśma pakowa 48 mm × 66 m, przezroczysta'
+      )
+    ).toBeTruthy();
+  });
+
+  it('the value difference is a cost figure: a supervisor sees the column, an operator does not', async () => {
+    renderScreen();
+    await screen.findAllByText('Folia stretch 23 µm, 500 mm, 2,4 kg');
+    expect(screen.getAllByText('Różnica wartości').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/75,50/).length).toBeGreaterThan(0);
+    cleanup();
+
+    asRole('WAREHOUSE_OPERATOR');
+    renderScreen();
+    await screen.findAllByText('Folia stretch 23 µm, 500 mm, 2,4 kg');
+    expect(screen.queryByText('Różnica wartości')).toBeNull();
+    expect(screen.queryByText(/75,50/)).toBeNull();
+  });
 });

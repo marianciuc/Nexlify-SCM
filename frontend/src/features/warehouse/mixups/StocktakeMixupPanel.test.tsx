@@ -74,4 +74,25 @@ describe('StocktakeMixupPanel', () => {
     await screen.findByText('Taśma pakowa 48 mm × 66 m, brązowa');
     expect(screen.queryByRole('button', { name: 'Przyjmij' })).toBeNull();
   });
+
+  it('a supervisor dismisses a hint', async () => {
+    renderPanel();
+    await screen.findByText('Taśma pakowa 48 mm × 66 m, brązowa');
+    fireEvent.click(screen.getByRole('button', { name: 'Odrzuć' }));
+    await waitFor(() => expect(mixupFixtures.find(h => h.id === 'hint-1')?.status).toBe('DISMISSED'));
+  });
+
+  it('shows the value difference to a role with cost rights and hides it from an operator', async () => {
+    mixupFixtures.update(h => h.id === 'hint-1', h => ({ ...h, valueDiff: '-75.50' }));
+    renderPanel();
+    expect((await screen.findByText(/różnica wartości/)).textContent).toMatch(/87\s?%.*75,50/);
+    cleanup();
+
+    asRole('WAREHOUSE_OPERATOR');
+    renderPanel();
+    const similarity = await screen.findByText(/Podobieństwo/);
+    expect(similarity.textContent).toMatch(/87\s?%/);
+    expect(screen.queryByText(/różnica wartości/)).toBeNull();
+    expect(screen.queryByText(/75,50/)).toBeNull();
+  });
 });

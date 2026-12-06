@@ -32,6 +32,7 @@ export function useUserLabel(): (ref: string | null | undefined) => string {
 
   return ref => {
     if (!ref) return '—';
+    if (ref === 'SYSTEM') return t('warehouse.user.system'); // posted by the platform itself (nightly jobs, seeds)
     if (!UUID.test(ref)) return ref; // an e-mail (import jobs) or already a name
     if (me?.id === ref) {
       const name = `${me.firstName} ${me.lastName}`.trim();

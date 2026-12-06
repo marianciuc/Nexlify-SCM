@@ -80,6 +80,19 @@ export function PrintLabelsDialog({ subject, open, onOpenChange }: PrintLabelsDi
     });
   }, []);
 
+  // the blob URL lives only while the dialog is open (and is released with the component)
+  React.useEffect(() => {
+    if (!open) dropResult();
+  }, [open, dropResult]);
+  const resultRef = React.useRef(result);
+  resultRef.current = result;
+  React.useEffect(
+    () => () => {
+      if (resultRef.current) URL.revokeObjectURL(resultRef.current.url);
+    },
+    []
+  );
+
   React.useEffect(() => {
     if (!open) return;
     setFormat('A4_3X7');

@@ -28,6 +28,7 @@ beforeAll(async () => {
   installDomPolyfills();
   URL.createObjectURL = vi.fn(() => 'blob:labels');
   URL.revokeObjectURL = vi.fn();
+  window.open = vi.fn();
 });
 afterEach(cleanup);
 

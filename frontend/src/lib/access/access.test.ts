@@ -24,6 +24,17 @@ describe('roles', () => {
   });
 });
 
+describe('labels.print', () => {
+  it('is allowed to the owner, supervisor and operator only (LabelController: PRODUCT_READ)', () => {
+    for (const role of ['COMPANY_ADMIN', 'WAREHOUSE_SUPERVISOR', 'WAREHOUSE_OPERATOR']) {
+      expect(can(subject([role]), 'labels.print'), role).toBe(true);
+    }
+    for (const role of ['SALES_MANAGER', 'COMPANY_FINANCE']) {
+      expect(can(subject([role]), 'labels.print'), role).toBe(false);
+    }
+  });
+});
+
 describe('workspaces', () => {
   it('resolves Magazyn inside /supplier', () => {
     expect(resolveWorkspace('/supplier/dashboard')).toBe('supplier');

@@ -9,8 +9,8 @@ import {
   OPENING_MAX_ROWS,
   downloadOpeningTemplate,
   isRetryableApply,
-  newOpeningKey,
   openingFileInput,
+  openingKeyOf,
   rememberedJobIds,
   useApplyOpeningMutation,
   useOpeningJobsByIdQuery,
@@ -79,13 +79,16 @@ export function OpeningStockScreen() {
   const [report, setReport] = React.useState<OpeningReport | null>(null);
   const [applied, setApplied] = React.useState<{ jobId: string; fileName: string; report: OpeningReport } | null>(null);
   const [readError, setReadError] = React.useState<string | null>(null);
-  const [templateError, setTemplateError] = React.useState(false);
+  const [templateError, setTemplateError] = React.useState<ReturnType<typeof toError>>(null);
   const fileRef = React.useRef<HTMLInputElement>(null);
 
   const adminJobs = useOpeningJobsQuery(isAdmin);
   const remembered = React.useMemo(() => rememberedJobIds(userId), [userId, apply.isSuccess]);
   const ownJobs = useOpeningJobsByIdQuery(remembered, !isAdmin);
   const jobs: OpeningJob[] = (isAdmin ? adminJobs.data : ownJobs.data) ?? [];
+
+  const historyFailure = isAdmin ? adminJobs.error : ownJobs.error;
+  const historyError = historyFailure ? toError(historyFailure) : null;
 
   const onFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -98,12 +101,27 @@ export function OpeningStockScreen() {
     apply.reset();
     if (!/\.(csv|xlsx)$/i.test(file.name)) return setReadError(t('warehouse.openingStock.errors.type'));
     if (file.size > OPENING_MAX_FILE_BYTES) return setReadError(t('warehouse.openingStock.errors.size'));
-    const input = await openingFileInput(file);
-    // a different file is a different request: it must not reuse the key of the previous one
-    const next: Picked = { input, key: newOpeningKey() };
-    setPicked(next);
-    validate.mutate(input, { onSuccess: setReport });
+    try {
+      const input = await openingFileInput(file);
+      // the key comes from the file's bytes: the same file keeps its key (also after a reload), another file gets another
+      const next: Picked = { input, key: await openingKeyOf(file) };
+      setPicked(next);
+      validate.mutate(input, { onSuccess: setReport });
+    } catch {
+      setReadError(t('warehouse.openingStock.errors.read'));
+    }
   };
+
+  // closing the tab while the import is being posted would leave the user guessing whether it happened
+  React.useEffect(() => {
+    if (!apply.isPending) return undefined;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [apply.isPending]);
 
   const onApply = () => {
     if (!picked) return;
@@ -124,11 +142,11 @@ export function OpeningStockScreen() {
   };
 
   const download = async (format: 'csv' | 'xlsx') => {
-    setTemplateError(false);
+    setTemplateError(null);
     try {
       saveBlob(await downloadOpeningTemplate(format), `stany-otwarcia.${format}`);
-    } catch {
-      setTemplateError(true);
+    } catch (error) {
+      setTemplateError(toError(error));
     }
   };
 
@@ -167,9 +185,12 @@ export function OpeningStockScreen() {
             }
           >
             {templateError ? (
-              <p role='alert' className='type-body text-destructive'>
-                {t('warehouse.openingStock.template.failed')}
-              </p>
+              <div className='flex flex-col gap-1'>
+                <p role='alert' className='type-body text-destructive'>
+                  {t('warehouse.openingStock.template.failed')}
+                </p>
+                <OperationErrorBanner error={templateError} />
+              </div>
             ) : null}
             <p className='type-caption text-muted-foreground'>
               {t('warehouse.openingStock.template.columns')}
@@ -332,7 +353,11 @@ export function OpeningStockScreen() {
         title={t('warehouse.openingStock.history.title')}
         description={t(isAdmin ? 'warehouse.openingStock.history.textAdmin' : 'warehouse.openingStock.history.text')}
       >
-        {jobs.length === 0 ? (
+        {historyError ? (
+          <div className='p-4'>
+            <OperationErrorBanner error={historyError} />
+          </div>
+        ) : jobs.length === 0 ? (
           <p className='p-4 type-body text-muted-foreground'>{t('warehouse.openingStock.history.empty')}</p>
         ) : (
           <div className='overflow-x-auto'>

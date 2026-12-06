@@ -26,6 +26,8 @@ export const PERMISSION_MATRIX = {
   'product.manage': { OWN: 'own', WSV: 'own' },
   'stock.view': { OWN: 'own', SAL: 'own', WOP: 'own', WSV: 'own', CFN: 'own', MOD: 'read' },
   'stock.viewCost': { OWN: 'own', SAL: 'own', WSV: 'own', CFN: 'own' },
+  /** Label PDFs (`LabelController`: company admin, warehouse supervisor, warehouse operator). */
+  'labels.print': { OWN: 'own', WSV: 'own', WOP: 'own' },
   'warehouseDocs.manage': { WOP: 'own', WSV: 'own' },
   'warehouseDocs.approve': { WSV: 'own', CFN: 'own' },
   /** Accept / dismiss a mix-up hint (`Roles.MIXUP_DECIDE`: supervisor, finance, company admin). */

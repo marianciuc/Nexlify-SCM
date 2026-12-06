@@ -11678,6 +11678,16 @@ export interface TranslationKeys_Warehouse_Errors_VALIDATION_FAILED {
   description: string;
 }
 
+export interface TranslationKeys_Warehouse_Errors_IMPORT_FILE_TOO_LARGE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_RATE_LIMITED {
+  title: string;
+  description: string;
+}
+
 export interface TranslationKeys_Warehouse_Errors {
   HU_UNKNOWN: TranslationKeys_Warehouse_Errors_HU_UNKNOWN;
   HU_WRONG_STOP: TranslationKeys_Warehouse_Errors_HU_WRONG_STOP;
@@ -11713,6 +11723,8 @@ export interface TranslationKeys_Warehouse_Errors {
   IDEMPOTENCY_CONFLICT: TranslationKeys_Warehouse_Errors_IDEMPOTENCY_CONFLICT;
   IMPORT_FILE_REJECTED: TranslationKeys_Warehouse_Errors_IMPORT_FILE_REJECTED;
   VALIDATION_FAILED: TranslationKeys_Warehouse_Errors_VALIDATION_FAILED;
+  IMPORT_FILE_TOO_LARGE: TranslationKeys_Warehouse_Errors_IMPORT_FILE_TOO_LARGE;
+  RATE_LIMITED: TranslationKeys_Warehouse_Errors_RATE_LIMITED;
 }
 
 export interface TranslationKeys_Warehouse_Documents {
@@ -13006,6 +13018,7 @@ export interface TranslationKeys_Warehouse_Stocktake_Sheet {
   archived: string;
   addLine: string;
   addedLine: string;
+  addedLineBy: string;
 }
 
 export interface TranslationKeys_Warehouse_Stocktake_Post_Mixups {
@@ -13047,6 +13060,7 @@ export interface TranslationKeys_Warehouse_Stocktake_AddLine {
   duplicate: string;
   submit: string;
   done: string;
+  outsideZone: string;
 }
 
 export interface TranslationKeys_Warehouse_Stocktake {
@@ -13611,6 +13625,7 @@ export interface TranslationKeys_Warehouse_Locations {
 
 export interface TranslationKeys_Warehouse_User {
   fallback: string;
+  system: string;
 }
 
 export interface TranslationKeys_Warehouse_FirstRun_Warehouse {
@@ -13742,6 +13757,8 @@ export interface TranslationKeys_Warehouse_Mixups_Panel {
   shortage: string;
   surplus: string;
   meta: string;
+  metaNoCost: string;
+  titleFailed: string;
 }
 
 export interface TranslationKeys_Warehouse_Mixups {
@@ -13793,6 +13810,7 @@ export interface TranslationKeys_Warehouse_OpeningStock_File {
 export interface TranslationKeys_Warehouse_OpeningStock_Errors {
   type: string;
   size: string;
+  read: string;
 }
 
 export interface TranslationKeys_Warehouse_OpeningStock_Summary {
@@ -20899,6 +20917,10 @@ export type TranslationPath =
   | 'warehouse.errors.IMPORT_FILE_REJECTED.description'
   | 'warehouse.errors.VALIDATION_FAILED.title'
   | 'warehouse.errors.VALIDATION_FAILED.description'
+  | 'warehouse.errors.IMPORT_FILE_TOO_LARGE.title'
+  | 'warehouse.errors.IMPORT_FILE_TOO_LARGE.description'
+  | 'warehouse.errors.RATE_LIMITED.title'
+  | 'warehouse.errors.RATE_LIMITED.description'
   | 'warehouse.documents.pickList'
   | 'warehouse.documents.labels'
   | 'warehouse.documents.wz'
@@ -21701,6 +21723,7 @@ export type TranslationPath =
   | 'warehouse.stocktake.sheet.archived'
   | 'warehouse.stocktake.sheet.addLine'
   | 'warehouse.stocktake.sheet.addedLine'
+  | 'warehouse.stocktake.sheet.addedLineBy'
   | 'warehouse.stocktake.post.title'
   | 'warehouse.stocktake.post.description'
   | 'warehouse.stocktake.post.shortages'
@@ -21734,6 +21757,7 @@ export type TranslationPath =
   | 'warehouse.stocktake.addLine.duplicate'
   | 'warehouse.stocktake.addLine.submit'
   | 'warehouse.stocktake.addLine.done'
+  | 'warehouse.stocktake.addLine.outsideZone'
   | 'warehouse.transfers.crumb'
   | 'warehouse.transfers.title'
   | 'warehouse.transfers.subtitle'
@@ -22105,6 +22129,7 @@ export type TranslationPath =
   | 'warehouse.locations.move.submit'
   | 'warehouse.locations.move.done'
   | 'warehouse.user.fallback'
+  | 'warehouse.user.system'
   | 'warehouse.firstRun.title'
   | 'warehouse.firstRun.description'
   | 'warehouse.firstRun.done'
@@ -22199,6 +22224,8 @@ export type TranslationPath =
   | 'warehouse.mixups.panel.shortage'
   | 'warehouse.mixups.panel.surplus'
   | 'warehouse.mixups.panel.meta'
+  | 'warehouse.mixups.panel.metaNoCost'
+  | 'warehouse.mixups.panel.titleFailed'
   | 'warehouse.openingStock.title'
   | 'warehouse.openingStock.subtitle'
   | 'warehouse.openingStock.noAccess.title'
@@ -22216,6 +22243,7 @@ export type TranslationPath =
   | 'warehouse.openingStock.file.input'
   | 'warehouse.openingStock.errors.type'
   | 'warehouse.openingStock.errors.size'
+  | 'warehouse.openingStock.errors.read'
   | 'warehouse.openingStock.validating'
   | 'warehouse.openingStock.summary.productsToCreate'
   | 'warehouse.openingStock.summary.productsExisting'

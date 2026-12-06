@@ -17,7 +17,7 @@ import { ProductPicker } from '../products/ProductPicker';
 import { useWarehouseError } from '../shared/errors';
 
 export interface AddStocktakeLineDialogProps {
-  stocktake: Pick<Stocktake, 'id' | 'number' | 'warehouseCode'>;
+  stocktake: Pick<Stocktake, 'id' | 'number' | 'warehouseCode' | 'zoneId'>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -52,7 +52,10 @@ export function AddStocktakeLineDialog({ stocktake, open, onOpenChange }: AddSto
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when the dialog opens
   }, [open]);
 
-  const options = (locations.data ?? []).filter(l => l.active);
+  // a stocktake of one zone takes only the locations of that zone (the server refuses the others)
+  const options = (locations.data ?? []).filter(
+    l => l.active && (!stocktake.zoneId || l.zoneId === stocktake.zoneId)
+  );
   // a single location (the default one on a plan without shelves) needs no choice
   const location = locationId || (options.length === 1 ? options[0]!.id : '');
   const quantity = /^\d+$/.test(counted.trim()) ? Number(counted.trim()) : null;
@@ -61,7 +64,25 @@ export function AddStocktakeLineDialog({ stocktake, open, onOpenChange }: AddSto
     location: !location,
     counted: quantity === null || quantity < 1 || quantity > MAX_INT,
   };
-  const duplicate = isApiError(mutation.error) && mutation.error.code === 'STOCKTAKE_INVALID';
+  // 422 STOCKTAKE_INVALID has several causes; only the field violation "already on the sheet" is a duplicate
+  const duplicate =
+    isApiError(mutation.error) &&
+    mutation.error.code === 'STOCKTAKE_INVALID' &&
+    mutation.error.errors.some(e => e.field === 'productId' && e.message === 'already on the sheet');
+  const outsideZone =
+    isApiError(mutation.error) &&
+    mutation.error.errors.some(e => e.field === 'locationId' && e.message === 'outside zone');
+  const mapped = duplicate ? null : toError(mutation.error);
+  const stocktakeDetail =
+    isApiError(mutation.error) && mutation.error.code === 'STOCKTAKE_INVALID' ? mutation.error.detail : '';
+  // any 422 of this code that is not a duplicate: say what the server said (the zone case has its own copy)
+  const rejection = mapped
+    ? outsideZone
+      ? { ...mapped, description: t('warehouse.stocktake.addLine.outsideZone') }
+      : stocktakeDetail
+        ? { ...mapped, description: stocktakeDetail }
+        : mapped
+    : null;
 
   const submit = () => {
     setSubmitted(true);
@@ -92,7 +113,7 @@ export function AddStocktakeLineDialog({ stocktake, open, onOpenChange }: AddSto
       }
       onSubmit={submit}
       submitting={mutation.isPending}
-      error={duplicate ? null : toError(mutation.error)}
+      error={rejection}
     >
       <Field label={t('warehouse.stocktake.addLine.product')} required error={submitted && errors.product ? required : undefined}>
         <ProductPicker value={product} onChange={setProduct} aria-label={t('warehouse.stocktake.addLine.product')} />

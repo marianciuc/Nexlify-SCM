@@ -16,7 +16,8 @@ import { invalidateProductScreens } from './products';
 /** Limits of the service (rows, characters per cell, megabytes of cell text). */
 export const OPENING_MAX_ROWS = 5000;
 export const OPENING_MAX_CELL = 1024;
-export const OPENING_MAX_FILE_BYTES = 16 * 1024 * 1024;
+/** `importing.max-bytes` of the integration service (10 MiB); a bigger file is answered 413 IMPORT_FILE_TOO_LARGE. */
+export const OPENING_MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 /** The twelve columns of the file, in the order of the template. */
 export const OPENING_COLUMNS = [
@@ -128,8 +129,19 @@ export async function openingFileInput(
   }
 }
 
-/** A key the server accepts (`[A-Za-z0-9._:-]{1,128}`); a UUID is one. */
+/** A key the server accepts (`[A-Za-z0-9._:-]{1,128}`); a UUID is one. Only the fallback of `openingKeyOf`. */
 export const newOpeningKey = () => `os-${newIdempotencyKey()}`;
+
+/**
+ * The idempotency key of a file's apply: `os-` + SHA-256 (hex) of its bytes, so the same file gives the same key after
+ * a page reload and the server cannot post it twice. Without `crypto.subtle` (an insecure context) a random key is taken.
+ */
+export async function openingKeyOf(file: Blob): Promise<string> {
+  const subtle = typeof crypto !== 'undefined' ? crypto.subtle : undefined;
+  if (!subtle) return newOpeningKey();
+  const digest = await subtle.digest('SHA-256', await bytesOf(file));
+  return `os-${Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')}`;
+}
 
 // ---------------------------------------------------------------- fixtures (demo mode)
 

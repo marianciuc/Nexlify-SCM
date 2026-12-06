@@ -164,6 +164,14 @@
       "VALIDATION_FAILED": {
         "title": "Dane są niepoprawne",
         "description": "Sprawdź wpisane wartości, np. liczbę etykiet (najwyżej 2000) i typ dokumentu."
+      },
+      "IMPORT_FILE_TOO_LARGE": {
+        "title": "Plik jest za duży",
+        "description": "Serwer przyjmuje pliki do 10 MB. Podziel plik na mniejsze części."
+      },
+      "RATE_LIMITED": {
+        "title": "Za dużo prób importu",
+        "description": "Import można uruchomić najwyżej 5 razy na minutę. Poczekaj chwilę i spróbuj ponownie."
       }
     },
     "documents": {
@@ -1217,7 +1225,8 @@
         "saved": "Zapisano",
         "archived": "Pozycje zarchiwizowano z dokumentem INW.",
         "addLine": "Dodaj pozycję",
-        "addedLine": "Dodana ręcznie"
+        "addedLine": "Dodana ręcznie",
+        "addedLineBy": "Dodana ręcznie · {{user}} · {{at}}"
       },
       "post": {
         "title": "Zatwierdź inwentaryzację",
@@ -1254,7 +1263,8 @@
         "required": "Pole wymagane",
         "duplicate": "Ta pozycja już jest na arkuszu.",
         "submit": "Dodaj pozycję",
-        "done": "Dodano pozycję: {{product}}"
+        "done": "Dodano pozycję: {{product}}",
+        "outsideZone": "Ta lokalizacja leży poza strefą tej inwentaryzacji."
       }
     },
     "transfers": {
@@ -1714,7 +1724,8 @@
       }
     },
     "user": {
-      "fallback": "Użytkownik #{{id}}"
+      "fallback": "Użytkownik #{{id}}",
+      "system": "System"
     },
     "firstRun": {
       "title": "Pierwsze kroki w magazynie",
@@ -1837,7 +1848,9 @@
         "list": "Podpowiedzi przesortów",
         "shortage": "Brakuje:",
         "surplus": "Nadwyżka:",
-        "meta": "Podobieństwo {{score}} · różnica wartości {{value}}"
+        "meta": "Podobieństwo {{score}} · różnica wartości {{value}}",
+        "metaNoCost": "Podobieństwo {{score}}",
+        "titleFailed": "Przesorty"
       }
     },
     "openingStock": {
@@ -1864,7 +1877,8 @@
       },
       "errors": {
         "type": "Wybierz plik CSV lub XLSX.",
-        "size": "Plik jest za duży (najwyżej 16 MB)."
+        "size": "Plik jest za duży (najwyżej 10 MB).",
+        "read": "Nie udało się odczytać pliku. Wybierz go ponownie."
       },
       "validating": "Sprawdzam plik…",
       "summary": {

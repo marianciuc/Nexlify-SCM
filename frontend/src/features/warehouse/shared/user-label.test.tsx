@@ -34,6 +34,11 @@ describe('useUserLabel', () => {
     expect(result.current(OTHER)).not.toContain(OTHER);
   });
 
+  it('translates the platform actor SYSTEM instead of showing it raw', () => {
+    const { result } = renderHook(() => useUserLabel(), { wrapper });
+    expect(result.current('SYSTEM')).toBe('System');
+  });
+
   it('shows the own name, an e-mail as it is, and a dash for nothing', () => {
     const { result } = renderHook(() => useUserLabel(), { wrapper });
     expect(result.current(ME)).toBe('Jan Kowalski');

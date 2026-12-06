@@ -43,6 +43,8 @@ export function MixupsScreen() {
   const { t } = useTranslation();
   const canDecide = useCan('mixup.decide');
   const canStocktake = useCan('warehouseDocs.manage');
+  // valueDiff is a cost figure: roles without cost rights neither get it from the server nor see its column
+  const canViewCost = useCan('stock.viewCost');
   const warehousesQuery = useSellerWarehousesQuery();
   const warehouseList = (warehousesQuery.data ?? []).map(w => ({ id: w.id, code: w.code, name: w.name }));
   const [status, setStatus] = React.useState<MixupStatus | ''>('NEW');
@@ -99,12 +101,16 @@ export function MixupsScreen() {
       meta: { type: 'number', label: t('warehouse.mixups.columns.score'), width: '90px' },
       cell: info => <NumberCell>{scorePercent(info.getValue())}</NumberCell>,
     }),
-    col.display({
-      id: 'valueDiff',
-      header: t('warehouse.mixups.columns.valueDiff'),
-      meta: { type: 'number', label: t('warehouse.mixups.columns.valueDiff'), width: '100px' },
-      cell: ({ row }) => <NumberCell>{valueDiffText(row.original)}</NumberCell>,
-    }),
+    ...(canViewCost
+      ? [
+          col.display({
+            id: 'valueDiff',
+            header: t('warehouse.mixups.columns.valueDiff'),
+            meta: { type: 'number', label: t('warehouse.mixups.columns.valueDiff'), width: '100px' },
+            cell: ({ row }) => <NumberCell>{valueDiffText(row.original)}</NumberCell>,
+          }),
+        ]
+      : []),
     col.accessor('status', {
       header: t('warehouse.mixups.columns.status'),
       meta: { type: 'status', label: t('warehouse.mixups.columns.status'), width: '110px', mobile: 'trailing' },

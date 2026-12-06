@@ -34,6 +34,7 @@ export function StocktakeMixupPanel({ stocktake }: { stocktake: Pick<Stocktake, 
   const closed = ['POSTED', 'APPROVED', 'CANCELLED'].includes(stocktake.status);
   const query = useStocktakeMixupHintsQuery(stocktake.id);
   const canDecide = useCan('mixup.decide');
+  const canViewCost = useCan('stock.viewCost');
   const accept = useDecideMixupMutation('accept');
   const dismiss = useDecideMixupMutation('dismiss');
   const toError = useWarehouseError();
@@ -41,7 +42,15 @@ export function StocktakeMixupPanel({ stocktake }: { stocktake: Pick<Stocktake, 
   const hints = query.data ?? [];
   const pending = accept.isPending ? accept.variables : dismiss.isPending ? dismiss.variables : null;
 
-  if (query.isLoading || hints.length === 0) return null;
+  if (query.isLoading) return null;
+  if (query.isError) {
+    return (
+      <Section title={t('warehouse.mixups.panel.titleFailed')}>
+        <OperationErrorBanner error={toError(query.error)} />
+      </Section>
+    );
+  }
+  if (hints.length === 0) return null;
 
   const decide = (kind: 'accept' | 'dismiss', hint: MixupHint) =>
     (kind === 'accept' ? accept : dismiss).mutate(hint.id, {
@@ -78,10 +87,9 @@ export function StocktakeMixupPanel({ stocktake }: { stocktake: Pick<Stocktake, 
                   <span className='tabular-nums'> (+{qtyText(hint.surplusQty)})</span>
                 </p>
                 <p className='type-caption text-muted-foreground'>
-                  {t('warehouse.mixups.panel.meta', {
-                    score: scorePercent(hint.score),
-                    value: valueDiffText(hint),
-                  })}
+                  {canViewCost
+                    ? t('warehouse.mixups.panel.meta', { score: scorePercent(hint.score), value: valueDiffText(hint) })
+                    : t('warehouse.mixups.panel.metaNoCost', { score: scorePercent(hint.score) })}
                 </p>
                 {text ? <p className='type-caption text-muted-foreground'>{text}</p> : null}
               </div>
