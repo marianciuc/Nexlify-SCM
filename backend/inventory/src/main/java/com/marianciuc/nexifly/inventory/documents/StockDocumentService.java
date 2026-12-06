@@ -825,7 +825,8 @@ public class StockDocumentService {
     }
 
     private static StockDocLineView lineView(StockDocumentLine l, Map<String, String> labels) {
-        return new StockDocLineView(l.getLineKey(), l.getProductName(), l.getShortName(), blankToNull(l.getGtin()),
+        return new StockDocLineView(l.getLineKey(), l.getOfferId() == null ? null : l.getOfferId().toString(),
+                l.getProductName(), l.getShortName(), blankToNull(l.getGtin()),
                 l.getUnit(), l.getBatchNo(), l.getExpiresAt() == null ? null : l.getExpiresAt().toString(),
                 l.getQuantity(), Dec.money(l.getPrice()), l.getWeightKgPerUnit().doubleValue(),
                 Dec.money(l.getAllocated()), Dec.money(l.getUnitCost()), Dec.money(l.getValue()),

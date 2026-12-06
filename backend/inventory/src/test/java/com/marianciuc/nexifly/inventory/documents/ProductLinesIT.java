@@ -218,6 +218,37 @@ class ProductLinesIT extends IntegrationTestBase {
     }
 
     @Test
+    void lineViewCarriesProductIdForDraftAndPostedDocument() throws Exception {
+        UUID p = product("SKU-V", "Podkładka M6");
+        Map<String, Object> d = doc("PZ", wh, line(p, "Podkładka M6", null, "B-V", 3, "2.00"));
+        JsonNode saved = call(owner(put("/api/v1/inventory/documents/drafts")).content(JsonText.write(d)),
+                status().isOk());
+        assertThat(saved.get("status").asString()).isEqualTo("DRAFT");
+        assertThat(saved.get("lines").get(0).get("productId").asString()).isEqualTo(p.toString());
+        String docId = saved.get("id").asString();
+
+        JsonNode detail = call(owner(get("/api/v1/inventory/documents/" + docId)), status().isOk());
+        assertThat(detail.get("lines").get(0).get("productId").asString()).isEqualTo(p.toString());
+        JsonNode listed = null;
+        for (JsonNode n : call(owner(get("/api/v1/inventory/documents")), status().isOk())) {
+            if (docId.equals(n.get("id").asString())) {
+                listed = n;
+            }
+        }
+        assertThat(listed).isNotNull();
+        assertThat(listed.get("lines").get(0).get("productId").asString()).isEqualTo(p.toString());
+
+        d.put("id", docId);
+        JsonNode posted = call(owner(post("/api/v1/inventory/documents")).content(JsonText.write(d)),
+                status().isOk());
+        assertThat(posted.get("status").asString()).isEqualTo("POSTED");
+        assertThat(posted.get("lines").get(0).get("productId").asString()).isEqualTo(p.toString());
+        JsonNode after = call(owner(get("/api/v1/inventory/documents/" + posted.get("id").asString())),
+                status().isOk());
+        assertThat(after.get("lines").get(0).get("productId").asString()).isEqualTo(p.toString());
+    }
+
+    @Test
     void marketplaceReceiptStillMatchesByName() throws Exception {
         String batchNo = "MKT-" + UUID.randomUUID().toString().substring(0, 8);
         Map<String, Object> l = line(null, "Folia stretch 23 µm, 500 mm, 2,4 kg", "5901234123457", batchNo, 5, "3.00");

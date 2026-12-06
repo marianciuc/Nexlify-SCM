@@ -298,6 +298,22 @@ class ProductApiIT extends IntegrationTestBase {
     }
 
     @Test
+    void unchangedInvalidGtinIsNotRevalidatedOnUpdate() throws Exception {
+        String bad = "5901234890011";
+        UUID id = createOk("OLD-1", "Stary", null);
+        jdbc.update("UPDATE products SET gtin = ? WHERE id = ?", bad, id);
+        mvc.perform(admin(put("/api/v1/inventory/products/{id}", id)).content(body("OLD-1", "Nowa nazwa", bad)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Nowa nazwa"))
+                .andExpect(jsonPath("$.gtin").value(bad));
+        mvc.perform(admin(put("/api/v1/inventory/products/{id}", id))
+                        .content(body("OLD-1", "Nowa nazwa", "5901234890012")))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("GTIN_INVALID"));
+        assertThat(jdbc.queryForObject("SELECT gtin FROM products WHERE id = ?", String.class, id)).isEqualTo(bad);
+    }
+
+    @Test
     void ensureForOfferRejectsBlankSkuAndName() {
         org.assertj.core.api.Assertions.assertThatThrownBy(
                 () -> products.ensureForOffer(company, UUID.randomUUID(), " ", "Nazwa", null, "szt."))

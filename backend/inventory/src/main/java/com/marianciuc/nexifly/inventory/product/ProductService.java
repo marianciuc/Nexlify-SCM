@@ -341,7 +341,8 @@ public class ProductService {
         String gtin = text(in.gtin(), 14, "gtin", false);
         if (gtin.isEmpty()) {
             gtin = null;
-        } else if (!Gtin.isValid(gtin)) {
+        } else if (!(!fresh && gtin.equals(p.getGtin())) && !Gtin.isValid(gtin)) {
+            // an unchanged GTIN of a stored product is not re-validated (seeded demo products carry bad check digits)
             throw new ValidationException("GTIN_INVALID", "GTIN check digit or length is invalid: " + gtin,
                     List.of(new FieldViolation("gtin", "GTIN_INVALID",
                             "GTIN must have 8, 12, 13 or 14 digits and a valid check digit")));

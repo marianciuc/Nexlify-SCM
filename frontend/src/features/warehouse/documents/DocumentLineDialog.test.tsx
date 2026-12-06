@@ -195,7 +195,31 @@ describe('DocumentLineDialog (DLG-305) — products', () => {
     });
   });
 
-  it('a line without productId (older backend) shows its product name read-only with a "pick again" action', async () => {
+  it('editing a saved line (as the backend returns it, with productId) keeps its product selected', async () => {
+    const onSubmit = setup(vi.fn(), {
+      id: 'l-saved',
+      productId: 'prd-folia',
+      productName: 'Folia stretch 23 µm, 500 mm, 2,4 kg',
+      shortName: 'Folia',
+      unit: 'szt.',
+      batchNo: 'F-SAVED-1',
+      expiresAt: null,
+      quantity: 10,
+      price: '12.40',
+      weightKgPerUnit: 2.4,
+    });
+    await waitFor(() => expect(picker().textContent).toContain('Folia stretch'));
+    expect(within(dialog()).queryByRole('button', { name: 'Wybierz towar ponownie' })).toBeNull();
+    fireEvent.click(within(dialog()).getByRole('button', { name: /^Zapisz$/ }));
+    expect(onSubmit.mock.calls[0]![0]).toMatchObject({
+      id: 'l-saved',
+      productId: 'prd-folia',
+      batchNo: 'F-SAVED-1',
+      quantity: 10,
+    });
+  });
+
+  it('a saved line without productId (no product resolved) shows its product name read-only with a "pick again" action', async () => {
     const onSubmit = setup(vi.fn(), {
       id: 'l-old',
       productName: 'Folia stretch 23 µm, 500 mm, 2,4 kg',

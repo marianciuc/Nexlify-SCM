@@ -39,7 +39,7 @@ export const TRANSFER_TRANSPORTS: TransferTransport[] = ['PLATFORM_TRIP', 'OWN']
 /** Line as entered in a form (DLG-305). Receipts carry a purchase price, issues the batch cost. */
 export interface StockDocLineInput {
   id: string;
-  /** The company product (`productId` on the wire); lines of older drafts may only carry the name. */
+  /** The company product (`productId` on the wire, returned by line views); absent only on a line no product was resolved for yet. */
   productId?: string;
   productName: string;
   /** Short name used in the cost allocation table (`Folia stretch 23 µm`). */

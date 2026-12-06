@@ -127,6 +127,8 @@ public final class DocumentDtos {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record StockDocLineView(
             String id,
+            /** The product of the line ({@code products.id}, stored in the {@code offer_id} column); null while unresolved. */
+            String productId,
             String productName,
             String shortName,
             String gtin,

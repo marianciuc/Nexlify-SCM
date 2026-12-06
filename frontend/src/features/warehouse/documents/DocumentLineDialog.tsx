@@ -134,7 +134,7 @@ export function DocumentLineDialog({
   const qty = parseDecimal(quantity);
   const unitPrice = parseDecimal(price);
   const baseUnitLabel = product?.baseUnitLabel ?? line?.unit ?? 'szt.';
-  // A line of an older backend carries the product name only: shown read-only until a product is picked again.
+  // A saved line no product was resolved for (no productId) shows its name read-only until a product is picked again.
   const legacyLine = receipt && Boolean(line) && !line?.productId && picked === undefined;
 
   const defaultPrice = (p: ProductView, f: number) =>
