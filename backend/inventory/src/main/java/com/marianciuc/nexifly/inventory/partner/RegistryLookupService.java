@@ -14,8 +14,6 @@ import com.marianciuc.nexifly.inventory.partner.RegistryDtos.RegistryLookupView;
 @Service
 public class RegistryLookupService {
 
-    static final String REGISTRY_UNAVAILABLE = "REGISTRY_UNAVAILABLE";
-
     private final RegistryLookupClient client;
     private final CounterpartyRepository repository;
 
@@ -35,8 +33,7 @@ public class RegistryLookupService {
         }
         RegistryLookupResult r = client.lookup(nip);
         var existing = repository.findFirstByCompanyIdAndNip(Caller.companyId(), nip);
-        boolean unavailable = RegistryDtos.UNAVAILABLE.equals(r.result());
-        return new RegistryLookupView(r.result(), unavailable ? REGISTRY_UNAVAILABLE : null, r.mode(), r.name(),
+        return new RegistryLookupView(r.result(), r.warning(), r.mode(), r.name(),
                 r.street(), r.postalCode(), r.city(), r.regon(), r.krs(), r.vatStatus(), existing.isPresent(),
                 existing.map(Counterparty::getId).orElse(null));
     }

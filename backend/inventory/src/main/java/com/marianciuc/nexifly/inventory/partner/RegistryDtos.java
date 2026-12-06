@@ -12,6 +12,8 @@ public final class RegistryDtos {
     public static final String FOUND = "FOUND";
     public static final String NOT_FOUND = "NOT_FOUND";
     public static final String UNAVAILABLE = "UNAVAILABLE";
+    public static final String REGISTRY_UNAVAILABLE = "REGISTRY_UNAVAILABLE";
+    public static final String ENTITY_INACTIVE = "ENTITY_INACTIVE";
 
     private RegistryDtos() {
     }
@@ -31,8 +33,8 @@ public final class RegistryDtos {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record IntegrationRecord(String legalName, IntegrationAddress address, String regon, String krs,
-                                    @JsonProperty("statusVat") String vatStatus) {
+    public record IntegrationRecord(Boolean active, String legalName, IntegrationAddress address, String regon,
+                                    String krs, @JsonProperty("statusVat") String vatStatus) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -41,14 +43,24 @@ public final class RegistryDtos {
 
     /** What the client hands to the service: already merged over the registries, no UI fields. */
     public record RegistryLookupResult(String result, String mode, String name, String street, String postalCode,
-                                       String city, String regon, String krs, String vatStatus) {
+                                       String city, String regon, String krs, String vatStatus, String warning) {
+
+        public static RegistryLookupResult unavailable(String mode) {
+            return new RegistryLookupResult(UNAVAILABLE, mode, null, null, null, null, null, null, null,
+                    REGISTRY_UNAVAILABLE);
+        }
 
         public static RegistryLookupResult unavailable() {
-            return new RegistryLookupResult(UNAVAILABLE, null, null, null, null, null, null, null, null);
+            return unavailable(null);
         }
     }
 
-    /** {@code warning}: REGISTRY_UNAVAILABLE or null (not an error code). */
+    /**
+     * {@code warning} (never an error code): {@code REGISTRY_UNAVAILABLE} - no registry answered, or the VAT white
+     * list did not (so {@code vatStatus} is missing, not "not a payer"); {@code ENTITY_INACTIVE} - a registry reports
+     * the entity as closed (wins over the other one); {@code null} - nothing to flag. {@code mode}: MOCK when any
+     * registry that contributed data was a mock, LIVE only when all were live.
+     */
     public record RegistryLookupView(String result, String warning, String mode, String name, String street,
                                      String postalCode, String city, String regon, String krs, String vatStatus,
                                      boolean alreadyInDirectory, UUID existingCounterpartyId) {

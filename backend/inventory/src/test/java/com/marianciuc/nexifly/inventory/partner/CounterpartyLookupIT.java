@@ -49,7 +49,7 @@ class CounterpartyLookupIT extends IntegrationTestBase {
     void fresh() {
         company = UUID.randomUUID();
         registry.answer = new RegistryLookupResult("FOUND", "MOCK", "Agro-Pol", "ul. Polna 1", "61-001", "Poznan",
-                "123456785", "0000123456", "Czynny");
+                "123456785", "0000123456", "Czynny", null);
     }
 
     MockHttpServletRequestBuilder admin(UUID c, MockHttpServletRequestBuilder b) {
@@ -89,6 +89,17 @@ class CounterpartyLookupIT extends IntegrationTestBase {
                 .andExpect(jsonPath("$.result").value("UNAVAILABLE"))
                 .andExpect(jsonPath("$.warning").value("REGISTRY_UNAVAILABLE"))
                 .andExpect(jsonPath("$.alreadyInDirectory").value(false));
+    }
+
+    @Test
+    void inactiveEntityWarningIsPassedThrough() throws Exception {
+        registry.answer = new RegistryLookupResult("FOUND", "MOCK", "Zamknieta", null, null, null, null, null, null,
+                "ENTITY_INACTIVE");
+
+        mvc.perform(admin(company, get(URL + "/lookup?nip=" + KNOWN)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result").value("FOUND"))
+                .andExpect(jsonPath("$.warning").value("ENTITY_INACTIVE"));
     }
 
     @Test

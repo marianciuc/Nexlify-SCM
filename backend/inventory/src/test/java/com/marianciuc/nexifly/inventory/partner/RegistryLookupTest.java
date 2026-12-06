@@ -7,6 +7,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import java.net.InetSocketAddress;
@@ -17,6 +18,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
@@ -96,17 +98,116 @@ class RegistryLookupTest {
     }
 
     @Test
-    void notFoundResultMapsToNotFound() {
+    void notFoundOnlyWhenEveryRegistryAnsweredNotFound() {
         server.expect(requestTo(URL)).andRespond(withSuccess("""
                 {"mode":"MOCK","results":[{"registry":"VAT_WHITELIST","status":"NOT_FOUND","mode":"MOCK"},
-                                          {"registry":"REGON","status":"UNAVAILABLE","mode":"MOCK","error":"x"}]}""",
+                                          {"registry":"REGON","status":"NOT_FOUND","mode":"MOCK"}]}""",
                 MediaType.APPLICATION_JSON));
 
         RegistryLookupResult r = client.lookup(NIP);
 
         assertThat(r.result()).isEqualTo("NOT_FOUND");
         assertThat(r.name()).isNull();
+        assertThat(r.warning()).isNull();
         assertThat(r.mode()).isEqualTo("MOCK");
+    }
+
+    @Test
+    void notFoundMixedWithUnavailableIsUnavailableWithWarning() {
+        server.expect(requestTo(URL)).andRespond(withSuccess("""
+                {"mode":"LIVE","results":[{"registry":"VAT_WHITELIST","status":"NOT_FOUND","mode":"LIVE"},
+                                          {"registry":"REGON","status":"UNAVAILABLE","mode":"MOCK","error":"x"}]}""",
+                MediaType.APPLICATION_JSON));
+
+        RegistryLookupResult r = client.lookup(NIP);
+
+        assertThat(r.result()).isEqualTo("UNAVAILABLE");
+        assertThat(r.warning()).isEqualTo("REGISTRY_UNAVAILABLE");
+        assertThat(r.mode()).isEqualTo("MOCK");
+    }
+
+    @Test
+    void modeIsMockWhenAnyContributingRegistryIsMockAndLiveOnlyWhenAllAre() {
+        server.expect(requestTo(URL)).andRespond(withSuccess("""
+                {"mode":"LIVE","results":[
+                 {"registry":"VAT_WHITELIST","status":"FOUND","mode":"LIVE","record":{"statusVat":"Czynny"}},
+                 {"registry":"REGON","status":"FOUND","mode":"MOCK","record":{"legalName":"Mock Name"}},
+                 {"registry":"KRS","status":"FOUND","mode":"LIVE","record":{}}]}""", MediaType.APPLICATION_JSON));
+        assertThat(client.lookup(NIP).mode()).isEqualTo("MOCK");
+
+        server.reset();
+        // the MOCK registry contributed nothing: only live data reached the view
+        server.expect(requestTo(URL)).andRespond(withSuccess("""
+                {"mode":"LIVE","results":[
+                 {"registry":"VAT_WHITELIST","status":"FOUND","mode":"LIVE",
+                  "record":{"legalName":"Live Name","statusVat":"Czynny"}},
+                 {"registry":"KRS","status":"FOUND","mode":"MOCK","record":{}}]}""", MediaType.APPLICATION_JSON));
+        assertThat(client.lookup(NIP).mode()).isEqualTo("LIVE");
+    }
+
+    @Test
+    void foundWithUnavailableWhiteListWarnsThatVatDataIsMissing() {
+        server.expect(requestTo(URL)).andRespond(withSuccess("""
+                {"mode":"MOCK","results":[
+                 {"registry":"VAT_WHITELIST","status":"UNAVAILABLE","mode":"MOCK","error":"timeout"},
+                 {"registry":"REGON","status":"FOUND","mode":"MOCK","record":{"legalName":"Firma","regon":"1"}}]}""",
+                MediaType.APPLICATION_JSON));
+
+        RegistryLookupResult r = client.lookup(NIP);
+
+        assertThat(r.result()).isEqualTo("FOUND");
+        assertThat(r.vatStatus()).isNull();
+        assertThat(r.warning()).isEqualTo("REGISTRY_UNAVAILABLE");
+    }
+
+    @Test
+    void inactiveEntityWarnsAndWinsOverUnavailableWhiteList() {
+        server.expect(requestTo(URL)).andRespond(withSuccess("""
+                {"mode":"MOCK","results":[
+                 {"registry":"VAT_WHITELIST","status":"UNAVAILABLE","mode":"MOCK"},
+                 {"registry":"REGON","status":"FOUND","mode":"MOCK","record":{"legalName":"Zamknieta","active":false}}]}""",
+                MediaType.APPLICATION_JSON));
+
+        assertThat(client.lookup(NIP).warning()).isEqualTo("ENTITY_INACTIVE");
+
+        server.reset();
+        server.expect(requestTo(URL)).andRespond(withSuccess("""
+                {"mode":"MOCK","results":[
+                 {"registry":"REGON","status":"FOUND","mode":"MOCK","record":{"legalName":"Dziala","active":true}}]}""",
+                MediaType.APPLICATION_JSON));
+        assertThat(client.lookup(NIP).warning()).isNull();
+    }
+
+    @Test
+    void foundRecordWithNullAddressKeepsTheRestOfTheData() {
+        server.expect(requestTo(URL)).andRespond(withSuccess("""
+                {"mode":"MOCK","results":[
+                 {"registry":"REGON","status":"FOUND","mode":"MOCK","record":{"legalName":"Bez adresu","address":null}}]}""",
+                MediaType.APPLICATION_JSON));
+
+        RegistryLookupResult r = client.lookup(NIP);
+
+        assertThat(r.result()).isEqualTo("FOUND");
+        assertThat(r.name()).isEqualTo("Bez adresu");
+        assertThat(r.street()).isNull();
+        assertThat(r.city()).isNull();
+    }
+
+    @Test
+    void malformedJsonBodyMapsToUnavailable() {
+        server.expect(requestTo(URL)).andRespond(withSuccess("{\"results\": [oops", MediaType.APPLICATION_JSON));
+
+        assertThat(client.lookup(NIP).result()).isEqualTo("UNAVAILABLE");
+    }
+
+    @Test
+    void forbiddenFromIntegrationMapsToUnavailable() {
+        server.expect(requestTo(URL)).andRespond(withStatus(HttpStatus.FORBIDDEN));
+
+        RegistryLookupResult r = client.lookup(NIP);
+
+        assertThat(r.result()).isEqualTo("UNAVAILABLE");
+        assertThat(r.warning()).isEqualTo("REGISTRY_UNAVAILABLE");
     }
 
     @Test
@@ -138,7 +239,21 @@ class RegistryLookupTest {
     void sendsSystemTokenNotCallerJwt() throws Exception {
         AtomicReference<String> auth = new AtomicReference<>();
         start(0, auth);
-        RegistryLookupResult r = new HttpRegistryLookupClient(realClients().forServiceAsSystem(base())).lookup(NIP);
+        var jwt = org.springframework.security.oauth2.jwt.Jwt.withTokenValue("caller-jwt").header("alg", "none")
+                .claim("sub", "caller").build();
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(jwt));
+        var request = new org.springframework.mock.web.MockHttpServletRequest();
+        request.addHeader("Authorization", "Bearer caller-jwt");
+        org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(
+                new org.springframework.web.context.request.ServletRequestAttributes(request));
+        RegistryLookupResult r;
+        try {
+            r = new HttpRegistryLookupClient(realClients().forServiceAsSystem(base())).lookup(NIP);
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+            org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();
+        }
 
         assertThat(r.result()).isEqualTo("FOUND");
         assertThat(auth.get()).isEqualTo("Bearer system-token");
