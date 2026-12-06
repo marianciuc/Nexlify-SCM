@@ -1,23 +1,37 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { subscriptionFixtures } from '@/api/company';
 import { resetAllFixtures } from '@/api/fixture-store';
-import { productFixtures } from '@/api/warehouse/products';
+import { productFixtures, usePublishProductMutation } from '@/api/warehouse/products';
 import { initTestI18n } from '@/components/status/__tests__/test-i18n';
 import useAuthStore from '@/service/auth/auth-store';
 
 import { installDomPolyfills } from '../__tests__/dom-polyfills';
 
+import { ProductCardScreen } from './ProductCardScreen';
 import { ProductsScreen } from './ProductsScreen';
 
 vi.mock('@/api/fixtures-mode', () => ({ fixturesEnabled: () => true }));
 vi.mock('@tanstack/react-router', async importOriginal => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   useNavigate: () => vi.fn(),
-  Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
+  Link: ({ children, to }: { children: React.ReactNode; to: string }) => (
+    <a href={to}>{children}</a>
+  ),
+}));
+vi.mock('@/components/navigation/BackLink', () => ({
+  BackLink: ({ children }: { children: React.ReactNode }) => <a href='/back'>{children}</a>,
 }));
 // `?dialog=` needs a router; the dialogs themselves are what is under test.
 vi.mock('@/components/overlays/useUrlDialog', async () => {
@@ -36,7 +50,9 @@ vi.mock('@/components/overlays/useUrlDialog', async () => {
 });
 
 function wrapper({ children }: { children: React.ReactNode }) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
@@ -76,7 +92,9 @@ describe('ProductsScreen (SCR-320)', () => {
     await waitFor(() => expect(inTable(FOLIA)).toBeTruthy());
     expect(inTable(TASMA)).toBeTruthy();
 
-    fireEvent.change(screen.getByPlaceholderText('Szukaj po nazwie, SKU lub GTIN'), { target: { value: 'tasma-48' } });
+    fireEvent.change(screen.getByPlaceholderText('Szukaj po nazwie, SKU lub GTIN'), {
+      target: { value: 'tasma-48' },
+    });
     await waitFor(() => expect(within(table()).queryByText(FOLIA)).toBeNull());
     expect(inTable(TASMA)).toBeTruthy();
   });
@@ -87,8 +105,12 @@ describe('ProductsScreen (SCR-320)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Dodaj towar/ }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Nowy towar' });
-    fireEvent.change(within(dialog).getByRole('textbox', { name: /^SKU/ }), { target: { value: 'wor-30' } });
-    fireEvent.change(within(dialog).getByRole('textbox', { name: /^Nazwa/ }), { target: { value: 'Worek foliowy 30 l' } });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /^SKU/ }), {
+      target: { value: 'wor-30' },
+    });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /^Nazwa/ }), {
+      target: { value: 'Worek foliowy 30 l' },
+    });
     fireEvent.click(within(dialog).getByRole('button', { name: /Zapisz towar/ }));
 
     const row = await waitFor(() => rowOf('Worek foliowy 30 l'));
@@ -114,7 +136,10 @@ describe('ProductsScreen (SCR-320)', () => {
     cleanup();
 
     // unpublished product, MARKET off
-    subscriptionFixtures.update(() => true, s => ({ ...s, modules: [] }));
+    subscriptionFixtures.update(
+      () => true,
+      s => ({ ...s, modules: [] })
+    );
     render(<ProductsScreen />, { wrapper });
     await openRowMenu(KARTON);
     expect(await screen.findByRole('menuitem', { name: 'Otwórz kartę' })).toBeTruthy();
@@ -126,8 +151,12 @@ describe('ProductsScreen (SCR-320)', () => {
     await waitFor(() => expect(inTable(FOLIA)).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: /Dodaj towar/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Nowy towar' });
-    fireEvent.change(within(dialog).getByRole('textbox', { name: /^SKU/ }), { target: { value: 'tasma-48' } });
-    fireEvent.change(within(dialog).getByRole('textbox', { name: /^Nazwa/ }), { target: { value: 'Inna taśma' } });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /^SKU/ }), {
+      target: { value: 'tasma-48' },
+    });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /^Nazwa/ }), {
+      target: { value: 'Inna taśma' },
+    });
     fireEvent.click(within(dialog).getByRole('button', { name: /Zapisz towar/ }));
 
     const sku = within(dialog).getByRole('textbox', { name: /^SKU/ });
@@ -140,7 +169,125 @@ describe('ProductsScreen (SCR-320)', () => {
   it('with no products at all offers adding the first one', async () => {
     productFixtures.set([]);
     render(<ProductsScreen />, { wrapper });
-    expect((await screen.findAllByText('Nie dodano jeszcze żadnego towaru')).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('button', { name: /Dodaj pierwszy towar/ }).length).toBeGreaterThan(0);
+    expect(
+      (await screen.findAllByText('Nie dodano jeszcze żadnego towaru')).length
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: /Dodaj pierwszy towar/ }).length).toBeGreaterThan(
+      0
+    );
+  });
+
+  /** Picks a category in the open product dialog (Radix Select needs the keyboard in jsdom). */
+  async function chooseCategory(dialog: HTMLElement, name: string) {
+    fireEvent.keyDown(within(dialog).getByRole('combobox', { name: 'Kategoria' }), {
+      key: 'Enter',
+    });
+    fireEvent.click(await screen.findByRole('option', { name }));
+  }
+
+  it('disables "Wystaw na rynku" for a product without category, says why, and enables it once the category is saved', async () => {
+    render(<ProductsScreen />, { wrapper });
+    await openRowMenu(KARTON);
+    const publish = await screen.findByRole('menuitem', { name: 'Wystaw na rynku' });
+    expect(publish.getAttribute('aria-disabled')).toBe('true');
+    // the hint is the way to the edit dialog
+    fireEvent.click(
+      await screen.findByRole('menuitem', {
+        name: 'Uzupełnij kategorię, aby wystawić towar na rynku',
+      })
+    );
+
+    const dialog = await screen.findByRole('dialog', { name: 'Towar' });
+    await chooseCategory(dialog, 'Opakowania › Folie');
+    fireEvent.click(within(dialog).getByRole('button', { name: /Zapisz towar/ }));
+    await waitFor(() =>
+      expect(productFixtures.find(p => p.sku === 'KART-600')?.categoryId).toBe('cat-pack-film')
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Towar' })).toBeNull());
+
+    await openRowMenu(KARTON);
+    const enabled = await screen.findByRole('menuitem', { name: 'Wystaw na rynku' });
+    expect(enabled.getAttribute('aria-disabled')).not.toBe('true');
+    expect(screen.queryByRole('menuitem', { name: /^Uzupełnij/ })).toBeNull();
+  });
+
+  it('asks for the GTIN of a product that has none', async () => {
+    render(<ProductsScreen />, { wrapper });
+    await openRowMenu('Rękawice nitrylowe M, 100 szt.');
+    expect(
+      (await screen.findByRole('menuitem', { name: 'Wystaw na rynku' })).getAttribute(
+        'aria-disabled'
+      )
+    ).toBe('true');
+    expect(
+      await screen.findByRole('menuitem', { name: 'Uzupełnij GTIN, aby wystawić towar na rynku' })
+    ).toBeTruthy();
+  });
+
+  it('the fixture publish handler rejects a product without GTIN or category like the backend (400)', async () => {
+    const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    const { result } = renderHook(() => usePublishProductMutation(), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    await expect(
+      result.current.mutateAsync({ productId: 'prd-karton', netPrice: '5.00' })
+    ).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(
+      result.current.mutateAsync({ productId: 'prd-rekawice', netPrice: '5.00' })
+    ).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(
+      result.current.mutateAsync({ productId: 'prd-chempol', netPrice: '5.00' })
+    ).resolves.toBeTruthy();
+  });
+
+  it('editing only the name sends every loaded field back unchanged, category included', async () => {
+    productFixtures.update(
+      p => p.sku === 'KART-600',
+      p => ({
+        ...p,
+        categoryId: 'cat-pack-tape',
+        brand: 'KartPol',
+        groupName: 'Kartony',
+        grossWeightKg: 1.25,
+        minShelfDays: 0,
+        dimensionsMm: '600×400×400',
+        vatRate: '8',
+        batchPolicy: 'FIFO',
+      })
+    );
+    const before = productFixtures.find(p => p.sku === 'KART-600')!;
+    render(<ProductsScreen />, { wrapper });
+    await openRowMenu(KARTON);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edytuj towar' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Towar' });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /^Nazwa/ }), {
+      target: { value: 'Karton klapowy (nowa nazwa)' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Zapisz towar/ }));
+
+    await waitFor(() =>
+      expect(productFixtures.find(p => p.sku === 'KART-600')?.name).toBe(
+        'Karton klapowy (nowa nazwa)'
+      )
+    );
+    expect(productFixtures.find(p => p.sku === 'KART-600')).toEqual({
+      ...before,
+      name: 'Karton klapowy (nowa nazwa)',
+    });
+  });
+
+  it('on the card: publish is disabled with the hint, and the hint button opens the edit dialog', async () => {
+    render(<ProductCardScreen productId='prd-karton' />, { wrapper });
+    const publish = await screen.findByRole('button', { name: 'Wystaw na rynku' });
+    expect((publish as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText('Uzupełnij kategorię, aby wystawić towar na rynku')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Uzupełnij dane towaru' }));
+    expect(await screen.findByRole('dialog', { name: 'Towar' })).toBeTruthy();
   });
 });

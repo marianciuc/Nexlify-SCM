@@ -60,14 +60,25 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-function Harness({ allowCreate = false, onChange = vi.fn() }: { allowCreate?: boolean; onChange?: (p: ProductView | null) => void }) {
+function Harness({
+  allowCreate = false,
+  clearable = false,
+  onChange = vi.fn(),
+}: {
+  allowCreate?: boolean;
+  clearable?: boolean;
+  onChange?: (p: ProductView | null) => void;
+}) {
   const [value, setValue] = React.useState<ProductView | null>(null);
   return (
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <ProductPicker
         aria-label='Towar'
         value={value}
         allowCreate={allowCreate}
+        clearable={clearable}
         onChange={p => {
           setValue(p);
           onChange(p);
@@ -146,7 +157,11 @@ describe('ProductPicker', () => {
 
     fireEvent.keyDown(searchBox(), { key: 'ArrowDown' });
     fireEvent.keyDown(searchBox(), { key: 'Enter' });
-    await waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ id: 'fol', name: 'Folia stretch' })));
+    await waitFor(() =>
+      expect(onChange).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'fol', name: 'Folia stretch' })
+      )
+    );
     expect(trigger().textContent).toContain('Folia stretch');
     expect(trigger().getAttribute('aria-expanded')).toBe('false');
   });
@@ -172,5 +187,30 @@ describe('ProductPicker', () => {
     open();
     fireEvent.click(await screen.findByRole('option', { name: /Nowy towar/ }));
     expect(await screen.findByRole('dialog', { name: 'Nowy towar' })).toBeTruthy();
+  });
+
+  it('picking the chosen product again keeps it; only the explicit clear control empties the field', async () => {
+    const onChange = vi.fn();
+    render(<Harness clearable onChange={onChange} />);
+    open();
+    fireEvent.click(await screen.findByRole('option', { name: /Folia stretch/ }));
+    expect(trigger().textContent).toContain('Folia stretch');
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'fol' }));
+
+    open();
+    fireEvent.click(await screen.findByRole('option', { name: /Folia stretch/ })); // the same one again
+    expect(trigger().textContent).toContain('Folia stretch');
+    expect(onChange).not.toHaveBeenCalledWith(null);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Wyczyść wybór towaru' }));
+    expect(onChange).toHaveBeenLastCalledWith(null);
+    expect(screen.queryByRole('button', { name: 'Wyczyść wybór towaru' })).toBeNull();
+  });
+
+  it('has no clear control unless the field is optional', async () => {
+    render(<Harness />);
+    open();
+    fireEvent.click(await screen.findByRole('option', { name: /Folia stretch/ }));
+    expect(screen.queryByRole('button', { name: 'Wyczyść wybór towaru' })).toBeNull();
   });
 });

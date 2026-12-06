@@ -3,6 +3,7 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isApiError } from '@/api/http';
+import { useCatalogCategoryOptionsQuery } from '@/api/platform/queries';
 import {
   BATCH_POLICIES,
   VAT_RATES,
@@ -16,7 +17,13 @@ import { Field } from '@/components/forms/FormField';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 import { parseDecimal } from '../documents/form-model';
 import { useWarehouseError } from '../shared/errors';
@@ -45,6 +52,8 @@ interface FormState {
   brand: string;
   groupName: string;
   dimensionsMm: string;
+  /** Id of a catalogue category; `''` = none. */
+  categoryId: string;
 }
 
 const EMPTY: FormState = {
@@ -60,7 +69,10 @@ const EMPTY: FormState = {
   brand: '',
   groupName: '',
   dimensionsMm: '',
+  categoryId: '',
 };
+
+const NO_CATEGORY = '__none__';
 
 const fromProduct = (p: ProductView): FormState => ({
   sku: p.sku,
@@ -69,12 +81,13 @@ const fromProduct = (p: ProductView): FormState => ({
   baseUnit: p.baseUnit,
   vatRate: p.vatRate,
   batchPolicy: p.batchPolicy,
-  minShelfDays: p.minShelfDays ? String(p.minShelfDays) : '',
-  weightKg: p.weightKg === null ? '' : String(p.weightKg).replace('.', ','),
-  grossWeightKg: p.grossWeightKg === null ? '' : String(p.grossWeightKg).replace('.', ','),
+  minShelfDays: String(p.minShelfDays),
+  weightKg: p.weightKg ? String(p.weightKg).replace('.', ',') : '',
+  grossWeightKg: p.grossWeightKg ? String(p.grossWeightKg).replace('.', ',') : '',
   brand: p.brand ?? '',
   groupName: p.groupName ?? '',
   dimensionsMm: p.dimensionsMm ?? '',
+  categoryId: p.categoryId ?? '',
 });
 
 /** Optional decimal field: blank → `null`, `undefined` = not a number. */
@@ -85,10 +98,18 @@ const optionalDecimal = (text: string): number | null | undefined => {
 };
 
 /** DLG-320 Towar: a company product — SKU and name are enough, a GTIN is optional. */
-export function ProductDialog({ product, open, onOpenChange, initialName, onSaved }: ProductDialogProps) {
+export function ProductDialog({
+  product,
+  open,
+  onOpenChange,
+  initialName,
+  onSaved,
+}: ProductDialogProps) {
   const { t } = useTranslation();
   const mutation = useSaveProductMutation();
   const units = useUnitsQuery();
+  const categoryOptions = useCatalogCategoryOptionsQuery().data;
+  const categoryList = Array.isArray(categoryOptions) ? categoryOptions : [];
   const toError = useWarehouseError();
   const [form, setForm] = React.useState<FormState>(EMPTY);
   const [submitted, setSubmitted] = React.useState(false);
@@ -115,7 +136,11 @@ export function ProductDialog({ product, open, onOpenChange, initialName, onSave
   const clientErrors = {
     sku: form.sku.trim() === '' ? required : undefined,
     name: form.name.trim() === '' ? required : undefined,
-    gtin: gtin !== '' && !isValidGtin(gtin) ? t('warehouse.products.dialog.gtinInvalid') : undefined,
+    // an unchanged GTIN was accepted when it was saved: only a typed one is checked here
+    gtin:
+      gtin !== '' && gtin !== (product?.gtin ?? '') && !isValidGtin(gtin)
+        ? t('warehouse.products.dialog.gtinInvalid')
+        : undefined,
     weightKg: optionalDecimal(form.weightKg) === undefined ? numberInvalid : undefined,
     grossWeightKg: optionalDecimal(form.grossWeightKg) === undefined ? numberInvalid : undefined,
     minShelfDays:
@@ -124,7 +149,10 @@ export function ProductDialog({ product, open, onOpenChange, initialName, onSave
         : undefined,
   };
   const apiErrors = {
-    sku: apiCode === 'PRODUCT_SKU_EXISTS' ? t('warehouse.products.dialog.skuTaken', { sku: form.sku.trim().toUpperCase() }) : undefined,
+    sku:
+      apiCode === 'PRODUCT_SKU_EXISTS'
+        ? t('warehouse.products.dialog.skuTaken', { sku: form.sku.trim().toUpperCase() })
+        : undefined,
     gtin:
       apiCode === 'GTIN_INVALID' || apiField('gtin')
         ? t('warehouse.products.dialog.gtinInvalid')
@@ -133,9 +161,12 @@ export function ProductDialog({ product, open, onOpenChange, initialName, onSave
           : undefined,
   };
   const shown = (key: keyof typeof clientErrors) =>
-    (submitted ? clientErrors[key] : undefined) ?? (key === 'sku' || key === 'gtin' ? apiErrors[key] : undefined);
+    (submitted ? clientErrors[key] : undefined) ??
+    (key === 'sku' || key === 'gtin' ? apiErrors[key] : undefined);
   // Field-level codes are shown under their field; everything else is an operation error above the form.
-  const fieldCode = ['PRODUCT_SKU_EXISTS', 'PRODUCT_GTIN_EXISTS', 'GTIN_INVALID'].includes(apiCode ?? '');
+  const fieldCode = ['PRODUCT_SKU_EXISTS', 'PRODUCT_GTIN_EXISTS', 'GTIN_INVALID'].includes(
+    apiCode ?? ''
+  );
   const error = fieldCode ? null : toError(mutation.error);
 
   const submit = (event?: React.FormEvent) => {
@@ -154,10 +185,13 @@ export function ProductDialog({ product, open, onOpenChange, initialName, onSave
         baseUnit: form.baseUnit,
         vatRate: form.vatRate,
         batchPolicy: form.batchPolicy,
-        minShelfDays: form.minShelfDays.trim() === '' ? 0 : Number(form.minShelfDays),
+        // blank: the backend applies its default (7 days)
+        minShelfDays: form.minShelfDays.trim() === '' ? null : Number(form.minShelfDays),
         weightKg: optionalDecimal(form.weightKg) ?? null,
         grossWeightKg: optionalDecimal(form.grossWeightKg) ?? null,
         dimensionsMm: form.dimensionsMm.trim() || null,
+        // PUT replaces the product: the category it had must travel back, or the edit would clear it.
+        categoryId: form.categoryId || null,
       },
       {
         onSuccess: saved => {
@@ -174,8 +208,12 @@ export function ProductDialog({ product, open, onOpenChange, initialName, onSave
       open={open}
       onOpenChange={onOpenChange}
       size='lg'
-      title={product ? t('warehouse.products.dialog.titleEdit') : t('warehouse.products.dialog.titleNew')}
-      description={product ? `${product.sku} · ${product.name}` : t('warehouse.products.dialog.newDescription')}
+      title={
+        product ? t('warehouse.products.dialog.titleEdit') : t('warehouse.products.dialog.titleNew')
+      }
+      description={
+        product ? `${product.sku} · ${product.name}` : t('warehouse.products.dialog.newDescription')
+      }
       submitLabel={
         <>
           <Check aria-hidden />
@@ -187,18 +225,44 @@ export function ProductDialog({ product, open, onOpenChange, initialName, onSave
       error={error}
     >
       <div className='grid gap-4 sm:grid-cols-2'>
-        <Field label={t('warehouse.products.dialog.sku')} required error={shown('sku')} hint={t('warehouse.products.dialog.skuHint')}>
-          <Input value={form.sku} onChange={e => set('sku', e.target.value.toUpperCase())} className='font-mono' maxLength={64} />
+        <Field
+          label={t('warehouse.products.dialog.sku')}
+          required
+          error={shown('sku')}
+          hint={t('warehouse.products.dialog.skuHint')}
+        >
+          <Input
+            value={form.sku}
+            onChange={e => set('sku', e.target.value.toUpperCase())}
+            className='font-mono'
+            maxLength={64}
+          />
         </Field>
         <Field label={t('warehouse.products.dialog.name')} required error={shown('name')}>
           <Input value={form.name} onChange={e => set('name', e.target.value)} />
         </Field>
-        <Field label={t('warehouse.products.dialog.gtin')} error={shown('gtin')} hint={t('warehouse.products.dialog.gtinHint')}>
-          <Input value={form.gtin} onChange={e => set('gtin', e.target.value)} inputMode='numeric' className='font-mono' maxLength={14} />
+        <Field
+          label={t('warehouse.products.dialog.gtin')}
+          error={shown('gtin')}
+          hint={t('warehouse.products.dialog.gtinHint')}
+        >
+          <Input
+            value={form.gtin}
+            onChange={e => set('gtin', e.target.value)}
+            inputMode='numeric'
+            className='font-mono'
+            maxLength={14}
+          />
         </Field>
-        <Field label={t('warehouse.products.dialog.baseUnit')} hint={t('warehouse.products.dialog.baseUnitHint')}>
+        <Field
+          label={t('warehouse.products.dialog.baseUnit')}
+          hint={t('warehouse.products.dialog.baseUnitHint')}
+        >
           <Select value={form.baseUnit} onValueChange={v => set('baseUnit', v)}>
-            <SelectTrigger className='w-full min-w-0' aria-label={t('warehouse.products.dialog.baseUnit')}>
+            <SelectTrigger
+              className='w-full min-w-0'
+              aria-label={t('warehouse.products.dialog.baseUnit')}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -212,7 +276,10 @@ export function ProductDialog({ product, open, onOpenChange, initialName, onSave
         </Field>
         <Field label={t('warehouse.products.dialog.vatRate')}>
           <Select value={form.vatRate} onValueChange={v => set('vatRate', v)}>
-            <SelectTrigger className='w-full min-w-0' aria-label={t('warehouse.products.dialog.vatRate')}>
+            <SelectTrigger
+              className='w-full min-w-0'
+              aria-label={t('warehouse.products.dialog.vatRate')}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -224,9 +291,18 @@ export function ProductDialog({ product, open, onOpenChange, initialName, onSave
             </SelectContent>
           </Select>
         </Field>
-        <Field label={t('warehouse.products.dialog.batchPolicy')} hint={t('warehouse.products.dialog.batchPolicyHint')}>
-          <Select value={form.batchPolicy} onValueChange={v => set('batchPolicy', v as BatchPolicy)}>
-            <SelectTrigger className='w-full min-w-0' aria-label={t('warehouse.products.dialog.batchPolicy')}>
+        <Field
+          label={t('warehouse.products.dialog.batchPolicy')}
+          hint={t('warehouse.products.dialog.batchPolicyHint')}
+        >
+          <Select
+            value={form.batchPolicy}
+            onValueChange={v => set('batchPolicy', v as BatchPolicy)}
+          >
+            <SelectTrigger
+              className='w-full min-w-0'
+              aria-label={t('warehouse.products.dialog.batchPolicy')}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -238,14 +314,63 @@ export function ProductDialog({ product, open, onOpenChange, initialName, onSave
             </SelectContent>
           </Select>
         </Field>
-        <Field label={t('warehouse.products.dialog.minShelfDays')} error={shown('minShelfDays')} hint={t('warehouse.products.dialog.minShelfDaysHint')}>
-          <Input value={form.minShelfDays} onChange={e => set('minShelfDays', e.target.value)} inputMode='numeric' />
+        <Field
+          label={t('warehouse.products.dialog.minShelfDays')}
+          error={shown('minShelfDays')}
+          hint={t('warehouse.products.dialog.minShelfDaysHint')}
+        >
+          <Input
+            value={form.minShelfDays}
+            onChange={e => set('minShelfDays', e.target.value)}
+            inputMode='numeric'
+          />
         </Field>
         <Field label={t('warehouse.products.dialog.weightKg')} error={shown('weightKg')}>
-          <Input value={form.weightKg} onChange={e => set('weightKg', e.target.value)} inputMode='decimal' suffix='kg' />
+          <Input
+            value={form.weightKg}
+            onChange={e => set('weightKg', e.target.value)}
+            inputMode='decimal'
+            suffix='kg'
+          />
         </Field>
         <Field label={t('warehouse.products.dialog.grossWeightKg')} error={shown('grossWeightKg')}>
-          <Input value={form.grossWeightKg} onChange={e => set('grossWeightKg', e.target.value)} inputMode='decimal' suffix='kg' />
+          <Input
+            value={form.grossWeightKg}
+            onChange={e => set('grossWeightKg', e.target.value)}
+            inputMode='decimal'
+            suffix='kg'
+          />
+        </Field>
+        <Field
+          label={t('warehouse.products.dialog.category')}
+          hint={t('warehouse.products.dialog.categoryHint')}
+          className='sm:col-span-2'
+        >
+          <Select
+            value={form.categoryId || NO_CATEGORY}
+            onValueChange={v => set('categoryId', v === NO_CATEGORY ? '' : v)}
+          >
+            <SelectTrigger
+              className='w-full min-w-0'
+              aria-label={t('warehouse.products.dialog.category')}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NO_CATEGORY}>
+                {t('warehouse.products.dialog.noCategory')}
+              </SelectItem>
+              {/* a category the list does not offer (not a leaf) is kept, never dropped */}
+              {form.categoryId && !categoryList.some(c => c.id === form.categoryId) ? (
+                <SelectItem value={form.categoryId}>{form.categoryId}</SelectItem>
+              ) : null}
+              {categoryList.map(c => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.path.join(' › ')}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </Field>
         <Field label={t('warehouse.products.dialog.brand')}>
           <Input value={form.brand} onChange={e => set('brand', e.target.value)} />
@@ -253,8 +378,15 @@ export function ProductDialog({ product, open, onOpenChange, initialName, onSave
         <Field label={t('warehouse.products.dialog.groupName')}>
           <Input value={form.groupName} onChange={e => set('groupName', e.target.value)} />
         </Field>
-        <Field label={t('warehouse.products.dialog.dimensionsMm')} hint={t('warehouse.products.dialog.dimensionsHint')}>
-          <Input value={form.dimensionsMm} onChange={e => set('dimensionsMm', e.target.value)} placeholder='600×400×400' />
+        <Field
+          label={t('warehouse.products.dialog.dimensionsMm')}
+          hint={t('warehouse.products.dialog.dimensionsHint')}
+        >
+          <Input
+            value={form.dimensionsMm}
+            onChange={e => set('dimensionsMm', e.target.value)}
+            placeholder='600×400×400'
+          />
         </Field>
       </div>
     </FormDialog>

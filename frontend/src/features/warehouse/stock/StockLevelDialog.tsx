@@ -3,7 +3,7 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isApiError } from '@/api/http';
-import { useSaveStockLevelMutation, type StockLevel } from '@/api/warehouse';
+import { isNotifySavedError, useSaveStockLevelMutation, type StockLevel } from '@/api/warehouse';
 import { InfoNote } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms/FormField';
 import { FormDialog } from '@/components/overlays/FormDialog';
@@ -11,6 +11,7 @@ import { toast } from '@/components/overlays/toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useCan } from '@/lib/access';
 
 import { useWarehouseError } from '../shared/errors';
 
@@ -22,12 +23,20 @@ export interface StockLevelDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-/** Whole non-negative number, `null` for blank, `undefined` when it is not one. */
+/** Largest value the API takes (Java `int`). */
+export const MAX_LEVEL = 2_147_483_647;
+
+/** Whole non-negative number, `null` for blank, `undefined` when it is not one or does not fit an `int`. */
 const wholeNumber = (text: string): number | null | undefined => {
   const value = text.trim();
   if (value === '') return null;
-  return /^\d+$/.test(value) ? Number(value) : undefined;
+  if (!/^\d+$/.test(value)) return undefined;
+  const number = Number(value);
+  return number > MAX_LEVEL ? undefined : number;
 };
+
+const sameRoles = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every(role => b.includes(role));
 
 /**
  * DLG-302 Poziomy zapasu (84 DLG-302.01 Zapisz → toast, .02 Anuluj): minimum (= reorder point, the
@@ -37,6 +46,8 @@ export function StockLevelDialog({ stock, open, onOpenChange }: StockLevelDialog
   const { t } = useTranslation();
   const mutation = useSaveStockLevelMutation();
   const toError = useWarehouseError();
+  // The notify settings sit behind another endpoint (WAREHOUSE_WRITE): no role, no controls.
+  const canNotify = useCan('warehouse.manage');
   const [min, setMin] = React.useState('');
   const [max, setMax] = React.useState('');
   const [reorderQty, setReorderQty] = React.useState('');
@@ -61,26 +72,45 @@ export function StockLevelDialog({ stock, open, onOpenChange }: StockLevelDialog
   const minValue = wholeNumber(min);
   const maxValue = wholeNumber(max);
   const qtyValue = wholeNumber(reorderQty);
+  const tooBig = (text: string) => /^\d+$/.test(text.trim()) && Number(text.trim()) > MAX_LEVEL;
+  const bigMessage = t('warehouse.stockLevel.tooBig', { max: MAX_LEVEL.toLocaleString('pl-PL') });
   const errors = {
-    min: minValue === null || minValue === undefined ? t('warehouse.stockLevel.minInvalid') : undefined,
+    min:
+      minValue === null || minValue === undefined
+        ? tooBig(min)
+          ? bigMessage
+          : t('warehouse.stockLevel.minInvalid')
+        : undefined,
     max:
       maxValue === undefined
-        ? t('warehouse.stockLevel.numberInvalid')
+        ? tooBig(max)
+          ? bigMessage
+          : t('warehouse.stockLevel.numberInvalid')
         : maxValue !== null && typeof minValue === 'number' && maxValue < minValue
           ? t('warehouse.stockLevel.maxBelowMin', { min: minValue })
           : undefined,
     reorderQty:
-      qtyValue === undefined || qtyValue === 0 ? t('warehouse.stockLevel.reorderQtyInvalid') : undefined,
-    notify: notify.length === 0 ? t('warehouse.stockLevel.notifyRequired') : undefined,
+      qtyValue === undefined || qtyValue === 0
+        ? tooBig(reorderQty)
+          ? bigMessage
+          : t('warehouse.stockLevel.reorderQtyInvalid')
+        : undefined,
+    notify: canNotify && notify.length === 0 ? t('warehouse.stockLevel.notifyRequired') : undefined,
   };
   // A field error from the server (e.g. max < min seen by another session) lands on its field too.
   const serverField = (field: string) =>
     isApiError(mutation.error) && mutation.error.errors.some(e => e.field === field)
-      ? t(field === 'max' ? 'warehouse.stockLevel.maxBelowMin' : 'warehouse.stockLevel.numberInvalid', { min })
+      ? t(
+          field === 'max'
+            ? 'warehouse.stockLevel.maxBelowMin'
+            : 'warehouse.stockLevel.numberInvalid',
+          { min }
+        )
       : undefined;
   const shown = (key: 'min' | 'max' | 'reorderQty') =>
     (submitted ? errors[key] : undefined) ?? serverField(key);
-  const serverHandled = isApiError(mutation.error) && mutation.error.code === 'REORDER_POINT_INVALID';
+  const serverHandled =
+    isApiError(mutation.error) && mutation.error.code === 'REORDER_POINT_INVALID';
 
   const submit = () => {
     setSubmitted(true);
@@ -91,7 +121,10 @@ export function StockLevelDialog({ stock, open, onOpenChange }: StockLevelDialog
         min: minValue as number,
         max: maxValue ?? null,
         reorderQty: qtyValue ?? null,
-        notify,
+        // Only what the notify endpoint owns, and only when it changed.
+        ...(canNotify && !sameRoles(notify, stock.notify)
+          ? { notify, currentReorderPoint: stock.reorderPoint }
+          : {}),
       },
       {
         onSuccess: () => {
@@ -123,10 +156,24 @@ export function StockLevelDialog({ stock, open, onOpenChange }: StockLevelDialog
           required
           error={shown('min')}
         >
-          <Input inputMode='numeric' value={min} onChange={e => setMin(e.target.value)} suffix={t('warehouse.common.pcs')} />
+          <Input
+            inputMode='numeric'
+            value={min}
+            onChange={e => setMin(e.target.value)}
+            suffix={t('warehouse.common.pcs')}
+          />
         </Field>
-        <Field label={t('warehouse.stockLevel.max')} hint={t('warehouse.stockLevel.maxHint')} error={shown('max')}>
-          <Input inputMode='numeric' value={max} onChange={e => setMax(e.target.value)} suffix={t('warehouse.common.pcs')} />
+        <Field
+          label={t('warehouse.stockLevel.max')}
+          hint={t('warehouse.stockLevel.maxHint')}
+          error={shown('max')}
+        >
+          <Input
+            inputMode='numeric'
+            value={max}
+            onChange={e => setMax(e.target.value)}
+            suffix={t('warehouse.common.pcs')}
+          />
         </Field>
         <Field
           label={t('warehouse.stockLevel.reorderQty')}
@@ -141,31 +188,40 @@ export function StockLevelDialog({ stock, open, onOpenChange }: StockLevelDialog
           />
         </Field>
       </div>
-      <fieldset className='flex flex-col gap-2'>
-        <legend className='type-body-strong mb-2 text-foreground'>{t('warehouse.stockLevel.notify')}</legend>
-        {NOTIFY_ROLES.map(role => {
-          const id = `stock-level-notify-${role}`;
-          return (
-            <div key={role} className='flex items-center gap-2'>
-              <Checkbox
-                id={id}
-                checked={notify.includes(role)}
-                onCheckedChange={checked =>
-                  setNotify(prev => (checked ? [...prev, role] : prev.filter(r => r !== role)))
-                }
-              />
-              <Label htmlFor={id} className='type-body font-normal'>
-                {t(`warehouse.stockLevel.roles.${role}`)}
-              </Label>
-            </div>
-          );
-        })}
-        {submitted && errors.notify ? (
-          <p role='alert' className='type-caption text-destructive'>
-            {errors.notify}
-          </p>
-        ) : null}
-      </fieldset>
+      {canNotify ? (
+        <fieldset className='flex flex-col gap-2'>
+          <legend className='type-body-strong mb-2 text-foreground'>
+            {t('warehouse.stockLevel.notify')}
+          </legend>
+          {NOTIFY_ROLES.map(role => {
+            const id = `stock-level-notify-${role}`;
+            return (
+              <div key={role} className='flex items-center gap-2'>
+                <Checkbox
+                  id={id}
+                  checked={notify.includes(role)}
+                  onCheckedChange={checked =>
+                    setNotify(prev => (checked ? [...prev, role] : prev.filter(r => r !== role)))
+                  }
+                />
+                <Label htmlFor={id} className='type-body font-normal'>
+                  {t(`warehouse.stockLevel.roles.${role}`)}
+                </Label>
+              </div>
+            );
+          })}
+          {submitted && errors.notify ? (
+            <p role='alert' className='type-caption text-destructive'>
+              {errors.notify}
+            </p>
+          ) : null}
+        </fieldset>
+      ) : null}
+      {isNotifySavedError(mutation.error) ? (
+        <InfoNote icon={Bell} iconClassName='mt-0' className='items-center'>
+          {t('warehouse.stockLevel.partial')}
+        </InfoNote>
+      ) : null}
       <InfoNote icon={Bell} iconClassName='mt-0' className='items-center'>
         {t('warehouse.stockLevel.hint', { count: minValue ?? 0, available })}
       </InfoNote>

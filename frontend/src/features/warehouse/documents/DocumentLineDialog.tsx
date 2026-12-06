@@ -2,7 +2,12 @@ import { Plus, ScanBarcode } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { suggestBatchNo, useIssuableBatchesQuery, type StockDocFormType, type StockDocLineInput } from '@/api/warehouse/documents';
+import {
+  suggestBatchNo,
+  useIssuableBatchesQuery,
+  type StockDocFormType,
+  type StockDocLineInput,
+} from '@/api/warehouse/documents';
 import {
   findProductByGtin,
   useProductQuery,
@@ -15,7 +20,13 @@ import { Field } from '@/components/forms/FormField';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useCan } from '@/lib/access';
 import { formatMoney, formatNumber, toIsoDay } from '@/lib/format';
 
@@ -41,6 +52,8 @@ export interface DocumentLineDialogProps {
 const isGtin = (code: string) => /^\d{8,14}$/.test(code.trim());
 /** Base unit sentinel of the unit select (the product's own base unit). */
 const BASE = '__base__';
+/** Largest quantity the API takes (Java `int`). */
+export const MAX_INT = 2_147_483_647;
 
 interface UnitChoice {
   /** `BASE` = the base unit, otherwise the unit code. */
@@ -89,7 +102,9 @@ export function DocumentLineDialog({
     setPicked(undefined);
     setUnit(entered ? line!.enteredUnit! : BASE);
     setQuantity(line ? formatNumber(entered ? line.enteredQuantity! : line.quantity) : '');
-    setPrice(line ? (entered && line.enteredPrice ? line.enteredPrice : line.price).replace('.', ',') : '');
+    setPrice(
+      line ? (entered && line.enteredPrice ? line.enteredPrice : line.price).replace('.', ',') : ''
+    );
     setPriceTouched(Boolean(line));
     setBatchNo(line?.batchNo ?? '');
     setExpiresAt(line?.expiresAt ? new Date(`${line.expiresAt}T12:00:00`) : undefined);
@@ -103,7 +118,11 @@ export function DocumentLineDialog({
       product
         ? [
             { value: BASE, label: product.baseUnitLabel, factor: 1 },
-            ...(productUnits.data ?? []).map(u => ({ value: u.unitCode, label: u.label, factor: u.factor })),
+            ...(productUnits.data ?? []).map(u => ({
+              value: u.unitCode,
+              label: u.label,
+              factor: u.factor,
+            })),
           ]
         : [],
     [product, productUnits.data]
@@ -115,6 +134,8 @@ export function DocumentLineDialog({
   const qty = parseDecimal(quantity);
   const unitPrice = parseDecimal(price);
   const baseUnitLabel = product?.baseUnitLabel ?? line?.unit ?? 'szt.';
+  // A line of an older backend carries the product name only: shown read-only until a product is picked again.
+  const legacyLine = receipt && Boolean(line) && !line?.productId && picked === undefined;
 
   const defaultPrice = (p: ProductView, f: number) =>
     p.unitCost ? (p.unitCost * f).toFixed(2).replace('.', ',') : '';
@@ -148,9 +169,15 @@ export function DocumentLineDialog({
     product: receipt && !product,
     batch: !batchNo.trim() || (!receipt && !batch && !line),
     quantity: qty === null || qty <= 0 || !Number.isInteger(qty),
+    quantityTooBig: qty !== null && Number.isInteger(qty) && qty * factor > MAX_INT,
     price: receipt && (unitPrice === null || unitPrice <= 0),
   };
   const invalid = Object.values(errors).some(Boolean);
+  const quantityError = errors.quantity
+    ? t('warehouse.stockDocs.line.quantityInvalid')
+    : errors.quantityTooBig
+      ? t('warehouse.stockDocs.line.quantityTooBig', { max: formatNumber(MAX_INT) })
+      : undefined;
   const required = t('warehouse.stockDocs.line.required');
 
   const submit = () => {
@@ -211,7 +238,9 @@ export function DocumentLineDialog({
         open={open}
         onOpenChange={onOpenChange}
         title={t('warehouse.stockDocs.line.title', { type: docType })}
-        description={t(`warehouse.stockDocs.line.${receipt ? 'descriptionReceipt' : 'descriptionIssue'}`)}
+        description={t(
+          `warehouse.stockDocs.line.${receipt ? 'descriptionReceipt' : 'descriptionIssue'}`
+        )}
         submitLabel={
           line ? (
             t('warehouse.stockDocs.line.save')
@@ -237,11 +266,42 @@ export function DocumentLineDialog({
             <Field
               label={t('warehouse.stockDocs.line.product')}
               required
-              hint={product?.gtin ? `GTIN ${product.gtin}` : undefined}
-              error={scanMiss ?? (touched && errors.product ? required : undefined)}
+              hint={
+                legacyLine
+                  ? t('warehouse.stockDocs.line.productRepickHint')
+                  : product?.gtin
+                    ? `GTIN ${product.gtin}`
+                    : undefined
+              }
+              error={
+                scanMiss ??
+                (touched && errors.product
+                  ? legacyLine
+                    ? t('warehouse.stockDocs.line.productRepickHint')
+                    : required
+                  : undefined)
+              }
               className='sm:col-span-2'
             >
-              <ProductPicker value={product} onChange={pickProduct} allowCreate={canCreateProduct} />
+              {legacyLine ? (
+                <div className='flex flex-wrap items-center gap-2'>
+                  <Input
+                    readOnly
+                    value={line?.productName ?? ''}
+                    aria-label={t('warehouse.stockDocs.line.product')}
+                    className='min-w-0 flex-1'
+                  />
+                  <Button type='button' variant='outline' onClick={() => pickProduct(null)}>
+                    {t('warehouse.stockDocs.line.productRepick')}
+                  </Button>
+                </div>
+              ) : (
+                <ProductPicker
+                  value={product}
+                  onChange={pickProduct}
+                  allowCreate={canCreateProduct}
+                />
+              )}
             </Field>
           ) : (
             <Field
@@ -276,7 +336,10 @@ export function DocumentLineDialog({
           {receipt && unitChoices.length > 1 ? (
             <Field label={t('warehouse.stockDocs.line.unit')}>
               <Select value={chosen?.value ?? BASE} onValueChange={pickUnit}>
-                <SelectTrigger className='w-full min-w-0' aria-label={t('warehouse.stockDocs.line.unit')}>
+                <SelectTrigger
+                  className='w-full min-w-0'
+                  aria-label={t('warehouse.stockDocs.line.unit')}
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -284,7 +347,11 @@ export function DocumentLineDialog({
                     <SelectItem key={u.value} value={u.value}>
                       {u.factor === 1
                         ? t('warehouse.stockDocs.line.unitBase', { unit: u.label })
-                        : t('warehouse.stockDocs.line.unitOption', { unit: u.label, factor: formatNumber(u.factor), baseUnit: baseUnitLabel })}
+                        : t('warehouse.stockDocs.line.unitOption', {
+                            unit: u.label,
+                            factor: formatNumber(u.factor),
+                            baseUnit: baseUnitLabel,
+                          })}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -297,16 +364,19 @@ export function DocumentLineDialog({
             hint={
               equivalent ??
               (available !== undefined
-                ? t('warehouse.stockDocs.line.available', { qty: formatNumber(available), unit: baseUnitLabel })
+                ? t('warehouse.stockDocs.line.available', {
+                    qty: formatNumber(available),
+                    unit: baseUnitLabel,
+                  })
                 : (chosen?.label ?? baseUnitLabel))
             }
-            error={touched && errors.quantity ? t('warehouse.stockDocs.line.quantityInvalid') : undefined}
+            error={touched ? quantityError : undefined}
           >
             <Input
               inputMode='numeric'
               value={quantity}
               onChange={e => setQuantity(e.target.value)}
-              aria-invalid={touched && errors.quantity}
+              aria-invalid={touched && Boolean(quantityError)}
             />
           </Field>
           {receipt ? (
@@ -314,8 +384,14 @@ export function DocumentLineDialog({
               <Field
                 label={t('warehouse.stockDocs.line.price')}
                 required
-                hint={factor > 1 && chosen ? t('warehouse.stockDocs.line.pricePer', { unit: chosen.label }) : undefined}
-                error={touched && errors.price ? t('warehouse.stockDocs.line.priceInvalid') : undefined}
+                hint={
+                  factor > 1 && chosen
+                    ? t('warehouse.stockDocs.line.pricePer', { unit: chosen.label })
+                    : undefined
+                }
+                error={
+                  touched && errors.price ? t('warehouse.stockDocs.line.priceInvalid') : undefined
+                }
               >
                 <Input
                   inputMode='decimal'
@@ -343,7 +419,10 @@ export function DocumentLineDialog({
             </>
           ) : (
             <Field label={t('warehouse.stockDocs.line.unitCost')}>
-              <Input readOnly value={batch || line ? formatMoney(batch?.unitCost ?? line!.price) : ''} />
+              <Input
+                readOnly
+                value={batch || line ? formatMoney(batch?.unitCost ?? line!.price) : ''}
+              />
             </Field>
           )}
         </div>
@@ -357,7 +436,9 @@ export function DocumentLineDialog({
             />
           </Field>
         ) : null}
-        <InfoNote icon={ScanBarcode} iconClassName='mt-0'>{t(`warehouse.stockDocs.line.${receipt ? 'hintReceipt' : 'hintIssue'}`)}</InfoNote>
+        <InfoNote icon={ScanBarcode} iconClassName='mt-0'>
+          {t(`warehouse.stockDocs.line.${receipt ? 'hintReceipt' : 'hintIssue'}`)}
+        </InfoNote>
       </FormDialog>
       <ScanDialog
         open={scanOpen}
@@ -368,7 +449,8 @@ export function DocumentLineDialog({
         onDetected={code => {
           setScanOpen(false);
           void findProductByGtin(code).then(
-            found => (found ? pickProduct(found) : setScanMiss(t('warehouse.stockDocs.line.scanUnknown'))),
+            found =>
+              found ? pickProduct(found) : setScanMiss(t('warehouse.stockDocs.line.scanUnknown')),
             () => setScanMiss(t('warehouse.stockDocs.line.scanUnknown'))
           );
         }}

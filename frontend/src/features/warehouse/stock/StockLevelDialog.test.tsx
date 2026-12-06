@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { resetAllFixtures } from '@/api/fixture-store';
 import { stockFixtures } from '@/api/warehouse/fixtures';
 import { initTestI18n } from '@/components/status/__tests__/test-i18n';
+import useAuthStore from '@/service/auth/auth-store';
 
 import { installDomPolyfills } from '../__tests__/dom-polyfills';
 
@@ -18,7 +19,9 @@ const stock = () => stockFixtures.all().find(s => s.productName.startsWith('Foli
 function setup() {
   const onOpenChange = vi.fn();
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}
+    >
       <StockLevelDialog stock={stock()} open onOpenChange={onOpenChange} />
     </QueryClientProvider>
   );
@@ -32,7 +35,16 @@ beforeAll(async () => {
   await initTestI18n('pl');
   installDomPolyfills();
 });
-beforeEach(resetAllFixtures);
+const signIn = (roles: string[]) =>
+  useAuthStore.setState({
+    isAuthenticated: true,
+    userData: { id: 'u1', email: '', firstName: '', lastName: '', companyId: 'cmp-nowak', roles },
+  });
+
+beforeEach(() => {
+  resetAllFixtures();
+  signIn(['WAREHOUSE_SUPERVISOR']);
+});
 afterEach(cleanup);
 
 describe('StockLevelDialog (DLG-302)', () => {
@@ -42,7 +54,9 @@ describe('StockLevelDialog (DLG-302)', () => {
     fireEvent.change(field(/^Maksimum/), { target: { value: '20' } });
     save();
 
-    expect(await screen.findByText('Maksimum nie może być mniejsze niż minimum (50).')).toBeTruthy();
+    expect(
+      await screen.findByText('Maksimum nie może być mniejsze niż minimum (50).')
+    ).toBeTruthy();
     expect(field(/^Maksimum/).getAttribute('aria-invalid')).toBe('true');
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(stock().reorderPoint).not.toBe(50); // nothing was sent
@@ -57,5 +71,45 @@ describe('StockLevelDialog (DLG-302)', () => {
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(stock()).toMatchObject({ reorderPoint: 40, max: 400, reorderQty: 120 });
+  });
+
+  it('rejects values above the API integer range with a field message', async () => {
+    const onOpenChange = setup();
+    fireEvent.change(field(/^Minimum/), { target: { value: '2147483648' } });
+    fireEvent.change(field(/^Maksimum/), { target: { value: '99999999999' } });
+    fireEvent.change(field(/^Ilość do zamówienia/), { target: { value: '2147483648' } });
+    save();
+
+    expect(
+      (await screen.findAllByText(/Największa dozwolona wartość to 2\s?147\s?483\s?647/)).length
+    ).toBe(3);
+    expect(field(/^Minimum/).getAttribute('aria-invalid')).toBe('true');
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    fireEvent.change(field(/^Minimum/), { target: { value: '2147483647' } });
+    fireEvent.change(field(/^Maksimum/), { target: { value: '2147483647' } });
+    fireEvent.change(field(/^Ilość do zamówienia/), { target: { value: '2147483647' } });
+    save();
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+  });
+
+  it('without the role of the notify endpoint the notify controls are not rendered and bounds still save', async () => {
+    signIn(['SALES_MANAGER']); // may open nothing here on the server, but the dialog must not offer notify
+    const before = [...stock().notify];
+    const onOpenChange = setup();
+    expect(screen.queryByText('Kogo powiadomić')).toBeNull();
+    fireEvent.change(field(/^Minimum/), { target: { value: '33' } });
+    save();
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(stock()).toMatchObject({ reorderPoint: 33, notify: before });
+  });
+
+  it('saves the notify roles only when they were changed', async () => {
+    const onOpenChange = setup();
+    expect(screen.getByText('Kogo powiadomić')).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Sprzedawca' }));
+    save();
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(stock().notify).toContain('SAL');
   });
 });

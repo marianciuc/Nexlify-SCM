@@ -12635,6 +12635,9 @@ export interface TranslationKeys_Warehouse_StockDocs_Line {
   unitOption: string;
   baseEquivalent: string;
   pricePer: string;
+  productRepick: string;
+  productRepickHint: string;
+  quantityTooBig: string;
 }
 
 export interface TranslationKeys_Warehouse_StockDocs_Cost_Kinds {
@@ -13217,6 +13220,8 @@ export interface TranslationKeys_Warehouse_StockLevel {
   roles: TranslationKeys_Warehouse_StockLevel_Roles;
   save: string;
   saved: string;
+  tooBig: string;
+  partial: string;
 }
 
 export interface TranslationKeys_Warehouse_Products_Columns {
@@ -13279,6 +13284,7 @@ export interface TranslationKeys_Warehouse_Products_Picker {
   emptyHint: string;
   noneYet: string;
   noneYetHint: string;
+  clear: string;
 }
 
 export interface TranslationKeys_Warehouse_Products_Dialog {
@@ -13312,6 +13318,9 @@ export interface TranslationKeys_Warehouse_Products_Dialog {
   groupName: string;
   dimensionsMm: string;
   dimensionsHint: string;
+  category: string;
+  categoryHint: string;
+  noCategory: string;
 }
 
 export interface TranslationKeys_Warehouse_Products_Units {
@@ -13392,6 +13401,13 @@ export interface TranslationKeys_Warehouse_Products_Card {
   movements: TranslationKeys_Warehouse_Products_Card_Movements;
 }
 
+export interface TranslationKeys_Warehouse_Products_PublishBlocked {
+  both: string;
+  gtin: string;
+  category: string;
+  action: string;
+}
+
 export interface TranslationKeys_Warehouse_Products {
   crumb: string;
   title: string;
@@ -13413,6 +13429,7 @@ export interface TranslationKeys_Warehouse_Products {
   units: TranslationKeys_Warehouse_Products_Units;
   publish: TranslationKeys_Warehouse_Products_Publish;
   card: TranslationKeys_Warehouse_Products_Card;
+  publishBlocked: TranslationKeys_Warehouse_Products_PublishBlocked;
 }
 
 export interface TranslationKeys_Warehouse_Locations_Columns {
@@ -13437,6 +13454,12 @@ export interface TranslationKeys_Warehouse_Locations_State {
   inactive: string;
 }
 
+export interface TranslationKeys_Warehouse_Locations_Dialog_Zone {
+  titleNew: string;
+  titleEdit: string;
+  description: string;
+}
+
 export interface TranslationKeys_Warehouse_Locations_Dialog_Location {
   titleNew: string;
   titleEdit: string;
@@ -13444,7 +13467,8 @@ export interface TranslationKeys_Warehouse_Locations_Dialog_Location {
 }
 
 export interface TranslationKeys_Warehouse_Locations_Dialog {
-  zone: string;
+  zoneField: string;
+  zone: TranslationKeys_Warehouse_Locations_Dialog_Zone;
   location: TranslationKeys_Warehouse_Locations_Dialog_Location;
   save: string;
   zoneSaved: string;
@@ -21115,6 +21139,9 @@ export type TranslationPath =
   | 'warehouse.stockDocs.line.unitOption'
   | 'warehouse.stockDocs.line.baseEquivalent'
   | 'warehouse.stockDocs.line.pricePer'
+  | 'warehouse.stockDocs.line.productRepick'
+  | 'warehouse.stockDocs.line.productRepickHint'
+  | 'warehouse.stockDocs.line.quantityTooBig'
   | 'warehouse.stockDocs.cost.title'
   | 'warehouse.stockDocs.cost.description'
   | 'warehouse.stockDocs.cost.save'
@@ -21487,6 +21514,8 @@ export type TranslationPath =
   | 'warehouse.stockLevel.roles.OWN'
   | 'warehouse.stockLevel.save'
   | 'warehouse.stockLevel.saved'
+  | 'warehouse.stockLevel.tooBig'
+  | 'warehouse.stockLevel.partial'
   | 'warehouse.products.crumb'
   | 'warehouse.products.title'
   | 'warehouse.products.subtitle'
@@ -21529,6 +21558,7 @@ export type TranslationPath =
   | 'warehouse.products.picker.emptyHint'
   | 'warehouse.products.picker.noneYet'
   | 'warehouse.products.picker.noneYetHint'
+  | 'warehouse.products.picker.clear'
   | 'warehouse.products.dialog.titleNew'
   | 'warehouse.products.dialog.titleEdit'
   | 'warehouse.products.dialog.newDescription'
@@ -21559,6 +21589,9 @@ export type TranslationPath =
   | 'warehouse.products.dialog.groupName'
   | 'warehouse.products.dialog.dimensionsMm'
   | 'warehouse.products.dialog.dimensionsHint'
+  | 'warehouse.products.dialog.category'
+  | 'warehouse.products.dialog.categoryHint'
+  | 'warehouse.products.dialog.noCategory'
   | 'warehouse.products.units.title'
   | 'warehouse.products.units.description'
   | 'warehouse.products.units.base'
@@ -21613,6 +21646,10 @@ export type TranslationPath =
   | 'warehouse.products.card.movements.kinds.RELOCATE'
   | 'warehouse.products.card.movements.kinds.STOCKTAKE'
   | 'warehouse.products.card.movements.kinds.CORRECTION'
+  | 'warehouse.products.publishBlocked.both'
+  | 'warehouse.products.publishBlocked.gtin'
+  | 'warehouse.products.publishBlocked.category'
+  | 'warehouse.products.publishBlocked.action'
   | 'warehouse.locations.title'
   | 'warehouse.locations.description'
   | 'warehouse.locations.warehouse'
@@ -21640,7 +21677,10 @@ export type TranslationPath =
   | 'warehouse.locations.state.default'
   | 'warehouse.locations.state.active'
   | 'warehouse.locations.state.inactive'
-  | 'warehouse.locations.dialog.zone'
+  | 'warehouse.locations.dialog.zoneField'
+  | 'warehouse.locations.dialog.zone.titleNew'
+  | 'warehouse.locations.dialog.zone.titleEdit'
+  | 'warehouse.locations.dialog.zone.description'
   | 'warehouse.locations.dialog.location.titleNew'
   | 'warehouse.locations.dialog.location.titleEdit'
   | 'warehouse.locations.dialog.location.description'

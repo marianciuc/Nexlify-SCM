@@ -1,8 +1,15 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 
 import { createFixtureCollection, fixtureId, fixtureResponse } from '@/api/fixture-store';
 import { fixturesEnabled } from '@/api/fixtures-mode';
 import { ApiError, http } from '@/api/http';
+import { catalogCategoryOptions } from '@/api/platform/fixtures';
 import { queryKeys } from '@/api/query-keys';
 import { useTenantId } from '@/api/tenant';
 
@@ -124,6 +131,16 @@ export interface PublishResult {
   receiptDraft: string | null;
 }
 
+/** What a product still lacks before it can go on the marketplace (ProductPublishService answers 400 without them). */
+export function publishBlockers(
+  p: Pick<ProductView, 'gtin' | 'categoryId'>
+): Array<'gtin' | 'category'> {
+  return [
+    ...(p.gtin?.trim() ? [] : (['gtin'] as const)),
+    ...(p.categoryId?.trim() ? [] : (['category'] as const)),
+  ];
+}
+
 /** GTIN-8/12/13/14 check digit (GS1 mod 10). */
 export function isValidGtin(raw: string): boolean {
   const gtin = raw.trim();
@@ -143,27 +160,29 @@ const product = (
   id: string,
   sku: string,
   name: string,
-  gtin: string,
+  gtin: string | null,
   weightKg: number,
   unitCost: number,
   baseUnit: 'szt' | 'opak',
-  published: boolean
+  published: boolean,
+  categoryId: string | null = null
 ): ProductView => ({
   id,
   sku,
   name,
   gtin,
-  groupName: null,
-  brand: null,
-  categoryId: null,
+  // The backend keeps text columns as '' (never null) and answers minShelfDays 7 when none was sent.
+  groupName: '',
+  brand: '',
+  categoryId,
   baseUnit,
   baseUnitLabel: baseUnit === 'szt' ? 'szt.' : 'op.',
   vatRate: '23',
   batchPolicy: 'FEFO',
-  minShelfDays: 0,
+  minShelfDays: 7,
   weightKg,
   grossWeightKg: null,
-  dimensionsMm: null,
+  dimensionsMm: '',
   status: 'ACTIVE',
   unitCost,
   published,
@@ -171,11 +190,60 @@ const product = (
 });
 
 const INITIAL_PRODUCTS: ProductView[] = [
-  product('prd-folia', 'FOL-STR-23', 'Folia stretch 23 µm, 500 mm, 2,4 kg', '5901234123457', 2.4, 12.4, 'szt', true),
-  product('prd-tasma', 'TASMA-48', 'Taśma pakowa 48 mm × 66 m, brązowa', '5901234567012', 0.2, 1.55, 'szt', true),
-  product('prd-karton', 'KART-600', 'Karton klapowy 600×400×400 mm, 5-warstwowy', '5901234890011', 0.9, 3.1, 'szt', false),
-  product('prd-chempol', 'CHEM-PRO-5', 'Środek czyszczący ChemPol Pro 5 l', '5907771234561', 5.3, 29.4, 'szt', false),
-  product('prd-rekawice', 'REK-NIT-M', 'Rękawice nitrylowe M, 100 szt.', '5901234777019', 0.6, 16.2, 'opak', false),
+  product(
+    'prd-folia',
+    'FOL-STR-23',
+    'Folia stretch 23 µm, 500 mm, 2,4 kg',
+    '5901234123457',
+    2.4,
+    12.4,
+    'szt',
+    true,
+    'cat-pack-film'
+  ),
+  product(
+    'prd-tasma',
+    'TASMA-48',
+    'Taśma pakowa 48 mm × 66 m, brązowa',
+    '5901234567012',
+    0.2,
+    1.55,
+    'szt',
+    true,
+    'cat-pack-tape'
+  ),
+  product(
+    'prd-karton',
+    'KART-600',
+    'Karton klapowy 600×400×400 mm, 5-warstwowy',
+    '5901234890011',
+    0.9,
+    3.1,
+    'szt',
+    false
+  ),
+  product(
+    'prd-chempol',
+    'CHEM-PRO-5',
+    'Środek czyszczący ChemPol Pro 5 l',
+    '5907771234561',
+    5.3,
+    29.4,
+    'szt',
+    false,
+    'cat-chem-clean'
+  ),
+  product(
+    'prd-rekawice',
+    'REK-NIT-M',
+    'Rękawice nitrylowe M, 100 szt.',
+    null,
+    0.6,
+    16.2,
+    'opak',
+    false,
+    'cat-bhp-gloves'
+  ),
 ];
 
 export const productFixtures = createFixtureCollection<ProductView>(() => INITIAL_PRODUCTS);
@@ -207,10 +275,18 @@ const productUnitFixtures = createFixtureCollection<ProductUnitsRow>(() => [
       { unitCode: 'paleta', label: 'paleta', factor: 480, gtin: null },
     ],
   },
-  { productId: 'prd-tasma', units: [{ unitCode: 'karton', label: 'karton', factor: 36, gtin: null }] },
+  {
+    productId: 'prd-tasma',
+    units: [{ unitCode: 'karton', label: 'karton', factor: 36, gtin: null }],
+  },
 ]);
 
-const reject = (status: number, code: string, detail: string, fields: Record<string, string> = {}) =>
+const reject = (
+  status: number,
+  code: string,
+  detail: string,
+  fields: Record<string, string> = {}
+) =>
   new ApiError({
     status,
     code,
@@ -224,35 +300,50 @@ const unitLabel = (code: string) => UNIT_FIXTURES.find(u => u.code === code)?.la
 function saveFixture(input: ProductInput): ProductView {
   const existing = input.id ? productFixtures.find(p => p.id === input.id) : undefined;
   if (input.id && !existing) throw reject(404, 'PRODUCT_NOT_FOUND', 'Product not found');
-  const sku = norm(input.sku).toUpperCase();
+  const sku = norm(input.sku); // the backend trims, it does not change the case
   const gtin = norm(input.gtin) || null;
-  if (!sku || !norm(input.name)) throw reject(400, 'VALIDATION_FAILED', 'sku and name are required');
+  if (!sku || !norm(input.name))
+    throw reject(400, 'VALIDATION_FAILED', 'sku and name are required');
   if (productFixtures.find(p => p.sku === sku && p.id !== existing?.id)) {
     throw reject(409, 'PRODUCT_SKU_EXISTS', `SKU already used: ${sku}`);
   }
   if (gtin && gtin !== existing?.gtin) {
-    if (!isValidGtin(gtin)) throw reject(422, 'GTIN_INVALID', `GTIN check digit or length is invalid: ${gtin}`, { gtin });
-    if (productFixtures.find(p => p.gtin === gtin && p.id !== existing?.id && p.status === 'ACTIVE')) {
+    if (!isValidGtin(gtin))
+      throw reject(422, 'GTIN_INVALID', `GTIN check digit or length is invalid: ${gtin}`, { gtin });
+    if (
+      productFixtures.find(p => p.gtin === gtin && p.id !== existing?.id && p.status === 'ACTIVE')
+    ) {
       throw reject(409, 'PRODUCT_GTIN_EXISTS', `GTIN already used by an active product: ${gtin}`);
     }
   }
-  const baseUnit = input.baseUnit ?? existing?.baseUnit ?? 'szt';
+  const baseUnit = norm(input.baseUnit).toLowerCase() || 'szt';
+  const shelf = input.minShelfDays ?? 7;
+  if (shelf < 0) throw reject(400, 'BAD_REQUEST', 'minShelfDays must not be negative');
+  const categoryId = norm(input.categoryId) || null; // PUT is a full replace: null clears the category
+  if (categoryId && !catalogCategoryOptions.some(c => c.id === categoryId)) {
+    throw reject(422, 'CATALOG_CATEGORY_UNKNOWN', `Unknown category: ${categoryId}`);
+  }
+  // Weights are NOT NULL in the backend: nothing sent is stored as 0.000.
+  const weight = (value: number | null | undefined) => {
+    if (value != null && value < 0) throw reject(400, 'BAD_REQUEST', 'weight must not be negative');
+    return Math.round((value ?? 0) * 1000) / 1000;
+  };
   const saved: ProductView = {
     id: existing?.id ?? fixtureId('prd'),
     sku,
     name: norm(input.name),
     gtin,
-    groupName: norm(input.groupName) || null,
-    brand: norm(input.brand) || null,
-    categoryId: input.categoryId ?? existing?.categoryId ?? null,
+    groupName: norm(input.groupName),
+    brand: norm(input.brand),
+    categoryId,
     baseUnit,
     baseUnitLabel: unitLabel(baseUnit),
-    vatRate: input.vatRate ?? existing?.vatRate ?? '23',
-    batchPolicy: input.batchPolicy ?? existing?.batchPolicy ?? 'FEFO',
-    minShelfDays: input.minShelfDays ?? existing?.minShelfDays ?? 0,
-    weightKg: input.weightKg ?? null,
-    grossWeightKg: input.grossWeightKg ?? null,
-    dimensionsMm: norm(input.dimensionsMm) || null,
+    vatRate: norm(input.vatRate).toUpperCase() || '23',
+    batchPolicy: input.batchPolicy ?? 'FEFO',
+    minShelfDays: shelf,
+    weightKg: weight(input.weightKg),
+    grossWeightKg: weight(input.grossWeightKg),
+    dimensionsMm: norm(input.dimensionsMm),
     status: existing?.status ?? 'ACTIVE',
     unitCost: existing?.unitCost ?? null,
     published: existing?.published ?? false,
@@ -291,7 +382,11 @@ const stockOnHand = (name: string) =>
     .filter(s => s.productName === name)
     .reduce((sum, s) => sum + s.onHand, 0);
 
-function movementsFixture(productId: string, page: number, size: number): PageResponse<ProductMovementRow> {
+function movementsFixture(
+  productId: string,
+  page: number,
+  size: number
+): PageResponse<ProductMovementRow> {
   const found = productFixtures.find(p => p.id === productId);
   const rows = batchFixtures
     .all()
@@ -299,7 +394,14 @@ function movementsFixture(productId: string, page: number, size: number): PageRe
     .flatMap(b =>
       b.movements.map<ProductMovementRow>(m => ({
         at: m.at,
-        kind: m.quantity === 0 ? 'RELOCATE' : m.quantity > 0 ? 'RECEIPT' : m.documentType === 'MM' ? 'TRANSFER' : 'ISSUE',
+        kind:
+          m.quantity === 0
+            ? 'RELOCATE'
+            : m.quantity > 0
+              ? 'RECEIPT'
+              : m.documentType === 'MM'
+                ? 'TRANSFER'
+                : 'ISSUE',
         documentNumber: m.documentNo,
         documentType: m.documentType,
         warehouseCode: b.warehouseCode,
@@ -356,7 +458,8 @@ export function useProductQuery(id: string | null | undefined) {
     enabled: Boolean(id),
     queryKey: [...queryKeys.warehouse.products(tenant), 'detail', id],
     queryFn: async (): Promise<ProductView | null> => {
-      if (!fixturesEnabled()) return http<ProductView>(`${BASE}/products/${encodeURIComponent(id!)}`);
+      if (!fixturesEnabled())
+        return http<ProductView>(`${BASE}/products/${encodeURIComponent(id!)}`);
       return fixtureResponse(() => productFixtures.find(p => p.id === id) ?? null);
     },
   });
@@ -380,7 +483,8 @@ export function useProductUnitsQuery(id: string | null | undefined) {
     enabled: Boolean(id),
     queryKey: [...queryKeys.warehouse.products(tenant), 'units', id],
     queryFn: async (): Promise<ProductUnitView[]> => {
-      if (!fixturesEnabled()) return http<ProductUnitView[]>(`${BASE}/products/${encodeURIComponent(id!)}/units`);
+      if (!fixturesEnabled())
+        return http<ProductUnitView[]>(`${BASE}/products/${encodeURIComponent(id!)}/units`);
       return fixtureResponse(() => productUnitFixtures.find(r => r.productId === id)?.units ?? []);
     },
   });
@@ -405,10 +509,31 @@ export function useProductMovementsQuery(id: string | null | undefined, page = 0
 
 // ---------------------------------------------------------------- mutations
 
+/** What a product's text is printed on besides the product screens: stock, batches, documents, picker search. */
+export function productPrintedKeys(tenant: Parameters<typeof queryKeys.warehouse.products>[0]) {
+  return [
+    queryKeys.warehouse.products(tenant),
+    queryKeys.warehouse.stock(tenant),
+    queryKeys.warehouse.batches(tenant),
+    queryKeys.warehouse.documents(tenant),
+    queryKeys.warehouse.stocktakes(tenant),
+  ];
+}
+
+/** After a product was renamed, archived or otherwise changed: every screen that prints its name refetches. */
+export function invalidateProductScreens(
+  queryClient: QueryClient,
+  tenant: Parameters<typeof queryKeys.warehouse.products>[0]
+) {
+  return Promise.all(
+    productPrintedKeys(tenant).map(queryKey => queryClient.invalidateQueries({ queryKey }))
+  );
+}
+
 function useInvalidateProducts() {
   const queryClient = useQueryClient();
   const tenant = useTenantId();
-  return () => queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.products(tenant) });
+  return () => invalidateProductScreens(queryClient, tenant);
 }
 
 /** Create (no `id`) or update (`id`) a company product. */
@@ -417,10 +542,13 @@ export function useSaveProductMutation() {
   return useMutation({
     mutationFn: async ({ id, ...body }: ProductInput): Promise<ProductView> => {
       if (!fixturesEnabled()) {
-        return http<ProductView>(id ? `${BASE}/products/${encodeURIComponent(id)}` : `${BASE}/products`, {
-          method: id ? 'PUT' : 'POST',
-          body,
-        });
+        return http<ProductView>(
+          id ? `${BASE}/products/${encodeURIComponent(id)}` : `${BASE}/products`,
+          {
+            method: id ? 'PUT' : 'POST',
+            body,
+          }
+        );
       }
       return fixtureResponse(() => saveFixture({ id, ...body }));
     },
@@ -433,14 +561,20 @@ export function useArchiveProductMutation() {
   return useMutation({
     mutationFn: async (id: string): Promise<ProductView> => {
       if (!fixturesEnabled()) {
-        return http<ProductView>(`${BASE}/products/${encodeURIComponent(id)}/archive`, { method: 'POST' });
+        return http<ProductView>(`${BASE}/products/${encodeURIComponent(id)}/archive`, {
+          method: 'POST',
+        });
       }
       return fixtureResponse(() => {
         const found = productFixtures.find(p => p.id === id);
         if (!found) throw reject(404, 'PRODUCT_NOT_FOUND', 'Product not found');
         const onHand = stockOnHand(found.name);
-        if (onHand > 0) throw reject(409, 'PRODUCT_HAS_STOCK', `Product still has stock on hand: ${onHand}`);
-        return productFixtures.update(p => p.id === id, p => ({ ...p, status: 'ARCHIVED' }))!;
+        if (onHand > 0)
+          throw reject(409, 'PRODUCT_HAS_STOCK', `Product still has stock on hand: ${onHand}`);
+        return productFixtures.update(
+          p => p.id === id,
+          p => ({ ...p, status: 'ARCHIVED' })
+        )!;
       });
     },
     onSuccess: invalidate,
@@ -451,7 +585,13 @@ export function useArchiveProductMutation() {
 export function useSaveProductUnitsMutation() {
   const invalidate = useInvalidateProducts();
   return useMutation({
-    mutationFn: async ({ productId, units }: { productId: string; units: ProductUnitInput[] }): Promise<ProductUnitView[]> => {
+    mutationFn: async ({
+      productId,
+      units,
+    }: {
+      productId: string;
+      units: ProductUnitInput[];
+    }): Promise<ProductUnitView[]> => {
       if (!fixturesEnabled()) {
         return http<ProductUnitView[]>(`${BASE}/products/${encodeURIComponent(productId)}/units`, {
           method: 'PUT',
@@ -464,10 +604,14 @@ export function useSaveProductUnitsMutation() {
         const seen = new Set<string>();
         units.forEach((u, i) => {
           if (u.unitCode === found.baseUnit || seen.has(u.unitCode)) {
-            throw reject(422, 'UNIT_CONVERSION_INVALID', `Unit listed twice: ${u.unitCode}`, { unitCode: String(i) });
+            throw reject(422, 'UNIT_CONVERSION_INVALID', `Unit listed twice: ${u.unitCode}`, {
+              unitCode: String(i),
+            });
           }
           if (!Number.isInteger(u.factor) || u.factor < 2) {
-            throw reject(422, 'UNIT_CONVERSION_INVALID', 'Factor must be at least 2', { factor: String(i) });
+            throw reject(422, 'UNIT_CONVERSION_INVALID', 'Factor must be at least 2', {
+              factor: String(i),
+            });
           }
           seen.add(u.unitCode);
         });
@@ -499,8 +643,22 @@ export function usePublishProductMutation() {
       return fixtureResponse(() => {
         const found = productFixtures.find(p => p.id === productId);
         if (!found) throw reject(404, 'PRODUCT_NOT_FOUND', 'Product not found');
-        productFixtures.update(p => p.id === productId, p => ({ ...p, published: true, offerStatus: 'ACTIVE' }));
-        return { outcome: 'OFFER_CREATED', proposalId: null, offerId: productId, receiptDraft: null };
+        // The same checks as ProductPublishService: 400 without a GTIN or a category, none for an archived product.
+        if (found.status === 'ARCHIVED')
+          throw reject(400, 'BAD_REQUEST', 'an archived product cannot be published');
+        if (!norm(found.gtin)) throw reject(400, 'BAD_REQUEST', 'gtin is required to publish');
+        if (!norm(found.categoryId))
+          throw reject(400, 'BAD_REQUEST', 'categoryId is required to publish');
+        productFixtures.update(
+          p => p.id === productId,
+          p => ({ ...p, published: true, offerStatus: 'ACTIVE' })
+        );
+        return {
+          outcome: 'OFFER_CREATED',
+          proposalId: null,
+          offerId: productId,
+          receiptDraft: null,
+        };
       });
     },
     onSuccess: invalidate,

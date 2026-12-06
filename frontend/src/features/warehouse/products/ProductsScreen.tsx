@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useMarketEnabled } from '@/api/company';
 import {
   useArchiveProductMutation,
+  publishBlockers,
   useProductsQuery,
   type ProductStatus,
   type ProductView,
@@ -28,7 +29,7 @@ import { ListPage } from '@/patterns/ListPage';
 import { staticColumns } from '../shared/columns';
 import { useWarehouseError } from '../shared/errors';
 
-import { productPath } from './product-model';
+import { productPath, publishBlockedKey } from './product-model';
 import { ProductDialog } from './ProductDialog';
 import { PublishProductDialog } from './PublishProductDialog';
 
@@ -71,7 +72,12 @@ export function ProductsScreen() {
   const columns: DataTableColumn<ProductView>[] = staticColumns([
     col.accessor('sku', {
       header: t('warehouse.products.columns.sku'),
-      meta: { type: 'mono', label: t('warehouse.products.columns.sku'), width: '150px', mobile: 'subtitle' },
+      meta: {
+        type: 'mono',
+        label: t('warehouse.products.columns.sku'),
+        width: '150px',
+        mobile: 'subtitle',
+      },
       cell: info => <MonoCell>{info.getValue()}</MonoCell>,
     }),
     col.accessor('name', {
@@ -104,7 +110,12 @@ export function ProductsScreen() {
     }),
     col.accessor('status', {
       header: t('warehouse.products.columns.status'),
-      meta: { type: 'status', label: t('warehouse.products.columns.status'), width: '130px', mobile: 'trailing' },
+      meta: {
+        type: 'status',
+        label: t('warehouse.products.columns.status'),
+        width: '130px',
+        mobile: 'trailing',
+      },
       cell: info => (
         <StatusCell>
           <StatusChip
@@ -125,10 +136,40 @@ export function ProductsScreen() {
             actions={[
               { label: t('warehouse.products.actions.open'), icon: Eye, onSelect: () => open(p) },
               ...(canManage
-                ? [{ label: t('warehouse.products.actions.edit'), icon: Pencil, onSelect: () => edit(p.id) }]
+                ? [
+                    {
+                      label: t('warehouse.products.actions.edit'),
+                      icon: Pencil,
+                      onSelect: () => edit(p.id),
+                    },
+                  ]
                 : []),
               ...(marketEnabled && canPublish && !p.published && p.status === 'ACTIVE'
-                ? [{ label: t('warehouse.products.actions.publish'), icon: Store, onSelect: () => publish(p.id) }]
+                ? publishBlockers(p).length === 0
+                  ? [
+                      {
+                        label: t('warehouse.products.actions.publish'),
+                        icon: Store,
+                        onSelect: () => publish(p.id),
+                      },
+                    ]
+                  : [
+                      // The backend answers 400 without a GTIN and a category: say so, and lead to the edit dialog.
+                      {
+                        label: t('warehouse.products.actions.publish'),
+                        icon: Store,
+                        disabled: true,
+                        onSelect: () => undefined,
+                      },
+                      {
+                        label: t(
+                          `warehouse.products.publishBlocked.${publishBlockedKey(publishBlockers(p))}`
+                        ),
+                        icon: Pencil,
+                        disabled: !canManage,
+                        onSelect: () => edit(p.id),
+                      },
+                    ]
                 : []),
               ...(canManage && p.status === 'ACTIVE'
                 ? [
@@ -152,7 +193,13 @@ export function ProductsScreen() {
   ]);
 
   const activeFilters: ActiveFilter[] = showArchived
-    ? [{ id: 'archived', label: t('warehouse.products.filters.archivedChip'), onRemove: () => setShowArchived(false) }]
+    ? [
+        {
+          id: 'archived',
+          label: t('warehouse.products.filters.archivedChip'),
+          onRemove: () => setShowArchived(false),
+        },
+      ]
     : [];
   const hasFilters = activeFilters.length > 0 || search.trim().length > 0;
   const clearAll = () => {
@@ -196,7 +243,9 @@ export function ProductsScreen() {
             <FacetFilter
               icon={Package}
               label={t('warehouse.products.filters.status')}
-              options={[{ value: 'archived', label: t('warehouse.products.filters.archivedOption') }]}
+              options={[
+                { value: 'archived', label: t('warehouse.products.filters.archivedOption') },
+              ]}
               selected={showArchived ? ['archived'] : []}
               onChange={next => {
                 setShowArchived(next.length > 0);
@@ -250,8 +299,16 @@ export function ProductsScreen() {
             : undefined
         }
       />
-      <ProductDialog product={selected} open={editDialog.open} onOpenChange={editDialog.onOpenChange} />
-      <PublishProductDialog product={selected} open={publishDialog.open && Boolean(selected)} onOpenChange={publishDialog.onOpenChange} />
+      <ProductDialog
+        product={selected}
+        open={editDialog.open}
+        onOpenChange={editDialog.onOpenChange}
+      />
+      <PublishProductDialog
+        product={selected}
+        open={publishDialog.open && Boolean(selected)}
+        onOpenChange={publishDialog.onOpenChange}
+      />
       <ConfirmDialog
         open={archiving !== null}
         onOpenChange={next => !next && setArchiving(null)}

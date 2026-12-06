@@ -924,7 +924,10 @@
         "unitBase": "{{unit}} (bazowa)",
         "unitOption": "{{unit}} = {{factor}} {{baseUnit}}",
         "baseEquivalent": "{{qty}} {{unit}} = {{base}} {{baseUnit}}",
-        "pricePer": "za 1 {{unit}}"
+        "pricePer": "za 1 {{unit}}",
+        "productRepick": "Wybierz towar ponownie",
+        "productRepickHint": "Ta pozycja nie ma powiązanego towaru z kartoteki. Wybierz towar ponownie.",
+        "quantityTooBig": "Ilość w jednostce podstawowej nie może przekroczyć {{max}}."
       },
       "cost": {
         "title": "Koszt dodatkowy",
@@ -1393,7 +1396,9 @@
         "OWN": "Właściciel firmy"
       },
       "save": "Zapisz",
-      "saved": "Zapisano poziomy zapasu"
+      "saved": "Zapisano poziomy zapasu",
+      "tooBig": "Największa dozwolona wartość to {{max}}.",
+      "partial": "Powiadomienia zostały zapisane, ale poziomy zapasu (minimum, maksimum, ilość do zamówienia) nie. Popraw dane i zapisz ponownie."
     },
     "products": {
       "crumb": "Towary",
@@ -1454,7 +1459,8 @@
         "empty": "Nie znaleziono towaru",
         "emptyHint": "Sprawdź pisownię lub dodaj nowy towar.",
         "noneYet": "Nie masz jeszcze towarów",
-        "noneYetHint": "Dodaj pierwszy towar — wystarczy SKU i nazwa."
+        "noneYetHint": "Dodaj pierwszy towar — wystarczy SKU i nazwa.",
+        "clear": "Wyczyść wybór towaru"
       },
       "dialog": {
         "titleNew": "Nowy towar",
@@ -1478,7 +1484,7 @@
         "batchPolicy": "Zasada wydawania partii",
         "batchPolicyHint": "Domyślnie FEFO",
         "minShelfDays": "Min. dni do końca ważności",
-        "minShelfDaysHint": "Przy przyjęciu krótszy termin zostanie zgłoszony",
+        "minShelfDaysHint": "Puste = 7 dni. Przy przyjęciu krótszy termin zostanie zgłoszony",
         "daysInvalid": "Podaj liczbę dni (0 lub więcej)",
         "weightKg": "Waga netto",
         "grossWeightKg": "Waga brutto",
@@ -1486,7 +1492,10 @@
         "brand": "Marka",
         "groupName": "Grupa",
         "dimensionsMm": "Wymiary (mm)",
-        "dimensionsHint": "Długość × szerokość × wysokość"
+        "dimensionsHint": "Długość × szerokość × wysokość",
+        "category": "Kategoria",
+        "categoryHint": "Potrzebna do wystawienia towaru na rynku; można uzupełnić później",
+        "noCategory": "Bez kategorii"
       },
       "units": {
         "title": "Jednostki",
@@ -1554,6 +1563,12 @@
             "CORRECTION": "Korekta kosztu"
           }
         }
+      },
+      "publishBlocked": {
+        "both": "Uzupełnij GTIN i kategorię, aby wystawić towar na rynku",
+        "gtin": "Uzupełnij GTIN, aby wystawić towar na rynku",
+        "category": "Uzupełnij kategorię, aby wystawić towar na rynku",
+        "action": "Uzupełnij dane towaru"
       }
     },
     "locations": {

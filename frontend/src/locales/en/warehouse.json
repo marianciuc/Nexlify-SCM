@@ -896,7 +896,10 @@
         "unitBase": "{{unit}} (base)",
         "unitOption": "{{unit}} = {{factor}} {{baseUnit}}",
         "baseEquivalent": "{{qty}} {{unit}} = {{base}} {{baseUnit}}",
-        "pricePer": "per 1 {{unit}}"
+        "pricePer": "per 1 {{unit}}",
+        "productRepick": "Pick the product again",
+        "productRepickHint": "This line is not linked to a product of the catalogue. Pick the product again.",
+        "quantityTooBig": "The quantity in the base unit cannot exceed {{max}}."
       },
       "cost": {
         "title": "Additional cost",
@@ -1349,7 +1352,9 @@
         "OWN": "Company owner"
       },
       "save": "Save",
-      "saved": "Stock levels saved"
+      "saved": "Stock levels saved",
+      "tooBig": "The largest allowed value is {{max}}.",
+      "partial": "The notification settings were saved, but the stock levels (minimum, maximum, reorder quantity) were not. Correct them and save again."
     },
     "products": {
       "crumb": "Products",
@@ -1410,7 +1415,8 @@
         "empty": "No product found",
         "emptyHint": "Check the spelling or add a new product.",
         "noneYet": "You have no products yet",
-        "noneYetHint": "Add your first product — SKU and name are enough."
+        "noneYetHint": "Add your first product — SKU and name are enough.",
+        "clear": "Clear the chosen product"
       },
       "dialog": {
         "titleNew": "New product",
@@ -1434,7 +1440,7 @@
         "batchPolicy": "Batch issue rule",
         "batchPolicyHint": "FEFO by default",
         "minShelfDays": "Min. days to expiry",
-        "minShelfDaysHint": "A shorter shelf life at receipt is flagged",
+        "minShelfDaysHint": "Empty = 7 days. A shorter shelf life is reported on receipt",
         "daysInvalid": "Enter a number of days (0 or more)",
         "weightKg": "Net weight",
         "grossWeightKg": "Gross weight",
@@ -1442,7 +1448,10 @@
         "brand": "Brand",
         "groupName": "Group",
         "dimensionsMm": "Dimensions (mm)",
-        "dimensionsHint": "Length × width × height"
+        "dimensionsHint": "Length × width × height",
+        "category": "Category",
+        "categoryHint": "Needed to publish the product on the marketplace; can be filled in later",
+        "noCategory": "No category"
       },
       "units": {
         "title": "Units",
@@ -1508,6 +1517,12 @@
             "CORRECTION": "Cost correction"
           }
         }
+      },
+      "publishBlocked": {
+        "both": "Fill in the GTIN and the category to publish the product on the marketplace",
+        "gtin": "Fill in the GTIN to publish the product on the marketplace",
+        "category": "Fill in the category to publish the product on the marketplace",
+        "action": "Complete the product data"
       }
     },
     "locations": {

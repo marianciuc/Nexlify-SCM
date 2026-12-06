@@ -1,8 +1,10 @@
+import { X } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useProductsQuery, type ProductView } from '@/api/warehouse/products';
 import { Combobox, type ComboboxOption } from '@/components/forms/Combobox';
+import { Button } from '@/components/ui/button';
 
 import { ProductDialog } from './ProductDialog';
 
@@ -17,6 +19,8 @@ export interface ProductPickerProps {
   onChange: (product: ProductView | null) => void;
   /** Adds the "＋ Nowy towar" option that opens the product dialog in place and selects the created product. */
   allowCreate?: boolean;
+  /** Shows an explicit clear control next to a chosen product (optional fields). Picking the chosen one again keeps it. */
+  clearable?: boolean;
   disabled?: boolean;
   placeholder?: string;
   id?: string;
@@ -45,6 +49,7 @@ export function ProductPicker({
   value,
   onChange,
   allowCreate = false,
+  clearable = false,
   disabled,
   placeholder,
   id,
@@ -74,33 +79,58 @@ export function ProductPicker({
     if (!allowCreate) return list;
     // No product at all: the create option is the call to add the first one.
     const create: ComboboxOption = noProductsYet
-      ? { value: CREATE_VALUE, label: `＋ ${t('warehouse.products.picker.createFirst')}`, description: t('warehouse.products.picker.noneYetHint') }
+      ? {
+          value: CREATE_VALUE,
+          label: `＋ ${t('warehouse.products.picker.createFirst')}`,
+          description: t('warehouse.products.picker.noneYetHint'),
+        }
       : { value: CREATE_VALUE, label: `＋ ${t('warehouse.products.picker.create')}` };
     return [...list, create];
   }, [products, allowCreate, noProductsYet, t]);
 
   return (
-    <>
-      <Combobox
-        id={id}
-        options={options}
-        value={value?.id}
-        disabled={disabled}
-        onChange={next => {
-          if (next === CREATE_VALUE) {
-            setCreateOpen(true);
-            return;
-          }
-          onChange(next ? (products.find(p => p.id === next) ?? null) : null);
-        }}
-        onSearch={setQuery}
-        loading={waiting}
-        placeholder={placeholder ?? t('warehouse.products.picker.placeholder')}
-        searchPlaceholder={t('warehouse.products.picker.search')}
-        emptyTitle={t(noProductsYet ? 'warehouse.products.picker.noneYet' : 'warehouse.products.picker.empty')}
-        emptyHint={t(noProductsYet ? 'warehouse.products.picker.noneYetHint' : 'warehouse.products.picker.emptyHint')}
-        {...aria}
-      />
+    <div className='flex items-center gap-2'>
+      <div className='min-w-0 flex-1'>
+        <Combobox
+          id={id}
+          options={options}
+          value={value?.id}
+          disabled={disabled}
+          onChange={next => {
+            if (next === CREATE_VALUE) {
+              setCreateOpen(true);
+              return;
+            }
+            // Picking the chosen product again makes the combobox answer `undefined`: that is not a clear.
+            const picked = next ? products.find(p => p.id === next) : undefined;
+            if (picked) onChange(picked);
+          }}
+          onSearch={setQuery}
+          loading={waiting}
+          placeholder={placeholder ?? t('warehouse.products.picker.placeholder')}
+          searchPlaceholder={t('warehouse.products.picker.search')}
+          emptyTitle={t(
+            noProductsYet ? 'warehouse.products.picker.noneYet' : 'warehouse.products.picker.empty'
+          )}
+          emptyHint={t(
+            noProductsYet
+              ? 'warehouse.products.picker.noneYetHint'
+              : 'warehouse.products.picker.emptyHint'
+          )}
+          {...aria}
+        />
+      </div>
+      {clearable && value && !disabled ? (
+        <Button
+          type='button'
+          variant='ghost'
+          size='sm'
+          onClick={() => onChange(null)}
+          aria-label={t('warehouse.products.picker.clear')}
+        >
+          <X aria-hidden />
+        </Button>
+      ) : null}
       {allowCreate ? (
         <ProductDialog
           open={createOpen}
@@ -113,6 +143,6 @@ export function ProductPicker({
           }}
         />
       ) : null}
-    </>
+    </div>
   );
 }

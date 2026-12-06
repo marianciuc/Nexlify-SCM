@@ -1,12 +1,13 @@
 import { Link } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import { Bell, ExternalLink, History, Pencil, Store } from 'lucide-react';
+import { Bell, ExternalLink, History, Info, Pencil, Store } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useMarketEnabled } from '@/api/company';
 import { useStockLevelsQuery, type StockLevel } from '@/api/warehouse';
 import {
+  publishBlockers,
   useProductMovementsQuery,
   useProductQuery,
   type ProductMovementRow,
@@ -17,6 +18,7 @@ import { DataPagination } from '@/components/data/DataPagination';
 import { DataTable } from '@/components/data/DataTable';
 import { MonoCell, NumberCell, TextCell } from '@/components/data/DataTableCells';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { InfoNote } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
 import { BackLink } from '@/components/navigation/BackLink';
@@ -31,6 +33,7 @@ import { DetailPage } from '@/patterns/DetailPage';
 import { staticColumns } from '../shared/columns';
 import { StockLevelDialog } from '../stock/StockLevelDialog';
 
+import { publishBlockedKey } from './product-model';
 import { ProductDialog } from './ProductDialog';
 import { ProductUnitsSection } from './ProductUnitsSection';
 import { PublishProductDialog } from './PublishProductDialog';
@@ -38,7 +41,8 @@ import { PublishProductDialog } from './PublishProductDialog';
 const MOVEMENTS_PAGE_SIZE = 20;
 const movementCol = createColumnHelper<ProductMovementRow>();
 const levelCol = createColumnHelper<StockLevel>();
-const signed = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${formatNumber(Math.abs(value))}`;
+const signed = (value: number) =>
+  `${value > 0 ? '+' : value < 0 ? '−' : ''}${formatNumber(Math.abs(value))}`;
 const dash = (value: number | null | undefined) => (value == null ? '—' : formatNumber(value));
 
 /** SCR-321 Towar — karta (84 SCR-321.01 Edytuj → DLG-320, .02 Wystaw na rynku → DLG-321, .03 Ustaw poziomy → DLG-302). */
@@ -46,7 +50,9 @@ export function ProductCardScreen({ productId }: { productId: string }) {
   const { t } = useTranslation();
   const query = useProductQuery(productId);
   const product = query.data;
-  const back = <BackLink to='/supplier/inventory/products'>{t('warehouse.products.card.back')}</BackLink>;
+  const back = (
+    <BackLink to='/supplier/inventory/products'>{t('warehouse.products.card.back')}</BackLink>
+  );
 
   if (!product) {
     return (
@@ -86,6 +92,7 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
   const selectedLevel = levels.find(l => l.id === levelId) ?? null;
   const archived = product.status === 'ARCHIVED';
   const showPublish = marketEnabled && canPublish && !product.published && !archived;
+  const blockers = publishBlockers(product);
 
   const levelColumns: DataTableColumn<StockLevel>[] = staticColumns([
     levelCol.accessor('warehouseCode', {
@@ -146,18 +153,28 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
   const movementColumns: DataTableColumn<ProductMovementRow>[] = staticColumns([
     movementCol.accessor('at', {
       header: t('warehouse.batches.trace.columns.date'),
-      meta: { label: t('warehouse.batches.trace.columns.date'), width: '160px', mobile: 'subtitle' },
+      meta: {
+        label: t('warehouse.batches.trace.columns.date'),
+        width: '160px',
+        mobile: 'subtitle',
+      },
       cell: info => <TextCell>{formatDateTime(info.getValue())}</TextCell>,
     }),
     movementCol.accessor('documentNumber', {
       header: t('warehouse.batches.trace.columns.document'),
-      meta: { label: t('warehouse.batches.trace.columns.document'), width: '230px', mobile: 'title' },
+      meta: {
+        label: t('warehouse.batches.trace.columns.document'),
+        width: '230px',
+        mobile: 'title',
+      },
       cell: info => <MonoCell>{info.getValue()}</MonoCell>,
     }),
     movementCol.accessor('kind', {
       header: t('warehouse.products.card.movements.kind'),
       meta: { label: t('warehouse.products.card.movements.kind'), width: '130px' },
-      cell: info => <TextCell>{t(`warehouse.products.card.movements.kinds.${info.getValue()}`)}</TextCell>,
+      cell: info => (
+        <TextCell>{t(`warehouse.products.card.movements.kinds.${info.getValue()}`)}</TextCell>
+      ),
     }),
     movementCol.accessor('warehouseCode', {
       header: t('warehouse.stock.columns.warehouse'),
@@ -170,7 +187,12 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
     }),
     movementCol.accessor('quantity', {
       header: t('warehouse.batches.trace.columns.quantity'),
-      meta: { type: 'number', label: t('warehouse.batches.trace.columns.quantity'), width: '110px', mobile: 'trailing' },
+      meta: {
+        type: 'number',
+        label: t('warehouse.batches.trace.columns.quantity'),
+        width: '110px',
+        mobile: 'trailing',
+      },
       cell: info => <NumberCell>{signed(info.getValue())}</NumberCell>,
     }),
     movementCol.accessor('orderNumber', {
@@ -196,11 +218,17 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
               size='md'
             />
           ),
-          subtitle: [product.sku, product.gtin ? `GTIN ${product.gtin}` : null].filter(Boolean).join(' · '),
+          subtitle: [product.sku, product.gtin ? `GTIN ${product.gtin}` : null]
+            .filter(Boolean)
+            .join(' · '),
           actions: (
             <>
               {showPublish ? (
-                <Button variant='outline' onClick={publishDialog.openDialog}>
+                <Button
+                  variant='outline'
+                  onClick={publishDialog.openDialog}
+                  disabled={blockers.length > 0}
+                >
                   <Store aria-hidden />
                   {t('warehouse.products.actions.publish')}
                 </Button>
@@ -218,15 +246,40 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
         <Section title={t('warehouse.products.card.data')}>
           <KeyValueList
             items={[
-              { id: 'sku', label: t('warehouse.products.columns.sku'), value: product.sku, mono: true },
-              { id: 'gtin', label: t('warehouse.products.columns.gtin'), value: product.gtin ?? '—', mono: true },
-              { id: 'brand', label: t('warehouse.products.dialog.brand'), value: product.brand ?? '—' },
-              { id: 'group', label: t('warehouse.products.dialog.groupName'), value: product.groupName ?? '—' },
-              { id: 'unit', label: t('warehouse.products.dialog.baseUnit'), value: product.baseUnitLabel },
+              {
+                id: 'sku',
+                label: t('warehouse.products.columns.sku'),
+                value: product.sku,
+                mono: true,
+              },
+              {
+                id: 'gtin',
+                label: t('warehouse.products.columns.gtin'),
+                value: product.gtin ?? '—',
+                mono: true,
+              },
+              {
+                id: 'brand',
+                label: t('warehouse.products.dialog.brand'),
+                value: product.brand ?? '—',
+              },
+              {
+                id: 'group',
+                label: t('warehouse.products.dialog.groupName'),
+                value: product.groupName ?? '—',
+              },
+              {
+                id: 'unit',
+                label: t('warehouse.products.dialog.baseUnit'),
+                value: product.baseUnitLabel,
+              },
               {
                 id: 'vat',
                 label: t('warehouse.products.dialog.vatRate'),
-                value: product.vatRate === 'ZW' ? t('warehouse.products.dialog.vatExempt') : `${product.vatRate} %`,
+                value:
+                  product.vatRate === 'ZW'
+                    ? t('warehouse.products.dialog.vatExempt')
+                    : `${product.vatRate} %`,
               },
               {
                 id: 'policy',
@@ -243,7 +296,11 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
                 label: t('warehouse.products.dialog.weightKg'),
                 value: product.weightKg === null ? '—' : `${formatNumber(product.weightKg)} kg`,
               },
-              { id: 'dims', label: t('warehouse.products.dialog.dimensionsMm'), value: product.dimensionsMm ?? '—' },
+              {
+                id: 'dims',
+                label: t('warehouse.products.dialog.dimensionsMm'),
+                value: product.dimensionsMm ?? '—',
+              },
             ]}
           />
         </Section>
@@ -255,7 +312,9 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
                 <StatusChip tone='info' label={t('warehouse.products.publication.published')} />
                 {product.offerStatus ? (
                   <span className='type-caption text-muted-foreground'>
-                    {t('warehouse.products.card.publication.offerStatus', { status: product.offerStatus })}
+                    {t('warehouse.products.card.publication.offerStatus', {
+                      status: product.offerStatus,
+                    })}
                   </span>
                 ) : null}
                 <Link
@@ -268,14 +327,33 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
                 </Link>
               </div>
             ) : (
-              <p className='type-body text-muted-foreground'>{t('warehouse.products.card.publication.none')}</p>
+              <div className='flex flex-col items-start gap-3'>
+                <p className='type-body text-muted-foreground'>
+                  {t('warehouse.products.card.publication.none')}
+                </p>
+                {blockers.length > 0 && !archived ? (
+                  <InfoNote icon={Info} iconClassName='mt-0' className='items-center'>
+                    {t(`warehouse.products.publishBlocked.${publishBlockedKey(blockers)}`)}
+                  </InfoNote>
+                ) : null}
+                {blockers.length > 0 && !archived && canManage ? (
+                  <Button variant='outline' size='sm' onClick={editDialog.openDialog}>
+                    <Pencil aria-hidden />
+                    {t('warehouse.products.publishBlocked.action')}
+                  </Button>
+                ) : null}
+              </div>
             )}
           </Section>
         ) : null}
 
         <ProductUnitsSection product={product} canEdit={canManage && !archived} />
 
-        <Section title={t('warehouse.products.card.levels.title')} description={t('warehouse.products.card.levels.description')} flush>
+        <Section
+          title={t('warehouse.products.card.levels.title')}
+          description={t('warehouse.products.card.levels.description')}
+          flush
+        >
           <DataTable
             label={t('warehouse.products.card.levels.title')}
             columns={levelColumns}
@@ -295,7 +373,13 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
             getRowId={(m, i) => `${m.documentNumber}-${m.batchNo}-${i}`}
             loading={movements.isLoading}
             stickyHeader={false}
-            empty={<EmptyState size='inline' icon={History} title={t('warehouse.products.card.movements.empty')} />}
+            empty={
+              <EmptyState
+                size='inline'
+                icon={History}
+                title={t('warehouse.products.card.movements.empty')}
+              />
+            }
             footer={
               movementTotal > MOVEMENTS_PAGE_SIZE ? (
                 <DataPagination
@@ -310,8 +394,16 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
           />
         </Section>
       </DetailPage>
-      <ProductDialog product={product} open={editDialog.open} onOpenChange={editDialog.onOpenChange} />
-      <PublishProductDialog product={product} open={publishDialog.open} onOpenChange={publishDialog.onOpenChange} />
+      <ProductDialog
+        product={product}
+        open={editDialog.open}
+        onOpenChange={editDialog.onOpenChange}
+      />
+      <PublishProductDialog
+        product={product}
+        open={publishDialog.open}
+        onOpenChange={publishDialog.onOpenChange}
+      />
       <StockLevelDialog
         stock={selectedLevel}
         open={levelDialog.open && Boolean(selectedLevel)}

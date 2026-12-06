@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import { createFixtureCollection, fixtureId, fixtureResponse } from '@/api/fixture-store';
 import { fixturesEnabled } from '@/api/fixtures-mode';
@@ -61,7 +61,12 @@ export const LOCATION_CODE = /^[A-Z0-9][A-Z0-9-]{0,31}$/;
 
 // ---------------------------------------------------------------- fixtures
 
-const zone = (warehouseId: string, code: string, name: string, kind: ZoneKind = 'STORAGE'): ZoneView => ({
+const zone = (
+  warehouseId: string,
+  code: string,
+  name: string,
+  kind: ZoneKind = 'STORAGE'
+): ZoneView => ({
   id: `${warehouseId}-${code}`,
   warehouseId,
   code,
@@ -96,7 +101,9 @@ const location = (warehouseId: string, code: string, isDefault = false): Locatio
 
 const INITIAL_LOCATIONS: LocationView[] = [
   location('SZC1', 'PRZYJĘCIA', true),
-  ...['A-03-1', 'A-03-2', 'A-04-1', 'C-11-1', 'C-11-2', 'C-12-1', 'D-01-2', 'D-01-3'].map(c => location('SZC1', c)),
+  ...['A-03-1', 'A-03-2', 'A-04-1', 'C-11-1', 'C-11-2', 'C-12-1', 'D-01-2', 'D-01-3'].map(c =>
+    location('SZC1', c)
+  ),
   location('WAW1', 'PRZYJĘCIA', true),
   ...['B-02-4', 'D-02-1', 'E-04-1'].map(c => location('WAW1', c)),
   location('POZ1', 'PRZYJĘCIA', true),
@@ -105,7 +112,12 @@ const INITIAL_LOCATIONS: LocationView[] = [
 export const zoneFixtures = createFixtureCollection<ZoneView>(() => INITIAL_ZONES);
 export const locationFixtures = createFixtureCollection<LocationView>(() => INITIAL_LOCATIONS);
 
-const reject = (status: number, code: string, detail: string, fields: Record<string, string> = {}) =>
+const reject = (
+  status: number,
+  code: string,
+  detail: string,
+  fields: Record<string, string> = {}
+) =>
   new ApiError({
     status,
     code,
@@ -123,7 +135,8 @@ export function useZonesQuery(warehouseId: string | null | undefined) {
     enabled: Boolean(warehouseId),
     queryKey: [...queryKeys.warehouse.locations(tenant, warehouseId ?? ''), 'zones'],
     queryFn: async (): Promise<ZoneView[]> => {
-      if (!fixturesEnabled()) return http<ZoneView[]>(`${BASE}/warehouses/${encodeURIComponent(warehouseId!)}/zones`);
+      if (!fixturesEnabled())
+        return http<ZoneView[]>(`${BASE}/warehouses/${encodeURIComponent(warehouseId!)}/zones`);
       return fixtureResponse(() => zoneFixtures.all().filter(z => z.warehouseId === warehouseId));
     },
   });
@@ -136,19 +149,33 @@ export function useLocationsQuery(warehouseId: string | null | undefined) {
     queryKey: [...queryKeys.warehouse.locations(tenant, warehouseId ?? ''), 'locations'],
     queryFn: async (): Promise<LocationView[]> => {
       if (!fixturesEnabled()) {
-        return http<LocationView[]>(`${BASE}/warehouses/${encodeURIComponent(warehouseId!)}/locations`);
+        return http<LocationView[]>(
+          `${BASE}/warehouses/${encodeURIComponent(warehouseId!)}/locations`
+        );
       }
-      return fixtureResponse(() => locationFixtures.all().filter(l => l.warehouseId === warehouseId));
+      return fixtureResponse(() =>
+        locationFixtures.all().filter(l => l.warehouseId === warehouseId)
+      );
     },
   });
 }
 
 // ---------------------------------------------------------------- mutations
 
+type Tenant = Parameters<typeof queryKeys.warehouse.locations>[0];
+
+/** The warehouses list prints the zones of each warehouse, so it refetches with the structure. */
+export function invalidateLocationScreens(queryClient: QueryClient, tenant: Tenant) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.locations(tenant) }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.warehouses(tenant) }),
+  ]);
+}
+
 function useInvalidateLocations() {
   const queryClient = useQueryClient();
   const tenant = useTenantId();
-  return () => queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.locations(tenant) });
+  return () => invalidateLocationScreens(queryClient, tenant);
 }
 
 export function useSaveZoneMutation() {
@@ -157,15 +184,27 @@ export function useSaveZoneMutation() {
     mutationFn: async ({ id, warehouseId, ...body }: ZoneInput): Promise<ZoneView> => {
       if (!fixturesEnabled()) {
         const base = `${BASE}/warehouses/${encodeURIComponent(warehouseId)}/zones`;
-        return http<ZoneView>(id ? `${base}/${encodeURIComponent(id)}` : base, { method: id ? 'PUT' : 'POST', body });
+        return http<ZoneView>(id ? `${base}/${encodeURIComponent(id)}` : base, {
+          method: id ? 'PUT' : 'POST',
+          body,
+        });
       }
       return fixtureResponse(() => {
         const code = body.code.trim().toUpperCase();
-        if (!LOCATION_CODE.test(code)) throw reject(400, 'VALIDATION_FAILED', 'Invalid code', { code });
-        if (zoneFixtures.find(z => z.warehouseId === warehouseId && z.code === code && z.id !== id)) {
+        if (!LOCATION_CODE.test(code))
+          throw reject(400, 'VALIDATION_FAILED', 'Invalid code', { code });
+        if (
+          zoneFixtures.find(z => z.warehouseId === warehouseId && z.code === code && z.id !== id)
+        ) {
           throw reject(409, 'LOCATION_CODE_EXISTS', `Code already used in this warehouse: ${code}`);
         }
-        const saved: ZoneView = { id: id ?? fixtureId('zone'), warehouseId, code, name: body.name.trim(), kind: body.kind };
+        const saved: ZoneView = {
+          id: id ?? fixtureId('zone'),
+          warehouseId,
+          code,
+          name: body.name.trim(),
+          kind: body.kind,
+        };
         return zoneFixtures.upsert(saved, z => z.id);
       });
     },
@@ -186,8 +225,13 @@ export function useSaveLocationMutation() {
       }
       return fixtureResponse(() => {
         const code = body.code.trim().toUpperCase();
-        if (!LOCATION_CODE.test(code)) throw reject(400, 'VALIDATION_FAILED', 'Invalid code', { code });
-        if (locationFixtures.find(l => l.warehouseId === warehouseId && l.code === code && l.id !== id)) {
+        if (!LOCATION_CODE.test(code))
+          throw reject(400, 'VALIDATION_FAILED', 'Invalid code', { code });
+        if (
+          locationFixtures.find(
+            l => l.warehouseId === warehouseId && l.code === code && l.id !== id
+          )
+        ) {
           throw reject(409, 'LOCATION_CODE_EXISTS', `Code already used in this warehouse: ${code}`);
         }
         const existing = id ? locationFixtures.find(l => l.id === id) : undefined;
@@ -214,7 +258,13 @@ export function useMoveBatchMutation() {
   const queryClient = useQueryClient();
   const tenant = useTenantId();
   return useMutation({
-    mutationFn: async ({ batchId, locationId }: { batchId: string; locationId: string }): Promise<Placement> => {
+    mutationFn: async ({
+      batchId,
+      locationId,
+    }: {
+      batchId: string;
+      locationId: string;
+    }): Promise<Placement> => {
       if (!fixturesEnabled()) {
         return http<Placement>(`${BASE}/batches/${encodeURIComponent(batchId)}/move`, {
           method: 'POST',
@@ -253,11 +303,15 @@ export function useAllZonesQuery(warehouseIds: string[]) {
     queryFn: async (): Promise<ZoneView[]> => {
       if (!fixturesEnabled()) {
         const lists = await Promise.all(
-          warehouseIds.map(id => http<ZoneView[]>(`${BASE}/warehouses/${encodeURIComponent(id)}/zones`))
+          warehouseIds.map(id =>
+            http<ZoneView[]>(`${BASE}/warehouses/${encodeURIComponent(id)}/zones`)
+          )
         );
         return lists.flat();
       }
-      return fixtureResponse(() => zoneFixtures.all().filter(z => warehouseIds.includes(z.warehouseId)));
+      return fixtureResponse(() =>
+        zoneFixtures.all().filter(z => warehouseIds.includes(z.warehouseId))
+      );
     },
   });
 }
