@@ -120,10 +120,15 @@ public class AuthService {
      * right after a plan change while Keycloak is being re-synced) does NOT end the session: the old opaque access
      * token stays valid and the same opaque refresh token is put back with the newest valid Keycloak refresh token,
      * so the next refresh simply retries. Any other failure consumes the pair as before.
+     *
+     * <p>Revocation always wins over an in-flight refresh: the restore re-checks the user and the company and is an
+     * atomic no-op once {@code revokeAll} / logout bumped the revocation epoch (then 401), and a pair issued while a
+     * revocation ran is discarded (see {@link SessionStore#unchangedSince}).
      */
     public TokenResponse refresh(String refreshToken) {
-        SessionStore.RefreshData rd = sessions.takeRefresh(refreshToken)
+        SessionStore.Taken taken = sessions.takeRefresh(refreshToken)
                 .orElseThrow(AuthService::refreshInvalid);
+        SessionStore.RefreshData rd = taken.data();
         Verified v;
         AppUser user;
         String[] latestKeycloakRefresh = {rd.keycloakRefreshToken()};
@@ -140,24 +145,51 @@ public class AuthService {
             v = verified(user, rotated, latestKeycloakRefresh);
         } catch (DomainException e) {
             if (e.getHttpStatus() == HttpStatus.SERVICE_UNAVAILABLE && latestKeycloakRefresh[0] != null) {
-                log.warn("Refresh of session {} failed transiently ({}), session kept for a retry", rd.sessionId(),
-                        e.getCode());
-                sessions.restoreRefresh(refreshToken, new SessionStore.RefreshData(rd.sessionId(), rd.userId(),
-                        rd.accessToken(), rd.device(), rd.createdAt(), latestKeycloakRefresh[0],
-                        rd.keycloakSessionId()));
+                keepForRetry(taken, latestKeycloakRefresh[0], e);
             } else {
-                sessions.dropAccess(rd.accessToken());
+                sessions.release(taken);
             }
             throw e;
         } catch (RuntimeException e) {
-            sessions.dropAccess(rd.accessToken());
+            sessions.release(taken);
             throw e;
         }
-        sessions.dropAccess(rd.accessToken());
+        sessions.release(taken);
         Duration ttl = accessTtl(v.jwt());
         SessionStore.Issued issued = sessions.issue(identity(user, rd.device(), v), rd.sessionId(), rd.createdAt(),
                 v.tokens().refreshToken(), ttl);
+        if (!sessions.unchangedSince(taken)) {
+            // revoked (logout, deactivation, company block) while this refresh was in flight
+            sessions.discard(issued, rd.userId());
+            throw refreshInvalid();
+        }
         return response(issued, ttl);
+    }
+
+    /**
+     * Puts the session back after a transient failure, unless the user or the company was meanwhile deactivated /
+     * blocked or the session revoked: then the pair is gone and the client gets 401 (sign in again).
+     */
+    private void keepForRetry(SessionStore.Taken taken, String keycloakRefresh, DomainException cause) {
+        SessionStore.RefreshData rd = taken.data();
+        AppUser fresh = users.findById(rd.userId()).orElse(null);
+        boolean active = fresh != null && !AppUser.DEACTIVATED.equals(fresh.getStatus()) && !fresh.isDeleted()
+                && !AppUser.INVITED.equals(fresh.getStatus());
+        boolean blocked = fresh != null && fresh.getCompanyId() != null
+                && companies.findById(fresh.getCompanyId()).map(Company::isBlocked).orElse(true);
+        if (!active || blocked) {
+            sessions.release(taken);
+            throw refreshInvalid();
+        }
+        boolean restored = sessions.restoreRefresh(taken, new SessionStore.RefreshData(rd.sessionId(), rd.userId(),
+                rd.accessToken(), rd.device(), rd.createdAt(), keycloakRefresh, rd.keycloakSessionId()));
+        if (!restored) {
+            log.info("Refresh of session {} failed ({}) after a revocation, session not restored", rd.sessionId(),
+                    cause.getCode());
+            throw refreshInvalid();
+        }
+        log.warn("Refresh of session {} failed transiently ({}), session kept for a retry", rd.sessionId(),
+                cause.getCode());
     }
 
     /**
