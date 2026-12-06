@@ -3,8 +3,9 @@ import { Info } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { WAREHOUSE_NAMES } from '@/api/warehouse/batches';
-import { STOCKTAKE_ZONES, useStartStocktakeMutation } from '@/api/warehouse/stocktakes';
+import { useZonesQuery } from '@/api/warehouse/locations';
+import { useStartStocktakeMutation } from '@/api/warehouse/stocktakes';
+import { useSellerWarehousesQuery } from '@/api/warehouse/warehouses';
 import { InfoNote } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms/FormField';
 import { SwitchField } from '@/components/forms/SwitchField';
@@ -25,7 +26,6 @@ import { useWarehouseError } from '../shared/errors';
 import { stocktakePath } from './stocktake-model';
 
 const ALL = 'ALL';
-const WAREHOUSES = Object.keys(WAREHOUSE_NAMES);
 
 export interface NewStocktakeDialogProps {
   open: boolean;
@@ -39,28 +39,32 @@ export function NewStocktakeDialog({ open, onOpenChange }: NewStocktakeDialogPro
   const mutation = useStartStocktakeMutation();
   const toError = useWarehouseError();
   const counterName = displayName(useAuthStore(state => state.userData));
-  const [warehouse, setWarehouse] = React.useState(WAREHOUSES[0]!);
-  const zones = STOCKTAKE_ZONES.filter(z => z.warehouseCode === warehouse);
-  const [scope, setScope] = React.useState(zones[0]?.id ?? ALL);
+  const warehousesQuery = useSellerWarehousesQuery();
+  const warehouses = React.useMemo(() => warehousesQuery.data ?? [], [warehousesQuery.data]);
+  const [warehouseCode, setWarehouseCode] = React.useState('');
+  const warehouse = warehouses.find(w => w.code === warehouseCode) ?? warehouses[0];
+  const zonesQuery = useZonesQuery(warehouse?.id);
+  const zones = zonesQuery.data ?? [];
+  const [scope, setScope] = React.useState(ALL);
   const [blind, setBlind] = React.useState(true);
 
   React.useEffect(() => {
     if (!open) return;
-    setWarehouse(WAREHOUSES[0]!);
-    setScope(STOCKTAKE_ZONES.find(z => z.warehouseCode === WAREHOUSES[0])?.id ?? ALL);
+    setWarehouseCode('');
+    setScope(ALL);
     setBlind(true);
     mutation.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when the dialog opens
   }, [open]);
 
   const changeWarehouse = (code: string) => {
-    setWarehouse(code);
-    setScope(STOCKTAKE_ZONES.find(z => z.warehouseCode === code)?.id ?? ALL);
+    setWarehouseCode(code);
+    setScope(ALL);
   };
 
   const submit = () =>
     mutation.mutate(
-      { warehouseCode: warehouse, zoneId: scope === ALL ? null : scope, blind, counterName },
+      { warehouseCode: warehouse?.code ?? '', zoneId: scope === ALL ? null : scope, blind, counterName },
       {
         onSuccess: created => {
           toast.success(t('warehouse.stocktake.newDialog.started', { number: created.number }));
@@ -79,17 +83,18 @@ export function NewStocktakeDialog({ open, onOpenChange }: NewStocktakeDialogPro
       submitLabel={t('warehouse.stocktake.newDialog.submit')}
       onSubmit={submit}
       submitting={mutation.isPending}
+      submitDisabled={!warehouse}
       error={toError(mutation.error)}
     >
       <Field label={t('warehouse.stocktake.newDialog.warehouse')} required className='sm:max-w-60'>
-        <Select value={warehouse} onValueChange={changeWarehouse}>
+        <Select value={warehouse?.code ?? ''} onValueChange={changeWarehouse}>
           <SelectTrigger className='w-full'>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {WAREHOUSES.map(code => (
-              <SelectItem key={code} value={code}>
-                {`${code} · ${WAREHOUSE_NAMES[code]}`}
+            {warehouses.map(w => (
+              <SelectItem key={w.code} value={w.code}>
+                {`${w.code} · ${w.name}`}
               </SelectItem>
             ))}
           </SelectContent>
@@ -103,11 +108,7 @@ export function NewStocktakeDialog({ open, onOpenChange }: NewStocktakeDialogPro
           <SelectContent>
             {zones.map(zone => (
               <SelectItem key={zone.id} value={zone.id}>
-                {t('warehouse.stocktake.newDialog.zoneOption', {
-                  zone: zone.prefix,
-                  kind: zone.kind,
-                  count: zone.positions,
-                })}
+                {t('warehouse.stocktake.newDialog.zoneOption', { zone: zone.code, name: zone.name })}
               </SelectItem>
             ))}
             <SelectItem value={ALL}>{t('warehouse.stocktake.newDialog.allOption')}</SelectItem>

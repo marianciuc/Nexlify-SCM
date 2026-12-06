@@ -16,6 +16,12 @@ export const queryKeys = {
     stocktakes: (tenant: Tenant) => ['warehouse-stocktakes', tenant] as const,
     transferOrders: (tenant: Tenant) => ['warehouse-transfer-orders', tenant] as const,
     rebalance: (tenant: Tenant) => ['warehouse-rebalance', tenant] as const,
+    products: (tenant: Tenant) => ['warehouse-products', tenant] as const,
+    units: (tenant: Tenant) => ['warehouse-units', tenant] as const,
+    locations: (tenant: Tenant, warehouseId?: string) =>
+      warehouseId === undefined
+        ? (['warehouse-locations', tenant] as const)
+        : (['warehouse-locations', tenant, warehouseId] as const),
   },
   platform: {
     kybCases: () => ['platform', 'kyb-cases'] as const,

@@ -36,12 +36,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useCan } from '@/lib/access';
 import { formatDate, formatNumber } from '@/lib/format';
 import { ListPage } from '@/patterns/ListPage';
 
 import { staticColumns } from '../shared/columns';
 
-import { SetReorderPointDialog } from './SetReorderPointDialog';
+import { StockLevelDialog } from './StockLevelDialog';
 
 const available = (s: StockLevel) => s.onHand - s.reserved - s.blocked;
 const isLow = (s: StockLevel) => available(s) < s.reorderPoint;
@@ -54,13 +55,14 @@ export function StockScreen() {
   const { t } = useTranslation();
   const query = useStockLevelsQuery();
   const reorderDialog = useUrlDialog('DLG-302');
+  const canManage = useCan('product.manage');
   const [search, setSearch] = React.useState('');
   const [warehouse, setWarehouse] = React.useState<string>('all');
   const [lowOnly, setLowOnly] = React.useState(false);
   const [expanded, setExpanded] = React.useState<Set<string>>(() => new Set());
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   // 💰 stock value is available from the "Kolumny" menu (hidden in the Figma frame).
-  const [visibility, setVisibility] = React.useState<VisibilityState>({ value: false });
+  const [visibility, setVisibility] = React.useState<VisibilityState>({ value: false, max: false, reorderQty: false });
 
   const rows = React.useMemo(() => query.data ?? [], [query.data]);
   const warehouses = React.useMemo(
@@ -133,6 +135,18 @@ export function StockScreen() {
       meta: { type: 'number', label: t('warehouse.stock.columns.reorderPoint') },
       cell: info => <NumberCell>{num(info.getValue())}</NumberCell>,
     }),
+    col.accessor(row => row.max ?? null, {
+      id: 'max',
+      header: t('warehouse.stock.columns.max'),
+      meta: { type: 'number', label: t('warehouse.stock.columns.max') },
+      cell: info => <NumberCell>{num(info.getValue())}</NumberCell>,
+    }),
+    col.accessor(row => row.reorderQty ?? null, {
+      id: 'reorderQty',
+      header: t('warehouse.stock.columns.reorderQty'),
+      meta: { type: 'number', label: t('warehouse.stock.columns.reorderQty') },
+      cell: info => <NumberCell>{num(info.getValue())}</NumberCell>,
+    }),
     col.accessor('value', {
       header: t('warehouse.stock.columns.value'),
       meta: { type: 'number', label: t('warehouse.stock.columns.value') },
@@ -166,11 +180,15 @@ export function StockScreen() {
               icon: expanded.has(row.original.id) ? ChevronUp : ChevronDown,
               onSelect: () => toggle(row.original.id),
             },
-            {
-              label: t('warehouse.stock.setReorderPoint'),
-              icon: Bell,
-              onSelect: () => openReorder(row.original.id),
-            },
+            ...(canManage
+              ? [
+                  {
+                    label: t('warehouse.stock.setLevels'),
+                    icon: Bell,
+                    onSelect: () => openReorder(row.original.id),
+                  },
+                ]
+              : []),
           ]}
         />
       ),
@@ -327,7 +345,7 @@ export function StockScreen() {
           ),
         }}
       />
-      <SetReorderPointDialog
+      <StockLevelDialog
         stock={selected}
         open={reorderDialog.open && Boolean(selected)}
         onOpenChange={reorderDialog.onOpenChange}

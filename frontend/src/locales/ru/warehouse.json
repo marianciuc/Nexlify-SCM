@@ -7,7 +7,8 @@
       "receipts": "Receipts (PZ)",
       "stocktakes": "Stocktaking",
       "warehouses": "Warehouses",
-      "transfers": "Transfers"
+      "transfers": "Transfers",
+      "products": "Товары"
     },
     "crumbs": {
       "loading": "Loadings",
@@ -93,6 +94,50 @@
       "generic": {
         "title": "Service temporarily unavailable",
         "description": "Try again in a moment."
+      },
+      "PRODUCT_SKU_EXISTS": {
+        "title": "SKU уже используется",
+        "description": "У другого товара уже есть этот SKU. Выберите другой или откройте существующий товар."
+      },
+      "PRODUCT_GTIN_EXISTS": {
+        "title": "GTIN уже назначен",
+        "description": "У активного товара или единицы уже есть этот GTIN. Один код — одна вещь."
+      },
+      "GTIN_INVALID": {
+        "title": "Неверный GTIN",
+        "description": "Проверьте количество цифр (8, 12, 13 или 14) и контрольную цифру."
+      },
+      "PRODUCT_HAS_STOCK": {
+        "title": "У товара ещё есть остаток",
+        "description": "Обнулите остаток (отгрузка, RW или инвентаризация), затем архивируйте товар."
+      },
+      "PRODUCT_NOT_FOUND": {
+        "title": "Товар не найден",
+        "description": "Возможно, товар в архиве. Выберите другой или добавьте новый."
+      },
+      "PRODUCT_AMBIGUOUS": {
+        "title": "Строке соответствует несколько товаров",
+        "description": "Выберите товар из списка, а не вводите название."
+      },
+      "UNIT_CONVERSION_INVALID": {
+        "title": "Неверная единица",
+        "description": "Базовая единица не может быть дополнительной, единицы не должны повторяться, коэффициент — целое число от 2."
+      },
+      "LOCATION_CODE_EXISTS": {
+        "title": "Код уже используется",
+        "description": "На этом складе уже есть зона или ячейка с таким кодом."
+      },
+      "LOCATION_HAS_STOCK": {
+        "title": "В ячейке ещё есть товар",
+        "description": "Переместите партии в другую ячейку, затем отключите эту."
+      },
+      "LOCATION_NOT_FOUND": {
+        "title": "Ячейка не найдена",
+        "description": "Возможно, ячейка отключена. Обновите список и повторите."
+      },
+      "REORDER_POINT_INVALID": {
+        "title": "Неверные уровни запаса",
+        "description": "Максимум не может быть меньше минимума, а количество к заказу должно быть больше нуля."
       }
     },
     "documents": {
@@ -116,13 +161,14 @@
         "inTransit": "In transit",
         "reorderPoint": "Reorder pt.",
         "value": "Value",
-        "state": "State"
+        "state": "State",
+        "max": "Макс.",
+        "reorderQty": "К заказу"
       },
       "ok": "OK",
       "low": "Low stock",
       "showBatches": "Show batches",
       "hideBatches": "Hide batches",
-      "setReorderPoint": "Set reorder point",
       "filters": {
         "search": "Search product, GTIN or batch",
         "warehouse": "Warehouse: {{value}}",
@@ -140,22 +186,8 @@
         "description": "Stock appears after a goods receipt (PZ) is posted."
       },
       "filteredEmpty": "No results for the selected filters",
-      "clearFilters": "Clear filters"
-    },
-    "reorder": {
-      "title": "Reorder point",
-      "description": "{{product}} · {{warehouse}}",
-      "threshold": "Notify when available <",
-      "hint": "We will notify you when available drops below {{count}} pcs — now: {{available}} pcs.",
-      "notify": "Who to notify",
-      "notifyRequired": "Choose at least one person.",
-      "roles": {
-        "WSV": "Warehouse supervisor",
-        "SAL": "Sales",
-        "OWN": "Company owner"
-      },
-      "save": "Save",
-      "saved": "Reorder point saved"
+      "clearFilters": "Clear filters",
+      "setLevels": "Задать уровни запаса"
     },
     "fulfillment": {
       "title": "To fulfil",
@@ -509,8 +541,6 @@
         "addressPlaceholder": "street, number, city",
         "docks": "Number of docks",
         "hours": "Working hours",
-        "zones": "Zones",
-        "zonesPlaceholder": "Racks, Cold zone",
         "required": "Fill in this field",
         "fixPin": "Fix the pin on the map",
         "pinSet": "Location set",
@@ -851,13 +881,11 @@
       },
       "line": {
         "title": "{{type}} line",
-        "descriptionReceipt": "Add a catalogue product — scan the GTIN or search for an offer.",
+        "descriptionReceipt": "Выберите товар из каталога компании или добавьте новый — можно также отсканировать GTIN.",
         "descriptionIssue": "Choose a batch from the issuing warehouse and enter the quantity.",
         "save": "Save",
         "add": "Add",
         "scan": "Scan",
-        "offer": "Offer",
-        "offerPlaceholder": "Choose an offer",
         "batchSelect": "Batch",
         "batchPlaceholder": "Choose a batch",
         "batchOption": "{{product}} · {{qty}} pcs",
@@ -873,10 +901,16 @@
         "hintReceipt": "The same batch from the same supplier is summed up. Batches with an expiry date are issued by FEFO.",
         "hintIssue": "The blocked part of a batch cannot be issued. The unit cost comes from the batch.",
         "scanTitle": "Scan GTIN",
-        "scanDescription": "Scan the product barcode to choose the offer.",
-        "scanUnknown": "No offer with this GTIN.",
+        "scanDescription": "Отсканируйте штрихкод товара, чтобы выбрать его.",
+        "scanUnknown": "Товар с таким GTIN не найден — добавьте его как новый.",
         "required": "Required field",
-        "added": "Line added"
+        "added": "Line added",
+        "product": "Товар",
+        "unit": "Единица",
+        "unitBase": "{{unit}} (базовая)",
+        "unitOption": "{{unit}} = {{factor}} {{baseUnit}}",
+        "baseEquivalent": "{{qty}} {{unit}} = {{base}} {{baseUnit}}",
+        "pricePer": "за 1 {{unit}}"
       },
       "cost": {
         "title": "Additional cost",
@@ -1068,23 +1102,21 @@
       "scope": {
         "all": "whole warehouse",
         "zone": "zone {{zone}} ({{kind}})",
-        "zoneShort": "zone {{zone}}"
+        "zoneShort": "zone {{zone}}",
+        "zoneUnknown": "зона"
       },
       "newDialog": {
         "title": "New stocktake",
         "description": "Issues from the zone are on hold during counting",
         "warehouse": "Warehouse",
         "scope": "Scope",
-        "zoneOption_one": "Zone {{zone}} — {{kind}} ({{count}} position)",
-        "zoneOption_few": "Zone {{zone}} — {{kind}} ({{count}} positions)",
-        "zoneOption_many": "Zone {{zone}} — {{kind}} ({{count}} positions)",
-        "zoneOption_other": "Zone {{zone}} — {{kind}} ({{count}} positions)",
         "allOption": "Whole warehouse",
         "blind": "Blind counting",
         "blindHint": "The counter does not see the expected quantities",
         "note": "Differences above max(1 pc; 0.5%) must be recounted before approval.",
         "submit": "Start",
-        "started": "Started {{number}}"
+        "started": "Started {{number}}",
+        "zoneOption": "Зона {{zone}} — {{name}}"
       },
       "sheet": {
         "back": "Stocktakes",
@@ -1323,6 +1355,262 @@
         "saved": "Thresholds saved",
         "targetRange": "The target must be between the minimum and the maximum",
         "maxAboveMin": "The maximum must be greater than the minimum"
+      }
+    },
+    "stockLevel": {
+      "title": "Уровни запаса",
+      "description": "{{product}} · {{warehouse}}",
+      "min": "Минимум (точка заказа)",
+      "minHint": "Уведомим, когда доступный остаток станет ниже",
+      "minInvalid": "Введите целое число, 0 или больше.",
+      "max": "Максимум",
+      "maxHint": "Пусто = без верхней границы",
+      "maxBelowMin": "Максимум не может быть меньше минимума ({{min}}).",
+      "numberInvalid": "Введите целое число или оставьте пустым.",
+      "reorderQty": "Количество к заказу",
+      "reorderQtyHint": "Пусто = без подсказки",
+      "reorderQtyInvalid": "Введите число больше нуля или оставьте пустым.",
+      "hint": "Уведомим, когда доступный остаток станет ниже {{count}} шт. — сейчас: {{available}} шт.",
+      "notify": "Кого уведомить",
+      "notifyRequired": "Выберите хотя бы одного человека.",
+      "roles": {
+        "WSV": "Руководитель склада",
+        "SAL": "Менеджер по продажам",
+        "OWN": "Владелец компании"
+      },
+      "save": "Сохранить",
+      "saved": "Уровни запаса сохранены"
+    },
+    "products": {
+      "crumb": "Товары",
+      "title": "Товары",
+      "subtitle": "Собственные карточки товаров компании — для приёмки, отгрузки и инвентаризации; оферта на рынке не нужна",
+      "add": "Добавить товар",
+      "tableLabel": "Список товаров",
+      "columns": {
+        "sku": "SKU",
+        "name": "Название",
+        "gtin": "GTIN",
+        "unit": "Ед.",
+        "publication": "Рынок",
+        "status": "Статус"
+      },
+      "status": {
+        "ACTIVE": "Активен",
+        "ARCHIVED": "В архиве"
+      },
+      "publication": {
+        "published": "На рынке"
+      },
+      "batchPolicy": {
+        "FEFO": "FEFO (сначала истекает срок)",
+        "FIFO": "FIFO (самая старая партия)",
+        "LIFO": "LIFO (самая новая партия)"
+      },
+      "filters": {
+        "search": "Поиск по названию, SKU или GTIN",
+        "status": "Статус",
+        "archivedOption": "Показывать архивные",
+        "archivedChip": "С архивными"
+      },
+      "filteredEmpty": "Нет товаров по выбранным фильтрам",
+      "clearFilters": "Сбросить фильтры",
+      "empty": {
+        "title": "Товаров пока нет",
+        "description": "Добавьте первый товар, чтобы принимать его на склад. Достаточно SKU и названия — GTIN необязателен.",
+        "add": "Добавить первый товар"
+      },
+      "actions": {
+        "open": "Открыть карточку",
+        "edit": "Изменить товар",
+        "publish": "Выставить на рынке",
+        "archive": "В архив"
+      },
+      "archive": {
+        "title": "Архивировать товар {{name}}?",
+        "description": "Товар исчезнет из списков выбора. Остаток должен быть нулевым; история движений сохранится.",
+        "confirm": "Архивировать товар",
+        "done": "{{name}} в архиве"
+      },
+      "picker": {
+        "placeholder": "Выберите товар",
+        "search": "Поиск товара (название, SKU, GTIN)",
+        "create": "Новый товар",
+        "createFirst": "Добавить первый товар",
+        "empty": "Товар не найден",
+        "emptyHint": "Проверьте написание или добавьте новый товар.",
+        "noneYet": "У вас пока нет товаров",
+        "noneYetHint": "Добавьте первый товар — достаточно SKU и названия."
+      },
+      "dialog": {
+        "titleNew": "Новый товар",
+        "titleEdit": "Товар",
+        "newDescription": "Достаточно SKU и названия; остальное можно заполнить позже",
+        "save": "Сохранить товар",
+        "saved": "Товар сохранён",
+        "required": "Заполните это поле",
+        "sku": "SKU",
+        "skuHint": "Собственный код товара, уникальный в компании",
+        "skuTaken": "SKU {{sku}} уже используется",
+        "name": "Название",
+        "gtin": "GTIN",
+        "gtinHint": "Необязательно: 8, 12, 13 или 14 цифр с контрольной цифрой",
+        "gtinInvalid": "Неверный GTIN — проверьте длину и контрольную цифру",
+        "gtinTaken": "Этот GTIN уже есть у другого активного товара",
+        "baseUnit": "Базовая единица",
+        "baseUnitHint": "В ней ведутся остатки и партии",
+        "vatRate": "Ставка НДС",
+        "vatExempt": "освобождён (ZW)",
+        "batchPolicy": "Правило отпуска партий",
+        "batchPolicyHint": "По умолчанию FEFO",
+        "minShelfDays": "Мин. дней до конца срока",
+        "minShelfDaysHint": "Более короткий срок при приёмке будет отмечен",
+        "daysInvalid": "Введите число дней (0 или больше)",
+        "weightKg": "Вес нетто",
+        "grossWeightKg": "Вес брутто",
+        "numberInvalid": "Введите число, например 2,4",
+        "brand": "Бренд",
+        "groupName": "Группа",
+        "dimensionsMm": "Размеры (мм)",
+        "dimensionsHint": "Длина × ширина × высота"
+      },
+      "units": {
+        "title": "Единицы",
+        "description": "Остатки ведутся в базовой единице; в документах количество можно ввести в дополнительной",
+        "base": "Базовая единица",
+        "none": "Дополнительных единиц нет — добавьте, например, коробку или паллету.",
+        "edit": "Изменить единицы",
+        "add": "Добавить единицу",
+        "remove": "Удалить единицу {{n}}",
+        "unit": "Единица",
+        "unitPlaceholder": "Выберите единицу",
+        "factor": "Сколько {{unit}} в единице",
+        "factorInvalid": "Введите целое число, минимум 2",
+        "gtin": "GTIN упаковки",
+        "duplicate": "Каждая единица может быть только один раз.",
+        "save": "Сохранить единицы",
+        "saved": "Единицы сохранены"
+      },
+      "publish": {
+        "title": "Выставить на рынке",
+        "submit": "Выставить товар",
+        "published": "Товар выставлен на рынке",
+        "price": "Цена нетто",
+        "priceInvalid": "Введите цену больше нуля.",
+        "leadTime": "Срок выполнения",
+        "days": "дн.",
+        "moq": "Минимальный заказ",
+        "moqHint": "Пусто = без минимума",
+        "multiple": "Кратность заказа",
+        "multipleHint": "Пусто = любое количество",
+        "numberInvalid": "Введите целое число или оставьте пустым."
+      },
+      "card": {
+        "title": "Товар",
+        "back": "Все товары",
+        "data": "Данные товара",
+        "days_one": "{{count}} день",
+        "days_few": "{{count}} дня",
+        "days_many": "{{count}} дней",
+        "days_other": "{{count}} дня",
+        "setLevels": "Задать уровни",
+        "publication": {
+          "title": "Рынок",
+          "offerStatus": "Статус оферты: {{status}}",
+          "open": "Открыть оферту",
+          "none": "Товар не выставлен на рынке. Остатки и документы работают без оферты."
+        },
+        "levels": {
+          "title": "Уровни запаса по складам",
+          "description": "Минимум, максимум и количество к заказу по каждому складу",
+          "empty": "Этого товара нет на остатках ни на одном складе"
+        },
+        "movements": {
+          "title": "Движения товара",
+          "empty": "У этого товара ещё не было движений",
+          "kind": "Вид",
+          "batch": "Партия",
+          "order": "Заказ",
+          "kinds": {
+            "RECEIPT": "Приёмка",
+            "ISSUE": "Отгрузка",
+            "TRANSFER": "Перемещение",
+            "RELOCATE": "Смена ячейки",
+            "STOCKTAKE": "Инвентаризация",
+            "CORRECTION": "Корректировка себестоимости"
+          }
+        }
+      }
+    },
+    "locations": {
+      "title": "Зоны и ячейки",
+      "description": "{{warehouse}} — где физически лежит товар",
+      "warehouse": "Склад",
+      "addZone": "Добавить зону",
+      "addLocation": "Добавить ячейку",
+      "edit": "Изменить",
+      "zones": "Зоны",
+      "zonesTable": "Зоны склада",
+      "zonesEmpty": "На складе пока нет зон",
+      "locations": "Ячейки",
+      "locationsTable": "Ячейки склада",
+      "locationsEmpty": "На складе пока нет ячеек",
+      "locked": "На складе одна ячейка по умолчанию: {{location}}. Зоны и стеллажи (адреса полок) входят в план Magazyn Pro.",
+      "upgrade": "Планы и подписка",
+      "columns": {
+        "code": "Код",
+        "name": "Название",
+        "kind": "Вид",
+        "locations": "Ячейки",
+        "zone": "Зона",
+        "state": "Состояние"
+      },
+      "kind": {
+        "STORAGE": "Хранение",
+        "RECEIVING": "Приёмка",
+        "SHIPPING": "Отгрузка",
+        "QUARANTINE": "Карантин"
+      },
+      "state": {
+        "default": "По умолчанию",
+        "active": "Активна",
+        "inactive": "Отключена"
+      },
+      "dialog": {
+        "zoneField": "Зона",
+        "zone": {
+          "titleNew": "Новая зона",
+          "titleEdit": "Зона",
+          "description": "Группа ячеек на складе, например стеллажи химии"
+        },
+        "location": {
+          "titleNew": "Новая ячейка",
+          "titleEdit": "Ячейка",
+          "description": "Адрес полки или паллетного места, например A-03-2"
+        },
+        "save": "Сохранить",
+        "zoneSaved": "Зона сохранена",
+        "locationSaved": "Ячейка сохранена",
+        "required": "Заполните это поле",
+        "code": "Код",
+        "codeHint": "Заглавные буквы, цифры и дефисы, например A-03-2; уникален на складе",
+        "defaultHint": "Код ячейки по умолчанию не меняется",
+        "codeInvalid": "Используйте заглавные буквы, цифры и дефисы (до 32 символов)",
+        "codeTaken": "Код {{code}} уже используется на этом складе",
+        "zoneName": "Название зоны",
+        "zoneKind": "Вид зоны",
+        "noZone": "Без зоны",
+        "active": "Ячейка активна",
+        "activeHint": "Отключённую ячейку нельзя выбрать; она должна быть пустой"
+      },
+      "move": {
+        "action": "Переместить партию",
+        "title": "Переместить партию",
+        "description": "Партия {{batch}} сейчас в {{location}}",
+        "target": "Новая ячейка",
+        "placeholder": "Выберите ячейку",
+        "submit": "Переместить",
+        "done": "Партия {{batch}} теперь в {{location}}"
       }
     }
   }

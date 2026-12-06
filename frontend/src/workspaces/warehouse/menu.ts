@@ -3,6 +3,7 @@ import {
   Boxes,
   ClipboardList,
   Download,
+  Package,
   PackageOpen,
   Upload,
   Warehouse,
@@ -38,6 +39,12 @@ export const warehouseMenu: Item[] = [
     activeFor: ['/supplier/inventory/batches'],
     type: MenuItemType.ITEM,
     icon: createElement(Boxes, { size: 16 }),
+  },
+  {
+    title: 'warehouse.nav.products',
+    url: '/supplier/inventory/products',
+    type: MenuItemType.ITEM,
+    icon: createElement(Package, { size: 16 }),
   },
   {
     title: 'warehouse.nav.stocktakes',

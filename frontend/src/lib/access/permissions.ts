@@ -23,6 +23,7 @@ export const PERMISSION_MATRIX = {
   'price.belowMargin': { OWN: 'own' },
   'commission.rate': { ADM: 'all', FIN: 'all' },
   'warehouse.manage': { OWN: 'own', WOP: 'own', WSV: 'own', PLN: 'read', DSP: 'read', MOD: 'read' },
+  'product.manage': { OWN: 'own', WSV: 'own' },
   'stock.view': { OWN: 'own', SAL: 'own', WOP: 'own', WSV: 'own', CFN: 'own', MOD: 'read' },
   'stock.viewCost': { OWN: 'own', SAL: 'own', WSV: 'own', CFN: 'own' },
   'warehouseDocs.manage': { WOP: 'own', WSV: 'own' },

@@ -509,7 +509,9 @@ test('PF-05 warehouse: PZ with additional cost → batch trace → stock increas
 
   await page.getByRole('region', { name: 'Pozycje' }).getByRole('button', { name: 'Dodaj pozycję' }).first().click();
   const line = page.getByRole('dialog', { name: 'Pozycja PZ' });
+  // The line takes a product of the company catalogue (picker with search), not a hard-coded offer.
   await line.getByRole('combobox').first().click();
+  await page.getByPlaceholder('Szukaj towaru (nazwa, SKU, GTIN)').fill('Folia stretch 23');
   await page.getByRole('option', { name: FOLIA }).click();
   await line.getByRole('textbox', { name: 'Ilość (wymagane)' }).fill('200');
   await line.getByRole('textbox', { name: 'Cena zakupu netto (wymagane)' }).fill('12,50');

@@ -1,0 +1,272 @@
+import { useNavigate } from '@tanstack/react-router';
+import { createColumnHelper } from '@tanstack/react-table';
+import { Archive, Eye, Package, PackageSearch, Pencil, Plus, Store } from 'lucide-react';
+import * as React from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { useMarketEnabled } from '@/api/company';
+import {
+  useArchiveProductMutation,
+  useProductsQuery,
+  type ProductStatus,
+  type ProductView,
+} from '@/api/warehouse/products';
+import type { DataTableColumn } from '@/components/data/data-table-types';
+import { ActionsCell, MonoCell, StatusCell, TextCell } from '@/components/data/DataTableCells';
+import { FacetFilter } from '@/components/data/FacetMenu';
+import type { ActiveFilter } from '@/components/data/FilterBar';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ConfirmDialog } from '@/components/overlays/ConfirmDialog';
+import { toast } from '@/components/overlays/toast';
+import { useUrlDialog } from '@/components/overlays/useUrlDialog';
+import { StatusChip } from '@/components/status/StatusChip';
+import { Button } from '@/components/ui/button';
+import { useCan } from '@/lib/access';
+import { formatNumber } from '@/lib/format';
+import { ListPage } from '@/patterns/ListPage';
+
+import { staticColumns } from '../shared/columns';
+import { useWarehouseError } from '../shared/errors';
+
+import { productPath } from './product-model';
+import { ProductDialog } from './ProductDialog';
+import { PublishProductDialog } from './PublishProductDialog';
+
+const PAGE_SIZE = 20;
+const col = createColumnHelper<ProductView>();
+
+/** SCR-320 Towary (84 SCR-320.01 Dodaj → DLG-320, .02 wiersz → SCR-321, .03 Wystaw na rynku → DLG-321). */
+export function ProductsScreen() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const marketEnabled = useMarketEnabled();
+  const canManage = useCan('product.manage');
+  const canPublish = useCan('offer.manage');
+  const editDialog = useUrlDialog('DLG-320');
+  const publishDialog = useUrlDialog('DLG-321');
+  const archive = useArchiveProductMutation();
+  const toError = useWarehouseError();
+  const [search, setSearch] = React.useState('');
+  const [showArchived, setShowArchived] = React.useState(false);
+  const [page, setPage] = React.useState(1);
+  const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  const [archiving, setArchiving] = React.useState<ProductView | null>(null);
+
+  const status: ProductStatus | '' = showArchived ? '' : 'ACTIVE';
+  const query = useProductsQuery({ q: search, status, page: page - 1, size: PAGE_SIZE });
+  const rows = React.useMemo(() => query.data?.content ?? [], [query.data]);
+  const total = query.data?.totalElements ?? 0;
+  const selected = rows.find(p => p.id === selectedId) ?? null;
+
+  const edit = (id: string | null) => {
+    setSelectedId(id);
+    editDialog.openDialog();
+  };
+  const publish = (id: string) => {
+    setSelectedId(id);
+    publishDialog.openDialog();
+  };
+  const open = (p: ProductView) => void navigate({ to: productPath(p.id) });
+
+  const columns: DataTableColumn<ProductView>[] = staticColumns([
+    col.accessor('sku', {
+      header: t('warehouse.products.columns.sku'),
+      meta: { type: 'mono', label: t('warehouse.products.columns.sku'), width: '150px', mobile: 'subtitle' },
+      cell: info => <MonoCell>{info.getValue()}</MonoCell>,
+    }),
+    col.accessor('name', {
+      header: t('warehouse.products.columns.name'),
+      meta: { label: t('warehouse.products.columns.name'), mobile: 'title' },
+      cell: info => <TextCell title={info.getValue()}>{info.getValue()}</TextCell>,
+    }),
+    col.accessor('gtin', {
+      header: t('warehouse.products.columns.gtin'),
+      meta: { type: 'mono', label: t('warehouse.products.columns.gtin'), width: '150px' },
+      cell: info => <MonoCell>{info.getValue() ?? '—'}</MonoCell>,
+    }),
+    col.accessor('baseUnitLabel', {
+      header: t('warehouse.products.columns.unit'),
+      meta: { label: t('warehouse.products.columns.unit'), width: '80px' },
+    }),
+    col.display({
+      id: 'publication',
+      header: t('warehouse.products.columns.publication'),
+      meta: { type: 'status', label: t('warehouse.products.columns.publication'), width: '150px' },
+      cell: ({ row }) => (
+        <StatusCell>
+          {row.original.published ? (
+            <StatusChip tone='info' label={t('warehouse.products.publication.published')} />
+          ) : (
+            <span className='text-muted-foreground'>—</span>
+          )}
+        </StatusCell>
+      ),
+    }),
+    col.accessor('status', {
+      header: t('warehouse.products.columns.status'),
+      meta: { type: 'status', label: t('warehouse.products.columns.status'), width: '130px', mobile: 'trailing' },
+      cell: info => (
+        <StatusCell>
+          <StatusChip
+            tone={info.getValue() === 'ACTIVE' ? 'success' : 'neutral'}
+            label={t(`warehouse.products.status.${info.getValue()}`)}
+          />
+        </StatusCell>
+      ),
+    }),
+    col.display({
+      id: 'actions',
+      header: '',
+      meta: { type: 'actions', width: '56px', mobile: 'hidden' },
+      cell: ({ row }) => {
+        const p = row.original;
+        return (
+          <ActionsCell
+            actions={[
+              { label: t('warehouse.products.actions.open'), icon: Eye, onSelect: () => open(p) },
+              ...(canManage
+                ? [{ label: t('warehouse.products.actions.edit'), icon: Pencil, onSelect: () => edit(p.id) }]
+                : []),
+              ...(marketEnabled && canPublish && !p.published && p.status === 'ACTIVE'
+                ? [{ label: t('warehouse.products.actions.publish'), icon: Store, onSelect: () => publish(p.id) }]
+                : []),
+              ...(canManage && p.status === 'ACTIVE'
+                ? [
+                    {
+                      label: t('warehouse.products.actions.archive'),
+                      icon: Archive,
+                      destructive: true,
+                      separated: true,
+                      onSelect: () => {
+                        archive.reset();
+                        setArchiving(p);
+                      },
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        );
+      },
+    }),
+  ]);
+
+  const activeFilters: ActiveFilter[] = showArchived
+    ? [{ id: 'archived', label: t('warehouse.products.filters.archivedChip'), onRemove: () => setShowArchived(false) }]
+    : [];
+  const hasFilters = activeFilters.length > 0 || search.trim().length > 0;
+  const clearAll = () => {
+    setSearch('');
+    setShowArchived(false);
+    setPage(1);
+  };
+
+  const confirmArchive = async () => {
+    if (!archiving) return;
+    await archive.mutateAsync(archiving.id);
+    toast.success(t('warehouse.products.archive.done', { name: archiving.name }));
+    setArchiving(null);
+  };
+  const archiveError = toError(archive.error);
+
+  return (
+    <>
+      <ListPage<ProductView>
+        header={{
+          title: t('warehouse.products.title'),
+          count: query.isLoading || query.isError ? undefined : formatNumber(total),
+          subtitle: t('warehouse.products.subtitle'),
+          actions: canManage ? (
+            <Button onClick={() => edit(null)}>
+              <Plus aria-hidden />
+              {t('warehouse.products.add')}
+            </Button>
+          ) : undefined,
+        }}
+        filters={{
+          search: {
+            value: search,
+            onChange: value => {
+              setSearch(value);
+              setPage(1);
+            },
+            placeholder: t('warehouse.products.filters.search'),
+          },
+          filters: (
+            <FacetFilter
+              icon={Package}
+              label={t('warehouse.products.filters.status')}
+              options={[{ value: 'archived', label: t('warehouse.products.filters.archivedOption') }]}
+              selected={showArchived ? ['archived'] : []}
+              onChange={next => {
+                setShowArchived(next.length > 0);
+                setPage(1);
+              }}
+            />
+          ),
+          activeFilters,
+          onClearAll: clearAll,
+          resultCount: hasFilters ? total : undefined,
+        }}
+        table={{
+          label: t('warehouse.products.tableLabel'),
+          columns,
+          data: rows,
+          getRowId: p => p.id,
+          loading: query.isLoading,
+          error: query.isError ? { onRetry: () => void query.refetch() } : null,
+          onRowClick: open,
+          empty: hasFilters ? (
+            <EmptyState
+              size='inline'
+              icon={PackageSearch}
+              title={t('warehouse.products.filteredEmpty')}
+              actions={
+                <Button variant='outline' onClick={clearAll}>
+                  {t('warehouse.products.clearFilters')}
+                </Button>
+              }
+            />
+          ) : (
+            <EmptyState
+              size='inline'
+              icon={Package}
+              title={t('warehouse.products.empty.title')}
+              description={t('warehouse.products.empty.description')}
+              actions={
+                canManage ? (
+                  <Button onClick={() => edit(null)}>
+                    <Plus aria-hidden />
+                    {t('warehouse.products.empty.add')}
+                  </Button>
+                ) : undefined
+              }
+            />
+          ),
+        }}
+        pagination={
+          total > PAGE_SIZE
+            ? { page, pageSize: PAGE_SIZE, total, onPageChange: setPage, type: 'simple' }
+            : undefined
+        }
+      />
+      <ProductDialog product={selected} open={editDialog.open} onOpenChange={editDialog.onOpenChange} />
+      <PublishProductDialog product={selected} open={publishDialog.open && Boolean(selected)} onOpenChange={publishDialog.onOpenChange} />
+      <ConfirmDialog
+        open={archiving !== null}
+        onOpenChange={next => !next && setArchiving(null)}
+        type='destructive'
+        title={t('warehouse.products.archive.title', { name: archiving?.name ?? '' })}
+        description={t('warehouse.products.archive.description')}
+        confirmLabel={t('warehouse.products.archive.confirm')}
+        onConfirm={confirmArchive}
+      >
+        {archiveError ? (
+          <p role='alert' className='type-caption text-destructive'>
+            {`${archiveError.title}. ${archiveError.description}`}
+          </p>
+        ) : null}
+      </ConfirmDialog>
+    </>
+  );
+}

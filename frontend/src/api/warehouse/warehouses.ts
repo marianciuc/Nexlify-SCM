@@ -23,7 +23,7 @@ export interface SellerWarehouse {
   docks: number;
   /** `pn–pt 06:00–22:00`. */
   hours: string;
-  /** Comma-separated zone names. */
+  /** Comma-separated zone codes (read-only: zones are managed in the locations panel). */
   zones: string;
   /** Stock value at cost, decimal string (💰). */
   stockValue: string;
@@ -39,7 +39,6 @@ export interface SellerWarehouseInput {
   address: string;
   docks: number;
   hours: string;
-  zones: string;
   /** Pin set by hand (DLG-301.02); wins over geocoding. */
   pin?: { lat: number; lng: number } | null;
 }
@@ -54,7 +53,7 @@ const INITIAL_WAREHOUSES: SellerWarehouse[] = [
     lng: 14.5853,
     docks: 4,
     hours: 'pn–pt 06:00–22:00',
-    zones: 'Regały, Strefa chemii, Strefa przyjęć',
+    zones: 'PRZYJĘCIA, A, C, D',
     stockValue: '184600.00',
     fillPct: 78,
   },
@@ -67,7 +66,7 @@ const INITIAL_WAREHOUSES: SellerWarehouse[] = [
     lng: 21.0234,
     docks: 2,
     hours: 'pn–pt 07:00–19:00',
-    zones: 'Regały, Strefa przyjęć',
+    zones: 'PRZYJĘCIA, B, E',
     stockValue: '62300.00',
     fillPct: 54,
   },
@@ -80,7 +79,7 @@ const INITIAL_WAREHOUSES: SellerWarehouse[] = [
     lng: 16.9423,
     docks: 1,
     hours: 'pn–pt 07:00–15:00',
-    zones: 'Regały, Strefa chłodna',
+    zones: 'PRZYJĘCIA',
     stockValue: '18900.00',
     fillPct: 31,
   },
@@ -168,7 +167,7 @@ export function useSaveSellerWarehouseMutation() {
           lng: point.lng,
           docks: input.docks,
           hours: input.hours.trim(),
-          zones: input.zones.trim(),
+          zones: existing?.zones ?? 'PRZYJĘCIA',
           stockValue: existing?.stockValue ?? '0.00',
           fillPct: existing?.fillPct ?? 0,
         };

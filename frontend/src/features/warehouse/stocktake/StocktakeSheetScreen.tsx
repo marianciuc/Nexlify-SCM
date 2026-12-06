@@ -40,7 +40,7 @@ import { useWarehouseError } from '../shared/errors';
 import { OperationErrorBanner } from '../shared/OperationErrorBanner';
 
 import { PostStocktakeDialog } from './PostStocktakeDialog';
-import { signed, stocktakeScope } from './stocktake-model';
+import { signed, stocktakeScope, useStocktakeZones } from './stocktake-model';
 
 
 const col = createColumnHelper<StocktakeLine>();
@@ -49,6 +49,7 @@ const col = createColumnHelper<StocktakeLine>();
 export function StocktakeSheetScreen({ stocktakeId }: { stocktakeId: string }) {
   const { t } = useTranslation();
   const query = useStocktakeQuery(stocktakeId);
+  const zones = useStocktakeZones();
   const save = useSaveStocktakeCountsMutation();
   const recount = useRecountStocktakeMutation();
   const moveReservation = useMoveStocktakeReservationMutation();
@@ -272,7 +273,7 @@ export function StocktakeSheetScreen({ stocktakeId }: { stocktakeId: string }) {
           status: <StatusChip machine='stocktake' status={stocktake.status} size='md' />,
           meta: t('warehouse.stocktake.sheet.meta', {
             warehouse: stocktake.warehouseCode,
-            scope: stocktakeScope(stocktake, t, true),
+            scope: stocktakeScope(stocktake, t, true, zones),
             count: stocktake.positions,
             counter: stocktake.counterName,
           }),

@@ -39,7 +39,12 @@ export interface StockLevel {
   blocked: number;
   /** Units on the way (open PZ / MM); `null` = nothing in transit. */
   inTransit: number | null;
+  /** Minimum = reorder point: below it the StockLevelLow notification fires. */
   reorderPoint: number;
+  /** Maximum level (`null` = none); never below the minimum. */
+  max?: number | null;
+  /** Suggested reorder quantity (`null` = none). */
+  reorderQty?: number | null;
   /** Who gets the StockLevelLow notification (role codes). */
   notify: Array<'WSV' | 'SAL' | 'OWN'>;
   /** Stock value at cost, decimal string in PLN (💰 column). */

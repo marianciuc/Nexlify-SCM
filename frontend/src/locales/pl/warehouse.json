@@ -7,7 +7,8 @@
       "receipts": "Przyjęcia PZ",
       "stocktakes": "Inwentaryzacja",
       "warehouses": "Magazyny",
-      "transfers": "Przesunięcia"
+      "transfers": "Przesunięcia",
+      "products": "Towary"
     },
     "crumbs": {
       "loading": "Załadunki",
@@ -93,6 +94,50 @@
       "generic": {
         "title": "Usługa chwilowo niedostępna",
         "description": "Spróbuj ponownie za chwilę."
+      },
+      "PRODUCT_SKU_EXISTS": {
+        "title": "SKU jest już używane",
+        "description": "Inny towar ma już ten kod SKU. Wybierz inny albo otwórz istniejący towar."
+      },
+      "PRODUCT_GTIN_EXISTS": {
+        "title": "GTIN jest już przypisany",
+        "description": "Aktywny towar lub jednostka ma już ten GTIN. Jeden kod identyfikuje jedną rzecz."
+      },
+      "GTIN_INVALID": {
+        "title": "Niepoprawny GTIN",
+        "description": "Sprawdź liczbę cyfr (8, 12, 13 lub 14) i cyfrę kontrolną."
+      },
+      "PRODUCT_HAS_STOCK": {
+        "title": "Towar ma jeszcze stan",
+        "description": "Wyzeruj stan (wydanie, RW lub inwentaryzacja), a potem zarchiwizuj towar."
+      },
+      "PRODUCT_NOT_FOUND": {
+        "title": "Nie znaleziono towaru",
+        "description": "Towar mógł zostać zarchiwizowany. Wybierz inny albo dodaj nowy."
+      },
+      "PRODUCT_AMBIGUOUS": {
+        "title": "Kilka towarów pasuje do pozycji",
+        "description": "Wybierz towar z listy zamiast wpisywać nazwę."
+      },
+      "UNIT_CONVERSION_INVALID": {
+        "title": "Niepoprawna jednostka",
+        "description": "Jednostka bazowa nie może być jednostką dodatkową, jednostki nie mogą się powtarzać, a przelicznik to liczba całkowita min. 2."
+      },
+      "LOCATION_CODE_EXISTS": {
+        "title": "Kod jest już używany",
+        "description": "W tym magazynie istnieje już strefa lub lokalizacja o tym kodzie."
+      },
+      "LOCATION_HAS_STOCK": {
+        "title": "Lokalizacja ma jeszcze towar",
+        "description": "Przenieś partie do innej lokalizacji, a potem ją wyłącz."
+      },
+      "LOCATION_NOT_FOUND": {
+        "title": "Nie znaleziono lokalizacji",
+        "description": "Lokalizacja mogła zostać wyłączona. Odśwież listę i spróbuj ponownie."
+      },
+      "REORDER_POINT_INVALID": {
+        "title": "Niepoprawne poziomy zapasu",
+        "description": "Maksimum nie może być mniejsze niż minimum, a ilość do zamówienia musi być większa od zera."
       }
     },
     "documents": {
@@ -116,13 +161,14 @@
         "inTransit": "W drodze",
         "reorderPoint": "Punkt zam.",
         "value": "Wartość",
-        "state": "Stan"
+        "state": "Stan",
+        "max": "Maks.",
+        "reorderQty": "Do zamówienia"
       },
       "ok": "OK",
       "low": "Niski stan",
       "showBatches": "Pokaż partie",
       "hideBatches": "Ukryj partie",
-      "setReorderPoint": "Ustaw punkt zamawiania",
       "filters": {
         "search": "Szukaj produktu, GTIN lub partii",
         "warehouse": "Magazyn: {{value}}",
@@ -140,22 +186,8 @@
         "description": "Stany pojawią się po zatwierdzeniu przyjęcia zewnętrznego (PZ)."
       },
       "filteredEmpty": "Brak wyników dla wybranych filtrów",
-      "clearFilters": "Wyczyść filtry"
-    },
-    "reorder": {
-      "title": "Punkt zamawiania",
-      "description": "{{product}} · {{warehouse}}",
-      "threshold": "Powiadom, gdy dostępne <",
-      "hint": "Powiadomimy, gdy dostępne spadnie poniżej {{count}} szt. — teraz: {{available}} szt.",
-      "notify": "Kogo powiadomić",
-      "notifyRequired": "Wybierz co najmniej jedną osobę.",
-      "roles": {
-        "WSV": "Kierownik magazynu",
-        "SAL": "Sprzedawca",
-        "OWN": "Właściciel firmy"
-      },
-      "save": "Zapisz",
-      "saved": "Zapisano punkt zamawiania"
+      "clearFilters": "Wyczyść filtry",
+      "setLevels": "Ustaw poziomy zapasu"
     },
     "fulfillment": {
       "title": "Do realizacji",
@@ -511,8 +543,6 @@
         "addressPlaceholder": "ulica, numer, miasto",
         "docks": "Liczba ramp",
         "hours": "Godziny pracy",
-        "zones": "Strefy",
-        "zonesPlaceholder": "Regały, Strefa chłodna",
         "required": "Uzupełnij to pole",
         "fixPin": "Popraw pinezkę na mapie",
         "pinSet": "Położenie ustalone",
@@ -865,13 +895,11 @@
       },
       "line": {
         "title": "Pozycja {{type}}",
-        "descriptionReceipt": "Dodaj produkt z katalogu — zeskanuj GTIN lub wyszukaj ofertę.",
+        "descriptionReceipt": "Wybierz towar z katalogu firmy albo dodaj nowy — możesz też zeskanować GTIN.",
         "descriptionIssue": "Wybierz partię z magazynu wydającego i podaj ilość.",
         "save": "Zapisz",
         "add": "Dodaj",
         "scan": "Skanuj",
-        "offer": "Oferta",
-        "offerPlaceholder": "Wybierz ofertę",
         "batchSelect": "Partia",
         "batchPlaceholder": "Wybierz partię",
         "batchOption": "{{product}} · {{qty}} szt.",
@@ -887,10 +915,16 @@
         "hintReceipt": "Ta sama partia u tego samego dostawcy zostanie zsumowana. Partie z datą ważności wydajemy według FEFO.",
         "hintIssue": "Zablokowana część partii nie może zostać wydana. Koszt jednostkowy pochodzi z partii.",
         "scanTitle": "Skanuj GTIN",
-        "scanDescription": "Zeskanuj kod kreskowy produktu, aby wybrać ofertę.",
-        "scanUnknown": "Nie znaleziono oferty o tym GTIN.",
+        "scanDescription": "Zeskanuj kod kreskowy towaru, aby go wybrać.",
+        "scanUnknown": "Nie znaleziono towaru o tym GTIN — dodaj go jako nowy.",
         "required": "Pole wymagane",
-        "added": "Dodano pozycję"
+        "added": "Dodano pozycję",
+        "product": "Towar",
+        "unit": "Jednostka",
+        "unitBase": "{{unit}} (bazowa)",
+        "unitOption": "{{unit}} = {{factor}} {{baseUnit}}",
+        "baseEquivalent": "{{qty}} {{unit}} = {{base}} {{baseUnit}}",
+        "pricePer": "za 1 {{unit}}"
       },
       "cost": {
         "title": "Koszt dodatkowy",
@@ -1082,23 +1116,21 @@
       "scope": {
         "all": "cały magazyn",
         "zone": "strefa {{zone}} ({{kind}})",
-        "zoneShort": "strefa {{zone}}"
+        "zoneShort": "strefa {{zone}}",
+        "zoneUnknown": "strefa"
       },
       "newDialog": {
         "title": "Nowa inwentaryzacja",
         "description": "Podczas liczenia wydania ze strefy są wstrzymane",
         "warehouse": "Magazyn",
         "scope": "Zakres",
-        "zoneOption_one": "Strefa {{zone}} — {{kind}} ({{count}} pozycja)",
-        "zoneOption_few": "Strefa {{zone}} — {{kind}} ({{count}} pozycje)",
-        "zoneOption_many": "Strefa {{zone}} — {{kind}} ({{count}} pozycji)",
-        "zoneOption_other": "Strefa {{zone}} — {{kind}} ({{count}} pozycje)",
         "allOption": "Cały magazyn",
         "blind": "Liczenie na ślepo",
         "blindHint": "Magazynier nie widzi stanów oczekiwanych",
         "note": "Różnice większe niż max(1 szt.; 0,5 %) trzeba policzyć ponownie przed zatwierdzeniem.",
         "submit": "Rozpocznij",
-        "started": "Rozpoczęto {{number}}"
+        "started": "Rozpoczęto {{number}}",
+        "zoneOption": "Strefa {{zone}} — {{name}}"
       },
       "sheet": {
         "back": "Inwentaryzacje",
@@ -1337,6 +1369,262 @@
         "saved": "Zapisano progi",
         "targetRange": "Cel musi być między minimum a maksimum",
         "maxAboveMin": "Maksimum musi być większe niż minimum"
+      }
+    },
+    "stockLevel": {
+      "title": "Poziomy zapasu",
+      "description": "{{product}} · {{warehouse}}",
+      "min": "Minimum (punkt zamawiania)",
+      "minHint": "Powiadomimy, gdy dostępne spadnie poniżej",
+      "minInvalid": "Podaj liczbę całkowitą, 0 lub więcej.",
+      "max": "Maksimum",
+      "maxHint": "Puste = bez górnej granicy",
+      "maxBelowMin": "Maksimum nie może być mniejsze niż minimum ({{min}}).",
+      "numberInvalid": "Podaj liczbę całkowitą albo zostaw puste.",
+      "reorderQty": "Ilość do zamówienia",
+      "reorderQtyHint": "Puste = brak sugestii",
+      "reorderQtyInvalid": "Podaj liczbę większą od zera albo zostaw puste.",
+      "hint": "Powiadomimy, gdy dostępne spadnie poniżej {{count}} szt. — teraz: {{available}} szt.",
+      "notify": "Kogo powiadomić",
+      "notifyRequired": "Wybierz co najmniej jedną osobę.",
+      "roles": {
+        "WSV": "Kierownik magazynu",
+        "SAL": "Sprzedawca",
+        "OWN": "Właściciel firmy"
+      },
+      "save": "Zapisz",
+      "saved": "Zapisano poziomy zapasu"
+    },
+    "products": {
+      "crumb": "Towary",
+      "title": "Towary",
+      "subtitle": "Własne karty towarów firmy — do przyjęć, wydań i inwentaryzacji; oferta na rynku nie jest potrzebna",
+      "add": "Dodaj towar",
+      "tableLabel": "Lista towarów",
+      "columns": {
+        "sku": "SKU",
+        "name": "Nazwa",
+        "gtin": "GTIN",
+        "unit": "Jedn.",
+        "publication": "Rynek",
+        "status": "Status"
+      },
+      "status": {
+        "ACTIVE": "Aktywny",
+        "ARCHIVED": "Zarchiwizowany"
+      },
+      "publication": {
+        "published": "Na rynku"
+      },
+      "batchPolicy": {
+        "FEFO": "FEFO (najpierw kończy się termin)",
+        "FIFO": "FIFO (najstarsza partia)",
+        "LIFO": "LIFO (najnowsza partia)"
+      },
+      "filters": {
+        "search": "Szukaj po nazwie, SKU lub GTIN",
+        "status": "Status",
+        "archivedOption": "Pokaż też zarchiwizowane",
+        "archivedChip": "Z zarchiwizowanymi"
+      },
+      "filteredEmpty": "Brak towarów dla wybranych filtrów",
+      "clearFilters": "Wyczyść filtry",
+      "empty": {
+        "title": "Nie dodano jeszcze żadnego towaru",
+        "description": "Dodaj pierwszy towar, aby przyjmować go na magazyn. Wystarczy SKU i nazwa — GTIN jest opcjonalny.",
+        "add": "Dodaj pierwszy towar"
+      },
+      "actions": {
+        "open": "Otwórz kartę",
+        "edit": "Edytuj towar",
+        "publish": "Wystaw na rynku",
+        "archive": "Archiwizuj"
+      },
+      "archive": {
+        "title": "Zarchiwizować towar {{name}}?",
+        "description": "Towar zniknie z list wyboru. Stan magazynowy musi być zerowy; historię ruchów zachowamy.",
+        "confirm": "Archiwizuj towar",
+        "done": "Zarchiwizowano {{name}}"
+      },
+      "picker": {
+        "placeholder": "Wybierz towar",
+        "search": "Szukaj towaru (nazwa, SKU, GTIN)",
+        "create": "Nowy towar",
+        "createFirst": "Dodaj pierwszy towar",
+        "empty": "Nie znaleziono towaru",
+        "emptyHint": "Sprawdź pisownię lub dodaj nowy towar.",
+        "noneYet": "Nie masz jeszcze towarów",
+        "noneYetHint": "Dodaj pierwszy towar — wystarczy SKU i nazwa."
+      },
+      "dialog": {
+        "titleNew": "Nowy towar",
+        "titleEdit": "Towar",
+        "newDescription": "SKU i nazwa wystarczą; resztę możesz uzupełnić później",
+        "save": "Zapisz towar",
+        "saved": "Zapisano towar",
+        "required": "Uzupełnij to pole",
+        "sku": "SKU",
+        "skuHint": "Własny kod towaru, unikalny w firmie",
+        "skuTaken": "SKU {{sku}} jest już używane",
+        "name": "Nazwa",
+        "gtin": "GTIN",
+        "gtinHint": "Opcjonalnie: 8, 12, 13 lub 14 cyfr z cyfrą kontrolną",
+        "gtinInvalid": "Niepoprawny GTIN — sprawdź długość i cyfrę kontrolną",
+        "gtinTaken": "Ten GTIN ma już inny aktywny towar",
+        "baseUnit": "Jednostka bazowa",
+        "baseUnitHint": "W niej liczymy stany i partie",
+        "vatRate": "Stawka VAT",
+        "vatExempt": "zwolniona (ZW)",
+        "batchPolicy": "Zasada wydawania partii",
+        "batchPolicyHint": "Domyślnie FEFO",
+        "minShelfDays": "Min. dni do końca ważności",
+        "minShelfDaysHint": "Przy przyjęciu krótszy termin zostanie zgłoszony",
+        "daysInvalid": "Podaj liczbę dni (0 lub więcej)",
+        "weightKg": "Waga netto",
+        "grossWeightKg": "Waga brutto",
+        "numberInvalid": "Podaj liczbę, np. 2,4",
+        "brand": "Marka",
+        "groupName": "Grupa",
+        "dimensionsMm": "Wymiary (mm)",
+        "dimensionsHint": "Długość × szerokość × wysokość"
+      },
+      "units": {
+        "title": "Jednostki",
+        "description": "Stany prowadzimy w jednostce bazowej; w dokumentach możesz wpisać ilość w jednostce dodatkowej",
+        "base": "Jednostka bazowa",
+        "none": "Brak jednostek dodatkowych — dodaj np. karton lub paletę.",
+        "edit": "Edytuj jednostki",
+        "add": "Dodaj jednostkę",
+        "remove": "Usuń jednostkę {{n}}",
+        "unit": "Jednostka",
+        "unitPlaceholder": "Wybierz jednostkę",
+        "factor": "Ile {{unit}} w jednostce",
+        "factorInvalid": "Podaj liczbę całkowitą, min. 2",
+        "gtin": "GTIN opakowania",
+        "duplicate": "Każda jednostka może wystąpić tylko raz.",
+        "save": "Zapisz jednostki",
+        "saved": "Zapisano jednostki"
+      },
+      "publish": {
+        "title": "Wystaw na rynku",
+        "submit": "Wystaw towar",
+        "published": "Towar wystawiony na rynku",
+        "price": "Cena netto",
+        "priceInvalid": "Podaj cenę większą od zera.",
+        "leadTime": "Czas realizacji",
+        "days": "dni",
+        "moq": "Minimalne zamówienie",
+        "moqHint": "Puste = bez minimum",
+        "multiple": "Krotność zamówienia",
+        "multipleHint": "Puste = dowolna ilość",
+        "numberInvalid": "Podaj liczbę całkowitą albo zostaw puste."
+      },
+      "card": {
+        "title": "Towar",
+        "back": "Wszystkie towary",
+        "data": "Dane towaru",
+        "days_one": "{{count}} dzień",
+        "days_few": "{{count}} dni",
+        "days_many": "{{count}} dni",
+        "days_other": "{{count}} dnia",
+        "setLevels": "Ustaw poziomy",
+        "publication": {
+          "title": "Rynek",
+          "offerStatus": "Status oferty: {{status}}",
+          "open": "Otwórz ofertę",
+          "none": "Towar nie jest wystawiony na rynku. Stany i dokumenty działają bez oferty."
+        },
+        "levels": {
+          "title": "Poziomy zapasu w magazynach",
+          "description": "Minimum, maksimum i ilość do zamówienia per magazyn",
+          "empty": "Brak stanu tego towaru w żadnym magazynie"
+        },
+        "movements": {
+          "title": "Ruchy towaru",
+          "empty": "Ten towar nie miał jeszcze żadnych ruchów",
+          "kind": "Rodzaj",
+          "batch": "Partia",
+          "order": "Zamówienie",
+          "kinds": {
+            "RECEIPT": "Przyjęcie",
+            "ISSUE": "Wydanie",
+            "TRANSFER": "Przesunięcie",
+            "RELOCATE": "Zmiana lokalizacji",
+            "STOCKTAKE": "Inwentaryzacja",
+            "CORRECTION": "Korekta kosztu"
+          }
+        }
+      }
+    },
+    "locations": {
+      "title": "Strefy i lokalizacje",
+      "description": "{{warehouse}} — gdzie fizycznie leży towar",
+      "warehouse": "Magazyn",
+      "addZone": "Dodaj strefę",
+      "addLocation": "Dodaj lokalizację",
+      "edit": "Edytuj",
+      "zones": "Strefy",
+      "zonesTable": "Strefy magazynu",
+      "zonesEmpty": "Magazyn nie ma jeszcze stref",
+      "locations": "Lokalizacje",
+      "locationsTable": "Lokalizacje magazynu",
+      "locationsEmpty": "Magazyn nie ma jeszcze lokalizacji",
+      "locked": "Magazyn ma jedną lokalizację domyślną: {{location}}. Strefy i regały (adresy półek) są w planie Magazyn Pro.",
+      "upgrade": "Zobacz plany i subskrypcję",
+      "columns": {
+        "code": "Kod",
+        "name": "Nazwa",
+        "kind": "Rodzaj",
+        "locations": "Lokalizacje",
+        "zone": "Strefa",
+        "state": "Stan"
+      },
+      "kind": {
+        "STORAGE": "Składowanie",
+        "RECEIVING": "Przyjęcia",
+        "SHIPPING": "Wysyłka",
+        "QUARANTINE": "Kwarantanna"
+      },
+      "state": {
+        "default": "Domyślna",
+        "active": "Aktywna",
+        "inactive": "Wyłączona"
+      },
+      "dialog": {
+        "zoneField": "Strefa",
+        "zone": {
+          "titleNew": "Nowa strefa",
+          "titleEdit": "Strefa",
+          "description": "Grupa lokalizacji w magazynie, np. regały chemii"
+        },
+        "location": {
+          "titleNew": "Nowa lokalizacja",
+          "titleEdit": "Lokalizacja",
+          "description": "Adres półki lub miejsca paletowego, np. A-03-2"
+        },
+        "save": "Zapisz",
+        "zoneSaved": "Zapisano strefę",
+        "locationSaved": "Zapisano lokalizację",
+        "required": "Uzupełnij to pole",
+        "code": "Kod",
+        "codeHint": "Wielkie litery, cyfry i myślniki, np. A-03-2; unikalny w magazynie",
+        "defaultHint": "Kod lokalizacji domyślnej nie zmienia się",
+        "codeInvalid": "Użyj wielkich liter, cyfr i myślników (maks. 32 znaki)",
+        "codeTaken": "Kod {{code}} jest już używany w tym magazynie",
+        "zoneName": "Nazwa strefy",
+        "zoneKind": "Rodzaj strefy",
+        "noZone": "Bez strefy",
+        "active": "Lokalizacja aktywna",
+        "activeHint": "Wyłączonej lokalizacji nie da się wybrać; musi być pusta"
+      },
+      "move": {
+        "action": "Przenieś partię",
+        "title": "Przenieś partię",
+        "description": "Partia {{batch}} leży teraz w {{location}}",
+        "target": "Nowa lokalizacja",
+        "placeholder": "Wybierz lokalizację",
+        "submit": "Przenieś",
+        "done": "Partia {{batch}} jest teraz w {{location}}"
       }
     }
   }

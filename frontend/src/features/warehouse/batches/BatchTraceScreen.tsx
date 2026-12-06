@@ -6,12 +6,14 @@ import {
   Download,
   Info,
   Lock,
+  MoveRight,
   Percent,
   TriangleAlert,
   Upload,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { useHasFeature } from '@/api/company';
 import { useBatchQuery, type Batch, type BatchMovement } from '@/api/warehouse/batches';
 import { useBatchTraceQuery, type BatchTraceNode } from '@/api/warehouse/ledger';
 import type { DataTableColumn } from '@/components/data/data-table-types';
@@ -27,6 +29,7 @@ import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { useCan } from '@/lib/access';
 import { downloadCsv } from '@/lib/csv';
 import {
   formatDate,
@@ -39,6 +42,7 @@ import {
 import { DetailPage } from '@/patterns/DetailPage';
 
 import { documentHref } from '../documents/doc-meta';
+import { MoveBatchDialog } from '../locations/MoveBatchDialog';
 import { staticColumns } from '../shared/columns';
 
 import { BatchStatusChip, orderHref, useCanSuperviseBatches } from './batch-model';
@@ -83,6 +87,10 @@ function BatchTraceContent({ batch, back }: { batch: Batch; back: React.ReactNod
   const navigate = useNavigate();
   const blockDialog = useUrlDialog('DLG-303');
   const recallDialog = useUrlDialog('DLG-304');
+  const moveDialog = useUrlDialog('DLG-323');
+  const canManageStructure = useCan('product.manage');
+  const hasBinLocations = useHasFeature('BIN_LOCATIONS');
+  const canMove = canManageStructure && hasBinLocations;
   const canSupervise = useCanSuperviseBatches();
   // Live mode: server trace FORWARD (note 34 §8) — reservations, WZ per order with shipments, MM chain.
   const trace = useBatchTraceQuery(batch.id);
@@ -243,6 +251,12 @@ function BatchTraceContent({ batch, back }: { batch: Batch; back: React.ReactNod
                 <Download aria-hidden />
                 {t('warehouse.batches.trace.export')}
               </Button>
+              {canMove && batch.onHand > 0 ? (
+                <Button variant='outline' onClick={moveDialog.openDialog}>
+                  <MoveRight aria-hidden />
+                  {t('warehouse.locations.move.action')}
+                </Button>
+              ) : null}
               {canSupervise ? (
                 <>
                   <Button
@@ -373,6 +387,7 @@ function BatchTraceContent({ batch, back }: { batch: Batch; back: React.ReactNod
         open={recallDialog.open}
         onOpenChange={recallDialog.onOpenChange}
       />
+      <MoveBatchDialog batch={batch} open={moveDialog.open} onOpenChange={moveDialog.onOpenChange} />
     </>
   );
 }

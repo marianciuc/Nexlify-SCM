@@ -51,6 +51,7 @@ import type {
   IntegrationsSummary,
   InviteEmployeeInput,
   PlanCatalog,
+  PlanFeatureCode,
   PlanUsage,
   Subscription,
   SaveAddressInput,
@@ -899,6 +900,12 @@ export function useSubscription() {
 export function useMarketEnabled(): boolean {
   const { data } = useSubscription();
   return data ? data.modules.includes('MARKET') : true;
+}
+
+/** A plan feature of the company; `true` while the subscription is loading (like `useMarketEnabled`). */
+export function useHasFeature(code: PlanFeatureCode): boolean {
+  const { data } = useSubscription();
+  return data ? data.features.includes(code) : true;
 }
 
 /** Public plan catalogue: prices and limits come from here, never from the UI. */

@@ -66,8 +66,19 @@ export function LinesSection({ variant, lines, costs = [], errorRow, onAdd, onEd
     }),
     col.accessor('quantity', {
       header: t('warehouse.stockDocs.lines.quantity'),
-      meta: { type: 'number', label: t('warehouse.stockDocs.lines.quantity'), width: '110px' },
-      cell: info => <NumberCell>{formatQuantity(info.getValue(), info.row.original.unit)}</NumberCell>,
+      meta: { type: 'number', label: t('warehouse.stockDocs.lines.quantity'), width: '170px' },
+      cell: info => {
+        const l = info.row.original;
+        const base = formatQuantity(info.getValue(), l.unit);
+        // A line typed in an additional unit shows what was typed and the base equivalent: `3 karton (36 szt.)`.
+        return (
+          <NumberCell>
+            {l.enteredUnit && l.enteredQuantity != null
+              ? `${formatQuantity(l.enteredQuantity, l.enteredUnitLabel ?? l.enteredUnit)} (${base})`
+              : base}
+          </NumberCell>
+        );
+      },
     }),
     ...(receipt
       ? [

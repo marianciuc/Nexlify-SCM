@@ -57,29 +57,37 @@ export function useStockLevelsQuery() {
   });
 }
 
-export interface ReorderPointInput {
+export interface StockLevelBoundsInput {
   id: string;
-  reorderPoint: number;
-  notify: StockLevel['notify'];
+  /** Minimum = reorder point. */
+  min: number;
+  max: number | null;
+  reorderQty: number | null;
+  /** Roles to notify; sent to the reorder-point endpoint only when given. */
+  notify?: StockLevel['notify'];
 }
 
-export function useSetReorderPointMutation() {
+/** DLG-302: min / max / reorder quantity of a stock level (server rule: max >= min). */
+export function useSaveStockLevelMutation() {
   const queryClient = useQueryClient();
   const tenant = useTenantId();
   return useMutation({
-    mutationFn: async ({ id, reorderPoint, notify }: ReorderPointInput) => {
+    mutationFn: async ({ id, min, max, reorderQty, notify }: StockLevelBoundsInput) => {
       if (!fixturesEnabled()) {
-        return http(`/api/v1/inventory/stock-levels/${encodeURIComponent(id)}/reorder-point`, {
-          method: 'PUT',
-          body: { reorderPoint, notify },
-        }); // TODO(api)
+        const url = `/api/v1/inventory/stock-levels/${encodeURIComponent(id)}`;
+        await http(url, { method: 'PUT', body: { min, max, reorderQty } });
+        if (notify) await http(`${url}/reorder-point`, { method: 'PUT', body: { reorderPoint: min, notify } });
+        return;
       }
-      return fixtureResponse(() =>
+      return fixtureResponse(() => {
+        if (max !== null && max < min) {
+          throw reject(422, 'REORDER_POINT_INVALID', 'min, max and reorderQty are invalid', { max: 'MAX' });
+        }
         stockFixtures.update(
           s => s.id === id,
-          s => ({ ...s, reorderPoint, notify })
-        )
-      );
+          s => ({ ...s, reorderPoint: min, max, reorderQty, notify: notify ?? s.notify })
+        );
+      });
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.stock(tenant) }),
   });

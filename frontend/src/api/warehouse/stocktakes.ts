@@ -10,6 +10,7 @@ import type { StatusCode } from '@/components/status/status-meta';
 
 import { batchFixtures } from './batches';
 import { stockFixtures } from './fixtures';
+import { zoneFixtures } from './locations';
 
 // ================================================================ SCR-311 / SCR-312 / DLG-308 / DLG-309 (PF-11)
 // TODO(api): stocktake endpoints (30-Services 34, INW) do not exist yet; fixture mode serves the Figma demo data.
@@ -107,24 +108,6 @@ export function stocktakeTotals(stocktake: Stocktake) {
     result: money(shortageValue + surplusValue),
   };
 }
-
-export interface StocktakeZone {
-  id: string;
-  warehouseCode: string;
-  /** Location prefix (`A` → `A-01-02`). */
-  prefix: string;
-  /** Goods kept in the zone (`chemia`). */
-  kind: string;
-  positions: number;
-}
-
-export const STOCKTAKE_ZONES: StocktakeZone[] = [
-  { id: 'SZC1-A', warehouseCode: 'SZC1', prefix: 'A', kind: 'chemia', positions: 48 },
-  { id: 'SZC1-C', warehouseCode: 'SZC1', prefix: 'C', kind: 'chemia gospodarcza', positions: 124 },
-  { id: 'SZC1-D', warehouseCode: 'SZC1', prefix: 'D', kind: 'opakowania', positions: 240 },
-  { id: 'WAW1-B', warehouseCode: 'WAW1', prefix: 'B', kind: 'chemia', positions: 96 },
-  { id: 'WAW1-E', warehouseCode: 'WAW1', prefix: 'E', kind: 'opakowania', positions: 64 },
-];
 
 /** Warsaw wall time: CEST (+02:00) until the last Sunday of October 2026 (25.10), CET after. */
 const at = (date: string, time: string) => `${date}T${time}:00${date < '2026-10-25' ? '+02:00' : '+01:00'}`;
@@ -280,7 +263,7 @@ export function useStartStocktakeMutation() {
         return http<Stocktake>('/api/v1/inventory/stocktakes', { method: 'POST', body: input }); // TODO(api)
       }
       return fixtureResponse(() => {
-        const zone = STOCKTAKE_ZONES.find(z => z.id === input.zoneId) ?? null;
+        const zone = zoneFixtures.find(z => z.id === input.zoneId) ?? null;
         const now = new Date();
         const [year, month] = now.toISOString().slice(0, 7).split('-');
         const seq =
@@ -292,7 +275,7 @@ export function useStartStocktakeMutation() {
             b =>
               b.warehouseCode === input.warehouseCode &&
               b.onHand > 0 &&
-              (!zone || b.location.startsWith(`${zone.prefix}-`))
+              (!zone || b.location.startsWith(`${zone.code}-`))
           )
           .map<StocktakeLine>((b, i) => ({
             id: `l${i + 1}`,

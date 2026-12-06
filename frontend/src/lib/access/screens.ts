@@ -84,6 +84,8 @@ export const SCREENS: ScreenEntry[] = [
   { id: 'SCR-317', path: '/supplier/orders/$orderId/fulfillment', roles: ['WOP', 'WSV', 'OWN'] }, // Kompletacja zamówienia
   { id: 'SCR-318', path: '/supplier/loading', roles: ['WOP', 'WSV', 'OWN'] }, // Załadunki
   { id: 'SCR-319', path: '/supplier/loading/$slotId', roles: ['WOP', 'WSV', 'OWN'] }, // Załadunek — slot
+  { id: 'SCR-320', path: '/supplier/inventory/products', roles: ['WOP', 'WSV', 'OWN'] }, // Towary
+  { id: 'SCR-321', path: '/supplier/inventory/products/$productId', roles: ['WOP', 'WSV', 'OWN'] }, // Towar — karta
   { id: 'SCR-401', path: '/logistics/reports', roles: ['PLN', 'DSP'] }, // Raporty logistyki
   { id: 'SCR-402', path: '/logistics/planner', roles: ['PLN'] }, // Planowanie tras
   { id: 'SCR-403', path: '/logistics/planner/runs/$runId', roles: ['PLN'] }, // Wynik planowania

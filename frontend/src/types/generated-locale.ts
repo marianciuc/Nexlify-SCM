@@ -11485,6 +11485,7 @@ export interface TranslationKeys_Warehouse_Nav {
   stocktakes: string;
   warehouses: string;
   transfers: string;
+  products: string;
 }
 
 export interface TranslationKeys_Warehouse_Crumbs {
@@ -11590,6 +11591,61 @@ export interface TranslationKeys_Warehouse_Errors_Generic {
   description: string;
 }
 
+export interface TranslationKeys_Warehouse_Errors_PRODUCT_SKU_EXISTS {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_PRODUCT_GTIN_EXISTS {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_GTIN_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_PRODUCT_HAS_STOCK {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_PRODUCT_NOT_FOUND {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_PRODUCT_AMBIGUOUS {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_UNIT_CONVERSION_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_LOCATION_CODE_EXISTS {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_LOCATION_HAS_STOCK {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_LOCATION_NOT_FOUND {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_REORDER_POINT_INVALID {
+  title: string;
+  description: string;
+}
+
 export interface TranslationKeys_Warehouse_Errors {
   HU_UNKNOWN: TranslationKeys_Warehouse_Errors_HU_UNKNOWN;
   HU_WRONG_STOP: TranslationKeys_Warehouse_Errors_HU_WRONG_STOP;
@@ -11608,6 +11664,17 @@ export interface TranslationKeys_Warehouse_Errors {
   TRANSFER_NOT_INSERTABLE: TranslationKeys_Warehouse_Errors_TRANSFER_NOT_INSERTABLE;
   PROPOSAL_STALE: TranslationKeys_Warehouse_Errors_PROPOSAL_STALE;
   generic: TranslationKeys_Warehouse_Errors_Generic;
+  PRODUCT_SKU_EXISTS: TranslationKeys_Warehouse_Errors_PRODUCT_SKU_EXISTS;
+  PRODUCT_GTIN_EXISTS: TranslationKeys_Warehouse_Errors_PRODUCT_GTIN_EXISTS;
+  GTIN_INVALID: TranslationKeys_Warehouse_Errors_GTIN_INVALID;
+  PRODUCT_HAS_STOCK: TranslationKeys_Warehouse_Errors_PRODUCT_HAS_STOCK;
+  PRODUCT_NOT_FOUND: TranslationKeys_Warehouse_Errors_PRODUCT_NOT_FOUND;
+  PRODUCT_AMBIGUOUS: TranslationKeys_Warehouse_Errors_PRODUCT_AMBIGUOUS;
+  UNIT_CONVERSION_INVALID: TranslationKeys_Warehouse_Errors_UNIT_CONVERSION_INVALID;
+  LOCATION_CODE_EXISTS: TranslationKeys_Warehouse_Errors_LOCATION_CODE_EXISTS;
+  LOCATION_HAS_STOCK: TranslationKeys_Warehouse_Errors_LOCATION_HAS_STOCK;
+  LOCATION_NOT_FOUND: TranslationKeys_Warehouse_Errors_LOCATION_NOT_FOUND;
+  REORDER_POINT_INVALID: TranslationKeys_Warehouse_Errors_REORDER_POINT_INVALID;
 }
 
 export interface TranslationKeys_Warehouse_Documents {
@@ -11628,6 +11695,8 @@ export interface TranslationKeys_Warehouse_Stock_Columns {
   reorderPoint: string;
   value: string;
   state: string;
+  max: string;
+  reorderQty: string;
 }
 
 export interface TranslationKeys_Warehouse_Stock_Filters {
@@ -11659,30 +11728,12 @@ export interface TranslationKeys_Warehouse_Stock {
   low: string;
   showBatches: string;
   hideBatches: string;
-  setReorderPoint: string;
   filters: TranslationKeys_Warehouse_Stock_Filters;
   batches: TranslationKeys_Warehouse_Stock_Batches;
   empty: TranslationKeys_Warehouse_Stock_Empty;
   filteredEmpty: string;
   clearFilters: string;
-}
-
-export interface TranslationKeys_Warehouse_Reorder_Roles {
-  WSV: string;
-  SAL: string;
-  OWN: string;
-}
-
-export interface TranslationKeys_Warehouse_Reorder {
-  title: string;
-  description: string;
-  threshold: string;
-  hint: string;
-  notify: string;
-  notifyRequired: string;
-  roles: TranslationKeys_Warehouse_Reorder_Roles;
-  save: string;
-  saved: string;
+  setLevels: string;
 }
 
 export interface TranslationKeys_Warehouse_Fulfillment_Tabs {
@@ -12104,8 +12155,6 @@ export interface TranslationKeys_Warehouse_Warehouses_Dialog {
   addressPlaceholder: string;
   docks: string;
   hours: string;
-  zones: string;
-  zonesPlaceholder: string;
   required: string;
   fixPin: string;
   pinSet: string;
@@ -12561,8 +12610,6 @@ export interface TranslationKeys_Warehouse_StockDocs_Line {
   save: string;
   add: string;
   scan: string;
-  offer: string;
-  offerPlaceholder: string;
   batchSelect: string;
   batchPlaceholder: string;
   batchOption: string;
@@ -12582,6 +12629,12 @@ export interface TranslationKeys_Warehouse_StockDocs_Line {
   scanUnknown: string;
   required: string;
   added: string;
+  product: string;
+  unit: string;
+  unitBase: string;
+  unitOption: string;
+  baseEquivalent: string;
+  pricePer: string;
 }
 
 export interface TranslationKeys_Warehouse_StockDocs_Cost_Kinds {
@@ -12828,6 +12881,7 @@ export interface TranslationKeys_Warehouse_Stocktake_Scope {
   all: string;
   zone: string;
   zoneShort: string;
+  zoneUnknown: string;
 }
 
 export interface TranslationKeys_Warehouse_Stocktake_NewDialog {
@@ -12835,16 +12889,13 @@ export interface TranslationKeys_Warehouse_Stocktake_NewDialog {
   description: string;
   warehouse: string;
   scope: string;
-  zoneOption_one: string;
-  zoneOption_few: string;
-  zoneOption_many: string;
-  zoneOption_other: string;
   allOption: string;
   blind: string;
   blindHint: string;
   note: string;
   submit: string;
   started: string;
+  zoneOption: string;
 }
 
 export interface TranslationKeys_Warehouse_Stocktake_Sheet_Columns {
@@ -13141,6 +13192,308 @@ export interface TranslationKeys_Warehouse_Rebalance {
   thresholds: TranslationKeys_Warehouse_Rebalance_Thresholds;
 }
 
+export interface TranslationKeys_Warehouse_StockLevel_Roles {
+  WSV: string;
+  SAL: string;
+  OWN: string;
+}
+
+export interface TranslationKeys_Warehouse_StockLevel {
+  title: string;
+  description: string;
+  min: string;
+  minHint: string;
+  minInvalid: string;
+  max: string;
+  maxHint: string;
+  maxBelowMin: string;
+  numberInvalid: string;
+  reorderQty: string;
+  reorderQtyHint: string;
+  reorderQtyInvalid: string;
+  hint: string;
+  notify: string;
+  notifyRequired: string;
+  roles: TranslationKeys_Warehouse_StockLevel_Roles;
+  save: string;
+  saved: string;
+}
+
+export interface TranslationKeys_Warehouse_Products_Columns {
+  sku: string;
+  name: string;
+  gtin: string;
+  unit: string;
+  publication: string;
+  status: string;
+}
+
+export interface TranslationKeys_Warehouse_Products_Status {
+  ACTIVE: string;
+  ARCHIVED: string;
+}
+
+export interface TranslationKeys_Warehouse_Products_Publication {
+  published: string;
+}
+
+export interface TranslationKeys_Warehouse_Products_BatchPolicy {
+  FEFO: string;
+  FIFO: string;
+  LIFO: string;
+}
+
+export interface TranslationKeys_Warehouse_Products_Filters {
+  search: string;
+  status: string;
+  archivedOption: string;
+  archivedChip: string;
+}
+
+export interface TranslationKeys_Warehouse_Products_Empty {
+  title: string;
+  description: string;
+  add: string;
+}
+
+export interface TranslationKeys_Warehouse_Products_Actions {
+  open: string;
+  edit: string;
+  publish: string;
+  archive: string;
+}
+
+export interface TranslationKeys_Warehouse_Products_Archive {
+  title: string;
+  description: string;
+  confirm: string;
+  done: string;
+}
+
+export interface TranslationKeys_Warehouse_Products_Picker {
+  placeholder: string;
+  search: string;
+  create: string;
+  createFirst: string;
+  empty: string;
+  emptyHint: string;
+  noneYet: string;
+  noneYetHint: string;
+}
+
+export interface TranslationKeys_Warehouse_Products_Dialog {
+  titleNew: string;
+  titleEdit: string;
+  newDescription: string;
+  save: string;
+  saved: string;
+  required: string;
+  sku: string;
+  skuHint: string;
+  skuTaken: string;
+  name: string;
+  gtin: string;
+  gtinHint: string;
+  gtinInvalid: string;
+  gtinTaken: string;
+  baseUnit: string;
+  baseUnitHint: string;
+  vatRate: string;
+  vatExempt: string;
+  batchPolicy: string;
+  batchPolicyHint: string;
+  minShelfDays: string;
+  minShelfDaysHint: string;
+  daysInvalid: string;
+  weightKg: string;
+  grossWeightKg: string;
+  numberInvalid: string;
+  brand: string;
+  groupName: string;
+  dimensionsMm: string;
+  dimensionsHint: string;
+}
+
+export interface TranslationKeys_Warehouse_Products_Units {
+  title: string;
+  description: string;
+  base: string;
+  none: string;
+  edit: string;
+  add: string;
+  remove: string;
+  unit: string;
+  unitPlaceholder: string;
+  factor: string;
+  factorInvalid: string;
+  gtin: string;
+  duplicate: string;
+  save: string;
+  saved: string;
+}
+
+export interface TranslationKeys_Warehouse_Products_Publish {
+  title: string;
+  submit: string;
+  published: string;
+  price: string;
+  priceInvalid: string;
+  leadTime: string;
+  days: string;
+  moq: string;
+  moqHint: string;
+  multiple: string;
+  multipleHint: string;
+  numberInvalid: string;
+}
+
+export interface TranslationKeys_Warehouse_Products_Card_Publication {
+  title: string;
+  offerStatus: string;
+  open: string;
+  none: string;
+}
+
+export interface TranslationKeys_Warehouse_Products_Card_Levels {
+  title: string;
+  description: string;
+  empty: string;
+}
+
+export interface TranslationKeys_Warehouse_Products_Card_Movements_Kinds {
+  RECEIPT: string;
+  ISSUE: string;
+  TRANSFER: string;
+  RELOCATE: string;
+  STOCKTAKE: string;
+  CORRECTION: string;
+}
+
+export interface TranslationKeys_Warehouse_Products_Card_Movements {
+  title: string;
+  empty: string;
+  kind: string;
+  batch: string;
+  order: string;
+  kinds: TranslationKeys_Warehouse_Products_Card_Movements_Kinds;
+}
+
+export interface TranslationKeys_Warehouse_Products_Card {
+  title: string;
+  back: string;
+  data: string;
+  days_one: string;
+  days_few: string;
+  days_many: string;
+  days_other: string;
+  setLevels: string;
+  publication: TranslationKeys_Warehouse_Products_Card_Publication;
+  levels: TranslationKeys_Warehouse_Products_Card_Levels;
+  movements: TranslationKeys_Warehouse_Products_Card_Movements;
+}
+
+export interface TranslationKeys_Warehouse_Products {
+  crumb: string;
+  title: string;
+  subtitle: string;
+  add: string;
+  tableLabel: string;
+  columns: TranslationKeys_Warehouse_Products_Columns;
+  status: TranslationKeys_Warehouse_Products_Status;
+  publication: TranslationKeys_Warehouse_Products_Publication;
+  batchPolicy: TranslationKeys_Warehouse_Products_BatchPolicy;
+  filters: TranslationKeys_Warehouse_Products_Filters;
+  filteredEmpty: string;
+  clearFilters: string;
+  empty: TranslationKeys_Warehouse_Products_Empty;
+  actions: TranslationKeys_Warehouse_Products_Actions;
+  archive: TranslationKeys_Warehouse_Products_Archive;
+  picker: TranslationKeys_Warehouse_Products_Picker;
+  dialog: TranslationKeys_Warehouse_Products_Dialog;
+  units: TranslationKeys_Warehouse_Products_Units;
+  publish: TranslationKeys_Warehouse_Products_Publish;
+  card: TranslationKeys_Warehouse_Products_Card;
+}
+
+export interface TranslationKeys_Warehouse_Locations_Columns {
+  code: string;
+  name: string;
+  kind: string;
+  locations: string;
+  zone: string;
+  state: string;
+}
+
+export interface TranslationKeys_Warehouse_Locations_Kind {
+  STORAGE: string;
+  RECEIVING: string;
+  SHIPPING: string;
+  QUARANTINE: string;
+}
+
+export interface TranslationKeys_Warehouse_Locations_State {
+  default: string;
+  active: string;
+  inactive: string;
+}
+
+export interface TranslationKeys_Warehouse_Locations_Dialog_Location {
+  titleNew: string;
+  titleEdit: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Locations_Dialog {
+  zone: string;
+  location: TranslationKeys_Warehouse_Locations_Dialog_Location;
+  save: string;
+  zoneSaved: string;
+  locationSaved: string;
+  required: string;
+  code: string;
+  codeHint: string;
+  defaultHint: string;
+  codeInvalid: string;
+  codeTaken: string;
+  zoneName: string;
+  zoneKind: string;
+  noZone: string;
+  active: string;
+  activeHint: string;
+}
+
+export interface TranslationKeys_Warehouse_Locations_Move {
+  action: string;
+  title: string;
+  description: string;
+  target: string;
+  placeholder: string;
+  submit: string;
+  done: string;
+}
+
+export interface TranslationKeys_Warehouse_Locations {
+  title: string;
+  description: string;
+  warehouse: string;
+  addZone: string;
+  addLocation: string;
+  edit: string;
+  zones: string;
+  zonesTable: string;
+  zonesEmpty: string;
+  locations: string;
+  locationsTable: string;
+  locationsEmpty: string;
+  locked: string;
+  upgrade: string;
+  columns: TranslationKeys_Warehouse_Locations_Columns;
+  kind: TranslationKeys_Warehouse_Locations_Kind;
+  state: TranslationKeys_Warehouse_Locations_State;
+  dialog: TranslationKeys_Warehouse_Locations_Dialog;
+  move: TranslationKeys_Warehouse_Locations_Move;
+}
+
 export interface TranslationKeys_Warehouse {
   nav: TranslationKeys_Warehouse_Nav;
   crumbs: TranslationKeys_Warehouse_Crumbs;
@@ -13148,7 +13501,6 @@ export interface TranslationKeys_Warehouse {
   errors: TranslationKeys_Warehouse_Errors;
   documents: TranslationKeys_Warehouse_Documents;
   stock: TranslationKeys_Warehouse_Stock;
-  reorder: TranslationKeys_Warehouse_Reorder;
   fulfillment: TranslationKeys_Warehouse_Fulfillment;
   picking: TranslationKeys_Warehouse_Picking;
   pickScan: TranslationKeys_Warehouse_PickScan;
@@ -13165,6 +13517,9 @@ export interface TranslationKeys_Warehouse {
   stocktake: TranslationKeys_Warehouse_Stocktake;
   transfers: TranslationKeys_Warehouse_Transfers;
   rebalance: TranslationKeys_Warehouse_Rebalance;
+  stockLevel: TranslationKeys_Warehouse_StockLevel;
+  products: TranslationKeys_Warehouse_Products;
+  locations: TranslationKeys_Warehouse_Locations;
 }
 
 export interface TranslationKeys {
@@ -20089,6 +20444,7 @@ export type TranslationPath =
   | 'warehouse.nav.stocktakes'
   | 'warehouse.nav.warehouses'
   | 'warehouse.nav.transfers'
+  | 'warehouse.nav.products'
   | 'warehouse.crumbs.loading'
   | 'warehouse.crumbs.fulfillment'
   | 'warehouse.common.pcs'
@@ -20137,6 +20493,28 @@ export type TranslationPath =
   | 'warehouse.errors.PROPOSAL_STALE.description'
   | 'warehouse.errors.generic.title'
   | 'warehouse.errors.generic.description'
+  | 'warehouse.errors.PRODUCT_SKU_EXISTS.title'
+  | 'warehouse.errors.PRODUCT_SKU_EXISTS.description'
+  | 'warehouse.errors.PRODUCT_GTIN_EXISTS.title'
+  | 'warehouse.errors.PRODUCT_GTIN_EXISTS.description'
+  | 'warehouse.errors.GTIN_INVALID.title'
+  | 'warehouse.errors.GTIN_INVALID.description'
+  | 'warehouse.errors.PRODUCT_HAS_STOCK.title'
+  | 'warehouse.errors.PRODUCT_HAS_STOCK.description'
+  | 'warehouse.errors.PRODUCT_NOT_FOUND.title'
+  | 'warehouse.errors.PRODUCT_NOT_FOUND.description'
+  | 'warehouse.errors.PRODUCT_AMBIGUOUS.title'
+  | 'warehouse.errors.PRODUCT_AMBIGUOUS.description'
+  | 'warehouse.errors.UNIT_CONVERSION_INVALID.title'
+  | 'warehouse.errors.UNIT_CONVERSION_INVALID.description'
+  | 'warehouse.errors.LOCATION_CODE_EXISTS.title'
+  | 'warehouse.errors.LOCATION_CODE_EXISTS.description'
+  | 'warehouse.errors.LOCATION_HAS_STOCK.title'
+  | 'warehouse.errors.LOCATION_HAS_STOCK.description'
+  | 'warehouse.errors.LOCATION_NOT_FOUND.title'
+  | 'warehouse.errors.LOCATION_NOT_FOUND.description'
+  | 'warehouse.errors.REORDER_POINT_INVALID.title'
+  | 'warehouse.errors.REORDER_POINT_INVALID.description'
   | 'warehouse.documents.pickList'
   | 'warehouse.documents.labels'
   | 'warehouse.documents.wz'
@@ -20155,11 +20533,12 @@ export type TranslationPath =
   | 'warehouse.stock.columns.reorderPoint'
   | 'warehouse.stock.columns.value'
   | 'warehouse.stock.columns.state'
+  | 'warehouse.stock.columns.max'
+  | 'warehouse.stock.columns.reorderQty'
   | 'warehouse.stock.ok'
   | 'warehouse.stock.low'
   | 'warehouse.stock.showBatches'
   | 'warehouse.stock.hideBatches'
-  | 'warehouse.stock.setReorderPoint'
   | 'warehouse.stock.filters.search'
   | 'warehouse.stock.filters.warehouse'
   | 'warehouse.stock.filters.all'
@@ -20172,17 +20551,7 @@ export type TranslationPath =
   | 'warehouse.stock.empty.description'
   | 'warehouse.stock.filteredEmpty'
   | 'warehouse.stock.clearFilters'
-  | 'warehouse.reorder.title'
-  | 'warehouse.reorder.description'
-  | 'warehouse.reorder.threshold'
-  | 'warehouse.reorder.hint'
-  | 'warehouse.reorder.notify'
-  | 'warehouse.reorder.notifyRequired'
-  | 'warehouse.reorder.roles.WSV'
-  | 'warehouse.reorder.roles.SAL'
-  | 'warehouse.reorder.roles.OWN'
-  | 'warehouse.reorder.save'
-  | 'warehouse.reorder.saved'
+  | 'warehouse.stock.setLevels'
   | 'warehouse.fulfillment.title'
   | 'warehouse.fulfillment.subtitle'
   | 'warehouse.fulfillment.loadingPlan'
@@ -20451,8 +20820,6 @@ export type TranslationPath =
   | 'warehouse.warehouses.dialog.addressPlaceholder'
   | 'warehouse.warehouses.dialog.docks'
   | 'warehouse.warehouses.dialog.hours'
-  | 'warehouse.warehouses.dialog.zones'
-  | 'warehouse.warehouses.dialog.zonesPlaceholder'
   | 'warehouse.warehouses.dialog.required'
   | 'warehouse.warehouses.dialog.fixPin'
   | 'warehouse.warehouses.dialog.pinSet'
@@ -20723,8 +21090,6 @@ export type TranslationPath =
   | 'warehouse.stockDocs.line.save'
   | 'warehouse.stockDocs.line.add'
   | 'warehouse.stockDocs.line.scan'
-  | 'warehouse.stockDocs.line.offer'
-  | 'warehouse.stockDocs.line.offerPlaceholder'
   | 'warehouse.stockDocs.line.batchSelect'
   | 'warehouse.stockDocs.line.batchPlaceholder'
   | 'warehouse.stockDocs.line.batchOption'
@@ -20744,6 +21109,12 @@ export type TranslationPath =
   | 'warehouse.stockDocs.line.scanUnknown'
   | 'warehouse.stockDocs.line.required'
   | 'warehouse.stockDocs.line.added'
+  | 'warehouse.stockDocs.line.product'
+  | 'warehouse.stockDocs.line.unit'
+  | 'warehouse.stockDocs.line.unitBase'
+  | 'warehouse.stockDocs.line.unitOption'
+  | 'warehouse.stockDocs.line.baseEquivalent'
+  | 'warehouse.stockDocs.line.pricePer'
   | 'warehouse.stockDocs.cost.title'
   | 'warehouse.stockDocs.cost.description'
   | 'warehouse.stockDocs.cost.save'
@@ -20884,21 +21255,18 @@ export type TranslationPath =
   | 'warehouse.stocktake.scope.all'
   | 'warehouse.stocktake.scope.zone'
   | 'warehouse.stocktake.scope.zoneShort'
+  | 'warehouse.stocktake.scope.zoneUnknown'
   | 'warehouse.stocktake.newDialog.title'
   | 'warehouse.stocktake.newDialog.description'
   | 'warehouse.stocktake.newDialog.warehouse'
   | 'warehouse.stocktake.newDialog.scope'
-  | 'warehouse.stocktake.newDialog.zoneOption_one'
-  | 'warehouse.stocktake.newDialog.zoneOption'
-  | 'warehouse.stocktake.newDialog.zoneOption_few'
-  | 'warehouse.stocktake.newDialog.zoneOption_many'
-  | 'warehouse.stocktake.newDialog.zoneOption_other'
   | 'warehouse.stocktake.newDialog.allOption'
   | 'warehouse.stocktake.newDialog.blind'
   | 'warehouse.stocktake.newDialog.blindHint'
   | 'warehouse.stocktake.newDialog.note'
   | 'warehouse.stocktake.newDialog.submit'
   | 'warehouse.stocktake.newDialog.started'
+  | 'warehouse.stocktake.newDialog.zoneOption'
   | 'warehouse.stocktake.sheet.back'
   | 'warehouse.stocktake.sheet.title'
   | 'warehouse.stocktake.sheet.meta_one'
@@ -21098,7 +21466,205 @@ export type TranslationPath =
   | 'warehouse.rebalance.thresholds.save'
   | 'warehouse.rebalance.thresholds.saved'
   | 'warehouse.rebalance.thresholds.targetRange'
-  | 'warehouse.rebalance.thresholds.maxAboveMin';
+  | 'warehouse.rebalance.thresholds.maxAboveMin'
+  | 'warehouse.stockLevel.title'
+  | 'warehouse.stockLevel.description'
+  | 'warehouse.stockLevel.min'
+  | 'warehouse.stockLevel.minHint'
+  | 'warehouse.stockLevel.minInvalid'
+  | 'warehouse.stockLevel.max'
+  | 'warehouse.stockLevel.maxHint'
+  | 'warehouse.stockLevel.maxBelowMin'
+  | 'warehouse.stockLevel.numberInvalid'
+  | 'warehouse.stockLevel.reorderQty'
+  | 'warehouse.stockLevel.reorderQtyHint'
+  | 'warehouse.stockLevel.reorderQtyInvalid'
+  | 'warehouse.stockLevel.hint'
+  | 'warehouse.stockLevel.notify'
+  | 'warehouse.stockLevel.notifyRequired'
+  | 'warehouse.stockLevel.roles.WSV'
+  | 'warehouse.stockLevel.roles.SAL'
+  | 'warehouse.stockLevel.roles.OWN'
+  | 'warehouse.stockLevel.save'
+  | 'warehouse.stockLevel.saved'
+  | 'warehouse.products.crumb'
+  | 'warehouse.products.title'
+  | 'warehouse.products.subtitle'
+  | 'warehouse.products.add'
+  | 'warehouse.products.tableLabel'
+  | 'warehouse.products.columns.sku'
+  | 'warehouse.products.columns.name'
+  | 'warehouse.products.columns.gtin'
+  | 'warehouse.products.columns.unit'
+  | 'warehouse.products.columns.publication'
+  | 'warehouse.products.columns.status'
+  | 'warehouse.products.status.ACTIVE'
+  | 'warehouse.products.status.ARCHIVED'
+  | 'warehouse.products.publication.published'
+  | 'warehouse.products.batchPolicy.FEFO'
+  | 'warehouse.products.batchPolicy.FIFO'
+  | 'warehouse.products.batchPolicy.LIFO'
+  | 'warehouse.products.filters.search'
+  | 'warehouse.products.filters.status'
+  | 'warehouse.products.filters.archivedOption'
+  | 'warehouse.products.filters.archivedChip'
+  | 'warehouse.products.filteredEmpty'
+  | 'warehouse.products.clearFilters'
+  | 'warehouse.products.empty.title'
+  | 'warehouse.products.empty.description'
+  | 'warehouse.products.empty.add'
+  | 'warehouse.products.actions.open'
+  | 'warehouse.products.actions.edit'
+  | 'warehouse.products.actions.publish'
+  | 'warehouse.products.actions.archive'
+  | 'warehouse.products.archive.title'
+  | 'warehouse.products.archive.description'
+  | 'warehouse.products.archive.confirm'
+  | 'warehouse.products.archive.done'
+  | 'warehouse.products.picker.placeholder'
+  | 'warehouse.products.picker.search'
+  | 'warehouse.products.picker.create'
+  | 'warehouse.products.picker.createFirst'
+  | 'warehouse.products.picker.empty'
+  | 'warehouse.products.picker.emptyHint'
+  | 'warehouse.products.picker.noneYet'
+  | 'warehouse.products.picker.noneYetHint'
+  | 'warehouse.products.dialog.titleNew'
+  | 'warehouse.products.dialog.titleEdit'
+  | 'warehouse.products.dialog.newDescription'
+  | 'warehouse.products.dialog.save'
+  | 'warehouse.products.dialog.saved'
+  | 'warehouse.products.dialog.required'
+  | 'warehouse.products.dialog.sku'
+  | 'warehouse.products.dialog.skuHint'
+  | 'warehouse.products.dialog.skuTaken'
+  | 'warehouse.products.dialog.name'
+  | 'warehouse.products.dialog.gtin'
+  | 'warehouse.products.dialog.gtinHint'
+  | 'warehouse.products.dialog.gtinInvalid'
+  | 'warehouse.products.dialog.gtinTaken'
+  | 'warehouse.products.dialog.baseUnit'
+  | 'warehouse.products.dialog.baseUnitHint'
+  | 'warehouse.products.dialog.vatRate'
+  | 'warehouse.products.dialog.vatExempt'
+  | 'warehouse.products.dialog.batchPolicy'
+  | 'warehouse.products.dialog.batchPolicyHint'
+  | 'warehouse.products.dialog.minShelfDays'
+  | 'warehouse.products.dialog.minShelfDaysHint'
+  | 'warehouse.products.dialog.daysInvalid'
+  | 'warehouse.products.dialog.weightKg'
+  | 'warehouse.products.dialog.grossWeightKg'
+  | 'warehouse.products.dialog.numberInvalid'
+  | 'warehouse.products.dialog.brand'
+  | 'warehouse.products.dialog.groupName'
+  | 'warehouse.products.dialog.dimensionsMm'
+  | 'warehouse.products.dialog.dimensionsHint'
+  | 'warehouse.products.units.title'
+  | 'warehouse.products.units.description'
+  | 'warehouse.products.units.base'
+  | 'warehouse.products.units.none'
+  | 'warehouse.products.units.edit'
+  | 'warehouse.products.units.add'
+  | 'warehouse.products.units.remove'
+  | 'warehouse.products.units.unit'
+  | 'warehouse.products.units.unitPlaceholder'
+  | 'warehouse.products.units.factor'
+  | 'warehouse.products.units.factorInvalid'
+  | 'warehouse.products.units.gtin'
+  | 'warehouse.products.units.duplicate'
+  | 'warehouse.products.units.save'
+  | 'warehouse.products.units.saved'
+  | 'warehouse.products.publish.title'
+  | 'warehouse.products.publish.submit'
+  | 'warehouse.products.publish.published'
+  | 'warehouse.products.publish.price'
+  | 'warehouse.products.publish.priceInvalid'
+  | 'warehouse.products.publish.leadTime'
+  | 'warehouse.products.publish.days'
+  | 'warehouse.products.publish.moq'
+  | 'warehouse.products.publish.moqHint'
+  | 'warehouse.products.publish.multiple'
+  | 'warehouse.products.publish.multipleHint'
+  | 'warehouse.products.publish.numberInvalid'
+  | 'warehouse.products.card.title'
+  | 'warehouse.products.card.back'
+  | 'warehouse.products.card.data'
+  | 'warehouse.products.card.days_one'
+  | 'warehouse.products.card.days'
+  | 'warehouse.products.card.days_few'
+  | 'warehouse.products.card.days_many'
+  | 'warehouse.products.card.days_other'
+  | 'warehouse.products.card.setLevels'
+  | 'warehouse.products.card.publication.title'
+  | 'warehouse.products.card.publication.offerStatus'
+  | 'warehouse.products.card.publication.open'
+  | 'warehouse.products.card.publication.none'
+  | 'warehouse.products.card.levels.title'
+  | 'warehouse.products.card.levels.description'
+  | 'warehouse.products.card.levels.empty'
+  | 'warehouse.products.card.movements.title'
+  | 'warehouse.products.card.movements.empty'
+  | 'warehouse.products.card.movements.kind'
+  | 'warehouse.products.card.movements.batch'
+  | 'warehouse.products.card.movements.order'
+  | 'warehouse.products.card.movements.kinds.RECEIPT'
+  | 'warehouse.products.card.movements.kinds.ISSUE'
+  | 'warehouse.products.card.movements.kinds.TRANSFER'
+  | 'warehouse.products.card.movements.kinds.RELOCATE'
+  | 'warehouse.products.card.movements.kinds.STOCKTAKE'
+  | 'warehouse.products.card.movements.kinds.CORRECTION'
+  | 'warehouse.locations.title'
+  | 'warehouse.locations.description'
+  | 'warehouse.locations.warehouse'
+  | 'warehouse.locations.addZone'
+  | 'warehouse.locations.addLocation'
+  | 'warehouse.locations.edit'
+  | 'warehouse.locations.zones'
+  | 'warehouse.locations.zonesTable'
+  | 'warehouse.locations.zonesEmpty'
+  | 'warehouse.locations.locations'
+  | 'warehouse.locations.locationsTable'
+  | 'warehouse.locations.locationsEmpty'
+  | 'warehouse.locations.locked'
+  | 'warehouse.locations.upgrade'
+  | 'warehouse.locations.columns.code'
+  | 'warehouse.locations.columns.name'
+  | 'warehouse.locations.columns.kind'
+  | 'warehouse.locations.columns.locations'
+  | 'warehouse.locations.columns.zone'
+  | 'warehouse.locations.columns.state'
+  | 'warehouse.locations.kind.STORAGE'
+  | 'warehouse.locations.kind.RECEIVING'
+  | 'warehouse.locations.kind.SHIPPING'
+  | 'warehouse.locations.kind.QUARANTINE'
+  | 'warehouse.locations.state.default'
+  | 'warehouse.locations.state.active'
+  | 'warehouse.locations.state.inactive'
+  | 'warehouse.locations.dialog.zone'
+  | 'warehouse.locations.dialog.location.titleNew'
+  | 'warehouse.locations.dialog.location.titleEdit'
+  | 'warehouse.locations.dialog.location.description'
+  | 'warehouse.locations.dialog.save'
+  | 'warehouse.locations.dialog.zoneSaved'
+  | 'warehouse.locations.dialog.locationSaved'
+  | 'warehouse.locations.dialog.required'
+  | 'warehouse.locations.dialog.code'
+  | 'warehouse.locations.dialog.codeHint'
+  | 'warehouse.locations.dialog.defaultHint'
+  | 'warehouse.locations.dialog.codeInvalid'
+  | 'warehouse.locations.dialog.codeTaken'
+  | 'warehouse.locations.dialog.zoneName'
+  | 'warehouse.locations.dialog.zoneKind'
+  | 'warehouse.locations.dialog.noZone'
+  | 'warehouse.locations.dialog.active'
+  | 'warehouse.locations.dialog.activeHint'
+  | 'warehouse.locations.move.action'
+  | 'warehouse.locations.move.title'
+  | 'warehouse.locations.move.description'
+  | 'warehouse.locations.move.target'
+  | 'warehouse.locations.move.placeholder'
+  | 'warehouse.locations.move.submit'
+  | 'warehouse.locations.move.done';
 
 export type Locale = 'pl' | 'en' | 'ru';
 

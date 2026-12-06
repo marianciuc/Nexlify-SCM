@@ -17,7 +17,7 @@ import { StateFrame } from '@/patterns/StateFrame';
 import { staticColumns } from '../shared/columns';
 
 import { NewStocktakeDialog } from './NewStocktakeDialog';
-import { signedMoney, stocktakePath, stocktakeScope } from './stocktake-model';
+import { signedMoney, stocktakePath, stocktakeScope, useStocktakeZones } from './stocktake-model';
 
 const col = createColumnHelper<Stocktake>();
 
@@ -26,6 +26,7 @@ export function StocktakeListScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const query = useStocktakesQuery();
+  const zones = useStocktakeZones();
   const dialog = useUrlDialog('DLG-308');
   const open = (s: Stocktake) => void navigate({ to: stocktakePath(s.id) });
 
@@ -40,7 +41,7 @@ export function StocktakeListScreen() {
       header: t('warehouse.stocktake.columns.scope'),
       meta: { label: t('warehouse.stocktake.columns.scope'), mobile: 'subtitle' },
       cell: ({ row }) => (
-        <TextCell>{`${row.original.warehouseCode} · ${stocktakeScope(row.original, t)}`}</TextCell>
+        <TextCell>{`${row.original.warehouseCode} · ${stocktakeScope(row.original, t, false, zones)}`}</TextCell>
       ),
     }),
     col.accessor('startedAt', {
