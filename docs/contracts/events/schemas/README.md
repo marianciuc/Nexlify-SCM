@@ -16,10 +16,10 @@ Machine-readable counterpart of the prose contracts in `docs/contracts/events/*.
 | `billing-events.schema.json` | `billing-events` | `billing-service` | 10 |
 | `logistics-events.schema.json` | `logistics-events` | `logistic` | 13 |
 | `rfq-events.schema.json` | `rfq-events` | `rfq-service` | 8 |
-| `user-events.schema.json` | `user-events` | `users` | 8 |
+| `user-events.schema.json` | `user-events` | `users` | 9 |
 | `integration-events.schema.json` | `integration-events` | `integration-service` | 4 |
 | `analytics-events.schema.json` | `analytics-events` (`analytics-events.md`) | `analytics-service` | 2 |
-| **Total** | 11 topics | | **88** |
+| **Total** | 11 topics | | **90** |
 
 notification and Gateway produce no events (they have no `OutboxWriter` call sites).
 
@@ -54,7 +54,7 @@ Use `--instances` for real messages, one JSON object per line: `{"topic": "...",
 envelopes together with `--topic`. This can be a dump of `outbox_events.payload`. It exits with 1 on any failure.
 To regenerate after a producer change, edit the catalogue in `generate_schemas.py`, run it, then run the validator.
 
-Last run (2026-11-27, after the drift fixes): `schemas: 13  payload defs: 88  examples: 88  mutations rejected: 643  real instances: 0` → `OK`.
+Last run (2026-12-06, after `CompanyEntitlementsChanged`): `schemas: 13  payload defs: 90  examples: 90  mutations rejected: 670  real instances: 0` → `OK`.
 A cross-check with the `jsonschema` 4.26 library also passed: the metaschema check and all 88 examples. That
 library is not a dependency of the script.
 

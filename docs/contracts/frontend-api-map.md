@@ -209,6 +209,19 @@ Workspaces: all (auth), company admin (`routes/company`, `/settings`), platform 
 (`/api/v1/onboarding`: POST /company, GET /validate-tax-id), `UsersController` (`/api/v1/users`: GET /{id}, DELETE /{id}).
 Recommended: add `/me` aliases that resolve `companyId` from the gateway-injected `X-Tenant-Id`.
 
+### 2.1 WS-0 additions: plans and modules (screen SCR-813 "Plan i moduły", `PlanUpgradeDialog`)
+
+| METHOD | Path | Query | Request body | Response | Frontend fn | Status / notes |
+|---|---|---|---|---|---|---|
+| GET | /api/v1/companies/me/subscription | – | – | `company/types.ts:Subscription` (plan, modules, effective entitlements) | `company/queries.ts#useSubscription` | **E** users `SubscriptionController` |
+| PUT | /api/v1/companies/me/subscription | – | `{plan, modules[]}` | `Subscription` | `company/queries.ts#useChangeSubscription` | **E** OWN only; 409 `PLAN_DOWNGRADE_BLOCKED`, `MODULE_NOT_AVAILABLE` |
+| GET | /api/v1/plans | – | – (auth:false) | `company/types.ts:PlanCatalog` | `company/queries.ts#usePlanCatalog` | **E** users `PlanCatalogController`, public |
+| GET | /api/v1/inventory/plan-usage | – | – | `company/types.ts:PlanUsage` (warehouses, users, documents this month) | `company/queries.ts#usePlanUsage` | **E** inventory `PlanUsageController` |
+
+Any call can answer 402 (`PLAN_LIMIT_EXCEEDED`, `FEATURE_NOT_IN_PLAN`, `MODULE_NOT_ENABLED`); `lib/query-client.ts` opens `PlanUpgradeDialog`
+from the global query/mutation error handler, `ApiError.extra` carries `limit`, `max`, `current`, `feature`, `module`.
+Registration (`POST /api/v1/auth/register`) now sends `capabilities` = `[]` (warehouse only), `['BUY']` or `['BUY','SELL']`.
+
 ---
 
 ## 3. inventory (8083) — `com.marianciuc.nexifly.inventory`
