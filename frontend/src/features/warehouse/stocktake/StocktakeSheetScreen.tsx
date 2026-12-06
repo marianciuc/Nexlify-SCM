@@ -14,6 +14,7 @@ import {
   type StocktakeLine,
 } from '@/api/warehouse/stocktakes';
 import type { DataTableColumn } from '@/components/data/data-table-types';
+import { DataPagination } from '@/components/data/DataPagination';
 import { DataTable } from '@/components/data/DataTable';
 import {
   ActionsCell,
@@ -41,6 +42,7 @@ import { StocktakeMixupPanel } from '../mixups/StocktakeMixupPanel';
 import { staticColumns } from '../shared/columns';
 import { useWarehouseError } from '../shared/errors';
 import { OperationErrorBanner } from '../shared/OperationErrorBanner';
+import { usePagedRows } from '../shared/use-paged-rows';
 import { useUserLabel } from '../shared/user-label';
 
 import { AddStocktakeLineDialog } from './AddStocktakeLineDialog';
@@ -75,6 +77,7 @@ export function StocktakeSheetScreen({ stocktakeId }: { stocktakeId: string }) {
   const stocktake = query.data;
   // the URL may carry the stocktake's id; the crumb shows its number
   useCrumbLabel(stocktake?.number);
+  const { pageRows: linePage, pagination: linePagination } = usePagedRows(stocktake?.lines ?? [], stocktakeId);
   if (!stocktake) {
     return (
       <DetailPage
@@ -368,7 +371,7 @@ export function StocktakeSheetScreen({ stocktakeId }: { stocktakeId: string }) {
           <DataTable<StocktakeLine>
             label={t('warehouse.stocktake.sheet.differences')}
             columns={columns}
-            data={stocktake.lines}
+            data={linePage}
             getRowId={line => line.id}
             stickyHeader={false}
             empty={
@@ -376,6 +379,7 @@ export function StocktakeSheetScreen({ stocktakeId }: { stocktakeId: string }) {
                 {t('warehouse.stocktake.sheet.archived')}
               </p>
             }
+            footer={linePagination ? <DataPagination {...linePagination} /> : undefined}
           />
         </Section>
       </DetailPage>

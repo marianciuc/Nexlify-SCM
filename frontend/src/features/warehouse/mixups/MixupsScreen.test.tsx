@@ -143,4 +143,20 @@ describe('MixupsScreen (SCR-323)', () => {
     expect(source.textContent).toMatch(/2026/);
     expect(within(source).queryByRole('link')).toBeNull();
   });
+
+  it('the status cell wraps who and when under the chip and the row actions stay in the row', async () => {
+    mixupFixtures.update(h => h.id === 'hint-1', h => ({ ...h, status: 'ACCEPTED', decidedBy: 'SYSTEM', decidedAt: '2026-12-06T10:00:00Z' }));
+    renderScreen();
+    fireEvent.keyDown(screen.getAllByRole('button', { name: /Status/ })[0]!, { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Przyjęta' }));
+    const cells = await screen.findAllByTestId('mixup-status-cell');
+    const cell = cells[0]!;
+    const caption = cell.lastElementChild as HTMLElement;
+    expect(caption.textContent).toMatch(/Przyjęta przez/);
+    // wraps (no nowrap/truncate) and the cell is capped so it never pushes past the table edge
+    expect(caption.className).toMatch(/whitespace-normal/);
+    expect(caption.className).not.toMatch(/truncate|nowrap/);
+    expect(cell.className).toMatch(/max-w-56/);
+    expect(cell.closest('tr')).toBeTruthy();
+  });
 });

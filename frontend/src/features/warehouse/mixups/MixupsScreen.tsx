@@ -27,6 +27,7 @@ import { ListPage } from '@/patterns/ListPage';
 import { staticColumns } from '../shared/columns';
 import { useWarehouseError } from '../shared/errors';
 import { OperationErrorBanner } from '../shared/OperationErrorBanner';
+import { usePagedRows } from '../shared/use-paged-rows';
 import { NewStocktakeDialog } from '../stocktake/NewStocktakeDialog';
 
 import {
@@ -58,6 +59,7 @@ export function MixupsScreen() {
   const [stocktakeFor, setStocktakeFor] = React.useState<MixupHint | null>(null);
 
   const rows = React.useMemo(() => query.data ?? [], [query.data]);
+  const { pageRows, pagination } = usePagedRows(rows, `${status}|${warehouseId}`);
   const busyId = accept.isPending ? accept.variables : dismiss.isPending ? dismiss.variables : null;
   const decideError = accept.error ?? dismiss.error;
 
@@ -136,14 +138,16 @@ export function MixupsScreen() {
       : []),
     col.accessor('status', {
       header: t('warehouse.mixups.columns.status'),
-      meta: { type: 'status', label: t('warehouse.mixups.columns.status'), width: '110px', mobile: 'trailing' },
+      meta: { type: 'status', label: t('warehouse.mixups.columns.status'), width: '200px', mobile: 'trailing' },
       cell: ({ row }) => {
         const text = decisionText(row.original);
         return (
           <StatusCell>
-            <span className='flex flex-col items-start gap-1'>
+            <span className='flex min-w-0 max-w-56 flex-col items-start gap-1' data-testid='mixup-status-cell'>
               <MixupStatusChip status={row.original.status} />
-              {text ? <span className='type-caption text-muted-foreground'>{text}</span> : null}
+              {text ? (
+                <span className='type-caption whitespace-normal break-words text-muted-foreground'>{text}</span>
+              ) : null}
             </span>
           </StatusCell>
         );
@@ -216,10 +220,11 @@ export function MixupsScreen() {
           subtitle: t('warehouse.mixups.subtitle'),
         }}
         above={error ? <OperationErrorBanner error={error} /> : null}
+        pagination={pagination}
         table={{
           label: t('warehouse.mixups.title'),
           columns,
-          data: rows,
+          data: pageRows,
           getRowId: h => h.id,
           loading: query.isLoading,
           error: query.isError ? { onRetry: () => void query.refetch() } : null,

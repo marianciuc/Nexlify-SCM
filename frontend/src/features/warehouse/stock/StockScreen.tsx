@@ -42,6 +42,7 @@ import { ListPage } from '@/patterns/ListPage';
 
 import { useDocTypeAccess } from '../documents/doc-meta';
 import { staticColumns } from '../shared/columns';
+import { LIST_PAGE_SIZE, usePagedRows } from '../shared/use-paged-rows';
 
 
 import { FirstRunSteps } from './FirstRunSteps';
@@ -50,6 +51,9 @@ import { StockLevelDialog } from './StockLevelDialog';
 const available = (s: StockLevel) => s.onHand - s.reserved - s.blocked;
 const isLow = (s: StockLevel) => available(s) < s.reorderPoint;
 const num = (value: number | null) => (value === null ? '—' : formatNumber(value));
+
+/** One page of rows is rendered; the endpoint is unpaged, so the list is paged here (search and filters run over all rows). */
+export const STOCK_PAGE_SIZE = LIST_PAGE_SIZE;
 
 const col = createColumnHelper<StockLevel>();
 
@@ -84,6 +88,7 @@ export function StockScreen() {
         r.gtin.includes(needle) ||
         r.batches.some(b => b.batchNo.toLowerCase().includes(needle)))
   );
+  const { pageRows, pagination } = usePagedRows(filtered, `${search}|${warehouse}|${lowOnly}`, STOCK_PAGE_SIZE);
   const selected = rows.find(r => r.id === selectedId) ?? null;
 
   const toggle = (id: string) =>
@@ -257,10 +262,11 @@ export function StockScreen() {
           ),
         }}
         above={<FirstRunSteps />}
+        pagination={pagination}
         table={{
           label: t('warehouse.stock.tableLabel'),
           columns,
-          data: filtered,
+          data: pageRows,
           getRowId: r => r.id,
           loading: query.isLoading,
           error: query.isError ? { onRetry: () => void query.refetch() } : null,
