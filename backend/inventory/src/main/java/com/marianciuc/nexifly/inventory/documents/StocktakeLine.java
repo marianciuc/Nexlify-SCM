@@ -37,6 +37,17 @@ public class StocktakeLine {
     private BigDecimal unitCost = BigDecimal.ZERO;
     @Column(name = "counted_at")
     private Instant countedAt;
+    /** The product of the line (of the batch, or the product found for an added line). */
+    @Column(name = "product_id")
+    private UUID productId;
+    @Column(name = "location_id")
+    private UUID locationId;
+    /** A line added during counting (no batch until the stocktake is posted). */
+    private boolean added;
+    @Column(name = "added_by")
+    private String addedBy;
+    @Column(name = "added_at")
+    private Instant addedAt;
 
     /** Counted minus expected; 0 while not counted. */
     public int diff() {

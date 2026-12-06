@@ -493,6 +493,8 @@ test('PF-04 company verification: documents → submit → officer queue → app
 // ---------- PF-05 ----------
 
 test('PF-05 warehouse: PZ with additional cost → batch trace → stock increases', async ({ page }) => {
+  // The fixture numbers a document by the current month; the seeded PZ series (…/2026/11/0042) is November's.
+  await page.clock.setFixedTime(new Date('2026-11-20T10:00:00'));
   await startDemo(page, 'Magazyn');
   const stock = page.getByRole('table', { name: 'Stany magazynowe' });
   const foliaSzc1 = stock.getByRole('row', { name: new RegExp(`^${FOLIA} SZC1 `) });
@@ -503,13 +505,15 @@ test('PF-05 warehouse: PZ with additional cost → batch trace → stock increas
   await page.getByRole('button', { name: 'Nowy dokument' }).click();
   await page.getByRole('menuitem', { name: /^PZ/ }).click();
   await expect(page.getByRole('heading', { name: 'Przyjęcie zewnętrzne (PZ)', level: 1 })).toBeVisible();
-  await page.getByRole('region', { name: 'Nagłówek PZ' }).getByRole('combobox').nth(1).click();
-  await page.getByRole('option', { name: 'Stretch-Pol sp. z o.o.' }).click();
+  // the supplier is free text since WS-1 (a standalone warehouse has no supplier on the platform)
+  await page.getByRole('textbox', { name: 'Dostawca' }).fill('Stretch-Pol sp. z o.o.');
   await page.getByRole('textbox', { name: 'Nr dokumentu dostawcy' }).fill('FV 2001/11/2026');
 
   await page.getByRole('region', { name: 'Pozycje' }).getByRole('button', { name: 'Dodaj pozycję' }).first().click();
   const line = page.getByRole('dialog', { name: 'Pozycja PZ' });
+  // The line takes a product of the company catalogue (picker with search), not a hard-coded offer.
   await line.getByRole('combobox').first().click();
+  await page.getByPlaceholder('Szukaj towaru (nazwa, SKU, GTIN)').fill('Folia stretch 23');
   await page.getByRole('option', { name: FOLIA }).click();
   await line.getByRole('textbox', { name: 'Ilość (wymagane)' }).fill('200');
   await line.getByRole('textbox', { name: 'Cena zakupu netto (wymagane)' }).fill('12,50');

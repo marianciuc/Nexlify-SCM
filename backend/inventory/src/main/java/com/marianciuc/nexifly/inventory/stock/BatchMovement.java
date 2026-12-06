@@ -45,4 +45,6 @@ public class BatchMovement {
     private int balanceAfter;
     @Column(name = "unit_cost")
     private BigDecimal unitCost = BigDecimal.ZERO;
+    /** User id that booked the movement through a stock document; null for transfers, saga and system rows. */
+    private String actor;
 }

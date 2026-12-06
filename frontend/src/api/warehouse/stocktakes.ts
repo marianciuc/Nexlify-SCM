@@ -10,6 +10,7 @@ import type { StatusCode } from '@/components/status/status-meta';
 
 import { batchFixtures } from './batches';
 import { stockFixtures } from './fixtures';
+import { zoneFixtures } from './locations';
 
 // ================================================================ SCR-311 / SCR-312 / DLG-308 / DLG-309 (PF-11)
 // TODO(api): stocktake endpoints (30-Services 34, INW) do not exist yet; fixture mode serves the Figma demo data.
@@ -32,6 +33,13 @@ export interface StocktakeLine {
   unitCost: string;
   /** Order whose reservation sits on this batch — a shortage here blocks posting (409). */
   reservedOrderNo?: string;
+  /** The product (`StocktakeLineView.productId`); absent in fixtures. */
+  productId?: string;
+  /** A line added during counting for a product that was not on the sheet (it has no system quantity: `expected` 0). */
+  added?: boolean;
+  /** User id of who added the line, and when (ISO instant). */
+  addedBy?: string;
+  addedAt?: string;
 }
 
 export interface Stocktake {
@@ -59,6 +67,8 @@ export const stocktakeTolerance = (expected: number) => Math.max(1, expected * 0
 
 export function stocktakeLineState(line: StocktakeLine): StocktakeLineState {
   if (line.counted === null) return 'PENDING';
+  // a line added while counting is the finding itself (nothing to compare with): no recount is asked for
+  if (line.added) return line.counted === 0 ? 'MATCH' : 'CONFIRMED';
   const diff = line.counted - line.expected;
   if (diff === 0) return 'MATCH';
   if (Math.abs(diff) <= stocktakeTolerance(line.expected)) return 'TOLERANCE';
@@ -107,24 +117,6 @@ export function stocktakeTotals(stocktake: Stocktake) {
     result: money(shortageValue + surplusValue),
   };
 }
-
-export interface StocktakeZone {
-  id: string;
-  warehouseCode: string;
-  /** Location prefix (`A` → `A-01-02`). */
-  prefix: string;
-  /** Goods kept in the zone (`chemia`). */
-  kind: string;
-  positions: number;
-}
-
-export const STOCKTAKE_ZONES: StocktakeZone[] = [
-  { id: 'SZC1-A', warehouseCode: 'SZC1', prefix: 'A', kind: 'chemia', positions: 48 },
-  { id: 'SZC1-C', warehouseCode: 'SZC1', prefix: 'C', kind: 'chemia gospodarcza', positions: 124 },
-  { id: 'SZC1-D', warehouseCode: 'SZC1', prefix: 'D', kind: 'opakowania', positions: 240 },
-  { id: 'WAW1-B', warehouseCode: 'WAW1', prefix: 'B', kind: 'chemia', positions: 96 },
-  { id: 'WAW1-E', warehouseCode: 'WAW1', prefix: 'E', kind: 'opakowania', positions: 64 },
-];
 
 /** Warsaw wall time: CEST (+02:00) until the last Sunday of October 2026 (25.10), CET after. */
 const at = (date: string, time: string) => `${date}T${time}:00${date < '2026-10-25' ? '+02:00' : '+01:00'}`;
@@ -260,6 +252,8 @@ function useStocktakeInvalidation() {
       queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.stocktakes(tenant) }),
       queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.stock(tenant) }),
       queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.batches(tenant) }),
+      // the hints follow the counts (the server rebuilds the undecided ones) and posting closes them
+      queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.mixups(tenant) }),
     ]);
 }
 
@@ -280,7 +274,7 @@ export function useStartStocktakeMutation() {
         return http<Stocktake>('/api/v1/inventory/stocktakes', { method: 'POST', body: input }); // TODO(api)
       }
       return fixtureResponse(() => {
-        const zone = STOCKTAKE_ZONES.find(z => z.id === input.zoneId) ?? null;
+        const zone = zoneFixtures.find(z => z.id === input.zoneId) ?? null;
         const now = new Date();
         const [year, month] = now.toISOString().slice(0, 7).split('-');
         const seq =
@@ -292,7 +286,7 @@ export function useStartStocktakeMutation() {
             b =>
               b.warehouseCode === input.warehouseCode &&
               b.onHand > 0 &&
-              (!zone || b.location.startsWith(`${zone.prefix}-`))
+              (!zone || b.location.startsWith(`${zone.code}-`))
           )
           .map<StocktakeLine>((b, i) => ({
             id: `l${i + 1}`,
@@ -394,6 +388,58 @@ export function useMoveStocktakeReservationMutation() {
           ...s,
           lines: s.lines.map(l => (l.id === lineId ? { ...l, reservedOrderNo: undefined, recounted: true } : l)),
         }))
+      );
+    },
+    onSuccess: invalidate,
+  });
+}
+
+export interface AddStocktakeLineInput {
+  /** Stocktake id (or number). */
+  id: string;
+  productId: string;
+  locationId: string;
+  /** At least 1. */
+  counted: number;
+}
+
+/**
+ * `POST /stocktakes/{id}/lines` (STOCK_DOC_WRITE): a counted product that is not on the sheet. Only while the
+ * stocktake is COUNTING. 422 `STOCKTAKE_INVALID` when the sheet already has the product at that location (or it is
+ * outside the zone), 404 `PRODUCT_NOT_FOUND` / `LOCATION_NOT_FOUND`, 409 `STOCKTAKE_INVALID_TRANSITION` once closed.
+ */
+export function useAddStocktakeLineMutation() {
+  const invalidate = useStocktakeInvalidation();
+  return useMutation({
+    mutationFn: async ({ id, ...body }: AddStocktakeLineInput): Promise<Stocktake> => {
+      if (!fixturesEnabled()) {
+        return http<Stocktake>(`/api/v1/inventory/stocktakes/${encodeURIComponent(id)}/lines`, {
+          method: 'POST',
+          body,
+        });
+      }
+      return fixtureResponse(() =>
+        patch(id, ['COUNTING'], s => {
+          if (s.lines.some(l => l.productId === body.productId && l.location === body.locationId)) {
+            throw reject(422, 'STOCKTAKE_INVALID', 'The product is already counted in this location', {
+              productId: 'already on the sheet',
+            });
+          }
+          const line: StocktakeLine = {
+            id: `l${s.lines.length + 1}`,
+            location: body.locationId,
+            batchNo: `INW ${s.number}-${s.lines.length + 1}`,
+            productName: body.productId,
+            expected: 0,
+            counted: body.counted,
+            unitCost: '0.00',
+            productId: body.productId,
+            added: true,
+            addedBy: 'demo',
+            addedAt: new Date().toISOString(),
+          };
+          return { ...s, lines: [...s.lines, line], positions: s.positions + 1 };
+        })
       );
     },
     onSuccess: invalidate,

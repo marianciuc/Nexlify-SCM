@@ -36,16 +36,24 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useCan } from '@/lib/access';
 import { formatDate, formatNumber } from '@/lib/format';
 import { ListPage } from '@/patterns/ListPage';
 
+import { useDocTypeAccess } from '../documents/doc-meta';
 import { staticColumns } from '../shared/columns';
+import { LIST_PAGE_SIZE, usePagedRows } from '../shared/use-paged-rows';
 
-import { SetReorderPointDialog } from './SetReorderPointDialog';
+
+import { FirstRunSteps } from './FirstRunSteps';
+import { StockLevelDialog } from './StockLevelDialog';
 
 const available = (s: StockLevel) => s.onHand - s.reserved - s.blocked;
 const isLow = (s: StockLevel) => available(s) < s.reorderPoint;
 const num = (value: number | null) => (value === null ? '—' : formatNumber(value));
+
+/** One page of rows is rendered; the endpoint is unpaged, so the list is paged here (search and filters run over all rows). */
+export const STOCK_PAGE_SIZE = LIST_PAGE_SIZE;
 
 const col = createColumnHelper<StockLevel>();
 
@@ -54,13 +62,15 @@ export function StockScreen() {
   const { t } = useTranslation();
   const query = useStockLevelsQuery();
   const reorderDialog = useUrlDialog('DLG-302');
+  const canManage = useCan('product.manage');
+  const canReceive = useDocTypeAccess()('PZ');
   const [search, setSearch] = React.useState('');
   const [warehouse, setWarehouse] = React.useState<string>('all');
   const [lowOnly, setLowOnly] = React.useState(false);
   const [expanded, setExpanded] = React.useState<Set<string>>(() => new Set());
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   // 💰 stock value is available from the "Kolumny" menu (hidden in the Figma frame).
-  const [visibility, setVisibility] = React.useState<VisibilityState>({ value: false });
+  const [visibility, setVisibility] = React.useState<VisibilityState>({ value: false, max: false, reorderQty: false });
 
   const rows = React.useMemo(() => query.data ?? [], [query.data]);
   const warehouses = React.useMemo(
@@ -78,6 +88,7 @@ export function StockScreen() {
         r.gtin.includes(needle) ||
         r.batches.some(b => b.batchNo.toLowerCase().includes(needle)))
   );
+  const { pageRows, pagination } = usePagedRows(filtered, `${search}|${warehouse}|${lowOnly}`, STOCK_PAGE_SIZE);
   const selected = rows.find(r => r.id === selectedId) ?? null;
 
   const toggle = (id: string) =>
@@ -133,6 +144,18 @@ export function StockScreen() {
       meta: { type: 'number', label: t('warehouse.stock.columns.reorderPoint') },
       cell: info => <NumberCell>{num(info.getValue())}</NumberCell>,
     }),
+    col.accessor(row => row.max ?? null, {
+      id: 'max',
+      header: t('warehouse.stock.columns.max'),
+      meta: { type: 'number', label: t('warehouse.stock.columns.max') },
+      cell: info => <NumberCell>{num(info.getValue())}</NumberCell>,
+    }),
+    col.accessor(row => row.reorderQty ?? null, {
+      id: 'reorderQty',
+      header: t('warehouse.stock.columns.reorderQty'),
+      meta: { type: 'number', label: t('warehouse.stock.columns.reorderQty') },
+      cell: info => <NumberCell>{num(info.getValue())}</NumberCell>,
+    }),
     col.accessor('value', {
       header: t('warehouse.stock.columns.value'),
       meta: { type: 'number', label: t('warehouse.stock.columns.value') },
@@ -166,11 +189,15 @@ export function StockScreen() {
               icon: expanded.has(row.original.id) ? ChevronUp : ChevronDown,
               onSelect: () => toggle(row.original.id),
             },
-            {
-              label: t('warehouse.stock.setReorderPoint'),
-              icon: Bell,
-              onSelect: () => openReorder(row.original.id),
-            },
+            ...(canManage
+              ? [
+                  {
+                    label: t('warehouse.stock.setLevels'),
+                    icon: Bell,
+                    onSelect: () => openReorder(row.original.id),
+                  },
+                ]
+              : []),
           ]}
         />
       ),
@@ -221,21 +248,25 @@ export function StockScreen() {
                 <Layers aria-hidden />
                 {t('warehouse.batches.title')}
               </Link>
-              <Link
-                to='/supplier/inventory/documents/new'
-                search={{ type: 'PZ' }}
-                className={buttonVariants({ variant: 'default' })}
-              >
-                <PackagePlus aria-hidden />
-                {t('warehouse.stock.receive')}
-              </Link>
+              {canReceive ? (
+                <Link
+                  to='/supplier/inventory/documents/new'
+                  search={{ type: 'PZ' }}
+                  className={buttonVariants({ variant: 'default' })}
+                >
+                  <PackagePlus aria-hidden />
+                  {t('warehouse.stock.receive')}
+                </Link>
+              ) : null}
             </>
           ),
         }}
+        above={<FirstRunSteps />}
+        pagination={pagination}
         table={{
           label: t('warehouse.stock.tableLabel'),
           columns,
-          data: filtered,
+          data: pageRows,
           getRowId: r => r.id,
           loading: query.isLoading,
           error: query.isError ? { onRetry: () => void query.refetch() } : null,
@@ -262,13 +293,15 @@ export function StockScreen() {
               title={t('warehouse.stock.empty.title')}
               description={t('warehouse.stock.empty.description')}
               actions={
-                <Link
-                  to='/supplier/inventory/documents/new'
-                  search={{ type: 'PZ' }}
-                  className={buttonVariants({ variant: 'default' })}
-                >
-                  {t('warehouse.stock.receive')}
-                </Link>
+                canReceive ? (
+                  <Link
+                    to='/supplier/inventory/documents/new'
+                    search={{ type: 'PZ' }}
+                    className={buttonVariants({ variant: 'default' })}
+                  >
+                    {t('warehouse.stock.receive')}
+                  </Link>
+                ) : undefined
               }
             />
           ),
@@ -327,7 +360,7 @@ export function StockScreen() {
           ),
         }}
       />
-      <SetReorderPointDialog
+      <StockLevelDialog
         stock={selected}
         open={reorderDialog.open && Boolean(selected)}
         onOpenChange={reorderDialog.onOpenChange}

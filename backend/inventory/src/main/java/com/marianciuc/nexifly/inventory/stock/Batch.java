@@ -9,7 +9,10 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import jakarta.persistence.Version;
+import org.hibernate.annotations.Formula;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -41,7 +44,15 @@ public class Batch {
     private String supplierName = "";
     @Column(name = "expires_at")
     private LocalDate expiresAt;
-    private String location = "";
+    @Column(name = "location_id")
+    private UUID locationId;
+    /** Code of the location, read from {@code warehouse_locations}; the legacy {@code batches.location} text is dead. */
+    @Formula("(SELECT l.code FROM warehouse_locations l WHERE l.id = location_id)")
+    @Setter(AccessLevel.NONE)
+    private String location;
+    /** Code of a location assigned in this session (the formula is only read when the row is loaded). */
+    @Transient
+    private String placedCode;
     private int received;
     @Column(name = "on_hand")
     private int onHand;
@@ -66,6 +77,20 @@ public class Batch {
     private String recalledBy;
     @Version
     private long version;
+
+    /** Places the batch into a location; {@link #getLocation()} answers its code at once. */
+    public void placeAt(UUID id, String code) {
+        this.locationId = id;
+        this.placedCode = code;
+    }
+
+    /** Code of the batch's location ({@code ""} for a batch not yet placed). */
+    public String getLocation() {
+        if (placedCode != null) {
+            return placedCode;
+        }
+        return location == null ? "" : location;
+    }
 
     public int available() {
         return isRecalled() ? 0 : Math.max(0, onHand - reserved - blocked);

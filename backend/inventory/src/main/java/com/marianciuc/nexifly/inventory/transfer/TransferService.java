@@ -8,9 +8,11 @@ import java.time.format.DateTimeParseException;
 import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -20,10 +22,10 @@ import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.commons.error.ValidationException;
 import com.marianciuc.nexifly.commons.messaging.OutboxWriter;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
-import com.marianciuc.nexifly.inventory.catalog.Offer;
 import com.marianciuc.nexifly.inventory.common.Caller;
 import com.marianciuc.nexifly.inventory.common.Dec;
 import com.marianciuc.nexifly.inventory.common.DocumentNumbering;
+import com.marianciuc.nexifly.inventory.common.LowStockCheck;
 import com.marianciuc.nexifly.inventory.common.Ids;
 import com.marianciuc.nexifly.inventory.stock.Batch;
 import com.marianciuc.nexifly.inventory.stock.BatchRepository;
@@ -34,6 +36,7 @@ import com.marianciuc.nexifly.inventory.transfer.TransferDtos.DispatchTransferIn
 import com.marianciuc.nexifly.inventory.transfer.TransferDtos.ReceiveTransferInput;
 import com.marianciuc.nexifly.inventory.transfer.TransferDtos.Vehicle;
 import com.marianciuc.nexifly.inventory.transfer.TransferDtos.WarehouseTransfer;
+import com.marianciuc.nexifly.inventory.product.ProductLock;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,6 +60,7 @@ public class TransferService {
     private final OutboxWriter outbox;
     private final EntityManager em;
     private final Clock clock;
+    private LowStockCheck lowStock;
 
     public TransferService(StockTransferRepository transfers, StockTransferLineRepository lines,
                            BatchRepository batches, StockSupport support, DocumentNumbering numbering,
@@ -69,6 +73,12 @@ public class TransferService {
         this.outbox = outbox;
         this.em = em;
         this.clock = clock;
+    }
+
+    /** Setter injection keeps the constructor (it appears in frozen ArchUnit cycle texts) unchanged. */
+    @org.springframework.beans.factory.annotation.Autowired
+    void setLowStock(LowStockCheck lowStock) {
+        this.lowStock = lowStock;
     }
 
     // ---------------------------------------------------------------- queries
@@ -181,6 +191,7 @@ public class TransferService {
             line.setQty(a.getValue());
             em.persist(line);
         }
+        lowStock.check(company, java.util.Set.of(Map.entry(offerId, t.getFromWarehouseId())));
         return t;
     }
 
@@ -334,12 +345,14 @@ public class TransferService {
         }
         t.setStatus(Status.CANCELLED);
         t.setUpdatedAt(clock.instant());
+        lowStock.check(company, java.util.Set.of(Map.entry(t.getOfferId(), t.getFromWarehouseId())));
         return view(t, support.warehousesOf(company));
     }
 
     // ---------------------------------------------------------------- internals
 
     private Batch landInto(StockTransfer t, Batch src, int qty, String mmIn, Instant now) {
+        ProductLock.forReceipt(em, t.getOwnerCompanyId(), t.getOfferId());
         Batch dest = batches.findByOfferIdAndWarehouseId(t.getOfferId(), t.getToWarehouseId()).stream()
                 .filter(b -> b.getBatchNo().equals(src.getBatchNo())).findFirst().orElse(null);
         if (dest == null) {
@@ -358,6 +371,10 @@ public class TransferService {
             dest.setOnHand(qty);
             dest.refreshStatus();
             em.persist(dest);
+            // No location is set here: the insert trigger of V14 puts the new batch into the destination warehouse's
+            // default location; the refresh loads it so a later flush of this entity keeps it.
+            em.flush();
+            em.refresh(dest);
             return dest;
         }
         dest = batches.lockByIds(List.of(dest.getId())).getFirst();
@@ -394,11 +411,18 @@ public class TransferService {
             throw new ValidationException("TRANSFER_PRODUCT_UNKNOWN", "productName is required");
         }
         String wanted = productName.trim();
-        Map<UUID, String> names = support.productNames(offerIds);
-        Map<UUID, Offer> offers = support.offers(offerIds);
+        // name and SKU come from the company's product card (a product may have no offer)
+        @SuppressWarnings("unchecked")
+        List<Object[]> cards = em.createNativeQuery("SELECT id, name, sku FROM products WHERE id IN (:ids)")
+                .setParameter("ids", offerIds.isEmpty() ? List.of(new UUID(0, 0)) : offerIds).getResultList(); // never IN ()
+        Set<UUID> hits = new HashSet<>();
+        for (Object[] c : cards) {
+            if (wanted.equalsIgnoreCase(String.valueOf(c[1]).trim()) || wanted.equalsIgnoreCase(String.valueOf(c[2]))) {
+                hits.add((UUID) c[0]);
+            }
+        }
         return offerIds.stream()
-                .filter(id -> wanted.equalsIgnoreCase(names.getOrDefault(id, "").trim())
-                        || (offers.get(id) != null && wanted.equalsIgnoreCase(offers.get(id).getSku())))
+                .filter(hits::contains)
                 .findFirst()
                 .orElseThrow(() -> new ValidationException("TRANSFER_PRODUCT_UNKNOWN",
                         "No stock of '" + wanted + "' in " + from.getCode()));

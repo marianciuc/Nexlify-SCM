@@ -1,14 +1,15 @@
 import { Info, Truck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { WAREHOUSE_NAMES } from '@/api/warehouse/batches';
-import { ISSUE_REASONS, RECEIPT_REASONS, TRANSFER_TRANSPORTS, WAREHOUSE_CODES, type StockDocInput } from '@/api/warehouse/documents';
+import { ISSUE_REASONS, RECEIPT_REASONS, TRANSFER_TRANSPORTS, type StockDocInput } from '@/api/warehouse/documents';
 import { InfoNote } from '@/components/feedback/Notice';
 import { DatePicker } from '@/components/forms/DatePicker';
 import { Field } from '@/components/forms/FormField';
 import { Section } from '@/components/layout/Section';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { fromIsoDay, toIsoDay } from '@/lib/format';
+
+import { useWarehouseOptions } from '../shared/warehouse-options';
 
 import { LinesSection, type LinesController } from './LinesTable';
 
@@ -27,17 +28,20 @@ function WarehouseSelect({
   onChange: (code: string) => void;
   exclude?: string;
 }) {
+  const { options } = useWarehouseOptions();
   return (
     <Select value={value ?? ''} onValueChange={onChange}>
       <SelectTrigger className='w-full min-w-0 sm:max-w-60'>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {WAREHOUSE_CODES.filter(code => code !== exclude).map(code => (
-          <SelectItem key={code} value={code}>
-            {code} · {WAREHOUSE_NAMES[code]}
-          </SelectItem>
-        ))}
+        {options
+          .filter(w => w.code !== exclude)
+          .map(w => (
+            <SelectItem key={w.code} value={w.code}>
+              {w.code} · {w.name}
+            </SelectItem>
+          ))}
       </SelectContent>
     </Select>
   );
@@ -46,6 +50,7 @@ function WarehouseSelect({
 /** SCR-308 Dokument RW / PW / MM — one template, header fields depend on the type (SCR-308.01). */
 export function InternalDocumentForm({ input, update, lines }: InternalDocumentFormProps) {
   const { t } = useTranslation();
+  const { options: warehouseOptions } = useWarehouseOptions();
   const type = input.type as 'RW' | 'PW' | 'MM';
   const reasons = type === 'RW' ? ISSUE_REASONS : RECEIPT_REASONS;
   const NoteIcon = type === 'MM' ? Truck : Info;
@@ -62,7 +67,7 @@ export function InternalDocumentForm({ input, update, lines }: InternalDocumentF
                   warehouseCode,
                   targetWarehouseCode:
                     type === 'MM' && input.targetWarehouseCode === warehouseCode
-                      ? WAREHOUSE_CODES.find(code => code !== warehouseCode)
+                      ? warehouseOptions.find(w => w.code !== warehouseCode)?.code
                       : input.targetWarehouseCode,
                 })
               }

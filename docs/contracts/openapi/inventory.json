@@ -1,6 +1,21 @@
 {
   "components": {
     "schemas": {
+      "AddStocktakeLineInput": {
+        "properties": {
+          "counted": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AdminProposal": {
         "properties": {
           "activeOffers": {
@@ -143,6 +158,32 @@
           },
           "reason": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BatchItem": {
+        "properties": {
+          "batchId": {
+            "type": "string"
+          },
+          "copies": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "BatchLabels": {
+        "properties": {
+          "format": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BatchItem"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -1184,6 +1225,77 @@
         },
         "type": "object"
       },
+      "HintView": {
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "decidable": {
+            "type": "boolean"
+          },
+          "decidedAt": {
+            "type": "string"
+          },
+          "decidedBy": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "score": {
+            "format": "double",
+            "type": "number"
+          },
+          "shortageProductId": {
+            "type": "string"
+          },
+          "shortageProductName": {
+            "type": "string"
+          },
+          "shortageQty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "source": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "stocktakeId": {
+            "type": "string"
+          },
+          "stocktakeNumber": {
+            "type": "string"
+          },
+          "stocktakePostedAt": {
+            "type": "string"
+          },
+          "stocktakeStartedAt": {
+            "type": "string"
+          },
+          "surplusProductId": {
+            "type": "string"
+          },
+          "surplusProductName": {
+            "type": "string"
+          },
+          "surplusQty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "valueDiff": {
+            "type": "string"
+          },
+          "warehouseCode": {
+            "type": "string"
+          },
+          "warehouseId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "HistoryEntry": {
         "properties": {
           "at": {
@@ -1230,6 +1342,24 @@
         },
         "type": "object"
       },
+      "Issue": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "column": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "rowNo": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "LineInput": {
         "properties": {
           "offerId": {
@@ -1245,6 +1375,72 @@
       "LinkRequest": {
         "properties": {
           "masterProductId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LocationInput": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "string"
+          },
+          "zoneId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LocationItem": {
+        "properties": {
+          "copies": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "locationId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LocationLabels": {
+        "properties": {
+          "format": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LocationItem"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "LocationView": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "warehouseId": {
+            "type": "string"
+          },
+          "zoneCode": {
+            "type": "string"
+          },
+          "zoneId": {
             "type": "string"
           }
         },
@@ -1487,6 +1683,48 @@
           "provisionalOnSale": {
             "format": "int64",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MoveInput": {
+        "properties": {
+          "locationId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MovementRow": {
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "batchNo": {
+            "type": "string"
+          },
+          "documentNumber": {
+            "type": "string"
+          },
+          "documentType": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "warehouseCode": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -1820,6 +2058,60 @@
         },
         "type": "object"
       },
+      "PageResponseMovementRow": {
+        "properties": {
+          "content": {
+            "items": {
+              "$ref": "#/components/schemas/MovementRow"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalElements": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PageResponseProductView": {
+        "properties": {
+          "content": {
+            "items": {
+              "$ref": "#/components/schemas/ProductView"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalElements": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PageResponseSellerOffer": {
         "properties": {
           "content": {
@@ -2046,6 +2338,20 @@
         },
         "type": "object"
       },
+      "Placement": {
+        "properties": {
+          "batchId": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "locationId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "PostedTotals": {
         "properties": {
           "differences": {
@@ -2251,6 +2557,83 @@
         },
         "type": "object"
       },
+      "ProductInput": {
+        "properties": {
+          "baseUnit": {
+            "type": "string"
+          },
+          "batchPolicy": {
+            "type": "string"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "categoryId": {
+            "type": "string"
+          },
+          "dimensionsMm": {
+            "type": "string"
+          },
+          "grossWeightKg": {
+            "type": "number"
+          },
+          "groupName": {
+            "type": "string"
+          },
+          "gtin": {
+            "type": "string"
+          },
+          "minShelfDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "vatRate": {
+            "type": "string"
+          },
+          "weightKg": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "ProductItem": {
+        "properties": {
+          "copies": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "productId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ProductLabels": {
+        "properties": {
+          "documentId": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductItem"
+            },
+            "type": "array"
+          },
+          "per": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ProductOffer": {
         "properties": {
           "categoryId": {
@@ -2333,6 +2716,102 @@
         },
         "type": "object"
       },
+      "ProductUnitInput": {
+        "properties": {
+          "factor": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "gtin": {
+            "type": "string"
+          },
+          "unitCode": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ProductUnitView": {
+        "properties": {
+          "factor": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "gtin": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "unitCode": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ProductView": {
+        "properties": {
+          "baseUnit": {
+            "type": "string"
+          },
+          "baseUnitLabel": {
+            "type": "string"
+          },
+          "batchPolicy": {
+            "type": "string"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "categoryId": {
+            "type": "string"
+          },
+          "dimensionsMm": {
+            "type": "string"
+          },
+          "grossWeightKg": {
+            "type": "number"
+          },
+          "groupName": {
+            "type": "string"
+          },
+          "gtin": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "minShelfDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "offerStatus": {
+            "type": "string"
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitCost": {
+            "type": "number"
+          },
+          "vatRate": {
+            "type": "string"
+          },
+          "weightKg": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "ProposalAttributes": {
         "properties": {
           "ph": {
@@ -2366,6 +2845,26 @@
           },
           "similarity": {
             "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "PublishInput": {
+        "properties": {
+          "leadTimeDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "moq": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "multiple": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "netPrice": {
             "type": "number"
           }
         },
@@ -2612,6 +3111,57 @@
         },
         "type": "object"
       },
+      "Report": {
+        "properties": {
+          "documentNumbers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            },
+            "type": "array"
+          },
+          "productsExisting": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "productsToCreate": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "stockLines": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "Request": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/Row"
+            },
+            "maxItems": 5000,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "type": "object"
+      },
       "Reservations": {
         "properties": {
           "orders": {
@@ -2637,6 +3187,51 @@
             "type": "string"
           },
           "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Row": {
+        "properties": {
+          "batchNo": {
+            "type": "string"
+          },
+          "expiry": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "gtin": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "rowNo": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "unitCost": {
+            "type": "string"
+          },
+          "vat": {
+            "type": "string"
+          },
+          "warehouse": {
             "type": "string"
           }
         },
@@ -3262,7 +3857,13 @@
           "id": {
             "type": "string"
           },
+          "location": {
+            "type": "string"
+          },
           "price": {
+            "type": "string"
+          },
+          "productId": {
             "type": "string"
           },
           "productName": {
@@ -3293,6 +3894,19 @@
           "batchNo": {
             "type": "string"
           },
+          "enteredPrice": {
+            "type": "string"
+          },
+          "enteredQuantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "enteredUnit": {
+            "type": "string"
+          },
+          "enteredUnitLabel": {
+            "type": "string"
+          },
           "expiresAt": {
             "type": "string"
           },
@@ -3302,7 +3916,13 @@
           "id": {
             "type": "string"
           },
+          "linkedLineId": {
+            "type": "string"
+          },
           "price": {
+            "type": "string"
+          },
+          "productId": {
             "type": "string"
           },
           "productName": {
@@ -3311,6 +3931,9 @@
           "quantity": {
             "format": "int32",
             "type": "integer"
+          },
+          "reason": {
+            "type": "string"
           },
           "shortName": {
             "type": "string"
@@ -3519,6 +4142,10 @@
             "format": "int32",
             "type": "integer"
           },
+          "max": {
+            "format": "int32",
+            "type": "integer"
+          },
           "notify": {
             "items": {
               "type": "string"
@@ -3536,6 +4163,10 @@
             "format": "int32",
             "type": "integer"
           },
+          "reorderQty": {
+            "format": "int32",
+            "type": "integer"
+          },
           "reserved": {
             "format": "int32",
             "type": "integer"
@@ -3544,6 +4175,31 @@
             "type": "string"
           },
           "warehouseCode": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StockLevelBoundsInput": {
+        "properties": {
+          "max": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "min": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reorderQty": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "StockLevelRef": {
+        "properties": {
+          "id": {
             "type": "string"
           }
         },
@@ -3590,6 +4246,15 @@
       },
       "StocktakeLineView": {
         "properties": {
+          "added": {
+            "type": "boolean"
+          },
+          "addedAt": {
+            "type": "string"
+          },
+          "addedBy": {
+            "type": "string"
+          },
           "batchNo": {
             "type": "string"
           },
@@ -3605,6 +4270,9 @@
             "type": "string"
           },
           "location": {
+            "type": "string"
+          },
+          "productId": {
             "type": "string"
           },
           "productName": {
@@ -3862,6 +4530,17 @@
         },
         "type": "object"
       },
+      "UnitView": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "UpdateMasterProductRequest": {
         "properties": {
           "application": {
@@ -4080,6 +4759,40 @@
           },
           "vehicle": {
             "$ref": "#/components/schemas/Vehicle"
+          }
+        },
+        "type": "object"
+      },
+      "ZoneInput": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ZoneView": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "warehouseId": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -4336,7 +5049,7 @@
     },
     "/api/v1/catalog/duplicates/{pairId}/dismiss": {
       "post": {
-        "operationId": "dismiss",
+        "operationId": "dismiss_1",
         "parameters": [
           {
             "in": "path",
@@ -4812,7 +5525,7 @@
     },
     "/api/v1/catalog/products": {
       "get": {
-        "operationId": "products",
+        "operationId": "products_1",
         "parameters": [
           {
             "in": "query",
@@ -4936,7 +5649,7 @@
         ]
       },
       "patch": {
-        "operationId": "update_1",
+        "operationId": "update_2",
         "parameters": [
           {
             "in": "path",
@@ -5006,7 +5719,7 @@
     },
     "/api/v1/catalog/products/{productId}/packaging": {
       "get": {
-        "operationId": "get",
+        "operationId": "get_1",
         "parameters": [
           {
             "in": "path",
@@ -5168,7 +5881,7 @@
     },
     "/api/v1/catalog/proposals/{proposalId}": {
       "get": {
-        "operationId": "get_3",
+        "operationId": "get_4",
         "parameters": [
           {
             "in": "path",
@@ -5317,7 +6030,7 @@
     },
     "/api/v1/fulfillment/orders": {
       "get": {
-        "operationId": "list_4",
+        "operationId": "list_6",
         "responses": {
           "200": {
             "content": {
@@ -5511,7 +6224,7 @@
     },
     "/api/v1/inventory/batches": {
       "get": {
-        "operationId": "batches",
+        "operationId": "batches_1",
         "parameters": [
           {
             "in": "query",
@@ -5602,6 +6315,46 @@
         },
         "tags": [
           "warehouse-documents-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/batches/{batchId}/move": {
+      "post": {
+        "operationId": "move",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batchId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Placement"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "location-controller"
         ]
       }
     },
@@ -5873,9 +6626,271 @@
         ]
       }
     },
+    "/api/v1/inventory/labels/batches": {
+      "post": {
+        "operationId": "batches",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchLabels"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "format": "byte",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "label-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/labels/locations": {
+      "post": {
+        "operationId": "locations_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocationLabels"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "format": "byte",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "label-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/labels/products": {
+      "post": {
+        "operationId": "products",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductLabels"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "format": "byte",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "label-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/mixup-hints": {
+      "get": {
+        "operationId": "list_5",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "warehouseId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "includeClosed",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HintView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "mixup-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/mixup-hints/{id}/accept": {
+      "post": {
+        "operationId": "accept_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/HintView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "mixup-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/mixup-hints/{id}/dismiss": {
+      "post": {
+        "operationId": "dismiss",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/HintView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "mixup-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/opening-stock": {
+      "post": {
+        "operationId": "run",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "dryRun",
+            "required": false,
+            "schema": {
+              "default": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Opening-Stock-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Request"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "opening-stock-controller"
+        ]
+      }
+    },
     "/api/v1/inventory/pick-lists": {
       "get": {
-        "operationId": "list_3",
+        "operationId": "list_4",
         "parameters": [
           {
             "in": "query",
@@ -5924,7 +6939,7 @@
     },
     "/api/v1/inventory/pick-lists/{orderId}": {
       "get": {
-        "operationId": "get_2",
+        "operationId": "get_3",
         "parameters": [
           {
             "in": "path",
@@ -5969,6 +6984,411 @@
         },
         "tags": [
           "plan-usage-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/products": {
+      "get": {
+        "operationId": "list_3",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseProductView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "product-controller"
+        ]
+      },
+      "post": {
+        "operationId": "create_2",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "product-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/products/{id}": {
+      "get": {
+        "operationId": "get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "product-controller"
+        ]
+      },
+      "put": {
+        "operationId": "update_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "product-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/products/{id}/archive": {
+      "post": {
+        "operationId": "archive",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "product-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/products/{id}/movements": {
+      "get": {
+        "operationId": "movements",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "warehouseId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseMovementRow"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "product-movements-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/products/{id}/publish": {
+      "post": {
+        "operationId": "publish",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitNewProductResult"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "product-publish-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/products/{id}/restore": {
+      "post": {
+        "operationId": "restore",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "product-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/products/{id}/units": {
+      "get": {
+        "operationId": "units",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProductUnitView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "unit-controller"
+        ]
+      },
+      "put": {
+        "operationId": "replace",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/ProductUnitInput"
+                },
+                "type": "array"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProductUnitView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "unit-controller"
         ]
       }
     },
@@ -6113,6 +7533,39 @@
                 }
               }
             },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "stock-level-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/stock-levels/{id}": {
+      "put": {
+        "operationId": "bounds",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockLevelBoundsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
             "description": "OK"
           }
         },
@@ -6298,6 +7751,46 @@
         ]
       }
     },
+    "/api/v1/inventory/stocktakes/{id}/lines": {
+      "post": {
+        "operationId": "addLine",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddStocktakeLineInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StocktakeView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "warehouse-documents-controller"
+        ]
+      }
+    },
     "/api/v1/inventory/stocktakes/{id}/lines/{lineId}/move-reservation": {
       "post": {
         "operationId": "moveReservation",
@@ -6333,6 +7826,39 @@
         },
         "tags": [
           "warehouse-documents-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/stocktakes/{id}/mixup-hints": {
+      "get": {
+        "operationId": "ofStocktake",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HintView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "mixup-controller"
         ]
       }
     },
@@ -6488,7 +8014,7 @@
     },
     "/api/v1/inventory/transfers/{id}": {
       "get": {
-        "operationId": "get_1",
+        "operationId": "get_2",
         "parameters": [
           {
             "in": "path",
@@ -6624,6 +8150,29 @@
         ]
       }
     },
+    "/api/v1/inventory/units": {
+      "get": {
+        "operationId": "dictionary",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UnitView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "unit-controller"
+        ]
+      }
+    },
     "/api/v1/inventory/valuation": {
       "get": {
         "operationId": "valuation",
@@ -6667,6 +8216,292 @@
         },
         "tags": [
           "stock-ledger-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/warehouses/{id}/locations": {
+      "get": {
+        "operationId": "locations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LocationView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "location-controller"
+        ]
+      },
+      "post": {
+        "operationId": "createLocation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocationInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "location-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/warehouses/{id}/locations/{locationId}": {
+      "put": {
+        "operationId": "updateLocation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "locationId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocationInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "location-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/warehouses/{id}/zones": {
+      "get": {
+        "operationId": "zones",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ZoneView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "location-controller"
+        ]
+      },
+      "post": {
+        "operationId": "createZone",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoneInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "location-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/warehouses/{id}/zones/{zoneId}": {
+      "put": {
+        "operationId": "updateZone",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "zoneId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoneInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "location-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/warehouses/{warehouseId}/stock-levels/{productId}": {
+      "put": {
+        "operationId": "boundsOf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "warehouseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "productId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockLevelBoundsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockLevelRef"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "stock-level-controller"
         ]
       }
     },

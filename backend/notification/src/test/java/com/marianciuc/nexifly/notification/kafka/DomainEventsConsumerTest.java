@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Method;
@@ -159,5 +160,43 @@ class DomainEventsConsumerTest {
                 {"userId":"%s","companyId":"%s","email":"a@b.pl","roles":["PURCHASER"],"active":true}"""
                 .formatted(user, SELLER)));
         verifyNoInteractions(dispatcher);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void stockEventsOfAProductWithoutOfferNeverFailAndOnlyLowStockNotifies() {
+        UUID product = UUID.randomUUID();
+        UUID company = UUID.randomUUID();
+        UUID warehouse = UUID.randomUUID();
+        UUID doc = UUID.randomUUID();
+        UUID lowId = UUID.randomUUID();
+        UUID pzkId = UUID.randomUUID();
+        consumer.onInventoryEvent(record("inventory-events", UUID.randomUUID(), "StockReceived", """
+                {"warehouseId":"%s","productId":"%s","offerId":"%s","batchNumber":"B1","qty":12,"expiryDate":null,
+                 "documentId":"%s","unitCostNet":"4.50"}""".formatted(warehouse, product, product, doc)));
+        consumer.onInventoryEvent(record("inventory-events", UUID.randomUUID(), "StockConsumed", """
+                {"reservationId":"%s","wzNumber":"WZ/1","consumedAfterRelease":false,"movements":[{"offerId":"%s",
+                 "batchNumber":"B1","qty":2,"unitCostNet":"4.50"}],"cogsNet":"9.00"}""".formatted(UUID.randomUUID(), product)));
+        consumer.onInventoryEvent(record("inventory-events", pzkId, "CostAdjusted", """
+                {"documentId":"%s","number":"PZK/1","offerId":"%s","batchNumber":"B1","consumedQty":2,
+                 "cogsAdjustmentNet":"0.20","orderShares":[]}""".formatted(doc, product)));
+        consumer.onInventoryEvent(record("inventory-events", UUID.randomUUID(), "StockAdjusted", """
+                {"documentId":"%s","number":"RW/1","type":"RW","warehouseId":"%s",
+                 "lines":[{"offerId":"%s","qty":-1,"unitCostNet":"4.50","reason":"LOSS"}],"valueNet":"4.50"}"""
+                .formatted(doc, warehouse, product)));
+        consumer.onInventoryEvent(record("inventory-events", UUID.randomUUID(), "ProductUpserted", """
+                {"productId":"%s","companyId":"%s","sku":"SKU-1","name":"Klej","gtin":null,"baseUnit":"szt",
+                 "vatRate":"23","groupName":null,"brand":null,"status":"ACTIVE","published":false}"""
+                .formatted(product, company)));
+        // the PZK document notice (tenant = the seller) is the only one of these that notifies; none throws
+        verify(dispatcher).dispatch(eq(pzkId), argThat((List<NotificationIntent> l) -> l.size() == 1
+                && l.getFirst().companyId().equals(SELLER)));
+
+        consumer.onInventoryEvent(record("inventory-events", lowId, "StockLevelLow", """
+                {"productId":"%s","offerId":"%s","sku":"SKU-1","warehouseId":"%s","available":3,"reorderPoint":5,
+                 "sellerCompanyId":"%s","notify":["WAREHOUSE"]}""".formatted(product, product, warehouse, company)));
+        verify(dispatcher).dispatch(eq(lowId), argThat((List<NotificationIntent> l) -> l.size() == 1
+                && l.getFirst().companyId().equals(company) && "low-stock".equals(l.getFirst().template())));
+        verifyNoMoreInteractions(dispatcher);
     }
 }

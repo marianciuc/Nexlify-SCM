@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import { ArrowLeftRight, Check, CircleCheck, RefreshCw, Save } from 'lucide-react';
+import { ArrowLeftRight, Check, CircleCheck, Plus, RefreshCw, Save } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -14,6 +14,7 @@ import {
   type StocktakeLine,
 } from '@/api/warehouse/stocktakes';
 import type { DataTableColumn } from '@/components/data/data-table-types';
+import { DataPagination } from '@/components/data/DataPagination';
 import { DataTable } from '@/components/data/DataTable';
 import {
   ActionsCell,
@@ -26,21 +27,27 @@ import {
 import { Notice } from '@/components/feedback/Notice';
 import { Section } from '@/components/layout/Section';
 import { BackLink } from '@/components/navigation/BackLink';
+import { useCrumbLabel } from '@/components/navigation/crumb-label';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
-import { formatNumber } from '@/lib/format';
+import { useCan } from '@/lib/access';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
+import { StocktakeMixupPanel } from '../mixups/StocktakeMixupPanel';
 import { staticColumns } from '../shared/columns';
 import { useWarehouseError } from '../shared/errors';
 import { OperationErrorBanner } from '../shared/OperationErrorBanner';
+import { usePagedRows } from '../shared/use-paged-rows';
+import { useUserLabel } from '../shared/user-label';
 
+import { AddStocktakeLineDialog } from './AddStocktakeLineDialog';
 import { PostStocktakeDialog } from './PostStocktakeDialog';
-import { signed, stocktakeScope } from './stocktake-model';
+import { signed, stocktakeScope, useStocktakeZones } from './stocktake-model';
 
 
 const col = createColumnHelper<StocktakeLine>();
@@ -49,11 +56,16 @@ const col = createColumnHelper<StocktakeLine>();
 export function StocktakeSheetScreen({ stocktakeId }: { stocktakeId: string }) {
   const { t } = useTranslation();
   const query = useStocktakeQuery(stocktakeId);
+  const zones = useStocktakeZones();
   const save = useSaveStocktakeCountsMutation();
   const recount = useRecountStocktakeMutation();
   const moveReservation = useMoveStocktakeReservationMutation();
   const postDialog = useUrlDialog('DLG-309');
+  const addLineDialog = useUrlDialog('DLG-325');
+  const canCount = useCan('warehouseDocs.manage');
+  const canPost = useCan('warehouseDocs.approve');
   const toError = useWarehouseError();
+  const userLabel = useUserLabel();
   const [drafts, setDrafts] = React.useState<Record<string, string>>({});
   // X1 frame (132:37183) is reachable with `?scenario=shortageReserved` or by posting a reserved shortage.
   const [shortage, setShortage] = React.useState(() => isScenario('shortageReserved'));
@@ -63,6 +75,9 @@ export function StocktakeSheetScreen({ stocktakeId }: { stocktakeId: string }) {
   );
 
   const stocktake = query.data;
+  // the URL may carry the stocktake's id; the crumb shows its number
+  useCrumbLabel(stocktake?.number);
+  const { pageRows: linePage, pagination: linePagination } = usePagedRows(stocktake?.lines ?? [], stocktakeId);
   if (!stocktake) {
     return (
       <DetailPage
@@ -121,22 +136,40 @@ export function StocktakeSheetScreen({ stocktakeId }: { stocktakeId: string }) {
     col.accessor('batchNo', {
       header: t('warehouse.stocktake.sheet.columns.batch'),
       meta: { type: 'mono', label: t('warehouse.stocktake.sheet.columns.batch'), width: '120px' },
-      cell: info => (
-        <MonoCell>
-          <Link
-            to='/supplier/inventory/batches/$batchId'
-            params={{ batchId: info.getValue() }}
-            className='hover:text-primary hover:underline'
-          >
-            {info.getValue()}
-          </Link>
-        </MonoCell>
-      ),
+      cell: ({ row, getValue }) =>
+        row.original.added && !closed ? (
+          // the batch of an added line exists only after posting
+          <MonoCell>—</MonoCell>
+        ) : (
+          <MonoCell>
+            <Link
+              to='/supplier/inventory/batches/$batchId'
+              params={{ batchId: getValue() }}
+              className='hover:text-primary hover:underline'
+            >
+              {getValue()}
+            </Link>
+          </MonoCell>
+        ),
     }),
     col.accessor('productName', {
       header: t('warehouse.stocktake.sheet.columns.product'),
       meta: { label: t('warehouse.stocktake.sheet.columns.product'), mobile: 'title' },
-      cell: info => <TextCell title={info.getValue()}>{info.getValue()}</TextCell>,
+      cell: ({ row }) => (
+        <span className='flex min-w-0 flex-col'>
+          <TextCell title={row.original.productName}>{row.original.productName}</TextCell>
+          {row.original.added ? (
+            <span className='type-caption text-muted-foreground' data-testid='added-line'>
+              {row.original.addedBy || row.original.addedAt
+                ? t('warehouse.stocktake.sheet.addedLineBy', {
+                    user: userLabel(row.original.addedBy),
+                    at: row.original.addedAt ? formatDateTime(row.original.addedAt) : '—',
+                  })
+                : t('warehouse.stocktake.sheet.addedLine')}
+            </span>
+          ) : null}
+        </span>
+      ),
     }),
     col.accessor('expected', {
       header: t('warehouse.stocktake.sheet.columns.expected'),
@@ -272,7 +305,7 @@ export function StocktakeSheetScreen({ stocktakeId }: { stocktakeId: string }) {
           status: <StatusChip machine='stocktake' status={stocktake.status} size='md' />,
           meta: t('warehouse.stocktake.sheet.meta', {
             warehouse: stocktake.warehouseCode,
-            scope: stocktakeScope(stocktake, t, true),
+            scope: stocktakeScope(stocktake, t, true, zones),
             count: stocktake.positions,
             counter: stocktake.counterName,
           }),
@@ -291,14 +324,22 @@ export function StocktakeSheetScreen({ stocktakeId }: { stocktakeId: string }) {
                 <Save aria-hidden />
                 {t('warehouse.stocktake.sheet.save')}
               </Button>
-              <Button
-                onClick={postDialog.openDialog}
-                disabled={stocktake.status !== 'COUNTED' || needsRecount}
-                title={needsRecount ? t('warehouse.stocktake.sheet.countedBanner.recount') : undefined}
-              >
-                <Check aria-hidden />
-                {t('warehouse.stocktake.sheet.approve')}
-              </Button>
+              {counting && canCount ? (
+                <Button variant='outline' onClick={addLineDialog.openDialog}>
+                  <Plus aria-hidden />
+                  {t('warehouse.stocktake.sheet.addLine')}
+                </Button>
+              ) : null}
+              {canPost ? (
+                <Button
+                  onClick={postDialog.openDialog}
+                  disabled={stocktake.status !== 'COUNTED' || needsRecount}
+                  title={needsRecount ? t('warehouse.stocktake.sheet.countedBanner.recount') : undefined}
+                >
+                  <Check aria-hidden />
+                  {t('warehouse.stocktake.sheet.approve')}
+                </Button>
+              ) : null}
             </>
           ),
         }}
@@ -325,11 +366,12 @@ export function StocktakeSheetScreen({ stocktakeId }: { stocktakeId: string }) {
           </div>
         }
       >
+        <StocktakeMixupPanel stocktake={stocktake} />
         <Section title={t('warehouse.stocktake.sheet.differences')}>
           <DataTable<StocktakeLine>
             label={t('warehouse.stocktake.sheet.differences')}
             columns={columns}
-            data={stocktake.lines}
+            data={linePage}
             getRowId={line => line.id}
             stickyHeader={false}
             empty={
@@ -337,9 +379,15 @@ export function StocktakeSheetScreen({ stocktakeId }: { stocktakeId: string }) {
                 {t('warehouse.stocktake.sheet.archived')}
               </p>
             }
+            footer={linePagination ? <DataPagination {...linePagination} /> : undefined}
           />
         </Section>
       </DetailPage>
+      <AddStocktakeLineDialog
+        stocktake={stocktake}
+        open={addLineDialog.open && counting}
+        onOpenChange={addLineDialog.onOpenChange}
+      />
       <PostStocktakeDialog
         stocktake={stocktake}
         open={postDialog.open && stocktake.status === 'COUNTED'}

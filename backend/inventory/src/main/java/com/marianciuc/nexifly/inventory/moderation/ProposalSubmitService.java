@@ -39,6 +39,8 @@ import com.marianciuc.nexifly.inventory.common.Ids;
 import com.marianciuc.nexifly.inventory.common.JsonText;
 import com.marianciuc.nexifly.inventory.config.InventoryProperties;
 import com.marianciuc.nexifly.inventory.plan.EntitlementsProjection;
+import com.marianciuc.nexifly.inventory.product.Product;
+import com.marianciuc.nexifly.inventory.product.ProductService;
 import com.marianciuc.nexifly.inventory.stock.InitialStockPort;
 import jakarta.persistence.EntityManager;
 import org.springframework.beans.factory.ObjectProvider;
@@ -72,6 +74,7 @@ public class ProposalSubmitService {
     private final EntityManager em;
     private final MasterPackagingService packaging;
     private final EntitlementsProjection entitlements;
+    private final ProductService productService;
 
     public ProposalSubmitService(MasterProductRepository products, MasterProductHistoryRepository productHistory,
                                  OfferRepository offers, OfferPriceHistoryRepository priceHistory,
@@ -80,7 +83,8 @@ public class ProposalSubmitService {
                                  MasterMerger merger, ModerationEvents events,
                                  ObjectProvider<InitialStockPort> initialStock, Clock clock,
                                  InventoryProperties properties, EntityManager em, MasterPackagingService packaging,
-                                 EntitlementsProjection entitlements) {
+                                 EntitlementsProjection entitlements, ProductService productService) {
+        this.productService = productService;
         this.em = em;
         this.packaging = packaging;
         this.entitlements = entitlements;
@@ -129,7 +133,7 @@ public class ProposalSubmitService {
         Offer reusable = skuOwner(seller, offerDraft.sku().trim())
                 .map(o -> reusableForResubmission(o, offerDraft.sku()))
                 .orElse(null);
-        UUID offerId = reusable != null ? reusable.getId() : UUID.randomUUID();
+        UUID offerId = offerId(seller, reusable, offerDraft.sku().trim());
         String name = product.name().trim();
         OfferDraftPricing.checkMargin(offerId.toString(), name, priced);
 
@@ -168,12 +172,15 @@ public class ProposalSubmitService {
         em.persist(master);
         productHistory.save(new MasterProductHistory(master.getId(), "CREATED", null, now, sellerName));
 
+        Product stocked = productFor(seller, offerId, offerDraft, master, product);
         Offer offer = reusable != null ? reusable : newOffer(offerId, seller, now);
-        fillOffer(offer, master, offerDraft, priced, product, now);
+        fillOffer(offer, master, offerDraft, priced, stocked, now);
         offer.setStatus(provisional ? OfferStatus.ACTIVE : OfferStatus.DRAFT);
         if (reusable == null) {
             em.persist(offer);
         }
+        em.flush();
+        productService.announce(seller, offerId);
         packaging.adoptFromOffer(master, offer);
         priceHistory.save(new OfferPriceHistory(offer.getId(), now, priced.netPrice(), priced.priceSource(),
                 Caller.actor(), "created"));
@@ -257,19 +264,26 @@ public class ProposalSubmitService {
             throw new ConflictException("OFFER_EXISTS", "Offer exists for master product " + masterId);
         }
         SellerDtos.DraftOffer offerDraft = requireOffer(draft);
-        if (skuOwner(seller, offerDraft.sku().trim()).isPresent()) {
-            throw new ConflictException("OFFER_SKU_EXISTS", "SKU already used: " + offerDraft.sku());
-        }
+        // an ARCHIVED offer of the same SKU is the product's earlier publication: the row is revived, not duplicated
+        Offer reusable = skuOwner(seller, offerDraft.sku().trim()).map(o -> {
+            if (o.getStatus() != OfferStatus.ARCHIVED) {
+                throw new ConflictException("OFFER_SKU_EXISTS", "SKU already used: " + offerDraft.sku());
+            }
+            return o;
+        }).orElse(null);
         OfferDraftPricing.Priced priced = OfferDraftPricing.price(draft.price());
-        UUID offerId = UUID.randomUUID();
+        UUID offerId = offerId(seller, reusable, offerDraft.sku().trim());
         OfferDraftPricing.checkMargin(offerId.toString(), master.getName(), priced);
 
-        Offer offer = newOffer(offerId, seller, now);
-        fillOffer(offer, master, offerDraft, priced, draft.product(), now);
-        offer.setUnit(master.getUnit());
-        offer.setWeightKg(master.getWeightKg());
+        Product stocked = productFor(seller, offerId, offerDraft, master, draft.product());
+        Offer offer = reusable != null ? reusable : newOffer(offerId, seller, now);
+        fillOffer(offer, master, offerDraft, priced, stocked, now);
         offer.setStatus(OfferStatus.ACTIVE);
-        em.persist(offer);
+        if (reusable == null) {
+            em.persist(offer);
+        }
+        em.flush();
+        productService.announce(seller, offerId);
         packaging.adoptFromOffer(master, offer);
         priceHistory.save(new OfferPriceHistory(offer.getId(), now, priced.netPrice(), priced.priceSource(),
                 Caller.actor(), "created"));
@@ -344,6 +358,30 @@ public class ProposalSubmitService {
         return existing;
     }
 
+    /**
+     * The id of the offer to write: the reused row, else the id of the company's product with this SKU (an unpublished
+     * product is adopted: the offer takes its id), else a new one.
+     */
+    private UUID offerId(UUID seller, Offer reusable, String sku) {
+        if (reusable != null) {
+            return reusable.getId();
+        }
+        return productService.findBySku(seller, sku).map(Product::getId).orElseGet(UUID::randomUUID);
+    }
+
+    /**
+     * The product behind the offer: the existing one (its values win), else a new one created from the card the
+     * seller filled in. Explicit, so the offer never has to rely on the database trigger.
+     */
+    private Product productFor(UUID seller, UUID offerId, SellerDtos.DraftOffer d, MasterProduct master,
+                               SellerDtos.DraftProduct draftProduct) {
+        BigDecimal gross = draftProduct == null ? null : Similarity.decimalOrNull(draftProduct.grossWeightKg());
+        String dims = draftProduct == null ? null : draftProduct.dimensionsMm();
+        return productService.adoptOrCreateForOffer(seller, offerId, d.sku().trim(), master.getName(),
+                master.getGtin(), master.getUnit(), master.getBrand(), master.getCategoryId(),
+                d.batchPolicy() == null ? "FEFO" : d.batchPolicy(), master.getWeightKg(), gross, dims);
+    }
+
     private static Offer newOffer(UUID id, UUID seller, Instant now) {
         Offer offer = new Offer();
         offer.setId(id);
@@ -352,30 +390,26 @@ public class ProposalSubmitService {
         return offer;
     }
 
+    /** Market columns come from the draft; the columns the product owns are mirrored from it (one writer). */
     private static void fillOffer(Offer offer, MasterProduct master, SellerDtos.DraftOffer d,
-                                  OfferDraftPricing.Priced priced, SellerDtos.DraftProduct product, Instant now) {
+                                  OfferDraftPricing.Priced priced, Product product, Instant now) {
         offer.setMasterProductId(master.getId());
-        offer.setSku(d.sku().trim());
+        offer.setSku(product.getSku());
         offer.setUnit(master.getUnit());
         offer.setNetPrice(priced.netPrice());
-        offer.setUnitCost(priced.unitCost());
+        // an adopted product that already has stock keeps its real cost; the seller-typed draft cost is only a guess
+        offer.setUnitCost(product.getUnitCost() != null && product.getUnitCost().signum() > 0
+                ? product.getUnitCost() : priced.unitCost());
         offer.setPriceSource(priced.priceSource());
         offer.setPriceMode(priced.priceMode());
         offer.tiers(priced.tiers());
         offer.setMoq(d.moq() == null ? 1 : d.moq());
         offer.setMultiple(d.multiple() == null ? 1 : d.multiple());
-        offer.setBatchPolicy(d.batchPolicy() == null ? "FEFO" : d.batchPolicy());
-        offer.setWeightKg(master.getWeightKg());
-        if (product != null) {
-            BigDecimal gross = Similarity.decimalOrNull(product.grossWeightKg());
-            if (gross != null) {
-                offer.setGrossWeightKg(gross);
-            }
-            if (product.dimensionsMm() != null) {
-                offer.setDimensionsMm(product.dimensionsMm().length() > 64 ? product.dimensionsMm().substring(0, 64)
-                        : product.dimensionsMm());
-            }
-        }
+        offer.setBatchPolicy(product.getBatchPolicy());
+        offer.setMinShelfDays(product.getMinShelfDays());
+        offer.setWeightKg(product.getWeightKg());
+        offer.setGrossWeightKg(product.getGrossWeightKg());
+        offer.setDimensionsMm(product.getDimensionsMm());
         offer.attributes(master.attributes());
         offer.setUpdatedAt(now);
     }

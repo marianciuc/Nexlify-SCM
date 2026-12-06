@@ -7,7 +7,10 @@
       "receipts": "Receipts (PZ)",
       "stocktakes": "Stocktaking",
       "warehouses": "Warehouses",
-      "transfers": "Transfers"
+      "transfers": "Transfers",
+      "products": "Products",
+      "mixups": "Mix-ups",
+      "import": "Import opening stock"
     },
     "crumbs": {
       "loading": "Loadings",
@@ -66,6 +69,9 @@
         "title": "The document contains errors",
         "description": "Fix the rows marked in red."
       },
+      "DOCUMENT_PRICE_REQUIRED": {
+        "description": "Line {{row}}: enter the price."
+      },
       "COSTING_PERIOD_CLOSED": {
         "title": "The costing period is closed",
         "description": "Use a cost correction (PZK) in the current period."
@@ -89,6 +95,86 @@
       "generic": {
         "title": "Service temporarily unavailable",
         "description": "Try again in a moment."
+      },
+      "PRODUCT_SKU_EXISTS": {
+        "title": "SKU is already in use",
+        "description": "Another product already has this SKU. Choose another one or open the existing product."
+      },
+      "PRODUCT_GTIN_EXISTS": {
+        "title": "GTIN is already assigned",
+        "description": "An active product or unit already has this GTIN. One code identifies one thing."
+      },
+      "GTIN_INVALID": {
+        "title": "Invalid GTIN",
+        "description": "Check the number of digits (8, 12, 13 or 14) and the check digit."
+      },
+      "PRODUCT_HAS_STOCK": {
+        "title": "The product has stock or movements",
+        "description": "The product has stock, a transfer in transit or posted documents, so it cannot be archived and its base unit cannot be changed. Bring the stock to zero, wait for the transfer to arrive and try again."
+      },
+      "PRODUCT_NOT_FOUND": {
+        "title": "Product not found",
+        "description": "The product may have been archived. Pick another one or add a new one."
+      },
+      "PRODUCT_AMBIGUOUS": {
+        "title": "More than one product matches the line",
+        "description": "Choose the product from the list instead of typing a name."
+      },
+      "UNIT_CONVERSION_INVALID": {
+        "title": "Invalid unit",
+        "description": "The base unit cannot be an additional unit, units cannot repeat, and the factor is a whole number of at least 2."
+      },
+      "LOCATION_CODE_EXISTS": {
+        "title": "Code is already used",
+        "description": "A zone or location with this code already exists in this warehouse."
+      },
+      "LOCATION_HAS_STOCK": {
+        "title": "The location still holds goods",
+        "description": "Move the batches to another location, then disable this one."
+      },
+      "LOCATION_NOT_FOUND": {
+        "title": "Location not found",
+        "description": "The location may have been disabled. Refresh the list and try again."
+      },
+      "REORDER_POINT_INVALID": {
+        "title": "Invalid stock levels",
+        "description": "The maximum cannot be below the minimum, and the reorder quantity must be above zero."
+      },
+      "STOCKTAKE_INVALID": {
+        "title": "This line cannot be added",
+        "description": "The line is already on the sheet, the location has system stock, or it is outside the count scope."
+      },
+      "MIXUP_HINT_CLOSED": {
+        "title": "The hint is already closed",
+        "description": "The stocktake has been posted. Refresh the page."
+      },
+      "MIXUP_HINT_NOT_FOUND": {
+        "title": "Hint not found",
+        "description": "It may have been removed. Refresh the page."
+      },
+      "IDEMPOTENCY_CONFLICT": {
+        "title": "This key was used for another file",
+        "description": "Choose the file again to start a new import."
+      },
+      "IMPORT_FILE_REJECTED": {
+        "title": "The file was rejected",
+        "description": "Check the format (CSV or XLSX), the size and the number of rows."
+      },
+      "VALIDATION_FAILED": {
+        "title": "The data is not valid",
+        "description": "Check the values, for example the number of labels (2000 at most) and the document type."
+      },
+      "IMPORT_FILE_TOO_LARGE": {
+        "title": "The file is too large",
+        "description": "The server takes files up to 10 MB. Split the file into smaller parts."
+      },
+      "RATE_LIMITED": {
+        "title": "Too many import attempts",
+        "description": "An import can be started at most 5 times a minute. Wait a moment and try again."
+      },
+      "PRODUCT_PUBLISHED": {
+        "title": "The product is listed on the market",
+        "description": "Archive the offer of this product first, then archive the product."
       }
     },
     "documents": {
@@ -112,13 +198,14 @@
         "inTransit": "In transit",
         "reorderPoint": "Reorder pt.",
         "value": "Value",
-        "state": "State"
+        "state": "State",
+        "max": "Max",
+        "reorderQty": "To reorder"
       },
       "ok": "OK",
       "low": "Low stock",
       "showBatches": "Show batches",
       "hideBatches": "Hide batches",
-      "setReorderPoint": "Set reorder point",
       "filters": {
         "search": "Search product, GTIN or batch",
         "warehouse": "Warehouse: {{value}}",
@@ -136,22 +223,8 @@
         "description": "Stock appears after a goods receipt (PZ) is posted."
       },
       "filteredEmpty": "No results for the selected filters",
-      "clearFilters": "Clear filters"
-    },
-    "reorder": {
-      "title": "Reorder point",
-      "description": "{{product}} · {{warehouse}}",
-      "threshold": "Notify when available <",
-      "hint": "We will notify you when available drops below {{count}} pcs — now: {{available}} pcs.",
-      "notify": "Who to notify",
-      "notifyRequired": "Choose at least one person.",
-      "roles": {
-        "WSV": "Warehouse supervisor",
-        "SAL": "Sales",
-        "OWN": "Company owner"
-      },
-      "save": "Save",
-      "saved": "Reorder point saved"
+      "clearFilters": "Clear filters",
+      "setLevels": "Set stock levels"
     },
     "fulfillment": {
       "title": "To fulfil",
@@ -495,8 +568,6 @@
         "addressPlaceholder": "street, number, city",
         "docks": "Number of docks",
         "hours": "Working hours",
-        "zones": "Zones",
-        "zonesPlaceholder": "Racks, Cold zone",
         "required": "Fill in this field",
         "fixPin": "Fix the pin on the map",
         "pinSet": "Location set",
@@ -772,7 +843,8 @@
           "typeValue": "Type: {{value}}",
           "statusValue": "Status: {{value}}",
           "warehouseValue": "Warehouse: {{value}}"
-        }
+        },
+        "readOnlyRole": "Your role can only view documents of this type."
       },
       "form": {
         "title": {
@@ -794,6 +866,14 @@
           "RW": "RW · internal issue",
           "PW": "PW · internal receipt",
           "MM": "MM · transfer"
+        },
+        "noAccess": {
+          "title": "You cannot issue a {{type}} document",
+          "text": "Your role cannot save a {{type}} document. You can only view it."
+        },
+        "hiddenPrices": {
+          "title": "Prices are hidden for your role",
+          "text": "Stored prices stay unchanged. You can save and post the document; prices of new lines are entered when receiving."
         }
       },
       "pzk": {
@@ -837,13 +917,11 @@
       },
       "line": {
         "title": "{{type}} line",
-        "descriptionReceipt": "Add a catalogue product — scan the GTIN or search for an offer.",
+        "descriptionReceipt": "Pick a product from the company catalogue or add a new one — you can also scan its GTIN.",
         "descriptionIssue": "Choose a batch from the issuing warehouse and enter the quantity.",
         "save": "Save",
         "add": "Add",
         "scan": "Scan",
-        "offer": "Offer",
-        "offerPlaceholder": "Choose an offer",
         "batchSelect": "Batch",
         "batchPlaceholder": "Choose a batch",
         "batchOption": "{{product}} · {{qty}} pcs",
@@ -859,10 +937,22 @@
         "hintReceipt": "The same batch from the same supplier is summed up. Batches with an expiry date are issued by FEFO.",
         "hintIssue": "The blocked part of a batch cannot be issued. The unit cost comes from the batch.",
         "scanTitle": "Scan GTIN",
-        "scanDescription": "Scan the product barcode to choose the offer.",
-        "scanUnknown": "No offer with this GTIN.",
+        "scanDescription": "Scan the product's barcode to select it.",
+        "scanUnknown": "No product with this GTIN — add it as a new one.",
         "required": "Required field",
-        "added": "Line added"
+        "added": "Line added",
+        "product": "Product",
+        "unit": "Unit",
+        "unitBase": "{{unit}} (base)",
+        "unitOption": "{{unit}} = {{factor}} {{baseUnit}}",
+        "baseEquivalent": "{{qty}} {{unit}} = {{base}} {{baseUnit}}",
+        "pricePer": "per 1 {{unit}}",
+        "productRepick": "Pick the product again",
+        "productRepickHint": "This line is not linked to a product of the catalogue. Pick the product again.",
+        "quantityTooBig": "The quantity in the base unit cannot exceed {{max}}.",
+        "priceHidden": "Price (no permission to prices)",
+        "priceHiddenPlaceholder": "enter the price again",
+        "priceKept": "The price stays unchanged"
       },
       "cost": {
         "title": "Additional cost",
@@ -918,13 +1008,17 @@
         "netValue": "Net value",
         "value": "Value",
         "edit": "Edit",
-        "remove": "Remove"
+        "remove": "Remove",
+        "priceHiddenShort": "no permission to prices",
+        "priceHiddenTitle": "Prices are hidden for your role",
+        "mixup": "Mix-up",
+        "mixupLinked": "Mix-up, linked to: {{product}}"
       },
       "receipt": {
         "header": "PZ header",
         "warehouse": "Warehouse",
         "supplier": "Supplier",
-        "supplierPlaceholder": "Choose a supplier",
+        "supplierPlaceholder": "Supplier name (optional)",
         "supplierDocNo": "Supplier document no.",
         "supplierDocNoPlaceholder": "e.g. FV 1187/11/2026",
         "date": "Receipt date"
@@ -1054,21 +1148,22 @@
       "scope": {
         "all": "whole warehouse",
         "zone": "zone {{zone}} ({{kind}})",
-        "zoneShort": "zone {{zone}}"
+        "zoneShort": "zone {{zone}}",
+        "zoneUnknown": "zone"
       },
       "newDialog": {
         "title": "New stocktake",
         "description": "Issues from the zone are on hold during counting",
         "warehouse": "Warehouse",
         "scope": "Scope",
-        "zoneOption_one": "Zone {{zone}} — {{kind}} ({{count}} position)",
-        "zoneOption_other": "Zone {{zone}} — {{kind}} ({{count}} positions)",
         "allOption": "Whole warehouse",
         "blind": "Blind counting",
         "blindHint": "The counter does not see the expected quantities",
         "note": "Differences above max(1 pc; 0.5%) must be recounted before approval.",
         "submit": "Start",
-        "started": "Started {{number}}"
+        "started": "Started {{number}}",
+        "zoneOption": "Zone {{zone}} — {{name}}",
+        "focus": "To check: {{products}}"
       },
       "sheet": {
         "back": "Stocktakes",
@@ -1106,7 +1201,10 @@
         "save": "Save count",
         "approve": "Approve differences",
         "saved": "Saved",
-        "archived": "Lines are archived with the INW document."
+        "archived": "Lines are archived with the INW document.",
+        "addLine": "Add line",
+        "addedLine": "Added by hand",
+        "addedLineBy": "Added manually · {{user}} · {{at}}"
       },
       "post": {
         "title": "Approve stocktake",
@@ -1118,7 +1216,29 @@
         "irreversible": "This operation cannot be undone",
         "irreversibleText": "The corrections change batch quantities and cost of goods sold (COGS) in the profitability report.",
         "submit": "Approve and post",
-        "done": "Created {{number}}"
+        "done": "Created {{number}}",
+        "mixups": {
+          "title": "Mix-ups",
+          "accepted_one": "{{count}} accepted hint will be booked as a pair of linked INW lines.",
+          "accepted_other": "{{count}} accepted hints will be booked as pairs of linked INW lines.",
+          "undecided_one": "{{count}} hint is waiting for a decision and will be closed without a correction.",
+          "undecided_other": "{{count}} hints are waiting for a decision and will be closed without a correction."
+        }
+      },
+      "addLine": {
+        "title": "Add a line to the count",
+        "description": "A product that was counted but was not on sheet {{number}}.",
+        "product": "Product",
+        "location": "Location",
+        "locationPlaceholder": "Choose a location",
+        "counted": "Counted",
+        "countedHint": "At least 1 unit. System stock in this location is 0.",
+        "countedInvalid": "Enter a whole number from 1.",
+        "required": "Required",
+        "duplicate": "This line is already on the sheet.",
+        "submit": "Add line",
+        "done": "Line added: {{product}}",
+        "outsideZone": "This location is outside the zone of this stocktake."
       }
     },
     "transfers": {
@@ -1291,6 +1411,471 @@
         "saved": "Thresholds saved",
         "targetRange": "The target must be between the minimum and the maximum",
         "maxAboveMin": "The maximum must be greater than the minimum"
+      }
+    },
+    "stockLevel": {
+      "title": "Stock levels",
+      "description": "{{product}} · {{warehouse}}",
+      "min": "Minimum",
+      "minHint": "Reorder point: we notify when available stock falls below it",
+      "minInvalid": "Enter a whole number, 0 or more.",
+      "max": "Maximum",
+      "maxHint": "Empty = no upper limit",
+      "maxBelowMin": "Maximum cannot be below the minimum ({{min}}).",
+      "numberInvalid": "Enter a whole number or leave empty.",
+      "reorderQty": "Reorder quantity",
+      "reorderQtyHint": "Empty = no suggestion",
+      "reorderQtyInvalid": "Enter a number above zero or leave empty.",
+      "hint": "We notify when available stock falls below {{count}} pcs — now: {{available}} pcs.",
+      "notify": "Who to notify",
+      "notifyRequired": "Select at least one person.",
+      "roles": {
+        "WSV": "Warehouse supervisor",
+        "SAL": "Sales manager",
+        "OWN": "Company owner"
+      },
+      "save": "Save",
+      "saved": "Stock levels saved",
+      "tooBig": "The largest allowed value is {{max}}.",
+      "partial": "The notification settings were saved, but the stock levels (minimum, maximum, reorder quantity) were not. Correct them and save again.",
+      "minRejected": "The server rejected this minimum (the maximum may have changed). Refresh and correct the values.",
+      "notifyNoneHint": "With nothing ticked, nobody is notified about low stock."
+    },
+    "products": {
+      "crumb": "Products",
+      "title": "Products",
+      "subtitle": "The company's own item cards — for receipts, issues and stocktakes; no marketplace offer needed",
+      "add": "Add product",
+      "tableLabel": "Product list",
+      "columns": {
+        "sku": "SKU",
+        "name": "Name",
+        "gtin": "GTIN",
+        "unit": "Unit",
+        "publication": "Market",
+        "status": "Status"
+      },
+      "status": {
+        "ACTIVE": "Active",
+        "ARCHIVED": "Archived"
+      },
+      "publication": {
+        "published": "On the market"
+      },
+      "batchPolicy": {
+        "FEFO": "FEFO (earliest expiry first)",
+        "FIFO": "FIFO (oldest batch)",
+        "LIFO": "LIFO (newest batch)"
+      },
+      "filters": {
+        "search": "Search by name, SKU or GTIN",
+        "status": "Status",
+        "archivedOption": "Include archived",
+        "archivedChip": "With archived"
+      },
+      "filteredEmpty": "No products for the selected filters",
+      "clearFilters": "Clear filters",
+      "empty": {
+        "title": "No products yet",
+        "description": "Add your first product to receive it into stock. SKU and name are enough — GTIN is optional.",
+        "add": "Add the first product"
+      },
+      "actions": {
+        "open": "Open card",
+        "edit": "Edit product",
+        "publish": "List on the market",
+        "archive": "Archive",
+        "restore": "Restore"
+      },
+      "archive": {
+        "title": "Archive product {{name}}?",
+        "description": "The product disappears from pick lists. Stock must be zero; the movement history is kept.",
+        "confirm": "Archive product",
+        "done": "{{name}} archived"
+      },
+      "picker": {
+        "placeholder": "Select a product",
+        "search": "Search products (name, SKU, GTIN)",
+        "create": "New product",
+        "createFirst": "Add the first product",
+        "empty": "No product found",
+        "emptyHint": "Check the spelling or add a new product.",
+        "noneYet": "You have no products yet",
+        "noneYetHint": "Add your first product — SKU and name are enough.",
+        "clear": "Clear the chosen product"
+      },
+      "dialog": {
+        "titleNew": "New product",
+        "titleEdit": "Product",
+        "newDescription": "SKU and name are enough; fill in the rest later",
+        "save": "Save product",
+        "saved": "Product saved",
+        "required": "Fill in this field",
+        "sku": "SKU",
+        "skuHint": "Your own product code, unique in the company",
+        "skuTaken": "SKU {{sku}} is already in use",
+        "name": "Name",
+        "gtin": "GTIN",
+        "gtinHint": "Optional: 8, 12, 13 or 14 digits with a check digit",
+        "gtinInvalid": "Invalid GTIN — check the length and the check digit",
+        "gtinTaken": "Another active product already has this GTIN",
+        "baseUnit": "Base unit",
+        "baseUnitHint": "Stock and batches are counted in it",
+        "vatRate": "VAT rate",
+        "vatExempt": "exempt (ZW)",
+        "batchPolicy": "Batch issue rule",
+        "batchPolicyHint": "FEFO by default",
+        "minShelfDays": "Min. days to expiry",
+        "minShelfDaysHint": "Empty = 7 days. A shorter shelf life is reported on receipt",
+        "daysInvalid": "Enter a number of days (0 or more)",
+        "weightKg": "Net weight",
+        "grossWeightKg": "Gross weight",
+        "numberInvalid": "Enter a number, e.g. 2.4",
+        "brand": "Brand",
+        "groupName": "Group",
+        "dimensionsMm": "Dimensions (mm)",
+        "dimensionsHint": "Length × width × height",
+        "category": "Category",
+        "categoryHint": "Needed to publish the product on the marketplace; can be filled in later",
+        "noCategory": "No category"
+      },
+      "units": {
+        "title": "Units",
+        "description": "Stock is kept in the base unit; in documents you can type a quantity in an additional unit",
+        "base": "Base unit",
+        "none": "No additional units — add e.g. a carton or a pallet.",
+        "edit": "Edit units",
+        "add": "Add unit",
+        "remove": "Remove unit {{n}}",
+        "unit": "Unit",
+        "unitPlaceholder": "Select a unit",
+        "factor": "How many {{unit}} in it",
+        "factorInvalid": "Enter a whole number, at least 2",
+        "gtin": "Pack GTIN",
+        "duplicate": "Each unit can appear only once.",
+        "save": "Save units",
+        "saved": "Units saved"
+      },
+      "publish": {
+        "title": "List on the market",
+        "submit": "List product",
+        "published": "Product listed on the market",
+        "price": "Net price",
+        "priceInvalid": "Enter a price above zero.",
+        "leadTime": "Lead time",
+        "days": "days",
+        "moq": "Minimum order",
+        "moqHint": "Empty = no minimum",
+        "multiple": "Order multiple",
+        "multipleHint": "Empty = any quantity",
+        "numberInvalid": "Enter a whole number or leave empty."
+      },
+      "card": {
+        "title": "Product",
+        "back": "All products",
+        "data": "Product data",
+        "days_one": "{{count}} day",
+        "days_other": "{{count}} days",
+        "setLevels": "Set levels",
+        "publication": {
+          "title": "Market",
+          "offerStatus": "Offer status: {{status}}",
+          "open": "Open the offer",
+          "none": "The product is not listed on the market. Stock and documents work without an offer."
+        },
+        "levels": {
+          "title": "Stock levels per warehouse",
+          "description": "Minimum, maximum and reorder quantity per warehouse",
+          "empty": "No stock of this product in any warehouse"
+        },
+        "movements": {
+          "title": "Product movements",
+          "empty": "This product has no movements yet",
+          "kind": "Kind",
+          "batch": "Batch",
+          "order": "Order",
+          "kinds": {
+            "RECEIPT": "Receipt",
+            "ISSUE": "Issue",
+            "TRANSFER": "Transfer",
+            "RELOCATE": "Relocation",
+            "STOCKTAKE": "Stocktake",
+            "CORRECTION": "Cost correction"
+          },
+          "actor": "By"
+        }
+      },
+      "publishBlocked": {
+        "both": "Fill in the GTIN and the category to publish the product on the marketplace",
+        "gtin": "Fill in the GTIN to publish the product on the marketplace",
+        "category": "Fill in the category to publish the product on the marketplace",
+        "action": "Complete the product data"
+      },
+      "restore": {
+        "done": "{{name}} restored"
+      }
+    },
+    "locations": {
+      "title": "Zones and locations",
+      "description": "{{warehouse}} — where the goods physically lie",
+      "warehouse": "Warehouse",
+      "addZone": "Add zone",
+      "addLocation": "Add location",
+      "edit": "Edit",
+      "zones": "Zones",
+      "zonesTable": "Warehouse zones",
+      "zonesEmpty": "The warehouse has no zones yet",
+      "locations": "Locations",
+      "locationsTable": "Warehouse locations",
+      "locationsEmpty": "The warehouse has no locations yet",
+      "locked": "The warehouse has one default location: {{location}}. Zones and bins (shelf addresses) are part of the Magazyn Pro plan.",
+      "upgrade": "See plans and subscription",
+      "columns": {
+        "code": "Code",
+        "name": "Name",
+        "kind": "Kind",
+        "locations": "Locations",
+        "zone": "Zone",
+        "state": "State"
+      },
+      "kind": {
+        "STORAGE": "Storage",
+        "RECEIVING": "Receiving",
+        "SHIPPING": "Shipping",
+        "QUARANTINE": "Quarantine"
+      },
+      "state": {
+        "default": "Default",
+        "active": "Active",
+        "inactive": "Disabled"
+      },
+      "dialog": {
+        "zoneField": "Zone",
+        "zone": {
+          "titleNew": "New zone",
+          "titleEdit": "Zone",
+          "description": "A group of locations in the warehouse, e.g. the chemicals racks"
+        },
+        "location": {
+          "titleNew": "New location",
+          "titleEdit": "Location",
+          "description": "A shelf or pallet place address, e.g. A-03-2"
+        },
+        "save": "Save",
+        "zoneSaved": "Zone saved",
+        "locationSaved": "Location saved",
+        "required": "Fill in this field",
+        "code": "Code",
+        "codeHint": "Capital letters, digits and dashes, e.g. A-03-2; unique in the warehouse",
+        "defaultHint": "The code of the default location does not change",
+        "codeInvalid": "Use capital letters, digits and dashes (max. 32 characters)",
+        "codeTaken": "Code {{code}} is already used in this warehouse",
+        "zoneName": "Zone name",
+        "zoneKind": "Zone kind",
+        "noZone": "No zone",
+        "active": "Location active",
+        "activeHint": "A disabled location cannot be chosen; it must be empty"
+      },
+      "move": {
+        "action": "Move batch",
+        "title": "Move batch",
+        "description": "Batch {{batch}} is now in {{location}}",
+        "target": "New location",
+        "placeholder": "Select a location",
+        "submit": "Move",
+        "done": "Batch {{batch}} is now in {{location}}"
+      }
+    },
+    "user": {
+      "fallback": "User #{{id}}",
+      "system": "System"
+    },
+    "firstRun": {
+      "title": "Getting started with the warehouse",
+      "description": "{{done}} of {{total}} steps done. Three are enough to receive the first goods.",
+      "done": "Done",
+      "todo": "To do",
+      "warehouse": {
+        "title": "Add a warehouse",
+        "text": "A warehouse is where goods are kept: a name, an address and locations.",
+        "action": "Add a warehouse"
+      },
+      "product": {
+        "title": "Add a product",
+        "text": "A product card: SKU, unit, VAT rate. You can also add a product while receiving.",
+        "action": "Add a product"
+      },
+      "batch": {
+        "title": "Receive the first batch",
+        "text": "A PZ document, or an opening-stock import from a CSV or XLSX file.",
+        "receive": "Receive goods (PZ)",
+        "import": "Import opening stock"
+      }
+    },
+    "labels": {
+      "print": "Print labels",
+      "title": "Print labels",
+      "description_one": "Barcode label for: {{first}}.",
+      "description_other": "Barcode labels for {{count}} items, e.g. {{first}}.",
+      "descriptionDocument": "Product labels from receipt {{number}}.",
+      "submit": "Create PDF",
+      "format": "Sheet format",
+      "formats": {
+        "A4_3X7": {
+          "name": "A4 sheet, 3 × 7",
+          "hint": "21 labels on an A4 sheet (70 × 42 mm)"
+        },
+        "SINGLE_60X40": {
+          "name": "Single label 60 × 40 mm",
+          "hint": "One label per page, for a label printer"
+        }
+      },
+      "per": "How many labels",
+      "perOptions": {
+        "LINE": "One label per document line",
+        "UNIT": "One label per unit"
+      },
+      "copies": "Copies",
+      "copiesHint": "From 1 to {{max}} labels in one file.",
+      "copiesHintMany_one": "Copies of the label.",
+      "copiesHintMany_other": "Copies of each of the {{count}} labels.",
+      "copiesInvalid": "Enter a whole number from 1.",
+      "tooMany": "At most {{max}} labels per file, you asked for {{total}}.",
+      "failed": "Could not create the labels",
+      "ready": "The PDF is ready.",
+      "open": "Open PDF",
+      "download": "Download PDF"
+    },
+    "mixups": {
+      "title": "Mix-ups",
+      "subtitle": "Hints that two similar products were swapped. The system changes nothing by itself.",
+      "badge_one": "{{count}} new mix-up hint",
+      "badge_other": "{{count}} new mix-up hints",
+      "accepted": "Hint accepted",
+      "dismissed": "Hint dismissed",
+      "accept": "Accept",
+      "dismiss": "Dismiss",
+      "openStocktake": "Open sheet",
+      "createStocktake": "Create stocktake",
+      "note": "Accepting a hint only marks the pair. The correction is booked when the stocktake is posted: two linked INW lines instead of a plain loss and surplus.",
+      "noteReadOnly": "Hints are accepted or dismissed by a warehouse supervisor or finance.",
+      "status": {
+        "NEW": "New",
+        "ACCEPTED": "Accepted",
+        "DISMISSED": "Dismissed"
+      },
+      "decision": {
+        "ACCEPTED": "Accepted by {{user}}, {{at}}",
+        "DISMISSED": "Dismissed by {{user}}, {{at}}"
+      },
+      "sources": {
+        "STOCKTAKE": "Stocktake",
+        "ISSUE_REFUSED": "Refused issue",
+        "REPEATED_PAIR": "Repeated pair",
+        "MIRRORED_USAGE": "Mirrored movements",
+        "RECEIPT_ERROR": "Receipt error"
+      },
+      "columns": {
+        "source": "Source",
+        "shortage": "Missing",
+        "shortageQty": "Shortage",
+        "surplus": "Too many",
+        "surplusQty": "Surplus",
+        "score": "Similarity",
+        "valueDiff": "Value difference",
+        "status": "Status"
+      },
+      "filters": {
+        "status": "Status",
+        "warehouse": "Warehouse",
+        "all": "All"
+      },
+      "empty": {
+        "NEW": "No new hints",
+        "other": "No hints with this status",
+        "description": "Hints appear after a stocktake and after the nightly analysis of stock movements."
+      },
+      "panel": {
+        "title_one": "Possible mix-up ({{count}})",
+        "title_other": "Possible mix-ups ({{count}})",
+        "description": "A shortage of one product and a surplus of another may be a mistake. Accept a hint and posting the count books it as a pair of linked lines.",
+        "descriptionClosed": "The stocktake is posted, decisions are closed.",
+        "list": "Mix-up hints",
+        "shortage": "Missing:",
+        "surplus": "Surplus:",
+        "meta": "Similarity {{score}} · value difference {{value}}",
+        "metaNoCost": "Similarity {{score}}",
+        "titleFailed": "Mix-ups"
+      }
+    },
+    "openingStock": {
+      "title": "Opening stock import",
+      "subtitle": "Load products and starting stock from a file. The file is checked first; nothing is saved until you click \"Apply\".",
+      "noAccess": {
+        "title": "No permission to import",
+        "text": "Opening stock is loaded by a warehouse supervisor or the company administrator."
+      },
+      "template": {
+        "title": "File template",
+        "text": "Up to {{rows}} rows and {{cell}} characters per cell. CSV (semicolon) or XLSX.",
+        "csv": "Download CSV",
+        "xlsx": "Download XLSX",
+        "failed": "Could not download the template. Try again.",
+        "columns": "Columns: sku, name, gtin, unit, vat, group, warehouse, location, quantity, unit_cost, batch_no, expiry."
+      },
+      "file": {
+        "title": "File",
+        "text": "Choose the CSV or XLSX file with the filled-in template.",
+        "choose": "Choose file",
+        "none": "No file selected",
+        "input": "Opening stock file"
+      },
+      "errors": {
+        "type": "Choose a CSV or XLSX file.",
+        "size": "The file is too large (10 MB at most).",
+        "read": "The file could not be read. Choose it again."
+      },
+      "validating": "Checking the file…",
+      "summary": {
+        "productsToCreate": "New products",
+        "productsExisting": "Existing products",
+        "stockLines": "Stock lines",
+        "issues": "Issues"
+      },
+      "valid": {
+        "title": "The file is valid",
+        "text": "Click \"Apply\" to create the products and PW documents."
+      },
+      "invalid": {
+        "title": "The file has errors",
+        "text": "Fix the file and load it again. It cannot be applied while there are issues."
+      },
+      "issues": {
+        "label": "File issues",
+        "row": "Row",
+        "column": "Column",
+        "message": "Description",
+        "file": "file",
+        "truncated": "The first 500 issues are shown."
+      },
+      "apply": "Apply",
+      "retry": "Try again",
+      "applying": "Posting the stock. A large file can take up to a minute; do not close the page.",
+      "retryHint": "Trying again uses the same key, so the import is not run twice.",
+      "done": {
+        "title": "Imported {{file}}",
+        "text": "New products: {{products}}, stock lines: {{lines}}. Documents:"
+      },
+      "history": {
+        "title": "Import history",
+        "text": "All opening-stock imports of the company.",
+        "empty": "No import has been made yet.",
+        "date": "Date",
+        "file": "File",
+        "who": "By",
+        "products": "New products",
+        "lines": "Lines",
+        "documents": "PW documents"
       }
     }
   }

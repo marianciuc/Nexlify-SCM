@@ -54,7 +54,6 @@ const WAREHOUSE = 'warehouse@agropol.pl'; // WAREHOUSE_OPERATOR
 const SUPERVISOR = 'supervisor@agropol.pl'; // WAREHOUSE_SUPERVISOR (cost fields, DLG-304)
 const SELLER_ADMIN = 'admin@agropol.pl'; // COMPANY_ADMIN (profit 💰, scorecard)
 const SELLER_FINANCE = 'finance@agropol.pl';
-const SELLER_ID = '00000000-0000-0000-0000-000000000020';
 const OFFER = '30000000-0000-0000-0000-000000000009'; // ChemPol Odtłuszczacz przemysłowy Pro 10 l (Agro-Pol, FEFO, MOQ 2)
 const PRODUCT = 'ChemPol Odtłuszczacz przemysłowy Pro 10 l';
 const GTIN = '5907712000531';

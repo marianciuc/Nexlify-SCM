@@ -65,8 +65,13 @@ public class ImportJobEn {
     private String failureMessage;
     @Column(name = "correlation_id")
     private String correlationId;
+    /** Report of an opening-stock import (kind OPENING_STOCK), JSON; other kinds keep their rows in import_job_rows. */
+    @Column(name = "result_json")
+    private String resultJson;
     @Column(name = "lease_until")
     private Instant leaseUntil;
+    @Column(name = "created_by")
+    private String createdBy;
     @Column(name = "created_at")
     private Instant createdAt;
     @Column(name = "started_at")

@@ -49,7 +49,9 @@ public class WarehouseService {
         List<Warehouse> own = warehouses.findByOwnerCompanyIdOrderByCodeAsc(Caller.companyId());
         Map<UUID, List<Batch>> stock = batches.findByWarehouseIdIn(own.stream().map(Warehouse::getId).toList())
                 .stream().collect(Collectors.groupingBy(Batch::getWarehouseId));
-        return own.stream().map(w -> toDto(w, stock.getOrDefault(w.getId(), List.of()))).toList();
+        Map<UUID, String> zoneCodes = locations.zoneCodes(own.stream().map(Warehouse::getId).toList());
+        return own.stream().map(w -> toDto(w, stock.getOrDefault(w.getId(), List.of()),
+                zoneCodes.getOrDefault(w.getId(), ""))).toList();
     }
 
     @Transactional(readOnly = true)
@@ -113,7 +115,8 @@ public class WarehouseService {
         payload.put("dockCount", w.getDocks());
         payload.put("active", w.isActive());
         outbox.write("Warehouse", w.getId(), props.topics().events(), "WarehouseUpserted", payload);
-        return toDto(w, batches.findByWarehouseIdIn(List.of(w.getId())));
+        return toDto(w, batches.findByWarehouseIdIn(List.of(w.getId())),
+                locations.zoneCodes(List.of(w.getId())).getOrDefault(w.getId(), ""));
     }
 
     /** {@code "pn–pt 06:00–22:00"} → {@code [{from:"06:00", to:"22:00", label}]} (logistic reads from/to). */
@@ -153,7 +156,6 @@ public class WarehouseService {
         w.setAddress(address);
         w.setDocks(in.docks() == null ? Math.max(1, w.getDocks()) : Math.max(0, in.docks()));
         w.setHours(in.hours() == null ? "" : in.hours());
-        w.setZones(in.zones() == null ? "" : in.zones());
         if (in.pin() != null && in.pin().lat() != null && in.pin().lng() != null) {
             // Pin set by hand (DLG-301.02) wins over geocoding.
             w.setLat(BigDecimal.valueOf(in.pin().lat()).setScale(6, RoundingMode.HALF_UP));
@@ -165,14 +167,22 @@ public class WarehouseService {
         }
     }
 
-    static SellerWarehouse toDto(Warehouse w, List<Batch> stock) {
+    static SellerWarehouse toDto(Warehouse w, List<Batch> stock, String zones) {
         BigDecimal value = stock.stream().map(b -> b.getUnitCost().multiply(BigDecimal.valueOf(b.getOnHand())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         int units = stock.stream().mapToInt(Batch::getOnHand).sum();
         int fill = w.getCapacityUnits() <= 0 ? 0 : Math.min(100, (int) Math.round(units * 100.0 / w.getCapacityUnits()));
         return new SellerWarehouse(w.getId().toString(), w.getCode(), w.getName(), w.getAddress(),
                 w.getLat() == null ? null : w.getLat().doubleValue(), w.getLng() == null ? null : w.getLng().doubleValue(),
-                w.getDocks(), w.getHours(), w.getZones(), Dec.money(value), fill);
+                w.getDocks(), w.getHours(), zones, Dec.money(value), fill);
+    }
+
+    // Zones are entities now (V14): the response text is the zone codes; the request's `zones` is ignored.
+    private com.marianciuc.nexifly.inventory.location.LocationService locations;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setLocations(com.marianciuc.nexifly.inventory.location.LocationService locations) {
+        this.locations = locations;
     }
 
     // Plan limit check (WS-0). Setter injection keeps the constructor and the lines above unchanged: the ArchUnit

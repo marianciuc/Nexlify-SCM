@@ -26,6 +26,12 @@ over Tailscale with SSH key auth (`vm@100.116.3.32`, override with `NEXLIFY_REMO
 | Load tests (NFR-001/009) | `scripts/remote.sh perf` · `scripts/remote.sh perf -e RATE=10 -e DURATION=30s perf/api.js` — results pulled to `perf/results/` |
 | Any other command | `scripts/remote.sh run '<cmd>'` · copy outputs back: `scripts/remote.sh pull <path>` |
 | Stop services/Vite | `scripts/remote.sh down` |
+| k3d demo stand (`app.nexlify.localhost:8880`) | `scripts/remote.sh k3d start` / `stop` / `status` — **kept stopped** when not shown or tested (a second copy of the stack: ~9 GB RAM and idle CPU); stop it again after use |
+
+Load on the host is capped on purpose (it is the owner's desktop): `check`, `e2e` and `ci` run niced; Gradle uses at
+most 8 workers at low priority and drops idle daemons after 10 minutes (host `~/.gradle/gradle.properties`, written by
+`remote.sh`); Playwright runs 4 browsers (`PW_WORKERS`). Do not run two heavy commands at once, and do not raise these
+limits to make a run faster. `perf` is not niced (it measures).
 
 Host specifics: JDK 26 in `~/.jdks/jdk26` (runs all services; Gradle provisions the 25/26 toolchains via foojay),
 corepack in `~/.local/bin` (Node 22's bundled corepack is too old for pnpm 12), no passwordless sudo — install tools

@@ -7,7 +7,10 @@
       "receipts": "Przyjęcia PZ",
       "stocktakes": "Inwentaryzacja",
       "warehouses": "Magazyny",
-      "transfers": "Przesunięcia"
+      "transfers": "Przesunięcia",
+      "products": "Towary",
+      "mixups": "Przesorty",
+      "import": "Import stanów"
     },
     "crumbs": {
       "loading": "Załadunki",
@@ -70,6 +73,9 @@
         "title": "Dokument zawiera błędy",
         "description": "Popraw wiersze oznaczone na czerwono."
       },
+      "DOCUMENT_PRICE_REQUIRED": {
+        "description": "Pozycja {{row}}: podaj cenę."
+      },
       "COSTING_PERIOD_CLOSED": {
         "title": "Okres kosztowy jest zamknięty",
         "description": "Użyj korekty (PZK) w bieżącym okresie."
@@ -93,6 +99,86 @@
       "generic": {
         "title": "Usługa chwilowo niedostępna",
         "description": "Spróbuj ponownie za chwilę."
+      },
+      "PRODUCT_SKU_EXISTS": {
+        "title": "SKU jest już używane",
+        "description": "Inny towar ma już ten kod SKU. Wybierz inny albo otwórz istniejący towar."
+      },
+      "PRODUCT_GTIN_EXISTS": {
+        "title": "GTIN jest już przypisany",
+        "description": "Aktywny towar lub jednostka ma już ten GTIN. Jeden kod identyfikuje jedną rzecz."
+      },
+      "GTIN_INVALID": {
+        "title": "Niepoprawny GTIN",
+        "description": "Sprawdź liczbę cyfr (8, 12, 13 lub 14) i cyfrę kontrolną."
+      },
+      "PRODUCT_HAS_STOCK": {
+        "title": "Towar ma stan albo ruchy",
+        "description": "Towar ma stan, przesunięcie w drodze albo zaksięgowane dokumenty, więc nie można go zarchiwizować ani zmienić jednostki podstawowej. Wyzeruj stan, poczekaj na dostawę przesunięcia i spróbuj ponownie."
+      },
+      "PRODUCT_NOT_FOUND": {
+        "title": "Nie znaleziono towaru",
+        "description": "Towar mógł zostać zarchiwizowany. Wybierz inny albo dodaj nowy."
+      },
+      "PRODUCT_AMBIGUOUS": {
+        "title": "Kilka towarów pasuje do pozycji",
+        "description": "Wybierz towar z listy zamiast wpisywać nazwę."
+      },
+      "UNIT_CONVERSION_INVALID": {
+        "title": "Niepoprawna jednostka",
+        "description": "Jednostka bazowa nie może być jednostką dodatkową, jednostki nie mogą się powtarzać, a przelicznik to liczba całkowita min. 2."
+      },
+      "LOCATION_CODE_EXISTS": {
+        "title": "Kod jest już używany",
+        "description": "W tym magazynie istnieje już strefa lub lokalizacja o tym kodzie."
+      },
+      "LOCATION_HAS_STOCK": {
+        "title": "Lokalizacja ma jeszcze towar",
+        "description": "Przenieś partie do innej lokalizacji, a potem ją wyłącz."
+      },
+      "LOCATION_NOT_FOUND": {
+        "title": "Nie znaleziono lokalizacji",
+        "description": "Lokalizacja mogła zostać wyłączona. Odśwież listę i spróbuj ponownie."
+      },
+      "REORDER_POINT_INVALID": {
+        "title": "Niepoprawne poziomy zapasu",
+        "description": "Maksimum nie może być mniejsze niż minimum, a ilość do zamówienia musi być większa od zera."
+      },
+      "STOCKTAKE_INVALID": {
+        "title": "Nie można dodać tej pozycji",
+        "description": "Pozycja już jest na arkuszu, w tej lokalizacji jest stan systemowy albo lokalizacja leży poza zakresem spisu."
+      },
+      "MIXUP_HINT_CLOSED": {
+        "title": "Podpowiedź jest już zamknięta",
+        "description": "Inwentaryzacja została zatwierdzona. Odśwież stronę."
+      },
+      "MIXUP_HINT_NOT_FOUND": {
+        "title": "Nie znaleziono podpowiedzi",
+        "description": "Mogła zostać usunięta. Odśwież stronę."
+      },
+      "IDEMPOTENCY_CONFLICT": {
+        "title": "Ten klucz był użyty dla innego pliku",
+        "description": "Wybierz plik ponownie, aby rozpocząć nowy import."
+      },
+      "IMPORT_FILE_REJECTED": {
+        "title": "Plik został odrzucony",
+        "description": "Sprawdź format (CSV lub XLSX), rozmiar i liczbę wierszy."
+      },
+      "VALIDATION_FAILED": {
+        "title": "Dane są niepoprawne",
+        "description": "Sprawdź wpisane wartości, np. liczbę etykiet (najwyżej 2000) i typ dokumentu."
+      },
+      "IMPORT_FILE_TOO_LARGE": {
+        "title": "Plik jest za duży",
+        "description": "Serwer przyjmuje pliki do 10 MB. Podziel plik na mniejsze części."
+      },
+      "RATE_LIMITED": {
+        "title": "Za dużo prób importu",
+        "description": "Import można uruchomić najwyżej 5 razy na minutę. Poczekaj chwilę i spróbuj ponownie."
+      },
+      "PRODUCT_PUBLISHED": {
+        "title": "Towar jest wystawiony na rynku",
+        "description": "Najpierw zarchiwizuj ofertę tego towaru, potem zarchiwizuj towar."
       }
     },
     "documents": {
@@ -116,13 +202,14 @@
         "inTransit": "W drodze",
         "reorderPoint": "Punkt zam.",
         "value": "Wartość",
-        "state": "Stan"
+        "state": "Stan",
+        "max": "Maks.",
+        "reorderQty": "Do zamówienia"
       },
       "ok": "OK",
       "low": "Niski stan",
       "showBatches": "Pokaż partie",
       "hideBatches": "Ukryj partie",
-      "setReorderPoint": "Ustaw punkt zamawiania",
       "filters": {
         "search": "Szukaj produktu, GTIN lub partii",
         "warehouse": "Magazyn: {{value}}",
@@ -140,22 +227,8 @@
         "description": "Stany pojawią się po zatwierdzeniu przyjęcia zewnętrznego (PZ)."
       },
       "filteredEmpty": "Brak wyników dla wybranych filtrów",
-      "clearFilters": "Wyczyść filtry"
-    },
-    "reorder": {
-      "title": "Punkt zamawiania",
-      "description": "{{product}} · {{warehouse}}",
-      "threshold": "Powiadom, gdy dostępne <",
-      "hint": "Powiadomimy, gdy dostępne spadnie poniżej {{count}} szt. — teraz: {{available}} szt.",
-      "notify": "Kogo powiadomić",
-      "notifyRequired": "Wybierz co najmniej jedną osobę.",
-      "roles": {
-        "WSV": "Kierownik magazynu",
-        "SAL": "Sprzedawca",
-        "OWN": "Właściciel firmy"
-      },
-      "save": "Zapisz",
-      "saved": "Zapisano punkt zamawiania"
+      "clearFilters": "Wyczyść filtry",
+      "setLevels": "Ustaw poziomy zapasu"
     },
     "fulfillment": {
       "title": "Do realizacji",
@@ -511,8 +584,6 @@
         "addressPlaceholder": "ulica, numer, miasto",
         "docks": "Liczba ramp",
         "hours": "Godziny pracy",
-        "zones": "Strefy",
-        "zonesPlaceholder": "Regały, Strefa chłodna",
         "required": "Uzupełnij to pole",
         "fixPin": "Popraw pinezkę na mapie",
         "pinSet": "Położenie ustalone",
@@ -800,7 +871,8 @@
           "typeValue": "Typ: {{value}}",
           "statusValue": "Status: {{value}}",
           "warehouseValue": "Magazyn: {{value}}"
-        }
+        },
+        "readOnlyRole": "Twoja rola pozwala tylko przeglądać dokumenty tego typu."
       },
       "form": {
         "title": {
@@ -822,6 +894,14 @@
           "RW": "RW · rozchód wewnętrzny",
           "PW": "PW · przychód wewnętrzny",
           "MM": "MM · przesunięcie"
+        },
+        "noAccess": {
+          "title": "Nie możesz wystawić dokumentu {{type}}",
+          "text": "Twoja rola nie pozwala na zapis dokumentu {{type}}. Możesz go tylko przeglądać."
+        },
+        "hiddenPrices": {
+          "title": "Ceny są ukryte dla Twojej roli",
+          "text": "Zapisane ceny zostają bez zmian. Możesz zapisać i zaksięgować dokument; ceny nowych pozycji wpisuje się przy przyjęciu."
         }
       },
       "pzk": {
@@ -865,13 +945,11 @@
       },
       "line": {
         "title": "Pozycja {{type}}",
-        "descriptionReceipt": "Dodaj produkt z katalogu — zeskanuj GTIN lub wyszukaj ofertę.",
+        "descriptionReceipt": "Wybierz towar z katalogu firmy albo dodaj nowy — możesz też zeskanować GTIN.",
         "descriptionIssue": "Wybierz partię z magazynu wydającego i podaj ilość.",
         "save": "Zapisz",
         "add": "Dodaj",
         "scan": "Skanuj",
-        "offer": "Oferta",
-        "offerPlaceholder": "Wybierz ofertę",
         "batchSelect": "Partia",
         "batchPlaceholder": "Wybierz partię",
         "batchOption": "{{product}} · {{qty}} szt.",
@@ -887,10 +965,22 @@
         "hintReceipt": "Ta sama partia u tego samego dostawcy zostanie zsumowana. Partie z datą ważności wydajemy według FEFO.",
         "hintIssue": "Zablokowana część partii nie może zostać wydana. Koszt jednostkowy pochodzi z partii.",
         "scanTitle": "Skanuj GTIN",
-        "scanDescription": "Zeskanuj kod kreskowy produktu, aby wybrać ofertę.",
-        "scanUnknown": "Nie znaleziono oferty o tym GTIN.",
+        "scanDescription": "Zeskanuj kod kreskowy towaru, aby go wybrać.",
+        "scanUnknown": "Nie znaleziono towaru o tym GTIN — dodaj go jako nowy.",
         "required": "Pole wymagane",
-        "added": "Dodano pozycję"
+        "added": "Dodano pozycję",
+        "product": "Towar",
+        "unit": "Jednostka",
+        "unitBase": "{{unit}} (bazowa)",
+        "unitOption": "{{unit}} = {{factor}} {{baseUnit}}",
+        "baseEquivalent": "{{qty}} {{unit}} = {{base}} {{baseUnit}}",
+        "pricePer": "za 1 {{unit}}",
+        "productRepick": "Wybierz towar ponownie",
+        "productRepickHint": "Ta pozycja nie ma powiązanego towaru z kartoteki. Wybierz towar ponownie.",
+        "quantityTooBig": "Ilość w jednostce podstawowej nie może przekroczyć {{max}}.",
+        "priceHidden": "Cena (brak uprawnień do cen)",
+        "priceHiddenPlaceholder": "wpisz cenę od nowa",
+        "priceKept": "Cena zostaje bez zmian"
       },
       "cost": {
         "title": "Koszt dodatkowy",
@@ -946,13 +1036,17 @@
         "netValue": "Wartość netto",
         "value": "Wartość",
         "edit": "Edytuj",
-        "remove": "Usuń"
+        "remove": "Usuń",
+        "priceHiddenShort": "brak uprawnień do cen",
+        "priceHiddenTitle": "Ceny są ukryte dla Twojej roli",
+        "mixup": "Przesort",
+        "mixupLinked": "Przesort, powiązany z: {{product}}"
       },
       "receipt": {
         "header": "Nagłówek PZ",
         "warehouse": "Magazyn",
         "supplier": "Dostawca",
-        "supplierPlaceholder": "Wybierz dostawcę",
+        "supplierPlaceholder": "Nazwa dostawcy (opcjonalnie)",
         "supplierDocNo": "Nr dokumentu dostawcy",
         "supplierDocNoPlaceholder": "np. FV 1187/11/2026",
         "date": "Data przyjęcia"
@@ -1082,23 +1176,22 @@
       "scope": {
         "all": "cały magazyn",
         "zone": "strefa {{zone}} ({{kind}})",
-        "zoneShort": "strefa {{zone}}"
+        "zoneShort": "strefa {{zone}}",
+        "zoneUnknown": "strefa"
       },
       "newDialog": {
         "title": "Nowa inwentaryzacja",
         "description": "Podczas liczenia wydania ze strefy są wstrzymane",
         "warehouse": "Magazyn",
         "scope": "Zakres",
-        "zoneOption_one": "Strefa {{zone}} — {{kind}} ({{count}} pozycja)",
-        "zoneOption_few": "Strefa {{zone}} — {{kind}} ({{count}} pozycje)",
-        "zoneOption_many": "Strefa {{zone}} — {{kind}} ({{count}} pozycji)",
-        "zoneOption_other": "Strefa {{zone}} — {{kind}} ({{count}} pozycje)",
         "allOption": "Cały magazyn",
         "blind": "Liczenie na ślepo",
         "blindHint": "Magazynier nie widzi stanów oczekiwanych",
         "note": "Różnice większe niż max(1 szt.; 0,5 %) trzeba policzyć ponownie przed zatwierdzeniem.",
         "submit": "Rozpocznij",
-        "started": "Rozpoczęto {{number}}"
+        "started": "Rozpoczęto {{number}}",
+        "zoneOption": "Strefa {{zone}} — {{name}}",
+        "focus": "Do sprawdzenia: {{products}}"
       },
       "sheet": {
         "back": "Inwentaryzacje",
@@ -1138,7 +1231,10 @@
         "save": "Zapisz liczenie",
         "approve": "Zatwierdź różnice",
         "saved": "Zapisano",
-        "archived": "Pozycje zarchiwizowano z dokumentem INW."
+        "archived": "Pozycje zarchiwizowano z dokumentem INW.",
+        "addLine": "Dodaj pozycję",
+        "addedLine": "Dodana ręcznie",
+        "addedLineBy": "Dodana ręcznie · {{user}} · {{at}}"
       },
       "post": {
         "title": "Zatwierdź inwentaryzację",
@@ -1150,7 +1246,33 @@
         "irreversible": "Operacja jest nieodwracalna",
         "irreversibleText": "Korekty zmieniają stany partii i koszt własny (COGS) w raporcie rentowności.",
         "submit": "Zatwierdź i zaksięguj",
-        "done": "Utworzono {{number}}"
+        "done": "Utworzono {{number}}",
+        "mixups": {
+          "title": "Przesorty",
+          "accepted_one": "{{count}} przyjęta podpowiedź zostanie zaksięgowana jako para powiązanych pozycji INW.",
+          "accepted_few": "{{count}} przyjęte podpowiedzi zostaną zaksięgowane jako pary powiązanych pozycji INW.",
+          "accepted_many": "{{count}} przyjętych podpowiedzi zostanie zaksięgowanych jako pary powiązanych pozycji INW.",
+          "accepted_other": "{{count}} przyjętej podpowiedzi zostanie zaksięgowane jako pary powiązanych pozycji INW.",
+          "undecided_one": "{{count}} podpowiedź czeka na decyzję i zostanie zamknięta bez korekty.",
+          "undecided_few": "{{count}} podpowiedzi czekają na decyzję i zostaną zamknięte bez korekty.",
+          "undecided_many": "{{count}} podpowiedzi czeka na decyzję i zostanie zamkniętych bez korekty.",
+          "undecided_other": "{{count}} podpowiedzi czeka na decyzję i zostanie zamkniętych bez korekty."
+        }
+      },
+      "addLine": {
+        "title": "Dodaj pozycję do spisu",
+        "description": "Policzony towar, którego nie było na arkuszu {{number}}.",
+        "product": "Towar",
+        "location": "Lokalizacja",
+        "locationPlaceholder": "Wybierz lokalizację",
+        "counted": "Policzono",
+        "countedHint": "Co najmniej 1 sztuka. Stan systemowy w tej lokalizacji wynosi 0.",
+        "countedInvalid": "Wpisz liczbę całkowitą od 1.",
+        "required": "Pole wymagane",
+        "duplicate": "Ta pozycja już jest na arkuszu.",
+        "submit": "Dodaj pozycję",
+        "done": "Dodano pozycję: {{product}}",
+        "outsideZone": "Ta lokalizacja leży poza strefą tej inwentaryzacji."
       }
     },
     "transfers": {
@@ -1337,6 +1459,481 @@
         "saved": "Zapisano progi",
         "targetRange": "Cel musi być między minimum a maksimum",
         "maxAboveMin": "Maksimum musi być większe niż minimum"
+      }
+    },
+    "stockLevel": {
+      "title": "Poziomy zapasu",
+      "description": "{{product}} · {{warehouse}}",
+      "min": "Minimum",
+      "minHint": "Punkt zamawiania: powiadomimy, gdy dostępne spadnie poniżej",
+      "minInvalid": "Podaj liczbę całkowitą, 0 lub więcej.",
+      "max": "Maksimum",
+      "maxHint": "Puste = bez górnej granicy",
+      "maxBelowMin": "Maksimum nie może być mniejsze niż minimum ({{min}}).",
+      "numberInvalid": "Podaj liczbę całkowitą albo zostaw puste.",
+      "reorderQty": "Ilość do zamówienia",
+      "reorderQtyHint": "Puste = brak sugestii",
+      "reorderQtyInvalid": "Podaj liczbę większą od zera albo zostaw puste.",
+      "hint": "Powiadomimy, gdy dostępne spadnie poniżej {{count}} szt. — teraz: {{available}} szt.",
+      "notify": "Kogo powiadomić",
+      "notifyRequired": "Wybierz co najmniej jedną osobę.",
+      "roles": {
+        "WSV": "Kierownik magazynu",
+        "SAL": "Sprzedawca",
+        "OWN": "Właściciel firmy"
+      },
+      "save": "Zapisz",
+      "saved": "Zapisano poziomy zapasu",
+      "tooBig": "Największa dozwolona wartość to {{max}}.",
+      "partial": "Powiadomienia zostały zapisane, ale poziomy zapasu (minimum, maksimum, ilość do zamówienia) nie. Popraw dane i zapisz ponownie.",
+      "minRejected": "Serwer odrzucił to minimum (maksimum mogło się zmienić). Odśwież i popraw wartości.",
+      "notifyNoneHint": "Bez zaznaczenia nikt nie dostanie powiadomienia o niskim stanie."
+    },
+    "products": {
+      "crumb": "Towary",
+      "title": "Towary",
+      "subtitle": "Własne karty towarów firmy — do przyjęć, wydań i inwentaryzacji; oferta na rynku nie jest potrzebna",
+      "add": "Dodaj towar",
+      "tableLabel": "Lista towarów",
+      "columns": {
+        "sku": "SKU",
+        "name": "Nazwa",
+        "gtin": "GTIN",
+        "unit": "Jedn.",
+        "publication": "Rynek",
+        "status": "Status"
+      },
+      "status": {
+        "ACTIVE": "Aktywny",
+        "ARCHIVED": "Zarchiwizowany"
+      },
+      "publication": {
+        "published": "Na rynku"
+      },
+      "batchPolicy": {
+        "FEFO": "FEFO (najpierw kończy się termin)",
+        "FIFO": "FIFO (najstarsza partia)",
+        "LIFO": "LIFO (najnowsza partia)"
+      },
+      "filters": {
+        "search": "Szukaj po nazwie, SKU lub GTIN",
+        "status": "Status",
+        "archivedOption": "Pokaż też zarchiwizowane",
+        "archivedChip": "Z zarchiwizowanymi"
+      },
+      "filteredEmpty": "Brak towarów dla wybranych filtrów",
+      "clearFilters": "Wyczyść filtry",
+      "empty": {
+        "title": "Nie dodano jeszcze żadnego towaru",
+        "description": "Dodaj pierwszy towar, aby przyjmować go na magazyn. Wystarczy SKU i nazwa — GTIN jest opcjonalny.",
+        "add": "Dodaj pierwszy towar"
+      },
+      "actions": {
+        "open": "Otwórz kartę",
+        "edit": "Edytuj towar",
+        "publish": "Wystaw na rynku",
+        "archive": "Archiwizuj",
+        "restore": "Przywróć"
+      },
+      "archive": {
+        "title": "Zarchiwizować towar {{name}}?",
+        "description": "Towar zniknie z list wyboru. Stan magazynowy musi być zerowy; historię ruchów zachowamy.",
+        "confirm": "Archiwizuj towar",
+        "done": "Zarchiwizowano {{name}}"
+      },
+      "picker": {
+        "placeholder": "Wybierz towar",
+        "search": "Szukaj towaru (nazwa, SKU, GTIN)",
+        "create": "Nowy towar",
+        "createFirst": "Dodaj pierwszy towar",
+        "empty": "Nie znaleziono towaru",
+        "emptyHint": "Sprawdź pisownię lub dodaj nowy towar.",
+        "noneYet": "Nie masz jeszcze towarów",
+        "noneYetHint": "Dodaj pierwszy towar — wystarczy SKU i nazwa.",
+        "clear": "Wyczyść wybór towaru"
+      },
+      "dialog": {
+        "titleNew": "Nowy towar",
+        "titleEdit": "Towar",
+        "newDescription": "SKU i nazwa wystarczą; resztę możesz uzupełnić później",
+        "save": "Zapisz towar",
+        "saved": "Zapisano towar",
+        "required": "Uzupełnij to pole",
+        "sku": "SKU",
+        "skuHint": "Własny kod towaru, unikalny w firmie",
+        "skuTaken": "SKU {{sku}} jest już używane",
+        "name": "Nazwa",
+        "gtin": "GTIN",
+        "gtinHint": "Opcjonalnie: 8, 12, 13 lub 14 cyfr z cyfrą kontrolną",
+        "gtinInvalid": "Niepoprawny GTIN — sprawdź długość i cyfrę kontrolną",
+        "gtinTaken": "Ten GTIN ma już inny aktywny towar",
+        "baseUnit": "Jednostka bazowa",
+        "baseUnitHint": "W niej liczymy stany i partie",
+        "vatRate": "Stawka VAT",
+        "vatExempt": "zwolniona (ZW)",
+        "batchPolicy": "Zasada wydawania partii",
+        "batchPolicyHint": "Domyślnie FEFO",
+        "minShelfDays": "Min. dni do końca ważności",
+        "minShelfDaysHint": "Puste = 7 dni. Przy przyjęciu krótszy termin zostanie zgłoszony",
+        "daysInvalid": "Podaj liczbę dni (0 lub więcej)",
+        "weightKg": "Waga netto",
+        "grossWeightKg": "Waga brutto",
+        "numberInvalid": "Podaj liczbę, np. 2,4",
+        "brand": "Marka",
+        "groupName": "Grupa",
+        "dimensionsMm": "Wymiary (mm)",
+        "dimensionsHint": "Długość × szerokość × wysokość",
+        "category": "Kategoria",
+        "categoryHint": "Potrzebna do wystawienia towaru na rynku; można uzupełnić później",
+        "noCategory": "Bez kategorii"
+      },
+      "units": {
+        "title": "Jednostki",
+        "description": "Stany prowadzimy w jednostce bazowej; w dokumentach możesz wpisać ilość w jednostce dodatkowej",
+        "base": "Jednostka bazowa",
+        "none": "Brak jednostek dodatkowych — dodaj np. karton lub paletę.",
+        "edit": "Edytuj jednostki",
+        "add": "Dodaj jednostkę",
+        "remove": "Usuń jednostkę {{n}}",
+        "unit": "Jednostka",
+        "unitPlaceholder": "Wybierz jednostkę",
+        "factor": "Ile {{unit}} w jednostce",
+        "factorInvalid": "Podaj liczbę całkowitą, min. 2",
+        "gtin": "GTIN opakowania",
+        "duplicate": "Każda jednostka może wystąpić tylko raz.",
+        "save": "Zapisz jednostki",
+        "saved": "Zapisano jednostki"
+      },
+      "publish": {
+        "title": "Wystaw na rynku",
+        "submit": "Wystaw towar",
+        "published": "Towar wystawiony na rynku",
+        "price": "Cena netto",
+        "priceInvalid": "Podaj cenę większą od zera.",
+        "leadTime": "Czas realizacji",
+        "days": "dni",
+        "moq": "Minimalne zamówienie",
+        "moqHint": "Puste = bez minimum",
+        "multiple": "Krotność zamówienia",
+        "multipleHint": "Puste = dowolna ilość",
+        "numberInvalid": "Podaj liczbę całkowitą albo zostaw puste."
+      },
+      "card": {
+        "title": "Towar",
+        "back": "Wszystkie towary",
+        "data": "Dane towaru",
+        "days_one": "{{count}} dzień",
+        "days_few": "{{count}} dni",
+        "days_many": "{{count}} dni",
+        "days_other": "{{count}} dnia",
+        "setLevels": "Ustaw poziomy",
+        "publication": {
+          "title": "Rynek",
+          "offerStatus": "Status oferty: {{status}}",
+          "open": "Otwórz ofertę",
+          "none": "Towar nie jest wystawiony na rynku. Stany i dokumenty działają bez oferty."
+        },
+        "levels": {
+          "title": "Poziomy zapasu w magazynach",
+          "description": "Minimum, maksimum i ilość do zamówienia per magazyn",
+          "empty": "Brak stanu tego towaru w żadnym magazynie"
+        },
+        "movements": {
+          "title": "Ruchy towaru",
+          "empty": "Ten towar nie miał jeszcze żadnych ruchów",
+          "kind": "Rodzaj",
+          "batch": "Partia",
+          "order": "Zamówienie",
+          "kinds": {
+            "RECEIPT": "Przyjęcie",
+            "ISSUE": "Wydanie",
+            "TRANSFER": "Przesunięcie",
+            "RELOCATE": "Zmiana lokalizacji",
+            "STOCKTAKE": "Inwentaryzacja",
+            "CORRECTION": "Korekta kosztu"
+          },
+          "actor": "Kto"
+        }
+      },
+      "publishBlocked": {
+        "both": "Uzupełnij GTIN i kategorię, aby wystawić towar na rynku",
+        "gtin": "Uzupełnij GTIN, aby wystawić towar na rynku",
+        "category": "Uzupełnij kategorię, aby wystawić towar na rynku",
+        "action": "Uzupełnij dane towaru"
+      },
+      "restore": {
+        "done": "Przywrócono {{name}}"
+      }
+    },
+    "locations": {
+      "title": "Strefy i lokalizacje",
+      "description": "{{warehouse}} — gdzie fizycznie leży towar",
+      "warehouse": "Magazyn",
+      "addZone": "Dodaj strefę",
+      "addLocation": "Dodaj lokalizację",
+      "edit": "Edytuj",
+      "zones": "Strefy",
+      "zonesTable": "Strefy magazynu",
+      "zonesEmpty": "Magazyn nie ma jeszcze stref",
+      "locations": "Lokalizacje",
+      "locationsTable": "Lokalizacje magazynu",
+      "locationsEmpty": "Magazyn nie ma jeszcze lokalizacji",
+      "locked": "Magazyn ma jedną lokalizację domyślną: {{location}}. Strefy i regały (adresy półek) są w planie Magazyn Pro.",
+      "upgrade": "Zobacz plany i subskrypcję",
+      "columns": {
+        "code": "Kod",
+        "name": "Nazwa",
+        "kind": "Rodzaj",
+        "locations": "Lokalizacje",
+        "zone": "Strefa",
+        "state": "Stan"
+      },
+      "kind": {
+        "STORAGE": "Składowanie",
+        "RECEIVING": "Przyjęcia",
+        "SHIPPING": "Wysyłka",
+        "QUARANTINE": "Kwarantanna"
+      },
+      "state": {
+        "default": "Domyślna",
+        "active": "Aktywna",
+        "inactive": "Wyłączona"
+      },
+      "dialog": {
+        "zoneField": "Strefa",
+        "zone": {
+          "titleNew": "Nowa strefa",
+          "titleEdit": "Strefa",
+          "description": "Grupa lokalizacji w magazynie, np. regały chemii"
+        },
+        "location": {
+          "titleNew": "Nowa lokalizacja",
+          "titleEdit": "Lokalizacja",
+          "description": "Adres półki lub miejsca paletowego, np. A-03-2"
+        },
+        "save": "Zapisz",
+        "zoneSaved": "Zapisano strefę",
+        "locationSaved": "Zapisano lokalizację",
+        "required": "Uzupełnij to pole",
+        "code": "Kod",
+        "codeHint": "Wielkie litery, cyfry i myślniki, np. A-03-2; unikalny w magazynie",
+        "defaultHint": "Kod lokalizacji domyślnej nie zmienia się",
+        "codeInvalid": "Użyj wielkich liter, cyfr i myślników (maks. 32 znaki)",
+        "codeTaken": "Kod {{code}} jest już używany w tym magazynie",
+        "zoneName": "Nazwa strefy",
+        "zoneKind": "Rodzaj strefy",
+        "noZone": "Bez strefy",
+        "active": "Lokalizacja aktywna",
+        "activeHint": "Wyłączonej lokalizacji nie da się wybrać; musi być pusta"
+      },
+      "move": {
+        "action": "Przenieś partię",
+        "title": "Przenieś partię",
+        "description": "Partia {{batch}} leży teraz w {{location}}",
+        "target": "Nowa lokalizacja",
+        "placeholder": "Wybierz lokalizację",
+        "submit": "Przenieś",
+        "done": "Partia {{batch}} jest teraz w {{location}}"
+      }
+    },
+    "user": {
+      "fallback": "Użytkownik #{{id}}",
+      "system": "System"
+    },
+    "firstRun": {
+      "title": "Pierwsze kroki w magazynie",
+      "description": "Wykonano {{done}} z {{total}} kroków. Wystarczą trzy, żeby przyjąć pierwszy towar.",
+      "done": "Gotowe",
+      "todo": "Do zrobienia",
+      "warehouse": {
+        "title": "Dodaj magazyn",
+        "text": "Magazyn to miejsce, w którym leży towar: nazwa, adres i lokalizacje.",
+        "action": "Dodaj magazyn"
+      },
+      "product": {
+        "title": "Dodaj towar",
+        "text": "Karta towaru: SKU, jednostka, stawka VAT. Możesz też dodać towar w trakcie przyjęcia.",
+        "action": "Dodaj towar"
+      },
+      "batch": {
+        "title": "Przyjmij pierwszą partię",
+        "text": "Dokument PZ albo import stanów otwarcia z pliku CSV lub XLSX.",
+        "receive": "Przyjmij towar (PZ)",
+        "import": "Importuj stany otwarcia"
+      }
+    },
+    "labels": {
+      "print": "Drukuj etykiety",
+      "title": "Drukuj etykiety",
+      "description_one": "Etykieta kodu kreskowego dla: {{first}}.",
+      "description_few": "Etykiety kodów kreskowych dla {{count}} pozycji, np. {{first}}.",
+      "description_many": "Etykiety kodów kreskowych dla {{count}} pozycji, np. {{first}}.",
+      "description_other": "Etykiety kodów kreskowych dla {{count}} pozycji, np. {{first}}.",
+      "descriptionDocument": "Etykiety towarów z przyjęcia {{number}}.",
+      "submit": "Utwórz PDF",
+      "format": "Format arkusza",
+      "formats": {
+        "A4_3X7": {
+          "name": "Arkusz A4, 3 × 7",
+          "hint": "21 etykiet na arkuszu A4 (70 × 42 mm)"
+        },
+        "SINGLE_60X40": {
+          "name": "Etykieta pojedyncza 60 × 40 mm",
+          "hint": "Jedna etykieta na stronę, do drukarki etykiet"
+        }
+      },
+      "per": "Ile etykiet",
+      "perOptions": {
+        "LINE": "Jedna etykieta na pozycję dokumentu",
+        "UNIT": "Jedna etykieta na każdą sztukę"
+      },
+      "copies": "Liczba kopii",
+      "copiesHint": "Od 1 do {{max}} etykiet w jednym pliku.",
+      "copiesHintMany_one": "Kopii każdej etykiety.",
+      "copiesHintMany_few": "Kopii każdej z {{count}} etykiet.",
+      "copiesHintMany_many": "Kopii każdej z {{count}} etykiet.",
+      "copiesHintMany_other": "Kopii każdej z {{count}} etykiet.",
+      "copiesInvalid": "Wpisz liczbę całkowitą od 1.",
+      "tooMany": "Najwyżej {{max}} etykiet w jednym pliku, a prosisz o {{total}}.",
+      "failed": "Nie udało się utworzyć etykiet",
+      "ready": "Plik PDF jest gotowy.",
+      "open": "Otwórz PDF",
+      "download": "Pobierz PDF"
+    },
+    "mixups": {
+      "title": "Przesorty",
+      "subtitle": "Podpowiedzi, że dwa podobne towary zostały pomylone. System niczego nie zmienia sam.",
+      "badge_one": "{{count}} nowa podpowiedź przesortu",
+      "badge_few": "{{count}} nowe podpowiedzi przesortów",
+      "badge_many": "{{count}} nowych podpowiedzi przesortów",
+      "badge_other": "{{count}} nowej podpowiedzi przesortów",
+      "accepted": "Podpowiedź przyjęta",
+      "dismissed": "Podpowiedź odrzucona",
+      "accept": "Przyjmij",
+      "dismiss": "Odrzuć",
+      "openStocktake": "Otwórz arkusz",
+      "createStocktake": "Utwórz inwentaryzację",
+      "note": "Przyjęcie podpowiedzi tylko oznacza parę. Korektę księguje dopiero zatwierdzenie inwentaryzacji: dwie powiązane pozycje INW zamiast zwykłej straty i nadwyżki.",
+      "noteReadOnly": "Podpowiedzi przyjmuje lub odrzuca kierownik magazynu albo księgowość.",
+      "status": {
+        "NEW": "Nowa",
+        "ACCEPTED": "Przyjęta",
+        "DISMISSED": "Odrzucona"
+      },
+      "decision": {
+        "ACCEPTED": "Przyjęta przez {{user}}, {{at}}",
+        "DISMISSED": "Odrzucona przez {{user}}, {{at}}"
+      },
+      "sources": {
+        "STOCKTAKE": "Inwentaryzacja",
+        "ISSUE_REFUSED": "Odmowa wydania",
+        "REPEATED_PAIR": "Powtarzająca się para",
+        "MIRRORED_USAGE": "Odwrotne ruchy",
+        "RECEIPT_ERROR": "Błąd przyjęcia"
+      },
+      "columns": {
+        "source": "Źródło",
+        "shortage": "Brakuje",
+        "shortageQty": "Niedobór",
+        "surplus": "Jest za dużo",
+        "surplusQty": "Nadwyżka",
+        "score": "Podobieństwo",
+        "valueDiff": "Różnica wartości",
+        "status": "Status"
+      },
+      "filters": {
+        "status": "Status",
+        "warehouse": "Magazyn",
+        "all": "Wszystkie"
+      },
+      "empty": {
+        "NEW": "Brak nowych podpowiedzi",
+        "other": "Brak podpowiedzi o tym statusie",
+        "description": "Podpowiedzi pojawiają się po inwentaryzacji i po nocnej analizie ruchów magazynowych."
+      },
+      "panel": {
+        "title_one": "Możliwy przesort ({{count}})",
+        "title_few": "Możliwe przesorty ({{count}})",
+        "title_many": "Możliwe przesorty ({{count}})",
+        "title_other": "Możliwe przesorty ({{count}})",
+        "description": "Brak jednego towaru i nadwyżka drugiego mogą oznaczać pomyłkę. Przyjmij podpowiedź, a zatwierdzenie spisu zaksięguje je jako parę powiązanych pozycji.",
+        "descriptionClosed": "Inwentaryzacja jest zatwierdzona, decyzje są zamknięte.",
+        "list": "Podpowiedzi przesortów",
+        "shortage": "Brakuje:",
+        "surplus": "Nadwyżka:",
+        "meta": "Podobieństwo {{score}} · różnica wartości {{value}}",
+        "metaNoCost": "Podobieństwo {{score}}",
+        "titleFailed": "Przesorty"
+      }
+    },
+    "openingStock": {
+      "title": "Import stanów otwarcia",
+      "subtitle": "Wczytaj towary i stany początkowe z pliku. Najpierw sprawdzimy plik, nic się nie zapisze, dopóki nie klikniesz „Zastosuj”.",
+      "noAccess": {
+        "title": "Brak uprawnień do importu",
+        "text": "Stany otwarcia wczytuje kierownik magazynu lub administrator firmy."
+      },
+      "template": {
+        "title": "Szablon pliku",
+        "text": "Do {{rows}} wierszy, do {{cell}} znaków w komórce. CSV (średnik) lub XLSX.",
+        "csv": "Pobierz CSV",
+        "xlsx": "Pobierz XLSX",
+        "failed": "Nie udało się pobrać szablonu. Spróbuj ponownie.",
+        "columns": "Kolumny: sku, name, gtin, unit, vat, group, warehouse, location, quantity, unit_cost, batch_no, expiry."
+      },
+      "file": {
+        "title": "Plik",
+        "text": "Wybierz plik CSV lub XLSX z wypełnionym szablonem.",
+        "choose": "Wybierz plik",
+        "none": "Nie wybrano pliku",
+        "input": "Plik ze stanami otwarcia"
+      },
+      "errors": {
+        "type": "Wybierz plik CSV lub XLSX.",
+        "size": "Plik jest za duży (najwyżej 10 MB).",
+        "read": "Nie udało się odczytać pliku. Wybierz go ponownie."
+      },
+      "validating": "Sprawdzam plik…",
+      "summary": {
+        "productsToCreate": "Nowe towary",
+        "productsExisting": "Istniejące towary",
+        "stockLines": "Pozycje stanu",
+        "issues": "Uwagi"
+      },
+      "valid": {
+        "title": "Plik jest poprawny",
+        "text": "Kliknij „Zastosuj”, aby utworzyć towary i dokumenty PW."
+      },
+      "invalid": {
+        "title": "W pliku są błędy",
+        "text": "Popraw plik i wczytaj go ponownie. Dopóki są uwagi, nie można go zastosować."
+      },
+      "issues": {
+        "label": "Uwagi do pliku",
+        "row": "Wiersz",
+        "column": "Kolumna",
+        "message": "Opis",
+        "file": "plik",
+        "truncated": "Pokazano pierwsze 500 uwag."
+      },
+      "apply": "Zastosuj",
+      "retry": "Spróbuj ponownie",
+      "applying": "Trwa księgowanie stanów. Przy dużym pliku może to potrwać do kilkudziesięciu sekund, nie zamykaj strony.",
+      "retryHint": "Ponowienie użyje tego samego klucza, więc import nie zostanie wykonany dwa razy.",
+      "done": {
+        "title": "Zaimportowano plik {{file}}",
+        "text": "Nowych towarów: {{products}}, pozycji stanu: {{lines}}. Dokumenty:"
+      },
+      "history": {
+        "title": "Historia importów",
+        "text": "Wszystkie importy stanów otwarcia w firmie.",
+        "empty": "Nie wykonano jeszcze żadnego importu.",
+        "date": "Data",
+        "file": "Plik",
+        "who": "Kto",
+        "products": "Nowe towary",
+        "lines": "Pozycje",
+        "documents": "Dokumenty PW"
       }
     }
   }

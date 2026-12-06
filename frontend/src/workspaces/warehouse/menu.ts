@@ -1,8 +1,11 @@
 import {
   ArrowLeftRight,
   Boxes,
+  FileSpreadsheet,
+  Shuffle,
   ClipboardList,
   Download,
+  Package,
   PackageOpen,
   Upload,
   Warehouse,
@@ -40,10 +43,29 @@ export const warehouseMenu: Item[] = [
     icon: createElement(Boxes, { size: 16 }),
   },
   {
+    title: 'warehouse.nav.products',
+    url: '/supplier/inventory/products',
+    type: MenuItemType.ITEM,
+    icon: createElement(Package, { size: 16 }),
+  },
+  {
     title: 'warehouse.nav.stocktakes',
     url: '/supplier/inventory/stocktakes',
     type: MenuItemType.ITEM,
     icon: createElement(ClipboardList, { size: 16 }),
+  },
+  {
+    title: 'warehouse.nav.mixups',
+    url: '/supplier/inventory/mixups',
+    badge: 'newMixups',
+    type: MenuItemType.ITEM,
+    icon: createElement(Shuffle, { size: 16 }),
+  },
+  {
+    title: 'warehouse.nav.import',
+    url: '/supplier/inventory/import',
+    type: MenuItemType.ITEM,
+    icon: createElement(FileSpreadsheet, { size: 16 }),
   },
   {
     title: 'warehouse.nav.loading',

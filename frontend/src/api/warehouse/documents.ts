@@ -16,6 +16,7 @@ import {
   type StockDocumentType,
 } from './batches';
 import { stockFixtures } from './fixtures';
+import { productFixtures, type ProductUnitView, type ProductView } from './products';
 
 // ================================================================ SCR-306 … SCR-310 Dokumenty magazynowe
 // TODO(api): no stock-document endpoints in the backend yet (vault 30-Services/34); fixture mode serves
@@ -38,6 +39,8 @@ export const TRANSFER_TRANSPORTS: TransferTransport[] = ['PLATFORM_TRIP', 'OWN']
 /** Line as entered in a form (DLG-305). Receipts carry a purchase price, issues the batch cost. */
 export interface StockDocLineInput {
   id: string;
+  /** The company product (`productId` on the wire, returned by line views); absent only on a line no product was resolved for yet. */
+  productId?: string;
   productName: string;
   /** Short name used in the cost allocation table (`Folia stretch 23 µm`). */
   shortName: string;
@@ -47,11 +50,60 @@ export interface StockDocLineInput {
   batchNo: string;
   /** ISO date; `null` = no expiry. */
   expiresAt: string | null;
+  /** Base-unit quantity (`unit` is the base unit's label). */
   quantity: number;
-  /** Net purchase price (PZ / PW) or batch unit cost (RW / MM) — decimal string. */
+  /** Net purchase price (PZ / PW) or batch unit cost (RW / MM) per base unit — decimal string. */
   price: string;
   weightKgPerUnit: number;
+  /** Typed in an additional unit (`3 karton`): the quantity as entered … */
+  enteredQuantity?: number | null;
+  /** … the unit code (`karton`), its label and the price per entered unit; all absent for a base-unit line. */
+  enteredUnit?: string | null;
+  enteredUnitLabel?: string | null;
+  enteredPrice?: string | null;
+  /**
+   * The server did not send the price (the caller's role has no cost right): `price` is a placeholder, not data.
+   * Saving such a line as it is would store 0.00 over the real price, so the forms ask for the price again first.
+   */
+  priceHidden?: boolean;
+  /** `STOCKTAKE_MIXUP` on the INW lines of an accepted mix-up pair (read-only). */
+  reason?: string;
+  /** The `id` of the other line of a compensated pair (read-only). */
+  linkedLineId?: string;
 }
+
+/** The line as the API wants it: an entered unit sends what was typed, the server converts to the base unit. */
+export function toWireLine(input: StockDocLineInput): StockDocLineInput {
+   
+  const { priceHidden, ...line } = input;
+  if (priceHidden) {
+    // The caller has no cost right and never saw the price: send none, the server keeps the stored one (never 0).
+    const blind: Partial<StockDocLineInput> & Record<string, unknown> = { ...line };
+    for (const key of ['price', 'enteredPrice', 'allocated', 'unitCost', 'value']) delete blind[key];
+    if (line.enteredUnit && line.enteredQuantity != null) {
+      blind.unit = line.enteredUnit;
+      blind.quantity = line.enteredQuantity;
+    }
+    return blind as StockDocLineInput;
+  }
+  if (!line.enteredUnit || line.enteredQuantity == null) return line;
+  return {
+    ...line,
+    unit: line.enteredUnit,
+    quantity: line.enteredQuantity,
+    price: line.enteredPrice ?? line.price,
+  };
+}
+
+/**
+ * A caller without cost rights never saw the document's additional costs: `costs: null` tells the server to keep them
+ * (an empty list would clear them).
+ */
+const toWire = (input: StockDocInput) => {
+   
+  const { costsHidden, ...rest } = input;
+  return { ...rest, costs: costsHidden ? null : input.costs, lines: input.lines.map(toWireLine) };
+};
 
 export interface StockDocLine extends StockDocLineInput {
   /** Additional cost allocated to the line — decimal string. */
@@ -98,6 +150,8 @@ export interface StockDocInput {
   note?: string;
   lines: StockDocLineInput[];
   costs: StockDocCost[];
+  /** The server sent no costs (no cost right): they are kept on save, `costs: null` goes on the wire. */
+  costsHidden?: boolean;
   /** PZK: corrected PZ number and the correction itself. */
   refDocNo?: string;
   correction?: CostCorrection;
@@ -140,72 +194,6 @@ export interface StockDocumentDetail extends StockDocument {
 
 // ---------------------------------------------------------------- reference data (form selects)
 
-export interface OfferOption {
-  productName: string;
-  shortName: string;
-  gtin: string;
-  unit: string;
-  weightKgPerUnit: number;
-  /** Batch number prefix (`F` → `F-2611-08`). */
-  batchPrefix: string;
-  lastPrice: string;
-}
-
-export const OFFER_OPTIONS: OfferOption[] = [
-  {
-    productName: 'Folia stretch 23 µm, 500 mm, 2,4 kg',
-    shortName: 'Folia stretch 23 µm',
-    gtin: '5901234123457',
-    unit: 'szt.',
-    weightKgPerUnit: 2.4,
-    batchPrefix: 'F',
-    lastPrice: '12.40',
-  },
-  {
-    productName: 'Taśma pakowa 48 mm × 66 m, brązowa',
-    shortName: 'Taśma pakowa 48 mm',
-    gtin: '5901234567012',
-    unit: 'szt.',
-    weightKgPerUnit: 0.2,
-    batchPrefix: 'T',
-    lastPrice: '1.55',
-  },
-  {
-    productName: 'Karton klapowy 600×400×400 mm, 5W',
-    shortName: 'Karton 600×400',
-    gtin: '5901234890011',
-    unit: 'szt.',
-    weightKgPerUnit: 0.9,
-    batchPrefix: 'K',
-    lastPrice: '3.10',
-  },
-  {
-    productName: 'Środek czyszczący ChemPol Pro 5 l',
-    shortName: 'ChemPol Pro 5 l',
-    gtin: '5907771234561',
-    unit: 'szt.',
-    weightKgPerUnit: 5.3,
-    batchPrefix: 'C',
-    lastPrice: '29.40',
-  },
-  {
-    productName: 'Rękawice nitrylowe M, 100 szt.',
-    shortName: 'Rękawice nitrylowe M',
-    gtin: '5901234777019',
-    unit: 'op.',
-    weightKgPerUnit: 0.6,
-    batchPrefix: 'R',
-    lastPrice: '16.20',
-  },
-];
-
-export const SUPPLIER_OPTIONS = [
-  'Stretch-Pol sp. z o.o.',
-  'Chemia-Prod sp. z o.o.',
-  'Tape-Pack sp. z o.o.',
-  'Karton-Pak S.A.',
-];
-
 export const WAREHOUSE_CODES = Object.keys(WAREHOUSE_NAMES);
 
 /** Stock rows use the long catalogue name of the carton; documents use the Figma short one. */
@@ -215,8 +203,21 @@ const STOCK_NAME: Record<string, string> = {
 const stockName = (productName: string) => STOCK_NAME[productName] ?? productName;
 const sameProduct = (a: string, b: string) => stockName(a) === stockName(b);
 
-export const offerFor = (productName: string) =>
-  OFFER_OPTIONS.find(o => sameProduct(o.productName, productName));
+/** Product of the fixture catalogue by (either spelling of) its name. */
+const productByName = (productName: string) =>
+  productFixtures.all().find(p => sameProduct(p.name, productName));
+
+/** Short names used in the cost allocation table (Figma). */
+const SHORT_NAMES: Record<string, string> = {
+  'prd-folia': 'Folia stretch 23 µm',
+  'prd-tasma': 'Taśma pakowa 48 mm',
+  'prd-karton': 'Karton 600×400',
+  'prd-chempol': 'ChemPol Pro 5 l',
+  'prd-rekawice': 'Rękawice nitrylowe M',
+};
+
+/** Batch number prefix of a product (`F` → `F-2611-08`): first letter of the SKU. */
+export const batchPrefixOf = (sku: string) => sku.trim().charAt(0).toUpperCase() || 'P';
 
 // ---------------------------------------------------------------- money maths (integer grosze)
 
@@ -242,8 +243,20 @@ export function allocateGrosze(total: number, weights: number[]): number[] {
   return parts.map(p => p * sign);
 }
 
+/**
+ * Goods value of a line in grosze. A line typed in an additional unit is valued exactly (entered quantity x entered
+ * price, like the server's Costing): its base unit price is not a whole number of grosze (10,00 per 12 pcs).
+ */
+const goodsGr = (line: StockDocLineInput) =>
+  line.enteredUnit && line.enteredQuantity != null && line.enteredPrice
+    ? line.enteredQuantity * toGr(line.enteredPrice)
+    : Math.round(line.quantity * toGr(line.price));
+
+/** Goods value of a line (without additional costs) — decimal string, equal to what the server posts. */
+export const lineGoodsValue = (line: StockDocLineInput) => fromGr(goodsGr(line));
+
 const keyWeight = (line: StockDocLineInput, key: CostAllocationKey) =>
-  key === 'weight' ? line.quantity * line.weightKgPerUnit : line.quantity * Number(line.price);
+  key === 'weight' ? line.quantity * line.weightKgPerUnit : goodsGr(line) / 100;
 
 /** Lines with allocated additional costs, cost-inclusive unit cost and value. */
 export function priceLines(lines: StockDocLineInput[], costs: StockDocCost[]): StockDocLine[] {
@@ -257,7 +270,7 @@ export function priceLines(lines: StockDocLineInput[], costs: StockDocCost[]): S
     });
   });
   return lines.map((line, i) => {
-    const goods = Math.round(line.quantity * toGr(line.price));
+    const goods = goodsGr(line);
     const value = goods + allocated[i]!;
     return {
       ...line,
@@ -278,7 +291,7 @@ export interface DocumentTotals {
 
 export function documentTotals(lines: StockDocLineInput[], costs: StockDocCost[]): DocumentTotals {
   const priced = priceLines(lines, costs);
-  const goods = lines.reduce((s, l) => s + Math.round(l.quantity * toGr(l.price)), 0);
+  const goods = lines.reduce((s, l) => s + goodsGr(l), 0);
   const costSum = costs.reduce((s, c) => s + toGr(c.amount), 0);
   const allocated = priced.reduce((s, l) => s + toGr(l.allocated), 0);
   return {
@@ -311,7 +324,7 @@ export function allocationRows(
     id: line.id,
     name: line.shortName,
     weightKg: Math.round(line.quantity * line.weightKgPerUnit * 100) / 100,
-    value: fromGr(Math.round(line.quantity * toGr(line.price))),
+    value: fromGr(goodsGr(line)),
     share: sum > 0 ? weights[i]! / sum : 0,
     allocated: fromGr(parts[i]!),
   }));
@@ -387,26 +400,27 @@ const line = (
   quantity: number,
   price: string
 ): StockDocLineInput => {
-  const offer = offerFor(productName);
+  const found = productByName(productName);
   return {
     id,
-    productName,
-    shortName: offer?.shortName ?? productName,
-    gtin: offer?.gtin,
-    unit: offer?.unit ?? 'szt.',
+    productId: found?.id,
+    productName: found?.name ?? productName,
+    shortName: (found && SHORT_NAMES[found.id]) ?? productName,
+    gtin: found?.gtin ?? undefined,
+    unit: found?.baseUnitLabel ?? 'szt.',
     batchNo,
     expiresAt,
     quantity,
     price,
-    weightKgPerUnit: offer?.weightKgPerUnit ?? 1,
+    weightKgPerUnit: found?.weightKg ?? 1,
   };
 };
 
-const FOLIA = OFFER_OPTIONS[0]!.productName;
-const TASMA = OFFER_OPTIONS[1]!.productName;
-const KARTON = OFFER_OPTIONS[2]!.productName;
-const CHEMPOL = OFFER_OPTIONS[3]!.productName;
-const REKAWICE = OFFER_OPTIONS[4]!.productName;
+const FOLIA = 'Folia stretch 23 µm, 500 mm, 2,4 kg';
+const TASMA = 'Taśma pakowa 48 mm × 66 m, brązowa';
+const KARTON = 'Karton klapowy 600×400×400 mm, 5-warstwowy';
+const CHEMPOL = 'Środek czyszczący ChemPol Pro 5 l';
+const REKAWICE = 'Rękawice nitrylowe M, 100 szt.';
 
 interface SeedDoc extends Omit<StockDocument, 'id' | 'lines' | 'value' | 'createdBy' | 'costs' | 'number'> {
   number: string;
@@ -930,6 +944,67 @@ export function useStockDocumentsQuery() {
 }
 
 /** One document with related documents; `null` when the number is unknown. */
+/**
+ * The server cuts every money field from the answer for a caller who may not see costs (a warehouse operator): the
+ * keys are absent, not null. Fills them with neutral values so the screens render; they hide the cost columns
+ * themselves (`stock.viewCost`).
+ */
+export function withoutCostGaps<T extends StockDocument>(doc: T): T {
+  return {
+    ...doc,
+    value: doc.value ?? '0.00',
+    costs: doc.costs ?? [],
+    costsHidden: doc.costs == null ? true : undefined,
+    lines: (doc.lines ?? []).map(l => ({
+      ...l,
+      price: l.price ?? '0.00',
+      priceHidden: l.price == null ? true : undefined,
+      allocated: l.allocated ?? '0.00',
+      unitCost: l.unitCost ?? '0.00',
+      value: l.value ?? '0.00',
+    })),
+  };
+}
+
+/**
+ * A saved draft keeps its lines as typed: the unit is the CODE of an additional unit (`opak`), the quantity and the
+ * price are per that unit (the server converts to the base unit only when the document is posted). The form works
+ * with the entered* fields, so a reopened draft line is rebuilt from the product's units.
+ */
+export async function restoreEnteredUnits<L extends StockDocLineInput>(lines: L[]): Promise<L[]> {
+  const base = '/api/v1/inventory/products';
+  const ids = [...new Set(lines.filter(l => l.productId && !l.enteredUnit).map(l => l.productId!))];
+  const info = new Map<string, { baseLabel: string; units: ProductUnitView[] } | null>(
+    await Promise.all(
+      ids.map(async (id): Promise<[string, { baseLabel: string; units: ProductUnitView[] } | null]> => {
+        try {
+          const [product, units] = await Promise.all([
+            http<ProductView>(`${base}/${encodeURIComponent(id)}`),
+            http<ProductUnitView[]>(`${base}/${encodeURIComponent(id)}/units`),
+          ]);
+          return [id, { baseLabel: product.baseUnitLabel, units }];
+        } catch {
+          return [id, null];
+        }
+      })
+    )
+  );
+  return lines.map(line => {
+    const extra = info.get(line.productId ?? '')?.units.find(u => u.unitCode === line.unit);
+    if (!line.productId || line.enteredUnit || !extra) return line;
+    return {
+      ...line,
+      unit: info.get(line.productId)!.baseLabel,
+      enteredQuantity: line.quantity,
+      enteredUnit: extra.unitCode,
+      enteredUnitLabel: extra.label,
+      enteredPrice: line.price,
+      quantity: line.quantity * extra.factor,
+      price: (Number(line.price) / extra.factor).toFixed(4),
+    };
+  });
+}
+
 export function useStockDocumentQuery(docId: string | undefined) {
   const tenant = useTenantId();
   return useQuery({
@@ -937,7 +1012,9 @@ export function useStockDocumentQuery(docId: string | undefined) {
     queryKey: [...queryKeys.warehouse.documents(tenant), 'detail', docId, fixtureScenario()],
     queryFn: async (): Promise<StockDocumentDetail | null> => {
       if (!fixturesEnabled()) {
-        return http<StockDocumentDetail>(`/api/v1/inventory/documents/${encodeURIComponent(docId!)}`); // TODO(api)
+        const doc = await http<StockDocumentDetail>(`/api/v1/inventory/documents/${encodeURIComponent(docId!)}`); // TODO(api)
+        const safe = withoutCostGaps(doc);
+        return safe.status === 'DRAFT' ? { ...safe, lines: await restoreEnteredUnits(safe.lines) } : safe;
       }
       return fixtureResponse(() => {
         const all = allDocuments();
@@ -972,7 +1049,7 @@ export function useSaveStockDocumentDraftMutation() {
   return useMutation({
     mutationFn: async ({ input, user }: { input: StockDocInput; user: string }): Promise<StockDocument> => {
       if (!fixturesEnabled()) {
-        return http<StockDocument>('/api/v1/inventory/documents/drafts', { method: 'PUT', body: input }); // TODO(api)
+        return http<StockDocument>('/api/v1/inventory/documents/drafts', { method: 'PUT', body: toWire(input) }); // TODO(api)
       }
       return fixtureResponse(() => {
         const existing = input.id ? documentFixtures.find(d => d.id === input.id) : undefined;
@@ -992,7 +1069,7 @@ export function usePostStockDocumentMutation() {
   return useMutation({
     mutationFn: async ({ input, user }: { input: StockDocInput; user: string }): Promise<StockDocument> => {
       if (!fixturesEnabled()) {
-        return http<StockDocument>('/api/v1/inventory/documents', { method: 'POST', body: input }); // TODO(api)
+        return http<StockDocument>('/api/v1/inventory/documents', { method: 'POST', body: toWire(input) }); // TODO(api)
       }
       return fixtureResponse(() => {
         validateForPosting(input);

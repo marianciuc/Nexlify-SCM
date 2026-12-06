@@ -7,6 +7,7 @@ import java.util.UUID;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.Transient;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
@@ -28,6 +29,9 @@ public class StockDocumentLine {
     private String lineKey;
     @Column(name = "offer_id")
     private UUID offerId;
+    /** The product id as the caller typed it (not stored: posting resolves it, the stored column is {@code offerId}). */
+    @Transient
+    private String requestedProductId;
     @Column(name = "batch_id")
     private UUID batchId;
     @Column(name = "product_name")
@@ -36,10 +40,24 @@ public class StockDocumentLine {
     private String shortName = "";
     private String gtin;
     private String unit = "szt.";
+    /** The unit text as the caller typed it (not stored: posting converts it, the stored columns are {@code entered*}). */
+    @Transient
+    private String requestedUnit;
+    /** Quantity and unit code as entered when the line was entered in an additional unit of the product; else null. */
+    @Column(name = "entered_quantity")
+    private Integer enteredQuantity;
+    @Column(name = "entered_unit")
+    private String enteredUnit;
+    /** Unit price as entered (per entered unit); set on received lines entered in an additional unit. */
+    @Column(name = "entered_price")
+    private BigDecimal enteredPrice;
     @Column(name = "batch_no")
     private String batchNo = "";
     @Column(name = "expires_at")
     private LocalDate expiresAt;
+    /** Where a receipt line is to be put away (code); blank = the warehouse's default location. */
+    @Column(name = "location_code")
+    private String locationCode;
     private int quantity;
     private BigDecimal price = BigDecimal.ZERO;
     @Column(name = "weight_kg_per_unit")
@@ -48,4 +66,9 @@ public class StockDocumentLine {
     @Column(name = "unit_cost")
     private BigDecimal unitCost = BigDecimal.ZERO;
     private BigDecimal value = BigDecimal.ZERO;
+    /** {@code STOCKTAKE_MIXUP} on the lines of an accepted mix-up pair; null on ordinary lines. */
+    private String reason;
+    /** The other line of a compensated pair. */
+    @Column(name = "linked_line_id")
+    private UUID linkedLineId;
 }

@@ -34,6 +34,7 @@ import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.commons.error.ValidationException;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import com.marianciuc.nexifly.inventory.common.Caller;
+import com.marianciuc.nexifly.inventory.common.CostVisibility;
 import com.marianciuc.nexifly.inventory.common.Dec;
 import com.marianciuc.nexifly.inventory.common.Ids;
 import com.marianciuc.nexifly.inventory.common.JsonText;
@@ -57,6 +58,8 @@ import com.marianciuc.nexifly.inventory.stock.Batch;
 import com.marianciuc.nexifly.inventory.stock.BatchMovement;
 import com.marianciuc.nexifly.inventory.stock.BatchMovementRepository;
 import com.marianciuc.nexifly.inventory.stock.BatchRepository;
+import com.marianciuc.nexifly.inventory.product.UnitService;
+import com.marianciuc.nexifly.inventory.stock.LowStockMonitor;
 import com.marianciuc.nexifly.inventory.stock.Warehouse;
 
 import tools.jackson.core.type.TypeReference;
@@ -71,6 +74,8 @@ public class StockDocumentService {
     static final Set<String> FORM_TYPES = Set.of("PZ", "PZK", "WZ", "MM", "RW", "PW");
     static final Set<String> APPROVE_TYPES = Set.of("PZK", "RW", "PW");
     static final List<String> WRITE_ROLES = List.of("WAREHOUSE_OPERATOR", "WAREHOUSE_SUPERVISOR");
+    /** The roles of {@code Roles.PRODUCT_WRITE}. */
+    static final List<String> PRODUCT_WRITE_ROLES = List.of("COMPANY_ADMIN", "WAREHOUSE_SUPERVISOR");
     static final List<String> APPROVE_ROLES = List.of("WAREHOUSE_SUPERVISOR", "COMPANY_FINANCE");
     static final Set<String> COST_KINDS = Set.of("TRANSPORT", "CUSTOMS", "INSURANCE", "OTHER");
 
@@ -98,12 +103,14 @@ public class StockDocumentService {
     private final StockRefs refs;
     private final DocumentSequences sequences;
     private final StockEvents events;
+    private final UnitService units;
+    private final LowStockMonitor lowStock;
     private final Clock clock;
 
     public StockDocumentService(StockDocumentRepository docs, StockDocumentLineRepository lines,
                                 BatchRepository batches, BatchMovementRepository movements, StockQueries queries,
                                 StockLedger ledger, StockRefs refs, DocumentSequences sequences, StockEvents events,
-                                Clock clock) {
+                                UnitService units, LowStockMonitor lowStock, Clock clock) {
         this.docs = docs;
         this.lines = lines;
         this.batches = batches;
@@ -113,6 +120,8 @@ public class StockDocumentService {
         this.refs = refs;
         this.sequences = sequences;
         this.events = events;
+        this.units = units;
+        this.lowStock = lowStock;
         this.clock = clock;
     }
 
@@ -169,14 +178,39 @@ public class StockDocumentService {
     /** DLG-307.01 „Zatwierdź”: numbers the document, makes it immutable and books the stock effects. */
     @Transactional
     public StockDocumentView post(StockDocInput in) {
+        return doPost(in, StockDocumentService::requireRole, false);
+    }
+
+    /**
+     * Posts the PW of an opening-stock import. The authority is the product-writer role of the import endpoint
+     * ({@code Roles.PRODUCT_WRITE}: COMPANY_ADMIN or WAREHOUSE_SUPERVISOR; the owner of a company that has just
+     * signed up is a COMPANY_ADMIN, who may not post a PW by hand), checked here as well as by the controller.
+     * Everything else - numbering, costing, movements, events, plan usage - is that of {@link #post}.
+     */
+    @Transactional
+    public StockDocumentView postOpeningBalance(StockDocInput in) {
+        if (PRODUCT_WRITE_ROLES.stream().noneMatch(Caller::hasRole)) {
+            throw new ForbiddenException("STOCK_DOCUMENT_FORBIDDEN", "Opening balance requires one of "
+                    + PRODUCT_WRITE_ROLES);
+        }
+        if (!"PW".equals(type(in))) {
+            throw invalid("Opening balance is a PW", Map.of("reason", "type"));
+        }
+        return doPost(in, t -> {
+        }, true);
+    }
+
+    private StockDocumentView doPost(StockDocInput in, java.util.function.Consumer<String> authority,
+                                     boolean openingBalance) {
         UUID company = Caller.companyId();
         String type = type(in);
-        requireRole(type);
+        authority.accept(type);
         StockDocument doc = in.id() == null || in.id().isBlank() ? newDocument(company) : lockDraft(company, in.id());
         Warehouse wh = warehouse(company, in.warehouseCode());
         LocalDate date = date(in.date());
         checkPeriod(type, date);
         fill(doc, in, type, wh, company, true);
+        doc.setOpeningBalance(openingBalance);
         Instant now = clock.instant();
         List<StockDocumentLine> docLines = switch (type) {
             case "PZ", "PW" -> postReceipt(company, doc, in, wh, now);
@@ -197,12 +231,13 @@ public class StockDocumentService {
                                                 Instant now) {
         List<StockDocumentLine> docLines = inputLines(doc, in, true);
         requireLines(docLines);
-        List<ProductInfo> candidates = refs.sellerProducts(company);
+        List<ProductInfo> candidates = candidatesFor(company, docLines);
+        Map<String, Map<UUID, String>> unitGtins = refs.unitGtins(company);
         for (int i = 0; i < docLines.size(); i++) {
             StockDocumentLine l = docLines.get(i);
-            ProductInfo p = StockRefs.match(candidates, l.getGtin(), l.getProductName(), l.getShortName())
-                    .orElseThrow(rowInvalid(i + 1, "default", "Unknown product: " + l.getProductName()));
+            ProductInfo p = resolveProduct(candidates, unitGtins, l);
             applyProduct(l, p);
+            convertToBase(l, p, unitGtins, true);
         }
         Locked locked = ledger.lockOffers(offerIds(docLines));
         String number = number(doc, wh);
@@ -214,19 +249,23 @@ public class StockDocumentService {
         Booking booking = new Booking(number, doc.getType(), now, target,
                 pz ? Objects.requireNonNullElse(supplier, "PZ") : "PW");
         List<LineOut> priced = Costing.priceLines(lineIns(docLines), pz ? costIns(doc) : List.of());
+        applyPricing(docLines, priced); // quantities and prices are in base units now
         List<Map<String, Object>> eventLines = new ArrayList<>();
-        Map<UUID, ProductInfo> products = refs.products(offerIds(docLines));
+        Map<UUID, UUID> masters = refs.masterProductIds(offerIds(docLines));
+        // after number(): the document counter (plan usage) serialises concurrent documents BEFORE the product
+        // share locks are taken, exactly as the per-line locks did; locking earlier deadlocks two documents of
+        // one product at refreshOfferCosts
+        ledger.prepareReceipts(locked, company, wh.getId(), offerIds(docLines));
         for (int i = 0; i < docLines.size(); i++) {
             StockDocumentLine l = docLines.get(i);
             BigDecimal unitCost = priced.get(i).exactUnitCost();
             Batch batch = ledger.receive(locked, new Receipt(company, l.getOfferId(), wh.getId(), l.getBatchNo(),
-                    l.getExpiresAt(), null, l.getQuantity(), unitCost, number,
+                    l.getExpiresAt(), l.getLocationCode(), l.getQuantity(), unitCost, number,
                     supplier == null ? "przychód wewnętrzny" : supplier), booking);
             l.setBatchId(batch.getId());
-            ProductInfo p = products.get(l.getOfferId());
             Map<String, Object> line = new LinkedHashMap<>();
             line.put("offerId", l.getOfferId());
-            line.put("masterProductId", p == null ? null : p.masterProductId());
+            line.put("masterProductId", masters.get(l.getOfferId()));
             line.put("batchNumber", l.getBatchNo());
             line.put("expiryDate", l.getExpiresAt() == null ? null : l.getExpiresAt().toString());
             line.put("qty", l.getQuantity());
@@ -245,6 +284,7 @@ public class StockDocumentService {
                 events.emit("Offer", l.getOfferId(), StockEvents.STOCK_RECEIVED, received);
             }
         }
+        ledger.finishReceipts(company, locked); // low-stock check once per pair, after every line
         doc.setValue(Costing.fromGr(Costing.totalGr(lineIns(docLines), pz ? costIns(doc) : List.of())));
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("documentId", doc.getId());
@@ -266,6 +306,23 @@ public class StockDocumentService {
         return docLines;
     }
 
+    /** When every line names its product, only those products are loaded instead of the whole catalogue. */
+    private List<ProductInfo> candidatesFor(UUID company, List<StockDocumentLine> docLines) {
+        if (!docLines.stream().allMatch(l -> requestedProduct(l) != null)) {
+            return refs.companyProducts(company);
+        }
+        return refs.activeProducts(company, docLines.stream().map(StockDocumentService::requestedProduct)
+                .collect(Collectors.toSet()));
+    }
+
+    /** Refused issues (port implemented in {@code mixup}); setter injection keeps the constructor text unchanged. */
+    private IssueRefusals refusals;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setRefusals(IssueRefusals refusals) {
+        this.refusals = refusals;
+    }
+
     private List<StockDocumentLine> postIssue(UUID company, StockDocument doc, StockDocInput in, Warehouse wh,
                                               Instant now) {
         List<StockDocumentLine> docLines = inputLines(doc, in, true);
@@ -277,29 +334,42 @@ public class StockDocumentService {
                     .filter(t -> !t.getId().equals(wh.getId()))
                     .orElseThrow(() -> invalid("Invalid target warehouse", Map.of("reason", "target")));
         }
+        Set<UUID> typed = docLines.stream().map(StockDocumentService::requestedProduct).filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (!refs.ownProductIds(company, typed).containsAll(typed)) {
+            throw productNotFound();
+        }
         Set<String> numbers = docLines.stream().map(StockDocumentLine::getBatchNo).collect(Collectors.toSet());
         List<Object[]> keys = queries.batchKeys(company, wh.getId(), numbers);
         Locked locked = ledger.lockOffers(keys.stream().map(k -> (UUID) k[1]).collect(Collectors.toSet()));
         Map<UUID, ProductInfo> products = refs.products(keys.stream().map(k -> (UUID) k[1]).collect(Collectors.toSet()));
+        Map<String, Map<UUID, String>> unitGtins = refs.unitGtins(company);
         Map<UUID, Integer> remaining = new HashMap<>();
         List<Batch> picked = new ArrayList<>();
         for (int i = 0; i < docLines.size(); i++) {
             StockDocumentLine l = docLines.get(i);
+            UUID wanted = requestedProduct(l);
             List<Batch> candidates = keys.stream().filter(k -> l.getBatchNo().equals(k[2]))
-                    .map(k -> locked.byId((UUID) k[0])).flatMap(Optional::stream).toList();
+                    .map(k -> locked.byId((UUID) k[0])).flatMap(Optional::stream)
+                    .filter(b -> wanted == null || wanted.equals(b.getOfferId())).toList();
             if (candidates.isEmpty()) {
                 throw rowInvalid(i + 1, "default", "Unknown batch " + l.getBatchNo()).get();
             }
             Batch batch = candidates.stream()
                     .filter(b -> products.containsKey(b.getOfferId())
-                            && StockRefs.match(List.of(products.get(b.getOfferId())), l.getGtin(), l.getProductName(),
-                            l.getShortName()).isPresent())
+                            && StockRefs.match(List.of(products.get(b.getOfferId())), unitGtins, l.getGtin(),
+                            l.getProductName(), l.getShortName()).isPresent())
                     .findFirst().orElse(candidates.getFirst());
+            convertToBase(l, products.get(batch.getOfferId()), unitGtins, false);
             if (batch.getOnHand() == 0 || "CONSUMED".equals(batch.getStatus())) {
+                IssueRefusals.recordQuietly(refusals, company, wh.getId(), batch.getOfferId(), doc.getType(),
+                        l.getQuantity(), 0);
                 throw batchConsumed(i + 1, batch.getBatchNo());
             }
             int left = remaining.computeIfAbsent(batch.getId(), id -> batch.available());
             if (l.getQuantity() > left) {
+                IssueRefusals.recordQuietly(refusals, company, wh.getId(), batch.getOfferId(), doc.getType(),
+                        l.getQuantity(), left);
                 throw rowInvalid(i + 1, "quantity", "Quantity above the available batch stock (" + left + ")").get();
             }
             remaining.put(batch.getId(), left - l.getQuantity());
@@ -334,6 +404,8 @@ public class StockDocumentService {
             line.put("reason", doc.getReason());
             eventLines.add(line);
         }
+        lowStock.check(company, picked.stream().map(b -> Map.entry(b.getOfferId(), wh.getId()))
+                .collect(Collectors.toSet()));
         List<LineOut> priced = Costing.priceLines(lineIns(docLines), List.of());
         applyPricing(docLines, priced);
         doc.setValue(Costing.fromGr(Costing.totalGr(lineIns(docLines), List.of())));
@@ -443,6 +515,7 @@ public class StockDocumentService {
                     "A posted stocktake is corrected with a new stocktake, not reversed");
         }
         Locked locked = ledger.lockOffers(offerIds(docLines));
+        Set<Map.Entry<UUID, UUID>> touched = new LinkedHashSet<>();
         Booking booking = new Booking(doc.getNumber(), doc.getType(), clock.instant(),
                 "storno " + doc.getNumber() + (blankToNull(reason) == null ? "" : " · " + reason.trim()), "storno");
         for (int i = 0; i < docLines.size(); i++) {
@@ -453,6 +526,10 @@ public class StockDocumentService {
             Batch batch = locked.byId(l.getBatchId()).orElse(null);
             if (batch == null) {
                 continue;
+            }
+            touched.add(Map.entry(batch.getOfferId(), batch.getWarehouseId()));
+            if ("MM".equals(doc.getType()) && doc.getTargetWarehouseId() != null) {
+                touched.add(Map.entry(batch.getOfferId(), doc.getTargetWarehouseId()));
             }
             switch (doc.getType()) {
                 case "PZ", "PW" -> {
@@ -482,6 +559,7 @@ public class StockDocumentService {
                 }
             }
         }
+        lowStock.check(company, touched); // once per pair, after every line of the reversal
         if (!"PZK".equals(doc.getType())) {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("documentId", doc.getId());
@@ -537,6 +615,11 @@ public class StockDocumentService {
         l.setBatchNo(batchNo == null || batchNo.isBlank()
                 ? "INIT-%02d%02d".formatted(today.getYear() % 100, today.getMonthValue()) : batchNo.trim());
         l.setExpiresAt(expiresAt);
+        String place = blankToNull(location == null ? null : location.trim());
+        if (place != null && place.length() > MAX_LOCATION) {
+            throw invalid("Location is longer than " + MAX_LOCATION + " characters", Map.of("location", place.length()));
+        }
+        l.setLocationCode(place);
         l.setPrice(unitCost == null ? BigDecimal.ZERO : unitCost);
         applyProduct(l, p);
         l.setWeightKgPerUnit(p.weightKg());
@@ -592,7 +675,11 @@ public class StockDocumentService {
             l.setUnit(src.getUnit());
             l.setBatchNo(src.getBatchNo());
             l.setExpiresAt(src.getExpiresAt());
+            l.setLocationCode(src.getLocationCode());
             l.setQuantity(src.getQuantity());
+            l.setEnteredQuantity(src.getEnteredQuantity());
+            l.setEnteredUnit(src.getEnteredUnit());
+            l.setEnteredPrice(src.getEnteredPrice());
             l.setPrice(src.getPrice());
             l.setWeightKgPerUnit(src.getWeightKgPerUnit());
             l.setAllocated(Costing.fromGr(part));
@@ -727,6 +814,12 @@ public class StockDocumentService {
     // =================================================================== mapping
 
     StockDocumentView view(StockDocument d, List<StockDocumentLine> docLines, Map<UUID, Warehouse> wh) {
+        Map<String, String> labels = docLines.stream().anyMatch(l -> l.getEnteredUnit() != null)
+                ? refs.unitLabels() : Map.of();
+        Map<UUID, String> keys = docLines.stream().anyMatch(l -> l.getLinkedLineId() != null)
+                ? docLines.stream().collect(java.util.stream.Collectors.toMap(StockDocumentLine::getId,
+                        StockDocumentLine::getLineKey))
+                : Map.of();
         Warehouse w = wh.get(d.getWarehouseId());
         Warehouse t = d.getTargetWarehouseId() == null ? null : wh.get(d.getTargetWarehouseId());
         return new StockDocumentView(
@@ -747,7 +840,7 @@ public class StockDocumentService {
                 d.getCorrectionJson() == null ? null : JsonText.read(d.getCorrectionJson(), CORRECTION, null),
                 d.getCounterparty(),
                 d.getOrderNo(),
-                docLines.stream().map(StockDocumentService::lineView).toList(),
+                docLines.stream().map(l -> lineView(l, labels, keys)).toList(),
                 Dec.money(d.getValue()),
                 d.getCreatedBy(),
                 d.getPostedAt() == null ? null : d.getPostedAt().toString(),
@@ -755,11 +848,16 @@ public class StockDocumentService {
                 d.getAutoTripNo() == null ? null : new AutoCreated(d.getAutoTripNo()));
     }
 
-    private static StockDocLineView lineView(StockDocumentLine l) {
-        return new StockDocLineView(l.getLineKey(), l.getProductName(), l.getShortName(), blankToNull(l.getGtin()),
+    private static StockDocLineView lineView(StockDocumentLine l, Map<String, String> labels, Map<UUID, String> keys) {
+        return new StockDocLineView(l.getLineKey(), l.getOfferId() == null ? null : l.getOfferId().toString(),
+                l.getProductName(), l.getShortName(), blankToNull(l.getGtin()),
                 l.getUnit(), l.getBatchNo(), l.getExpiresAt() == null ? null : l.getExpiresAt().toString(),
                 l.getQuantity(), Dec.money(l.getPrice()), l.getWeightKgPerUnit().doubleValue(),
-                Dec.money(l.getAllocated()), Dec.money(l.getUnitCost()), Dec.money(l.getValue()));
+                Dec.money(l.getAllocated()), Dec.money(l.getUnitCost()), Dec.money(l.getValue()),
+                l.getEnteredQuantity(), l.getEnteredUnit(),
+                l.getEnteredUnit() == null ? null : labels.getOrDefault(l.getEnteredUnit(), l.getEnteredUnit()),
+                l.getEnteredPrice() == null ? null : Dec.money(l.getEnteredPrice()),
+                l.getReason(), l.getLinkedLineId() == null ? null : keys.get(l.getLinkedLineId()));
     }
 
     private static Instant sortKey(StockDocument d) {
@@ -813,6 +911,11 @@ public class StockDocumentService {
         if (doc.getNumber() != null && !type.equals(doc.getType()) && doc.getType() != null) {
             throw invalid("The type of a numbered draft cannot change", Map.of("reason", "type"));
         }
+        if (doc.getType() != null && !type.equals(doc.getType()) && !CostVisibility.canSeeCost()) {
+            // prices and costs of a stored draft are invisible to this caller: a type change would rewrite them
+            throw invalid("The type of an existing draft cannot be changed by a role that cannot see costs",
+                    Map.of("reason", "type"));
+        }
         doc.setType(type);
         doc.setWarehouseId(wh.getId());
         doc.setDocDate(strict ? date(in.date()) : dateOrToday(in.date()));
@@ -827,7 +930,12 @@ public class StockDocumentService {
         doc.setNote(blankToNull(in.note()));
         doc.setRefDocNo("PZK".equals(type) ? blankToNull(in.refDocNo()) : null);
         doc.setCorrectionJson("PZK".equals(type) && in.correction() != null ? JsonText.write(in.correction()) : null);
-        doc.setCostsJson(JsonText.write("PZ".equals(type) ? costs(in.costs(), strict) : List.of()));
+        // a role that cannot see cost is sent a document without them and cannot change them: keep what is stored
+        boolean keepCosts = !CostVisibility.canSeeCost()
+                && in.id() != null && !in.id().isBlank() && doc.getCostsJson() != null;
+        if (!keepCosts) {
+            doc.setCostsJson(JsonText.write("PZ".equals(type) ? costs(in.costs(), strict) : List.of()));
+        }
         doc.setCounterparty(counterparty(in, type));
     }
 
@@ -877,6 +985,10 @@ public class StockDocumentService {
     private List<StockDocumentLine> inputLines(StockDocument doc, StockDocInput in, boolean strict) {
         List<StockDocLineInput> input = in.lines() == null ? List.of() : in.lines();
         List<StockDocumentLine> out = new ArrayList<>();
+        // a cost-blind role never sees the price of a stored line, so it cannot send it back (C1)
+        boolean blind = !CostVisibility.canSeeCost();
+        List<StockDocumentLine> stored = blind && in.id() != null && !in.id().isBlank()
+                ? lines.findByDocumentIdOrderByLineNo(doc.getId()) : List.of();
         for (int i = 0; i < input.size(); i++) {
             StockDocLineInput li = input.get(i);
             StockDocumentLine l = new StockDocumentLine();
@@ -884,16 +996,37 @@ public class StockDocumentService {
             l.setDocumentId(doc.getId());
             l.setLineNo(i + 1);
             l.setLineKey(li.id() == null || li.id().isBlank() ? "l" + (i + 1) : li.id());
+            l.setRequestedProductId(blankToNull(li.productId()));
             l.setProductName(Objects.requireNonNullElse(li.productName(), ""));
             l.setShortName(li.shortName() == null || li.shortName().isBlank() ? l.getProductName() : li.shortName());
             l.setGtin(blankToNull(li.gtin()));
             l.setUnit(li.unit() == null || li.unit().isBlank() ? "szt." : li.unit());
+            l.setRequestedUnit(blankToNull(li.unit()));
             l.setBatchNo(li.batchNo() == null ? "" : li.batchNo().trim());
             int row = i + 1;
+            String place = blankToNull(li.location() == null ? null : li.location().trim());
+            if (place != null && place.length() > MAX_LOCATION) {
+                throw rowInvalid(row, "location", "Location is longer than " + MAX_LOCATION + " characters").get();
+            }
+            l.setLocationCode(place);
             try {
                 l.setExpiresAt(li.expiresAt() == null || li.expiresAt().isBlank() ? null
                         : LocalDate.parse(li.expiresAt().substring(0, Math.min(10, li.expiresAt().length()))));
                 BigDecimal price = Dec.parseOrNull(li.price());
+                if (blind) {
+                    // R2: a cost-blind caller never overwrites what it cannot see, and never books free goods silently
+                    StockDocumentLine match = findStored(stored, li);
+                    if (match != null) {
+                        price = carriedPrice(match, li);
+                        if (price != null) {
+                            l.setEnteredPrice(match.getEnteredPrice());
+                        }
+                    }
+                    if (price == null && ("PZ".equals(doc.getType()) || "PW".equals(doc.getType()))) {
+                        throw rowInvalid(row, "price", "Price required for line " + row + ": "
+                                + (match == null ? "it has no price" : "the stored price cannot be converted")).get();
+                    }
+                }
                 l.setPrice(price == null ? BigDecimal.ZERO : price);
             } catch (DateTimeParseException | NumberFormatException e) {
                 throw rowInvalid(row, "default", "Invalid line data").get();
@@ -912,20 +1045,148 @@ public class StockDocumentService {
         return out;
     }
 
+    /**
+     * The stored draft line an input line stands for: the one with the same line id; only a line WITHOUT an id falls
+     * back to the same product and batch.
+     * A stored line of another product (known once resolved while saving) is no match.
+     */
+    private static StockDocumentLine findStored(List<StockDocumentLine> stored, StockDocLineInput li) {
+        if (stored.isEmpty()) {
+            return null;
+        }
+        String key = blankToNull(li.id());
+        UUID product = Ids.uuidOrNull(blankToNull(li.productId()));
+        String batch = li.batchNo() == null ? "" : li.batchNo().trim();
+        java.util.function.Predicate<StockDocumentLine> sameProduct =
+                s -> product == null || s.getOfferId() == null || product.equals(s.getOfferId());
+        if (key != null) {
+            // a line with a key is the stored line of that key, or a new line (never another stored line)
+            return stored.stream().filter(s -> key.equals(s.getLineKey())).filter(sameProduct).findFirst().orElse(null);
+        }
+        return product == null ? null : stored.stream()
+                .filter(s -> product.equals(s.getOfferId()) && batch.equals(s.getBatchNo())).findFirst().orElse(null);
+    }
+
+    /**
+     * The stored price of a matched line, per the unit now typed on the line: unchanged when the unit is the same,
+     * converted through the product's unit factors when it changed (the price per base unit stays the same), null when
+     * that is impossible (unknown product, unit not configured).
+     */
+    private BigDecimal carriedPrice(StockDocumentLine match, StockDocLineInput li) {
+        String unit = li.unit() == null || li.unit().isBlank() ? "szt." : li.unit();
+        if (unit.equals(match.getUnit())) {
+            return match.getPrice();
+        }
+        UUID product = match.getOfferId() != null ? match.getOfferId() : Ids.uuidOrNull(blankToNull(li.productId()));
+        ProductInfo info = product == null ? null : refs.products(Set.of(product)).get(product);
+        if (info == null) {
+            return null;
+        }
+        try {
+            int from = units.toBase(product, info.baseUnit(), info.baseUnitLabel(), match.getUnit(), 1,
+                    BigDecimal.ONE).baseQuantity();
+            int to = units.toBase(product, info.baseUnit(), info.baseUnitLabel(), unit, 1, BigDecimal.ONE)
+                    .baseQuantity();
+            return match.getPrice().multiply(BigDecimal.valueOf(to)).divide(BigDecimal.valueOf(from), 4,
+                    RoundingMode.HALF_UP);
+        } catch (ValidationException unknownUnit) {
+            return null;
+        }
+    }
+
     private void resolveOffersLeniently(UUID company, List<StockDocumentLine> docLines) {
         if (docLines.isEmpty()) {
             return;
         }
-        List<ProductInfo> candidates = refs.sellerProducts(company);
-        docLines.forEach(l -> StockRefs.match(candidates, l.getGtin(), l.getProductName(), l.getShortName())
-                .ifPresent(p -> l.setOfferId(p.offerId())));
+        List<ProductInfo> candidates = refs.companyProducts(company);
+        for (StockDocumentLine l : docLines) {
+            UUID typed = requestedProduct(l);
+            if (typed != null) {
+                candidates.stream().filter(p -> p.productId().equals(typed)).findFirst()
+                        .ifPresent(p -> l.setOfferId(p.productId()));
+                continue;
+            }
+            try {
+                StockRefs.match(candidates, l.getGtin(), l.getProductName(), l.getShortName())
+                        .ifPresent(p -> l.setOfferId(p.productId()));
+            } catch (ConflictException ambiguous) {
+                // a draft keeps the line unresolved; posting reports the ambiguity
+            }
+        }
+    }
+
+    /** The product id the caller typed on the line; {@code null} when none, a malformed one never matches. */
+    private static UUID requestedProduct(StockDocumentLine l) {
+        String raw = l.getRequestedProductId();
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return UUID.fromString(raw.trim());
+        } catch (IllegalArgumentException e) {
+            return new UUID(0, 0);
+        }
+    }
+
+    /**
+     * Posting is strict: an explicit {@code productId} must be an ACTIVE product of the company, otherwise the line is
+     * matched by GTIN, SKU and name; no product at all is {@code PRODUCT_NOT_FOUND} (nothing is created).
+     */
+    private static ProductInfo resolveProduct(List<ProductInfo> candidates, Map<String, Map<UUID, String>> unitGtins,
+                                              StockDocumentLine l) {
+        UUID typed = requestedProduct(l);
+        if (typed != null) {
+            return candidates.stream().filter(p -> p.productId().equals(typed)).findFirst()
+                    .orElseThrow(StockDocumentService::productNotFound);
+        }
+        return StockRefs.match(candidates, unitGtins, l.getGtin(), l.getProductName(), l.getShortName())
+                .orElseThrow(StockDocumentService::productNotFound);
+    }
+
+    /**
+     * Turns the quantity and price typed in an additional unit of the product into base units (ruling 8). A blank unit
+     * on a line found by the GTIN of an additional unit defaults to that unit.
+     */
+    private void convertToBase(StockDocumentLine l, ProductInfo p, Map<String, Map<UUID, String>> unitGtins,
+                               boolean priced) {
+        if (p == null) {
+            return;
+        }
+        String typed = l.getRequestedUnit();
+        if (typed == null && l.getGtin() != null && !l.getGtin().trim().equals(p.gtin())) {
+            typed = unitGtins.getOrDefault(l.getGtin().trim(), Map.of()).get(p.productId());
+        }
+        BigDecimal typedPrice = l.getPrice();
+        UnitService.Converted c = units.toBase(p.productId(), p.baseUnit(), p.baseUnitLabel(), typed, l.getQuantity(),
+                l.getPrice());
+        l.setQuantity(c.baseQuantity());
+        l.setPrice(c.basePrice());
+        l.setEnteredQuantity(c.enteredQuantity());
+        l.setEnteredUnit(c.enteredUnit());
+        // received lines are valued at entered quantity x entered price; issued lines are valued at batch cost
+        l.setEnteredPrice(c.enteredUnit() != null && priced ? typedPrice : null);
+        if (c.enteredUnit() != null) {
+            l.setUnit(p.baseUnitLabel());
+            if (c.enteredQuantity() != null && c.enteredQuantity() > 0 && l.getWeightKgPerUnit() != null) {
+                // the weight was typed per entered unit (a carton); landed cost is allocated per base unit
+                int factor = c.baseQuantity() / c.enteredQuantity();
+                if (factor > 1) {
+                    l.setWeightKgPerUnit(l.getWeightKgPerUnit().divide(BigDecimal.valueOf(factor), 4,
+                            RoundingMode.HALF_UP));
+                }
+            }
+        }
+    }
+
+    private static NotFoundException productNotFound() {
+        return new NotFoundException("PRODUCT_NOT_FOUND", "Product not found");
     }
 
     private static void applyProduct(StockDocumentLine l, ProductInfo p) {
         if (p == null) {
             return;
         }
-        l.setOfferId(p.offerId());
+        l.setOfferId(p.productId());
         if (l.getProductName() == null || l.getProductName().isBlank()) {
             l.setProductName(p.name());
         }
@@ -936,7 +1197,7 @@ public class StockDocumentService {
             l.setGtin(p.gtin());
         }
         if (l.getUnit() == null || l.getUnit().isBlank()) {
-            l.setUnit(p.unit());
+            l.setUnit(p.baseUnitLabel());
         }
     }
 
@@ -951,7 +1212,9 @@ public class StockDocumentService {
     }
 
     private static List<LineIn> lineIns(List<StockDocumentLine> docLines) {
-        return docLines.stream().map(l -> new LineIn(l.getQuantity(), l.getPrice(), l.getWeightKgPerUnit())).toList();
+        return docLines.stream().map(l -> new LineIn(l.getQuantity(), l.getPrice(), l.getWeightKgPerUnit(),
+                l.getEnteredQuantity() == null || l.getEnteredPrice() == null ? null
+                        : (long) l.getEnteredQuantity() * Costing.toGr(l.getEnteredPrice()))).toList();
     }
 
     private void replaceLines(StockDocument doc, List<StockDocumentLine> docLines) {
@@ -1035,6 +1298,8 @@ public class StockDocumentService {
     }
 
     // =================================================================== errors (frontend codes, 85 §5)
+
+    private static final int MAX_LOCATION = 64;
 
     static ValidationException invalid(String detail, Map<String, ?> fields) {
         List<FieldViolation> errors = new ArrayList<>();

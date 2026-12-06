@@ -294,4 +294,42 @@ class ProjectionIntegrationTest {
         assertThat(listener.handle("order-events", envelope(UUID.randomUUID(), "SomethingNew", Instant.now(), "{}"))).isTrue();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM order_facts", Long.class)).isZero();
     }
+
+    @Test
+    void stockEventsOfAProductWithoutOfferAreProjectedAndCreateNoOrderStub() {
+        UUID product = UUID.randomUUID();
+        UUID company = UUID.randomUUID();
+        UUID warehouse = UUID.randomUUID();
+        UUID doc = UUID.randomUUID();
+        Instant now = Instant.now();
+        String[][] events = {
+                {"StockReceived", "{\"warehouseId\":\"%s\",\"productId\":\"%s\",\"offerId\":\"%s\",\"batchNumber\":\"B1\","
+                        + "\"qty\":12,\"expiryDate\":null,\"documentId\":\"%s\",\"unitCostNet\":\"4.50\"}"},
+                {"StockConsumed", "{\"shipmentId\":null,\"reservationId\":\"%3$s\",\"wzNumber\":\"WZ/1\","
+                        + "\"consumedAfterRelease\":false,\"movements\":[{\"offerId\":\"%3$s\",\"batchNumber\":\"B1\","
+                        + "\"qty\":2,\"unitCostNet\":\"4.50\"}],\"cogsNet\":\"9.00\"}"},
+                {"StockLevelLow", "{\"productId\":\"%2$s\",\"offerId\":\"%3$s\",\"sku\":\"SKU-1\",\"warehouseId\":\"%1$s\","
+                        + "\"available\":3,\"reorderPoint\":5,\"sellerCompanyId\":\"%5$s\",\"notify\":[\"WAREHOUSE\"]}"},
+                {"CostAdjusted", "{\"documentId\":\"%4$s\",\"number\":\"PZK/1\",\"refDocNo\":\"PZ/1\",\"offerId\":\"%3$s\","
+                        + "\"batchNumber\":\"B1\",\"deltaUnitCostNet\":\"0.10\",\"consumedQty\":2,"
+                        + "\"cogsAdjustmentNet\":\"0.20\",\"orderShares\":[]}"},
+                {"StockAdjusted", "{\"documentId\":\"%4$s\",\"number\":\"RW/1\",\"type\":\"RW\",\"warehouseId\":\"%1$s\","
+                        + "\"lines\":[{\"offerId\":\"%3$s\",\"qty\":-1,\"unitCostNet\":\"4.50\",\"reason\":\"LOSS\"}],"
+                        + "\"valueNet\":\"4.50\"}"},
+        };
+        for (String[] ev : events) {
+            String payload = ev[1].formatted(warehouse, product, product, doc, company);
+            assertThat(listener.handle("inventory-events", envelope(UUID.randomUUID(), ev[0], now, payload))).isTrue();
+        }
+        assertThat(listener.handle("inventory-events", envelope(UUID.randomUUID(), "ProductUpserted", now,
+                ("{\"productId\":\"%s\",\"companyId\":\"%s\",\"sku\":\"SKU-1\",\"name\":\"Klej\",\"gtin\":null,"
+                        + "\"baseUnit\":\"szt\",\"vatRate\":\"23\",\"groupName\":null,\"brand\":null,"
+                        + "\"status\":\"ACTIVE\",\"published\":false}").formatted(product, company)))).isTrue();
+
+        // StockConsumed / StockAdjusted carry the product id inside movements/lines, so their rows have no product_id
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM stock_facts", Long.class)).isEqualTo(5);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM stock_facts WHERE product_id = ?", Long.class,
+                product.toString())).isEqualTo(3);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM order_facts", Long.class)).isZero();
+    }
 }

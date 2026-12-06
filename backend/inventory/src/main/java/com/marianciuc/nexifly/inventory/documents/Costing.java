@@ -24,7 +24,11 @@ public final class Costing {
     }
 
     /** Input of one priced line. */
-    public record LineIn(int quantity, BigDecimal price, BigDecimal weightKgPerUnit) {
+    public record LineIn(int quantity, BigDecimal price, BigDecimal weightKgPerUnit, Long goodsOverrideGr) {
+
+        public LineIn(int quantity, BigDecimal price, BigDecimal weightKgPerUnit) {
+            this(quantity, price, weightKgPerUnit, null);
+        }
     }
 
     /** Additional cost: signed amount in grosze and its allocation key ({@code weight | value}). */
@@ -86,6 +90,9 @@ public final class Costing {
 
     /** Allocation base of a line: kg ({@code quantity × weightKgPerUnit}) or value ({@code quantity × price}). */
     public static BigDecimal keyWeight(LineIn line, String key) {
+        if (!KEY_WEIGHT.equals(key) && line.goodsOverrideGr() != null) {
+            return fromGoods(line.goodsOverrideGr());
+        }
         BigDecimal perUnit = KEY_WEIGHT.equals(key) ? nz(line.weightKgPerUnit()) : nz(line.price());
         return perUnit.multiply(BigDecimal.valueOf(line.quantity()));
     }
@@ -123,9 +130,16 @@ public final class Costing {
         return out;
     }
 
-    /** {@code Math.round(quantity × toGr(price))}. */
+    /**
+     * {@code Math.round(quantity × toGr(price))}; a line entered in an additional unit carries its exact goods value
+     * ({@code enteredQuantity × toGr(enteredPrice)}), because its base unit price is not a whole number of grosze.
+     */
     public static long goodsGr(LineIn line) {
-        return line.quantity() * toGr(line.price());
+        return line.goodsOverrideGr() != null ? line.goodsOverrideGr() : line.quantity() * toGr(line.price());
+    }
+
+    private static BigDecimal fromGoods(long grosze) {
+        return BigDecimal.valueOf(grosze, 2);
     }
 
     /** Document total = goods + entered costs ({@code documentTotals().total}). */

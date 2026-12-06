@@ -43,12 +43,57 @@ inventory:
   provisional-ttl-days: 30
   # orders facade for best-offers (vault 39 §5 POST /orders/cart/offer-comparison); k8s: http://orders:8082
   orders-url: ${ORDERS_SERVICE_URL:http://localhost:8082}
+  # Mix-up hints (shortage of X + surplus of the similar Y): similarity weights (sum 1), thresholds of the rules.
+  mixup:
+    weights:
+      group-or-brand: 0.25      # same group or brand
+      name: 0.35                # trigram similarity of the normalised names
+      gtin-prefix: 0.15         # same GTIN manufacturer prefix (first 7 digits)
+      location: 0.10            # same or neighbouring location (same code up to the last dash segment)
+      cost: 0.15                # unit cost within cost-tolerance
+    pair-threshold: 0.50        # a pair scoring at least this is offered
+    quantity-ratio: 0.50        # min/max of the shortage and surplus quantity
+    cost-tolerance: 0.20
+    idle-days: 14               # issue / receipt rules: days without movement
+    soon-days: 3                # receipt rule: "soon" window
+    cron: "0 15 3 * * *"        # nightly movement-anomaly rules (Europe/Warsaw)
+    lookback-days: 14           # refusals, receipts and manual compensations looked at
+    usage-window-days: 14       # mirrored usage: two consecutive windows of this length are compared
+    usage-ratio: 1.5            # ... one product rises by this factor while the other falls by it
+    usage-sum-tolerance: 0.15   # ... and their summed usage stays within this share
+    usage-min-qty: 10           # ... of at least this many units in the earlier window
+    stocktake-days: 60          # repeated pair: the later stocktake was posted within this many days
+    cooldown-days: 30           # a hint of the same pair and source is not created again for this long
+    candidate-limit: 500        # similar-product candidates read per driving product
+    max-hints-per-product: 3
+    memory-bonus: 0.15          # score added for a pair the user already settled by hand
+    refusal-retention-days: 90
+    # Stocktake hints: per shortage product at most this many surplus products are scored (the best by a cheap
+    # prefilter: same group, brand, GTIN prefix, first name word; then closest quantity); and at most this many
+    # shortage and this many surplus products (the largest differences) are considered at all. Beyond the caps the rest
+    # is simply not looked at (no error); the stocktake itself is unaffected.
+    stocktake-candidate-limit: 50
+    stocktake-max-differences: 2000
+    # Every rule (stocktake and movements): a pair needs this much name similarity (0..1, trigram Jaccard of the
+    # normalised names) on top of the pair threshold. Movement rules: at most this many hints per refused / rising
+    # product and source, and a manual compensation (RW + PW of the same quantity) is only looked for in documents of at
+    # most this many lines.
+    name-floor: 0.35
+    movement-max-hints-per-product: 1
+    manual-compensation-max-lines: 20
 
 management:
   endpoints:
     web:
       exposure:
         include: health,info,metrics
+
+# The opening-stock import keeps its own idempotency (X-Opening-Stock-Key + run row + request hash) and its failures
+# depend on state (plan limit, archived product, SKU race): the platform filter must not replay a stored 4xx.
+nexlify:
+  idempotency:
+    excluded-paths:
+      - /api/v1/inventory/opening-stock
 
 logging:
   level:

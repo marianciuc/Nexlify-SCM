@@ -57,31 +57,133 @@ export function useStockLevelsQuery() {
   });
 }
 
-export interface ReorderPointInput {
+export interface StockLevelBoundsInput {
   id: string;
-  reorderPoint: number;
-  notify: StockLevel['notify'];
+  /** Minimum = reorder point. */
+  min: number;
+  max: number | null;
+  reorderQty: number | null;
+  /**
+   * Roles to notify. Given only when they changed: `PUT .../reorder-point` (WAREHOUSE_WRITE) owns them and is called
+   * first, so the bounds call (PRODUCT_WRITE, runs the low-stock check) already sees the final settings.
+   */
+  notify?: StockLevel['notify'];
+  /** The reorder point as loaded; the notify endpoint takes one, the bounds call right after sets the new minimum. */
+  currentReorderPoint?: number;
+  /**
+   * A product that has no stock row in the warehouse yet: `id` is not a stock-level id then, and the levels are saved
+   * by product and warehouse (`PUT /warehouses/{warehouseId}/stock-levels/{productId}`, PRODUCT_WRITE), which creates
+   * the row. The notify roles are not part of that call.
+   */
+  target?: { warehouseId: string; warehouseCode: string; productId: string; productName: string };
 }
 
-export function useSetReorderPointMutation() {
+/** Set on the error of a save that stopped half way: the notify settings had already been saved. */
+export const isNotifySavedError = (error: unknown): boolean =>
+  typeof error === 'object' &&
+  error !== null &&
+  (error as { notifySaved?: unknown }).notifySaved === true;
+
+/** DLG-302: min / max / reorder quantity of a stock level (server rule: max >= min) and, optionally, who is notified. */
+export function useSaveStockLevelMutation() {
   const queryClient = useQueryClient();
   const tenant = useTenantId();
   return useMutation({
-    mutationFn: async ({ id, reorderPoint, notify }: ReorderPointInput) => {
-      if (!fixturesEnabled()) {
-        return http(`/api/v1/inventory/stock-levels/${encodeURIComponent(id)}/reorder-point`, {
-          method: 'PUT',
-          body: { reorderPoint, notify },
-        }); // TODO(api)
+    mutationFn: async ({
+      id,
+      min,
+      max,
+      reorderQty,
+      notify,
+      currentReorderPoint,
+      target,
+    }: StockLevelBoundsInput) => {
+      if (target) {
+        if (!fixturesEnabled()) {
+          await http(
+            `/api/v1/inventory/warehouses/${encodeURIComponent(target.warehouseId)}/stock-levels/${encodeURIComponent(target.productId)}`,
+            { method: 'PUT', body: { min, max, reorderQty } }
+          );
+          return;
+        }
+        await fixtureResponse(() => {
+          if (max !== null && max < min) {
+            throw reject(422, 'REORDER_POINT_INVALID', 'min, max and reorderQty are invalid', { max: 'MAX' });
+          }
+          const row = stockFixtures.find(
+            s => s.productName === target.productName && s.warehouseCode === target.warehouseCode
+          );
+          if (row) {
+            stockFixtures.update(
+              s => s.id === row.id,
+              s => ({ ...s, reorderPoint: min, max, reorderQty })
+            );
+          } else {
+            stockFixtures.upsert(
+              {
+                id: `lvl-${target.productId}-${target.warehouseCode}`,
+                productName: target.productName,
+                gtin: '',
+                warehouseCode: target.warehouseCode,
+                onHand: 0,
+                reserved: 0,
+                blocked: 0,
+                inTransit: null,
+                reorderPoint: min,
+                max,
+                reorderQty,
+                notify: ['WSV', 'OWN'],
+                value: '0.00',
+                batches: [],
+              },
+              s => s.id
+            );
+          }
+        });
+        return;
       }
-      return fixtureResponse(() =>
-        stockFixtures.update(
-          s => s.id === id,
-          s => ({ ...s, reorderPoint, notify })
-        )
-      );
+      const url = `/api/v1/inventory/stock-levels/${encodeURIComponent(id)}`;
+      let notifySaved = false;
+      try {
+        if (!fixturesEnabled()) {
+          if (notify) {
+            await http(`${url}/reorder-point`, {
+              method: 'PUT',
+              body: { reorderPoint: currentReorderPoint ?? min, notify },
+            });
+            notifySaved = true;
+          }
+          await http(url, { method: 'PUT', body: { min, max, reorderQty } });
+          return;
+        }
+        if (notify) {
+          await fixtureResponse(() =>
+            stockFixtures.update(
+              s => s.id === id,
+              s => ({ ...s, notify })
+            )
+          );
+          notifySaved = true;
+        }
+        await fixtureResponse(() => {
+          if (max !== null && max < min) {
+            throw reject(422, 'REORDER_POINT_INVALID', 'min, max and reorderQty are invalid', {
+              max: 'MAX',
+            });
+          }
+          stockFixtures.update(
+            s => s.id === id,
+            s => ({ ...s, reorderPoint: min, max, reorderQty })
+          );
+        });
+      } catch (error) {
+        // The first call is already saved: the caller must be able to tell the user what went through.
+        if (notifySaved && typeof error === 'object' && error !== null)
+          Object.assign(error, { notifySaved: true });
+        throw error;
+      }
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.stock(tenant) }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.stock(tenant) }),
   });
 }
 

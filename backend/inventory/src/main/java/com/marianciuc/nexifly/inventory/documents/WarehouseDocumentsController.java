@@ -22,6 +22,7 @@ import com.marianciuc.nexifly.inventory.documents.DocumentDtos.CancelInput;
 import com.marianciuc.nexifly.inventory.documents.DocumentDtos.RecallBatchInput;
 import com.marianciuc.nexifly.inventory.documents.DocumentDtos.RecountInput;
 import com.marianciuc.nexifly.inventory.documents.DocumentDtos.SaveCountsInput;
+import com.marianciuc.nexifly.inventory.documents.DocumentDtos.AddStocktakeLineInput;
 import com.marianciuc.nexifly.inventory.documents.DocumentDtos.StartStocktakeInput;
 import com.marianciuc.nexifly.inventory.documents.DocumentDtos.StockDocInput;
 import com.marianciuc.nexifly.inventory.documents.DocumentDtos.StockDocumentDetailView;
@@ -143,6 +144,13 @@ public class WarehouseDocumentsController {
     @PreAuthorize(Roles.STOCK_DOC_WRITE)
     public StocktakeView recount(@PathVariable String id, @RequestBody(required = false) RecountInput body) {
         return stocktakes.recount(id, body == null ? null : body.lineId());
+    }
+
+    /** A product found where the sheet has no line for it. */
+    @PostMapping("/stocktakes/{id}/lines")
+    @PreAuthorize(Roles.STOCK_DOC_WRITE)
+    public StocktakeView addLine(@PathVariable String id, @RequestBody AddStocktakeLineInput body) {
+        return stocktakes.addLine(id, body);
     }
 
     @PostMapping("/stocktakes/{id}/lines/{lineId}/move-reservation")

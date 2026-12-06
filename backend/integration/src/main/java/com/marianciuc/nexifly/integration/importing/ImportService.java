@@ -4,6 +4,7 @@ import com.marianciuc.nexifly.commons.context.CorrelationId;
 import com.marianciuc.nexifly.commons.context.TenantGuard;
 import com.marianciuc.nexifly.commons.error.ConflictException;
 import com.marianciuc.nexifly.commons.error.DomainException;
+import com.marianciuc.nexifly.commons.error.ForbiddenException;
 import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.commons.error.ValidationException;
 import com.marianciuc.nexifly.integration.config.IntegrationProperties;
@@ -69,6 +70,10 @@ public class ImportService {
         UUID companyId = Actor.companyId();
         Optional<ImportJobEn> same = jobs.findByCompanyIdAndIdempotencyKey(companyId, input.idempotencyKey());
         if (same.isPresent()) {
+            if ("OPENING_STOCK".equals(same.get().getKind())) {
+                throw new ConflictException("IDEMPOTENCY_CONFLICT",
+                        "Idempotency key already used by another import; use a new key.");
+            }
             return new StartResult(toDto(same.get()), false);
         }
         ConnectionEn connection = tenantGuard.requireOwned(connections.findById(parseUuid(input.connectionId())),
@@ -95,6 +100,7 @@ public class ImportService {
         }
         ImportJobEn job = new ImportJobEn();
         job.setCompanyId(companyId);
+        job.setCreatedBy(Actor.displayName());
         job.setConnectionId(connection.getId());
         job.setKind(input.kind());
         job.setFileName(input.fileName().trim());
@@ -128,15 +134,26 @@ public class ImportService {
         return new StartResult(toDto(job), true);
     }
 
+    private static final int DEFAULT_LIST_LIMIT = 200;
+    private static final int MAX_LIST_LIMIT = 1000;
+
     @Transactional(readOnly = true)
-    public List<ImportJob> list(String connectionId) {
+    public List<ImportJob> list(String connectionId, Integer limit) {
         UUID companyId = Actor.companyId();
-        List<ImportJobEn> found = connectionId == null || connectionId.isBlank()
-                ? jobs.findByCompanyIdOrderByCreatedAtDesc(companyId)
-                : jobs.findByCompanyIdAndConnectionIdOrderByCreatedAtDesc(companyId, parseUuid(connectionId));
+        var page = org.springframework.data.domain.PageRequest.of(0,
+                limit == null ? DEFAULT_LIST_LIMIT : Math.min(MAX_LIST_LIMIT, Math.max(1, limit)));
+        var user = Actor.user();
+        List<ImportJobEn> found;
+        if (!user.hasRole("COMPANY_ADMIN") && !user.hasRole("INTEGRATION_CLIENT")) { // a warehouse supervisor
+            found = jobs.findByCompanyIdAndKindOrderByCreatedAtDesc(companyId, "OPENING_STOCK", page);
+        } else if (connectionId == null || connectionId.isBlank()) {
+            found = jobs.findByCompanyIdOrderByCreatedAtDesc(companyId, page);
+        } else {
+            found = jobs.findByCompanyIdAndConnectionIdOrderByCreatedAtDesc(companyId, parseUuid(connectionId), page);
+        }
         Map<UUID, String> names = new HashMap<>();
         connections.findByCompanyIdOrderByCreatedAtDesc(companyId).forEach(c -> names.put(c.getId(), c.getName()));
-        return found.stream().map(j -> toDto(j, names.get(j.getConnectionId()), List.of())).toList();
+        return found.stream().map(j -> toDto(j, names.get(j.getConnectionId()), List.of(), result(j))).toList();
     }
 
     @Transactional(readOnly = true)
@@ -147,27 +164,42 @@ public class ImportService {
         } catch (NumberFormatException e) {
             throw new NotFoundException("Import job not found");
         }
-        return toDto(tenantGuard.requireOwned(jobs.findById(id), ImportJobEn::getCompanyId));
+        ImportJobEn job = tenantGuard.requireOwned(jobs.findById(id), ImportJobEn::getCompanyId);
+        if (!"OPENING_STOCK".equals(job.getKind())) {
+            var user = Actor.user();
+            if (!user.hasRole("COMPANY_ADMIN") && !user.hasRole("INTEGRATION_CLIENT")) {
+                throw new ForbiddenException("FORBIDDEN_ROLE", "Role not allowed to read this import job");
+            }
+        }
+        return toDto(job);
     }
 
     ImportJob toDto(ImportJobEn job) {
-        String name = connections.findById(job.getConnectionId()).map(ConnectionEn::getName).orElse("");
+        String name = job.getConnectionId() == null ? ""
+                : connections.findById(job.getConnectionId()).map(ConnectionEn::getName).orElse("");
         List<ImportRowIssue> issues = rows.findByJobIdAndStatusInOrderByRowNo(job.getId(),
                         List.of(ImportRowEn.FAILED_VALIDATION, ImportRowEn.FAILED_DOMAIN)).stream()
                 .limit(MAX_ISSUES)
                 .map(r -> IssueCatalog.issue(r.getRowNo(), r.getSku(), r.getErrorCode(), r.getErrorColumn(),
                         r.getErrorMessage(), r.getErrorDetail(), job.isDryRun(), json.readValue(r.getRawJson(), VALUES)))
                 .toList();
-        return toDto(job, name, issues);
+        return toDto(job, name, issues, result(job));
+    }
+
+    /** The stored report of an opening-stock job, as JSON; null for the other kinds. */
+    private Object result(ImportJobEn job) {
+        return job.getResultJson() == null ? null : json.readTree(job.getResultJson());
     }
 
     /** List view: the UI reads issues only on the report screen (GET /imports/{id}), so lists carry none. */
-    static ImportJob toDto(ImportJobEn job, String connectionName, List<ImportRowIssue> issues) {
-        return new ImportJob(String.valueOf(job.getId()), job.getConnectionId().toString(),
+    static ImportJob toDto(ImportJobEn job, String connectionName, List<ImportRowIssue> issues, Object result) {
+        return new ImportJob(String.valueOf(job.getId()),
+                job.getConnectionId() == null ? null : job.getConnectionId().toString(),
                 connectionName == null ? "" : connectionName, job.getFileName(), job.getKind(), job.getCreatedAt(),
                 job.getStatus(), job.getTotalRows(), job.getCreatedCount(), job.getUpdatedCount(),
                 job.getSkippedCount(), job.getErrorCount(), job.getProgress(), job.isDryRun(),
-                job.getIdempotencyKey(), issues, job.getFailureMessage(), job.getCorrelationId());
+                job.getIdempotencyKey(), issues, job.getFailureMessage(), job.getCorrelationId(), result,
+                job.getCreatedBy());
     }
 
     static String resolveContent(StartImportInput input) {

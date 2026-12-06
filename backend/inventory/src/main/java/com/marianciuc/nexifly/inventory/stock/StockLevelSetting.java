@@ -30,6 +30,10 @@ public class StockLevelSetting {
     private UUID warehouseId;
     @Column(name = "reorder_point")
     private int reorderPoint;
+    @Column(name = "max_level")
+    private Integer maxLevel;
+    @Column(name = "reorder_qty")
+    private Integer reorderQty;
     @Column(name = "notify")
     private String notifyJson = "[\"WSV\"]";
     @Column(name = "low_notified")

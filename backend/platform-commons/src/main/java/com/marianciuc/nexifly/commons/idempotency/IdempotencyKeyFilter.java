@@ -78,7 +78,8 @@ public class IdempotencyKeyFilter extends OncePerRequestFilter {
             return;
         }
         String key = request.getHeader(HEADER);
-        if (!METHODS.contains(request.getMethod()) || key == null || key.isBlank() || isFormOrMultipart(request)) {
+        if (!METHODS.contains(request.getMethod()) || key == null || key.isBlank() || isFormOrMultipart(request)
+                || properties.excludes(request.getRequestURI())) {
             chain.doFilter(request, response);
             return;
         }

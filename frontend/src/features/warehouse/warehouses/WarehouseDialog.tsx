@@ -27,7 +27,6 @@ interface FormState {
   address: string;
   docks: number;
   hours: string;
-  zones: string;
   lat: string;
   lng: string;
 }
@@ -38,7 +37,6 @@ const EMPTY: FormState = {
   address: '',
   docks: 1,
   hours: '',
-  zones: '',
   lat: '',
   lng: '',
 };
@@ -67,7 +65,6 @@ export function WarehouseDialog({ warehouse, open, onOpenChange }: WarehouseDial
             address: warehouse.address,
             docks: warehouse.docks,
             hours: warehouse.hours,
-            zones: warehouse.zones,
             lat: warehouse.lat === null ? '' : String(warehouse.lat),
             lng: warehouse.lng === null ? '' : String(warehouse.lng),
           }
@@ -110,7 +107,6 @@ export function WarehouseDialog({ warehouse, open, onOpenChange }: WarehouseDial
         address: form.address,
         docks: form.docks,
         hours: form.hours,
-        zones: form.zones,
         pin: pinMode ? { lat: toNumber(form.lat), lng: toNumber(form.lng) } : null,
       },
       {
@@ -199,13 +195,6 @@ export function WarehouseDialog({ warehouse, open, onOpenChange }: WarehouseDial
               value={form.hours}
               onChange={e => set('hours', e.target.value)}
               placeholder='pn–pt 07:00–15:00'
-            />
-          </Field>
-          <Field label={t('warehouse.warehouses.dialog.zones')}>
-            <Input
-              value={form.zones}
-              onChange={e => set('zones', e.target.value)}
-              placeholder={t('warehouse.warehouses.dialog.zonesPlaceholder')}
             />
           </Field>
         </div>

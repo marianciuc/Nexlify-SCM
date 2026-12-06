@@ -27,11 +27,19 @@ public class ImportController {
         this.service = service;
     }
 
+    /**
+     * Newest first, at most {@code limit} jobs (default 200, max 1000). A warehouse supervisor sees only the
+     * OPENING_STOCK jobs of the company (the service forces the kind; {@code connectionId} is ignored for that role).
+     */
+    @PreAuthorize("hasAnyRole('COMPANY_ADMIN', 'INTEGRATION_CLIENT', 'WAREHOUSE_SUPERVISOR')")
     @GetMapping
-    public List<ImportJob> list(@RequestParam(required = false) String connectionId) {
-        return service.list(connectionId);
+    public List<ImportJob> list(@RequestParam(required = false) String connectionId,
+                                @RequestParam(required = false) Integer limit) {
+        return service.list(connectionId, limit);
     }
 
+    /** A warehouse supervisor may read only the report of an OPENING_STOCK job (checked in the service). */
+    @PreAuthorize("hasAnyRole('COMPANY_ADMIN', 'INTEGRATION_CLIENT', 'WAREHOUSE_SUPERVISOR')")
     @GetMapping("/{jobId}")
     public ImportJob get(@PathVariable String jobId) {
         return service.get(jobId);

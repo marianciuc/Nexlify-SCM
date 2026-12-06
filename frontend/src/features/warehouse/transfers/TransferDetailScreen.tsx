@@ -14,6 +14,7 @@ import { Notice } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
 import { BackLink } from '@/components/navigation/BackLink';
+import { useCrumbLabel } from '@/components/navigation/crumb-label';
 import { ConfirmDialog } from '@/components/overlays/ConfirmDialog';
 import { toast } from '@/components/overlays/toast';
 import { StatusChip } from '@/components/status/StatusChip';
@@ -49,6 +50,7 @@ export function TransferDetailScreen({ transferId }: { transferId: string }) {
   );
 
   const transfer = query.data;
+  useCrumbLabel(transfer?.number);
   if (!transfer) {
     return (
       <DetailPage

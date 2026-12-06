@@ -81,13 +81,40 @@ public class DocumentPdfService {
         return new Pdf(name, renderer.render(model));
     }
 
+    /**
+     * The cost printed next to the quantity: per entered unit for a line entered in an additional unit (the entered
+     * price of a receipt, the batch cost times units-per-entered-unit for an issue), per base unit otherwise.
+     */
+    private static String printedCost(StockDocumentLine l) {
+        if (l.getEnteredUnit() == null) {
+            return Dec.money(l.getUnitCost());
+        }
+        if (l.getEnteredPrice() != null) {
+            return Dec.money(l.getEnteredPrice());
+        }
+        Integer entered = l.getEnteredQuantity();
+        if (entered == null || entered <= 0 || l.getPrice() == null) {
+            return Dec.money(l.getUnitCost());
+        }
+        return Dec.money(l.getPrice().multiply(BigDecimal.valueOf(l.getQuantity()))
+                .divide(BigDecimal.valueOf(entered), 4, java.math.RoundingMode.HALF_UP));
+    }
+
     PdfDocument fromDocument(StockDocument d, Map<UUID, Warehouse> wh, boolean showCost) {
         Warehouse w = wh.get(d.getWarehouseId());
         Warehouse t = d.getTargetWarehouseId() == null ? null : wh.get(d.getTargetWarehouseId());
-        List<PdfLine> rows = lines.findByDocumentIdOrderByLineNo(d.getId()).stream()
+        List<StockDocumentLine> docLines = lines.findByDocumentIdOrderByLineNo(d.getId());
+        Map<String, String> unitLabels = docLines.stream().anyMatch(l -> l.getEnteredUnit() != null)
+                ? refs.unitLabels() : Map.of();
+        // a line entered in an additional unit prints what was typed (3 karton at the entered price); other lines print the base quantity and unit cost
+        List<PdfLine> rows = docLines.stream()
                 .map(l -> new PdfLine(l.getProductName(), blank(l.getGtin()), l.getBatchNo(),
-                        l.getExpiresAt() == null ? null : l.getExpiresAt().toString(), l.getQuantity(), l.getUnit(),
-                        Dec.money(l.getUnitCost()), Dec.money(l.getValue())))
+                        l.getExpiresAt() == null ? null : l.getExpiresAt().toString(),
+                        l.getEnteredUnit() == null ? l.getQuantity() : l.getEnteredQuantity(),
+                        l.getEnteredUnit() == null ? l.getUnit()
+                                : unitLabels.getOrDefault(l.getEnteredUnit(), l.getEnteredUnit()),
+                        printedCost(l),
+                        Dec.money(l.getValue())))
                 .toList();
         List<PdfCost> costs = JsonText.read(d.getCostsJson(), COSTS, List.of()).stream()
                 .map(c -> new PdfCost(c.kind(), c.note(), c.amount(), c.key())).toList();
@@ -102,7 +129,9 @@ public class DocumentPdfService {
 
     /** WZ (or any booking) known only from the batch cards of the company's batches. */
     Optional<PdfDocument> fromCard(UUID company, String number, Map<UUID, Warehouse> wh, boolean showCost) {
-        List<BatchMovement> card = movements.findByDocumentNoOrderByAtAsc(number);
+        // a relocation is a card line, not a document
+        List<BatchMovement> card = movements.findByDocumentNoOrderByAtAsc(number).stream()
+                .filter(m -> !"RELOCATE".equals(m.getDocumentType())).toList();
         if (card.isEmpty()) {
             return Optional.empty();
         }
@@ -125,7 +154,7 @@ public class DocumentPdfService {
             total = total.add(value);
             rows.add(new PdfLine(p == null ? "" : p.name(), p == null ? null : p.gtin(), b.getBatchNo(),
                     b.getExpiresAt() == null ? null : b.getExpiresAt().toString(), qty,
-                    p == null ? "szt." : p.unit(), Dec.money(m.getUnitCost()), Dec.money(value)));
+                    p == null ? "szt." : p.baseUnitLabel(), Dec.money(m.getUnitCost()), Dec.money(value)));
         }
         BatchMovement first = mine.getFirst();
         Warehouse w = wh.get(owned.get(first.getBatchId()).getWarehouseId());

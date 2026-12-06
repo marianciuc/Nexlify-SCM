@@ -87,6 +87,7 @@ public final class DocumentDtos {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record StockDocLineInput(
             String id,
+            String productId,
             String productName,
             String shortName,
             String gtin,
@@ -95,7 +96,8 @@ public final class DocumentDtos {
             String expiresAt,
             Integer quantity,
             String price,
-            Double weightKgPerUnit) {
+            Double weightKgPerUnit,
+            String location) {
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -125,6 +127,8 @@ public final class DocumentDtos {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record StockDocLineView(
             String id,
+            /** The product of the line ({@code products.id}, stored in the {@code offer_id} column); null while unresolved. */
+            String productId,
             String productName,
             String shortName,
             String gtin,
@@ -136,7 +140,15 @@ public final class DocumentDtos {
             double weightKgPerUnit,
             String allocated,
             String unitCost,
-            String value) {
+            String value,
+            Integer enteredQuantity,
+            String enteredUnit,
+            String enteredUnitLabel,
+            String enteredPrice,
+            /** {@code STOCKTAKE_MIXUP} on the lines of an accepted mix-up pair. */
+            String reason,
+            /** The {@code id} of the other line of a compensated pair. */
+            String linkedLineId) {
     }
 
     public record AutoCreated(String tripNo) {
@@ -231,7 +243,12 @@ public final class DocumentDtos {
             @JsonInclude(JsonInclude.Include.ALWAYS) Integer counted,
             Boolean recounted,
             String unitCost,
-            String reservedOrderNo) {
+            String reservedOrderNo,
+            String productId,
+            /** true on a line added during counting. */
+            Boolean added,
+            String addedBy,
+            String addedAt) {
     }
 
     public record PostedTotals(int differences, String value) {
@@ -259,5 +276,8 @@ public final class DocumentDtos {
     }
 
     public record RecountInput(String lineId) {
+    }
+
+    public record AddStocktakeLineInput(String productId, String locationId, Integer counted) {
     }
 }

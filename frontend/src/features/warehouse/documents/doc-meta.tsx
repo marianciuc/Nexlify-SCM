@@ -5,7 +5,21 @@ import { apiErrorParams } from '@/api/warehouse';
 import type { StockDocFormType, StockDocument } from '@/api/warehouse/documents';
 import { isPlanRestriction } from '@/components/domain/plan/plan-upgrade-store';
 import type { DocumentType } from '@/components/money/DocumentNumber';
+import { useCan } from '@/lib/access';
 import { formatMonth } from '@/lib/format';
+
+/** Types the server lets only supervisors / finance write (`StockDocumentService.APPROVE_TYPES`); the rest need an operator or supervisor. */
+export const APPROVE_DOC_TYPES: readonly string[] = ['PZK', 'RW', 'PW'];
+
+/**
+ * Which document types the signed-in role may save or post (mirrors `Roles.STOCK_DOC_WRITE` / `STOCK_DOC_APPROVE`
+ * and `StockDocumentService.requireRole`). COMPANY_ADMIN may read documents but write none.
+ */
+export function useDocTypeAccess(): (type: string) => boolean {
+  const manage = useCan('warehouseDocs.manage');
+  const approve = useCan('warehouseDocs.approve');
+  return type => (APPROVE_DOC_TYPES.includes(type) ? approve : manage);
+}
 
 export const DOCUMENTS_PATH = '/supplier/inventory/documents';
 export const NEW_DOCUMENT_PATH = '/supplier/inventory/documents/new';

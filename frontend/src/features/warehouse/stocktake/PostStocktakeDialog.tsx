@@ -2,6 +2,7 @@ import { Lock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { isApiError } from '@/api/http';
+import { useStocktakeMixupHintsQuery } from '@/api/warehouse/mixups';
 import {
   stocktakeTotals,
   usePostStocktakeMutation,
@@ -31,6 +32,10 @@ export function PostStocktakeDialog({ stocktake, open, onOpenChange, onShortageR
   const mutation = usePostStocktakeMutation();
   const toError = useWarehouseError();
   const totals = stocktakeTotals(stocktake);
+  // accepted hints post as linked INW lines (reason STOCKTAKE_MIXUP); the ones nobody decided post as plain differences
+  const hints = useStocktakeMixupHintsQuery(stocktake.id, open).data ?? [];
+  const accepted = hints.filter(h => h.status === 'ACCEPTED').length;
+  const undecided = hints.filter(h => h.status === 'NEW').length;
 
   const submit = () =>
     mutation.mutate(
@@ -99,6 +104,12 @@ export function PostStocktakeDialog({ stocktake, open, onOpenChange, onShortageR
           },
         ]}
       />
+      {accepted > 0 || undecided > 0 ? (
+        <Notice tone='info' title={t('warehouse.stocktake.post.mixups.title')}>
+          {accepted > 0 ? <p>{t('warehouse.stocktake.post.mixups.accepted', { count: accepted })}</p> : null}
+          {undecided > 0 ? <p>{t('warehouse.stocktake.post.mixups.undecided', { count: undecided })}</p> : null}
+        </Notice>
+      ) : null}
       <Notice tone='warning' title={t('warehouse.stocktake.post.irreversible')}>
         {t('warehouse.stocktake.post.irreversibleText')}
       </Notice>

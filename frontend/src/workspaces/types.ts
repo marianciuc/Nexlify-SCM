@@ -22,6 +22,8 @@ export type Item = {
   permission?: Permission;
   /** Plan module the item needs (WS-0): hidden for a company without it (e.g. marketplace order fulfilment). */
   module?: 'MARKET';
+  /** Count badge next to the label: `newMixups` = hints waiting for a decision (WS-1). */
+  badge?: 'newMixups';
   icon: ReactNode;
   type: MenuItemType;
   children?: Item[];

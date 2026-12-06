@@ -295,4 +295,29 @@ class ProfitMartIntegrationTest {
                 .extracting(r -> String.valueOf(r.get("cogs_estimate")))
                 .containsExactly("1776.00", "348.68");
     }
+
+    @Test
+    void stockEventsOfAProductWithoutOfferNeverThrowAndLeaveNoCostEntries() {
+        UUID product = UUID.randomUUID();
+        Instant now = Instant.now();
+        send("StockReceived", now, ("{\"warehouseId\":\"%s\",\"productId\":\"%s\",\"offerId\":\"%s\",\"batchNumber\":\"B1\","
+                + "\"qty\":12,\"expiryDate\":null,\"documentId\":\"%s\",\"unitCostNet\":\"4.50\"}")
+                .formatted(UUID.randomUUID(), product, product, UUID.randomUUID()));
+        // a consumption without an order (no orderId) is not a sales cost
+        send("StockConsumed", now, ("{\"reservationId\":\"%s\",\"movements\":[{\"offerId\":\"%s\","
+                + "\"batchNumber\":\"B1\",\"qty\":2,\"unitCostNet\":\"4.50\"}],\"cogsNet\":\"9.00\"}")
+                .formatted(UUID.randomUUID(), product));
+        send("StockLevelLow", now, ("{\"productId\":\"%s\",\"offerId\":\"%s\",\"available\":3,\"reorderPoint\":5}")
+                .formatted(product, product));
+        send("CostAdjusted", now, ("{\"offerId\":\"%s\",\"batchNumber\":\"B1\",\"consumedQty\":2,"
+                + "\"cogsAdjustmentNet\":\"0.20\",\"orderShares\":[]}").formatted(product));
+        send("StockAdjusted", now, ("{\"documentId\":\"%s\",\"type\":\"RW\",\"lines\":[{\"offerId\":\"%s\",\"qty\":-1}]}")
+                .formatted(UUID.randomUUID(), product));
+        send("ProductUpserted", now, ("{\"productId\":\"%s\",\"companyId\":\"%s\",\"sku\":\"S\",\"published\":false}")
+                .formatted(product, UUID.randomUUID()));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM batch_cost_dim WHERE offer_id = ?", Long.class,
+                product.toString())).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM profit_cost_entries", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM profit_facts", Long.class)).isZero();
+    }
 }

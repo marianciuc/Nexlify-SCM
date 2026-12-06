@@ -13,10 +13,12 @@ import { Section } from '@/components/layout/Section';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatMoney } from '@/lib/format';
 import { ListPage } from '@/patterns/ListPage';
 import { StateFrame } from '@/patterns/StateFrame';
 
+import { LocationsPanel } from '../locations/LocationsPanel';
 import { staticColumns } from '../shared/columns';
 
 import { WarehouseDialog } from './WarehouseDialog';
@@ -31,9 +33,11 @@ export function WarehousesScreen() {
   const dialog = useUrlDialog('DLG-301');
   const [view, setView] = React.useState<MapPanelView>('map');
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  const [panelId, setPanelId] = React.useState<string | null>(null);
 
   const rows = React.useMemo(() => query.data ?? [], [query.data]);
   const selected = rows.find(w => w.id === selectedId) ?? null;
+  const panelWarehouse = rows.find(w => w.id === panelId) ?? rows[0] ?? null;
   const missingGeo = rows.filter(w => w.lat === null || w.lng === null);
 
   // One single-stop "route" per warehouse: MapPanel draws a numbered pin and lists it in its table view.
@@ -144,6 +148,32 @@ export function WarehousesScreen() {
     ),
   };
 
+  // SCR-301.04: zones and locations of one warehouse under the table.
+  const locationsSection = panelWarehouse ? (
+    <div className='mt-6 flex min-w-0 flex-col gap-3'>
+      {rows.length > 1 ? (
+        <div className='flex max-w-xs flex-col gap-1.5'>
+          <span id='locations-warehouse-label' className='type-body-strong'>
+            {t('warehouse.locations.warehouse')}
+          </span>
+          <Select value={panelWarehouse.id} onValueChange={setPanelId}>
+            <SelectTrigger className='w-full' aria-labelledby='locations-warehouse-label'>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {rows.map(w => (
+                <SelectItem key={w.id} value={w.id}>
+                  {`${w.code} · ${w.name}`}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      ) : null}
+      <LocationsPanel warehouse={panelWarehouse} />
+    </div>
+  ) : null;
+
   return (
     <>
       {isEmpty ? (
@@ -193,6 +223,7 @@ export function WarehousesScreen() {
           }}
         />
       )}
+      {locationsSection}
       <WarehouseDialog warehouse={selected} open={dialog.open} onOpenChange={dialog.onOpenChange} />
     </>
   );

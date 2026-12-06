@@ -4,7 +4,6 @@ import { CircleDot, Download, ExternalLink, Inbox, ListFilter, Lock, Pencil, Per
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { WAREHOUSE_NAMES } from '@/api/warehouse/batches';
 import { useStockDocumentsQuery, type StockDocFormType, type StockDocStatus, type StockDocument } from '@/api/warehouse/documents';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { ActionsCell, MonoCell, NumberCell, StatusCell, TextCell } from '@/components/data/DataTableCells';
@@ -24,8 +23,9 @@ import { formatDate, formatMonth, formatNumber } from '@/lib/format';
 import { ListPage } from '@/patterns/ListPage';
 
 import { staticColumns } from '../shared/columns';
+import { useWarehouseOptions } from '../shared/warehouse-options';
 
-import { documentTarget, NEW_DOCUMENT_PATH, typeLabel } from './doc-meta';
+import { documentTarget, NEW_DOCUMENT_PATH, typeLabel, useDocTypeAccess } from './doc-meta';
 
 const col = createColumnHelper<StockDocument>();
 const TYPES = ['PZ', 'PZK', 'WZ', 'MM', 'RW', 'PW', 'INW'] as const;
@@ -46,7 +46,11 @@ export function DocumentsListScreen() {
   const [search, setSearch] = React.useState('');
   const [type, setType] = React.useState('');
   const [status, setStatus] = React.useState('');
-  const [warehouse, setWarehouse] = React.useState('SZC1');
+  const { options: warehouseOptions, nameOf } = useWarehouseOptions();
+  const mayWrite = useDocTypeAccess();
+  const [warehouseChoice, setWarehouse] = React.useState<string | undefined>(undefined);
+  // the first warehouse of the company until the user picks one (all of them when none is known yet)
+  const warehouse = warehouseChoice ?? warehouseOptions[0]?.code ?? '';
   // `undefined` = newest month that has documents (Figma: the current accounting period).
   const [periodChoice, setPeriodChoice] = React.useState<string | undefined>(undefined);
 
@@ -169,8 +173,10 @@ export function DocumentsListScreen() {
     }),
   ]);
 
+  const newTypes = NEW_TYPES.filter(mayWrite);
+
   const subtitle = [
-    warehouse ? `${warehouse} · ${WAREHOUSE_NAMES[warehouse] ?? warehouse}` : t('warehouse.stockDocs.list.allWarehouses'),
+    warehouse ? `${warehouse} · ${nameOf(warehouse)}` : t('warehouse.stockDocs.list.allWarehouses'),
     period ? formatMonth(period) : t('warehouse.stockDocs.list.allPeriods'),
   ].join(' · ');
 
@@ -186,32 +192,36 @@ export function DocumentsListScreen() {
               <Download aria-hidden />
               {t('warehouse.stockDocs.list.export')}
             </Button>
-            <Link
-              to={NEW_DOCUMENT_PATH}
-              search={{ type: 'PZK' }}
-              className={buttonVariants({ variant: 'outline' })}
-            >
-              <Percent aria-hidden />
-              {t('warehouse.stockDocs.list.correction')}
-            </Link>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button>
-                  <Plus aria-hidden />
-                  {t('warehouse.stockDocs.list.new')}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align='end'>
-                {NEW_TYPES.map(newType => (
-                  <DropdownMenuItem
-                    key={newType}
-                    onSelect={() => void navigate({ to: NEW_DOCUMENT_PATH, search: { type: newType } })}
-                  >
-                    {t(`warehouse.stockDocs.types.${newType}`)}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {mayWrite('PZK') ? (
+              <Link
+                to={NEW_DOCUMENT_PATH}
+                search={{ type: 'PZK' }}
+                className={buttonVariants({ variant: 'outline' })}
+              >
+                <Percent aria-hidden />
+                {t('warehouse.stockDocs.list.correction')}
+              </Link>
+            ) : null}
+            {newTypes.length > 0 ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button>
+                    <Plus aria-hidden />
+                    {t('warehouse.stockDocs.list.new')}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align='end'>
+                  {newTypes.map(newType => (
+                    <DropdownMenuItem
+                      key={newType}
+                      onSelect={() => void navigate({ to: NEW_DOCUMENT_PATH, search: { type: newType } })}
+                    >
+                      {t(`warehouse.stockDocs.types.${newType}`)}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
           </>
         ),
       }}
@@ -263,9 +273,9 @@ export function DocumentsListScreen() {
                   icon={CircleDot}
                   label={t('warehouse.stockDocs.list.filters.warehouse')}
                   allLabel={t('warehouse.stockDocs.list.filters.all')}
-                  options={Object.keys(WAREHOUSE_NAMES).map(value => ({
-                    value,
-                    label: `${value} · ${WAREHOUSE_NAMES[value]}`,
+                  options={warehouseOptions.map(w => ({
+                    value: w.code,
+                    label: `${w.code} · ${w.name}`,
                   }))}
                   value={warehouse}
                   onValueChange={setWarehouse}
@@ -299,6 +309,9 @@ export function DocumentsListScreen() {
         ),
       }}
     />
+      {newTypes.length === 0 ? (
+        <InfoNote icon={Lock} iconClassName='mt-0'>{t('warehouse.stockDocs.list.readOnlyRole')}</InfoNote>
+      ) : null}
       <InfoNote icon={Lock} iconClassName='mt-0'>{t('warehouse.stockDocs.list.note')}</InfoNote>
     </div>
   );

@@ -24,6 +24,7 @@ import { formatDate, formatMoney, formatQuantity } from '@/lib/format';
 import { ListPage } from '@/patterns/ListPage';
 
 import { staticColumns } from '../shared/columns';
+import { usePagedRows } from '../shared/use-paged-rows';
 
 import {
   batchListStatus,
@@ -71,6 +72,7 @@ export function BatchesScreen() {
         b.receiptNo.toLowerCase().includes(needle))
     );
   });
+  const { pageRows, pagination } = usePagedRows(filtered, `${search}|${warehouse}|${expiring}|${status}`);
   const selected = rows.find(b => b.id === selectedId) ?? null;
 
   const openTrace = (batch: Batch) =>
@@ -213,10 +215,11 @@ export function BatchesScreen() {
           title: t('warehouse.batches.title'),
           subtitle: t('warehouse.batches.subtitle'),
         }}
+        pagination={pagination}
         table={{
           label: t('warehouse.batches.tableLabel'),
           columns,
-          data: filtered,
+          data: pageRows,
           getRowId: b => b.id,
           loading: query.isLoading,
           error: query.isError ? { onRetry: () => void query.refetch() } : null,

@@ -27,7 +27,6 @@ import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.commons.error.ValidationException;
 import com.marianciuc.nexifly.commons.messaging.OutboxWriter;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
-import com.marianciuc.nexifly.inventory.catalog.Offer;
 import com.marianciuc.nexifly.inventory.common.Caller;
 import com.marianciuc.nexifly.inventory.common.Ids;
 import com.marianciuc.nexifly.inventory.fulfilment.FulfilmentDtos.BatchChangeInput;
@@ -37,8 +36,10 @@ import com.marianciuc.nexifly.inventory.fulfilment.FulfilmentDtos.HandlingUnitVi
 import com.marianciuc.nexifly.inventory.fulfilment.FulfilmentDtos.PickInput;
 import com.marianciuc.nexifly.inventory.fulfilment.FulfilmentDtos.PickLine;
 import com.marianciuc.nexifly.inventory.fulfilment.FulfilmentOrder.Status;
+import com.marianciuc.nexifly.inventory.product.ProductReads;
 import com.marianciuc.nexifly.inventory.stock.Batch;
 import com.marianciuc.nexifly.inventory.stock.BatchRepository;
+import com.marianciuc.nexifly.inventory.stock.LowStockMonitor;
 import com.marianciuc.nexifly.inventory.stock.ReservationLine;
 import com.marianciuc.nexifly.inventory.stock.ReservationLineRepository;
 import com.marianciuc.nexifly.inventory.stock.Warehouse;
@@ -68,16 +69,26 @@ public class FulfilmentService {
     private final ReservationLineRepository reservationLines;
     private final BatchRepository batches;
     private final StockSupport support;
+    private final ProductReads productReads;
     private final OutboxWriter outbox;
     private final JdbcTemplate jdbc;
     private final EntityManager em;
     private final Clock clock;
 
+    private LowStockMonitor lowStock;
+
+    /** Setter injection keeps the constructor unchanged. */
+    @org.springframework.beans.factory.annotation.Autowired
+    void setLowStock(LowStockMonitor lowStock) {
+        this.lowStock = lowStock;
+    }
+
     public FulfilmentService(FulfilmentOrderRepository orders, FulfilmentLineRepository lines,
                              HandlingUnitRepository units, FulfilmentOrderRefRepository refs,
                              ReservationLineRepository reservationLines, BatchRepository batches,
                              StockSupport support, OutboxWriter outbox, JdbcTemplate jdbc, EntityManager em,
-                             Clock clock) {
+                             Clock clock, ProductReads productReads) {
+        this.productReads = productReads;
         this.orders = orders;
         this.lines = lines;
         this.units = units;
@@ -282,6 +293,7 @@ public class FulfilmentService {
             from.refreshStatus(); // the freed units of a recalled batch stay blocked (BL-50)
         }
         to.setReserved(to.getReserved() + qty);
+        lowStock.check(company, java.util.Set.of(Map.entry(line.getOfferId(), o.getWarehouseId())));
         if (line.getReservationLineId() != null) {
             reservationLines.findById(line.getReservationLineId()).ifPresent(rl -> rl.setBatchId(to.getId()));
         }
@@ -309,14 +321,15 @@ public class FulfilmentService {
         if (candidates.isEmpty()) {
             throw new ValidationException("NOTHING_TO_PACK", "No picked lines left to pack");
         }
-        Map<UUID, Offer> offers = support.offers(candidates.stream().map(FulfilmentLine::getOfferId).toList());
-        Map<UUID, String> names = support.productNames(offers.keySet());
+        List<UUID> packIds = candidates.stream().map(FulfilmentLine::getOfferId).distinct().toList();
+        Map<UUID, BigDecimal> unitWeights = productReads.unitWeights(packIds);
+        Map<UUID, String> names = productReads.names(packIds);
         BigDecimal weight = PALLET_TARE_KG;
         List<String> contents = new ArrayList<>();
         for (FulfilmentLine l : candidates) {
             int delta = l.getPicked() - l.getPacked();
             contents.add(shortName(names.getOrDefault(l.getOfferId(), "")) + " × " + delta);
-            weight = weight.add(unitWeight(offers.get(l.getOfferId())).multiply(BigDecimal.valueOf(delta)));
+            weight = weight.add(unitWeights.getOrDefault(l.getOfferId(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(delta)));
             l.setPacked(l.getPicked());
         }
         Long serial = jdbc.queryForObject("SELECT nextval('sscc_serial_seq')", Long.class);
@@ -416,10 +429,6 @@ public class FulfilmentService {
         return words.length <= 2 ? head : words[0] + " " + words[1];
     }
 
-    static BigDecimal unitWeight(Offer offer) {
-        return offer == null || offer.getWeightKg() == null ? BigDecimal.ZERO : offer.getWeightKg();
-    }
-
     private FulfillmentOrder view(UUID company, FulfilmentOrder o) {
         em.flush();
         return views(company, List.of(o)).getFirst();
@@ -438,8 +447,8 @@ public class FulfilmentService {
                 .collect(Collectors.groupingBy(HandlingUnit::getFulfilmentOrderId));
         List<UUID> offerIds = linesByOrder.values().stream().flatMap(List::stream).map(FulfilmentLine::getOfferId)
                 .distinct().toList();
-        Map<UUID, Offer> offers = support.offers(offerIds);
-        Map<UUID, String> names = support.productNames(offerIds);
+        Map<UUID, BigDecimal> unitWeights = productReads.unitWeights(offerIds);
+        Map<UUID, String> names = productReads.names(offerIds);
         Map<UUID, Batch> allBatches = batches.findByOfferIdIn(offerIds).stream()
                 .collect(Collectors.toMap(Batch::getId, Function.identity()));
         Map<UUID, Warehouse> wh = support.warehousesOf(company);
@@ -452,7 +461,7 @@ public class FulfilmentService {
             for (FulfilmentLine l : linesByOrder.getOrDefault(o.getId(), List.of())) {
                 Batch b = allBatches.get(l.getBatchId());
                 String name = names.getOrDefault(l.getOfferId(), "");
-                BigDecimal unitWeight = unitWeight(offers.get(l.getOfferId()));
+                BigDecimal unitWeight = unitWeights.getOrDefault(l.getOfferId(), BigDecimal.ZERO);
                 weight = weight.add(unitWeight.multiply(BigDecimal.valueOf(l.getQuantity())));
                 List<BatchOption> options = allBatches.values().stream()
                         .filter(x -> x.getOfferId().equals(l.getOfferId()) && x.getWarehouseId().equals(o.getWarehouseId())

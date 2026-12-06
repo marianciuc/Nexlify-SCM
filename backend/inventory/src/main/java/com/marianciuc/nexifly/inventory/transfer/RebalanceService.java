@@ -28,6 +28,7 @@ import com.marianciuc.nexifly.inventory.transfer.TransferDtos.RebalanceSide;
 import com.marianciuc.nexifly.inventory.transfer.TransferDtos.RebalanceThresholds;
 import com.marianciuc.nexifly.inventory.transfer.TransferDtos.RejectInput;
 import com.marianciuc.nexifly.inventory.transfer.TransferDtos.WarehouseTransfer;
+import com.marianciuc.nexifly.inventory.product.ProductReads;
 import jakarta.persistence.EntityManager;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -51,10 +52,12 @@ public class RebalanceService {
     private final JdbcTemplate jdbc;
     private final EntityManager em;
     private final Clock clock;
+    private final ProductReads productReads;
 
     public RebalanceService(RebalanceProposalRepository proposals, RebalanceSettingsRepository settings,
                             TransferService transfers, StockSupport support, OutboxWriter outbox, JdbcTemplate jdbc,
-                            EntityManager em, Clock clock) {
+                            EntityManager em, Clock clock, ProductReads productReads) {
+        this.productReads = productReads;
         this.proposals = proposals;
         this.settings = settings;
         this.transfers = transfers;
@@ -213,7 +216,7 @@ public class RebalanceService {
         Map<UUID, List<UUID>> warehousesByOffer = new HashMap<>();
         stock.keySet().forEach(k -> warehousesByOffer.computeIfAbsent(k.get(0), x -> new ArrayList<>()).add(k.get(1)));
         Map<UUID, Offer> offers = support.offers(warehousesByOffer.keySet());
-        Map<UUID, String> names = support.productNames(warehousesByOffer.keySet());
+        Map<UUID, String> names = productReads.names(warehousesByOffer.keySet());
         RebalanceMath.Thresholds t = new RebalanceMath.Thresholds(s.getMinCoverDays(), s.getMaxCoverDays(),
                 s.getTargetCoverDays());
         int created = 0;
