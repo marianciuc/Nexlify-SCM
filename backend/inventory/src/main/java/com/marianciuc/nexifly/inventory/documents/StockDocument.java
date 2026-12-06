@@ -44,6 +44,9 @@ public class StockDocument {
     private String reason;
     private String transport;
     private String note;
+    /** Set by the opening-stock import only; such a PW holds every product of a warehouse. */
+    @Column(name = "opening_balance")
+    private boolean openingBalance;
     @Column(name = "ref_doc_no")
     private String refDocNo;
     /** JSON {@code CostCorrection}. */

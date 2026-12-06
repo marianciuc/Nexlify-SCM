@@ -177,7 +177,7 @@ public class StockDocumentService {
     /** DLG-307.01 „Zatwierdź”: numbers the document, makes it immutable and books the stock effects. */
     @Transactional
     public StockDocumentView post(StockDocInput in) {
-        return doPost(in, StockDocumentService::requireRole);
+        return doPost(in, StockDocumentService::requireRole, false);
     }
 
     /**
@@ -196,10 +196,11 @@ public class StockDocumentService {
             throw invalid("Opening balance is a PW", Map.of("reason", "type"));
         }
         return doPost(in, t -> {
-        });
+        }, true);
     }
 
-    private StockDocumentView doPost(StockDocInput in, java.util.function.Consumer<String> authority) {
+    private StockDocumentView doPost(StockDocInput in, java.util.function.Consumer<String> authority,
+                                     boolean openingBalance) {
         UUID company = Caller.companyId();
         String type = type(in);
         authority.accept(type);
@@ -208,6 +209,7 @@ public class StockDocumentService {
         LocalDate date = date(in.date());
         checkPeriod(type, date);
         fill(doc, in, type, wh, company, true);
+        doc.setOpeningBalance(openingBalance);
         Instant now = clock.instant();
         List<StockDocumentLine> docLines = switch (type) {
             case "PZ", "PW" -> postReceipt(company, doc, in, wh, now);

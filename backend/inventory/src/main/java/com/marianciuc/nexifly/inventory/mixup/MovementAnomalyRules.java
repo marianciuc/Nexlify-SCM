@@ -87,17 +87,25 @@ public class MovementAnomalyRules {
 
     // ------------------------------------------------------------------ run context
 
+    private record Fact(ProductFacts facts, Prepared prepared) {
+    }
+
     private final class Run {
         final UUID company;
         final LocalDate today;
+        /** Refusals, receipts and idle checks look up to the end of today (the run may be triggered at any time). */
         final Instant end;
+        /** Usage windows end at the start of today: the night run compares two full windows of the same length. */
+        final Instant usageEnd;
         final Instant now = clock.instant();
         Set<String> remembered = Set.of();
+        final Map<UUID, Map<UUID, Fact>> facts = new HashMap<>();
 
         Run(UUID company, LocalDate today) {
             this.company = company;
             this.today = today;
             this.end = today.plusDays(1).atStartOfDay(NexlifyTime.ZONE).toInstant();
+            this.usageEnd = today.atStartOfDay(NexlifyTime.ZONE).toInstant();
         }
 
         Instant daysBeforeEnd(int days) {
@@ -112,7 +120,7 @@ public class MovementAnomalyRules {
     private record Refusal(UUID warehouseId, UUID productId, int deficit, Instant lastAt) {
     }
 
-    private record Scored(ProductFacts facts, int onHand, double score) {
+    private record Scored(ProductFacts facts, int qty, double score) {
     }
 
     private void purge(Run r) {
@@ -122,41 +130,52 @@ public class MovementAnomalyRules {
 
     // ------------------------------------------------------------------ pair memory (no hints)
 
-    /** RW of X and PW of the similar Y, comparable size, same warehouse and day: somebody already fixed it by hand. */
+    /**
+     * RW of X and PW of Y with the same quantity in one warehouse on one day: somebody already fixed it by hand. Only
+     * small hand-made documents count (an opening balance holds every product of a warehouse and is never one).
+     */
     private void rememberManualCompensations(Run r) {
         List<Object[]> rows = jdbc.query("""
                 SELECT rw.warehouse_id, rl.offer_id, pl.offer_id
                 FROM stock_documents rw
-                JOIN stock_document_lines rl ON rl.document_id = rw.id
                 JOIN stock_documents pw ON pw.owner_company_id = rw.owner_company_id AND pw.warehouse_id = rw.warehouse_id
-                     AND pw.type = 'PW' AND pw.status = 'POSTED' AND pw.doc_date = rw.doc_date
-                JOIN stock_document_lines pl ON pl.document_id = pw.id AND pl.offer_id <> rl.offer_id
-                WHERE rw.owner_company_id = :c AND rw.type = 'RW' AND rw.status = 'POSTED'
-                  AND rw.doc_date >= :from AND rw.doc_date <= :to
-                  AND rl.quantity > 0 AND pl.quantity > 0
-                  AND least(rl.quantity, pl.quantity)::float8 / greatest(rl.quantity, pl.quantity) >= :ratio""",
+                     AND pw.type = 'PW' AND pw.status = 'POSTED' AND pw.doc_date = rw.doc_date AND NOT pw.opening_balance
+                JOIN stock_document_lines rl ON rl.document_id = rw.id
+                JOIN stock_document_lines pl ON pl.document_id = pw.id AND pl.quantity = rl.quantity
+                     AND pl.offer_id <> rl.offer_id
+                WHERE rw.owner_company_id = :c AND rw.type = 'RW' AND rw.status = 'POSTED' AND NOT rw.opening_balance
+                  AND rw.doc_date >= :from AND rw.doc_date <= :to AND rl.quantity > 0
+                  AND (SELECT count(*) FROM stock_document_lines c WHERE c.document_id = rw.id) <= :maxLines
+                  AND (SELECT count(*) FROM stock_document_lines c WHERE c.document_id = pw.id) <= :maxLines
+                LIMIT 20000""",
                 new MapSqlParameterSource("c", r.company).addValue("from", java.sql.Date.valueOf(r.lookbackDate()))
-                        .addValue("to", java.sql.Date.valueOf(r.today)).addValue("ratio", props.quantityRatio() - 1e-9),
+                        .addValue("to", java.sql.Date.valueOf(r.today))
+                        .addValue("maxLines", props.manualCompensationMaxLines()),
                 (rs, i) -> new Object[]{rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
                         rs.getObject(3, UUID.class)});
         rememberSimilar(r, rows, MixupPairMemory.MANUAL_COMPENSATION);
     }
 
-    /** PZ of X corrected by a PZK, then a PZ of the similar Y from the same supplier within the "soon" window. */
+    /**
+     * A PZK corrected lines of a PZ of X, and the same supplier delivered Y within the "soon" window: only the lines the
+     * PZK actually changed (allocated cost differs from 0) are paired, with the lines of the later PZ.
+     */
     private void rememberReceiptCorrections(Run r) {
         List<Object[]> rows = jdbc.query("""
-                SELECT d.warehouse_id, xl.offer_id, yl.offer_id
-                FROM stock_documents d
-                JOIN stock_document_lines xl ON xl.document_id = d.id
+                SELECT DISTINCT d.warehouse_id, kl.offer_id, yl.offer_id
+                FROM stock_documents k
+                JOIN stock_document_lines kl ON kl.document_id = k.id AND kl.allocated <> 0 AND kl.offer_id IS NOT NULL
+                JOIN stock_documents d ON d.owner_company_id = k.owner_company_id AND d.number = k.ref_doc_no
+                     AND d.type = 'PZ' AND d.status = 'POSTED'
                 JOIN stock_documents d2 ON d2.owner_company_id = d.owner_company_id AND d2.warehouse_id = d.warehouse_id
                      AND d2.type = 'PZ' AND d2.status = 'POSTED' AND d2.id <> d.id
                      AND d2.supplier_name = d.supplier_name
                      AND d2.doc_date >= d.doc_date AND d2.doc_date <= d.doc_date + :soon
-                JOIN stock_document_lines yl ON yl.document_id = d2.id AND yl.offer_id <> xl.offer_id
-                WHERE d.owner_company_id = :c AND d.type = 'PZ' AND d.status = 'POSTED' AND d.doc_date >= :from
+                JOIN stock_document_lines yl ON yl.document_id = d2.id AND yl.offer_id IS NOT NULL
+                     AND yl.offer_id <> kl.offer_id
+                WHERE k.owner_company_id = :c AND k.type = 'PZK' AND k.status = 'POSTED' AND d.doc_date >= :from
                   AND coalesce(d.supplier_name, '') <> ''
-                  AND EXISTS (SELECT 1 FROM stock_documents k WHERE k.owner_company_id = d.owner_company_id
-                              AND k.type = 'PZK' AND k.status = 'POSTED' AND k.ref_doc_no = d.number)""",
+                LIMIT 20000""",
                 new MapSqlParameterSource("c", r.company).addValue("from", java.sql.Date.valueOf(r.lookbackDate()))
                         .addValue("soon", props.soonDays()),
                 (rs, i) -> new Object[]{rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
@@ -164,28 +183,47 @@ public class MovementAnomalyRules {
         rememberSimilar(r, rows, MixupPairMemory.RECEIPT_CORRECTION);
     }
 
+    /** One facts query per warehouse for every product involved, then the cheap checks in memory. */
     private void rememberSimilar(Run r, List<Object[]> rows, String kind) {
-        Map<UUID, Map<UUID, Prepared>> prepared = new HashMap<>();
+        Map<UUID, Set<UUID>> ids = new HashMap<>();
+        for (Object[] row : rows) {
+            Set<UUID> in = ids.computeIfAbsent((UUID) row[0], w -> new HashSet<>());
+            in.add((UUID) row[1]);
+            in.add((UUID) row[2]);
+        }
+        ids.forEach((wh, set) -> facts(r, wh, set));
         for (Object[] row : rows) {
             UUID wh = (UUID) row[0];
-            UUID a = (UUID) row[1];
-            UUID b = (UUID) row[2];
-            Map<UUID, Prepared> inWh = prepared.computeIfAbsent(wh, w -> new HashMap<>());
-            loadMissing(wh, inWh, List.of(a, b));
-            if (inWh.containsKey(a) && inWh.containsKey(b)
-                    && similarity.score(inWh.get(a), inWh.get(b)) >= similarity.threshold()) {
-                memory.remember(r.company, wh, a, b, kind);
+            Fact a = r.facts.get(wh).get((UUID) row[1]);
+            Fact b = r.facts.get(wh).get((UUID) row[2]);
+            if (a != null && b != null && similar(a.prepared(), b.prepared())) {
+                memory.remember(r.company, wh, a.facts().id(), b.facts().id(), kind);
             }
         }
     }
 
     // ------------------------------------------------------------------ ISSUE_REFUSED
 
+    /**
+     * Genuine shortages only: refusals where the whole product (all batches of the warehouse) was short at the time,
+     * that were not followed by a successful issue of the product, and that stock has not covered since.
+     */
     private List<Refusal> refusals(Run r) {
         return jdbc.query("""
-                SELECT warehouse_id, product_id, greatest(1, max(requested - available)) AS deficit, max(at) AS last_at
-                FROM issue_refusals WHERE company_id = :c AND at >= :from AND at < :end
-                GROUP BY warehouse_id, product_id""",
+                SELECT f.warehouse_id, f.product_id,
+                       greatest(1, max(f.requested - coalesce(f.product_available, f.available))) AS deficit,
+                       max(f.at) AS last_at
+                FROM issue_refusals f
+                WHERE f.company_id = :c AND f.at >= :from AND f.at < :end
+                  AND (f.product_available IS NULL OR f.product_available < f.requested)
+                GROUP BY f.warehouse_id, f.product_id
+                HAVING NOT EXISTS (SELECT 1 FROM batches b JOIN batch_movements m ON m.batch_id = b.id
+                                   WHERE b.seller_company_id = :c AND b.offer_id = f.product_id
+                                     AND b.warehouse_id = f.warehouse_id AND m.quantity < 0
+                                     AND m.document_type IN ('WZ', 'RW', 'MM') AND m.at > max(f.at))
+                   AND (SELECT coalesce(sum(b.on_hand - b.reserved - b.blocked), 0) FROM batches b
+                        WHERE b.seller_company_id = :c AND b.offer_id = f.product_id
+                          AND b.warehouse_id = f.warehouse_id) < max(f.requested)""",
                 new MapSqlParameterSource("c", r.company)
                         .addValue("from", Timestamp.from(r.daysBeforeEnd(props.lookbackDays())))
                         .addValue("end", Timestamp.from(r.end)),
@@ -193,43 +231,48 @@ public class MovementAnomalyRules {
                         rs.getTimestamp(4).toInstant()));
     }
 
+    private Map<UUID, List<Refusal>> byWarehouse(List<Refusal> refusals) {
+        Map<UUID, List<Refusal>> out = new LinkedHashMap<>();
+        refusals.forEach(f -> out.computeIfAbsent(f.warehouseId(), w -> new ArrayList<>()).add(f));
+        return out;
+    }
+
     private int issueRefused(Run r, List<Refusal> refusals) {
         int created = 0;
-        Map<UUID, Map<UUID, Prepared>> prepared = new HashMap<>();
-        for (Refusal refusal : refusals) {
-            Map<UUID, Prepared> inWh = prepared.computeIfAbsent(refusal.warehouseId(), w -> new HashMap<>());
-            loadMissing(refusal.warehouseId(), inWh, List.of(refusal.productId()));
-            ProductFacts x = facts(refusal.warehouseId(), List.of(refusal.productId())).get(refusal.productId());
-            if (x == null) {
-                continue;
-            }
-            List<Scored> best = new ArrayList<>();
-            Prepared px = similarity.prepare(x);
-            for (Candidate c : candidates(r, refusal.warehouseId(), x)) {
-                double s = scoreOf(r, refusal.warehouseId(), x.id(), px, c.facts().id(), similarity.prepare(c.facts()));
-                if (s >= similarity.threshold()) {
-                    best.add(new Scored(c.facts(), c.onHand(), s));
+        for (Map.Entry<UUID, List<Refusal>> entry : byWarehouse(refusals).entrySet()) {
+            UUID wh = entry.getKey();
+            facts(r, wh, entry.getValue().stream().map(Refusal::productId).toList());
+            for (Refusal refusal : entry.getValue()) {
+                Fact x = r.facts.get(wh).get(refusal.productId());
+                if (x == null) {
+                    continue;
                 }
-            }
-            best.sort(Comparator.comparingDouble(Scored::score).reversed());
-            for (Scored y : best.stream().limit(props.maxHintsPerProduct()).toList()) {
-                if (createHint(r, refusal.warehouseId(), ISSUE_REFUSED, x, y.facts(), refusal.deficit(), y.onHand(),
-                        y.score())) {
-                    created++;
+                List<Scored> best = new ArrayList<>();
+                for (Candidate c : candidates(r, wh, x.facts())) {
+                    double s = pairScore(r, wh, x, c.fact());
+                    if (s >= 0) {
+                        best.add(new Scored(c.fact().facts(), c.onHand(), s));
+                    }
+                }
+                best.sort(Comparator.comparingDouble(Scored::score).reversed());
+                for (Scored y : best.stream().limit(props.movementMaxHintsPerProduct()).toList()) {
+                    if (createHint(r, wh, ISSUE_REFUSED, x.facts(), y.facts(), refusal.deficit(), y.qty(), y.score())) {
+                        created++;
+                    }
                 }
             }
         }
         return created;
     }
 
-    private record Candidate(ProductFacts facts, int onHand) {
+    private record Candidate(Fact fact, int onHand) {
     }
 
     /** Idle products with stock in the same warehouse that share a group, brand, GTIN prefix or first name word. */
     private List<Candidate> candidates(Run r, UUID warehouseId, ProductFacts x) {
         String gtin = x.gtin() == null ? "" : x.gtin().trim();
         String word = x.name() == null ? "" : x.name().trim().split("\\s+", 2)[0].toLowerCase();
-        return jdbc.query("""
+        List<Candidate> out = jdbc.query("""
                 SELECT p.id, p.name, p.group_name, p.brand, p.gtin, p.unit_cost,
                        (SELECT min(NULLIF(b.location, '')) FROM batches b WHERE b.offer_id = p.id AND b.warehouse_id = :w) AS loc,
                        (SELECT coalesce(sum(b.on_hand), 0) FROM batches b WHERE b.offer_id = p.id AND b.warehouse_id = :w) AS on_hand
@@ -250,50 +293,58 @@ public class MovementAnomalyRules {
                         .addValue("brand", x.brand() == null ? "" : x.brand())
                         .addValue("gp", gtin.length() >= 7 ? gtin.substring(0, 7) : "")
                         .addValue("word", word).addValue("limit", props.candidateLimit()),
-                (rs, i) -> new Candidate(factsOf(rs), rs.getInt("on_hand")));
+                (rs, i) -> {
+                    ProductFacts f = factsOf(rs);
+                    return new Candidate(new Fact(f, similarity.prepare(f)), rs.getInt("on_hand"));
+                });
+        return out;
     }
 
     // ------------------------------------------------------------------ RECEIPT_ERROR
 
+    private record Received(int quantity, int free, LocalDate firstDate, Instant lastAt) {
+    }
+
     /**
-     * Y was refused although (by the receipts) it should have arrived: a similar X was received within the look-back
-     * window before the refusal and nobody corrected that receipt with a PZK.
+     * Y was refused although a similar X was received within the look-back window before the refusal and nobody
+     * corrected that receipt with a PZK; X still has at least Y's deficit in stock, and X's last receipt is later than
+     * Y's last successful issue.
      */
     private int receiptError(Run r, List<Refusal> refusals) {
         int created = 0;
-        Map<UUID, List<Refusal>> byWarehouse = new LinkedHashMap<>();
-        refusals.forEach(f -> byWarehouse.computeIfAbsent(f.warehouseId(), w -> new ArrayList<>()).add(f));
-        for (Map.Entry<UUID, List<Refusal>> entry : byWarehouse.entrySet()) {
+        for (Map.Entry<UUID, List<Refusal>> entry : byWarehouse(refusals).entrySet()) {
             UUID wh = entry.getKey();
             Map<UUID, Received> received = receipts(r, wh);
             if (received.isEmpty()) {
                 continue;
             }
-            Map<UUID, ProductFacts> receivedFacts = facts(wh, received.keySet());
-            Map<UUID, Prepared> receivedPrepared = new HashMap<>();
-            receivedFacts.forEach((id, f) -> receivedPrepared.put(id, similarity.prepare(f)));
-            Map<UUID, ProductFacts> refusedFacts = facts(wh, entry.getValue().stream().map(Refusal::productId).toList());
+            List<UUID> refusedIds = entry.getValue().stream().map(Refusal::productId).toList();
+            facts(r, wh, received.keySet());
+            facts(r, wh, refusedIds);
+            Map<UUID, Instant> lastIssue = lastIssues(r, wh, refusedIds);
             for (Refusal refusal : entry.getValue()) {
-                ProductFacts y = refusedFacts.get(refusal.productId());
+                Fact y = r.facts.get(wh).get(refusal.productId());
                 if (y == null) {
                     continue;
                 }
-                Prepared py = similarity.prepare(y);
                 LocalDate refusedOn = refusal.lastAt().atZone(NexlifyTime.ZONE).toLocalDate();
+                Instant issued = lastIssue.get(refusal.productId());
                 List<Scored> best = new ArrayList<>();
                 for (Map.Entry<UUID, Received> rec : received.entrySet()) {
-                    Prepared px = receivedPrepared.get(rec.getKey());
-                    if (px == null || rec.getKey().equals(y.id()) || rec.getValue().firstDate().isAfter(refusedOn)) {
+                    Fact x = r.facts.get(wh).get(rec.getKey());
+                    Received in = rec.getValue();
+                    if (x == null || rec.getKey().equals(y.facts().id()) || in.firstDate().isAfter(refusedOn)
+                            || in.free() < refusal.deficit() || issued != null && !in.lastAt().isAfter(issued)) {
                         continue;
                     }
-                    double s = scoreOf(r, wh, y.id(), py, rec.getKey(), px);
-                    if (s >= similarity.threshold()) {
-                        best.add(new Scored(receivedFacts.get(rec.getKey()), rec.getValue().quantity(), s));
+                    double s = pairScore(r, wh, y, x);
+                    if (s >= 0) {
+                        best.add(new Scored(x.facts(), in.quantity(), s));
                     }
                 }
                 best.sort(Comparator.comparingDouble(Scored::score).reversed());
-                for (Scored x : best.stream().limit(props.maxHintsPerProduct()).toList()) {
-                    if (createHint(r, wh, RECEIPT_ERROR, y, x.facts(), refusal.deficit(), x.onHand(), x.score())) {
+                for (Scored x : best.stream().limit(props.movementMaxHintsPerProduct()).toList()) {
+                    if (createHint(r, wh, RECEIPT_ERROR, y.facts(), x.facts(), refusal.deficit(), x.qty(), x.score())) {
                         created++;
                     }
                 }
@@ -302,14 +353,13 @@ public class MovementAnomalyRules {
         return created;
     }
 
-    private record Received(int quantity, LocalDate firstDate) {
-    }
-
-    /** Products received (PZ) in the look-back window whose receipt has no PZK. */
+    /** Products received (PZ) in the look-back window whose receipt has no PZK and that still have stock. */
     private Map<UUID, Received> receipts(Run r, UUID warehouseId) {
         Map<UUID, Received> out = new HashMap<>();
         jdbc.query("""
-                SELECT l.offer_id, sum(l.quantity) AS qty, min(d.doc_date) AS first_date
+                SELECT l.offer_id, sum(l.quantity) AS qty, min(d.doc_date) AS first_date, max(d.posted_at) AS last_at,
+                       (SELECT coalesce(sum(b.on_hand - b.reserved - b.blocked), 0) FROM batches b
+                        WHERE b.seller_company_id = :c AND b.offer_id = l.offer_id AND b.warehouse_id = :w) AS free
                 FROM stock_documents d JOIN stock_document_lines l ON l.document_id = d.id
                 WHERE d.owner_company_id = :c AND d.warehouse_id = :w AND d.type = 'PZ' AND d.status = 'POSTED'
                   AND d.doc_date >= :from AND l.offer_id IS NOT NULL
@@ -319,8 +369,25 @@ public class MovementAnomalyRules {
                 new MapSqlParameterSource("c", r.company).addValue("w", warehouseId)
                         .addValue("from", java.sql.Date.valueOf(r.lookbackDate())),
                 rs -> {
-                    out.put(rs.getObject(1, UUID.class),
-                            new Received(rs.getInt(2), rs.getDate(3).toLocalDate()));
+                    int free = rs.getInt("free");
+                    if (free > 0) {
+                        out.put(rs.getObject(1, UUID.class), new Received(rs.getInt(2), free,
+                                rs.getDate(3).toLocalDate(), rs.getTimestamp(4).toInstant()));
+                    }
+                });
+        return out;
+    }
+
+    private Map<UUID, Instant> lastIssues(Run r, UUID warehouseId, Collection<UUID> products) {
+        Map<UUID, Instant> out = new HashMap<>();
+        jdbc.query("""
+                SELECT b.offer_id, max(m.at) FROM batches b JOIN batch_movements m ON m.batch_id = b.id
+                WHERE b.seller_company_id = :c AND b.warehouse_id = :w AND b.offer_id IN (:ids) AND m.quantity < 0
+                  AND m.document_type IN ('WZ', 'RW', 'MM')
+                GROUP BY b.offer_id""",
+                new MapSqlParameterSource("c", r.company).addValue("w", warehouseId).addValue("ids", products),
+                rs -> {
+                    out.put(rs.getObject(1, UUID.class), rs.getTimestamp(2).toInstant());
                 });
         return out;
     }
@@ -346,13 +413,18 @@ public class MovementAnomalyRules {
                         rs.getBigDecimal(7), rs.getBigDecimal(8), rs.getTimestamp(9).toInstant()));
         int created = 0;
         for (StocktakeHint h : latest) {
+            // the previous stocktake of the warehouse that counted X or Y; one that did not (another zone) says nothing
             List<UUID> previous = jdbc.queryForList("""
-                    SELECT id FROM stocktakes WHERE owner_company_id = :c AND warehouse_id = :w AND status = 'POSTED'
-                      AND started_at < :at ORDER BY started_at DESC LIMIT 1""",
+                    SELECT s.id FROM stocktakes s
+                    WHERE s.owner_company_id = :c AND s.warehouse_id = :w AND s.status = 'POSTED' AND s.started_at < :at
+                      AND EXISTS (SELECT 1 FROM stocktake_lines l WHERE l.stocktake_id = s.id
+                                  AND l.product_id IN (:a, :b))
+                    ORDER BY s.started_at DESC LIMIT 1""",
                     new MapSqlParameterSource("c", r.company).addValue("w", h.warehouseId())
-                            .addValue("at", Timestamp.from(h.startedAt())), UUID.class);
+                            .addValue("at", Timestamp.from(h.startedAt())).addValue("a", h.shortage())
+                            .addValue("b", h.surplus()), UUID.class);
             if (previous.isEmpty() || !stocktakeHasPair(previous.getFirst(), h.shortage(), h.surplus())) {
-                continue; // no earlier stocktake, or it was clean for this pair
+                continue; // no earlier stocktake of these products, or it was clean for this pair
             }
             double score = h.score().doubleValue()
                     + (r.remembered.contains(MixupPairMemory.key(h.warehouseId(), h.shortage(), h.surplus()))
@@ -380,8 +452,8 @@ public class MovementAnomalyRules {
     }
 
     private int mirroredUsage(Run r) {
-        Instant currentFrom = r.daysBeforeEnd(props.usageWindowDays());
-        Instant previousFrom = r.daysBeforeEnd(2 * props.usageWindowDays());
+        Instant currentFrom = r.usageEnd.minus(props.usageWindowDays(), ChronoUnit.DAYS);
+        Instant previousFrom = r.usageEnd.minus(2L * props.usageWindowDays(), ChronoUnit.DAYS);
         Map<UUID, List<Usage>> byWarehouse = new LinkedHashMap<>();
         jdbc.query("""
                 SELECT b.warehouse_id, b.offer_id,
@@ -392,7 +464,7 @@ public class MovementAnomalyRules {
                   AND m.at >= :prev AND m.at < :end
                 GROUP BY b.warehouse_id, b.offer_id""",
                 new MapSqlParameterSource("c", r.company).addValue("cur", Timestamp.from(currentFrom))
-                        .addValue("prev", Timestamp.from(previousFrom)).addValue("end", Timestamp.from(r.end)),
+                        .addValue("prev", Timestamp.from(previousFrom)).addValue("end", Timestamp.from(r.usageEnd)),
                 rs -> {
                     byWarehouse.computeIfAbsent(rs.getObject(1, UUID.class), w -> new ArrayList<>())
                             .add(new Usage(rs.getObject(2, UUID.class), rs.getInt(3), rs.getInt(4)));
@@ -400,10 +472,11 @@ public class MovementAnomalyRules {
         double ratio = props.usageRatio();
         int created = 0;
         for (Map.Entry<UUID, List<Usage>> entry : byWarehouse.entrySet()) {
-            List<Usage> risers = entry.getValue().stream()
-                    .filter(u -> u.previous() > 0 && u.current() >= u.previous() * ratio - 1e-9).toList();
-            List<Usage> fallers = entry.getValue().stream()
-                    .filter(u -> u.previous() > 0 && u.current() * ratio <= u.previous() + 1e-9).toList();
+            // each product needs the minimum on its own: 1 -> 2 is not a signal
+            List<Usage> risers = entry.getValue().stream().filter(u -> u.previous() >= props.usageMinQty()
+                    && u.current() >= u.previous() * ratio - 1e-9).toList();
+            List<Usage> fallers = entry.getValue().stream().filter(u -> u.previous() >= props.usageMinQty()
+                    && u.current() * ratio <= u.previous() + 1e-9).toList();
             if (risers.isEmpty() || fallers.isEmpty()) {
                 continue;
             }
@@ -411,31 +484,27 @@ public class MovementAnomalyRules {
             Set<UUID> ids = new HashSet<>();
             risers.forEach(u -> ids.add(u.productId()));
             fallers.forEach(u -> ids.add(u.productId()));
-            Map<UUID, ProductFacts> facts = facts(wh, ids);
-            Map<UUID, Prepared> prepared = new HashMap<>();
-            facts.forEach((id, f) -> prepared.put(id, similarity.prepare(f)));
+            facts(r, wh, ids);
+            Map<UUID, Fact> facts = r.facts.get(wh);
             for (Usage x : risers) {
                 List<Scored> best = new ArrayList<>();
-                Map<UUID, Usage> match = new HashMap<>();
                 for (Usage y : fallers) {
                     int before = x.previous() + y.previous();
                     int after = x.current() + y.current();
-                    if (x.productId().equals(y.productId()) || before < props.usageMinQty()
+                    if (x.productId().equals(y.productId())
                             || Math.abs(after - before) > props.usageSumTolerance() * before + 1e-9
-                            || !prepared.containsKey(x.productId()) || !prepared.containsKey(y.productId())) {
+                            || facts.get(x.productId()) == null || facts.get(y.productId()) == null) {
                         continue;
                     }
-                    double s = scoreOf(r, wh, x.productId(), prepared.get(x.productId()), y.productId(),
-                            prepared.get(y.productId()));
-                    if (s >= similarity.threshold()) {
-                        best.add(new Scored(facts.get(y.productId()), y.previous() - y.current(), s));
-                        match.put(y.productId(), y);
+                    double s = pairScore(r, wh, facts.get(x.productId()), facts.get(y.productId()));
+                    if (s >= 0) {
+                        best.add(new Scored(facts.get(y.productId()).facts(), y.previous() - y.current(), s));
                     }
                 }
                 best.sort(Comparator.comparingDouble(Scored::score).reversed());
-                for (Scored y : best.stream().limit(props.maxHintsPerProduct()).toList()) {
-                    if (createHint(r, wh, MIRRORED_USAGE, facts.get(x.productId()), y.facts(),
-                            x.current() - x.previous(), y.onHand(), y.score())) {
+                for (Scored y : best.stream().limit(props.movementMaxHintsPerProduct()).toList()) {
+                    if (createHint(r, wh, MIRRORED_USAGE, facts.get(x.productId()).facts(), y.facts(),
+                            x.current() - x.previous(), y.qty(), y.score())) {
                         created++;
                     }
                 }
@@ -446,35 +515,42 @@ public class MovementAnomalyRules {
 
     // ------------------------------------------------------------------ scoring, facts, hints
 
-    private double scoreOf(Run r, UUID warehouseId, UUID a, Prepared pa, UUID b, Prepared pb) {
-        double s = similarity.score(pa, pb);
-        if (r.remembered.contains(MixupPairMemory.key(warehouseId, a, b))) {
+    /** Name floor and pair threshold of the movement rules (without the memory bonus). */
+    private boolean similar(Prepared a, Prepared b) {
+        return similarity.nameSimilarity(a, b) >= props.movementMinNameSimilarity() - 1e-9
+                && similarity.score(a, b) >= similarity.threshold() - 1e-9;
+    }
+
+    /** Score of a movement pair (+ memory bonus, capped at 1.0), or -1 when the names are too different or it is low. */
+    private double pairScore(Run r, UUID warehouseId, Fact a, Fact b) {
+        if (similarity.nameSimilarity(a.prepared(), b.prepared()) < props.movementMinNameSimilarity() - 1e-9) {
+            return -1;
+        }
+        double s = similarity.score(a.prepared(), b.prepared());
+        if (r.remembered.contains(MixupPairMemory.key(warehouseId, a.facts().id(), b.facts().id()))) {
             s += props.memoryBonus();
         }
-        return Math.min(1.0, s);
+        s = Math.min(1.0, s);
+        return s >= similarity.threshold() - 1e-9 ? s : -1;
     }
 
-    private void loadMissing(UUID warehouseId, Map<UUID, Prepared> into, Collection<UUID> ids) {
-        List<UUID> missing = ids.stream().filter(id -> !into.containsKey(id)).toList();
-        if (!missing.isEmpty()) {
-            facts(warehouseId, missing).forEach((id, f) -> into.put(id, similarity.prepare(f)));
+    /** Loads (once per run and warehouse) the facts of the products not known yet; company predicate included. */
+    private void facts(Run r, UUID warehouseId, Collection<UUID> ids) {
+        Map<UUID, Fact> cache = r.facts.computeIfAbsent(warehouseId, w -> new HashMap<>());
+        List<UUID> missing = ids.stream().filter(id -> !cache.containsKey(id)).distinct().toList();
+        for (int from = 0; from < missing.size(); from += 1000) {
+            List<UUID> chunk = missing.subList(from, Math.min(missing.size(), from + 1000));
+            chunk.forEach(id -> cache.put(id, null));
+            jdbc.query("""
+                    SELECT p.id, p.name, p.group_name, p.brand, p.gtin, p.unit_cost,
+                           (SELECT min(NULLIF(b.location, '')) FROM batches b WHERE b.offer_id = p.id AND b.warehouse_id = :w) AS loc
+                    FROM products p WHERE p.company_id = :c AND p.id IN (:ids)""",
+                    new MapSqlParameterSource("w", warehouseId).addValue("c", r.company).addValue("ids", chunk),
+                    rs -> {
+                        ProductFacts f = factsOf(rs);
+                        cache.put(f.id(), new Fact(f, similarity.prepare(f)));
+                    });
         }
-    }
-
-    private Map<UUID, ProductFacts> facts(UUID warehouseId, Collection<UUID> ids) {
-        Map<UUID, ProductFacts> out = new HashMap<>();
-        if (ids.isEmpty()) {
-            return out;
-        }
-        jdbc.query("""
-                SELECT p.id, p.name, p.group_name, p.brand, p.gtin, p.unit_cost,
-                       (SELECT min(NULLIF(b.location, '')) FROM batches b WHERE b.offer_id = p.id AND b.warehouse_id = :w) AS loc
-                FROM products p WHERE p.id IN (:ids)""",
-                new MapSqlParameterSource("w", warehouseId).addValue("ids", ids), rs -> {
-                    ProductFacts f = factsOf(rs);
-                    out.put(f.id(), f);
-                });
-        return out;
     }
 
     private static ProductFacts factsOf(java.sql.ResultSet rs) throws java.sql.SQLException {

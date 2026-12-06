@@ -90,10 +90,49 @@ class MovementAnomalyRulesIT extends LocationItBase {
     }
 
     void refusal(UUID product, int requested, int available, Instant at) {
+        refusal(product, requested, available, available, at);
+    }
+
+    /** {@code productAvailable}: free quantity of the whole product in the warehouse at the time (null = unknown). */
+    void refusal(UUID product, int requested, int available, Integer productAvailable, Instant at) {
         jdbc.update("""
-                INSERT INTO issue_refusals (id, company_id, warehouse_id, product_id, document_type, requested, available, at)
-                VALUES (?, ?, ?, ?, 'WZ', ?, ?, ?)""", UUID.randomUUID(), company, whId, product, requested, available,
-                Timestamp.from(at));
+                INSERT INTO issue_refusals (id, company_id, warehouse_id, product_id, document_type, requested, available,
+                                            product_available, at)
+                VALUES (?, ?, ?, ?, 'WZ', ?, ?, ?, ?)""", UUID.randomUUID(), company, whId, product, requested, available,
+                productAvailable, Timestamp.from(at));
+    }
+
+    void awaitRefusals(int expected) throws InterruptedException {
+        for (int i = 0; i < 100; i++) {
+            if (jdbc.queryForObject("SELECT count(*) FROM issue_refusals WHERE company_id = ?", Integer.class, company)
+                    >= expected) {
+                return;
+            }
+            Thread.sleep(100);
+        }
+    }
+
+    /** A batch row without a document: stock that is simply there. */
+    UUID stockRow(UUID product, int qty) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO batches (id, seller_company_id, offer_id, warehouse_id, batch_no, received_at, received, on_hand,
+                                     unit_cost)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 2.00)""", id, company, product, whId, "R" + id.toString().substring(0, 8),
+                Timestamp.from(Instant.now().minus(40, ChronoUnit.DAYS)), qty, qty);
+        return id;
+    }
+
+    UUID similar(String sku, String name) {
+        UUID id = product(sku);
+        jdbc.update("UPDATE products SET name = ?, group_name = 'Taśmy', unit_cost = 2.05 WHERE id = ?", name, id);
+        return id;
+    }
+
+    void addLine(UUID document, int lineNo, UUID product, int qty, int allocated) {
+        jdbc.update("""
+                INSERT INTO stock_document_lines (id, document_id, line_no, line_key, offer_id, quantity, allocated)
+                VALUES (?, ?, ?, ?, ?, ?, ?)""", UUID.randomUUID(), document, lineNo, "l" + lineNo, product, qty, allocated);
     }
 
     UUID document(String type, String number, LocalDate date, String supplier, String refNo, UUID product, int qty) {
@@ -119,13 +158,20 @@ class MovementAnomalyRulesIT extends LocationItBase {
                 Timestamp.from(Instant.now().minus(daysAgo, ChronoUnit.DAYS)), -qty);
     }
 
-    UUID stocktake(LocalDate postedOn) {
+    UUID stocktake(LocalDate postedOn, UUID... counted) {
         UUID id = UUID.randomUUID();
         Instant at = postedOn.atTime(10, 0).atZone(NexlifyTime.ZONE).toInstant();
         jdbc.update("""
                 INSERT INTO stocktakes (id, owner_company_id, warehouse_id, number, status, started_at, posted_at)
                 VALUES (?, ?, ?, ?, 'POSTED', ?, ?)""", id, company, whId, "INW/T/" + id, Timestamp.from(at),
                 Timestamp.from(at));
+        int no = 1;
+        for (UUID p : counted) { // the scope of the stocktake: lines of the products it counted
+            jdbc.update("""
+                    INSERT INTO stocktake_lines (id, stocktake_id, line_no, batch_id, product_name, expected, counted,
+                                                 product_id, added)
+                    VALUES (?, ?, ?, NULL, 'p', 1, 1, ?, TRUE)""", UUID.randomUUID(), id, no++, p);
+        }
         return id;
     }
 
@@ -144,6 +190,7 @@ class MovementAnomalyRulesIT extends LocationItBase {
         receive(x, "BX", 5, "A-01");
         receive(y, "BY", 10, "A-02");
         post("WZ", x, "BX", 9, status().isUnprocessableEntity());
+        awaitRefusals(1);
 
         assertThat(run()).isEqualTo(1);
         List<Map<String, Object>> found = hints("ISSUE_REFUSED");
@@ -173,18 +220,52 @@ class MovementAnomalyRulesIT extends LocationItBase {
         int docsBefore = jdbc.queryForObject("SELECT count(*) FROM stock_documents WHERE owner_company_id = ?",
                 Integer.class, company);
         mvcPost("WZ", x, "BX", 9);
+        awaitRefusals(1);
         Map<String, Object> r = jdbc.queryForMap("SELECT * FROM issue_refusals WHERE company_id = ?", company);
         assertThat(r.get("product_id")).isEqualTo(x);
         assertThat(r.get("warehouse_id")).isEqualTo(whId);
         assertThat(r.get("document_type")).isEqualTo("WZ");
         assertThat(r.get("requested")).isEqualTo(9);
         assertThat(r.get("available")).isEqualTo(5);
+        assertThat(r.get("product_available")).isEqualTo(5);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM stock_documents WHERE owner_company_id = ?", Integer.class,
                 company)).isEqualTo(docsBefore);
         assertThat(jdbc.queryForObject("SELECT on_hand FROM batches WHERE offer_id = ?", Integer.class, x)).isEqualTo(5);
     }
 
-    private void mvcPost(String type, UUID product, String batchNo, int qty) throws Exception {
+    @Test
+    void refusedRwAndMmAreRecordedLikeAWz() throws Exception {
+        receive(x, "BX", 5, "A-01");
+        String other = "M" + company.toString().substring(0, 5).toUpperCase();
+        warehouse(company, other);
+        Map<String, Object> rw = doc("RW", x, "BX", 9);
+        rw.put("reason", "DAMAGE");
+        mvc.perform(owner(post("/api/v1/inventory/documents")).content(JsonText.write(rw)))
+                .andExpect(status().isUnprocessableEntity());
+        Map<String, Object> mm = doc("MM", x, "BX", 9);
+        mm.put("targetWarehouseCode", other);
+        mvc.perform(owner(post("/api/v1/inventory/documents")).content(JsonText.write(mm)))
+                .andExpect(status().isUnprocessableEntity());
+        awaitRefusals(2);
+        assertThat(jdbc.queryForList("SELECT document_type FROM issue_refusals WHERE company_id = ? ORDER BY 1",
+                String.class, company)).containsExactly("MM", "RW");
+    }
+
+    @Test
+    void aFailingRecorderStillGivesTheClientTheOriginalError() throws Exception {
+        receive(x, "BX", 5, "A-01");
+        jdbc.execute("ALTER TABLE issue_refusals RENAME TO issue_refusals_off");
+        try {
+            mvcPost("WZ", x, "BX", 9); // 422 DOCUMENT_INVALID although the recorder cannot write
+            Thread.sleep(500);
+        } finally {
+            jdbc.execute("ALTER TABLE issue_refusals_off RENAME TO issue_refusals");
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM issue_refusals WHERE company_id = ?", Integer.class, company))
+                .isZero();
+    }
+
+    private Map<String, Object> doc(String type, UUID product, String batchNo, int qty) {
         Map<String, Object> line = new LinkedHashMap<>();
         line.put("id", "l1");
         line.put("productId", product.toString());
@@ -198,8 +279,78 @@ class MovementAnomalyRulesIT extends LocationItBase {
         doc.put("date", today.toString());
         doc.put("lines", List.of(line));
         doc.put("costs", List.of());
-        mvc.perform(owner(post("/api/v1/inventory/documents")).content(JsonText.write(doc)))
+        return doc;
+    }
+
+    private void mvcPost(String type, UUID product, String batchNo, int qty) throws Exception {
+        mvc.perform(owner(post("/api/v1/inventory/documents")).content(JsonText.write(doc(type, product, batchNo, qty))))
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("DOCUMENT_INVALID"));
+    }
+
+    @Test
+    void refusalOfTheWrongBatchIsNotAShortage() throws Exception {
+        receive(x, "BX", 5, "A-01");
+        receive(x, "BX2", 20, "A-01"); // the product has 25, only the named batch was too small
+        receive(y, "BY", 10, "A-02");
+        mvcPost("WZ", x, "BX", 9);
+        awaitRefusals(1);
+        assertThat(jdbc.queryForObject("SELECT product_available FROM issue_refusals WHERE company_id = ?", Integer.class,
+                company)).isEqualTo(25);
+        assertThat(run()).isZero();
+    }
+
+    @Test
+    void refusalCoveredByStockThatCameLaterIsNotAShortage() throws Exception {
+        receive(x, "BX", 5, "A-01");
+        receive(y, "BY", 10, "A-02");
+        refusal(x, 9, 5, Instant.now().minus(3, ChronoUnit.HOURS));
+        receive(x, "BX2", 10, "A-01"); // X now has 15 >= 9
+        assertThat(run()).isZero();
+    }
+
+    @Test
+    void refusalFollowedByASuccessfulIssueIsNotAShortage() throws Exception {
+        receive(x, "BX", 5, "A-01");
+        receive(y, "BY", 10, "A-02");
+        refusal(x, 9, 5, Instant.now().minus(3, ChronoUnit.HOURS));
+        post("WZ", x, "BX", 2, status().isOk()); // 3 left, still below 9, but the user got what fits
+        assertThat(run()).isZero();
+    }
+
+    @Test
+    void unrelatedNamesInOneGroupAreNoMovementHint() throws Exception {
+        receive(x, "BX", 5, "A-01");
+        UUID z = product("MA-Z");
+        jdbc.update("UPDATE products SET name = 'Rękawice nitrylowe', group_name = 'Taśmy', unit_cost = 2.05, gtin = '59012340000028' WHERE id = ?", z);
+        jdbc.update("UPDATE products SET gtin = '59012340000011' WHERE id = ?", x);
+        receive(z, "BZ", 10, "A-03"); // same group, GTIN prefix, cost within 20 %: 0.55 without any name
+        refusal(x, 9, 5, Instant.now());
+        assertThat(run()).isZero();
+        assertThat(hintCount()).isZero();
+    }
+
+    @Test
+    void oneRefusalGivesAtMostOneHintPerSource() throws Exception {
+        receive(x, "BX", 5, "A-01");
+        receive(y, "BY", 10, "A-02");
+        UUID y2 = similar("MA-5", "Taśma pakowa 48mm przezroczysta");
+        UUID y3 = similar("MA-6", "Taśma pakowa 48mm szara");
+        receive(y2, "BY2", 10, "A-02");
+        receive(y3, "BY3", 10, "A-02");
+        refusal(x, 9, 5, Instant.now());
+        run();
+        assertThat(hints("ISSUE_REFUSED")).hasSize(1);
+        // the receipts of the other direction: Y refused, X1..X3 received recently without correction
+        jdbc.update("DELETE FROM mixup_hints WHERE company_id = ?", company);
+        jdbc.update("DELETE FROM issue_refusals WHERE company_id = ?", company);
+        UUID r = product("MA-R");
+        jdbc.update("UPDATE products SET name = 'Taśma pakowa 48mm biała', group_name = 'Taśmy', unit_cost = 2.05 WHERE id = ?", r);
+        refusal(r, 7, 0, Instant.now().minus(1, ChronoUnit.DAYS));
+        for (UUID rec : List.of(y, y2, y3)) {
+            UUID d = document("PZ", "PZ/T/" + rec.toString().substring(0, 6), today.minusDays(2), "Alfa", null, rec, 12);
+        }
+        run();
+        assertThat(hints("RECEIPT_ERROR")).hasSize(1);
     }
 
     @Test
@@ -214,6 +365,42 @@ class MovementAnomalyRulesIT extends LocationItBase {
         refusal(x, 9, 5, Instant.now());
         assertThat(run()).isZero();
         assertThat(hintCount()).isZero();
+    }
+
+    @Test
+    void companiesAreIsolated() throws Exception {
+        receive(x, "BX", 5, "A-01");
+        receive(y, "BY", 10, "A-02");
+        refusal(x, 9, 5, Instant.now());
+        // a second company with the same SKUs and names
+        UUID c2 = UUID.randomUUID();
+        plan(c2, true);
+        UUID wh2 = warehouse(c2, "L" + c2.toString().substring(0, 6).toUpperCase());
+        UUID x2 = UUID.randomUUID();
+        UUID y2 = UUID.randomUUID();
+        for (UUID[] p : new UUID[][]{{x2, null}, {y2, null}}) {
+            boolean first = p[0] == x2;
+            jdbc.update("""
+                    INSERT INTO products (id, company_id, sku, name, group_name, unit_cost, created_at, updated_at)
+                    VALUES (?, ?, ?, ?, 'Taśmy', 2.00, now(), now())""", p[0], c2, first ? "MA-1" : "MA-2",
+                    first ? "Taśma pakowa 48mm brąz" : "Taśma pakowa 48mm przezr.");
+        }
+        for (UUID p : List.of(x2, y2)) {
+            jdbc.update("""
+                    INSERT INTO batches (id, seller_company_id, offer_id, warehouse_id, batch_no, received_at, received,
+                                         on_hand, unit_cost)
+                    VALUES (?, ?, ?, ?, 'B', now() - interval '40 days', 10, 10, 2.00)""", UUID.randomUUID(), c2, p, wh2);
+        }
+        jdbc.update("""
+                INSERT INTO issue_refusals (id, company_id, warehouse_id, product_id, document_type, requested, available,
+                                            product_available, at)
+                VALUES (?, ?, ?, ?, 'WZ', 20, 10, 10, now())""", UUID.randomUUID(), c2, wh2, x2);
+        assertThat(run()).isEqualTo(1);
+        assertThat(rules.run(c2, today)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT surplus_product_id FROM mixup_hints WHERE company_id = ?", UUID.class,
+                company)).isEqualTo(y);
+        assertThat(jdbc.queryForObject("SELECT surplus_product_id FROM mixup_hints WHERE company_id = ?", UUID.class, c2))
+                .isEqualTo(y2);
     }
 
     @Test
@@ -276,6 +463,34 @@ class MovementAnomalyRulesIT extends LocationItBase {
     }
 
     @Test
+    void differentQuantitiesAreNotACompensation() throws Exception {
+        document("RW", "RW/T/1", today, null, null, x, 6);
+        document("PW", "PW/T/1", today, null, null, y, 5);
+        run();
+        assertThat(memoryCount("MANUAL_COMPENSATION")).isZero();
+    }
+
+    @Test
+    void openingBalanceNeverMakesManualCompensationMemory() throws Exception {
+        // the opening PW holds a line for Y of the same size as the RWs of X, plus 300 other products
+        UUID opening = document("PW", "PW/T/0", today, null, null, y, 6);
+        jdbc.update("UPDATE stock_documents SET opening_balance = TRUE, note = 'Bilans otwarcia' WHERE id = ?", opening);
+        for (int i = 2; i <= 301; i++) {
+            UUID p = product("OB-" + i);
+            addLine(opening, i, p, 3 + i % 7, 0);
+        }
+        for (int i = 1; i <= 3; i++) {
+            document("RW", "RW/T/" + i, today, null, null, x, 6);
+        }
+        assertThat(run()).isZero();
+        assertThat(memoryCount("MANUAL_COMPENSATION")).isZero();
+        // even unflagged, a document of 301 lines is no hand-made compensation
+        jdbc.update("UPDATE stock_documents SET opening_balance = FALSE WHERE id = ?", opening);
+        assertThat(run()).isZero();
+        assertThat(memoryCount("MANUAL_COMPENSATION")).isZero();
+    }
+
+    @Test
     void rememberedPairAddsBonusToTheScore() throws Exception {
         receive(x, "BX", 5, "A-01");
         receive(y, "BY", 10, "A-02");
@@ -286,7 +501,7 @@ class MovementAnomalyRulesIT extends LocationItBase {
         jdbc.update("DELETE FROM mixup_hints WHERE company_id = ?", company);
         document("RW", "RW/T/1", today, null, null, x, 6);
         document("PW", "PW/T/1", today, null, null, y, 6);
-        run(); // remembers the pair (and creates nothing else: the refusal hint is the one asked for below)
+        run(); // remembers the pair
         jdbc.update("DELETE FROM mixup_hints WHERE company_id = ?", company);
         assertThat(run()).isEqualTo(1);
         double boosted = ((BigDecimal) hints("ISSUE_REFUSED").getFirst().get("score")).doubleValue();
@@ -294,19 +509,38 @@ class MovementAnomalyRulesIT extends LocationItBase {
     }
 
     @Test
+    void scoreWithMemoryBonusIsCappedAtOne() throws Exception {
+        jdbc.update("UPDATE products SET name = 'Taśma pakowa 48mm brąz', gtin = '59012340000011', unit_cost = 2.00 WHERE id = ?", x);
+        jdbc.update("UPDATE products SET name = 'Taśma pakowa 48mm brąz', gtin = '59012340000028', unit_cost = 2.00 WHERE id = ?", y);
+        receive(x, "BX", 5, "A-01");
+        receive(y, "BY", 10, "A-01");
+        document("RW", "RW/T/1", today, null, null, x, 6);
+        document("PW", "PW/T/1", today, null, null, y, 6);
+        refusal(x, 9, 5, Instant.now());
+        assertThat(run()).isEqualTo(1);
+        assertThat(((BigDecimal) hints("ISSUE_REFUSED").getFirst().get("score")).doubleValue()).isEqualTo(1.0);
+    }
+
+    @Test
     void receiptErrorWithCorrectionIsRemembered() throws Exception {
-        document("PZ", "PZ/T/1", today.minusDays(2), "Hurtownia Alfa", null, x, 10);
-        document("PZK", "PZK/T/1", today.minusDays(1), "Hurtownia Alfa", "PZ/T/1", null, 0);
+        UUID pz1 = document("PZ", "PZ/T/1", today.minusDays(2), "Hurtownia Alfa", null, x, 10);
+        UUID w = similar("MA-W", "Taśma pakowa 48mm czarna");
+        addLine(pz1, 2, w, 10, 0); // a second line of the same PZ that the PZK did not touch
+        UUID pzk = document("PZK", "PZK/T/1", today.minusDays(1), "Hurtownia Alfa", "PZ/T/1", x, 10);
+        jdbc.update("UPDATE stock_document_lines SET allocated = 5 WHERE document_id = ?", pzk);
         document("PZ", "PZ/T/2", today, "Hurtownia Alfa", null, y, 10);
         assertThat(run()).isZero();
         assertThat(hintCount()).isZero();
-        assertThat(memoryCount("RECEIPT_CORRECTION")).isEqualTo(1);
+        assertThat(memoryCount("RECEIPT_CORRECTION")).isEqualTo(1); // (X, Y) only, not (W, Y)
+        Map<String, Object> m = jdbc.queryForMap("SELECT * FROM mixup_pair_memory WHERE company_id = ?", company);
+        assertThat(List.of(m.get("product_a"), m.get("product_b"))).containsExactlyInAnyOrder(x, y);
     }
 
     @Test
     void receiptWithoutCorrectionAndRefusalsOfY() throws Exception {
         document("PZ", "PZ/T/1", today.minusDays(2), "Hurtownia Alfa", null, x, 12);
-        refusal(y, 7, 0, Instant.now().minus(1, ChronoUnit.DAYS));
+        stockRow(x, 12);
+        refusal(y, 7, 0, 0, Instant.now().minus(1, ChronoUnit.DAYS));
         run();
         List<Map<String, Object>> found = hints("RECEIPT_ERROR");
         assertThat(found).hasSize(1);
@@ -319,12 +553,43 @@ class MovementAnomalyRulesIT extends LocationItBase {
         assertThat(run()).isZero();
     }
 
+    @Test
+    void receiptErrorNeedsXStillInStock() throws Exception {
+        document("PZ", "PZ/T/1", today.minusDays(2), "Hurtownia Alfa", null, x, 12);
+        stockRow(x, 3); // most of it is gone: below Y's deficit of 7
+        refusal(y, 7, 0, 0, Instant.now().minus(1, ChronoUnit.DAYS));
+        run();
+        assertThat(hints("RECEIPT_ERROR")).isEmpty();
+    }
+
+    @Test
+    void receiptOlderThanTheLastIssueOfYIsNoError() throws Exception {
+        document("PZ", "PZ/T/1", today.minusDays(2), "Hurtownia Alfa", null, x, 12);
+        stockRow(x, 12);
+        UUID by = stockRow(y, 2);
+        usage(by, 1, 1); // Y was issued yesterday, after the receipt of X
+        refusal(y, 7, 2, 2, Instant.now());
+        run();
+        assertThat(hints("RECEIPT_ERROR")).isEmpty();
+    }
+
+    @Test
+    void correctedReceiptAndRefusalsOfYGiveNoReceiptError() throws Exception {
+        document("PZ", "PZ/T/1", today.minusDays(2), "Hurtownia Alfa", null, x, 12);
+        UUID pzk = document("PZK", "PZK/T/1", today.minusDays(1), "Hurtownia Alfa", "PZ/T/1", x, 12);
+        jdbc.update("UPDATE stock_document_lines SET allocated = 5 WHERE document_id = ?", pzk);
+        stockRow(x, 12);
+        refusal(y, 7, 0, 0, Instant.now().minus(1, ChronoUnit.DAYS));
+        run();
+        assertThat(hints("RECEIPT_ERROR")).isEmpty();
+    }
+
     // ---------------------------------------------------------------- REPEATED_PAIR
 
     @Test
     void repeatedPairInTwoConsecutiveStocktakes() {
-        stocktakeHint(stocktake(today.minusDays(40)), x, y);
-        stocktakeHint(stocktake(today.minusDays(10)), y, x); // same pair, any direction
+        stocktakeHint(stocktake(today.minusDays(40), x, y), x, y);
+        stocktakeHint(stocktake(today.minusDays(10), x, y), y, x); // same pair, any direction
         assertThat(run()).isEqualTo(1);
         List<Map<String, Object>> found = hints("REPEATED_PAIR");
         assertThat(found).hasSize(1);
@@ -336,11 +601,21 @@ class MovementAnomalyRulesIT extends LocationItBase {
 
     @Test
     void cleanStocktakeBetweenBreaksTheRepeat() {
-        stocktakeHint(stocktake(today.minusDays(40)), x, y);
-        stocktake(today.minusDays(25)); // clean
-        stocktakeHint(stocktake(today.minusDays(10)), x, y);
+        stocktakeHint(stocktake(today.minusDays(40), x, y), x, y);
+        stocktake(today.minusDays(25), x, y); // counted both products, found nothing
+        stocktakeHint(stocktake(today.minusDays(10), x, y), x, y);
         assertThat(run()).isZero();
         assertThat(hints("REPEATED_PAIR")).isEmpty();
+    }
+
+    @Test
+    void aStocktakeOfAnotherZoneIsNotACleanOneInBetween() {
+        UUID other = product("MA-O");
+        stocktakeHint(stocktake(today.minusDays(40), x, y), x, y);
+        stocktake(today.minusDays(25), other); // neither X nor Y were in its scope
+        stocktakeHint(stocktake(today.minusDays(10), x, y), x, y);
+        assertThat(run()).isEqualTo(1);
+        assertThat(hints("REPEATED_PAIR")).hasSize(1);
     }
 
     // ---------------------------------------------------------------- MIRRORED_USAGE
@@ -353,6 +628,7 @@ class MovementAnomalyRulesIT extends LocationItBase {
         usage(by, 20, 20);
         usage(bx, 5, 20);
         usage(by, 5, 10); // X doubles, Y halves, the sum stays 30
+        usage(bx, 0, 100); // today is not in a window: the run is at night, the windows are full days
         assertThat(run()).isEqualTo(1);
         List<Map<String, Object>> found = hints("MIRRORED_USAGE");
         assertThat(found).hasSize(1);
@@ -370,6 +646,24 @@ class MovementAnomalyRulesIT extends LocationItBase {
         usage(by, 20, 20);
         usage(bx, 5, 20);
         usage(by, 5, 2); // Y fell much more than X rose: demand really dropped
+        assertThat(run()).isZero();
+        assertThat(hints("MIRRORED_USAGE")).isEmpty();
+    }
+
+    @Test
+    void lowVolumeUsageIsNoise() throws Exception {
+        UUID bx = receive(x, "BX", 50, "A-01");
+        UUID by = receive(y, "BY", 50, "A-02");
+        usage(bx, 20, 1);
+        usage(by, 20, 2);
+        usage(bx, 5, 2); // 1 -> 2 and 2 -> 1
+        usage(by, 5, 1);
+        assertThat(run()).isZero();
+        // each product needs the minimum on its own: 10 -> 20 against 4 -> 2 is not enough either
+        jdbc.update("DELETE FROM batch_movements WHERE batch_id IN (?, ?)", bx, by);
+        usage(bx, 20, 10);
+        usage(by, 20, 8);
+        usage(bx, 5, 20); // 18 -> 20: the sum holds, but Y's own earlier usage is below the minimum
         assertThat(run()).isZero();
         assertThat(hints("MIRRORED_USAGE")).isEmpty();
     }

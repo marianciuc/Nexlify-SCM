@@ -20,7 +20,8 @@ class PairFinderTest {
         return new MixupProperties(d.weights(), d.pairThreshold(), d.quantityRatio(), d.costTolerance(), d.idleDays(),
                 d.soonDays(), d.lookbackDays(), d.usageWindowDays(), d.usageRatio(), d.usageSumTolerance(),
                 d.usageMinQty(), d.stocktakeDays(), d.cooldownDays(), d.candidateLimit(), d.maxHintsPerProduct(),
-                d.memoryBonus(), d.refusalRetentionDays(), perShortage, maxDifferences);
+                d.memoryBonus(), d.refusalRetentionDays(), perShortage, maxDifferences, d.movementMinNameSimilarity(),
+                d.movementMaxHintsPerProduct(), d.manualCompensationMaxLines());
     }
 
     final Map<UUID, Net> shortages = new LinkedHashMap<>();

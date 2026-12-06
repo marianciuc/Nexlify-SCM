@@ -66,6 +66,11 @@ public class ProductSimilarity {
         return Math.min(1.0, score);
     }
 
+    /** The name feature alone, 0..1 (Jaccard of the trigram sets; the score weights it by {@code weights.name}). */
+    double nameSimilarity(Prepared a, Prepared b) {
+        return jaccard(a.trigrams(), b.trigrams());
+    }
+
     /** Same location, or the same code up to the last dash segment ({@code A-01-02} and {@code A-01-03}). */
     public boolean adjacent(String a, String b) {
         if (a == null || b == null || a.isBlank() || b.isBlank()) {

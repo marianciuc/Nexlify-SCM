@@ -74,6 +74,12 @@ inventory:
     # is simply not looked at (no error); the stocktake itself is unaffected.
     stocktake-candidate-limit: 50
     stocktake-max-differences: 2000
+    # Movement rules (not the stocktake rule): a pair needs this much name similarity (0..1, trigram Jaccard of the
+    # normalised names) on top of the pair threshold, at most this many hints per refused / rising product and source, and
+    # a manual compensation (RW + PW of the same quantity) is only looked for in documents of at most this many lines.
+    movement-min-name-similarity: 0.35
+    movement-max-hints-per-product: 1
+    manual-compensation-max-lines: 20
 
 management:
   endpoints:
