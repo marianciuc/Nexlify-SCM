@@ -1174,6 +1174,11 @@
           "reasonRequired": "Podaj przyczynę korekty.",
           "nothingChanged": "Korekta niczego nie zmienia: zmień ilość, cenę lub stawkę VAT."
         }
+      },
+      "outcomeUnknown": {
+        "title": "Poprzednia próba mogła się udać",
+        "text": "Nie wiemy, czy poprzednia próba została przetworzona przez serwer — dokument mógł zostać wystawiony. Sprawdź listę faktur, zanim zaczniesz od nowa. „Spróbuj ponownie” wysyła to samo żądanie, więc nie powstanie drugi dokument; zamknięcie okna zaczyna od początku.",
+        "retry": "Spróbuj ponownie"
       }
     }
   }

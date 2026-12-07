@@ -26,12 +26,19 @@ describe('useIdempotencyKey', () => {
     expect(keys.keyFor({ a: 1 }, error(503))).toBe(second);
   });
 
-  it('rotatesWhenTheBodyDiffersFromTheOneLastSentWithTheKey', () => {
+  it('locksWhileTheOutcomeIsUnknownAndNeverRotatesThen', () => {
     const keys = setup();
     const first = keys.keyFor({ a: 1 });
-    const second = keys.keyFor({ a: 2 }, error(503));
-    expect(second).not.toBe(first);
-    expect(keys.keyFor({ a: 2 }, error(503))).toBe(second);
+    for (const failure of [error(0, 'NETWORK_ERROR'), error(408), error(500), error(502), error(503), error(504), error(409, 'IDEMPOTENCY_IN_PROGRESS'), new TypeError('x')]) {
+      expect(keys.locked(failure), String(failure)).toBe(true);
+      expect(keys.keyFor({ a: 2 }, failure)).toBe(first);
+    }
+  });
+
+  it('isNotLockedAfterADefiniteAnswer', () => {
+    const keys = setup();
+    for (const answer of [error(400), error(404), error(409, 'INVOICE_NOTHING_TO_INVOICE'), error(422), error(429)]) expect(keys.locked(answer)).toBe(false);
+    expect(keys.locked(null)).toBe(false);
   });
 
   it('resetGivesANewKeyForANewDialog', () => {

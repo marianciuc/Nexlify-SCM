@@ -1172,6 +1172,11 @@
           "reasonRequired": "Enter the reason for the correction.",
           "nothingChanged": "The correction changes nothing: change a quantity, price or VAT rate."
         }
+      },
+      "outcomeUnknown": {
+        "title": "The previous attempt may have succeeded",
+        "text": "We do not know whether the server processed the previous attempt - the document may have been issued. Check the invoice list before starting over. \"Try again\" sends the same request, so no second document is created; closing the dialog starts afresh.",
+        "retry": "Try again"
       }
     }
   }

@@ -10,6 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 import { paymentMethodLabel, useInvoiceError } from './invoice-labels';
+import { OutcomeUnknownNote } from './OutcomeUnknownNote';
 
 const DEFAULT = 'DEFAULT';
 const METHODS: PaymentMethod[] = ['PRZELEW', 'GOTOWKA', 'KARTA'];
@@ -43,6 +44,9 @@ export function IssueInvoiceDialog({ open, onOpenChange, salesOrderId, kind, onI
     issue.reset();
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // the outcome of the last attempt is unknown: the first request may still complete; only the same request may go again
+  const locked = keys.locked(issue.error);
+
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     // the key follows the shared policy: the same while the server has not decided and the body is unchanged, a new one
@@ -71,14 +75,15 @@ export function IssueInvoiceDialog({ open, onOpenChange, salesOrderId, kind, onI
       onOpenChange={onOpenChange}
       title={t(`trade.invoices.issue.title.${kind}`)}
       description={t(`trade.invoices.issue.description.${kind}`)}
-      submitLabel={t(`trade.invoices.issue.submit.${kind}`)}
+      submitLabel={locked ? t('trade.invoices.outcomeUnknown.retry') : t(`trade.invoices.issue.submit.${kind}`)}
       onSubmit={submit}
       submitting={issue.isPending}
       error={issue.error ? toError(issue.error) : null}
     >
       <div className='flex flex-col gap-4'>
+        {locked ? <OutcomeUnknownNote /> : null}
         <Field label={t('trade.invoices.issue.paymentMethod')}>
-          <Select value={method} onValueChange={setMethod}>
+          <Select value={method} onValueChange={setMethod} disabled={locked}>
             <SelectTrigger className='w-full' aria-label={t('trade.invoices.issue.paymentMethod')}>
               <SelectValue />
             </SelectTrigger>
@@ -94,7 +99,7 @@ export function IssueInvoiceDialog({ open, onOpenChange, salesOrderId, kind, onI
         </Field>
         {kind === 'DIRECT' ? (
           <label className='flex items-center gap-2 type-body'>
-            <Checkbox checked={split} onCheckedChange={v => setSplit(v === true)} aria-label={t('trade.invoices.issue.splitPayment')} />
+            <Checkbox checked={split} disabled={locked} onCheckedChange={v => setSplit(v === true)} aria-label={t('trade.invoices.issue.splitPayment')} />
             {t('trade.invoices.issue.splitPayment')}
           </label>
         ) : null}

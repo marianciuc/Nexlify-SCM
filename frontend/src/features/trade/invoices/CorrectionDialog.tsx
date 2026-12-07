@@ -26,6 +26,7 @@ import {
   type CorrectionRowState,
 } from './correction-model';
 import { useInvoiceError } from './invoice-labels';
+import { OutcomeUnknownNote } from './OutcomeUnknownNote';
 
 const REASON_MAX = 255;
 const vatLabel = (code: string) => (/^\d+$/.test(code) ? `${code}%` : code);
@@ -85,7 +86,9 @@ export function CorrectionDialog({ open, onOpenChange, invoice, onCreated }: Cor
 
   const loadFailed = Boolean(own?.isError) || earlier.some(q => q.isError);
   const loading = open && !loadFailed && !ownReady;
+  const locked = keys.locked(create.error);
   const ready = ownReady && earlier.every(q => settled(q) && !q.isError);
+  const editable = ready && !locked;
   const lines = React.useMemo(
     () => currentLines(subject, earlier.map(q => q.data).filter((d): d is DirectInvoiceView => Boolean(d))),
     [subject, earlier]
@@ -158,18 +161,19 @@ export function CorrectionDialog({ open, onOpenChange, invoice, onCreated }: Cor
       size='xl'
       title={t('trade.invoices.correction.title', { number: invoice.number })}
       description={t(advance ? 'trade.invoices.correction.descriptionAdvance' : 'trade.invoices.correction.description')}
-      submitLabel={t('trade.invoices.correction.submit')}
+      submitLabel={locked ? t('trade.invoices.outcomeUnknown.retry') : t('trade.invoices.correction.submit')}
       onSubmit={submit}
       submitting={create.isPending}
       submitDisabled={!ready || lines.length === 0}
       error={create.error ? toError(create.error) : null}
       footerStart={
-        <Button type='button' variant='outline' disabled={!ready || lines.length === 0} onClick={zero}>
+        <Button type='button' variant='outline' disabled={!editable || lines.length === 0} onClick={zero}>
           {t('trade.invoices.correction.zeroAll')}
         </Button>
       }
     >
       <div className='flex flex-col gap-4'>
+        {locked ? <OutcomeUnknownNote /> : null}
         {loadFailed ? (
           <Notice
             tone='danger'
@@ -220,7 +224,7 @@ export function CorrectionDialog({ open, onOpenChange, invoice, onCreated }: Cor
                       <Input
                         value={row.quantity}
                         inputMode='decimal'
-                        disabled={!ready}
+                        disabled={!editable}
                         suffix={line.unit}
                         onChange={ev => edit(row.id, { quantity: ev.target.value })}
                         aria-label={t('trade.invoices.correction.quantityOf', { name: line.name })}
@@ -238,7 +242,7 @@ export function CorrectionDialog({ open, onOpenChange, invoice, onCreated }: Cor
                       <Input
                         value={row.unitPriceNet}
                         inputMode='decimal'
-                        disabled={!ready}
+                        disabled={!editable}
                         suffix='zł'
                         onChange={ev => edit(row.id, { unitPriceNet: ev.target.value })}
                         aria-label={t('trade.invoices.correction.priceOf', { name: line.name })}
@@ -253,7 +257,7 @@ export function CorrectionDialog({ open, onOpenChange, invoice, onCreated }: Cor
                       ) : null}
                     </TableCell>
                     <TableCell className='align-top'>
-                      <Select value={row.vatCode} onValueChange={v => edit(row.id, { vatCode: v })} disabled={advance || !ready}>
+                      <Select value={row.vatCode} onValueChange={v => edit(row.id, { vatCode: v })} disabled={advance || !editable}>
                         <SelectTrigger className='w-24' aria-label={t('trade.invoices.correction.vatOf', { name: line.name })}>
                           <SelectValue />
                         </SelectTrigger>
@@ -284,7 +288,7 @@ export function CorrectionDialog({ open, onOpenChange, invoice, onCreated }: Cor
             <Textarea
               value={reason}
               onChange={ev => setReason(ev.target.value)}
-              disabled={!ready}
+              disabled={!editable}
               maxLength={REASON_MAX}
               rows={2}
               aria-label={t('trade.invoices.correction.reason')}

@@ -160,6 +160,7 @@ const buttons = () => ({
   advance: screen.queryByRole('button', { name: 'Faktura zaliczkowa' }),
   issue: screen.queryByRole('button', { name: 'Wystaw fakturę' }),
 });
+const DIALOG_SUBMIT = /^(Wystaw fakturę|Spróbuj ponownie)$/;
 const loaded = async () => screen.findByTestId('order-invoicing');
 
 describe('OrderInvoicingSection', () => {
@@ -333,7 +334,7 @@ describe('OrderInvoicingSection', () => {
     expect(within(row).getByTestId('ksef-badge-PENDING')).toBeTruthy();
   });
 
-  it('keeps the Idempotency-Key over 5xx and network errors, takes a new one after any other 4xx or a reopen', async () => {
+  it('keeps the Idempotency-Key over 5xx and network errors, takes a new one after any definite answer or a reopen', async () => {
     renderSection(order('PARTIALLY_ISSUED'));
     await screen.findByText(/Do tego zamówienia nie wystawiono/);
     const answers: Array<() => Response> = [
@@ -347,16 +348,16 @@ describe('OrderInvoicingSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Wystaw fakturę' }));
     const dialog = await screen.findByRole('dialog');
     const submit = async (n: number) => {
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Wystaw fakturę' }));
+      fireEvent.click(within(dialog).getByRole('button', { name: DIALOG_SUBMIT }));
       await waitFor(() => expect(calls.filter(c => c.method === 'POST')).toHaveLength(n));
-      await waitFor(() => expect((within(dialog).getByRole('button', { name: 'Wystaw fakturę' }) as HTMLButtonElement).disabled).toBe(false));
+      await waitFor(() => expect((within(dialog).getByRole('button', { name: DIALOG_SUBMIT }) as HTMLButtonElement).disabled).toBe(false));
     };
     for (let n = 1; n <= 4; n += 1) await submit(n);
     const keys = calls.filter(c => c.method === 'POST').map(c => c.headers['Idempotency-Key']);
-    expect(keys[1]).toBe(keys[0]); // 503: the server has not decided
-    expect(keys[2]).toBe(keys[0]); // 429
+    expect(keys[1]).toBe(keys[0]); // after the 503 only the same request goes again, under the same key
+    expect(keys[2]).not.toBe(keys[1]); // the 429 was a definite answer (nothing was processed): a new key
     expect(keys[3]).not.toBe(keys[2]); // after the 409 the next submit is a new request
-    expect(new Set(keys).size).toBe(2);
+    expect(new Set(keys).size).toBe(3);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Anuluj' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
@@ -369,31 +370,33 @@ describe('OrderInvoicingSection', () => {
     expect(link.textContent).toBe('FV/2026/12/00009');
   });
 
-  it('an edited request after a server error gets a new Idempotency-Key', async () => {
+  it('after a server error the dialog locks its fields and sends only the same request under the same key', async () => {
     renderSection(order('PARTIALLY_ISSUED'));
     await screen.findByText(/Do tego zamówienia nie wystawiono/);
     const original = globalThis.fetch;
     let posts = 0;
-    const seen: Array<string | undefined> = [];
+    const seen: Array<{ key: string | undefined; body: unknown }> = [];
     vi.stubGlobal('fetch', vi.fn(async (...args: Parameters<typeof fetch>) => {
       if ((args[1]?.method ?? 'GET') === 'POST' && String(args[0]).endsWith('/direct-invoices')) {
         posts += 1;
-        seen.push((args[1]?.headers as Record<string, string>)['Idempotency-Key']);
+        seen.push({ key: (args[1]?.headers as Record<string, string>)['Idempotency-Key'], body: args[1]?.body });
         if (posts === 1) return json(503, { status: 503, code: 'DEPENDENCY_UNAVAILABLE', detail: 'down' });
       }
       return original(...args);
     }));
     fireEvent.click(screen.getByRole('button', { name: 'Wystaw fakturę' }));
     const dialog = await screen.findByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Wystaw fakturę' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: DIALOG_SUBMIT }));
     await waitFor(() => expect(posts).toBe(1));
-    await waitFor(() => expect((within(dialog).getByRole('button', { name: 'Wystaw fakturę' }) as HTMLButtonElement).disabled).toBe(false));
-    // the body changes (split payment): the first key would be answered IDEMPOTENCY_KEY_REUSED
-    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Mechanizm podzielonej płatności' }));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Wystaw fakturę' }));
+    // the outcome is unknown: the first request may still complete, so the body cannot change under a new key
+    expect(await within(dialog).findByTestId('outcome-unknown')).toBeTruthy();
+    expect((within(dialog).getByRole('checkbox', { name: 'Mechanizm podzielonej płatności' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(dialog).queryByRole('button', { name: 'Wystaw fakturę' })).toBeNull();
+    await waitFor(() => expect((within(dialog).getByRole('button', { name: 'Spróbuj ponownie' }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Spróbuj ponownie' }));
     await waitFor(() => expect(posts).toBe(2));
-    expect(seen[1]).toBeTruthy();
-    expect(seen[1]).not.toBe(seen[0]);
+    expect(seen[1]!.key).toBe(seen[0]!.key);
+    expect(seen[1]!.body).toBe(seen[0]!.body);
   });
 
   it('a network error keeps the Idempotency-Key', async () => {
@@ -412,10 +415,10 @@ describe('OrderInvoicingSection', () => {
     }));
     fireEvent.click(screen.getByRole('button', { name: 'Wystaw fakturę' }));
     const dialog = await screen.findByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Wystaw fakturę' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: DIALOG_SUBMIT }));
     await waitFor(() => expect(posts).toBe(1));
-    await waitFor(() => expect((within(dialog).getByRole('button', { name: 'Wystaw fakturę' }) as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Wystaw fakturę' }));
+    await waitFor(() => expect((within(dialog).getByRole('button', { name: DIALOG_SUBMIT }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(within(dialog).getByRole('button', { name: DIALOG_SUBMIT }));
     await waitFor(() => expect(posts).toBe(2));
     expect(seen[0]).toBeTruthy();
     expect(seen[1]).toBe(seen[0]);

@@ -59,7 +59,8 @@ const quantityInput = async (name = 'Wkręty') => {
   await waitFor(() => expect(input.disabled).toBe(false));
   return input;
 };
-const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Wystaw korektę' }));
+const SUBMIT = /^(Wystaw korektę|Spróbuj ponownie)$/;
+const submit = () => fireEvent.click(screen.getByRole('button', { name: SUBMIT }));
 const reasonBox = () => screen.getByRole('textbox', { name: 'Przyczyna korekty' }) as HTMLTextAreaElement;
 
 describe('CorrectionDialog', () => {
@@ -201,7 +202,7 @@ describe('CorrectionDialog request', () => {
   }
   const created = (inv: DirectInvoiceView) => () => json(201, { ...inv, id: 'inv-new', number: 'FK/2026/12/00001', kind: 'DIRECT_CORRECTION', correctsInvoiceId: inv.id });
   const problem = (status: number, code: string) => () => json(status, { status, code, detail: code });
-  const settleSubmit = () => waitFor(() => expect((screen.getByRole('button', { name: 'Wystaw korektę' }) as HTMLButtonElement).disabled).toBe(false));
+  const settleSubmit = () => waitFor(() => expect((screen.getByRole('button', { name: SUBMIT }) as HTMLButtonElement).disabled).toBe(false));
   const reasonTyped = (text = 'Powód') => fireEvent.change(reasonBox(), { target: { value: text } });
   const change = async (value: string, name = 'Wkręty') => fireEvent.change(await quantityInput(name), { target: { value } });
 
@@ -277,32 +278,59 @@ describe('CorrectionDialog request', () => {
     expect(two!.headers['Idempotency-Key']).not.toBe(one!.headers['Idempotency-Key']);
   });
 
-  it('keepsTheKeyOnIdempotencyInProgress', async () => {
+  it('showsThePolishReasonOfIdempotencyInProgress', async () => {
     const inv = invoice();
-    const wire = script(inv, { posts: [problem(409, 'IDEMPOTENCY_IN_PROGRESS'), created(inv)] });
-    const onCreated = open(inv);
+    script(inv, { posts: [problem(409, 'IDEMPOTENCY_IN_PROGRESS')] });
+    open(inv);
     await change('3');
     reasonTyped();
     submit();
     expect(await screen.findByText('Poprzednie żądanie jeszcze trwa')).toBeTruthy();
-    await settleSubmit();
-    submit();
-    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
-    const [one, two] = wire.sent();
-    expect(two!.headers['Idempotency-Key']).toBe(one!.headers['Idempotency-Key']);
   });
 
-  it('anEditAfterAServerErrorGetsANewKey', async () => {
+  const lockedFields = () => [
+    (screen.getByRole('textbox', { name: 'Ilość po korekcie: Wkręty' }) as HTMLInputElement).disabled,
+    (screen.getByRole('textbox', { name: 'Cena netto po korekcie: Wkręty' }) as HTMLInputElement).disabled,
+    reasonBox().disabled,
+    (screen.getByRole('button', { name: 'Korekta do zera' }) as HTMLButtonElement).disabled,
+  ];
+
+  it.each([
+    ['a network error', () => { throw new TypeError('Failed to fetch'); }],
+    ['a 503', problem(503, 'DEPENDENCY_UNAVAILABLE')],
+    ['IDEMPOTENCY_IN_PROGRESS', problem(409, 'IDEMPOTENCY_IN_PROGRESS')],
+  ])('after %s the fields are locked and "try again" sends the same key and body', async (_name, failure) => {
     const inv = invoice();
-    const wire = script(inv, { posts: [problem(503, 'DEPENDENCY_UNAVAILABLE'), created(inv)] });
+    const wire = script(inv, { posts: [failure as () => Response, created(inv)] });
     const onCreated = open(inv);
     await change('3');
     reasonTyped();
     submit();
     await waitFor(() => expect(wire.sent()).toHaveLength(1));
+    expect(await screen.findByTestId('outcome-unknown')).toBeTruthy();
+    expect(screen.getByTestId('outcome-unknown').textContent).toMatch(/Sprawdź listę faktur/);
+    expect(lockedFields()).toEqual([true, true, true, true]);
     await settleSubmit();
-    // the same request would keep the key; an edited one must not reuse it (IDEMPOTENCY_KEY_REUSED)
+    expect(screen.queryByRole('button', { name: 'Wystaw korektę' })).toBeNull();
+    submit();
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    const [one, two] = wire.sent();
+    expect(two!.headers['Idempotency-Key']).toBe(one!.headers['Idempotency-Key']);
+    expect(two!.body).toEqual(one!.body);
+  });
+
+  it('after a 422 the fields stay editable and the next submit has a new key', async () => {
+    const inv = invoice();
+    const wire = script(inv, { posts: [problem(422, 'INVOICE_CORRECTION_EMPTY'), created(inv)] });
+    const onCreated = open(inv);
+    await change('3');
+    reasonTyped();
+    submit();
+    await screen.findByText('Korekta niczego nie zmienia');
+    expect(screen.queryByTestId('outcome-unknown')).toBeNull();
+    expect(lockedFields()).toEqual([false, false, false, false]);
     await change('2');
+    await settleSubmit();
     submit();
     await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
     const [one, two] = wire.sent();

@@ -100,18 +100,30 @@ describe('AdvanceInvoiceDialog', () => {
     expect(advanceErrors({ amount: '99999.00', paidAt: '2026-12-01', remaining: null, today: '2026-12-07' })).toEqual({});
   });
 
+  const SUBMIT = /^(Wystaw fakturę zaliczkową|Spróbuj ponownie)$/;
   it('sends the body with the Idempotency-Key; the key survives a 503 and changes after a 4xx', async () => {
     answers = [() => json(503, { code: 'DEPENDENCY_UNAVAILABLE' }), () => json(409, { code: 'INVOICE_ORDER_STATUS_INVALID' }), () => json(503, {})];
     renderDialog();
     fireEvent.change(screen.getByRole('textbox', { name: 'Kwota zaliczki brutto' }), { target: { value: '100,5' } });
     fireEvent.change(screen.getByLabelText('Data wpłaty'), { target: { value: '2026-12-01' } });
     const submit = async (n: number) => {
-      fireEvent.click(screen.getByRole('button', { name: 'Wystaw fakturę zaliczkową' }));
+      fireEvent.click(screen.getByRole('button', { name: SUBMIT }));
       await waitFor(() => expect(calls.filter(c => c.method === 'POST')).toHaveLength(n));
       // the answer has been handled once the dialog shows its error
       await waitFor(() => expect(screen.getAllByRole('alert').length).toBeGreaterThan(0));
       await new Promise(r => setTimeout(r, 40));
-      await waitFor(() => expect((screen.getByRole('button', { name: 'Wystaw fakturę zaliczkową' }) as HTMLButtonElement).disabled).toBe(false));
+      await waitFor(() => expect((screen.getByRole('button', { name: SUBMIT }) as HTMLButtonElement).disabled).toBe(false));
+      if (n === 2) {
+        // a 409 is a definite answer: the fields are editable again
+        expect(screen.queryByTestId('outcome-unknown')).toBeNull();
+        expect((screen.getByRole('textbox', { name: 'Kwota zaliczki brutto' }) as HTMLInputElement).disabled).toBe(false);
+      }
+      if (n === 1) {
+        // the outcome of the 503 is unknown: the fields are locked and only the same request may go again
+        expect(screen.getByTestId('outcome-unknown')).toBeTruthy();
+        expect((screen.getByRole('textbox', { name: 'Kwota zaliczki brutto' }) as HTMLInputElement).disabled).toBe(true);
+        expect(screen.queryByRole('button', { name: 'Wystaw fakturę zaliczkową' })).toBeNull();
+      }
     };
     for (let n = 1; n <= 3; n += 1) await submit(n);
     const posts = calls.filter(c => c.method === 'POST');

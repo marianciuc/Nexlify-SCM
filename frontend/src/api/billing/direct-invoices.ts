@@ -80,24 +80,35 @@ export function keepsIdempotencyKey(error: unknown): boolean {
 }
 
 /**
- * The `Idempotency-Key` of one opened dialog. `reset()` on open gives a new key; `keyFor(body, lastError)` returns the
- * key to send now: the same while the request is the one last sent and the server has not decided it (network error,
- * 5xx, 408, 429, 409 IDEMPOTENCY_IN_PROGRESS), a NEW one after another 4xx (the server replays it under the key) and
- * whenever the body differs from the one last sent with the key (the server answers IDEMPOTENCY_KEY_REUSED).
+ * Whether the server's answer for the key is UNKNOWN after a failed request: a network error or timeout, 408, a 5xx
+ * (the server stores no result for it and releases the key, but a 5xx from a proxy or a failure after the commit can
+ * leave the first request's effects behind) and 409 IDEMPOTENCY_IN_PROGRESS (the first request is still running). In
+ * that state the first request may still complete.
+ */
+export function outcomeUnknown(error: unknown): boolean {
+  if (!error) return false;
+  if (!isApiError(error)) return true;
+  const { status } = error;
+  return status === 0 || status >= 500 || status === 408 || (status === 409 && error.code === 'IDEMPOTENCY_IN_PROGRESS');
+}
+
+/**
+ * The `Idempotency-Key` of one opened dialog. `reset()` on open gives a new key. While the outcome of the last attempt
+ * is unknown (see {@link outcomeUnknown}) `locked(error)` is true: the dialog locks its fields and only offers "try
+ * again", which sends the SAME body under the SAME key (`keyFor`); a changed body must never go out under a new key
+ * then, the first request may still create the document. After a definite answer (a 4xx the server stored or 429)
+ * the next submit gets a new key.
  */
 export function useIdempotencyKey() {
-  const state = React.useRef<{ key: string; body: string | null }>({ key: newIdempotencyKey(), body: null });
+  const state = React.useRef({ key: newIdempotencyKey() });
   return React.useMemo(
     () => ({
       reset() {
-        state.current = { key: newIdempotencyKey(), body: null };
+        state.current = { key: newIdempotencyKey() };
       },
-      keyFor(body: unknown, lastError?: unknown): string {
-        const text = JSON.stringify(body);
-        const cur = state.current;
-        const decided = Boolean(lastError) && !keepsIdempotencyKey(lastError);
-        if (decided || (cur.body !== null && cur.body !== text)) state.current = { key: newIdempotencyKey(), body: text };
-        else cur.body = text;
+      locked: outcomeUnknown,
+      keyFor(_body: unknown, lastError?: unknown): string {
+        if (lastError && !outcomeUnknown(lastError)) state.current = { key: newIdempotencyKey() };
         return state.current.key;
       },
     }),

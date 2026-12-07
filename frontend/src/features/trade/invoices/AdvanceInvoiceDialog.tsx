@@ -14,6 +14,7 @@ import { formatMoney, fromIsoDay, toIsoDay } from '@/lib/format';
 import { PRICE_CURRENCY } from '../TradeAccess';
 
 import { useInvoiceError } from './invoice-labels';
+import { OutcomeUnknownNote } from './OutcomeUnknownNote';
 
 export interface AdvanceFormErrors {
   amount?: 'amountRequired' | 'amountAbove';
@@ -77,6 +78,7 @@ export function AdvanceInvoiceDialog({ open, onOpenChange, salesOrderId, orderGr
     issue.reset();
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const locked = keys.locked(issue.error);
   const errors = advanceErrors({ amount, paidAt, remaining, today });
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -103,12 +105,13 @@ export function AdvanceInvoiceDialog({ open, onOpenChange, salesOrderId, orderGr
       onOpenChange={onOpenChange}
       title={t('trade.invoices.advance.title')}
       description={t('trade.invoices.advance.description')}
-      submitLabel={t('trade.invoices.advance.submit')}
+      submitLabel={locked ? t('trade.invoices.outcomeUnknown.retry') : t('trade.invoices.advance.submit')}
       onSubmit={submit}
       submitting={issue.isPending}
       error={issue.error ? toError(issue.error) : null}
     >
       <div className='flex flex-col gap-4'>
+        {locked ? <OutcomeUnknownNote /> : null}
         <Field
           label={t('trade.invoices.advance.amount')}
           required
@@ -122,6 +125,7 @@ export function AdvanceInvoiceDialog({ open, onOpenChange, salesOrderId, orderGr
           <Input
             value={amount}
             onChange={e => setAmount(e.target.value)}
+            disabled={locked}
             inputMode='decimal'
             suffix={PRICE_CURRENCY}
             aria-label={t('trade.invoices.advance.amount')}
@@ -137,6 +141,7 @@ export function AdvanceInvoiceDialog({ open, onOpenChange, salesOrderId, orderGr
             mode='single'
             value={paidAt ? fromIsoDay(paidAt) : undefined}
             onChange={date => setPaidAt(date ? toIsoDay(date) : '')}
+            disabled={locked}
             disabledDays={{ after: new Date() }}
             aria-label={t('trade.invoices.advance.paidAt')}
           />
