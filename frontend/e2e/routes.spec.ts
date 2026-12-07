@@ -65,6 +65,8 @@ const routes: Array<{ path: string; role: Role }> = [
     '/supplier/inventory/trade/sales-orders/new', '/supplier/inventory/trade/sales-orders/so-1',
     '/supplier/inventory/trade/purchase-orders', '/supplier/inventory/trade/purchase-orders/new',
     '/supplier/inventory/trade/purchase-orders/po-1', '/supplier/inventory/trade/reports',
+    // Invoices and KSeF (WS-3): list and card (fixture invoice inv-fv-1 of src/api/billing/direct-invoices fixtures)
+    '/supplier/inventory/trade/invoices', '/supplier/inventory/trade/invoices/inv-fv-1',
   ].map((path) => ({ path, role: 'warehouse' as const })),
   ...[
     '/logistics', '/logistics/drivers', '/logistics/ecmr', '/logistics/fleet', '/logistics/fleet/veh-01',
@@ -81,7 +83,7 @@ const routes: Array<{ path: string; role: Role }> = [
     '/company/locations', '/company/integrations', '/company/integrations/con-optima',
     '/company/integrations/con-optima/mapping', '/company/integrations/imports/2211',
     '/company/integrations/webhooks', '/company/integrations/webhooks/all/log', '/company/integrations/exports',
-    '/company/subscription',
+    '/company/subscription', '/company/invoicing',
   ].map((path) => ({ path, role: 'owner' as const })),
   ...[
     '/admin', '/admin/analytics', '/admin/settings', '/admin/system-audit',

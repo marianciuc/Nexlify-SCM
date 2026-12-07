@@ -176,7 +176,7 @@ Per kind (what the samples carry; the XSD makes these blocks optional, the law a
 | :-- | :-- |
 | VAT | `FaWiersz*` (`NrWierszaFa`, `P_7`, `P_8A`, `P_8B`, `P_9A`, `P_11`, `P_12`), `P_13_x`/`P_14_x` per code, `Platnosc` |
 | ZAL | `P_13_x`/`P_14_x` = advance net/VAT, `P_15` = advance received (gross), `P_6` = payment date if ≠ `P_1`; no `FaWiersz` — the order goes into `Zamowienie/{WartoscZamowienia (gross), ZamowienieWiersz*/(NrWierszaZam, P_7Z, P_8AZ, P_8BZ, P_9AZ, P_11NettoZ, P_11VatZ, P_12Z)}` (after `Platnosc`) |
-| ROZ | `FakturaZaliczkowa*/NrKSeFFaZaliczkowej` (or `NrKSeFZN=1` + `NrFaZaliczkowej` for an advance outside KSeF), placed before `FaWiersz`; `FaWiersz` with the full delivered value; `P_13_x`/`P_14_x`/`P_15` = what remains due; optional `Rozliczenie/{Odliczenia*/(Kwota, Powod), SumaOdliczen, DoZaplaty}` |
+| ROZ | `FakturaZaliczkowa*/NrKSeFFaZaliczkowej` (or `NrKSeFZN=1` + `NrFaZaliczkowej` for an advance outside KSeF), placed before `FaWiersz`; `FaWiersz` with the full delivered value; `P_13_x`/`P_14_x`/`P_15` = what remains due after the advances; **no `Rozliczenie` block** (the deduction is already in the totals: a block with `Odliczenia` would deduct the advance a second time) |
 | KOR | after `RodzajFaktury`: `PrzyczynaKorekty?`, `TypKorekty?` (1/2/3; we use 2), `DaneFaKorygowanej+/(DataWystFaKorygowanej, NrFaKorygowanej, NrKSeF=1 + NrKSeFFaKorygowanej \| NrKSeFN=1)`; rows before/after as separate `FaWiersz` with own numbers, the "before" row flagged `StanPrzed=1`; `P_13_x`/`P_14_x`/`P_15` = differences (negative allowed) |
 
 `P_12` code per rate and the summary fields (from the XSD enumeration `TStawkaPodatku` and the `P_13_x` annotations):
@@ -195,9 +195,13 @@ Per kind (what the samples carry; the XSD makes these blocks optional, the law a
 `FormaPlatnosci` (`TFormaPlatnosci`): **przelew = `6`**, **gotówka = `1`**, **karta = `2`** (3 bon, 4 czek, 5 kredyt,
 7 mobilna). Paid at issue: `Zaplacono=1` + `DataZaplaty`; due date: `TerminPlatnosci/Termin`.
 
-**`P_15` of a ROZ is the amount due after advances: yes** — annotation of `P_15`: "W przypadku faktur, o których mowa w
-art. 106f ust. 3 ustawy – kwota pozostała do zapłaty"; `roz.xml` (lines 1000.00 net / 23 %, advance 615.00 gross,
-`P_13_1` 500.00, `P_14_1` 115.00, `P_15` 615.00) was accepted by TEST.
+**`P_15` of a ROZ is the amount due after advances** — annotation of `P_15`: "W przypadku faktur, o których mowa w
+art. 106f ust. 3 ustawy – kwota pozostała do zapłaty". A settlement invoice therefore has `P_13_x`/`P_14_x`/`P_15` of the
+amount due and **no `Rozliczenie`** (our `Fa3Builder` never writes one). Correction to the Task 1 text: `roz.xml`
+(lines 1000.00 net / 23 %, advance 615.00 gross, `P_13_1` 500.00, `P_14_1` 115.00, `P_15` 615.00) carried a
+`Rozliczenie/Odliczenia` of 615.00 as well, which deducts the advance twice (615.00 off an amount that is already
+615.00 after the deduction); TEST accepted it because the XSD does not relate the two. The bundled sample no longer has
+the block. Whether TEST accepts a ROZ without it and with 0.00 due: see "Recorded run" below.
 
 Value types: amounts `TKwotowy` (≤ 2 decimals, sign allowed), unit price `P_9A` `TKwotowy2` (≤ 8 decimals), quantity
 `P_8B` `TIlosci` (≤ 6 decimals), dates `TDataT` 2006-01-01…2050-01-01, KSeF number pattern `TNumerKSeF`.
@@ -235,3 +239,33 @@ All with `-Dksef.auth=own`, synthetic data, seller NIP = context NIP (random), b
 | 20261207-054703 | `20261207-SO-13DBFC3000-801C476F30-10` (+ `20261207-SO-13DCFDB000-ECA6AA1706-19`) | VAT → `9304606369-20261207-2FB409000000-37`; KOR → `9304606369-20261207-2FB4AB000000-1A` | retrieved | duplicate → 440, invalid → 450, UPO via other session → 400/21178 |
 | 20261207-054804 | `20261207-SO-13EB29A000-8014092526-BE` | VAT → `4934662071-20261207-2FD309000000-DE`; KOR → `…-2FD3AB000000-F3`; ZAL → `…-2FD43C400000-43`; ROZ → `…-2FD489000000-2E`; VAT BrakID → `…-2FD53C400000-3A` | retrieved | all five samples 200 |
 | 20261207-055103 | `20261207-SO-1417228000-A5F6089B82-1A` | VAT `PROBE/20261207-055103` → `8945348541-20261207-302D2B000000-D3` (+ KOR, ZAL, ROZ, BrakID, all 200) | retrieved; session UPO page `20261207-EU-1418E04000-ECA4BB26EF-AF` | UPO of the 440 duplicate via `originalSessionReferenceNumber` → 200 |
+
+## Recorded run (Task 16, 2026-12-07)
+
+One session against `api-test.ksef.mf.gov.pl` with the production client (`HttpKsefGateway`, `Fa3Builder`, `Fa3Schema`),
+random checksum-valid NIPs, synthetic names and addresses. Session `20261207-SO-316C25E000-80171C3E91-CD`, 14:23:43 to
+14:24:01 UTC. Evidence: `KsefLiveRunTest` (`-Dksef.live=true`, task `ksefLiveTest`); the run file holds only numbers,
+statuses and timestamps.
+
+Recorded invoice (VAT): KSeF number `9682698591-20261207-6C4309000000-08`, UPO reference
+`20261207-EU-31701FA000-8019239575-47` (UPO retrieved through the client, 200).
+
+| Item | Result | Server answer |
+| :-- | :-- | :-- |
+| ROZ without `Rozliczenie`, due 615 (after ZAL 615) | VERIFIED | status 200 Sukces, `…-6C40BC400000-E0` |
+| ROZ with 0.00 due (after ZAL 1230 fully settled) | VERIFIED | status 200 Sukces, `…-6C422B000000-EC` |
+| ZAL, VAT | VERIFIED | 200 Sukces (`…-6C3FAB000000-32`, `…-6C4189000000-62`, `…-6C4309000000-08`) |
+| KOR | VERIFIED | 200 Sukces, `…-6C442B000000-FD` |
+| KOR_ZAL with P_15ZK 615 | VERIFIED | 200 Sukces, `…-6C4589000000-81` |
+| KOR_ROZ | VERIFIED | 200 Sukces, `…-6C46AB000000-BF` |
+| UPO with `Accept: application/json` | VERIFIED | 200, `application/xml` (the header is ignored) |
+| UPO with `Accept: application/xml` | VERIFIED | 200, `application/xml` |
+| UPO of an unknown KSeF number | VERIFIED | 400 `application/problem+json`, error 21178 |
+| Unknown session on invoice status | VERIFIED | 400 `application/problem+json`, error 21173 |
+| Bad bearer token | VERIFIED | 401 `application/json` (not problem+json), `title`, `status`, `detail`, `traceId`, no `errors` |
+| Broken request body | VERIFIED | 500 `application/problem+json` (not 4xx), no `errors` |
+| Send into a closed session | VERIFIED | 500 `application/problem+json` (not 4xx), no `errors` |
+
+Error body shape: `title`, `status`, `detail`, `instance`, `traceId`, `timestamp`, and for validation-type errors an
+`errors[]` list with `code`, `description`, `details[]`. The client must not treat a 500 from the send call as proof of a
+KSeF outage for a malformed body or a closed session.
