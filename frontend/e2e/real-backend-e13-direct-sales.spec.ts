@@ -532,6 +532,9 @@ test.describe('E2E-13 direct sales and purchases (WS-2)', () => {
     await page.getByRole('button', { name: 'Wydaj' }).click();
     await expect(page).toHaveURL(/\/supplier\/inventory\/documents\/new\?type=WZ&draft=/, { timeout: 30_000 });
     await expect(page.getByText(/Wydanie zewnętrzne/).first()).toBeVisible(AFTER_RELOAD);
+    // the form is loaded: the line names its product and the order number links back
+    await expect(page.getByRole('main').last().getByText(PRODUCT).first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('main').last().getByText(SALES_NUMBER).first()).toBeVisible();
     await page.screenshot({ path: `${SCREENS}/ws2-e2e13-03-wz-draft.png`, fullPage: true });
     expect(await reservedTotal(request), 'a WZ draft reserves nothing').toBe(0);
 
