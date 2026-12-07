@@ -15,6 +15,8 @@ public final class KsefErrors {
     public static final String CONTEXT_NIP_INVALID = "KSEF_CONTEXT_NIP_INVALID";
     /** 422: enabling KSeF needs the explicit acknowledgement that the TEST environment is shared and public. */
     public static final String SHARED_ENV_NOT_ACKNOWLEDGED = "KSEF_SHARED_ENV_NOT_ACKNOWLEDGED";
+    /** 409: the connection check needs KSeF enabled for the company. */
+    public static final String NOT_ENABLED = "KSEF_NOT_ENABLED";
     /** 500: no master key is configured, so nothing can be encrypted or decrypted. */
     public static final String MASTER_KEY_MISSING = "KSEF_MASTER_KEY_MISSING";
     /** 500: the stored credentials cannot be decrypted (the master key is not the one they were sealed with). */
@@ -50,5 +52,10 @@ public final class KsefErrors {
         return new DomainException(CREDENTIALS_UNREADABLE, HttpStatus.INTERNAL_SERVER_ERROR,
                 "The stored KSeF credentials cannot be decrypted: the configured master key is not the one they were"
                         + " sealed with. Restore the key; the credentials are not regenerated automatically");
+    }
+
+    static ConflictException notEnabled() {
+        return new ConflictException(NOT_ENABLED, "KSeF is not enabled for this company; enable it before checking"
+                + " the connection");
     }
 }

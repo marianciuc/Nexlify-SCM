@@ -25,4 +25,13 @@ public final class KsefDtos {
                                    String certificateValidTo, String lastCheckAt, Boolean lastCheckOk,
                                    String lastCheckMessage, long version) {
     }
+
+    /**
+     * Result of {@code POST /billing/ksef/settings/test}: a sign-in to KSeF with the company's credentials (no session,
+     * no invoice). {@code code} is {@code OK} or the failure's stable code (e.g. {@code KSEF_UNAUTHORIZED},
+     * {@code KSEF_SERVER_ERROR}, {@code KSEF_TIMEOUT}); {@code message} is safe to show (no token or key material,
+     * at most 512 characters); {@code checkedAt} is an ISO instant.
+     */
+    public record KsefConnectionResult(boolean ok, String code, String message, String checkedAt) {
+    }
 }

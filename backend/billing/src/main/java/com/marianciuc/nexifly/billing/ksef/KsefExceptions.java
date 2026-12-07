@@ -1,0 +1,95 @@
+package com.marianciuc.nexifly.billing.ksef;
+
+import java.time.Duration;
+
+/**
+ * Failures of the {@link KsefGateway}. Neither kind is an HTTP error of our API: the caller decides (retry, mark the
+ * submission rejected, report a failed connection check). Messages carry the code and, for a refusal, KSeF's own text
+ * (truncated, control characters and anything token-like removed) — never a token, key or certificate.
+ */
+public final class KsefExceptions {
+
+    /** Network error (connection refused, reset, DNS). */
+    public static final String NETWORK = "KSEF_NETWORK";
+    /** No answer within the request timeout. */
+    public static final String TIMEOUT = "KSEF_TIMEOUT";
+    /** HTTP 429; {@code retryAfter} from the header (default when missing or unreadable). */
+    public static final String RATE_LIMITED = "KSEF_RATE_LIMITED";
+    /** HTTP 5xx. */
+    public static final String SERVER_ERROR = "KSEF_SERVER_ERROR";
+    /** An answer that is not what the API documents (unexpected status, redirect, unreadable or incomplete body). */
+    public static final String BAD_RESPONSE = "KSEF_BAD_RESPONSE";
+    /** An answer larger than the client reads. */
+    public static final String RESPONSE_TOO_LARGE = "KSEF_RESPONSE_TOO_LARGE";
+    /** The sign-in is still in progress after the client stopped polling. */
+    public static final String AUTH_PENDING = "KSEF_AUTH_PENDING";
+    /** HTTP 401: the token is not (or no longer) accepted. */
+    public static final String UNAUTHORIZED = "KSEF_UNAUTHORIZED";
+    /** A reference number that cannot be a path segment (empty, {@code .} or {@code ..}). */
+    public static final String BAD_REFERENCE = "KSEF_BAD_REFERENCE";
+    /** The context NIP of the credentials is not 10 digits. */
+    public static final String BAD_CONTEXT_NIP = "KSEF_BAD_CONTEXT_NIP";
+
+    private KsefExceptions() {
+    }
+
+    /** A gateway failure with a stable {@code code}. */
+    public abstract static sealed class KsefException extends RuntimeException
+            permits KsefTransientException, KsefRejectedException {
+
+        private final String code;
+
+        KsefException(String code, String message) {
+            super(message, null, false, false);
+            this.code = code;
+        }
+
+        public String code() {
+            return code;
+        }
+    }
+
+    /** Try again later: network, timeout, 429, 5xx, an unreadable answer. {@code retryAfter} may be null (no hint). */
+    public static final class KsefTransientException extends KsefException {
+
+        private final Duration retryAfter;
+
+        public KsefTransientException(String code, Duration retryAfter) {
+            super(code, code + (retryAfter == null ? "" : " (retry after " + retryAfter.toSeconds() + " s)"));
+            this.retryAfter = retryAfter;
+        }
+
+        public Duration retryAfter() {
+            return retryAfter;
+        }
+    }
+
+    /**
+     * KSeF refused the request (4xx other than 429, or a failed sign-in status): {@code KSEF_UNAUTHORIZED} for 401,
+     * {@code KSEF_<n>} when KSeF names an error code {@code n}, {@code KSEF_AUTH_<n>} for a sign-in status {@code n},
+     * otherwise {@code KSEF_HTTP_<status>}. {@code httpStatus} is 0 when the refusal was not an HTTP status.
+     */
+    public static final class KsefRejectedException extends KsefException {
+
+        private final int httpStatus;
+        private final String text;
+
+        public KsefRejectedException(String code, String text) {
+            this(code, 0, text);
+        }
+
+        public KsefRejectedException(String code, int httpStatus, String text) {
+            super(code, code + (text == null || text.isBlank() ? "" : ": " + text));
+            this.httpStatus = httpStatus;
+            this.text = text == null ? "" : text;
+        }
+
+        public int httpStatus() {
+            return httpStatus;
+        }
+
+        public String text() {
+            return text;
+        }
+    }
+}

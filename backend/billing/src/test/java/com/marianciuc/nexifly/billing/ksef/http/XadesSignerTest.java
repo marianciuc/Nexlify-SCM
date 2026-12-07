@@ -96,6 +96,25 @@ class XadesSignerTest {
     }
 
     @Test
+    void tamperedSigningTimeFailsValidation() throws Exception {
+        Document signed = parse(signer.sign(AUTH_REQUEST.getBytes(StandardCharsets.UTF_8), CERT.certificate(),
+                CERT.privateKey()));
+        assertThat(validate(signed)).isTrue();
+
+        // the signed properties are covered by the signature (second Reference): moving the signing time breaks it
+        only(signed, XADES, "SigningTime").setTextContent("2020-01-01T00:00:00Z");
+
+        assertThat(validate(signed)).isFalse();
+    }
+
+    @Test
+    void documentTypeDeclarationsAreRefused() {
+        String withDoctype = "<?xml version=\"1.0\"?><!DOCTYPE r [<!ENTITY x SYSTEM \"file:///etc/hosts\">]><r>&x;</r>";
+        assertThatThrownBy(() -> signer.sign(withDoctype.getBytes(StandardCharsets.UTF_8), CERT.certificate(),
+                CERT.privateKey())).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
     void malformedXmlIsRejected() {
         assertThatThrownBy(() -> signer.sign("<not-closed>".getBytes(StandardCharsets.UTF_8), CERT.certificate(),
                 CERT.privateKey())).isInstanceOf(IllegalStateException.class);

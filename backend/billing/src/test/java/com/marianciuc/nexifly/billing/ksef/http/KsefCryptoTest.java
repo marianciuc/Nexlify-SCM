@@ -73,6 +73,29 @@ class KsefCryptoTest {
         assertThat(crypto.encryptAesCbc(plain, key, iv)).isEqualTo(reference.doFinal(plain));
     }
 
+    /**
+     * Fixed known-answer vector, computed independently of the JDK with
+     * {@code openssl enc -aes-256-cbc -K 000102…1f -iv 0f0e…00}: catches an accidental change of algorithm, mode or
+     * padding.
+     */
+    @Test
+    void aesCbcFixedKnownAnswer() {
+        byte[] key = new byte[32];
+        byte[] iv = new byte[16];
+        for (int i = 0; i < 32; i++) {
+            key[i] = (byte) i;
+        }
+        for (int i = 0; i < 16; i++) {
+            iv[i] = (byte) (15 - i);
+        }
+        byte[] plain = "KSeF FA(3) known-answer vector".getBytes(StandardCharsets.US_ASCII);
+
+        byte[] encrypted = crypto.encryptAesCbc(plain, new SecretKeySpec(key, "AES"), iv);
+
+        assertThat(java.util.HexFormat.of().formatHex(encrypted))
+                .isEqualTo("d12179308c4d003596ad0159f2bd7d6a999bce0c44fe100aad0b05a663e0f0b5");
+    }
+
     @Test
     void rsaOaepWrapUnwrapsWithPrivateKey() throws Exception {
         KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");

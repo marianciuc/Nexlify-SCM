@@ -43,11 +43,12 @@ public class KsefSettings extends AssignedIdEntity<UUID> {
     private String certificateFingerprint;
     @Column(name = "certificate_valid_to")
     private Instant certificateValidTo;
-    @Column(name = "last_check_at")
+    // written only by KsefSettingsRepository.recordCheck: a settings save never overwrites a newer check result
+    @Column(name = "last_check_at", insertable = false, updatable = false)
     private Instant lastCheckAt;
-    @Column(name = "last_check_ok")
+    @Column(name = "last_check_ok", insertable = false, updatable = false)
     private Boolean lastCheckOk;
-    @Column(name = "last_check_message")
+    @Column(name = "last_check_message", insertable = false, updatable = false)
     private String lastCheckMessage;
     @Column(name = "updated_at")
     private Instant updatedAt;

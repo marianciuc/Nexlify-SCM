@@ -3,6 +3,7 @@ package com.marianciuc.nexifly.billing.it;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -42,5 +43,11 @@ class KsefSettingsOffIT extends DirectInvoiceItBase {
                 .extracting(e -> ((DomainException) e).getCode()).isEqualTo("KSEF_MASTER_KEY_MISSING");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ksef_settings WHERE company_id = ?", Integer.class, seller))
                 .isZero(); // no plaintext, no half-written row
+    }
+
+    @Test
+    void connectionTestWhileOffIs409() throws Exception {
+        mvc.perform(as(post(BASE + "/ksef/settings/test"), seller, "COMPANY_ADMIN"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("KSEF_DISABLED"));
     }
 }

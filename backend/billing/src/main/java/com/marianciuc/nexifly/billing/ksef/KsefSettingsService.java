@@ -9,6 +9,8 @@ import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.Objects;
@@ -18,17 +20,24 @@ import com.marianciuc.nexifly.billing.company.CompanyData;
 import com.marianciuc.nexifly.billing.company.CompanyDirectory;
 import com.marianciuc.nexifly.billing.company.CompanyProfile;
 import com.marianciuc.nexifly.billing.company.CompanyProfileUnavailableException;
+import com.marianciuc.nexifly.billing.ksef.KsefDtos.KsefConnectionResult;
 import com.marianciuc.nexifly.billing.ksef.KsefDtos.KsefSettingsInput;
 import com.marianciuc.nexifly.billing.ksef.KsefDtos.KsefSettingsView;
+import com.marianciuc.nexifly.billing.ksef.KsefExceptions.KsefRejectedException;
+import com.marianciuc.nexifly.billing.ksef.KsefExceptions.KsefTransientException;
 import com.marianciuc.nexifly.billing.ksef.http.SelfSignedCertificates;
 import com.marianciuc.nexifly.commons.context.CurrentUser;
 import com.marianciuc.nexifly.commons.context.TenantContext;
+import com.marianciuc.nexifly.commons.error.DomainException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * A company's KSeF settings and credentials. A company without a row has KSeF off; reading never writes one.
@@ -37,7 +46,11 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>Enabling needs {@code billing.ksef.mode != off} and the explicit acknowledgement that the TEST environment is
  * shared. The company's self-signed TEST certificate is generated on enabling (and again when the context NIP
  * changes) and stored only as AES-256-GCM ciphertext under the master key; it is never returned, logged or put into
- * an exception message.
+ * an exception message. When the credentials change (context NIP, KSeF switched off) the company's cached KSeF token
+ * is evicted, again after the commit, so no token signed in with the old credentials is used afterwards.
+ *
+ * <p>{@link #test()} signs in to KSeF (no session, no invoice) and stores the result in {@code last_check_*} with a
+ * targeted update, outside the settings' optimistic lock.
  */
 @Slf4j
 @Service
@@ -55,11 +68,17 @@ public class KsefSettingsService {
 
     private static final String CERTIFICATE_COLUMN = "certificate";
     private static final String KEY_COLUMN = "key";
+    /** Length of {@code ksef_settings.last_check_message}. */
+    static final int CHECK_MESSAGE_MAX = 512;
+    static final String CHECK_OK = "OK";
+    static final String CHECK_FAILED = "KSEF_CHECK_FAILED";
 
     private final KsefSettingsRepository repository;
     private final CompanyDirectory companies;
     private final KsefProperties properties;
     private final Clock clock;
+    private final KsefTokenCache tokens;
+    private final ObjectProvider<KsefGateway> gateways;
 
     private volatile KsefCipher cipher;
 
@@ -130,6 +149,9 @@ public class KsefSettingsService {
         }
         if (!Objects.equals(before, effective)) {
             row.clearCertificate(); // it names the old NIP; regenerated below when KSeF is on, else on first use
+            evictToken(company);
+        } else if (wasEnabled && !enable) {
+            evictToken(company);
         }
         if (enable && !row.hasCertificate()) {
             if (properties.off()) {
@@ -150,6 +172,56 @@ public class KsefSettingsService {
     @Transactional(readOnly = true)
     public boolean sendWithoutNip(UUID companyId) {
         return repository.findById(companyId).map(KsefSettings::isSendWithoutNip).orElse(false);
+    }
+
+    /**
+     * Signs in to KSeF with the company's credentials — authentication only, no session and no invoice — and stores
+     * the outcome. 409 {@code KSEF_DISABLED} with {@code mode=off}, 409 {@code KSEF_NOT_ENABLED} when the company has
+     * KSeF off; every failure of the sign-in itself (refused, unreachable, credentials unusable) is a 200 result with
+     * {@code ok=false}, a stable code and a message without tokens or key material.
+     */
+    public KsefConnectionResult test() {
+        UUID company = TenantContext.requireCompanyId();
+        if (properties.off()) {
+            throw KsefErrors.disabled();
+        }
+        if (!enabled(company)) {
+            throw KsefErrors.notEnabled();
+        }
+        KsefGateway gateway = gateways.getIfAvailable();
+        if (gateway == null) {
+            throw KsefErrors.disabled();
+        }
+        boolean ok = false;
+        String code;
+        String message;
+        try {
+            KsefCredentials credentials = credentials(company);
+            gateway.authenticate(credentials);
+            ok = true;
+            code = CHECK_OK;
+            message = "Signed in to KSeF " + properties.mode().toUpperCase(java.util.Locale.ROOT)
+                    + " with context NIP " + credentials.contextNip();
+        } catch (KsefRejectedException e) {
+            code = e.code();
+            message = "KSeF refused the sign-in" + (e.text().isBlank() ? "" : ": " + e.text());
+        } catch (KsefTransientException e) {
+            code = e.code();
+            message = "KSeF could not be reached or did not answer in time (" + e.code() + "); try again later";
+        } catch (DomainException e) {
+            code = e.getCode();
+            message = e.getMessage();
+        } catch (RuntimeException e) {
+            // the cause stays out of the result and the log: it could describe key material
+            log.warn("KSeF connection check failed company={} error={}", company, e.getClass().getSimpleName());
+            code = CHECK_FAILED;
+            message = "The KSeF connection check failed unexpectedly";
+        }
+        Instant at = clock.instant().truncatedTo(ChronoUnit.MILLIS);
+        message = truncate(message);
+        repository.recordCheck(company, at, ok, message);
+        log.info("KSeF connection check company={} ok={} code={}", company, ok, code);
+        return new KsefConnectionResult(ok, code, message, at.toString());
     }
 
     /**
@@ -216,6 +288,23 @@ public class KsefSettingsService {
             wipe(certDer);
             wipe(keyDer);
         }
+    }
+
+    private void evictToken(UUID company) {
+        tokens.evict(company);
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    tokens.evict(company); // a sign-in that read the old credentials before the commit
+                }
+            });
+        }
+    }
+
+    private static String truncate(String message) {
+        String m = message == null ? "" : message;
+        return m.length() <= CHECK_MESSAGE_MAX ? m : m.substring(0, CHECK_MESSAGE_MAX - 1) + "…";
     }
 
     /** Associated data binding a ciphertext to its company and column: copied into another row it no longer opens. */
