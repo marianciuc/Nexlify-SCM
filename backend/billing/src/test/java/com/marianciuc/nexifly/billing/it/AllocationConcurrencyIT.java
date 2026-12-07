@@ -14,21 +14,26 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 
+import com.marianciuc.nexifly.billing.settlement.SettlementLock;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockHttpServletResponse;
 import tools.jackson.databind.JsonNode;
 
 /**
  * The company lock serialises allocations (spec §5.12, Review Focus 1): a payment is never allocated beyond its
- * amount and an invoice never beyond its payable, whichever request comes first. Outcomes are deterministic: both
- * requests wait on one latch, exactly one passes.
+ * amount and an invoice never beyond its payable, whichever request comes first. Both requests are proven to block
+ * on the company lock before either may run; exactly one passes.
  */
 @Tag("integration")
 class AllocationConcurrencyIT extends SettlementItBase {
+
+    @Autowired SettlementLock settlementLock;
 
     private LocalDate today;
     private UUID buyer;
@@ -40,22 +45,40 @@ class AllocationConcurrencyIT extends SettlementItBase {
         buyer = counterparty("Hurtownia Bałtyk sp. z o.o.", "5833012343", true, false);
     }
 
-    /** Runs {@code calls} at once (all threads wait on one start latch) and returns the responses. */
+    /**
+     * Runs {@code calls} so that they really overlap: the test holds the company lock in its own transaction, starts
+     * every call, waits (bounded) until {@code pg_locks} shows each of them blocked on that lock, then lets go. Without
+     * the company lock the calls would not wait, the poll would time out and the test fail.
+     */
     private List<MockHttpServletResponse> together(List<Callable<MockHttpServletResponse>> calls) throws Exception {
-        ExecutorService pool = Executors.newFixedThreadPool(calls.size());
+        ExecutorService pool = Executors.newFixedThreadPool(calls.size() + 1);
         try {
-            CountDownLatch ready = new CountDownLatch(calls.size());
-            CountDownLatch go = new CountDownLatch(1);
+            CountDownLatch held = new CountDownLatch(1);
+            CountDownLatch letGo = new CountDownLatch(1);
+            Future<?> holder = pool.submit(() -> tx.executeWithoutResult(s -> {
+                settlementLock.lock(seller);
+                held.countDown();
+                try {
+                    assertThat(letGo.await(30, TimeUnit.SECONDS)).isTrue();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException(e);
+                }
+            }));
+            assertThat(held.await(10, TimeUnit.SECONDS)).as("test holds the company lock").isTrue();
             List<Future<MockHttpServletResponse>> futures = new ArrayList<>();
             for (Callable<MockHttpServletResponse> call : calls) {
-                futures.add(pool.submit(() -> {
-                    ready.countDown();
-                    assertThat(go.await(10, TimeUnit.SECONDS)).isTrue();
-                    return call.call();
-                }));
+                futures.add(pool.submit(call));
             }
-            assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
-            go.countDown();
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            while (waitersOnCompanyLock() < calls.size()) {
+                assertThat(System.nanoTime()).as("every call blocks on the company lock").isLessThan(deadline);
+                assertThat(futures).as("no call may finish while the lock is held").noneMatch(Future::isDone);
+                LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(20));
+            }
+            assertThat(futures).noneMatch(Future::isDone);
+            letGo.countDown();
+            holder.get(30, TimeUnit.SECONDS);
             List<MockHttpServletResponse> out = new ArrayList<>();
             for (Future<MockHttpServletResponse> f : futures) {
                 out.add(f.get(30, TimeUnit.SECONDS));
@@ -64,6 +87,15 @@ class AllocationConcurrencyIT extends SettlementItBase {
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    /** Sessions waiting on this test's company advisory lock (the bigint key is split into classid/objid). */
+    private int waitersOnCompanyLock() {
+        return jdbc.queryForObject("""
+                SELECT count(*) FROM pg_locks
+                WHERE locktype = 'advisory' AND NOT granted AND objsubid = 1
+                  AND ((classid::bigint << 32) | objid::bigint) = hashtextextended('settlement:' || ?, 0)""",
+                Integer.class, seller.toString());
     }
 
     private Callable<MockHttpServletResponse> allocation(String paymentId, String invoiceId, String amount) {

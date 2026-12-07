@@ -51,6 +51,11 @@ public final class AllocationRules {
         return open.signum() < 0 ? Optional.of(open.negate()) : Optional.empty();
     }
 
+    /** Whether {@code amount} is more than {@code limit} (a row may use the limit exactly, never a grosz more). */
+    public static boolean exceeds(BigDecimal amount, BigDecimal limit) {
+        return amount.compareTo(limit) > 0;
+    }
+
     /** The change of the target's {@code settled} for {@code amount}: sales IN +, sales OUT −, purchase OUT +, purchase IN −. */
     public static BigDecimal settledDelta(AllocationTargetType type, PaymentDirection dir, BigDecimal amount) {
         return switch (type) {

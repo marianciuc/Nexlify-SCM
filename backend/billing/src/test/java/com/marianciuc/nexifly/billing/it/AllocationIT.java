@@ -3,6 +3,7 @@ package com.marianciuc.nexifly.billing.it;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -324,6 +325,50 @@ class AllocationIT extends SettlementItBase {
                 Map.of("autoAllocate", true), FINANCE).andExpect(status().isOk()));
         assertThat(auto.get("allocations").get(0).get("origin").asString()).isEqualTo("AUTO");
         assertThat(settledOf(id(fv))).isEqualByComparingTo("100.00");
+    }
+
+    /** Spec §5.13: a retried allocate with the same Idempotency-Key replays the answer and allocates once. */
+    @Test
+    void sameIdempotencyKeyAllocatesOnce() throws Exception {
+        JsonNode fv = fv615(buyer);
+        JsonNode p = paid(bank("IN", buyer, "1000.00"));
+        String key = "alloc-" + UUID.randomUUID();
+        Map<String, Object> in = Map.of("autoAllocate", true);
+
+        JsonNode first = body(send(post(BASE + "/payment-journal/{id}/allocations", id(p))
+                .header("Idempotency-Key", key), in, FINANCE).andExpect(status().isOk())
+                .andExpect(header().doesNotExist("Idempotency-Replayed")));
+        JsonNode again = body(send(post(BASE + "/payment-journal/{id}/allocations", id(p))
+                .header("Idempotency-Key", key), in, FINANCE).andExpect(status().isOk())
+                .andExpect(header().string("Idempotency-Replayed", "true")));
+
+        assertThat(again.toString()).isEqualTo(first.toString());
+        assertThat(allocationRows()).isEqualTo(1);
+        assertThat(settledOf(id(fv))).isEqualByComparingTo("615.00");
+        assertThat(payment(id(p)).get("unallocated").asString()).isEqualTo("385.00");
+    }
+
+    /** Spec §5.13: a retried release with the same Idempotency-Key replays the answer instead of a 409. */
+    @Test
+    void sameIdempotencyKeyReleasesOnce() throws Exception {
+        JsonNode fv = fv615(buyer);
+        JsonNode p = paid(bankTo(buyer, "615.00", List.of(row("SALES_INVOICE", id(fv), "615.00"))));
+        String allocation = id(p.get("allocations").get(0));
+        String key = "release-" + UUID.randomUUID();
+
+        JsonNode first = body(send(post(BASE + "/payment-allocations/{id}/release", allocation)
+                .header("Idempotency-Key", key), Map.of("reason", "Pomyłka"), FINANCE).andExpect(status().isOk())
+                .andExpect(header().doesNotExist("Idempotency-Replayed")));
+        JsonNode again = body(send(post(BASE + "/payment-allocations/{id}/release", allocation)
+                .header("Idempotency-Key", key), Map.of("reason", "Pomyłka"), FINANCE).andExpect(status().isOk())
+                .andExpect(header().string("Idempotency-Replayed", "true")));
+
+        assertThat(again.toString()).isEqualTo(first.toString());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM finance_audit WHERE company_id = ?"
+                + " AND action = 'ALLOCATION_RELEASED'", Integer.class, seller)).isEqualTo(1);
+        assertThat(settledOf(id(fv))).isEqualByComparingTo("0.00");
+        // without the key a second release is refused, never applied twice
+        release(allocation, "Pomyłka").andExpect(status().isConflict());
     }
 
     // ------------------------------------------------------------------------------------------ §14.1

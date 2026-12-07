@@ -140,7 +140,7 @@ public class AllocationService {
                         "Invoice " + inv.getNumber() + " does not accept a payment " + p.getDirection()
                                 + " (open " + Amounts.str(InvoiceSettlementState.open(inv)) + ")"));
                 requireUnallocated(p, amount);
-                if (amount.compareTo(room) > 0) {
+                if (AllocationRules.exceeds(amount, room)) {
                     throw SettlementErrors.allocationExceedsOpen("Invoice " + inv.getNumber(), amount, room);
                 }
                 inv.setSettled(Amounts.scale(inv.getSettled().add(
@@ -149,7 +149,7 @@ public class AllocationService {
             } else if (r.type() == AllocationTargetType.PAYMENT) {
                 PaymentEntry q = Objects.requireNonNull(locked.payments().get(r.targetId()), "target not loaded");
                 requireUnallocated(p, amount);
-                if (amount.compareTo(q.unallocated()) > 0) {
+                if (AllocationRules.exceeds(amount, q.unallocated())) {
                     throw SettlementErrors.allocationExceedsOpen("Payment " + q.getNumber(), amount, q.unallocated());
                 }
                 q.setAllocatedAmount(Amounts.scale(q.getAllocatedAmount().add(amount)));
@@ -212,7 +212,7 @@ public class AllocationService {
     }
 
     private static void requireUnallocated(PaymentEntry p, BigDecimal amount) {
-        if (amount.compareTo(p.unallocated()) > 0) {
+        if (AllocationRules.exceeds(amount, p.unallocated())) {
             throw SettlementErrors.allocationExceedsPayment(p.getNumber(), amount, p.unallocated());
         }
     }
@@ -274,12 +274,23 @@ public class AllocationService {
         if (a.getStatus() != AllocationStatus.LIVE) {
             throw SettlementErrors.allocationAlreadyReleased(a.getId());
         }
+        if (a.getInvoiceId() != null) {
+            targets.lockInvoices(List.of(invoices.findById(a.getInvoiceId()).orElseThrow()));
+        }
+        releaseLocked(a, origin, reason);
+        em.flush();
+    }
+
+    /** {@link #release} once the target invoice (if any) is locked and re-read; does not flush. */
+    private void releaseLocked(PaymentAllocation a, AllocationOrigin origin, String reason) {
+        if (a.getStatus() != AllocationStatus.LIVE) {
+            throw SettlementErrors.allocationAlreadyReleased(a.getId());
+        }
         PaymentEntry p = entries.findById(a.getPaymentId()).orElseThrow();
         String targetNumber;
         switch (a.getTargetType()) {
             case SALES_INVOICE -> {
-                Invoice inv = invoices.findById(a.getInvoiceId()).orElseThrow();
-                targets.lockInvoices(List.of(inv));
+                Invoice inv = invoices.findById(a.getInvoiceId()).orElseThrow(); // managed: locked and refreshed
                 inv.setSettled(Amounts.scale(inv.getSettled().subtract(
                         AllocationRules.settledDelta(AllocationTargetType.SALES_INVOICE, p.getDirection(), a.getAmount()))));
                 targetNumber = inv.getNumber();
@@ -307,7 +318,6 @@ public class AllocationService {
         d.put("reason", reason);
         audit.record(p.getCompanyId(), FinanceAuditLog.ALLOCATION_RELEASED, FinanceAuditLog.ALLOCATION, a.getId(),
                 p.getNumber(), d);
-        em.flush();
     }
 
     /** Releases every live allocation of {@code p}, as source and as target, newest first (cancel, storno). */
@@ -330,9 +340,10 @@ public class AllocationService {
         Collection<UUID> invoiceIds = live.stream().map(PaymentAllocation::getInvoiceId).filter(Objects::nonNull)
                 .distinct().toList();
         if (!invoiceIds.isEmpty()) {
-            targets.lockInvoices(invoices.findAllById(invoiceIds)); // all invoice locks first, in the common order
+            targets.lockInvoices(invoices.findAllById(invoiceIds)); // all invoice locks once, before any change
         }
-        live.forEach(a -> release(a, origin, reason));
+        live.forEach(a -> releaseLocked(a, origin, reason));
+        em.flush();
     }
 
     // ------------------------------------------------------------------------------------------ endpoints

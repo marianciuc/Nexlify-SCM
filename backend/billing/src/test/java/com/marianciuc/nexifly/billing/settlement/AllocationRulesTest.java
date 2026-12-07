@@ -52,9 +52,9 @@ class AllocationRulesTest {
             assertThat(r).as("wrong sign of open: the target does not accept this direction").isEmpty();
         } else {
             assertThat(r).hasValueSatisfying(v -> assertThat(v).isEqualByComparingTo(room));
-            BigDecimal exactly = d(room);
-            assertThat(exactly.compareTo(r.get()) <= 0).as("amount = room is allowed").isTrue();
-            assertThat(exactly.add(d("0.01")).compareTo(r.get()) > 0).as("room + 0.01 exceeds").isTrue();
+            assertThat(AllocationRules.exceeds(d(room), r.get())).as("amount = room is allowed").isFalse();
+            assertThat(AllocationRules.exceeds(d(room).add(d("0.01")), r.get())).as("room + 0.01 exceeds").isTrue();
+            assertThat(AllocationRules.exceeds(d(room).subtract(d("0.01")), r.get())).as("less fits").isFalse();
         }
         assertThat(AllocationRules.settledDelta(type, dir, d("10.00"))).isEqualByComparingTo(d(sign).multiply(d("10.00")));
     }

@@ -24,8 +24,8 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Loads, checks and locks the targets of allocation rows (spec §5.7.1, §5.12). The caller holds the company lock;
- * invoice locks ({@link InvoiceLockPort#lockFor}) are taken in {@link #LOCK_ORDER}, then each invoice is re-read
+ * Loads, checks and locks the targets of allocation rows (spec §5.7.1, §5.12). The caller holds the company lock (it,
+ * not the order below, keeps several invoice locks deadlock-free); invoice locks ({@link InvoiceLockPort#lockFor}) are taken in {@link #LOCK_ORDER}, then each invoice is re-read
  * ({@code flush} + {@code refresh}, so nothing pending of this transaction is lost) before it is checked.
  */
 @Component
@@ -53,8 +53,11 @@ public class AllocationTargets {
     }
 
     /**
-     * The order in which invoice locks are taken by every settlement path: ascending id in its canonical text form
-     * (the order PostgreSQL sorts {@code uuid}). Task 7's paths that lock several invoices use the same order.
+     * The order in which settlement paths take invoice locks: ascending invoice id in its canonical text form. It only
+     * keeps the sequence stable; it is <b>not</b> the order of the advisory keys underneath ({@code OrderLock} keys on
+     * the sales order, or on the original invoice), so it does not by itself prevent deadlocks. Deadlock freedom rests
+     * on the company lock ({@link SettlementLock}): every path that takes more than one invoice lock holds it first, so
+     * at most one such path is in the section, and the KSeF job takes a single {@code OrderLock} only.
      */
     public static final Comparator<Invoice> LOCK_ORDER = Comparator.comparing(i -> i.getId().toString());
 
@@ -115,8 +118,8 @@ public class AllocationTargets {
     }
 
     /**
-     * Takes the invoice locks of {@code targets} in {@link #LOCK_ORDER} and re-reads each invoice. The caller holds the
-     * company lock. Pending changes of this transaction are flushed first, so the re-read loses nothing.
+     * Takes the invoice locks of {@code targets} in {@link #LOCK_ORDER} and re-reads each invoice. The caller must hold
+     * the company lock: it, not the order, guarantees no deadlock between two multi-invoice lockers. Pending changes of this transaction are flushed first, so the re-read loses nothing.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void lockInvoices(Collection<Invoice> targets) {
