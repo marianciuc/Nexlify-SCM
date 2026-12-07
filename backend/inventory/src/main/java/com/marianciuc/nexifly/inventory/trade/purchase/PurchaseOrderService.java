@@ -10,7 +10,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -276,11 +275,28 @@ public class PurchaseOrderService {
         }
         String place = warehouse == null ? null : warehouse.getAddress() == null || warehouse.getAddress().isBlank()
                 ? warehouse.getName() : warehouse.getName() + ", " + warehouse.getAddress();
-        PurchaseOrderPdf data = new PurchaseOrderPdf(order.getNumber(), order.getOrderDate().toString(),
+        String[] buyer = buyer(order.getCompanyId());
+        PurchaseOrderPdf data = new PurchaseOrderPdf(order.getNumber(), order.getStatus(), buyer[0], buyer[1],
+                order.getOrderDate().toString(),
                 order.getExpectedDate() == null ? null : order.getExpectedDate().toString(), order.getSupplierRef(),
                 order.getCpName(), order.getCpNip(), order.getCpAddress(), place, order.getNote(), rows,
                 money(order.getTotalNet()), money(order.getTotalVat()), money(order.getTotalGross()));
         return new Pdf(order.getNumber().replace('/', '-') + ".pdf", renderer.render(data));
+    }
+
+    /**
+     * The ordering company (name, NIP) from the local seller directory; {name, nip} are null when the company has no
+     * row there. A proper company-requisites source comes with invoices in a later work stream.
+     */
+    private String[] buyer(UUID company) {
+        return jdbc.query("SELECT name, nip FROM seller_profiles WHERE company_id = :company",
+                new MapSqlParameterSource("company", company), rs -> {
+                    if (!rs.next()) {
+                        return new String[] {null, null};
+                    }
+                    String nip = rs.getString("nip");
+                    return new String[] {rs.getString("name"), nip == null || nip.isBlank() ? null : nip};
+                });
     }
 
     private static String money(BigDecimal v) {
@@ -393,7 +409,9 @@ public class PurchaseOrderService {
         }
         Map<UUID, String> labels = new HashMap<>();
         Map<String, UnitService.Converted> factors = new HashMap<>(); // one conversion per distinct (product, unit)
-        Map<UUID, Optional<BigDecimal>> lastPrices = new HashMap<>(); // one lookup per product
+        // one query for every product that has a line without a typed price
+        Map<UUID, BigDecimal> lastPrices = lastPrice.findAll(order.getCompanyId(), cp.getId(), input.stream()
+                .filter(l -> l.netPrice() == null).map(LineInput::productId).collect(Collectors.toSet()));
         List<PurchaseOrderLine> out = new ArrayList<>(input.size());
         for (int i = 0; i < input.size(); i++) {
             LineInput in1 = input.get(i);
@@ -414,10 +432,11 @@ public class PurchaseOrderService {
             if (in1.netPrice() != null) {
                 line.setNetPrice(PriceRules.netPrice(in1.netPrice()));
             } else {
-                Optional<BigDecimal> perBase = lastPrices.computeIfAbsent(product.getId(),
-                        id -> lastPrice.find(order.getCompanyId(), cp.getId(), id));
-                perBase.ifPresent(p -> line.setNetPrice(PriceRules.netPrice(
-                        p.multiply(BigDecimal.valueOf(c.baseQuantity())).setScale(4, RoundingMode.HALF_EVEN))));
+                BigDecimal perBase = lastPrices.get(product.getId());
+                if (perBase != null) {
+                    line.setNetPrice(PriceRules.netPrice(
+                            perBase.multiply(BigDecimal.valueOf(c.baseQuantity())).setScale(4, RoundingMode.HALF_EVEN)));
+                }
             }
             if (line.getNetPrice() != null) {
                 BigDecimal net = SalesOrderTotals.fits(

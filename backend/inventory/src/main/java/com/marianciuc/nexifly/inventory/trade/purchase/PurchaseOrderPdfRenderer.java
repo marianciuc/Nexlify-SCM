@@ -21,14 +21,13 @@ import com.lowagie.text.pdf.PdfWriter;
 
 /**
  * PDF of a purchase order sent to a supplier. Same library and font approach as the stock document PDF (OpenPDF,
- * Helvetica Cp1250: Polish letters without embedded fonts). The buyer is not printed: the order carries the supplier
- * snapshot and the delivery warehouse only.
+ * Helvetica Cp1250: Polish letters without embedded fonts). The ordering company is printed (name, NIP) only when known.
  */
 @Component
 public class PurchaseOrderPdfRenderer {
 
     /** Data of the page, all text already formatted; never an HTTP body. */
-    public record PurchaseOrderPdf(String number, String orderDate, String expectedDate, String supplierRef,
+    public record PurchaseOrderPdf(String number, String status, String buyerName, String buyerNip, String orderDate, String expectedDate, String supplierRef,
                                    String supplierName, String supplierNip, String supplierAddress, String warehouse,
                                    String note, List<PdfLine> lines, String totalNet, String totalVat,
                                    String totalGross) {
@@ -68,10 +67,16 @@ public class PurchaseOrderPdfRenderer {
 
             doc.add(new Paragraph("Zamówienie do dostawcy", title));
             doc.add(new Paragraph("Nr " + d.number(), bold));
+            if (PurchaseOrder.CANCELLED.equals(d.status())) {
+                doc.add(new Paragraph("ANULOWANE", bold));
+            }
             doc.add(new Paragraph(" "));
 
-            PdfPTable head = new PdfPTable(2);
+            PdfPTable head = new PdfPTable(d.buyerName() == null ? 2 : 3);
             head.setWidthPercentage(100);
+            if (d.buyerName() != null) {
+                head.addCell(box("Zamawiający", join(d.buyerName(), d.buyerNip() == null ? null : "NIP: " + d.buyerNip())));
+            }
             head.addCell(box("Dostawca", join(d.supplierName(), d.supplierNip() == null ? null : "NIP: " + d.supplierNip(),
                     d.supplierAddress())));
             head.addCell(box("Zamówienie", join("Data zamówienia: " + d.orderDate(),

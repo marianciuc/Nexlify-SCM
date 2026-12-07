@@ -303,4 +303,50 @@ class PurchaseOrderApiIT extends PurchaseOrderItBase {
         String text = new PdfTextExtractor(new PdfReader(pdf)).getTextFromPage(1);
         assertThat(text).contains(number, "Zamówienie do dostawcy", "Dostawca", "P PDF-1", "7.00");
     }
+
+    @Test
+    void recordsOfAnotherCompanyAreNotFound() throws Exception {
+        UUID other = UUID.randomUUID();
+        String foreignWh = warehouse(other);
+        String foreignSupplier = mvcCreate(other, CP, "{\"name\":\"Obcy\",\"isSupplier\":true}");
+        String foreignProduct = mvcCreate(other, "/api/v1/inventory/products", "{\"sku\":\"FP-1\",\"name\":\"Obcy\"}");
+        String ownProduct = product("OWN-1");
+        create(bodyFor(foreignSupplier, wh, line(ownProduct, 1, "1"))).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("COUNTERPARTY_NOT_FOUND"));
+        create(bodyFor(supplier, foreignWh, line(ownProduct, 1, "1"))).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("WAREHOUSE_NOT_FOUND"));
+        create(body(line(foreignProduct, 1, "1"))).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"));
+    }
+
+    private String mvcCreate(UUID owner, String url, String body) throws Exception {
+        String res = mvc.perform(as(post(url), owner, ADMIN, "SELL").content(body)).andExpect(status().is2xxSuccessful())
+                .andReturn().getResponse().getContentAsString();
+        return json.readTree(res).get("id").asString();
+    }
+
+    @Test
+    void tooLongNoteIs4xx() throws Exception {
+        String p = product("NT-1");
+        create(body(line(p, 1, "1")).replace("\"orderDate\"", "\"note\":\"" + "x".repeat(2001) + "\",\"orderDate\""))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void pdfOfCancelledOrderIsMarkedAndOrderingCompanyIsPrintedWhenKnown() throws Exception {
+        String p = product("PDF-2");
+        String id = draft(line(p, 1, "2"));
+        verb(id, "send").andExpect(status().isOk());
+        assertThat(pdfText(id)).doesNotContain("ANULOWANE", "Zamawiający");
+        jdbc.update("INSERT INTO seller_profiles (company_id, name, nip) VALUES (?, 'Kupiec Testowy', '5260250995')",
+                company);
+        verb(id, "cancel").andExpect(status().isOk());
+        assertThat(pdfText(id)).contains("ANULOWANE", "Zamawiający", "Kupiec Testowy", "NIP: 5260250995");
+    }
+
+    private String pdfText(String id) throws Exception {
+        byte[] pdf = mvc.perform(pdf(id, company, BUYER)).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsByteArray();
+        return new PdfTextExtractor(new PdfReader(pdf)).getTextFromPage(1);
+    }
 }

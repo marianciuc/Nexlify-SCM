@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Tag;
@@ -75,5 +76,42 @@ class LastPurchasePriceIT extends PurchaseOrderItBase {
         // a typed price is kept as typed
         String typed = draft(line(p, "karton", 1, "20"));
         get(typed, ADMIN).andExpect(jsonPath("$.lines[0].netPrice").value(20.0));
+    }
+
+    @Test
+    void freeOrNegativeFactsNeverBecomeAPrice() throws Exception {
+        String p = product("LP-6");
+        purchaseFact(p, supplier, 10, "30.00", false, 8);
+        purchaseFact(p, supplier, 10, "0.00", false, 2);
+        purchaseFact(p, supplier, 10, "-5.00", false, 1);
+        assertThat(lastPrice.find(company, UUID.fromString(supplier), UUID.fromString(p)))
+                .contains(new BigDecimal("3.0000"));
+    }
+
+    @Test
+    void equalTimestampsTakeTheHigherUnitPrice() throws Exception {
+        String p = product("LP-7");
+        jdbc.update("""
+                INSERT INTO trade_line_facts (document_line_id, kind, company_id, order_id, order_line_id, product_id,
+                                              counterparty_id, warehouse_id, posted_at, base_quantity, amount_net)
+                SELECT gen_random_uuid(), 'PURCHASE', ?, gen_random_uuid(), gen_random_uuid(), ?::uuid, ?::uuid, ?::uuid,
+                       TIMESTAMPTZ '2026-01-01 10:00:00+00', 10, v
+                FROM (VALUES (20.00), (30.00), (25.00)) AS t(v)""", company, p, supplier, wh);
+        assertThat(lastPrice.find(company, UUID.fromString(supplier), UUID.fromString(p)))
+                .contains(new BigDecimal("3.0000"));
+    }
+
+    @Test
+    void findAllAnswersManyProductsAtOnce() throws Exception {
+        String a = product("LP-8");
+        String b = product("LP-9");
+        String none = product("LP-10");
+        purchaseFact(a, supplier, 10, "20.00", false, 1);
+        purchaseFact(b, supplier, 2, "9.00", false, 1);
+        assertThat(lastPrice.findAll(company, UUID.fromString(supplier),
+                List.of(UUID.fromString(a), UUID.fromString(b), UUID.fromString(none))))
+                .containsOnlyKeys(UUID.fromString(a), UUID.fromString(b))
+                .containsEntry(UUID.fromString(b), new BigDecimal("4.5000"));
+        assertThat(lastPrice.findAll(company, UUID.fromString(supplier), List.of())).isEmpty();
     }
 }

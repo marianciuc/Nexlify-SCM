@@ -50,3 +50,7 @@ CREATE INDEX ix_purchase_order_lines_product ON purchase_order_lines (product_id
 
 ALTER TABLE stock_documents
     ADD CONSTRAINT fk_stock_documents_purchase_order FOREIGN KEY (purchase_order_id) REFERENCES purchase_orders (id);
+
+-- LastPurchasePrice: latest live purchase fact of a product.
+CREATE INDEX ix_trade_line_facts_last_purchase ON trade_line_facts (company_id, product_id, posted_at DESC)
+    WHERE kind = 'PURCHASE' AND reversed_at IS NULL;
