@@ -52,6 +52,9 @@ billing:
     session-ttl: 30m
   users:
     base-url: ${USERS_SERVICE_URL:http://localhost:8081}
+  inventory:
+    # sales-order snapshot for direct invoices (WS-3)
+    base-url: ${INVENTORY_SERVICE_URL:http://localhost:8083}
 
 management:
   endpoints:

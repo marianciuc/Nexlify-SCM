@@ -144,7 +144,7 @@ tasks.register('ksefLiveTest', Test) {
 // feature packages without these names are reported, not gated (owner decision, OQ-2).
 def coverageIncludes = ['com.marianciuc.nexifly.*.domain*', 'com.marianciuc.nexifly.*.service*',
                         'com.marianciuc.nexifly.*.saga*', 'com.marianciuc.nexifly.*.optimization*',
-                        'com.marianciuc.nexifly.billing.ksef*']
+                        'com.marianciuc.nexifly.billing.ksef*', 'com.marianciuc.nexifly.billing.direct*']
 def coverageExcludes = ['*.config*', '*.web*', '*.controller*', '*.dto*', '*.autoconfigure*']
 
 def allExecData = fileTree(layout.buildDirectory.dir('jacoco')).include('*.exec')
