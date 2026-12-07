@@ -1007,6 +1007,14 @@
         "VALIDATION_FAILED": {
           "title": "Invalid data",
           "description": "Check the values you entered."
+        },
+        "IDEMPOTENCY_IN_PROGRESS": {
+          "title": "The previous request is still running",
+          "description": "Wait a moment and try again; the document will not be issued twice."
+        },
+        "IDEMPOTENCY_KEY_REUSED": {
+          "title": "The operation was already done differently",
+          "description": "Close the dialog and open it again."
         }
       },
       "ksefCodes": {
@@ -1027,7 +1035,141 @@
         "KSEF_DUPLICATE_UNRESOLVED": "KSeF reported a duplicate that could not be matched."
       },
       "pdf": "PDF",
-      "pdfOf": "PDF of {{number}}"
+      "pdfOf": "PDF of {{number}}",
+      "list": {
+        "title": "Invoices",
+        "subtitle": "Documents issued to customers from sales orders.",
+        "tableLabel": "Invoice list",
+        "open": "Open invoice",
+        "columns": {
+          "kind": "Kind",
+          "number": "Number",
+          "counterparty": "Counterparty",
+          "date": "Date",
+          "net": "Net",
+          "gross": "Gross",
+          "ksef": "KSeF"
+        },
+        "filters": {
+          "kind": "Kind",
+          "kindAll": "All kinds",
+          "ksef": "KSeF",
+          "ksefAll": "All KSeF statuses"
+        },
+        "filteredEmpty": "No invoices for these filters",
+        "clearFilters": "Clear filters",
+        "empty": {
+          "title": "No invoices yet",
+          "description": "Issue an invoice from a sales order."
+        }
+      },
+      "card": {
+        "back": "All invoices",
+        "title": "Invoice",
+        "document": "Document",
+        "type": "Kind",
+        "issuedAt": "Issue date",
+        "saleDate": "Sale date",
+        "dueDate": "Due date",
+        "paymentMethod": "Payment method",
+        "splitPayment": "Split payment",
+        "bankAccount": "Bank account",
+        "yes": "Yes",
+        "order": "Order",
+        "corrects": "Corrects invoice",
+        "reason": "Reason for the correction",
+        "exemption": "VAT exemption basis",
+        "seller": "Seller",
+        "buyer": "Buyer",
+        "nip": "Tax ID",
+        "noNip": "No tax ID",
+        "ksef": "KSeF",
+        "ksefNotApplicable": "This invoice is not sent to KSeF.",
+        "ksefAcceptedAt": "Accepted in KSeF",
+        "linesTitle": "Lines",
+        "correctionLines": "Correction lines (before and after)",
+        "noLines": "The document has no lines.",
+        "lines": {
+          "name": "Line",
+          "state": "State",
+          "before": "Before",
+          "after": "After",
+          "quantity": "Quantity",
+          "price": "Net price",
+          "vatCode": "VAT rate",
+          "net": "Net",
+          "vat": "VAT",
+          "gross": "Gross"
+        },
+        "totalsTitle": "Totals by VAT rate",
+        "correctionTotals": "Difference by VAT rate",
+        "totals": {
+          "net": "Net",
+          "vat": "VAT",
+          "gross": "Gross",
+          "sum": "Total",
+          "diff": {
+            "net": "Net difference",
+            "vat": "VAT difference",
+            "gross": "Gross difference",
+            "sum": "Total"
+          }
+        },
+        "deductions": "Settled advances",
+        "deductedTotal": "Advances deducted (gross)",
+        "amountDue": "Due after deduction",
+        "corrections": "Corrections of this document",
+        "files": "Files",
+        "download": {
+          "pdf": "Download PDF",
+          "xml": "Download XML (FA(3))",
+          "upo": "Download UPO"
+        },
+        "actions": {
+          "correct": "Correct",
+          "cancel": "Cancel"
+        },
+        "cancelledTitle": "Document cancelled",
+        "cancelledText": "This document was cancelled and has no accounting effect.",
+        "cancelled": "Document {{number}} cancelled",
+        "cancelDialog": {
+          "title": "Cancel document {{number}}?",
+          "description": "The document will be cancelled and the invoiced quantities return to the order. This cannot be undone.",
+          "confirm": "Cancel document"
+        }
+      },
+      "correction": {
+        "title": "Correction of invoice {{number}}",
+        "description": "Change the quantity (down only), net price or VAT rate of a line. Lines are shown as they stand after earlier corrections.",
+        "descriptionAdvance": "Correcting an advance changes its amount per part; the VAT rate cannot change.",
+        "submit": "Issue correction",
+        "zeroAll": "Correct to zero",
+        "loadError": "The earlier corrections of this invoice could not be loaded.",
+        "loading": "Loading lines…",
+        "proposalTitle": "Suggestion after a goods-issue storno",
+        "proposalText": "Quantities are set so the invoice matches what was actually issued. You can change them.",
+        "stornoReason": "Correction after a goods-issue storno",
+        "current": "Current",
+        "quantityAfter": "Quantity after",
+        "priceAfter": "Net price after",
+        "netAfter": "Net after",
+        "quantityOf": "Quantity after: {{name}}",
+        "priceOf": "Net price after: {{name}}",
+        "vatOf": "VAT rate: {{name}}",
+        "reason": "Reason for the correction",
+        "reasonHint": "Required, up to 255 characters.",
+        "preview": "Preview of the difference by VAT rate",
+        "previewEmpty": "Change a quantity, price or rate to see the difference.",
+        "previewNote": "The preview is indicative; the server computes the correction.",
+        "created": "Correction {{number}} issued",
+        "errors": {
+          "quantityInvalid": "Enter a quantity: digits and up to 3 decimals.",
+          "quantityAboveCurrent": "The quantity cannot exceed the current one.",
+          "priceInvalid": "Enter a price: digits and up to 4 decimals.",
+          "reasonRequired": "Enter the reason for the correction.",
+          "nothingChanged": "The correction changes nothing: change a quantity, price or VAT rate."
+        }
+      }
     }
   }
 }

@@ -48,9 +48,9 @@ public class DirectInvoiceViews {
                 && !KsefSubmissions.DUPLICATE_UNRESOLVED.equals(inv.getKsefErrorCode()));
     }
 
-    /** KSeF rejected the invoice: it can be sent again (or cancelled). */
+    /** KSeF rejected the invoice: it can be sent again (or cancelled); the very predicate of the retry endpoint. */
     static boolean canRetryKsef(Invoice inv) {
-        return inv.getKind() != InvoiceKind.PROFORMA && inv.getKsefStatus() == KsefStatus.REJECTED;
+        return KsefSubmissions.retryable(inv);
     }
 
     /** VAT, settlement and advance invoices that KSeF holds or that are outside KSeF (the correction's own checks). */

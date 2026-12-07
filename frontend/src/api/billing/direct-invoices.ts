@@ -4,7 +4,7 @@
  * Keys are `['billing', 'direct', tenant, …]`; a mutation also refreshes the trade order queries (the order's
  * `invoiceStatus` and `invoicedBase` follow from billing events).
  */
-import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import { fixtureId, fixtureResponse } from '@/api/fixture-store';
 import { fixturesEnabled } from '@/api/fixtures-mode';
@@ -72,6 +72,9 @@ export function ksefPollInterval(query: object, pending: boolean, now = Date.now
 export function keepsIdempotencyKey(error: unknown): boolean {
   if (!isApiError(error)) return true;
   const { status } = error;
+  // 409 IDEMPOTENCY_IN_PROGRESS: the first request is still running on the server (a retry after a network timeout):
+  // a new key would issue a second invoice
+  if (status === 409 && error.code === 'IDEMPOTENCY_IN_PROGRESS') return true;
   return status === 0 || status >= 500 || status === 408 || status === 429;
 }
 
@@ -347,10 +350,20 @@ export function useDirectInvoiceQuery(id: string | null | undefined, options: { 
     enabled: Boolean(id) && (options.enabled ?? true),
     queryKey: directKeys.detail(tenant, id),
     refetchInterval: query => ksefPollInterval(query, ksefInFlight(query.state.data?.ksefStatus)),
-    queryFn: async (): Promise<DirectInvoiceView> => {
-      if (!fixturesEnabled()) return http<DirectInvoiceView>(`${BASE}/direct-invoices/${encodeURIComponent(id!)}`);
-      return fixtureResponse(() => mustFindInvoice(id!));
-    },
+    queryFn: () => fetchInvoice(id!),
+  });
+}
+
+async function fetchInvoice(id: string): Promise<DirectInvoiceView> {
+  if (!fixturesEnabled()) return http<DirectInvoiceView>(`${BASE}/direct-invoices/${encodeURIComponent(id)}`);
+  return fixtureResponse(() => mustFindInvoice(id));
+}
+
+/** Several invoices by id under the keys of {@link useDirectInvoiceQuery} (the corrections of an invoice, for example). */
+export function useDirectInvoicesByIds(ids: string[], enabled = true) {
+  const tenant = useTenantId();
+  return useQueries({
+    queries: ids.map(id => ({ enabled, queryKey: directKeys.detail(tenant, id), queryFn: () => fetchInvoice(id) })),
   });
 }
 
@@ -401,9 +414,22 @@ export function useCreateCorrection() {
   const queryClient = useQueryClient();
   const tenant = useTenantId();
   return useMutation({
-    mutationFn: async ({ id, input }: { id: string; input: CorrectionInput }): Promise<DirectInvoiceView> => {
+    mutationFn: async ({
+      id,
+      input,
+      idempotencyKey,
+    }: {
+      id: string;
+      input: CorrectionInput;
+      /** One per opened dialog; the same on a retry the server has not decided (see {@link keepsIdempotencyKey}). */
+      idempotencyKey?: string;
+    }): Promise<DirectInvoiceView> => {
       if (!fixturesEnabled()) {
-        return http<DirectInvoiceView>(`${BASE}/direct-invoices/${encodeURIComponent(id)}/corrections`, { method: 'POST', body: input });
+        return http<DirectInvoiceView>(`${BASE}/direct-invoices/${encodeURIComponent(id)}/corrections`, {
+          method: 'POST',
+          body: input,
+          idempotencyKey,
+        });
       }
       return fixtureResponse(() => correctFixture(id, input));
     },

@@ -1009,6 +1009,14 @@
         "VALIDATION_FAILED": {
           "title": "Niepoprawne dane",
           "description": "Sprawdź wprowadzone wartości."
+        },
+        "IDEMPOTENCY_IN_PROGRESS": {
+          "title": "Poprzednie żądanie jeszcze trwa",
+          "description": "Poczekaj chwilę i spróbuj ponownie — dokument nie zostanie wystawiony drugi raz."
+        },
+        "IDEMPOTENCY_KEY_REUSED": {
+          "title": "Operacja została już wykonana inaczej",
+          "description": "Zamknij okno i otwórz je ponownie."
         }
       },
       "ksefCodes": {
@@ -1029,7 +1037,141 @@
         "KSEF_DUPLICATE_UNRESOLVED": "KSeF zgłosił duplikat faktury, której nie udało się powiązać."
       },
       "pdf": "PDF",
-      "pdfOf": "PDF dokumentu {{number}}"
+      "pdfOf": "PDF dokumentu {{number}}",
+      "list": {
+        "title": "Faktury",
+        "subtitle": "Dokumenty wystawione klientom do zamówień sprzedaży.",
+        "tableLabel": "Lista faktur",
+        "open": "Otwórz fakturę",
+        "columns": {
+          "kind": "Rodzaj",
+          "number": "Numer",
+          "counterparty": "Kontrahent",
+          "date": "Data",
+          "net": "Netto",
+          "gross": "Brutto",
+          "ksef": "KSeF"
+        },
+        "filters": {
+          "kind": "Rodzaj",
+          "kindAll": "Wszystkie rodzaje",
+          "ksef": "KSeF",
+          "ksefAll": "Wszystkie statusy KSeF"
+        },
+        "filteredEmpty": "Brak faktur dla tych filtrów",
+        "clearFilters": "Wyczyść filtry",
+        "empty": {
+          "title": "Brak faktur",
+          "description": "Fakturę wystawisz w zamówieniu klienta."
+        }
+      },
+      "card": {
+        "back": "Wszystkie faktury",
+        "title": "Faktura",
+        "document": "Dokument",
+        "type": "Rodzaj",
+        "issuedAt": "Data wystawienia",
+        "saleDate": "Data sprzedaży",
+        "dueDate": "Termin płatności",
+        "paymentMethod": "Forma płatności",
+        "splitPayment": "Podzielona płatność",
+        "bankAccount": "Rachunek bankowy",
+        "yes": "Tak",
+        "order": "Zamówienie",
+        "corrects": "Koryguje fakturę",
+        "reason": "Przyczyna korekty",
+        "exemption": "Podstawa zwolnienia z VAT",
+        "seller": "Sprzedawca",
+        "buyer": "Nabywca",
+        "nip": "NIP",
+        "noNip": "Bez NIP",
+        "ksef": "KSeF",
+        "ksefNotApplicable": "Ta faktura nie jest wysyłana do KSeF.",
+        "ksefAcceptedAt": "Przyjęta w KSeF",
+        "linesTitle": "Pozycje",
+        "correctionLines": "Pozycje korekty (przed i po)",
+        "noLines": "Dokument nie ma pozycji.",
+        "lines": {
+          "name": "Pozycja",
+          "state": "Stan",
+          "before": "Przed korektą",
+          "after": "Po korekcie",
+          "quantity": "Ilość",
+          "price": "Cena netto",
+          "vatCode": "Stawka VAT",
+          "net": "Netto",
+          "vat": "VAT",
+          "gross": "Brutto"
+        },
+        "totalsTitle": "Podsumowanie według stawek VAT",
+        "correctionTotals": "Różnica według stawek VAT",
+        "totals": {
+          "net": "Netto",
+          "vat": "VAT",
+          "gross": "Brutto",
+          "sum": "Razem",
+          "diff": {
+            "net": "Różnica netto",
+            "vat": "Różnica VAT",
+            "gross": "Różnica brutto",
+            "sum": "Razem"
+          }
+        },
+        "deductions": "Rozliczone zaliczki",
+        "deductedTotal": "Odliczone zaliczki (brutto)",
+        "amountDue": "Do zapłaty po odliczeniu",
+        "corrections": "Korekty tego dokumentu",
+        "files": "Pliki",
+        "download": {
+          "pdf": "Pobierz PDF",
+          "xml": "Pobierz XML (FA(3))",
+          "upo": "Pobierz UPO"
+        },
+        "actions": {
+          "correct": "Koryguj",
+          "cancel": "Anuluj"
+        },
+        "cancelledTitle": "Dokument anulowany",
+        "cancelledText": "Ten dokument został anulowany i nie ma skutków księgowych.",
+        "cancelled": "Anulowano dokument {{number}}",
+        "cancelDialog": {
+          "title": "Anulować dokument {{number}}?",
+          "description": "Dokument zostanie anulowany, a zafakturowane ilości wrócą do zamówienia. Tej operacji nie można cofnąć.",
+          "confirm": "Anuluj dokument"
+        }
+      },
+      "correction": {
+        "title": "Korekta faktury {{number}}",
+        "description": "Zmień ilość (tylko w dół), cenę netto lub stawkę VAT pozycji. Pozycje pokazano w stanie po wcześniejszych korektach.",
+        "descriptionAdvance": "Korekta zaliczki zmienia jej kwotę w poszczególnych częściach; stawki VAT nie można zmienić.",
+        "submit": "Wystaw korektę",
+        "zeroAll": "Korekta do zera",
+        "loadError": "Nie udało się wczytać wcześniejszych korekt tej faktury.",
+        "loading": "Wczytywanie pozycji…",
+        "proposalTitle": "Podpowiedź po storno dokumentu WZ",
+        "proposalText": "Ilości ustawiono tak, by faktura zgadzała się z tym, co faktycznie wydano. Możesz je zmienić.",
+        "stornoReason": "Korekta po stornie dokumentu WZ",
+        "current": "Obecnie",
+        "quantityAfter": "Ilość po korekcie",
+        "priceAfter": "Cena netto po korekcie",
+        "netAfter": "Netto po korekcie",
+        "quantityOf": "Ilość po korekcie: {{name}}",
+        "priceOf": "Cena netto po korekcie: {{name}}",
+        "vatOf": "Stawka VAT: {{name}}",
+        "reason": "Przyczyna korekty",
+        "reasonHint": "Wymagana, do 255 znaków.",
+        "preview": "Podgląd różnicy według stawek VAT",
+        "previewEmpty": "Zmień ilość, cenę lub stawkę, aby zobaczyć różnicę.",
+        "previewNote": "Podgląd jest orientacyjny; kwoty korekty wylicza serwer.",
+        "created": "Wystawiono korektę {{number}}",
+        "errors": {
+          "quantityInvalid": "Podaj ilość: cyfry i do 3 miejsc po przecinku.",
+          "quantityAboveCurrent": "Ilość nie może być większa niż obecna.",
+          "priceInvalid": "Podaj cenę: cyfry i do 4 miejsc po przecinku.",
+          "reasonRequired": "Podaj przyczynę korekty.",
+          "nothingChanged": "Korekta niczego nie zmienia: zmień ilość, cenę lub stawkę VAT."
+        }
+      }
     }
   }
 }

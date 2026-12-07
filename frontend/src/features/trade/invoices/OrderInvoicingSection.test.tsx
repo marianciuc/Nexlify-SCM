@@ -379,6 +379,8 @@ describe('OrderInvoicingSection', () => {
     expect(keepsIdempotencyKey(new ApiError({ status: 0, code: 'NETWORK_ERROR', detail: '' }))).toBe(true);
     expect(keepsIdempotencyKey(new ApiError({ status: 408, code: 'X', detail: '' }))).toBe(true);
     expect(keepsIdempotencyKey(new ApiError({ status: 500, code: 'X', detail: '' }))).toBe(true);
+    expect(keepsIdempotencyKey(new ApiError({ status: 409, code: 'IDEMPOTENCY_IN_PROGRESS', detail: '' }))).toBe(true);
+    expect(keepsIdempotencyKey(new ApiError({ status: 409, code: 'INVOICE_NOTHING_TO_INVOICE', detail: '' }))).toBe(false);
     expect(keepsIdempotencyKey(new ApiError({ status: 404, code: 'X', detail: '' }))).toBe(false);
     expect(keepsIdempotencyKey(new ApiError({ status: 422, code: 'X', detail: '' }))).toBe(false);
   });

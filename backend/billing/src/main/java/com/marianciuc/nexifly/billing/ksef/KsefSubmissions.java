@@ -99,6 +99,14 @@ public class KsefSubmissions {
     }
 
     /**
+     * The one rule of a manual retry, used by {@link #retry} and by the {@code actions.canRetryKsef} of the views:
+     * the invoice is {@code REJECTED} (whatever the code, also {@code KSEF_DUPLICATE_UNRESOLVED}) and not cancelled.
+     */
+    public static boolean retryable(Invoice inv) {
+        return inv.getStatus() != InvoiceStatus.CANCELLED && inv.getKsefStatus() == KsefStatus.REJECTED;
+    }
+
+    /**
      * Sends a rejected invoice again: the stored FA(3) document and the number stay; attempts, the first attempt and
      * the error are reset, the submission is {@code QUEUED} and due now, the invoice {@code PENDING} (one
      * {@code InvoiceKsefStatusChanged}). Only a {@code REJECTED} invoice that is not cancelled, else 409
@@ -112,7 +120,7 @@ public class KsefSubmissions {
         }
         Invoice inv = invoices.findById(invoiceId).orElseThrow(() -> new NotFoundException("Invoice " + invoiceId));
         em.refresh(inv);
-        if (inv.getStatus() == InvoiceStatus.CANCELLED || inv.getKsefStatus() != KsefStatus.REJECTED) {
+        if (!retryable(inv)) {
             throw KsefErrors.retryNotAllowed(inv.getNumber(),
                     inv.getStatus() == InvoiceStatus.CANCELLED ? "cancelled" : inv.getKsefStatus().name());
         }

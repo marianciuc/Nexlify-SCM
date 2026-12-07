@@ -199,12 +199,14 @@ import { Route as AdminCatalogDuplicatesPairIdRouteImport } from './routes/admin
 import { Route as SupplierInventoryTradeSalesOrdersIndexRouteImport } from './routes/supplier/inventory.trade.sales-orders.index'
 import { Route as SupplierInventoryTradePurchaseOrdersIndexRouteImport } from './routes/supplier/inventory.trade.purchase-orders.index'
 import { Route as SupplierInventoryTradePriceListsIndexRouteImport } from './routes/supplier/inventory.trade.price-lists.index'
+import { Route as SupplierInventoryTradeInvoicesIndexRouteImport } from './routes/supplier/inventory.trade.invoices.index'
 import { Route as SupplierInventoryTradeCounterpartiesIndexRouteImport } from './routes/supplier/inventory.trade.counterparties.index'
 import { Route as SupplierInventoryTradeSalesOrdersNewRouteImport } from './routes/supplier/inventory.trade.sales-orders.new'
 import { Route as SupplierInventoryTradeSalesOrdersIdRouteImport } from './routes/supplier/inventory.trade.sales-orders.$id'
 import { Route as SupplierInventoryTradePurchaseOrdersNewRouteImport } from './routes/supplier/inventory.trade.purchase-orders.new'
 import { Route as SupplierInventoryTradePurchaseOrdersIdRouteImport } from './routes/supplier/inventory.trade.purchase-orders.$id'
 import { Route as SupplierInventoryTradePriceListsIdRouteImport } from './routes/supplier/inventory.trade.price-lists.$id'
+import { Route as SupplierInventoryTradeInvoicesIdRouteImport } from './routes/supplier/inventory.trade.invoices.$id'
 import { Route as SupplierInventoryTradeCounterpartiesNewRouteImport } from './routes/supplier/inventory.trade.counterparties.new'
 import { Route as SupplierInventoryTradeCounterpartiesIdRouteImport } from './routes/supplier/inventory.trade.counterparties.$id'
 import { Route as CompanyIntegrationsWebhooksIdLogRouteImport } from './routes/company/integrations.webhooks.$id.log'
@@ -1209,6 +1211,12 @@ const SupplierInventoryTradePriceListsIndexRoute =
     path: '/price-lists/',
     getParentRoute: () => SupplierInventoryTradeRoute,
   } as any)
+const SupplierInventoryTradeInvoicesIndexRoute =
+  SupplierInventoryTradeInvoicesIndexRouteImport.update({
+    id: '/invoices/',
+    path: '/invoices/',
+    getParentRoute: () => SupplierInventoryTradeRoute,
+  } as any)
 const SupplierInventoryTradeCounterpartiesIndexRoute =
   SupplierInventoryTradeCounterpartiesIndexRouteImport.update({
     id: '/counterparties/',
@@ -1243,6 +1251,12 @@ const SupplierInventoryTradePriceListsIdRoute =
   SupplierInventoryTradePriceListsIdRouteImport.update({
     id: '/price-lists/$id',
     path: '/price-lists/$id',
+    getParentRoute: () => SupplierInventoryTradeRoute,
+  } as any)
+const SupplierInventoryTradeInvoicesIdRoute =
+  SupplierInventoryTradeInvoicesIdRouteImport.update({
+    id: '/invoices/$id',
+    path: '/invoices/$id',
     getParentRoute: () => SupplierInventoryTradeRoute,
   } as any)
 const SupplierInventoryTradeCounterpartiesNewRoute =
@@ -1455,12 +1469,14 @@ export interface FileRoutesByFullPath {
   '/company/integrations/webhooks/$id/log': typeof CompanyIntegrationsWebhooksIdLogRoute
   '/supplier/inventory/trade/counterparties/$id': typeof SupplierInventoryTradeCounterpartiesIdRoute
   '/supplier/inventory/trade/counterparties/new': typeof SupplierInventoryTradeCounterpartiesNewRoute
+  '/supplier/inventory/trade/invoices/$id': typeof SupplierInventoryTradeInvoicesIdRoute
   '/supplier/inventory/trade/price-lists/$id': typeof SupplierInventoryTradePriceListsIdRoute
   '/supplier/inventory/trade/purchase-orders/$id': typeof SupplierInventoryTradePurchaseOrdersIdRoute
   '/supplier/inventory/trade/purchase-orders/new': typeof SupplierInventoryTradePurchaseOrdersNewRoute
   '/supplier/inventory/trade/sales-orders/$id': typeof SupplierInventoryTradeSalesOrdersIdRoute
   '/supplier/inventory/trade/sales-orders/new': typeof SupplierInventoryTradeSalesOrdersNewRoute
   '/supplier/inventory/trade/counterparties': typeof SupplierInventoryTradeCounterpartiesIndexRoute
+  '/supplier/inventory/trade/invoices': typeof SupplierInventoryTradeInvoicesIndexRoute
   '/supplier/inventory/trade/price-lists': typeof SupplierInventoryTradePriceListsIndexRoute
   '/supplier/inventory/trade/purchase-orders': typeof SupplierInventoryTradePurchaseOrdersIndexRoute
   '/supplier/inventory/trade/sales-orders': typeof SupplierInventoryTradeSalesOrdersIndexRoute
@@ -1631,12 +1647,14 @@ export interface FileRoutesByTo {
   '/company/integrations/webhooks/$id/log': typeof CompanyIntegrationsWebhooksIdLogRoute
   '/supplier/inventory/trade/counterparties/$id': typeof SupplierInventoryTradeCounterpartiesIdRoute
   '/supplier/inventory/trade/counterparties/new': typeof SupplierInventoryTradeCounterpartiesNewRoute
+  '/supplier/inventory/trade/invoices/$id': typeof SupplierInventoryTradeInvoicesIdRoute
   '/supplier/inventory/trade/price-lists/$id': typeof SupplierInventoryTradePriceListsIdRoute
   '/supplier/inventory/trade/purchase-orders/$id': typeof SupplierInventoryTradePurchaseOrdersIdRoute
   '/supplier/inventory/trade/purchase-orders/new': typeof SupplierInventoryTradePurchaseOrdersNewRoute
   '/supplier/inventory/trade/sales-orders/$id': typeof SupplierInventoryTradeSalesOrdersIdRoute
   '/supplier/inventory/trade/sales-orders/new': typeof SupplierInventoryTradeSalesOrdersNewRoute
   '/supplier/inventory/trade/counterparties': typeof SupplierInventoryTradeCounterpartiesIndexRoute
+  '/supplier/inventory/trade/invoices': typeof SupplierInventoryTradeInvoicesIndexRoute
   '/supplier/inventory/trade/price-lists': typeof SupplierInventoryTradePriceListsIndexRoute
   '/supplier/inventory/trade/purchase-orders': typeof SupplierInventoryTradePurchaseOrdersIndexRoute
   '/supplier/inventory/trade/sales-orders': typeof SupplierInventoryTradeSalesOrdersIndexRoute
@@ -1833,12 +1851,14 @@ export interface FileRoutesById {
   '/company/integrations/webhooks/$id/log': typeof CompanyIntegrationsWebhooksIdLogRoute
   '/supplier/inventory/trade/counterparties/$id': typeof SupplierInventoryTradeCounterpartiesIdRoute
   '/supplier/inventory/trade/counterparties/new': typeof SupplierInventoryTradeCounterpartiesNewRoute
+  '/supplier/inventory/trade/invoices/$id': typeof SupplierInventoryTradeInvoicesIdRoute
   '/supplier/inventory/trade/price-lists/$id': typeof SupplierInventoryTradePriceListsIdRoute
   '/supplier/inventory/trade/purchase-orders/$id': typeof SupplierInventoryTradePurchaseOrdersIdRoute
   '/supplier/inventory/trade/purchase-orders/new': typeof SupplierInventoryTradePurchaseOrdersNewRoute
   '/supplier/inventory/trade/sales-orders/$id': typeof SupplierInventoryTradeSalesOrdersIdRoute
   '/supplier/inventory/trade/sales-orders/new': typeof SupplierInventoryTradeSalesOrdersNewRoute
   '/supplier/inventory/trade/counterparties/': typeof SupplierInventoryTradeCounterpartiesIndexRoute
+  '/supplier/inventory/trade/invoices/': typeof SupplierInventoryTradeInvoicesIndexRoute
   '/supplier/inventory/trade/price-lists/': typeof SupplierInventoryTradePriceListsIndexRoute
   '/supplier/inventory/trade/purchase-orders/': typeof SupplierInventoryTradePurchaseOrdersIndexRoute
   '/supplier/inventory/trade/sales-orders/': typeof SupplierInventoryTradeSalesOrdersIndexRoute
@@ -2036,12 +2056,14 @@ export interface FileRouteTypes {
     | '/company/integrations/webhooks/$id/log'
     | '/supplier/inventory/trade/counterparties/$id'
     | '/supplier/inventory/trade/counterparties/new'
+    | '/supplier/inventory/trade/invoices/$id'
     | '/supplier/inventory/trade/price-lists/$id'
     | '/supplier/inventory/trade/purchase-orders/$id'
     | '/supplier/inventory/trade/purchase-orders/new'
     | '/supplier/inventory/trade/sales-orders/$id'
     | '/supplier/inventory/trade/sales-orders/new'
     | '/supplier/inventory/trade/counterparties'
+    | '/supplier/inventory/trade/invoices'
     | '/supplier/inventory/trade/price-lists'
     | '/supplier/inventory/trade/purchase-orders'
     | '/supplier/inventory/trade/sales-orders'
@@ -2212,12 +2234,14 @@ export interface FileRouteTypes {
     | '/company/integrations/webhooks/$id/log'
     | '/supplier/inventory/trade/counterparties/$id'
     | '/supplier/inventory/trade/counterparties/new'
+    | '/supplier/inventory/trade/invoices/$id'
     | '/supplier/inventory/trade/price-lists/$id'
     | '/supplier/inventory/trade/purchase-orders/$id'
     | '/supplier/inventory/trade/purchase-orders/new'
     | '/supplier/inventory/trade/sales-orders/$id'
     | '/supplier/inventory/trade/sales-orders/new'
     | '/supplier/inventory/trade/counterparties'
+    | '/supplier/inventory/trade/invoices'
     | '/supplier/inventory/trade/price-lists'
     | '/supplier/inventory/trade/purchase-orders'
     | '/supplier/inventory/trade/sales-orders'
@@ -2413,12 +2437,14 @@ export interface FileRouteTypes {
     | '/company/integrations/webhooks/$id/log'
     | '/supplier/inventory/trade/counterparties/$id'
     | '/supplier/inventory/trade/counterparties/new'
+    | '/supplier/inventory/trade/invoices/$id'
     | '/supplier/inventory/trade/price-lists/$id'
     | '/supplier/inventory/trade/purchase-orders/$id'
     | '/supplier/inventory/trade/purchase-orders/new'
     | '/supplier/inventory/trade/sales-orders/$id'
     | '/supplier/inventory/trade/sales-orders/new'
     | '/supplier/inventory/trade/counterparties/'
+    | '/supplier/inventory/trade/invoices/'
     | '/supplier/inventory/trade/price-lists/'
     | '/supplier/inventory/trade/purchase-orders/'
     | '/supplier/inventory/trade/sales-orders/'
@@ -3776,6 +3802,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SupplierInventoryTradePriceListsIndexRouteImport
       parentRoute: typeof SupplierInventoryTradeRoute
     }
+    '/supplier/inventory/trade/invoices/': {
+      id: '/supplier/inventory/trade/invoices/'
+      path: '/invoices'
+      fullPath: '/supplier/inventory/trade/invoices'
+      preLoaderRoute: typeof SupplierInventoryTradeInvoicesIndexRouteImport
+      parentRoute: typeof SupplierInventoryTradeRoute
+    }
     '/supplier/inventory/trade/counterparties/': {
       id: '/supplier/inventory/trade/counterparties/'
       path: '/counterparties'
@@ -3816,6 +3849,13 @@ declare module '@tanstack/react-router' {
       path: '/price-lists/$id'
       fullPath: '/supplier/inventory/trade/price-lists/$id'
       preLoaderRoute: typeof SupplierInventoryTradePriceListsIdRouteImport
+      parentRoute: typeof SupplierInventoryTradeRoute
+    }
+    '/supplier/inventory/trade/invoices/$id': {
+      id: '/supplier/inventory/trade/invoices/$id'
+      path: '/invoices/$id'
+      fullPath: '/supplier/inventory/trade/invoices/$id'
+      preLoaderRoute: typeof SupplierInventoryTradeInvoicesIdRouteImport
       parentRoute: typeof SupplierInventoryTradeRoute
     }
     '/supplier/inventory/trade/counterparties/new': {
@@ -4376,12 +4416,14 @@ interface SupplierInventoryTradeRouteChildren {
   SupplierInventoryTradeIndexRoute: typeof SupplierInventoryTradeIndexRoute
   SupplierInventoryTradeCounterpartiesIdRoute: typeof SupplierInventoryTradeCounterpartiesIdRoute
   SupplierInventoryTradeCounterpartiesNewRoute: typeof SupplierInventoryTradeCounterpartiesNewRoute
+  SupplierInventoryTradeInvoicesIdRoute: typeof SupplierInventoryTradeInvoicesIdRoute
   SupplierInventoryTradePriceListsIdRoute: typeof SupplierInventoryTradePriceListsIdRoute
   SupplierInventoryTradePurchaseOrdersIdRoute: typeof SupplierInventoryTradePurchaseOrdersIdRoute
   SupplierInventoryTradePurchaseOrdersNewRoute: typeof SupplierInventoryTradePurchaseOrdersNewRoute
   SupplierInventoryTradeSalesOrdersIdRoute: typeof SupplierInventoryTradeSalesOrdersIdRoute
   SupplierInventoryTradeSalesOrdersNewRoute: typeof SupplierInventoryTradeSalesOrdersNewRoute
   SupplierInventoryTradeCounterpartiesIndexRoute: typeof SupplierInventoryTradeCounterpartiesIndexRoute
+  SupplierInventoryTradeInvoicesIndexRoute: typeof SupplierInventoryTradeInvoicesIndexRoute
   SupplierInventoryTradePriceListsIndexRoute: typeof SupplierInventoryTradePriceListsIndexRoute
   SupplierInventoryTradePurchaseOrdersIndexRoute: typeof SupplierInventoryTradePurchaseOrdersIndexRoute
   SupplierInventoryTradeSalesOrdersIndexRoute: typeof SupplierInventoryTradeSalesOrdersIndexRoute
@@ -4395,6 +4437,8 @@ const SupplierInventoryTradeRouteChildren: SupplierInventoryTradeRouteChildren =
       SupplierInventoryTradeCounterpartiesIdRoute,
     SupplierInventoryTradeCounterpartiesNewRoute:
       SupplierInventoryTradeCounterpartiesNewRoute,
+    SupplierInventoryTradeInvoicesIdRoute:
+      SupplierInventoryTradeInvoicesIdRoute,
     SupplierInventoryTradePriceListsIdRoute:
       SupplierInventoryTradePriceListsIdRoute,
     SupplierInventoryTradePurchaseOrdersIdRoute:
@@ -4407,6 +4451,8 @@ const SupplierInventoryTradeRouteChildren: SupplierInventoryTradeRouteChildren =
       SupplierInventoryTradeSalesOrdersNewRoute,
     SupplierInventoryTradeCounterpartiesIndexRoute:
       SupplierInventoryTradeCounterpartiesIndexRoute,
+    SupplierInventoryTradeInvoicesIndexRoute:
+      SupplierInventoryTradeInvoicesIndexRoute,
     SupplierInventoryTradePriceListsIndexRoute:
       SupplierInventoryTradePriceListsIndexRoute,
     SupplierInventoryTradePurchaseOrdersIndexRoute:

@@ -35,6 +35,9 @@ export const TRADE_PATHS = {
   purchaseOrders: '/supplier/inventory/trade/purchase-orders',
   purchaseOrder: (id: string) => `/supplier/inventory/trade/purchase-orders/${encodeURIComponent(id)}`,
   reports: '/supplier/inventory/trade/reports',
+  invoices: '/supplier/inventory/trade/invoices',
+  /** By id: a number contains slashes. */
+  invoice: (id: string) => `/supplier/inventory/trade/invoices/${encodeURIComponent(id)}`,
 } as const;
 
 /** Trade prices are PLN net by design: the one place that spells the currency of price inputs and labels. */
