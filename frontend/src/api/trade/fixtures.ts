@@ -415,7 +415,7 @@ const purchaseOrder = (
 export const purchaseOrderFixtures = createFixtureCollection<PurchaseOrder>(() => [
   purchaseOrder(
     'po-1',
-    'ZD/2026/11/0002',
+    'ZZ/2026/11/0002',
     'PARTIALLY_RECEIVED',
     [
       purchaseLine(1, FOLIA, 500, 12.4, { receivedBase: 520, overReceivedBase: 20 }),

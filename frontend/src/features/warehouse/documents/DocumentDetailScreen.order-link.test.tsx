@@ -55,10 +55,10 @@ describe('DocumentDetailScreen order link', () => {
   });
 
   it('links a PZ received for a purchase order to the purchase order screen, and a plain document has no link', async () => {
-    const ref = createFixtureDocument('PURCHASE', { id: 'po-1', number: 'ZD/2026/11/0002', warehouseCode: 'SZC1', counterpartyName: 'Stretch' });
+    const ref = createFixtureDocument('PURCHASE', { id: 'po-1', number: 'ZZ/2026/11/0002', warehouseCode: 'SZC1', counterpartyName: 'Stretch' });
     documentFixtures.update(d => d.id === ref.id, d => ({ ...d, status: 'POSTED', number: 'PZ/SZC1/2026/12/0001' }));
     render(<DocumentDetailScreen docId={ref.id} />, { wrapper });
-    expect((await screen.findByRole('link', { name: /Otwórz zamówienie ZD/ })).getAttribute('href')).toBe(
+    expect((await screen.findByRole('link', { name: /Otwórz zamówienie ZZ/ })).getAttribute('href')).toBe(
       '/supplier/inventory/trade/purchase-orders/po-1'
     );
     cleanup();

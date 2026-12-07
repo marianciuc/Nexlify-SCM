@@ -64,7 +64,7 @@ describe('PurchaseOrderScreen (SCR-T09)', () => {
 
   it('overReceivedIsShown', async () => {
     render(<PurchaseOrderScreen orderId='po-1' />, { wrapper });
-    await screen.findByText('ZD/2026/11/0002');
+    await screen.findByText('ZZ/2026/11/0002');
     expect(within(rowOf(FOLIA)).getByText(/Nadwyżka: 20( |$)/)).toBeTruthy();
     expect(within(rowOf(FOLIA)).getByText('520')).toBeTruthy();
     expect(within(rowOf(TASMA)).queryByText(/Nadwyżka/)).toBeNull();
@@ -84,14 +84,14 @@ describe('PurchaseOrderScreen (SCR-T09)', () => {
     // a numbered order, but a role without the PDF permission (it prints prices)
     signIn(['SALES_MANAGER']);
     render(<PurchaseOrderScreen orderId='po-1' />, { wrapper });
-    await screen.findByText('ZD/2026/11/0002');
+    await screen.findByText('ZZ/2026/11/0002');
     expect(button('PDF')).toBeNull();
   });
 
   it('receiveNavigatesToDraftPz', async () => {
     signIn(['WAREHOUSE_SUPERVISOR']);
     render(<PurchaseOrderScreen orderId='po-1' />, { wrapper });
-    await screen.findByText('ZD/2026/11/0002');
+    await screen.findByText('ZZ/2026/11/0002');
     fireEvent.click(screen.getByRole('button', { name: 'Przyjmij' }));
 
     await waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
@@ -112,21 +112,21 @@ describe('PurchaseOrderScreen (SCR-T09)', () => {
       o => ({ ...o, documents: [{ id: 'pz-open', number: null, type: 'PZ', status: 'DRAFT' }] })
     );
     render(<PurchaseOrderScreen orderId='po-1' />, { wrapper });
-    await screen.findByText('ZD/2026/11/0002');
+    await screen.findByText('ZZ/2026/11/0002');
     expect(button('Przyjmij')!.disabled).toBe(true);
     expect(button('Zamknij')!.disabled).toBe(true);
     cleanup();
 
     signIn(['PURCHASER']);
     render(<PurchaseOrderScreen orderId='po-1' />, { wrapper });
-    await screen.findByText('ZD/2026/11/0002');
+    await screen.findByText('ZZ/2026/11/0002');
     expect(button('Przyjmij')!.disabled).toBe(true);
   });
 
   it('gives an operator quantities and received amounts but no price columns, and a numbered order no PDF', async () => {
     signIn(['WAREHOUSE_OPERATOR']);
     render(<PurchaseOrderScreen orderId='po-1' />, { wrapper });
-    await screen.findByText('ZD/2026/11/0002');
+    await screen.findByText('ZZ/2026/11/0002');
     const headers = within(table()).getAllByRole('columnheader').map(h => h.textContent);
     expect(headers).toEqual(expect.arrayContaining(['Ilość', 'Przyjęto']));
     expect(headers).not.toContain('Cena netto');

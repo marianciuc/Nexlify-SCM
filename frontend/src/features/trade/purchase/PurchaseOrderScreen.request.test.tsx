@@ -77,7 +77,7 @@ beforeEach(() => {
       if (url.endsWith('/purchase-orders/po-9/pdf')) {
         return new Response(new Blob(['%PDF-1.4']), {
           status: 200,
-          headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': 'inline; filename="ZD-2026-12-0001.pdf"' },
+          headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': 'inline; filename="ZZ-2026-12-0001.pdf"' },
         });
       }
       if (url.endsWith('/purchase-orders/po-9')) return json(200, current);
@@ -111,7 +111,7 @@ describe('PurchaseOrderScreen requests', () => {
   });
 
   it('the PDF is fetched with the bearer token and saved under the server file name', async () => {
-    current = order({ status: 'SENT', number: 'ZD/2026/12/0001' });
+    current = order({ status: 'SENT', number: 'ZZ/2026/12/0001' });
     const created: Blob[] = [];
     URL.createObjectURL = vi.fn((blob: Blob) => (created.push(blob), 'blob:pdf'));
     URL.revokeObjectURL = vi.fn();
@@ -122,7 +122,7 @@ describe('PurchaseOrderScreen requests', () => {
     render(<PurchaseOrderScreen orderId='po-9' />, { wrapper });
     fireEvent.click(await screen.findByRole('button', { name: 'PDF' }));
 
-    await waitFor(() => expect(downloads).toEqual(['ZD-2026-12-0001.pdf']));
+    await waitFor(() => expect(downloads).toEqual(['ZZ-2026-12-0001.pdf']));
     const request = calls.find(c => c.url.endsWith('/purchase-orders/po-9/pdf'))!;
     expect(request.method).toBe('GET');
     expect(request.headers.Authorization).toBe('Bearer tok-123');
@@ -130,7 +130,7 @@ describe('PurchaseOrderScreen requests', () => {
   });
 
   it('a refused PDF (422 problem detail) shows the server message and saves no file', async () => {
-    current = order({ status: 'SENT', number: 'ZD/2026/12/0001' });
+    current = order({ status: 'SENT', number: 'ZZ/2026/12/0001' });
     const created: Blob[] = [];
     URL.createObjectURL = vi.fn((blob: Blob) => (created.push(blob), 'blob:pdf'));
     URL.revokeObjectURL = vi.fn();

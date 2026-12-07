@@ -57,6 +57,15 @@ const routes: Array<{ path: string; role: Role }> = [
     '/supplier/inventory/stocktakes', '/supplier/inventory/stocktakes/INW%2FSZC1%2F2026%2F11%2F0004',
     '/supplier/inventory/transfers/MM%2F2026%2F11%2F0019', '/supplier/inventory/rebalance',
   ].map((path) => ({ path, role: 'warehouse' as const })),
+  // Direct sales and purchases (WS-2): fixture ids of src/api/trade/fixtures.ts (cp-nowak, pl-hurt, so-1, po-1)
+  ...[
+    '/supplier/inventory/trade/counterparties', '/supplier/inventory/trade/counterparties/new',
+    '/supplier/inventory/trade/counterparties/cp-nowak', '/supplier/inventory/trade/price-lists',
+    '/supplier/inventory/trade/price-lists/pl-hurt', '/supplier/inventory/trade/sales-orders',
+    '/supplier/inventory/trade/sales-orders/new', '/supplier/inventory/trade/sales-orders/so-1',
+    '/supplier/inventory/trade/purchase-orders', '/supplier/inventory/trade/purchase-orders/new',
+    '/supplier/inventory/trade/purchase-orders/po-1', '/supplier/inventory/trade/reports',
+  ].map((path) => ({ path, role: 'warehouse' as const })),
   ...[
     '/logistics', '/logistics/drivers', '/logistics/ecmr', '/logistics/fleet', '/logistics/fleet/veh-01',
     '/logistics/fleet/new', '/logistics/map', '/logistics/routes', '/logistics/routes/rot-01',

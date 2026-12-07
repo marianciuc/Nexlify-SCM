@@ -124,7 +124,7 @@ describe('PurchaseOrderScreen against a scripted server', () => {
   });
 
   it('a new order that was sent moves to the screen of the order', async () => {
-    respond = call => (call.url.endsWith('/po-new/send') ? json(200, order({ id: 'po-new', status: 'SENT', number: 'ZD/2026/12/0001' })) : undefined);
+    respond = call => (call.url.endsWith('/po-new/send') ? json(200, order({ id: 'po-new', status: 'SENT', number: 'ZZ/2026/12/0001' })) : undefined);
     render(<PurchaseOrderScreen orderId={NEW_PURCHASE_ORDER} />, { wrapper });
     await fillNewOrder();
     fireEvent.click(screen.getByRole('button', { name: 'Wyślij' }));
@@ -172,7 +172,7 @@ describe('PurchaseOrderScreen against a scripted server', () => {
     cleanup();
     respond = call =>
       call.url.endsWith('/purchase-orders/po-9') && call.method === 'GET'
-        ? json(200, order({ status: 'CANCELLED', number: 'ZD/2026/12/0001' }))
+        ? json(200, order({ status: 'CANCELLED', number: 'ZZ/2026/12/0001' }))
         : undefined;
     render(<PurchaseOrderScreen orderId='po-9' />, { wrapper });
     expect(await screen.findByText(/ANULOWANE/)).toBeTruthy();
@@ -181,10 +181,10 @@ describe('PurchaseOrderScreen against a scripted server', () => {
   it('shows what was received in base units next to a pack-unit quantity', async () => {
     respond = call =>
       call.url.endsWith('/purchase-orders/po-9') && call.method === 'GET'
-        ? json(200, order({ status: 'PARTIALLY_RECEIVED', number: 'ZD/2026/12/0001', lines: [line({ unit: 'karton', quantity: 3, baseQuantity: 36, receivedBase: 48, overReceivedBase: 12 })] }))
+        ? json(200, order({ status: 'PARTIALLY_RECEIVED', number: 'ZZ/2026/12/0001', lines: [line({ unit: 'karton', quantity: 3, baseQuantity: 36, receivedBase: 48, overReceivedBase: 12 })] }))
         : undefined;
     render(<PurchaseOrderScreen orderId='po-9' />, { wrapper });
-    await screen.findByText('ZD/2026/12/0001');
+    await screen.findByText('ZZ/2026/12/0001');
     await waitFor(() => expect(within(rowOf('Towar 1')).getByText('szt.')).toBeTruthy());
     expect(within(rowOf('Towar 1')).getByText(/Nadwyżka: 12 szt\./)).toBeTruthy();
   });

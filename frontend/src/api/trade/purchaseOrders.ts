@@ -80,7 +80,7 @@ function mustFind(id: string): PurchaseOrder {
 const nextNumber = () => {
   const now = new Date();
   const seq = purchaseOrderFixtures.all().filter(o => o.number).length + 1;
-  return `ZD/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(seq).padStart(4, '0')}`;
+  return `ZZ/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(seq).padStart(4, '0')}`;
 };
 
 /** The last purchase price of the product: the demo data keeps it as the product's cost. */
