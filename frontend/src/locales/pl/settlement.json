@@ -427,6 +427,147 @@
         "reopened": "Raport {{number}} jest znów otwarty",
         "pdfFor": "Pobierz PDF raportu {{number}}"
       }
+    },
+    "payments": {
+      "title": "Płatności",
+      "subtitle": "Wpłaty i wypłaty: gotówka, przelewy, karty i inne, z rozliczeniem z dokumentami.",
+      "newIn": "Nowa wpłata",
+      "newOut": "Nowa wypłata",
+      "csv": "Eksport CSV",
+      "csvTruncated": "Plik zawiera pierwsze 10 000 wierszy. Zawęź filtry, aby pobrać resztę.",
+      "csvError": "Nie udało się pobrać pliku CSV",
+      "searchPlaceholder": "Numer, kontrahent lub tytuł",
+      "tableLabel": "Dziennik płatności",
+      "open": "Otwórz",
+      "noParty": "—",
+      "filters": {
+        "from": "Od dnia",
+        "to": "Do dnia",
+        "direction": "Kierunek",
+        "directionAll": "Wszystkie",
+        "method": "Sposób",
+        "methodAll": "Wszystkie",
+        "register": "Kasa",
+        "registerAll": "Wszystkie",
+        "status": "Status",
+        "statusAll": "Wszystkie",
+        "counterparty": "Kontrahent",
+        "counterpartyChosen": "wybrany",
+        "unallocatedOnly": "Tylko nierozliczone"
+      },
+      "columns": {
+        "date": "Data",
+        "number": "Numer",
+        "kind": "Rodzaj",
+        "party": "Kontrahent i tytuł",
+        "amount": "Kwota",
+        "unallocated": "Nierozliczone",
+        "author": "Autor"
+      },
+      "empty": {
+        "title": "Dziennik płatności jest pusty",
+        "description": "Zarejestruj pierwszą wpłatę albo wypłatę."
+      },
+      "filteredEmpty": "Brak płatności dla wybranych filtrów",
+      "clearFilters": "Wyczyść filtry"
+    },
+    "paymentCard": {
+      "back": "Wróć do płatności",
+      "title": "Płatność",
+      "pdf": "PDF",
+      "allocate": "Rozlicz",
+      "cancel": "Anuluj",
+      "storno": "Storno",
+      "cancelTitle": "Anulować dokument {{number}}?",
+      "cancelText": "Dokument zostanie oznaczony jako anulowany, a jego rozliczenia zostaną zwolnione. Operacja trafi do dziennika działań.",
+      "cancelConfirm": "Anuluj dokument",
+      "cancelled": "Anulowano dokument {{number}}",
+      "cancelledTitle": "Dokument jest anulowany",
+      "cancelledText": "Anulowano {{at}} ({{who}}). Powód: {{reason}}",
+      "sections": {
+        "details": "Dane płatności",
+        "allocations": "Rozliczenia",
+        "summary": "Kwoty"
+      },
+      "fields": {
+        "direction": "Kierunek",
+        "method": "Sposób",
+        "purpose": "Rodzaj płatności",
+        "docType": "Dokument",
+        "date": "Data",
+        "register": "Kasa",
+        "counterparty": "Kontrahent",
+        "nip": "NIP",
+        "description": "Tytułem",
+        "bankReference": "Numer operacji bankowej",
+        "splitPayment": "Podzielona płatność (MPP)",
+        "yes": "Tak",
+        "created": "Utworzono",
+        "warnings": "Ostrzeżenia",
+        "reverses": "Storno dokumentu",
+        "reversedBy": "Stornowany przez",
+        "none": "—"
+      },
+      "summary": {
+        "amount": "Kwota",
+        "allocated": "Rozliczono",
+        "unallocated": "Nierozliczone"
+      },
+      "alloc": {
+        "target": "Dokument",
+        "type": "Rodzaj",
+        "amount": "Kwota",
+        "status": "Status",
+        "origin": "Źródło",
+        "created": "Utworzono",
+        "release": "Zwolnij",
+        "releaseFor": "Zwolnij rozliczenie {{number}}",
+        "releasedInfo": "Zwolniono {{at}} ({{who}}). Powód: {{reason}}",
+        "none": "Ta płatność nie ma jeszcze rozliczeń.",
+        "noneHint": "Użyj „Rozlicz”, aby przypisać ją do dokumentów kontrahenta."
+      },
+      "releaseTitle": "Zwolnić rozliczenie z {{number}}?",
+      "releaseText": "Kwota {{amount}} wróci do nierozliczonych środków tej płatności, a dokument znów będzie do zapłaty.",
+      "released": "Zwolniono rozliczenie z {{number}}",
+      "history": {
+        "title": "Historia",
+        "empty": "Brak wpisów w dzienniku działań.",
+        "loadError": "Nie udało się wczytać historii.",
+        "retry": "Spróbuj ponownie",
+        "reason": "Powód: {{reason}}",
+        "unknown": "Zmiana w dokumencie",
+        "actions": {
+          "PAYMENT_POSTED": "Płatność zaksięgowana",
+          "PAYMENT_CANCELLED": "Płatność anulowana",
+          "PAYMENT_STORNO": "Wystawiono storno",
+          "WARNINGS_ACKNOWLEDGED": "Potwierdzono ostrzeżenia",
+          "ALLOCATION_CREATED": "Rozliczono z dokumentem",
+          "ALLOCATION_RELEASED": "Zwolniono rozliczenie"
+        }
+      }
+    },
+    "allocate": {
+      "title": "Rozlicz płatność {{number}}",
+      "description": "Do rozliczenia: {{amount}}",
+      "submit": "Rozlicz",
+      "retry": "Spróbuj ponownie",
+      "saved": "Rozliczono płatność {{number}}",
+      "noCounterparty": "Ta płatność nie ma kontrahenta, więc nie ma czego rozliczać.",
+      "errors": {
+        "rowsRequired": "Wpisz kwotę przy co najmniej jednym dokumencie.",
+        "aboveUnallocated": "Suma rozliczeń przekracza nierozliczoną kwotę płatności.",
+        "rowInvalid": "Kwota rozliczenia musi być dodatnia, najwyżej z dwoma miejscami po przecinku.",
+        "rowAboveOpen": "Kwota przekracza to, co zostało do zapłaty: {{open}}."
+      },
+      "autoNothing": "Automatyczne rozliczenie nie znalazło dokumentów do rozliczenia. Faktury zaliczkowe wskaż ręcznie."
+    },
+    "storno": {
+      "title": "Storno dokumentu {{number}}",
+      "description": "Storno wystawi dokument przeciwny ({{opposite}}) w otwartym okresie kasy. Dokument z zamkniętego raportu zostaje bez zmian.",
+      "date": "Data storna",
+      "dateHint": "Okres kasy otwarty od {{date}}.",
+      "submit": "Wystaw storno",
+      "saved": "Wystawiono storno {{number}}"
     }
   }
 }

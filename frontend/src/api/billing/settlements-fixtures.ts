@@ -155,9 +155,9 @@ export const salesItemFixtures = createFixtureCollection<OpenItemView>(() => [
 ]);
 
 export const auditFixtures = createFixtureCollection<AuditEntryView>(() => [
-  { id: 'aud-1', at: '2026-12-03T07:30:00Z', actorEmail: FIXTURE_USER, action: 'CASH_REPORT_CLOSED', entityType: 'CASH_REPORT', entityId: 'rk-1', entityNumber: 'RK/K1/2026/001', details: { periodTo: '2026-12-02', closingBalance: '2650.00' } },
-  { id: 'aud-2', at: '2026-12-02T10:15:00Z', actorEmail: FIXTURE_USER, action: 'PAYMENT_REGISTERED', entityType: 'PAYMENT', entityId: 'pay-kp-1', entityNumber: 'KP/K1/2026/0001', details: { amount: '800.00', method: 'CASH' } },
-  { id: 'aud-3', at: '2026-12-02T09:00:00Z', actorEmail: FIXTURE_USER, action: 'PAYMENT_REGISTERED', entityType: 'PAYMENT', entityId: 'pay-pb-1', entityNumber: 'PB/2026/00001', details: { amount: '1000.00', method: 'BANK_TRANSFER' } },
+  { id: 'aud-1', at: '2026-12-03T07:30:00Z', actorEmail: FIXTURE_USER, action: 'REPORT_CLOSED', entityType: 'CASH_REPORT', entityId: 'rk-1', entityNumber: 'RK/K1/2026/001', details: { periodTo: '2026-12-02', closingBalance: '2650.00' } },
+  { id: 'aud-2', at: '2026-12-02T10:15:00Z', actorEmail: FIXTURE_USER, action: 'PAYMENT_POSTED', entityType: 'PAYMENT', entityId: 'pay-kp-1', entityNumber: 'KP/K1/2026/0001', details: { amount: '800.00', method: 'CASH' } },
+  { id: 'aud-3', at: '2026-12-02T09:00:00Z', actorEmail: FIXTURE_USER, action: 'PAYMENT_POSTED', entityType: 'PAYMENT', entityId: 'pay-pb-1', entityNumber: 'PB/2026/00001', details: { amount: '1000.00', method: 'BANK_TRANSFER' } },
 ]);
 
 // ---------------------------------------------------------------- views derived from the collections

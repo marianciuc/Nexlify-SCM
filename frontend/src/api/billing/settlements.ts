@@ -425,7 +425,7 @@ function registerPaymentFixture(input: PaymentInput): PaymentView {
   refreshPayment(id);
   if (plan.length > 0) allocate(id, plan, input.autoAllocate ? 'AUTO' : 'USER');
   if (register) refreshRegister(register.id);
-  auditFixtures.upsert({ id: fixtureId('aud'), at: new Date().toISOString(), actorEmail: FIXTURE_USER, action: 'PAYMENT_REGISTERED', entityType: 'PAYMENT', entityId: id, entityNumber: number, details: { amount: view.amount, method: view.method } }, a => a.id);
+  auditFixtures.upsert({ id: fixtureId('aud'), at: new Date().toISOString(), actorEmail: FIXTURE_USER, action: 'PAYMENT_POSTED', entityType: 'PAYMENT', entityId: id, entityNumber: number, details: { amount: view.amount, method: view.method } }, a => a.id);
   return mustFind(paymentFixtures.find(p => p.id === id), 'Payment');
 }
 

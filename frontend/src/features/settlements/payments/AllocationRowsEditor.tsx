@@ -17,11 +17,13 @@ export interface AllocationRowsEditorProps {
   /** The payment amount as typed: "Całość" fills at most what is left of it. */
   amount: string;
   disabled?: boolean;
+  /** Message under the amount field of a document (by id), e.g. "above what is still payable". */
+  rowErrors?: Readonly<Record<string, string>>;
   onChange: (rows: AllocationFormRow[]) => void;
 }
 
 /** One amount field per open item of the counterparty; the rows with an amount become the payment's allocations. */
-export function AllocationRowsEditor({ items, rows, amount, disabled, onChange }: AllocationRowsEditorProps) {
+export function AllocationRowsEditor({ items, rows, amount, disabled, rowErrors, onChange }: AllocationRowsEditorProps) {
   const { t } = useTranslation();
   const amountOf = (item: OpenItemView) => rows.find(r => r.targetId === item.id)?.amount ?? '';
   const set = (item: OpenItemView, value: string) => {
@@ -83,10 +85,15 @@ export function AllocationRowsEditor({ items, rows, amount, disabled, onChange }
                     disabled={disabled}
                     inputMode='decimal'
                     aria-label={t('settlement.payment.alloc.amountFor', { number: item.number })}
-                    aria-invalid={above(item) || undefined}
+                    aria-invalid={above(item) || rowErrors?.[item.id] !== undefined || undefined}
                     className='w-28 text-right tabular-nums'
                   />
                 </div>
+                {rowErrors?.[item.id] ? (
+                  <p role='alert' className='type-caption mt-1 text-right text-destructive'>
+                    {rowErrors[item.id]}
+                  </p>
+                ) : null}
               </TableCell>
             </TableRow>
           ))}

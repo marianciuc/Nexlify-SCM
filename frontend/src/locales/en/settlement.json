@@ -427,6 +427,147 @@
         "reopened": "Report {{number}} is open again",
         "pdfFor": "Download PDF of {{number}}"
       }
+    },
+    "payments": {
+      "title": "Payments",
+      "subtitle": "Receipts and payouts: cash, transfers, cards and other, with allocation to documents.",
+      "newIn": "New receipt",
+      "newOut": "New payout",
+      "csv": "Export CSV",
+      "csvTruncated": "The file holds the first 10,000 rows. Narrow the filters to get the rest.",
+      "csvError": "Could not download the CSV file",
+      "searchPlaceholder": "Number, counterparty or title",
+      "tableLabel": "Payment journal",
+      "open": "Open",
+      "noParty": "—",
+      "filters": {
+        "from": "From",
+        "to": "To",
+        "direction": "Direction",
+        "directionAll": "All",
+        "method": "Method",
+        "methodAll": "All",
+        "register": "Register",
+        "registerAll": "All",
+        "status": "Status",
+        "statusAll": "All",
+        "counterparty": "Counterparty",
+        "counterpartyChosen": "selected",
+        "unallocatedOnly": "Unallocated only"
+      },
+      "columns": {
+        "date": "Date",
+        "number": "Number",
+        "kind": "Type",
+        "party": "Counterparty and title",
+        "amount": "Amount",
+        "unallocated": "Unallocated",
+        "author": "Author"
+      },
+      "empty": {
+        "title": "The payment journal is empty",
+        "description": "Register the first receipt or payout."
+      },
+      "filteredEmpty": "No payments match the filters",
+      "clearFilters": "Clear filters"
+    },
+    "paymentCard": {
+      "back": "Back to payments",
+      "title": "Payment",
+      "pdf": "PDF",
+      "allocate": "Allocate",
+      "cancel": "Cancel",
+      "storno": "Storno",
+      "cancelTitle": "Cancel document {{number}}?",
+      "cancelText": "The document will be marked as cancelled and its allocations released. The action goes to the action log.",
+      "cancelConfirm": "Cancel document",
+      "cancelled": "Document {{number}} cancelled",
+      "cancelledTitle": "The document is cancelled",
+      "cancelledText": "Cancelled {{at}} ({{who}}). Reason: {{reason}}",
+      "sections": {
+        "details": "Payment details",
+        "allocations": "Allocations",
+        "summary": "Amounts"
+      },
+      "fields": {
+        "direction": "Direction",
+        "method": "Method",
+        "purpose": "Payment type",
+        "docType": "Document",
+        "date": "Date",
+        "register": "Register",
+        "counterparty": "Counterparty",
+        "nip": "Tax ID",
+        "description": "Title",
+        "bankReference": "Bank operation number",
+        "splitPayment": "Split payment (MPP)",
+        "yes": "Yes",
+        "created": "Created",
+        "warnings": "Warnings",
+        "reverses": "Storno of",
+        "reversedBy": "Reversed by",
+        "none": "—"
+      },
+      "summary": {
+        "amount": "Amount",
+        "allocated": "Allocated",
+        "unallocated": "Unallocated"
+      },
+      "alloc": {
+        "target": "Document",
+        "type": "Type",
+        "amount": "Amount",
+        "status": "Status",
+        "origin": "Source",
+        "created": "Created",
+        "release": "Release",
+        "releaseFor": "Release the allocation to {{number}}",
+        "releasedInfo": "Released {{at}} ({{who}}). Reason: {{reason}}",
+        "none": "This payment has no allocations yet.",
+        "noneHint": "Use “Allocate” to assign it to the counterparty's documents."
+      },
+      "releaseTitle": "Release the allocation to {{number}}?",
+      "releaseText": "{{amount}} returns to this payment's unallocated funds and the document is payable again.",
+      "released": "Released the allocation to {{number}}",
+      "history": {
+        "title": "History",
+        "empty": "No entries in the action log.",
+        "loadError": "Could not load the history.",
+        "retry": "Try again",
+        "reason": "Reason: {{reason}}",
+        "unknown": "Change to the document",
+        "actions": {
+          "PAYMENT_POSTED": "Payment posted",
+          "PAYMENT_CANCELLED": "Payment cancelled",
+          "PAYMENT_STORNO": "Storno issued",
+          "WARNINGS_ACKNOWLEDGED": "Warnings acknowledged",
+          "ALLOCATION_CREATED": "Allocated to a document",
+          "ALLOCATION_RELEASED": "Allocation released"
+        }
+      }
+    },
+    "allocate": {
+      "title": "Allocate payment {{number}}",
+      "description": "To allocate: {{amount}}",
+      "submit": "Allocate",
+      "retry": "Try again",
+      "saved": "Payment {{number}} allocated",
+      "noCounterparty": "This payment has no counterparty, so there is nothing to allocate it to.",
+      "errors": {
+        "rowsRequired": "Enter an amount for at least one document.",
+        "aboveUnallocated": "The allocations add up to more than the unallocated amount of the payment.",
+        "rowInvalid": "An allocation amount must be positive with at most two decimal places.",
+        "rowAboveOpen": "The amount exceeds what is still payable: {{open}}."
+      },
+      "autoNothing": "Automatic allocation found no documents to settle. Select advance invoices by hand."
+    },
+    "storno": {
+      "title": "Storno of {{number}}",
+      "description": "The storno issues the opposite document ({{opposite}}) in the open period of the register. The document of the closed report stays as it is.",
+      "date": "Storno date",
+      "dateHint": "The register period is open from {{date}}.",
+      "submit": "Issue storno",
+      "saved": "Storno {{number}} issued"
     }
   }
 }

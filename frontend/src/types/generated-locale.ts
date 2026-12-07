@@ -9599,6 +9599,171 @@ export interface TranslationKeys_Settlement_Cash {
   reports: TranslationKeys_Settlement_Cash_Reports;
 }
 
+export interface TranslationKeys_Settlement_Payments_Filters {
+  from: string;
+  to: string;
+  direction: string;
+  directionAll: string;
+  method: string;
+  methodAll: string;
+  register: string;
+  registerAll: string;
+  status: string;
+  statusAll: string;
+  counterparty: string;
+  counterpartyChosen: string;
+  unallocatedOnly: string;
+}
+
+export interface TranslationKeys_Settlement_Payments_Columns {
+  date: string;
+  number: string;
+  kind: string;
+  party: string;
+  amount: string;
+  unallocated: string;
+  author: string;
+}
+
+export interface TranslationKeys_Settlement_Payments_Empty {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Payments {
+  title: string;
+  subtitle: string;
+  newIn: string;
+  newOut: string;
+  csv: string;
+  csvTruncated: string;
+  csvError: string;
+  searchPlaceholder: string;
+  tableLabel: string;
+  open: string;
+  noParty: string;
+  filters: TranslationKeys_Settlement_Payments_Filters;
+  columns: TranslationKeys_Settlement_Payments_Columns;
+  empty: TranslationKeys_Settlement_Payments_Empty;
+  filteredEmpty: string;
+  clearFilters: string;
+}
+
+export interface TranslationKeys_Settlement_PaymentCard_Sections {
+  details: string;
+  allocations: string;
+  summary: string;
+}
+
+export interface TranslationKeys_Settlement_PaymentCard_Fields {
+  direction: string;
+  method: string;
+  purpose: string;
+  docType: string;
+  date: string;
+  register: string;
+  counterparty: string;
+  nip: string;
+  description: string;
+  bankReference: string;
+  splitPayment: string;
+  yes: string;
+  created: string;
+  warnings: string;
+  reverses: string;
+  reversedBy: string;
+  none: string;
+}
+
+export interface TranslationKeys_Settlement_PaymentCard_Summary {
+  amount: string;
+  allocated: string;
+  unallocated: string;
+}
+
+export interface TranslationKeys_Settlement_PaymentCard_Alloc {
+  target: string;
+  type: string;
+  amount: string;
+  status: string;
+  origin: string;
+  created: string;
+  release: string;
+  releaseFor: string;
+  releasedInfo: string;
+  none: string;
+  noneHint: string;
+}
+
+export interface TranslationKeys_Settlement_PaymentCard_History_Actions {
+  PAYMENT_POSTED: string;
+  PAYMENT_CANCELLED: string;
+  PAYMENT_STORNO: string;
+  WARNINGS_ACKNOWLEDGED: string;
+  ALLOCATION_CREATED: string;
+  ALLOCATION_RELEASED: string;
+}
+
+export interface TranslationKeys_Settlement_PaymentCard_History {
+  title: string;
+  empty: string;
+  loadError: string;
+  retry: string;
+  reason: string;
+  unknown: string;
+  actions: TranslationKeys_Settlement_PaymentCard_History_Actions;
+}
+
+export interface TranslationKeys_Settlement_PaymentCard {
+  back: string;
+  title: string;
+  pdf: string;
+  allocate: string;
+  cancel: string;
+  storno: string;
+  cancelTitle: string;
+  cancelText: string;
+  cancelConfirm: string;
+  cancelled: string;
+  cancelledTitle: string;
+  cancelledText: string;
+  sections: TranslationKeys_Settlement_PaymentCard_Sections;
+  fields: TranslationKeys_Settlement_PaymentCard_Fields;
+  summary: TranslationKeys_Settlement_PaymentCard_Summary;
+  alloc: TranslationKeys_Settlement_PaymentCard_Alloc;
+  releaseTitle: string;
+  releaseText: string;
+  released: string;
+  history: TranslationKeys_Settlement_PaymentCard_History;
+}
+
+export interface TranslationKeys_Settlement_Allocate_Errors {
+  rowsRequired: string;
+  aboveUnallocated: string;
+  rowInvalid: string;
+  rowAboveOpen: string;
+}
+
+export interface TranslationKeys_Settlement_Allocate {
+  title: string;
+  description: string;
+  submit: string;
+  retry: string;
+  saved: string;
+  noCounterparty: string;
+  errors: TranslationKeys_Settlement_Allocate_Errors;
+  autoNothing: string;
+}
+
+export interface TranslationKeys_Settlement_Storno {
+  title: string;
+  description: string;
+  date: string;
+  dateHint: string;
+  submit: string;
+  saved: string;
+}
+
 export interface TranslationKeys_Settlement {
   method: TranslationKeys_Settlement_Method;
   direction: TranslationKeys_Settlement_Direction;
@@ -9620,6 +9785,10 @@ export interface TranslationKeys_Settlement {
   reason: TranslationKeys_Settlement_Reason;
   payment: TranslationKeys_Settlement_Payment;
   cash: TranslationKeys_Settlement_Cash;
+  payments: TranslationKeys_Settlement_Payments;
+  paymentCard: TranslationKeys_Settlement_PaymentCard;
+  allocate: TranslationKeys_Settlement_Allocate;
+  storno: TranslationKeys_Settlement_Storno;
 }
 
 export interface TranslationKeys_Nav_Buyer {
@@ -21929,6 +22098,119 @@ export type TranslationPath =
   | 'settlement.cash.reports.reopenText'
   | 'settlement.cash.reports.reopened'
   | 'settlement.cash.reports.pdfFor'
+  | 'settlement.payments.title'
+  | 'settlement.payments.subtitle'
+  | 'settlement.payments.newIn'
+  | 'settlement.payments.newOut'
+  | 'settlement.payments.csv'
+  | 'settlement.payments.csvTruncated'
+  | 'settlement.payments.csvError'
+  | 'settlement.payments.searchPlaceholder'
+  | 'settlement.payments.tableLabel'
+  | 'settlement.payments.open'
+  | 'settlement.payments.noParty'
+  | 'settlement.payments.filters.from'
+  | 'settlement.payments.filters.to'
+  | 'settlement.payments.filters.direction'
+  | 'settlement.payments.filters.directionAll'
+  | 'settlement.payments.filters.method'
+  | 'settlement.payments.filters.methodAll'
+  | 'settlement.payments.filters.register'
+  | 'settlement.payments.filters.registerAll'
+  | 'settlement.payments.filters.status'
+  | 'settlement.payments.filters.statusAll'
+  | 'settlement.payments.filters.counterparty'
+  | 'settlement.payments.filters.counterpartyChosen'
+  | 'settlement.payments.filters.unallocatedOnly'
+  | 'settlement.payments.columns.date'
+  | 'settlement.payments.columns.number'
+  | 'settlement.payments.columns.kind'
+  | 'settlement.payments.columns.party'
+  | 'settlement.payments.columns.amount'
+  | 'settlement.payments.columns.unallocated'
+  | 'settlement.payments.columns.author'
+  | 'settlement.payments.empty.title'
+  | 'settlement.payments.empty.description'
+  | 'settlement.payments.filteredEmpty'
+  | 'settlement.payments.clearFilters'
+  | 'settlement.paymentCard.back'
+  | 'settlement.paymentCard.title'
+  | 'settlement.paymentCard.pdf'
+  | 'settlement.paymentCard.allocate'
+  | 'settlement.paymentCard.cancel'
+  | 'settlement.paymentCard.storno'
+  | 'settlement.paymentCard.cancelTitle'
+  | 'settlement.paymentCard.cancelText'
+  | 'settlement.paymentCard.cancelConfirm'
+  | 'settlement.paymentCard.cancelled'
+  | 'settlement.paymentCard.cancelledTitle'
+  | 'settlement.paymentCard.cancelledText'
+  | 'settlement.paymentCard.sections.details'
+  | 'settlement.paymentCard.sections.allocations'
+  | 'settlement.paymentCard.sections.summary'
+  | 'settlement.paymentCard.fields.direction'
+  | 'settlement.paymentCard.fields.method'
+  | 'settlement.paymentCard.fields.purpose'
+  | 'settlement.paymentCard.fields.docType'
+  | 'settlement.paymentCard.fields.date'
+  | 'settlement.paymentCard.fields.register'
+  | 'settlement.paymentCard.fields.counterparty'
+  | 'settlement.paymentCard.fields.nip'
+  | 'settlement.paymentCard.fields.description'
+  | 'settlement.paymentCard.fields.bankReference'
+  | 'settlement.paymentCard.fields.splitPayment'
+  | 'settlement.paymentCard.fields.yes'
+  | 'settlement.paymentCard.fields.created'
+  | 'settlement.paymentCard.fields.warnings'
+  | 'settlement.paymentCard.fields.reverses'
+  | 'settlement.paymentCard.fields.reversedBy'
+  | 'settlement.paymentCard.fields.none'
+  | 'settlement.paymentCard.summary.amount'
+  | 'settlement.paymentCard.summary.allocated'
+  | 'settlement.paymentCard.summary.unallocated'
+  | 'settlement.paymentCard.alloc.target'
+  | 'settlement.paymentCard.alloc.type'
+  | 'settlement.paymentCard.alloc.amount'
+  | 'settlement.paymentCard.alloc.status'
+  | 'settlement.paymentCard.alloc.origin'
+  | 'settlement.paymentCard.alloc.created'
+  | 'settlement.paymentCard.alloc.release'
+  | 'settlement.paymentCard.alloc.releaseFor'
+  | 'settlement.paymentCard.alloc.releasedInfo'
+  | 'settlement.paymentCard.alloc.none'
+  | 'settlement.paymentCard.alloc.noneHint'
+  | 'settlement.paymentCard.releaseTitle'
+  | 'settlement.paymentCard.releaseText'
+  | 'settlement.paymentCard.released'
+  | 'settlement.paymentCard.history.title'
+  | 'settlement.paymentCard.history.empty'
+  | 'settlement.paymentCard.history.loadError'
+  | 'settlement.paymentCard.history.retry'
+  | 'settlement.paymentCard.history.reason'
+  | 'settlement.paymentCard.history.unknown'
+  | 'settlement.paymentCard.history.actions.PAYMENT_POSTED'
+  | 'settlement.paymentCard.history.actions.PAYMENT_CANCELLED'
+  | 'settlement.paymentCard.history.actions.PAYMENT_STORNO'
+  | 'settlement.paymentCard.history.actions.WARNINGS_ACKNOWLEDGED'
+  | 'settlement.paymentCard.history.actions.ALLOCATION_CREATED'
+  | 'settlement.paymentCard.history.actions.ALLOCATION_RELEASED'
+  | 'settlement.allocate.title'
+  | 'settlement.allocate.description'
+  | 'settlement.allocate.submit'
+  | 'settlement.allocate.retry'
+  | 'settlement.allocate.saved'
+  | 'settlement.allocate.noCounterparty'
+  | 'settlement.allocate.errors.rowsRequired'
+  | 'settlement.allocate.errors.aboveUnallocated'
+  | 'settlement.allocate.errors.rowInvalid'
+  | 'settlement.allocate.errors.rowAboveOpen'
+  | 'settlement.allocate.autoNothing'
+  | 'settlement.storno.title'
+  | 'settlement.storno.description'
+  | 'settlement.storno.date'
+  | 'settlement.storno.dateHint'
+  | 'settlement.storno.submit'
+  | 'settlement.storno.saved'
   | 'nav.buyer.orders'
   | 'nav.buyer.invoices'
   | 'nav.buyer.rfq'
