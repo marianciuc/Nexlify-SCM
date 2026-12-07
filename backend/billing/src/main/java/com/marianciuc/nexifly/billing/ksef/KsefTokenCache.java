@@ -44,7 +44,12 @@ public class KsefTokenCache {
         this.clock = clock;
     }
 
-    /** A token for the company valid for at least {@link #REFRESH_MARGIN}: cached, refreshed, or from {@code login}. */
+    /**
+     * A token for the company valid for at least {@link #REFRESH_MARGIN}: cached, refreshed, or from {@code login}.
+     * A caller whose sign-in overlapped an {@link #evict eviction} receives an uncached token made with the previous
+     * credentials: a caller that must not act on stale credentials takes its credentials snapshot and its token
+     * together (inside {@code login}).
+     */
     public AccessToken token(UUID companyId, Supplier<AccessToken> login) {
         AccessToken current = tokens.get(companyId);
         if (fresh(current)) {
@@ -69,9 +74,10 @@ public class KsefTokenCache {
                 }
                 log.debug("KSeF signed in company={} expiresAt={}", companyId, next.expiresAt());
             }
-            if (generation(companyId).get() == generation) {
-                tokens.put(companyId, next);
-            } else {
+            AccessToken signedIn = next;
+            // atomic with evict() on the same map entry: either the eviction is seen here, or it removes this token
+            AccessToken kept = tokens.compute(companyId, (k, v) -> generation(k).get() == generation ? signedIn : v);
+            if (kept != signedIn) {
                 log.debug("KSeF token of company={} not kept: its credentials changed during the sign-in", companyId);
             }
             return next;
@@ -83,6 +89,8 @@ public class KsefTokenCache {
     /**
      * Runs {@code call} with the company's token. When KSeF answers 401 ({@code KSEF_UNAUTHORIZED}) the token is
      * dropped and the call runs once more with a new one; a second 401 is thrown (and that token dropped too).
+     * As with {@link #token}, a sign-in that overlapped an eviction yields an uncached token made with the previous
+     * credentials: take the credentials snapshot and the token together when that matters.
      */
     public <T> T withToken(UUID companyId, Supplier<AccessToken> login, Function<AccessToken, T> call) {
         AccessToken token = token(companyId, login);
@@ -117,10 +125,11 @@ public class KsefTokenCache {
      * its token to its caller, but does not store it, so the next call signs in with the new credentials.
      */
     public void evict(UUID companyId) {
-        generation(companyId).incrementAndGet();
-        if (tokens.remove(companyId) != null) {
-            log.debug("KSeF token evicted company={}", companyId);
-        }
+        tokens.compute(companyId, (k, v) -> {
+            generation(k).incrementAndGet();
+            return null;
+        });
+        log.debug("KSeF token evicted company={}", companyId);
     }
 
     private AccessToken refreshed(UUID companyId, AccessToken current) {

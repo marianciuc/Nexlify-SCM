@@ -120,9 +120,15 @@ public class HttpKsefGateway implements KsefGateway {
         byte[] encrypted = crypto.encryptAesCbc(xml, session.key(), session.iv());
         String body = KsefApi.sendInvoiceBody(crypto.sha256Base64(xml), xml.length, crypto.sha256Base64(encrypted),
                 encrypted.length, b64(encrypted));
-        String reference = KsefApi.referenceNumber(KsefApi.read(http.expect(http.post("invoice-send",
-                http.uri("/sessions/online/{}/invoices", session.reference()), bearer(token), "application/json",
-                utf8(body)), KsefRejectedException.Scope.INVOICE, 202, 200)));
+        KsefHttp.Response response = http.post("invoice-send", http.uri("/sessions/online/{}/invoices",
+                session.reference()), bearer(token), "application/json", utf8(body));
+        if (response.status() == 404) { // the session is closed or expired: not the document's fault
+            log.info("KSeF session {} is gone (404 on send)", session.reference());
+            throw new KsefRejectedException(KsefExceptions.SESSION_GONE, 404, KsefHttp.problem(response).text(),
+                    KsefRejectedException.Scope.CONTEXT);
+        }
+        String reference = KsefApi.referenceNumber(KsefApi.read(http.expect(response,
+                KsefRejectedException.Scope.INVOICE, 202, 200)));
         log.debug("KSeF invoice {} sent in session {}", reference, session.reference());
         return reference;
     }

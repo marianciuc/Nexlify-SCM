@@ -23,6 +23,8 @@ public final class KsefExceptions {
     public static final String RESPONSE_TOO_LARGE = "KSEF_RESPONSE_TOO_LARGE";
     /** The sign-in did not finish within its overall deadline (60 s), or was still in progress at the last poll. */
     public static final String AUTH_PENDING = "KSEF_AUTH_PENDING";
+    /** HTTP 404 answering {@code sendInvoice}: the session is closed or expired (12 h); open a new one. */
+    public static final String SESSION_GONE = "KSEF_SESSION_GONE";
     /** HTTP 401: the token is not (or no longer) accepted. */
     public static final String UNAUTHORIZED = "KSEF_UNAUTHORIZED";
     /** A reference number that cannot be a path segment (empty, {@code .} or {@code ..}). */
@@ -69,8 +71,9 @@ public final class KsefExceptions {
      * {@code KSEF_<n>} when KSeF names an error code {@code n}, {@code KSEF_AUTH_<n>} for a sign-in status {@code n},
      * otherwise {@code KSEF_HTTP_<status>}. {@code httpStatus} is 0 when the refusal was not an HTTP status.
      *
-     * <p>{@link #scope()} says whose fault it is: {@link Scope#INVOICE} only for a 4xx (not 401/403) answering
-     * {@code sendInvoice} — the document itself is refused; everything else (sign-in, session open/close, status,
+     * <p>{@link #scope()} says whose fault it is: {@link Scope#INVOICE} only for a 4xx (not 401/403/404) answering
+     * {@code sendInvoice} — the document itself is refused (404 there is {@code KSEF_SESSION_GONE}: the session is
+     * closed or expired); everything else (sign-in, session open/close, status,
      * UPO, 401, 403) is {@link Scope#CONTEXT}: the company's credentials, rights or the job are at fault, and the
      * invoice must not be marked rejected for it.
      */

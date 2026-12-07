@@ -7,6 +7,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -170,6 +171,70 @@ class KsefTokenCacheTest {
         AccessToken next = cache.token(company, login(Duration.ofMinutes(15)));
         assertThat(next).isNotEqualTo(during); // the sign-in that raced the eviction was not kept
         assertThat(logins).hasValue(2);
+    }
+
+    @Test
+    void evictionBetweenSignInAndCachingIsNotLost() throws Exception {
+        CountDownLatch signedIn = new CountDownLatch(1);
+        CountDownLatch evicted = new CountDownLatch(1);
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        try {
+            Future<AccessToken> old = pool.submit(() -> cache.token(company, () -> {
+                AccessToken withOldCredentials = login(Duration.ofMinutes(15)).get();
+                signedIn.countDown();
+                try {
+                    evicted.await(5, TimeUnit.SECONDS); // the credentials change lands now
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                return withOldCredentials;
+            }));
+            assertThat(signedIn.await(5, TimeUnit.SECONDS)).isTrue();
+            cache.evict(company);
+            evicted.countDown();
+            AccessToken stale = old.get(5, TimeUnit.SECONDS);
+
+            AccessToken next = cache.token(company, login(Duration.ofMinutes(15)));
+            assertThat(next).isNotEqualTo(stale);
+            assertThat(logins).hasValue(2);
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void noTokenFromBeforeAnEvictionIsServedAfterIt() throws Exception {
+        java.util.concurrent.atomic.AtomicInteger credentials = new java.util.concurrent.atomic.AtomicInteger();
+        // the token names the credentials version its sign-in started with
+        Supplier<AccessToken> signIn = () -> new AccessToken("v" + credentials.get() + "-" + logins.incrementAndGet(),
+                NOW.plus(Duration.ofMinutes(15)), "refresh");
+        java.util.concurrent.atomic.AtomicBoolean stop = new java.util.concurrent.atomic.AtomicBoolean();
+        ExecutorService pool = Executors.newFixedThreadPool(3);
+        try {
+            List<Future<?>> callers = new java.util.ArrayList<>();
+            for (int t = 0; t < 2; t++) {
+                callers.add(pool.submit(() -> {
+                    while (!stop.get()) {
+                        cache.token(company, signIn);
+                    }
+                }));
+            }
+            for (int i = 0; i < 2_000; i++) {
+                int version = credentials.incrementAndGet();
+                cache.evict(company);
+                String served = cache.token(company, signIn).token();
+                int seen = Integer.parseInt(served.substring(1, served.indexOf('-')));
+                assertThat(seen).as("token %s served after eviction %d", served, version)
+                        .isGreaterThanOrEqualTo(version);
+            }
+            stop.set(true);
+            for (Future<?> f : callers) {
+                f.get(10, TimeUnit.SECONDS);
+            }
+        } finally {
+            stop.set(true);
+            pool.shutdownNow();
+        }
     }
 
     /** A gateway that only refreshes, as the cache uses it. */

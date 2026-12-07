@@ -167,7 +167,8 @@ class HttpKsefGatewayTest {
         stub.script("POST", send,
                 Reply.problem(400, "{\"errors\":[{\"code\":21405,\"description\":\"Zly dokument\"}]}"),
                 Reply.problem(401, "{\"title\":\"Unauthorized\"}"),
-                Reply.empty(403));
+                Reply.empty(403),
+                Reply.problem(404, "{\"title\":\"Sesja nie istnieje\"}"));
         byte[] xml = "<Faktura/>".getBytes(StandardCharsets.UTF_8);
 
         assertThatThrownBy(() -> gateway.sendInvoice(token, session, xml)).isInstanceOfSatisfying(
@@ -176,6 +177,13 @@ class HttpKsefGatewayTest {
                 KsefRejectedException.class, e -> assertThat(e.scope()).isEqualTo(KsefRejectedException.Scope.CONTEXT));
         assertThatThrownBy(() -> gateway.sendInvoice(token, session, xml)).isInstanceOfSatisfying(
                 KsefRejectedException.class, e -> assertThat(e.scope()).isEqualTo(KsefRejectedException.Scope.CONTEXT));
+        // the session is closed or expired (12 h): open a new one, the invoice is not at fault
+        assertThatThrownBy(() -> gateway.sendInvoice(token, session, xml)).isInstanceOfSatisfying(
+                KsefRejectedException.class, e -> {
+                    assertThat(e.scope()).isEqualTo(KsefRejectedException.Scope.CONTEXT);
+                    assertThat(e.code()).isEqualTo("KSEF_SESSION_GONE");
+                    assertThat(e.httpStatus()).isEqualTo(404);
+                });
 
         stub.script("POST", "/sessions/online/.*/close", Reply.problem(400, "{\"title\":\"x\"}"));
         assertThatThrownBy(() -> gateway.closeSession(token, session.reference())).isInstanceOfSatisfying(
