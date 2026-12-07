@@ -65,6 +65,15 @@ public final class OrderLineMatcher {
         }
         UUID company = doc.getOwnerCompanyId();
         String orderTable = side.orderTable;
+        // the warehouse of an order document is the order's: a save or a post naming another one is refused
+        UUID orderWarehouse = jdbc.query("SELECT warehouse_id FROM " + orderTable
+                        + " WHERE id = :order AND company_id = :company",
+                new MapSqlParameterSource("order", orderId).addValue("company", company),
+                rs -> rs.next() ? rs.getObject("warehouse_id", UUID.class) : null);
+        if (orderWarehouse != null && !orderWarehouse.equals(doc.getWarehouseId())) {
+            throw new ValidationException(TRADE_DOCUMENT_LINE_MISMATCH,
+                    "The warehouse of the document must be the warehouse of its order");
+        }
         String lineTable = side.lineTable;
         Map<UUID, UUID> productOfLine = new LinkedHashMap<>();
         Map<UUID, List<UUID>> byProduct = new HashMap<>();

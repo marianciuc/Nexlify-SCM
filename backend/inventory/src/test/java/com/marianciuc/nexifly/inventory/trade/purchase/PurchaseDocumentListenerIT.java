@@ -208,6 +208,24 @@ class PurchaseDocumentListenerIT extends PurchaseReceiveItBase {
     }
 
     @Test
+    void orderDraftCannotMoveToAnotherWarehouse() throws Exception {
+        String p = product("PL-10");
+        String doc = received(sent(line(p, 5, "5.00")));
+        String other = jdbc.queryForObject("SELECT code FROM warehouses WHERE id = ?::uuid", String.class,
+                warehouse(company));
+        Map<String, Object> body = json.readValue(pzBody(doc, "B", true, 1), new tools.jackson.core.type.TypeReference<>() {
+        });
+        body.put("warehouseCode", other);
+        savePz(json.writeValueAsString(body), SUPERVISOR).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("TRADE_DOCUMENT_LINE_MISMATCH"));
+        postPz(json.writeValueAsString(body), SUPERVISOR).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("TRADE_DOCUMENT_LINE_MISMATCH"));
+        assertThat(jdbc.queryForObject("SELECT warehouse_id::text FROM stock_documents WHERE id = ?::uuid",
+                String.class, doc)).isEqualTo(wh);
+        assertThat(docStatus(doc)).isEqualTo("DRAFT");
+    }
+
+    @Test
     void aPzOfAnOrderCannotBecomeAnotherDocumentType() throws Exception {
         String p = product("PL-9");
         String doc = received(sent(line(p, 5, "5.00")));

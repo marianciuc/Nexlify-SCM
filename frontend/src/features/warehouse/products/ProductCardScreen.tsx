@@ -248,7 +248,7 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
     movementCol.accessor('orderNumber', {
       header: t('warehouse.products.card.movements.order'),
       meta: { label: t('warehouse.products.card.movements.order') },
-      cell: info => <TextCell>{info.getValue() ?? '—'}</TextCell>,
+      cell: info => <TextCell>{info.getValue() ?? info.row.original.tradeOrderNumber ?? '—'}</TextCell>,
     }),
     // direct sales and purchases (WS-2): only when a movement of the page has a counterparty
     ...(movementRows.some(m => m.counterpartyName)
@@ -269,9 +269,6 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
                   ) : (
                     m.counterpartyName
                   )}
-                  {m.tradeOrderNumber ? (
-                    <span className='type-mono type-caption block text-muted-foreground'>{m.tradeOrderNumber}</span>
-                  ) : null}
                 </span>
               );
             },

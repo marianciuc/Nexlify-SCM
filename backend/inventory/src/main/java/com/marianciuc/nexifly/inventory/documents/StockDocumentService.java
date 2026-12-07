@@ -961,7 +961,7 @@ public class StockDocumentService {
                     Map.of("reason", "type"));
         }
         String counterpartyName = chooseCounterparty(doc, in, type, company);
-        if ("PZ".equals(type) && counterpartyName != null) {
+        if ("PZ".equals(type) && counterpartyName != null && !doc.isTradeLinked()) {
             in = withSupplier(in, counterpartyName);
         }
         doc.setType(type);
@@ -984,20 +984,22 @@ public class StockDocumentService {
         if (!keepCosts) {
             doc.setCostsJson(JsonText.write("PZ".equals(type) ? costs(in.costs(), strict) : List.of()));
         }
-        doc.setCounterparty("WZ".equals(type) && counterpartyName != null
+        doc.setCounterparty(("WZ".equals(type) || doc.isTradeLinked()) && counterpartyName != null
                 ? counterpartyName.substring(0, Math.min(512, counterpartyName.length())) : counterparty(in, type));
     }
 
     /**
      * Returns the name of the counterparty chosen by the client, which counts only on a plain PZ / WZ (a document
-     * with an order link keeps its own counterparty through every save). It must be an ACTIVE counterparty of the company (unknown, foreign or malformed id: 404
+     * with an order link keeps its own counterparty id through every save and takes its text from the name). It must be an ACTIVE counterparty of the company (unknown, foreign or malformed id: 404
      * {@code COUNTERPARTY_NOT_FOUND}; archived: 409 {@code COUNTERPARTY_ARCHIVED}); the printed counterparty text
      * (and the supplier of a PZ) then follow its name. Any other document type stores no counterparty id.
      */
     // The customer/supplier kind is deliberately not checked here: a returned delivery to a supplier is a WZ to a supplier.
     private String chooseCounterparty(StockDocument doc, StockDocInput in, String type, UUID company) {
         if (doc.isTradeLinked()) {
-            return null;
+            // the counterparty id of an order document is fixed; its printed text follows the counterparty's name
+            return doc.getCounterpartyId() == null ? null
+                    : refs.counterpartyName(company, doc.getCounterpartyId()).orElse(null);
         }
         boolean plain = "PZ".equals(type) || "WZ".equals(type);
         String raw = in.counterpartyId();

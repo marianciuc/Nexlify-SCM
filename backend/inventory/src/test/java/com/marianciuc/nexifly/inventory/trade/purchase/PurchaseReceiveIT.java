@@ -34,10 +34,11 @@ class PurchaseReceiveIT extends PurchaseReceiveItBase {
 
         Map<String, Object> d = jdbc.queryForMap("""
                 SELECT type, status, purchase_order_id::text AS po, counterparty_id::text AS cp, trade_order_no,
-                       supplier_name, supplier_doc_no, sales_order_id
+                       supplier_name, supplier_doc_no, sales_order_id, counterparty AS cp_text
                 FROM stock_documents WHERE id = ?::uuid""", doc);
         assertThat(d).containsEntry("type", "PZ").containsEntry("status", "DRAFT").containsEntry("po", order)
                 .containsEntry("cp", supplier).containsEntry("supplier_name", "Dostawca")
+                .containsEntry("cp_text", "Dostawca")
                 .containsEntry("supplier_doc_no", "FV/9");
         assertThat(d.get("sales_order_id")).isNull();
         assertThat(d.get("trade_order_no").toString()).startsWith("ZZ/");

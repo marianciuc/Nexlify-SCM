@@ -35,10 +35,11 @@ class SalesIssueIT extends SalesIssueItBase {
         String doc = issued(order);
 
         Map<String, Object> d = jdbc.queryForMap("""
-                SELECT type, status, sales_order_id::text AS so, counterparty_id::text AS cp, trade_order_no
+                SELECT type, status, sales_order_id::text AS so, counterparty_id::text AS cp, trade_order_no,
+                       counterparty AS cp_text
                 FROM stock_documents WHERE id = ?::uuid""", doc);
         assertThat(d).containsEntry("type", "WZ").containsEntry("status", "DRAFT").containsEntry("so", order)
-                .containsEntry("cp", cp);
+                .containsEntry("cp", cp).containsEntry("cp_text", "Klient");
         assertThat(d.get("trade_order_no")).isNotNull();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM stock_documents WHERE sales_order_id = ?::uuid",
                 Integer.class, order)).isEqualTo(1);
@@ -52,6 +53,23 @@ class SalesIssueIT extends SalesIssueItBase {
                 SELECT count(*) FROM stock_document_lines WHERE document_id = ?::uuid AND product_name = ''""",
                 Integer.class, doc)).as("a draft made from an order names its products").isZero();
         assertThat(orderStatus(order)).isEqualTo("CONFIRMED"); // a draft issues nothing
+    }
+
+    @Test
+    void resavingTheDraftWithANoteKeepsTheCounterpartyText() throws Exception {
+        String p = product("IS-1B", "10.0");
+        batch(p, 5, "B1", 10, "1.00");
+        String order = confirmed(line(p, 4));
+        String doc = issued(order);
+
+        Map<String, Object> body = json.readValue(wzBody(doc, 4), new tools.jackson.core.type.TypeReference<>() {
+        });
+        body.put("note", "Odbiór osobisty");
+        saveWz(json.writeValueAsString(body), SUPERVISOR).andExpect(status().isOk());
+
+        Map<String, Object> d = jdbc.queryForMap(
+                "SELECT counterparty, note FROM stock_documents WHERE id = ?::uuid", doc);
+        assertThat(d).containsEntry("counterparty", "Klient").containsEntry("note", "Odbiór osobisty");
     }
 
     @Test

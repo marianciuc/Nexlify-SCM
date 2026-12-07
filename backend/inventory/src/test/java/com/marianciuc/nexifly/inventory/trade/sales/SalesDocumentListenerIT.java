@@ -409,6 +409,24 @@ class SalesDocumentListenerIT extends SalesIssueItBase {
     }
 
     @Test
+    void orderDraftCannotMoveToAnotherWarehouse() throws Exception {
+        String p = product("LS-13", null);
+        batch(p, 5, "B1", null, "1.00");
+        String order = confirmed(line(p, null, 5, "5.00", "null"));
+        String doc = issued(order);
+        String other = jdbc.queryForObject("SELECT code FROM warehouses WHERE id = ?::uuid", String.class,
+                warehouse());
+        Map<String, Object> body = json.readValue(wzBody(doc, 2), new tools.jackson.core.type.TypeReference<>() {
+        });
+        body.put("warehouseCode", other);
+        saveWz(json.writeValueAsString(body), SUPERVISOR).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("TRADE_DOCUMENT_LINE_MISMATCH"));
+        assertThat(jdbc.queryForObject("SELECT warehouse_id::text FROM stock_documents WHERE id = ?::uuid",
+                String.class, doc)).isEqualTo(wh);
+        assertThat(docStatus(doc)).isEqualTo("DRAFT");
+    }
+
+    @Test
     void aWzOfAnOrderCannotBecomeAnotherDocumentType() throws Exception {
         String p = product("LS-12", null);
         batch(p, 5, "B1", null, "1.00");
