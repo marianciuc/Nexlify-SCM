@@ -43,11 +43,13 @@ public final class SalesOrderDtos {
     public record DocRef(String id, String number, String type, String status) {
     }
 
+    /** {@code advanceGross}: gross of the live advances (WS-4 §5.9), a trade price key (cut for the warehouse operator). */
     public record SalesOrderView(String id, String number, String status, String counterpartyId,
                                  String counterpartyName, String warehouseId, String warehouseCode,
                                  LocalDate orderDate, LocalDate dueDate, int paymentTermDays, String customerRef,
                                  String note, BigDecimal totalNet, BigDecimal totalVat, BigDecimal totalGross,
-                                 String invoiceStatus, List<LineView> lines, List<DocRef> documents) {
+                                 String invoiceStatus, BigDecimal advanceGross, List<LineView> lines,
+                                 List<DocRef> documents) {
     }
 
     /** A row of the order list. */

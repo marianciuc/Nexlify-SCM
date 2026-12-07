@@ -63,6 +63,12 @@ public class SalesOrder {
     /** An advance invoice covers the whole order: it counts as invoiced whatever the lines say (WS-3). */
     @Column(name = "advance_covered")
     private boolean advanceCovered;
+    /**
+     * Gross of the order's live advances (WS-4 §5.9): + ADVANCE issued, − ADVANCE cancelled, ± the signed gross of a
+     * KOR_ZAL issued / cancelled. While above zero the order cannot be cancelled. May dip below zero between events.
+     */
+    @Column(name = "advance_gross")
+    private BigDecimal advanceGross = BigDecimal.ZERO;
     @Column(name = "created_at")
     private Instant createdAt;
     @Column(name = "created_by")

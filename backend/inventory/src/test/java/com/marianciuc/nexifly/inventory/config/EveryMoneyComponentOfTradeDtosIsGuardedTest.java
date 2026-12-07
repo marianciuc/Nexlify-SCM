@@ -36,7 +36,10 @@ class EveryMoneyComponentOfTradeDtosIsGuardedTest {
             // pure input of PriceResolver, built inside TradePriceService and never a request or response body
             "com.marianciuc.nexifly.inventory.trade.price.PriceResolver$ResolveInput",
             // sums read from one SQL row inside TradeReportService and turned into the report totals; never returned
-            "com.marianciuc.nexifly.inventory.trade.report.TradeReportService$Totals");
+            "com.marianciuc.nexifly.inventory.trade.report.TradeReportService$Totals",
+            // payload of a billing event read from Kafka by InvoiceEventsListener (WS-4: its gross moves advance_gross);
+            // only ever deserialised, never a response body
+            "com.marianciuc.nexifly.inventory.trade.sales.InvoiceEventsListener$Payload");
 
     @Test
     void everyMoneyComponentIsInAGuardedSetOrAllowListed() throws Exception {

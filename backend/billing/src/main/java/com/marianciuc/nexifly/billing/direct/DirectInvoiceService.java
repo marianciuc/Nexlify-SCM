@@ -22,6 +22,7 @@ import com.marianciuc.nexifly.billing.direct.AdvanceMath.AdvanceRemainder;
 import com.marianciuc.nexifly.billing.direct.AdvanceMath.Deduction;
 import com.marianciuc.nexifly.billing.direct.AdvanceMath.RatePart;
 import com.marianciuc.nexifly.billing.direct.AdvanceMath.Settlement;
+import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.AdvancePaymentInput;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.DirectInvoiceSummary;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.DirectInvoiceView;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.IssueInput;
@@ -31,6 +32,7 @@ import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.XmlDocument;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceMath.PlannedLine;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceMath.RateTotal;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceMath.SaleDates;
+import com.marianciuc.nexifly.billing.invoice.AdvancePaymentRequest;
 import com.marianciuc.nexifly.billing.invoice.DocumentNumbers;
 import com.marianciuc.nexifly.billing.invoice.Invoice;
 import com.marianciuc.nexifly.billing.invoice.InvoiceKind;
@@ -105,10 +107,11 @@ public class DirectInvoiceService {
             throw new BadRequestException("salesOrderId is required");
         }
         InvoiceKind kind = issuableKind(in.kind());
+        AdvancePaymentRequest payment = advancePayment(kind, in);
         String explicitMethod = paymentMethod(in.paymentMethod());
         LocalDate issueDate = LocalDate.now(clock.withZone(NexlifyTime.ZONE));
         BigDecimal advanceGross = kind == InvoiceKind.ADVANCE ? advanceAmount(in.amountGross()) : null;
-        if (kind == InvoiceKind.ADVANCE && (in.paidAt() == null || in.paidAt().isAfter(issueDate))) {
+        if (kind == InvoiceKind.ADVANCE && payment == null && (in.paidAt() == null || in.paidAt().isAfter(issueDate))) {
             throw DirectInvoiceErrors.advanceAmountInvalid("paidAt is required and must not be after today");
         }
 
@@ -124,7 +127,7 @@ public class DirectInvoiceService {
         Terms terms = new Terms(explicitMethod != null ? explicitMethod : effective.paymentMethod(),
                 Boolean.TRUE.equals(in.splitPayment()), effective, seller);
         Invoice inv = switch (kind) {
-            case ADVANCE -> advance(company, src, terms, advanceGross, in.paidAt());
+            case ADVANCE -> advance(company, src, terms, advanceGross, in.paidAt(), payment);
             case PROFORMA -> proforma(company, src, terms, issueDate);
             default -> direct(company, src, terms);
         };
@@ -265,8 +268,13 @@ public class DirectInvoiceService {
      * what is still to be invoiced: the order's gross minus what VAT and settlement invoices invoiced beyond the
      * advances minus the counting advances ({@link AdvanceLedgers#leftForAdvances}); the event carries whether the
      * advances now cover the order.
+     *
+     * <p>With a {@code payment} (WS-4 §5.8.1) settlements check it and give its date (the ZAL's payment and sale date)
+     * after the WS-3 checks and before the number; once the ZAL is saved its whole gross is allocated from that payment
+     * (a new one is registered first), then the FA(3) document, KSeF and the event follow. A refusal rolls back all.
      */
-    private Invoice advance(UUID company, InvoiceSource src, Terms terms, BigDecimal amount, LocalDate paidAt) {
+    private Invoice advance(UUID company, InvoiceSource src, Terms terms, BigDecimal amount, LocalDate requestedPaidAt,
+                            AdvancePaymentRequest payment) {
         if (!ADVANCE_STATUSES.contains(src.status())) {
             throw DirectInvoiceErrors.orderStatusInvalid(InvoiceKind.ADVANCE.name(), src.status());
         }
@@ -291,6 +299,8 @@ public class DirectInvoiceService {
             throw DirectInvoiceErrors.advanceExceedsLeft(Amounts.str(amount), Amounts.str(left.max(Amounts.ZERO)),
                     Amounts.str(orderGross), Amounts.str(invoiced), Amounts.str(existing));
         }
+        LocalDate paidAt = payment == null ? requestedPaidAt
+                : settlement.resolveAdvancePaidAt(company, src.counterparty().id(), amount, payment, requestedPaidAt);
         Invoice inv = header(company, InvoiceKind.ADVANCE, src, terms,
                 parts.stream().anyMatch(p -> "ZW".equals(p.vatCode())));
         inv.setFaKind("ZAL");
@@ -320,6 +330,9 @@ public class DirectInvoiceService {
         invoices.save(inv);
         rateTotals.store(inv.getId(), parts.stream()
                 .map(p -> new RateTotal(p.vatCode(), p.net(), p.vat(), p.gross())).toList());
+        if (payment != null) {
+            settlement.attachAdvancePayment(inv, payment, orderGross);
+        }
         xml.issue(inv, List.of(), src);
         ksef.enqueueIfApplicable(inv);
         events.issued(inv, List.of(), after.compareTo(orderGross) >= 0);
@@ -479,6 +492,29 @@ public class DirectInvoiceService {
     }
 
     // ------------------------------------------------------------------------------------------ advances
+
+    /**
+     * The payment an advance rests on, or null when the request names none (WS-3 behaviour). {@code paymentId} or
+     * {@code payment} on another kind, or both together → 422 {@code INVOICE_ADVANCE_PAYMENT_INVALID}, before anything is
+     * asked or numbered.
+     */
+    private static AdvancePaymentRequest advancePayment(InvoiceKind kind, IssueInput in) {
+        if (in.paymentId() == null && in.payment() == null) {
+            return null;
+        }
+        if (kind != InvoiceKind.ADVANCE) {
+            throw AdvancePaymentRequest.invalid("paymentId and payment belong to an advance invoice only");
+        }
+        if (in.paymentId() != null && in.payment() != null) {
+            throw AdvancePaymentRequest.invalid("paymentId and payment exclude each other");
+        }
+        if (in.paymentId() != null) {
+            return new AdvancePaymentRequest(in.paymentId(), null, null, null, null, null);
+        }
+        AdvancePaymentInput p = in.payment();
+        return new AdvancePaymentRequest(null, p.method(), p.date(), p.registerId(), p.bankReference(),
+                p.acknowledgedWarnings());
+    }
 
     /** A positive plain decimal ({@link RequestDecimals#AMOUNT}); anything else → 422 {@code INVOICE_ADVANCE_AMOUNT_INVALID}. */
     private static BigDecimal advanceAmount(String raw) {

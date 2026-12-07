@@ -1,26 +1,37 @@
 package com.marianciuc.nexifly.billing.settlement;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.SortedSet;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import com.marianciuc.nexifly.billing.common.Amounts;
+import com.marianciuc.nexifly.billing.invoice.AdvancePaymentRequest;
 import com.marianciuc.nexifly.billing.invoice.Invoice;
 import com.marianciuc.nexifly.billing.invoice.InvoiceKind;
 import com.marianciuc.nexifly.billing.invoice.InvoiceSettlementPort;
 import com.marianciuc.nexifly.billing.invoice.InvoiceSettlementState;
+import com.marianciuc.nexifly.billing.settlement.AllocationTargets.AllocationRequest;
 import com.marianciuc.nexifly.billing.settlement.LifoRelease.LiveAllocation;
+import com.marianciuc.nexifly.billing.settlement.PaymentJournalService.NewEntry;
+import com.marianciuc.nexifly.billing.settlement.PaymentJournalService.PartyData;
+import com.marianciuc.nexifly.billing.settlement.cash.CashBook;
+import com.marianciuc.nexifly.billing.settlement.cash.CashRegister;
+import com.marianciuc.nexifly.billing.settlement.cash.CashRegisterRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The settlement side of direct invoices (spec §5.8.2, §5.8.3, §5.12): the company lock, the LIFO release after a
- * correction and the release before a cancel. {@code direct} reaches it only through {@link InvoiceSettlementPort}.
+ * The settlement side of direct invoices (spec §5.8, §5.12): the company lock, the payment of an advance invoice, the
+ * LIFO release after a correction and the release before a cancel. {@code direct} reaches it only through
+ * {@link InvoiceSettlementPort}.
  */
 @Component
 @RequiredArgsConstructor
@@ -31,6 +42,10 @@ public class InvoiceSettlementAdapter implements InvoiceSettlementPort {
     private final AllocationService allocationService;
     private final PaymentAllocationRepository allocations;
     private final PaymentEntryRepository entries;
+    private final PaymentJournalService journal;
+    private final CashRegisterRepository registers;
+    private final CashBook book;
+    private final SettlementProperties properties;
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
@@ -88,6 +103,136 @@ public class InvoiceSettlementAdapter implements InvoiceSettlementPort {
         }
         allocationService.releaseAllOnSalesInvoice(invoice, AllocationOrigin.INVOICE_CANCELLED,
                 "Anulowanie faktury " + invoice.getNumber());
+    }
+
+    // ------------------------------------------------------------------------------------------ advance invoices
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public LocalDate resolveAdvancePaidAt(UUID companyId, UUID counterpartyId, BigDecimal amountGross,
+                                          AdvancePaymentRequest request, LocalDate requestedPaidAt) {
+        if (counterpartyId == null) {
+            throw AdvancePaymentRequest.invalid("The order has no counterparty a payment could belong to");
+        }
+        LocalDate date = request.newPayment() ? checkNewPayment(companyId, request)
+                : checkExistingPayment(companyId, counterpartyId, amountGross, request.paymentId()).getPaymentDate();
+        if (requestedPaidAt != null && !requestedPaidAt.equals(date)) {
+            throw AdvancePaymentRequest.invalid("paidAt " + requestedPaidAt + " differs from the payment date " + date);
+        }
+        return date;
+    }
+
+    /** An existing payment the ZAL may rest on: posted, IN, of the counterparty, with enough unallocated money. */
+    private PaymentEntry checkExistingPayment(UUID company, UUID counterpartyId, BigDecimal amount, UUID paymentId) {
+        PaymentEntry p = entries.findByIdAndCompanyId(paymentId, company).orElseThrow(() ->
+                AdvancePaymentRequest.invalid("Payment " + paymentId + " is not a payment of the company"));
+        if (p.getStatus() != EntryStatus.POSTED) {
+            throw AdvancePaymentRequest.invalid("Payment " + p.getNumber() + " is cancelled");
+        }
+        if (p.getDirection() != PaymentDirection.IN) {
+            throw AdvancePaymentRequest.invalid("Payment " + p.getNumber() + " is not an incoming payment");
+        }
+        if (p.getPurpose() != PaymentPurpose.COUNTERPARTY || !p.getCounterpartyId().equals(counterpartyId)) {
+            throw AdvancePaymentRequest.invalid("Payment " + p.getNumber() + " is not a payment of the order's buyer");
+        }
+        if (AllocationRules.exceeds(Amounts.scale(amount), p.unallocated())) {
+            throw AdvancePaymentRequest.invalid("Payment " + p.getNumber() + " has " + Amounts.str(p.unallocated())
+                    + " unallocated, less than the advance " + Amounts.str(amount));
+        }
+        return p;
+    }
+
+    /** The fields of a payment registered with the ZAL; returns its date. Cash: the register's own codes. */
+    private LocalDate checkNewPayment(UUID company, AdvancePaymentRequest r) {
+        PaymentMethod method = java.util.Arrays.stream(PaymentMethod.values())
+                .filter(m -> m.name().equals(r.method())).findFirst().orElseThrow(() ->
+                        AdvancePaymentRequest.invalid("payment.method must be one of "
+                                + java.util.Arrays.toString(PaymentMethod.values())));
+        LocalDate today = book.today();
+        if (r.date() == null || r.date().isAfter(today)) {
+            throw AdvancePaymentRequest.invalid("payment.date is required and must not be after " + today);
+        }
+        boolean cash = method == PaymentMethod.CASH;
+        if (cash != (r.registerId() != null)) {
+            throw AdvancePaymentRequest.invalid(cash ? "A cash payment needs payment.registerId"
+                    : "Only a cash payment has a payment.registerId");
+        }
+        String reference = trimmed(r.bankReference());
+        if (reference != null && (method != PaymentMethod.BANK_TRANSFER
+                || reference.length() > PaymentRules.BANK_REFERENCE_MAX)) {
+            throw AdvancePaymentRequest.invalid("payment.bankReference: a bank transfer only, at most "
+                    + PaymentRules.BANK_REFERENCE_MAX + " characters");
+        }
+        List<String> acknowledged = r.acknowledgedWarnings();
+        if (acknowledged != null && (acknowledged.size() > PaymentWarnings.ALL.size() * 2
+                || !acknowledged.stream().allMatch(w -> w != null && PaymentWarnings.ALL.contains(w)))) {
+            throw AdvancePaymentRequest.invalid("payment.acknowledgedWarnings: known warnings are " + PaymentWarnings.ALL);
+        }
+        if (cash) {
+            CashRegister register = registers.findByIdAndCompanyId(r.registerId(), company).orElseThrow(() ->
+                    AdvancePaymentRequest.invalid("Cash register " + r.registerId() + " is not a register of the company"));
+            if (CashRegister.ARCHIVED.equals(register.getStatus())) {
+                throw SettlementErrors.registerArchived(register.getCode());
+            }
+            book.requireDateInOpenPeriod(register, r.date());
+        } else if (r.date().isBefore(PaymentRules.MIN_DATE)) {
+            throw AdvancePaymentRequest.invalid("payment.date must not be before " + PaymentRules.MIN_DATE);
+        }
+        if (reference != null && entries.existsByCompanyIdAndBankReferenceAndStatus(company, reference, EntryStatus.POSTED)) {
+            throw SettlementErrors.duplicateReference(reference);
+        }
+        return r.date();
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID attachAdvancePayment(Invoice advance, AdvancePaymentRequest request, BigDecimal orderGross) {
+        UUID company = advance.getIssuerCompanyId();
+        BigDecimal gross = Amounts.scale(advance.getGross());
+        PaymentEntry payment;
+        if (request.newPayment()) {
+            payment = registerAdvancePayment(advance, request, gross, orderGross);
+        } else { // decision 5: linking money already received raises no warnings
+            payment = checkExistingPayment(company, advance.getBuyerCounterpartyId(), gross, request.paymentId());
+        }
+        allocationService.allocate(payment, List.of(new AllocationRequest(AllocationTargetType.SALES_INVOICE,
+                advance.getId(), gross)), AllocationOrigin.ADVANCE_INVOICE);
+        return payment.getId();
+    }
+
+    /**
+     * Posts the payment of a ZAL (KP for CASH, PB otherwise) for its gross, the party copied from the ZAL's buyer. The
+     * cash limit counts the transaction (art. 19 Prawo przedsiębiorców): the order's gross is its target payable.
+     */
+    private PaymentEntry registerAdvancePayment(Invoice advance, AdvancePaymentRequest r, BigDecimal gross,
+                                                BigDecimal orderGross) {
+        UUID company = advance.getIssuerCompanyId();
+        PaymentMethod method = PaymentMethod.valueOf(r.method());
+        CashRegister register = method == PaymentMethod.CASH
+                ? registers.findByIdAndCompanyId(r.registerId(), company).orElseThrow() : null;
+        boolean hasNip = advance.getBuyerNip() != null && !advance.getBuyerNip().isBlank();
+        SortedSet<String> warnings = PaymentWarnings.of(method, hasNip, gross, List.of(orderGross),
+                advance.isSplitPayment(), properties.cashLimit());
+        List<String> acknowledged = r.acknowledgedWarnings() == null ? List.of() : r.acknowledgedWarnings();
+        if (!acknowledged.containsAll(warnings)) {
+            throw SettlementErrors.warningsNotAcknowledged(warnings);
+        }
+        String reference = trimmed(r.bankReference());
+        try {
+            return journal.post(new NewEntry(company, PaymentDirection.IN, method, PaymentPurpose.COUNTERPARTY, gross,
+                    r.date(), register, new PartyData(advance.getBuyerCounterpartyId(), advance.getBuyerName(),
+                    advance.getBuyerNip(), advance.getBuyerAddress()), null, "Zaliczka " + advance.getNumber(),
+                    reference, false, warnings, null));
+        } catch (DataIntegrityViolationException e) {
+            if (reference != null && String.valueOf(e.getMessage()).contains("uq_pe_bank_reference")) {
+                throw SettlementErrors.duplicateReference(reference); // second line behind the check under the lock
+            }
+            throw e;
+        }
+    }
+
+    private static String trimmed(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
     }
 
     private static String reason(Invoice original, BigDecimal payable) {

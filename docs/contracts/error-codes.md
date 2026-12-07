@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 388 distinct codes, 862 throw sites, 12 generic (platform-commons) codes, 37 field-level `errors[].code` values.
+**Totals:** 390 distinct codes, 864 throw sites, 12 generic (platform-commons) codes, 37 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -152,7 +152,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `RISK_REVIEW_DECIDED` | 409 | `RiskReviewService.pending` — ConflictException via OrderErrors.conflict | “Risk review already decided” |
 | `VALIDATION_FAILED` | 400 | `DisputeService.resolve`, `OrderListQuery.of`, `OrderListQuery.statuses` — BadRequestException | “Credit amount must be positive”; “decision must be ACCEPT, CREDIT or REFUND”; “page must be ≥ 0 and size in 1..{MAX_SIZE} (got page={p}, size={s})”; “from must not be after to” … |
 
-## 6. inventory (143 codes)
+## 6. inventory (144 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -262,6 +262,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `REORDER_NOTIFY_INVALID` | 422 | `StockLevelService.setReorderPoint` — ValidationException | “notify must be WSV, SAL or OWN” |
 | `REORDER_POINT_INVALID` | 422 | `StockLevelService.checkBounds`, `StockLevelService.setReorderPoint`, `StockLevelService.withinMax` — ValidationException | “reorderPoint must be ≥ 0”; “reorderPoint must be ≤ max level”; “min, max and reorderQty are invalid” |
 | `SALES_ORDER_EMPTY` | 422 | `SalesOrderService.confirm` — ValidationException | “The order has no lines” |
+| `SALES_ORDER_HAS_ADVANCES` | 409 | `SalesOrderService.cancel` — ConflictException | “Skoryguj fakturę zaliczkową do zera lub ją anuluj; zwrot wpłaty — w rozrachunkach” |
 | `SALES_ORDER_INVALID_TRANSITION` | 409 | `SalesDocumentListener.onPosted`, `SalesIssueService.issue`, `SalesOrderService.requireStatus` — ConflictException | “Cannot issue an order in status {order.getStatus()}”; “Cannot {verb} an order in status {order.getStatus()}” |
 | `SALES_ORDER_LINE_PRICE_MISSING` | 422 | `SalesOrderService.confirm` — ValidationException | “Line {line.getLineNo()} has no price” |
 | `SALES_ORDER_NOTHING_TO_ISSUE` | 409 | `SalesIssueService.issue` — ConflictException | “Nothing of the order is on hand to issue” |
@@ -350,7 +351,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Select at least one vehicle class” |
 | `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
 
-## 8. billing (71 codes)
+## 8. billing (72 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -381,6 +382,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `FORBIDDEN_ROLE` | 403 | `PaymentService.registerTransfer` — ForbiddenException | “Only the receiving side registers a bank transfer” |
 | `INVOICE_ADVANCE_AMOUNT_INVALID` | 422 | `DirectInvoiceErrors.advanceAmountInvalid` — ValidationException | “{why}” |
 | `INVOICE_ADVANCE_EXCEEDS_ORDER` | 422 | `DirectInvoiceErrors.advanceExceedsLeft`, `DirectInvoiceErrors.advanceExceedsOrder`, `DirectInvoiceErrors.correctionCancelExceedsLeft`, `DirectInvoiceErrors.orderWithoutValue` — ValidationException | “Advances {existing} + {amount} exceed the order's gross {orderGross}”; “Advance {amount} exceeds what is left to invoice on the order: {left} (order gross {orderGross}, invoiced outside advances {invoiced}, advances {advances})”; “Cancelling correction {number} would invoice {raise} again, but only {left} is left to invoice on the order (order gross {orderGross}, invoiced outside advances {invoiced}, advances {advances}); cancel or correct the advance first”; “The order has no value to take an advance on (its gross total is 0.00)” |
+| `INVOICE_ADVANCE_PAYMENT_INVALID` | 422 | `AdvancePaymentRequest.invalid` — ValidationException | “{detail}” |
 | `INVOICE_BUYER_DATA_INVALID` | 422 | `DirectInvoiceErrors.buyerDataInvalid` — ValidationException | “The customer's invoice details are incomplete” |
 | `INVOICE_CANCEL_NOT_ALLOWED` | 409 | `DirectInvoiceErrors.advanceDeducted`, `DirectInvoiceErrors.advanceReferenced`, `DirectInvoiceErrors.cancelBelowDeducted`, `DirectInvoiceErrors.cancelNotAllowed`, `DirectInvoiceErrors.cancelNotLatestCorrection`, `DirectInvoiceErrors.hasCorrections` — ConflictException | “Invoice is {ksefStatus} in KSeF; correct it instead”; “A settlement invoice deducts this advance; cancel the settlement invoice first”; “A settlement invoice issued after this advance references it; cancel the settlement invoice first”; “Only the latest correction of an invoice can be cancelled; cancel the later ones first” … |
 | `INVOICE_CORRECTION_EMPTY` | 422 | `DirectInvoiceErrors.correctionEmpty` — ValidationException | “The correction changes nothing” |

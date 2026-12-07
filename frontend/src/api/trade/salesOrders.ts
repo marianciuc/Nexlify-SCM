@@ -95,8 +95,8 @@ function viewOf(order: SalesOrder): SalesOrder {
     return next;
   });
   if (prices) return { ...order, lines };
-  const { totalNet: _n, totalVat: _v, totalGross: _g, ...rest } = order;
-  void [_n, _v, _g];
+  const { totalNet: _n, totalVat: _v, totalGross: _g, advanceGross: _a, ...rest } = order;
+  void [_n, _v, _g, _a];
   return { ...rest, lines } as SalesOrder;
 }
 
@@ -212,6 +212,7 @@ function saveFixture(id: string | undefined, input: SalesOrderInput): SalesOrder
       totalVat,
       totalGross: money(totalNet + totalVat),
       invoiceStatus: 'NONE',
+      advanceGross: existing?.advanceGross ?? 0,
       lines,
       documents: existing?.documents ?? [],
     },

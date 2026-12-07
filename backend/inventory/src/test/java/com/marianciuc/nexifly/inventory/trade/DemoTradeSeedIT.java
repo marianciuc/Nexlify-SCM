@@ -15,7 +15,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import com.marianciuc.nexifly.inventory.IntegrationTestBase;
 import com.marianciuc.nexifly.inventory.trade.sales.Availability;
 
-/** The demo sales order of seeds V914 + V915 is coherent: totals add up, prices are above cost, stock covers it. */
+/** The demo sales order of seeds V914 + V915 (+ V916) is coherent: totals add up, prices are above cost, stock covers it. */
 @Tag("integration")
 class DemoTradeSeedIT extends IntegrationTestBase {
 
@@ -54,5 +54,12 @@ class DemoTradeSeedIT extends IntegrationTestBase {
         for (Map<String, Object> l : lines) {
             assertThat(stock.get((UUID) l.get("product_id")).now()).isGreaterThanOrEqualTo(((Number) l.get("base_quantity")).longValue());
         }
+    }
+
+    @Test
+    void seededSalesOrderCarriesTheDemoAdvance() {
+        // V916: the demo ZAL FZ/2026/12/0001 of 1000.00 keeps the demo order from being cancelled
+        assertThat(jdbc.queryForObject("SELECT advance_gross FROM sales_orders WHERE id = ?::uuid", BigDecimal.class,
+                ORDER)).isEqualByComparingTo("1000.00");
     }
 }

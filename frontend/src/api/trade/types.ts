@@ -331,6 +331,8 @@ export interface SalesOrder {
   totalVat?: number | null;
   totalGross?: number | null;
   invoiceStatus: string | null;
+  /** Gross of the order's live advances (WS-4); absent for a warehouse operator, like the totals. */
+  advanceGross?: number | null;
   lines: SalesOrderLine[];
   documents: OrderDocRef[];
 }

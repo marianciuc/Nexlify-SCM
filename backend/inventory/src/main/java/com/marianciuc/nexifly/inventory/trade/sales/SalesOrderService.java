@@ -66,6 +66,8 @@ public class SalesOrderService {
     public static final String SALES_ORDER_EMPTY = "SALES_ORDER_EMPTY";
     public static final String SALES_ORDER_OPEN_DOCUMENT = "SALES_ORDER_OPEN_DOCUMENT";
     public static final String SALES_ORDER_PRODUCT_ARCHIVED = "SALES_ORDER_PRODUCT_ARCHIVED";
+    /** 409: the order has live advances (WS-4 §5.9); correct the ZAL to zero or cancel it, refund in settlements. */
+    public static final String SALES_ORDER_HAS_ADVANCES = "SALES_ORDER_HAS_ADVANCES";
 
     private static final int MAX_TERM_DAYS = 3650;
     private static final LocalDate MIN_DATE = LocalDate.of(2000, 1, 1);
@@ -174,6 +176,10 @@ public class SalesOrderService {
         SalesOrder order = lock(id);
         requireStatus(order, "cancel", SalesOrder.DRAFT, SalesOrder.CONFIRMED);
         requireNoDraftDocument(order, "cancel");
+        if (order.getAdvanceGross() != null && order.getAdvanceGross().signum() > 0) {
+            throw new ConflictException(SALES_ORDER_HAS_ADVANCES,
+                    "Skoryguj fakturę zaliczkową do zera lub ją anuluj; zwrot wpłaty — w rozrachunkach");
+        }
         order.setStatus(SalesOrder.CANCELLED);
         touch(order);
         orders.saveAndFlush(order);
@@ -522,6 +528,7 @@ public class SalesOrderService {
                 order.getCounterpartyId().toString(), cpName, order.getWarehouseId().toString(),
                 warehouse == null ? null : warehouse.getCode(), order.getOrderDate(), order.getDueDate(),
                 order.getPaymentTermDays(), order.getCustomerRef(), order.getNote(), order.getTotalNet(),
-                order.getTotalVat(), order.getTotalGross(), order.getInvoiceStatus(), views, docs);
+                order.getTotalVat(), order.getTotalGross(), order.getInvoiceStatus(), order.getAdvanceGross(), views,
+                docs);
     }
 }
