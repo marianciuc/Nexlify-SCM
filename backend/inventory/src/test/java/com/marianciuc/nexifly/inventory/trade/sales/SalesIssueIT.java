@@ -48,6 +48,9 @@ class SalesIssueIT extends SalesIssueItBase {
                 .containsEntry("order_line_id", orderLine).containsEntry("product", p);
         assertThat(lines.get(1)).containsEntry("batch_no", "LATE").containsEntry("quantity", 3)
                 .containsEntry("order_line_id", orderLine);
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM stock_document_lines WHERE document_id = ?::uuid AND product_name = ''""",
+                Integer.class, doc)).as("a draft made from an order names its products").isZero();
         assertThat(orderStatus(order)).isEqualTo("CONFIRMED"); // a draft issues nothing
     }
 

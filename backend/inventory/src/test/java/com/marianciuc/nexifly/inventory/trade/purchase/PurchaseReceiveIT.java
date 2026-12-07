@@ -42,6 +42,9 @@ class PurchaseReceiveIT extends PurchaseReceiveItBase {
         assertThat(d.get("sales_order_id")).isNull();
         assertThat(d.get("trade_order_no").toString()).startsWith("ZZ/");
         List<Map<String, Object>> lines = docLines(doc);
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM stock_document_lines WHERE document_id = ?::uuid AND product_name = ''""",
+                Integer.class, doc)).as("a draft made from an order names its products").isZero();
         assertThat(lines).hasSize(2);
         assertThat(lines.get(0)).containsEntry("unit", "karton").containsEntry("quantity", 2)
                 .containsEntry("order_line_id", ol.get(0)).containsEntry("product", a).containsEntry("batch_no", "");

@@ -1214,8 +1214,9 @@ public class StockDocumentService {
         for (StockDocumentLine l : docLines) {
             UUID typed = requestedProduct(l);
             if (typed != null) {
+                // a line that names its product by id only (a draft made from an order) shows the product's name
                 candidates.stream().filter(p -> p.productId().equals(typed)).findFirst()
-                        .ifPresent(p -> l.setOfferId(p.productId()));
+                        .ifPresent(p -> applyProduct(l, p));
                 continue;
             }
             try {

@@ -545,6 +545,7 @@ test.describe('E2E-13 direct sales and purchases (WS-2)', () => {
     expect(draft.lines).toHaveLength(1);
     expect([draft.lines[0]!.batchNo, draft.lines[0]!.quantity]).toEqual(['B1', 12]);
     expect(draft.lines[0]!.orderLineId).toBe(order.lines[0]!.id);
+    expect(draft.lines[0]!.productName, 'the draft names the product').toBe(PRODUCT);
     expect(draft.tradeOrderNo).toBe(SALES_NUMBER);
     expect(draft.salesOrderId).toBe(order.id);
 
@@ -653,6 +654,7 @@ test.describe('E2E-13 direct sales and purchases (WS-2)', () => {
     const draft = await callOk<Doc>(request, supervisor, 'GET', `/api/v1/inventory/documents/${ref!.id}`);
     expect(draft.lines).toHaveLength(1);
     expect(draft.lines[0]!.quantity).toBe(10);
+    expect(draft.lines[0]!.productName, 'the draft names the product').toBe(PRODUCT);
     expect(Number(draft.lines[0]!.price), 'the draft carries the order price').toBeCloseTo(6, 4);
     expect(draft.lines[0]!.batchNo ?? '', 'the supervisor types the batch').toBe('');
     expect(draft.purchaseOrderId).toBe(order.id);
