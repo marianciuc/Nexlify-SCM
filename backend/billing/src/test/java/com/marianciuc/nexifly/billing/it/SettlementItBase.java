@@ -1,11 +1,16 @@
 package com.marianciuc.nexifly.billing.it;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import java.time.LocalDate;
+import java.util.Optional;
 import java.util.UUID;
 
+import com.marianciuc.nexifly.billing.settlement.InventoryRefsClient;
+import com.marianciuc.nexifly.billing.settlement.InventoryRefsClient.CounterpartyData;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import org.junit.jupiter.api.AfterEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,14 +19,15 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 /**
  * Base of the settlement integration tests (WS-4): everything of {@link DirectInvoiceItBase} (real PostgreSQL, a fresh
  * seller company per test, JWT helpers) plus a clock the test moves by hand, a statement counter, and the money
- * reconciliation that runs after every test. Later tasks extend this class and never fork it: the mock of the
- * inventory references client and {@link #counterparty} stubbing arrive with Task 3.
+ * reconciliation that runs after every test. Later tasks extend this class and never fork it. The inventory
+ * references client is a mock ({@link #refs}); {@link #counterparty} stubs it.
  */
 @Import(SettlementItBase.Wiring.class)
 abstract class SettlementItBase extends DirectInvoiceItBase {
@@ -41,6 +47,7 @@ abstract class SettlementItBase extends DirectInvoiceItBase {
         }
     }
 
+    @MockitoBean InventoryRefsClient refs;
     @Autowired MutableClock clock;
     @Autowired StatementCounter statements;
     @Autowired TransactionTemplate tx;
@@ -51,11 +58,14 @@ abstract class SettlementItBase extends DirectInvoiceItBase {
     }
 
     /**
-     * A counterparty id. Until the inventory references client exists (Task 3) nothing is stubbed; from Task 3 this
-     * also makes the mocked client know {@code name}/{@code nip} with the given customer and supplier flags.
+     * A counterparty of the test's seller company: makes the mocked inventory client know it (ACTIVE, 14 days, a
+     * fixed address) and returns its id. Restub {@code refs.counterparty(seller, id)} to change or hide it.
      */
     UUID counterparty(String name, String nip, boolean customer, boolean supplier) {
-        return UUID.randomUUID();
+        UUID id = UUID.randomUUID();
+        when(refs.counterparty(eq(seller), eq(id))).thenReturn(Optional.of(new CounterpartyData(id, name, null, nip,
+                "ul. Długa 5", "80-001", "Gdańsk", "PL", customer, supplier, "ACTIVE", 14)));
+        return id;
     }
 
     /** POST of {@code json} to {@code path} (relative to the billing API base) by the test's seller company with the given roles; the parsed body. */
