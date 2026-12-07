@@ -497,6 +497,13 @@ export function useCancelDirectInvoice() {
       return fixtureResponse(() => {
         const view = mustFindInvoice(id);
         if (!view.actions.canCancel) throw reject(409, 'INVOICE_CANCEL_NOT_ALLOWED', 'The invoice cannot be cancelled');
+        if (view.correctsInvoiceId) {
+          // as on the server: the original's payable goes back up; what was released stays released
+          directInvoiceFixtures.update(
+            i => i.id === view.correctsInvoiceId,
+            i => ({ ...i, ...afterCorrection(i, subMoney('0.00', view.gross)) })
+          );
+        }
         return directInvoiceFixtures.update(
           i => i.id === id,
           i => ({ ...i, status: 'CANCELLED', ...paymentFieldsOf({ ...i, status: 'CANCELLED' }, '0.00'), actions: NO_ACTIONS })

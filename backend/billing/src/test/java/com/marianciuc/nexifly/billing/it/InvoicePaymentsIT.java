@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -114,6 +115,19 @@ class InvoicePaymentsIT extends SettlementItBase {
     private Map<String, Object> rowOf(List<Map<String, Object>> rows, String paymentId, String status) {
         return rows.stream().filter(r -> r.get("payment_id").toString().equals(paymentId)
                 && status.equals(r.get("status"))).findFirst().orElseThrow();
+    }
+
+    private void reconciledNow() {
+        assertThat(SettlementReconciliation.mismatches(jdbc)).as("money reconciliation").isEmpty();
+    }
+
+    /** Sessions holding this test's company advisory lock (read on another connection). */
+    private int companyLocksHeld() {
+        return jdbc.queryForObject("""
+                SELECT count(*) FROM pg_locks
+                WHERE locktype = 'advisory' AND granted AND objsubid = 1
+                  AND ((classid::bigint << 32) | objid::bigint) = hashtextextended('settlement:' || ?, 0)""",
+                Integer.class, seller.toString());
     }
 
     /** The order of the ROZ cases: 10 × 100.00 at 23 % (gross 1230.00), a ZAL of 615.00 the WS-3 way (no payment). */
@@ -240,6 +254,70 @@ class InvoicePaymentsIT extends SettlementItBase {
         assertThat(after.get("settled").asString()).isEqualTo("-615.00");
         assertThat(after.get("open").asString()).isEqualTo("0.00");
         assertThat(after.get("paymentStatus").asString()).isEqualTo("PAID");
+    }
+
+    /** OUT side, whole: payable goes back from −615.00 to 369.00 (low = 0), so the refund of 615.00 is released. */
+    @Test
+    void cancelKorRozAfterRefundReleasesTheRefund() throws Exception {
+        JsonNode roz = roz369(orderWithAdvance());
+        JsonNode kor = corrected(id(roz), "{\"reason\":\"Zwrot całości\",\"zeroAll\":true}");
+        reconciledNow();
+        JsonNode refund = payInvoice("OUT", id(roz), "615.00");
+        assertThat(paymentStatusOf(id(roz))).isEqualTo("PAID");
+        reconciledNow();
+
+        cancel(id(kor)).andExpect(status().isOk());
+
+        JsonNode after = view(id(roz));
+        assertThat(after.get("payable").asString()).isEqualTo("369.00");
+        assertThat(after.get("settled").asString()).isEqualTo("0.00");
+        assertThat(after.get("open").asString()).isEqualTo("369.00");
+        assertThat(after.get("paymentStatus").asString()).isEqualTo("UNPAID");
+        assertThat(allocationsOn(id(roz))).singleElement().satisfies(r -> {
+            assertThat(r.get("payment_id").toString()).isEqualTo(id(refund));
+            assertThat(r.get("status")).isEqualTo("RELEASED");
+            assertThat(r.get("release_origin")).isEqualTo("CORRECTION");
+        });
+        assertThat(payment(id(refund)).get("unallocated").asString()).isEqualTo("615.00");
+        reconciledNow();
+    }
+
+    /**
+     * OUT side, partial: two KOR_ROZ take payable to −246.00 and then −615.00; a refund of 615.00 settles it; cancelling
+     * the latest KOR_ROZ brings payable back to −246.00 (low = −246.00, excess 369.00), so the refund is released and
+     * re-created for 246.00 with {@code replaces_allocation_id} and origin CORRECTION.
+     */
+    @Test
+    void cancelOfLatestKorRozKeepingPayableNegativeSplitsTheRefund() throws Exception {
+        JsonNode roz = roz369(orderWithAdvance());
+        correctQuantity(roz, "3"); // 5 of the 8 pieces back: −615.00
+        assertThat(view(id(roz)).get("payable").asString()).isEqualTo("-246.00");
+        reconciledNow();
+        JsonNode kor2 = corrected(id(roz), "{\"reason\":\"Zwrot reszty\",\"zeroAll\":true}"); // −369.00
+        assertThat(view(id(roz)).get("payable").asString()).isEqualTo("-615.00");
+        reconciledNow();
+        JsonNode refund = payInvoice("OUT", id(roz), "615.00");
+        assertThat(paymentStatusOf(id(roz))).isEqualTo("PAID");
+        reconciledNow();
+
+        cancel(id(kor2)).andExpect(status().isOk());
+
+        JsonNode after = view(id(roz));
+        assertThat(after.get("payable").asString()).isEqualTo("-246.00");
+        assertThat(after.get("settled").asString()).isEqualTo("-246.00");
+        assertThat(after.get("open").asString()).isEqualTo("0.00");
+        assertThat(after.get("paymentStatus").asString()).isEqualTo("PAID");
+        List<Map<String, Object>> rows = allocationsOn(id(roz));
+        assertThat(rows).hasSize(2);
+        Map<String, Object> released = rowOf(rows, id(refund), "RELEASED");
+        Map<String, Object> live = rowOf(rows, id(refund), "LIVE");
+        assertThat((BigDecimal) released.get("amount")).isEqualByComparingTo("615.00");
+        assertThat(released.get("release_origin")).isEqualTo("CORRECTION");
+        assertThat((BigDecimal) live.get("amount")).isEqualByComparingTo("246.00");
+        assertThat(live.get("origin")).isEqualTo("CORRECTION");
+        assertThat(live.get("replaces_allocation_id")).isEqualTo(released.get("id"));
+        assertThat(payment(id(refund)).get("unallocated").asString()).isEqualTo("369.00");
+        reconciledNow();
     }
 
     @Test
@@ -419,6 +497,36 @@ class InvoicePaymentsIT extends SettlementItBase {
             answer.countDown();
             pool.shutdownNow();
         }
+    }
+
+    /**
+     * A KOR_ZAL of an advance without a stored FA(3) document (as the dev seed ships one) builds that document from the
+     * order snapshot asked before the company lock: inventory is asked once, and never while the lock is held.
+     */
+    @Test
+    void korZalOfAdvanceWithoutStoredXmlAsksInventoryOnlyBeforeTheLock() throws Exception {
+        Order o = orderWithAdvance();
+        String zalId = jdbc.queryForObject("SELECT id::text FROM invoices WHERE issuer_company_id = ?"
+                + " AND sales_order_id = ? AND kind = 'ADVANCE'", String.class, seller, o.id);
+        jdbc.update("DELETE FROM invoice_documents WHERE invoice_id = ?::uuid AND doc_kind = 'XML'", zalId);
+        jdbc.update("UPDATE invoices SET xml_sha256 = NULL WHERE id = ?::uuid", zalId);
+        InvoiceSource snapshot = o.snapshot();
+        List<Integer> lockHoldersOnCall = new CopyOnWriteArrayList<>();
+        doAnswer(inv -> {
+            lockHoldersOnCall.add(companyLocksHeld());
+            return snapshot;
+        }).when(inventory).fetch(eq(seller), eq(o.id));
+        String zalLine = view(zalId).get("lines").get(0).get("id").asString();
+
+        JsonNode korZal = corrected(zalId, """
+                {"reason":"Zwrot zaliczki","lines":[{"invoiceLineId":"%s","unitPriceNet":"450.0000"}]}"""
+                .formatted(zalLine));
+
+        assertThat(korZal.get("faKind").asString()).isEqualTo("KOR_ZAL");
+        assertThat(korZal.get("gross").asString()).isEqualTo("-61.50");
+        assertThat(lockHoldersOnCall).as("inventory asked once, with the company lock free").containsExactly(0);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM invoice_documents WHERE invoice_id = ?::uuid"
+                + " AND doc_kind = 'XML'", Integer.class, zalId)).as("the advance's document built lazily").isOne();
     }
 
     // ------------------------------------------------------------------------------------------ marketplace

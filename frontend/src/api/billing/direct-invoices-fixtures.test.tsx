@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetAllFixtures } from '@/api/fixture-store';
 import useAuthStore from '@/service/auth/auth-store';
 
-import { useIssueDirectInvoice, useOrderInvoicing } from './direct-invoices';
+import { useCancelDirectInvoice, useCreateCorrection, useIssueDirectInvoice, useOrderInvoicing } from './direct-invoices';
 import {
   correctionProposalFixtures,
   directInvoiceFixtures,
@@ -18,6 +18,7 @@ import {
   ksefSettingsFixtures,
   summaryOfView,
 } from './direct-invoices-fixtures';
+import { subMoney } from './invoice-money';
 
 vi.mock('@/api/fixtures-mode', () => ({ fixturesEnabled: () => true }));
 
@@ -116,5 +117,26 @@ describe('billing fixtures', () => {
     const again = renderHook(() => useOrderInvoicing('so-2'), { wrapper });
     await waitFor(() => expect(again.result.current.data?.invoices.map(i => i.id)).toContain(created.id));
     expect(again.result.current.data?.lines).toEqual([{ orderLineId: created.lines[0]!.salesOrderLineId, invoicedBase: 150 }]);
+  });
+
+  it('cancelling a correction restores the payable of the original it corrected', async () => {
+    const before = directInvoiceFixtures.find(i => i.id === 'inv-fv-1')!;
+    expect(before).toMatchObject({ payable: '1377.60', settled: '1377.60', open: '0.00', paymentStatus: 'PAID' });
+    const correct = renderHook(() => useCreateCorrection(), { wrapper });
+    const correction = await correct.result.current.mutateAsync({
+      id: 'inv-fv-1',
+      input: { reason: 'Zwrot towaru', lines: [{ invoiceLineId: 'inv-fv-1-l1', quantity: '90' }] },
+    });
+    const lowered = directInvoiceFixtures.find(i => i.id === 'inv-fv-1')!;
+    expect(lowered.payable).not.toBe('1377.60');
+    expect(lowered.settled).toBe(lowered.payable); // the excess payment released (LIFO on the server)
+
+    const cancel = renderHook(() => useCancelDirectInvoice(), { wrapper });
+    await cancel.result.current.mutateAsync(correction.id);
+
+    const restored = directInvoiceFixtures.find(i => i.id === 'inv-fv-1')!;
+    // payable back up; the released part stays released, so the rest is open again
+    expect(restored).toMatchObject({ payable: '1377.60', settled: lowered.settled, paymentStatus: 'PARTIALLY_PAID' });
+    expect(restored.open).toBe(subMoney('1377.60', lowered.settled!));
   });
 });

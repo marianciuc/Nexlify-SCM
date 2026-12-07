@@ -135,7 +135,7 @@ public class DirectCorrectionService {
         original.setCredited(Amounts.scale(original.getCredited().subtract(inv.getGross())));
         invoices.save(original);
         settlement.payableChanged(original);
-        xml.issue(inv, List.of(), null);
+        xml.issue(inv, List.of(), null, advance ? order::get : null); // the snapshot asked before the locks
         ksef.enqueueIfApplicable(inv);
         if (advance) {
             events.issued(inv, List.of(), original.getSalesOrderId() != null
