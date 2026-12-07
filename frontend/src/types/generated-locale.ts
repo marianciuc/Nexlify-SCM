@@ -9366,6 +9366,234 @@ export interface TranslationKeys_Settlement_Errors {
   SALES_ORDER_HAS_ADVANCES: TranslationKeys_Settlement_Errors_SALES_ORDER_HAS_ADVANCES;
 }
 
+export interface TranslationKeys_Settlement_OutcomeUnknown {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Settlement_Reason {
+  label: string;
+  hint: string;
+  required: string;
+  tooLong: string;
+  retry: string;
+}
+
+export interface TranslationKeys_Settlement_Payment_Description {
+  CASH: string;
+  BANK_TRANSFER: string;
+  CARD: string;
+  OTHER: string;
+}
+
+export interface TranslationKeys_Settlement_Payment_Alloc {
+  title: string;
+  auto: string;
+  loading: string;
+  none: string;
+  left: string;
+  document: string;
+  open: string;
+  amount: string;
+  amountFor: string;
+  whole: string;
+  wholeFor: string;
+  due: string;
+  overdue: string;
+  noDue: string;
+}
+
+export interface TranslationKeys_Settlement_Payment_Warnings {
+  title: string;
+  acknowledge: string;
+}
+
+export interface TranslationKeys_Settlement_Payment_Errors {
+  amountRequired: string;
+  dateRequired: string;
+  dateFuture: string;
+  registerRequired: string;
+  counterpartyRequired: string;
+  descriptionRequired: string;
+  rowInvalid: string;
+  rowsAboveAmount: string;
+  rowAboveOpen: string;
+}
+
+export interface TranslationKeys_Settlement_Payment {
+  titleIn: string;
+  titleOut: string;
+  description: TranslationKeys_Settlement_Payment_Description;
+  method: string;
+  register: string;
+  registerPlaceholder: string;
+  registerHint: string;
+  bankReference: string;
+  bankReferenceHint: string;
+  date: string;
+  amount: string;
+  splitPayment: string;
+  purpose: string;
+  counterparty: string;
+  payer: string;
+  payee: string;
+  titleField: string;
+  submitIn: string;
+  submitOut: string;
+  retry: string;
+  saved: string;
+  insufficientFunds: string;
+  alloc: TranslationKeys_Settlement_Payment_Alloc;
+  warnings: TranslationKeys_Settlement_Payment_Warnings;
+  errors: TranslationKeys_Settlement_Payment_Errors;
+}
+
+export interface TranslationKeys_Settlement_Cash_List_Empty {
+  title: string;
+  description: string;
+  descriptionReadOnly: string;
+}
+
+export interface TranslationKeys_Settlement_Cash_List {
+  title: string;
+  subtitle: string;
+  balance: string;
+  openFrom: string;
+  today: string;
+  new: string;
+  empty: TranslationKeys_Settlement_Cash_List_Empty;
+}
+
+export interface TranslationKeys_Settlement_Cash_Form_Errors {
+  codeInvalid: string;
+  nameRequired: string;
+  dateRequired: string;
+  dateFuture: string;
+  balanceInvalid: string;
+}
+
+export interface TranslationKeys_Settlement_Cash_Form {
+  titleNew: string;
+  titleEdit: string;
+  description: string;
+  code: string;
+  codeHint: string;
+  codeLocked: string;
+  name: string;
+  openingDate: string;
+  openingBalance: string;
+  openingLocked: string;
+  submitNew: string;
+  submitEdit: string;
+  created: string;
+  updated: string;
+  errors: TranslationKeys_Settlement_Cash_Form_Errors;
+}
+
+export interface TranslationKeys_Settlement_Cash_Close_Errors {
+  required: string;
+  future: string;
+  before: string;
+}
+
+export interface TranslationKeys_Settlement_Cash_Close {
+  title: string;
+  description: string;
+  periodTo: string;
+  hint: string;
+  submit: string;
+  closed: string;
+  errors: TranslationKeys_Settlement_Cash_Close_Errors;
+}
+
+export interface TranslationKeys_Settlement_Cash_Register_Tabs {
+  documents: string;
+  reports: string;
+}
+
+export interface TranslationKeys_Settlement_Cash_Register {
+  title: string;
+  back: string;
+  balance: string;
+  openFrom: string;
+  todayIn: string;
+  todayOut: string;
+  closeReport: string;
+  edit: string;
+  archive: string;
+  archiveTitle: string;
+  archiveText: string;
+  archiveConfirm: string;
+  archived: string;
+  archivedTitle: string;
+  archivedText: string;
+  tabs: TranslationKeys_Settlement_Cash_Register_Tabs;
+}
+
+export interface TranslationKeys_Settlement_Cash_Docs_Columns {
+  date: string;
+  number: string;
+  party: string;
+  amount: string;
+  status: string;
+}
+
+export interface TranslationKeys_Settlement_Cash_Docs_WarningShort {
+  CASH_LIMIT: string;
+  SPLIT_PAYMENT: string;
+}
+
+export interface TranslationKeys_Settlement_Cash_Docs {
+  from: string;
+  to: string;
+  status: string;
+  statusAll: string;
+  clear: string;
+  loadError: string;
+  retry: string;
+  empty: string;
+  emptyHint: string;
+  emptyFiltered: string;
+  tableLabel: string;
+  noParty: string;
+  columns: TranslationKeys_Settlement_Cash_Docs_Columns;
+  pdfFor: string;
+  warningShort: TranslationKeys_Settlement_Cash_Docs_WarningShort;
+}
+
+export interface TranslationKeys_Settlement_Cash_Reports_Columns {
+  number: string;
+  period: string;
+  opening: string;
+  in: string;
+  out: string;
+  closing: string;
+  status: string;
+}
+
+export interface TranslationKeys_Settlement_Cash_Reports {
+  loadError: string;
+  empty: string;
+  emptyHint: string;
+  tableLabel: string;
+  columns: TranslationKeys_Settlement_Cash_Reports_Columns;
+  reopenedAt: string;
+  reopen: string;
+  reopenTitle: string;
+  reopenText: string;
+  reopened: string;
+  pdfFor: string;
+}
+
+export interface TranslationKeys_Settlement_Cash {
+  list: TranslationKeys_Settlement_Cash_List;
+  form: TranslationKeys_Settlement_Cash_Form;
+  close: TranslationKeys_Settlement_Cash_Close;
+  register: TranslationKeys_Settlement_Cash_Register;
+  docs: TranslationKeys_Settlement_Cash_Docs;
+  reports: TranslationKeys_Settlement_Cash_Reports;
+}
+
 export interface TranslationKeys_Settlement {
   method: TranslationKeys_Settlement_Method;
   direction: TranslationKeys_Settlement_Direction;
@@ -9383,6 +9611,10 @@ export interface TranslationKeys_Settlement {
   bucket: TranslationKeys_Settlement_Bucket;
   exception: TranslationKeys_Settlement_Exception;
   errors: TranslationKeys_Settlement_Errors;
+  outcomeUnknown: TranslationKeys_Settlement_OutcomeUnknown;
+  reason: TranslationKeys_Settlement_Reason;
+  payment: TranslationKeys_Settlement_Payment;
+  cash: TranslationKeys_Settlement_Cash;
 }
 
 export interface TranslationKeys_Nav_Buyer {
@@ -21539,6 +21771,154 @@ export type TranslationPath =
   | 'settlement.errors.INVOICE_ADVANCE_PAYMENT_INVALID.description'
   | 'settlement.errors.SALES_ORDER_HAS_ADVANCES.title'
   | 'settlement.errors.SALES_ORDER_HAS_ADVANCES.description'
+  | 'settlement.outcomeUnknown.title'
+  | 'settlement.outcomeUnknown.text'
+  | 'settlement.reason.label'
+  | 'settlement.reason.hint'
+  | 'settlement.reason.required'
+  | 'settlement.reason.tooLong'
+  | 'settlement.reason.retry'
+  | 'settlement.payment.titleIn'
+  | 'settlement.payment.titleOut'
+  | 'settlement.payment.description.CASH'
+  | 'settlement.payment.description.BANK_TRANSFER'
+  | 'settlement.payment.description.CARD'
+  | 'settlement.payment.description.OTHER'
+  | 'settlement.payment.method'
+  | 'settlement.payment.register'
+  | 'settlement.payment.registerPlaceholder'
+  | 'settlement.payment.registerHint'
+  | 'settlement.payment.bankReference'
+  | 'settlement.payment.bankReferenceHint'
+  | 'settlement.payment.date'
+  | 'settlement.payment.amount'
+  | 'settlement.payment.splitPayment'
+  | 'settlement.payment.purpose'
+  | 'settlement.payment.counterparty'
+  | 'settlement.payment.payer'
+  | 'settlement.payment.payee'
+  | 'settlement.payment.titleField'
+  | 'settlement.payment.submitIn'
+  | 'settlement.payment.submitOut'
+  | 'settlement.payment.retry'
+  | 'settlement.payment.saved'
+  | 'settlement.payment.insufficientFunds'
+  | 'settlement.payment.alloc.title'
+  | 'settlement.payment.alloc.auto'
+  | 'settlement.payment.alloc.loading'
+  | 'settlement.payment.alloc.none'
+  | 'settlement.payment.alloc.left'
+  | 'settlement.payment.alloc.document'
+  | 'settlement.payment.alloc.open'
+  | 'settlement.payment.alloc.amount'
+  | 'settlement.payment.alloc.amountFor'
+  | 'settlement.payment.alloc.whole'
+  | 'settlement.payment.alloc.wholeFor'
+  | 'settlement.payment.alloc.due'
+  | 'settlement.payment.alloc.overdue'
+  | 'settlement.payment.alloc.noDue'
+  | 'settlement.payment.warnings.title'
+  | 'settlement.payment.warnings.acknowledge'
+  | 'settlement.payment.errors.amountRequired'
+  | 'settlement.payment.errors.dateRequired'
+  | 'settlement.payment.errors.dateFuture'
+  | 'settlement.payment.errors.registerRequired'
+  | 'settlement.payment.errors.counterpartyRequired'
+  | 'settlement.payment.errors.descriptionRequired'
+  | 'settlement.payment.errors.rowInvalid'
+  | 'settlement.payment.errors.rowsAboveAmount'
+  | 'settlement.payment.errors.rowAboveOpen'
+  | 'settlement.cash.list.title'
+  | 'settlement.cash.list.subtitle'
+  | 'settlement.cash.list.balance'
+  | 'settlement.cash.list.openFrom'
+  | 'settlement.cash.list.today'
+  | 'settlement.cash.list.new'
+  | 'settlement.cash.list.empty.title'
+  | 'settlement.cash.list.empty.description'
+  | 'settlement.cash.list.empty.descriptionReadOnly'
+  | 'settlement.cash.form.titleNew'
+  | 'settlement.cash.form.titleEdit'
+  | 'settlement.cash.form.description'
+  | 'settlement.cash.form.code'
+  | 'settlement.cash.form.codeHint'
+  | 'settlement.cash.form.codeLocked'
+  | 'settlement.cash.form.name'
+  | 'settlement.cash.form.openingDate'
+  | 'settlement.cash.form.openingBalance'
+  | 'settlement.cash.form.openingLocked'
+  | 'settlement.cash.form.submitNew'
+  | 'settlement.cash.form.submitEdit'
+  | 'settlement.cash.form.created'
+  | 'settlement.cash.form.updated'
+  | 'settlement.cash.form.errors.codeInvalid'
+  | 'settlement.cash.form.errors.nameRequired'
+  | 'settlement.cash.form.errors.dateRequired'
+  | 'settlement.cash.form.errors.dateFuture'
+  | 'settlement.cash.form.errors.balanceInvalid'
+  | 'settlement.cash.close.title'
+  | 'settlement.cash.close.description'
+  | 'settlement.cash.close.periodTo'
+  | 'settlement.cash.close.hint'
+  | 'settlement.cash.close.submit'
+  | 'settlement.cash.close.closed'
+  | 'settlement.cash.close.errors.required'
+  | 'settlement.cash.close.errors.future'
+  | 'settlement.cash.close.errors.before'
+  | 'settlement.cash.register.title'
+  | 'settlement.cash.register.back'
+  | 'settlement.cash.register.balance'
+  | 'settlement.cash.register.openFrom'
+  | 'settlement.cash.register.todayIn'
+  | 'settlement.cash.register.todayOut'
+  | 'settlement.cash.register.closeReport'
+  | 'settlement.cash.register.edit'
+  | 'settlement.cash.register.archive'
+  | 'settlement.cash.register.archiveTitle'
+  | 'settlement.cash.register.archiveText'
+  | 'settlement.cash.register.archiveConfirm'
+  | 'settlement.cash.register.archived'
+  | 'settlement.cash.register.archivedTitle'
+  | 'settlement.cash.register.archivedText'
+  | 'settlement.cash.register.tabs.documents'
+  | 'settlement.cash.register.tabs.reports'
+  | 'settlement.cash.docs.from'
+  | 'settlement.cash.docs.to'
+  | 'settlement.cash.docs.status'
+  | 'settlement.cash.docs.statusAll'
+  | 'settlement.cash.docs.clear'
+  | 'settlement.cash.docs.loadError'
+  | 'settlement.cash.docs.retry'
+  | 'settlement.cash.docs.empty'
+  | 'settlement.cash.docs.emptyHint'
+  | 'settlement.cash.docs.emptyFiltered'
+  | 'settlement.cash.docs.tableLabel'
+  | 'settlement.cash.docs.noParty'
+  | 'settlement.cash.docs.columns.date'
+  | 'settlement.cash.docs.columns.number'
+  | 'settlement.cash.docs.columns.party'
+  | 'settlement.cash.docs.columns.amount'
+  | 'settlement.cash.docs.columns.status'
+  | 'settlement.cash.docs.pdfFor'
+  | 'settlement.cash.docs.warningShort.CASH_LIMIT'
+  | 'settlement.cash.docs.warningShort.SPLIT_PAYMENT'
+  | 'settlement.cash.reports.loadError'
+  | 'settlement.cash.reports.empty'
+  | 'settlement.cash.reports.emptyHint'
+  | 'settlement.cash.reports.tableLabel'
+  | 'settlement.cash.reports.columns.number'
+  | 'settlement.cash.reports.columns.period'
+  | 'settlement.cash.reports.columns.opening'
+  | 'settlement.cash.reports.columns.in'
+  | 'settlement.cash.reports.columns.out'
+  | 'settlement.cash.reports.columns.closing'
+  | 'settlement.cash.reports.columns.status'
+  | 'settlement.cash.reports.reopenedAt'
+  | 'settlement.cash.reports.reopen'
+  | 'settlement.cash.reports.reopenTitle'
+  | 'settlement.cash.reports.reopenText'
+  | 'settlement.cash.reports.reopened'
+  | 'settlement.cash.reports.pdfFor'
   | 'nav.buyer.orders'
   | 'nav.buyer.invoices'
   | 'nav.buyer.rfq'

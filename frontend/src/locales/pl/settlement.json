@@ -232,6 +232,196 @@
         "title": "Nie można anulować zamówienia z zaliczkami",
         "description": "Zamówienie ma aktywne faktury zaliczkowe. Najpierw anuluj faktury zaliczkowe i zwolnij wpłaty."
       }
+    },
+    "outcomeUnknown": {
+      "title": "Poprzednia próba mogła się udać",
+      "text": "Nie wiemy, czy serwer zapisał poprzednią próbę. Sprawdź listę dokumentów, zanim zaczniesz od nowa. „Spróbuj ponownie” wysyła to samo żądanie, więc nie powstanie drugi dokument; zamknięcie okna zaczyna od początku."
+    },
+    "reason": {
+      "label": "Powód",
+      "hint": "Do 255 znaków. Powód trafi do dziennika działań.",
+      "required": "Podaj powód.",
+      "tooLong": "Powód może mieć najwyżej {{max}} znaków.",
+      "retry": "Spróbuj ponownie"
+    },
+    "payment": {
+      "titleIn": "Nowa wpłata",
+      "titleOut": "Nowa wypłata",
+      "description": {
+        "CASH": "Gotówka: dokument KP (wpłata) albo KW (wypłata) w wybranej kasie.",
+        "BANK_TRANSFER": "Przelew bankowy zapisany w dzienniku płatności.",
+        "CARD": "Płatność kartą zapisana w dzienniku płatności.",
+        "OTHER": "Inna forma płatności zapisana w dzienniku płatności."
+      },
+      "method": "Sposób płatności",
+      "register": "Kasa",
+      "registerPlaceholder": "Wybierz kasę",
+      "registerHint": "Okres otwarty od {{date}}",
+      "bankReference": "Numer operacji bankowej",
+      "bankReferenceHint": "Pomaga uniknąć dwukrotnego zapisu tego samego przelewu.",
+      "date": "Data płatności",
+      "amount": "Kwota",
+      "splitPayment": "Podzielona płatność (MPP)",
+      "purpose": "Rodzaj płatności",
+      "counterparty": "Kontrahent",
+      "payer": "Wpłacający",
+      "payee": "Odbiorca",
+      "titleField": "Tytułem",
+      "submitIn": "Zapisz wpłatę",
+      "submitOut": "Zapisz wypłatę",
+      "retry": "Spróbuj ponownie",
+      "saved": "Zapisano płatność {{number}}",
+      "insufficientFunds": "Za mało gotówki w kasie {{register}}. Stan kasy: {{balance}}. Zmniejsz kwotę albo najpierw przyjmij wpłatę.",
+      "alloc": {
+        "title": "Rozliczenie z dokumentami",
+        "auto": "Rozlicz automatycznie (najstarsze)",
+        "loading": "Wczytuję otwarte dokumenty…",
+        "none": "Kontrahent nie ma otwartych dokumentów. Płatność zostanie zapisana jako nierozliczona.",
+        "left": "Pozostanie nierozliczone: {{amount}}",
+        "document": "Dokument",
+        "open": "Do rozliczenia",
+        "amount": "Kwota",
+        "amountFor": "Kwota do rozliczenia {{number}}",
+        "whole": "Całość",
+        "wholeFor": "Rozlicz całość {{number}}",
+        "due": "termin {{date}}",
+        "overdue": "termin {{date}}, {{days}} dni po terminie",
+        "noDue": "bez terminu"
+      },
+      "warnings": {
+        "title": "Sprawdź, zanim zapiszesz",
+        "acknowledge": "Rozumiem, zapisz"
+      },
+      "errors": {
+        "amountRequired": "Podaj kwotę większą od zera, najwyżej z dwoma miejscami po przecinku.",
+        "dateRequired": "Podaj datę płatności.",
+        "dateFuture": "Data nie może być z przyszłości.",
+        "registerRequired": "Wybierz kasę.",
+        "counterpartyRequired": "Wybierz kontrahenta.",
+        "descriptionRequired": "Podaj tytuł płatności (tytułem).",
+        "rowInvalid": "Kwota rozliczenia musi być dodatnia, najwyżej z dwoma miejscami po przecinku.",
+        "rowsAboveAmount": "Suma rozliczeń przekracza kwotę płatności.",
+        "rowAboveOpen": "Kwota rozliczenia przekracza saldo dokumentu."
+      }
+    },
+    "cash": {
+      "list": {
+        "title": "Kasa",
+        "subtitle": "Kasy firmy, ich stan i obrót z dzisiaj.",
+        "balance": "Stan kasy",
+        "openFrom": "Otwarty od",
+        "today": "Dziś: przyjęto / wydano",
+        "new": "Nowa kasa",
+        "empty": {
+          "title": "Nie masz jeszcze kasy",
+          "description": "Załóż kasę, aby wystawiać dokumenty KP i KW oraz zamykać raporty kasowe.",
+          "descriptionReadOnly": "Kasę zakłada właściciel firmy albo dział finansów."
+        }
+      },
+      "form": {
+        "titleNew": "Nowa kasa",
+        "titleEdit": "Edytuj kasę",
+        "description": "Kasa prowadzi gotówkę w złotych. Kod wchodzi do numerów dokumentów, więc nie da się go zmienić.",
+        "code": "Kod kasy",
+        "codeHint": "1–6 znaków: wielkie litery i cyfry, np. K1.",
+        "codeLocked": "Kodu nie można zmienić.",
+        "name": "Nazwa",
+        "openingDate": "Data otwarcia",
+        "openingBalance": "Bilans otwarcia",
+        "openingLocked": "Kasa ma już dokumenty lub raporty, więc data i bilans otwarcia są zablokowane.",
+        "submitNew": "Załóż kasę",
+        "submitEdit": "Zapisz zmiany",
+        "created": "Założono kasę {{code}}",
+        "updated": "Zapisano kasę {{code}}",
+        "errors": {
+          "codeInvalid": "Kod ma 1–6 znaków: wielkie litery i cyfry.",
+          "nameRequired": "Podaj nazwę kasy.",
+          "dateRequired": "Podaj datę otwarcia.",
+          "dateFuture": "Data otwarcia nie może być z przyszłości.",
+          "balanceInvalid": "Podaj bilans otwarcia: zero albo kwota dodatnia, najwyżej z dwoma miejscami po przecinku."
+        }
+      },
+      "close": {
+        "title": "Zamknij raport kasowy {{code}}",
+        "description": "Raport obejmie dokumenty kasy od {{from}} do wybranego dnia. Zamknięty okres jest nieedytowalny; wcześniejszy dokument dopiszesz po ponownym otwarciu raportu.",
+        "periodTo": "Ostatni dzień raportu",
+        "hint": "Od {{from}} do dziś.",
+        "submit": "Zamknij raport",
+        "closed": "Zamknięto raport {{number}}",
+        "errors": {
+          "required": "Podaj ostatni dzień raportu.",
+          "future": "Raport nie może kończyć się w przyszłości.",
+          "before": "Raport nie może kończyć się przed {{from}}."
+        }
+      },
+      "register": {
+        "title": "Kasa",
+        "back": "Wróć do kas",
+        "balance": "Stan kasy",
+        "openFrom": "Okres otwarty od",
+        "todayIn": "Dziś przyjęto",
+        "todayOut": "Dziś wydano",
+        "closeReport": "Zamknij raport",
+        "edit": "Edytuj",
+        "archive": "Archiwizuj",
+        "archiveTitle": "Zarchiwizować kasę {{code}}?",
+        "archiveText": "Zarchiwizowana kasa zostaje na liście, ale nie wystawisz w niej dokumentów ani nie zamkniesz raportów. Nie da się jej przywrócić; zrobisz nową kasę.",
+        "archiveConfirm": "Archiwizuj kasę",
+        "archived": "Zarchiwizowano kasę {{code}}",
+        "archivedTitle": "Kasa jest zarchiwizowana",
+        "archivedText": "Dokumenty i raporty zostają do wglądu, nowych nie wystawisz.",
+        "tabs": {
+          "documents": "Dokumenty",
+          "reports": "Raporty kasowe"
+        }
+      },
+      "docs": {
+        "from": "Od dnia",
+        "to": "Do dnia",
+        "status": "Status",
+        "statusAll": "Wszystkie",
+        "clear": "Wyczyść filtry",
+        "loadError": "Nie udało się wczytać dokumentów kasy.",
+        "retry": "Spróbuj ponownie",
+        "empty": "Ta kasa nie ma jeszcze dokumentów",
+        "emptyHint": "Użyj „KP”, aby przyjąć gotówkę, albo „KW”, aby ją wypłacić.",
+        "emptyFiltered": "Brak dokumentów dla wybranych filtrów",
+        "tableLabel": "Dokumenty kasy",
+        "noParty": "—",
+        "columns": {
+          "date": "Data",
+          "number": "Numer",
+          "party": "Kontrahent i tytuł",
+          "amount": "Kwota",
+          "status": "Status"
+        },
+        "pdfFor": "Pobierz PDF dokumentu {{number}}",
+        "warningShort": {
+          "CASH_LIMIT": "Limit gotówki",
+          "SPLIT_PAYMENT": "Podzielona płatność"
+        }
+      },
+      "reports": {
+        "loadError": "Nie udało się wczytać raportów kasowych.",
+        "empty": "Nie ma jeszcze raportów kasowych",
+        "emptyHint": "Zamknij raport, gdy chcesz zakończyć okres i go wydrukować.",
+        "tableLabel": "Raporty kasowe",
+        "columns": {
+          "number": "Numer",
+          "period": "Okres",
+          "opening": "Otwarcie",
+          "in": "Przychody",
+          "out": "Rozchody",
+          "closing": "Zamknięcie",
+          "status": "Status"
+        },
+        "reopenedAt": "otwarty ponownie {{at}}",
+        "reopen": "Otwórz ponownie",
+        "reopenTitle": "Otworzyć ponownie raport {{number}}?",
+        "reopenText": "Raport wraca do edycji: dokumenty z jego okresu znów będzie można dopisywać i anulować. Operacja trafi do dziennika działań.",
+        "reopened": "Raport {{number}} jest znów otwarty",
+        "pdfFor": "Pobierz PDF raportu {{number}}"
+      }
     }
   }
 }

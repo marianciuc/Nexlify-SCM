@@ -761,10 +761,11 @@ export function useCounterpartySettlement(counterpartyId: string | null | undefi
   });
 }
 
-export function useOpenItems(params: OpenItemsParams = {}) {
+export function useOpenItems(params: OpenItemsParams = {}, enabled = true) {
   const tenant = useTenantId();
   const normalized: OpenItemsParams = { side: 'ALL', overdueOnly: false, ...params, page: params.page ?? 0, size: sizeOf(params.size) };
   return useQuery({
+    enabled,
     queryKey: settlementKeys.openItems(tenant, normalized),
     placeholderData: keepPreviousData,
     queryFn: async (): Promise<PageResponse<OpenItemView>> => {

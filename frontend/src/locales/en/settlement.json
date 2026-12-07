@@ -232,6 +232,196 @@
         "title": "An order with advances cannot be cancelled",
         "description": "The order has live advance invoices. Cancel the advance invoices and release the payments first."
       }
+    },
+    "outcomeUnknown": {
+      "title": "The previous attempt may have succeeded",
+      "text": "We do not know whether the server saved the previous attempt. Check the document list before starting over. “Try again” sends the same request, so no second document is created; closing the window starts from scratch."
+    },
+    "reason": {
+      "label": "Reason",
+      "hint": "Up to 255 characters. The reason goes to the action log.",
+      "required": "Enter a reason.",
+      "tooLong": "The reason may have at most {{max}} characters.",
+      "retry": "Try again"
+    },
+    "payment": {
+      "titleIn": "New receipt",
+      "titleOut": "New payout",
+      "description": {
+        "CASH": "Cash: a KP (receipt) or KW (payout) document in the chosen register.",
+        "BANK_TRANSFER": "A bank transfer recorded in the payment journal.",
+        "CARD": "A card payment recorded in the payment journal.",
+        "OTHER": "Another form of payment recorded in the payment journal."
+      },
+      "method": "Payment method",
+      "register": "Register",
+      "registerPlaceholder": "Choose a register",
+      "registerHint": "Open period since {{date}}",
+      "bankReference": "Bank operation number",
+      "bankReferenceHint": "Helps avoid recording the same transfer twice.",
+      "date": "Payment date",
+      "amount": "Amount",
+      "splitPayment": "Split payment (MPP)",
+      "purpose": "Payment type",
+      "counterparty": "Counterparty",
+      "payer": "Payer",
+      "payee": "Payee",
+      "titleField": "Payment title",
+      "submitIn": "Save receipt",
+      "submitOut": "Save payout",
+      "retry": "Try again",
+      "saved": "Payment {{number}} saved",
+      "insufficientFunds": "Not enough cash in register {{register}}. Register balance: {{balance}}. Reduce the amount or take a receipt first.",
+      "alloc": {
+        "title": "Allocation to documents",
+        "auto": "Allocate automatically (oldest first)",
+        "loading": "Loading open documents…",
+        "none": "The counterparty has no open documents. The payment will be saved as unallocated.",
+        "left": "Will stay unallocated: {{amount}}",
+        "document": "Document",
+        "open": "To settle",
+        "amount": "Amount",
+        "amountFor": "Amount to allocate to {{number}}",
+        "whole": "Whole",
+        "wholeFor": "Allocate the whole of {{number}}",
+        "due": "due {{date}}",
+        "overdue": "due {{date}}, {{days}} days overdue",
+        "noDue": "no due date"
+      },
+      "warnings": {
+        "title": "Check before saving",
+        "acknowledge": "I understand, save"
+      },
+      "errors": {
+        "amountRequired": "Enter an amount above zero with at most two decimal places.",
+        "dateRequired": "Enter the payment date.",
+        "dateFuture": "The date cannot be in the future.",
+        "registerRequired": "Choose a register.",
+        "counterpartyRequired": "Choose a counterparty.",
+        "descriptionRequired": "Enter the payment title.",
+        "rowInvalid": "The allocated amount must be positive with at most two decimal places.",
+        "rowsAboveAmount": "The allocations add up to more than the payment.",
+        "rowAboveOpen": "The allocated amount exceeds the document balance."
+      }
+    },
+    "cash": {
+      "list": {
+        "title": "Cash desk",
+        "subtitle": "The company's cash registers, their balance and today's turnover.",
+        "balance": "Register balance",
+        "openFrom": "Open since",
+        "today": "Today: received / paid out",
+        "new": "New register",
+        "empty": {
+          "title": "You have no cash register yet",
+          "description": "Create a register to issue KP and KW documents and close cash reports.",
+          "descriptionReadOnly": "A register is created by the company owner or the finance team."
+        }
+      },
+      "form": {
+        "titleNew": "New register",
+        "titleEdit": "Edit register",
+        "description": "The register keeps cash in zloty. The code is part of the document numbers, so it cannot be changed.",
+        "code": "Register code",
+        "codeHint": "1–6 characters: capital letters and digits, e.g. K1.",
+        "codeLocked": "The code cannot be changed.",
+        "name": "Name",
+        "openingDate": "Opening date",
+        "openingBalance": "Opening balance",
+        "openingLocked": "The register already has documents or reports, so the opening date and balance are locked.",
+        "submitNew": "Create register",
+        "submitEdit": "Save changes",
+        "created": "Register {{code}} created",
+        "updated": "Register {{code}} saved",
+        "errors": {
+          "codeInvalid": "The code has 1–6 characters: capital letters and digits.",
+          "nameRequired": "Enter the register name.",
+          "dateRequired": "Enter the opening date.",
+          "dateFuture": "The opening date cannot be in the future.",
+          "balanceInvalid": "Enter the opening balance: zero or a positive amount with at most two decimal places."
+        }
+      },
+      "close": {
+        "title": "Close cash report {{code}}",
+        "description": "The report covers the register's documents from {{from}} to the chosen day. A closed period cannot be edited; an earlier document can be added after the report is reopened.",
+        "periodTo": "Last day of the report",
+        "hint": "From {{from}} to today.",
+        "submit": "Close report",
+        "closed": "Report {{number}} closed",
+        "errors": {
+          "required": "Enter the last day of the report.",
+          "future": "The report cannot end in the future.",
+          "before": "The report cannot end before {{from}}."
+        }
+      },
+      "register": {
+        "title": "Register",
+        "back": "Back to registers",
+        "balance": "Register balance",
+        "openFrom": "Open period since",
+        "todayIn": "Received today",
+        "todayOut": "Paid out today",
+        "closeReport": "Close report",
+        "edit": "Edit",
+        "archive": "Archive",
+        "archiveTitle": "Archive register {{code}}?",
+        "archiveText": "An archived register stays in the list, but you cannot issue documents or close reports in it. It cannot be restored; create a new one.",
+        "archiveConfirm": "Archive register",
+        "archived": "Register {{code}} archived",
+        "archivedTitle": "The register is archived",
+        "archivedText": "Documents and reports stay available, but you cannot issue new ones.",
+        "tabs": {
+          "documents": "Documents",
+          "reports": "Cash reports"
+        }
+      },
+      "docs": {
+        "from": "From",
+        "to": "To",
+        "status": "Status",
+        "statusAll": "All",
+        "clear": "Clear filters",
+        "loadError": "Could not load the register's documents.",
+        "retry": "Try again",
+        "empty": "This register has no documents yet",
+        "emptyHint": "Use “KP” to receive cash or “KW” to pay it out.",
+        "emptyFiltered": "No documents for the selected filters",
+        "tableLabel": "Register documents",
+        "noParty": "—",
+        "columns": {
+          "date": "Date",
+          "number": "Number",
+          "party": "Counterparty and title",
+          "amount": "Amount",
+          "status": "Status"
+        },
+        "pdfFor": "Download PDF of {{number}}",
+        "warningShort": {
+          "CASH_LIMIT": "Cash limit",
+          "SPLIT_PAYMENT": "Split payment"
+        }
+      },
+      "reports": {
+        "loadError": "Could not load the cash reports.",
+        "empty": "There are no cash reports yet",
+        "emptyHint": "Close a report when you want to end the period and print it.",
+        "tableLabel": "Cash reports",
+        "columns": {
+          "number": "Number",
+          "period": "Period",
+          "opening": "Opening",
+          "in": "Receipts",
+          "out": "Payouts",
+          "closing": "Closing",
+          "status": "Status"
+        },
+        "reopenedAt": "reopened {{at}}",
+        "reopen": "Reopen",
+        "reopenTitle": "Reopen report {{number}}?",
+        "reopenText": "The report returns to editing: documents of its period can be added and cancelled again. The action goes to the action log.",
+        "reopened": "Report {{number}} is open again",
+        "pdfFor": "Download PDF of {{number}}"
+      }
     }
   }
 }
