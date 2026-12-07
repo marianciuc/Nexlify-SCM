@@ -1059,6 +1059,11 @@ function useInvalidateDocuments() {
       queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.documents(tenant) }),
       queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.batches(tenant) }),
       queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.stock(tenant) }),
+      // posting a WZ / PZ of an order moves the order (issued / received quantities, status) and the reports
+      queryClient.invalidateQueries({ queryKey: queryKeys.trade.salesOrders(tenant) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.trade.purchaseOrders(tenant) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.trade.counterparties(tenant) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.trade.reports(tenant) }),
     ]);
 }
 

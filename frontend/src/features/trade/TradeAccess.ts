@@ -12,6 +12,10 @@ export function useTradeAccess() {
     canManageSales: useCan('sales.manage'),
     canManagePurchases: useCan('purchase.manage'),
     canReport: useCan('trade.report'),
+    /** The PDF of a purchase order (it prints prices). */
+    canPdf: useCan('purchase.pdf'),
+    /** "Wydaj" / "Przyjmij" create a stock document. */
+    canManageDocs: useCan('warehouseDocs.manage'),
     /** Trade prices, margins and turnover are visible. */
     canSeePrices: useCan('trade.price.view'),
   };

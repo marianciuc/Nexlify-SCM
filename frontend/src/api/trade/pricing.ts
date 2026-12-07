@@ -174,7 +174,7 @@ function pickTier(tiers: Tier[], baseQuantity: number, date: string): Tier | und
     .sort((a, b) => b.minQty - a.minQty)[0];
 }
 
-function resolveFixture(request: ResolveRequest): ResolvedLine[] {
+export function resolveFixture(request: ResolveRequest): ResolvedLine[] {
   const date = request.date || today();
   const counterparty = request.counterpartyId
     ? counterpartyFixtures.find(c => c.id === request.counterpartyId)

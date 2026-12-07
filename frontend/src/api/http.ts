@@ -184,6 +184,46 @@ export async function httpBlob(
   return response.blob();
 }
 
+/** File name of a `Content-Disposition` header (`filename*=UTF-8''…` wins over `filename="…"`), or null. */
+export function fileNameOf(disposition: string | null): string | null {
+  if (!disposition) return null;
+  const extended = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(disposition);
+  if (extended) {
+    try {
+      return decodeURIComponent(extended[1]!.trim());
+    } catch {
+      /* fall through to the plain form */
+    }
+  }
+  const plain = /filename\s*=\s*"?([^";]+)"?/i.exec(disposition);
+  return plain ? plain[1]!.trim() : null;
+}
+
+/** Binary GET like {@link httpBlob}, with the file name the server chose (`Content-Disposition`). */
+export async function httpDownload(
+  path: string,
+  options: Omit<HttpOptions, 'method' | 'body'> = {}
+): Promise<{ blob: Blob; fileName: string | null }> {
+  const opts: HttpOptions = { ...options, method: 'GET', headers: { Accept: '*/*', ...options.headers } };
+  let response = await send(path, opts);
+  if (response.status === 401 && opts.auth !== false) {
+    const refreshed = await useAuthStore.getState().refreshToken();
+    if (refreshed) response = await send(path, opts);
+  }
+  if (!response.ok) throw await toApiError(response);
+  return { blob: await response.blob(), fileName: fileNameOf(response.headers.get('Content-Disposition')) };
+}
+
+/** Saves a blob under a file name (a temporary `<a download>`; the object URL is released afterwards). */
+export function saveBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
 /** Spring `Page<T>` or a bare array → array. */
 export function pageContent<T>(response: { content?: T[] } | T[] | null | undefined): T[] {
   if (Array.isArray(response)) return response;

@@ -69,6 +69,78 @@
       "SALES_ORDER_OVER_ISSUE": {
         "title": "The issue exceeds the order",
         "description": "Reduce the quantity on the WZ document."
+      },
+      "SALES_ORDER_NOT_FOUND": {
+        "title": "Order not found",
+        "description": "The order was removed or belongs to another company."
+      },
+      "SALES_ORDER_NOT_EDITABLE": {
+        "title": "The order cannot be edited",
+        "description": "Only a draft can be edited."
+      },
+      "SALES_ORDER_INVALID_TRANSITION": {
+        "title": "This action is not possible now",
+        "description": "The order status does not allow it."
+      },
+      "SALES_ORDER_LINE_PRICE_MISSING": {
+        "title": "A line has no price",
+        "description": "Add the price and confirm again."
+      },
+      "SALES_ORDER_EMPTY": {
+        "title": "The order is empty",
+        "description": "Add at least one line."
+      },
+      "SALES_ORDER_OPEN_DOCUMENT": {
+        "title": "The order has an open WZ draft",
+        "description": "Post or delete the draft document."
+      },
+      "SALES_ORDER_NOTHING_TO_ISSUE": {
+        "title": "Nothing to issue",
+        "description": "There is no stock for the open lines."
+      },
+      "SALES_ORDER_PRODUCT_ARCHIVED": {
+        "title": "A product is archived",
+        "description": "Remove the line or restore the product."
+      },
+      "PURCHASE_ORDER_NOT_FOUND": {
+        "title": "Order not found",
+        "description": "The order was removed or belongs to another company."
+      },
+      "PURCHASE_ORDER_NOT_EDITABLE": {
+        "title": "The order cannot be edited",
+        "description": "Only a draft can be edited."
+      },
+      "PURCHASE_ORDER_INVALID_TRANSITION": {
+        "title": "This action is not possible now",
+        "description": "The order status does not allow it."
+      },
+      "PURCHASE_ORDER_PRICE_MISSING": {
+        "title": "A line has no price",
+        "description": "Type the price and send again."
+      },
+      "PURCHASE_ORDER_EMPTY": {
+        "title": "The order is empty",
+        "description": "Add at least one line."
+      },
+      "PURCHASE_ORDER_OPEN_DOCUMENT": {
+        "title": "The order has an open PZ draft",
+        "description": "Post or delete the draft document."
+      },
+      "PURCHASE_ORDER_NOTHING_TO_RECEIVE": {
+        "title": "Nothing to receive",
+        "description": "Everything ordered has been received."
+      },
+      "PURCHASE_ORDER_PRODUCT_ARCHIVED": {
+        "title": "A product is archived",
+        "description": "Remove the line or restore the product."
+      },
+      "TRADE_REPORT_RANGE_INVALID": {
+        "title": "Invalid report period",
+        "description": "The period can be at most 366 days and must not end before it starts."
+      },
+      "WAREHOUSE_NOT_FOUND": {
+        "title": "Warehouse not found",
+        "description": "Choose a warehouse of your company."
       }
     },
     "docErrors": {
@@ -355,6 +427,314 @@
         "note": "Posting reduces the stock of the chosen batches. An issue against a customer order cannot exceed the ordered quantity.",
         "tab": "WZ · external issue"
       }
+    },
+    "priceSource": {
+      "INDIVIDUAL": "Individual price",
+      "PRICE_LIST": "Price list",
+      "BASE": "Base price",
+      "MANUAL": "Manual"
+    },
+    "orders": {
+      "noDocuments": "No stock documents for this order yet.",
+      "draftDocument": "Draft {{type}}",
+      "docStatus": {
+        "DRAFT": "Draft",
+        "POSTED": "Posted",
+        "CANCELLED": "Cancelled"
+      },
+      "unitOf": "Unit: {{name}}"
+    },
+    "sales": {
+      "title": "Customer orders",
+      "subtitle": "Direct sales: orders, stock issues and prices.",
+      "add": "New order",
+      "tableLabel": "Customer orders",
+      "draftNumber": "draft",
+      "columns": {
+        "number": "Number",
+        "counterparty": "Customer",
+        "orderDate": "Order date",
+        "expected": "Expected issue date",
+        "lines": "Lines",
+        "totalNet": "Net",
+        "totalGross": "Gross",
+        "status": "Status"
+      },
+      "actions": {
+        "open": "Open order",
+        "save": "Save draft",
+        "confirm": "Confirm",
+        "issue": "Issue",
+        "cancel": "Cancel",
+        "close": "Close",
+        "draftDocOpen": "The order has an open WZ draft. Post or delete it to continue."
+      },
+      "filters": {
+        "status": "Status",
+        "statusAll": "All statuses",
+        "counterparty": "Customer",
+        "counterpartyAll": "All customers"
+      },
+      "filteredEmpty": "No orders match these filters",
+      "clearFilters": "Clear filters",
+      "empty": {
+        "title": "No customer orders yet",
+        "description": "Add the first order to issue goods from the warehouse."
+      },
+      "back": "Back to customer orders",
+      "newTitle": "New customer order",
+      "newSubtitle": "Draft · the number is assigned on confirmation",
+      "draftTitle": "Customer order draft",
+      "crumbs": {
+        "new": "New order"
+      },
+      "saved": "Order saved",
+      "confirmed": "Order {{number}} confirmed",
+      "cancelled": "Order {{number}} cancelled",
+      "closed": "Order {{number}} closed",
+      "documents": "Stock documents",
+      "readOnly": {
+        "title": "View only",
+        "text": "Your role cannot edit customer orders."
+      },
+      "issue": {
+        "created": "WZ draft created",
+        "forbiddenTitle": "You cannot issue goods",
+        "needsWarehouseRole": "Issuing goods needs a warehouse role (operator or supervisor)."
+      },
+      "cancelDialog": {
+        "title": "Cancel order {{number}}?",
+        "description": "The order will be cancelled and can no longer be issued. This cannot be undone.",
+        "confirm": "Cancel order"
+      },
+      "closeDialog": {
+        "title": "Close order {{number}}?",
+        "description": "The part not yet issued will be closed. This cannot be undone.",
+        "confirm": "Close order"
+      },
+      "form": {
+        "header": "Order header",
+        "counterparty": "Customer",
+        "warehouse": "Warehouse",
+        "warehousePlaceholder": "Choose a warehouse",
+        "orderDate": "Order date",
+        "dueDate": "Expected issue date",
+        "dueDateHint": "Optional, never filled in automatically.",
+        "noDate": "No date",
+        "term": "Payment term",
+        "termHint": "Customer default: {{days}}",
+        "days": "days",
+        "customerRef": "Customer reference",
+        "note": "Note",
+        "discountHint": "The customer has a fixed {{pct}} % discount: it is already included in the price list or base price.",
+        "required": "This field is required.",
+        "dateRange": "Enter a date between 2000 and 2100.",
+        "dueBeforeOrder": "The issue date cannot be before the order date.",
+        "termRange": "Enter a number of days from 0 to 365."
+      },
+      "lines": {
+        "title": "Lines",
+        "tableLabel": "Order lines",
+        "addProduct": "Add a product",
+        "empty": "The order has no lines yet. Add a product.",
+        "no": "No.",
+        "product": "Product",
+        "quantity": "Quantity",
+        "issued": "Issued",
+        "price": "Net price",
+        "discount": "Discount",
+        "net": "Net value",
+        "availability": "Availability",
+        "margin": "Margin",
+        "remove": "Remove line",
+        "removeLine": "Remove line: {{name}}",
+        "quantityOf": "Quantity: {{name}}",
+        "priceOf": "Net price: {{name}}",
+        "discountOf": "Discount %: {{name}}",
+        "noPrice": "No price",
+        "pricing": "Pricing…",
+        "discountIncluded": "includes the customer discount {{pct}} %",
+        "availableNow": "Available now: {{value}}",
+        "availableAfter": "After other orders: {{value}}",
+        "shortage": "Shortage",
+        "belowCost": "Below cost",
+        "availabilityHint": "Availability is informational: an order does not reserve stock. You can confirm even with a shortage."
+      },
+      "totals": {
+        "title": "Totals",
+        "net": "Net",
+        "vat": "VAT",
+        "gross": "Gross",
+        "unpriced": "Lines without a price: {{value}}. Add prices before confirming."
+      }
+    },
+    "purchase": {
+      "title": "Purchase orders",
+      "subtitle": "Purchasing: orders to suppliers, PDF and goods receipt.",
+      "add": "New order",
+      "tableLabel": "Purchase orders",
+      "draftNumber": "draft",
+      "columns": {
+        "number": "Number",
+        "counterparty": "Supplier",
+        "orderDate": "Order date",
+        "expected": "Expected delivery",
+        "lines": "Lines",
+        "totalNet": "Net",
+        "totalGross": "Gross",
+        "status": "Status"
+      },
+      "actions": {
+        "open": "Open order",
+        "save": "Save draft",
+        "send": "Send",
+        "pdf": "PDF",
+        "receive": "Receive",
+        "cancel": "Cancel",
+        "close": "Close",
+        "draftDocOpen": "The order has an open PZ draft. Post or delete it to continue."
+      },
+      "filters": {
+        "status": "Status",
+        "statusAll": "All statuses",
+        "counterparty": "Supplier",
+        "counterpartyAll": "All suppliers"
+      },
+      "filteredEmpty": "No orders match these filters",
+      "clearFilters": "Clear filters",
+      "empty": {
+        "title": "No purchase orders yet",
+        "description": "Add the first order to buy goods from a supplier."
+      },
+      "back": "Back to purchase orders",
+      "newTitle": "New purchase order",
+      "newSubtitle": "Draft · the number is assigned when sent",
+      "draftTitle": "Purchase order draft",
+      "crumbs": {
+        "new": "New order"
+      },
+      "saved": "Order saved",
+      "sent": "Order {{number}} sent",
+      "cancelled": "Order {{number}} cancelled",
+      "closed": "Order {{number}} closed",
+      "documents": "Stock documents",
+      "readOnly": {
+        "title": "View only",
+        "text": "Your role cannot edit purchase orders."
+      },
+      "cancelledNotice": {
+        "title": "Order cancelled",
+        "text": "The PDF of this order is marked ANULOWANE (cancelled)."
+      },
+      "receive": {
+        "created": "PZ draft created",
+        "forbiddenTitle": "You cannot receive goods",
+        "needsWarehouseRole": "Receiving goods needs a warehouse role (operator or supervisor)."
+      },
+      "cancelDialog": {
+        "title": "Cancel order {{number}}?",
+        "description": "The order will be cancelled and its PDF marked ANULOWANE. This cannot be undone.",
+        "confirm": "Cancel order"
+      },
+      "closeDialog": {
+        "title": "Close order {{number}}?",
+        "description": "The part not yet received will be closed. This cannot be undone.",
+        "confirm": "Close order"
+      },
+      "form": {
+        "header": "Order header",
+        "counterparty": "Supplier",
+        "warehouse": "Warehouse",
+        "warehousePlaceholder": "Choose a warehouse",
+        "orderDate": "Order date",
+        "expectedDate": "Expected delivery date",
+        "expectedDateHint": "Optional, never filled in automatically.",
+        "noDate": "No date",
+        "supplierRef": "Supplier reference",
+        "note": "Note",
+        "required": "This field is required.",
+        "dateRange": "Enter a date between 2000 and 2100.",
+        "expectedBeforeOrder": "The delivery date cannot be before the order date."
+      },
+      "lines": {
+        "title": "Lines",
+        "tableLabel": "Order lines",
+        "addProduct": "Add a product",
+        "empty": "The order has no lines yet. Add a product.",
+        "no": "No.",
+        "product": "Product",
+        "quantity": "Quantity",
+        "received": "Received",
+        "overReceived": "Over-received: {{value}}",
+        "price": "Net price",
+        "net": "Net value",
+        "remove": "Remove line",
+        "removeLine": "Remove line: {{name}}",
+        "quantityOf": "Quantity: {{name}}",
+        "priceOf": "Net price: {{name}}",
+        "pricePlaceholder": "last price",
+        "noPrice": "No price",
+        "priceHint": "An empty price means the last purchase price of the product, set when you save. If the product was never bought, type the price before sending."
+      },
+      "totals": {
+        "title": "Totals",
+        "net": "Net",
+        "vat": "VAT",
+        "gross": "Gross",
+        "unpriced": "Lines without a price: {{value}}. The server proposes it or type it before sending."
+      }
+    },
+    "reports": {
+      "title": "Sales and purchase reports",
+      "crumb": "Reports",
+      "subtitle": "Turnover of posted WZ and PZ documents in the chosen period.",
+      "csv": "Download CSV",
+      "kind": "Report type",
+      "sales": "Sales",
+      "purchases": "Purchases",
+      "groupBy": "Group by",
+      "group": {
+        "counterparty": "Counterparty",
+        "product": "Product",
+        "month": "Month"
+      },
+      "period": "Period",
+      "presets": {
+        "thisMonth": "This month",
+        "lastMonth": "Last month",
+        "last3": "Last 3 months",
+        "thisYear": "This year",
+        "custom": "Custom period"
+      },
+      "from": "From",
+      "to": "To",
+      "customer": "Customer",
+      "supplier": "Supplier",
+      "product": "Product",
+      "all": "All",
+      "range": {
+        "order": "The end date is before the start date.",
+        "long": "The period can be at most 366 days.",
+        "bounds": "Enter dates between 2000 and 2100."
+      },
+      "tableTitle": {
+        "sales": "Sales in the period",
+        "purchases": "Purchases in the period"
+      },
+      "pickPeriod": "Choose a valid period.",
+      "empty": "No data in this period",
+      "totals": "Total",
+      "columns": {
+        "quantity": "Quantity",
+        "revenueNet": "Net revenue",
+        "cogsNet": "Cost of goods",
+        "marginNet": "Net margin",
+        "marginPct": "Margin %",
+        "amountNet": "Net purchases",
+        "avgNetPrice": "Average net price"
+      },
+      "failed": "The report could not be loaded",
+      "retry": "Try again"
     }
   }
 }

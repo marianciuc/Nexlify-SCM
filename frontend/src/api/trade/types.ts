@@ -236,3 +236,253 @@ export interface ResolvedLine {
   unitCost?: number | null;
   belowCost?: boolean | null;
 }
+
+// ---------------------------------------------------------------- sales orders
+
+export type SalesOrderStatus = 'DRAFT' | 'CONFIRMED' | 'PARTIALLY_ISSUED' | 'ISSUED' | 'CANCELLED' | 'CLOSED';
+export type PurchaseOrderStatus =
+  | 'DRAFT'
+  | 'SENT'
+  | 'PARTIALLY_RECEIVED'
+  | 'RECEIVED'
+  | 'CANCELLED'
+  | 'CLOSED';
+
+/**
+ * `SalesOrderDtos.LineInput`. `netPrice` (per line unit) is a manual price and makes the source MANUAL; ABSENT, the
+ * server resolves the price (counterparty prices, price list, base price, less the counterparty discount).
+ * `discountPct` is the line discount (0..100), absent = 0.
+ */
+export interface SalesOrderLineInput {
+  productId: string;
+  /** Blank / absent = the base unit. */
+  unit?: string | null;
+  quantity: number;
+  netPrice?: number | null;
+  discountPct?: number | null;
+}
+
+/** `SalesOrderDtos.SalesOrderInput`. Absent `orderDate` = today, absent `dueDate` stays empty (expected issue date). */
+export interface SalesOrderInput {
+  counterpartyId: string;
+  warehouseId: string;
+  orderDate?: string | null;
+  /** The EXPECTED ISSUE DATE: optional, never defaulted. */
+  dueDate?: string | null;
+  paymentTermDays?: number | null;
+  customerRef?: string | null;
+  note?: string | null;
+  lines: SalesOrderLineInput[];
+}
+
+/**
+ * `SalesOrderDtos.LineView`. Price keys are ABSENT for a role without `trade.price.view`; `unitCost`, `marginPct`
+ * and `belowCost` need cost visibility. Availability (base units) is null on ISSUED / CLOSED / CANCELLED orders.
+ */
+export interface SalesOrderLine {
+  id: string;
+  lineNo: number;
+  productId: string;
+  sku: string;
+  name: string;
+  unit: string;
+  quantity: number;
+  baseQuantity: number;
+  issuedBase: number;
+  netPrice?: number | null;
+  discountPct?: number | null;
+  priceSource?: PriceSource | null;
+  vatRate?: string | null;
+  lineNet?: number | null;
+  lineVat?: number | null;
+  lineGross?: number | null;
+  unitCost?: number | null;
+  marginPct?: number | null;
+  belowCost?: boolean | null;
+  availableNow?: number | null;
+  availableAfterOtherOrders?: number | null;
+  shortage?: boolean | null;
+}
+
+/** A stock document (WZ / PZ) of an order. */
+export interface OrderDocRef {
+  id: string;
+  number: string | null;
+  type: string;
+  status: string;
+}
+
+export interface SalesOrder {
+  id: string;
+  number: string | null;
+  status: SalesOrderStatus;
+  counterpartyId: string;
+  counterpartyName: string;
+  warehouseId: string;
+  warehouseCode: string | null;
+  orderDate: string;
+  dueDate: string | null;
+  paymentTermDays: number;
+  customerRef: string | null;
+  note: string | null;
+  totalNet?: number | null;
+  totalVat?: number | null;
+  totalGross?: number | null;
+  invoiceStatus: string | null;
+  lines: SalesOrderLine[];
+  documents: OrderDocRef[];
+}
+
+/** A row of the order list (`SalesOrderSummary`). */
+export interface SalesOrderSummary {
+  id: string;
+  number: string | null;
+  status: SalesOrderStatus;
+  counterpartyId: string;
+  counterpartyName: string;
+  warehouseId: string;
+  orderDate: string;
+  dueDate: string | null;
+  totalNet?: number | null;
+  totalGross?: number | null;
+  invoiceStatus: string | null;
+  lineCount: number;
+}
+
+export interface OrdersQuery<S extends string = string> {
+  status?: S | '';
+  counterpartyId?: string;
+  from?: string;
+  to?: string;
+  page?: number;
+  size?: number;
+}
+
+// ---------------------------------------------------------------- purchase orders
+
+/** `PurchaseOrderDtos.LineInput`: `netPrice` absent = the last purchase price of the product (null when none). */
+export interface PurchaseOrderLineInput {
+  productId: string;
+  unit?: string | null;
+  quantity: number;
+  netPrice?: number | null;
+}
+
+export interface PurchaseOrderInput {
+  counterpartyId: string;
+  warehouseId: string;
+  orderDate?: string | null;
+  /** Optional, never defaulted. */
+  expectedDate?: string | null;
+  supplierRef?: string | null;
+  note?: string | null;
+  lines: PurchaseOrderLineInput[];
+}
+
+export interface PurchaseOrderLine {
+  id: string;
+  lineNo: number;
+  productId: string;
+  sku: string;
+  name: string;
+  unit: string;
+  quantity: number;
+  baseQuantity: number;
+  receivedBase: number;
+  overReceivedBase: number;
+  netPrice?: number | null;
+  vatRate?: string | null;
+  lineNet?: number | null;
+  lineVat?: number | null;
+  lineGross?: number | null;
+}
+
+export interface PurchaseOrder {
+  id: string;
+  number: string | null;
+  status: PurchaseOrderStatus;
+  counterpartyId: string;
+  counterpartyName: string;
+  warehouseId: string;
+  warehouseCode: string | null;
+  orderDate: string;
+  expectedDate: string | null;
+  supplierRef: string | null;
+  note: string | null;
+  totalNet?: number | null;
+  totalVat?: number | null;
+  totalGross?: number | null;
+  lines: PurchaseOrderLine[];
+  documents: OrderDocRef[];
+}
+
+export interface PurchaseOrderSummary {
+  id: string;
+  number: string | null;
+  status: PurchaseOrderStatus;
+  counterpartyId: string;
+  counterpartyName: string;
+  warehouseId: string;
+  orderDate: string;
+  expectedDate: string | null;
+  totalNet?: number | null;
+  totalGross?: number | null;
+  lineCount: number;
+}
+
+// ---------------------------------------------------------------- reports
+
+export type ReportGroupBy = 'counterparty' | 'product' | 'month';
+export type ReportKind = 'sales' | 'purchases';
+
+export interface ReportParams {
+  from: string;
+  to: string;
+  groupBy: ReportGroupBy;
+  counterpartyId?: string;
+  productId?: string;
+  /** 0-based. */
+  page?: number;
+  size?: number;
+}
+
+/** `TradeReportDtos.SalesReportRow`; the cost keys are absent without cost visibility. */
+export interface SalesReportRow {
+  key: string;
+  label: string;
+  quantity: number;
+  revenueNet: number;
+  cogsNet?: number | null;
+  marginNet?: number | null;
+  marginPct?: number | null;
+}
+
+export interface SalesReportTotals {
+  quantity: number;
+  revenueNet: number;
+  cogsNet?: number | null;
+  marginNet?: number | null;
+  marginPct?: number | null;
+}
+
+export interface PurchaseReportRow {
+  key: string;
+  label: string;
+  quantity: number;
+  amountNet: number;
+  avgNetPrice: number | null;
+}
+
+export interface PurchaseReportTotals {
+  quantity: number;
+  amountNet: number;
+  avgNetPrice: number | null;
+}
+
+export interface SalesReportPage extends PageResponse<SalesReportRow> {
+  totals: SalesReportTotals;
+}
+
+export interface PurchaseReportPage extends PageResponse<PurchaseReportRow> {
+  totals: PurchaseReportTotals;
+}

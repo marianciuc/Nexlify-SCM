@@ -5,7 +5,11 @@ import type {
   CounterpartySummary,
   CounterpartyView,
   PriceListView,
+  PurchaseOrder,
+  PurchaseOrderLine,
   RegistryLookupView,
+  SalesOrder,
+  SalesOrderLine,
 } from './types';
 
 // Demo data of the direct sales and purchases screens. Every object carries ALL keys of the backend record it
@@ -226,4 +230,201 @@ export const counterpartySummaryFixtures = createFixtureCollection<CounterpartyS
       { id: 'so-2', number: 'ZS/2026/11/0001', kind: 'SALES', status: 'CLOSED', orderDate: '2026-11-04' },
     ],
   },
+]);
+
+// ---------------------------------------------------------------- orders
+
+const DAY = (d: string) => d;
+
+/** Line totals as the server computes them: net = price × quantity less the line discount, VAT on the net. */
+const money = (value: number) => Math.round(value * 100) / 100;
+
+const salesLine = (
+  lineNo: number,
+  product: { id: string; sku: string; name: string; cost: number },
+  quantity: number,
+  netPrice: number,
+  priceSource: SalesOrderLine['priceSource'],
+  extra: Partial<SalesOrderLine> = {}
+): SalesOrderLine => {
+  const lineNet = money(netPrice * quantity);
+  const lineVat = money(lineNet * 0.23);
+  return {
+    id: `sol-${product.id}-${lineNo}`,
+    lineNo,
+    productId: product.id,
+    sku: product.sku,
+    name: product.name,
+    unit: 'szt',
+    quantity,
+    baseQuantity: quantity,
+    issuedBase: 0,
+    netPrice,
+    discountPct: 0,
+    priceSource,
+    vatRate: '23',
+    lineNet,
+    lineVat,
+    lineGross: money(lineNet + lineVat),
+    unitCost: product.cost,
+    marginPct: Math.round(((netPrice - product.cost) / netPrice) * 1000) / 10,
+    belowCost: netPrice < product.cost,
+    availableNow: 400,
+    availableAfterOtherOrders: 400,
+    shortage: false,
+    ...extra,
+  };
+};
+
+const FOLIA = { id: 'prd-folia', sku: 'FOL-STR-23', name: 'Folia stretch 23 µm, 500 mm, 2,4 kg', cost: 12.4 };
+const TASMA = { id: 'prd-tasma', sku: 'TASMA-48', name: 'Taśma pakowa 48 mm × 66 m, brązowa', cost: 1.55 };
+const KARTON = { id: 'prd-karton', sku: 'KART-600', name: 'Karton klapowy 600×400×400 mm, 5-warstwowy', cost: 3.1 };
+
+const salesOrder = (
+  id: string,
+  number: string | null,
+  status: SalesOrder['status'],
+  lines: SalesOrderLine[],
+  extra: Partial<SalesOrder> = {}
+): SalesOrder => {
+  const totalNet = money(lines.reduce((sum, l) => sum + (l.lineNet ?? 0), 0));
+  const totalVat = money(lines.reduce((sum, l) => sum + (l.lineVat ?? 0), 0));
+  return {
+    id,
+    number,
+    status,
+    counterpartyId: 'cp-nowak',
+    counterpartyName: 'Hurtownia Bracia Nowak Sp. z o.o.',
+    warehouseId: 'SZC1',
+    warehouseCode: 'SZC1',
+    orderDate: DAY('2026-11-16'),
+    dueDate: null,
+    paymentTermDays: 30,
+    customerRef: null,
+    note: null,
+    totalNet,
+    totalVat,
+    totalGross: money(totalNet + totalVat),
+    invoiceStatus: 'NONE',
+    lines,
+    documents: [],
+    ...extra,
+  };
+};
+
+export const salesOrderFixtures = createFixtureCollection<SalesOrder>(() => [
+  salesOrder(
+    'so-1',
+    'ZS/2026/11/0003',
+    'CONFIRMED',
+    [
+      salesLine(1, FOLIA, 120, 15.9, 'INDIVIDUAL'),
+      salesLine(2, TASMA, 300, 2.33, 'PRICE_LIST', {
+        discountPct: 0,
+        availableNow: 60,
+        availableAfterOtherOrders: 20,
+        shortage: true,
+      }),
+    ],
+    { dueDate: DAY('2026-11-25') }
+  ),
+  salesOrder('so-draft', null, 'DRAFT', [salesLine(1, KARTON, 50, 4.75, 'BASE')], {
+    counterpartyId: 'cp-elektro',
+    counterpartyName: 'Elektro-Hurt Kraków S.A.',
+    paymentTermDays: 14,
+    orderDate: DAY('2026-11-20'),
+  }),
+  salesOrder(
+    'so-2',
+    'ZS/2026/11/0001',
+    'CLOSED',
+    [
+      salesLine(1, FOLIA, 200, 16.2, 'PRICE_LIST', {
+        issuedBase: 150,
+        availableNow: null,
+        availableAfterOtherOrders: null,
+        shortage: null,
+      }),
+    ],
+    {
+      orderDate: DAY('2026-11-04'),
+      documents: [{ id: 'WZ/SZC1/2026/11/0311', number: 'WZ/SZC1/2026/11/0311', type: 'WZ', status: 'POSTED' }],
+    }
+  ),
+]);
+
+const purchaseLine = (
+  lineNo: number,
+  product: { id: string; sku: string; name: string },
+  quantity: number,
+  netPrice: number | null,
+  extra: Partial<PurchaseOrderLine> = {}
+): PurchaseOrderLine => {
+  const lineNet = netPrice === null ? null : money(netPrice * quantity);
+  const lineVat = lineNet === null ? null : money(lineNet * 0.23);
+  return {
+    id: `pol-${product.id}-${lineNo}`,
+    lineNo,
+    productId: product.id,
+    sku: product.sku,
+    name: product.name,
+    unit: 'szt',
+    quantity,
+    baseQuantity: quantity,
+    receivedBase: 0,
+    overReceivedBase: 0,
+    netPrice,
+    vatRate: '23',
+    lineNet,
+    lineVat,
+    lineGross: lineNet === null || lineVat === null ? null : money(lineNet + lineVat),
+    ...extra,
+  };
+};
+
+const purchaseOrder = (
+  id: string,
+  number: string | null,
+  status: PurchaseOrder['status'],
+  lines: PurchaseOrderLine[],
+  extra: Partial<PurchaseOrder> = {}
+): PurchaseOrder => {
+  const totalNet = money(lines.reduce((sum, l) => sum + (l.lineNet ?? 0), 0));
+  const totalVat = money(lines.reduce((sum, l) => sum + (l.lineVat ?? 0), 0));
+  return {
+    id,
+    number,
+    status,
+    counterpartyId: 'cp-stretch',
+    counterpartyName: 'Stretch-Pol sp. z o.o.',
+    warehouseId: 'SZC1',
+    warehouseCode: 'SZC1',
+    orderDate: DAY('2026-11-10'),
+    expectedDate: null,
+    supplierRef: null,
+    note: null,
+    totalNet,
+    totalVat,
+    totalGross: money(totalNet + totalVat),
+    lines,
+    documents: [],
+    ...extra,
+  };
+};
+
+export const purchaseOrderFixtures = createFixtureCollection<PurchaseOrder>(() => [
+  purchaseOrder(
+    'po-1',
+    'ZD/2026/11/0002',
+    'PARTIALLY_RECEIVED',
+    [
+      purchaseLine(1, FOLIA, 500, 12.4, { receivedBase: 520, overReceivedBase: 20 }),
+      purchaseLine(2, TASMA, 1000, 1.55, { receivedBase: 400 }),
+    ],
+    {
+      expectedDate: DAY('2026-11-18'),
+      documents: [{ id: 'PZ/SZC1/2026/11/0042', number: 'PZ/SZC1/2026/11/0042', type: 'PZ', status: 'POSTED' }],
+    }
+  ),
+  purchaseOrder('po-draft', null, 'DRAFT', [purchaseLine(1, KARTON, 200, 3.1)], { orderDate: DAY('2026-11-22') }),
 ]);

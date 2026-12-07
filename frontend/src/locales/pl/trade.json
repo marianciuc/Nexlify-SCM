@@ -69,6 +69,78 @@
       "SALES_ORDER_OVER_ISSUE": {
         "title": "Wydanie przekracza zamówienie",
         "description": "Zmniejsz ilość w dokumencie WZ."
+      },
+      "SALES_ORDER_NOT_FOUND": {
+        "title": "Nie znaleziono zamówienia",
+        "description": "Zamówienie zostało usunięte lub należy do innej firmy."
+      },
+      "SALES_ORDER_NOT_EDITABLE": {
+        "title": "Zamówienia nie można edytować",
+        "description": "Edytować można tylko szkic."
+      },
+      "SALES_ORDER_INVALID_TRANSITION": {
+        "title": "Ta operacja nie jest teraz możliwa",
+        "description": "Status zamówienia nie pozwala na tę operację."
+      },
+      "SALES_ORDER_LINE_PRICE_MISSING": {
+        "title": "Pozycja nie ma ceny",
+        "description": "Uzupełnij cenę pozycji i zatwierdź ponownie."
+      },
+      "SALES_ORDER_EMPTY": {
+        "title": "Zamówienie jest puste",
+        "description": "Dodaj co najmniej jedną pozycję."
+      },
+      "SALES_ORDER_OPEN_DOCUMENT": {
+        "title": "Zamówienie ma otwarty szkic WZ",
+        "description": "Zatwierdź lub usuń szkic dokumentu."
+      },
+      "SALES_ORDER_NOTHING_TO_ISSUE": {
+        "title": "Nie ma czego wydać",
+        "description": "Brak towaru na stanie dla otwartych pozycji."
+      },
+      "SALES_ORDER_PRODUCT_ARCHIVED": {
+        "title": "Towar jest zarchiwizowany",
+        "description": "Usuń pozycję albo przywróć towar."
+      },
+      "PURCHASE_ORDER_NOT_FOUND": {
+        "title": "Nie znaleziono zamówienia",
+        "description": "Zamówienie zostało usunięte lub należy do innej firmy."
+      },
+      "PURCHASE_ORDER_NOT_EDITABLE": {
+        "title": "Zamówienia nie można edytować",
+        "description": "Edytować można tylko szkic."
+      },
+      "PURCHASE_ORDER_INVALID_TRANSITION": {
+        "title": "Ta operacja nie jest teraz możliwa",
+        "description": "Status zamówienia nie pozwala na tę operację."
+      },
+      "PURCHASE_ORDER_PRICE_MISSING": {
+        "title": "Pozycja nie ma ceny",
+        "description": "Wpisz cenę pozycji i wyślij ponownie."
+      },
+      "PURCHASE_ORDER_EMPTY": {
+        "title": "Zamówienie jest puste",
+        "description": "Dodaj co najmniej jedną pozycję."
+      },
+      "PURCHASE_ORDER_OPEN_DOCUMENT": {
+        "title": "Zamówienie ma otwarty szkic PZ",
+        "description": "Zatwierdź lub usuń szkic dokumentu."
+      },
+      "PURCHASE_ORDER_NOTHING_TO_RECEIVE": {
+        "title": "Nie ma czego przyjąć",
+        "description": "Cała zamówiona ilość została już przyjęta."
+      },
+      "PURCHASE_ORDER_PRODUCT_ARCHIVED": {
+        "title": "Towar jest zarchiwizowany",
+        "description": "Usuń pozycję albo przywróć towar."
+      },
+      "TRADE_REPORT_RANGE_INVALID": {
+        "title": "Nieprawidłowy okres raportu",
+        "description": "Okres może mieć najwyżej 366 dni, a data końcowa nie może być wcześniejsza od początkowej."
+      },
+      "WAREHOUSE_NOT_FOUND": {
+        "title": "Nie znaleziono magazynu",
+        "description": "Wybierz magazyn swojej firmy."
       }
     },
     "docErrors": {
@@ -357,6 +429,314 @@
         "note": "Wydanie zmniejsza stan wybranych partii po zatwierdzeniu. Wydanie z zamówienia klienta nie może przekroczyć zamówionej ilości.",
         "tab": "WZ · wydanie zewnętrzne"
       }
+    },
+    "priceSource": {
+      "INDIVIDUAL": "Cena indywidualna",
+      "PRICE_LIST": "Cennik",
+      "BASE": "Cena bazowa",
+      "MANUAL": "Ręczna"
+    },
+    "orders": {
+      "noDocuments": "Do zamówienia nie ma jeszcze dokumentów magazynowych.",
+      "draftDocument": "Szkic {{type}}",
+      "docStatus": {
+        "DRAFT": "Szkic",
+        "POSTED": "Zatwierdzony",
+        "CANCELLED": "Anulowany"
+      },
+      "unitOf": "Jednostka: {{name}}"
+    },
+    "sales": {
+      "title": "Zamówienia klientów",
+      "subtitle": "Sprzedaż bezpośrednia: zamówienia, wydania z magazynu i ceny.",
+      "add": "Nowe zamówienie",
+      "tableLabel": "Lista zamówień klientów",
+      "draftNumber": "szkic",
+      "columns": {
+        "number": "Numer",
+        "counterparty": "Klient",
+        "orderDate": "Data zamówienia",
+        "expected": "Planowana data wydania",
+        "lines": "Pozycje",
+        "totalNet": "Netto",
+        "totalGross": "Brutto",
+        "status": "Status"
+      },
+      "actions": {
+        "open": "Otwórz zamówienie",
+        "save": "Zapisz szkic",
+        "confirm": "Zatwierdź",
+        "issue": "Wydaj",
+        "cancel": "Anuluj",
+        "close": "Zamknij",
+        "draftDocOpen": "Zamówienie ma otwarty szkic WZ. Zatwierdź go lub usuń, aby kontynuować."
+      },
+      "filters": {
+        "status": "Status",
+        "statusAll": "Wszystkie statusy",
+        "counterparty": "Klient",
+        "counterpartyAll": "Wszyscy klienci"
+      },
+      "filteredEmpty": "Brak zamówień dla tych filtrów",
+      "clearFilters": "Wyczyść filtry",
+      "empty": {
+        "title": "Nie ma jeszcze zamówień klientów",
+        "description": "Dodaj pierwsze zamówienie, aby wydać towar z magazynu."
+      },
+      "back": "Wróć do zamówień klientów",
+      "newTitle": "Nowe zamówienie klienta",
+      "newSubtitle": "Szkic · numer zostanie nadany po zatwierdzeniu",
+      "draftTitle": "Szkic zamówienia klienta",
+      "crumbs": {
+        "new": "Nowe zamówienie"
+      },
+      "saved": "Zamówienie zapisane",
+      "confirmed": "Zamówienie {{number}} zatwierdzone",
+      "cancelled": "Zamówienie {{number}} anulowane",
+      "closed": "Zamówienie {{number}} zamknięte",
+      "documents": "Dokumenty magazynowe",
+      "readOnly": {
+        "title": "Tylko podgląd",
+        "text": "Twoja rola nie pozwala edytować zamówień klientów."
+      },
+      "issue": {
+        "created": "Utworzono szkic WZ",
+        "forbiddenTitle": "Nie możesz wydać towaru",
+        "needsWarehouseRole": "Wydanie towaru wymaga roli magazynowej (magazynier lub kierownik magazynu)."
+      },
+      "cancelDialog": {
+        "title": "Anulować zamówienie {{number}}?",
+        "description": "Zamówienie zostanie anulowane i nie będzie można go już wydać. Tej operacji nie można cofnąć.",
+        "confirm": "Anuluj zamówienie"
+      },
+      "closeDialog": {
+        "title": "Zamknąć zamówienie {{number}}?",
+        "description": "Niewydana część zamówienia zostanie zamknięta. Tej operacji nie można cofnąć.",
+        "confirm": "Zamknij zamówienie"
+      },
+      "form": {
+        "header": "Nagłówek zamówienia",
+        "counterparty": "Klient",
+        "warehouse": "Magazyn",
+        "warehousePlaceholder": "Wybierz magazyn",
+        "orderDate": "Data zamówienia",
+        "dueDate": "Planowana data wydania",
+        "dueDateHint": "Opcjonalna, nie jest uzupełniana automatycznie.",
+        "noDate": "Brak daty",
+        "term": "Termin płatności",
+        "termHint": "Domyślnie u klienta: {{days}}",
+        "days": "dni",
+        "customerRef": "Numer zamówienia klienta",
+        "note": "Uwagi",
+        "discountHint": "Klient ma stały rabat {{pct}} %: jest już wliczony w cenę z cennika lub ceny bazowej.",
+        "required": "Pole jest wymagane.",
+        "dateRange": "Podaj datę z lat 2000–2100.",
+        "dueBeforeOrder": "Data wydania nie może być wcześniejsza niż data zamówienia.",
+        "termRange": "Podaj liczbę dni od 0 do 365."
+      },
+      "lines": {
+        "title": "Pozycje",
+        "tableLabel": "Pozycje zamówienia",
+        "addProduct": "Dodaj towar",
+        "empty": "Zamówienie nie ma jeszcze pozycji. Dodaj towar.",
+        "no": "Lp.",
+        "product": "Towar",
+        "quantity": "Ilość",
+        "issued": "Wydano",
+        "price": "Cena netto",
+        "discount": "Rabat",
+        "net": "Wartość netto",
+        "availability": "Dostępność",
+        "margin": "Marża",
+        "remove": "Usuń pozycję",
+        "removeLine": "Usuń pozycję: {{name}}",
+        "quantityOf": "Ilość: {{name}}",
+        "priceOf": "Cena netto: {{name}}",
+        "discountOf": "Rabat %: {{name}}",
+        "noPrice": "Brak ceny",
+        "pricing": "Ustalam cenę…",
+        "discountIncluded": "zawiera rabat klienta {{pct}} %",
+        "availableNow": "Dostępne teraz: {{value}}",
+        "availableAfter": "Z uwzględnieniem innych zamówień: {{value}}",
+        "shortage": "Brak towaru",
+        "belowCost": "Poniżej kosztu",
+        "availabilityHint": "Dostępność to informacja: zamówienie nie rezerwuje towaru. Zatwierdzenie jest możliwe także przy braku towaru."
+      },
+      "totals": {
+        "title": "Podsumowanie",
+        "net": "Netto",
+        "vat": "VAT",
+        "gross": "Brutto",
+        "unpriced": "Pozycje bez ceny: {{value}}. Uzupełnij ceny przed zatwierdzeniem."
+      }
+    },
+    "purchase": {
+      "title": "Zamówienia do dostawców",
+      "subtitle": "Zakupy: zamówienia do dostawców, PDF i przyjęcia towaru.",
+      "add": "Nowe zamówienie",
+      "tableLabel": "Lista zamówień do dostawców",
+      "draftNumber": "szkic",
+      "columns": {
+        "number": "Numer",
+        "counterparty": "Dostawca",
+        "orderDate": "Data zamówienia",
+        "expected": "Oczekiwana dostawa",
+        "lines": "Pozycje",
+        "totalNet": "Netto",
+        "totalGross": "Brutto",
+        "status": "Status"
+      },
+      "actions": {
+        "open": "Otwórz zamówienie",
+        "save": "Zapisz szkic",
+        "send": "Wyślij",
+        "pdf": "PDF",
+        "receive": "Przyjmij",
+        "cancel": "Anuluj",
+        "close": "Zamknij",
+        "draftDocOpen": "Zamówienie ma otwarty szkic PZ. Zatwierdź go lub usuń, aby kontynuować."
+      },
+      "filters": {
+        "status": "Status",
+        "statusAll": "Wszystkie statusy",
+        "counterparty": "Dostawca",
+        "counterpartyAll": "Wszyscy dostawcy"
+      },
+      "filteredEmpty": "Brak zamówień dla tych filtrów",
+      "clearFilters": "Wyczyść filtry",
+      "empty": {
+        "title": "Nie ma jeszcze zamówień do dostawców",
+        "description": "Dodaj pierwsze zamówienie, aby zamówić towar u dostawcy."
+      },
+      "back": "Wróć do zamówień do dostawców",
+      "newTitle": "Nowe zamówienie do dostawcy",
+      "newSubtitle": "Szkic · numer zostanie nadany po wysłaniu",
+      "draftTitle": "Szkic zamówienia do dostawcy",
+      "crumbs": {
+        "new": "Nowe zamówienie"
+      },
+      "saved": "Zamówienie zapisane",
+      "sent": "Zamówienie {{number}} wysłane",
+      "cancelled": "Zamówienie {{number}} anulowane",
+      "closed": "Zamówienie {{number}} zamknięte",
+      "documents": "Dokumenty magazynowe",
+      "readOnly": {
+        "title": "Tylko podgląd",
+        "text": "Twoja rola nie pozwala edytować zamówień do dostawców."
+      },
+      "cancelledNotice": {
+        "title": "Zamówienie anulowane",
+        "text": "PDF tego zamówienia jest oznaczony napisem ANULOWANE."
+      },
+      "receive": {
+        "created": "Utworzono szkic PZ",
+        "forbiddenTitle": "Nie możesz przyjąć towaru",
+        "needsWarehouseRole": "Przyjęcie towaru wymaga roli magazynowej (magazynier lub kierownik magazynu)."
+      },
+      "cancelDialog": {
+        "title": "Anulować zamówienie {{number}}?",
+        "description": "Zamówienie zostanie anulowane. Jego PDF będzie oznaczony jako ANULOWANE. Tej operacji nie można cofnąć.",
+        "confirm": "Anuluj zamówienie"
+      },
+      "closeDialog": {
+        "title": "Zamknąć zamówienie {{number}}?",
+        "description": "Nieprzyjęta część zamówienia zostanie zamknięta. Tej operacji nie można cofnąć.",
+        "confirm": "Zamknij zamówienie"
+      },
+      "form": {
+        "header": "Nagłówek zamówienia",
+        "counterparty": "Dostawca",
+        "warehouse": "Magazyn",
+        "warehousePlaceholder": "Wybierz magazyn",
+        "orderDate": "Data zamówienia",
+        "expectedDate": "Oczekiwana data dostawy",
+        "expectedDateHint": "Opcjonalna, nie jest uzupełniana automatycznie.",
+        "noDate": "Brak daty",
+        "supplierRef": "Numer dostawcy",
+        "note": "Uwagi",
+        "required": "Pole jest wymagane.",
+        "dateRange": "Podaj datę z lat 2000–2100.",
+        "expectedBeforeOrder": "Data dostawy nie może być wcześniejsza niż data zamówienia."
+      },
+      "lines": {
+        "title": "Pozycje",
+        "tableLabel": "Pozycje zamówienia",
+        "addProduct": "Dodaj towar",
+        "empty": "Zamówienie nie ma jeszcze pozycji. Dodaj towar.",
+        "no": "Lp.",
+        "product": "Towar",
+        "quantity": "Ilość",
+        "received": "Przyjęto",
+        "overReceived": "Nadwyżka: {{value}}",
+        "price": "Cena netto",
+        "net": "Wartość netto",
+        "remove": "Usuń pozycję",
+        "removeLine": "Usuń pozycję: {{name}}",
+        "quantityOf": "Ilość: {{name}}",
+        "priceOf": "Cena netto: {{name}}",
+        "pricePlaceholder": "ostatnia cena",
+        "noPrice": "Brak ceny",
+        "priceHint": "Pusta cena = ostatnia cena zakupu towaru, ustalona po zapisaniu. Jeśli towaru nie kupowano, wpisz cenę przed wysłaniem."
+      },
+      "totals": {
+        "title": "Podsumowanie",
+        "net": "Netto",
+        "vat": "VAT",
+        "gross": "Brutto",
+        "unpriced": "Pozycje bez ceny: {{value}}. Cenę ustali serwer albo wpisz ją przed wysłaniem."
+      }
+    },
+    "reports": {
+      "title": "Raporty sprzedaży i zakupów",
+      "crumb": "Raporty",
+      "subtitle": "Obroty z zatwierdzonych dokumentów WZ i PZ w wybranym okresie.",
+      "csv": "Pobierz CSV",
+      "kind": "Rodzaj raportu",
+      "sales": "Sprzedaż",
+      "purchases": "Zakupy",
+      "groupBy": "Grupuj według",
+      "group": {
+        "counterparty": "Kontrahent",
+        "product": "Towar",
+        "month": "Miesiąc"
+      },
+      "period": "Okres",
+      "presets": {
+        "thisMonth": "Bieżący miesiąc",
+        "lastMonth": "Poprzedni miesiąc",
+        "last3": "Ostatnie 3 miesiące",
+        "thisYear": "Bieżący rok",
+        "custom": "Własny okres"
+      },
+      "from": "Od",
+      "to": "Do",
+      "customer": "Klient",
+      "supplier": "Dostawca",
+      "product": "Towar",
+      "all": "Wszystkie",
+      "range": {
+        "order": "Data „Do” jest wcześniejsza niż „Od”.",
+        "long": "Okres może mieć najwyżej 366 dni.",
+        "bounds": "Podaj daty z lat 2000–2100."
+      },
+      "tableTitle": {
+        "sales": "Sprzedaż w okresie",
+        "purchases": "Zakupy w okresie"
+      },
+      "pickPeriod": "Wybierz poprawny okres.",
+      "empty": "Brak danych w tym okresie",
+      "totals": "Razem",
+      "columns": {
+        "quantity": "Ilość",
+        "revenueNet": "Przychód netto",
+        "cogsNet": "Koszt własny",
+        "marginNet": "Marża netto",
+        "marginPct": "Marża %",
+        "amountNet": "Zakupy netto",
+        "avgNetPrice": "Średnia cena netto"
+      },
+      "failed": "Nie udało się pobrać raportu",
+      "retry": "Spróbuj ponownie"
     }
   }
 }

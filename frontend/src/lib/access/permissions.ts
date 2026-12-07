@@ -41,6 +41,8 @@ export const PERMISSION_MATRIX = {
   'sales.manage': { OWN: 'own', WSV: 'own', SAL: 'own' },
   /** Purchase orders (`Roles.PURCHASE_WRITE`). */
   'purchase.manage': { OWN: 'own', WSV: 'own', BUY: 'own' },
+  /** Purchase-order PDF (`Roles.PURCHASE_PDF`: it prints prices). */
+  'purchase.pdf': { OWN: 'own', WSV: 'own', BUY: 'own', CFN: 'own' },
   /** Sales and purchase reports (`Roles.TRADE_REPORT`). */
   'trade.report': { OWN: 'own', WSV: 'own', SAL: 'own', BUY: 'own', CFN: 'own' },
   /** Trade prices, margins and turnover: the keys are absent from the API answers of a plain warehouse operator. */

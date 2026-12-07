@@ -199,6 +199,9 @@ export function invalidateCounterpartyScreens(
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.trade.counterparties(tenant) }),
     queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.documents(tenant) }),
+    // orders print the counterparty's name (a rename or an archive shows in lists and cards of orders)
+    queryClient.invalidateQueries({ queryKey: queryKeys.trade.salesOrders(tenant) }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.trade.purchaseOrders(tenant) }),
   ]);
 }
 

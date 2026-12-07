@@ -11,7 +11,10 @@ import {
   counterpartyPriceFixtures,
   counterpartySummaryFixtures,
   priceListFixtures,
+  purchaseOrderFixtures,
+  salesOrderFixtures,
 } from './fixtures';
+import { invalidateTradeOrders } from './orders-common';
 import { invalidatePriceScreens } from './pricing';
 
 vi.mock('@/api/fixtures-mode', () => ({ fixturesEnabled: () => true }));
@@ -28,6 +31,11 @@ const BACKEND = {
   CounterpartySummary: ['counterpartyId', 'openSalesOrders', 'openPurchaseOrders', 'turnoverNet12m', 'lastDocuments', 'lastOrders'],
   DocRef: ['id', 'number', 'type', 'status', 'docDate'],
   OrderRef: ['id', 'number', 'kind', 'status', 'orderDate'],
+  SalesOrderView: ['id', 'number', 'status', 'counterpartyId', 'counterpartyName', 'warehouseId', 'warehouseCode', 'orderDate', 'dueDate', 'paymentTermDays', 'customerRef', 'note', 'totalNet', 'totalVat', 'totalGross', 'invoiceStatus', 'lines', 'documents'],
+  SalesLineView: ['id', 'lineNo', 'productId', 'sku', 'name', 'unit', 'quantity', 'baseQuantity', 'issuedBase', 'netPrice', 'discountPct', 'priceSource', 'vatRate', 'lineNet', 'lineVat', 'lineGross', 'unitCost', 'marginPct', 'belowCost', 'availableNow', 'availableAfterOtherOrders', 'shortage'],
+  PurchaseOrderView: ['id', 'number', 'status', 'counterpartyId', 'counterpartyName', 'warehouseId', 'warehouseCode', 'orderDate', 'expectedDate', 'supplierRef', 'note', 'totalNet', 'totalVat', 'totalGross', 'lines', 'documents'],
+  PurchaseLineView: ['id', 'lineNo', 'productId', 'sku', 'name', 'unit', 'quantity', 'baseQuantity', 'receivedBase', 'overReceivedBase', 'netPrice', 'vatRate', 'lineNet', 'lineVat', 'lineGross'],
+  OrderDocRef: ['id', 'number', 'type', 'status'],
 };
 
 const keysOf = (value: object) => Object.keys(value).sort();
@@ -43,6 +51,16 @@ describe('trade fixtures', () => {
     }
     for (const row of counterpartyPriceFixtures.all()) {
       for (const price of row.prices) expect(keysOf(price)).toEqual(expected('CounterpartyPriceView'));
+    }
+    for (const order of salesOrderFixtures.all()) {
+      expect(keysOf(order), order.id).toEqual(expected('SalesOrderView'));
+      for (const line of order.lines) expect(keysOf(line), line.id).toEqual(expected('SalesLineView'));
+      for (const doc of order.documents) expect(keysOf(doc)).toEqual(expected('OrderDocRef'));
+    }
+    for (const order of purchaseOrderFixtures.all()) {
+      expect(keysOf(order), order.id).toEqual(expected('PurchaseOrderView'));
+      for (const line of order.lines) expect(keysOf(line), line.id).toEqual(expected('PurchaseLineView'));
+      for (const doc of order.documents) expect(keysOf(doc)).toEqual(expected('OrderDocRef'));
     }
     for (const summary of counterpartySummaryFixtures.all()) {
       expect(keysOf(summary)).toEqual(expected('CounterpartySummary'));
@@ -74,15 +92,36 @@ const ALL = {
   priceLists: queryKeys.trade.priceLists(TENANT),
   counterpartyPrices: queryKeys.trade.counterpartyPrices(TENANT),
   salesOrders: queryKeys.trade.salesOrders(TENANT),
+  purchaseOrders: queryKeys.trade.purchaseOrders(TENANT),
+  reports: queryKeys.trade.reports(TENANT),
   documents: queryKeys.warehouse.documents(TENANT),
   products: queryKeys.warehouse.products(TENANT),
 };
 
 describe('trade cache invalidation', () => {
-  it('a counterparty change refreshes counterparties and the documents that print its name', async () => {
+  it('a counterparty change refreshes counterparties, the orders and documents that print its name', async () => {
     expect(await invalidatedBy(ALL, client => invalidateCounterpartyScreens(client, TENANT))).toEqual([
       'counterparties',
+      'salesOrders',
+      'purchaseOrders',
       'documents',
+    ]);
+  });
+
+  it('an order action refreshes both order lists, counterparty summaries and reports; issue / receive also documents and products', async () => {
+    expect(await invalidatedBy(ALL, client => invalidateTradeOrders(client, TENANT))).toEqual([
+      'counterparties',
+      'salesOrders',
+      'purchaseOrders',
+      'reports',
+    ]);
+    expect(await invalidatedBy(ALL, client => invalidateTradeOrders(client, TENANT, true))).toEqual([
+      'counterparties',
+      'salesOrders',
+      'purchaseOrders',
+      'reports',
+      'documents',
+      'products',
     ]);
   });
 
