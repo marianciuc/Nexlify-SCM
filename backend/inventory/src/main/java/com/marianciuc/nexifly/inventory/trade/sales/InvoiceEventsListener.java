@@ -19,19 +19,22 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * Keeps {@code sales_order_lines.invoiced_base}, {@code sales_orders.advance_covered} and the order's invoicing status
- * in step with the direct invoices of billing ({@code DirectInvoiceIssued}, {@code DirectInvoiceCancelled} on
- * {@code billing-events}, WS-3). The line deltas are signed (a cancellation and a quantity correction send negative
+ * in step with the direct invoices of billing ({@code DirectInvoiceIssued}, {@code DirectInvoiceCancelled},
+ * {@code InvoiceKsefStatusChanged} on {@code billing-events}, WS-3). The line deltas are signed (a cancellation and a quantity correction send negative
  * ones), so the listener only adds. A pro forma invoices nothing; {@code coveredByAdvances} counts on ADVANCE events and on
- * corrections of an advance ({@code kind = DIRECT_CORRECTION}, {@code faKind = KOR_ZAL}) only. Idempotent per eventId; every other event type of the
- * topic is ignored.
+ * corrections of an advance ({@code kind = DIRECT_CORRECTION}, {@code faKind = KOR_ZAL}) only.
+ * {@code InvoiceKsefStatusChanged} carries no lines; it moves {@code advance_covered} only when its
+ * {@code coveredByAdvances} is not null (an advance or KOR_ZAL rejected by KSeF stops counting, a retried one counts
+ * again) — a null one is ignored. Idempotent per eventId; every other event type of the topic is ignored.
  *
  * <p>The order row is locked ({@code FOR UPDATE}) like in every order command; events of one order arrive in order
- * (key = salesOrderId).
+ * (key = salesOrderId; an invoice without an order is keyed by its invoiceId and skipped here).
  */
 @Component
 public class InvoiceEventsListener {
 
     static final String GROUP = "inventory-trade-invoicing";
+    static final String KSEF_STATUS_CHANGED = "InvoiceKsefStatusChanged";
     private static final Logger log = LoggerFactory.getLogger(InvoiceEventsListener.class);
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -40,10 +43,16 @@ public class InvoiceEventsListener {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record Payload(UUID invoiceId, String kind, String faKind, UUID companyId, UUID salesOrderId,
-                   boolean coveredByAdvances, List<Delta> lines) {
+                   Boolean coveredByAdvances, List<Delta> lines) {
 
-        /** An advance or a correction of one (KOR_ZAL): the only events whose {@code coveredByAdvances} counts. */
-        boolean carriesCoverage() {
+        /**
+         * An advance or a correction of one (KOR_ZAL): the only issue/cancel events whose {@code coveredByAdvances}
+         * counts; a KSeF status change counts when it carries one.
+         */
+        boolean carriesCoverage(String type) {
+            if (KSEF_STATUS_CHANGED.equals(type)) {
+                return coveredByAdvances != null;
+            }
             return "ADVANCE".equals(kind) || ("DIRECT_CORRECTION".equals(kind) && "KOR_ZAL".equals(faKind));
         }
     }
@@ -72,7 +81,8 @@ public class InvoiceEventsListener {
             if (env.eventId() == null || env.eventType() == null || env.payload() == null) {
                 return;
             }
-            if (!"DirectInvoiceIssued".equals(env.eventType()) && !"DirectInvoiceCancelled".equals(env.eventType())) {
+            if (!"DirectInvoiceIssued".equals(env.eventType()) && !"DirectInvoiceCancelled".equals(env.eventType())
+                    && !KSEF_STATUS_CHANGED.equals(env.eventType())) {
                 log.debug("Ignoring {} on billing-events", env.eventType());
                 return;
             }
@@ -80,6 +90,9 @@ public class InvoiceEventsListener {
         } catch (RuntimeException e) {
             log.warn("Skipping unparseable billing event: {}", e.getMessage());
             return;
+        }
+        if (KSEF_STATUS_CHANGED.equals(env.eventType()) && p.coveredByAdvances() == null) {
+            return; // a status step that does not move the order's coverage
         }
         if (p.salesOrderId() == null || p.companyId() == null) {
             log.warn("Skipping {} {} without salesOrderId/companyId", env.eventType(), env.eventId());
@@ -115,8 +128,9 @@ public class InvoiceEventsListener {
                         p.invoiceId(), line.getId(), order.getId(), line.getInvoicedBase());
             }
         }
-        if (p.carriesCoverage()) {
-            order.setAdvanceCovered(p.coveredByAdvances()); // authoritative on ADVANCE and KOR_ZAL events only
+        if (p.carriesCoverage(type)) {
+            // authoritative on ADVANCE and KOR_ZAL events and on KSeF status changes that carry it
+            order.setAdvanceCovered(Boolean.TRUE.equals(p.coveredByAdvances()));
         }
         SalesOrderInvoicing.recompute(order, lines);
         lineRepository.saveAll(lines);

@@ -259,4 +259,56 @@ class InvoiceEventsListenerIT extends SalesIssueItBase {
         assertThat(jdbc.queryForObject("SELECT advance_covered FROM sales_orders WHERE id = ?::uuid", Boolean.class,
                 o[0])).isTrue();
     }
+
+    // ------------------------------------------------------------------------------------------ WS-3 Task 12
+
+    /** {@code InvoiceKsefStatusChanged} as billing writes it (no lines); {@code covered} null, "true" or "false". */
+    void ksef(UUID eventId, UUID forCompany, String order, String kind, String status, String covered) {
+        listener.onMessage("""
+                {"eventId":"%s","eventType":"InvoiceKsefStatusChanged","eventVersion":1,"occurredAt":"2026-12-07T10:00:00Z",
+                 "producer":"billing-service","aggregateType":"SalesOrder","aggregateId":"%s","payload":{
+                 "invoiceId":"%s","invoiceNumber":"FZ/2026/12/0001","kind":"%s","companyId":"%s","salesOrderId":%s,
+                 "ksefStatus":"%s","ksefNumber":null,"errorCode":"KSEF_450","coveredByAdvances":%s}}"""
+                .formatted(eventId, order, UUID.randomUUID(), kind, forCompany, order == null ? "null" : "\"" + order + "\"",
+                        status, covered));
+    }
+
+    Boolean advanceCovered(String order) {
+        return jdbc.queryForObject("SELECT advance_covered FROM sales_orders WHERE id = ?::uuid", Boolean.class, order);
+    }
+
+    @Test
+    void ksefRejectedAdvanceUncoversTheOrderAndARetryCoversItAgain() throws Exception {
+        String[] o = orderOf10();
+        issued(o[0], "ADVANCE", true);
+        assertThat(invoiceStatus(o[0])).isEqualTo("INVOICED");
+
+        UUID rejected = UUID.randomUUID();
+        ksef(rejected, company, o[0], "ADVANCE", "REJECTED", "false");
+        assertThat(advanceCovered(o[0])).isFalse();
+        assertThat(invoiceStatus(o[0])).isEqualTo("NOT_INVOICED");
+        assertThat(invoicedBase(o[1])).isZero();
+
+        ksef(UUID.randomUUID(), company, o[0], "ADVANCE", "PENDING", "true");
+        assertThat(advanceCovered(o[0])).isTrue();
+        assertThat(invoiceStatus(o[0])).isEqualTo("INVOICED");
+
+        ksef(rejected, company, o[0], "ADVANCE", "REJECTED", "false"); // redelivered: applied once
+        assertThat(advanceCovered(o[0])).isTrue();
+    }
+
+    @Test
+    void ksefStatusWithoutCoverageOrOfAnotherCompanyChangesNothing() throws Exception {
+        String[] o = orderOf10();
+        issued(o[0], "ADVANCE", true);
+
+        ksef(UUID.randomUUID(), company, o[0], "ADVANCE", "SENT", "null");
+        ksef(UUID.randomUUID(), company, o[0], "DIRECT", "ACCEPTED", "null");
+        ksef(UUID.randomUUID(), UUID.randomUUID(), o[0], "ADVANCE", "REJECTED", "false");
+        assertThatCode(() -> ksef(UUID.randomUUID(), company, null, "ADVANCE", "REJECTED", "false"))
+                .doesNotThrowAnyException(); // keyed by the invoice: no order to update
+
+        assertThat(advanceCovered(o[0])).isTrue();
+        assertThat(invoiceStatus(o[0])).isEqualTo("INVOICED");
+    }
 }
