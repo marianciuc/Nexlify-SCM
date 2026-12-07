@@ -18,7 +18,9 @@ import com.marianciuc.nexifly.billing.invoice.Invoice;
 import com.marianciuc.nexifly.billing.invoice.InvoiceKind;
 import com.marianciuc.nexifly.billing.invoice.InvoiceLine;
 import com.marianciuc.nexifly.billing.invoice.InvoiceRepository;
+import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Builder;
 import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Invoice;
+import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Schema;
 import org.junit.jupiter.api.Test;
 
 /** {@link Fa3Mapper}: stored amounts first, the fallbacks for invoices issued before V3, parties and references. */
@@ -85,7 +87,7 @@ class Fa3MapperTest {
                 new RateTotal("23", new BigDecimal("1000.00"), new BigDecimal("230.00"), new BigDecimal("1230.00"))));
         Invoice zal1 = advance("FZ/2026/12/0001", ISSUED.minusSeconds(60), "1111111111-20261207-0A1B2C3D4E5F-6A");
         Invoice zal2 = advance("FZ/2026/12/0002", ISSUED.minusSeconds(30), null);
-        when(invoices.findAllById(any())).thenReturn(List.of(zal2, zal1));
+        ledgerOf(inv, zal2, zal1);
 
         Fa3Invoice fa = mapper.map(inv, List.of(deduction(zal1, "300.00", "243.90", "56.10"),
                 deduction(zal2, "315.00", "256.10", "58.90")), null);
@@ -98,21 +100,18 @@ class Fa3MapperTest {
     }
 
     @Test
-    void rozWithoutDeductionsReferencesTheOrdersAdvancesThatHaveAValue() {
+    void rozReferencesEveryCountingAdvanceIssuedBeforeItWhateverItDeducted() {
         Invoice inv = invoice(InvoiceKind.DIRECT, "ROZ");
         when(rateTotals.find(inv.getId())).thenReturn(List.of());
         Invoice open = advance("FZ/2026/12/0001", ISSUED.minusSeconds(60), null);
-        Invoice zero = advance("FZ/2026/12/0002", ISSUED.minusSeconds(50), null);
-        Invoice later = advance("FZ/2026/12/0003", ISSUED.plusSeconds(60), null);
-        when(ledgers.ledger(inv.getIssuerCompanyId(), inv.getSalesOrderId())).thenReturn(new AdvanceLedgers.AdvanceLedger(
-                List.of(open, zero, later),
-                java.util.Map.of(open.getId(), java.util.Map.of("8", new BigDecimal("16.47")),
-                        zero.getId(), java.util.Map.of("23", BigDecimal.ZERO.setScale(2)),
-                        later.getId(), java.util.Map.of("23", BigDecimal.TEN)),
-                List.of()));
+        Invoice consumed = advance("FZ/2026/12/0002", ISSUED.minusSeconds(50), null);
+        Invoice sameInstant = advance("FZ/2026/12/0003", ISSUED, null);
+        Invoice later = advance("FZ/2026/12/0004", ISSUED.plusSeconds(60), null);
+        ledgerOf(inv, later, sameInstant, consumed, open);
 
-        assertThat(mapper.map(inv, List.of(), null).advances())
-                .containsExactly(new Fa3Invoice.AdvanceRef("FZ/2026/12/0001", null));
+        assertThat(mapper.map(inv, List.of(), null).advances()).containsExactly(
+                new Fa3Invoice.AdvanceRef("FZ/2026/12/0001", null), new Fa3Invoice.AdvanceRef("FZ/2026/12/0002", null),
+                new Fa3Invoice.AdvanceRef("FZ/2026/12/0003", null));
 
         inv.setSalesOrderId(null);
         assertThat(mapper.map(inv, List.of(), null).advances()).isEmpty();
@@ -135,7 +134,7 @@ class Fa3MapperTest {
                                 1, 0, null, null, null, "8")),
                 List.of());
 
-        Fa3Invoice fa = mapper.map(inv, List.of(), src);
+        Fa3Invoice fa = mapper.map(inv, List.of(), Fa3Mapper.order(src));
 
         assertThat(fa.faKind()).isEqualTo("ZAL");
         assertThat(fa.totals()).containsExactly(new Fa3Invoice.RateTotal("23", new BigDecimal("500.00"),
@@ -145,6 +144,8 @@ class Fa3MapperTest {
         assertThat(fa.order().lines()).singleElement().satisfies(l -> {
             assertThat(l.name()).isEqualTo("A");
             assertThat(l.quantity()).isEqualByComparingTo("10");
+            assertThat(l.vat()).isEqualByComparingTo("230.00"); // the snapshot's line gross − net
+            assertThat(l.before()).isFalse();
         });
         assertThat(mapper.map(inv, List.of(), null).order()).isNull();
     }
@@ -177,13 +178,144 @@ class Fa3MapperTest {
         assertThat(fa.totals()).containsExactly(new Fa3Invoice.RateTotal("23", new BigDecimal("-200.00"),
                 new BigDecimal("-46.00")));
         assertThat(fa.correction()).isEqualTo(new Fa3Invoice.Correction("Zwrot", original.getNumber(),
-                LocalDate.of(2026, 12, 2), "1111111111-20261202-0A1B2C3D4E5F-6A"));
+                LocalDate.of(2026, 12, 2), "1111111111-20261202-0A1B2C3D4E5F-6A", null));
         assertThat(fa.payment().dueDate()).isNull();
 
         original.setKsefNumber(" ");
         assertThat(mapper.map(kor, null, null).correction().originalKsefNumber()).isNull();
         when(invoices.findById(original.getId())).thenReturn(Optional.empty());
         assertThatThrownBy(() -> mapper.map(kor, null, null)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void orderLineWithoutGrossLeavesItsVatToTheBuilder() {
+        InvoiceSource src = new InvoiceSource(UUID.randomUUID(), UUID.randomUUID(), "ZS/1", "CONFIRMED",
+                LocalDate.of(2026, 12, 1), null, 14, null, new BigDecimal("100.00"), null, null,
+                List.of(new InvoiceSource.Line(UUID.randomUUID(), 1, UUID.randomUUID(), null, "SKU-1", "szt.", "szt.", 1,
+                        1, 0, new BigDecimal("100.0000"), new BigDecimal("100.00"), null, "23")),
+                List.of());
+
+        assertThat(Fa3Mapper.order(src).lines()).singleElement().satisfies(l -> {
+            assertThat(l.name()).isEqualTo("SKU-1");
+            assertThat(l.vat()).isNull();
+        });
+        assertThat(Fa3Mapper.beforeAndAfter(null)).isNull();
+    }
+
+    @Test
+    void advanceCorrectionCarriesThePaymentBeforeAndTheDeclaredOrderAsUnchangedPairs() {
+        Invoice zal = advance("FZ/2026/12/0001", ISSUED.minusSeconds(600), null);
+        zal.setGross(new BigDecimal("615.00"));
+        Invoice first = correctionOf(zal, "KOR_ZAL", "FK/2026/12/00001", "-100.00");
+        Invoice cancelled = correctionOf(zal, "KOR_ZAL", "FK/2026/12/00002", "-50.00");
+        cancelled.setStatus(com.marianciuc.nexifly.billing.invoice.InvoiceStatus.CANCELLED);
+        Invoice second = correctionOf(zal, "KOR_ZAL", "FK/2026/12/00003", "-15.00");
+        Invoice third = correctionOf(zal, "KOR_ZAL", "FK/2026/12/00004", "-1.00");
+        when(invoices.findById(zal.getId())).thenReturn(Optional.of(zal));
+        when(invoices.findByCorrectsInvoiceIdIn(List.of(zal.getId()))).thenReturn(List.of(third, second, cancelled, first));
+        when(rateTotals.find(any())).thenReturn(List.of(new RateTotal("23", new BigDecimal("-12.20"),
+                new BigDecimal("-2.80"), new BigDecimal("-15.00"))));
+        Fa3Invoice.OrderValue declared = new Fa3Invoice.OrderValue(new BigDecimal("1230.00"), List.of(
+                new Fa3Invoice.OrderLine(1, "A", "szt.", BigDecimal.TEN, new BigDecimal("100.0000"),
+                        new BigDecimal("1000.00"), new BigDecimal("230.00"), "23", false)));
+
+        Fa3Invoice fa = mapper.map(second, null, declared);
+
+        assertThat(fa.faKind()).isEqualTo("KOR_ZAL");
+        // the advance paid (615.00) after the live corrections issued before this one (−100.00); not the cancelled one
+        assertThat(fa.correction().amountBefore()).isEqualByComparingTo("515.00");
+        assertThat(fa.totalGross()).isEqualByComparingTo("-15.00");
+        assertThat(fa.order().grossTotal()).isEqualByComparingTo("1230.00");
+        assertThat(fa.order().lines()).extracting(Fa3Invoice.OrderLine::no, Fa3Invoice.OrderLine::before)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(1, true), org.assertj.core.groups.Tuple.tuple(2, false));
+        assertThat(fa.order().lines().get(0)).usingRecursiveComparison().ignoringFields("no", "before")
+                .isEqualTo(fa.order().lines().get(1));
+        assertThat(mapper.map(first, null, declared).correction().amountBefore()).isEqualByComparingTo("615.00");
+        assertThat(mapper.map(third, null, declared).correction().amountBefore()).isEqualByComparingTo("500.00");
+        valid(fa);
+    }
+
+    @Test
+    void settlementCorrectionCarriesTheAmountDueBeforeAndNoOrder() {
+        Invoice roz = invoice(InvoiceKind.DIRECT, "ROZ");
+        roz.setGross(new BigDecimal("615.00"));
+        Invoice first = correctionOf(roz, "KOR_ROZ", "FK/2026/12/00001", "-615.00");
+        Invoice second = correctionOf(roz, "KOR_ROZ", "FK/2026/12/00002", "123.00");
+        when(invoices.findById(roz.getId())).thenReturn(Optional.of(roz));
+        when(invoices.findByCorrectsInvoiceIdIn(List.of(roz.getId()))).thenReturn(List.of(first, second));
+        when(rateTotals.find(any())).thenReturn(List.of());
+
+        Fa3Invoice fa = mapper.map(second, null, new Fa3Invoice.OrderValue(BigDecimal.ONE, List.of()));
+
+        assertThat(fa.correction().amountBefore()).isEqualByComparingTo("0.00");
+        assertThat(fa.order()).isNull();
+        assertThat(mapper.map(first, null, null).correction().amountBefore()).isEqualByComparingTo("615.00");
+    }
+
+    @Test
+    void rozOverTwoFullyConsumedSmallAdvancesShowsNonNegativeAmountsDue() {
+        Invoice inv = invoice(InvoiceKind.DIRECT, "ROZ");
+        inv.setGross(BigDecimal.ZERO.setScale(2));
+        inv.addLine(line("1.000", "0.1100", "0.11", "23"));
+        // the ROZ's own totals: net 0.11, VAT 0.03, gross 0.14 — exactly the two advances of 0.07 each
+        List<RateTotal> invoiceTotals = List.of(new RateTotal("23", new BigDecimal("0.11"), new BigDecimal("0.03"),
+                new BigDecimal("0.14")));
+        when(rateTotals.find(inv.getId())).thenReturn(invoiceTotals);
+        Invoice zal1 = advance("FZ/2026/12/0001", ISSUED.minusSeconds(60), null);
+        Invoice zal2 = advance("FZ/2026/12/0002", ISSUED.minusSeconds(30), null);
+        ledgerOf(inv, zal1, zal2);
+        AdvanceMath.RatePart part = AdvanceMath.part("23", new BigDecimal("0.07"));
+        AdvanceMath.Settlement settled = AdvanceMath.settle(List.of(
+                new AdvanceMath.AdvanceRemainder(zal1.getId(), zal1.getIssuedAt(), "23", part.gross(), part.net(),
+                        part.vat()),
+                new AdvanceMath.AdvanceRemainder(zal2.getId(), zal2.getIssuedAt(), "23", part.gross(), part.net(),
+                        part.vat())), invoiceTotals);
+        List<InvoiceAdvance> rows = settled.deductions().stream().map(d -> {
+            InvoiceAdvance r = new InvoiceAdvance();
+            r.setId(UUID.randomUUID());
+            r.setAdvanceInvoiceId(d.advanceInvoiceId());
+            r.setVatCode(d.vatCode());
+            r.setGross(d.gross());
+            r.setNet(d.net());
+            r.setVat(d.vat());
+            return r;
+        }).toList();
+
+        Fa3Invoice fa = mapper.map(inv, rows, null);
+
+        assertThat(rows).hasSize(2);
+        assertThat(fa.totals()).singleElement().satisfies(t -> {
+            assertThat(t.net()).isEqualByComparingTo("0.00");
+            assertThat(t.vat()).isEqualByComparingTo("0.00");
+        });
+        assertThat(fa.totalGross()).isEqualByComparingTo("0.00");
+        assertThat(fa.advances()).hasSize(2);
+        valid(fa);
+    }
+
+    @Test
+    void rozWhoseStoredDeductionsExceedItsTotalsIsABug() {
+        Invoice inv = invoice(InvoiceKind.DIRECT, "ROZ");
+        when(rateTotals.find(inv.getId())).thenReturn(List.of(new RateTotal("23", new BigDecimal("0.11"),
+                new BigDecimal("0.03"), new BigDecimal("0.14"))));
+        Invoice zal = advance("FZ/2026/12/0001", ISSUED.minusSeconds(60), null);
+        ledgerOf(inv, zal);
+
+        assertThatThrownBy(() -> mapper.map(inv, List.of(deduction(zal, "0.14", "0.10", "0.04")), null))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("negative");
+        assertThatThrownBy(() -> mapper.map(inv, List.of(deduction(zal, "0.14", "0.12", "0.02")), null))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void countriesAreUpperCased() {
+        Invoice inv = invoice(InvoiceKind.DIRECT, "VAT");
+        inv.setBuyerCountry(" de ");
+        inv.setIssuerCountry("pl");
+        assertThat(Fa3Mapper.buyer(inv).country()).isEqualTo("DE");
+        assertThat(Fa3Mapper.seller(inv).country()).isEqualTo("PL");
+        assertThat(Fa3Mapper.country(" ")).isNull();
+        assertThat(Fa3Mapper.country(null)).isNull();
     }
 
     @Test
@@ -235,6 +367,7 @@ class Fa3MapperTest {
         inv.setSalesOrderId(UUID.randomUUID());
         inv.setIssuerName("Agro-Pol");
         inv.setIssuerNip("7122903451");
+        inv.setIssuerAddress("ul. Zemborzycka 112, 20-445 Lublin");
         inv.setIssuerIban("PL27114020040000300201355387");
         inv.setIssuerCountry("PL");
         inv.setBuyerName("Hurtownia");
@@ -253,6 +386,27 @@ class Fa3MapperTest {
         l.setVat(DirectInvoiceMath.vatOf(new BigDecimal(net), code));
         l.setVatCode(code);
         return l;
+    }
+
+    /** The mapped invoice builds into a document the FA(3) schema accepts. */
+    static void valid(Fa3Invoice fa) {
+        Fa3Schema.validate(new Fa3Builder(java.time.Clock.fixed(ISSUED, java.time.ZoneOffset.UTC)).build(fa));
+    }
+
+    void ledgerOf(Invoice roz, Invoice... advances) {
+        when(ledgers.ledger(roz.getIssuerCompanyId(), roz.getSalesOrderId())).thenReturn(
+                new AdvanceLedgers.AdvanceLedger(List.of(advances), java.util.Map.of(), List.of()));
+    }
+
+    static Invoice correctionOf(Invoice original, String faKind, String number, String gross) {
+        Invoice c = invoice(InvoiceKind.DIRECT_CORRECTION, faKind);
+        c.setNumber(number);
+        c.setCorrectsInvoiceId(original.getId());
+        c.setReason("Korekta");
+        c.setGross(new BigDecimal(gross));
+        c.setDueAt(null);
+        c.setIssuerCompanyId(original.getIssuerCompanyId());
+        return c;
     }
 
     static Invoice advance(String number, Instant issuedAt, String ksef) {

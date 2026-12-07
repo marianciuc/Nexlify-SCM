@@ -19,6 +19,7 @@ import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Invoice.AdvanceRef;
 import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Invoice.Correction;
 import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Invoice.Exemption;
 import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Invoice.Line;
+import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Invoice.OrderLine;
 import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Invoice.OrderValue;
 import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Invoice.Party;
 import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Invoice.Payment;
@@ -257,8 +258,8 @@ class Fa3BuilderTest {
                         new BigDecimal("500.00"), "23", false)),
                 List.of(new RateTotal("23", new BigDecimal("500.00"), new BigDecimal("115.00"))), new BigDecimal("615.00"),
                 new Payment("KARTA", null, "PL27114020040000300201355387"), false, null, null, List.of(),
-                new OrderValue(new BigDecimal("1230.00"), List.of(new Line(1, "Towar testowy A", "szt.", BigDecimal.TEN,
-                        new BigDecimal("100.0000"), new BigDecimal("1000.00"), "23", false))),
+                new OrderValue(new BigDecimal("1230.00"), List.of(new OrderLine(1, "Towar testowy A", "szt.",
+                        BigDecimal.TEN, new BigDecimal("100.0000"), new BigDecimal("1000.00"), null, "23", false))),
                 ISSUE.minusDays(1));
 
         Document doc = valid(inv);
@@ -315,7 +316,7 @@ class Fa3BuilderTest {
     void korHasStanPrzedPairsAndDaneFaKorygowanejWithKsefNumber() throws Exception {
         String ksef = SELLER_NIP + "-20261207-2F9D2B000000-57";
         Document doc = valid(kor("KOR", new Correction("Zwrot części towaru", "FV/2026/12/00001", ISSUE.minusDays(3),
-                ksef)));
+                ksef, null)));
 
         assertThat(text(doc, "//f:Fa/f:RodzajFaktury")).isEqualTo("KOR");
         assertThat(text(doc, "//f:Fa/f:PrzyczynaKorekty")).isEqualTo("Zwrot części towaru");
@@ -333,27 +334,119 @@ class Fa3BuilderTest {
         assertThat(text(doc, "//f:FaWiersz[2]/f:P_8B")).isEqualTo("8");
         assertThat(text(doc, "//f:Fa/f:P_13_1")).isEqualTo("-200.00");
         assertThat(text(doc, "//f:Fa/f:P_15")).isEqualTo("-246.00");
-        assertThat(elements(doc)).isEqualTo(elements(parse(sample("kor.xml"))));
+        assertThat(count(doc, "//f:Fa/f:P_15ZK")).isZero();
+        // money goes back to the buyer: no seller payment terms; otherwise the sample's element set
+        assertThat(count(doc, "//f:Fa/f:Platnosc")).isZero();
+        Set<String> expected = new TreeSet<>(elements(parse(sample("kor.xml"))));
+        expected.removeAll(Set.of("Platnosc", "TerminPlatnosci", "Termin", "FormaPlatnosci"));
+        assertThat(elements(doc)).isEqualTo(expected);
+    }
+
+    @Test
+    void correctionWithPositiveGrossKeepsItsPaymentForm() throws Exception {
+        Fa3Invoice raise = new Fa3Invoice("KOR", "FK/2026/12/00002", ISSUE, ISSUE, null, seller(), buyer(BUYER_NIP),
+                List.of(new Line(1, "Towar", "szt.", BigDecimal.ONE, BigDecimal.TEN, BigDecimal.TEN, "23", true),
+                        new Line(2, "Towar", "szt.", BigDecimal.ONE, new BigDecimal("20"), new BigDecimal("20.00"), "23",
+                                false)),
+                List.of(new RateTotal("23", BigDecimal.TEN, new BigDecimal("2.30"))), new BigDecimal("12.30"),
+                new Payment("PRZELEW", null, "PL27114020040000300201355387"), false, null,
+                new Correction("Dopłata", "FV/2026/12/00001", ISSUE, null, null), List.of(), null, null);
+
+        Document doc = valid(raise);
+
+        assertThat(text(doc, "//f:Platnosc/f:FormaPlatnosci")).isEqualTo("6");
+        assertThat(text(doc, "//f:Platnosc/f:RachunekBankowy/f:NrRB")).isEqualTo("PL27114020040000300201355387");
     }
 
     @Test
     void korOfNotApplicableOriginalUsesNrKSeFN() throws Exception {
-        Document doc = valid(kor("KOR_ROZ", new Correction("Rabat", "FV/2026/12/00001", ISSUE, null)));
+        Document doc = valid(kor("KOR_ROZ", new Correction("Rabat", "FV/2026/12/00001", ISSUE, null,
+                new BigDecimal("615.00"))));
 
         assertThat(text(doc, "//f:Fa/f:RodzajFaktury")).isEqualTo("KOR_ROZ");
+        assertThat(text(doc, "//f:Fa/f:P_15ZK")).isEqualTo("615.00");
+        assertThat(count(doc, "//f:Fa/f:FaWiersz")).isEqualTo(2);
         assertThat(text(doc, "//f:DaneFaKorygowanej/f:NrKSeFN")).isEqualTo("1");
         assertThat(count(doc, "//f:DaneFaKorygowanej/f:NrKSeF")).isZero();
         assertThat(count(doc, "//f:DaneFaKorygowanej/f:NrKSeFFaKorygowanej")).isZero();
     }
 
     @Test
-    void korZalKeepsItsPairsAndWritesNoOrder() throws Exception {
-        Document doc = valid(kor("KOR_ZAL", new Correction("Zwrot zaliczki", "FZ/2026/12/0001", ISSUE, null)));
+    void korZalWritesTheOrderAsUnchangedPairsAndNoLines() throws Exception {
+        OrderLine a = new OrderLine(1, "Towar testowy A", "szt.", BigDecimal.TEN, new BigDecimal("100.0000"),
+                new BigDecimal("1000.00"), new BigDecimal("230.00"), "23", true);
+        OrderLine a2 = new OrderLine(2, "Towar testowy A", "szt.", BigDecimal.TEN, new BigDecimal("100.0000"),
+                new BigDecimal("1000.00"), new BigDecimal("230.00"), "23", false);
+        Fa3Invoice inv = new Fa3Invoice("KOR_ZAL", "FK/2026/12/00003", ISSUE, ISSUE, null, seller(), buyer(BUYER_NIP),
+                List.of(new Line(1, "Zaliczka", "usł.", BigDecimal.ONE, new BigDecimal("500"), new BigDecimal("500.00"),
+                        "23", true)),
+                List.of(new RateTotal("23", new BigDecimal("-50.00"), new BigDecimal("-11.50"))), new BigDecimal("-61.50"),
+                new Payment("PRZELEW", null, null), false, null,
+                new Correction("Zwrot zaliczki", "FZ/2026/12/0001", ISSUE, null, new BigDecimal("615.00")), List.of(),
+                new OrderValue(new BigDecimal("1230.00"), List.of(a, a2)), null);
+
+        Document doc = valid(inv);
 
         assertThat(text(doc, "//f:Fa/f:RodzajFaktury")).isEqualTo("KOR_ZAL");
-        assertThat(count(doc, "//f:FaWiersz")).isEqualTo(2);
-        assertThat(count(doc, "//f:Zamowienie")).isZero();
-        assertThat(count(doc, "//f:Platnosc/f:Zaplacono")).isZero();
+        assertThat(text(doc, "//f:Fa/f:P_15ZK")).isEqualTo("615.00");
+        assertThat(count(doc, "//f:FaWiersz")).isZero();
+        assertThat(text(doc, "//f:Zamowienie/f:WartoscZamowienia")).isEqualTo("1230.00");
+        assertThat(count(doc, "//f:Zamowienie/f:ZamowienieWiersz")).isEqualTo(2);
+        assertThat(text(doc, "//f:ZamowienieWiersz[1]/f:NrWierszaZam")).isEqualTo("1");
+        assertThat(text(doc, "//f:ZamowienieWiersz[1]/f:StanPrzedZ")).isEqualTo("1");
+        assertThat(text(doc, "//f:ZamowienieWiersz[2]/f:NrWierszaZam")).isEqualTo("2");
+        assertThat(count(doc, "//f:ZamowienieWiersz[2]/f:StanPrzedZ")).isZero();
+        assertThat(text(doc, "//f:ZamowienieWiersz[2]/f:P_11VatZ")).isEqualTo("230.00");
+        assertThat(count(doc, "//f:Platnosc")).isZero();
+        // read back by a later correction: only the rows after it, as the declared order
+        Fa3Invoice.OrderValue read = Fa3Orders.read(builder.build(inv));
+        assertThat(read.grossTotal()).isEqualByComparingTo("1230.00");
+        assertThat(read.lines()).singleElement().satisfies(l -> {
+            assertThat(l.before()).isFalse();
+            assertThat(l.vat()).isEqualByComparingTo("230.00");
+            assertThat(l.vatCode()).isEqualTo("23");
+        });
+    }
+
+    @Test
+    void orderVatIsTakenAsGivenAndComputedOnlyWhenMissing() throws Exception {
+        Fa3Invoice inv = new Fa3Invoice("ZAL", "FZ/2026/12/0002", ISSUE, ISSUE, null, seller(), buyer(BUYER_NIP),
+                List.of(), List.of(new RateTotal("23", new BigDecimal("8.13"), new BigDecimal("1.87"))),
+                new BigDecimal("10.00"), new Payment("PRZELEW", null, null), false, null, null, List.of(),
+                new OrderValue(new BigDecimal("1.24"), List.of(
+                        new OrderLine(1, "A", "szt.", BigDecimal.ONE, null, new BigDecimal("0.33"),
+                                new BigDecimal("0.08"), "23", false),
+                        new OrderLine(2, "B", "szt.", BigDecimal.ONE, null, new BigDecimal("0.33"), null, "23", false),
+                        new OrderLine(3, "C", "szt.", BigDecimal.ONE, null, new BigDecimal("0.50"), null, "ZW", false))),
+                ISSUE);
+
+        Document doc = valid(inv);
+
+        assertThat(text(doc, "//f:ZamowienieWiersz[1]/f:P_11VatZ")).isEqualTo("0.08");
+        assertThat(text(doc, "//f:ZamowienieWiersz[2]/f:P_11VatZ")).isEqualTo("0.08");
+        assertThat(text(doc, "//f:ZamowienieWiersz[3]/f:P_11VatZ")).isEqualTo("0.00");
+        assertThat(text(doc, "//f:ZamowienieWiersz[3]/f:P_12Z")).isEqualTo("zw");
+        assertThat(count(doc, "//f:ZamowienieWiersz/f:P_9AZ")).isZero();
+        assertThat(Fa3Orders.read(builder.build(inv)).lines()).extracting(OrderLine::vatCode)
+                .containsExactly("23", "23", "ZW");
+    }
+
+    @Test
+    void fromP12IsTheInverseOfP12() {
+        for (String code : List.of("23", "8", "5", "0", "ZW", "NP")) {
+            assertThat(Fa3Codes.fromP12(Fa3Codes.p12(code))).isEqualTo(code);
+        }
+        assertThat(Fa3Codes.fromP12("np II")).isEqualTo("NP");
+        assertThatThrownBy(() -> Fa3Codes.fromP12("oo")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Fa3Codes.fromP12(null)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void documentWithoutOrderReadsAsNoOrder() {
+        assertThat(Fa3Orders.read(builder.build(vat(ISSUE, null, buyer(BUYER_NIP), new Payment("PRZELEW", null, null),
+                false, null)))).isNull();
+        assertThatThrownBy(() -> Fa3Orders.read("<!DOCTYPE x []><x/>".getBytes(StandardCharsets.UTF_8)))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test

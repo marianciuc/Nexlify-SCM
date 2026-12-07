@@ -26,9 +26,53 @@ class Fa3SchemaTest {
                     assertThat(e.violations()).hasSizeGreaterThanOrEqualTo(2);
                     assertThat(e.violations()).anySatisfy(v -> assertThat(v).contains("RodzajFaktury"));
                     assertThat(e.violations()).anySatisfy(v -> assertThat(v).contains("ZW"));
-                    assertThat(e.violations()).allSatisfy(v -> assertThat(v).startsWith("line "));
+                    assertThat(e.violations()).allSatisfy(v -> {
+                        assertThat(v).contains("(line ").hasSizeLessThanOrEqualTo(Fa3Schema.MESSAGE_MAX + 60);
+                        // the enumeration dump ('[23, 22, 8, …]') is replaced by a pointer to the XSD
+                        assertThat(v).doesNotContain("[23");
+                    });
+                    assertThat(e.violations()).anySatisfy(v -> assertThat(v)
+                            .startsWith("Fa/FaWiersz/P_12 ").contains("(the list in the XSD)"));
                     assertThat(e.getMessage()).contains("RodzajFaktury");
                 });
+    }
+
+    @Test
+    void longMessagesAreCut() {
+        assertThat(Fa3Schema.shorten("x".repeat(1000))).hasSize(Fa3Schema.MESSAGE_MAX).endsWith("…");
+        assertThat(Fa3Schema.shorten("Value 'ZZ' is not facet-valid with respect to enumeration '[AF, AX, AL]'."))
+                .isEqualTo("Value 'ZZ' is not facet-valid with respect to enumeration (the list in the XSD).");
+        assertThat(Fa3Schema.shorten(null)).isEqualTo("null");
+    }
+
+    /** The bounds the in-memory loosening lifts are enforced by counting: 10 001 FaWiersz is a clear violation. */
+    @Test
+    void elementsBeyondTheLiftedBoundsAreViolations() throws Exception {
+        assertThat(Fa3Schema.limits()).containsEntry("FaWiersz", 10_000).containsEntry("ZamowienieWiersz", 10_000)
+                .containsEntry("DaneFaKorygowanej", 50_000).containsEntry("WZ", 1_000).hasSize(12);
+        String sample = new String(Fa3BuilderTest.sample("vat.xml"), StandardCharsets.UTF_8);
+        int start = sample.indexOf("<FaWiersz>");
+        int end = sample.indexOf("</FaWiersz>", start) + "</FaWiersz>".length();
+        String row = sample.substring(start, end);
+        StringBuilder rows = new StringBuilder();
+        for (int i = 0; i < 10_000; i++) { // + the sample's second row
+            rows.append(row);
+        }
+        String tooMany = sample.substring(0, start) + rows + sample.substring(end);
+        String ok = sample.substring(0, start) + rows.substring(row.length()) + sample.substring(end);
+
+        Fa3Schema.validate(ok.getBytes(StandardCharsets.UTF_8)); // exactly 10 000 (NrWierszaFa repeats: not unique in the XSD)
+        assertThatThrownBy(() -> Fa3Schema.validate(tooMany.getBytes(StandardCharsets.UTF_8)))
+                .isInstanceOfSatisfying(Fa3ValidationException.class, e -> assertThat(e.violations())
+                        .containsExactly("Fa/FaWiersz: more than 10000 occurrences, the FA(3) limit"));
+    }
+
+    @Test
+    void countryCodesAreTheSchemasAndWarmUpIsRepeatable() {
+        assertThat(Fa3Schema.countryCodes()).contains("PL", "DE", "XI").doesNotContain("ZZ", "pl").hasSizeGreaterThan(200);
+        Fa3Schema.warmUp();
+        Fa3Schema.warmUp();
+        assertThat(Fa3Schema.countryCodes()).isSameAs(Fa3Schema.countryCodes());
     }
 
     @Test

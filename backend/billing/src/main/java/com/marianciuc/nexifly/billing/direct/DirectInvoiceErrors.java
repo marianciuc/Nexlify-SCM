@@ -55,6 +55,10 @@ public final class DirectInvoiceErrors {
     public static final String EXEMPTION_REASON_MISSING = "INVOICE_EXEMPTION_REASON_MISSING";
     /** 422: the FA(3) document of the invoice does not validate against the XSD; {@code errors} lists the violations. */
     public static final String XML_INVALID = "INVOICE_XML_INVALID";
+    /** 422: the issuing company's profile lacks what an invoice needs (name, valid NIP, address, known country); {@code errors} name the fields. */
+    public static final String SELLER_DATA_INVALID = "INVOICE_SELLER_DATA_INVALID";
+    /** 422: the customer's data cannot go on an invoice (no name, malformed NIP, unknown country); {@code errors} name the fields. */
+    public static final String BUYER_DATA_INVALID = "INVOICE_BUYER_DATA_INVALID";
     /** 404: a pro forma has no FA(3) document (it is not an invoice). */
     public static final String XML_NOT_AVAILABLE = "INVOICE_XML_NOT_AVAILABLE";
 
@@ -181,6 +185,14 @@ public final class DirectInvoiceErrors {
                 .map(v -> new FieldViolation("xml", XML_INVALID, v)).toList();
         return new ValidationException(XML_INVALID, "The invoice's FA(3) document does not validate against "
                 + "the XSD (" + violations.size() + " violation(s)); fix the data it names and try again", errors);
+    }
+
+    static ValidationException sellerDataInvalid(java.util.List<FieldViolation> errors) {
+        return new ValidationException(SELLER_DATA_INVALID, "The company's invoice details are incomplete", errors);
+    }
+
+    static ValidationException buyerDataInvalid(java.util.List<FieldViolation> errors) {
+        return new ValidationException(BUYER_DATA_INVALID, "The customer's invoice details are incomplete", errors);
     }
 
     static NotFoundException xmlNotAvailable() {

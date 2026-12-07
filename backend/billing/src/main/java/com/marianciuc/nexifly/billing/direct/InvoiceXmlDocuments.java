@@ -5,6 +5,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.UUID;
 
 import com.marianciuc.nexifly.billing.invoice.Invoice;
 import com.marianciuc.nexifly.billing.invoice.InvoiceDocument;
@@ -13,8 +14,11 @@ import com.marianciuc.nexifly.billing.invoice.InvoiceKind;
 import com.marianciuc.nexifly.billing.invoice.InvoiceRepository;
 import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Builder;
 import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Invoice;
+import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Invoice.OrderValue;
+import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Orders;
 import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Schema;
 import com.marianciuc.nexifly.billing.ksef.fa3.Fa3ValidationException;
+import jakarta.persistence.EntityManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -36,25 +40,42 @@ public class InvoiceXmlDocuments {
     private final InvoiceAdvanceRepository advances;
     private final InventoryClient inventory;
     private final Fa3Mapper mapper;
+    private final EntityManager em;
     private final Clock clock;
     private final Fa3Builder builder;
 
     public InvoiceXmlDocuments(InvoiceDocumentRepository documents, InvoiceRepository invoices,
                                InvoiceAdvanceRepository advances, InventoryClient inventory, Fa3Mapper mapper,
-                               Clock clock) {
+                               EntityManager em, Clock clock) {
         this.documents = documents;
         this.invoices = invoices;
         this.advances = advances;
         this.inventory = inventory;
         this.mapper = mapper;
+        this.em = em;
         this.clock = clock;
         this.builder = new Fa3Builder(clock);
     }
 
-    /** At issue: maps the just-saved invoice (with a ROZ's deductions, an advance's order snapshot) and stores it. */
+    /**
+     * At issue: maps the just-saved invoice (with a ROZ's deductions; an advance's order from the snapshot; a KOR_ZAL's
+     * order from its advance's stored document) and stores it.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     public byte[] issue(Invoice inv, List<InvoiceAdvance> deductions, InvoiceSource sourceOrNull) {
-        return store(inv, mapper.map(inv, deductions, sourceOrNull));
+        OrderValue order = "KOR_ZAL".equals(inv.getFaKind()) ? declaredOrder(inv.getCorrectsInvoiceId())
+                : sourceOrNull == null ? null : Fa3Mapper.order(sourceOrNull);
+        return store(inv, mapper.map(inv, deductions, order));
+    }
+
+    /**
+     * The order an advance declared in its stored FA(3) document (the immutable record a KOR_ZAL repeats); an
+     * advance without a stored document gets it built first (the lazy path, which reads the order from inventory).
+     */
+    private OrderValue declaredOrder(UUID advanceId) {
+        Invoice advance = invoices.findById(advanceId).orElseThrow(
+                () -> new IllegalStateException("Advance " + advanceId + " of a correction not found"));
+        return Fa3Orders.read(xml(advance));
     }
 
     /** Builds, validates and stores the document of {@code inv}; invalid → 422 {@code INVOICE_XML_INVALID}. */
@@ -77,19 +98,30 @@ public class InvoiceXmlDocuments {
         doc.setContent(xml);
         doc.setSha256(sha256);
         doc.setCreatedAt(clock.instant());
-        documents.save(doc);
+        em.persist(doc); // an INSERT only: stored bytes are never updated (a second one fails on the primary key)
         inv.setXmlSha256(sha256);
-        invoices.save(inv);
         return xml;
     }
 
-    /** The stored document; built and stored now for an invoice that has none. PROFORMA → 404. */
+    /**
+     * The stored document; built and stored now for an invoice that has none (PROFORMA → 404). The build runs under
+     * a row lock on the invoice and re-checks after taking it, so two concurrent first reads store one document and
+     * return the same bytes.
+     */
     @Transactional
     public byte[] xml(Invoice inv) {
         if (inv.getKind() == InvoiceKind.PROFORMA) {
             throw DirectInvoiceErrors.xmlNotAvailable();
         }
-        return documents.findById(new InvoiceDocument.Key(inv.getId(), InvoiceDocument.XML))
+        InvoiceDocument.Key key = new InvoiceDocument.Key(inv.getId(), InvoiceDocument.XML);
+        java.util.Optional<InvoiceDocument> stored = documents.findById(key);
+        if (stored.isPresent()) {
+            return stored.get().getContent();
+        }
+        // row lock only (no refresh: a caller's pending changes to the managed invoice must survive)
+        em.createNativeQuery("SELECT id FROM invoices WHERE id = :id FOR UPDATE").setParameter("id", inv.getId())
+                .getResultList();
+        return documents.findById(key)
                 .map(InvoiceDocument::getContent)
                 .orElseGet(() -> {
                     InvoiceSource src = inv.getKind() == InvoiceKind.ADVANCE && inv.getSalesOrderId() != null

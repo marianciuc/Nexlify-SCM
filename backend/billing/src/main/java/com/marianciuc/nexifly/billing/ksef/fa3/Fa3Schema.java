@@ -7,10 +7,17 @@ import java.io.Reader;
 import java.io.StringReader;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.ParserConfigurationException;
@@ -23,17 +30,21 @@ import javax.xml.validation.Validator;
 
 import org.w3c.dom.ls.LSInput;
 import org.w3c.dom.ls.LSResourceResolver;
+import org.xml.sax.Attributes;
 import org.xml.sax.ErrorHandler;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
 import org.xml.sax.XMLReader;
+import org.xml.sax.helpers.XMLFilterImpl;
 
 /**
  * Offline validation against the bundled FA(3) XSD ({@code classpath:/ksef/fa3/}, findings section "Validating with
  * the JDK"). The schema is compiled once, with secure processing on, no external DTD or schema access, and imports
  * served from the bundled directory only (a lookup of anything else fails). Bounds of 1 000 and more are read as
  * {@code unbounded} in memory ({@link #loosened}); the bundled files stay byte-identical to the official ones.
+ *
+ * <p>The loosening is compensated by counting: an element repeated more often than its real bound is a violation.
  *
  * <p>A document is parsed with DOCTYPE declarations disallowed, so no DTD, external entity or entity expansion is
  * ever processed; an {@code xsi:schemaLocation} hint is ignored (the validator only knows the compiled schema).
@@ -47,20 +58,34 @@ public final class Fa3Schema {
     private Fa3Schema() {
     }
 
-    /** Validates one FA(3) document; every error (also a not well-formed document) → {@link Fa3ValidationException}. */
+    /** Longest violation message kept; Xerces' enumeration errors otherwise dump the whole code list. */
+    static final int MESSAGE_MAX = 300;
+
+    private static final List<String> IMPORTS = Collections.synchronizedList(new ArrayList<>());
+    private static volatile Schema schema;
+    private static volatile Map<String, Integer> limits;
+    private static volatile Set<String> countries;
+
+    /**
+     * Validates one FA(3) document; every error (also a not well-formed document, and an element repeated beyond the
+     * real FA(3) bound the in-memory loosening lifted) → {@link Fa3ValidationException}. Each violation names the
+     * element path ({@code Fa/Podmiot2/Adres/KodKraju}) where the parser knows it.
+     */
     public static void validate(byte[] xml) {
         List<String> violations = new ArrayList<>();
+        Tracking tracking = null;
         try {
-            Validator validator = Holder.SCHEMA.newValidator();
+            Validator validator = schema().newValidator();
             validator.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
             validator.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
             validator.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
             validator.setResourceResolver(Fa3Schema::refuse);
-            validator.setErrorHandler(new Collecting(violations));
-            validator.validate(new SAXSource(reader(), new InputSource(new ByteArrayInputStream(xml))));
+            tracking = new Tracking(reader(), violations, limits());
+            validator.setErrorHandler(new Collecting(violations, tracking));
+            validator.validate(new SAXSource(tracking, new InputSource(new ByteArrayInputStream(xml))));
         } catch (SAXException | IOException e) {
             if (violations.isEmpty() || !(e instanceof SAXParseException)) {
-                violations.add(e instanceof SAXParseException p ? describe(p) : String.valueOf(e.getMessage()));
+                violations.add(e instanceof SAXParseException p ? describe(p, tracking) : shorten(e.getMessage()));
             }
         }
         if (!violations.isEmpty()) {
@@ -68,20 +93,72 @@ public final class Fa3Schema {
         }
     }
 
+    /**
+     * Compiles the schema now (an application-start hook calls this so that the first issue is not slow and a broken
+     * bundle fails the start). A failed compilation is not cached: the next call tries again.
+     */
+    public static void warmUp() {
+        schema();
+        limits();
+        countryCodes();
+    }
+
+    /** The country codes FA(3) accepts ({@code TKodKraju}, from the bundled {@code KodyKrajow_v10-0E.xsd}). */
+    public static Set<String> countryCodes() {
+        Set<String> c = countries;
+        if (c == null) {
+            Set<String> out = new TreeSet<>();
+            Matcher m = Pattern.compile("<xsd:enumeration value=\"([A-Z]{2})\"")
+                    .matcher(read(bundledUrl("KodyKrajow_v10-0E.xsd")));
+            while (m.find()) {
+                out.add(m.group(1));
+            }
+            if (out.isEmpty()) {
+                throw new IllegalStateException("No country codes in the bundled FA(3) schema");
+            }
+            c = Set.copyOf(out);
+            countries = c;
+        }
+        return c;
+    }
+
     /** File names of the imports the schema compilation asked for (all served from the classpath). */
     static List<String> resolvedImports() {
-        return List.copyOf(Holder.IMPORTS);
+        synchronized (IMPORTS) {
+            return IMPORTS.stream().distinct().toList();
+        }
     }
 
     /**
      * The XSD text with every {@code maxOccurs} of four or more digits read as {@code unbounded}: the JDK's Xerces
      * expands FA(3)'s bounded repetitions (FaWiersz 10 000, DaneFaKorygowanej 50 000, …) into a DFA it either refuses
-     * under secure processing or runs out of heap on. No invoice we build gets near those bounds; KSeF checks them.
+     * under secure processing or runs out of heap on. The real bounds are checked by counting instead ({@link #limits}).
      */
     static String loosened(URL url) {
+        return read(url).replaceAll("maxOccurs=\"\\d{4,}\"", "maxOccurs=\"unbounded\"");
+    }
+
+    /** Element name → the bound of four or more digits the loosening lifted (FaWiersz 10 000, …). */
+    static Map<String, Integer> limits() {
+        Map<String, Integer> l = limits;
+        if (l == null) {
+            Map<String, Integer> out = new HashMap<>();
+            Pattern p = Pattern.compile("<xsd:element name=\"(\\w+)\"[^>]*?maxOccurs=\"(\\d{4,})\"");
+            for (String file : BUNDLED) {
+                Matcher m = p.matcher(read(bundledUrl(file)));
+                while (m.find()) {
+                    out.merge(m.group(1), Integer.parseInt(m.group(2)), Math::min);
+                }
+            }
+            l = Map.copyOf(out);
+            limits = l;
+        }
+        return l;
+    }
+
+    private static String read(URL url) {
         try (InputStream in = url.openStream()) {
-            String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-            return text.replaceAll("maxOccurs=\"\\d{4,}\"", "maxOccurs=\"unbounded\"");
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new IllegalStateException("Cannot read bundled FA(3) schema " + url, e);
         }
@@ -89,23 +166,30 @@ public final class Fa3Schema {
 
     // ------------------------------------------------------------------------------------------ internals
 
-    /** Compiled once, on first use. */
-    private static final class Holder {
-        static final List<String> IMPORTS = Collections.synchronizedList(new ArrayList<>());
-        static final Schema SCHEMA = compile();
-
-        private static Schema compile() {
-            try {
-                SchemaFactory factory = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
-                factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-                factory.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
-                factory.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
-                factory.setResourceResolver(Fa3Schema::bundled);
-                URL main = bundledUrl("schemat.xsd");
-                return factory.newSchema(new StreamSource(new StringReader(loosened(main)), main.toExternalForm()));
-            } catch (SAXException e) {
-                throw new IllegalStateException("The bundled FA(3) schema does not compile", e);
+    private static Schema schema() {
+        Schema s = schema;
+        if (s == null) {
+            synchronized (Fa3Schema.class) {
+                if (schema == null) {
+                    schema = compile();
+                }
+                s = schema;
             }
+        }
+        return s;
+    }
+
+    private static Schema compile() {
+        try {
+            SchemaFactory factory = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            factory.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+            factory.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+            factory.setResourceResolver(Fa3Schema::bundled);
+            URL main = bundledUrl("schemat.xsd");
+            return factory.newSchema(new StreamSource(new StringReader(loosened(main)), main.toExternalForm()));
+        } catch (SAXException e) {
+            throw new IllegalStateException("The bundled FA(3) schema does not compile", e);
         }
     }
 
@@ -119,7 +203,7 @@ public final class Fa3Schema {
             throw new IllegalStateException("FA(3) schema lookup outside the bundled files refused: " + systemId);
         }
         URL url = bundledUrl(file);
-        Holder.IMPORTS.add(file);
+        IMPORTS.add(file);
         return new ClasspathInput(publicId, url.toExternalForm(), baseUri, loosened(url));
     }
 
@@ -156,12 +240,20 @@ public final class Fa3Schema {
         }
     }
 
-    private static String describe(SAXParseException e) {
-        return "line " + e.getLineNumber() + ", column " + e.getColumnNumber() + ": " + e.getMessage();
+    /** {@code Fa/Podmiot2/Adres/KodKraju (line 1, column 812): message}, the message without enumeration dumps. */
+    private static String describe(SAXParseException e, Tracking tracking) {
+        String where = tracking == null ? "" : tracking.where();
+        return (where.isEmpty() ? "" : where + " ") + "(line " + e.getLineNumber() + ", column " + e.getColumnNumber()
+                + "): " + shorten(e.getMessage());
+    }
+
+    static String shorten(String message) {
+        String m = String.valueOf(message).replaceAll("'\\[[^\\]]*\\]'", "(the list in the XSD)");
+        return m.length() <= MESSAGE_MAX ? m : m.substring(0, MESSAGE_MAX - 1) + "…";
     }
 
     /** Keeps validating after an error so that every violation is reported. */
-    private record Collecting(List<String> violations) implements ErrorHandler {
+    private record Collecting(List<String> violations, Tracking tracking) implements ErrorHandler {
         @Override
         public void warning(SAXParseException e) {
             // warnings do not make a document invalid
@@ -169,13 +261,62 @@ public final class Fa3Schema {
 
         @Override
         public void error(SAXParseException e) {
-            violations.add(describe(e));
+            violations.add(describe(e, tracking));
         }
 
         @Override
         public void fatalError(SAXParseException e) throws SAXException {
-            violations.add(describe(e));
+            violations.add(describe(e, tracking));
             throw e;
+        }
+    }
+
+    /**
+     * Passes the parse through to the validator while keeping the element path (for messages) and counting the
+     * children of every element against the bounds the loosening lifted. The path is popped after the validator has
+     * seen an end tag, so an error about an element's content still names it.
+     */
+    private static final class Tracking extends XMLFilterImpl {
+
+        private final Deque<String> path = new ArrayDeque<>();
+        private final Deque<Map<String, Integer>> children = new ArrayDeque<>();
+        private final List<String> violations;
+        private final Map<String, Integer> limits;
+
+        Tracking(XMLReader parent, List<String> violations, Map<String, Integer> limits) {
+            super(parent);
+            this.violations = violations;
+            this.limits = limits;
+        }
+
+        @Override
+        public void startElement(String uri, String localName, String qName, Attributes atts) throws SAXException {
+            Map<String, Integer> siblings = children.peek();
+            if (siblings != null) {
+                int n = siblings.merge(localName, 1, Integer::sum);
+                Integer limit = limits.get(localName);
+                if (limit != null && n == limit + 1) {
+                    violations.add((where().isEmpty() ? "" : where() + "/") + localName + ": more than " + limit
+                            + " occurrences, the FA(3) limit");
+                }
+            }
+            path.push(localName);
+            children.push(new HashMap<>());
+            super.startElement(uri, localName, qName, atts);
+        }
+
+        @Override
+        public void endElement(String uri, String localName, String qName) throws SAXException {
+            super.endElement(uri, localName, qName);
+            path.pop();
+            children.pop();
+        }
+
+        /** The path below the root ({@code Fa/FaWiersz/P_12}); empty at the root. */
+        String where() {
+            List<String> parts = new ArrayList<>(path);
+            Collections.reverse(parts);
+            return String.join("/", parts.subList(Math.min(1, parts.size()), parts.size()));
         }
     }
 

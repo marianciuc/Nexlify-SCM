@@ -381,6 +381,12 @@ public class DirectInvoiceService {
         if (zwLine && kind != InvoiceKind.PROFORMA && !terms.settings().hasExemption()) {
             throw DirectInvoiceErrors.exemptionReasonMissing();
         }
+        if (kind != InvoiceKind.PROFORMA) { // what its FA(3) document needs, field by field, before the number
+            InvoiceParties.checkSeller(seller.getName(), seller.getNip(), seller.getStreet(), seller.getAddress(),
+                    InvoiceSettingsService.country(seller));
+            InvoiceSource.Counterparty c = src.counterparty();
+            InvoiceParties.checkBuyer(c.name(), c.nip(), c.country());
+        }
         Invoice inv = new Invoice();
         inv.setId(UUID.randomUUID());
         inv.setNumber(numbers.next(company, kind.series()));
@@ -477,7 +483,7 @@ public class DirectInvoiceService {
         inv.setBuyerStreet(c.street());
         inv.setBuyerPostalCode(c.postalCode());
         inv.setBuyerCity(c.city());
-        inv.setBuyerCountry(c.country());
+        inv.setBuyerCountry(Fa3Mapper.country(c.country()));
         String town = String.join(" ", nonBlank(c.postalCode(), c.city()));
         List<String> parts = nonBlank(c.street(), town);
         inv.setBuyerAddress(parts.isEmpty() ? null : String.join(", ", parts));

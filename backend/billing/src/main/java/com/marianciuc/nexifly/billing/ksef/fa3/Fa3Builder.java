@@ -29,6 +29,9 @@ import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Invoice.RateTotal;
  * are <b>stripped</b> rather than rejected: names come from customer master data and a stray control character must
  * not block an invoice. A text that is empty after stripping is left out where the schema allows it.
  *
+ * <p>A KOR_ZAL writes no {@code FaWiersz} (its advance never had any) but the order as before/after pairs; a
+ * correction with a negative gross writes no {@code Platnosc} (it is money going back to the buyer).
+ *
  * <p>Fixed annotations: {@code P_16}, {@code P_17}, {@code P_18}, {@code P_23} = 2, no new means of transport, no
  * margin scheme; {@code P_18A} = 1 with split payment; {@code JST}/{@code GV} = 2; {@code TypKorekty} = 2.
  */
@@ -156,16 +159,24 @@ public class Fa3Builder {
                 }
                 end();
             }
-            if (!zal) {
+            boolean orderOnly = zal || "KOR_ZAL".equals(inv.faKind());
+            if (!orderOnly) {
                 for (Line l : inv.lines()) {
                     line(l);
                 }
             }
-            payment(inv, zal);
-            if (zal && inv.order() != null) {
+            if (!refund(inv)) {
+                payment(inv, zal);
+            }
+            if (orderOnly && inv.order() != null) {
                 order(inv.order());
             }
             end();
+        }
+
+        /** A correction that lowers the amount: money goes back to the buyer, so no seller payment terms are written. */
+        private boolean refund(Fa3Invoice inv) {
+            return inv.correction() != null && inv.totalGross() != null && inv.totalGross().signum() < 0;
         }
 
         /** {@code OkresFa} for a period, else {@code P_6} when the sale date differs from the issue date. */
@@ -230,6 +241,9 @@ public class Fa3Builder {
                 element("NrKSeFFaKorygowanej", c.originalKsefNumber());
             }
             end();
+            if (c.amountBefore() != null) {
+                element("P_15ZK", amount(c.amountBefore()));
+            }
         }
 
         private void line(Line l) throws XMLStreamException {
@@ -272,11 +286,14 @@ public class Fa3Builder {
             end();
         }
 
-        /** {@code Zamowienie}: the order's gross and its lines, VAT per line at the line's rate (HALF_UP). */
+        /**
+         * {@code Zamowienie}: the order's gross and its lines; {@code P_11VatZ} as the order holds it, computed at the
+         * line's rate (HALF_UP) only when it does not; {@code StanPrzedZ} on the rows before a correction.
+         */
         private void order(Fa3Invoice.OrderValue o) throws XMLStreamException {
             start("Zamowienie");
             element("WartoscZamowienia", amount(o.grossTotal()));
-            for (Line l : o.lines()) {
+            for (Fa3Invoice.OrderLine l : o.lines()) {
                 start("ZamowienieWiersz");
                 element("NrWierszaZam", Integer.toString(l.no()));
                 element("P_7Z", l.name());
@@ -284,9 +301,12 @@ public class Fa3Builder {
                 element("P_8BZ", quantity(l.quantity()));
                 optional("P_9AZ", price(l.unitPriceNet()));
                 element("P_11NettoZ", amount(l.net()));
-                element("P_11VatZ", amount(l.net().multiply(Fa3Codes.rate(l.vatCode()))
+                element("P_11VatZ", amount(l.vat() != null ? l.vat() : l.net().multiply(Fa3Codes.rate(l.vatCode()))
                         .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)));
                 element("P_12Z", Fa3Codes.p12(l.vatCode()));
+                if (l.before()) {
+                    element("StanPrzedZ", "1");
+                }
                 end();
             }
             end();

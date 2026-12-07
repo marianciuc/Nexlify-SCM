@@ -13,13 +13,15 @@ import java.util.List;
  * @param saleDate      date of delivery ({@code P_6} when it differs from the issue date), the end of the period when
  *                      {@code saleDateFrom} is set ({@code OkresFa}); for an advance the payment date
  * @param buyer         {@code nip == null} → {@code BrakID = 1}
- * @param lines         {@code FaWiersz} in order (a correction: before/after pairs); ignored for {@code ZAL}
+ * @param lines         {@code FaWiersz} in order (a correction: before/after pairs); ignored for {@code ZAL} and
+ *                      {@code KOR_ZAL}
  * @param totals        {@code P_13_x}/{@code P_14_x} per VAT code
  * @param totalGross    {@code P_15}
  * @param exemption     {@code Zwolnienie/P_19}; null → {@code P_19N}
  * @param correction    {@code KOR*} only
  * @param advances      {@code ROZ} only: {@code FakturaZaliczkowa}
- * @param order         {@code ZAL} only: {@code Zamowienie}
+ * @param order         {@code ZAL}: {@code Zamowienie}; {@code KOR_ZAL}: the original's order, every row as a before/after
+ *                      pair ({@code StanPrzedZ})
  * @param advancePaidAt {@code ZAL} only: {@code Platnosc/Zaplacono + DataZaplaty}
  */
 public record Fa3Invoice(String faKind, String number, LocalDate issueDate, LocalDate saleDate, LocalDate saleDateFrom,
@@ -53,17 +55,28 @@ public record Fa3Invoice(String faKind, String number, LocalDate issueDate, Loca
     public record Exemption(String kind, String text) {
     }
 
-    /** {@code originalKsefNumber == null} → {@code NrKSeFN = 1} (the original is outside KSeF). */
+    /**
+     * {@code originalKsefNumber == null} → {@code NrKSeFN = 1} (the original is outside KSeF). {@code amountBefore}:
+     * {@code P_15ZK} — for KOR_ZAL the payment before the correction, for KOR_ROZ the amount due before it; null for KOR.
+     */
     public record Correction(String reason, String originalNumber, LocalDate originalIssueDate,
-                             String originalKsefNumber) {
+                             String originalKsefNumber, BigDecimal amountBefore) {
     }
 
     /** {@code ksefNumber == null} → {@code NrKSeFZN = 1} + {@code NrFaZaliczkowej}. */
     public record AdvanceRef(String number, String ksefNumber) {
     }
 
+    /**
+     * A row of {@code Zamowienie}. {@code vat} ({@code P_11VatZ}) as the order holds it; null → computed from the net
+     * at the code's rate. {@code before = true}: {@code StanPrzedZ = 1}.
+     */
+    public record OrderLine(int no, String name, String unit, BigDecimal quantity, BigDecimal unitPriceNet,
+                            BigDecimal net, BigDecimal vat, String vatCode, boolean before) {
+    }
+
     /** The order an advance is taken on: its gross value and its lines. */
-    public record OrderValue(BigDecimal grossTotal, List<Line> lines) {
+    public record OrderValue(BigDecimal grossTotal, List<OrderLine> lines) {
 
         public OrderValue {
             lines = lines == null ? List.of() : List.copyOf(lines);

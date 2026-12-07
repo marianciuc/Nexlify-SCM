@@ -467,6 +467,10 @@ public class DirectCorrectionService {
     }
 
     private Invoice header(Invoice o, String reason, InvoiceSettingsService.Effective basis) {
+        // the parties are the original's; checked again so that old data is reported field by field, not by the XSD
+        InvoiceParties.checkSeller(o.getIssuerName(), o.getIssuerNip(), o.getIssuerStreet(), o.getIssuerAddress(),
+                o.getIssuerCountry());
+        InvoiceParties.checkBuyer(o.getBuyerName(), o.getBuyerNip(), o.getBuyerCountry());
         Invoice inv = new Invoice();
         inv.setId(UUID.randomUUID());
         inv.setNumber(numbers.next(o.getIssuerCompanyId(), InvoiceKind.DIRECT_CORRECTION.series()));

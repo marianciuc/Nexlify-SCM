@@ -6,12 +6,9 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
 
 import com.marianciuc.nexifly.billing.common.Amounts;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceMath.RateTotal;
@@ -24,6 +21,7 @@ import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Invoice.AdvanceRef;
 import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Invoice.Correction;
 import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Invoice.Exemption;
 import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Invoice.Line;
+import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Invoice.OrderLine;
 import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Invoice.OrderValue;
 import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Invoice.Party;
 import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Invoice.Payment;
@@ -42,24 +40,27 @@ import org.springframework.stereotype.Component;
  *   <tr><td>VAT</td><td>the lines</td><td>rate totals</td><td>gross</td><td>{@code P_6} or {@code OkresFa}; due date</td></tr>
  *   <tr><td>ZAL</td><td>none</td><td>rate totals (the advance's parts)</td><td>gross (the advance received)</td>
  *       <td>{@code P_6} = payment date; {@code Zaplacono} + {@code DataZaplaty}; {@code Zamowienie} = the order's
- *       gross and priced lines from the inventory snapshot</td></tr>
+ *       gross and priced lines from the inventory snapshot ({@code P_11VatZ} = line gross − net)</td></tr>
  *   <tr><td>ROZ</td><td>the lines: the full delivered value</td>
  *       <td>rate total − Σ stored deductions ({@code invoice_advances}) at that code: what remains due</td>
  *       <td>gross (= the amount due; the header holds it)</td>
  *       <td>{@code FakturaZaliczkowa} per referenced advance ({@code NrKSeFFaZaliczkowej}, or {@code NrKSeFZN} +
- *       {@code NrFaZaliczkowej} outside KSeF); no {@code Rozliczenie} — see below</td></tr>
+ *       {@code NrFaZaliczkowej} outside KSeF) for every counting advance of the order issued before it; no
+ *       {@code Rozliczenie} — see below. A negative due amount is a bug: {@code IllegalStateException}</td></tr>
  *   <tr><td>KOR, KOR_ZAL, KOR_ROZ</td><td>per corrected line a pair: the state before ({@code StanPrzed = 1},
  *       from {@code before_*}) then after</td><td>rate totals (signed deltas over all lines of the original)</td>
  *       <td>gross (signed)</td><td>{@code PrzyczynaKorekty}, {@code TypKorekty = 2}, {@code DaneFaKorygowanej} of
- *       the original ({@code NrKSeFN} when it has no KSeF number)</td></tr>
+ *       the original ({@code NrKSeFN} when it has no KSeF number); KOR_ZAL and KOR_ROZ also {@code P_15ZK} = the
+ *       original's gross after its earlier non-cancelled corrections. KOR_ZAL: no {@code FaWiersz}, but the
+ *       advance's declared {@code Zamowienie} as unchanged before/after pairs. No {@code Platnosc} when the gross
+ *       is negative</td></tr>
  * </table>
  *
  * <p>ROZ: the XSD documents {@code P_15} of an art. 106f ust. 3 invoice as "kwota pozostała do zapłaty", and
  * {@code FaWiersz} as "pełne wartości zamówienia lub umowy"; {@code P_13_x}/{@code P_14_x} therefore carry the due
  * part per rate (their sum is {@code P_15}). {@code Rozliczenie/Odliczenia} is documented as "kwota odliczona od
  * kwoty wykazanej w polu P_15", i.e. a further deduction from what is already due, so the advances are not repeated
- * there. The advances referenced are those this ROZ deducted from; when it deducted nothing (its open advance was at
- * codes it does not have), the order's counting advances issued before it that still have a value.
+ * there.
  *
  * <p>Parties: address line 1 = street, line 2 = postal code and city; a seller without a structured address (profile
  * from before V3) uses its one-line address. A NIP is reduced to its digits (spaces, dashes and a {@code PL} prefix
@@ -74,10 +75,12 @@ public class Fa3Mapper {
     private final AdvanceLedgers ledgers;
 
     /**
-     * @param deductions   a ROZ's rows of {@code invoice_advances} (ignored for other kinds)
-     * @param sourceOrNull the order snapshot; an advance needs it for {@code Zamowienie} (null → no order block)
+     * @param deductions a ROZ's rows of {@code invoice_advances} (ignored for other kinds)
+     * @param order      {@code Zamowienie}: for a ZAL the order of the snapshot ({@link #order(InvoiceSource)}), for
+     *                   a KOR_ZAL the order its advance declared (read back from the advance's stored document);
+     *                   null → no order block; ignored for other kinds
      */
-    public Fa3Invoice map(Invoice inv, List<InvoiceAdvance> deductions, InvoiceSource sourceOrNull) {
+    public Fa3Invoice map(Invoice inv, List<InvoiceAdvance> deductions, OrderValue order) {
         String kind = faKind(inv);
         boolean correction = inv.getKind() == InvoiceKind.DIRECT_CORRECTION;
         List<InvoiceAdvance> rows = deductions == null ? List.of() : deductions;
@@ -86,9 +89,9 @@ public class Fa3Mapper {
                 seller(inv), buyer(inv), correction ? pairs(inv) : lines(inv), totals, Amounts.scale(inv.getGross()),
                 new Payment(inv.getPaymentMethod() == null ? InvoiceSettings.DEFAULT_PAYMENT_METHOD : inv.getPaymentMethod(),
                         inv.getDueAt() == null ? null : date(inv.getDueAt()), blankToNull(inv.getIssuerIban())),
-                inv.isSplitPayment(), exemption(inv), correction ? correctionOf(inv) : null,
-                "ROZ".equals(kind) ? advanceRefs(inv, rows) : List.of(),
-                "ZAL".equals(kind) && sourceOrNull != null ? order(sourceOrNull) : null,
+                inv.isSplitPayment(), exemption(inv), correction ? correctionOf(inv, kind) : null,
+                "ROZ".equals(kind) ? advanceRefs(inv) : List.of(),
+                "ZAL".equals(kind) ? order : "KOR_ZAL".equals(kind) ? beforeAndAfter(order) : null,
                 "ZAL".equals(kind) ? inv.getAdvancePaidAt() : null);
     }
 
@@ -129,6 +132,14 @@ public class Fa3Mapper {
         }
         if ("ROZ".equals(kind)) {
             rows.forEach(d -> add(byCode, d.getVatCode(), d.getNet().negate(), d.getVat().negate()));
+            byCode.forEach((code, sum) -> {
+                if (sum[0].signum() < 0 || sum[1].signum() < 0) {
+                    // AdvanceMath.settle never leaves a negative due amount; this would be a bug in the stored rows
+                    throw new IllegalStateException("Settlement invoice " + inv.getNumber() + " would show a negative "
+                            + "amount due at " + code + " %: net " + sum[0].toPlainString() + ", VAT "
+                            + sum[1].toPlainString());
+                }
+            });
         }
         List<Fa3Invoice.RateTotal> out = new ArrayList<>();
         byCode.entrySet().stream()
@@ -167,49 +178,79 @@ public class Fa3Mapper {
         return out;
     }
 
-    /** The order's gross and its priced lines, as the snapshot has them. */
+    /**
+     * The order's gross and its priced lines, as the snapshot has them; a line's VAT is its gross − net when the
+     * snapshot has the line gross (so the rows add up to the order's gross), else left to the builder.
+     */
     static OrderValue order(InvoiceSource src) {
-        List<Line> lines = new ArrayList<>();
+        List<OrderLine> lines = new ArrayList<>();
         for (InvoiceSource.Line l : src.lines()) {
             if (l.lineNet() == null) {
                 continue;
             }
             String name = l.name() != null ? l.name() : (l.sku() != null ? l.sku() : "—");
-            lines.add(new Line(lines.size() + 1, name, l.unit(), BigDecimal.valueOf(l.quantity()), l.unitNetPrice(),
-                    Amounts.scale(l.lineNet()), l.vatRate(), false));
+            BigDecimal net = Amounts.scale(l.lineNet());
+            BigDecimal vat = l.lineGross() == null ? null : Amounts.scale(l.lineGross()).subtract(net);
+            lines.add(new OrderLine(lines.size() + 1, name, l.unit(), BigDecimal.valueOf(l.quantity()), l.unitNetPrice(),
+                    net, vat, l.vatRate(), false));
         }
         return new OrderValue(AdvanceLedgers.orderGross(src), lines);
     }
 
+    /**
+     * A KOR_ZAL does not change the order: every row the advance declared, written before ({@code StanPrzedZ}) and
+     * after the correction alike, numbered 1, 2, 3, … ("w celu potwierdzenia braku zmiany wartości danej pozycji").
+     */
+    static OrderValue beforeAndAfter(OrderValue declared) {
+        if (declared == null) {
+            return null;
+        }
+        List<OrderLine> rows = new ArrayList<>();
+        for (OrderLine l : declared.lines()) {
+            rows.add(new OrderLine(rows.size() + 1, l.name(), l.unit(), l.quantity(), l.unitPriceNet(), l.net(), l.vat(),
+                    l.vatCode(), true));
+            rows.add(new OrderLine(rows.size() + 1, l.name(), l.unit(), l.quantity(), l.unitPriceNet(), l.net(), l.vat(),
+                    l.vatCode(), false));
+        }
+        return new OrderValue(declared.grossTotal(), rows);
+    }
+
     // ------------------------------------------------------------------------------------------ references
 
-    private Correction correctionOf(Invoice inv) {
+    /**
+     * {@code DaneFaKorygowanej} of the original, and for KOR_ZAL/KOR_ROZ {@code P_15ZK}: the original's gross (the
+     * advance paid, or the amount due of a ROZ) after its non-cancelled corrections issued before this one.
+     */
+    private Correction correctionOf(Invoice inv, String kind) {
         Invoice original = invoices.findById(inv.getCorrectsInvoiceId()).orElseThrow(
                 () -> new IllegalStateException("Correction " + inv.getNumber() + " without its original"));
+        BigDecimal before = null;
+        if ("KOR_ZAL".equals(kind) || "KOR_ROZ".equals(kind)) {
+            before = original.getGross();
+            for (Invoice c : invoices.findByCorrectsInvoiceIdIn(List.of(original.getId()))) {
+                if (!c.getId().equals(inv.getId()) && CorrectionStates.live(c)
+                        && CorrectionStates.ISSUE_ORDER.compare(c, inv) < 0) {
+                    before = before.add(c.getGross());
+                }
+            }
+            before = Amounts.scale(before);
+        }
         return new Correction(inv.getReason(), original.getNumber(), date(original.getIssuedAt()),
-                blankToNull(original.getKsefNumber()));
+                blankToNull(original.getKsefNumber()), before);
     }
 
     /**
-     * The advances a ROZ deducted from (oldest first); when it deducted nothing, the order's counting advances
-     * (ADVANCE, not cancelled, not REJECTED) issued before it whose amount after their corrections is above zero.
+     * Art. 106f ust. 3: the numbers of the advance invoices issued before the settlement invoice — every counting
+     * advance of the order (ADVANCE, not cancelled, not REJECTED; {@link AdvanceLedgers}) issued no later than this
+     * ROZ, whatever this ROZ itself deducted and whatever is left of it, oldest first.
      */
-    private List<AdvanceRef> advanceRefs(Invoice inv, List<InvoiceAdvance> rows) {
-        Set<UUID> deducted = new LinkedHashSet<>();
-        rows.forEach(d -> deducted.add(d.getAdvanceInvoiceId()));
-        List<Invoice> refs;
-        if (!deducted.isEmpty()) {
-            refs = invoices.findAllById(deducted);
-        } else if (inv.getSalesOrderId() != null) {
-            AdvanceLedgers.AdvanceLedger ledger = ledgers.ledger(inv.getIssuerCompanyId(), inv.getSalesOrderId());
-            refs = ledger.advances().stream()
-                    .filter(a -> !a.getIssuedAt().isAfter(inv.getIssuedAt()))
-                    .filter(a -> ledger.grossByAdvance().getOrDefault(a.getId(), Map.of()).values().stream()
-                            .reduce(BigDecimal.ZERO, BigDecimal::add).signum() > 0)
-                    .toList();
-        } else {
-            refs = List.of();
+    private List<AdvanceRef> advanceRefs(Invoice inv) {
+        if (inv.getSalesOrderId() == null) {
+            return List.of();
         }
+        List<Invoice> refs = ledgers.ledger(inv.getIssuerCompanyId(), inv.getSalesOrderId()).advances().stream()
+                .filter(a -> !a.getIssuedAt().isAfter(inv.getIssuedAt()))
+                .toList();
         return refs.stream()
                 .sorted(Comparator.comparing(Invoice::getIssuedAt).thenComparing(Invoice::getNumber))
                 .map(a -> new AdvanceRef(a.getNumber(), blankToNull(a.getKsefNumber())))
@@ -222,7 +263,7 @@ public class Fa3Mapper {
         boolean structured = inv.getIssuerStreet() != null && !inv.getIssuerStreet().isBlank();
         return new Party(nip(inv.getIssuerNip()), inv.getIssuerName(),
                 structured ? inv.getIssuerStreet() : inv.getIssuerAddress(),
-                structured ? town(inv.getIssuerPostalCode(), inv.getIssuerCity()) : null, inv.getIssuerCountry());
+                structured ? town(inv.getIssuerPostalCode(), inv.getIssuerCity()) : null, country(inv.getIssuerCountry()));
     }
 
     static Party buyer(Invoice inv) {
@@ -230,7 +271,12 @@ public class Fa3Mapper {
         boolean structured = (inv.getBuyerStreet() != null && !inv.getBuyerStreet().isBlank()) || town != null;
         return new Party(nip(inv.getBuyerNip()), inv.getBuyerName(),
                 structured ? inv.getBuyerStreet() : inv.getBuyerAddress(), structured ? town : null,
-                inv.getBuyerCountry());
+                country(inv.getBuyerCountry()));
+    }
+
+    /** ISO 3166-1 alpha-2 in upper case (inventory accepts {@code de}); blank → null. */
+    static String country(String raw) {
+        return raw == null || raw.isBlank() ? null : raw.trim().toUpperCase(Locale.ROOT);
     }
 
     /** Digits of a Polish NIP: spaces and dashes dropped, a leading {@code PL} removed; blank → null. */

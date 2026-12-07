@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 355 distinct codes, 793 throw sites, 12 generic (platform-commons) codes, 35 field-level `errors[].code` values.
+**Totals:** 357 distinct codes, 795 throw sites, 12 generic (platform-commons) codes, 35 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -350,7 +350,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Select at least one vehicle class” |
 | `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
 
-## 8. billing (38 codes)
+## 8. billing (40 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -363,6 +363,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `FORBIDDEN_ROLE` | 403 | `PaymentService.registerTransfer` — ForbiddenException | “Only the receiving side registers a bank transfer” |
 | `INVOICE_ADVANCE_AMOUNT_INVALID` | 422 | `DirectInvoiceErrors.advanceAmountInvalid` — ValidationException | “{why}” |
 | `INVOICE_ADVANCE_EXCEEDS_ORDER` | 422 | `DirectInvoiceErrors.advanceExceedsOrder`, `DirectInvoiceErrors.orderWithoutValue` — ValidationException | “Advances {existing} + {amount} exceed the order's gross {orderGross}”; “The order has no value to take an advance on (its gross total is 0.00)” |
+| `INVOICE_BUYER_DATA_INVALID` | 422 | `DirectInvoiceErrors.buyerDataInvalid` — ValidationException | “The customer's invoice details are incomplete” |
 | `INVOICE_CANCEL_NOT_ALLOWED` | 409 | `DirectInvoiceErrors.advanceDeducted`, `DirectInvoiceErrors.cancelBelowDeducted`, `DirectInvoiceErrors.cancelNotAllowed`, `DirectInvoiceErrors.cancelNotLatestCorrection`, `DirectInvoiceErrors.hasCorrections` — ConflictException | “Invoice is {ksefStatus} in KSeF; correct it instead”; “A settlement invoice deducts this advance; cancel the settlement invoice first”; “Only the latest correction of an invoice can be cancelled; cancel the later ones first”; “The invoice has corrections; cancel them first” … |
 | `INVOICE_CORRECTION_EMPTY` | 422 | `DirectInvoiceErrors.correctionEmpty` — ValidationException | “The correction changes nothing” |
 | `INVOICE_CORRECTION_LINE_UNKNOWN` | 422 | `DirectInvoiceErrors.lineUnknown` — ValidationException | “Line {lineId} is not a line of this invoice or is listed twice” |
@@ -380,6 +381,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `INVOICE_ORDER_STATUS_INVALID` | 409 | `DirectInvoiceErrors.orderStatusInvalid` — ConflictException | “{kind} cannot be issued for an order in status {status}” |
 | `INVOICE_PAYMENT_METHOD_INVALID` | 422 | `DirectInvoiceErrors.paymentMethodInvalid` — ValidationException | “Payment method {method} is not one of PRZELEW, GOTOWKA, KARTA” |
 | `INVOICE_PDF_NOT_AVAILABLE` | 409 | `InvoicePdfRenderer.notAvailable` — ConflictException | “No PDF for {inv.getKind()} invoice {inv.getNumber()}” |
+| `INVOICE_SELLER_DATA_INVALID` | 422 | `DirectInvoiceErrors.sellerDataInvalid` — ValidationException | “The company's invoice details are incomplete” |
 | `INVOICE_SETTINGS_INVALID` | 422 | `DirectInvoiceErrors.settingsInvalid` — ValidationException | “{why}” |
 | `INVOICE_VAT_CODE_INVALID` | 422 | `DirectInvoiceErrors.vatCodeInvalid` — ValidationException | “{why}” |
 | `INVOICE_XML_INVALID` | 422 | `DirectInvoiceErrors.xmlInvalid` — ValidationException | “The invoice's FA(3) document does not validate against the XSD ({violations.size()} violation(s)); fix the data it names and try again” |

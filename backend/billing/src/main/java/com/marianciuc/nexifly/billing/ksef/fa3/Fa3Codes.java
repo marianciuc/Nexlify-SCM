@@ -37,6 +37,17 @@ public final class Fa3Codes {
         };
     }
 
+    /** The internal code of a {@code P_12}/{@code P_12Z} value ({@code np I} and {@code np II} → NP). */
+    public static String fromP12(String p12) {
+        return switch (p12 == null ? "" : p12.trim()) {
+            case "23", "8", "5" -> p12.trim();
+            case "0 KR" -> "0";
+            case "zw" -> "ZW";
+            case "np I", "np II" -> "NP";
+            default -> throw new IllegalArgumentException("Unsupported P_12 value " + p12);
+        };
+    }
+
     public static String p13Field(String vatCode) {
         return switch (known(vatCode)) {
             case "23" -> "P_13_1";
