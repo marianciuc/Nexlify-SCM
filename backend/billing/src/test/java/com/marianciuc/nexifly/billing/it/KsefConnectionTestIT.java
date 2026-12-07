@@ -33,6 +33,7 @@ class KsefConnectionTestIT extends DirectInvoiceItBase {
     }
 
     @Autowired KsefGateway gateway;
+    @Autowired com.marianciuc.nexifly.billing.ksef.KsefSettingsRepository repository;
 
     ResultActions check(String roles) throws Exception {
         return mvc.perform(as(post(BASE + "/ksef/settings/test"), seller, roles));
@@ -93,5 +94,30 @@ class KsefConnectionTestIT extends DirectInvoiceItBase {
         check("COMPANY_FINANCE").andExpect(status().isForbidden());
         check("SALES_MANAGER").andExpect(status().isForbidden());
         assertThat(stored().get("last_check_at")).isNull();
+    }
+
+    @Test
+    void profileUnavailableIsDependencyUnavailableNotAnInvalidNip() throws Exception {
+        mvc.perform(as(put(BASE + "/ksef/settings"), seller, "COMPANY_ADMIN").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"enabled\":true,\"acknowledgeSharedEnvironment\":true}")).andExpect(status().isOk());
+        companies.deleteById(seller); // users is down in these tests and the snapshot is gone
+
+        JsonNode result = body(check("COMPANY_ADMIN").andExpect(status().isOk()));
+
+        assertThat(result.get("ok").asBoolean()).isFalse();
+        assertThat(result.get("code").asString()).isEqualTo("DEPENDENCY_UNAVAILABLE");
+        assertThat(stored().get("last_check_ok")).isEqualTo(false);
+    }
+
+    @Test
+    void aCheckWithReplacedCredentialsDoesNotWriteItsResult() throws Exception {
+        enable();
+        String fingerprint = (String) stored().get("certificate_fingerprint");
+        Instant at = Instant.parse("2026-12-07T10:00:00Z");
+
+        assertThat(repository.recordCheck(seller, "0".repeat(64), at, true, "stale")).isZero();
+        assertThat(stored().get("last_check_at")).isNull();
+        assertThat(repository.recordCheck(seller, fingerprint, at, true, "current")).isEqualTo(1);
+        assertThat(stored().get("last_check_message")).isEqualTo("current");
     }
 }

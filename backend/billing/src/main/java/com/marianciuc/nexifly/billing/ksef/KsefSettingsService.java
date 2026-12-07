@@ -47,10 +47,12 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * shared. The company's self-signed TEST certificate is generated on enabling (and again when the context NIP
  * changes) and stored only as AES-256-GCM ciphertext under the master key; it is never returned, logged or put into
  * an exception message. When the credentials change (context NIP, KSeF switched off) the company's cached KSeF token
- * is evicted, again after the commit, so no token signed in with the old credentials is used afterwards.
+ * is evicted after the commit (never inside the transaction, where it would hold a connection), and a sign-in that
+ * overlaps the eviction does not keep its token.
  *
  * <p>{@link #test()} signs in to KSeF (no session, no invoice) and stores the result in {@code last_check_*} with a
- * targeted update, outside the settings' optimistic lock.
+ * targeted update, outside the settings' optimistic lock, and only while the certificate it used is still the stored
+ * one.
  */
 @Slf4j
 @Service
@@ -185,9 +187,11 @@ public class KsefSettingsService {
         if (properties.off()) {
             throw KsefErrors.disabled();
         }
-        if (!enabled(company)) {
+        KsefSettings row = repository.findById(company).orElse(null);
+        if (row == null || !row.isEnabled()) {
             throw KsefErrors.notEnabled();
         }
+        String fingerprint = row.getCertificateFingerprint(); // the credentials this check runs with
         KsefGateway gateway = gateways.getIfAvailable();
         if (gateway == null) {
             throw KsefErrors.disabled();
@@ -197,6 +201,7 @@ public class KsefSettingsService {
         String message;
         try {
             KsefCredentials credentials = credentials(company);
+            fingerprint = fingerprint(credentials.certificate());
             gateway.authenticate(credentials);
             ok = true;
             code = CHECK_OK;
@@ -219,7 +224,9 @@ public class KsefSettingsService {
         }
         Instant at = clock.instant().truncatedTo(ChronoUnit.MILLIS);
         message = truncate(message);
-        repository.recordCheck(company, at, ok, message);
+        if (repository.recordCheck(company, fingerprint, at, ok, message) == 0) {
+            log.info("KSeF connection check company={} not stored: the credentials changed meanwhile", company);
+        }
         log.info("KSeF connection check company={} ok={} code={}", company, ok, code);
         return new KsefConnectionResult(ok, code, message, at.toString());
     }
@@ -237,6 +244,9 @@ public class KsefSettingsService {
             row = new KsefSettings(companyId);
         }
         CompanyProfile profile = profile(companyId);
+        if (profile == null && row.getContextNip() == null) {
+            throw KsefErrors.dependencyUnavailable(); // the company's NIP is unknown right now, not invalid
+        }
         String contextNip = effectiveContextNip(row, profile == null ? null : KsefNips.digits(profile.getNip()));
         if (!KsefNips.valid(contextNip)) {
             throw KsefErrors.contextNipInvalid("The company has no valid NIP to use as the KSeF context");
@@ -290,15 +300,25 @@ public class KsefSettingsService {
         }
     }
 
+    /** After the commit (never inside the transaction): the new credentials are visible to the next sign-in. */
     private void evictToken(UUID company) {
-        tokens.evict(company);
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    tokens.evict(company); // a sign-in that read the old credentials before the commit
-                }
-            });
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            tokens.evict(company);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                tokens.evict(company);
+            }
+        });
+    }
+
+    private static String fingerprint(java.security.cert.X509Certificate certificate) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(certificate.getEncoded()));
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("KSeF certificate fingerprint failed");
         }
     }
 

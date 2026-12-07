@@ -21,7 +21,7 @@ public final class KsefExceptions {
     public static final String BAD_RESPONSE = "KSEF_BAD_RESPONSE";
     /** An answer larger than the client reads. */
     public static final String RESPONSE_TOO_LARGE = "KSEF_RESPONSE_TOO_LARGE";
-    /** The sign-in is still in progress after the client stopped polling. */
+    /** The sign-in did not finish within its overall deadline (60 s), or was still in progress at the last poll. */
     public static final String AUTH_PENDING = "KSEF_AUTH_PENDING";
     /** HTTP 401: the token is not (or no longer) accepted. */
     public static final String UNAUTHORIZED = "KSEF_UNAUTHORIZED";
@@ -68,20 +68,39 @@ public final class KsefExceptions {
      * KSeF refused the request (4xx other than 429, or a failed sign-in status): {@code KSEF_UNAUTHORIZED} for 401,
      * {@code KSEF_<n>} when KSeF names an error code {@code n}, {@code KSEF_AUTH_<n>} for a sign-in status {@code n},
      * otherwise {@code KSEF_HTTP_<status>}. {@code httpStatus} is 0 when the refusal was not an HTTP status.
+     *
+     * <p>{@link #scope()} says whose fault it is: {@link Scope#INVOICE} only for a 4xx (not 401/403) answering
+     * {@code sendInvoice} — the document itself is refused; everything else (sign-in, session open/close, status,
+     * UPO, 401, 403) is {@link Scope#CONTEXT}: the company's credentials, rights or the job are at fault, and the
+     * invoice must not be marked rejected for it.
      */
     public static final class KsefRejectedException extends KsefException {
 
+        /** Whose fault a refusal is. */
+        public enum Scope {
+            /** The document sent is refused: the invoice may be marked rejected. */
+            INVOICE,
+            /** Credentials, rights, session or job: retry the invoice later, report the company's problem. */
+            CONTEXT
+        }
+
         private final int httpStatus;
         private final String text;
+        private final Scope scope;
 
         public KsefRejectedException(String code, String text) {
-            this(code, 0, text);
+            this(code, 0, text, Scope.CONTEXT);
         }
 
         public KsefRejectedException(String code, int httpStatus, String text) {
+            this(code, httpStatus, text, Scope.CONTEXT);
+        }
+
+        public KsefRejectedException(String code, int httpStatus, String text, Scope scope) {
             super(code, code + (text == null || text.isBlank() ? "" : ": " + text));
             this.httpStatus = httpStatus;
             this.text = text == null ? "" : text;
+            this.scope = scope == null ? Scope.CONTEXT : scope;
         }
 
         public int httpStatus() {
@@ -90,6 +109,10 @@ public final class KsefExceptions {
 
         public String text() {
             return text;
+        }
+
+        public Scope scope() {
+            return scope;
         }
     }
 }

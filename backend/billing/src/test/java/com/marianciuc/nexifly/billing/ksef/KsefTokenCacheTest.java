@@ -19,6 +19,8 @@ import java.util.function.Supplier;
 import com.marianciuc.nexifly.billing.ksef.KsefExceptions.KsefRejectedException;
 import com.marianciuc.nexifly.billing.ksef.KsefExceptions.KsefTransientException;
 import com.marianciuc.nexifly.billing.ksef.KsefGateway.AccessToken;
+import com.marianciuc.nexifly.billing.ksef.KsefGateway.InvoiceStatus;
+import com.marianciuc.nexifly.billing.ksef.KsefGateway.OnlineSession;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 
@@ -125,6 +127,80 @@ class KsefTokenCacheTest {
         assertThat(cache.token(company, login(Duration.ofMinutes(15)))).isSameAs(second);
         cache.invalidate(company, second);
         assertThat(cache.token(company, login(Duration.ofMinutes(15)))).isNotSameAs(second);
+    }
+
+    @Test
+    void transientRefreshFailureKeepsAStillValidToken() {
+        AtomicInteger refreshes = new AtomicInteger();
+        StaticListableBeanFactory beans = new StaticListableBeanFactory();
+        beans.addBean("gateway", new RefreshOnly(() -> {
+            refreshes.incrementAndGet();
+            throw new KsefTransientException("KSEF_NETWORK", null);
+        }));
+        KsefTokenCache withGateway = new KsefTokenCache(beans.getBeanProvider(KsefGateway.class), clock);
+
+        AccessToken nearExpiry = withGateway.token(company, login(Duration.ofSeconds(30)));
+        assertThat(withGateway.token(company, login(Duration.ofSeconds(30)))).isSameAs(nearExpiry);
+        assertThat(refreshes).hasValue(1);
+        assertThat(logins).hasValue(1);
+
+        UUID other = UUID.randomUUID();
+        withGateway.token(other, login(Duration.ofSeconds(-5))); // already expired: nothing to fall back on
+        assertThatThrownBy(() -> withGateway.token(other, login(Duration.ofSeconds(-5))))
+                .isInstanceOf(KsefTransientException.class);
+    }
+
+    @Test
+    void evictNeverWaitsForASignInAndDropsItsResult() throws Exception {
+        AtomicInteger evictions = new AtomicInteger();
+        AccessToken during = cache.token(company, () -> {
+            Thread evictor = new Thread(() -> {
+                cache.evict(company);
+                evictions.incrementAndGet();
+            });
+            evictor.start();
+            try {
+                evictor.join(2000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return login(Duration.ofMinutes(15)).get();
+        });
+        assertThat(evictions).hasValue(1); // did not block on the sign-in in progress
+        AccessToken next = cache.token(company, login(Duration.ofMinutes(15)));
+        assertThat(next).isNotEqualTo(during); // the sign-in that raced the eviction was not kept
+        assertThat(logins).hasValue(2);
+    }
+
+    /** A gateway that only refreshes, as the cache uses it. */
+    private record RefreshOnly(Supplier<AccessToken> refresh) implements KsefGateway {
+        public AccessToken authenticate(KsefSettingsService.KsefCredentials c) {
+            throw new UnsupportedOperationException();
+        }
+
+        public AccessToken refresh(AccessToken t) {
+            return refresh.get();
+        }
+
+        public OnlineSession openSession(AccessToken t) {
+            throw new UnsupportedOperationException();
+        }
+
+        public String sendInvoice(AccessToken t, OnlineSession s, byte[] xml) {
+            throw new UnsupportedOperationException();
+        }
+
+        public void closeSession(AccessToken t, String ref) {
+            throw new UnsupportedOperationException();
+        }
+
+        public InvoiceStatus status(AccessToken t, String s, String i) {
+            throw new UnsupportedOperationException();
+        }
+
+        public java.util.Optional<byte[]> upo(AccessToken t, String s, String n) {
+            throw new UnsupportedOperationException();
+        }
     }
 
     @Test

@@ -16,13 +16,23 @@ import com.marianciuc.nexifly.billing.ksef.KsefSettingsService.KsefCredentials;
  * {@link FakeKsefGateway}, {@code test} → {@code http.HttpKsefGateway}; with {@code off} there is no bean.
  *
  * <p>Every method may throw {@link KsefTransientException} (network error, timeout, HTTP 429 with its
- * {@code Retry-After}, 5xx, an unreadable answer — try again later) or {@link KsefRejectedException} (any other 4xx
- * — the request itself is refused; {@code KSEF_UNAUTHORIZED} means the token is no longer accepted). Tokens and keys
- * never appear in an exception, a log line or a {@code toString()}.
+ * {@code Retry-After}, 5xx, an unreadable or incomplete answer, a sign-in not finished within its deadline — try again
+ * later) or {@link KsefRejectedException} (any other 4xx; {@code KSEF_UNAUTHORIZED} means the token is no longer
+ * accepted). Tokens and keys never appear in an exception, a log line or a {@code toString()}.
+ *
+ * <p><b>When is an invoice permanently rejected?</b> Only (a) on a {@link KsefRejectedException} whose
+ * {@link KsefRejectedException#scope() scope} is {@link KsefRejectedException.Scope#INVOICE INVOICE} (a 4xx answering
+ * {@link #sendInvoice}), or (b) on an {@link InvoiceStatus} that is neither {@link InvoiceStatus#processing()},
+ * {@link InvoiceStatus#accepted()}, {@link InvoiceStatus#duplicate()} nor {@link InvoiceStatus#retryable()}.
+ * A {@code CONTEXT} refusal (sign-in, session, 401, 403) and every transient failure leave the invoice to be retried.
  */
 public interface KsefGateway {
 
-    /** Challenge → XAdES-signed {@code AuthTokenRequest} → poll → redeem: an access and a refresh token. */
+    /**
+     * Challenge → XAdES-signed {@code AuthTokenRequest} → poll → redeem: an access and a refresh token. Bounded by one
+     * overall deadline (60 s in {@code mode=test}); not finished by then → transient {@code KSEF_AUTH_PENDING}. A
+     * sign-in status 500/550 is transient, other failed statuses are rejected ({@code KSEF_AUTH_<n>}, scope CONTEXT).
+     */
     AccessToken authenticate(KsefCredentials credentials);
 
     /**
@@ -31,7 +41,10 @@ public interface KsefGateway {
      */
     AccessToken refresh(AccessToken token);
 
-    /** {@code POST /sessions/online}: FA(3), a fresh AES-256 key and IV wrapped with the KSeF public key. */
+    /**
+     * {@code POST /sessions/online}: FA(3), a fresh AES-256 key and IV wrapped with the KSeF public key. A 4xx (other
+     * than 401/403/429) re-fetches the public key once and retries (KSeF may have rotated it).
+     */
     OnlineSession openSession(AccessToken token);
 
     /** Encrypts and sends one FA(3) document; returns the invoice reference number KSeF assigned ({@code …-EE-…}). */
@@ -70,10 +83,21 @@ public interface KsefGateway {
     }
 
     /**
-     * The processing status of one invoice. {@code 100}/{@code 150}: still processing; {@code 200}: accepted,
-     * {@code ksefNumber} set; {@code 440}: a duplicate of an invoice KSeF already accepted, {@code originalKsefNumber}
-     * set and the original session in {@code details} as {@code originalSessionReferenceNumber=<ref>}; anything else:
-     * refused for a business reason, {@code description} and {@code details} as KSeF wrote them.
+     * The processing status of one invoice:
+     * <ul>
+     *   <li>{@code 100}/{@code 150}: still processing ({@link #processing()});</li>
+     *   <li>{@code 200}: accepted ({@link #accepted()}), {@code ksefNumber} always set (a 200 without one is a
+     *       transient {@code KSEF_BAD_RESPONSE}, never an accepted status);</li>
+     *   <li>{@code 440}: a duplicate of an invoice KSeF already accepted ({@link #duplicate()}). The original's number
+     *       and session come from {@code status.extensions}; <b>either may be absent</b>: {@code originalKsefNumber}
+     *       is then null and {@link #originalSessionReference()} empty — check {@link #hasOriginal()} first. The
+     *       session is carried in {@code details} as {@code originalSessionReferenceNumber=<ref>};</li>
+     *   <li>{@code 500}/{@code 550}: KSeF failed or cancelled the processing ("Spróbuj ponownie"): send again
+     *       ({@link #retryable()});</li>
+     *   <li>anything else: refused for a business reason, {@code description} and {@code details} as KSeF wrote
+     *       them (e.g. 450 for an XSD-invalid document).</li>
+     * </ul>
+     * {@code ksefNumber} is null unless accepted; {@code description} may be null; {@code details} is never null.
      */
     record InvoiceStatus(int code, String description, String ksefNumber, String originalKsefNumber,
                          List<String> details) {
@@ -82,6 +106,10 @@ public interface KsefGateway {
         public static final int PROCESSING = 150;
         public static final int ACCEPTED = 200;
         public static final int DUPLICATE = 440;
+        /** KSeF-side processing error, documented in the OpenAPI (not seen on TEST). */
+        public static final int SERVER_FAILURE = 500;
+        /** "Operacja została anulowana przez system … Spróbuj ponownie" (findings, Statuses). */
+        public static final int CANCELLED_RETRY = 550;
         /** Prefix of the {@code details} entry that names the session of the original of a duplicate. */
         public static final String ORIGINAL_SESSION_PREFIX = "originalSessionReferenceNumber=";
 
@@ -101,7 +129,17 @@ public interface KsefGateway {
             return code == DUPLICATE;
         }
 
-        /** The session reference of the original of a duplicate (440), for its UPO. */
+        /** KSeF asks for the document to be sent again (500, 550): not a rejection of the invoice. */
+        public boolean retryable() {
+            return code == SERVER_FAILURE || code == CANCELLED_RETRY;
+        }
+
+        /** A duplicate whose original number and session are both known (its UPO can be fetched). */
+        public boolean hasOriginal() {
+            return originalKsefNumber != null && !originalKsefNumber.isBlank() && originalSessionReference().isPresent();
+        }
+
+        /** The session reference of the original of a duplicate (440), for its UPO; empty when KSeF did not name it. */
         public Optional<String> originalSessionReference() {
             return details.stream().filter(d -> d.startsWith(ORIGINAL_SESSION_PREFIX))
                     .map(d -> d.substring(ORIGINAL_SESSION_PREFIX.length())).filter(s -> !s.isBlank()).findFirst();

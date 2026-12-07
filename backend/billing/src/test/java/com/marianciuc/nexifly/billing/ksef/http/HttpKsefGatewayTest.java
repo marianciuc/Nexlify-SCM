@@ -128,6 +128,98 @@ class HttpKsefGatewayTest {
     }
 
     @Test
+    void signInHasOneOverallDeadline() {
+        HttpKsefGateway bounded = new HttpKsefGateway(stub.baseUrl(), HttpKsefGateway.defaultClient(),
+                Duration.ofSeconds(30), Duration.ofMillis(10), 100_000, Duration.ofMillis(400), Clock.systemUTC());
+        stub.script("GET", "/auth/rev2/.*", java.util.Collections.nCopies(10_000, pending()).toArray(Reply[]::new));
+
+        long start = System.nanoTime();
+        assertThatThrownBy(() -> bounded.authenticate(CREDENTIALS)).isInstanceOfSatisfying(KsefTransientException.class,
+                e -> assertThat(e.code()).isEqualTo("KSEF_AUTH_PENDING"));
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(3));
+        assertThat(stub.requests("POST", "/auth/token/redeem")).isEmpty();
+
+        // a step that hangs is cut at the time remaining, not at the 30 s request timeout
+        stub.reset();
+        stub.script("POST", "/auth/xades-signature", Reply.json(202, "{}").after(Duration.ofSeconds(10)));
+        long hang = System.nanoTime();
+        assertThatThrownBy(() -> bounded.authenticate(CREDENTIALS)).isInstanceOf(KsefTransientException.class);
+        assertThat(Duration.ofNanos(System.nanoTime() - hang)).isLessThan(Duration.ofSeconds(3));
+    }
+
+    @Test
+    void authServerStatusesAreTransient() {
+        for (int code : new int[] {500, 550}) {
+            stub.reset();
+            stub.script("GET", "/auth/rev2/.*", Reply.json(200, "{\"status\":{\"code\":" + code
+                    + ",\"description\":\"Operacja anulowana\"}}"));
+            assertThatThrownBy(() -> gateway.authenticate(CREDENTIALS))
+                    .isInstanceOfSatisfying(KsefTransientException.class,
+                            e -> assertThat(e.code()).isEqualTo("KSEF_AUTH_" + code));
+        }
+    }
+
+    @Test
+    void rejectionScopeIsInvoiceOnlyForA4xxOnSend() {
+        AccessToken token = gateway.authenticate(CREDENTIALS);
+        OnlineSession session = gateway.openSession(token);
+        String send = "/sessions/online/.*/invoices";
+        stub.script("POST", send,
+                Reply.problem(400, "{\"errors\":[{\"code\":21405,\"description\":\"Zly dokument\"}]}"),
+                Reply.problem(401, "{\"title\":\"Unauthorized\"}"),
+                Reply.empty(403));
+        byte[] xml = "<Faktura/>".getBytes(StandardCharsets.UTF_8);
+
+        assertThatThrownBy(() -> gateway.sendInvoice(token, session, xml)).isInstanceOfSatisfying(
+                KsefRejectedException.class, e -> assertThat(e.scope()).isEqualTo(KsefRejectedException.Scope.INVOICE));
+        assertThatThrownBy(() -> gateway.sendInvoice(token, session, xml)).isInstanceOfSatisfying(
+                KsefRejectedException.class, e -> assertThat(e.scope()).isEqualTo(KsefRejectedException.Scope.CONTEXT));
+        assertThatThrownBy(() -> gateway.sendInvoice(token, session, xml)).isInstanceOfSatisfying(
+                KsefRejectedException.class, e -> assertThat(e.scope()).isEqualTo(KsefRejectedException.Scope.CONTEXT));
+
+        stub.script("POST", "/sessions/online/.*/close", Reply.problem(400, "{\"title\":\"x\"}"));
+        assertThatThrownBy(() -> gateway.closeSession(token, session.reference())).isInstanceOfSatisfying(
+                KsefRejectedException.class, e -> assertThat(e.scope()).isEqualTo(KsefRejectedException.Scope.CONTEXT));
+        stub.script("GET", "/auth/rev2/.*", Reply.json(200, "{\"status\":{\"code\":415}}"));
+        assertThatThrownBy(() -> gateway.authenticate(CREDENTIALS)).isInstanceOfSatisfying(
+                KsefRejectedException.class, e -> assertThat(e.scope()).isEqualTo(KsefRejectedException.Scope.CONTEXT));
+    }
+
+    @Test
+    void openSessionRefetchesTheKeyOnceAfterA4xx() {
+        AccessToken token = gateway.authenticate(CREDENTIALS);
+        gateway.openSession(token); // key cached
+        stub.script("POST", "/sessions/online", Reply.problem(400, "{\"title\":\"Nieznany klucz\"}"));
+
+        OnlineSession session = gateway.openSession(token);
+
+        assertThat(stub.session(session.reference())).isNotNull();
+        assertThat(stub.requests("GET", "/security/public-key-certificates")).hasSize(2);
+
+        stub.script("POST", "/sessions/online", Reply.problem(400, "{\"title\":\"a\"}"),
+                Reply.problem(400, "{\"title\":\"b\"}"));
+        assertThatThrownBy(() -> gateway.openSession(token)).isInstanceOf(KsefRejectedException.class);
+        assertThat(stub.requests("GET", "/security/public-key-certificates")).hasSize(3);
+
+        stub.script("POST", "/sessions/online", Reply.problem(401, "{\"title\":\"Unauthorized\"}"));
+        assertThatThrownBy(() -> gateway.openSession(token)).isInstanceOfSatisfying(KsefRejectedException.class,
+                e -> assertThat(e.code()).isEqualTo("KSEF_UNAUTHORIZED"));
+        assertThat(stub.requests("GET", "/security/public-key-certificates")).hasSize(3); // no refetch for a 401
+    }
+
+    @Test
+    void acceptedStatusWithoutANumberIsABadResponse() {
+        AccessToken token = gateway.authenticate(CREDENTIALS);
+        stub.script("GET", "/sessions/S-1/invoices/I-1", Reply.json(200, "{\"status\":{\"code\":200}}"),
+                Reply.json(200, "{\"ksefNumber\":\"  \",\"status\":{\"code\":200}}"));
+        for (int i = 0; i < 2; i++) {
+            assertThatThrownBy(() -> gateway.status(token, "S-1", "I-1"))
+                    .isInstanceOfSatisfying(KsefTransientException.class,
+                            e -> assertThat(e.code()).isEqualTo("KSEF_BAD_RESPONSE"));
+        }
+    }
+
+    @Test
     void contextNipMustBeTenDigits() {
         KsefCredentials bad = new KsefCredentials("12345<x/>", CERT.certificate(), CERT.privateKey());
         assertThatThrownBy(() -> gateway.authenticate(bad)).isInstanceOf(KsefRejectedException.class);
@@ -267,6 +359,9 @@ class HttpKsefGatewayTest {
         assertThat(s450.description()).startsWith("Błąd weryfikacji");
         assertThat(s450.details()).containsExactly("Element RodzajFaktury jest wymagany");
         assertThat(s450.originalSessionReference()).isEmpty();
+        assertThat(s450.retryable()).isFalse();
+        assertThat(new InvoiceStatus(550, "Operacja została anulowana", null, null, null).retryable()).isTrue();
+        assertThat(s440.hasOriginal()).isTrue();
         assertThat(stub.requests("GET", path)).allSatisfy(r ->
                 assertThat(r.header("authorization")).isEqualTo("Bearer " + token.token()));
     }
@@ -360,7 +455,7 @@ class HttpKsefGatewayTest {
     void http4xxBusinessErrorIsRejectedWithCodeAndText() {
         AccessToken token = gateway.authenticate(CREDENTIALS);
         String longText = "x".repeat(5000);
-        stub.script("POST", "/sessions/online",
+        stub.script("POST", "/sessions/online/S-1/close",
                 Reply.problem(400, "{\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Walidacja\",\"errors\":[{"
                         + "\"code\":21405,\"description\":\"Błąd walidacji danych wejściowych\",\"details\":["
                         + "\"publicKeyId nieznany\"]}],\"traceId\":\"abc\"}"),
@@ -372,29 +467,29 @@ class HttpKsefGatewayTest {
                 Reply.json(400, "{\"exception\":{\"exceptionDetailList\":[{\"exceptionCode\":21001,"
                         + "\"exceptionDescription\":\"Old format\"}]}}"));
 
-        assertThatThrownBy(() -> gateway.openSession(token)).isInstanceOfSatisfying(KsefRejectedException.class, e -> {
+        assertThatThrownBy(() -> gateway.closeSession(token, "S-1")).isInstanceOfSatisfying(KsefRejectedException.class, e -> {
             assertThat(e.code()).isEqualTo("KSEF_21405");
             assertThat(e.httpStatus()).isEqualTo(400);
             assertThat(e.text()).contains("Błąd walidacji danych wejściowych").contains("publicKeyId nieznany");
         });
-        assertThatThrownBy(() -> gateway.openSession(token)).isInstanceOfSatisfying(KsefRejectedException.class, e -> {
+        assertThatThrownBy(() -> gateway.closeSession(token, "S-1")).isInstanceOfSatisfying(KsefRejectedException.class, e -> {
             assertThat(e.code()).isEqualTo("KSEF_HTTP_403");
             assertThat(e.text()).isNotBlank();
         });
-        assertThatThrownBy(() -> gateway.openSession(token)).isInstanceOfSatisfying(KsefRejectedException.class, e -> {
+        assertThatThrownBy(() -> gateway.closeSession(token, "S-1")).isInstanceOfSatisfying(KsefRejectedException.class, e -> {
             assertThat(e.code()).isEqualTo("KSEF_UNAUTHORIZED");
             assertThat(e.text()).doesNotContain("eyJhbGciOi").contains("expired");
             assertThat(e.getMessage()).doesNotContain(token.token());
         });
-        assertThatThrownBy(() -> gateway.openSession(token)).isInstanceOfSatisfying(KsefRejectedException.class, e -> {
+        assertThatThrownBy(() -> gateway.closeSession(token, "S-1")).isInstanceOfSatisfying(KsefRejectedException.class, e -> {
             assertThat(e.code()).isEqualTo("KSEF_HTTP_422");
             assertThat(e.text().length()).isLessThanOrEqualTo(KsefHttp.MAX_TEXT);
         });
-        assertThatThrownBy(() -> gateway.openSession(token)).isInstanceOfSatisfying(KsefRejectedException.class, e -> {
+        assertThatThrownBy(() -> gateway.closeSession(token, "S-1")).isInstanceOfSatisfying(KsefRejectedException.class, e -> {
             assertThat(e.code()).isEqualTo("KSEF_HTTP_400");
             assertThat(e.text()).doesNotContain("\u0000").doesNotContain("\n").contains("plain");
         });
-        assertThatThrownBy(() -> gateway.openSession(token)).isInstanceOfSatisfying(KsefRejectedException.class, e -> {
+        assertThatThrownBy(() -> gateway.closeSession(token, "S-1")).isInstanceOfSatisfying(KsefRejectedException.class, e -> {
             assertThat(e.code()).isEqualTo("KSEF_21001");
             assertThat(e.text()).contains("Old format");
         });

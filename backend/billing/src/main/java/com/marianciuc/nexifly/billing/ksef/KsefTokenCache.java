@@ -5,11 +5,13 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
 import com.marianciuc.nexifly.billing.ksef.KsefExceptions.KsefRejectedException;
+import com.marianciuc.nexifly.billing.ksef.KsefExceptions.KsefTransientException;
 import com.marianciuc.nexifly.billing.ksef.KsefGateway.AccessToken;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -20,7 +22,8 @@ import org.springframework.stereotype.Component;
  * {@link #REFRESH_MARGIN} before it expires; then it is renewed with the refresh token, and when KSeF refuses that,
  * the caller's login runs again. One lock per company: concurrent callers wait for a single sign-in instead of each
  * starting their own. A 401 from KSeF drops the entry ({@link #invalidate}, {@link #withToken}); new credentials
- * (context NIP changed, KSeF switched off) drop it through {@link #evict}.
+ * (context NIP changed, KSeF switched off) drop it through {@link #evict}, which never blocks. A refresh that fails
+ * transiently while the current token is still valid keeps the current token.
  */
 @Slf4j
 @Component
@@ -33,6 +36,8 @@ public class KsefTokenCache {
     private final Clock clock;
     private final Map<UUID, AccessToken> tokens = new ConcurrentHashMap<>();
     private final Map<UUID, ReentrantLock> locks = new ConcurrentHashMap<>();
+    /** Bumped by {@link #evict}: a sign-in that started before an eviction does not store its token. */
+    private final Map<UUID, AtomicLong> generations = new ConcurrentHashMap<>();
 
     public KsefTokenCache(ObjectProvider<KsefGateway> gateway, Clock clock) {
         this.gateway = gateway;
@@ -48,11 +53,15 @@ public class KsefTokenCache {
         ReentrantLock lock = lock(companyId);
         lock.lock();
         try {
+            long generation = generation(companyId).get();
             current = tokens.get(companyId);
             if (fresh(current)) {
                 return current;
             }
             AccessToken next = current == null ? null : refreshed(companyId, current);
+            if (current != null && next == current) {
+                return current; // refresh failed transiently, the current token is still valid
+            }
             if (next == null) {
                 next = login.get();
                 if (next == null) {
@@ -60,7 +69,11 @@ public class KsefTokenCache {
                 }
                 log.debug("KSeF signed in company={} expiresAt={}", companyId, next.expiresAt());
             }
-            tokens.put(companyId, next);
+            if (generation(companyId).get() == generation) {
+                tokens.put(companyId, next);
+            } else {
+                log.debug("KSeF token of company={} not kept: its credentials changed during the sign-in", companyId);
+            }
             return next;
         } finally {
             lock.unlock();
@@ -99,16 +112,14 @@ public class KsefTokenCache {
         }
     }
 
-    /** Drops the company's token: its credentials changed. Waits for a sign-in in progress, so none outlives this. */
+    /**
+     * Drops the company's token: its credentials changed. Never waits (no lock): a sign-in in progress still returns
+     * its token to its caller, but does not store it, so the next call signs in with the new credentials.
+     */
     public void evict(UUID companyId) {
-        ReentrantLock lock = lock(companyId);
-        lock.lock();
-        try {
-            if (tokens.remove(companyId) != null) {
-                log.debug("KSeF token evicted company={}", companyId);
-            }
-        } finally {
-            lock.unlock();
+        generation(companyId).incrementAndGet();
+        if (tokens.remove(companyId) != null) {
+            log.debug("KSeF token evicted company={}", companyId);
         }
     }
 
@@ -124,7 +135,18 @@ public class KsefTokenCache {
         } catch (KsefRejectedException e) {
             log.info("KSeF refresh refused company={} code={}: signing in again", companyId, e.code());
             return null;
+        } catch (KsefTransientException e) {
+            if (current.expiresAt() != null && current.expiresAt().isAfter(clock.instant())) {
+                log.debug("KSeF refresh failed company={} code={}: keeping the token until it expires", companyId,
+                        e.code());
+                return current;
+            }
+            throw e;
         }
+    }
+
+    private AtomicLong generation(UUID companyId) {
+        return generations.computeIfAbsent(companyId, k -> new AtomicLong());
     }
 
     private boolean fresh(AccessToken token) {

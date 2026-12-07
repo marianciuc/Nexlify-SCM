@@ -121,7 +121,8 @@ final class KsefApi {
     }
 
     /**
-     * {@code GET /sessions/{ref}/invoices/{invoiceRef}}: code, description, details; {@code ksefNumber} for 200; for
+     * {@code GET /sessions/{ref}/invoices/{invoiceRef}}: code, description, details; {@code ksefNumber} for 200 (required:
+     * a 200 without it is {@code KSEF_BAD_RESPONSE}); for
      * 440 the original's number and session from {@code status.extensions} (the session as a
      * {@code originalSessionReferenceNumber=<ref>} entry of {@code details}).
      */
@@ -142,10 +143,13 @@ final class KsefApi {
                 details.add(InvoiceStatus.ORIGINAL_SESSION_PREFIX + originalSession);
             }
         }
+        String ksefNumber = null;
+        if (c == InvoiceStatus.ACCEPTED) {
+            ksefNumber = required(node.path("ksefNumber")); // accepted without a number is not an acceptance
+        }
         String description = text(status.path("description"));
-        return new InvoiceStatus(c, description == null ? null : KsefHttp.safeText(description),
-                c == InvoiceStatus.ACCEPTED
-                ? text(node.path("ksefNumber")) : null, originalKsef, details);
+        return new InvoiceStatus(c, description == null ? null : KsefHttp.safeText(description), ksefNumber,
+                originalKsef, details);
     }
 
     // ------------------------------------------------------------------------------------------------ requests

@@ -39,6 +39,8 @@ public class HttpKsefGateway implements KsefGateway {
     static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(30);
     static final Duration AUTH_POLL_INTERVAL = Duration.ofSeconds(1);
     static final int AUTH_MAX_POLLS = 30;
+    /** The whole sign-in, challenge to redeem. */
+    static final Duration AUTH_DEADLINE = Duration.ofSeconds(60);
     static final Duration PUBLIC_KEY_TTL = Duration.ofHours(6);
     private static final int UPO_NOT_FOUND = 21178;
 
@@ -52,13 +54,18 @@ public class HttpKsefGateway implements KsefGateway {
     private volatile SessionKey sessionKey;
 
     public HttpKsefGateway(URI baseUrl, Clock clock) {
-        this(baseUrl, defaultClient(), REQUEST_TIMEOUT, AUTH_POLL_INTERVAL, AUTH_MAX_POLLS, clock);
+        this(baseUrl, defaultClient(), REQUEST_TIMEOUT, AUTH_POLL_INTERVAL, AUTH_MAX_POLLS, AUTH_DEADLINE, clock);
     }
 
     HttpKsefGateway(URI baseUrl, HttpClient client, Duration requestTimeout, Duration pollInterval, int maxPolls,
                     Clock clock) {
+        this(baseUrl, client, requestTimeout, pollInterval, maxPolls, AUTH_DEADLINE, clock);
+    }
+
+    HttpKsefGateway(URI baseUrl, HttpClient client, Duration requestTimeout, Duration pollInterval, int maxPolls,
+                    Duration authDeadline, Clock clock) {
         this.http = new KsefHttp(baseUrl, client, requestTimeout, clock);
-        this.authenticator = new KsefAuthenticator(http, new XadesSigner(), pollInterval, maxPolls, clock);
+        this.authenticator = new KsefAuthenticator(http, new XadesSigner(), pollInterval, maxPolls, authDeadline, clock);
         this.clock = clock;
     }
 
@@ -80,6 +87,20 @@ public class HttpKsefGateway implements KsefGateway {
 
     @Override
     public OnlineSession openSession(AccessToken token) {
+        try {
+            return open(token);
+        } catch (KsefRejectedException e) {
+            if (e.httpStatus() == 401 || e.httpStatus() == 403 || e.httpStatus() < 400) {
+                throw e;
+            }
+            // KSeF may have rotated its public key inside our cache window: fetch it again, once
+            log.info("KSeF session open refused ({}): fetching the public key again", e.code());
+            sessionKey = null;
+            return open(token);
+        }
+    }
+
+    private OnlineSession open(AccessToken token) {
         SessionKey ksefKey = sessionKey();
         SecretKey aes = crypto.newAesKey();
         byte[] iv = crypto.iv();
@@ -101,7 +122,7 @@ public class HttpKsefGateway implements KsefGateway {
                 encrypted.length, b64(encrypted));
         String reference = KsefApi.referenceNumber(KsefApi.read(http.expect(http.post("invoice-send",
                 http.uri("/sessions/online/{}/invoices", session.reference()), bearer(token), "application/json",
-                utf8(body)), 202, 200)));
+                utf8(body)), KsefRejectedException.Scope.INVOICE, 202, 200)));
         log.debug("KSeF invoice {} sent in session {}", reference, session.reference());
         return reference;
     }

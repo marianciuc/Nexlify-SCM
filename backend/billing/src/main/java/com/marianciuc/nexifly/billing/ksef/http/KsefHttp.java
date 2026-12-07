@@ -28,6 +28,7 @@ import java.util.regex.Pattern;
 
 import com.marianciuc.nexifly.billing.ksef.KsefExceptions;
 import com.marianciuc.nexifly.billing.ksef.KsefExceptions.KsefRejectedException;
+import com.marianciuc.nexifly.billing.ksef.KsefExceptions.KsefRejectedException.Scope;
 import com.marianciuc.nexifly.billing.ksef.KsefExceptions.KsefTransientException;
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.JsonNode;
@@ -123,16 +124,32 @@ final class KsefHttp {
     }
 
     Response get(String step, URI uri, String bearer) {
-        return send(step, request(uri, bearer).GET());
+        return get(step, uri, bearer, requestTimeout);
+    }
+
+    /** {@code timeout} is used when shorter than the request timeout (the time left of a sign-in). */
+    Response get(String step, URI uri, String bearer, Duration timeout) {
+        Duration t = bounded(timeout);
+        return send(step, request(uri, bearer, t).GET(), t);
     }
 
     Response post(String step, URI uri, String bearer, String contentType, byte[] body) {
-        return send(step, request(uri, bearer).header("Content-Type", contentType)
-                .POST(HttpRequest.BodyPublishers.ofByteArray(body)));
+        return post(step, uri, bearer, contentType, body, requestTimeout);
     }
 
-    private HttpRequest.Builder request(URI uri, String bearer) {
-        HttpRequest.Builder b = HttpRequest.newBuilder(uri).timeout(requestTimeout)
+    Response post(String step, URI uri, String bearer, String contentType, byte[] body, Duration timeout) {
+        Duration t = bounded(timeout);
+        return send(step, request(uri, bearer, t).header("Content-Type", contentType)
+                .POST(HttpRequest.BodyPublishers.ofByteArray(body)), t);
+    }
+
+    private Duration bounded(Duration timeout) {
+        Duration t = timeout.compareTo(requestTimeout) < 0 ? timeout : requestTimeout;
+        return t.compareTo(Duration.ofMillis(1)) < 0 ? Duration.ofMillis(1) : t;
+    }
+
+    private HttpRequest.Builder request(URI uri, String bearer, Duration timeout) {
+        HttpRequest.Builder b = HttpRequest.newBuilder(uri).timeout(timeout)
                 .header("Accept", "application/json")
                 .header("X-Error-Format", "problem-details");
         if (bearer != null) {
@@ -141,12 +158,12 @@ final class KsefHttp {
         return b;
     }
 
-    private Response send(String step, HttpRequest.Builder builder) {
+    private Response send(String step, HttpRequest.Builder builder, Duration timeout) {
         HttpRequest request = builder.build();
         long start = System.nanoTime();
         CompletableFuture<HttpResponse<byte[]>> future = client.sendAsync(request, info -> new CappedBody(MAX_BODY));
         try {
-            HttpResponse<byte[]> response = future.get(requestTimeout.toMillis() + 1000, TimeUnit.MILLISECONDS);
+            HttpResponse<byte[]> response = future.get(timeout.toMillis() + 1000, TimeUnit.MILLISECONDS);
             log.debug("KSeF {} {} {} -> {} ({} ms)", step, request.method(), request.uri().getRawPath(),
                     response.statusCode(), (System.nanoTime() - start) / 1_000_000);
             return new Response(response.statusCode(), response.headers(), response.body());
@@ -177,15 +194,24 @@ final class KsefHttp {
      * (1xx, 3xx — redirects are not followed — or an unexpected 2xx) transient {@code KSEF_BAD_RESPONSE}.
      */
     Response expect(Response r, int... expected) {
+        return expect(r, Scope.CONTEXT, expected);
+    }
+
+    /** As {@link #expect(Response, int...)}; a 4xx other than 401/403 is rejected with {@code scope}. */
+    Response expect(Response r, Scope scope, int... expected) {
         for (int e : expected) {
             if (r.status() == e) {
                 return r;
             }
         }
-        throw failure(r);
+        throw failure(r, scope);
     }
 
     RuntimeException failure(Response r) {
+        return failure(r, Scope.CONTEXT);
+    }
+
+    RuntimeException failure(Response r, Scope scope) {
         int s = r.status();
         if (s == 429) {
             Duration after = retryAfter(r.headers().firstValue("Retry-After").orElse(null), clock.instant());
@@ -199,7 +225,8 @@ final class KsefHttp {
             Problem p = problem(r);
             String code = s == 401 ? KsefExceptions.UNAUTHORIZED
                     : p.code() != null ? "KSEF_" + p.code() : "KSEF_HTTP_" + s;
-            return new KsefRejectedException(code, s, p.text().isBlank() ? "HTTP " + s : p.text());
+            return new KsefRejectedException(code, s, p.text().isBlank() ? "HTTP " + s : p.text(),
+                    s == 401 || s == 403 ? Scope.CONTEXT : scope);
         }
         return new KsefTransientException(KsefExceptions.BAD_RESPONSE, null);
     }

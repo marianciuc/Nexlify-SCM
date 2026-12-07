@@ -70,6 +70,7 @@ class KsefApiAndHttpTest {
         InvoiceStatus dup = KsefApi.invoiceStatus(json("{\"status\":{\"code\":440}}"));
         assertThat(dup.originalKsefNumber()).isNull();
         assertThat(dup.originalSessionReference()).isEmpty();
+        assertThat(dup.hasOriginal()).isFalse();
         assertThat(new InvoiceStatus(440, null, null, null, List.of("originalSessionReferenceNumber=")))
                 .satisfies(x -> assertThat(x.originalSessionReference()).isEmpty());
 
