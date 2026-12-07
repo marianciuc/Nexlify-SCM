@@ -14,6 +14,7 @@ import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.Party;
 import com.marianciuc.nexifly.commons.context.CurrentUser;
 import com.marianciuc.nexifly.commons.context.TenantContext;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -87,7 +88,8 @@ public class InvoiceSettingsService {
         if (in.version() != null && in.version() != current) {
             throw new ObjectOptimisticLockingFailureException(InvoiceSettings.class, company);
         }
-        if (row == null) {
+        boolean created = row == null;
+        if (created) {
             row = new InvoiceSettings(company);
         }
         row.setDefaultPaymentMethod(method);
@@ -95,7 +97,17 @@ public class InvoiceSettingsService {
         row.setExemptionBasisText(text);
         row.setUpdatedAt(clock.instant());
         row.setUpdatedBy(user.userId() == null ? null : user.userId().toString());
-        return view(company, repository.saveAndFlush(row));
+        InvoiceSettings saved;
+        try {
+            saved = repository.saveAndFlush(row);
+        } catch (DataIntegrityViolationException e) {
+            if (!created) {
+                throw e;
+            }
+            // another first write won the race for the primary key: the same answer as a stale version
+            throw new ObjectOptimisticLockingFailureException(InvoiceSettings.class, company);
+        }
+        return view(company, saved);
     }
 
     private InvoiceSettingsView view(UUID company, InvoiceSettings s) {

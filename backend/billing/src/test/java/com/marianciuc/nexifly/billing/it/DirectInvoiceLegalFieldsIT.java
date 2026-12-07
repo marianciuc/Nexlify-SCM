@@ -104,8 +104,10 @@ class DirectInvoiceLegalFieldsIT extends DirectInvoiceItBase {
         o.status = "DRAFT";
         o.publish();
 
-        issue(o.id, "PROFORMA").andExpect(status().isCreated());
+        JsonNode pro = body(issue(o.id, "PROFORMA").andExpect(status().isCreated()));
         assertThat(sequence("PRO")).isEqualTo(1);
+        assertThat(pro.get("exemptionBasisKind").isNull()).isTrue();
+        assertThat(pro.get("exemptionBasisText").isNull()).isTrue();
     }
 
     @Test
@@ -216,35 +218,23 @@ class DirectInvoiceLegalFieldsIT extends DirectInvoiceItBase {
     // ------------------------------------------------------------------------------------------ corrections
 
     @Test
-    void correctionOfZwLineNeedsBasisAndCopiesTheCurrentOne() throws Exception {
+    void clearedSettingsDoNotBlockCorrectionsOfAnInvoiceThatStoresABasis() throws Exception {
         putSettings("PRZELEW", "USTAWA", BASIS).andExpect(status().isOk());
         Order o = zwOrder();
         JsonNode fv = body(issue(o.id, "DIRECT").andExpect(status().isCreated()));
         String zwLine = fv.get("lines").get(0).get("id").asString();
-        String vatLine = fv.get("lines").get(1).get("id").asString();
         putSettings("PRZELEW", null, null).andExpect(status().isOk()); // the basis is cleared afterwards
 
-        // the AFTER state keeps a ZW line with a net: refused, no FK number
-        correct(fv.get("id").asString(), """
+        JsonNode c = body(correct(fv.get("id").asString(), """
                 {"reason":"Zwrot","lines":[{"invoiceLineId":"%s","quantity":"3"}]}""".formatted(zwLine))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.code").value("INVOICE_EXEMPTION_REASON_MISSING"));
-        assertThat(sequence("FK")).isZero();
+                .andExpect(status().isCreated()));
 
-        // a correction that leaves no ZW amount needs none
-        correct(fv.get("id").asString(), """
-                {"reason":"Zwrot","lines":[{"invoiceLineId":"%s","quantity":"0"}]}""".formatted(zwLine))
-                .andExpect(status().isCreated());
-        assertThat(sequence("FK")).isEqualTo(1);
-
-        // an unrelated line of a ZW-free after state is no reason either
-        correct(fv.get("id").asString(), """
-                {"reason":"Cena","lines":[{"invoiceLineId":"%s","unitPriceNet":"90"}]}""".formatted(vatLine))
-                .andExpect(status().isCreated());
+        assertThat(c.get("exemptionBasisKind").asString()).isEqualTo("USTAWA");
+        assertThat(c.get("exemptionBasisText").asString()).isEqualTo(BASIS);
     }
 
     @Test
-    void correctionCopiesTheBasisOfItsOwnIssueTime() throws Exception {
+    void correctionKeepsTheOriginalsBasisWhenSettingsChangeLater() throws Exception {
         putSettings("PRZELEW", "USTAWA", BASIS).andExpect(status().isOk());
         Order o = zwOrder();
         JsonNode fv = body(issue(o.id, "DIRECT").andExpect(status().isCreated()));
@@ -255,8 +245,71 @@ class DirectInvoiceLegalFieldsIT extends DirectInvoiceItBase {
                 {"reason":"Zwrot","lines":[{"invoiceLineId":"%s","quantity":"3"}]}""".formatted(zwLine))
                 .andExpect(status().isCreated()));
 
-        assertThat(c.get("exemptionBasisKind").asString()).isEqualTo("DYREKTYWA");
-        assertThat(c.get("exemptionBasisText").asString()).isEqualTo("art. 135 dyrektywy 2006/112/WE");
-        assertThat(fv.get("exemptionBasisKind").asString()).isEqualTo("USTAWA");
+        assertThat(c.get("exemptionBasisKind").asString()).isEqualTo("USTAWA");
+        assertThat(c.get("exemptionBasisText").asString()).isEqualTo(BASIS);
+    }
+
+    @Test
+    void zwIntroducedByACorrectionNeedsTheSettingsBasisWhenTheOriginalHasNone() throws Exception {
+        Order o = new Order();
+        UUID l = o.line("V", "szt.", 5, 5, "10.0000", "50.00", "23");
+        o.wz(l, 5, TODAY).publish();
+        JsonNode fv = body(issue(o.id, "DIRECT").andExpect(status().isCreated()));
+        assertThat(fv.get("exemptionBasisKind").isNull()).isTrue();
+        String line = fv.get("lines").get(0).get("id").asString();
+        String recode = """
+                {"reason":"Stawka","lines":[{"invoiceLineId":"%s","vatCode":"ZW"}]}""".formatted(line);
+
+        correct(fv.get("id").asString(), recode).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVOICE_EXEMPTION_REASON_MISSING"));
+        assertThat(sequence("FK")).isZero();
+
+        putSettings("PRZELEW", "INNA", "inna podstawa").andExpect(status().isOk());
+        JsonNode c = body(correct(fv.get("id").asString(), recode).andExpect(status().isCreated()));
+        assertThat(c.get("exemptionBasisKind").asString()).isEqualTo("INNA");
+        assertThat(c.get("exemptionBasisText").asString()).isEqualTo("inna podstawa");
+    }
+
+    @Test
+    void mixedCorrectionOfAZeroedLineAndARealChangeHasOneRow() throws Exception {
+        putSettings("PRZELEW", "USTAWA", BASIS).andExpect(status().isOk());
+        Order o = zwOrder();
+        JsonNode fv = body(issue(o.id, "DIRECT").andExpect(status().isCreated()));
+        String zwLine = fv.get("lines").get(0).get("id").asString();
+        String vatLine = fv.get("lines").get(1).get("id").asString();
+        correct(fv.get("id").asString(), "{\"reason\":\"Zwrot\",\"lines\":[{\"invoiceLineId\":\"" + zwLine
+                + "\",\"quantity\":\"0\"}]}").andExpect(status().isCreated());
+
+        JsonNode c = body(correct(fv.get("id").asString(), """
+                {"reason":"Mix","lines":[{"invoiceLineId":"%s","unitPriceNet":"7"},
+                                         {"invoiceLineId":"%s","unitPriceNet":"90"}]}""".formatted(zwLine, vatLine))
+                .andExpect(status().isCreated()));
+
+        assertThat(c.get("lines")).hasSize(1);
+        assertThat(c.get("lines").get(0).get("sku").asString()).isEqualTo("V");
+        assertThat(sequence("FK")).isEqualTo(2);
+    }
+
+    @Test
+    void cancellingAnInvoiceLeavesItsRateTotals() throws Exception {
+        Order o = new Order();
+        UUID l = o.line("V", "szt.", 2, 2, "10.0000", "20.00", "23");
+        o.wz(l, 2, TODAY).publish();
+        JsonNode fv = body(issue(o.id, "DIRECT").andExpect(status().isCreated()));
+
+        cancel(fv.get("id").asString()).andExpect(status().isOk());
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM invoice_rate_totals WHERE invoice_id = ?::uuid",
+                Integer.class, fv.get("id").asString())).isEqualTo(1);
+    }
+
+    @Test
+    void zwOrderWithoutBasisAndWithoutSellerProfileIs503Not422() throws Exception {
+        jdbc.update("DELETE FROM company_profiles WHERE company_id = ?", seller);
+        Order o = zwOrder();
+
+        issue(o.id, "DIRECT").andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("DEPENDENCY_UNAVAILABLE"));
+        assertThat(sequence("FV")).isZero();
     }
 }

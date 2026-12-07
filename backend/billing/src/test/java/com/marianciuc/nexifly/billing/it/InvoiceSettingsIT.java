@@ -8,13 +8,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.UUID;
 
+import com.marianciuc.nexifly.billing.direct.InvoiceSettings;
+import com.marianciuc.nexifly.billing.direct.InvoiceSettingsRepository;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.JsonNode;
 
 /** Per-company invoice settings: default payment method and VAT-exemption basis (WS-3 Task 8). */
 class InvoiceSettingsIT extends DirectInvoiceItBase {
+
+    @MockitoSpyBean InvoiceSettingsRepository repository;
 
     ResultActions getSettings(String roles) throws Exception {
         return mvc.perform(as(get(BASE + "/invoice-settings"), seller, roles));
@@ -145,5 +151,18 @@ class InvoiceSettingsIT extends DirectInvoiceItBase {
         assertThat(v.get("defaultPaymentMethod").asString()).isEqualTo("PRZELEW");
         assertThat(v.get("exemptionBasisKind").isNull()).isTrue();
         assertThat(v.get("seller").get("name").asString()).isEqualTo("Inna sp. z o.o.");
+    }
+
+    /** Two first writes: the loser sees no row, then loses the primary key race → 409, not 500. */
+    @Test
+    void concurrentFirstWriteIs409() throws Exception {
+        // the winner's row is committed, but this request read before it: its findById saw nothing
+        jdbc.update("INSERT INTO invoice_settings (company_id, default_payment_method) VALUES (?, 'GOTOWKA')", seller);
+        org.mockito.Mockito.doReturn(java.util.Optional.empty()).when(repository).findById(seller);
+
+        putSettings("KARTA", null, null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CONCURRENT_UPDATE"));
+        assertThat(jdbc.queryForObject("SELECT default_payment_method FROM invoice_settings WHERE company_id = ?",
+                String.class, seller)).isEqualTo("GOTOWKA");
     }
 }

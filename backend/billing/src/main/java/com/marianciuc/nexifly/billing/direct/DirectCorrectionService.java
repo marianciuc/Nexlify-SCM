@@ -441,11 +441,15 @@ public class DirectCorrectionService {
     // ------------------------------------------------------------------------------------------ helpers
 
     /**
-     * The company's exemption basis when the state after this correction still has a ZW line with a net (then the
-     * basis must exist: 422 before any number is taken), else null: the correction keeps the original's basis.
+     * Null (the correction keeps the original's stored basis) when the original has one. Otherwise the company's
+     * current basis when the state after this correction has a ZW line with a net (it must exist: 422 before any
+     * number is taken), else null.
      */
     private InvoiceSettingsService.Effective exemption(Invoice original, Map<UUID, InvoiceLine> current,
                                                        List<InvoiceLine> rows) {
+        if (original.getExemptionBasisKind() != null) {
+            return null; // the correction shows the basis of the invoice it corrects, whatever the settings say now
+        }
         Map<UUID, InvoiceLine> after = new HashMap<>(current);
         rows.forEach(r -> after.put(r.getCorrectsLineId(), r));
         boolean zw = after.values().stream()
