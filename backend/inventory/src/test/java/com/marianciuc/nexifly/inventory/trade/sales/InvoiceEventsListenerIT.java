@@ -187,4 +187,41 @@ class InvoiceEventsListenerIT extends SalesIssueItBase {
                 .andExpect(jsonPath("$.invoiceStatus").value("PARTIALLY_INVOICED"))
                 .andExpect(jsonPath("$.lines[0].invoicedBase").value(6));
     }
+
+    @Test
+    void cancelBeforeIssueNetsToZero() throws Exception {
+        String[] o = orderOf10();
+
+        send(UUID.randomUUID(), "DirectInvoiceCancelled", company, o[0], "DIRECT", false, delta(o[1], -6));
+        assertThat(invoicedBase(o[1])).isEqualTo(-6);
+        issued(o[0], "DIRECT", false, delta(o[1], 6));
+
+        assertThat(invoicedBase(o[1])).isZero();
+        assertThat(invoiceStatus(o[0])).isEqualTo("NOT_INVOICED");
+    }
+
+    @Test
+    void malformedPayloadsDoNotThrowAndChangeNothing() throws Exception {
+        String[] o = orderOf10();
+
+        assertThatCode(() -> issued(o[0], "DIRECT", false, delta("not-a-uuid", 5))).doesNotThrowAnyException();
+        assertThatCode(() -> issued(o[0], "DIRECT", false,
+                "{\"orderLineId\":\"%s\",\"baseQuantity\":\"six\"}".formatted(o[1]))).doesNotThrowAnyException();
+
+        assertThat(invoicedBase(o[1])).isZero();
+        assertThat(invoiceStatus(o[0])).isEqualTo("NOT_INVOICED");
+    }
+
+    @Test
+    void directEventDoesNotClearAdvanceCoverage() throws Exception {
+        String[] o = orderOf10();
+        issued(o[0], "ADVANCE", true);
+
+        issued(o[0], "DIRECT", false, delta(o[1], 4));
+        send(UUID.randomUUID(), "DirectInvoiceCancelled", company, o[0], "DIRECT", false, delta(o[1], -4));
+
+        assertThat(jdbc.queryForObject("SELECT advance_covered FROM sales_orders WHERE id = ?::uuid", Boolean.class,
+                o[0])).isTrue();
+        assertThat(invoiceStatus(o[0])).isEqualTo("INVOICED");
+    }
 }

@@ -21,7 +21,7 @@ import tools.jackson.databind.JsonNode;
  * Keeps {@code sales_order_lines.invoiced_base}, {@code sales_orders.advance_covered} and the order's invoicing status
  * in step with the direct invoices of billing ({@code DirectInvoiceIssued}, {@code DirectInvoiceCancelled} on
  * {@code billing-events}, WS-3). The line deltas are signed (a cancellation and a quantity correction send negative
- * ones), so the listener only adds. A pro forma invoices nothing. Idempotent per eventId; every other event type of the
+ * ones), so the listener only adds. A pro forma invoices nothing; {@code coveredByAdvances} counts on ADVANCE events only. Idempotent per eventId; every other event type of the
  * topic is ignored.
  *
  * <p>The order row is locked ({@code FOR UPDATE}) like in every order command; events of one order arrive in order
@@ -38,7 +38,8 @@ public class InvoiceEventsListener {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record Payload(String kind, UUID companyId, UUID salesOrderId, boolean coveredByAdvances, List<Delta> lines) {
+    record Payload(UUID invoiceId, String kind, UUID companyId, UUID salesOrderId, boolean coveredByAdvances,
+                   List<Delta> lines) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -59,20 +60,21 @@ public class InvoiceEventsListener {
     @KafkaListener(topics = "billing-events", groupId = GROUP)
     public void onMessage(String message) {
         Envelope env;
+        Payload p;
         try {
             env = JsonText.mapper().readValue(message, Envelope.class);
+            if (env.eventId() == null || env.eventType() == null || env.payload() == null) {
+                return;
+            }
+            if (!"DirectInvoiceIssued".equals(env.eventType()) && !"DirectInvoiceCancelled".equals(env.eventType())) {
+                log.debug("Ignoring {} on billing-events", env.eventType());
+                return;
+            }
+            p = JsonText.mapper().treeToValue(env.payload(), Payload.class);
         } catch (RuntimeException e) {
             log.warn("Skipping unparseable billing event: {}", e.getMessage());
             return;
         }
-        if (env.eventId() == null || env.eventType() == null || env.payload() == null) {
-            return;
-        }
-        if (!"DirectInvoiceIssued".equals(env.eventType()) && !"DirectInvoiceCancelled".equals(env.eventType())) {
-            log.debug("Ignoring {} on billing-events", env.eventType());
-            return;
-        }
-        Payload p = JsonText.mapper().treeToValue(env.payload(), Payload.class);
         if (p.salesOrderId() == null || p.companyId() == null) {
             log.warn("Skipping {} {} without salesOrderId/companyId", env.eventType(), env.eventId());
             return;
@@ -101,9 +103,15 @@ public class InvoiceEventsListener {
                         order.getId());
                 continue;
             }
-            line.setInvoicedBase(Math.max(0, line.getInvoicedBase() + d.baseQuantity()));
+            line.setInvoicedBase(line.getInvoicedBase() + d.baseQuantity());
+            if (line.getInvoicedBase() < 0) {
+                log.warn("{} of invoice {} leaves order line {} of sales order {} at {} invoiced (negative)", type,
+                        p.invoiceId(), line.getId(), order.getId(), line.getInvoicedBase());
+            }
         }
-        order.setAdvanceCovered(p.coveredByAdvances());
+        if ("ADVANCE".equals(p.kind())) {
+            order.setAdvanceCovered(p.coveredByAdvances()); // authoritative on ADVANCE events only
+        }
         SalesOrderInvoicing.recompute(order, lines);
         lineRepository.saveAll(lines);
         orders.save(order);

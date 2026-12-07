@@ -170,6 +170,7 @@ public class DirectInvoiceService {
         }
         inv.setStatus(InvoiceStateMachine.transition(inv.getStatus(), InvoiceStatus.CANCELLED));
         invoices.save(inv);
+        // false for PROFORMA/DIRECT; Task 6 computes the coverage for ADVANCE
         events.cancelled(inv, DirectInvoiceEvents.negated(DirectInvoiceEvents.deltasOf(inv)), false);
         return views.view(inv, TenantContext.require());
     }
