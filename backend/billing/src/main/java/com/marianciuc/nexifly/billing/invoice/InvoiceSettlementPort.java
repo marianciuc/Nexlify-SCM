@@ -33,8 +33,8 @@ public interface InvoiceSettlementPort {
     void beforeCancelled(Invoice invoice);
 
     /**
-     * Checks the payment of a new advance invoice before its number is taken and returns the ZAL's payment date
-     * ({@code advance_paid_at}, its sale date). Existing payment: posted, IN, of purpose COUNTERPARTY, of
+     * Checks the payment of a new advance invoice before its number is taken and returns its date (the ZAL's
+     * {@code advance_paid_at}, its sale date) and method (the ZAL's form of payment follows it). Existing payment: posted, IN, of purpose COUNTERPARTY, of
      * {@code counterpartyId}, with {@code unallocated ≥ amountGross}. New payment: a known method, a date not after
      * today (cash: an active register of the company, the date in its open period — their {@code CASH_*} codes; other
      * methods: not before 2000-01-01), register and bank reference only where they belong. {@code requestedPaidAt}, when
@@ -42,8 +42,8 @@ public interface InvoiceSettlementPort {
      * the company lock.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    LocalDate resolveAdvancePaidAt(UUID companyId, UUID counterpartyId, BigDecimal amountGross,
-                                   AdvancePaymentRequest request, LocalDate requestedPaidAt);
+    AdvancePaymentRequest.Resolved resolveAdvancePayment(UUID companyId, UUID counterpartyId, BigDecimal amountGross,
+                                                         AdvancePaymentRequest request, LocalDate requestedPaidAt);
 
     /**
      * Allocates the whole gross of the just saved {@code advance} from its payment (origin {@code ADVANCE_INVOICE}), so

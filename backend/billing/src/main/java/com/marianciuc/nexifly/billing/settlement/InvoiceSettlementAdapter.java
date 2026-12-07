@@ -2,8 +2,10 @@ package com.marianciuc.nexifly.billing.settlement;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.SortedSet;
 import java.util.UUID;
 import java.util.function.Function;
@@ -46,6 +48,12 @@ public class InvoiceSettlementAdapter implements InvoiceSettlementPort {
     private final CashRegisterRepository registers;
     private final CashBook book;
     private final SettlementProperties properties;
+
+    /**
+     * At most this many acknowledged warnings, as {@code PaymentRules} allows for a payment: every known warning,
+     * repeated once (a client resending the list with duplicates is harmless; an unbounded list is not).
+     */
+    private static final int MAX_ACKNOWLEDGED = PaymentWarnings.ALL.size() * 2;
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
@@ -109,17 +117,23 @@ public class InvoiceSettlementAdapter implements InvoiceSettlementPort {
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public LocalDate resolveAdvancePaidAt(UUID companyId, UUID counterpartyId, BigDecimal amountGross,
-                                          AdvancePaymentRequest request, LocalDate requestedPaidAt) {
-        if (counterpartyId == null) {
-            throw AdvancePaymentRequest.invalid("The order has no counterparty a payment could belong to");
+    public AdvancePaymentRequest.Resolved resolveAdvancePayment(UUID companyId, UUID counterpartyId,
+                                                                BigDecimal amountGross, AdvancePaymentRequest request,
+                                                                LocalDate requestedPaidAt) {
+        // direct refuses a snapshot without a counterparty id (503) before the lock; this is the last line
+        Objects.requireNonNull(counterpartyId, "the order's counterparty id");
+        AdvancePaymentRequest.Resolved resolved;
+        if (request.newPayment()) {
+            resolved = new AdvancePaymentRequest.Resolved(checkNewPayment(companyId, request), request.method());
+        } else {
+            PaymentEntry p = checkExistingPayment(companyId, counterpartyId, amountGross, request.paymentId());
+            resolved = new AdvancePaymentRequest.Resolved(p.getPaymentDate(), p.getMethod().name());
         }
-        LocalDate date = request.newPayment() ? checkNewPayment(companyId, request)
-                : checkExistingPayment(companyId, counterpartyId, amountGross, request.paymentId()).getPaymentDate();
-        if (requestedPaidAt != null && !requestedPaidAt.equals(date)) {
-            throw AdvancePaymentRequest.invalid("paidAt " + requestedPaidAt + " differs from the payment date " + date);
+        if (requestedPaidAt != null && !requestedPaidAt.equals(resolved.paidAt())) {
+            throw AdvancePaymentRequest.invalid("paidAt " + requestedPaidAt + " differs from the payment date "
+                    + resolved.paidAt());
         }
-        return date;
+        return resolved;
     }
 
     /** An existing payment the ZAL may rest on: posted, IN, of the counterparty, with enough unallocated money. */
@@ -144,10 +158,10 @@ public class InvoiceSettlementAdapter implements InvoiceSettlementPort {
 
     /** The fields of a payment registered with the ZAL; returns its date. Cash: the register's own codes. */
     private LocalDate checkNewPayment(UUID company, AdvancePaymentRequest r) {
-        PaymentMethod method = java.util.Arrays.stream(PaymentMethod.values())
+        PaymentMethod method = Arrays.stream(PaymentMethod.values())
                 .filter(m -> m.name().equals(r.method())).findFirst().orElseThrow(() ->
                         AdvancePaymentRequest.invalid("payment.method must be one of "
-                                + java.util.Arrays.toString(PaymentMethod.values())));
+                                + Arrays.toString(PaymentMethod.values())));
         LocalDate today = book.today();
         if (r.date() == null || r.date().isAfter(today)) {
             throw AdvancePaymentRequest.invalid("payment.date is required and must not be after " + today);
@@ -164,7 +178,7 @@ public class InvoiceSettlementAdapter implements InvoiceSettlementPort {
                     + PaymentRules.BANK_REFERENCE_MAX + " characters");
         }
         List<String> acknowledged = r.acknowledgedWarnings();
-        if (acknowledged != null && (acknowledged.size() > PaymentWarnings.ALL.size() * 2
+        if (acknowledged != null && (acknowledged.size() > MAX_ACKNOWLEDGED
                 || !acknowledged.stream().allMatch(w -> w != null && PaymentWarnings.ALL.contains(w)))) {
             throw AdvancePaymentRequest.invalid("payment.acknowledgedWarnings: known warnings are " + PaymentWarnings.ALL);
         }
@@ -209,7 +223,8 @@ public class InvoiceSettlementAdapter implements InvoiceSettlementPort {
         UUID company = advance.getIssuerCompanyId();
         PaymentMethod method = PaymentMethod.valueOf(r.method());
         CashRegister register = method == PaymentMethod.CASH
-                ? registers.findByIdAndCompanyId(r.registerId(), company).orElseThrow() : null;
+                ? registers.findByIdAndCompanyId(r.registerId(), company).orElseThrow(() -> new IllegalStateException(
+                        "Cash register " + r.registerId() + " vanished under the company lock")) : null;
         boolean hasNip = advance.getBuyerNip() != null && !advance.getBuyerNip().isBlank();
         SortedSet<String> warnings = PaymentWarnings.of(method, hasNip, gross, List.of(orderGross),
                 advance.isSplitPayment(), properties.cashLimit());

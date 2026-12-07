@@ -1,4 +1,6 @@
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { renderHook } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resetAllFixtures } from '@/api/fixture-store';
@@ -16,6 +18,7 @@ import {
 } from './fixtures';
 import { invalidateTradeOrders } from './orders-common';
 import { invalidatePriceScreens } from './pricing';
+import { useSalesOrderAction } from './salesOrders';
 
 vi.mock('@/api/fixtures-mode', () => ({ fixturesEnabled: () => true }));
 
@@ -138,5 +141,38 @@ describe('trade cache invalidation', () => {
       if (name === 'documents' || name === 'products') continue;
       expect(key.slice(0, 2), name).toEqual(['trade', TENANT]);
     }
+  });
+});
+
+describe('sales order cancel fixture', () => {
+  /** Runs the cancel mutation of the fixture backend for {@code id}; the hook is unmounted afterwards. */
+  async function cancel(id: string) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    function Provider({ children }: { children: ReactNode }) {
+      return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    }
+    const { result, unmount } = renderHook(() => useSalesOrderAction('cancel'), { wrapper: Provider });
+    const mutation = result.current;
+    try {
+      return await mutation.mutateAsync(id);
+    } finally {
+      unmount();
+    }
+  }
+
+  it('an order with live advances is refused with 409 SALES_ORDER_HAS_ADVANCES, as the backend does', async () => {
+    salesOrderFixtures.update(o => o.id === 'so-1', o => ({ ...o, advanceGross: 300 }));
+
+    await expect(cancel('so-1')).rejects.toMatchObject({ status: 409, code: 'SALES_ORDER_HAS_ADVANCES' });
+
+    expect(salesOrderFixtures.find(o => o.id === 'so-1')?.status).toBe('CONFIRMED');
+  });
+
+  it('an order whose advances are back at zero is cancelled', async () => {
+    salesOrderFixtures.update(o => o.id === 'so-1', o => ({ ...o, advanceGross: 0 }));
+
+    await cancel('so-1');
+
+    expect(salesOrderFixtures.find(o => o.id === 'so-1')?.status).toBe('CANCELLED');
   });
 });

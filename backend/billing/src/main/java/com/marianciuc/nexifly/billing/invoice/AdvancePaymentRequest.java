@@ -24,6 +24,14 @@ public record AdvancePaymentRequest(UUID paymentId, String method, LocalDate dat
      */
     public static final String INVALID = "INVOICE_ADVANCE_PAYMENT_INVALID";
 
+    /**
+     * What settlements found out about the payment before the ZAL's number is taken: its date (the ZAL's
+     * {@code advance_paid_at} and sale date) and its method as the payment journal names it ({@code CASH},
+     * {@code BANK_TRANSFER}, {@code CARD}, {@code OTHER}), from which the ZAL's form of payment follows.
+     */
+    public record Resolved(LocalDate paidAt, String method) {
+    }
+
     /** True when the payment is registered with the ZAL, false when an existing one is linked. */
     public boolean newPayment() {
         return paymentId == null;

@@ -120,14 +120,14 @@ public class DirectInvoiceService {
         Prefetched<CompanyProfile> seller = Prefetched.ask(() -> seller(company));
         settlement.lockCompany(company);
         orderLock.lock(in.salesOrderId());
-        if (src.counterparty() == null) {
+        if (src.counterparty() == null || src.counterparty().id() == null) {
             throw DirectInvoiceErrors.unavailable("inventory sent the order without its counterparty");
         }
         InvoiceSettingsService.Effective effective = settings.effective(company);
         Terms terms = new Terms(explicitMethod != null ? explicitMethod : effective.paymentMethod(),
                 Boolean.TRUE.equals(in.splitPayment()), effective, seller);
         Invoice inv = switch (kind) {
-            case ADVANCE -> advance(company, src, terms, advanceGross, in.paidAt(), payment);
+            case ADVANCE -> advance(company, src, terms, explicitMethod, advanceGross, in.paidAt(), payment);
             case PROFORMA -> proforma(company, src, terms, issueDate);
             default -> direct(company, src, terms);
         };
@@ -273,8 +273,8 @@ public class DirectInvoiceService {
      * after the WS-3 checks and before the number; once the ZAL is saved its whole gross is allocated from that payment
      * (a new one is registered first), then the FA(3) document, KSeF and the event follow. A refusal rolls back all.
      */
-    private Invoice advance(UUID company, InvoiceSource src, Terms terms, BigDecimal amount, LocalDate requestedPaidAt,
-                            AdvancePaymentRequest payment) {
+    private Invoice advance(UUID company, InvoiceSource src, Terms terms, String explicitMethod, BigDecimal amount,
+                            LocalDate requestedPaidAt, AdvancePaymentRequest payment) {
         if (!ADVANCE_STATUSES.contains(src.status())) {
             throw DirectInvoiceErrors.orderStatusInvalid(InvoiceKind.ADVANCE.name(), src.status());
         }
@@ -299,8 +299,13 @@ public class DirectInvoiceService {
             throw DirectInvoiceErrors.advanceExceedsLeft(Amounts.str(amount), Amounts.str(left.max(Amounts.ZERO)),
                     Amounts.str(orderGross), Amounts.str(invoiced), Amounts.str(existing));
         }
-        LocalDate paidAt = payment == null ? requestedPaidAt
-                : settlement.resolveAdvancePaidAt(company, src.counterparty().id(), amount, payment, requestedPaidAt);
+        LocalDate paidAt = requestedPaidAt;
+        if (payment != null) {
+            AdvancePaymentRequest.Resolved resolved = settlement.resolveAdvancePayment(company,
+                    src.counterparty().id(), amount, payment, requestedPaidAt);
+            paidAt = resolved.paidAt();
+            terms = terms.paidWith(invoiceMethodOf(resolved.method(), explicitMethod));
+        }
         Invoice inv = header(company, InvoiceKind.ADVANCE, src, terms,
                 parts.stream().anyMatch(p -> "ZW".equals(p.vatCode())));
         inv.setFaKind("ZAL");
@@ -584,6 +589,31 @@ public class DirectInvoiceService {
      */
     private record Terms(String paymentMethod, boolean splitPayment, InvoiceSettingsService.Effective settings,
                          Prefetched<CompanyProfile> seller) {
+
+        /** The same terms with the form of payment of the payment an advance rests on (null: unchanged). */
+        Terms paidWith(String method) {
+            return method == null ? this : new Terms(method, splitPayment, settings, seller);
+        }
+    }
+
+    /**
+     * The form of payment of a ZAL paid by a payment of journal method {@code journalMethod} (review T8 #1): CASH →
+     * GOTOWKA, CARD → KARTA, BANK_TRANSFER → PRZELEW, OTHER → none (the explicit or default one stays). An explicit
+     * {@code paymentMethod} of the request that contradicts it → 422 {@code INVOICE_ADVANCE_PAYMENT_INVALID}: the FA(3)
+     * document must not declare a transfer for money received in cash.
+     */
+    static String invoiceMethodOf(String journalMethod, String explicitMethod) {
+        String method = switch (journalMethod) {
+            case "CASH" -> "GOTOWKA";
+            case "CARD" -> "KARTA";
+            case "BANK_TRANSFER" -> "PRZELEW";
+            default -> null;
+        };
+        if (method != null && explicitMethod != null && !method.equals(explicitMethod)) {
+            throw AdvancePaymentRequest.invalid("paymentMethod " + explicitMethod + " contradicts the payment's method "
+                    + journalMethod);
+        }
+        return method;
     }
 
     private static boolean hasZw(List<PlannedLine> plan) {

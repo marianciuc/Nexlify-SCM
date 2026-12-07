@@ -246,6 +246,10 @@ function transitionFixture(id: string, verb: 'confirm' | 'cancel' | 'close'): Sa
   if (hasDraftDoc) {
     throw reject(409, 'SALES_ORDER_OPEN_DOCUMENT', 'The order has a draft issue document; delete it first');
   }
+  if (verb === 'cancel' && (order.advanceGross ?? 0) > 0) {
+    throw reject(409, 'SALES_ORDER_HAS_ADVANCES',
+      'Skoryguj fakturę zaliczkową do zera lub ją anuluj; zwrot wpłaty — w rozrachunkach');
+  }
   return salesOrderFixtures.update(o => o.id === id, o => ({ ...o, status: verb === 'cancel' ? 'CANCELLED' : 'CLOSED' }))!;
 }
 

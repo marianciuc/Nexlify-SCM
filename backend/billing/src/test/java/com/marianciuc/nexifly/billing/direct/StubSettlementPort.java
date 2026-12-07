@@ -13,9 +13,9 @@ import com.marianciuc.nexifly.billing.invoice.InvoiceSettlementPort;
 
 /**
  * A settlement port for tests of the direct-invoice module without settlements: records every call (in order, as
- * {@code "lockCompany:<id>"}, {@code "payableChanged:<number>"}, {@code "beforeCancelled:<number>"}, {@code "resolveAdvancePaidAt:<counterparty>"},
+ * {@code "lockCompany:<id>"}, {@code "payableChanged:<number>"}, {@code "beforeCancelled:<number>"}, {@code "resolveAdvancePayment:<counterparty>"},
  * {@code "attachAdvancePayment:<number>"}) and does nothing: the advance's date is the requested one, else the new
- * payment's date; the attached payment id is the existing one, else a fresh random id.
+ * payment's date, its method the new payment's (an existing one counts as a transfer); the attached payment id is the existing one, else a fresh random id.
  */
 public class StubSettlementPort implements InvoiceSettlementPort {
 
@@ -37,10 +37,12 @@ public class StubSettlementPort implements InvoiceSettlementPort {
     }
 
     @Override
-    public LocalDate resolveAdvancePaidAt(UUID companyId, UUID counterpartyId, BigDecimal amountGross,
-                                          AdvancePaymentRequest request, LocalDate requestedPaidAt) {
-        calls.add("resolveAdvancePaidAt:" + counterpartyId);
-        return requestedPaidAt != null ? requestedPaidAt : request.date();
+    public AdvancePaymentRequest.Resolved resolveAdvancePayment(UUID companyId, UUID counterpartyId,
+                                                                BigDecimal amountGross, AdvancePaymentRequest request,
+                                                                LocalDate requestedPaidAt) {
+        calls.add("resolveAdvancePayment:" + counterpartyId);
+        return new AdvancePaymentRequest.Resolved(requestedPaidAt != null ? requestedPaidAt : request.date(),
+                request.newPayment() ? request.method() : "BANK_TRANSFER");
     }
 
     @Override

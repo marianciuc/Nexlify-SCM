@@ -19,12 +19,14 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.marianciuc.nexifly.billing.direct.InvoiceSource;
+import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Xml;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.w3c.dom.Document;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -538,5 +540,77 @@ class AdvancePaymentIT extends SettlementItBase {
         assertThat(invoiceRows()).isEqualTo(1);
         assertThat(paymentRows()).isEqualTo(1);
         assertThat(balanceOf(k1)).isEqualTo("300.00");
+    }
+
+    // ------------------------------------------------------------------------------------------ fix round 1
+
+    /** {@code Fa/Platnosc/FormaPlatnosci} of the ZAL's stored FA(3) document (1 cash, 2 card, 6 transfer). */
+    private String formaPlatnosci(String invoiceId) throws Exception {
+        byte[] xml = jdbc.queryForObject("SELECT content FROM invoice_documents WHERE invoice_id = ?::uuid"
+                + " AND doc_kind = 'XML'", byte[].class, invoiceId);
+        return Fa3Xml.text(Fa3Xml.parse(xml), "//f:Fa/f:Platnosc/f:FormaPlatnosci");
+    }
+
+    @Test
+    void zalPaymentFormFollowsThePayment() throws Exception {
+        String k1 = register("K1", today.minusDays(3), "0.00");
+        Order o = order1230();
+
+        JsonNode cashZal = zalIssued(o, "300.00", newPayment("CASH", today, k1)); // company default: PRZELEW
+        assertThat(cashZal.get("paymentMethod").asString()).isEqualTo("GOTOWKA");
+        assertThat(formaPlatnosci(id(cashZal))).isEqualTo("1");
+        Document doc = Fa3Xml.parse(jdbc.queryForObject("SELECT content FROM invoice_documents WHERE invoice_id = ?::uuid"
+                + " AND doc_kind = 'XML'", byte[].class, id(cashZal)));
+        assertThat(Fa3Xml.count(doc, "//f:Fa/f:Platnosc/f:RachunekBankowy")).isZero();
+        assertThat(Fa3Xml.text(doc, "//f:Fa/f:Platnosc/f:Zaplacono")).isEqualTo("1");
+
+        JsonNode pb = paid(transfer("IN", buyer, "200.00", today));
+        JsonNode bankZal = zalIssued(o, "200.00", Map.of("paymentId", id(pb), "paymentMethod", "przelew"));
+        assertThat(bankZal.get("paymentMethod").asString()).isEqualTo("PRZELEW");
+        assertThat(formaPlatnosci(id(bankZal))).isEqualTo("6");
+
+        JsonNode cardZal = zalIssued(o, "100.00", newPayment("CARD", today, null));
+        assertThat(cardZal.get("paymentMethod").asString()).isEqualTo("KARTA");
+        assertThat(formaPlatnosci(id(cardZal))).isEqualTo("2");
+
+        // OTHER names no form: the explicit (or default) one stays
+        Map<String, Object> other = new LinkedHashMap<>(newPayment("OTHER", today, null));
+        other.put("paymentMethod", "KARTA");
+        assertThat(zalIssued(o, "50.00", other).get("paymentMethod").asString()).isEqualTo("KARTA");
+    }
+
+    @Test
+    void paymentMethodContradictingThePaymentIs422() throws Exception {
+        String k1 = register("K1", today.minusDays(3), "0.00");
+        Order o = order1230();
+        JsonNode pb = paid(transfer("IN", buyer, "300.00", today));
+        int numbers = settlementSequences();
+        int rows = paymentRows();
+
+        Map<String, Object> cash = new LinkedHashMap<>(newPayment("CASH", today, k1));
+        cash.put("paymentMethod", "PRZELEW");
+        zalRefused(o, "300.00", cash, 422, INVALID);
+        zalRefused(o, "300.00", Map.of("paymentId", id(pb), "paymentMethod", "GOTOWKA"), 422, INVALID);
+
+        assertThat(invoiceRows()).isZero();
+        assertThat(sequence("FZ")).isZero();
+        assertThat(settlementSequences()).isEqualTo(numbers);
+        assertThat(paymentRows()).isEqualTo(rows);
+        assertThat(balanceOf(k1)).isEqualTo("0.00");
+        assertThat(payment(id(pb)).get("unallocated").asString()).isEqualTo("300.00");
+    }
+
+    @Test
+    void snapshotWithoutCounterpartyIdIs503() throws Exception {
+        String k1 = register("K1", today.minusDays(3), "0.00");
+        Order o = order1230();
+        o.counterparty = new InvoiceSource.Counterparty(null, "Hurtownia Bałtyk sp. z o.o.", "5833012343",
+                "ul. Długa 5", "80-001", "Gdańsk", "PL");
+        o.publish();
+
+        zalRefused(o, "300.00", newPayment("CASH", today, k1), 503, "DEPENDENCY_UNAVAILABLE");
+
+        nothingStored();
+        assertThat(balanceOf(k1)).isEqualTo("0.00");
     }
 }
