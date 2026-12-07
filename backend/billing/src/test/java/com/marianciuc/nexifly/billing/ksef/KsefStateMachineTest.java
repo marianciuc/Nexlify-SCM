@@ -1,7 +1,6 @@
 package com.marianciuc.nexifly.billing.ksef;
 
 import static com.marianciuc.nexifly.billing.ksef.KsefStateMachine.Outcome.ACCEPTED;
-import static com.marianciuc.nexifly.billing.ksef.KsefStateMachine.Outcome.ACCEPTED_WITH_UPO;
 import static com.marianciuc.nexifly.billing.ksef.KsefStateMachine.Outcome.DUPLICATE_UNRESOLVED;
 import static com.marianciuc.nexifly.billing.ksef.KsefStateMachine.Outcome.GIVE_UP;
 import static com.marianciuc.nexifly.billing.ksef.KsefStateMachine.Outcome.MANUAL_RETRY;
@@ -46,7 +45,6 @@ class KsefStateMachineTest {
         assertThat(apply(SubmissionState.SENT, TRANSIENT)).isEqualTo(SubmissionState.SENT);
         assertThat(apply(SubmissionState.SENT, DUPLICATE_UNRESOLVED)).isEqualTo(SubmissionState.SENT);
         assertThat(apply(SubmissionState.SENT, ACCEPTED)).isEqualTo(SubmissionState.UPO_PENDING);
-        assertThat(apply(SubmissionState.SENT, ACCEPTED_WITH_UPO)).isEqualTo(SubmissionState.DONE);
         assertThat(apply(SubmissionState.SENT, RESEND)).isEqualTo(SubmissionState.QUEUED);
         assertThat(apply(SubmissionState.SENT, REJECTED)).isEqualTo(SubmissionState.FAILED);
         assertThat(apply(SubmissionState.SENT, GIVE_UP)).isEqualTo(SubmissionState.FAILED);
@@ -71,7 +69,7 @@ class KsefStateMachineTest {
     void everyOtherPairIsRefused() {
         Set<String> allowed = Set.of("QUEUED/SENT", "QUEUED/TRANSIENT", "QUEUED/REJECTED", "QUEUED/GIVE_UP",
                 "SENT/PROCESSING", "SENT/TRANSIENT", "SENT/DUPLICATE_UNRESOLVED", "SENT/ACCEPTED",
-                "SENT/ACCEPTED_WITH_UPO", "SENT/RESEND", "SENT/REJECTED", "SENT/GIVE_UP", "UPO_PENDING/UPO_STORED",
+                "SENT/RESEND", "SENT/REJECTED", "SENT/GIVE_UP", "UPO_PENDING/UPO_STORED",
                 "UPO_PENDING/UPO_ABANDONED", "UPO_PENDING/TRANSIENT", "FAILED/MANUAL_RETRY");
         for (SubmissionState s : SubmissionState.values()) {
             for (Outcome o : Outcome.values()) {

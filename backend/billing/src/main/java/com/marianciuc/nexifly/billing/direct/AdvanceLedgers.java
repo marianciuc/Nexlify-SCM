@@ -116,8 +116,13 @@ public class AdvanceLedgers {
 
     /** Whether the order's counting advances reach its gross; asks inventory for the total only when there are any. */
     boolean covered(UUID company, UUID salesOrderId) {
+        return covered(company, salesOrderId, orderGross(inventory.fetch(company, salesOrderId)));
+    }
+
+    /** {@link #covered(UUID, UUID)} against an order gross read before (outside the transaction). */
+    boolean covered(UUID company, UUID salesOrderId, BigDecimal orderGross) {
         BigDecimal gross = ledger(company, salesOrderId).gross();
-        return gross.signum() > 0 && gross.compareTo(orderGross(inventory.fetch(company, salesOrderId))) >= 0;
+        return gross.signum() > 0 && gross.compareTo(orderGross) >= 0;
     }
 
     /**

@@ -32,11 +32,17 @@ public class OrderLock {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void lockFor(Invoice inv) {
-        if (inv.getSalesOrderId() != null) {
-            lock(inv.getSalesOrderId());
+        lockFor(inv.getId(), inv.getSalesOrderId(), inv.getCorrectsInvoiceId());
+    }
+
+    /** {@link #lockFor(Invoice)} from the invoice's ids (the KSeF job takes it before loading the invoice). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lockFor(UUID invoiceId, UUID salesOrderId, UUID correctsInvoiceId) {
+        if (salesOrderId != null) {
+            lock(salesOrderId);
             return;
         }
-        UUID original = inv.getCorrectsInvoiceId() != null ? inv.getCorrectsInvoiceId() : inv.getId();
+        UUID original = correctsInvoiceId != null ? correctsInvoiceId : invoiceId;
         jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended('direct-invoice-id:' || ?, 0))",
                 rs -> null, original.toString());
     }

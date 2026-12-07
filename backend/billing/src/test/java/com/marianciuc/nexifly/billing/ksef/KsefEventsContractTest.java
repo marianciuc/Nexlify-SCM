@@ -74,16 +74,16 @@ class KsefEventsContractTest {
         assertThat(p.get("kind").asString()).isEqualTo("DIRECT");
         assertThat(p.get("errorCode").isNull()).isTrue();
         assertThat(p.get("coveredByAdvances").isNull()).isTrue();
-        verify(coverage, never()).coverageAfter(any());
+        verify(coverage, never()).coverageAfter(any(), any());
     }
 
     @Test
     void rejectedAdvanceCarriesTheCoverageAfterIt() throws Exception {
         Invoice inv = invoice(InvoiceKind.ADVANCE, "ZAL", KsefStatus.REJECTED);
         inv.setKsefErrorCode("KSEF_450");
-        when(coverage.coverageAfter(inv)).thenReturn(false);
+        when(coverage.coverageAfter(inv, new BigDecimal("1230.00"))).thenReturn(false);
 
-        events.statusChanged(inv, KsefStatus.SENT);
+        events.statusChanged(inv, KsefStatus.SENT, new BigDecimal("1230.00"));
 
         JsonNode p = sent("SalesOrder", order);
         assertThat(DirectInvoiceEventSchema.load().validate("InvoiceKsefStatusChanged", p)).isEmpty();
@@ -94,15 +94,35 @@ class KsefEventsContractTest {
     @Test
     void retriedKorZalCarriesTheCoverageAndAPlainAdvanceStepDoesNot() {
         Invoice korZal = invoice(InvoiceKind.DIRECT_CORRECTION, "KOR_ZAL", KsefStatus.PENDING);
-        when(coverage.coverageAfter(korZal)).thenReturn(true);
-        events.statusChanged(korZal, KsefStatus.REJECTED);
+        when(coverage.orderGross(company, order)).thenReturn(new BigDecimal("615.00"));
+        when(coverage.coverageAfter(korZal, new BigDecimal("615.00"))).thenReturn(true);
+        events.statusChanged(korZal, KsefStatus.REJECTED); // a user's retry: prepared inline, under its order lock
         assertThat(sent("SalesOrder", order).get("coveredByAdvances").asBoolean()).isTrue();
 
         // PENDING → SENT of an advance does not move the coverage: not asked, null
         org.mockito.Mockito.clearInvocations(outbox, coverage);
         events.statusChanged(invoice(InvoiceKind.ADVANCE, "ZAL", KsefStatus.SENT), KsefStatus.PENDING);
         assertThat(sent("SalesOrder", order).get("coveredByAdvances").isNull()).isTrue();
-        verify(coverage, never()).coverageAfter(any());
+        verify(coverage, never()).coverageAfter(any(), any());
+    }
+
+    @Test
+    void theJobMustPrepareTheCoverageOutsideItsTransaction() {
+        Invoice inv = invoice(InvoiceKind.ADVANCE, "ZAL", KsefStatus.REJECTED);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> events.statusChanged(inv, KsefStatus.SENT, null))
+                .isInstanceOf(KsefEvents.CoverageNotPrepared.class);
+        verify(outbox, never()).write(any(), any(), any(), any(), org.mockito.ArgumentMatchers.anyInt(), any(), any());
+        verify(coverage, never()).orderGross(any(), any());
+        assertThat(KsefEvents.needsCoverage(InvoiceKind.ADVANCE, "ZAL", order, KsefStatus.SENT, KsefStatus.REJECTED))
+                .isTrue();
+        assertThat(KsefEvents.needsCoverage(InvoiceKind.DIRECT_CORRECTION, "KOR_ZAL", order, KsefStatus.REJECTED,
+                KsefStatus.PENDING)).isTrue();
+        assertThat(KsefEvents.needsCoverage(InvoiceKind.ADVANCE, "ZAL", null, KsefStatus.SENT, KsefStatus.REJECTED))
+                .isFalse();
+        assertThat(KsefEvents.needsCoverage(InvoiceKind.DIRECT, "VAT", order, KsefStatus.SENT, KsefStatus.REJECTED))
+                .isFalse();
+        assertThat(KsefEvents.needsCoverage(InvoiceKind.ADVANCE, "ZAL", order, KsefStatus.SENT, KsefStatus.ACCEPTED))
+                .isFalse();
     }
 
     @Test
@@ -120,7 +140,7 @@ class KsefEventsContractTest {
     @Test
     void noCoverageImplementationMeansNull() {
         when(coverages.getIfAvailable()).thenReturn(null);
-        events.statusChanged(invoice(InvoiceKind.ADVANCE, "ZAL", KsefStatus.REJECTED), KsefStatus.SENT);
+        events.statusChanged(invoice(InvoiceKind.ADVANCE, "ZAL", KsefStatus.REJECTED), KsefStatus.SENT, null);
         assertThat(sent("SalesOrder", order).get("coveredByAdvances").isNull()).isTrue();
     }
 }

@@ -3,6 +3,7 @@ package com.marianciuc.nexifly.billing.it;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -27,7 +28,16 @@ import com.marianciuc.nexifly.billing.ksef.KsefGateway;
 import com.marianciuc.nexifly.billing.ksef.KsefGateway.InvoiceStatus;
 import com.marianciuc.nexifly.billing.ksef.KsefPdfRefresh;
 import com.marianciuc.nexifly.billing.ksef.KsefSubmissionProcessor;
+import javax.sql.DataSource;
+
+import com.marianciuc.nexifly.commons.error.DomainException;
+import com.marianciuc.nexifly.commons.error.ErrorCodes;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
@@ -40,7 +50,20 @@ import tools.jackson.databind.JsonNode;
  * by spying on the fake gateway.
  */
 @TestPropertySource(properties = {"billing.ksef.mode=fake", "billing.ksef.allow-fake=true"})
+@Import(KsefSubmissionJobIT.Wiring.class)
 class KsefSubmissionJobIT extends KsefSubmissionItBase {
+
+    /** The test's clock: the run budget is measured on it. */
+    @TestConfiguration(proxyBeanMethods = false)
+    static class Wiring {
+        @Bean
+        MutableClock testClock() {
+            return new MutableClock();
+        }
+    }
+
+    @Autowired MutableClock clock;
+    @Autowired DataSource dataSource;
 
     static final String NUMBER = "\\d{10}-\\d{8}-[0-9A-F]{12}-[0-9A-F]{2}";
 
@@ -342,11 +365,11 @@ class KsefSubmissionJobIT extends KsefSubmissionItBase {
         assertThat(((java.sql.Timestamp) sub.get("next_attempt_at")).toInstant())
                 .isAfterOrEqualTo(((java.sql.Timestamp) sub.get("first_attempt_at")).toInstant().plusSeconds(299));
         assertThat(run().sent()).isZero(); // not due yet
-        jdbc.update("UPDATE ksef_submissions SET next_attempt_at = now() - interval '1 second' WHERE invoice_id = ?::uuid", id);
+        due(id);
         run();
         assertThat(submission(id).get("last_error_code")).isEqualTo("KSEF_HTTP_403");
         assertThat(ksefStatus(id)).isEqualTo("PENDING");
-        jdbc.update("UPDATE ksef_submissions SET next_attempt_at = now() - interval '1 second' WHERE invoice_id = ?::uuid", id);
+        due(id);
         run();
         run();
         assertThat(ksefStatus(id)).isEqualTo("ACCEPTED");
@@ -366,8 +389,8 @@ class KsefSubmissionJobIT extends KsefSubmissionItBase {
         assertThat(submission(second).get("attempts")).isEqualTo(1);
         assertThat(submission(second).get("last_error_code")).isEqualTo("KSEF_NETWORK");
 
-        jdbc.update("UPDATE ksef_submissions SET next_attempt_at = now() - interval '1 second' WHERE invoice_id IN (?::uuid, ?::uuid)",
-                first, second);
+        due(first);
+        due(second);
         doThrow(new KsefRejectedException("KSEF_SESSION_GONE", 404, "", KsefRejectedException.Scope.CONTEXT))
                 .doCallRealMethod().when(gateway).sendInvoice(any(), any(), any());
         assertThat(run().sent()).isEqualTo(2);
@@ -502,8 +525,7 @@ class KsefSubmissionJobIT extends KsefSubmissionItBase {
         assertThat(ksefEvents(advance).getLast().get("ksefStatus").asString()).isEqualTo("PENDING");
 
         // rejected again, replaced by a new advance: the old one may not count again
-        jdbc.update("UPDATE ksef_submissions SET next_attempt_at = now() - interval '1 second' WHERE invoice_id = ?::uuid",
-                advance);
+        due(advance);
         rejectNextSend();
         run();
         assertThat(ksefStatus(advance)).isEqualTo("REJECTED");
@@ -511,6 +533,232 @@ class KsefSubmissionJobIT extends KsefSubmissionItBase {
         retry(advance).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("INVOICE_ADVANCE_EXCEEDS_ORDER"));
         assertThat(ksefStatus(advance)).isEqualTo("REJECTED");
+    }
+
+    // ------------------------------------------------------------------------------------------ fix round 1
+
+    static DomainException inventoryDown() {
+        return new DomainException(ErrorCodes.DEPENDENCY_UNAVAILABLE, HttpStatus.SERVICE_UNAVAILABLE,
+                "inventory is unavailable");
+    }
+
+    Order advanceOrder() {
+        Order o = new Order();
+        o.line("A", "szt.", 10, 10, "100.0000", "1000.00", "23");
+        return o.publish();
+    }
+
+    long version(String invoiceId) {
+        return ((Number) submission(invoiceId).get("version")).longValue();
+    }
+
+    /** Inventory down when KSeF refuses an advance at sending: not recorded, backed off, not sent again meanwhile. */
+    @Test
+    void sendRefusalOfAnAdvanceWaitsForInventoryAndIsBackedOff() throws Exception {
+        enableKsef();
+        Order o = advanceOrder();
+        String id = id(body(advance(o.id, "1230.00").andExpect(status().isCreated())));
+        doThrow(inventoryDown()).when(inventory).fetch(seller, o.id);
+        rejectNextSend();
+
+        run();
+
+        Map<String, Object> sub = submission(id);
+        assertThat(sub.get("state")).isEqualTo("QUEUED");
+        assertThat(sub.get("attempts")).isEqualTo(1);
+        assertThat(sub.get("last_error_code")).isEqualTo("KSEF_OUTCOME_NOT_RECORDED");
+        assertThat(((java.sql.Timestamp) sub.get("next_attempt_at")).toInstant()).isAfter(clock.instant());
+        assertThat(ksefStatus(id)).isEqualTo("PENDING");
+        assertThat(ksefEvents(id)).isEmpty();
+        assertThat(run().sent()).isZero(); // not due: KSeF is not asked again every 30 s
+        verify(gateway, times(1)).sendInvoice(any(), any(), any());
+
+        o.publish(); // inventory back
+        due(id);
+        rejectNextSend();
+        run();
+        assertThat(ksefStatus(id)).isEqualTo("REJECTED");
+        assertThat(ksefEvents(id).getLast().get("coveredByAdvances").asBoolean()).isFalse();
+    }
+
+    /** Inventory down when a status poll refuses an advance: the submission stays SENT and is polled, never resent. */
+    @Test
+    void statusRefusalOfAnAdvanceWaitsForInventoryWithoutResending() throws Exception {
+        enableKsef();
+        Order o = advanceOrder();
+        String id = id(body(advance(o.id, "1230.00").andExpect(status().isCreated())));
+        run();
+        doReturn(new InvoiceStatus(450, "Błąd weryfikacji semantyki dokumentu faktury", null, null, List.of()))
+                .when(gateway).status(any(), any(), any());
+        doThrow(inventoryDown()).when(inventory).fetch(seller, o.id);
+
+        run();
+        assertThat(submission(id).get("state")).isEqualTo("SENT");
+        assertThat(submission(id).get("last_error_code")).isEqualTo("KSEF_OUTCOME_NOT_RECORDED");
+        assertThat(ksefStatus(id)).isEqualTo("SENT");
+        assertThat(run().polled()).isZero(); // backed off
+
+        o.publish();
+        due(id);
+        run();
+        assertThat(ksefStatus(id)).isEqualTo("REJECTED");
+        assertThat(invoiceRow(id).get("ksef_error_code")).isEqualTo("KSEF_450");
+        verify(gateway, times(1)).sendInvoice(any(), any(), any());
+        assertThat(ksefStatuses(id)).containsExactly("SENT", "REJECTED");
+    }
+
+    /** The job records an outcome under the order lock issue/cancel/retry take: it waits for a user's change. */
+    @Test
+    void outcomeIsRecordedUnderTheOrderLock() throws Exception {
+        enableKsef();
+        Order o = advanceOrder();
+        String id = id(body(advance(o.id, "1230.00").andExpect(status().isCreated())));
+        run();
+        doReturn(new InvoiceStatus(450, "Odrzucona", null, null, List.of())).when(gateway).status(any(), any(), any());
+
+        try (java.sql.Connection c = dataSource.getConnection()) {
+            c.setAutoCommit(false);
+            try (java.sql.PreparedStatement ps = c.prepareStatement(
+                    "SELECT pg_advisory_xact_lock(hashtextextended('direct-invoice:' || ?, 0))")) {
+                ps.setString(1, o.id.toString());
+                ps.execute();
+            }
+            java.util.concurrent.CompletableFuture<KsefSubmissionProcessor.Run> job =
+                    java.util.concurrent.CompletableFuture.supplyAsync(this::run);
+            Thread.sleep(700);
+            assertThat(job).isNotDone();
+            assertThat(ksefStatus(id)).isEqualTo("SENT");
+            c.commit(); // the user's transaction ends
+            assertThat(job.get(10, java.util.concurrent.TimeUnit.SECONDS).polled()).isEqualTo(1);
+        }
+        assertThat(ksefStatus(id)).isEqualTo("REJECTED");
+        assertThat(ksefEvents(id).getLast().get("coveredByAdvances").asBoolean()).isFalse();
+    }
+
+    /** Decision 13: 24 h of a CONTEXT refusal is KSEF_UNREACHABLE, the last error in the text. */
+    @Test
+    void givingUpIsAlwaysUnreachableWithTheLastErrorInTheText() throws Exception {
+        enableKsef();
+        String id = id(invoice(issuedOrder(1)));
+        doThrow(new KsefRejectedException("KSEF_HTTP_403", 403, "Brak uprawnień")).when(gateway)
+                .sendInvoice(any(), any(), any());
+        run();
+        jdbc.update("UPDATE ksef_submissions SET first_attempt_at = first_attempt_at - interval '25 hours', "
+                + "next_attempt_at = ? WHERE invoice_id = ?::uuid", dueNow(), id);
+
+        run();
+
+        Map<String, Object> row = invoiceRow(id);
+        assertThat(row.get("ksef_status")).isEqualTo("REJECTED");
+        assertThat(row.get("ksef_error_code")).isEqualTo("KSEF_UNREACHABLE");
+        assertThat((String) row.get("ksef_error_text")).startsWith("KSeF could not be reached for 24 h; last error: "
+                + "KSEF_HTTP_403 (Brak uprawnień)").contains("check the KSeF settings");
+        cancel(id).andExpect(status().isOk()); // not held by KSeF: cancellable
+    }
+
+    /** Item 8: KSeF answered "duplicate" and never named the original: a copy exists there, so only retry. */
+    @Test
+    void duplicateUnresolvedIsNotCancellableOnlyRetried() throws Exception {
+        enableKsef();
+        String id = id(invoice(issuedOrder(1)));
+        run();
+        doReturn(new InvoiceStatus(440, "Duplikat faktury", null, null, List.of())).when(gateway)
+                .status(any(), any(), any());
+        run();
+        jdbc.update("UPDATE ksef_submissions SET first_attempt_at = first_attempt_at - interval '25 hours', "
+                + "next_attempt_at = ? WHERE invoice_id = ?::uuid", dueNow(), id);
+        run();
+        assertThat(ksefStatus(id)).isEqualTo("REJECTED");
+        assertThat(invoiceRow(id).get("ksef_error_code")).isEqualTo("KSEF_DUPLICATE_UNRESOLVED");
+
+        JsonNode view = view(id);
+        assertThat(view.get("actions").get("canCancel").asBoolean()).isFalse();
+        assertThat(view.get("actions").get("canRetryKsef").asBoolean()).isTrue();
+        cancel(id).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INVOICE_CANCEL_NOT_ALLOWED"));
+        retry(id).andExpect(status().isOk());
+    }
+
+    /** The safety property: an outcome is recorded only on the version it was read with. */
+    @Test
+    void outcomeOfASubmissionChangedDuringTheCallIsNotRecorded() throws Exception {
+        enableKsef();
+        String id = id(invoice(issuedOrder(1)));
+        run();
+        long before = version(id);
+        Map<String, Object> sent = submission(id);
+        doAnswer(call -> {
+            jdbc.update("UPDATE ksef_submissions SET version = version + 1 WHERE invoice_id = ?::uuid", id);
+            return call.callRealMethod();
+        }).when(gateway).status(any(), any(), any());
+
+        run();
+
+        Map<String, Object> after = submission(id);
+        assertThat(version(id)).isEqualTo(before + 1);
+        assertThat(after.get("state")).isEqualTo("SENT");
+        assertThat(after.get("attempts")).isEqualTo(sent.get("attempts"));
+        assertThat(after.get("next_attempt_at")).isEqualTo(sent.get("next_attempt_at"));
+        assertThat(after.get("last_error_code")).isNull();
+        assertThat(ksefStatus(id)).isEqualTo("SENT");
+        assertThat(ksefStatuses(id)).containsExactly("SENT");
+        verify(pdf, never()).afterAcceptance(any());
+    }
+
+    @Test
+    void submissionDeletedDuringTheCallIsLeftAlone() throws Exception {
+        enableKsef();
+        String id = id(invoice(issuedOrder(1)));
+        run();
+        doAnswer(call -> {
+            jdbc.update("DELETE FROM ksef_submissions WHERE invoice_id = ?::uuid", id);
+            return call.callRealMethod();
+        }).when(gateway).status(any(), any(), any());
+
+        assertThat(run().polled()).isEqualTo(1); // no exception escapes
+
+        assertThat(submission(id)).isNull();
+        assertThat(ksefStatus(id)).isEqualTo("SENT");
+        assertThat(ksefStatuses(id)).containsExactly("SENT");
+        verify(pdf, never()).afterAcceptance(any());
+    }
+
+    /** The run budget is on the injected clock: after it no new work starts, the rest waits for the next run. */
+    @Test
+    void runStopsTakingNewWorkAfterItsBudget() throws Exception {
+        enableKsef();
+        String[] ids = twoInvoices();
+        doAnswer(call -> {
+            clock.advance(java.time.Duration.ofMinutes(9));
+            return call.callRealMethod();
+        }).doCallRealMethod().when(gateway).sendInvoice(any(), any(), any());
+
+        assertThat(run().sent()).isEqualTo(1);
+
+        assertThat(ksefStatus(ids[0])).isEqualTo("SENT");
+        assertThat(ksefStatus(ids[1])).isEqualTo("PENDING");
+        assertThat(submission(ids[1]).get("attempts")).isEqualTo(0);
+        assertThat(run().sent()).isEqualTo(1);
+        assertThat(ksefStatus(ids[1])).isEqualTo("SENT");
+    }
+
+    /** A DomainException while sending (credentials, session) backs off and keeps the issue order for the rest. */
+    @Test
+    void domainFailureWhileSendingBacksOffAndKeepsIssueOrder() throws Exception {
+        enableKsef();
+        String[] ids = twoInvoices();
+        doThrow(new DomainException("KSEF_CREDENTIALS_UNREADABLE", HttpStatus.CONFLICT, "unreadable"))
+                .doCallRealMethod().when(gateway).sendInvoice(any(), any(), any());
+
+        assertThat(run().sent()).isZero();
+
+        Map<String, Object> first = submission(ids[0]);
+        Map<String, Object> second = submission(ids[1]);
+        assertThat(first.get("attempts")).isEqualTo(1);
+        assertThat(first.get("last_error_code")).isEqualTo("KSEF_CREDENTIALS_UNREADABLE");
+        assertThat(((java.sql.Timestamp) first.get("next_attempt_at")).toInstant()).isAfter(clock.instant());
+        assertThat(second.get("attempts")).isEqualTo(0);
+        assertThat(second.get("next_attempt_at")).isEqualTo(first.get("next_attempt_at")); // #2 never overtakes #1
+        assertThat(run().sent()).isZero();
     }
 
     /** Two DIRECT invoices of one order (one WZ each), issued in this order. */
@@ -523,9 +771,13 @@ class KsefSubmissionJobIT extends KsefSubmissionItBase {
         return new String[] {first, id(invoice(o))};
     }
 
+    /** Due now on the test's clock (it stands still; the database's now() runs ahead of it). */
     void due(String invoiceId) {
-        jdbc.update("UPDATE ksef_submissions SET next_attempt_at = now() - interval '1 second' WHERE invoice_id = ?::uuid",
-                invoiceId);
+        jdbc.update("UPDATE ksef_submissions SET next_attempt_at = ? WHERE invoice_id = ?::uuid", dueNow(), invoiceId);
+    }
+
+    java.sql.Timestamp dueNow() {
+        return java.sql.Timestamp.from(clock.instant().minusSeconds(1));
     }
 
 }

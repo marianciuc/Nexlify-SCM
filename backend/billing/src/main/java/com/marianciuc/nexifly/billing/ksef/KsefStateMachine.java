@@ -14,7 +14,6 @@ import com.marianciuc.nexifly.billing.ksef.KsefGateway.InvoiceStatus;
  * QUEUED      --TRANSIENT (backoff)---------------------> QUEUED
  * SENT        --PROCESSING (100/150), DUPLICATE_UNRESOLVED (440 without the original), TRANSIENT--> SENT
  * SENT        --ACCEPTED (200, 440 with the original)---> UPO_PENDING
- * SENT        --ACCEPTED_WITH_UPO-----------------------> DONE
  * SENT        --RESEND (500/550: send again)------------> QUEUED
  * SENT        --REJECTED (any other status) / GIVE_UP---> FAILED
  * UPO_PENDING --UPO_STORED / UPO_ABANDONED--------------> DONE
@@ -56,8 +55,6 @@ public final class KsefStateMachine {
         DUPLICATE_UNRESOLVED,
         /** Status 200, or 440 naming the original: accepted, the UPO is still to fetch. */
         ACCEPTED,
-        /** Accepted with the UPO already stored. */
-        ACCEPTED_WITH_UPO,
         /** Status 500/550 ("try again"): the document goes back to the queue. */
         RESEND,
         /** KSeF refused the document (a send with scope INVOICE, or a final status other than 200/440). */
@@ -88,7 +85,6 @@ public final class KsefStateMachine {
             case SENT -> switch (o) {
                 case PROCESSING, DUPLICATE_UNRESOLVED, TRANSIENT -> SubmissionState.SENT;
                 case ACCEPTED -> SubmissionState.UPO_PENDING;
-                case ACCEPTED_WITH_UPO -> SubmissionState.DONE;
                 case RESEND -> SubmissionState.QUEUED;
                 case REJECTED, GIVE_UP -> SubmissionState.FAILED;
                 default -> null;

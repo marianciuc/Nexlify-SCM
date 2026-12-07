@@ -1,5 +1,6 @@
 package com.marianciuc.nexifly.billing.ksef;
 
+import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -36,8 +37,31 @@ public class KsefEvents {
         this.coverage = coverage;
     }
 
-    /** @param before the invoice's {@code ksef_status} before the change (its new one is already set) */
+    /** Thrown when the coverage is needed but was not prepared: nothing is written, the caller backs off. */
+    public static final class CoverageNotPrepared extends IllegalStateException {
+        CoverageNotPrepared(String number) {
+            super("The advance coverage of invoice " + number + " was not prepared");
+        }
+    }
+
+    /**
+     * A user's change (manual retry), already under the order lock: the order's gross is asked for here.
+     *
+     * @param before the invoice's {@code ksef_status} before the change (its new one is already set)
+     */
     public void statusChanged(Invoice inv, KsefStatus before) {
+        BigDecimal gross = null;
+        if (needsCoverage(inv.getKind(), inv.getFaKind(), inv.getSalesOrderId(), before, inv.getKsefStatus())) {
+            gross = prepare(inv.getIssuerCompanyId(), inv.getSalesOrderId());
+        }
+        statusChanged(inv, before, gross);
+    }
+
+    /**
+     * The job's change: {@code orderGross} prepared outside the transaction ({@link #prepare}) when
+     * {@link #needsCoverage} — missing then → {@link CoverageNotPrepared}, nothing written.
+     */
+    public void statusChanged(Invoice inv, KsefStatus before, BigDecimal orderGross) {
         Map<String, Object> p = new LinkedHashMap<>();
         p.put("invoiceId", inv.getId());
         p.put("invoiceNumber", inv.getNumber());
@@ -47,23 +71,44 @@ public class KsefEvents {
         p.put("ksefStatus", inv.getKsefStatus().name());
         p.put("ksefNumber", inv.getKsefNumber());
         p.put("errorCode", inv.getKsefStatus() == KsefStatus.REJECTED ? inv.getKsefErrorCode() : null);
-        p.put("coveredByAdvances", coverage(inv, before));
+        p.put("coveredByAdvances", coverage(inv, before, orderGross));
         UUID order = inv.getSalesOrderId();
         outbox.write(order != null ? "SalesOrder" : "Invoice", order != null ? order : inv.getId(), TOPIC,
                 STATUS_CHANGED, 1, inv.getIssuerCompanyId(), p);
     }
 
-    /** An advance or a correction of one: what changes the order's advance coverage. */
-    static boolean movesAdvances(Invoice inv) {
-        return inv.getKind() == InvoiceKind.ADVANCE || "KOR_ZAL".equals(inv.getFaKind());
+    /** Whether a change from {@code before} to {@code after} carries the order's coverage (and needs it prepared). */
+    public static boolean needsCoverage(InvoiceKind kind, String faKind, UUID salesOrderId, KsefStatus before,
+                                        KsefStatus after) {
+        boolean crossesRejected = (before == KsefStatus.REJECTED) != (after == KsefStatus.REJECTED);
+        return salesOrderId != null && crossesRejected && (kind == InvoiceKind.ADVANCE || "KOR_ZAL".equals(faKind));
     }
 
-    private Boolean coverage(Invoice inv, KsefStatus before) {
-        boolean crossesRejected = (before == KsefStatus.REJECTED) != (inv.getKsefStatus() == KsefStatus.REJECTED);
-        if (!movesAdvances(inv) || !crossesRejected || inv.getSalesOrderId() == null) {
+    /** The order's gross for {@link #statusChanged(Invoice, KsefStatus, BigDecimal)}; asks inventory, may throw. */
+    public BigDecimal prepare(UUID companyId, UUID salesOrderId) {
+        KsefCoverage c = coverage.getIfAvailable();
+        return c == null ? null : c.orderGross(companyId, salesOrderId);
+    }
+
+    /** The order lock (see {@link KsefCoverage#lockOrder}); nothing without the direct module. */
+    void lockOrder(UUID invoiceId, UUID salesOrderId, UUID correctsInvoiceId) {
+        KsefCoverage c = coverage.getIfAvailable();
+        if (c != null) {
+            c.lockOrder(invoiceId, salesOrderId, correctsInvoiceId);
+        }
+    }
+
+    private Boolean coverage(Invoice inv, KsefStatus before, BigDecimal orderGross) {
+        if (!needsCoverage(inv.getKind(), inv.getFaKind(), inv.getSalesOrderId(), before, inv.getKsefStatus())) {
             return null;
         }
         KsefCoverage c = coverage.getIfAvailable();
-        return c == null ? null : c.coverageAfter(inv);
+        if (c == null) {
+            return null;
+        }
+        if (orderGross == null) {
+            throw new CoverageNotPrepared(inv.getNumber());
+        }
+        return c.coverageAfter(inv, orderGross);
     }
 }

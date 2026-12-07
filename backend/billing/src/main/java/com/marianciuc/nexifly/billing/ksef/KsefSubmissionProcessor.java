@@ -1,5 +1,6 @@
 package com.marianciuc.nexifly.billing.ksef;
 
+import java.math.BigDecimal;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.cert.X509Certificate;
@@ -23,6 +24,7 @@ import java.util.function.Supplier;
 import com.marianciuc.nexifly.billing.invoice.Invoice;
 import com.marianciuc.nexifly.billing.invoice.InvoiceDocument;
 import com.marianciuc.nexifly.billing.invoice.InvoiceDocumentRepository;
+import com.marianciuc.nexifly.billing.invoice.InvoiceKind;
 import com.marianciuc.nexifly.billing.invoice.InvoiceRepository;
 import com.marianciuc.nexifly.billing.invoice.KsefStatus;
 import com.marianciuc.nexifly.billing.ksef.KsefExceptions.KsefException;
@@ -57,8 +59,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p>Credentials: per company and run the token is taken together with the fingerprint of the certificate it was
  * signed in with; a token of unknown origin (e.g. a sign-in that overlapped a credentials change) is dropped and
  * signed in again, and when the stored certificate changes during the batch the company's batch stops (the next run
- * continues). A run stops taking new work after {@link #RUN_BUDGET}, well inside the job's ShedLock
- * {@code lockAtMostFor} of 10 minutes. With nothing due a run is one indexed query.
+ * continues). A run stops taking new work after {@link #RUN_BUDGET} (on the injected clock), well inside the job's
+ * ShedLock {@code lockAtMostFor} of 10 minutes. Polls and sends are read by two bounded queries, so polls never
+ * starve sends; with nothing due a run is those two indexed queries.
  */
 @Slf4j
 @Component
@@ -66,14 +69,18 @@ public class KsefSubmissionProcessor {
 
     /** No new work is started after this long (KSeF requests time out after 30 s; ShedLock holds 10 min). */
     static final Duration RUN_BUDGET = Duration.ofMinutes(8);
-    /** Due submissions read per run. */
-    static final int DUE_LIMIT = 500;
+    /** Due polls ({@code SENT}, {@code UPO_PENDING}) read per run. */
+    static final int POLL_LIMIT = 200;
+    /** Due sends ({@code QUEUED}) read per run, besides the polls: polls never starve sends. */
+    static final int SEND_LIMIT = 500;
     /** KSeF statuses 500/550 ("try again"): after this many the invoice is rejected with that status. */
     static final int STATUS_RETRY_MAX = 3;
     /** How long after the acceptance a missing UPO is still asked for; then the submission ends without one. */
     static final Duration UPO_CAP = Duration.ofHours(24);
-    private static final Set<SubmissionState> DUE = EnumSet.of(SubmissionState.SENT, SubmissionState.UPO_PENDING,
-            SubmissionState.QUEUED);
+    private static final Set<SubmissionState> POLLS = EnumSet.of(SubmissionState.SENT, SubmissionState.UPO_PENDING);
+    private static final Set<SubmissionState> SENDS = EnumSet.of(SubmissionState.QUEUED);
+    /** {@code last_error_code} of a submission whose outcome could not be recorded (it is asked again later). */
+    static final String NOT_RECORDED = "KSEF_OUTCOME_NOT_RECORDED";
 
     /** What a run did. */
     public record Run(int polled, int sent) {
@@ -85,13 +92,20 @@ public class KsefSubmissionProcessor {
     }
 
     /** A failed call: transient (network, 429, 5xx) or a CONTEXT refusal (credentials, rights, session). */
-    private record Failure(String code, String text, Duration retryAfter, boolean transientFailure) {
+    record Failure(String code, String text, Duration retryAfter, boolean transientFailure) {
     }
 
     /** A submission and its invoice as read before a KSeF call. */
     private record Snapshot(UUID id, long version, SubmissionState state, UUID companyId, UUID invoiceId,
                             String number, int attempts, int statusRetries, Instant firstAttemptAt, String sessionRef,
-                            String invoiceRef, String ksefNumber, Instant acceptedAt, String xmlSha256, byte[] xml) {
+                            String invoiceRef, String ksefNumber, Instant acceptedAt, String xmlSha256, byte[] xml,
+                            InvoiceKind kind, String faKind, UUID salesOrderId, UUID correctsInvoiceId,
+                            KsefStatus ksefStatus) {
+    }
+
+    /** What recording a rejection needs from outside billing (the order gross), read before its transaction. */
+    private record Prepared(BigDecimal orderGross, RuntimeException error) {
+        static final Prepared NOTHING = new Prepared(null, null);
     }
 
     @FunctionalInterface
@@ -141,36 +155,37 @@ public class KsefSubmissionProcessor {
         if (gateway == null) {
             return Run.NONE;
         }
-        long start = System.nanoTime();
-        List<KsefSubmissionRepository.Due> due = submissions.findDue(DUE, clock.instant(),
-                PageRequest.of(0, DUE_LIMIT));
-        if (due.isEmpty()) {
+        Instant start = clock.instant();
+        List<KsefSubmissionRepository.Due> polls = submissions.findDue(POLLS, start, PageRequest.of(0, POLL_LIMIT));
+        List<KsefSubmissionRepository.Due> sends = submissions.findDue(SENDS, start, PageRequest.of(0, SEND_LIMIT));
+        if (polls.isEmpty() && sends.isEmpty()) {
             return Run.NONE;
         }
         int polled = 0;
-        Map<UUID, List<KsefSubmissionRepository.Due>> queued = new LinkedHashMap<>();
-        for (KsefSubmissionRepository.Due d : due) {
-            if (d.getState() == SubmissionState.QUEUED) {
-                queued.computeIfAbsent(d.getCompanyId(), k -> new ArrayList<>()).add(d);
-            } else if (!exhausted(start)) {
-                guarded(d.getId(), () -> poll(gateway, d.getId()));
-                polled++;
-            }
-        }
-        int sent = 0;
-        for (Map.Entry<UUID, List<KsefSubmissionRepository.Due>> e : queued.entrySet()) {
+        for (KsefSubmissionRepository.Due d : polls) {
             if (exhausted(start)) {
-                log.info("KSeF job: run budget used up, {} compan(ies) left for the next run", queued.size());
                 break;
             }
-            List<UUID> batch = e.getValue().stream()
+            guarded(d.getId(), () -> poll(gateway, d.getId()));
+            polled++;
+        }
+        Map<UUID, List<KsefSubmissionRepository.Due>> queued = new LinkedHashMap<>();
+        sends.forEach(d -> queued.computeIfAbsent(d.getCompanyId(), k -> new ArrayList<>()).add(d));
+        int sent = 0;
+        int companiesLeft = queued.size();
+        for (Map.Entry<UUID, List<KsefSubmissionRepository.Due>> e : queued.entrySet()) {
+            if (exhausted(start)) {
+                log.info("KSeF job: run budget used up, {} compan(ies) left for the next run", companiesLeft);
+                break;
+            }
+            companiesLeft--;
+            List<UUID> due = e.getValue().stream()
                     .sorted(Comparator.comparing(KsefSubmissionRepository.Due::getIssuedAt)
                             .thenComparing(KsefSubmissionRepository.Due::getNumber))
-                    .limit(properties.batchSize())
                     .map(KsefSubmissionRepository.Due::getId)
                     .toList();
             int[] n = new int[1];
-            guarded(e.getKey(), () -> n[0] = sendCompany(gateway, e.getKey(), batch, start));
+            guarded(e.getKey(), () -> n[0] = sendCompany(gateway, e.getKey(), due, start));
             sent += n[0];
         }
         return new Run(polled, sent);
@@ -234,7 +249,13 @@ public class KsefSubmissionProcessor {
     }
 
     private void recordDuplicateUnresolved(Snapshot s, InvoiceStatus status) {
-        record(s, (sub, inv, now) -> {
+        Prepared p = KsefRetryPolicy.next(s.attempts() + 1, s.firstAttemptAt(), clock.instant(), null, false).isEmpty()
+                ? prepare(s) : Prepared.NOTHING;
+        if (p.error() != null) {
+            backOff(s, p.error());
+            return;
+        }
+        record(s, p.orderGross(), (sub, inv, now) -> {
             sub.setAttempts(sub.getAttempts() + 1);
             Optional<Instant> next = KsefRetryPolicy.next(sub.getAttempts(), sub.getFirstAttemptAt(), now, null, false);
             if (next.isEmpty()) {
@@ -330,8 +351,13 @@ public class KsefSubmissionProcessor {
 
     // ------------------------------------------------------------------------------------------------ sending
 
-    /** Sends one company's due documents in one session; returns how many KSeF took. */
-    private int sendCompany(KsefGateway gateway, UUID company, List<UUID> batch, long start) {
+    /**
+     * Sends one company's due documents (in issue order, at most {@code batch-size}) in one session; returns how many
+     * KSeF took. When a failure stops the batch, the company's other due documents wait as long as the failed one,
+     * so a later invoice never overtakes an earlier one.
+     */
+    private int sendCompany(KsefGateway gateway, UUID company, List<UUID> due, Instant start) {
+        List<UUID> batch = due.subList(0, Math.min(due.size(), properties.batchSize()));
         Supplier<AccessToken> login = login(gateway, company);
         String fingerprint;
         OnlineSession[] session = new OnlineSession[1];
@@ -352,12 +378,14 @@ public class KsefSubmissionProcessor {
                     recordFailure(s, f);
                 }
             }
+            holdBack(due, 0);
             return 0;
         }
         int sent = 0;
         boolean reopened = false;
         try {
-            for (UUID id : batch) {
+            for (int i = 0; i < batch.size(); i++) {
+                UUID id = batch.get(i);
                 if (exhausted(start)) {
                     break;
                 }
@@ -389,8 +417,9 @@ public class KsefSubmissionProcessor {
                             continue;
                         } catch (KsefRejectedException again) {
                             e = again;
-                        } catch (KsefException again) {
+                        } catch (KsefException | DomainException again) {
                             recordFailure(s, failure(again));
+                            holdBack(due, i);
                             break;
                         }
                     }
@@ -399,9 +428,13 @@ public class KsefSubmissionProcessor {
                         continue;
                     }
                     recordFailure(s, failure(e));
+                    holdBack(due, i);
                     break;
-                } catch (KsefTransientException e) {
+                } catch (KsefTransientException | DomainException e) {
+                    // network, 429, 5xx, or the company's credentials/session (e.g. a re-login refused): a CONTEXT
+                    // failure — back off and stop this company's batch
                     recordFailure(s, failure(e));
+                    holdBack(due, i);
                     break;
                 }
             }
@@ -409,6 +442,32 @@ public class KsefSubmissionProcessor {
             close(gateway, company, login, session[0]);
         }
         return sent;
+    }
+
+    /**
+     * The company's due documents after {@code due[failed]} (which just backed off) wait at least as long as it, so
+     * the issue order holds on the next run. Nothing when it did not stay queued (given up, or changed meanwhile).
+     */
+    private void holdBack(List<UUID> due, int failed) {
+        if (failed + 1 >= due.size()) {
+            return;
+        }
+        try {
+            tx.executeWithoutResult(status -> {
+                KsefSubmission first = submissions.findById(due.get(failed)).orElse(null);
+                if (first == null || first.getState() != SubmissionState.QUEUED) {
+                    return;
+                }
+                Instant until = first.getNextAttemptAt();
+                for (UUID id : due.subList(failed + 1, due.size())) {
+                    submissions.findById(id).filter(sub -> sub.getState() == SubmissionState.QUEUED
+                            && sub.getNextAttemptAt().isBefore(until)).ifPresent(sub -> sub.setNextAttemptAt(until));
+                }
+            });
+        } catch (RuntimeException e) {
+            log.info("KSeF job: issue order of the documents after {} not held back ({})", due.get(failed),
+                    e.getClass().getSimpleName());
+        }
     }
 
     private String send(KsefGateway gateway, UUID company, Supplier<AccessToken> login, OnlineSession session,
@@ -488,9 +547,20 @@ public class KsefSubmissionProcessor {
 
     // ------------------------------------------------------------------------------------------------ recording
 
-    /** A failed call (no answer about the document): back off; give up only without an invoice reference. */
+    /**
+     * A failed call (no answer about the document): back off; give up only without an invoice reference — always as
+     * {@code KSEF_UNREACHABLE} (decision 13: the invoice is not at fault), the last error named in the text.
+     */
     private void recordFailure(Snapshot s, Failure f) {
-        record(s, (sub, inv, now) -> {
+        Instant now0 = clock.instant();
+        boolean givesUp = KsefRetryPolicy.next(s.attempts() + 1, s.firstAttemptAt() == null ? now0 : s.firstAttemptAt(),
+                now0, f.retryAfter(), s.state() != SubmissionState.QUEUED).isEmpty();
+        Prepared p = givesUp ? prepare(s) : Prepared.NOTHING;
+        if (p.error() != null) {
+            backOff(s, p.error());
+            return;
+        }
+        record(s, p.orderGross(), (sub, inv, now) -> {
             sub.setAttempts(sub.getAttempts() + 1);
             error(sub, f.code(), f.text());
             if (sub.getState() == SubmissionState.QUEUED && sub.getFirstAttemptAt() == null) {
@@ -500,11 +570,7 @@ public class KsefSubmissionProcessor {
             Optional<Instant> next = KsefRetryPolicy.next(sub.getAttempts(), sub.getFirstAttemptAt(), now,
                     f.retryAfter(), hasInvoice);
             if (next.isEmpty()) {
-                giveUp(sub, inv, f.transientFailure() ? KsefSubmissions.UNREACHABLE : f.code(),
-                        "KSeF did not take the document within " + KsefRetryPolicy.GIVE_UP_AFTER.toHours()
-                                + " h of the first attempt; last error " + f.code()
-                                + (f.text() == null || f.text().isBlank() || f.text().equals(f.code()) ? ""
-                                : ": " + f.text()));
+                giveUp(sub, inv, KsefSubmissions.UNREACHABLE, unreachableText(f));
                 return;
             }
             sub.setState(KsefStateMachine.apply(sub.getState(), Outcome.TRANSIENT));
@@ -514,8 +580,22 @@ public class KsefSubmissionProcessor {
         });
     }
 
+    /** "KSeF could not be reached for 24 h; last error: …" — what the user reads on a given-up invoice. */
+    static String unreachableText(Failure f) {
+        String detail = f.text() == null || f.text().isBlank() || f.text().equals(f.code()) ? "" : " (" + f.text() + ")";
+        return "KSeF could not be reached for " + KsefRetryPolicy.GIVE_UP_AFTER.toHours() + " h; last error: "
+                + f.code() + detail + (f.transientFailure()
+                ? " — KSeF or the network was unavailable; send it again"
+                : " — check the KSeF settings of the company, then send it again");
+    }
+
     private void recordRejected(Snapshot s, String code, String text) {
-        record(s, (sub, inv, now) -> {
+        Prepared p = prepare(s);
+        if (p.error() != null) {
+            backOff(s, p.error());
+            return;
+        }
+        record(s, p.orderGross(), (sub, inv, now) -> {
             if (sub.getFirstAttemptAt() == null) {
                 sub.setFirstAttemptAt(now);
             }
@@ -547,8 +627,20 @@ public class KsefSubmissionProcessor {
      * acceptance. Never throws: a failure is logged and the submission stays as it was (it is due again).
      */
     private boolean record(Snapshot s, Change change) {
+        return record(s, null, change);
+    }
+
+    /**
+     * As {@link #record(Snapshot, Change)}, with the order gross a change into {@code REJECTED} of an advance needs
+     * (prepared before). The transaction takes the order lock first — the one issue, cancel, correction and retry
+     * take before touching the invoice — so the coverage it computes is the order's, and the lock order is the same
+     * everywhere. A failure other than a lost optimistic lock backs the submission off in its own transaction: a row
+     * never stays due after an error.
+     */
+    private boolean record(Snapshot s, BigDecimal orderGross, Change change) {
         try {
             return Boolean.TRUE.equals(tx.execute(status -> {
+                events.lockOrder(s.invoiceId(), s.salesOrderId(), s.correctsInvoiceId());
                 KsefSubmission sub = submissions.findById(s.id()).orElse(null);
                 if (sub == null || sub.getVersion() != s.version()) {
                     log.info("KSeF submission of invoice {} changed meanwhile: outcome not recorded", s.number());
@@ -561,7 +653,7 @@ public class KsefSubmissionProcessor {
                 sub.setUpdatedAt(now);
                 inv.setKsefStatus(sub.getState().ksefStatus());
                 if (inv.getKsefStatus() != before) {
-                    events.statusChanged(inv, before);
+                    events.statusChanged(inv, before, orderGross);
                     if (inv.getKsefStatus() == KsefStatus.ACCEPTED) {
                         pdf.afterAcceptance(inv);
                     }
@@ -572,9 +664,55 @@ public class KsefSubmissionProcessor {
             log.info("KSeF submission of invoice {} changed meanwhile: outcome not recorded", s.number());
             return false;
         } catch (RuntimeException e) {
-            log.warn("KSeF outcome of invoice {} not recorded ({}): it is tried again", s.number(),
+            log.warn("KSeF outcome of invoice {} not recorded ({}): it is tried again later", s.number(),
                     e instanceof DomainException d ? d.getCode() : e.getClass().getSimpleName());
+            backOff(s, e);
             return false;
+        }
+    }
+
+    /**
+     * The order gross recording {@code s} as REJECTED needs, asked outside any transaction; nothing when the change
+     * does not carry the coverage; the error when inventory cannot answer (the caller then backs off).
+     */
+    private Prepared prepare(Snapshot s) {
+        if (!KsefEvents.needsCoverage(s.kind(), s.faKind(), s.salesOrderId(), s.ksefStatus(), KsefStatus.REJECTED)) {
+            return Prepared.NOTHING;
+        }
+        try {
+            return new Prepared(events.prepare(s.companyId(), s.salesOrderId()), null);
+        } catch (RuntimeException e) {
+            log.info("KSeF outcome of invoice {} waits: the order's advance coverage cannot be read now ({})",
+                    s.number(), e instanceof DomainException d ? d.getCode() : e.getClass().getSimpleName());
+            return new Prepared(null, e);
+        }
+    }
+
+    /**
+     * An outcome that could not be recorded now: the submission keeps its state (a known status is asked again, not
+     * resent) and is due again after the normal backoff. In its own small transaction; nothing when it changed
+     * meanwhile or is gone.
+     */
+    private void backOff(Snapshot s, RuntimeException cause) {
+        try {
+            tx.executeWithoutResult(status -> {
+                KsefSubmission sub = submissions.findById(s.id()).orElse(null);
+                if (sub == null || sub.getVersion() != s.version()) {
+                    return;
+                }
+                Instant now = clock.instant();
+                sub.setAttempts(sub.getAttempts() + 1);
+                if (sub.getState() == SubmissionState.QUEUED && sub.getFirstAttemptAt() == null) {
+                    sub.setFirstAttemptAt(now);
+                }
+                sub.setNextAttemptAt(now.plus(KsefRetryPolicy.pause(sub.getAttempts())));
+                error(sub, NOT_RECORDED, "The outcome could not be recorded ("
+                        + (cause instanceof DomainException d ? d.getCode() : cause.getClass().getSimpleName())
+                        + "); asked again later");
+                sub.setUpdatedAt(now);
+            });
+        } catch (RuntimeException e) {
+            log.warn("KSeF submission of invoice {} not backed off ({})", s.number(), e.getClass().getSimpleName());
         }
     }
 
@@ -591,7 +729,8 @@ public class KsefSubmissionProcessor {
             return new Snapshot(sub.getId(), sub.getVersion(), sub.getState(), sub.getCompanyId(), inv.getId(),
                     inv.getNumber(), sub.getAttempts(), sub.getStatusRetries(), sub.getFirstAttemptAt(),
                     sub.getSessionRef(), sub.getInvoiceRef(), inv.getKsefNumber(), inv.getKsefAcceptedAt(),
-                    inv.getXmlSha256(), xml);
+                    inv.getXmlSha256(), xml, inv.getKind(), inv.getFaKind(), inv.getSalesOrderId(),
+                    inv.getCorrectsInvoiceId(), inv.getKsefStatus());
         });
     }
 
@@ -619,8 +758,9 @@ public class KsefSubmissionProcessor {
         return out.isEmpty() ? "KSeF status " + status.code() : out.toString();
     }
 
-    private boolean exhausted(long start) {
-        return System.nanoTime() - start > RUN_BUDGET.toNanos();
+    /** The run budget, on the injected clock. */
+    private boolean exhausted(Instant start) {
+        return clock.instant().isAfter(start.plus(RUN_BUDGET));
     }
 
     static String sha256(byte[] bytes) {

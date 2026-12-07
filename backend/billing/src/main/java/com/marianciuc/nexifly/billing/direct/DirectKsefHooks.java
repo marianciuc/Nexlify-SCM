@@ -2,6 +2,7 @@ package com.marianciuc.nexifly.billing.direct;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 import com.marianciuc.nexifly.billing.common.Amounts;
 import com.marianciuc.nexifly.billing.invoice.Invoice;
@@ -26,13 +27,20 @@ public class DirectKsefHooks implements KsefCoverage, KsefRetryGuard {
     private final InventoryClient inventory;
     private final OrderLock orderLock;
 
-    /** The order's current advance coverage (REJECTED advances do not count); null without an order. */
     @Override
-    public Boolean coverageAfter(Invoice inv) {
-        if (inv.getSalesOrderId() == null) {
-            return null;
-        }
-        return ledgers.covered(inv.getIssuerCompanyId(), inv.getSalesOrderId());
+    public BigDecimal orderGross(UUID companyId, UUID salesOrderId) {
+        return AdvanceLedgers.orderGross(inventory.fetch(companyId, salesOrderId));
+    }
+
+    @Override
+    public void lockOrder(UUID invoiceId, UUID salesOrderId, UUID correctsInvoiceId) {
+        orderLock.lockFor(invoiceId, salesOrderId, correctsInvoiceId);
+    }
+
+    /** The order's current advance coverage (REJECTED advances do not count), read under the order lock. */
+    @Override
+    public boolean coverageAfter(Invoice inv, BigDecimal orderGross) {
+        return ledgers.covered(inv.getIssuerCompanyId(), inv.getSalesOrderId(), orderGross);
     }
 
     /**

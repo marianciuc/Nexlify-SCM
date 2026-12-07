@@ -37,10 +37,15 @@ public class DirectInvoiceViews {
     private final InvoiceRateTotals rateTotals;
     private final KsefSubmissions ksef;
 
-    /** Cancel is allowed for a pro forma and while KSeF does not hold the invoice (spec §11.4). */
+    /**
+     * Cancel is allowed for a pro forma and while KSeF does not hold the invoice (spec §11.4). A rejection as
+     * {@code KSEF_DUPLICATE_UNRESOLVED} is not cancellable: KSeF answered "duplicate", so a copy exists there — it can
+     * only be sent again.
+     */
     static boolean cancellable(Invoice inv) {
-        return inv.getKind() == InvoiceKind.PROFORMA
-                || inv.getKsefStatus() == KsefStatus.NOT_APPLICABLE || inv.getKsefStatus() == KsefStatus.REJECTED;
+        return inv.getKind() == InvoiceKind.PROFORMA || inv.getKsefStatus() == KsefStatus.NOT_APPLICABLE
+                || (inv.getKsefStatus() == KsefStatus.REJECTED
+                && !KsefSubmissions.DUPLICATE_UNRESOLVED.equals(inv.getKsefErrorCode()));
     }
 
     /** KSeF rejected the invoice: it can be sent again (or cancelled). */
