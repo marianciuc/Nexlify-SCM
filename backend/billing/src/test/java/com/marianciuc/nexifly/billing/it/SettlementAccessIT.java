@@ -41,7 +41,7 @@ class SettlementAccessIT extends SettlementItBase {
             "WAREHOUSE_SUPERVISOR", "WAREHOUSE_OPERATOR", "PURCHASER");
 
     /** What an {@code {id}} in a path stands for ({@code ANY_PARTY}: a counterparty id that needs no stored resource). */
-    enum Kind { NONE, ANY_PARTY, REGISTER, REPORT, PAYMENT, ALLOCATION, SALES_INVOICE, PURCHASE_INVOICE, COUNTERPARTY }
+    enum Kind { NONE, ANY_PARTY, REGISTER, REPORT, PAYMENT, CASH_PAYMENT, ALLOCATION, SALES_INVOICE, PURCHASE_INVOICE, COUNTERPARTY }
 
     /** The ids of one seller's resources and the day the bodies use. */
     record Ids(Map<Kind, String> byKind, LocalDate day) {
@@ -104,6 +104,10 @@ class SettlementAccessIT extends SettlementItBase {
                 return b;
             }),
             ep("POST", "/purchase-invoices/{id}/cancel", Kind.PURCHASE_INVOICE, PAYABLES, ids -> Map.of("reason", "pomyłka")),
+            // PDFs (Task 11): KP/KW, RK, the payment demand (nothing is overdue here: 409 for a caller who may ask)
+            ep("GET", "/payment-journal/{id}/pdf", Kind.CASH_PAYMENT, READ),
+            ep("GET", "/cash-reports/{id}/pdf", Kind.REPORT, READ),
+            ep("GET", "/settlements/counterparties/{id}/dunning-letter?deadlineDays=7", Kind.COUNTERPARTY, READ),
             // rozrachunki and the audit log (Task 10)
             ep("GET", "/settlements/counterparties", Kind.NONE, READ),
             ep("GET", "/settlements/counterparties?format=csv", Kind.NONE, READ),
@@ -151,6 +155,7 @@ class SettlementAccessIT extends SettlementItBase {
         in.put("allocations", List.of(row("SALES_INVOICE", invoice.get("id").asString(), "100.00")));
         JsonNode payment = paid(in);
         ids.put(Kind.PAYMENT, payment.get("id").asString());
+        ids.put(Kind.CASH_PAYMENT, paid(cash("IN", register, "10.00", today)).get("id").asString());
         ids.put(Kind.ALLOCATION, payment.get("allocations").get(0).get("id").asString());
         ids.put(Kind.COUNTERPARTY, buyer.toString());
         ids.put(Kind.ANY_PARTY, buyer.toString());
@@ -200,7 +205,9 @@ class SettlementAccessIT extends SettlementItBase {
         assertThat(checked).isEqualTo(ENDPOINTS.size() * ROLES.size());
         // the matrix is not vacuous: GETs of an allowed role really answer 200
         for (Endpoint e : ENDPOINTS) {
-            if (e.method().equals("GET") && !e.path().contains("allocation-proposal")) {
+            // a proposal for a party without documents is empty, a demand with nothing overdue is 409 (both are not 200 here)
+            if (e.method().equals("GET") && !e.path().contains("allocation-proposal")
+                    && !e.path().contains("dunning-letter")) {
                 assertThat(status(e, ids, seller, "COMPANY_ADMIN")).as(e.toString()).isEqualTo(200);
             }
         }

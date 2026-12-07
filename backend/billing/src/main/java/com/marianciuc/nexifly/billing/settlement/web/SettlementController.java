@@ -9,6 +9,8 @@ import com.marianciuc.nexifly.billing.settlement.SettlementDtos.CounterpartySett
 import com.marianciuc.nexifly.billing.settlement.SettlementDtos.ExceptionRow;
 import com.marianciuc.nexifly.billing.settlement.SettlementDtos.OpenItemView;
 import com.marianciuc.nexifly.billing.settlement.SettlementRoles;
+import com.marianciuc.nexifly.billing.settlement.pdf.PdfResponse;
+import com.marianciuc.nexifly.billing.settlement.report.DunningService;
 import com.marianciuc.nexifly.billing.settlement.report.SettlementReportService;
 import com.marianciuc.nexifly.commons.error.BadRequestException;
 import com.marianciuc.nexifly.commons.web.PageResponse;
@@ -40,6 +42,7 @@ public class SettlementController {
     private static final MediaType CSV = MediaType.parseMediaType("text/csv; charset=UTF-8");
 
     private final SettlementReportService service;
+    private final DunningService dunning;
 
     @GetMapping("/counterparties")
     @PreAuthorize(SettlementRoles.READ)
@@ -61,6 +64,17 @@ public class SettlementController {
     @PreAuthorize(SettlementRoles.READ)
     public CounterpartySettlementView counterparty(@PathVariable UUID counterpartyId) {
         return service.counterparty(counterpartyId);
+    }
+
+    /**
+     * Wezwanie do zapłaty as PDF: the counterparty's overdue direct sales invoices as of today. {@code deadlineDays}
+     * 1…30 (else 400); nothing overdue → 409 {@code SETTLEMENT_NOTHING_OVERDUE}; written to the finance audit log.
+     */
+    @GetMapping("/counterparties/{counterpartyId}/dunning-letter")
+    @PreAuthorize(SettlementRoles.OPERATE)
+    public ResponseEntity<byte[]> dunningLetter(@PathVariable UUID counterpartyId,
+                                                @RequestParam(defaultValue = "7") int deadlineDays) {
+        return PdfResponse.of(dunning.letter(counterpartyId, deadlineDays));
     }
 
     @GetMapping("/open-items")

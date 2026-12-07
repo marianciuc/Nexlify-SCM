@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 394 distinct codes, 876 throw sites, 12 generic (platform-commons) codes, 38 field-level `errors[].code` values.
+**Totals:** 396 distinct codes, 891 throw sites, 12 generic (platform-commons) codes, 38 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -351,7 +351,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Select at least one vehicle class” |
 | `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
 
-## 8. billing (76 codes)
+## 8. billing (78 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -378,7 +378,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `COMMISSION_RATE_DATE_IN_PAST` | 422 | `CommissionService.setRate` — ValidationException | “validFrom must be today or later” |
 | `COMMISSION_RATE_OUT_OF_RANGE` | 422 | `CommissionService.setRate` — ValidationException | “Rate must be between {c.minRatePct()} and {c.maxRatePct()} %” |
 | `CREDIT_NOTE_EXCEEDS_INVOICE` | 422 | `InvoiceService.issueCorrection` — ValidationException | “Credit note {amount} must be in (0, {Amounts.str(remaining)}]” |
-| `DEPENDENCY_UNAVAILABLE` | 503 | `DirectInvoiceErrors.unavailable`, `InventoryClient.unavailable`, `InventoryRefsClient.unavailable`, `KsefErrors.dependencyUnavailable` — DomainException | “{what}”; “inventory is unavailable”; “The company's profile is unavailable right now, so its NIP cannot be used; try again shortly” |
+| `DEPENDENCY_UNAVAILABLE` | 503 | `DirectInvoiceErrors.unavailable`, `DunningService.creditor`, `InventoryClient.unavailable`, `InventoryRefsClient.unavailable`, `KsefErrors.dependencyUnavailable`, `SettlementPdfService.profile` — DomainException | “{what}”; “inventory is unavailable”; “The company's profile is unavailable right now, so its NIP cannot be used; try again shortly”; “The company's details are unavailable” |
 | `FORBIDDEN_ROLE` | 403 | `PaymentService.registerTransfer` — ForbiddenException | “Only the receiving side registers a bank transfer” |
 | `INVOICE_ADVANCE_AMOUNT_INVALID` | 422 | `DirectInvoiceErrors.advanceAmountInvalid` — ValidationException | “{why}” |
 | `INVOICE_ADVANCE_EXCEEDS_ORDER` | 422 | `DirectInvoiceErrors.advanceExceedsLeft`, `DirectInvoiceErrors.advanceExceedsOrder`, `DirectInvoiceErrors.correctionCancelExceedsLeft`, `DirectInvoiceErrors.orderWithoutValue` — ValidationException | “Advances {existing} + {amount} exceed the order's gross {orderGross}”; “Advance {amount} exceeds what is left to invoice on the order: {left} (order gross {orderGross}, invoiced outside advances {invoiced}, advances {advances})”; “Cancelling correction {number} would invoice {raise} again, but only {left} is left to invoice on the order (order gross {orderGross}, invoiced outside advances {invoiced}, advances {advances}); cancel or correct the advance first”; “The order has no value to take an advance on (its gross total is 0.00)” |
@@ -415,13 +415,14 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `KSEF_NOT_ENABLED` | 409 | `KsefErrors.notEnabled` — ConflictException | “KSeF is not enabled for this company; enable it before checking the connection” |
 | `KSEF_RETRY_NOT_ALLOWED` | 409 | `KsefErrors.retryNotAllowed` — ConflictException | “Invoice {number} is {ksefStatus} in KSeF; only a rejected invoice that is not cancelled can be sent again” |
 | `KSEF_SHARED_ENV_NOT_ACKNOWLEDGED` | 422 | `KsefErrors.sharedEnvNotAcknowledged` — ValidationException | “The KSeF TEST environment is shared and public: confirm with acknowledgeSharedEnvironment = true to enable it” |
-| `NOT_FOUND` | 404 | `AllocationService.allocateExisting`, `AllocationService.forInvoice`, `AllocationService.releaseById`, `CashRegisterService.require`, `CashReportService.requireRegister`, `CashReportService.requireReport` (+19) — NotFoundException | “Commission category {categoryId}”; “Invoice {id}”; “Invoice {inv.getNumber()}”; “Transfer {transferId}” … |
+| `NOT_FOUND` | 404 | `AllocationService.allocateExisting`, `AllocationService.forInvoice`, `AllocationService.releaseById`, `CashRegisterService.require`, `CashReportService.requireRegister`, `CashReportService.requireReport` (+22) — NotFoundException | “Commission category {categoryId}”; “Invoice {id}”; “Invoice {inv.getNumber()}”; “Transfer {transferId}” … |
 | `PAYMENT_AMOUNT_EXCEEDS_BALANCE` | 422 | `BillingErrors.exceedsBalance` — ValidationException | “{Amounts.str(balance)}” |
 | `PAYMENT_COUNTERPARTY_UNKNOWN` | 422 | `SettlementErrors.counterpartyUnknown` — ValidationException | “{why}” |
 | `PAYMENT_DUPLICATE_REFERENCE` | 409 | `PaymentService.registerTransfer`, `SettlementErrors.duplicateReference` — ConflictException | “{reference}”; “A posted payment with bank reference {reference} already exists” |
 | `PAYMENT_GATEWAY_ERROR` | 502 | `BillingErrors.gateway` — DomainException | “{detail}” |
 | `PAYMENT_INPUT_INVALID` | 422 | `SettlementErrors.paymentInputInvalid` — ValidationException | “The payment fields do not fit together” |
 | `PAYMENT_NOT_POSTED` | 409 | `SettlementErrors.notPosted` — ConflictException | “Payment {number} is cancelled” |
+| `PAYMENT_PDF_NOT_AVAILABLE` | 404 | `SettlementErrors.paymentPdfNotAvailable` — NotFoundException | “Payment {number} is not a cash document; only KP and KW have a PDF” |
 | `PAYMENT_WARNINGS_NOT_ACKNOWLEDGED` | 422 | `SettlementErrors.warningsNotAcknowledged` — ValidationException | “Confirm the warnings {warnings} and send the payment again” |
 | `PURCHASE_INVOICE_DUPLICATE` | 409 | `SettlementErrors.purchaseInvoiceDuplicate` — ConflictException | “The supplier already has a registered document {number}” |
 | `PURCHASE_INVOICE_HAS_ALLOCATIONS` | 409 | `SettlementErrors.purchaseInvoiceHasAllocations` — ConflictException | “Supplier invoice {number} has live payments; release them before changing its amounts or MPP” |
@@ -429,8 +430,9 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `PURCHASE_INVOICE_NOT_REGISTERED` | 409 | `SettlementErrors.purchaseInvoiceNotRegistered` — ConflictException | “Supplier invoice {number} is cancelled” |
 | `REFUND_ALREADY_EXECUTED` | 409 | `RefundService.execute` — ConflictException | “{r.getNumber()}” |
 | `SALES_ORDER_NOT_FOUND` | 404 | `InventoryClient.fetch` — NotFoundException | “Sales order not found” |
+| `SETTLEMENT_NOTHING_OVERDUE` | 409 | `SettlementErrors.nothingOverdue` — ConflictException | “The counterparty has no overdue sales invoice today” |
 | `TRANSFER_ALREADY_ASSIGNED` | 409 | `PlatformFinanceService.assign` — ConflictException | “{t.getAssignedInvoice()}” |
-| `VALIDATION_FAILED` | 400 | `AllocationService.proposal`, `Amounts.parse`, `CashRegisterService.list`, `CashReportService.close`, `CashStorno.storno`, `DirectCorrectionService.price` (+20) — BadRequestException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “unitPriceNet must be a plain non-negative amount with at most 11 digits and 4 decimals”; “salesOrderId is required” … |
+| `VALIDATION_FAILED` | 400 | `AllocationService.proposal`, `Amounts.parse`, `CashRegisterService.list`, `CashReportService.close`, `CashStorno.storno`, `DirectCorrectionService.price` (+26) — BadRequestException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “unitPriceNet must be a plain non-negative amount with at most 11 digits and 4 decimals”; “salesOrderId is required” … |
 
 ## 9. rfq (34 codes)
 

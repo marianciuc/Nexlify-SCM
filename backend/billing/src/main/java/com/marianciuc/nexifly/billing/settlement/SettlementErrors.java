@@ -9,6 +9,7 @@ import com.marianciuc.nexifly.billing.common.Amounts;
 import com.marianciuc.nexifly.commons.error.ConflictException;
 import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.commons.error.FieldViolation;
+import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.commons.error.ValidationException;
 
 /** Error codes of the settlement module; each is added by the task that throws it (one HTTP status per code). */
@@ -68,6 +69,11 @@ public final class SettlementErrors {
     public static final String PURCHASE_INVOICE_HAS_ALLOCATIONS = "PURCHASE_INVOICE_HAS_ALLOCATIONS";
     /** 409: an action on a cancelled supplier invoice. */
     public static final String PURCHASE_INVOICE_NOT_REGISTERED = "PURCHASE_INVOICE_NOT_REGISTERED";
+
+    /** 404: a payment without a printable document (only cash documents, KP and KW, have a PDF). */
+    public static final String PAYMENT_PDF_NOT_AVAILABLE = "PAYMENT_PDF_NOT_AVAILABLE";
+    /** 409: a payment demand for a counterparty that owes no overdue direct sales invoice today. */
+    public static final String SETTLEMENT_NOTHING_OVERDUE = "SETTLEMENT_NOTHING_OVERDUE";
 
     private SettlementErrors() {
     }
@@ -201,5 +207,14 @@ public final class SettlementErrors {
 
     public static ConflictException purchaseInvoiceNotRegistered(String number) {
         return new ConflictException(PURCHASE_INVOICE_NOT_REGISTERED, "Supplier invoice " + number + " is cancelled");
+    }
+
+    public static NotFoundException paymentPdfNotAvailable(String number) {
+        return new NotFoundException(PAYMENT_PDF_NOT_AVAILABLE, "Payment " + number
+                + " is not a cash document; only KP and KW have a PDF");
+    }
+
+    public static ConflictException nothingOverdue() {
+        return new ConflictException(SETTLEMENT_NOTHING_OVERDUE, "The counterparty has no overdue sales invoice today");
     }
 }

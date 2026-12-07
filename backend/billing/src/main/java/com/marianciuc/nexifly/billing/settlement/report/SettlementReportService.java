@@ -58,6 +58,8 @@ public class SettlementReportService {
 
     public static final int MAX_PAGE_SIZE = 100;
     static final int CARD_ROWS = 100;
+    /** More overdue invoices than this of one counterparty do not exist in practice; a letter lists them all. */
+    static final int DUNNING_ROWS = 2_000;
     static final int RECENT_PAYMENTS = 10;
     private static final int Q_MAX = 100;
     private static final String ALL = "ALL";
@@ -226,6 +228,28 @@ public class SettlementReportService {
                         company, counterpartyId, PageRequest.of(0, RECENT_PAYMENTS))),
                 queries.exceptions(company, today, counterpartyId, CARD_ROWS, 0).stream().map(this::exception)
                         .toList());
+    }
+
+    /** What a payment demand needs: the debtor's card and its overdue direct sales items (open > 0), oldest due first. */
+    public record DunningBasis(CounterpartyCard debtor, LocalDate today, List<OpenItemView> items) {
+    }
+
+    /**
+     * The debtor and the overdue {@code DIRECT} sales invoices of the counterparty as of today; a counterparty without
+     * an item or payment in the caller's company is 404 {@code NOT_FOUND}. The list may be empty.
+     */
+    public DunningBasis dunningBasis(UUID counterpartyId) {
+        UUID company = TenantContext.requireCompanyId();
+        LocalDate today = today();
+        List<CounterpartyBalanceRow> found = balanceRows(company, counterpartyId);
+        if (found.isEmpty()) {
+            throw new NotFoundException("Counterparty " + counterpartyId);
+        }
+        List<OpenItemView> items = queries.openItems(company, today, SettlementQueries.RECEIVABLE, counterpartyId, true,
+                null, DUNNING_ROWS, 0).stream()
+                .filter(r -> "DIRECT".equals(r.kind()) && r.open().signum() > 0)
+                .map(r -> item(r, today, List.of())).toList();
+        return new DunningBasis(card(company, counterpartyId, found.getFirst()), today, items);
     }
 
     private CounterpartyCard card(UUID company, UUID id, CounterpartyBalanceRow summary) {

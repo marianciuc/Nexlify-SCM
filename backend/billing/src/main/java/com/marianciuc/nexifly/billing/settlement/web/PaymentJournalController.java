@@ -11,6 +11,8 @@ import com.marianciuc.nexifly.billing.settlement.SettlementDtos.PaymentView;
 import com.marianciuc.nexifly.billing.settlement.SettlementDtos.ReasonInput;
 import com.marianciuc.nexifly.billing.settlement.SettlementDtos.StornoInput;
 import com.marianciuc.nexifly.billing.settlement.SettlementRoles;
+import com.marianciuc.nexifly.billing.settlement.pdf.PdfResponse;
+import com.marianciuc.nexifly.billing.settlement.pdf.SettlementPdfService;
 import com.marianciuc.nexifly.billing.settlement.cash.CashStorno;
 import com.marianciuc.nexifly.commons.error.BadRequestException;
 import lombok.RequiredArgsConstructor;
@@ -44,6 +46,7 @@ public class PaymentJournalController {
 
     private final PaymentJournalService service;
     private final CashStorno storno;
+    private final SettlementPdfService pdfs;
 
     /** A page of summaries ({@code format=json}, size clamped 1…100) or the whole filtered list as CSV (≤ 10 000 rows). */
     @GetMapping
@@ -92,6 +95,13 @@ public class PaymentJournalController {
     @PreAuthorize(SettlementRoles.READ)
     public PaymentView getPayment(@PathVariable UUID id) {
         return service.get(id);
+    }
+
+    /** KP/KW as PDF (two copies); a payment that is not a cash document → 404 {@code PAYMENT_PDF_NOT_AVAILABLE}. */
+    @GetMapping("/{id}/pdf")
+    @PreAuthorize(SettlementRoles.READ)
+    public ResponseEntity<byte[]> getPaymentPdf(@PathVariable UUID id) {
+        return PdfResponse.of(pdfs.cashDocument(id));
     }
 
     /**
