@@ -27,6 +27,7 @@ import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.DirectInvoiceView
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.IssueInput;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.OrderInvoicing;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.OrderLineInvoiced;
+import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.XmlDocument;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceMath.PlannedLine;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceMath.RateTotal;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceMath.SaleDates;
@@ -86,6 +87,7 @@ public class DirectInvoiceService {
     private final InvoiceLookup lookup;
     private final DirectInvoiceViews views;
     private final DirectInvoiceEvents events;
+    private final InvoiceXmlDocuments xml;
     private final EntityManager em;
     private final Clock clock;
 
@@ -183,6 +185,7 @@ public class DirectInvoiceService {
         invoices.save(inv);
         // the full delivered value per rate; the header above keeps what is due after the deductions
         rateTotals.store(inv.getId(), DirectInvoiceMath.totals(plan));
+        List<InvoiceAdvance> deducted = new ArrayList<>();
         for (Deduction d : settlement.deductions()) {
             InvoiceAdvance row = new InvoiceAdvance();
             row.setId(UUID.randomUUID());
@@ -192,8 +195,9 @@ public class DirectInvoiceService {
             row.setGross(d.gross());
             row.setNet(d.net());
             row.setVat(d.vat());
-            advances.save(row);
+            deducted.add(advances.save(row));
         }
+        xml.issue(inv, deducted, src);
         events.issued(inv, DirectInvoiceEvents.deltasOf(inv), false);
         return inv;
     }
@@ -251,6 +255,7 @@ public class DirectInvoiceService {
         invoices.save(inv);
         rateTotals.store(inv.getId(), parts.stream()
                 .map(p -> new RateTotal(p.vatCode(), p.net(), p.vat(), p.gross())).toList());
+        xml.issue(inv, List.of(), src);
         events.issued(inv, List.of(), after.compareTo(orderGross) >= 0);
         return inv;
     }
@@ -274,6 +279,18 @@ public class DirectInvoiceService {
                 && ledgers.covered(inv.getIssuerCompanyId(), inv.getSalesOrderId());
         events.cancelled(inv, deltas, covered);
         return views.view(inv, TenantContext.require());
+    }
+
+    /**
+     * The FA(3) document of an invoice the caller's company issued (another company's or a marketplace invoice → 404;
+     * PROFORMA → 404 {@code INVOICE_XML_NOT_AVAILABLE}); built and stored now for an invoice that has none yet. The file
+     * name is the invoice number with {@code /} replaced by {@code _}.
+     */
+    @Transactional
+    public XmlDocument xml(UUID id) {
+        Invoice inv = require(id);
+        byte[] content = xml.xml(inv);
+        return new XmlDocument(inv.getNumber().replaceAll("[^A-Za-z0-9.-]", "_") + ".xml", content);
     }
 
     @Transactional(readOnly = true)

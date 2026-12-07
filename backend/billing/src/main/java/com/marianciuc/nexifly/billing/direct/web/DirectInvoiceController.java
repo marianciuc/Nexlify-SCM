@@ -9,12 +9,16 @@ import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.DirectInvoiceSumm
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.DirectInvoiceView;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.IssueInput;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.OrderInvoicing;
+import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.XmlDocument;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceRoles;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceService;
 import com.marianciuc.nexifly.commons.web.PageResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -84,6 +88,22 @@ public class DirectInvoiceController {
     @PreAuthorize(DirectInvoiceRoles.ISSUE)
     public CorrectionProposal correctionProposal(@PathVariable UUID id) {
         return corrections.proposal(id);
+    }
+
+    /**
+     * The invoice's FA(3) XML as stored at issue (the bytes KSeF receives), issuer only: another company's invoice →
+     * 404; a pro forma → 404 {@code INVOICE_XML_NOT_AVAILABLE}. Downloaded as {@code {number with _}.xml}.
+     */
+    @GetMapping("/invoices/{id}/xml")
+    @PreAuthorize(DirectInvoiceRoles.READ)
+    public ResponseEntity<byte[]> xml(@PathVariable UUID id) {
+        XmlDocument doc = service.xml(id);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(doc.fileName()).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .contentType(MediaType.APPLICATION_XML)
+                .body(doc.content());
     }
 
     @GetMapping("/sales-orders/{salesOrderId}/invoicing")

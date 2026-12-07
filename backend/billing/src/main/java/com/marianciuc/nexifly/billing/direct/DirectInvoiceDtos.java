@@ -106,4 +106,8 @@ public final class DirectInvoiceDtos {
     public record OrderInvoicing(String salesOrderId, List<DirectInvoiceSummary> invoices, List<OrderLineInvoiced> lines,
                                  String advancesGross, String advancesRemainingGross, boolean coveredByAdvances) {
     }
+
+    /** An invoice's FA(3) document and the file name to download it under ({@code FV_2026_12_00001.xml}). */
+    public record XmlDocument(String fileName, byte[] content) {
+    }
 }

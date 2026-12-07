@@ -74,6 +74,7 @@ public class DirectCorrectionService {
     private final InvoiceLookup lookup;
     private final DirectInvoiceViews views;
     private final DirectInvoiceEvents events;
+    private final InvoiceXmlDocuments xml;
     private final EntityManager em;
     private final Clock clock;
 
@@ -119,6 +120,7 @@ public class DirectCorrectionService {
         rateTotals.store(inv.getId(), totals);
         original.setCredited(Amounts.scale(original.getCredited().subtract(inv.getGross())));
         invoices.save(original);
+        xml.issue(inv, List.of(), null);
         if (advance) {
             events.issued(inv, List.of(), original.getSalesOrderId() != null
                     && ledgers.covered(original.getIssuerCompanyId(), original.getSalesOrderId()));

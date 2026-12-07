@@ -3,6 +3,8 @@ package com.marianciuc.nexifly.billing.direct;
 import com.marianciuc.nexifly.commons.error.ConflictException;
 import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.commons.error.ErrorCodes;
+import com.marianciuc.nexifly.commons.error.FieldViolation;
+import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.commons.error.ValidationException;
 import org.springframework.http.HttpStatus;
 
@@ -51,6 +53,10 @@ public final class DirectInvoiceErrors {
     public static final String SETTINGS_INVALID = "INVOICE_SETTINGS_INVALID";
     /** 422: an invoice with a ZW line while the company's settings hold no exemption basis. */
     public static final String EXEMPTION_REASON_MISSING = "INVOICE_EXEMPTION_REASON_MISSING";
+    /** 422: the FA(3) document of the invoice does not validate against the XSD; {@code errors} lists the violations. */
+    public static final String XML_INVALID = "INVOICE_XML_INVALID";
+    /** 404: a pro forma has no FA(3) document (it is not an invoice). */
+    public static final String XML_NOT_AVAILABLE = "INVOICE_XML_NOT_AVAILABLE";
 
     private DirectInvoiceErrors() {
     }
@@ -165,6 +171,20 @@ public final class DirectInvoiceErrors {
     static ValidationException exemptionReasonMissing() {
         return new ValidationException(EXEMPTION_REASON_MISSING, "The invoice has a line exempt from VAT (ZW); set the "
                 + "exemption basis in the invoice settings first");
+    }
+
+    /** At most this many violations are returned; the first ones name the cause. */
+    static final int XML_VIOLATIONS_MAX = 20;
+
+    static ValidationException xmlInvalid(java.util.List<String> violations) {
+        java.util.List<FieldViolation> errors = violations.stream().limit(XML_VIOLATIONS_MAX)
+                .map(v -> new FieldViolation("xml", XML_INVALID, v)).toList();
+        return new ValidationException(XML_INVALID, "The invoice's FA(3) document does not validate against "
+                + "the XSD (" + violations.size() + " violation(s)); fix the data it names and try again", errors);
+    }
+
+    static NotFoundException xmlNotAvailable() {
+        return new NotFoundException(XML_NOT_AVAILABLE, "A pro forma has no FA(3) document");
     }
 
     static DomainException unavailable(String what) {
