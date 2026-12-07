@@ -40,6 +40,12 @@ public class DirectInvoiceViews {
                 || inv.getKsefStatus() == KsefStatus.NOT_APPLICABLE || inv.getKsefStatus() == KsefStatus.REJECTED;
     }
 
+    /** VAT, settlement and advance invoices that KSeF holds or that are outside KSeF (the correction's own checks). */
+    static boolean correctable(Invoice inv) {
+        return (inv.getKind() == InvoiceKind.DIRECT || inv.getKind() == InvoiceKind.ADVANCE)
+                && (inv.getKsefStatus() == KsefStatus.NOT_APPLICABLE || inv.getKsefStatus() == KsefStatus.ACCEPTED);
+    }
+
     /** An advance that a non-cancelled settlement invoice deducts cannot be cancelled (plan decision 6). */
     boolean deductedByLiveSettlement(Invoice inv) {
         return inv.getKind() == InvoiceKind.ADVANCE
@@ -65,13 +71,20 @@ public class DirectInvoiceViews {
 
     public DirectInvoiceView view(Invoice inv, CurrentUser user) {
         boolean issuer = user.roles().stream().anyMatch(DirectInvoiceRoles.ISSUER_ROLES::contains);
-        List<RefView> corrections = invoices.findByCorrectsInvoiceIdIn(List.of(inv.getId())).stream()
-                .sorted(Comparator.comparing(Invoice::getIssuedAt))
+        List<Invoice> own = invoices.findByCorrectsInvoiceIdIn(List.of(inv.getId()));
+        List<RefView> corrections = own.stream()
+                .sorted(CorrectionStates.ISSUE_ORDER)
                 .map(c -> new RefView(c.getId().toString(), c.getNumber(), Amounts.str(c.getGross())))
                 .toList();
-        String correctsNumber = inv.getCorrectsInvoiceId() == null ? null
-                : invoices.findById(inv.getCorrectsInvoiceId()).map(Invoice::getNumber).orElse(null);
-        List<RateTotalView> totals = totals(inv);
+        Invoice original = inv.getCorrectsInvoiceId() == null ? null
+                : invoices.findById(inv.getCorrectsInvoiceId()).orElse(null);
+        String correctsNumber = original == null ? null : original.getNumber();
+        List<Invoice> siblings = original == null ? List.of()
+                : invoices.findByCorrectsInvoiceIdIn(List.of(original.getId()));
+        List<RateTotalView> totals = original != null && inv.getKind() == InvoiceKind.DIRECT_CORRECTION
+                ? CorrectionStates.totals(original, CorrectionStates.before(original, siblings, inv), inv.getLines())
+                        .stream().map(DirectInvoiceViews::total).toList()
+                : totals(inv);
         List<AdvanceRefView> deducted = deducted(inv);
         BigDecimal deductedGross = deducted.stream().map(a -> new BigDecimal(a.deductedGross()))
                 .reduce(Amounts.ZERO, BigDecimal::add);
@@ -94,7 +107,10 @@ public class DirectInvoiceViews {
                 str(inv.getKsefAcceptedAt()), str(inv.getCorrectsInvoiceId()), correctsNumber, inv.getReason(),
                 inv.getLines().stream().map(DirectInvoiceViews::line).toList(), totals, corrections, deducted,
                 false, false,
-                new Actions(issuer && open && cancellable(inv) && !deductedByLiveSettlement(inv), false, false));
+                new Actions(issuer && open && cancellable(inv) && !deductedByLiveSettlement(inv)
+                        && own.stream().noneMatch(CorrectionStates::live)
+                        && (inv.getKind() != InvoiceKind.DIRECT_CORRECTION || CorrectionStates.latestLive(inv, siblings)),
+                        issuer && open && correctable(inv), false));
     }
 
     /**
@@ -110,9 +126,11 @@ public class DirectInvoiceViews {
         }
         Map<String, BigDecimal> netByCode = new LinkedHashMap<>();
         inv.getLines().forEach(l -> netByCode.merge(l.getVatCode(), l.getNet(), BigDecimal::add));
-        return DirectInvoiceMath.totalsByCode(netByCode).stream()
-                .map(t -> new RateTotalView(t.vatCode(), Amounts.str(t.net()), Amounts.str(t.vat()), Amounts.str(t.gross())))
-                .toList();
+        return DirectInvoiceMath.totalsByCode(netByCode).stream().map(DirectInvoiceViews::total).toList();
+    }
+
+    private static RateTotalView total(DirectInvoiceMath.RateTotal t) {
+        return new RateTotalView(t.vatCode(), Amounts.str(t.net()), Amounts.str(t.vat()), Amounts.str(t.gross()));
     }
 
     static DirectInvoiceSummary summary(Invoice inv) {

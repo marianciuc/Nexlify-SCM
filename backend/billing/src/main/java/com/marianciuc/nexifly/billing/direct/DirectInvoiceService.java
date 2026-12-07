@@ -77,6 +77,8 @@ public class DirectInvoiceService {
     private final InventoryClient inventory;
     private final InvoicedQuantities invoiced;
     private final InvoiceAdvanceRepository advances;
+    private final AdvanceLedgers ledgers;
+    private final DirectCorrectionService corrections;
     private final DocumentNumbers numbers;
     private final CompanyDirectory companies;
     private final InvoiceRepository invoices;
@@ -145,8 +147,8 @@ public class DirectInvoiceService {
         if (!DIRECT_STATUSES.contains(src.status())) {
             throw DirectInvoiceErrors.orderStatusInvalid(InvoiceKind.DIRECT.name(), src.status());
         }
-        AdvanceLedger ledger = ledger(company, src.orderId());
-        if (ledger.gross().signum() > 0 && ledger.gross().compareTo(orderGross(src)) >= 0) {
+        AdvanceLedgers.AdvanceLedger ledger = ledgers.ledger(company, src.orderId());
+        if (ledger.gross().signum() > 0 && ledger.gross().compareTo(AdvanceLedgers.orderGross(src)) >= 0) {
             throw DirectInvoiceErrors.orderCoveredByAdvances();
         }
         List<PlannedLine> plan = DirectInvoiceMath.planDirect(src, invoiced.byOrderLine(company, src.orderId()));
@@ -203,10 +205,10 @@ public class DirectInvoiceService {
                 throw DirectInvoiceErrors.priceMissing(l.lineNo());
             }
         }
-        BigDecimal orderGross = orderGross(src);
-        BigDecimal existing = ledger(company, src.orderId()).gross();
+        BigDecimal orderGross = AdvanceLedgers.orderGross(src);
+        BigDecimal existing = ledgers.ledger(company, src.orderId()).gross();
         BigDecimal after = existing.add(amount);
-        List<RatePart> parts = AdvanceMath.split(amount, orderGrossByCode(src));
+        List<RatePart> parts = AdvanceMath.split(amount, AdvanceLedgers.orderGrossByCode(src));
         if (parts.isEmpty() || orderGross.signum() <= 0) {
             throw DirectInvoiceErrors.orderWithoutValue();
         }
@@ -249,6 +251,7 @@ public class DirectInvoiceService {
         Invoice inv = require(id);
         if (inv.getSalesOrderId() != null) {
             orderLock.lock(inv.getSalesOrderId());
+            em.refresh(inv); // a correction or cancel that waited for the lock sees what the other one committed
         }
         if (!DirectInvoiceViews.cancellable(inv)) {
             throw DirectInvoiceErrors.cancelNotAllowed(inv.getKsefStatus().name());
@@ -256,12 +259,13 @@ public class DirectInvoiceService {
         if (views.deductedByLiveSettlement(inv)) {
             throw DirectInvoiceErrors.advanceDeducted();
         }
+        List<DirectInvoiceEvents.LineDelta> deltas = corrections.prepareCancel(inv);
         inv.setStatus(InvoiceStateMachine.transition(inv.getStatus(), InvoiceStatus.CANCELLED));
         invoices.save(inv);
-        // inventory reads the coverage only from ADVANCE events; a cancelled ROZ frees its deductions by its status
-        boolean covered = inv.getKind() == InvoiceKind.ADVANCE && inv.getSalesOrderId() != null
-                && covered(inv.getIssuerCompanyId(), inv.getSalesOrderId());
-        events.cancelled(inv, DirectInvoiceEvents.negated(DirectInvoiceEvents.deltasOf(inv)), covered);
+        // inventory reads the coverage from ADVANCE and KOR_ZAL events; a cancelled ROZ frees its deductions by status
+        boolean covered = DirectCorrectionService.movesAdvances(inv) && inv.getSalesOrderId() != null
+                && ledgers.covered(inv.getIssuerCompanyId(), inv.getSalesOrderId());
+        events.cancelled(inv, deltas, covered);
         return views.view(inv, TenantContext.require());
     }
 
@@ -318,104 +322,14 @@ public class DirectInvoiceService {
                 .sorted(Map.Entry.comparingByKey(Comparator.comparing(UUID::toString)))
                 .map(e -> new OrderLineInvoiced(e.getKey().toString(), e.getValue()))
                 .toList();
-        AdvanceLedger ledger = ledger(company, salesOrderId);
+        AdvanceLedgers.AdvanceLedger ledger = ledgers.ledger(company, salesOrderId);
         boolean covered = ledger.gross().signum() > 0
-                && ledger.gross().compareTo(orderGross(inventory.fetch(company, salesOrderId))) >= 0;
+                && ledger.gross().compareTo(AdvanceLedgers.orderGross(inventory.fetch(company, salesOrderId))) >= 0;
         return new OrderInvoicing(salesOrderId.toString(), list, lines, Amounts.str(ledger.gross()),
                 Amounts.str(ledger.remainingGross()), covered);
     }
 
     // ------------------------------------------------------------------------------------------ advances
-
-    /**
-     * The order's advances that count (not cancelled, not REJECTED in KSeF) in FIFO order, and what is left of each
-     * at each VAT code after the deductions of non-cancelled settlement invoices. Advances have no corrections in
-     * this stream; once KOR_ZAL exists, their signed parts are subtracted here.
-     */
-    record AdvanceLedger(List<Invoice> advances, List<AdvanceRemainder> remainders) {
-
-        BigDecimal gross() {
-            return advances.stream().map(Invoice::getGross).reduce(Amounts.ZERO, BigDecimal::add);
-        }
-
-        BigDecimal remainingGross() {
-            return remainders.stream().map(AdvanceRemainder::gross).reduce(Amounts.ZERO, BigDecimal::add);
-        }
-
-        /** Remainders with something left (a remainder exists only while its gross is above zero). */
-        List<AdvanceRemainder> open() {
-            return remainders;
-        }
-
-        Invoice advance(UUID id) {
-            return advances.stream().filter(a -> a.getId().equals(id)).findFirst().orElseThrow();
-        }
-    }
-
-    private AdvanceLedger ledger(UUID company, UUID salesOrderId) {
-        List<Invoice> list = em.createQuery("""
-                        select i from Invoice i where i.issuerCompanyId = :company and i.salesOrderId = :order
-                        and i.kind = :kind and i.status <> :cancelled and i.ksefStatus <> :rejected
-                        order by i.issuedAt, i.number""", Invoice.class)
-                .setParameter("company", company)
-                .setParameter("order", salesOrderId)
-                .setParameter("kind", InvoiceKind.ADVANCE)
-                .setParameter("cancelled", InvoiceStatus.CANCELLED)
-                .setParameter("rejected", KsefStatus.REJECTED)
-                .getResultList();
-        if (list.isEmpty()) {
-            return new AdvanceLedger(list, List.of());
-        }
-        Map<String, BigDecimal> taken = new HashMap<>();
-        for (InvoiceAdvance d : advances.findLiveByAdvanceInvoiceIdIn(list.stream().map(Invoice::getId).toList())) {
-            taken.merge(d.getAdvanceInvoiceId() + "/" + d.getVatCode(), d.getGross(), BigDecimal::add);
-        }
-        // tracked in gross only; a remainder whose gross is used up does not exist
-        List<AdvanceRemainder> remainders = new ArrayList<>();
-        for (Invoice a : list) {
-            for (InvoiceLine l : a.getLines()) {
-                BigDecimal left = l.getGross().subtract(taken.getOrDefault(a.getId() + "/" + l.getVatCode(), Amounts.ZERO));
-                if (left.signum() > 0) {
-                    RatePart p = AdvanceMath.part(l.getVatCode(), left);
-                    remainders.add(new AdvanceRemainder(a.getId(), a.getIssuedAt(), l.getVatCode(), p.gross(), p.net(),
-                            p.vat()));
-                }
-            }
-        }
-        return new AdvanceLedger(list, remainders);
-    }
-
-    /** Whether the order's counting advances reach its gross; asks inventory for the total only when there are any. */
-    private boolean covered(UUID company, UUID salesOrderId) {
-        BigDecimal gross = ledger(company, salesOrderId).gross();
-        return gross.signum() > 0 && gross.compareTo(orderGross(inventory.fetch(company, salesOrderId))) >= 0;
-    }
-
-    /**
-     * The order's gross total as inventory keeps it; the sum of its priced lines when the snapshot has none. Coverage
-     * and the advance limit deliberately use this contract price (VAT per line), which may differ by grosze from the
-     * invoices' totals (VAT per rate group); spec §11.1 accepts that.
-     */
-    private static BigDecimal orderGross(InvoiceSource src) {
-        if (src.totalGross() != null) {
-            return Amounts.scale(src.totalGross());
-        }
-        return orderGrossByCode(src).values().stream().reduce(Amounts.ZERO, BigDecimal::add);
-    }
-
-    /** Gross of the priced order lines per VAT code (the line gross, or its net plus the line's VAT). */
-    private static Map<String, BigDecimal> orderGrossByCode(InvoiceSource src) {
-        Map<String, BigDecimal> out = new LinkedHashMap<>();
-        for (InvoiceSource.Line l : src.lines()) {
-            if (l.lineNet() == null) {
-                continue;
-            }
-            BigDecimal gross = l.lineGross() != null ? l.lineGross()
-                    : l.lineNet().add(DirectInvoiceMath.vatOf(l.lineNet(), l.vatRate()));
-            out.merge(l.vatRate(), gross, BigDecimal::add);
-        }
-        return out;
-    }
 
     /** A positive amount with at most 2 decimals; anything else → 422 {@code INVOICE_ADVANCE_AMOUNT_INVALID}. */
     private static BigDecimal advanceAmount(String raw) {

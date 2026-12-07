@@ -21,7 +21,8 @@ import tools.jackson.databind.JsonNode;
  * Keeps {@code sales_order_lines.invoiced_base}, {@code sales_orders.advance_covered} and the order's invoicing status
  * in step with the direct invoices of billing ({@code DirectInvoiceIssued}, {@code DirectInvoiceCancelled} on
  * {@code billing-events}, WS-3). The line deltas are signed (a cancellation and a quantity correction send negative
- * ones), so the listener only adds. A pro forma invoices nothing; {@code coveredByAdvances} counts on ADVANCE events only. Idempotent per eventId; every other event type of the
+ * ones), so the listener only adds. A pro forma invoices nothing; {@code coveredByAdvances} counts on ADVANCE events and on
+ * corrections of an advance ({@code kind = DIRECT_CORRECTION}, {@code faKind = KOR_ZAL}) only. Idempotent per eventId; every other event type of the
  * topic is ignored.
  *
  * <p>The order row is locked ({@code FOR UPDATE}) like in every order command; events of one order arrive in order
@@ -38,8 +39,13 @@ public class InvoiceEventsListener {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record Payload(UUID invoiceId, String kind, UUID companyId, UUID salesOrderId, boolean coveredByAdvances,
-                   List<Delta> lines) {
+    record Payload(UUID invoiceId, String kind, String faKind, UUID companyId, UUID salesOrderId,
+                   boolean coveredByAdvances, List<Delta> lines) {
+
+        /** An advance or a correction of one (KOR_ZAL): the only events whose {@code coveredByAdvances} counts. */
+        boolean carriesCoverage() {
+            return "ADVANCE".equals(kind) || ("DIRECT_CORRECTION".equals(kind) && "KOR_ZAL".equals(faKind));
+        }
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -109,8 +115,8 @@ public class InvoiceEventsListener {
                         p.invoiceId(), line.getId(), order.getId(), line.getInvoicedBase());
             }
         }
-        if ("ADVANCE".equals(p.kind())) {
-            order.setAdvanceCovered(p.coveredByAdvances()); // authoritative on ADVANCE events only
+        if (p.carriesCoverage()) {
+            order.setAdvanceCovered(p.coveredByAdvances()); // authoritative on ADVANCE and KOR_ZAL events only
         }
         SalesOrderInvoicing.recompute(order, lines);
         lineRepository.saveAll(lines);

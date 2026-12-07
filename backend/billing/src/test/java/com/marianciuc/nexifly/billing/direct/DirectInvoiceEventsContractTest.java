@@ -102,10 +102,29 @@ class DirectInvoiceEventsContractTest {
 
         JsonNode p = sent("DirectInvoiceCancelled");
         assertThat(DirectInvoiceEventSchema.load().validate("DirectInvoiceCancelled", p)).isEmpty();
-        assertThat(p.has("faKind")).isFalse();
+        assertThat(p.get("faKind").asString()).isEqualTo("VAT"); // inventory reads coverage from KOR_ZAL cancels
         assertThat(p.has("issuedAt")).isFalse();
         assertThat(p.get("cancelledAt").asString()).isEqualTo("2026-12-07T11:00:00Z");
         assertThat(p.get("lines").get(0).get("baseQuantity").asInt()).isEqualTo(-6);
+    }
+
+    @Test
+    void cancelledKorZalCarriesItsFaKindAndValidates() throws Exception {
+        Invoice inv = invoice(InvoiceKind.DIRECT_CORRECTION, "KOR_ZAL");
+        events.cancelled(inv, List.of(), true);
+
+        JsonNode p = sent("DirectInvoiceCancelled");
+        assertThat(DirectInvoiceEventSchema.load().validate("DirectInvoiceCancelled", p)).isEmpty();
+        assertThat(p.get("kind").asString()).isEqualTo("DIRECT_CORRECTION");
+        assertThat(p.get("faKind").asString()).isEqualTo("KOR_ZAL");
+        assertThat(p.get("coveredByAdvances").asBoolean()).isTrue();
+    }
+
+    @Test
+    void deltasOfACorrectionAreLeftToTheCorrectionService() {
+        // a correction row holds the state after it, not a delta
+        assertThat(DirectInvoiceEvents.deltasOf(invoice(InvoiceKind.DIRECT_CORRECTION, "KOR"))).isEmpty();
+        assertThat(DirectInvoiceEvents.deltasOf(invoice(InvoiceKind.ADVANCE, "ZAL"))).isEmpty();
     }
 
     @Test

@@ -2,6 +2,9 @@ package com.marianciuc.nexifly.billing.direct.web;
 
 import java.util.UUID;
 
+import com.marianciuc.nexifly.billing.direct.DirectCorrectionService;
+import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.CorrectionInput;
+import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.CorrectionProposal;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.DirectInvoiceSummary;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.DirectInvoiceView;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.IssueInput;
@@ -37,6 +40,7 @@ public class DirectInvoiceController {
     private static final int MAX_PAGE_SIZE = 100;
 
     private final DirectInvoiceService service;
+    private final DirectCorrectionService corrections;
 
     @PostMapping("/direct-invoices")
     @PreAuthorize(DirectInvoiceRoles.ISSUE)
@@ -66,6 +70,20 @@ public class DirectInvoiceController {
     @PreAuthorize(DirectInvoiceRoles.ISSUE)
     public DirectInvoiceView cancel(@PathVariable UUID id) {
         return service.cancel(id);
+    }
+
+    /** A line-level correction (FK) of a VAT, settlement or advance invoice; 201 with the correction. */
+    @PostMapping("/direct-invoices/{id}/corrections")
+    @PreAuthorize(DirectInvoiceRoles.ISSUE)
+    public ResponseEntity<DirectInvoiceView> correct(@PathVariable UUID id, @RequestBody CorrectionInput input) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(corrections.correct(id, input));
+    }
+
+    /** Which quantities of this invoice to correct after a WZ storno; inventory down → 503. */
+    @GetMapping("/direct-invoices/{id}/correction-proposal")
+    @PreAuthorize(DirectInvoiceRoles.ISSUE)
+    public CorrectionProposal correctionProposal(@PathVariable UUID id) {
+        return corrections.proposal(id);
     }
 
     @GetMapping("/sales-orders/{salesOrderId}/invoicing")

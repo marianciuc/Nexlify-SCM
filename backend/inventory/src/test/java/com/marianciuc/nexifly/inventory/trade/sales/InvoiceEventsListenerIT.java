@@ -30,14 +30,19 @@ class InvoiceEventsListenerIT extends SalesIssueItBase {
     /** The full envelope Kafka carries. */
     void send(UUID eventId, String type, UUID forCompany, String order, String kind, boolean covered,
               String... deltas) {
+        send(eventId, type, forCompany, order, kind, "VAT", covered, deltas);
+    }
+
+    void send(UUID eventId, String type, UUID forCompany, String order, String kind, String faKind, boolean covered,
+              String... deltas) {
         String lines = deltas.length == 0 ? "" : String.join(",", List.of(deltas));
         listener.onMessage("""
                 {"eventId":"%s","eventType":"%s","eventVersion":1,"occurredAt":"2026-12-07T10:00:00Z","producer":"billing-service",
                  "aggregateType":"SalesOrder","aggregateId":"%s","payload":{"invoiceId":"%s","invoiceNumber":"FV/2026/12/00001",
-                 "kind":"%s","faKind":"VAT","companyId":"%s","salesOrderId":"%s","salesOrderNumber":"ZS/2026/12/0001",
+                 "kind":"%s","faKind":"%s","companyId":"%s","salesOrderId":"%s","salesOrderNumber":"ZS/2026/12/0001",
                  "counterpartyId":"%s","issuedAt":"2026-12-07T10:00:00Z","cancelledAt":"2026-12-07T10:00:00Z",
                  "gross":{"amount":"123.00","currency":"PLN"},"coveredByAdvances":%s,"lines":[%s]}}"""
-                .formatted(eventId, type, order, UUID.randomUUID(), kind, forCompany, order, UUID.randomUUID(), covered,
+                .formatted(eventId, type, order, UUID.randomUUID(), kind, faKind, forCompany, order, UUID.randomUUID(), covered,
                         lines));
     }
 
@@ -223,5 +228,35 @@ class InvoiceEventsListenerIT extends SalesIssueItBase {
         assertThat(jdbc.queryForObject("SELECT advance_covered FROM sales_orders WHERE id = ?::uuid", Boolean.class,
                 o[0])).isTrue();
         assertThat(invoiceStatus(o[0])).isEqualTo("INVOICED");
+    }
+
+    @Test
+    void advanceCorrectionKorZalSetsCoverageBothWays() throws Exception {
+        String[] o = orderOf10();
+        issued(o[0], "ADVANCE", true);
+
+        // a KOR_ZAL that lowers the advance: no longer covered
+        send(UUID.randomUUID(), "DirectInvoiceIssued", company, o[0], "DIRECT_CORRECTION", "KOR_ZAL", false);
+        assertThat(jdbc.queryForObject("SELECT advance_covered FROM sales_orders WHERE id = ?::uuid", Boolean.class,
+                o[0])).isFalse();
+        assertThat(invoiceStatus(o[0])).isEqualTo("NOT_INVOICED");
+
+        // its cancellation restores the coverage
+        send(UUID.randomUUID(), "DirectInvoiceCancelled", company, o[0], "DIRECT_CORRECTION", "KOR_ZAL", true);
+        assertThat(jdbc.queryForObject("SELECT advance_covered FROM sales_orders WHERE id = ?::uuid", Boolean.class,
+                o[0])).isTrue();
+        assertThat(invoiceStatus(o[0])).isEqualTo("INVOICED");
+    }
+
+    @Test
+    void korCorrectionIgnoresCoverageFlag() throws Exception {
+        String[] o = orderOf10();
+        issued(o[0], "ADVANCE", true);
+
+        send(UUID.randomUUID(), "DirectInvoiceIssued", company, o[0], "DIRECT_CORRECTION", "KOR", false);
+        send(UUID.randomUUID(), "DirectInvoiceCancelled", company, o[0], "DIRECT_CORRECTION", "KOR", false);
+
+        assertThat(jdbc.queryForObject("SELECT advance_covered FROM sales_orders WHERE id = ?::uuid", Boolean.class,
+                o[0])).isTrue();
     }
 }

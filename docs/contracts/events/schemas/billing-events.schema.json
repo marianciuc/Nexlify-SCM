@@ -972,6 +972,12 @@
             "DIRECT_CORRECTION"
           ]
         },
+        "faKind": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "companyId": {
           "$ref": "common.schema.json#/$defs/uuid"
         },
@@ -1026,6 +1032,7 @@
         "invoiceId",
         "invoiceNumber",
         "kind",
+        "faKind",
         "companyId",
         "salesOrderId",
         "salesOrderNumber",
@@ -1376,6 +1383,7 @@
         "invoiceId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "invoiceNumber": "invoiceNumber",
         "kind": "PROFORMA",
+        "faKind": "faKind",
         "companyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "salesOrderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "salesOrderNumber": "salesOrderNumber",

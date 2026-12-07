@@ -50,14 +50,18 @@ public class DirectInvoiceEvents {
     /** {@code lines} are sent as given: the caller passes the negated deltas of the cancelled invoice ({@link #negated}). */
     public void cancelled(Invoice inv, List<LineDelta> lines, boolean coveredByAdvances) {
         Map<String, Object> p = common(inv, lines, coveredByAdvances);
+        p.put("faKind", inv.getFaKind());
         p.put("cancelledAt", clock.instant());
         write(CANCELLED, inv, p);
     }
 
-    /** What the invoice moves on its order lines: its base quantities for DIRECT and DIRECT_CORRECTION, else nothing. */
+    /**
+     * What a DIRECT invoice moves on its order lines (its base quantities); nothing for the other kinds. A correction's
+     * rows hold the line's state after it, so its deltas (after − before) come from {@code DirectCorrectionService}.
+     */
     public static List<LineDelta> deltasOf(Invoice inv) {
         List<LineDelta> out = new ArrayList<>();
-        if (inv.getKind() != InvoiceKind.DIRECT && inv.getKind() != InvoiceKind.DIRECT_CORRECTION) {
+        if (inv.getKind() != InvoiceKind.DIRECT) {
             return out;
         }
         for (InvoiceLine l : inv.getLines()) {

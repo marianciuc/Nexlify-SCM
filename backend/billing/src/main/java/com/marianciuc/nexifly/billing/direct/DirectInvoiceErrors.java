@@ -19,7 +19,10 @@ public final class DirectInvoiceErrors {
     public static final String KIND_INVALID = "INVOICE_KIND_INVALID";
     /** 422: payment method other than PRZELEW, GOTOWKA, KARTA. */
     public static final String PAYMENT_METHOD_INVALID = "INVOICE_PAYMENT_METHOD_INVALID";
-    /** 409: KSeF holds the invoice (PENDING, SENT, ACCEPTED) — it can only be corrected. */
+    /**
+     * 409: KSeF holds the invoice (PENDING, SENT, ACCEPTED) — it can only be corrected; or the invoice has
+     * non-cancelled corrections, or it is a correction that is not the latest non-cancelled one of its original.
+     */
     public static final String CANCEL_NOT_ALLOWED = "INVOICE_CANCEL_NOT_ALLOWED";
     /** 422: an advance without a positive amount (2 decimals) or without a payment date not after today. */
     public static final String ADVANCE_AMOUNT_INVALID = "INVOICE_ADVANCE_AMOUNT_INVALID";
@@ -29,6 +32,21 @@ public final class DirectInvoiceErrors {
     public static final String ORDER_COVERED_BY_ADVANCES = "INVOICE_ORDER_COVERED_BY_ADVANCES";
     /** 409: an invoice this one references is still on its way to KSeF (PENDING or SENT). */
     public static final String KSEF_IN_PROGRESS = "INVOICE_KSEF_IN_PROGRESS";
+    /**
+     * 409: this invoice cannot be corrected (a pro forma, a correction, a cancelled invoice, one KSeF rejected), or the
+     * correction would take an advance below what settlement invoices already deducted from it.
+     */
+    public static final String NOT_CORRECTABLE = "INVOICE_NOT_CORRECTABLE";
+    /** 422: a correction without a reason. */
+    public static final String CORRECTION_REASON_REQUIRED = "INVOICE_CORRECTION_REASON_REQUIRED";
+    /** 422: a correction that changes nothing. */
+    public static final String CORRECTION_EMPTY = "INVOICE_CORRECTION_EMPTY";
+    /** 422: a corrected quantity that is not a number, negative, above the current one or not whole base units. */
+    public static final String CORRECTION_QUANTITY_INVALID = "INVOICE_CORRECTION_QUANTITY_INVALID";
+    /** 422: a correction names a line the invoice does not have (or names it twice). */
+    public static final String CORRECTION_LINE_UNKNOWN = "INVOICE_CORRECTION_LINE_UNKNOWN";
+    /** 422: a VAT code other than 23, 8, 5, 0, ZW, NP, or a changed code on an advance line. */
+    public static final String VAT_CODE_INVALID = "INVOICE_VAT_CODE_INVALID";
 
     private DirectInvoiceErrors() {
     }
@@ -85,6 +103,50 @@ public final class DirectInvoiceErrors {
     static ConflictException ksefInProgress(String number) {
         return new ConflictException(KSEF_IN_PROGRESS, "Advance invoice " + number
                 + " is still being sent to KSeF; try again when KSeF has answered");
+    }
+
+    static ConflictException notCorrectable(String why) {
+        return new ConflictException(NOT_CORRECTABLE, why);
+    }
+
+    static ConflictException ksefInProgressOriginal(String number) {
+        return new ConflictException(KSEF_IN_PROGRESS, "Invoice " + number
+                + " is still being sent to KSeF; correct it when KSeF has answered");
+    }
+
+    static ValidationException reasonRequired() {
+        return new ValidationException(CORRECTION_REASON_REQUIRED, "A correction needs a reason (at most 255 characters)");
+    }
+
+    static ValidationException correctionEmpty() {
+        return new ValidationException(CORRECTION_EMPTY, "The correction changes nothing");
+    }
+
+    static ValidationException quantityInvalid(String why) {
+        return new ValidationException(CORRECTION_QUANTITY_INVALID, why);
+    }
+
+    static ValidationException lineUnknown(Object lineId) {
+        return new ValidationException(CORRECTION_LINE_UNKNOWN, "Line " + lineId
+                + " is not a line of this invoice or is listed twice");
+    }
+
+    static ValidationException vatCodeInvalid(String why) {
+        return new ValidationException(VAT_CODE_INVALID, why);
+    }
+
+    static ConflictException cancelNotLatestCorrection() {
+        return new ConflictException(CANCEL_NOT_ALLOWED,
+                "Only the latest correction of an invoice can be cancelled; cancel the later ones first");
+    }
+
+    static ConflictException hasCorrections() {
+        return new ConflictException(CANCEL_NOT_ALLOWED, "The invoice has corrections; cancel them first");
+    }
+
+    static ConflictException cancelBelowDeducted(String code, String deducted) {
+        return new ConflictException(CANCEL_NOT_ALLOWED, "Cancelling this correction would leave the advance at "
+                + code + " % below the " + deducted + " that settlement invoices deducted from it");
     }
 
     static DomainException unavailable(String what) {

@@ -295,8 +295,8 @@ TOPICS = {
             "lines*": [{"orderLineId*": "uuid", "baseQuantity*": "int"}]}),
         "DirectInvoiceCancelled": (["SalesOrder"], 1, "DirectInvoiceEvents.cancelled (DirectInvoiceService.cancel; WS-3)", {
             "invoiceId*": "uuid", "invoiceNumber*": "str", "kind*": "enum:PROFORMA|ADVANCE|DIRECT|DIRECT_CORRECTION",
-            "companyId*": "uuid", "salesOrderId*": "uuid", "salesOrderNumber*": "str?", "counterpartyId*": "uuid?",
-            "cancelledAt*": "ts", "gross*": "money", "coveredByAdvances*": "bool",
+            "faKind*": "str?", "companyId*": "uuid", "salesOrderId*": "uuid", "salesOrderNumber*": "str?",
+            "counterpartyId*": "uuid?", "cancelledAt*": "ts", "gross*": "money", "coveredByAdvances*": "bool",
             "lines*": [{"orderLineId*": "uuid", "baseQuantity*": "int"}]}),
         "InvoiceKsefStatusChanged": (["Invoice"], 1, "DirectInvoiceEvents.ksefStatusChanged (KSeF job; WS-3 Task 12)", {
             "invoiceId*": "uuid", "invoiceNumber*": "str", "companyId*": "uuid", "salesOrderId*": "uuid?",

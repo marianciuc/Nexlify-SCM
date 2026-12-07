@@ -21,6 +21,34 @@ public final class DirectInvoiceDtos {
                              Boolean splitPayment) {
     }
 
+    /**
+     * A line-level correction of a DIRECT (VAT or settlement) or ADVANCE invoice. {@code zeroAll = true} sets every
+     * line to quantity 0 (then {@code lines} is ignored); otherwise {@code lines} names the lines that change.
+     */
+    public record CorrectionInput(String reason, Boolean zeroAll, List<CorrectionLineInput> lines) {
+    }
+
+    /**
+     * One line of the original invoice and its state after the correction; an absent field stays as it is now (after
+     * earlier corrections). {@code quantity} only goes down (≥ 0); price (4 dp) and VAT code may change either way.
+     */
+    public record CorrectionLineInput(UUID invoiceLineId, String quantity, String unitPriceNet,
+                                      String vatCode) {
+    }
+
+    /**
+     * What to correct after a WZ storno: per order line the invoiced quantity above the issued one, taken off the
+     * order's DIRECT invoices from the latest backwards. {@code changed = false} when this invoice needs no change
+     * (or is not a non-cancelled DIRECT invoice of an order; {@code lines} is then empty).
+     */
+    public record CorrectionProposal(String invoiceId, boolean changed, List<ProposalLine> lines) {
+    }
+
+    /** Quantities in the invoice line's unit; {@code currentQuantity} after earlier corrections. */
+    public record ProposalLine(String invoiceLineId, String salesOrderLineId, String currentQuantity,
+                               String proposedQuantity, String unit) {
+    }
+
     public record Party(String name, String nip, String street, String postalCode, String city, String country) {
     }
 
