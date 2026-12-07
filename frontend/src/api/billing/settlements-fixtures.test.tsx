@@ -54,6 +54,7 @@ import {
   purchaseInvoiceFixtures,
   summaryOfPayment,
   summaryOfPurchase,
+  todayIso,
 } from './settlements-fixtures';
 vi.mock('@/api/fixtures-mode', () => ({ fixturesEnabled: () => true }));
 
@@ -259,6 +260,12 @@ describe('settlement fixtures', () => {
     expectPurchase(await answer(() => usePurchaseInvoice('pi-118')));
   });
 
+  it('auditFixtureHonoursTheDateRange', async () => {
+    const { result } = renderHook(() => useFinanceAudit({ from: '2026-12-03', to: '2026-12-03' }), { wrapper });
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    expect(result.current.data!.content.map(a => a.id)).toEqual(['aud-1']);
+  });
+
   it('allocationProposalWaitsForAPositiveAmount', async () => {
     for (const amount of ['', '0', '0.00', 'abc']) {
       const { result } = renderHook(() => useAllocationProposal('cp-nadmorski', 'IN', amount), { wrapper });
@@ -439,6 +446,4 @@ describe('settlement fixture mutations follow the server rules', () => {
   });
 });
 
-function todayDate() {
-  return new Date().toISOString().slice(0, 10);
-}
+const todayDate = todayIso;

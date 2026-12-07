@@ -75,8 +75,8 @@ export const settlementKeys = {
   all: (tenant: string | undefined) => ['billing', 'settlement', tenant] as const,
   registers: (tenant: string | undefined, status: string) => ['billing', 'settlement', tenant, 'registers', status] as const,
   register: (tenant: string | undefined, id: string | null | undefined) => ['billing', 'settlement', tenant, 'register', id] as const,
-  reports: (tenant: string | undefined, registerId: string | null | undefined, page: number) =>
-    ['billing', 'settlement', tenant, 'reports', registerId, page] as const,
+  reports: (tenant: string | undefined, registerId: string | null | undefined, page: number, size: number) =>
+    ['billing', 'settlement', tenant, 'reports', registerId, page, size] as const,
   report: (tenant: string | undefined, id: string | null | undefined) => ['billing', 'settlement', tenant, 'report', id] as const,
   journal: (tenant: string | undefined, filter: PaymentJournalFilter) => ['billing', 'settlement', tenant, 'journal', filter] as const,
   payment: (tenant: string | undefined, id: string | null | undefined) => ['billing', 'settlement', tenant, 'payment', id] as const,
@@ -655,7 +655,7 @@ export function useCashReports(registerId: string | null | undefined, page = 0, 
   const tenant = useTenantId();
   return useQuery({
     enabled: Boolean(registerId),
-    queryKey: settlementKeys.reports(tenant, registerId, page),
+    queryKey: settlementKeys.reports(tenant, registerId, page, sizeOf(size)),
     placeholderData: keepPreviousData,
     queryFn: async (): Promise<PageResponse<CashReportView>> => {
       if (!fixturesEnabled()) return http<PageResponse<CashReportView>>(`${BASE}/cash-registers/${enc(registerId!)}/reports`, { query: { page, size: sizeOf(size) } });
@@ -812,7 +812,10 @@ export function useFinanceAudit(params: FinanceAuditParams = {}, enabled = true)
         pageOf(
           auditFixtures
             .all()
-            .filter(a => (!params.entityId || a.entityId === params.entityId) && (!params.entityType || a.entityType === params.entityType))
+            .filter(a => (!params.entityId || a.entityId === params.entityId) &&
+                (!params.entityType || a.entityType === params.entityType) &&
+                (!params.from || a.at.slice(0, 10) >= params.from) &&
+                (!params.to || a.at.slice(0, 10) <= params.to))
             .sort((a, b) => b.at.localeCompare(a.at)),
           normalized.page!,
           normalized.size!

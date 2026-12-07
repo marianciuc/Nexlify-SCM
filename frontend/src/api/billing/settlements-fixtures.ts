@@ -27,7 +27,8 @@ import type {
 // register, one overdue sales invoice of Sklep Nadmorski and the unpaid advance of Elektro-Hurt (from the WS-3 fixtures).
 
 export const FIXTURE_USER = 'anna.kowalska@agro-pol.example';
-export const todayIso = () => new Date().toISOString().slice(0, 10);
+/** Today in Europe/Warsaw (the backend's business date), `YYYY-MM-DD`. */
+export const todayIso = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(new Date());
 
 /** Whole days from `from` to `to` (ISO dates). */
 export const daysBetween = (from: string, to: string) =>

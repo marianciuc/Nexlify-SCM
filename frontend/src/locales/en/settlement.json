@@ -84,6 +84,18 @@
         "description": "Try again in a moment. If the error persists, contact your administrator.",
         "descriptionWithId": "Try again in a moment. Report number for your administrator: {{id}}."
       },
+      "NOT_FOUND": {
+        "title": "Record not found",
+        "description": "The record was removed or belongs to another company. Go back to the list and refresh it."
+      },
+      "IDEMPOTENCY_IN_PROGRESS": {
+        "title": "The previous request is still running",
+        "description": "The same operation is being processed right now. Wait a moment and check the list before trying again."
+      },
+      "IDEMPOTENCY_KEY_REUSED": {
+        "title": "This request cannot be repeated",
+        "description": "The key was already used with different data. Close the dialog, reopen it and save again."
+      },
       "VALIDATION_FAILED": {
         "title": "The data is invalid",
         "description": "Check the highlighted fields and try again."

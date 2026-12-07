@@ -9140,6 +9140,21 @@ export interface TranslationKeys_Settlement_Errors_Generic {
   descriptionWithId: string;
 }
 
+export interface TranslationKeys_Settlement_Errors_NOT_FOUND {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_IDEMPOTENCY_IN_PROGRESS {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_IDEMPOTENCY_KEY_REUSED {
+  title: string;
+  description: string;
+}
+
 export interface TranslationKeys_Settlement_Errors_VALIDATION_FAILED {
   title: string;
   description: string;
@@ -9312,6 +9327,9 @@ export interface TranslationKeys_Settlement_Errors_SALES_ORDER_HAS_ADVANCES {
 
 export interface TranslationKeys_Settlement_Errors {
   generic: TranslationKeys_Settlement_Errors_Generic;
+  NOT_FOUND: TranslationKeys_Settlement_Errors_NOT_FOUND;
+  IDEMPOTENCY_IN_PROGRESS: TranslationKeys_Settlement_Errors_IDEMPOTENCY_IN_PROGRESS;
+  IDEMPOTENCY_KEY_REUSED: TranslationKeys_Settlement_Errors_IDEMPOTENCY_KEY_REUSED;
   VALIDATION_FAILED: TranslationKeys_Settlement_Errors_VALIDATION_FAILED;
   DEPENDENCY_UNAVAILABLE: TranslationKeys_Settlement_Errors_DEPENDENCY_UNAVAILABLE;
   CASH_REGISTER_CODE_TAKEN: TranslationKeys_Settlement_Errors_CASH_REGISTER_CODE_TAKEN;
@@ -21447,6 +21465,12 @@ export type TranslationPath =
   | 'settlement.errors.generic.title'
   | 'settlement.errors.generic.description'
   | 'settlement.errors.generic.descriptionWithId'
+  | 'settlement.errors.NOT_FOUND.title'
+  | 'settlement.errors.NOT_FOUND.description'
+  | 'settlement.errors.IDEMPOTENCY_IN_PROGRESS.title'
+  | 'settlement.errors.IDEMPOTENCY_IN_PROGRESS.description'
+  | 'settlement.errors.IDEMPOTENCY_KEY_REUSED.title'
+  | 'settlement.errors.IDEMPOTENCY_KEY_REUSED.description'
   | 'settlement.errors.VALIDATION_FAILED.title'
   | 'settlement.errors.VALIDATION_FAILED.description'
   | 'settlement.errors.DEPENDENCY_UNAVAILABLE.title'

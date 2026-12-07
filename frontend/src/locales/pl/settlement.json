@@ -84,6 +84,18 @@
         "description": "Spróbuj ponownie za chwilę. Jeśli błąd się powtarza, skontaktuj się z administratorem.",
         "descriptionWithId": "Spróbuj ponownie za chwilę. Numer zgłoszenia dla administratora: {{id}}."
       },
+      "NOT_FOUND": {
+        "title": "Nie znaleziono rekordu",
+        "description": "Rekord został usunięty albo należy do innej firmy. Wróć do listy i odśwież ją."
+      },
+      "IDEMPOTENCY_IN_PROGRESS": {
+        "title": "Poprzednie żądanie jeszcze trwa",
+        "description": "Ta sama operacja jest właśnie wykonywana. Poczekaj chwilę i sprawdź listę, zanim spróbujesz ponownie."
+      },
+      "IDEMPOTENCY_KEY_REUSED": {
+        "title": "Nie można powtórzyć tego żądania",
+        "description": "Ten klucz został użyty z innymi danymi. Zamknij okno, otwórz je ponownie i zapisz jeszcze raz."
+      },
       "VALIDATION_FAILED": {
         "title": "Dane są nieprawidłowe",
         "description": "Sprawdź zaznaczone pola i spróbuj ponownie."

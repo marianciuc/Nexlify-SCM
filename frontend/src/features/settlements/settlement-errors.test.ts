@@ -21,7 +21,7 @@ beforeAll(async () => {
 
 describe('settlementErrorCopy', () => {
   it('everyBackendCodeHasPolishCopy', () => {
-    const codes = [...codesOf(readFileSync(ERRORS, 'utf8')), 'INVOICE_ADVANCE_PAYMENT_INVALID', 'SALES_ORDER_HAS_ADVANCES'];
+    const codes = [...codesOf(readFileSync(ERRORS, 'utf8')), 'INVOICE_ADVANCE_PAYMENT_INVALID', 'SALES_ORDER_HAS_ADVANCES', 'NOT_FOUND', 'IDEMPOTENCY_IN_PROGRESS', 'IDEMPOTENCY_KEY_REUSED'];
     expect(codes.length).toBeGreaterThan(30);
     for (const code of codes) {
       const copy = settlementErrorCopy(t, error(code));
@@ -30,6 +30,8 @@ describe('settlementErrorCopy', () => {
       expect(copy.title, code).not.toContain(code);
       expect(copy.description ?? '', code).not.toContain(code);
       expect(i18n.exists(`settlement.errors.${code}.title`), code).toBe(true);
+      expect(i18n.exists(`settlement.errors.${code}.description`), code).toBe(true);
+      expect(copy.description, code).toBeTruthy();
     }
   });
 
