@@ -11,4 +11,16 @@ public interface InvoicePdfPort {
 
     /** The PDF of an invoice this port supports; computed from stored data only. */
     byte[] render(Invoice inv);
+
+    /**
+     * The state of {@code inv} its PDF depends on, as one short string. A PDF stored with another string is stale and
+     * is drawn again when asked for; {@code null} (the default): the PDF never goes stale.
+     */
+    default String freshness(Invoice inv) {
+        return null;
+    }
+
+    /** Refuses the current user an invoice this port supports (404 / 403); the default allows everyone who sees it. */
+    default void checkAccess(Invoice inv) {
+    }
 }

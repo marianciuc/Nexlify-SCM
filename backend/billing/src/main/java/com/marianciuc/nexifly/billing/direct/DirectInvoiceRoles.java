@@ -12,6 +12,10 @@ public final class DirectInvoiceRoles {
     /** Invoice settings (exemption basis, defaults). */
     public static final String SETTINGS_WRITE = "hasAnyRole('COMPANY_ADMIN','COMPANY_FINANCE')";
 
+    /** Role names behind {@link #READ}. */
+    static final java.util.Set<String> READ_ROLES = java.util.Set.of("COMPANY_ADMIN", "SALES_MANAGER", "COMPANY_FINANCE",
+            "WAREHOUSE_SUPERVISOR");
+
     /** Role names behind {@link #ISSUE}, for the {@code actions} of a view. */
     static final java.util.Set<String> ISSUER_ROLES = java.util.Set.of("COMPANY_ADMIN", "SALES_MANAGER", "COMPANY_FINANCE");
 

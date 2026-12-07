@@ -34,6 +34,8 @@ public class InvoiceDocument {
     private String docKind;
     private byte[] content;
     private String sha256;
+    @Column(name = "rendered_from")
+    private String renderedFrom;
     @Column(name = "created_at")
     private Instant createdAt;
 

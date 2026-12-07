@@ -52,6 +52,7 @@ public class InvoiceViews {
     @Transactional
     public Pdf pdf(String ref) {
         Invoice inv = lookup.require(ref);
+        documents.checkAccess(inv);
         return new Pdf(inv.getNumber().replace('/', '_') + ".pdf", documents.pdf(inv));
     }
 

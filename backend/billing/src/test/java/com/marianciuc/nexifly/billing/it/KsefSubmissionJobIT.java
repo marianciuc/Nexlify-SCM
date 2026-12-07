@@ -41,6 +41,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import tools.jackson.databind.JsonNode;
@@ -188,8 +189,7 @@ class KsefSubmissionJobIT extends KsefSubmissionItBase {
     void pdfIsReRenderedAfterAcceptance() throws Exception {
         enableKsef();
         String id = id(invoice(issuedOrder(1)));
-        mvc.perform(as(get(BASE + "/invoices/{id}/pdf", id), seller, "SALES_MANAGER").accept(MediaType.APPLICATION_PDF))
-                .andExpect(status().isOk());
+        pdfGet(id, seller, "SALES_MANAGER").andExpect(status().isOk());
         String before = pdfSha(id);
         assertThat(pdfText(id)).contains("KSeF: oczekuje na nadanie numeru").doesNotContain("Numer KSeF");
         run();
@@ -206,6 +206,19 @@ class KsefSubmissionJobIT extends KsefSubmissionItBase {
         verify(directPdf, times(2)).render(any()); // the lazy one and the acceptance's: no probe render
         run();
         verify(pdf, times(1)).afterAcceptance(any());
+    }
+
+    ResultActions pdfGet(String invoiceId, UUID company, String role) throws Exception {
+        return mvc.perform(as(get(BASE + "/invoices/{id}/pdf", invoiceId), company, role)
+                .accept(MediaType.APPLICATION_PDF));
+    }
+
+    /** The first page's text of the PDF the endpoint serves now. */
+    String servedPdfText(String invoiceId) throws Exception {
+        byte[] content = pdfGet(invoiceId, seller, "SALES_MANAGER").andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsByteArray();
+        return new com.lowagie.text.pdf.parser.PdfTextExtractor(new com.lowagie.text.pdf.PdfReader(content))
+                .getTextFromPage(1);
     }
 
     String pdfSha(String invoiceId) {
@@ -837,6 +850,72 @@ class KsefSubmissionJobIT extends KsefSubmissionItBase {
         assertThat(first).isEqualTo(second);
         assertThat(first.toInstant()).isAfter(clock.instant().plusSeconds(7 * 60));
         assertThat(run().sent()).isZero();
+    }
+
+    /** A PDF stored while KSeF had not answered is drawn again once it has rejected the invoice. */
+    @Test
+    void pdfStoredWhilePendingShowsTheRejectionOnTheNextGet() throws Exception {
+        enableKsef();
+        String id = id(invoice(issuedOrder(1)));
+        assertThat(servedPdfText(id)).contains("KSeF: oczekuje na nadanie numeru");
+        String before = pdfSha(id);
+        rejectNextSend();
+
+        run();
+
+        assertThat(ksefStatus(id)).isEqualTo("REJECTED");
+        assertThat(servedPdfText(id)).contains("KSeF: odrzucona (KSEF_21405)").doesNotContain("oczekuje");
+        assertThat(pdfSha(id)).isNotEqualTo(before);
+    }
+
+    /** A refresh that fails after the commit leaves the acceptance recorded; the next GET draws the PDF with the number. */
+    @Test
+    void failedRefreshKeepsTheAcceptanceAndTheNextGetHealsThePdf() throws Exception {
+        enableKsef();
+        String id = id(invoice(issuedOrder(1)));
+        assertThat(servedPdfText(id)).contains("oczekuje na nadanie numeru");
+        run();
+        doThrow(new IllegalStateException("render failed")).doCallRealMethod().when(directPdf).render(any());
+
+        run();
+
+        assertThat(ksefStatus(id)).isEqualTo("ACCEPTED");
+        assertThat(submission(id).get("state")).isEqualTo("DONE");
+        assertThat(ksefStatuses(id)).containsExactly("SENT", "ACCEPTED");
+        assertThat(pdfText(id)).contains("oczekuje na nadanie numeru"); // the refresh failed: still the old one
+        String number = (String) invoiceRow(id).get("ksef_number");
+        assertThat(servedPdfText(id)).contains("Numer KSeF: " + number);
+    }
+
+    /** A stored PDF whose marker equals the invoice's state is served as it is, without a render. */
+    @Test
+    void pdfWithAMatchingMarkerIsNotDrawnAgain() throws Exception {
+        enableKsef();
+        String id = id(invoice(issuedOrder(1)));
+        servedPdfText(id);
+        String sha = pdfSha(id);
+
+        servedPdfText(id);
+        servedPdfText(id);
+
+        assertThat(pdfSha(id)).isEqualTo(sha);
+        verify(directPdf, times(1)).render(any());
+    }
+
+    /** The PDF of a direct invoice needs what its XML needs: the READ roles, the issuer's company. */
+    @Test
+    void pdfOfADirectInvoiceHasTheRoleAndCompanyRulesOfTheXml() throws Exception {
+        String id = id(invoice(issuedOrder(1)));
+        for (String role : List.of("COMPANY_ADMIN", "SALES_MANAGER", "COMPANY_FINANCE", "WAREHOUSE_SUPERVISOR")) {
+            pdfGet(id, seller, role).andExpect(status().isOk());
+        }
+        for (String role : List.of("WAREHOUSE_OPERATOR", "COMPANY_VIEWER")) {
+            int xmlStatus = mvc.perform(as(get(BASE + "/invoices/{id}/xml", id), seller, role)).andReturn().getResponse()
+                    .getStatus();
+            assertThat(xmlStatus).isEqualTo(403);
+            pdfGet(id, seller, role).andExpect(status().is(xmlStatus));
+        }
+        pdfGet(id, UUID.randomUUID(), "COMPANY_ADMIN").andExpect(status().isNotFound());
     }
 
     /** Two DIRECT invoices of one order (one WZ each), issued in this order. */

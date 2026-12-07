@@ -27,6 +27,8 @@ public class KsefQr {
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd-MM-yyyy");
 
+    private static final java.util.regex.Pattern HEX_SHA256 = java.util.regex.Pattern.compile("[0-9a-fA-F]{64}");
+
     private final String baseUrl;
 
     public KsefQr(KsefProperties properties) {
@@ -34,19 +36,25 @@ public class KsefQr {
         this.baseUrl = b.endsWith("/") ? b.substring(0, b.length() - 1) : b;
     }
 
-    /** @param xmlSha256Hex the SHA-256 of the submitted FA(3) file as hex (the invoice's {@code xml_sha256}) */
+    /**
+     * @param xmlSha256Hex the SHA-256 of the submitted FA(3) file as hex (the invoice's {@code xml_sha256})
+     * @throws IllegalArgumentException when it is not 64 hexadecimal characters
+     */
     public String url(String sellerNip, LocalDate issueDate, String xmlSha256Hex) {
+        if (xmlSha256Hex == null || !HEX_SHA256.matcher(xmlSha256Hex).matches()) {
+            throw new IllegalArgumentException("The SHA-256 of the invoice must be 64 hexadecimal characters");
+        }
         byte[] digest = HexFormat.of().parseHex(xmlSha256Hex);
         return baseUrl + "/invoice/" + sellerNip + "/" + DATE.format(issueDate) + "/"
                 + Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
     }
 
-    /** A square black-and-white PNG of {@code px} pixels at most (whole modules, quiet zone included). */
+    /** A square black-and-white PNG of {@code px} pixels at most (whole modules, a one-module quiet zone included). */
     public byte[] png(String url, int px) {
         Map<EncodeHintType, Object> hints = new EnumMap<>(EncodeHintType.class);
         hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
         hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
-        hints.put(EncodeHintType.MARGIN, 2);
+        hints.put(EncodeHintType.MARGIN, 1); // quiet zone of one module: the printed code body stays large
         try {
             BitMatrix m = new QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, px, px, hints);
             BufferedImage image = new BufferedImage(m.getWidth(), m.getHeight(), BufferedImage.TYPE_BYTE_BINARY);

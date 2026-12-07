@@ -220,7 +220,13 @@ class DirectInvoicePdfRendererTest {
 
         assertThat(text(inv)).contains("Numer KSeF: " + KSEF_NUMBER);
         assertThat(images(renderer.render(inv))).isEqualTo(1);
-        assertThat(DirectInvoicePdfRenderer.QR_POINTS / 72f * 25.4f).isGreaterThanOrEqualTo(25f);
+        // the placed image, not a constant: its code body (without the one-module quiet zone) is at least 25 mm
+        float side = placedImageSide(renderer.render(inv));
+        int modules = com.google.zxing.qrcode.encoder.Encoder.encode(
+                qr.url(SELLER_NIP, LocalDate.of(2026, 12, 7), SHA), com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M)
+                .getMatrix().getWidth();
+        float bodyMm = side * modules / (modules + 2) / 72f * 25.4f;
+        assertThat(bodyMm).isGreaterThanOrEqualTo(30f);
         assertThat(images(renderer.render(vat()))).isZero();
     }
 
@@ -443,5 +449,87 @@ class DirectInvoicePdfRendererTest {
         Invoice unlinked = correction();
         unlinked.setCorrectsInvoiceId(null);
         assertThat(text(unlinked)).doesNotContain("Korekta faktury nr");
+    }
+
+    /** Side in points of the first image drawn on page 1, from its {@code cm} matrix in the content stream. */
+    static float placedImageSide(byte[] pdf) throws Exception {
+        String content = new String(new PdfReader(pdf).getPageContent(1), java.nio.charset.StandardCharsets.ISO_8859_1);
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("(\\d+(?:\\.\\d+)?) 0 0 (\\d+(?:\\.\\d+)?) [-\\d.]+ [-\\d.]+ cm\\s*/\\S+ Do").matcher(content);
+        assertThat(m.find()).as("an image is placed on page 1").isTrue();
+        assertThat(m.group(1)).isEqualTo(m.group(2));
+        return Float.parseFloat(m.group(1));
+    }
+
+    /** The page content with the text strings joined (kerning between pieces removed), as Latin-1 bytes. */
+    static String contentBytes(byte[] pdf) throws Exception {
+        String content = new String(new PdfReader(pdf).getPageContent(1), java.nio.charset.StandardCharsets.ISO_8859_1);
+        return content.replaceAll("\\)\\s*-?\\d+(?:\\.\\d+)?\\s*\\(", "");
+    }
+
+    @Test
+    void polishLettersReachThePdfAsCp1250CodesWithTheRightGlyphNames() throws Exception {
+        Invoice c = correction();
+        c.setBuyerName("ĄżńŻ");
+        byte[] pdf = renderer.render(c);
+
+        String content = contentBytes(pdf);
+        assertThat(content).contains("FAKTURA KORYGUJ\u00A5CA nr FK/2026/12/00001") // Ą = 0xA5 in Cp1250
+                .contains("\u00A5\u00BF\u00F1\u00AF");                            // Ą ż ń Ż
+        PdfReader reader = new PdfReader(pdf);
+        PdfDictionary fonts = reader.getPageN(1).getAsDict(PdfName.RESOURCES).getAsDict(PdfName.FONT);
+        StringBuilder differences = new StringBuilder();
+        for (PdfName key : fonts.getKeys()) {
+            PdfDictionary encoding = ((PdfDictionary) PdfReader.getPdfObject(fonts.get(key))).getAsDict(PdfName.ENCODING);
+            if (encoding != null && encoding.get(PdfName.DIFFERENCES) != null) {
+                differences.append(PdfReader.getPdfObject(encoding.get(PdfName.DIFFERENCES)));
+            }
+        }
+        assertThat(differences.toString()).contains("/Aogonek", "/zdotaccent", "/nacute", "/Zdotaccent");
+    }
+
+    @Test
+    void charactersOutsideCp1250BecomeAQuestionMarkEach() throws Exception {
+        assertThat(DirectInvoicePdfRenderer.clean("Żółć Ж ą Ų 😀 x")).isEqualTo("Żółć ? ą ? ? x");
+        assertThat(DirectInvoicePdfRenderer.clean(null)).isEmpty();
+        Invoice inv = vat();
+        inv.setBuyerName("Фирма Ųkis");
+        inv.getLines().getFirst().setName("Товар");
+
+        assertThat(text(inv)).contains("????? ?kis", "?????");
+    }
+
+    @Test
+    void anUnusableStoredHashGivesTheNumberLineAndNoQrInsteadOfAnError() throws Exception {
+        Invoice inv = vat();
+        inv.setKsefStatus(KsefStatus.ACCEPTED);
+        inv.setKsefNumber(KSEF_NUMBER);
+        inv.setXmlSha256("not-a-hash");
+
+        assertThat(text(inv)).contains("Numer KSeF: " + KSEF_NUMBER);
+        assertThat(images(renderer.render(inv))).isZero();
+    }
+
+    @Test
+    void freshnessFollowsTheKsefState() {
+        Invoice inv = vat();
+        String notApplicable = renderer.freshness(inv);
+        inv.setKsefStatus(KsefStatus.PENDING);
+        String pending = renderer.freshness(inv);
+        inv.setKsefStatus(KsefStatus.REJECTED);
+        inv.setKsefErrorCode("KSEF_450");
+        String rejected = renderer.freshness(inv);
+        inv.setKsefStatus(KsefStatus.ACCEPTED);
+        inv.setKsefErrorCode(null);
+        inv.setKsefNumber(KSEF_NUMBER);
+        String accepted = renderer.freshness(inv);
+        inv.setXmlSha256(SHA);
+        String withHash = renderer.freshness(inv);
+
+        assertThat(java.util.Set.of(notApplicable, pending, rejected, accepted, withHash)).hasSize(5);
+        assertThat(renderer.freshness(inv)).isEqualTo(withHash);
+        inv.setKsefStatus(null);
+        inv.setKsefNumber(null);
+        assertThat(renderer.freshness(inv)).isNotNull();
     }
 }

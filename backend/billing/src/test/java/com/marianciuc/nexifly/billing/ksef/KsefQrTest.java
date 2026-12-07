@@ -59,4 +59,15 @@ class KsefQrTest {
                 pixels)));
         assertThat(new QRCodeReader().decode(bitmap).getText()).isEqualTo(url);
     }
+
+    @Test
+    void theHashMustBeSixtyFourHexCharacters() throws Exception {
+        String ok = sha256Hex("abc");
+        for (String bad : new String[] {ok.substring(1), ok + "0", "z".repeat(64), "", null}) {
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> qr.url("7122903451", LocalDate.of(2026, 12, 7), bad))
+                    .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("64 hexadecimal");
+        }
+        assertThat(qr.url("7122903451", LocalDate.of(2026, 12, 7), ok.toUpperCase())).endsWith(
+                "ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0");
+    }
 }

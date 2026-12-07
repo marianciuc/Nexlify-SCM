@@ -35,7 +35,11 @@ import com.marianciuc.nexifly.billing.invoice.InvoiceRepository;
 import com.marianciuc.nexifly.billing.invoice.KsefStatus;
 import com.marianciuc.nexifly.billing.invoice.PolishAmountWords;
 import com.marianciuc.nexifly.billing.ksef.KsefQr;
+import com.marianciuc.nexifly.commons.context.CurrentUser;
+import com.marianciuc.nexifly.commons.context.TenantContext;
+import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -50,8 +54,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class DirectInvoicePdfRenderer implements InvoicePdfPort {
 
-    /** Edge of the printed QR code in points (28 mm; KSeF wants at least 25 mm). */
-    static final float QR_POINTS = 80f;
+    /** Edge of the printed QR image in points (35 mm with a one-module quiet zone; KSeF wants the code at 25 mm or more). */
+    static final float QR_POINTS = 100f;
     private static final int QR_PIXELS = 400;
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     private static final Color GRID = new Color(0xD0, 0xD4, 0xDA);
@@ -90,6 +94,27 @@ public class DirectInvoicePdfRenderer implements InvoicePdfPort {
         return inv.getKind().isDirect();
     }
 
+    /** KSeF state the PDF shows: status, number, error code and whether the QR code can be drawn. */
+    @Override
+    public String freshness(Invoice inv) {
+        return (inv.getKsefStatus() == null ? "" : inv.getKsefStatus().name()) + "|"
+                + (inv.getKsefNumber() == null ? "" : inv.getKsefNumber()) + "|"
+                + (inv.getKsefErrorCode() == null ? "" : inv.getKsefErrorCode()) + "|"
+                + (inv.getXmlSha256() == null || inv.getXmlSha256().isBlank() ? "-" : "x");
+    }
+
+    /** As the XML and the UPO of a direct invoice: its issuer's company only (else 404), with a READ role (else 403). */
+    @Override
+    public void checkAccess(Invoice inv) {
+        CurrentUser user = TenantContext.require();
+        if (inv.getIssuerCompanyId() == null || !inv.getIssuerCompanyId().equals(user.companyId())) {
+            throw new NotFoundException("Invoice " + inv.getNumber());
+        }
+        if (user.roles().stream().noneMatch(DirectInvoiceRoles.READ_ROLES::contains)) {
+            throw new AccessDeniedException("Access Denied");
+        }
+    }
+
     @Override
     public byte[] render(Invoice inv) {
         String faKind = inv.getKind() == InvoiceKind.PROFORMA ? null : Fa3Mapper.faKind(inv);
@@ -104,21 +129,21 @@ public class DirectInvoicePdfRenderer implements InvoicePdfPort {
             doc.addCreator("Nexlify billing");
             doc.open();
 
-            doc.add(new Paragraph(heading(inv) + " nr " + inv.getNumber(), title));
+            doc.add(para(heading(inv) + " nr " + inv.getNumber(), title));
             if (inv.getKind() == InvoiceKind.PROFORMA) {
-                doc.add(new Paragraph("Dokument nie jest fakturą VAT", bold));
+                doc.add(para("Dokument nie jest fakturą VAT", bold));
             }
             if (correction) {
                 correctionHeader(doc, inv);
             }
-            doc.add(new Paragraph("Data wystawienia: " + date(inv.getIssuedAt()), regular));
+            doc.add(para("Data wystawienia: " + date(inv.getIssuedAt()), regular));
             if (inv.getSaleDateFrom() != null) {
-                doc.add(new Paragraph("Okres dostawy: " + inv.getSaleDateFrom() + " – " + inv.getSaleDate(), regular));
+                doc.add(para("Okres dostawy: " + inv.getSaleDateFrom() + " – " + inv.getSaleDate(), regular));
             } else {
-                doc.add(new Paragraph("Data sprzedaży: " + inv.getSaleDate(), regular));
+                doc.add(para("Data sprzedaży: " + inv.getSaleDate(), regular));
             }
             if (inv.getSalesOrderNumber() != null) {
-                doc.add(new Paragraph("Zamówienie: " + inv.getSalesOrderNumber(), regular));
+                doc.add(para("Zamówienie: " + inv.getSalesOrderNumber(), regular));
             }
             doc.add(spacer());
 
@@ -147,7 +172,7 @@ public class DirectInvoicePdfRenderer implements InvoicePdfPort {
             doc.add(spacer());
             ksefBlock(doc, inv);
             doc.add(spacer());
-            doc.add(new Paragraph("Dokument wygenerowany elektronicznie w systemie Nexlify.", small));
+            doc.add(para("Dokument wygenerowany elektronicznie w systemie Nexlify.", small));
         } catch (DocumentException | java.io.IOException e) {
             throw new IllegalStateException("PDF rendering failed for " + inv.getNumber(), e);
         } finally {
@@ -172,14 +197,14 @@ public class DirectInvoicePdfRenderer implements InvoicePdfPort {
         Invoice original = inv.getCorrectsInvoiceId() == null ? null
                 : invoices.findById(inv.getCorrectsInvoiceId()).orElse(null);
         if (original != null) {
-            doc.add(new Paragraph("Korekta faktury nr " + original.getNumber() + " z dnia " + date(original.getIssuedAt()),
+            doc.add(para("Korekta faktury nr " + original.getNumber() + " z dnia " + date(original.getIssuedAt()),
                     regular));
             if (original.getKsefNumber() != null && !original.getKsefNumber().isBlank()) {
-                doc.add(new Paragraph("Numer KSeF faktury korygowanej: " + original.getKsefNumber(), regular));
+                doc.add(para("Numer KSeF faktury korygowanej: " + original.getKsefNumber(), regular));
             }
         }
         if (inv.getReason() != null && !inv.getReason().isBlank()) {
-            doc.add(new Paragraph("Przyczyna korekty: " + inv.getReason(), regular));
+            doc.add(para("Przyczyna korekty: " + inv.getReason(), regular));
         }
     }
 
@@ -302,7 +327,7 @@ public class DirectInvoicePdfRenderer implements InvoicePdfPort {
             case "INNA" -> " (inna podstawa)";
             default -> "";
         };
-        doc.add(new Paragraph("zw – podstawa zwolnienia z VAT" + kind + ": " + inv.getExemptionBasisText(), regular));
+        doc.add(para("zw – podstawa zwolnienia z VAT" + kind + ": " + inv.getExemptionBasisText(), regular));
     }
 
     /** What a settlement invoice deducted, per advance invoice, oldest first; none is a valid settlement too. */
@@ -336,10 +361,10 @@ public class DirectInvoicePdfRenderer implements InvoicePdfPort {
             case DIRECT_CORRECTION -> gross.signum() < 0 ? "Kwota korekty (do zwrotu): " : "Kwota korekty (do zapłaty): ";
             default -> "Do zapłaty: ";
         };
-        doc.add(new Paragraph(label + Amounts.str(gross) + " PLN", bold));
-        doc.add(new Paragraph("Słownie: " + PolishAmountWords.of(gross), regular));
+        doc.add(para(label + Amounts.str(gross) + " PLN", bold));
+        doc.add(para("Słownie: " + PolishAmountWords.of(gross), regular));
         if (inv.getKind() == InvoiceKind.ADVANCE && inv.getAdvancePaidAt() != null) {
-            doc.add(new Paragraph("Data otrzymania zapłaty: " + inv.getAdvancePaidAt(), regular));
+            doc.add(para("Data otrzymania zapłaty: " + inv.getAdvancePaidAt(), regular));
         }
     }
 
@@ -352,13 +377,13 @@ public class DirectInvoicePdfRenderer implements InvoicePdfPort {
             parts.add("Forma płatności: " + methodLabel(inv.getPaymentMethod()));
         }
         if (!parts.isEmpty()) {
-            doc.add(new Paragraph(String.join("    ", parts), regular));
+            doc.add(para(String.join("    ", parts), regular));
         }
         if (inv.getIssuerIban() != null && !inv.getIssuerIban().isBlank()) {
-            doc.add(new Paragraph("Rachunek bankowy: " + inv.getIssuerIban(), regular));
+            doc.add(para("Rachunek bankowy: " + inv.getIssuerIban(), regular));
         }
         if (inv.isSplitPayment()) {
-            doc.add(new Paragraph("Mechanizm podzielonej płatności", bold));
+            doc.add(para("Mechanizm podzielonej płatności", bold));
         }
     }
 
@@ -379,23 +404,34 @@ public class DirectInvoicePdfRenderer implements InvoicePdfPort {
         String sellerNip = Fa3Mapper.nip(inv.getIssuerNip());
         if (status == KsefStatus.ACCEPTED && number != null && !number.isBlank() && inv.getXmlSha256() != null
                 && !inv.getXmlSha256().isBlank()) {
-            doc.add(new Paragraph("Numer KSeF: " + number, bold));
-            if (sellerNip != null) {
-                String url = qr.url(sellerNip, LocalDate.ofInstant(inv.getIssuedAt(), NexlifyTime.ZONE),
-                        inv.getXmlSha256());
+            doc.add(para("Numer KSeF: " + number, bold));
+            String url = qrUrl(inv, sellerNip);
+            if (url != null) {
                 Image image = Image.getInstance(qr.png(url, QR_PIXELS));
                 image.scaleAbsolute(QR_POINTS, QR_POINTS);
                 image.setAlignment(Element.ALIGN_LEFT);
                 doc.add(image);
-                doc.add(new Paragraph(number, small));
+                doc.add(para(number, small));
             }
             return;
         }
-        doc.add(new Paragraph(switch (status) {
+        doc.add(para(switch (status) {
             case ACCEPTED, PENDING, SENT -> "KSeF: oczekuje na nadanie numeru";
             case REJECTED -> "KSeF: odrzucona (" + (inv.getKsefErrorCode() == null ? DASH : inv.getKsefErrorCode()) + ")";
             case NOT_APPLICABLE -> "KSeF: nie dotyczy (" + notApplicableReason(inv) + ")";
         }, regular));
+    }
+
+    /** The verification link, or null when the seller's NIP or the stored hash cannot make one (no QR code then). */
+    private String qrUrl(Invoice inv, String sellerNip) {
+        if (sellerNip == null) {
+            return null;
+        }
+        try {
+            return qr.url(sellerNip, LocalDate.ofInstant(inv.getIssuedAt(), NexlifyTime.ZONE), inv.getXmlSha256());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private static String notApplicableReason(Invoice inv) {
@@ -434,32 +470,32 @@ public class DirectInvoicePdfRenderer implements InvoicePdfPort {
         PdfPCell c = new PdfPCell();
         c.setBorderColor(GRID);
         c.setPadding(6);
-        c.addElement(new Paragraph(label, bold));
-        c.addElement(new Paragraph(name, regular));
+        c.addElement(para(label, bold));
+        c.addElement(para(name, regular));
         String town = String.join(" ", java.util.stream.Stream.of(postalCode, city)
                 .filter(s -> s != null && !s.isBlank()).toList());
         boolean structured = (street != null && !street.isBlank()) || !town.isEmpty();
         if (structured) {
             if (street != null && !street.isBlank()) {
-                c.addElement(new Paragraph(street, regular));
+                c.addElement(para(street, regular));
             }
             if (!town.isEmpty()) {
-                c.addElement(new Paragraph(town, regular));
+                c.addElement(para(town, regular));
             }
         } else if (oneLineAddress != null && !oneLineAddress.isBlank()) {
-            c.addElement(new Paragraph(oneLineAddress, regular));
+            c.addElement(para(oneLineAddress, regular));
         }
         if (country != null && !country.isBlank() && !"PL".equalsIgnoreCase(country.trim())) {
-            c.addElement(new Paragraph(country.trim().toUpperCase(java.util.Locale.ROOT), regular));
+            c.addElement(para(country.trim().toUpperCase(java.util.Locale.ROOT), regular));
         }
         if (nip != null && !nip.isBlank()) {
-            c.addElement(new Paragraph("NIP: " + nip, regular));
+            c.addElement(para("NIP: " + nip, regular));
         }
         return c;
     }
 
     private PdfPCell head(String text) {
-        PdfPCell c = new PdfPCell(new Phrase(text, bold));
+        PdfPCell c = new PdfPCell(new Phrase(clean(text), bold));
         c.setBackgroundColor(HEAD);
         c.setBorderColor(GRID);
         c.setPadding(4);
@@ -467,7 +503,7 @@ public class DirectInvoicePdfRenderer implements InvoicePdfPort {
     }
 
     private PdfPCell cell(String text, int align) {
-        PdfPCell c = new PdfPCell(new Phrase(text == null ? "" : text, regular));
+        PdfPCell c = new PdfPCell(new Phrase(clean(text), regular));
         c.setHorizontalAlignment(align);
         c.setBorderColor(GRID);
         c.setPadding(4);
@@ -475,11 +511,32 @@ public class DirectInvoicePdfRenderer implements InvoicePdfPort {
     }
 
     private PdfPCell cellBold(String text) {
-        PdfPCell c = new PdfPCell(new Phrase(text, bold));
+        PdfPCell c = new PdfPCell(new Phrase(clean(text), bold));
         c.setHorizontalAlignment(Element.ALIGN_RIGHT);
         c.setBorderColor(GRID);
         c.setPadding(4);
         return c;
+    }
+
+    private static Paragraph para(String text, Font font) {
+        return new Paragraph(clean(text), font);
+    }
+
+    /**
+     * Text as Helvetica Cp1250 can draw it: every character outside Cp1250 becomes one "?", so nothing user-supplied
+     * vanishes silently (the font would drop it).
+     */
+    static String clean(String text) {
+        if (text == null) {
+            return "";
+        }
+        java.nio.charset.CharsetEncoder encoder = java.nio.charset.Charset.forName("windows-1250").newEncoder();
+        StringBuilder out = new StringBuilder(text.length());
+        text.codePoints().forEach(cp -> {
+            String ch = new String(Character.toChars(cp));
+            out.append(encoder.canEncode(ch) ? ch : "?");
+        });
+        return out.toString();
     }
 
     private static Paragraph spacer() {

@@ -1,52 +1,58 @@
 package com.marianciuc.nexifly.billing.ksef;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+
+import java.util.UUID;
 
 import com.marianciuc.nexifly.billing.invoice.Invoice;
 import com.marianciuc.nexifly.billing.invoice.InvoiceDocuments;
 import com.marianciuc.nexifly.commons.error.ConflictException;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-/** The PDF hook of an acceptance: one render, never a failure of the acceptance. */
+/** The PDF hook of an acceptance: after the commit, in a transaction of its own, never a failure of the acceptance. */
 class KsefPdfRefreshTest {
 
     final InvoiceDocuments documents = mock(InvoiceDocuments.class);
     final KsefPdfRefresh refresh = new KsefPdfRefresh(documents);
     final Invoice inv = new Invoice();
-    final byte[] pdf = {1, 2, 3};
 
-    @Test
-    void drawsOnceAndStoresTheDrawnPdf() {
-        when(documents.render(inv)).thenReturn(pdf);
-
-        assertThat(refresh.afterAcceptance(inv)).isTrue();
-
-        verify(documents).render(inv);
-        verify(documents).save(inv, pdf);
+    KsefPdfRefreshTest() {
+        inv.setId(UUID.randomUUID());
+        inv.setNumber("FV/1");
     }
 
     @Test
-    void aDomainErrorOfTheRendererIsNotTheAcceptancesFault() {
-        inv.setNumber("FV/1");
-        when(documents.render(inv)).thenThrow(new ConflictException("INVOICE_PDF_NOT_AVAILABLE", "no"));
+    void withoutATransactionItRefreshesAtOnce() {
+        refresh.afterAcceptance(inv);
 
-        assertThat(refresh.afterAcceptance(inv)).isFalse();
-
-        verify(documents, never()).save(any(), any());
+        verify(documents).refresh(inv.getId());
     }
 
     @Test
-    void anyOtherRuntimeErrorIsSwallowedToo() {
-        inv.setNumber("FV/1");
-        when(documents.render(inv)).thenThrow(new IllegalStateException("boom"));
+    void insideATransactionItWaitsForTheCommit() {
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            refresh.afterAcceptance(inv);
+            verify(documents, never()).refresh(inv.getId());
 
-        assertThat(refresh.afterAcceptance(inv)).isFalse();
+            TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
+            verify(documents).refresh(inv.getId());
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
 
-        verify(documents, never()).save(any(), any());
+    @Test
+    void aDomainErrorOrAnyRuntimeErrorIsSwallowed() {
+        doThrow(new ConflictException("INVOICE_PDF_NOT_AVAILABLE", "no")).when(documents).refresh(inv.getId());
+        refresh.afterAcceptance(inv);
+
+        doThrow(new IllegalStateException("boom")).when(documents).refresh(inv.getId());
+        refresh.afterAcceptance(inv); // neither throws
     }
 }
