@@ -2,6 +2,7 @@ package com.marianciuc.nexifly.billing.settlement;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -118,5 +119,51 @@ public final class SettlementDtos {
 
     /** One row of an allocation proposal (the FIFO plan without writing). */
     public record ProposalRow(String targetType, String targetId, String targetNumber, String amount) {
+    }
+
+    // ------------------------------------------------------------------------------------------ rozrachunki (spec 7.3)
+
+    /** One counterparty of the settlement list; amounts are strings, {@code net} follows M6 (plus: they owe us). */
+    public record CounterpartyBalanceRow(String counterpartyId, String name, String nip, String receivableOpen,
+                                         String receivableOverdue, String payableOpen, String payableOverdue,
+                                         String unallocatedIn, String unallocatedOut, String net,
+                                         Integer oldestOverdueDays, String lastPaymentDate) {
+    }
+
+    /**
+     * An open settlement item. {@code side} is RECEIVABLE or PAYABLE, {@code targetType} the allocation target type;
+     * {@code daysOverdue}/{@code bucket} are {@code null} for an advance, {@code interestEstimate} is {@code null}
+     * unless the item is an overdue direct sales invoice with a rate for every overdue day.
+     */
+    public record OpenItemView(String side, String targetType, String id, String number, String kind, String faKind,
+                               String counterpartyId, String counterpartyName, String issueDate, String dueDate,
+                               String payable, String settled, String open, String paymentStatus, Integer daysOverdue,
+                               String bucket, String interestEstimate, boolean splitPayment) {
+    }
+
+    public record CounterpartyCard(String id, String name, String nip, String street, String postalCode, String city,
+                                   String country) {
+    }
+
+    public record CounterpartySettlementView(CounterpartyCard counterparty, CounterpartyBalanceRow summary,
+                                             List<OpenItemView> receivables, List<OpenItemView> payables,
+                                             List<PaymentSummary> unallocatedPayments,
+                                             List<PaymentSummary> recentPayments, List<ExceptionRow> exceptions) {
+    }
+
+    public record AgingView(String side, String asOf, List<String> buckets, List<AgingRow> rows,
+                            Map<String, String> totals) {
+    }
+
+    public record AgingRow(String counterpartyId, String name, Map<String, String> amounts, String total) {
+    }
+
+    /** {@code type}: ADVANCE_WITHOUT_PAYMENT, TO_REFUND, UNALLOCATED_PAYMENT or ACKNOWLEDGED_WARNING. */
+    public record ExceptionRow(String type, String counterpartyId, String counterpartyName, String documentId,
+                               String documentNumber, String amount, String date) {
+    }
+
+    public record AuditEntryView(String id, String at, String actorEmail, String action, String entityType,
+                                 String entityId, String entityNumber, Map<String, Object> details) {
     }
 }

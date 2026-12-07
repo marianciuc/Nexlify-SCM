@@ -5,7 +5,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface PaymentEntryRepository extends JpaRepository<PaymentEntry, UUID> {
 
@@ -23,4 +26,18 @@ public interface PaymentEntryRepository extends JpaRepository<PaymentEntry, UUID
     /** A register's documents (posted and cancelled) dated in {@code [from, to]}, by date then number (cash report lines). */
     List<PaymentEntry> findByRegisterIdAndPaymentDateBetweenOrderByPaymentDateAscNumberAsc(UUID registerId, LocalDate from,
                                                                                           LocalDate to);
+
+    /** Posted payments of a counterparty with something left to allocate, newest first (rozrachunki card). */
+    @Query("""
+            select e from PaymentEntry e where e.companyId = :company and e.counterpartyId = :counterparty
+              and e.status = com.marianciuc.nexifly.billing.settlement.EntryStatus.POSTED
+              and e.allocatedAmount < e.amount
+            order by e.paymentDate desc, e.number desc""")
+    List<PaymentEntry> findUnallocatedOf(@Param("company") UUID company, @Param("counterparty") UUID counterparty,
+                                         Pageable page);
+
+    /** The latest payments of a counterparty, any status (rozrachunki card). */
+    List<PaymentEntry> findByCompanyIdAndCounterpartyIdOrderByPaymentDateDescNumberDesc(UUID companyId,
+                                                                                       UUID counterpartyId,
+                                                                                       Pageable page);
 }
