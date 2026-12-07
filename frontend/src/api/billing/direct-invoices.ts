@@ -123,7 +123,15 @@ export function useIdempotencyKey() {
   );
 }
 
-function refresh(queryClient: QueryClient, tenant: string | undefined) {
+/** How long inventory needs to apply a `billing-events` message (it keeps the order's `invoiceStatus`). */
+export const ORDER_STATUS_RECHECK_MS = 3_000;
+
+/**
+ * After a write: billing's own state is fresh at once, the order's `invoiceStatus` is only after inventory consumed the
+ * event, so the orders are asked for again once a moment later (a header chip would stay "partially invoiced").
+ */
+export function refresh(queryClient: QueryClient, tenant: string | undefined) {
+  setTimeout(() => void invalidateTradeOrders(queryClient, tenant), ORDER_STATUS_RECHECK_MS);
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: directKeys.all(tenant) }),
     invalidateTradeOrders(queryClient, tenant),
