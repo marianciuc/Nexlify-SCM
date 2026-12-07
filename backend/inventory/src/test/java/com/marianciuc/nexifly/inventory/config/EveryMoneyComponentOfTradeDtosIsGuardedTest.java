@@ -27,7 +27,7 @@ class EveryMoneyComponentOfTradeDtosIsGuardedTest {
     private static final Set<String> MONEY_TOKENS = Set.of("price", "net", "gross", "vat", "amount", "total", "cost",
             "margin", "revenue", "discount", "turnover");
     private static final Set<String> ALLOWED =
-            Set.of("vatRate", "vatStatus", "paymentTermDays", "priceListId", "minQty");
+            Set.of("vatRate", "vatStatus", "paymentTermDays", "priceListId", "minQty", "totalElements", "totalPages");
     /**
      * Fully qualified names of records that are never serialised to a client (internal carriers). Every entry needs a
      * reason in a comment next to it.

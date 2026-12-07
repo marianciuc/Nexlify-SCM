@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 333 distinct codes, 749 throw sites, 12 generic (platform-commons) codes, 33 field-level `errors[].code` values.
+**Totals:** 334 distinct codes, 754 throw sites, 12 generic (platform-commons) codes, 34 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -152,7 +152,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `RISK_REVIEW_DECIDED` | 409 | `RiskReviewService.pending` — ConflictException via OrderErrors.conflict | “Risk review already decided” |
 | `VALIDATION_FAILED` | 400 | `DisputeService.resolve`, `OrderListQuery.of`, `OrderListQuery.statuses` — BadRequestException | “Credit amount must be positive”; “decision must be ACCEPT, CREDIT or REFUND”; “page must be ≥ 0 and size in 1..{MAX_SIZE} (got page={p}, size={s})”; “from must not be after to” … |
 
-## 6. inventory (142 codes)
+## 6. inventory (143 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -280,6 +280,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `TIERS_NOT_MONOTONIC` | 422 | `OfferDraftPricing.tiers`, `OfferPricingService.saveTiers` — ValidationException | “tier minQty ≥ 1 and price > 0 required”; “tiers must have ascending minQty and non-increasing prices”; “At least the base tier is required”; “Tier quantities must be ≥ 1 and prices > 0” … |
 | `TRADE_DOCUMENT_LINE_MISMATCH` | 422 | `OrderLineMatcher.assign` — ValidationException | “{side.wrongType}”; “Line {l.getLineNo()} does not belong to the order of the document”; “Line {l.getLineNo()} is not the product of its order line”; “Line {l.getLineNo()} must name its order line: the product is on several lines” |
 | `TRADE_DOCUMENT_PRODUCT_NOT_IN_ORDER` | 422 | `OrderLineMatcher.assign` — ValidationException | “Line {l.getLineNo()} is not a product of the order” |
+| `TRADE_REPORT_RANGE_INVALID` | 422 | `TradeReportService.rangeInvalid`, `TradeReportService.tooMany` — ValidationException | “The export would exceed {MAX_CSV_ROWS} rows; narrow the range or the filters”; “{message}” |
 | `TRANSFER_INSUFFICIENT_STOCK` | 422 | `TransferService.open` — ValidationException | “Source warehouse can release only {(quantity - left)} units” |
 | `TRANSFER_INVALID` | 422 | `TransferService.create`, `TransferService.parseInstant` — ValidationException | “Body is required”; “Invalid date-time {raw}” |
 | `TRANSFER_INVALID_QUANTITY` | 422 | `TransferService.create`, `TransferService.receive` — ValidationException | “quantity must be positive”; “receivedQuantity must be between 0 and {t.getQuantity()}” |
@@ -290,7 +291,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `TRANSFER_SAME_WAREHOUSE` | 422 | `TransferService.create` — ValidationException | “Source and destination must differ” |
 | `TRANSFER_WAREHOUSE_UNKNOWN` | 422 | `TransferService.create` — ValidationException | “Unknown source warehouse {in.from()}”; “Unknown destination warehouse {in.to()}” |
 | `UNIT_CONVERSION_INVALID` | 422 | `ProductService.apply`, `TradePriceService.baseQuantity`, `UnitService.convert`, `UnitService.invalid`, `UnitService.toBase` — ValidationException | “The base unit cannot be one of the product's additional units: {unit}”; “Unit {unitText.trim()} is not configured for this product”; “Quantity {quantity} {u.getUnitCode()} is above the supported stock quantity”; “{detail}” … |
-| `VALIDATION_FAILED` | 400 | `CounterpartyPriceService.replace`, `CounterpartyService.search`, `CounterpartyService.text`, `FulfilmentService.changeBatch`, `ImportService.byGtin`, `ImportService.updatePrice` (+39) — BadRequestException | “Invalid counterpartyId: {counterpartyId}”; “Invalid date: {raw}”; “direction must be FORWARD or BACKWARD”; “Invalid 'at': expected YYYY-MM-DD or an ISO instant” … |
+| `VALIDATION_FAILED` | 400 | `CounterpartyPriceService.replace`, `CounterpartyService.search`, `CounterpartyService.text`, `FulfilmentService.changeBatch`, `ImportService.byGtin`, `ImportService.updatePrice` (+42) — BadRequestException | “Invalid counterpartyId: {counterpartyId}”; “Invalid date: {raw}”; “direction must be FORWARD or BACKWARD”; “Invalid 'at': expected YYYY-MM-DD or an ISO instant” … |
 | `WAREHOUSE_CODE_INVALID` | 422 | `WarehouseService.validCode` — ValidationException | “Code must be 2–8 letters/digits” |
 | `WAREHOUSE_CODE_LOCKED` | 422 | `WarehouseService.update` — ValidationException | “Code cannot change after the first document” |
 | `WAREHOUSE_CODE_TAKEN` | 409 | `WarehouseService.create`, `WarehouseService.update` — ConflictException | “Warehouse code already used: {code}” |
@@ -479,6 +480,7 @@ Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Patter
 | inventory | `SALES_ORDER_LINE_PRICE_MISSING` | `lines[{(line.getLineNo() - 1)}].netPrice` | `SalesOrderService.confirm` |
 | inventory | `STOCKTAKE_INVALID` | `counted`, `lineId`, `locationId`, `productId`, `warehouseCode`, `zoneId` | `StocktakeService.addLine`, `StocktakeService.moveReservation`, `StocktakeService.saveCounts`, `StocktakeService.start`, `StocktakeService.unusable` |
 | inventory | `STOCKTAKE_SHORTAGE_RESERVED` | `batch`, `order`, `qty` | `StocktakeService.post` |
+| inventory | `TRADE_REPORT_RANGE_INVALID` | `{field}` | `TradeReportService.rangeInvalid` |
 | inventory | `UNIT_CONVERSION_INVALID` | `{field}` | `UnitService.invalid` |
 | inventory | `WAREHOUSE_CODE_INVALID` | `code` | `WarehouseService.validCode` |
 | inventory | `WAREHOUSE_CODE_LOCKED` | `code` | `WarehouseService.update` |
