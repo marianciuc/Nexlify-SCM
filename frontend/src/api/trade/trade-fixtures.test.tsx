@@ -32,7 +32,7 @@ const BACKEND = {
   DocRef: ['id', 'number', 'type', 'status', 'docDate'],
   OrderRef: ['id', 'number', 'kind', 'status', 'orderDate'],
   SalesOrderView: ['id', 'number', 'status', 'counterpartyId', 'counterpartyName', 'warehouseId', 'warehouseCode', 'orderDate', 'dueDate', 'paymentTermDays', 'customerRef', 'note', 'totalNet', 'totalVat', 'totalGross', 'invoiceStatus', 'lines', 'documents'],
-  SalesLineView: ['id', 'lineNo', 'productId', 'sku', 'name', 'unit', 'quantity', 'baseQuantity', 'issuedBase', 'netPrice', 'discountPct', 'priceSource', 'vatRate', 'lineNet', 'lineVat', 'lineGross', 'unitCost', 'marginPct', 'belowCost', 'availableNow', 'availableAfterOtherOrders', 'shortage'],
+  SalesLineView: ['id', 'lineNo', 'productId', 'sku', 'name', 'unit', 'quantity', 'baseQuantity', 'issuedBase', 'invoicedBase', 'netPrice', 'discountPct', 'priceSource', 'vatRate', 'lineNet', 'lineVat', 'lineGross', 'unitCost', 'marginPct', 'belowCost', 'availableNow', 'availableAfterOtherOrders', 'shortage'],
   PurchaseOrderView: ['id', 'number', 'status', 'counterpartyId', 'counterpartyName', 'warehouseId', 'warehouseCode', 'orderDate', 'expectedDate', 'supplierRef', 'note', 'totalNet', 'totalVat', 'totalGross', 'lines', 'documents'],
   PurchaseLineView: ['id', 'lineNo', 'productId', 'sku', 'name', 'unit', 'quantity', 'baseQuantity', 'receivedBase', 'overReceivedBase', 'netPrice', 'vatRate', 'lineNet', 'lineVat', 'lineGross'],
   OrderDocRef: ['id', 'number', 'type', 'status'],

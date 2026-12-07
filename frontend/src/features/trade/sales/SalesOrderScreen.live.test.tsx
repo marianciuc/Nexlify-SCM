@@ -37,6 +37,7 @@ const line = (no: number, extra: Record<string, unknown> = {}) => ({
   quantity: 3,
   baseQuantity: 3,
   issuedBase: 0,
+  invoicedBase: 0,
   netPrice: 0.335,
   discountPct: 0,
   priceSource: 'BASE',

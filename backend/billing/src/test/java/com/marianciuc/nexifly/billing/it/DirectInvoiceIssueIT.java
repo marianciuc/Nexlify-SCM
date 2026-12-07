@@ -374,6 +374,20 @@ class DirectInvoiceIssueIT extends DirectInvoiceItBase {
         assertThat(invoiceRows()).isZero();
     }
 
+    /** inventory lost the product of a line (null sku): no nameless "—" line, 503 like a missing counterparty. */
+    @Test
+    void lineWithProductMissingFromSnapshotIs503AndConsumesNoNumber() throws Exception {
+        Order o = new Order();
+        UUID l = o.line(null, "szt.", 1, 1, "1.0000", "1.00", "23");
+        o.wz(l, 1, TODAY).publish();
+
+        issue(o.id, "DIRECT").andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("DEPENDENCY_UNAVAILABLE"));
+        issue(o.id, "PROFORMA").andExpect(status().isServiceUnavailable());
+        assertThat(invoiceRows()).isZero();
+        assertThat(sequence("FV")).isZero();
+    }
+
     @Test
     void sameIdempotencyKeyAfterRecoveryIssuesOnce() throws Exception {
         Order o = new Order();

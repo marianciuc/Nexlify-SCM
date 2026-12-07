@@ -178,6 +178,7 @@ function saveFixture(id: string | undefined, input: SalesOrderInput): SalesOrder
       quantity: line.quantity,
       baseQuantity: line.quantity,
       issuedBase: 0,
+      invoicedBase: 0,
       netPrice,
       discountPct,
       priceSource: manual ? 'MANUAL' : (r!.priceSource ?? 'MANUAL'),

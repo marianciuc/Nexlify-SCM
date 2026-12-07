@@ -259,6 +259,7 @@ const salesLine = (
     quantity,
     baseQuantity: quantity,
     issuedBase: 0,
+    invoicedBase: 0,
     netPrice,
     discountPct: 0,
     priceSource,

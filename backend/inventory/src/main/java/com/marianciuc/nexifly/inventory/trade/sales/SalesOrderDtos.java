@@ -32,7 +32,8 @@ public final class SalesOrderDtos {
      * quantities in base units (null once the order is closed, issued or cancelled).
      */
     public record LineView(String id, int lineNo, String productId, String sku, String name, String unit, int quantity,
-                           int baseQuantity, int issuedBase, BigDecimal netPrice, BigDecimal discountPct,
+                           int baseQuantity, int issuedBase, int invoicedBase, BigDecimal netPrice,
+                           BigDecimal discountPct,
                            String priceSource, String vatRate, BigDecimal lineNet, BigDecimal lineVat,
                            BigDecimal lineGross, BigDecimal unitCost, BigDecimal marginPct, Boolean belowCost,
                            Long availableNow, Long availableAfterOtherOrders, Boolean shortage) {

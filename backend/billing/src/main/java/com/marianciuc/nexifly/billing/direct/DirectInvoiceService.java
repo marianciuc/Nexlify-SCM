@@ -74,6 +74,7 @@ public class DirectInvoiceService {
     private final InvoiceRepository invoices;
     private final InvoiceLookup lookup;
     private final DirectInvoiceViews views;
+    private final DirectInvoiceEvents events;
     private final EntityManager em;
     private final Clock clock;
 
@@ -107,6 +108,7 @@ public class DirectInvoiceService {
         if (plan.isEmpty()) {
             throw DirectInvoiceErrors.nothingToInvoice();
         }
+        requireProducts(src, plan);
 
         CompanyProfile seller = seller(company);
         LocalDate issueDate = LocalDate.now(clock.withZone(NexlifyTime.ZONE));
@@ -151,6 +153,7 @@ public class DirectInvoiceService {
         inv.setVat(vat);
         inv.setGross(net.add(vat));
         invoices.save(inv);
+        events.issued(inv, DirectInvoiceEvents.deltasOf(inv), false);
         log.info("Direct invoice {} ({}) issued for sales order {} of company {}", inv.getNumber(), kind,
                 src.orderId(), company);
         return views.view(inv, user);
@@ -167,6 +170,7 @@ public class DirectInvoiceService {
         }
         inv.setStatus(InvoiceStateMachine.transition(inv.getStatus(), InvoiceStatus.CANCELLED));
         invoices.save(inv);
+        events.cancelled(inv, DirectInvoiceEvents.negated(DirectInvoiceEvents.deltasOf(inv)), false);
         return views.view(inv, TenantContext.require());
     }
 
@@ -236,6 +240,18 @@ public class DirectInvoiceService {
             throw new NotFoundException("Invoice " + id);
         }
         return inv;
+    }
+
+    /** A line of a product inventory could not describe (no sku / base unit) would print as a nameless line: refuse. */
+    private static void requireProducts(InvoiceSource src, List<PlannedLine> plan) {
+        for (PlannedLine p : plan) {
+            for (InvoiceSource.Line l : src.lines()) {
+                if (l.orderLineId().equals(p.orderLineId()) && (l.sku() == null || l.baseUnit() == null)) {
+                    throw DirectInvoiceErrors.unavailable("inventory sent order line " + l.lineNo()
+                            + " without its product");
+                }
+            }
+        }
     }
 
     private CompanyProfile seller(UUID company) {

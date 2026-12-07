@@ -288,6 +288,20 @@ TOPICS = {
             "sellerCompanyId*": "uuid", "goodsNet*": "money", "commissionNet*": "money", "period*": "str"}),
         "CommissionRateChanged": (["CommissionRate"], 1, "BillingEventPublisher.commissionRateChanged", {"categoryId*": "id",
             "fromRatePct*": "num?", "toRatePct*": "num", "validFrom*": "date"}),
+        "DirectInvoiceIssued": (["SalesOrder"], 1, "DirectInvoiceEvents.issued (DirectInvoiceService.issue; WS-3)", {
+            "invoiceId*": "uuid", "invoiceNumber*": "str", "kind*": "enum:PROFORMA|ADVANCE|DIRECT|DIRECT_CORRECTION",
+            "faKind*": "str?", "companyId*": "uuid", "salesOrderId*": "uuid", "salesOrderNumber*": "str?",
+            "counterpartyId*": "uuid?", "issuedAt*": "ts", "gross*": "money", "coveredByAdvances*": "bool",
+            "lines*": [{"orderLineId*": "uuid", "baseQuantity*": "int"}]}),
+        "DirectInvoiceCancelled": (["SalesOrder"], 1, "DirectInvoiceEvents.cancelled (DirectInvoiceService.cancel; WS-3)", {
+            "invoiceId*": "uuid", "invoiceNumber*": "str", "kind*": "enum:PROFORMA|ADVANCE|DIRECT|DIRECT_CORRECTION",
+            "companyId*": "uuid", "salesOrderId*": "uuid", "salesOrderNumber*": "str?", "counterpartyId*": "uuid?",
+            "cancelledAt*": "ts", "gross*": "money", "coveredByAdvances*": "bool",
+            "lines*": [{"orderLineId*": "uuid", "baseQuantity*": "int"}]}),
+        "InvoiceKsefStatusChanged": (["Invoice"], 1, "DirectInvoiceEvents.ksefStatusChanged (KSeF job; WS-3 Task 12)", {
+            "invoiceId*": "uuid", "invoiceNumber*": "str", "companyId*": "uuid", "salesOrderId*": "uuid?",
+            "ksefStatus*": "enum:NOT_APPLICABLE|PENDING|SENT|ACCEPTED|REJECTED", "ksefNumber*": "str?",
+            "errorCode*": "str?"}),
     }),
     "logistics-events": ("logistic", "logistics-commands.md", {
         "ShipmentsCreated": (["Order"], 1, "ShipmentService.publishCreated", {"orderId*": "uuid", "orderNumber*": "str?",

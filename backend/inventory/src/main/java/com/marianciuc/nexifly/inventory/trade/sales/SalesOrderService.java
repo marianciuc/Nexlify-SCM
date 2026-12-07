@@ -187,9 +187,12 @@ public class SalesOrderService {
         requireNoDraftDocument(order, "close");
         order.setStatus(SalesOrder.CLOSED);
         order.setClosedAt(clock.instant());
+        // the target of "invoiced" is now what was issued, not what was ordered
+        List<SalesOrderLine> lines = lineRepository.findByOrderIdOrderByLineNo(order.getId());
+        SalesOrderInvoicing.recompute(order, lines);
         touch(order);
         orders.saveAndFlush(order);
-        return view(order, lineRepository.findByOrderIdOrderByLineNo(order.getId()));
+        return view(order, lines);
     }
 
     private void requireNoDraftDocument(SalesOrder order, String verb) {
@@ -504,7 +507,8 @@ public class SalesOrderService {
             Level level = levels.get(l.getProductId());
             views.add(new LineView(l.getId().toString(), l.getLineNo(), l.getProductId().toString(),
                     p == null ? null : p.getSku(), p == null ? null : p.getName(), l.getUnitCode(), l.getQuantity(),
-                    l.getBaseQuantity(), l.getIssuedBase(), l.getNetPrice(), l.getDiscountPct(), l.getPriceSource(),
+                    l.getBaseQuantity(), l.getIssuedBase(), l.getInvoicedBase(), l.getNetPrice(), l.getDiscountPct(),
+                    l.getPriceSource(),
                     l.getVatRate(), l.getLineNet(), l.getLineVat(), l.getLineGross(), unitCost, margin, below,
                     level == null ? null : level.now(), level == null ? null : level.afterOtherOrders(),
                     level == null ? null : wanted.get(l.getProductId()) > level.afterOtherOrders()));

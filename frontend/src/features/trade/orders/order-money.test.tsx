@@ -29,7 +29,7 @@ describe('lineMoney (integer grosze, HALF_EVEN)', () => {
 
 const server = (extra: Record<string, unknown> = {}) =>
   lineFromServer({
-    id: 'l1', lineNo: 1, productId: 'p', sku: 'S', name: 'N', unit: 'szt', quantity: 3, baseQuantity: 3, issuedBase: 0,
+    id: 'l1', lineNo: 1, productId: 'p', sku: 'S', name: 'N', unit: 'szt', quantity: 3, baseQuantity: 3, issuedBase: 0, invoicedBase: 0,
     netPrice: 0.335, discountPct: 0, priceSource: 'BASE', vatRate: '23', lineNet: 1, lineVat: 0.23, lineGross: 1.23,
     availableNow: 10, availableAfterOtherOrders: 1, shortage: true, ...extra,
   });

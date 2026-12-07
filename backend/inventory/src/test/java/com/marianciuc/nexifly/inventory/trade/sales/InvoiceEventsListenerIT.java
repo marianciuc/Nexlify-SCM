@@ -1,0 +1,190 @@
+package com.marianciuc.nexifly.inventory.trade.sales;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+/** {@code DirectInvoiceIssued} / {@code DirectInvoiceCancelled} keep {@code invoiced_base} and the invoicing status. */
+@Tag("integration")
+class InvoiceEventsListenerIT extends SalesIssueItBase {
+
+    @Autowired
+    InvoiceEventsListener listener;
+
+    /** A confirmed order of one line of 10 pieces; returns {orderId, lineId}. */
+    String[] orderOf10() throws Exception {
+        String p = product("INV-" + UUID.randomUUID().toString().substring(0, 6), null);
+        batch(p, 20, "B1", null, "1.00");
+        String order = confirmed(line(p, null, 10, "10.00", "null"));
+        return new String[] {order, orderLines(order).getFirst()};
+    }
+
+    /** The full envelope Kafka carries. */
+    void send(UUID eventId, String type, UUID forCompany, String order, String kind, boolean covered,
+              String... deltas) {
+        String lines = deltas.length == 0 ? "" : String.join(",", List.of(deltas));
+        listener.onMessage("""
+                {"eventId":"%s","eventType":"%s","eventVersion":1,"occurredAt":"2026-12-07T10:00:00Z","producer":"billing-service",
+                 "aggregateType":"SalesOrder","aggregateId":"%s","payload":{"invoiceId":"%s","invoiceNumber":"FV/2026/12/00001",
+                 "kind":"%s","faKind":"VAT","companyId":"%s","salesOrderId":"%s","salesOrderNumber":"ZS/2026/12/0001",
+                 "counterpartyId":"%s","issuedAt":"2026-12-07T10:00:00Z","cancelledAt":"2026-12-07T10:00:00Z",
+                 "gross":{"amount":"123.00","currency":"PLN"},"coveredByAdvances":%s,"lines":[%s]}}"""
+                .formatted(eventId, type, order, UUID.randomUUID(), kind, forCompany, order, UUID.randomUUID(), covered,
+                        lines));
+    }
+
+    void issued(String order, String kind, boolean covered, String... deltas) {
+        send(UUID.randomUUID(), "DirectInvoiceIssued", company, order, kind, covered, deltas);
+    }
+
+    static String delta(String line, int base) {
+        return "{\"orderLineId\":\"%s\",\"baseQuantity\":%d}".formatted(line, base);
+    }
+
+    String invoiceStatus(String order) {
+        return jdbc.queryForObject("SELECT invoice_status FROM sales_orders WHERE id = ?::uuid", String.class, order);
+    }
+
+    int invoicedBase(String line) {
+        return jdbc.queryForObject("SELECT invoiced_base FROM sales_order_lines WHERE id = ?::uuid", Integer.class,
+                line);
+    }
+
+    @Test
+    void deltasMoveNotToPartiallyToInvoiced() throws Exception {
+        String[] o = orderOf10();
+        assertThat(invoiceStatus(o[0])).isEqualTo("NOT_INVOICED");
+
+        issued(o[0], "DIRECT", false, delta(o[1], 6));
+        assertThat(invoicedBase(o[1])).isEqualTo(6);
+        assertThat(invoiceStatus(o[0])).isEqualTo("PARTIALLY_INVOICED");
+
+        issued(o[0], "DIRECT", false, delta(o[1], 4));
+        assertThat(invoicedBase(o[1])).isEqualTo(10);
+        assertThat(invoiceStatus(o[0])).isEqualTo("INVOICED");
+    }
+
+    @Test
+    void proformaEventChangesNothing() throws Exception {
+        String[] o = orderOf10();
+
+        issued(o[0], "PROFORMA", false, delta(o[1], 10));
+
+        assertThat(invoicedBase(o[1])).isZero();
+        assertThat(invoiceStatus(o[0])).isEqualTo("NOT_INVOICED");
+    }
+
+    @Test
+    void advanceCoverageMarksOrderInvoiced() throws Exception {
+        String[] o = orderOf10();
+
+        issued(o[0], "ADVANCE", true);
+
+        assertThat(invoicedBase(o[1])).isZero();
+        assertThat(jdbc.queryForObject("SELECT advance_covered FROM sales_orders WHERE id = ?::uuid", Boolean.class,
+                o[0])).isTrue();
+        assertThat(invoiceStatus(o[0])).isEqualTo("INVOICED");
+    }
+
+    @Test
+    void cancelledEventStepsBack() throws Exception {
+        String[] o = orderOf10();
+        issued(o[0], "DIRECT", false, delta(o[1], 10));
+        assertThat(invoiceStatus(o[0])).isEqualTo("INVOICED");
+
+        send(UUID.randomUUID(), "DirectInvoiceCancelled", company, o[0], "DIRECT", false, delta(o[1], -10));
+
+        assertThat(invoicedBase(o[1])).isZero();
+        assertThat(invoiceStatus(o[0])).isEqualTo("NOT_INVOICED");
+    }
+
+    @Test
+    void correctionDeltaStepsInvoicedBackToPartially() throws Exception {
+        String[] o = orderOf10();
+        issued(o[0], "DIRECT", false, delta(o[1], 10));
+        assertThat(invoiceStatus(o[0])).isEqualTo("INVOICED");
+
+        issued(o[0], "DIRECT_CORRECTION", false, delta(o[1], -4));
+
+        assertThat(invoicedBase(o[1])).isEqualTo(6);
+        assertThat(invoiceStatus(o[0])).isEqualTo("PARTIALLY_INVOICED");
+    }
+
+    @Test
+    void closedOrderComparesWithIssued() throws Exception {
+        String p = product("INV-C", null);
+        batch(p, 20, "B1", null, "1.00");
+        String order = confirmed(line(p, null, 10, "10.00", "null"));
+        String l = orderLines(order).getFirst();
+        postDraft(issued(order), 6);
+        assertThat(orderStatus(order)).isEqualTo("PARTIALLY_ISSUED");
+        issued(order, "DIRECT", false, delta(l, 6));
+        assertThat(invoiceStatus(order)).isEqualTo("PARTIALLY_INVOICED");
+
+        verb(order, "close").andExpect(status().isOk()).andExpect(jsonPath("$.invoiceStatus").value("INVOICED"));
+
+        assertThat(invoiceStatus(order)).isEqualTo("INVOICED");
+    }
+
+    @Test
+    void duplicateEventAppliedOnce() throws Exception {
+        String[] o = orderOf10();
+        UUID eventId = UUID.randomUUID();
+
+        send(eventId, "DirectInvoiceIssued", company, o[0], "DIRECT", false, delta(o[1], 6));
+        send(eventId, "DirectInvoiceIssued", company, o[0], "DIRECT", false, delta(o[1], 6));
+
+        assertThat(invoicedBase(o[1])).isEqualTo(6);
+    }
+
+    @Test
+    void eventOfAnotherCompanyIsIgnored() throws Exception {
+        String[] o = orderOf10();
+
+        send(UUID.randomUUID(), "DirectInvoiceIssued", UUID.randomUUID(), o[0], "DIRECT", true, delta(o[1], 10));
+
+        assertThat(invoicedBase(o[1])).isZero();
+        assertThat(invoiceStatus(o[0])).isEqualTo("NOT_INVOICED");
+    }
+
+    @Test
+    void unknownOrderLineIsSkippedWithoutException() throws Exception {
+        String[] o = orderOf10();
+
+        assertThatCode(() -> issued(o[0], "DIRECT", false, delta(UUID.randomUUID().toString(), 5), delta(o[1], 3)))
+                .doesNotThrowAnyException();
+
+        assertThat(invoicedBase(o[1])).isEqualTo(3);
+        assertThatCode(() -> issued(UUID.randomUUID().toString(), "DIRECT", false, delta(o[1], 1)))
+                .doesNotThrowAnyException();
+        assertThat(invoicedBase(o[1])).isEqualTo(3);
+    }
+
+    @Test
+    void otherEventTypesAndGarbageAreIgnored() throws Exception {
+        String[] o = orderOf10();
+
+        send(UUID.randomUUID(), "InvoiceIssued", company, o[0], "DIRECT", false, delta(o[1], 10));
+        listener.onMessage("not json");
+
+        assertThat(invoicedBase(o[1])).isZero();
+    }
+
+    @Test
+    void orderViewShowsInvoicedBase() throws Exception {
+        String[] o = orderOf10();
+        issued(o[0], "DIRECT", false, delta(o[1], 6));
+
+        get(o[0], SALES).andExpect(status().isOk())
+                .andExpect(jsonPath("$.invoiceStatus").value("PARTIALLY_INVOICED"))
+                .andExpect(jsonPath("$.lines[0].invoicedBase").value(6));
+    }
+}
