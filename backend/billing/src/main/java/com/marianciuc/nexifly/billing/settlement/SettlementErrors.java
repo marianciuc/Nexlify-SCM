@@ -115,6 +115,11 @@ public final class SettlementErrors {
                 + " is in a closed cash report; use storno instead");
     }
 
+    public static ConflictException cashCancelReversed(String number, String stornoNumber) {
+        return new ConflictException(CASH_CANCEL_NOT_ALLOWED, "Document " + number + " is reversed by " + stornoNumber
+                + "; cancel the storno first");
+    }
+
     public static ValidationException paymentInputInvalid(List<FieldViolation> errors) {
         return new ValidationException(PAYMENT_INPUT_INVALID, "The payment fields do not fit together", errors);
     }

@@ -348,33 +348,76 @@ class CashReportIT extends SettlementItBase {
     }
 
     /**
-     * A close through 02.12 and a KP dated 02.12 race; both block on the company lock first. Either the KP is in the
-     * report, or it comes second and finds its day closed. The reconciliation (M5) checks the report's totals.
+     * A close through 02.12 and a KP dated 02.12 race; both block on the company lock first, and both orders are pinned
+     * ({@code overlappingInOrder} queues them in a chosen order). Close first: the KP finds its day closed (409
+     * {@code CASH_DATE_IN_CLOSED_PERIOD}) and the report holds only the earlier KP. KP first: the report includes it.
+     * The reconciliation (M4/M5) runs after the test over both registers.
      */
     @Test
     void closeConcurrentWithBackdatedKp() throws Exception {
+        // close wins
         String k1 = cashRegister("K1", D1, "0.00");
         paid(cash("IN", k1, "100.00", D1));
-        Map<String, Object> kp = cash("IN", k1, "10.00", D2);
-        List<Callable<MockHttpServletResponse>> calls = new ArrayList<>();
-        calls.add(() -> close(k1, D2).andReturn().getResponse());
-        calls.add(() -> pay(kp).andReturn().getResponse());
-
-        List<MockHttpServletResponse> r = overlapping(calls);
-
+        Map<String, Object> kp1 = cash("IN", k1, "10.00", D2);
+        List<Callable<MockHttpServletResponse>> closeFirst = new ArrayList<>();
+        closeFirst.add(() -> close(k1, D2).andReturn().getResponse());
+        closeFirst.add(() -> pay(kp1).andReturn().getResponse());
+        List<MockHttpServletResponse> r = overlappingInOrder(closeFirst);
         assertThat(r.get(0).getStatus()).isEqualTo(201);
-        JsonNode rk = json.readTree(r.get(0).getContentAsString());
-        if (r.get(1).getStatus() == 201) {
-            assertThat(rk.get("totalIn").asString()).isEqualTo("110.00");
-            assertThat(rk.get("documentCount").asInt()).isEqualTo(2);
-        } else {
-            assertThat(r.get(1).getStatus()).isEqualTo(409);
-            assertThat(json.readTree(r.get(1).getContentAsString()).get("code").asString())
-                    .isEqualTo("CASH_DATE_IN_CLOSED_PERIOD");
-            assertThat(rk.get("totalIn").asString()).isEqualTo("100.00");
-            assertThat(rk.get("documentCount").asInt()).isEqualTo(1);
-            assertThat(paymentRows()).isEqualTo(1);
-        }
-        assertThat(rk.get("closingBalance").asString()).isEqualTo(register(k1).get("balance").asString());
+        assertThat(r.get(1).getStatus()).isEqualTo(409);
+        assertThat(json.readTree(r.get(1).getContentAsString()).get("code").asString())
+                .isEqualTo("CASH_DATE_IN_CLOSED_PERIOD");
+        JsonNode rk1 = json.readTree(r.get(0).getContentAsString());
+        assertThat(rk1.get("totalIn").asString()).isEqualTo("100.00");
+        assertThat(rk1.get("documentCount").asInt()).isEqualTo(1);
+        assertThat(rk1.get("closingBalance").asString()).isEqualTo(register(k1).get("balance").asString());
+
+        // KP wins
+        String k2 = cashRegister("K2", D1, "0.00");
+        paid(cash("IN", k2, "100.00", D1));
+        Map<String, Object> kp2 = cash("IN", k2, "10.00", D2);
+        List<Callable<MockHttpServletResponse>> kpFirst = new ArrayList<>();
+        kpFirst.add(() -> pay(kp2).andReturn().getResponse());
+        kpFirst.add(() -> close(k2, D2).andReturn().getResponse());
+        r = overlappingInOrder(kpFirst);
+        assertThat(r.get(0).getStatus()).isEqualTo(201);
+        assertThat(r.get(1).getStatus()).isEqualTo(201);
+        JsonNode rk2 = json.readTree(r.get(1).getContentAsString());
+        assertThat(rk2.get("totalIn").asString()).isEqualTo("110.00");
+        assertThat(rk2.get("documentCount").asInt()).isEqualTo(2);
+        assertThat(rk2.get("closingBalance").asString()).isEqualTo(register(k2).get("balance").asString());
+        assertThat(paymentRows()).isEqualTo(3);
+    }
+
+    /** Re-close of a reopened report that is not the first: it opens with the previous report's closing (decision 12). */
+    @Test
+    void reopenSecondReportCloseAgainOpensWithPreviousClosing() throws Exception {
+        String k1 = cashRegister("K1", D1, "100.00");
+        paid(cash("IN", k1, "50.00", D1));
+        JsonNode first = closed(k1, D1); // closing 150.00
+        paid(cash("OUT", k1, "20.00", D2));
+        String second = id(closed(k1, D2)); // 150 - 20 = 130
+        reopen(second, "korekta", ADMIN).andExpect(status().isOk());
+        assertThat(register(k1).get("openFrom").asString()).isEqualTo("2026-12-02");
+        pay(cash("IN", k1, "1.00", D1)).andExpect(status().isConflict()) // the first report stays closed
+                .andExpect(jsonPath("$.code").value("CASH_DATE_IN_CLOSED_PERIOD"));
+        paid(cash("IN", k1, "7.00", D2));
+        paid(cash("IN", k1, "3.00", D3));
+
+        JsonNode again = closed(k1, D3);
+
+        assertThat(id(again)).isEqualTo(second);
+        assertThat(again.get("number").asString()).isEqualTo("RK/K1/2026/002");
+        assertThat(again.get("periodFrom").asString()).isEqualTo("2026-12-02");
+        assertThat(again.get("openingBalance").asString()).isEqualTo(first.get("closingBalance").asString());
+        assertThat(again.get("totalIn").asString()).isEqualTo("10.00");
+        assertThat(again.get("totalOut").asString()).isEqualTo("20.00");
+        assertThat(again.get("closingBalance").asString()).isEqualTo("140.00");
+        assertThat(again.get("documentCount").asInt()).isEqualTo(3);
+        JsonNode lines = again.get("lines");
+        lineIs(lines.get(0), "2026-12-02", "KP/K1/2026/0002", "7.00", null, "157.00");
+        lineIs(lines.get(1), "2026-12-02", "KW/K1/2026/0001", null, "20.00", "137.00");
+        lineIs(lines.get(2), "2026-12-03", "KP/K1/2026/0003", "3.00", null, "140.00");
+        assertThat(register(k1).get("balance").asString()).isEqualTo("140.00");
     }
 }

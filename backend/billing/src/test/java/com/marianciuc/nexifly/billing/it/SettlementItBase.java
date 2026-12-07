@@ -265,6 +265,20 @@ abstract class SettlementItBase extends DirectInvoiceItBase {
      * the company lock the calls would not wait, the poll would time out and the test fail.
      */
     List<MockHttpServletResponse> overlapping(List<Callable<MockHttpServletResponse>> calls) throws Exception {
+        return overlapping(calls, false);
+    }
+
+    /**
+     * As {@link #overlapping(List)}, but each call is started only after the previous one is seen waiting, so they queue
+     * on the company lock in list order. PostgreSQL grants a released lock to its waiters first come, first served, so
+     * the calls then run in exactly that order: both outcomes of a race can be pinned.
+     */
+    List<MockHttpServletResponse> overlappingInOrder(List<Callable<MockHttpServletResponse>> calls) throws Exception {
+        return overlapping(calls, true);
+    }
+
+    private List<MockHttpServletResponse> overlapping(List<Callable<MockHttpServletResponse>> calls, boolean inOrder)
+            throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(calls.size() + 1);
         try {
             CountDownLatch held = new CountDownLatch(1);
@@ -283,13 +297,11 @@ abstract class SettlementItBase extends DirectInvoiceItBase {
             List<Future<MockHttpServletResponse>> futures = new ArrayList<>();
             for (Callable<MockHttpServletResponse> call : calls) {
                 futures.add(pool.submit(call));
+                if (inOrder) {
+                    awaitWaiters(futures.size(), futures);
+                }
             }
-            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-            while (waitersOnCompanyLock() < calls.size()) {
-                assertThat(System.nanoTime()).as("every call blocks on the company lock").isLessThan(deadline);
-                assertThat(futures).as("no call may finish while the lock is held").noneMatch(Future::isDone);
-                LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(20));
-            }
+            awaitWaiters(calls.size(), futures);
             assertThat(futures).noneMatch(Future::isDone);
             letGo.countDown();
             holder.get(30, TimeUnit.SECONDS);
@@ -300,6 +312,16 @@ abstract class SettlementItBase extends DirectInvoiceItBase {
             return out;
         } finally {
             pool.shutdownNow();
+        }
+    }
+
+    /** Waits (bounded, 10 s) until {@code n} sessions wait on the company lock; no call may finish meanwhile. */
+    private void awaitWaiters(int n, List<Future<MockHttpServletResponse>> futures) {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (waitersOnCompanyLock() < n) {
+            assertThat(System.nanoTime()).as("every call blocks on the company lock").isLessThan(deadline);
+            assertThat(futures).as("no call may finish while the lock is held").noneMatch(Future::isDone);
+            LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(20));
         }
     }
 

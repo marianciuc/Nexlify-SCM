@@ -102,7 +102,8 @@ public class PaymentViews {
         boolean cash = e.getMethod() == PaymentMethod.CASH;
         boolean inClosedPeriod = cash && r != null && e.getPaymentDate().isBefore(book.openFrom(r));
         PaymentActions actions = new PaymentActions(
-                posted && operate && !inClosedPeriod,
+                posted && operate && !inClosedPeriod && reversedBy == null
+                        && (e.getReversesEntryId() == null || manage), // a storno is undone only by MANAGE
                 posted && manage && inClosedPeriod && e.getReversesEntryId() == null && reversedBy == null
                         && CashRegister.ACTIVE.equals(r.getStatus()),
                 posted && operate && e.getPurpose() == PaymentPurpose.COUNTERPARTY && e.unallocated().signum() > 0,

@@ -94,7 +94,10 @@ public class PaymentJournalController {
         return service.get(id);
     }
 
-    /** Reason required (400); cash documents only in the open period (409 {@code CASH_CANCEL_NOT_ALLOWED}). */
+    /**
+     * Reason required (400); cash documents only in the open period and only without a posted storno (409
+     * {@code CASH_CANCEL_NOT_ALLOWED}); a storno itself only by MANAGE (403).
+     */
     @PostMapping("/{id}/cancel")
     @PreAuthorize(SettlementRoles.OPERATE)
     public PaymentView cancelPayment(@PathVariable UUID id, @RequestBody(required = false) ReasonInput input) {

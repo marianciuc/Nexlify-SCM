@@ -136,6 +136,27 @@ class SettlementSchemaIT extends SettlementItBase {
         }
     }
 
+    /** M5 also checks document_count (posted and cancelled, decision 11) and the first report's start day. */
+    @Test
+    void reconciliationChecksDocumentCountAndFirstReportStart() {
+        UUID reg = register("C2"); // opened 2026-01-01
+        UUID kp = payment("KP/C2/2026/0001", "IN", "CASH", "OTHER", "10.00", reg, null, "wplata"); // dated 2026-03-10
+        jdbc.update("UPDATE payment_entries SET status = 'CANCELLED' WHERE id = ?", kp); // totals stay 0, count is 1
+        try {
+            reportAt(reg, "RK/C2/2026/001", "2026-03-01", "2026-03-31", "0", "0", "CLOSED");
+            assertThat(SettlementReconciliation.mismatches(jdbc))
+                    .anyMatch(l -> l.startsWith("M5 report RK/C2/2026/001: document_count 0 but its period has 1"))
+                    .anyMatch(l -> l.startsWith("M5 report RK/C2/2026/001: first report does not start on the register"
+                            + " opening date"))
+                    .hasSize(2);
+            jdbc.update("UPDATE cash_reports SET period_from = DATE '2026-01-01', document_count = 1 WHERE register_id = ?",
+                    reg);
+            assertThat(SettlementReconciliation.mismatches(jdbc)).isEmpty();
+        } finally {
+            cleanCompany();
+        }
+    }
+
     void reportAt(UUID register, String number, String from, String to, String opening, String closing, String status) {
         jdbc.update("""
                 INSERT INTO cash_reports (id, company_id, register_id, number, period_from, period_to, opening_balance,

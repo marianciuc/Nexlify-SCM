@@ -32,6 +32,7 @@ import com.marianciuc.nexifly.commons.web.PageResponse;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -265,13 +266,19 @@ public class PaymentJournalService {
         UUID company = TenantContext.requireCompanyId();
         lock.lock(company);
         PaymentEntry e = require(company, id);
+        if (e.getReversesEntryId() != null && TenantContext.current().map(CurrentUser::roles).orElse(java.util.Set.of())
+                .stream().noneMatch(SettlementRoles.MANAGE_ROLES::contains)) {
+            // a storno is created with MANAGE only, so only MANAGE may undo it
+            throw new AccessDeniedException("Cancelling storno " + e.getNumber() + " needs COMPANY_ADMIN or COMPANY_FINANCE");
+        }
         cancelEntry(e, reason);
         return views.view(e);
     }
 
     /**
      * Cancels a posted entry; the caller holds the company lock. Cancelled → 409 {@code PAYMENT_NOT_POSTED}; a cash
-     * document dated before the open period → 409 {@code CASH_CANCEL_NOT_ALLOWED}; a KP's cancel goes through the cash
+     * document dated before the open period, or any entry with a posted storno (cancel the storno first) → 409
+     * {@code CASH_CANCEL_NOT_ALLOWED}; a KP's cancel goes through the cash
      * rule. Must run before the entry's own status change is written (the rule reads posted rows). First the entry's
      * live allocations are released (as source and as target, origin {@code PAYMENT_CANCELLED}), so the status change
      * meets {@code chk_pe_cancelled_unallocated}.
@@ -281,6 +288,9 @@ public class PaymentJournalService {
         if (e.getStatus() != EntryStatus.POSTED) {
             throw SettlementErrors.notPosted(e.getNumber());
         }
+        entries.findFirstByReversesEntryIdAndStatus(e.getId(), EntryStatus.POSTED).ifPresent(s -> {
+            throw SettlementErrors.cashCancelReversed(e.getNumber(), s.getNumber());
+        });
         allocations.releaseAllOf(e, AllocationOrigin.PAYMENT_CANCELLED, reason);
         if (e.getMethod() == PaymentMethod.CASH) {
             CashRegister r = registers.findById(e.getRegisterId()).orElseThrow();

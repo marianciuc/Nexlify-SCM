@@ -111,7 +111,10 @@ final class SettlementReconciliation {
                 """, String.class));
     }
 
-    /** M5: each closed report adds up, matches its documents and continues the previous one. */
+    /**
+     * M5: each closed report adds up, matches its documents (totals of posted ones; {@code document_count} = posted and
+     * cancelled, decision 11), starts on the register's opening date when first and continues the previous one.
+     */
     private static void m5(JdbcTemplate jdbc, List<String> out) {
         out.addAll(jdbc.queryForList("""
                 SELECT 'M5 report ' || c.number || ': closing ' || c.closing_balance || ' <> opening ' || c.opening_balance
@@ -128,9 +131,18 @@ final class SettlementReconciliation {
                        AND p.status = 'POSTED' AND p.direction = 'OUT' AND p.payment_date BETWEEN c.period_from AND c.period_to))
                 """, String.class));
         out.addAll(jdbc.queryForList("""
+                SELECT 'M5 report ' || c.number || ': document_count ' || c.document_count || ' but its period has '
+                       || d.n || ' documents'
+                FROM cash_reports c
+                CROSS JOIN LATERAL (SELECT count(*) AS n FROM payment_entries p WHERE p.register_id = c.register_id
+                                      AND p.payment_date BETWEEN c.period_from AND c.period_to) d
+                WHERE c.status = 'CLOSED' AND c.document_count <> d.n
+                """, String.class));
+        out.addAll(jdbc.queryForList("""
                 SELECT 'M5 report ' || number || ': ' || problem FROM (
                     SELECT c.number,
                            CASE WHEN prev_to IS NULL AND c.opening_balance <> r.opening_balance THEN 'first report does not open with the register balance'
+                                WHEN prev_to IS NULL AND c.period_from <> r.opening_date THEN 'first report does not start on the register opening date'
                                 WHEN prev_to IS NOT NULL AND c.opening_balance <> prev_closing THEN 'opening differs from the previous closing'
                                 WHEN prev_to IS NOT NULL AND c.period_from <> prev_to + 1 THEN 'period does not follow the previous one' END AS problem
                     FROM (SELECT x.*, LAG(period_to) OVER w AS prev_to, LAG(closing_balance) OVER w AS prev_closing

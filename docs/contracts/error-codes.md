@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 388 distinct codes, 860 throw sites, 12 generic (platform-commons) codes, 37 field-level `errors[].code` values.
+**Totals:** 388 distinct codes, 861 throw sites, 12 generic (platform-commons) codes, 37 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -360,7 +360,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `ALLOCATION_TARGET_INVALID` | 422 | `SettlementErrors.allocationTargetInvalid` — ValidationException | “{why}” |
 | `BILLING_SIMULATION_DISABLED` | 404 | `PaymentService.simulate` — DomainException | “Payment simulation is only available with the fake gateway” |
 | `BILLING_WEBHOOK_SIGNATURE_INVALID` | 400 | `StripeWebhookService.handle`, `StripeWebhookVerifier.invalid` — DomainException | “Unreadable event”; “Not a Stripe event”; “{detail}” |
-| `CASH_CANCEL_NOT_ALLOWED` | 409 | `SettlementErrors.cashCancelNotAllowed` — ConflictException | “Document {number} is in a closed cash report; use storno instead” |
+| `CASH_CANCEL_NOT_ALLOWED` | 409 | `SettlementErrors.cashCancelNotAllowed`, `SettlementErrors.cashCancelReversed` — ConflictException | “Document {number} is in a closed cash report; use storno instead”; “Document {number} is reversed by {stornoNumber}; cancel the storno first” |
 | `CASH_DATE_INVALID` | 422 | `SettlementErrors.cashDateInvalid` — ValidationException | “Date {date} is outside {openingDate} .. {today}” |
 | `CASH_DATE_IN_CLOSED_PERIOD` | 409 | `SettlementErrors.cashDateInClosedPeriod` — ConflictException | “Date {date} is in a closed cash report; the open period starts on {openFrom}” |
 | `CASH_INSUFFICIENT_FUNDS` | 409 | `SettlementErrors.insufficientFunds` — ConflictException | “Cash register {code} would end {day} with {Amounts.str(balance)}” |
