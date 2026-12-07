@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { Check, DatabaseZap, Search } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,7 @@ import { isApiError } from '@/api/http';
 import {
   normalizeNip,
   useCounterpartyQuery,
+  usePriceListQuery,
   usePriceListsQuery,
   useRegistryLookup,
   useSaveCounterparty,
@@ -157,6 +158,9 @@ function CounterpartyForm({
   const toError = useTradeError();
   const priceLists = usePriceListsQuery({ status: 'ACTIVE', size: 100 }, { enabled: canSeePrices });
   const [form, setForm] = React.useState<FormState>(counterparty ? fromView(counterparty) : EMPTY);
+  // The list the counterparty has stays selectable by NAME even when it left the active ones.
+  const listIsActive = (priceLists.data?.content ?? []).some(l => l.id === form.priceListId);
+  const keptList = usePriceListQuery(canSeePrices && form.priceListId && !listIsActive ? form.priceListId : undefined);
   const [submitted, setSubmitted] = React.useState(false);
   const [result, setResult] = React.useState<RegistryLookupView | null>(null);
 
@@ -309,7 +313,14 @@ function CounterpartyForm({
             >
               <Input
                 value={form.nip}
-                onChange={e => set('nip', e.target.value)}
+                onChange={e => {
+                  set('nip', e.target.value);
+                  // an error about the NIP belongs to the value that was typed: editing it clears the error
+                  if (nipCode) {
+                    save.reset();
+                    lookup.reset();
+                  }
+                }}
                 inputMode='numeric'
                 className='font-mono'
                 maxLength={20}
@@ -442,8 +453,12 @@ function CounterpartyForm({
                   <SelectContent>
                     <SelectItem value={NO_LIST}>{t('trade.counterparties.form.noPriceList')}</SelectItem>
                     {/* the list the counterparty has stays selectable even when it left the active ones */}
-                    {form.priceListId && !(priceLists.data?.content ?? []).some(l => l.id === form.priceListId) ? (
-                      <SelectItem value={form.priceListId}>{form.priceListId}</SelectItem>
+                    {form.priceListId && !listIsActive ? (
+                      <SelectItem value={form.priceListId}>
+                        {keptList.data
+                          ? t('trade.counterparties.form.archivedList', { name: keptList.data.name })
+                          : '…'}
+                      </SelectItem>
                     ) : null}
                     {(priceLists.data?.content ?? []).map(l => (
                       <SelectItem key={l.id} value={l.id}>
@@ -510,7 +525,10 @@ export function RegistryNotice({ result }: { result: RegistryLookupView }) {
       ) : null}
       {result.alreadyInDirectory && result.existingCounterpartyId ? (
         <Notice tone='info' title={t('trade.counterparties.form.registry.inDirectory.title')} role='status'>
-          {t('trade.counterparties.form.registry.inDirectory.text')}
+          {t('trade.counterparties.form.registry.inDirectory.text')}{' '}
+          <Link to={TRADE_PATHS.counterparty(result.existingCounterpartyId)} className='font-medium text-primary hover:underline'>
+            {t('trade.counterparties.actions.open')}
+          </Link>
         </Notice>
       ) : null}
       {result.result === 'FOUND' ? (

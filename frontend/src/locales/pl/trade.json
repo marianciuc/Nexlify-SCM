@@ -72,7 +72,7 @@
       }
     },
     "docErrors": {
-      "title": "Dokument powiązany z zamówieniem nie może zostać zatwierdzony"
+      "title": "Dokument zamówienia nie został zapisany"
     },
     "orderStatus": {
       "DRAFT": "Szkic",
@@ -200,7 +200,8 @@
         "priceList": "Cennik",
         "priceListHint": "Ceny progowe tego klienta, gdy nie ma ceny indywidualnej.",
         "noPriceList": "Bez cennika",
-        "note": "Notatka"
+        "note": "Notatka",
+        "archivedList": "{{name}} (archiwalny)"
       },
       "card": {
         "title": "Kontrahent",
@@ -238,10 +239,7 @@
           "none": "Klient nie ma cen indywidualnych.",
           "save": "Zapisz ceny",
           "saved": "Zapisano ceny indywidualne",
-          "fromQty_one": "od {{count}} szt.",
-          "fromQty_few": "od {{count}} szt.",
-          "fromQty_many": "od {{count}} szt.",
-          "fromQty_other": "od {{count}} szt."
+          "fromQty": "od {{count}}"
         }
       }
     },
@@ -278,7 +276,7 @@
       "card": {
         "title": "Cennik",
         "titleNew": "Nowy cennik",
-        "subtitle": "Progi cenowe każdego towaru: od ilu sztuk obowiązuje jaka cena netto.",
+        "subtitle": "Progi cenowe każdego towaru: od jakiej ilości obowiązuje jaka cena netto.",
         "saved": "Zapisano cennik {{name}}",
         "required": "Pole wymagane",
         "header": "Nagłówek",
@@ -289,7 +287,7 @@
         "openDate": "Bez ograniczenia",
         "periodHint": "Puste pola = bez ograniczenia.",
         "tiers": "Progi cenowe",
-        "tiersHint": "Ceny netto w PLN za jednostkę bazową, do 4 miejsc po przecinku. Próg „od 1 szt.” jest ceną podstawową.",
+        "tiersHint": "Ceny netto w PLN za jednostkę bazową towaru, do 4 miejsc po przecinku. Próg „od 1” jest ceną podstawową.",
         "archive": "Archiwizuj",
         "save": "Zapisz cennik",
         "readOnly": {
@@ -306,7 +304,7 @@
       "editor": {
         "empty": "Dodaj towar, aby ustawić jego progi cenowe.",
         "removeProduct": "Usuń towar",
-        "minQty": "Od ilości (szt.)",
+        "minQty": "Od ilości",
         "netPrice": "Cena netto",
         "validFrom": "Od",
         "validTo": "Do",

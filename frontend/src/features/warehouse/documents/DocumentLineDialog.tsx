@@ -81,6 +81,8 @@ export function DocumentLineDialog({
   const receipt = docType === 'PZ' || docType === 'PW';
   const canCreateProduct = useCan('product.create');
   const batches = useIssuableBatchesQuery(warehouseCode, open && !receipt);
+  // A line of an order line issues THAT product: the batches of other products would be refused by the server.
+  const issuable = (batches.data ?? []).filter(b => !line?.orderLineId || b.productName === line.productName);
   // `undefined` = the user has not touched the picker: the line's own product (when editing) applies.
   const [picked, setPicked] = React.useState<ProductView | null | undefined>(undefined);
   const lineProduct = useProductQuery(open && receipt ? line?.productId : undefined);
@@ -333,7 +335,7 @@ export function DocumentLineDialog({
                   {line && !batches.data?.some(b => b.batchNo === line.batchNo) ? (
                     <SelectItem value={line.batchNo}>{line.batchNo}</SelectItem>
                   ) : null}
-                  {(batches.data ?? []).map(b => (
+                  {issuable.map(b => (
                     <SelectItem key={b.id} value={b.batchNo} disabled={b.onHand - b.blocked <= 0}>
                       <span className='type-mono'>{b.batchNo}</span>
                       <span className='text-muted-foreground'>

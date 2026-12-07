@@ -29,14 +29,14 @@ const LINE: StockDocLineInput = {
   orderLineId: 'ol-7',
 };
 
-function setup(line: StockDocLineInput) {
+function setup(line: StockDocLineInput, docType: 'PZ' | 'WZ' = 'PZ') {
   const onSubmit = vi.fn<(line: StockDocLineInput) => void>();
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <DocumentLineDialog
         open
         onOpenChange={vi.fn()}
-        docType='PZ'
+        docType={docType}
         warehouseCode='SZC1'
         date='2026-11-25'
         line={line}
@@ -85,5 +85,37 @@ describe('DocumentLineDialog keeps the order line (WS-2)', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit.mock.calls[0]![0]).toMatchObject({ batchNo: 'FOL-2611-B', quantity: 10, orderLineId: 'ol-7' });
     expect(onSubmit.mock.calls[0]![0].id).not.toBe('l1');
+  });
+});
+
+describe('DocumentLineDialog issue branch of a WZ made from an order', () => {
+  const FOLIA = 'Folia stretch 23 µm, 500 mm, 2,4 kg';
+  const WZ_LINE: StockDocLineInput = { ...LINE, id: 'w1', productName: FOLIA, batchNo: 'F-2611-07', orderLineId: 'ol-7' };
+
+  it('offers only the batches of the product of the order line, and the split keeps its orderLineId', async () => {
+    const onSubmit = setup(splitOff(WZ_LINE), 'WZ');
+    const dlg = () => screen.getByRole('dialog', { name: 'Pozycja WZ' });
+    fireEvent.keyDown(within(dlg()).getByRole('combobox'), { key: 'Enter' });
+    await waitFor(() => expect(screen.getAllByRole('option').filter(o => o.textContent).length).toBeGreaterThan(0));
+    const options = screen.getAllByRole('option').filter(o => o.textContent);
+    const texts = options.map(o => o.textContent ?? '');
+    expect(texts.length).toBeGreaterThan(0);
+    for (const text of texts) expect(text, text).toContain('Folia stretch');
+    expect(texts.some(t => t.includes('F-2611-07'))).toBe(true);
+    expect(texts.some(t => t.includes('Taśma') || t.includes('ChemPol'))).toBe(false);
+
+    fireEvent.click(options.find(o => (o.textContent ?? '').includes('F-2611-07'))!);
+    fireEvent.change(within(dlg()).getByRole('textbox', { name: /^Ilość/ }), { target: { value: '5' } });
+    fireEvent.click(within(dlg()).getByRole('button', { name: /^(Zapisz|Dodaj)$/ }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0]![0]).toMatchObject({ batchNo: 'F-2611-07', quantity: 5, orderLineId: 'ol-7' });
+  });
+
+  it('a plain WZ line (no order line) still offers every batch', async () => {
+    setup({ ...WZ_LINE, orderLineId: undefined, id: 'plain' }, 'WZ');
+    fireEvent.keyDown(within(screen.getByRole('dialog', { name: 'Pozycja WZ' })).getByRole('combobox'), { key: 'Enter' });
+    await waitFor(() =>
+      expect(screen.getAllByRole('option').some(o => (o.textContent ?? '').includes('Taśma'))).toBe(true)
+    );
   });
 });

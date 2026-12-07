@@ -49,6 +49,8 @@ interface Call {
   body: Record<string, unknown> | null;
 }
 let calls: Call[] = [];
+/** When set, `PUT /documents/drafts` answers with this problem instead of storing the draft. */
+let draftProblem: { status: number; body: unknown } | null = null;
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -59,6 +61,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   calls = [];
+  draftProblem = null;
   useAuthStore.setState({
     isAuthenticated: true,
     userData: { id: 'u1', email: 'o@example.com', firstName: 'Olek', lastName: 'Operator', companyId: 'c1', roles: ['WAREHOUSE_OPERATOR'] },
@@ -73,6 +76,7 @@ beforeEach(() => {
       };
       calls.push(call);
       if (call.url.includes('/documents/d1')) return json(200, OPERATOR_DRAFT);
+      if (call.url.includes('/documents/drafts') && draftProblem) return json(draftProblem.status, draftProblem.body);
       if (call.url.includes('/documents/drafts')) return json(200, { ...OPERATOR_DRAFT, ...(call.body ?? {}) });
       if (call.url.includes('/documents') && call.method === 'POST') return json(200, { ...OPERATOR_DRAFT, status: 'POSTED', number: 'PZ/SZC1/2026/12/0001' });
       if (call.url.includes('/products/')) return json(404, { code: 'PRODUCT_NOT_FOUND' });
@@ -128,5 +132,27 @@ describe('a reopened PZ draft for a role without cost rights (WAREHOUSE_OPERATOR
     const body = calls.find(c => c.method === 'POST' && c.url.endsWith('/documents'))!.body!;
     expect(body.costs).toBeNull();
     expect(Object.keys((body.lines as Record<string, unknown>[])[0]!)).not.toContain('price');
+  });
+});
+
+describe('errors of "Zapisz szkic"', () => {
+  it('a draft the server rejects for a product outside the order shows the translated banner, not an unhandled rejection', async () => {
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    draftProblem = {
+      status: 422,
+      body: {
+        status: 422,
+        code: 'TRADE_DOCUMENT_PRODUCT_NOT_IN_ORDER',
+        detail: 'Folia stretch is not on the sales order ZS/2026/12/0001',
+      },
+    };
+    renderScreen();
+    fireEvent.click(await screen.findByRole('button', { name: 'Zapisz szkic' }));
+    expect(await screen.findByText('Folia stretch is not on the sales order ZS/2026/12/0001')).toBeTruthy();
+    expect(screen.getByText('Dokument zamówienia nie został zapisany')).toBeTruthy();
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(unhandled).not.toHaveBeenCalled();
+    process.off('unhandledRejection', unhandled);
   });
 });

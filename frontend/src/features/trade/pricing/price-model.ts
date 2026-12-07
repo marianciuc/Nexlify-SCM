@@ -15,12 +15,17 @@ export interface TierRow {
   /** ISO dates; `''` = open. Only individual counterparty prices carry a period per tier. */
   validFrom: string;
   validTo: string;
+  /** Base unit label of the product (`szt.`, `kg`) when the product was picked here; `minQty` counts in it. */
+  unitLabel?: string;
 }
 
 let seq = 0;
 export const newTierKey = () => `t${(seq += 1)}`;
 
-export const emptyTier = (product: { id: string; sku: string; name: string }, minQty = '1'): TierRow => ({
+export const emptyTier = (
+  product: { id: string; sku: string; name: string; baseUnitLabel?: string },
+  minQty = '1'
+): TierRow => ({
   key: newTierKey(),
   productId: product.id,
   sku: product.sku,
@@ -29,6 +34,7 @@ export const emptyTier = (product: { id: string; sku: string; name: string }, mi
   netPrice: '',
   validFrom: '',
   validTo: '',
+  unitLabel: product.baseUnitLabel,
 });
 
 export const priceText = (value: number) => String(value).replace('.', ',');

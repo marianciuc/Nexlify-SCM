@@ -4,6 +4,7 @@ import * as React from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resetAllFixtures } from '@/api/fixture-store';
+import { counterpartyFixtures } from '@/api/trade';
 import { initTestI18n } from '@/components/status/__tests__/test-i18n';
 import useAuthStore from '@/service/auth/auth-store';
 
@@ -80,5 +81,36 @@ describe('CounterpartiesScreen (SCR-T01)', () => {
     render(<CounterpartiesScreen />, { wrapper });
     await waitFor(() => expect(inTable(NOWAK)).toBeTruthy());
     expect(screen.queryByRole('button', { name: /Dodaj kontrahenta/ })).toBeNull();
+  });
+});
+
+describe('CounterpartiesScreen paging and operator view', () => {
+  it('requests and renders page 2 when there are more counterparties than a page', async () => {
+    const template = counterpartyFixtures.find(c => c.id === 'cp-nowak')!;
+    for (let i = 1; i <= 24; i += 1) {
+      const n = String(i).padStart(2, '0');
+      counterpartyFixtures.upsert({ ...template, id: `cp-z${n}`, name: `Zzz Firma ${n}`, nip: null, shortName: null }, c => c.id);
+    }
+    render(<CounterpartiesScreen />, { wrapper });
+    await waitFor(() => expect(inTable(NOWAK)).toBeTruthy());
+    expect(within(table()).queryByText('Zzz Firma 24')).toBeNull(); // 28 active rows, 20 per page
+    fireEvent.click(screen.getAllByRole('button', { name: 'Następna strona' })[0]!);
+
+    await waitFor(() => expect(inTable('Zzz Firma 24')).toBeTruthy());
+    expect(within(table()).queryByText(NOWAK)).toBeNull();
+    expect(within(table()).getAllByRole('row')).toHaveLength(1 + 8); // header + the 8 rows of page 2
+  });
+
+  it('gives a warehouse operator no discount column (discountPct is absent from his JSON)', async () => {
+    signIn(['WAREHOUSE_OPERATOR']);
+    render(<CounterpartiesScreen />, { wrapper });
+    await waitFor(() => expect(inTable(NOWAK)).toBeTruthy());
+    expect(within(table()).queryByRole('columnheader', { name: 'Rabat' })).toBeNull();
+    cleanup();
+
+    signIn(['SALES_MANAGER']);
+    render(<CounterpartiesScreen />, { wrapper });
+    await waitFor(() => expect(inTable(NOWAK)).toBeTruthy());
+    expect(within(table()).getByRole('columnheader', { name: 'Rabat' })).toBeTruthy();
   });
 });

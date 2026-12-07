@@ -84,6 +84,16 @@ describe('PriceListScreen (SCR-T05)', () => {
     expect(priceListFixtures.find(p => p.id === PRICE_LIST_HURT)?.items).toHaveLength(3);
   });
 
+  it('an archived list has no Save button and its fields and date pickers are disabled', async () => {
+    render(<PriceListScreen priceListId='pl-old' />, { wrapper });
+    expect(await screen.findByText('Cennik 2025')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Zapisz cennik/ })).toBeNull();
+    expect((screen.getByRole('textbox', { name: /^Nazwa/ }) as HTMLInputElement).disabled).toBe(true);
+    const pickers = screen.getAllByRole('button').filter(b => /Bez ograniczenia|2025/.test(b.textContent ?? ''));
+    expect(pickers.length).toBeGreaterThanOrEqual(2);
+    for (const picker of pickers) expect((picker as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('a role without sales.manage sees the list read-only', async () => {
     signIn(['COMPANY_FINANCE']);
     render(<PriceListScreen priceListId={PRICE_LIST_HURT} />, { wrapper });

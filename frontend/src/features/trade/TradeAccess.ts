@@ -33,8 +33,11 @@ export const TRADE_PATHS = {
   reports: '/supplier/inventory/trade/reports',
 } as const;
 
+/** Trade prices are PLN net by design: the one place that spells the currency of price inputs and labels. */
+export const PRICE_CURRENCY = 'zł';
+
 /** Net unit price: 2 to 4 decimals (`12,50 zł`, `12,4375 zł`). Absent (`null` / `undefined`) = nothing, never a dash. */
 export function formatNetPrice(value: number | string | null | undefined): string | null {
   if (value === null || value === undefined) return null;
-  return `${formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 4 })} zł`;
+  return `${formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 4 })} ${PRICE_CURRENCY}`;
 }

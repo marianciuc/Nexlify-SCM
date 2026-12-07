@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/select';
 import { useCan } from '@/lib/access';
 
+import { PRICE_CURRENCY } from '../../trade/TradeAccess';
 import { parseDecimal } from '../documents/form-model';
 import { useWarehouseError } from '../shared/errors';
 
@@ -189,12 +190,16 @@ export function ProductDialog({
 
   /**
    * Omitting the price KEEPS the stored one; it is removed only by `clearSalePrice: true` (never together with a
-   * price). A role without `trade.price.view` sends neither, so the stored price stays as it is.
+   * price). Only a CHANGE is sent: an untouched field must not re-send the stored value (a rename could overwrite a
+   * concurrent price change). A role without `trade.price.view` sends neither.
    */
   const salePricePayload = (): { salePriceNet?: number; clearSalePrice?: true } => {
     if (!canSeePrices) return {};
-    if (form.salePriceNet.trim() === '') return product ? { clearSalePrice: true } : {};
-    return { salePriceNet: parseSalePrice(form.salePriceNet)! };
+    const before = product?.salePriceNet ?? null;
+    const text = form.salePriceNet.trim();
+    if (text === '') return before !== null ? { clearSalePrice: true } : {};
+    const typed = parseSalePrice(form.salePriceNet)!;
+    return typed === before ? {} : { salePriceNet: typed };
   };
 
   const submit = (event?: React.FormEvent) => {
@@ -411,7 +416,7 @@ export function ProductDialog({
               value={form.salePriceNet}
               onChange={e => set('salePriceNet', e.target.value)}
               inputMode='decimal'
-              suffix='zł'
+              suffix={PRICE_CURRENCY}
             />
           </Field>
         ) : null}

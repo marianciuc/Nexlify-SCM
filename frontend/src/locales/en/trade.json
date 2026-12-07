@@ -72,7 +72,7 @@
       }
     },
     "docErrors": {
-      "title": "The document of the order cannot be posted"
+      "title": "The document of the order was not saved"
     },
     "orderStatus": {
       "DRAFT": "Draft",
@@ -198,7 +198,8 @@
         "priceList": "Price list",
         "priceListHint": "Tier prices for this customer when there is no individual price.",
         "noPriceList": "No price list",
-        "note": "Note"
+        "note": "Note",
+        "archivedList": "{{name}} (archived)"
       },
       "card": {
         "title": "Counterparty",
@@ -236,8 +237,7 @@
           "none": "This customer has no individual prices.",
           "save": "Save prices",
           "saved": "Individual prices saved",
-          "fromQty_one": "from {{count}} pc",
-          "fromQty_other": "from {{count}} pcs"
+          "fromQty": "from {{count}}"
         }
       }
     },
@@ -274,7 +274,7 @@
       "card": {
         "title": "Price list",
         "titleNew": "New price list",
-        "subtitle": "Price tiers of each product: from how many pieces which net price applies.",
+        "subtitle": "Price tiers of each product: from what quantity which net price applies.",
         "saved": "Price list {{name}} saved",
         "required": "Required field",
         "header": "Header",
@@ -285,7 +285,7 @@
         "openDate": "No limit",
         "periodHint": "Empty fields = no limit.",
         "tiers": "Price tiers",
-        "tiersHint": "Net prices in PLN per base unit, up to 4 decimals. A tier \"from 1 pc\" is the base price.",
+        "tiersHint": "Net prices in PLN per base unit of the product, up to 4 decimals. A tier \"from 1\" is the base price.",
         "archive": "Archive",
         "save": "Save price list",
         "readOnly": {

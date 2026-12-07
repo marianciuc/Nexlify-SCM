@@ -34,7 +34,7 @@ const col = createColumnHelper<CounterpartyView>();
 export function CounterpartiesScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { canManageCounterparties } = useTradeAccess();
+  const { canManageCounterparties, canSeePrices } = useTradeAccess();
   const archive = useArchiveCounterparty();
   const restore = useRestoreCounterparty();
   const toError = useTradeError();
@@ -91,15 +91,20 @@ export function CounterpartiesScreen() {
         <NumberCell>{t('trade.counterparties.days', { count: info.getValue() })}</NumberCell>
       ),
     }),
-    col.accessor('discountPct', {
-      header: t('trade.counterparties.columns.discount'),
-      meta: { type: 'number', label: t('trade.counterparties.columns.discount'), width: '90px' },
-      cell: info => (
-        <NumberCell>
-          {info.getValue() == null ? null : `${formatNumber(info.getValue())} %`}
-        </NumberCell>
-      ),
-    }),
+    // `discountPct` is a trade-price key: absent for a pure warehouse operator, who gets no column.
+    ...(canSeePrices
+      ? [
+          col.accessor('discountPct', {
+            header: t('trade.counterparties.columns.discount'),
+            meta: { type: 'number', label: t('trade.counterparties.columns.discount'), width: '90px' },
+            cell: info => (
+              <NumberCell>
+                {info.getValue() == null ? null : `${formatNumber(info.getValue())} %`}
+              </NumberCell>
+            ),
+          }),
+        ]
+      : []),
     col.accessor('status', {
       header: t('trade.counterparties.columns.status'),
       meta: { type: 'status', label: t('trade.counterparties.columns.status'), width: '110px', mobile: 'trailing' },

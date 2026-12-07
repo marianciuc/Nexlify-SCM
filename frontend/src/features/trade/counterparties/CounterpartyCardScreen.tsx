@@ -31,7 +31,6 @@ import { Button } from '@/components/ui/button';
 import { formatDate, formatNumber } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
-import { documentHref } from '../../warehouse/documents/doc-meta';
 import { staticColumns } from '../../warehouse/shared/columns';
 import {
   toCounterpartyPrices,
@@ -175,9 +174,13 @@ function CounterpartyCard({
       header: t('trade.counterparties.card.columns.number'),
       meta: { type: 'mono', label: t('trade.counterparties.card.columns.number'), width: '230px', mobile: 'title' },
       cell: info => (
-        <a href={documentHref(info.row.original.id)} className='type-mono text-primary hover:underline'>
+        <Link
+          to='/supplier/inventory/documents/$docId'
+          params={{ docId: info.row.original.id }}
+          className='type-mono text-primary hover:underline'
+        >
           {info.getValue()}
-        </a>
+        </Link>
       ),
     }),
     docCol.accessor('type', {
@@ -251,7 +254,8 @@ function CounterpartyCard({
             { id: 'email', label: t('trade.counterparties.form.email'), value: counterparty.email ?? dash },
             { id: 'phone', label: t('trade.counterparties.form.phone'), value: counterparty.phone ?? dash },
             { id: 'terms', label: t('trade.counterparties.form.paymentTermDays'), value: t('trade.counterparties.days', { count: counterparty.paymentTermDays }) },
-            ...(counterparty.isCustomer
+            // The discount is a trade-price key: absent from the JSON for a pure warehouse operator, so no row for them.
+            ...(counterparty.isCustomer && canSeePrices
               ? [
                   {
                     id: 'discount',

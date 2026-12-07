@@ -231,7 +231,8 @@ function DocumentForm({ initial, orderLink }: { initial: StockDocInput; orderLin
     await navigate({ to: '/supplier/inventory/documents/$docId', params: { docId: doc.id } });
   };
 
-  const error = toError(post.error);
+  // A failed "Zapisz szkic" (the server checks the order on every save) gets the same banner as a failed posting.
+  const error = toError(post.error ?? save.error);
   const banner = error && error.code !== 'DOCUMENT_ALREADY_POSTED' ? error : null;
   const batchCount = new Set(input.lines.map(l => l.batchNo)).size;
 
@@ -280,7 +281,7 @@ function DocumentForm({ initial, orderLink }: { initial: StockDocInput; orderLin
             <>
               <Button
                 variant='outline'
-                onClick={() => void saveDraft()}
+                onClick={() => void saveDraft().catch(() => undefined)}
                 loading={save.isPending}
               >
                 <Save aria-hidden />

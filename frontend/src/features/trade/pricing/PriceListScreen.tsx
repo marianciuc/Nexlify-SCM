@@ -138,10 +138,13 @@ function PriceListForm({ list, back }: { list: PriceListView | null; back: React
                   {t('trade.pricing.card.archive')}
                 </Button>
               ) : null}
-              <Button type='submit' form='price-list-form' loading={save.isPending}>
-                <Check aria-hidden />
-                {t('trade.pricing.card.save')}
-              </Button>
+              {/* an archived list is not edited: its fields are disabled, so there is nothing to save */}
+              {!archived ? (
+                <Button type='submit' form='price-list-form' loading={save.isPending}>
+                  <Check aria-hidden />
+                  {t('trade.pricing.card.save')}
+                </Button>
+              ) : null}
             </>
           ) : undefined,
         }}

@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resetAllFixtures } from '@/api/fixture-store';
+import { counterpartyFixtures, priceListFixtures } from '@/api/trade';
 import { initTestI18n } from '@/components/status/__tests__/test-i18n';
 import useAuthStore from '@/service/auth/auth-store';
 
@@ -115,5 +116,44 @@ describe('CounterpartyFormScreen (SCR-T02)', () => {
 
     await waitFor(() => expect(screen.queryByRole('textbox', { name: /^Rabat stały/ })).toBeNull());
     expect(screen.queryByText('Cennik')).toBeNull();
+  });
+
+  it('lookupOverwritesFieldsWithRegistryData', async () => {
+    // The button is an explicit request for the registry's data: what was typed in these fields is replaced.
+    render(<CounterpartyFormScreen />, { wrapper });
+    fireEvent.change(nameInput(), { target: { value: 'Moja robocza nazwa' } });
+    fireEvent.change(screen.getByRole('textbox', { name: /^Miejscowość/ }), { target: { value: 'Gdynia' } });
+    typeNip('5260250274');
+    lookup();
+
+    await waitFor(() => expect((nameInput() as HTMLInputElement).value).toContain('HURTOWNIA BRACIA NOWAK'));
+    expect((screen.getByRole('textbox', { name: /^Miejscowość/ }) as HTMLInputElement).value).toBe('Warszawa');
+  });
+
+  it('the NIP error of a lookup clears as soon as the NIP is edited', async () => {
+    render(<CounterpartyFormScreen />, { wrapper });
+    typeNip('5260250275');
+    lookup();
+    expect(await screen.findByText(/Nieprawidłowy NIP/)).toBeTruthy();
+    typeNip('526025027');
+    await waitFor(() => expect(screen.queryByText(/Nieprawidłowy NIP/)).toBeNull());
+  });
+
+  it('"already in directory" links to the card of the existing counterparty', async () => {
+    render(<CounterpartyFormScreen />, { wrapper });
+    typeNip('5260250274');
+    lookup();
+    const notice = await screen.findByText(/Ten kontrahent już jest w Twojej bazie/);
+    const link = within(notice.closest('[role="status"]') as HTMLElement).getByRole('link', { name: 'Otwórz kartę' });
+    expect(link.getAttribute('href')).toBe('/supplier/inventory/trade/counterparties/cp-nowak');
+  });
+
+  it('shows an archived price list of the counterparty by name, marked as archived, not by id', async () => {
+    counterpartyFixtures.upsert({ ...counterpartyFixtures.find(c => c.id === 'cp-nowak')!, priceListId: 'pl-old' }, c => c.id);
+    expect(priceListFixtures.find(l => l.id === 'pl-old')?.active).toBe(false);
+    render(<CounterpartyFormScreen counterpartyId='cp-nowak' />, { wrapper });
+    const select = await screen.findByRole('combobox', { name: 'Cennik' });
+    await waitFor(() => expect(select.textContent).toBe('Cennik 2025 (archiwalny)'));
+    expect(select.textContent).not.toContain('pl-old');
   });
 });

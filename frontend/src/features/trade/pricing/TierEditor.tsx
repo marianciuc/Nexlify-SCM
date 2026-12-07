@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 
 import { ProductPicker } from '../../warehouse/products/ProductPicker';
 import { WrapCell } from '../trade-cells';
+import { PRICE_CURRENCY } from '../TradeAccess';
 
 import { emptyTier, groupByProduct, type TierErrors, type TierRow } from './price-model';
 
@@ -36,7 +37,7 @@ export function TierEditor({ rows, onChange, withPeriod = false, errors = {}, di
     const last = rows.filter(r => r.productId === productId).at(-1);
     if (!last) return;
     const maxQty = Math.max(0, ...rows.filter(r => r.productId === productId).map(r => Number(r.minQty) || 0));
-    onChange([...rows, emptyTier({ id: last.productId, sku: last.sku, name: last.name }, String(maxQty + 1))]);
+    onChange([...rows, emptyTier({ id: last.productId, sku: last.sku, name: last.name, baseUnitLabel: last.unitLabel }, String(maxQty + 1))]);
   };
   const columns = withPeriod
     ? 'sm:grid-cols-[7rem_9rem_minmax(0,1fr)_minmax(0,1fr)_2.5rem]'
@@ -90,6 +91,8 @@ export function TierEditor({ rows, onChange, withPeriod = false, errors = {}, di
                     value={tier.minQty}
                     onChange={ev => patch(tier.key, { minQty: ev.target.value })}
                     inputMode='numeric'
+                    // the base unit of the product when known (a picked product); a loaded tier has none
+                    suffix={tier.unitLabel}
                     aria-label={t('trade.pricing.editor.minQtyOf', { name: label })}
                     aria-invalid={Boolean(e.minQty)}
                     className='text-right tabular-nums'
@@ -99,7 +102,7 @@ export function TierEditor({ rows, onChange, withPeriod = false, errors = {}, di
                     value={tier.netPrice}
                     onChange={ev => patch(tier.key, { netPrice: ev.target.value })}
                     inputMode='decimal'
-                    suffix='zł'
+                    suffix={PRICE_CURRENCY}
                     aria-label={t('trade.pricing.editor.netPriceOf', { name: label })}
                     aria-invalid={Boolean(e.netPrice)}
                     className='text-right tabular-nums'
