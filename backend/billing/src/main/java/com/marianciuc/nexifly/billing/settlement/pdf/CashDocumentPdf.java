@@ -14,6 +14,7 @@ import com.lowagie.text.Rectangle;
 import com.lowagie.text.pdf.PdfContentByte;
 import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
+import com.lowagie.text.pdf.PdfPageEventHelper;
 import com.lowagie.text.pdf.PdfWriter;
 import com.lowagie.text.pdf.draw.DottedLineSeparator;
 import com.marianciuc.nexifly.billing.company.CompanyProfile;
@@ -55,18 +56,18 @@ public final class CashDocumentPdf {
         Document doc = new Document(PageSize.A4, MARGIN, MARGIN, MARGIN, MARGIN);
         try {
             PdfWriter writer = PdfWriter.getInstance(doc, out);
+            if (cancelled) {
+                writer.setPageEvent(new Stamp(p, "ANULOWANY"));
+            }
             doc.addTitle(e.getNumber());
             doc.addCreator("Nexlify billing");
             doc.open();
-            copy(doc, p, "ORYGINAŁ", e, in, cancelled, allocations, company, register, reverses, reversedBy);
+            doc.add(copy(p, "ORYGINAŁ", e, in, cancelled, allocations, company, register, reverses, reversedBy));
             Paragraph cut = new Paragraph(new com.lowagie.text.Chunk(new DottedLineSeparator()));
             cut.setSpacingBefore(6);
             cut.setSpacingAfter(10);
             doc.add(cut);
-            copy(doc, p, "KOPIA", e, in, cancelled, allocations, company, register, reverses, reversedBy);
-            if (cancelled) {
-                watermark(writer.getDirectContentUnder(), p, "ANULOWANY");
-            }
+            doc.add(copy(p, "KOPIA", e, in, cancelled, allocations, company, register, reverses, reversedBy));
         } catch (DocumentException ex) {
             throw new IllegalStateException("PDF rendering failed for " + e.getNumber(), ex);
         } finally {
@@ -75,49 +76,61 @@ public final class CashDocumentPdf {
         return out.toByteArray();
     }
 
-    private static void copy(Document doc, SettlementPdf p, String label, PaymentEntry e, boolean in, boolean cancelled,
-                             List<AllocationView> allocations, CompanyProfile company, CashRegister register,
-                             DocRef reverses, DocRef reversedBy) throws DocumentException {
+    /**
+     * One copy as a single-cell table kept together: when the original leaves no room for the whole copy (a long
+     * description, reason or names) the KOPIA starts on a new page instead of splitting.
+     */
+    private static PdfPTable copy(SettlementPdf p, String label, PaymentEntry e, boolean in, boolean cancelled,
+                                  List<AllocationView> allocations, CompanyProfile company, CashRegister register,
+                                  DocRef reverses, DocRef reversedBy) throws DocumentException {
+        PdfPCell cell = new PdfPCell();
+        cell.setBorder(Rectangle.NO_BORDER);
+        cell.setPadding(0);
         Paragraph copy = p.para(label, p.small);
         copy.setAlignment(Element.ALIGN_RIGHT);
-        doc.add(copy);
-        doc.add(p.para(in ? "KP — Dowód wpłaty" : "KW — Dowód wypłaty", p.title));
-        doc.add(p.para("Nr " + e.getNumber(), p.bold));
-        doc.add(p.para("Data: " + SettlementPdf.day(e.getPaymentDate()), p.regular));
-        doc.add(p.para("Kasa: " + register.getCode() + " " + register.getName(), p.regular));
-        notes(doc, p, e, cancelled, reverses, reversedBy);
-        doc.add(p.spacer());
+        cell.addElement(copy);
+        cell.addElement(p.para(in ? "KP — Dowód wpłaty" : "KW — Dowód wypłaty", p.title));
+        cell.addElement(p.para("Nr " + e.getNumber(), p.bold));
+        cell.addElement(p.para("Data: " + SettlementPdf.day(e.getPaymentDate()), p.regular));
+        cell.addElement(p.para("Kasa: " + register.getCode() + " " + register.getName(), p.regular));
+        notes(cell, p, e, cancelled, reverses, reversedBy);
+        cell.addElement(p.spacer());
 
         PdfPTable parties = new PdfPTable(2);
         parties.setWidthPercentage(100);
         parties.addCell(p.block("Firma", SettlementPdf.companyLines(company)));
         parties.addCell(p.block(in ? "Od kogo" : "Komu", partyLines(e)));
-        doc.add(parties);
-        doc.add(p.spacer());
+        cell.addElement(parties);
+        cell.addElement(p.spacer());
 
-        doc.add(p.para("Tytułem: " + title(e, allocations), p.regular));
-        doc.add(p.spacer());
-        doc.add(p.para("Kwota: " + SettlementPdf.zl(e.getAmount()), p.bold));
-        doc.add(p.para("Słownie: " + PolishAmountWords.of(e.getAmount()), p.regular));
-        doc.add(p.spacer());
-        doc.add(signatures(p, in));
+        cell.addElement(p.para("Tytułem: " + title(e, allocations), p.regular));
+        cell.addElement(p.spacer());
+        cell.addElement(p.para("Kwota: " + SettlementPdf.zl(e.getAmount()), p.bold));
+        cell.addElement(p.para("Słownie: " + PolishAmountWords.of(e.getAmount()), p.regular));
+        cell.addElement(p.spacer());
+        cell.addElement(signatures(p, in));
         Paragraph footer = p.para("Wystawiono w systemie Nexlify przez " + orEmpty(e.getCreatedByEmail()) + ", "
                 + SettlementPdf.moment(e.getCreatedAt()), p.small);
         footer.setSpacingBefore(4);
-        doc.add(footer);
+        cell.addElement(footer);
+        PdfPTable t = new PdfPTable(1);
+        t.setWidthPercentage(100);
+        t.setKeepTogether(true);
+        t.addCell(cell);
+        return t;
     }
 
-    private static void notes(Document doc, SettlementPdf p, PaymentEntry e, boolean cancelled, DocRef reverses,
-                              DocRef reversedBy) throws DocumentException {
+    private static void notes(PdfPCell doc, SettlementPdf p, PaymentEntry e, boolean cancelled, DocRef reverses,
+                              DocRef reversedBy) {
         if (cancelled) {
-            doc.add(p.para("ANULOWANY", p.alert));
-            doc.add(p.para("Powód anulowania: " + orEmpty(e.getCancelReason()) + cancelledBy(e), p.regular));
+            doc.addElement(p.para("ANULOWANY", p.alert));
+            doc.addElement(p.para("Powód anulowania: " + orEmpty(e.getCancelReason()) + cancelledBy(e), p.regular));
         }
         if (reversedBy != null) {
-            doc.add(p.para("STORNOWANY dokumentem " + reversedBy.number(), p.alert));
+            doc.addElement(p.para("STORNOWANY dokumentem " + reversedBy.number(), p.alert));
         }
         if (reverses != null) {
-            doc.add(p.para("Storno dokumentu " + reverses.number(), p.bold));
+            doc.addElement(p.para("Storno dokumentu " + reverses.number(), p.bold));
         }
     }
 
@@ -188,17 +201,30 @@ public final class CashDocumentPdf {
         return t;
     }
 
-    private static void watermark(PdfContentByte cb, SettlementPdf p, String text) {
-        float w = PageSize.A4.getWidth();
-        float h = PageSize.A4.getHeight();
-        for (float y : new float[] {h * 0.74f, h * 0.26f}) {
-            cb.saveState();
-            cb.beginText();
-            cb.setFontAndSize(p.boldBase, 60);
-            cb.setColorFill(WATERMARK);
-            cb.showTextAligned(Element.ALIGN_CENTER, text, w / 2, y, 28);
-            cb.endText();
-            cb.restoreState();
+    /** The diagonal stamp on both halves of every page, under the content (a long document may take two pages). */
+    private static final class Stamp extends PdfPageEventHelper {
+        private final SettlementPdf p;
+        private final String text;
+
+        Stamp(SettlementPdf p, String text) {
+            this.p = p;
+            this.text = text;
+        }
+
+        @Override
+        public void onEndPage(PdfWriter writer, Document document) {
+            PdfContentByte cb = writer.getDirectContentUnder();
+            float w = PageSize.A4.getWidth();
+            float h = PageSize.A4.getHeight();
+            for (float y : new float[] {h * 0.74f, h * 0.26f}) {
+                cb.saveState();
+                cb.beginText();
+                cb.setFontAndSize(p.boldBase, 60);
+                cb.setColorFill(WATERMARK);
+                cb.showTextAligned(Element.ALIGN_CENTER, text, w / 2, y, 28);
+                cb.endText();
+                cb.restoreState();
+            }
         }
     }
 

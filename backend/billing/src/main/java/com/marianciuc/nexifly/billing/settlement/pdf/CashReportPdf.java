@@ -80,7 +80,7 @@ public final class CashReportPdf {
 
             doc.add(table(p, lines, opening, in, out, closing, reopened));
             doc.add(p.spacer());
-            doc.add(signatures(p, r));
+            doc.add(signatures(p, r, reopened));
         } catch (DocumentException ex) {
             throw new IllegalStateException("PDF rendering failed for " + r.number(), ex);
         } finally {
@@ -145,7 +145,7 @@ public final class CashReportPdf {
         return s.toString();
     }
 
-    private static PdfPTable signatures(SettlementPdf p, CashReportView r) throws DocumentException {
+    private static PdfPTable signatures(SettlementPdf p, CashReportView r, boolean reopened) throws DocumentException {
         PdfPTable t = new PdfPTable(new float[] {1f, 0.3f, 1f});
         t.setWidthPercentage(80);
         t.setKeepTogether(true);
@@ -155,7 +155,8 @@ public final class CashReportPdf {
             c.setFixedHeight(30f);
             t.addCell(c);
         }
-        String made = "Sporządził" + (r.closedByEmail() == null ? "" : ": " + r.closedByEmail());
+        // a draft carries no preparer: the e-mail is the one who closed the earlier, now void, closing
+        String made = "Sporządził" + (reopened || r.closedByEmail() == null ? "" : ": " + r.closedByEmail());
         t.addCell(sign(p, made));
         PdfPCell gap = new PdfPCell();
         gap.setBorder(Rectangle.NO_BORDER);

@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 396 distinct codes, 891 throw sites, 12 generic (platform-commons) codes, 38 field-level `errors[].code` values.
+**Totals:** 397 distinct codes, 892 throw sites, 12 generic (platform-commons) codes, 38 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -351,7 +351,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Select at least one vehicle class” |
 | `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
 
-## 8. billing (78 codes)
+## 8. billing (79 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -430,6 +430,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `PURCHASE_INVOICE_NOT_REGISTERED` | 409 | `SettlementErrors.purchaseInvoiceNotRegistered` — ConflictException | “Supplier invoice {number} is cancelled” |
 | `REFUND_ALREADY_EXECUTED` | 409 | `RefundService.execute` — ConflictException | “{r.getNumber()}” |
 | `SALES_ORDER_NOT_FOUND` | 404 | `InventoryClient.fetch` — NotFoundException | “Sales order not found” |
+| `SETTLEMENT_DEMAND_TOO_LARGE` | 409 | `SettlementErrors.demandTooLarge` — ConflictException | “The counterparty has more than {max} overdue invoices; a payment demand lists at most {max}” |
 | `SETTLEMENT_NOTHING_OVERDUE` | 409 | `SettlementErrors.nothingOverdue` — ConflictException | “The counterparty has no overdue sales invoice today” |
 | `TRANSFER_ALREADY_ASSIGNED` | 409 | `PlatformFinanceService.assign` — ConflictException | “{t.getAssignedInvoice()}” |
 | `VALIDATION_FAILED` | 400 | `AllocationService.proposal`, `Amounts.parse`, `CashRegisterService.list`, `CashReportService.close`, `CashStorno.storno`, `DirectCorrectionService.price` (+26) — BadRequestException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “unitPriceNet must be a plain non-negative amount with at most 11 digits and 4 decimals”; “salesOrderId is required” … |

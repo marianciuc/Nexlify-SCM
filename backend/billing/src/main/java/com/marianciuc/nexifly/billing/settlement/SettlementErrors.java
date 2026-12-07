@@ -75,6 +75,9 @@ public final class SettlementErrors {
     /** 409: a payment demand for a counterparty that owes no overdue direct sales invoice today. */
     public static final String SETTLEMENT_NOTHING_OVERDUE = "SETTLEMENT_NOTHING_OVERDUE";
 
+    /** 409: more overdue invoices than one payment demand can list; settle or split them first. */
+    public static final String SETTLEMENT_DEMAND_TOO_LARGE = "SETTLEMENT_DEMAND_TOO_LARGE";
+
     private SettlementErrors() {
     }
 
@@ -216,5 +219,10 @@ public final class SettlementErrors {
 
     public static ConflictException nothingOverdue() {
         return new ConflictException(SETTLEMENT_NOTHING_OVERDUE, "The counterparty has no overdue sales invoice today");
+    }
+
+    public static ConflictException demandTooLarge(int max) {
+        return new ConflictException(SETTLEMENT_DEMAND_TOO_LARGE, "The counterparty has more than " + max
+                + " overdue invoices; a payment demand lists at most " + max);
     }
 }

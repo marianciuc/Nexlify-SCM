@@ -125,6 +125,17 @@ public class SettlementQueries {
         return jdbc.query(sql, p, ITEM);
     }
 
+    /**
+     * The overdue (days &gt; 0) direct sales invoices with something owed of one counterparty, oldest due first; the
+     * filter is in the statement, so {@code limit} bounds only the rows that count.
+     */
+    public List<ItemRow> overdueDirectItems(UUID company, LocalDate today, UUID counterparty, int limit) {
+        MapSqlParameterSource p = params(company, today, counterparty).addValue("limit", limit);
+        String sql = "SELECT * FROM (" + items(RECEIVABLE, true) + ") t WHERE t.kind = 'DIRECT' AND t.days > 0"
+                + " AND t.open_amount > 0 ORDER BY t.due_date NULLS LAST, t.number, t.id LIMIT :limit";
+        return jdbc.query(sql, p, ITEM);
+    }
+
     public long countOpenItems(UUID company, LocalDate today, String side, UUID counterparty, boolean overdueOnly,
                                String bucket) {
         String sql = "SELECT count(*) FROM (" + items(side, counterparty != null) + ") t WHERE t.open_amount <> 0"

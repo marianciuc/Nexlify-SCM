@@ -48,7 +48,7 @@ class CashReportPdfTest {
         assertThat(t).contains("Raport kasowy nr RK/K1/2026/001").contains("Kasa: K1 Kasa główna")
                 .contains("Okres: od 2026-12-01 do 2026-12-02").contains("Agro-Pol sp. z o.o.").contains("Przychód")
                 .contains("Rozchód").contains("Nr dowodu").contains("Treść operacji")
-                .contains("Sporządził").contains("Zatwierdził")
+                .contains("Sporządził: ksiegowa@agro-pol.example").contains("Zatwierdził")
                 .contains("Hurtownia Północ / Wpłata").doesNotContain("OTWARTY PONOWNIE");
         assertThat(PdfTexts.has(t, "Stan poprzedni 1 000,00")).isTrue();
         assertThat(PdfTexts.has(t, "Obroty 1 750,00 2 400,00")).isTrue();
@@ -86,6 +86,8 @@ class CashReportPdfTest {
         assertThat(PdfTexts.has(t, "Obroty 1 800,00 2 400,00")).isTrue();
         assertThat(PdfTexts.has(t, "Stan kasy na koniec okresu (roboczo) 400,00")).isTrue();
         assertThat(PdfTexts.has(t, "Obroty 1 750,00")).isFalse();
+        // the draft has no preparer: the e-mail of the earlier closing is not printed
+        assertThat(t).contains("Sporządził").doesNotContain("ksiegowa@agro-pol.example");
         assertThat(PdfTexts.has(t, "okresu (roboczo) 350,00")).isFalse();
     }
 

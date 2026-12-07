@@ -26,6 +26,7 @@ import com.marianciuc.nexifly.billing.settlement.SettlementDtos.CounterpartyCard
 import com.marianciuc.nexifly.billing.settlement.SettlementDtos.CounterpartySettlementView;
 import com.marianciuc.nexifly.billing.settlement.SettlementDtos.ExceptionRow;
 import com.marianciuc.nexifly.billing.settlement.SettlementDtos.OpenItemView;
+import com.marianciuc.nexifly.billing.settlement.SettlementErrors;
 import com.marianciuc.nexifly.billing.settlement.SettlementProperties;
 import com.marianciuc.nexifly.billing.settlement.report.InterestEstimator.Rate;
 import com.marianciuc.nexifly.billing.settlement.report.SettlementQueries.AgingData;
@@ -58,7 +59,7 @@ public class SettlementReportService {
 
     public static final int MAX_PAGE_SIZE = 100;
     static final int CARD_ROWS = 100;
-    /** More overdue invoices than this of one counterparty do not exist in practice; a letter lists them all. */
+    /** Most invoices one payment demand lists; more is refused (409), never cut. */
     static final int DUNNING_ROWS = 2_000;
     static final int RECENT_PAYMENTS = 10;
     private static final int Q_MAX = 100;
@@ -239,16 +240,26 @@ public class SettlementReportService {
      * an item or payment in the caller's company is 404 {@code NOT_FOUND}. The list may be empty.
      */
     public DunningBasis dunningBasis(UUID counterpartyId) {
+        return dunningBasis(counterpartyId, DUNNING_ROWS);
+    }
+
+    /**
+     * As above with the row cap: the filter is applied in the query and one row more than {@code max} is read, so a
+     * counterparty over the cap is refused (409 {@code SETTLEMENT_DEMAND_TOO_LARGE}) instead of getting a letter whose
+     * total silently misses invoices.
+     */
+    DunningBasis dunningBasis(UUID counterpartyId, int max) {
         UUID company = TenantContext.requireCompanyId();
         LocalDate today = today();
         List<CounterpartyBalanceRow> found = balanceRows(company, counterpartyId);
         if (found.isEmpty()) {
             throw new NotFoundException("Counterparty " + counterpartyId);
         }
-        List<OpenItemView> items = queries.openItems(company, today, SettlementQueries.RECEIVABLE, counterpartyId, true,
-                null, DUNNING_ROWS, 0).stream()
-                .filter(r -> "DIRECT".equals(r.kind()) && r.open().signum() > 0)
-                .map(r -> item(r, today, List.of())).toList();
+        List<ItemRow> rows = queries.overdueDirectItems(company, today, counterpartyId, max + 1);
+        if (rows.size() > max) {
+            throw SettlementErrors.demandTooLarge(max);
+        }
+        List<OpenItemView> items = rows.stream().map(r -> item(r, today, List.of())).toList();
         return new DunningBasis(card(company, counterpartyId, found.getFirst()), today, items);
     }
 

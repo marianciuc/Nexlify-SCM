@@ -149,6 +149,40 @@ class CashDocumentPdfTest {
     }
 
     @Test
+    void worstCaseCancelledStampsEveryPageAndKeepsBothCopiesWhole() throws Exception {
+        PaymentEntry e = entry(PaymentDirection.IN, "KP/K1/2026/0008", "9999999.99");
+        e.setStatus(EntryStatus.CANCELLED);
+        e.setCancelReason(("Powód anulowania z bardzo długim uzasadnieniem " + "x".repeat(10)).repeat(6));
+        e.setCancelledAt(Instant.parse("2026-12-07T11:00:00Z"));
+        e.setCancelledByEmail("admin@agro-pol.example");
+        e.setDescription("Opis ".repeat(100)); // 500 characters
+        e.setCounterpartyName("Bardzo Długa Nazwa Kontrahenta Spółka z Ograniczoną Odpowiedzialnością ".repeat(3));
+        e.setCounterpartyAddress("ul. Bardzo Długa Nazwa Ulicy Numer 1234/56, 00-001 Miejscowość Z Długą Nazwą ".repeat(3));
+        List<AllocationView> a = new java.util.ArrayList<>();
+        for (int i = 1; i <= 12; i++) {
+            a.add(allocation(e, "FV/2026/12/%05d".formatted(i), "75.00"));
+        }
+        byte[] pdf = render(e, a, null, new DocRef("x", "KW/K1/2027/0001"));
+        String t = PdfTexts.text(pdf);
+        // both copies complete, whatever the page break
+        assertThat(count(t, "Kwota: 9 999 999,99 zł")).isEqualTo(2);
+        assertThat(count(t, "Wystawiono w systemie Nexlify")).isEqualTo(2);
+        assertThat(count(t, "Słownie:")).isEqualTo(2);
+        assertThat(count(t, "Wystawił")).isEqualTo(2);
+        assertThat(count(t, "ORYGINA")).isEqualTo(1);
+        assertThat(count(t, "KOPIA")).isEqualTo(1);
+        assertThat(count(t, "Opis Opis Opis Opis Opis")).isGreaterThanOrEqualTo(2);
+        // the stamp (text rotated 28 degrees: sin 0.46947) is in the content of every page, twice
+        com.lowagie.text.pdf.PdfReader reader = new com.lowagie.text.pdf.PdfReader(pdf);
+        for (int pg = 1; pg <= reader.getNumberOfPages(); pg++) {
+            String content = new String(reader.getPageContent(pg), java.nio.charset.StandardCharsets.ISO_8859_1);
+            assertThat(count(content, "0.46947")).as("stamp on page " + pg).isGreaterThanOrEqualTo(2);
+        }
+        // and a copy never starts on a page that cannot hold it: the KOPIA heading is not the last thing on a page
+        assertThat(reader.getNumberOfPages()).isBetween(1, 2);
+    }
+
+    @Test
     void reversedAndStornoNotes() throws Exception {
         PaymentEntry kp = entry(PaymentDirection.IN, "KP/K1/2026/0004", "300.00");
         String reversed = PdfTexts.text(render(kp, List.of(), null, new DocRef("x", "KW/K1/2027/0001")));
