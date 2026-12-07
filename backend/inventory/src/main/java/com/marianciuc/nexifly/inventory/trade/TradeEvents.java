@@ -50,7 +50,9 @@ public class TradeEvents {
         payload.put("documentId", doc.getId());
         payload.put("documentNumber", doc.getNumber());
         payload.put("reversal", reversal);
-        payload.put("postedAt", doc.getPostedAt() == null ? null : doc.getPostedAt().toString());
+        // a reversal event is stamped with the moment of the reversal
+        java.time.Instant at = reversal && doc.getCancelledAt() != null ? doc.getCancelledAt() : doc.getPostedAt();
+        payload.put("postedAt", at == null ? null : at.toString());
         payload.put("lines", lines);
         events.emit("StockDocument", doc.getId(), DIRECT_SALE_ISSUED, payload);
     }

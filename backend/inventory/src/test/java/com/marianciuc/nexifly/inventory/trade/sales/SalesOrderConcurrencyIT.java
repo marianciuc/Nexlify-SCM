@@ -117,12 +117,10 @@ class SalesOrderConcurrencyIT extends SalesIssueItBase {
                     () -> verbAsSales(order, "cancel"), () -> verbAsSales(order, "close"),
                     () -> issue(order, company, SUPERVISOR).andReturn().getResponse()));
 
-            for (MockHttpServletResponse r : res) {
-                assertThat(r.getStatus()).as("round " + round + " " + r.getContentAsString()).isLessThan(500);
-            }
-            assertThat(res.get(0).getStatus()).isEqualTo(200);
-            assertThat(res.get(1).getStatus()).isEqualTo(409); // a draft WZ is open, or the order is already issued
-            assertThat(res.get(3).getStatus()).isIn(201, 409); // a second draft only once the posting has committed
+            assertThat(res.get(0).getStatus()).as("post").isEqualTo(200);
+            assertThat(res.get(1).getStatus()).as("cancel").isEqualTo(409);
+            assertThat(res.get(2).getStatus()).as("close").isIn(200, 409);
+            assertThat(res.get(3).getStatus()).as("issue").isIn(201, 409);
             assertThat(orderStatus(order)).isIn("PARTIALLY_ISSUED", "CLOSED");
             assertThat(issuedBase(orderLines(order).getFirst())).isEqualTo(4);
         }

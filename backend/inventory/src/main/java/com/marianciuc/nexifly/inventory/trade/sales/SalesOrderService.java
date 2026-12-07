@@ -173,14 +173,7 @@ public class SalesOrderService {
     public SalesOrderView cancel(UUID id) {
         SalesOrder order = lock(id);
         requireStatus(order, "cancel", SalesOrder.DRAFT, SalesOrder.CONFIRMED);
-        Boolean open = jdbc.queryForObject("""
-                SELECT EXISTS (SELECT 1 FROM stock_documents WHERE owner_company_id = :company AND sales_order_id = :id
-                                                    AND status = 'DRAFT')
-                """, new MapSqlParameterSource("id", order.getId()).addValue("company", order.getCompanyId()),
-                Boolean.class);
-        if (Boolean.TRUE.equals(open)) {
-            throw new ConflictException(SALES_ORDER_OPEN_DOCUMENT, "The order has a draft issue document; delete it first");
-        }
+        requireNoDraftDocument(order, "cancel");
         order.setStatus(SalesOrder.CANCELLED);
         touch(order);
         orders.saveAndFlush(order);
@@ -191,11 +184,23 @@ public class SalesOrderService {
     public SalesOrderView close(UUID id) {
         SalesOrder order = lock(id);
         requireStatus(order, "close", SalesOrder.PARTIALLY_ISSUED);
+        requireNoDraftDocument(order, "close");
         order.setStatus(SalesOrder.CLOSED);
         order.setClosedAt(clock.instant());
         touch(order);
         orders.saveAndFlush(order);
         return view(order, lineRepository.findByOrderIdOrderByLineNo(order.getId()));
+    }
+
+    private void requireNoDraftDocument(SalesOrder order, String verb) {
+        Boolean open = jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM stock_documents WHERE owner_company_id = :company AND sales_order_id = :id
+                                                    AND status = 'DRAFT')
+                """, new MapSqlParameterSource("id", order.getId()).addValue("company", order.getCompanyId()),
+                Boolean.class);
+        if (Boolean.TRUE.equals(open)) {
+            throw new ConflictException(SALES_ORDER_OPEN_DOCUMENT, "The order has a draft issue document; delete it first");
+        }
     }
 
     // ------------------------------------------------------------------------------------------------ queries

@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 324 distinct codes, 720 throw sites, 12 generic (platform-commons) codes, 32 field-level `errors[].code` values.
+**Totals:** 325 distinct codes, 722 throw sites, 12 generic (platform-commons) codes, 32 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -152,7 +152,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `RISK_REVIEW_DECIDED` | 409 | `RiskReviewService.pending` — ConflictException via OrderErrors.conflict | “Risk review already decided” |
 | `VALIDATION_FAILED` | 400 | `DisputeService.resolve`, `OrderListQuery.of`, `OrderListQuery.statuses` — BadRequestException | “Credit amount must be positive”; “decision must be ACCEPT, CREDIT or REFUND”; “page must be ≥ 0 and size in 1..{MAX_SIZE} (got page={p}, size={s})”; “from must not be after to” … |
 
-## 6. inventory (133 codes)
+## 6. inventory (134 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -254,12 +254,13 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `REORDER_NOTIFY_INVALID` | 422 | `StockLevelService.setReorderPoint` — ValidationException | “notify must be WSV, SAL or OWN” |
 | `REORDER_POINT_INVALID` | 422 | `StockLevelService.checkBounds`, `StockLevelService.setReorderPoint`, `StockLevelService.withinMax` — ValidationException | “reorderPoint must be ≥ 0”; “reorderPoint must be ≤ max level”; “min, max and reorderQty are invalid” |
 | `SALES_ORDER_EMPTY` | 422 | `SalesOrderService.confirm` — ValidationException | “The order has no lines” |
-| `SALES_ORDER_INVALID_TRANSITION` | 409 | `SalesIssueService.issue`, `SalesOrderService.requireStatus` — ConflictException | “Cannot issue an order in status {order.getStatus()}”; “Cannot {verb} an order in status {order.getStatus()}” |
+| `SALES_ORDER_INVALID_TRANSITION` | 409 | `SalesDocumentListener.onPosted`, `SalesIssueService.issue`, `SalesOrderService.requireStatus` — ConflictException | “Cannot issue an order in status {order.getStatus()}”; “Cannot {verb} an order in status {order.getStatus()}” |
 | `SALES_ORDER_LINE_PRICE_MISSING` | 422 | `SalesOrderService.confirm` — ValidationException | “Line {line.getLineNo()} has no price” |
 | `SALES_ORDER_NOTHING_TO_ISSUE` | 409 | `SalesIssueService.issue` — ConflictException | “Nothing of the order is on hand to issue” |
 | `SALES_ORDER_NOT_EDITABLE` | 409 | `SalesOrderService.update` — ConflictException | “Only a draft order can be edited” |
 | `SALES_ORDER_NOT_FOUND` | 404 | `SalesIssueService.issue`, `SalesOrderController.id`, `SalesOrderService.notFound` — NotFoundException | “Sales order not found” |
-| `SALES_ORDER_OPEN_DOCUMENT` | 409 | `SalesIssueService.issue`, `SalesOrderService.cancel` — ConflictException | “The order already has a draft issue document”; “The order has a draft issue document; delete it first” |
+| `SALES_ORDER_OPEN_DOCUMENT` | 409 | `SalesIssueService.issue`, `SalesOrderService.requireNoDraftDocument` — ConflictException | “The order already has a draft issue document”; “The order has a draft issue document; delete it first” |
+| `SALES_ORDER_OVER_ISSUE` | 422 | `SalesDocumentListener.onPosted` — ValidationException | “Product {sku(ol.getProductId())}: ordered {ol.getBaseQuantity()}, the document would issue {after}” |
 | `SALES_ORDER_PRODUCT_ARCHIVED` | 422 | `SalesOrderService.confirm`, `SalesOrderService.lines` — ValidationException | “Product {product.getSku()} is archived”; “Product {p.getSku()} is archived” |
 | `STOCKTAKE_INVALID` | 422 | `StocktakeService.addLine`, `StocktakeService.moveReservation`, `StocktakeService.saveCounts`, `StocktakeService.start`, `StocktakeService.unusable` — ValidationException | “Unknown warehouse”; “Zone does not belong to the warehouse”; “Unknown line {e.getKey()}”; “Counted quantity must be zero or positive” … |
 | `STOCKTAKE_INVALID_TRANSITION` | 409 | `StocktakeService.lock` — ConflictException | “Stocktake is {s.getStatus()}” |

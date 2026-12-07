@@ -156,6 +156,10 @@ class SalesDocumentListenerIT extends SalesIssueItBase {
         assertThat(new BigDecimal(line.get("costNet").asString())).isEqualByComparingTo("10.00");
 
         assertThat(reversed.get("reversal").asBoolean()).isTrue();
+        String cancelledAt = jdbc.queryForObject("SELECT to_char(cancelled_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS') FROM stock_documents WHERE id = ?::uuid",
+                String.class, doc);
+        assertThat(reversed.get("postedAt").asString()).startsWith(cancelledAt);
+        assertThat(reversed.get("postedAt").asString()).isNotEqualTo(posted.get("postedAt").asString());
         JsonNode back = reversed.get("lines").get(0);
         assertThat(back.get("quantity").asInt()).isEqualTo(-4);
         assertThat(new BigDecimal(back.get("revenueNet").asString())).isEqualByComparingTo("-28.00");
@@ -194,21 +198,94 @@ class SalesDocumentListenerIT extends SalesIssueItBase {
     }
 
     @Test
-    void goodsAboveTheOrderedQuantityBringNoRevenue() throws Exception {
+    void postingMoreThanOrderedIs422AndNothingMoves() throws Exception {
         String p = product("LS-7", null);
         batch(p, 10, "B1", null, "1.00");
         String order = confirmed(line(p, null, 4, "5.00", "null"));
         String ol = orderLines(order).getFirst();
         String doc = issued(order);
         assertThat(docLines(doc).getFirst()).containsEntry("quantity", 4);
-        // the warehouse may issue more than ordered; it is accounted, never negative, and not invoiced twice
-        postWz(wzBody(doc, List.of(Map.of("id", "l1", "productId", p, "batchNo", "B1", "quantity", 6, "price", "0"))),
-                SUPERVISOR).andExpect(status().isOk());
-        assertThat(issuedBase(ol)).isEqualTo(6);
-        assertThat(orderStatus(order)).isEqualTo("ISSUED");
-        assertThat(factSum(ol)).isEqualByComparingTo("20.00");
-        storno(doc, SUPERVISOR).andExpect(status().isNoContent());
+        // a draft save does not compare quantities; the post does
+        String body = wzBody(doc, List.of(Map.of("id", "l1", "productId", p, "batchNo", "B1", "quantity", 6, "price", "0")));
+        saveWz(body, SUPERVISOR).andExpect(status().isOk());
+        postWz(body, SUPERVISOR).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("SALES_ORDER_OVER_ISSUE"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("LS-7")));
+        assertThat(onHandOf("B1")).isEqualTo(10);
+        assertThat(docStatus(doc)).isEqualTo("DRAFT");
         assertThat(issuedBase(ol)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM trade_line_facts WHERE company_id = ?", Integer.class,
+                company)).isZero();
+        assertThat(events("DirectSaleIssued", doc)).isEmpty();
+    }
+
+    @Test
+    void postingAWzOfAClosedOrderIs409AndRollsEverythingBack() throws Exception {
+        String p = product("LS-16", null);
+        batch(p, 10, "B1", null, "1.00");
+        String order = confirmed(line(p, null, 10, "5.00", "null"));
+        String ol = orderLines(order).getFirst();
+        String first = issued(order);
+        postDraft(first, 4);
+        String second = issued(order);
+        // close is refused while the draft exists, so the state is forced
+        jdbc.update("UPDATE sales_orders SET status = 'CLOSED' WHERE id = ?::uuid", order);
+        int onHand = onHandOf("B1");
+
+        postWz(wzBody(second, 6), SUPERVISOR).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("SALES_ORDER_INVALID_TRANSITION"));
+
+        assertThat(onHandOf("B1")).isEqualTo(onHand);
+        assertThat(docStatus(second)).isEqualTo("DRAFT");
+        assertThat(issuedBase(ol)).isEqualTo(4);
+        assertThat(orderStatus(order)).isEqualTo("CLOSED");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM trade_line_facts WHERE order_line_id = ?::uuid",
+                Integer.class, ol)).isEqualTo(1);
+        assertThat(events("DirectSaleIssued", second)).isEmpty();
+    }
+
+    @Test
+    void closeWithOpenWzDraftIs409() throws Exception {
+        String p = product("LS-17", null);
+        batch(p, 10, "B1", null, "1.00");
+        String order = confirmed(line(p, null, 10, "5.00", "null"));
+        postDraft(issued(order), 4);
+        issued(order);
+        verb(order, "close").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("SALES_ORDER_OPEN_DOCUMENT"));
+        assertThat(orderStatus(order)).isEqualTo("PARTIALLY_ISSUED");
+    }
+
+    @Test
+    void reissueAfterMiddleStornoClosesTheCentGap() throws Exception {
+        String p = product("LS-18", null);
+        batch(p, 3, "B1", null, "1.00");
+        String order = confirmed(line(p, null, 3, "3.3333", "null"));
+        String ol = orderLines(order).getFirst();
+        assertThat(jdbc.queryForObject("SELECT line_net FROM sales_order_lines WHERE id = ?::uuid", BigDecimal.class,
+                ol)).isEqualByComparingTo("10.00");
+        List<String> docs = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            String d = issued(order);
+            postDraft(d, 1);
+            docs.add(d);
+        }
+        assertThat(factSum(ol)).isEqualByComparingTo("10.00");
+        storno(docs.get(1), SUPERVISOR).andExpect(status().isNoContent());
+        String again = issued(order);
+        postDraft(again, 1);
+        assertThat(factSum(ol)).isEqualByComparingTo("10.00");
+        assertThat(orderStatus(order)).isEqualTo("ISSUED");
+    }
+
+    @Test
+    void batchExpiringTodayIsNotAvailableAndNotIssued() throws Exception {
+        String p = product("LS-19", null);
+        batch(p, 5, "TODAY", 0, "1.00");
+        String order = confirmed(line(p, null, 5, "5.00", "null"));
+        get(order, SALES).andExpect(jsonPath("$.lines[0].availableNow").value(0));
+        issue(order, company, SUPERVISOR).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("SALES_ORDER_NOTHING_TO_ISSUE"));
     }
 
     @Test

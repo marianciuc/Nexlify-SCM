@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import org.springframework.test.web.servlet.ResultActions;
 
 import tools.jackson.databind.JsonNode;
@@ -28,7 +29,7 @@ abstract class SalesIssueItBase extends SalesOrderItBase {
                                      on_hand, unit_cost, expires_at, status)
                 VALUES (?, ?, ?::uuid, ?::uuid, ?, now(), ?, ?, ?::numeric, ?, 'ACTIVE')""", UUID.randomUUID(), company,
                 product, wh, batchNo, qty, qty, unitCost,
-                expiresInDays == null ? null : Date.valueOf(LocalDate.now().plusDays(expiresInDays)));
+                expiresInDays == null ? null : Date.valueOf(LocalDate.now(NexlifyTime.ZONE).plusDays(expiresInDays)));
         return batchNo;
     }
 

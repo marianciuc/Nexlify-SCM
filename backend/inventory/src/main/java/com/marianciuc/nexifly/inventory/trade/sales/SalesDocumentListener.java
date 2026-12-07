@@ -17,6 +17,7 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import com.marianciuc.nexifly.commons.error.ConflictException;
 import com.marianciuc.nexifly.commons.error.ValidationException;
 import com.marianciuc.nexifly.inventory.common.Caller;
 import com.marianciuc.nexifly.inventory.common.Ids;
@@ -48,6 +49,7 @@ import jakarta.persistence.EntityManager;
 public class SalesDocumentListener implements TradeDocumentPort {
 
     public static final String TRADE_DOCUMENT_LINE_MISMATCH = "TRADE_DOCUMENT_LINE_MISMATCH";
+    public static final String SALES_ORDER_OVER_ISSUE = "SALES_ORDER_OVER_ISSUE";
     public static final String TRADE_DOCUMENT_PRODUCT_NOT_IN_ORDER = "TRADE_DOCUMENT_PRODUCT_NOT_IN_ORDER";
 
     private record OrderLineRef(UUID id, UUID productId) {
@@ -132,12 +134,19 @@ public class SalesDocumentListener implements TradeDocumentPort {
         }
         em.flush();
         SalesOrder order = lock(doc);
+        // a closed (or otherwise finished) order takes no more issues: the whole posting rolls back
+        if (!SalesOrder.CONFIRMED.equals(order.getStatus()) && !SalesOrder.PARTIALLY_ISSUED.equals(order.getStatus())) {
+            throw new ConflictException(SalesOrderService.SALES_ORDER_INVALID_TRANSITION,
+                    "Cannot issue an order in status " + order.getStatus());
+        }
         List<SalesOrderLine> orderLines = lineRepository.findByOrderIdOrderByLineNo(order.getId());
         Map<UUID, SalesOrderLine> byId = new HashMap<>();
         orderLines.forEach(l -> byId.put(l.getId(), l));
         List<StockDocumentLine> mine = linked(lines);
         // what other posted documents issued, so that this document's lines continue the cumulative sum
         Map<UUID, Long> running = new HashMap<>(issued(order, doc.getId()));
+        // what the non-reversed facts of the lines already hold (this document has written none yet)
+        Map<UUID, BigDecimal> booked = new HashMap<>(bookedRevenue(order));
         List<TradeLineFact> written = new ArrayList<>(mine.size());
         for (StockDocumentLine l : mine) {
             SalesOrderLine ol = byId.get(l.getOrderLineId());
@@ -147,6 +156,10 @@ public class SalesDocumentListener implements TradeDocumentPort {
             long before = running.getOrDefault(ol.getId(), 0L);
             long after = before + l.getQuantity();
             running.put(ol.getId(), after);
+            if (after > ol.getBaseQuantity()) {
+                throw new ValidationException(SALES_ORDER_OVER_ISSUE, "Product " + sku(ol.getProductId())
+                        + ": ordered " + ol.getBaseQuantity() + ", the document would issue " + after);
+            }
             TradeLineFact fact = new TradeLineFact();
             fact.setDocumentLineId(l.getId());
             fact.setKind(TradeLineFact.SALE);
@@ -158,7 +171,9 @@ public class SalesDocumentListener implements TradeDocumentPort {
             fact.setWarehouseId(doc.getWarehouseId());
             fact.setPostedAt(doc.getPostedAt());
             fact.setBaseQuantity(l.getQuantity());
-            fact.setAmountNet(revenue(ol, before, after));
+            BigDecimal amount = revenue(ol, after, booked.getOrDefault(ol.getId(), BigDecimal.ZERO.setScale(2)));
+            booked.merge(ol.getId(), amount, BigDecimal::add);
+            fact.setAmountNet(amount);
             fact.setCostNet(l.getPrice() == null ? null
                     : l.getPrice().multiply(BigDecimal.valueOf(l.getQuantity())).setScale(2, RoundingMode.HALF_EVEN));
             fact.setReversedAt(null);
@@ -232,22 +247,39 @@ public class SalesDocumentListener implements TradeDocumentPort {
         return out;
     }
 
+    /** Σ amount_net of the non-reversed facts per order line of the order. */
+    private Map<UUID, BigDecimal> bookedRevenue(SalesOrder order) {
+        Map<UUID, BigDecimal> out = new HashMap<>();
+        jdbc.query("""
+                SELECT order_line_id, SUM(amount_net) AS amount FROM trade_line_facts
+                WHERE order_id = :order AND company_id = :company AND kind = 'SALE' AND reversed_at IS NULL
+                GROUP BY order_line_id
+                """, new MapSqlParameterSource("order", order.getId()).addValue("company", order.getCompanyId()),
+                rs -> {
+            out.put(rs.getObject("order_line_id", UUID.class), rs.getBigDecimal("amount"));
+        });
+        return out;
+    }
+
+    private String sku(UUID productId) {
+        List<String> skus = jdbc.queryForList("SELECT sku FROM products WHERE id = :id",
+                new MapSqlParameterSource("id", productId), String.class);
+        return skus.isEmpty() ? productId.toString() : skus.getFirst();
+    }
+
     /**
-     * Revenue of the quantity {@code (before, after]} of an order line: {@code round2(net x after / base) -
-     * round2(net x before / base)}, so the lines of any number of documents add up to the line net with no cent lost.
-     * The cumulative quantity is capped at the ordered one: goods issued above the order bring no revenue.
+     * Revenue of a document line: {@code round2(net x cumAfter / base)} less what the non-reversed facts of the order
+     * line already hold, so the live facts always add up to the rounded share of the issued quantity (no cent is lost
+     * or doubled after a middle document is reversed and issued again).
      */
-    static BigDecimal revenue(SalesOrderLine line, long before, long after) {
+    static BigDecimal revenue(SalesOrderLine line, long after, BigDecimal alreadyBooked) {
         BigDecimal net = line.getLineNet();
         if (net == null || line.getBaseQuantity() <= 0) {
             return BigDecimal.ZERO.setScale(2);
         }
-        return cumulative(net, Math.min(after, line.getBaseQuantity()), line.getBaseQuantity())
-                .subtract(cumulative(net, Math.min(before, line.getBaseQuantity()), line.getBaseQuantity()));
-    }
-
-    private static BigDecimal cumulative(BigDecimal net, long qty, int base) {
-        return net.multiply(BigDecimal.valueOf(qty)).divide(BigDecimal.valueOf(base), 2, RoundingMode.HALF_EVEN);
+        BigDecimal target = net.multiply(BigDecimal.valueOf(after))
+                .divide(BigDecimal.valueOf(line.getBaseQuantity()), 2, RoundingMode.HALF_EVEN);
+        return target.subtract(alreadyBooked);
     }
 
     private static List<StockDocumentLine> linked(List<StockDocumentLine> lines) {

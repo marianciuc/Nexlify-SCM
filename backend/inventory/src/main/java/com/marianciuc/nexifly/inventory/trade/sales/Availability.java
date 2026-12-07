@@ -52,7 +52,7 @@ public class Availability {
                 SELECT offer_id, SUM(GREATEST(0, on_hand - reserved - blocked))
                 FROM batches
                 WHERE seller_company_id = :company AND warehouse_id = :wh AND offer_id IN (:ids)
-                  AND recalled_at IS NULL AND status <> 'RECALLED' AND (expires_at IS NULL OR expires_at >= :today)
+                  AND recalled_at IS NULL AND status <> 'RECALLED' AND (expires_at IS NULL OR expires_at > :today)
                 GROUP BY offer_id
                 """, p, rs -> {
             stock.put(rs.getObject(1, UUID.class), rs.getLong(2));

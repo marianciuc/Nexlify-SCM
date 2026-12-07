@@ -119,6 +119,8 @@ public class SalesIssueService {
             if (demand <= 0) {
                 continue;
             }
+            // minShelfDays is 0 on purpose: a direct sale is the owner's own decision; the product's minimum shelf
+            // life protects marketplace buyers. "Not expired" is expires_at > today, as in Availability.
             Allocator.Result result = Allocator.allocate(
                     List.of(new Allocator.Demand(e.getKey(), demand, card.getBatchPolicy(), 0)), eligible,
                     List.of(warehouse.getId()), today);
