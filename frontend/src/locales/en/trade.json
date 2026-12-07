@@ -900,6 +900,10 @@
           "title": "The invoice is still being sent to KSeF",
           "description": "Try again when KSeF has answered."
         },
+        "INVOICE_KSEF_UNRESOLVED": {
+          "title": "KSeF rejected a document this depends on",
+          "description": "An advance, its correction or an earlier correction of this invoice was rejected by KSeF. Send it again or cancel it, then try again."
+        },
         "INVOICE_CANCEL_NOT_ALLOWED": {
           "title": "The document cannot be cancelled",
           "description": "An invoice accepted by KSeF is corrected, not cancelled; cancel dependent documents first."
@@ -1022,6 +1026,7 @@
         "KSEF_UNAUTHORIZED": "KSeF refused the company sign-in: check the permissions and the certificate.",
         "KSEF_TIMEOUT": "KSeF did not answer in time.",
         "KSEF_SERVER_ERROR": "KSeF reported a server error: try again later.",
+        "KSEF_SEND_SERVER_ERROR": "KSeF answered with an error while sending (e.g. an expired session): the send will be retried.",
         "KSEF_RATE_LIMITED": "KSeF is rate limiting requests: try again shortly.",
         "KSEF_NETWORK": "No connection to KSeF.",
         "KSEF_BAD_RESPONSE": "KSeF returned an unexpected answer.",

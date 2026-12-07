@@ -449,7 +449,9 @@ function InvoiceView({ invoice, back }: { invoice: DirectInvoiceView; back: Reac
         ) : null}
       </ConfirmDialog>
 
-      {actions.canCorrect ? (
+      {/* kept while open: after the write the original may no longer be correctable (the new correction waits for
+          KSeF), and an unmounted dialog never runs its success callback, which opens the new correction */}
+      {actions.canCorrect || correcting ? (
         <CorrectionDialog
           open={correcting}
           onOpenChange={setCorrecting}

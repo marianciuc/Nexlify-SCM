@@ -15,14 +15,27 @@ import { InvoiceScreen } from './InvoiceScreen';
 vi.setConfig({ testTimeout: 20_000 });
 
 const download = vi.hoisted(() => vi.fn());
+const navigate = vi.hoisted(() => vi.fn());
 vi.mock('@/api/fixtures-mode', () => ({ fixturesEnabled: () => true }));
+// as in a browser, not every refetch after a write answers in the same tick: the correction proposal comes last
+vi.mock('@/api/fixture-store', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/api/fixture-store')>();
+  const isProposal = (v: unknown) => typeof v === 'object' && v !== null && 'invoiceId' in v && 'changed' in v;
+  return {
+    ...actual,
+    fixtureResponse: <T,>(value: T | (() => T)) => {
+      const result = typeof value === 'function' ? (value as () => T)() : value;
+      return actual.fixtureResponse(result, isProposal(result) ? 50 : 0);
+    },
+  };
+});
 vi.mock('@/api/billing/direct-invoices', async importOriginal => {
   const actual = await importOriginal<typeof import('@/api/billing/direct-invoices')>();
   return { ...actual, downloadInvoiceFile: download };
 });
 vi.mock('@tanstack/react-router', async importOriginal => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
-  useNavigate: () => vi.fn(),
+  useNavigate: () => navigate,
   Link: ({ children, to, ...rest }: { children: React.ReactNode; to: string }) => (
     <a href={to} {...rest}>
       {children}
@@ -42,6 +55,7 @@ beforeAll(async () => {
 beforeEach(() => {
   resetAllFixtures();
   download.mockReset();
+  navigate.mockReset();
   signIn(['COMPANY_ADMIN']);
 });
 afterEach(() => cleanup());
@@ -66,6 +80,21 @@ describe('InvoiceScreen (SCR-T12)', () => {
     expect(screen.getByRole('button', { name: 'Koryguj' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Anuluj' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Wyślij ponownie' })).toBeNull();
+  });
+
+  it('aNewCorrectionOpensItsCardEvenThoughTheOriginalCanNoLongerBeCorrected', async () => {
+    // the server answers canCorrect=false for the original while the new correction waits for KSeF; the dialog
+    // must outlive that refetch, or the success callback (the navigation) never runs
+    open('inv-fv-1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Koryguj' }));
+    const dialog = await screen.findByRole('dialog');
+    const quantity = (await within(dialog).findByRole('textbox', { name: 'Ilość po korekcie: Folia stretch 23 µm' })) as HTMLInputElement;
+    await waitFor(() => expect(quantity.value).toBe('90'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Wystaw korektę' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
+    const created = directInvoiceFixtures.all().find(i => i.kind === 'DIRECT_CORRECTION' && i.correctsInvoiceId === 'inv-fv-1');
+    expect(navigate).toHaveBeenCalledWith({ to: `/supplier/inventory/trade/invoices/${created?.id ?? 'none'}` });
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Koryguj' })).toBeNull());
   });
 
   it('rejectedShowsReasonRetryAndCancel', async () => {

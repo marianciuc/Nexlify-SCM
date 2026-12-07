@@ -330,7 +330,8 @@ function correctFixture(id: string, input: CorrectionInput): DirectInvoiceView {
   };
   directInvoiceFixtures.update(i => i.id === original.id, i => ({
     ...i, corrections: [...i.corrections, { id: correctionId, number: correction.number, gross: correction.gross }],
-    actions: { ...i.actions, canCancel: false },
+    // as on the server: the next correction waits until this one is settled in KSeF
+    actions: { ...i.actions, canCancel: false, canCorrect: false },
   }));
   return directInvoiceFixtures.upsert(correction, i => i.id);
 }

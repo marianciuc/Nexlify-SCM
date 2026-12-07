@@ -902,6 +902,10 @@
           "title": "Faktura jest w trakcie wysyłki do KSeF",
           "description": "Spróbuj ponownie, gdy KSeF odpowie."
         },
+        "INVOICE_KSEF_UNRESOLVED": {
+          "title": "KSeF odrzucił dokument, od którego to zależy",
+          "description": "Zaliczka, jej korekta lub wcześniejsza korekta tej faktury została odrzucona przez KSeF. Wyślij ją ponownie albo ją anuluj, a potem spróbuj jeszcze raz."
+        },
         "INVOICE_CANCEL_NOT_ALLOWED": {
           "title": "Nie można anulować dokumentu",
           "description": "Przyjętą w KSeF fakturę koryguje się, a nie anuluje; najpierw anuluj dokumenty od niej zależne."
@@ -1024,6 +1028,7 @@
         "KSEF_UNAUTHORIZED": "KSeF odrzucił logowanie firmy — sprawdź uprawnienia i certyfikat.",
         "KSEF_TIMEOUT": "Przekroczono czas oczekiwania na odpowiedź KSeF.",
         "KSEF_SERVER_ERROR": "Błąd po stronie KSeF — spróbuj ponownie później.",
+        "KSEF_SEND_SERVER_ERROR": "KSeF zwrócił błąd przy wysyłce (np. wygasła sesja) — wysyłka zostanie ponowiona.",
         "KSEF_RATE_LIMITED": "KSeF ogranicza liczbę zapytań — spróbuj za chwilę.",
         "KSEF_NETWORK": "Brak połączenia z KSeF.",
         "KSEF_BAD_RESPONSE": "KSeF zwrócił nieoczekiwaną odpowiedź.",

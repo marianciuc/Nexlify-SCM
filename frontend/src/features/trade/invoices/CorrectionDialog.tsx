@@ -181,7 +181,8 @@ export function CorrectionDialog({ open, onOpenChange, invoice, onCreated }: Cor
         </Button>
       }
     >
-      <div className='flex flex-col gap-4'>
+      {/* min-w-0: a grid item of the dialog's form may shrink below its table, which then scrolls inside the dialog */}
+      <div className='flex min-w-0 flex-col gap-4'>
         {locked ? <OutcomeUnknownNote /> : null}
         {loadFailed ? (
           <Notice
@@ -222,7 +223,7 @@ export function CorrectionDialog({ open, onOpenChange, invoice, onCreated }: Cor
                 const e = errors[index]!;
                 return (
                   <TableRow key={row.id} data-testid={`correction-row-${row.id}`}>
-                    <TableCell>
+                    <TableCell className='min-w-40 whitespace-normal break-words align-top'>
                       {line.name}
                       {line.sku ? <span className='type-caption block text-muted-foreground'>{line.sku}</span> : null}
                     </TableCell>

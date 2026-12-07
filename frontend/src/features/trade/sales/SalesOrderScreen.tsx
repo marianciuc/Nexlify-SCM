@@ -374,10 +374,10 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
           title,
           monoTitle: Boolean(order?.number),
           status: order ? (
-            <>
+            <span className='inline-flex flex-wrap items-center gap-2'>
               <OrderStatusChip status={status} size='md' />
               {canReadInvoices && status !== 'DRAFT' && status !== 'CANCELLED' ? <InvoiceStatusChip status={order.invoiceStatus} size='md' /> : null}
-            </>
+            </span>
           ) : undefined,
           subtitle: order ? undefined : t('trade.sales.newSubtitle'),
           actions: headerActions,

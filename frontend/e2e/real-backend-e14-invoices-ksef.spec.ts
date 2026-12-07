@@ -273,11 +273,12 @@ async function openOrder(page: Page, order: SalesOrder): Promise<void> {
 test.describe('E2E-14 invoices and KSeF (WS-3)', () => {
   test.setTimeout(240_000);
   test.use({ actionTimeout: 15_000 });
-  let failures5xx: string[] = [];
+  // one live array per page (track5xx fills it as responses arrive), flattened only at the final assertion
+  const failures5xx: string[][] = [];
   let dltBefore: Record<string, number> = {};
 
   test('registration "Magazyn", warehouse, plan, supervisor and operator', async ({ page, request }) => {
-    failures5xx = track5xx(page);
+    failures5xx.push(track5xx(page));
     dltBefore = await dltTotals(request);
     await page.addInitScript(() => window.localStorage.setItem('i18nextLng', 'pl'));
     await page.goto('/auth/register');
@@ -320,7 +321,7 @@ test.describe('E2E-14 invoices and KSeF (WS-3)', () => {
   });
 
   test('/company/invoicing: the admin switches KSeF on and the connection check is ok', async ({ page, request }) => {
-    failures5xx = failures5xx.concat(track5xx(page));
+    failures5xx.push(track5xx(page));
     await ssoLogin(page, ADMIN_EMAIL, ADMIN_PASSWORD);
     await gotoSettled(page, '/company/invoicing');
     const form = page.getByTestId('ksef-settings-form');
@@ -342,7 +343,7 @@ test.describe('E2E-14 invoices and KSeF (WS-3)', () => {
   });
 
   test('product 10.0000 / 23 %, customer through the NIP lookup, supervisor PZ of 20', async ({ page, request }) => {
-    failures5xx = failures5xx.concat(track5xx(page));
+    failures5xx.push(track5xx(page));
     const admin = await asAdmin(request);
     const product = await apiOk<Product & { vatRate?: string }>(request, admin, 'POST', '/api/v1/inventory/products', { sku: SKU, name: PRODUCT, salePriceNet: 10, vatRate: '23' });
     expect(product.id).toBeTruthy();
@@ -373,7 +374,7 @@ test.describe('E2E-14 invoices and KSeF (WS-3)', () => {
   });
 
   test('sales order 10 x 10.00 confirmed; "Pro forma" -> PRO/…/0001 with its PDF', async ({ page, request }) => {
-    failures5xx = failures5xx.concat(track5xx(page));
+    failures5xx.push(track5xx(page));
     const admin = await asAdmin(request);
     const { product, customer } = await world(request);
     const warehouses = await apiOk<{ id: string; code: string }[]>(request, admin, 'GET', '/api/v1/warehouses');
@@ -409,7 +410,7 @@ test.describe('E2E-14 invoices and KSeF (WS-3)', () => {
   });
 
   test('WZ of 6 -> "Wystaw fakturę" -> FV/…/00001 PENDING -> ACCEPTED; PDF, XML and UPO', async ({ page, request }) => {
-    failures5xx = failures5xx.concat(track5xx(page));
+    failures5xx.push(track5xx(page));
     const order = await salesOrder(request);
     await issueWz(request, order, 6);
 
@@ -460,7 +461,7 @@ test.describe('E2E-14 invoices and KSeF (WS-3)', () => {
   });
 
   test('WZ of 4 -> second invoice for 4 -> the order is INVOICED', async ({ page, request }) => {
-    failures5xx = failures5xx.concat(track5xx(page));
+    failures5xx.push(track5xx(page));
     const order = await salesOrder(request);
     expect(order.invoiceStatus ?? 'NOT_INVOICED', 'after the first invoice of 6 of 10').toBe('PARTIALLY_INVOICED');
     await issueWz(request, order, 4);
@@ -486,7 +487,7 @@ test.describe('E2E-14 invoices and KSeF (WS-3)', () => {
   });
 
   test('correction of the second invoice (10.00 -> 9.50) -> FK/…/00001 ACCEPTED, the order stays INVOICED', async ({ page, request }) => {
-    failures5xx = failures5xx.concat(track5xx(page));
+    failures5xx.push(track5xx(page));
     const order = await salesOrder(request);
     const second = await accepted(request, order.id, FV2);
 
@@ -519,7 +520,7 @@ test.describe('E2E-14 invoices and KSeF (WS-3)', () => {
   });
 
   test('invoices list, operator 403, no DLT message and no 5xx', async ({ page, request }) => {
-    failures5xx = failures5xx.concat(track5xx(page));
+    failures5xx.push(track5xx(page));
     const order = await salesOrder(request);
     await ssoLogin(page, ADMIN_EMAIL, ADMIN_PASSWORD);
     await gotoSettled(page, '/supplier/inventory/trade/invoices');
@@ -542,6 +543,6 @@ test.describe('E2E-14 invoices and KSeF (WS-3)', () => {
     expect(issueByRead.status, issueByRead.text).toBe(403);
 
     expect(dltGrowth(dltBefore, await dltTotals(request)), 'messages parked in a *.DLT during the run').toEqual({});
-    expect(failures5xx, '5xx answers seen by the pages').toEqual([]);
+    expect(failures5xx.flat(), '5xx answers seen by the pages').toEqual([]);
   });
 });
