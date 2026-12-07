@@ -23,8 +23,17 @@ public final class KsefExceptions {
     public static final String RESPONSE_TOO_LARGE = "KSEF_RESPONSE_TOO_LARGE";
     /** The sign-in did not finish within its overall deadline (60 s), or was still in progress at the last poll. */
     public static final String AUTH_PENDING = "KSEF_AUTH_PENDING";
-    /** HTTP 404 answering {@code sendInvoice}: the session is closed or expired (12 h); open a new one. */
+    /**
+     * HTTP 404 answering {@code sendInvoice}: the API's documented answer for a closed or expired session (12 h); open a
+     * new one. Live KSeF TEST was not seen to answer it — it answers 500 there ({@link #SEND_SERVER_ERROR}).
+     */
     public static final String SESSION_GONE = "KSEF_SESSION_GONE";
+    /**
+     * HTTP 500 answering {@code sendInvoice} (transient): live KSeF TEST answers it for a send into a closed or expired
+     * session, so the job opens a new session and sends once more; a 500 again backs off like any 5xx. A 500 for a
+     * malformed body is indistinguishable from it (known gap: our FA(3) is XSD-validated before it is sent).
+     */
+    public static final String SEND_SERVER_ERROR = "KSEF_SEND_SERVER_ERROR";
     /** HTTP 401: the token is not (or no longer) accepted. */
     public static final String UNAUTHORIZED = "KSEF_UNAUTHORIZED";
     /** A reference number that cannot be a path segment (empty, {@code .} or {@code ..}). */
@@ -72,8 +81,9 @@ public final class KsefExceptions {
      * otherwise {@code KSEF_HTTP_<status>}. {@code httpStatus} is 0 when the refusal was not an HTTP status.
      *
      * <p>{@link #scope()} says whose fault it is: {@link Scope#INVOICE} only for a 4xx (not 401/403/404) answering
-     * {@code sendInvoice} — the document itself is refused (404 there is {@code KSEF_SESSION_GONE}: the session is
-     * closed or expired); everything else (sign-in, session open/close, status,
+     * {@code sendInvoice} — the document itself is refused (404 there is {@code KSEF_SESSION_GONE}, the API's
+     * documented answer for a closed or expired session; live TEST answers 500 instead, which is transient
+     * {@code KSEF_SEND_SERVER_ERROR}); everything else (sign-in, session open/close, status,
      * UPO, 401, 403) is {@link Scope#CONTEXT}: the company's credentials, rights or the job are at fault, and the
      * invoice must not be marked rejected for it.
      */

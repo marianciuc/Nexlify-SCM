@@ -22,8 +22,10 @@ import com.marianciuc.nexifly.billing.ksef.KsefSettingsService.KsefCredentials;
  *
  * <p><b>When is an invoice permanently rejected?</b> Only (a) on a {@link KsefRejectedException} whose
  * {@link KsefRejectedException#scope() scope} is {@link KsefRejectedException.Scope#INVOICE INVOICE} (a 4xx answering
- * {@link #sendInvoice} other than 401, 403 and 404 — a 404 there is {@code KSEF_SESSION_GONE}, scope CONTEXT: the
- * session closed or expired, open a new one), or (b) on an {@link InvoiceStatus} that is neither {@link InvoiceStatus#processing()},
+ * {@link #sendInvoice} other than 401, 403 and 404 — a 404 there is {@code KSEF_SESSION_GONE}, scope CONTEXT, the
+ * API's documented answer for a closed or expired session: open a new one; live KSeF TEST answers 500 instead, the
+ * transient {@code KSEF_SEND_SERVER_ERROR}, after which the job also opens a new session and sends once more), or (b)
+ * on an {@link InvoiceStatus} that is neither {@link InvoiceStatus#processing()},
  * {@link InvoiceStatus#accepted()}, {@link InvoiceStatus#duplicate()} nor {@link InvoiceStatus#retryable()}.
  * A {@code CONTEXT} refusal (sign-in, session, 401, 403) and every transient failure leave the invoice to be retried.
  */
@@ -50,7 +52,9 @@ public interface KsefGateway {
 
     /**
      * Encrypts and sends one FA(3) document; returns the invoice reference number KSeF assigned ({@code …-EE-…}).
-     * A 404 (session closed or expired) is {@code KSEF_SESSION_GONE} with scope CONTEXT.
+     * A 404 (the API's documented answer for a closed or expired session) is {@code KSEF_SESSION_GONE} with scope
+     * CONTEXT; a 500 (what live KSeF TEST answers for a closed or expired session, and for a malformed body) is the
+     * transient {@code KSEF_SEND_SERVER_ERROR}; other 5xx are {@code KSEF_SERVER_ERROR}.
      */
     String sendInvoice(AccessToken token, OnlineSession session, byte[] xml);
 

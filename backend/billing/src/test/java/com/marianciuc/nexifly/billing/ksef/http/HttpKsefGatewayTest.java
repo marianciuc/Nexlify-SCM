@@ -193,6 +193,25 @@ class HttpKsefGatewayTest {
                 KsefRejectedException.class, e -> assertThat(e.scope()).isEqualTo(KsefRejectedException.Scope.CONTEXT));
     }
 
+    /** Live TEST answers 500 (not 404) for a send into a closed session: its own transient code; other 5xx unchanged. */
+    @Test
+    void http500OnSendIsTheTransientSendServerError() {
+        AccessToken token = gateway.authenticate(CREDENTIALS);
+        OnlineSession session = gateway.openSession(token);
+        stub.script("POST", "/sessions/online/.*/invoices",
+                Reply.problem(500, "{\"title\":\"Internal Server Error\",\"status\":500}").withHeader("Retry-After", "7"),
+                Reply.problem(503, "{\"title\":\"Unavailable\",\"status\":503}"));
+        byte[] xml = "<Faktura/>".getBytes(StandardCharsets.UTF_8);
+
+        assertThatThrownBy(() -> gateway.sendInvoice(token, session, xml)).isInstanceOfSatisfying(
+                KsefTransientException.class, e -> {
+                    assertThat(e.code()).isEqualTo("KSEF_SEND_SERVER_ERROR");
+                    assertThat(e.retryAfter()).isEqualTo(java.time.Duration.ofSeconds(7));
+                });
+        assertThatThrownBy(() -> gateway.sendInvoice(token, session, xml)).isInstanceOfSatisfying(
+                KsefTransientException.class, e -> assertThat(e.code()).isEqualTo("KSEF_SERVER_ERROR"));
+    }
+
     @Test
     void openSessionRefetchesTheKeyOnceAfterA4xx() {
         AccessToken token = gateway.authenticate(CREDENTIALS);

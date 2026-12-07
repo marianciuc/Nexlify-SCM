@@ -122,10 +122,18 @@ public class HttpKsefGateway implements KsefGateway {
                 encrypted.length, b64(encrypted));
         KsefHttp.Response response = http.post("invoice-send", http.uri("/sessions/online/{}/invoices",
                 session.reference()), bearer(token), "application/json", utf8(body));
-        if (response.status() == 404) { // the session is closed or expired: not the document's fault
+        if (response.status() == 404) { // the API's documented answer for a closed or expired session (kept)
             log.info("KSeF session {} is gone (404 on send)", session.reference());
             throw new KsefRejectedException(KsefExceptions.SESSION_GONE, 404, KsefHttp.problem(response).text(),
                     KsefRejectedException.Scope.CONTEXT);
+        }
+        if (response.status() == 500) {
+            // live KSeF TEST answers 500 for a send into a closed or expired session (ksef-test-findings.md); the
+            // caller opens a new session and sends once more. A 500 for a malformed body looks the same (known gap).
+            log.info("KSeF answered 500 on send in session {}: the session may be closed or expired",
+                    session.reference());
+            KsefTransientException f = (KsefTransientException) http.failure(response);
+            throw new KsefTransientException(KsefExceptions.SEND_SERVER_ERROR, f.retryAfter());
         }
         String reference = KsefApi.referenceNumber(KsefApi.read(http.expect(response,
                 KsefRejectedException.Scope.INVOICE, 202, 200)));

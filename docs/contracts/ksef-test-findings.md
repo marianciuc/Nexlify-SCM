@@ -269,3 +269,14 @@ Recorded invoice (VAT): KSeF number `9682698591-20261207-6C4309000000-08`, UPO r
 Error body shape: `title`, `status`, `detail`, `instance`, `traceId`, `timestamp`, and for validation-type errors an
 `errors[]` list with `code`, `description`, `details[]`. The client must not treat a 500 from the send call as proof of a
 KSeF outage for a malformed body or a closed session.
+
+How the client handles it (WS-3 final fix round): a 500 answering the invoice send is the transient
+`KSEF_SEND_SERVER_ERROR`; the job drops the session, opens a new one and sends the same stored document once more within
+the same attempt; a 500 again backs off like any other 5xx (`KSEF_SERVER_ERROR` rules, give-up after 24 h as
+`KSEF_UNREACHABLE`). A 404 on send (the API's documented answer for a closed or expired session, not seen on TEST) stays
+`KSEF_SESSION_GONE` with the same re-open.
+
+**Known gap:** a 500 for a malformed body is indistinguishable from a 500 for a closed session (neither carries
+`errors`), so a malformed body would be re-sent once in a new session and then retried until the 24 h give-up instead of
+being rejected at once. Our FA(3) documents are validated against the XSD before they are stored and sent, so a
+malformed body is not expected; classifying 500 bodies is in the backlog.

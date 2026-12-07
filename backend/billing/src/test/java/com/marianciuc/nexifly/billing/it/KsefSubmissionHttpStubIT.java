@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 
 import com.marianciuc.nexifly.billing.ksef.KsefGateway;
@@ -113,6 +114,66 @@ class KsefSubmissionHttpStubIT extends KsefSubmissionItBase {
         run();
         assertThat(ksefStatus(id)).isEqualTo("ACCEPTED");
         assertThat(invoiceRow(id).get("ksef_number")).isNotNull();
+    }
+
+    static String sessionOf(KsefStubServer.Recorded send) {
+        return send.path().split("/")[3]; // /sessions/online/{ref}/invoices
+    }
+
+    /** Live KSeF TEST answers 500 for a send into a closed or expired session: a new session and one more send. */
+    @Test
+    void http500OnSendReopensTheSessionAndSendsOnce() throws Exception {
+        enableKsef();
+        String id = id(invoice(issuedOrder(1)));
+        STUB.script("POST", INVOICES, Reply.problem(500, "{\"title\":\"Internal Server Error\",\"status\":500}"));
+
+        assertThat(run().sent()).isEqualTo(1);
+
+        assertThat(STUB.requests("POST", "/sessions/online")).hasSize(2);
+        List<KsefStubServer.Recorded> sends = STUB.requests("POST", INVOICES);
+        assertThat(sends).hasSize(2);
+        assertThat(sessionOf(sends.get(1))).isNotEqualTo(sessionOf(sends.get(0)));
+        Map<String, Object> sub = submission(id);
+        assertThat(sub.get("state")).isEqualTo("SENT");
+        assertThat(sub.get("session_ref")).isEqualTo(sessionOf(sends.get(1)));
+        assertThat(sub.get("last_error_code")).isNull();
+        assertThat(STUB.closedSessions()).contains(sessionOf(sends.get(0)), sessionOf(sends.get(1)));
+
+        run();
+        assertThat(ksefStatus(id)).isEqualTo("ACCEPTED");
+        assertThat(ksefStatuses(id)).containsExactly("SENT", "ACCEPTED"); // sent once as far as we book it
+        assertThat(STUB.requests("POST", INVOICES)).hasSize(2);
+    }
+
+    /** A 500 again after the new session stays transient: backed off, nothing booked as sent, sent on a later run. */
+    @Test
+    void http500TwiceOnSendBacksOffWithoutBookingASend() throws Exception {
+        enableKsef();
+        String id = id(invoice(issuedOrder(1)));
+        Reply error = Reply.problem(500, "{\"title\":\"Internal Server Error\",\"status\":500}");
+        STUB.script("POST", INVOICES, error, error);
+
+        assertThat(run().sent()).isZero();
+
+        assertThat(STUB.requests("POST", "/sessions/online")).hasSize(2);
+        assertThat(STUB.requests("POST", INVOICES)).hasSize(2);
+        Map<String, Object> sub = submission(id);
+        assertThat(sub.get("state")).isEqualTo("QUEUED");
+        assertThat(sub.get("attempts")).isEqualTo(1);
+        assertThat(sub.get("last_error_code")).isEqualTo("KSEF_SEND_SERVER_ERROR");
+        assertThat(sub.get("invoice_ref")).isNull();
+        assertThat(sub.get("session_ref")).isNull();
+        assertThat(nextAttempt(id).toInstant()).isAfter(clock.instant());
+        assertThat(ksefStatus(id)).isEqualTo("PENDING");
+        assertThat(ksefEvents(id)).isEmpty();
+        assertThat(run().sent()).isZero(); // not due yet
+        assertThat(STUB.requests("POST", INVOICES)).hasSize(2);
+
+        clock.advance(Duration.ofMinutes(2));
+        assertThat(run().sent()).isEqualTo(1);
+        run();
+        assertThat(ksefStatus(id)).isEqualTo("ACCEPTED");
+        assertThat(ksefStatuses(id)).containsExactly("SENT", "ACCEPTED");
     }
 
     @Test

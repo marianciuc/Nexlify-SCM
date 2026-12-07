@@ -59,7 +59,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p>Credentials: per company and run the token is taken together with the fingerprint of the certificate it was
  * signed in with; a token of unknown origin (e.g. a sign-in that overlapped a credentials change) is dropped and
  * signed in again, and when the stored certificate changes during the batch the company's batch stops (the next run
- * continues). A run stops taking new work after {@link #RUN_BUDGET} (on the injected clock), well inside the job's
+ * continues). A closed or expired session — a 404 on send as the API documents it, or the 500 live KSeF TEST answers
+ * instead ({@code KSEF_SEND_SERVER_ERROR}) — gets a new session and one more send of that document within the same
+ * attempt; a second failure backs off like any other. A run stops taking new work after {@link #RUN_BUDGET} (on the injected clock), well inside the job's
  * ShedLock {@code lockAtMostFor} of 10 minutes. Polls and sends are read by two bounded queries, so polls never
  * starve sends; with nothing due a run is those two indexed queries.
  */
@@ -408,6 +410,7 @@ public class KsefSubmissionProcessor {
                     sent += recordSent(s, session[0].reference(), ref) ? 1 : 0;
                 } catch (KsefRejectedException e) {
                     if (KsefExceptions.SESSION_GONE.equals(e.code()) && !reopened) {
+                        // the API's documented 404 for a closed or expired session (live TEST answers 500: below)
                         reopened = true;
                         log.info("KSeF session of company {} is gone: opening a new one", company);
                         try {
@@ -431,9 +434,32 @@ public class KsefSubmissionProcessor {
                     holdBack(due, i);
                     break;
                 } catch (KsefTransientException | DomainException e) {
+                    RuntimeException cause = e;
+                    if (e instanceof KsefTransientException t && KsefExceptions.SEND_SERVER_ERROR.equals(t.code())) {
+                        // live KSeF TEST answers 500 for a send into a closed or expired session: the session is
+                        // dropped, a new one opened and the document sent once more within this attempt
+                        log.info("KSeF answered 500 to invoice {} of company {}: opening a new session, sending once more",
+                                s.number(), company);
+                        OnlineSession dropped = session[0];
+                        try {
+                            session[0] = tokens.withToken(company, login, gateway::openSession);
+                            close(gateway, company, login, dropped);
+                            String ref = send(gateway, company, login, session[0], s.xml());
+                            sent += recordSent(s, session[0].reference(), ref) ? 1 : 0;
+                            continue;
+                        } catch (KsefRejectedException again) {
+                            if (again.scope() == KsefRejectedException.Scope.INVOICE) {
+                                recordRejected(s, again.code(), again.text());
+                                continue;
+                            }
+                            cause = again;
+                        } catch (KsefException | DomainException again) {
+                            cause = again; // a 500 again stays transient: back off as for any 5xx
+                        }
+                    }
                     // network, 429, 5xx, or the company's credentials/session (e.g. a re-login refused): a CONTEXT
                     // failure — back off and stop this company's batch
-                    recordFailure(s, failure(e));
+                    recordFailure(s, failure(cause));
                     holdBack(due, i);
                     break;
                 }
