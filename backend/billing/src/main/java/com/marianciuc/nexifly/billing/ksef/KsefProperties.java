@@ -10,7 +10,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
  * {@code billing.ksef.*}. KSeF is reached on the TEST environment only: the compact constructor refuses a start with
- * the production or demo host (anything but {@code api-test.ksef.mf.gov.pl} or a loopback stub), {@code fake} without
+ * the production or demo host (anything but {@code api-test.ksef.mf.gov.pl} or, with {@code allow-fake}, a loopback stub), {@code fake} without
  * {@code allow-fake}, and a missing or malformed master key unless {@code mode=off}.
  *
  * @param mode      {@code off} (default), {@code fake} (in-process gateway) or {@code test} (api-test.ksef.mf.gov.pl)
@@ -47,14 +47,14 @@ public record KsefProperties(
             throw new IllegalStateException("billing.ksef.mode=fake needs billing.ksef.allow-fake=true"
                     + " (the fake gateway is for the local profile and tests only)");
         }
-        requireTestHost("billing.ksef.base-url", baseUrl.getScheme(), baseUrl.getHost(), TEST_API_HOST);
+        requireTestHost("billing.ksef.base-url", baseUrl, TEST_API_HOST, allowFake);
         URI qr;
         try {
             qr = URI.create(qrBaseUrl);
         } catch (IllegalArgumentException e) {
             throw new IllegalStateException("billing.ksef.qr-base-url is not a valid URL");
         }
-        requireTestHost("billing.ksef.qr-base-url", qr.getScheme(), qr.getHost(), TEST_QR_HOST);
+        requireTestHost("billing.ksef.qr-base-url", qr, TEST_QR_HOST, allowFake);
         if (jobDelay.isNegative() || jobDelay.isZero()) {
             throw new IllegalStateException("billing.ksef.job-delay must be positive");
         }
@@ -74,17 +74,29 @@ public record KsefProperties(
         }
     }
 
-    private static void requireTestHost(String property, String scheme, String host, String testHost) {
-        String h = host == null ? null : host.toLowerCase(Locale.ROOT);
+    /**
+     * The TEST host: https on the default port, no user info. A loopback stub: http or https, and only where
+     * {@code allow-fake} is on, so a production stand with {@code mode=test} cannot be pointed at localhost.
+     */
+    private static void requireTestHost(String property, URI uri, String testHost, boolean allowFake) {
+        String h = uri.getHost() == null ? null : uri.getHost().toLowerCase(Locale.ROOT);
         if (h == null) {
             throw new IllegalStateException(property + " has no host");
         }
-        if (LOOPBACK.contains(h)) {
-            return; // a stub of the tests
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+        if (uri.getRawUserInfo() != null) {
+            throw new IllegalStateException(property + " must not carry user info");
         }
-        if (!testHost.equals(h) || !"https".equalsIgnoreCase(scheme)) {
-            throw new IllegalStateException(property + " must be https://" + testHost + " (or a loopback stub): KSeF is"
-                    + " reached on the TEST environment only, not on " + h);
+        if (LOOPBACK.contains(h)) {
+            if (!allowFake || !(scheme.equals("http") || scheme.equals("https"))) {
+                throw new IllegalStateException(property + " may point at a loopback stub only with http(s) and"
+                        + " billing.ksef.allow-fake=true");
+            }
+            return;
+        }
+        if (!testHost.equals(h) || !"https".equals(scheme) || (uri.getPort() != -1 && uri.getPort() != 443)) {
+            throw new IllegalStateException(property + " must be https://" + testHost + " on the default port (or a"
+                    + " loopback stub with allow-fake): KSeF is reached on the TEST environment only, not on " + h);
         }
     }
 

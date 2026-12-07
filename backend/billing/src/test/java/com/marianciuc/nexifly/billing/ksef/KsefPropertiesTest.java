@@ -77,9 +77,32 @@ class KsefPropertiesTest {
 
     @Test
     void loopbackAllowedForStubs() {
-        assertThat(props("test", false, "http://localhost:8099/v2", "http://127.0.0.1:8099", KEY).baseUrl().getPort())
+        assertThat(props("test", true, "http://localhost:8099/v2", "http://127.0.0.1:8099", KEY).baseUrl().getPort())
                 .isEqualTo(8099);
-        assertThat(props("test", false, "http://127.0.0.1:1", "http://[::1]:1", KEY).mode()).isEqualTo("test");
+        assertThat(props("test", true, "http://127.0.0.1:1", "http://[::1]:1", KEY).mode()).isEqualTo("test");
+        assertThat(props("test", true, "https://localhost:8443/v2", QR, KEY).mode()).isEqualTo("test");
+    }
+
+    @Test
+    void loopbackNeedsAllowFake() {
+        assertThatThrownBy(() -> props("test", false, "http://localhost:8099/v2", QR, KEY))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("allow-fake");
+        assertThatThrownBy(() -> props("test", false, TEST_URL, "http://[::1]:1", KEY))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> props("test", true, "ftp://localhost/v2", QR, KEY))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void hostTricksAreRefused() {
+        for (String url : new String[] {"https://api-test.ksef.mf.gov.pl@evil.com/v2",
+                "https://user:pw@api-test.ksef.mf.gov.pl/v2", "https://api-test.ksef.mf.gov.pl.evil.com/v2",
+                "https://api-test.ksef.mf.gov.pl./v2", "https://api-test.ksef.mf.gov.pl:8443/v2",
+                "https://evil.com/api-test.ksef.mf.gov.pl", "https://localhost.evil.com/v2"}) {
+            assertThatThrownBy(() -> props("test", true, url, QR, KEY)).as(url).isInstanceOf(IllegalStateException.class);
+        }
+        assertThat(props("test", false, "https://API-TEST.KSEF.MF.GOV.PL/v2", QR, KEY).mode()).isEqualTo("test");
+        assertThat(props("test", false, "https://api-test.ksef.mf.gov.pl:443/v2", QR, KEY).mode()).isEqualTo("test");
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.marianciuc.nexifly.billing.ksef;
 
 import com.marianciuc.nexifly.commons.error.ConflictException;
 import com.marianciuc.nexifly.commons.error.DomainException;
+import com.marianciuc.nexifly.commons.error.ErrorCodes;
 import com.marianciuc.nexifly.commons.error.ValidationException;
 import org.springframework.http.HttpStatus;
 
@@ -33,6 +34,11 @@ public final class KsefErrors {
     static ValidationException sharedEnvNotAcknowledged() {
         return new ValidationException(SHARED_ENV_NOT_ACKNOWLEDGED, "The KSeF TEST environment is shared and public:"
                 + " confirm with acknowledgeSharedEnvironment = true to enable it");
+    }
+
+    static DomainException dependencyUnavailable() {
+        return new DomainException(ErrorCodes.DEPENDENCY_UNAVAILABLE, HttpStatus.SERVICE_UNAVAILABLE,
+                "The company's profile is unavailable right now, so its NIP cannot be used; try again shortly");
     }
 
     static DomainException masterKeyMissing() {

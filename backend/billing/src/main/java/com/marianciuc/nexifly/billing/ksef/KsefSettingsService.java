@@ -24,6 +24,7 @@ import com.marianciuc.nexifly.billing.ksef.http.SelfSignedCertificates;
 import com.marianciuc.nexifly.commons.context.CurrentUser;
 import com.marianciuc.nexifly.commons.context.TenantContext;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
@@ -38,6 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
  * changes) and stored only as AES-256-GCM ciphertext under the master key; it is never returned, logged or put into
  * an exception message.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class KsefSettingsService {
@@ -50,6 +52,9 @@ public class KsefSettingsService {
             return "KsefCredentials[contextNip=" + contextNip + "]";
         }
     }
+
+    private static final String CERTIFICATE_COLUMN = "certificate";
+    private static final String KEY_COLUMN = "key";
 
     private final KsefSettingsRepository repository;
     private final CompanyDirectory companies;
@@ -92,6 +97,13 @@ public class KsefSettingsService {
                 throw KsefErrors.contextNipInvalid("The context NIP is not a valid Polish NIP"
                         + " (10 digits with a valid check digit)");
             }
+        }
+        // while the profile is unavailable the company's NIP is unknown: what depends on it must not be decided
+        // (no misleading 422, no certificate dropped for a NIP that did not change)
+        boolean enabledAfter = in.enabled() == null ? row.isEnabled() : in.enabled();
+        if (profile == null && ((explicit == null && (enabledAfter || row.hasCertificate()))
+                || (row.getContextNip() == null && row.hasCertificate()))) {
+            throw KsefErrors.dependencyUnavailable();
         }
         String effective = explicit != null ? explicit : companyNip;
 
@@ -166,13 +178,15 @@ public class KsefSettingsService {
         byte[] keyDer = null;
         try {
             KsefCipher c = cipher();
-            certDer = c.decrypt(row.getCertificateEnc());
-            keyDer = c.decrypt(row.getPrivateKeyEnc());
+            certDer = c.decrypt(row.getCertificateEnc(), aad(companyId, CERTIFICATE_COLUMN));
+            keyDer = c.decrypt(row.getPrivateKeyEnc(), aad(companyId, KEY_COLUMN));
             X509Certificate certificate = (X509Certificate) CertificateFactory.getInstance("X.509")
                     .generateCertificate(new ByteArrayInputStream(certDer));
             PrivateKey key = KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(keyDer));
             return new KsefCredentials(contextNip, certificate, key);
         } catch (IllegalStateException | GeneralSecurityException e) {
+            // the cause is kept out of the response and the log: it could only describe key material
+            log.warn("KSEF_CREDENTIALS_UNREADABLE company={}", companyId);
             throw KsefErrors.credentialsUnreadable();
         } finally {
             wipe(certDer);
@@ -192,8 +206,8 @@ public class KsefSettingsService {
         try {
             certDer = generated.certificate().getEncoded();
             keyDer = generated.privateKey().getEncoded();
-            row.setCertificateEnc(c.encrypt(certDer));
-            row.setPrivateKeyEnc(c.encrypt(keyDer));
+            row.setCertificateEnc(c.encrypt(certDer, aad(row.getCompanyId(), CERTIFICATE_COLUMN)));
+            row.setPrivateKeyEnc(c.encrypt(keyDer, aad(row.getCompanyId(), KEY_COLUMN)));
             row.setCertificateFingerprint(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(certDer)));
             row.setCertificateValidTo(generated.certificate().getNotAfter().toInstant());
         } catch (GeneralSecurityException e) {
@@ -202,6 +216,11 @@ public class KsefSettingsService {
             wipe(certDer);
             wipe(keyDer);
         }
+    }
+
+    /** Associated data binding a ciphertext to its company and column: copied into another row it no longer opens. */
+    static byte[] aad(UUID company, String column) {
+        return (company + "|" + column).getBytes(java.nio.charset.StandardCharsets.UTF_8);
     }
 
     private KsefCipher cipher() {

@@ -9,7 +9,7 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * AES-256-GCM for the stored KSeF credentials: {@code base64(iv | ciphertext+tag)}, a fresh random 96-bit IV per
+ * AES-256-GCM for the stored KSeF credentials: {@code base64(iv | ciphertext+tag)} with associated data (the owner and column the value belongs to), a fresh random 96-bit IV per
  * value, the key exactly 32 bytes (base64). Neither the key nor any plaintext ever appears in a message or in
  * {@link #toString()}.
  */
@@ -44,12 +44,14 @@ public final class KsefCipher {
         return raw;
     }
 
-    public String encrypt(byte[] plain) {
+    /** @param aad authenticated, not stored: the value only decrypts with the same aad (owner and column) */
+    public String encrypt(byte[] plain, byte[] aad) {
         try {
             byte[] iv = new byte[IV_BYTES];
             RANDOM.nextBytes(iv);
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, iv));
+            cipher.updateAAD(aad);
             byte[] ct = cipher.doFinal(plain);
             return Base64.getEncoder().encodeToString(ByteBuffer.allocate(iv.length + ct.length).put(iv).put(ct).array());
         } catch (GeneralSecurityException e) {
@@ -57,12 +59,13 @@ public final class KsefCipher {
         }
     }
 
-    /** @throws IllegalStateException when the value is malformed, tampered with or sealed under another key */
-    public byte[] decrypt(String encoded) {
+    /** @throws IllegalStateException when the value is malformed, tampered with, sealed under another key or bound to another aad */
+    public byte[] decrypt(String encoded, byte[] aad) {
         try {
             byte[] all = Base64.getDecoder().decode(encoded);
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, all, 0, IV_BYTES));
+            cipher.updateAAD(aad);
             return cipher.doFinal(all, IV_BYTES, all.length - IV_BYTES);
         } catch (GeneralSecurityException | IllegalArgumentException | NullPointerException e) {
             throw new IllegalStateException("KSeF credential decryption failed");

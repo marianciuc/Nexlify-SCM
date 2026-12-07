@@ -94,8 +94,12 @@ class KsefSettingsIT extends DirectInvoiceItBase {
     }
 
     X509Certificate storedCertificate() throws Exception {
-        byte[] der = new KsefCipher(MASTER_KEY).decrypt((String) stored().get("certificate_enc"));
+        byte[] der = new KsefCipher(MASTER_KEY).decrypt((String) stored().get("certificate_enc"), aad(seller, "certificate"));
         return (X509Certificate) CertificateFactory.getInstance("X.509").generateCertificate(new ByteArrayInputStream(der));
+    }
+
+    static byte[] aad(UUID company, String column) {
+        return (company + "|" + column).getBytes(StandardCharsets.UTF_8);
     }
 
     static String subjectValue(X509Certificate cert, String oid) {
@@ -277,7 +281,9 @@ class KsefSettingsIT extends DirectInvoiceItBase {
     void certificateAndKeyNeverInResponseOrLog(CapturedOutput output) throws Exception {
         JsonNode put = enable(TestNips.random());
         JsonNode read = body(getSettings("COMPANY_ADMIN").andExpect(status().isOk()));
-        service.credentials(seller);
+        KsefCredentials credentials = service.credentials(seller);
+        String certDer = Base64.getEncoder().encodeToString(credentials.certificate().getEncoded());
+        String keyDer = Base64.getEncoder().encodeToString(credentials.privateKey().getEncoded());
         String certEnc = (String) stored().get("certificate_enc");
         String keyEnc = (String) stored().get("private_key_enc");
 
@@ -287,11 +293,12 @@ class KsefSettingsIT extends DirectInvoiceItBase {
                     "lastCheckOk", "lastCheckMessage", "version");
             String text = v.toString();
             assertThat(text).doesNotContain("BEGIN").doesNotContain("MII").doesNotContain(certEnc)
-                    .doesNotContain(keyEnc).doesNotContain(MASTER_KEY);
+                    .doesNotContain(keyEnc).doesNotContain(MASTER_KEY).doesNotContain(certDer).doesNotContain(keyDer);
         }
         String log = output.getAll();
         assertThat(log).doesNotContain("PRIVATE KEY").doesNotContain("BEGIN CERTIFICATE").doesNotContain(MASTER_KEY)
-                .doesNotContain(certEnc).doesNotContain(keyEnc);
+                .doesNotContain(certEnc).doesNotContain(keyEnc).doesNotContain(certDer).doesNotContain(keyDer)
+                .doesNotContain(certDer.substring(0, 60)).doesNotContain(keyDer.substring(0, 60));
     }
 
     @Test
@@ -340,12 +347,72 @@ class KsefSettingsIT extends DirectInvoiceItBase {
     @Test
     void credentialsSealedUnderAnotherKeyAreUnreadableAndNotReplaced() throws Exception {
         enable(TestNips.random());
-        String foreign = new KsefCipher(randomKey()).encrypt(new byte[] {1, 2, 3});
+        String foreign = new KsefCipher(randomKey()).encrypt(new byte[] {1, 2, 3}, aad(seller, "key"));
         jdbc.update("UPDATE ksef_settings SET private_key_enc = ? WHERE company_id = ?", foreign, seller);
 
         assertThatThrownBy(() -> service.credentials(seller)).isInstanceOf(DomainException.class)
                 .hasMessageContaining("master key").hasMessageNotContaining(MASTER_KEY)
                 .extracting(e -> ((DomainException) e).getCode()).isEqualTo("KSEF_CREDENTIALS_UNREADABLE");
         assertThat(stored().get("private_key_enc")).isEqualTo(foreign); // never regenerated silently
+    }
+
+    @Test
+    void credentialsCopiedToAnotherCompanyAreUnreadable() throws Exception {
+        enable(TestNips.random());
+        UUID other = UUID.randomUUID();
+        companies.save(new com.marianciuc.nexifly.billing.company.CompanyProfile(other, "Inna sp. z o.o.", "5833012343",
+                "ul. B 2", "PL61109010140000071219812874"));
+        jdbc.update("INSERT INTO ksef_settings (company_id, enabled, certificate_enc, private_key_enc)"
+                + " SELECT ?, true, certificate_enc, private_key_enc FROM ksef_settings WHERE company_id = ?", other, seller);
+
+        assertThatThrownBy(() -> service.credentials(other)).isInstanceOf(DomainException.class)
+                .extracting(e -> ((DomainException) e).getCode()).isEqualTo("KSEF_CREDENTIALS_UNREADABLE");
+        service.credentials(seller); // the owner's still open
+    }
+
+    @Test
+    void certificateAndKeyColumnsAreNotInterchangeable() throws Exception {
+        enable(TestNips.random());
+        jdbc.update("UPDATE ksef_settings SET private_key_enc = certificate_enc WHERE company_id = ?", seller);
+
+        assertThatThrownBy(() -> service.credentials(seller)).isInstanceOf(DomainException.class)
+                .extracting(e -> ((DomainException) e).getCode()).isEqualTo("KSEF_CREDENTIALS_UNREADABLE");
+    }
+
+    @Test
+    void unreadableCredentialsLogOneWarnWithoutTheCause(CapturedOutput output) throws Exception {
+        enable(TestNips.random());
+        jdbc.update("UPDATE ksef_settings SET private_key_enc = certificate_enc WHERE company_id = ?", seller);
+
+        assertThatThrownBy(() -> service.credentials(seller)).isInstanceOf(DomainException.class);
+
+        assertThat(output.getAll()).contains("KSEF_CREDENTIALS_UNREADABLE company=" + seller)
+                .doesNotContain(MASTER_KEY).doesNotContain("decryption failed");
+    }
+
+    @Test
+    void profileUnavailableIs503AndChangesNothing() throws Exception {
+        UUID ghost = UUID.randomUUID(); // no snapshot and users is down: its NIP is unknown
+        putSettings(ghost, "COMPANY_ADMIN", "{\"enabled\":true,\"acknowledgeSharedEnvironment\":true}")
+                .andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("DEPENDENCY_UNAVAILABLE"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ksef_settings WHERE company_id = ?", Integer.class, ghost))
+                .isZero();
+        // an explicit context NIP does not need the profile
+        String nip = TestNips.random();
+        putSettings(ghost, "COMPANY_ADMIN", "{\"enabled\":true,\"acknowledgeSharedEnvironment\":true,\"contextNip\":\""
+                + nip + "\"}").andExpect(status().isOk()).andExpect(jsonPath("$.contextNip").value(nip))
+                .andExpect(jsonPath("$.companyNip").isEmpty());
+
+        // an enabled row that follows the company's NIP, then the profile disappears
+        String fingerprint = enable(null).get("certificateFingerprint").asString();
+        companies.deleteById(seller);
+        putSettings("COMPANY_ADMIN", "{\"sendWithoutNip\":true}").andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("DEPENDENCY_UNAVAILABLE"));
+        putSettings("COMPANY_ADMIN", "{\"contextNip\":\"7122903451\"}").andExpect(status().isServiceUnavailable());
+        assertThat(stored().get("certificate_fingerprint")).isEqualTo(fingerprint);
+        assertThat(stored().get("send_without_nip")).isEqualTo(false);
+        assertThat(stored().get("context_nip")).isNull();
+        getSettings("COMPANY_ADMIN").andExpect(status().isOk()).andExpect(jsonPath("$.certificateFingerprint")
+                .value(fingerprint));
     }
 }
