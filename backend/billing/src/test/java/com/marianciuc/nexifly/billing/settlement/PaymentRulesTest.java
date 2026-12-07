@@ -138,8 +138,14 @@ class PaymentRulesTest {
         other.description = "   ";
         assertThat(fields(other)).containsExactly("description");
         In party = new In();
-        party.description = null; // until Task 5 a counterparty payment has no allocation, so it needs a title too
+        party.description = null; // a counterparty payment without any allocation needs a title too
         assertThat(fields(party)).containsExactly("description");
+        party.autoAllocate = true; // with allocations the title is optional ("Zapłata za ..."); the service re-checks
+        assertThat(fields(party)).isEmpty();               // when the automatic plan finds nothing
+        In rows = new In();
+        rows.description = null;
+        rows.allocations = List.of(new AllocationInput("SALES_INVOICE", UUID.randomUUID(), "1.00"));
+        assertThat(fields(rows)).isEmpty();
         In tooLong = new In();
         tooLong.description = "x".repeat(501);
         tooLong.partyName = "y".repeat(256);
@@ -177,9 +183,12 @@ class PaymentRulesTest {
         List<FieldViolation> v = PaymentRules.check(in.build(), TODAY);
         assertThat(v).extracting(FieldViolation::field).containsExactly("allocations");
         assertThat(v.getFirst().message()).contains("50");
+        In fifty = new In();
+        fifty.allocations = rows.subList(0, 50);
+        assertThat(fields(fifty)).isEmpty();
         In auto = new In();
-        auto.autoAllocate = true; // allocation arrives with Task 5
-        assertThat(fields(auto)).containsExactly("allocations");
+        auto.autoAllocate = true; // allocation on registration is allowed (Task 5); "both" is the service's 422
+        assertThat(fields(auto)).isEmpty();
     }
 
     @Test

@@ -1,0 +1,451 @@
+package com.marianciuc.nexifly.billing.settlement;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.SortedSet;
+import java.util.TreeSet;
+import java.util.UUID;
+
+import com.marianciuc.nexifly.billing.common.Amounts;
+import com.marianciuc.nexifly.billing.invoice.Invoice;
+import com.marianciuc.nexifly.billing.invoice.InvoiceKind;
+import com.marianciuc.nexifly.billing.invoice.InvoiceRepository;
+import com.marianciuc.nexifly.billing.invoice.InvoiceSettlementState;
+import com.marianciuc.nexifly.billing.invoice.InvoiceStatus;
+import com.marianciuc.nexifly.billing.settlement.AllocationRules.OpenTarget;
+import com.marianciuc.nexifly.billing.settlement.AllocationRules.Planned;
+import com.marianciuc.nexifly.billing.settlement.AllocationTargets.AllocationRequest;
+import com.marianciuc.nexifly.billing.settlement.AllocationTargets.LockedTargets;
+import com.marianciuc.nexifly.billing.settlement.SettlementDtos.AllocateInput;
+import com.marianciuc.nexifly.billing.settlement.SettlementDtos.AllocationInput;
+import com.marianciuc.nexifly.billing.settlement.SettlementDtos.AllocationView;
+import com.marianciuc.nexifly.billing.settlement.SettlementDtos.PaymentView;
+import com.marianciuc.nexifly.billing.settlement.SettlementDtos.ProposalRow;
+import com.marianciuc.nexifly.billing.settlement.SettlementDtos.ReasonInput;
+import com.marianciuc.nexifly.commons.context.CurrentUser;
+import com.marianciuc.nexifly.commons.context.TenantContext;
+import com.marianciuc.nexifly.commons.error.BadRequestException;
+import com.marianciuc.nexifly.commons.error.FieldViolation;
+import com.marianciuc.nexifly.commons.error.NotFoundException;
+import com.marianciuc.nexifly.commons.time.NexlifyTime;
+import jakarta.persistence.EntityManager;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Allocation of payments to sales invoices and counter-payments (spec §5.7): rows in order, all or nothing; FIFO
+ * auto-allocation; release; the allocations of an invoice; the proposal.
+ *
+ * <p>Every money method expects the company lock ({@link SettlementLock}) held by the caller; the public endpoints
+ * ({@link #allocateExisting}, {@link #releaseById}) take it themselves. Invoice locks follow it
+ * ({@link AllocationTargets#lockInvoices}). {@code settled_amount} and {@code allocated_amount} change only through
+ * the versioned entities, never by a bare UPDATE.
+ */
+@Service
+public class AllocationService {
+
+    private final PaymentAllocationRepository allocations;
+    private final PaymentEntryRepository entries;
+    private final InvoiceRepository invoices;
+    private final AllocationTargets targets;
+    private final SettlementLock lock;
+    private final FinanceAuditLog audit;
+    private final PaymentViews views;
+    private final SettlementProperties properties;
+    private final EntityManager em;
+    private final java.time.Clock clock;
+
+    public AllocationService(PaymentAllocationRepository allocations, PaymentEntryRepository entries,
+                             InvoiceRepository invoices, AllocationTargets targets, SettlementLock lock,
+                             FinanceAuditLog audit, PaymentViews views, SettlementProperties properties,
+                             EntityManager em, java.time.Clock clock) {
+        this.allocations = allocations;
+        this.entries = entries;
+        this.invoices = invoices;
+        this.targets = targets;
+        this.lock = lock;
+        this.audit = audit;
+        this.views = views;
+        this.properties = properties;
+        this.em = em;
+        this.clock = clock;
+    }
+
+    // ------------------------------------------------------------------------------------------ requests
+
+    /**
+     * Rows of a request: each amount validated as text (400 {@code VALIDATION_FAILED}, field
+     * {@code allocations[i].amount}); a missing or unknown target type or a missing target id → 422
+     * {@code ALLOCATION_TARGET_INVALID}. The caller bounds the number of rows ({@link PaymentRules#MAX_ALLOCATIONS}).
+     */
+    public static List<AllocationRequest> requests(List<AllocationInput> rows) {
+        if (rows == null || rows.isEmpty()) {
+            return List.of();
+        }
+        List<AllocationRequest> out = new ArrayList<>(rows.size());
+        for (int i = 0; i < rows.size(); i++) {
+            AllocationInput r = rows.get(i);
+            int row = i;
+            if (r == null) {
+                throw SettlementErrors.allocationTargetInvalid("Allocation row " + i + " is empty");
+            }
+            BigDecimal amount = SettlementAmounts.positive(r.amount(), "allocations[" + i + "].amount");
+            AllocationTargetType type = java.util.Arrays.stream(AllocationTargetType.values())
+                    .filter(t -> t.name().equals(r.targetType())).findFirst().orElseThrow(() ->
+                            SettlementErrors.allocationTargetInvalid("Allocation row " + row + ": targetType must be one of "
+                                    + java.util.Arrays.toString(AllocationTargetType.values())));
+            if (r.targetId() == null) {
+                throw SettlementErrors.allocationTargetInvalid("Allocation row " + i + " has no targetId");
+            }
+            out.add(new AllocationRequest(type, r.targetId(), amount));
+        }
+        return out;
+    }
+
+    // ------------------------------------------------------------------------------------------ allocate
+
+    /** {@link #allocate(PaymentEntry, List, AllocationOrigin, LockedTargets)} after locking the targets. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<PaymentAllocation> allocate(PaymentEntry p, List<AllocationRequest> rows, AllocationOrigin origin) {
+        requireAllocatable(p);
+        return allocate(p, rows, origin, targets.lock(p, rows));
+    }
+
+    /**
+     * Applies {@code rows} in order, each checked after the previous ones: {@code ≤ unallocated(p)} (409
+     * {@code ALLOCATION_EXCEEDS_PAYMENT}); a sales invoice within the §5.2 table (wrong sign → 422
+     * {@code ALLOCATION_TARGET_INVALID}, more than its room → 409 {@code ALLOCATION_EXCEEDS_OPEN}); a counter-payment
+     * {@code ≤ unallocated(q)} (409 {@code ALLOCATION_EXCEEDS_OPEN}). Any refusal rolls back the whole transaction.
+     * Updates {@code Invoice.settled} and {@code allocatedAmount} of both payments; audit {@code ALLOCATION_CREATED}.
+     * {@code locked} must come from {@link AllocationTargets#lock} for these rows.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<PaymentAllocation> allocate(PaymentEntry p, List<AllocationRequest> rows, AllocationOrigin origin,
+                                            LockedTargets locked) {
+        requireAllocatable(p);
+        List<PaymentAllocation> created = new ArrayList<>(rows.size());
+        for (AllocationRequest r : rows) {
+            BigDecimal amount = Amounts.scale(r.amount());
+            String targetNumber;
+            if (r.type() == AllocationTargetType.SALES_INVOICE) {
+                Invoice inv = Objects.requireNonNull(locked.invoices().get(r.targetId()), "target not locked");
+                BigDecimal room = AllocationRules.room(r.type(), p.getDirection(), InvoiceSettlementState.payable(inv),
+                        InvoiceSettlementState.settled(inv)).orElseThrow(() -> SettlementErrors.allocationTargetInvalid(
+                        "Invoice " + inv.getNumber() + " does not accept a payment " + p.getDirection()
+                                + " (open " + Amounts.str(InvoiceSettlementState.open(inv)) + ")"));
+                requireUnallocated(p, amount);
+                if (amount.compareTo(room) > 0) {
+                    throw SettlementErrors.allocationExceedsOpen("Invoice " + inv.getNumber(), amount, room);
+                }
+                inv.setSettled(Amounts.scale(inv.getSettled().add(
+                        AllocationRules.settledDelta(r.type(), p.getDirection(), amount))));
+                targetNumber = inv.getNumber();
+            } else if (r.type() == AllocationTargetType.PAYMENT) {
+                PaymentEntry q = Objects.requireNonNull(locked.payments().get(r.targetId()), "target not loaded");
+                requireUnallocated(p, amount);
+                if (amount.compareTo(q.unallocated()) > 0) {
+                    throw SettlementErrors.allocationExceedsOpen("Payment " + q.getNumber(), amount, q.unallocated());
+                }
+                q.setAllocatedAmount(Amounts.scale(q.getAllocatedAmount().add(amount)));
+                targetNumber = q.getNumber();
+            } else {
+                throw SettlementErrors.allocationTargetInvalid("Supplier invoices cannot be allocated yet");
+            }
+            p.setAllocatedAmount(Amounts.scale(p.getAllocatedAmount().add(amount)));
+            created.add(record(p, r, amount, origin, targetNumber));
+        }
+        em.flush();
+        return created;
+    }
+
+    private PaymentAllocation record(PaymentEntry p, AllocationRequest r, BigDecimal amount, AllocationOrigin origin,
+                                     String targetNumber) {
+        PaymentAllocation a = new PaymentAllocation();
+        a.setId(UUID.randomUUID());
+        a.setCompanyId(p.getCompanyId());
+        a.setPaymentId(p.getId());
+        a.setTargetType(r.type());
+        if (r.type() == AllocationTargetType.SALES_INVOICE) {
+            a.setInvoiceId(r.targetId());
+        } else {
+            a.setTargetPaymentId(r.targetId());
+        }
+        a.setAmount(amount);
+        a.setOrigin(origin);
+        a.setCreatedAt(clock.instant());
+        TenantContext.current().ifPresentOrElse(u -> {
+            a.setCreatedBy(u.userId());
+            a.setCreatedByEmail(email(u));
+        }, () -> a.setCreatedByEmail(FinanceAuditLog.SYSTEM));
+        allocations.save(a);
+        audit.record(p.getCompanyId(), FinanceAuditLog.ALLOCATION_CREATED, FinanceAuditLog.ALLOCATION, a.getId(),
+                p.getNumber(), details(p, a, targetNumber));
+        return a;
+    }
+
+    private static Map<String, Object> details(PaymentEntry p, PaymentAllocation a, String targetNumber) {
+        Map<String, Object> d = new LinkedHashMap<>();
+        d.put("paymentId", p.getId().toString());
+        d.put("paymentNumber", p.getNumber());
+        d.put("targetType", a.getTargetType().name());
+        d.put("targetId", (a.getInvoiceId() != null ? a.getInvoiceId() : a.getTargetPaymentId()).toString());
+        d.put("targetNumber", targetNumber);
+        d.put("amount", a.getAmount());
+        d.put("origin", a.getOrigin().name());
+        return d;
+    }
+
+    private static void requireAllocatable(PaymentEntry p) {
+        if (p.getStatus() != EntryStatus.POSTED) {
+            throw SettlementErrors.allocationTargetInvalid("Payment " + p.getNumber() + " is cancelled");
+        }
+        if (p.getPurpose() != PaymentPurpose.COUNTERPARTY) {
+            throw SettlementErrors.allocationTargetInvalid("Payment " + p.getNumber()
+                    + " is not a counterparty payment; only those can be allocated");
+        }
+    }
+
+    private static void requireUnallocated(PaymentEntry p, BigDecimal amount) {
+        if (amount.compareTo(p.unallocated()) > 0) {
+            throw SettlementErrors.allocationExceedsPayment(p.getNumber(), amount, p.unallocated());
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------ FIFO
+
+    /** The FIFO rows for an existing payment's unallocated amount (spec §5.7.1). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<AllocationRequest> autoPlan(PaymentEntry p) {
+        return toRequests(plan(p.getCompanyId(), p.getCounterpartyId(), p.getDirection(), p.unallocated()));
+    }
+
+    /** The FIFO rows for {@code amount} of a payment not yet posted (registration). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<AllocationRequest> autoPlan(UUID company, UUID counterpartyId, PaymentDirection direction,
+                                            BigDecimal amount) {
+        return toRequests(plan(company, counterpartyId, direction, amount));
+    }
+
+    /**
+     * IN: the counterparty's {@code DIRECT} invoices with {@code open > 0} (never advances, never payments) by due date,
+     * issue date, number. OUT: supplier invoices (Task 9), empty until then. One query over open items only.
+     */
+    private List<Planned> plan(UUID company, UUID counterpartyId, PaymentDirection direction, BigDecimal amount) {
+        if (direction != PaymentDirection.IN || counterpartyId == null || amount.signum() <= 0) {
+            return List.of();
+        }
+        List<Invoice> open = em.createQuery("""
+                        select i from Invoice i
+                        where i.issuerCompanyId = :company and i.buyerCounterpartyId = :counterparty
+                          and i.kind = :kind and i.status <> :cancelled
+                          and i.gross - i.credited - i.settled > 0""", Invoice.class)
+                .setParameter("company", company).setParameter("counterparty", counterpartyId)
+                .setParameter("kind", InvoiceKind.DIRECT).setParameter("cancelled", InvoiceStatus.CANCELLED)
+                .getResultList();
+        List<OpenTarget> items = open.stream().map(i -> new OpenTarget(i.getId(), i.getNumber(),
+                InvoiceSettlementState.dueDate(i),
+                i.getIssuedAt() == null ? null : i.getIssuedAt().atZone(NexlifyTime.ZONE).toLocalDate(),
+                InvoiceSettlementState.open(i))).toList();
+        return AllocationRules.fifo(items, amount);
+    }
+
+    private static List<AllocationRequest> toRequests(List<Planned> plan) {
+        return plan.stream().map(x -> new AllocationRequest(AllocationTargetType.SALES_INVOICE, x.targetId(),
+                x.amount())).toList();
+    }
+
+    // ------------------------------------------------------------------------------------------ release
+
+    /**
+     * Releases a live allocation (spec §5.7.2): money goes back to the payment's {@code unallocated} and to the target
+     * ({@code settled} of an invoice, {@code unallocated} of a counter-payment); the row stays as history with author,
+     * time, {@code origin} and {@code reason}. Released already → 409 {@code ALLOCATION_ALREADY_RELEASED}. Takes the
+     * target invoice's lock (the caller holds the company lock). Allowed for payments of a closed cash report: an
+     * allocation does not change the register.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void release(PaymentAllocation a, AllocationOrigin origin, String reason) {
+        if (a.getStatus() != AllocationStatus.LIVE) {
+            throw SettlementErrors.allocationAlreadyReleased(a.getId());
+        }
+        PaymentEntry p = entries.findById(a.getPaymentId()).orElseThrow();
+        String targetNumber;
+        switch (a.getTargetType()) {
+            case SALES_INVOICE -> {
+                Invoice inv = invoices.findById(a.getInvoiceId()).orElseThrow();
+                targets.lockInvoices(List.of(inv));
+                inv.setSettled(Amounts.scale(inv.getSettled().subtract(
+                        AllocationRules.settledDelta(AllocationTargetType.SALES_INVOICE, p.getDirection(), a.getAmount()))));
+                targetNumber = inv.getNumber();
+            }
+            case PAYMENT -> {
+                PaymentEntry q = entries.findById(a.getTargetPaymentId()).orElseThrow();
+                q.setAllocatedAmount(Amounts.scale(q.getAllocatedAmount().subtract(a.getAmount())));
+                targetNumber = q.getNumber();
+            }
+            default -> throw new IllegalStateException("Supplier invoice allocations arrive with Task 9");
+        }
+        p.setAllocatedAmount(Amounts.scale(p.getAllocatedAmount().subtract(a.getAmount())));
+        a.setStatus(AllocationStatus.RELEASED);
+        a.setReleasedAt(clock.instant());
+        a.setReleaseReason(reason);
+        a.setReleaseOrigin(origin);
+        TenantContext.current().ifPresentOrElse(u -> {
+            a.setReleasedBy(u.userId());
+            a.setReleasedByEmail(email(u));
+        }, () -> a.setReleasedByEmail(FinanceAuditLog.SYSTEM));
+        allocations.save(a);
+        Map<String, Object> d = details(p, a, targetNumber);
+        d.put("origin", a.getOrigin().name());
+        d.put("releaseOrigin", origin.name());
+        d.put("reason", reason);
+        audit.record(p.getCompanyId(), FinanceAuditLog.ALLOCATION_RELEASED, FinanceAuditLog.ALLOCATION, a.getId(),
+                p.getNumber(), d);
+        em.flush();
+    }
+
+    /** Releases every live allocation of {@code p}, as source and as target, newest first (cancel, storno). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void releaseAllOf(PaymentEntry p, AllocationOrigin origin, String reason) {
+        releaseAll(allocations.findLiveTouchingPayment(p.getId()), origin, reason);
+    }
+
+    /** Releases every live allocation on a sales invoice, newest first (cancel of the invoice, Task 7). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void releaseAllOnSalesInvoice(Invoice inv, AllocationOrigin origin, String reason) {
+        targets.lockInvoices(List.of(inv));
+        releaseAll(allocations.findLiveOnInvoice(inv.getId()), origin, reason);
+    }
+
+    private void releaseAll(List<PaymentAllocation> live, AllocationOrigin origin, String reason) {
+        if (live.isEmpty()) {
+            return;
+        }
+        Collection<UUID> invoiceIds = live.stream().map(PaymentAllocation::getInvoiceId).filter(Objects::nonNull)
+                .distinct().toList();
+        if (!invoiceIds.isEmpty()) {
+            targets.lockInvoices(invoices.findAllById(invoiceIds)); // all invoice locks first, in the common order
+        }
+        live.forEach(a -> release(a, origin, reason));
+    }
+
+    // ------------------------------------------------------------------------------------------ endpoints
+
+    /**
+     * {@code POST /payment-journal/{id}/allocations}: explicit rows or {@code autoAllocate} (both → 422
+     * {@code ALLOCATION_TARGET_INVALID}; neither or more than 50 rows → 422 {@code PAYMENT_INPUT_INVALID}). Warnings
+     * of the targets (cash limit on their payables, MPP) not acknowledged before → 422
+     * {@code PAYMENT_WARNINGS_NOT_ACKNOWLEDGED}; acknowledged ones join the payment's set. An automatic plan that
+     * finds nothing changes nothing.
+     */
+    @Transactional
+    public PaymentView allocateExisting(UUID paymentId, AllocateInput in) {
+        UUID company = TenantContext.requireCompanyId();
+        AllocateInput input = in == null ? new AllocateInput(null, null, null) : in;
+        int count = input.allocations() == null ? 0 : input.allocations().size();
+        if (count > PaymentRules.MAX_ALLOCATIONS) {
+            throw SettlementErrors.paymentInputInvalid(List.of(new FieldViolation("allocations",
+                    SettlementErrors.PAYMENT_INPUT_INVALID, "At most " + PaymentRules.MAX_ALLOCATIONS + " allocation rows")));
+        }
+        List<AllocationRequest> explicit = requests(input.allocations());
+        boolean auto = Boolean.TRUE.equals(input.autoAllocate());
+        if (auto && !explicit.isEmpty()) {
+            throw SettlementErrors.allocationTargetInvalid("autoAllocate and allocations exclude each other");
+        }
+        if (!auto && explicit.isEmpty()) {
+            throw SettlementErrors.paymentInputInvalid(List.of(new FieldViolation("allocations",
+                    SettlementErrors.PAYMENT_INPUT_INVALID, "Give allocation rows or autoAllocate")));
+        }
+        List<String> acknowledged = input.acknowledgedWarnings() == null ? List.of() : input.acknowledgedWarnings();
+        if (acknowledged.size() > PaymentWarnings.ALL.size() * 2
+                || !acknowledged.stream().allMatch(w -> w != null && PaymentWarnings.ALL.contains(w))) {
+            throw SettlementErrors.paymentInputInvalid(List.of(new FieldViolation("acknowledgedWarnings",
+                    SettlementErrors.PAYMENT_INPUT_INVALID, "Known warnings: " + PaymentWarnings.ALL)));
+        }
+
+        lock.lock(company);
+        PaymentEntry p = entries.findByIdAndCompanyId(paymentId, company)
+                .orElseThrow(() -> new NotFoundException("Payment " + paymentId));
+        requireAllocatable(p);
+        List<AllocationRequest> rows = auto ? autoPlan(p) : explicit;
+        if (rows.isEmpty()) {
+            return views.view(p);
+        }
+        LockedTargets locked = targets.lock(p, rows);
+        SortedSet<String> raised = PaymentWarnings.of(p.getMethod(), hasText(p.getCounterpartyNip()), p.getAmount(),
+                locked.payables(), locked.anySplitPayment(), properties.cashLimit());
+        SortedSet<String> stored = new TreeSet<>(PaymentViews.warnings(p));
+        SortedSet<String> fresh = new TreeSet<>(raised);
+        fresh.removeAll(stored);
+        if (!acknowledged.containsAll(fresh)) {
+            throw SettlementErrors.warningsNotAcknowledged(fresh);
+        }
+        allocate(p, rows, auto ? AllocationOrigin.AUTO : AllocationOrigin.USER, locked);
+        if (!fresh.isEmpty()) {
+            stored.addAll(fresh);
+            p.setAcknowledgedWarnings(String.join(",", stored));
+            audit.record(company, FinanceAuditLog.WARNINGS_ACKNOWLEDGED, FinanceAuditLog.PAYMENT, p.getId(),
+                    p.getNumber(), Map.of("warnings", List.copyOf(fresh)));
+            em.flush();
+        }
+        return views.view(p);
+    }
+
+    /** {@code POST /payment-allocations/{id}/release}: reason required (400); the source payment's view. */
+    @Transactional
+    public PaymentView releaseById(UUID allocationId, ReasonInput in) {
+        String reason = SettlementAmounts.reason(in == null ? null : in.reason());
+        UUID company = TenantContext.requireCompanyId();
+        lock.lock(company);
+        PaymentAllocation a = allocations.findByIdAndCompanyId(allocationId, company)
+                .orElseThrow(() -> new NotFoundException("Allocation " + allocationId));
+        release(a, AllocationOrigin.USER, reason);
+        return views.view(entries.findById(a.getPaymentId()).orElseThrow());
+    }
+
+    /**
+     * {@code GET /invoices/{id}/allocations}: live and released allocations of a direct invoice of the company,
+     * newest first; another company's invoice or a marketplace invoice → 404.
+     */
+    @Transactional(readOnly = true)
+    public List<AllocationView> forInvoice(UUID invoiceId) {
+        UUID company = TenantContext.requireCompanyId();
+        Invoice inv = invoices.findById(invoiceId)
+                .filter(i -> company.equals(i.getIssuerCompanyId()) && i.getKind().isDirect())
+                .orElseThrow(() -> new NotFoundException("Invoice " + invoiceId));
+        return views.allocationViews(allocations.findOnInvoice(inv.getId()));
+    }
+
+    /**
+     * {@code GET /settlements/counterparties/{id}/allocation-proposal}: the plan {@code autoAllocate} would make for a
+     * payment of {@code amount} (validated as text, 400) in {@code direction} (400 when not IN/OUT); writes nothing.
+     */
+    @Transactional(readOnly = true)
+    public List<ProposalRow> proposal(UUID counterpartyId, String direction, String amount) {
+        UUID company = TenantContext.requireCompanyId();
+        PaymentDirection dir;
+        try {
+            dir = PaymentDirection.valueOf(direction == null ? "" : direction.trim());
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("direction must be IN or OUT");
+        }
+        BigDecimal value = SettlementAmounts.positive(amount, "amount");
+        return plan(company, counterpartyId, dir, value).stream()
+                .map(x -> new ProposalRow(AllocationTargetType.SALES_INVOICE.name(), x.targetId().toString(), x.number(),
+                        Amounts.str(x.amount()))).toList();
+    }
+
+    private static boolean hasText(String s) {
+        return s != null && !s.isBlank();
+    }
+
+    private static String email(CurrentUser u) {
+        return u.email() != null && !u.email().isBlank() ? u.email() : String.valueOf(u.userId());
+    }
+}

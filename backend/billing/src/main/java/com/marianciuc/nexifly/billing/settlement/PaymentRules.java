@@ -65,8 +65,12 @@ public final class PaymentRules {
                         ? "A deposit to the bank is a KW (OUT)" : "A withdrawal from the bank is a KP (IN)"));
             }
         }
-        // Until allocation exists (Task 5) a counterparty payment never has an allocation, so it needs a title too.
-        if ((purpose == PaymentPurpose.OTHER || purpose == PaymentPurpose.COUNTERPARTY) && isBlank(in.description())) {
+        // A counterparty payment needs a title only when nothing is allocated (§7.2); with rows or autoAllocate the
+        // service checks again after planning (an automatic plan may find nothing).
+        int rows = in.allocations() == null ? 0 : in.allocations().size();
+        boolean allocating = rows > 0 || Boolean.TRUE.equals(in.autoAllocate());
+        if ((purpose == PaymentPurpose.OTHER || purpose == PaymentPurpose.COUNTERPARTY && !allocating)
+                && isBlank(in.description())) {
             v.add(violation("description", "A title (tytułem) is required"));
         } else if (tooLong(in.description(), DESCRIPTION_MAX)) {
             v.add(violation("description", "At most " + DESCRIPTION_MAX + " characters"));
@@ -82,11 +86,8 @@ public final class PaymentRules {
             v.add(violation("date", "The date must be between " + MIN_DATE + " and " + today));
         }
 
-        int rows = in.allocations() == null ? 0 : in.allocations().size();
         if (rows > MAX_ALLOCATIONS) {
             v.add(violation("allocations", "At most " + MAX_ALLOCATIONS + " allocation rows"));
-        } else if (rows > 0 || Boolean.TRUE.equals(in.autoAllocate())) {
-            v.add(violation("allocations", "Allocation on registration is not available yet"));
         }
         if (in.acknowledgedWarnings() != null && (in.acknowledgedWarnings().size() > PaymentWarnings.ALL.size() * 2
                 || !in.acknowledgedWarnings().stream().allMatch(w -> w != null && PaymentWarnings.ALL.contains(w)))) {

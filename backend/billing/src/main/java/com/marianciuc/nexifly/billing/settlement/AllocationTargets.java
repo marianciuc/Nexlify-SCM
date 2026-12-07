@@ -1,0 +1,168 @@
+package com.marianciuc.nexifly.billing.settlement;
+
+import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import com.marianciuc.nexifly.billing.invoice.Invoice;
+import com.marianciuc.nexifly.billing.invoice.InvoiceKind;
+import com.marianciuc.nexifly.billing.invoice.InvoiceLockPort;
+import com.marianciuc.nexifly.billing.invoice.InvoiceRepository;
+import com.marianciuc.nexifly.billing.invoice.InvoiceSettlementState;
+import com.marianciuc.nexifly.billing.invoice.InvoiceStatus;
+import jakarta.persistence.EntityManager;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Loads, checks and locks the targets of allocation rows (spec §5.7.1, §5.12). The caller holds the company lock;
+ * invoice locks ({@link InvoiceLockPort#lockFor}) are taken in {@link #LOCK_ORDER}, then each invoice is re-read
+ * ({@code flush} + {@code refresh}, so nothing pending of this transaction is lost) before it is checked.
+ */
+@Component
+@RequiredArgsConstructor
+public class AllocationTargets {
+
+    /** One requested row: {@code amount} is positive and of scale 2 (validated as text). */
+    public record AllocationRequest(AllocationTargetType type, UUID targetId, BigDecimal amount) {
+    }
+
+    /** The checked and locked targets of a request, by id. */
+    public record LockedTargets(Map<UUID, Invoice> invoices, Map<UUID, PaymentEntry> payments) {
+
+        public static final LockedTargets NONE = new LockedTargets(Map.of(), Map.of());
+
+        /** Payables of the target invoices (the cash limit counts the transaction, spec §5.7.4). */
+        public List<BigDecimal> payables() {
+            return invoices.values().stream().map(InvoiceSettlementState::payable).toList();
+        }
+
+        /** Whether any target invoice is marked MPP. */
+        public boolean anySplitPayment() {
+            return invoices.values().stream().anyMatch(Invoice::isSplitPayment);
+        }
+    }
+
+    /**
+     * The order in which invoice locks are taken by every settlement path: ascending id in its canonical text form
+     * (the order PostgreSQL sorts {@code uuid}). Task 7's paths that lock several invoices use the same order.
+     */
+    public static final Comparator<Invoice> LOCK_ORDER = Comparator.comparing(i -> i.getId().toString());
+
+    private final InvoiceRepository invoices;
+    private final PaymentEntryRepository entries;
+    private final InvoiceLockPort invoiceLocks;
+    private final EntityManager em;
+
+    /** The targets of {@code rows} for payment {@code p} (see {@link #lock(UUID, UUID, PaymentDirection, UUID, List)}). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public LockedTargets lock(PaymentEntry p, List<AllocationRequest> rows) {
+        return lock(p.getCompanyId(), p.getCounterpartyId(), p.getDirection(), p.getId(), rows);
+    }
+
+    /**
+     * Loads every target of {@code rows} and checks it, 422 {@code ALLOCATION_TARGET_INVALID} otherwise: a sales
+     * invoice of {@code company} whose buyer is {@code counterpartyId}, kind {@code DIRECT}/{@code ADVANCE}, not
+     * {@code CANCELLED}; a payment that is posted, of the company and counterparty, of the opposite direction and not
+     * {@code self}. Purchase invoices arrive with Task 9 (refused until then). Used before the payment exists (at
+     * registration, {@code self = null}) and for an existing one.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public LockedTargets lock(UUID company, UUID counterpartyId, PaymentDirection direction, UUID self,
+                              List<AllocationRequest> rows) {
+        if (rows.isEmpty()) {
+            return LockedTargets.NONE;
+        }
+        if (rows.stream().anyMatch(r -> r.type() == AllocationTargetType.PURCHASE_INVOICE)) {
+            throw SettlementErrors.allocationTargetInvalid("Supplier invoices cannot be allocated yet");
+        }
+        List<UUID> invoiceIds = ids(rows, AllocationTargetType.SALES_INVOICE);
+        List<UUID> paymentIds = ids(rows, AllocationTargetType.PAYMENT);
+
+        Map<UUID, Invoice> byId = invoiceIds.isEmpty() ? Map.of()
+                : invoices.findAllById(invoiceIds).stream().collect(Collectors.toMap(Invoice::getId, Function.identity()));
+        for (UUID id : invoiceIds) {
+            Invoice inv = byId.get(id);
+            if (inv == null || !company.equals(inv.getIssuerCompanyId())) {
+                throw SettlementErrors.allocationTargetInvalid("Invoice " + id + " is not an invoice of the company");
+            }
+        }
+        lockInvoices(byId.values());
+        Map<UUID, Invoice> locked = new LinkedHashMap<>();
+        for (UUID id : invoiceIds) {
+            Invoice inv = byId.get(id);
+            check(inv, counterpartyId);
+            locked.put(id, inv);
+        }
+
+        Map<UUID, PaymentEntry> payments = new LinkedHashMap<>();
+        for (UUID id : paymentIds) {
+            PaymentEntry q = entries.findById(id).filter(x -> company.equals(x.getCompanyId())).orElseThrow(() ->
+                    SettlementErrors.allocationTargetInvalid("Payment " + id + " is not a payment of the company"));
+            check(q, counterpartyId, direction, self);
+            payments.put(id, q);
+        }
+        return new LockedTargets(locked, payments);
+    }
+
+    /**
+     * Takes the invoice locks of {@code targets} in {@link #LOCK_ORDER} and re-reads each invoice. The caller holds the
+     * company lock. Pending changes of this transaction are flushed first, so the re-read loses nothing.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lockInvoices(Collection<Invoice> targets) {
+        List<Invoice> ordered = targets.stream().filter(Objects::nonNull).distinct().sorted(LOCK_ORDER).toList();
+        for (Invoice inv : ordered) {
+            invoiceLocks.lockFor(inv);
+        }
+        if (!ordered.isEmpty()) {
+            em.flush();
+            ordered.forEach(em::refresh);
+        }
+    }
+
+    private static List<UUID> ids(List<AllocationRequest> rows, AllocationTargetType type) {
+        return rows.stream().filter(r -> r.type() == type).map(AllocationRequest::targetId).distinct().toList();
+    }
+
+    private static void check(Invoice inv, UUID counterpartyId) {
+        if (inv.getKind() != InvoiceKind.DIRECT && inv.getKind() != InvoiceKind.ADVANCE) {
+            throw SettlementErrors.allocationTargetInvalid("Invoice " + inv.getNumber()
+                    + " is not a VAT, settlement or advance invoice (" + inv.getKind() + ")");
+        }
+        if (inv.getStatus() == InvoiceStatus.CANCELLED) {
+            throw SettlementErrors.allocationTargetInvalid("Invoice " + inv.getNumber() + " is cancelled");
+        }
+        if (counterpartyId == null || !counterpartyId.equals(inv.getBuyerCounterpartyId())) {
+            throw SettlementErrors.allocationTargetInvalid("Invoice " + inv.getNumber()
+                    + " belongs to another counterparty");
+        }
+    }
+
+    private static void check(PaymentEntry q, UUID counterpartyId, PaymentDirection direction, UUID self) {
+        if (q.getId().equals(self)) {
+            throw SettlementErrors.allocationTargetInvalid("A payment cannot be allocated to itself");
+        }
+        if (q.getStatus() != EntryStatus.POSTED) {
+            throw SettlementErrors.allocationTargetInvalid("Payment " + q.getNumber() + " is cancelled");
+        }
+        if (q.getPurpose() != PaymentPurpose.COUNTERPARTY || counterpartyId == null
+                || !counterpartyId.equals(q.getCounterpartyId())) {
+            throw SettlementErrors.allocationTargetInvalid("Payment " + q.getNumber()
+                    + " belongs to another counterparty");
+        }
+        if (q.getDirection() == direction) {
+            throw SettlementErrors.allocationTargetInvalid("Payment " + q.getNumber()
+                    + " has the same direction; only a counter-payment can be a target");
+        }
+    }
+}

@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 381 distinct codes, 844 throw sites, 12 generic (platform-commons) codes, 36 field-level `errors[].code` values.
+**Totals:** 385 distinct codes, 852 throw sites, 12 generic (platform-commons) codes, 37 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -350,10 +350,14 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Select at least one vehicle class” |
 | `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
 
-## 8. billing (64 codes)
+## 8. billing (68 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
+| `ALLOCATION_ALREADY_RELEASED` | 409 | `SettlementErrors.allocationAlreadyReleased` — ConflictException | “Allocation {id} is already released” |
+| `ALLOCATION_EXCEEDS_OPEN` | 409 | `SettlementErrors.allocationExceedsOpen` — ConflictException | “{target} accepts at most {Amounts.str(room)}; {Amounts.str(amount)} cannot be allocated” |
+| `ALLOCATION_EXCEEDS_PAYMENT` | 409 | `SettlementErrors.allocationExceedsPayment` — ConflictException | “Payment {number} has {Amounts.str(unallocated)} unallocated; {Amounts.str(amount)} cannot be allocated” |
+| `ALLOCATION_TARGET_INVALID` | 422 | `SettlementErrors.allocationTargetInvalid` — ValidationException | “{why}” |
 | `BILLING_SIMULATION_DISABLED` | 404 | `PaymentService.simulate` — DomainException | “Payment simulation is only available with the fake gateway” |
 | `BILLING_WEBHOOK_SIGNATURE_INVALID` | 400 | `StripeWebhookService.handle`, `StripeWebhookVerifier.invalid` — DomainException | “Unreadable event”; “Not a Stripe event”; “{detail}” |
 | `CASH_CANCEL_NOT_ALLOWED` | 409 | `SettlementErrors.cashCancelNotAllowed` — ConflictException | “Document {number} is in a closed cash report; use storno instead” |
@@ -406,7 +410,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `KSEF_NOT_ENABLED` | 409 | `KsefErrors.notEnabled` — ConflictException | “KSeF is not enabled for this company; enable it before checking the connection” |
 | `KSEF_RETRY_NOT_ALLOWED` | 409 | `KsefErrors.retryNotAllowed` — ConflictException | “Invoice {number} is {ksefStatus} in KSeF; only a rejected invoice that is not cancelled can be sent again” |
 | `KSEF_SHARED_ENV_NOT_ACKNOWLEDGED` | 422 | `KsefErrors.sharedEnvNotAcknowledged` — ValidationException | “The KSeF TEST environment is shared and public: confirm with acknowledgeSharedEnvironment = true to enable it” |
-| `NOT_FOUND` | 404 | `CashRegisterService.require`, `CommissionService.setRate`, `DirectCorrectionService.require`, `DirectInvoicePdfRenderer.checkAccess`, `DirectInvoiceService.require`, `InvoiceLookup.require` (+9) — NotFoundException | “Commission category {categoryId}”; “Invoice {id}”; “Invoice {inv.getNumber()}”; “Transfer {transferId}” … |
+| `NOT_FOUND` | 404 | `AllocationService.allocateExisting`, `AllocationService.forInvoice`, `AllocationService.releaseById`, `CashRegisterService.require`, `CommissionService.setRate`, `DirectCorrectionService.require` (+12) — NotFoundException | “Commission category {categoryId}”; “Invoice {id}”; “Invoice {inv.getNumber()}”; “Transfer {transferId}” … |
 | `PAYMENT_AMOUNT_EXCEEDS_BALANCE` | 422 | `BillingErrors.exceedsBalance` — ValidationException | “{Amounts.str(balance)}” |
 | `PAYMENT_COUNTERPARTY_UNKNOWN` | 422 | `SettlementErrors.counterpartyUnknown` — ValidationException | “{why}” |
 | `PAYMENT_DUPLICATE_REFERENCE` | 409 | `PaymentService.registerTransfer`, `SettlementErrors.duplicateReference` — ConflictException | “{reference}”; “A posted payment with bank reference {reference} already exists” |
@@ -417,7 +421,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `REFUND_ALREADY_EXECUTED` | 409 | `RefundService.execute` — ConflictException | “{r.getNumber()}” |
 | `SALES_ORDER_NOT_FOUND` | 404 | `InventoryClient.fetch` — NotFoundException | “Sales order not found” |
 | `TRANSFER_ALREADY_ASSIGNED` | 409 | `PlatformFinanceService.assign` — ConflictException | “{t.getAssignedInvoice()}” |
-| `VALIDATION_FAILED` | 400 | `Amounts.parse`, `CashRegisterService.list`, `DirectCorrectionService.price`, `DirectInvoiceService.directKind`, `DirectInvoiceService.issue`, `DirectInvoiceService.ksefStatus` (+14) — BadRequestException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “unitPriceNet must be a plain non-negative amount with at most 11 digits and 4 decimals”; “salesOrderId is required” … |
+| `VALIDATION_FAILED` | 400 | `AllocationService.proposal`, `Amounts.parse`, `CashRegisterService.list`, `DirectCorrectionService.price`, `DirectInvoiceService.directKind`, `DirectInvoiceService.issue` (+15) — BadRequestException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “unitPriceNet must be a plain non-negative amount with at most 11 digits and 4 decimals”; “salesOrderId is required” … |
 
 ## 9. rfq (34 codes)
 
@@ -535,6 +539,7 @@ Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Patter
 | inventory | `WAREHOUSE_CODE_LOCKED` | `code` | `WarehouseService.update` |
 | billing | `CASH_REGISTER_INVALID` | `{field}`, `{null}` | `CashRegisterService.validate`, `CashRegisterService.violation` |
 | billing | `INVOICE_XML_INVALID` | `xml` | `DirectInvoiceErrors.xmlInvalid` |
+| billing | `PAYMENT_INPUT_INVALID` | `acknowledgedWarnings`, `allocations`, `description` | `AllocationService.allocateExisting`, `PaymentJournalService.register` |
 
 ## 14. Not covered by a static code / notes
 

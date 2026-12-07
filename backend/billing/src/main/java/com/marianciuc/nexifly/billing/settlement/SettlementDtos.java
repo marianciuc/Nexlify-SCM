@@ -84,4 +84,13 @@ public final class SettlementDtos {
 
     public record AllocationActions(boolean canRelease) {
     }
+
+    /** Allocation of an existing payment: explicit rows or {@code autoAllocate}, never both. */
+    public record AllocateInput(List<AllocationInput> allocations, Boolean autoAllocate,
+                                List<String> acknowledgedWarnings) {
+    }
+
+    /** One row of an allocation proposal (the FIFO plan without writing). */
+    public record ProposalRow(String targetType, String targetId, String targetNumber, String amount) {
+    }
 }

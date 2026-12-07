@@ -13,6 +13,8 @@ import java.util.SortedSet;
 import java.util.UUID;
 
 import com.marianciuc.nexifly.billing.common.Amounts;
+import com.marianciuc.nexifly.billing.settlement.AllocationTargets.AllocationRequest;
+import com.marianciuc.nexifly.billing.settlement.AllocationTargets.LockedTargets;
 import com.marianciuc.nexifly.billing.settlement.CounterpartyRefs.CounterpartyRef;
 import com.marianciuc.nexifly.billing.settlement.SettlementDtos.PaymentInput;
 import com.marianciuc.nexifly.billing.settlement.SettlementDtos.PaymentSummary;
@@ -42,7 +44,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * {@code POSTED}; cancel; list and CSV.
  *
  * <p>Registering: field rules → counterparty from inventory (HTTP, <b>before</b> any transaction or lock) → company
- * lock → register checks → warnings → {@link #post}. Every number is taken inside the transaction, so a refusal or a
+ * lock → register checks → allocation targets (planned, checked, invoice locks) → warnings (on the amount and the
+ * targets' payables) → {@link #post} → allocation. Every number is taken inside the transaction, so a refusal or a
  * 503 consumes none.
  */
 @Service
@@ -78,6 +81,8 @@ public class PaymentJournalService {
     private final SettlementNumbers numbers;
     private final FinanceAuditLog audit;
     private final PaymentViews views;
+    private final AllocationService allocations;
+    private final AllocationTargets targets;
     private final SettlementProperties properties;
     private final EntityManager em;
     private final Clock clock;
@@ -85,7 +90,8 @@ public class PaymentJournalService {
 
     public PaymentJournalService(PaymentEntryRepository entries, CashRegisterRepository registers, CashBook book,
                                  CounterpartyRefs counterparties, SettlementLock lock, SettlementNumbers numbers,
-                                 FinanceAuditLog audit, PaymentViews views, SettlementProperties properties,
+                                 FinanceAuditLog audit, PaymentViews views, AllocationService allocations,
+                                 AllocationTargets targets, SettlementProperties properties,
                                  EntityManager em, Clock clock, PlatformTransactionManager transactions) {
         this.entries = entries;
         this.registers = registers;
@@ -95,6 +101,8 @@ public class PaymentJournalService {
         this.numbers = numbers;
         this.audit = audit;
         this.views = views;
+        this.allocations = allocations;
+        this.targets = targets;
         this.properties = properties;
         this.em = em;
         this.clock = clock;
@@ -111,9 +119,17 @@ public class PaymentJournalService {
         if (!violations.isEmpty()) {
             throw SettlementErrors.paymentInputInvalid(violations);
         }
+        List<AllocationRequest> explicit = AllocationService.requests(in.allocations());
+        boolean auto = Boolean.TRUE.equals(in.autoAllocate());
         PaymentDirection direction = PaymentDirection.valueOf(in.direction());
         PaymentMethod method = PaymentMethod.valueOf(in.method());
         PaymentPurpose purpose = PaymentPurpose.valueOf(in.purpose());
+        if (auto && !explicit.isEmpty()) {
+            throw SettlementErrors.allocationTargetInvalid("autoAllocate and allocations exclude each other");
+        }
+        if ((auto || !explicit.isEmpty()) && purpose != PaymentPurpose.COUNTERPARTY) {
+            throw SettlementErrors.allocationTargetInvalid("Only a counterparty payment can be allocated");
+        }
         PartyData party = purpose == PaymentPurpose.COUNTERPARTY ? party(company, in.counterpartyId()) : null;
         String bankReference = trimmed(in.bankReference());
         try {
@@ -132,9 +148,18 @@ public class PaymentJournalService {
                         && entries.existsByCompanyIdAndBankReferenceAndStatus(company, bankReference, EntryStatus.POSTED)) {
                     throw SettlementErrors.duplicateReference(bankReference);
                 }
+                List<AllocationRequest> rows = auto
+                        ? allocations.autoPlan(company, party.counterpartyId(), direction, amount) : explicit;
+                if (rows.isEmpty() && purpose == PaymentPurpose.COUNTERPARTY && trimmed(in.description()) == null) {
+                    throw SettlementErrors.paymentInputInvalid(List.of(new FieldViolation("description",
+                            SettlementErrors.PAYMENT_INPUT_INVALID,
+                            "A title (tytułem) is required when nothing is allocated")));
+                }
+                LockedTargets locked = rows.isEmpty() ? LockedTargets.NONE
+                        : targets.lock(company, party.counterpartyId(), direction, null, rows);
                 boolean hasNip = party != null && party.nip() != null && !party.nip().isBlank();
-                SortedSet<String> warnings = PaymentWarnings.of(method, hasNip, amount, List.of(), false,
-                        properties.cashLimit());
+                SortedSet<String> warnings = PaymentWarnings.of(method, hasNip, amount, locked.payables(),
+                        locked.anySplitPayment(), properties.cashLimit());
                 List<String> acknowledged = in.acknowledgedWarnings() == null ? List.of() : in.acknowledgedWarnings();
                 if (!acknowledged.containsAll(warnings)) {
                     throw SettlementErrors.warningsNotAcknowledged(warnings);
@@ -142,6 +167,9 @@ public class PaymentJournalService {
                 PaymentEntry e = post(new NewEntry(company, direction, method, purpose, amount, in.date(), register,
                         party, trimmed(in.partyName()), trimmed(in.description()), bankReference,
                         Boolean.TRUE.equals(in.splitPayment()), warnings, null));
+                if (!rows.isEmpty()) {
+                    allocations.allocate(e, rows, auto ? AllocationOrigin.AUTO : AllocationOrigin.USER, locked);
+                }
                 return views.view(e);
             });
         } catch (DataIntegrityViolationException e) {
@@ -244,14 +272,16 @@ public class PaymentJournalService {
     /**
      * Cancels a posted entry; the caller holds the company lock. Cancelled → 409 {@code PAYMENT_NOT_POSTED}; a cash
      * document dated before the open period → 409 {@code CASH_CANCEL_NOT_ALLOWED}; a KP's cancel goes through the cash
-     * rule. Must run before the entry's own status change is written (the rule reads posted rows). Task 5 releases the
-     * entry's live allocations here, before the status changes.
+     * rule. Must run before the entry's own status change is written (the rule reads posted rows). First the entry's
+     * live allocations are released (as source and as target, origin {@code PAYMENT_CANCELLED}), so the status change
+     * meets {@code chk_pe_cancelled_unallocated}.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void cancelEntry(PaymentEntry e, String reason) {
         if (e.getStatus() != EntryStatus.POSTED) {
             throw SettlementErrors.notPosted(e.getNumber());
         }
+        allocations.releaseAllOf(e, AllocationOrigin.PAYMENT_CANCELLED, reason);
         if (e.getMethod() == PaymentMethod.CASH) {
             CashRegister r = registers.findById(e.getRegisterId()).orElseThrow();
             if (e.getPaymentDate().isBefore(book.openFrom(r))) {

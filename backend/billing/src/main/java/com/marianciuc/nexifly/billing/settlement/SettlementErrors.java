@@ -46,6 +46,14 @@ public final class SettlementErrors {
     public static final String PAYMENT_DUPLICATE_REFERENCE = "PAYMENT_DUPLICATE_REFERENCE";
     /** 409: the payment is cancelled. */
     public static final String PAYMENT_NOT_POSTED = "PAYMENT_NOT_POSTED";
+    /** 422: the allocation's payment or target does not fit (kind, status, company, counterparty, direction). */
+    public static final String ALLOCATION_TARGET_INVALID = "ALLOCATION_TARGET_INVALID";
+    /** 409: the allocation is more than the payment's unallocated amount. */
+    public static final String ALLOCATION_EXCEEDS_PAYMENT = "ALLOCATION_EXCEEDS_PAYMENT";
+    /** 409: the allocation is more than the target still accepts (open invoice amount, unallocated counter-payment). */
+    public static final String ALLOCATION_EXCEEDS_OPEN = "ALLOCATION_EXCEEDS_OPEN";
+    /** 409: the allocation was released already. */
+    public static final String ALLOCATION_ALREADY_RELEASED = "ALLOCATION_ALREADY_RELEASED";
 
     private SettlementErrors() {
     }
@@ -121,5 +129,23 @@ public final class SettlementErrors {
 
     public static ConflictException notPosted(String number) {
         return new ConflictException(PAYMENT_NOT_POSTED, "Payment " + number + " is cancelled");
+    }
+
+    public static ValidationException allocationTargetInvalid(String why) {
+        return new ValidationException(ALLOCATION_TARGET_INVALID, why);
+    }
+
+    public static ConflictException allocationExceedsPayment(String number, BigDecimal amount, BigDecimal unallocated) {
+        return new ConflictException(ALLOCATION_EXCEEDS_PAYMENT, "Payment " + number + " has " + Amounts.str(unallocated)
+                + " unallocated; " + Amounts.str(amount) + " cannot be allocated");
+    }
+
+    public static ConflictException allocationExceedsOpen(String target, BigDecimal amount, BigDecimal room) {
+        return new ConflictException(ALLOCATION_EXCEEDS_OPEN, target + " accepts at most " + Amounts.str(room) + "; "
+                + Amounts.str(amount) + " cannot be allocated");
+    }
+
+    public static ConflictException allocationAlreadyReleased(java.util.UUID id) {
+        return new ConflictException(ALLOCATION_ALREADY_RELEASED, "Allocation " + id + " is already released");
     }
 }

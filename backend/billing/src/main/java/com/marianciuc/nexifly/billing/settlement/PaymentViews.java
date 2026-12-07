@@ -12,6 +12,10 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import com.marianciuc.nexifly.billing.common.Amounts;
+import com.marianciuc.nexifly.billing.invoice.Invoice;
+import com.marianciuc.nexifly.billing.invoice.InvoiceRepository;
+import com.marianciuc.nexifly.billing.settlement.SettlementDtos.AllocationActions;
+import com.marianciuc.nexifly.billing.settlement.SettlementDtos.AllocationView;
 import com.marianciuc.nexifly.billing.settlement.SettlementDtos.DocRef;
 import com.marianciuc.nexifly.billing.settlement.SettlementDtos.PartyRef;
 import com.marianciuc.nexifly.billing.settlement.SettlementDtos.PaymentActions;
@@ -26,7 +30,10 @@ import com.marianciuc.nexifly.commons.context.TenantContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Views of journal entries. A list is built from its page plus one batch query for the registers, never per row. */
+/**
+ * Views of journal entries and allocations. A list is built from its rows plus batch queries (registers; payments and
+ * invoices of allocations), never one query per row.
+ */
 @Component
 @RequiredArgsConstructor
 public class PaymentViews {
@@ -34,6 +41,8 @@ public class PaymentViews {
     private final PaymentEntryRepository entries;
     private final CashRegisterRepository registers;
     private final CashBook book;
+    private final PaymentAllocationRepository allocations;
+    private final InvoiceRepository invoices;
 
     /** {@code KP}/{@code KW} for a cash document, else {@code null}. */
     public static String docType(PaymentEntry e) {
@@ -105,7 +114,61 @@ public class PaymentViews {
                         : new PartyRef(e.getCounterpartyId().toString(), e.getCounterpartyName(), e.getCounterpartyNip()),
                 e.getPartyName(), e.getDescription(), e.getBankReference(), e.isSplitPayment(), warnings(e), reverses,
                 reversedBy, str(e.getCreatedAt()), e.getCreatedByEmail(), str(e.getCancelledAt()),
-                e.getCancelledByEmail(), e.getCancelReason(), List.of(), actions);
+                e.getCancelledByEmail(), e.getCancelReason(),
+                allocationViews(allocations.findTouchingPayment(e.getId()), Map.of(e.getId(), e)), actions);
+    }
+
+    /** Views of {@code rows} in their order (live and released); two batch queries at most, none when empty. */
+    public List<AllocationView> allocationViews(List<PaymentAllocation> rows) {
+        return allocationViews(rows, Map.of());
+    }
+
+    private List<AllocationView> allocationViews(List<PaymentAllocation> rows, Map<UUID, PaymentEntry> known) {
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        Set<UUID> paymentIds = new java.util.HashSet<>();
+        Set<UUID> invoiceIds = new java.util.HashSet<>();
+        for (PaymentAllocation a : rows) {
+            paymentIds.add(a.getPaymentId());
+            if (a.getTargetPaymentId() != null) {
+                paymentIds.add(a.getTargetPaymentId());
+            }
+            if (a.getInvoiceId() != null) {
+                invoiceIds.add(a.getInvoiceId());
+            }
+        }
+        Map<UUID, PaymentEntry> payments = new java.util.HashMap<>(known);
+        paymentIds.removeAll(known.keySet());
+        if (!paymentIds.isEmpty()) {
+            entries.findAllById(paymentIds).forEach(p -> payments.put(p.getId(), p));
+        }
+        Map<UUID, Invoice> invs = invoiceIds.isEmpty() ? Map.of()
+                : invoices.findAllById(invoiceIds).stream().collect(Collectors.toMap(Invoice::getId, Function.identity()));
+        boolean operate = TenantContext.current().map(CurrentUser::roles).orElse(Set.of()).stream()
+                .anyMatch(SettlementRoles.OPERATE_ROLES::contains);
+        return rows.stream().map(a -> {
+            PaymentEntry p = payments.get(a.getPaymentId());
+            UUID targetId = switch (a.getTargetType()) {
+                case SALES_INVOICE -> a.getInvoiceId();
+                case PURCHASE_INVOICE -> a.getPurchaseInvoiceId();
+                case PAYMENT -> a.getTargetPaymentId();
+            };
+            String targetNumber = switch (a.getTargetType()) {
+                case SALES_INVOICE -> invs.containsKey(a.getInvoiceId()) ? invs.get(a.getInvoiceId()).getNumber() : null;
+                case PURCHASE_INVOICE -> null; // Task 9
+                case PAYMENT -> payments.containsKey(a.getTargetPaymentId())
+                        ? payments.get(a.getTargetPaymentId()).getNumber() : null;
+            };
+            boolean live = a.getStatus() == AllocationStatus.LIVE;
+            return new AllocationView(a.getId().toString(), a.getPaymentId().toString(),
+                    p == null ? null : p.getNumber(), p == null ? null : p.getPaymentDate().toString(),
+                    p == null ? null : p.getMethod().name(), a.getTargetType().name(),
+                    targetId == null ? null : targetId.toString(), targetNumber, Amounts.str(a.getAmount()),
+                    a.getStatus().name(), a.getOrigin().name(), str(a.getCreatedAt()), a.getCreatedByEmail(),
+                    str(a.getReleasedAt()), a.getReleasedByEmail(), a.getReleaseReason(),
+                    new AllocationActions(live && operate));
+        }).toList();
     }
 
     private static String str(Instant at) {

@@ -34,12 +34,12 @@ class SettlementRolesTest {
     }
 
     @Test
-    void invoiceAllocationsAreReadByTheSamePeopleAsDirectInvoices() {
+    void invoiceAllocationsReadEqualsDirectInvoiceRead() {
         assertThat(SettlementRoles.INVOICE_ALLOCATIONS_READ).isEqualTo(DirectInvoiceRoles.READ);
     }
 
     @Test
-    void issuingRolesAreAllowedToOperate() {
+    void issuersMayOperateCash() {
         assertThat(SettlementRoles.OPERATE_ROLES).containsAll(roles(DirectInvoiceRoles.ISSUE));
     }
 }

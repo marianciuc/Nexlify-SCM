@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -12,6 +13,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.marianciuc.nexifly.billing.direct.InvoiceSource;
+import com.marianciuc.nexifly.billing.invoice.InvoiceSettlementState;
 import com.marianciuc.nexifly.billing.settlement.InventoryRefsClient;
 import com.marianciuc.nexifly.billing.settlement.InventoryRefsClient.CounterpartyData;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
@@ -166,6 +169,81 @@ abstract class SettlementItBase extends DirectInvoiceItBase {
     List<String> auditActions() {
         return jdbc.queryForList("SELECT action FROM finance_audit WHERE company_id = ? ORDER BY action", String.class,
                 seller);
+    }
+
+    // ------------------------------------------------------------------------------------------ allocation helpers
+
+    /** The clock's day in Warsaw. */
+    LocalDate clockDay() {
+        return LocalDate.now(clock);
+    }
+
+    /**
+     * Issues (as the sales manager) a DIRECT invoice of {@code quantity} × {@code unitNet} at 23 % to the buyer
+     * {@code counterpartyId}, all goods issued on the clock's day; {@code termDays} sets the due date. E.g. 5 ×
+     * "100.0000" = net "500.00" → gross 615.00. Returns the invoice view.
+     */
+    JsonNode directInvoice(UUID counterpartyId, int quantity, String unitNet, String lineNet, int termDays,
+                           boolean splitPayment) throws Exception {
+        Order o = new Order();
+        o.paymentTermDays = termDays;
+        o.counterparty = new InvoiceSource.Counterparty(counterpartyId, "Hurtownia Bałtyk sp. z o.o.", "5833012343",
+                "ul. Długa 5", "80-001", "Gdańsk", "PL");
+        UUID line = o.line("A", "szt.", quantity, quantity, unitNet, lineNet, "23");
+        o.wz(line, quantity, clockDay()).publish();
+        JsonNode inv = body(mvc.perform(as(post(BASE + "/direct-invoices"), seller, "SALES_MANAGER")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"salesOrderId\":\"%s\",\"kind\":\"DIRECT\",\"splitPayment\":%s}"
+                        .formatted(o.id, splitPayment))));
+        assertThat(inv.has("number")).as("invoice issued: " + inv).isTrue();
+        return inv;
+    }
+
+    /** FV 5 × 100.00 at 23 %: gross 615.00, due in 14 days, not MPP. */
+    JsonNode fv615(UUID counterpartyId) throws Exception {
+        return directInvoice(counterpartyId, 5, "100.0000", "500.00", 14, false);
+    }
+
+    /** One allocation row as a request body element. */
+    static Map<String, Object> row(String targetType, String targetId, String amount) {
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("targetType", targetType);
+        r.put("targetId", targetId);
+        r.put("amount", amount);
+        return r;
+    }
+
+    /** {@code POST /payment-journal/{id}/allocations} with explicit rows by the finance role. */
+    ResultActions allocate(String paymentId, List<Map<String, Object>> rows, List<String> acknowledged)
+            throws Exception {
+        Map<String, Object> in = new LinkedHashMap<>();
+        in.put("allocations", rows);
+        if (acknowledged != null) {
+            in.put("acknowledgedWarnings", acknowledged);
+        }
+        return send(post(BASE + "/payment-journal/{id}/allocations", paymentId), in, FINANCE);
+    }
+
+    ResultActions release(String allocationId, String reason) throws Exception {
+        return send(post(BASE + "/payment-allocations/{id}/release", allocationId),
+                reason == null ? "{}" : Map.of("reason", reason), FINANCE);
+    }
+
+    /** {@code settled_amount} of an invoice. */
+    BigDecimal settledOf(String invoiceId) {
+        return jdbc.queryForObject("SELECT settled_amount FROM invoices WHERE id = ?::uuid", BigDecimal.class, invoiceId);
+    }
+
+    /** The derived payment status of a direct invoice, from its stored amounts. */
+    String paymentStatusOf(String invoiceId) {
+        return jdbc.queryForObject("SELECT gross_amount - credited_amount AS payable, settled_amount FROM invoices"
+                + " WHERE id = ?::uuid", (rs, i) -> InvoiceSettlementState.status(true, rs.getBigDecimal("payable"),
+                rs.getBigDecimal("settled_amount")).name(), invoiceId);
+    }
+
+    /** Allocation rows of the seller (live and released). */
+    int allocationRows() {
+        return jdbc.queryForObject("SELECT count(*) FROM payment_allocations WHERE company_id = ?", Integer.class, seller);
     }
 
     @AfterEach
