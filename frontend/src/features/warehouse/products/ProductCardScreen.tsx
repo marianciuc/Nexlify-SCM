@@ -34,6 +34,7 @@ import { useCan } from '@/lib/access';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
+import { TRADE_PATHS, formatNetPrice } from '../../trade/TradeAccess';
 import { PrintLabelsDialog } from '../labels/PrintLabelsDialog';
 import { staticColumns } from '../shared/columns';
 import { useWarehouseError } from '../shared/errors';
@@ -97,6 +98,7 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
   const [levelId, setLevelId] = React.useState<string | null>(null);
   const [page, setPage] = React.useState(1);
   const movements = useProductMovementsQuery(product.id, page - 1, MOVEMENTS_PAGE_SIZE);
+  const movementRows = movements.data?.content ?? [];
   const stock = useStockLevelsQuery();
   const warehouses = useSellerWarehousesQuery();
   // One row per warehouse of the company: levels can be set before the first receipt (the server creates the row).
@@ -246,11 +248,35 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
     movementCol.accessor('orderNumber', {
       header: t('warehouse.products.card.movements.order'),
       meta: { label: t('warehouse.products.card.movements.order') },
-      cell: info => <TextCell>{info.getValue() ?? '—'}</TextCell>,
+      cell: info => <TextCell>{info.getValue() ?? info.row.original.tradeOrderNumber ?? '—'}</TextCell>,
     }),
+    // direct sales and purchases (WS-2): only when a movement of the page has a counterparty
+    ...(movementRows.some(m => m.counterpartyName)
+      ? [
+          movementCol.display({
+            id: 'counterparty',
+            header: t('trade.product.movements.counterparty'),
+            meta: { label: t('trade.product.movements.counterparty'), width: '220px' },
+            cell: ({ row }) => {
+              const m = row.original;
+              if (!m.counterpartyName) return <TextCell>—</TextCell>;
+              return (
+                <span className='block min-w-0 whitespace-normal break-words'>
+                  {m.counterpartyId ? (
+                    <Link to={TRADE_PATHS.counterparty(m.counterpartyId)} className='text-primary hover:underline'>
+                      {m.counterpartyName}
+                    </Link>
+                  ) : (
+                    m.counterpartyName
+                  )}
+                </span>
+              );
+            },
+          }),
+        ]
+      : []),
   ]);
 
-  const movementRows = movements.data?.content ?? [];
   const movementTotal = movements.data?.totalElements ?? 0;
 
   return (
@@ -368,6 +394,19 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
                 label: t('warehouse.products.dialog.weightKg'),
                 value: !product.weightKg ? '—' : `${formatNumber(product.weightKg)} kg`,
               },
+              // the key is absent for a role without trade prices: nothing is shown, not a dash
+              ...(product.salePriceNet !== undefined
+                ? [
+                    {
+                      id: 'salePrice',
+                      label: t('trade.product.salePriceNet'),
+                      value:
+                        product.salePriceNet === null
+                          ? t('trade.product.salePriceNone')
+                          : formatNetPrice(product.salePriceNet),
+                    },
+                  ]
+                : []),
               {
                 id: 'dims',
                 label: t('warehouse.products.dialog.dimensionsMm'),

@@ -10,7 +10,13 @@
       "transfers": "Przesunięcia",
       "products": "Towary",
       "mixups": "Przesorty",
-      "import": "Import stanów"
+      "import": "Import stanów",
+      "trade": "Sprzedaż i zakupy",
+      "tradeCounterparties": "Kontrahenci",
+      "tradeSalesOrders": "Zamówienia klientów",
+      "tradePurchaseOrders": "Zamówienia do dostawców",
+      "tradePriceLists": "Cenniki",
+      "tradeReports": "Raporty"
     },
     "crumbs": {
       "loading": "Załadunki",

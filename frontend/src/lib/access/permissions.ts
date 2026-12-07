@@ -33,6 +33,20 @@ export const PERMISSION_MATRIX = {
   'stock.viewCost': { OWN: 'own', SAL: 'own', WSV: 'own', CFN: 'own' },
   /** Label PDFs (`LabelController`: `PRODUCT_READ` = admin, supervisor, operator, sales manager, finance). */
   'labels.print': { OWN: 'own', WSV: 'own', WOP: 'own', SAL: 'own', CFN: 'own' },
+  /** Direct sales and purchases (WS-2, `Roles.TRADE_READ`): counterparties, orders, documents of an order. */
+  'trade.read': { OWN: 'own', WSV: 'own', WOP: 'own', SAL: 'own', BUY: 'own', CFN: 'own' },
+  /** Create and edit counterparties (`Roles.COUNTERPARTY_WRITE`). */
+  'counterparty.manage': { OWN: 'own', WSV: 'own', SAL: 'own', BUY: 'own' },
+  /** Sales orders and trade price lists (`Roles.SALES_WRITE`). */
+  'sales.manage': { OWN: 'own', WSV: 'own', SAL: 'own' },
+  /** Purchase orders (`Roles.PURCHASE_WRITE`). */
+  'purchase.manage': { OWN: 'own', WSV: 'own', BUY: 'own' },
+  /** Purchase-order PDF (`Roles.PURCHASE_PDF`: it prints prices). */
+  'purchase.pdf': { OWN: 'own', WSV: 'own', BUY: 'own', CFN: 'own' },
+  /** Sales and purchase reports (`Roles.TRADE_REPORT`). */
+  'trade.report': { OWN: 'own', WSV: 'own', SAL: 'own', BUY: 'own', CFN: 'own' },
+  /** Trade prices, margins and turnover: the keys are absent from the API answers of a plain warehouse operator. */
+  'trade.price.view': { OWN: 'own', WSV: 'own', SAL: 'own', BUY: 'own', CFN: 'own' },
   'warehouseDocs.manage': { WOP: 'own', WSV: 'own' },
   'warehouseDocs.approve': { WSV: 'own', CFN: 'own' },
   /** Accept / dismiss a mix-up hint (`Roles.MIXUP_DECIDE`: supervisor, finance, company admin). */

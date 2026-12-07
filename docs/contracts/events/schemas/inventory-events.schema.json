@@ -20,6 +20,8 @@
             "StockReceived",
             "GoodsReceiptPosted",
             "StockAdjusted",
+            "DirectSaleIssued",
+            "DirectPurchaseReceived",
             "CostAdjusted",
             "BatchRecalled",
             "WarehouseUpserted",
@@ -284,6 +286,60 @@
           },
           "payload": {
             "$ref": "#/$defs/StockAdjusted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "DirectSaleIssued"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "StockDocument"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/DirectSaleIssued"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "DirectPurchaseReceived"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "StockDocument"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/DirectPurchaseReceived"
           }
         }
       }
@@ -1317,6 +1373,151 @@
         "lines"
       ],
       "description": "Producer: StockDocumentService (PW/RW/WZ/MM, storno) / StocktakeService (INW)"
+    },
+    "DirectSaleIssued": {
+      "type": "object",
+      "properties": {
+        "salesOrderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "salesOrderNumber": {
+          "type": "string"
+        },
+        "counterpartyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "companyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "warehouseId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "documentId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "documentNumber": {
+          "type": "string"
+        },
+        "reversal": {
+          "type": "boolean"
+        },
+        "postedAt": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "productId": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "quantity": {
+                "type": "integer"
+              },
+              "revenueNet": {
+                "$ref": "common.schema.json#/$defs/decimalString"
+              },
+              "costNet": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/decimalString"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "productId",
+              "quantity",
+              "revenueNet",
+              "costNet"
+            ]
+          }
+        }
+      },
+      "required": [
+        "salesOrderId",
+        "salesOrderNumber",
+        "counterpartyId",
+        "companyId",
+        "warehouseId",
+        "documentId",
+        "documentNumber",
+        "reversal",
+        "postedAt",
+        "lines"
+      ],
+      "description": "Producer: TradeEvents.directSaleIssued (SalesDocumentListener: WZ posted / cancelled)"
+    },
+    "DirectPurchaseReceived": {
+      "type": "object",
+      "properties": {
+        "purchaseOrderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "purchaseOrderNumber": {
+          "type": "string"
+        },
+        "counterpartyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "companyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "warehouseId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "documentId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "documentNumber": {
+          "type": "string"
+        },
+        "reversal": {
+          "type": "boolean"
+        },
+        "postedAt": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "productId": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "quantity": {
+                "type": "integer"
+              },
+              "amountNet": {
+                "$ref": "common.schema.json#/$defs/decimalString"
+              }
+            },
+            "required": [
+              "productId",
+              "quantity",
+              "amountNet"
+            ]
+          }
+        }
+      },
+      "required": [
+        "purchaseOrderId",
+        "purchaseOrderNumber",
+        "counterpartyId",
+        "companyId",
+        "warehouseId",
+        "documentId",
+        "documentNumber",
+        "reversal",
+        "postedAt",
+        "lines"
+      ],
+      "description": "Producer: TradeEvents.directPurchaseReceived (PurchaseDocumentListener: PZ posted / cancelled)"
     },
     "CostAdjusted": {
       "type": "object",
@@ -2761,6 +2962,67 @@
           }
         ],
         "valueNet": "12.40"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "DirectSaleIssued",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "StockDocument",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "salesOrderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "salesOrderNumber": "salesOrderNumber",
+        "counterpartyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "companyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "documentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "documentNumber": "documentNumber",
+        "reversal": true,
+        "postedAt": "2026-11-26T09:30:00Z",
+        "lines": [
+          {
+            "productId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "quantity": 1,
+            "revenueNet": "12.40",
+            "costNet": "12.40"
+          }
+        ]
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "DirectPurchaseReceived",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "inventory-service",
+      "aggregateType": "StockDocument",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "purchaseOrderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "purchaseOrderNumber": "purchaseOrderNumber",
+        "counterpartyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "companyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "documentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "documentNumber": "documentNumber",
+        "reversal": true,
+        "postedAt": "2026-11-26T09:30:00Z",
+        "lines": [
+          {
+            "productId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "quantity": 1,
+            "amountNet": "12.40"
+          }
+        ]
       }
     },
     {

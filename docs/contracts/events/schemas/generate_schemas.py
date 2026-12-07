@@ -194,6 +194,14 @@ TOPICS = {
             "documentId*": "uuid", "number*": "str", "type*": "str", "warehouseId*": "uuid", "ownerCompanyId": "uuid",
             "postedAt": "ts", "targetWarehouseId": "uuid", "stocktakeId": "uuid", "reason": "str?", "reversal": "bool",
             "lines*": [STOCK_LINE], "valueNet": "dec?"}),
+        "DirectSaleIssued": (["StockDocument"], 1, "TradeEvents.directSaleIssued (SalesDocumentListener: WZ posted / cancelled)", {
+            "salesOrderId*": "uuid", "salesOrderNumber*": "str", "counterpartyId*": "uuid", "companyId*": "uuid",
+            "warehouseId*": "uuid", "documentId*": "uuid", "documentNumber*": "str", "reversal*": "bool", "postedAt*": "ts",
+            "lines*": [{"productId*": "uuid", "quantity*": "int", "revenueNet*": "dec", "costNet*": "dec?"}]}),
+        "DirectPurchaseReceived": (["StockDocument"], 1, "TradeEvents.directPurchaseReceived (PurchaseDocumentListener: PZ posted / cancelled)", {
+            "purchaseOrderId*": "uuid", "purchaseOrderNumber*": "str", "counterpartyId*": "uuid", "companyId*": "uuid",
+            "warehouseId*": "uuid", "documentId*": "uuid", "documentNumber*": "str", "reversal*": "bool", "postedAt*": "ts",
+            "lines*": [{"productId*": "uuid", "quantity*": "int", "amountNet*": "dec"}]}),
         "CostAdjusted": (["StockDocument"], 1, "StockDocumentService.emitCostAdjusted (PZK)", {"documentId*": "uuid",
             "number*": "str", "refDocNo*": "str", "offerId*": "uuid", "batchNumber*": "str?", "deltaUnitCostNet*": "dec",
             "consumedQty*": "int", "cogsAdjustmentNet*": "dec",

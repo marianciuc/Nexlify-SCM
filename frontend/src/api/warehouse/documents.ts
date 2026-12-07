@@ -6,6 +6,7 @@ import { fixturesEnabled } from '@/api/fixtures-mode';
 import { ApiError, http } from '@/api/http';
 import { queryKeys } from '@/api/query-keys';
 import { useTenantId } from '@/api/tenant';
+import { counterpartyFixtures } from '@/api/trade/fixtures';
 
 import {
   batchFixtures,
@@ -23,9 +24,12 @@ import { productFixtures, type ProductUnitView, type ProductView } from './produ
 // the Figma demo data and applies the stock effects of posting (PF-05).
 
 export type StockDocStatus = 'DRAFT' | 'POSTED' | 'CANCELLED';
-/** Types that have an entry form (SCR-307 PZ, SCR-308 RW / PW / MM, SCR-309 PZK). */
-export type StockDocFormType = 'PZ' | 'RW' | 'PW' | 'MM' | 'PZK';
-export const STOCK_DOC_FORM_TYPES: StockDocFormType[] = ['PZ', 'RW', 'PW', 'MM', 'PZK'];
+/**
+ * Types that have an entry form (SCR-307 PZ, SCR-308 RW / PW / MM, SCR-309 PZK). WZ drafts are created from a sales
+ * order (WS-2) and continue in the same form; there is no "new WZ" button, the batches are picked there.
+ */
+export type StockDocFormType = 'PZ' | 'WZ' | 'RW' | 'PW' | 'MM' | 'PZK';
+export const STOCK_DOC_FORM_TYPES: StockDocFormType[] = ['PZ', 'WZ', 'RW', 'PW', 'MM', 'PZK'];
 export type CostAllocationKey = 'weight' | 'value';
 export type AdditionalCostKind = 'TRANSPORT' | 'CUSTOMS' | 'INSURANCE' | 'OTHER';
 export const ADDITIONAL_COST_KINDS: AdditionalCostKind[] = ['TRANSPORT', 'CUSTOMS', 'INSURANCE', 'OTHER'];
@@ -70,6 +74,12 @@ export interface StockDocLineInput {
   reason?: string;
   /** The `id` of the other line of a compensated pair (read-only). */
   linkedLineId?: string;
+  /**
+   * The line of the sales / purchase order this line fulfils (a document created from an order carries it on every
+   * line). A line split into another batch keeps it, and saving sends it back: without it the server cannot match
+   * the line to the order (an operator, who cannot type a price, would be refused "price required").
+   */
+  orderLineId?: string | null;
 }
 
 /** The line as the API wants it: an entered unit sends what was typed, the server converts to the base unit. */
@@ -155,6 +165,8 @@ export interface StockDocInput {
   /** PZK: corrected PZ number and the correction itself. */
   refDocNo?: string;
   correction?: CostCorrection;
+  /** PZ / WZ only: the counterparty of the directory (a document of an order keeps the order's own). */
+  counterpartyId?: string | null;
 }
 
 export interface StockDocument extends Omit<StockDocInput, 'type' | 'lines'> {
@@ -176,6 +188,11 @@ export interface StockDocument extends Omit<StockDocInput, 'type' | 'lines'> {
   postedBy?: string;
   /** S1 of SCR-310: WZ issued automatically at pickup. */
   autoCreated?: { tripNo: string };
+  /** Id of the order the document belongs to (WS-2) — keys are absent for a document without one. */
+  salesOrderId?: string | null;
+  purchaseOrderId?: string | null;
+  /** Number of that order (`ZS/2026/11/0003`). */
+  tradeOrderNo?: string | null;
 }
 
 export interface RelatedDocument {
@@ -552,7 +569,7 @@ const INITIAL_DOCUMENTS: StockDocument[] = [
 export const documentFixtures = createFixtureCollection<StockDocument>(() => INITIAL_DOCUMENTS);
 
 /** Figma demo drafts (`?scenario=demo` and the X-state scenarios preload them into the forms). */
-export const DEMO_INPUTS: Record<Exclude<StockDocFormType, 'PZK'>, StockDocInput> = {
+export const DEMO_INPUTS: Record<Exclude<StockDocFormType, 'PZK' | 'WZ'>, StockDocInput> = {
   PZ: {
     type: 'PZ',
     warehouseCode: 'SZC1',
@@ -710,6 +727,8 @@ const REASON_TEXT: Record<IssueReason | ReceiptReason, string> = {
 };
 
 function counterpartyOf(input: StockDocInput): string {
+  const chosen = input.counterpartyId ? counterpartyFixtures.find(c => c.id === input.counterpartyId) : undefined;
+  if ((input.type === 'WZ' || input.type === 'PZ') && chosen) return chosen.name;
   switch (input.type) {
     case 'PZ':
       return [input.supplierName, input.supplierDocNo].filter(Boolean).join(' · ');
@@ -894,7 +913,7 @@ function validateForPosting(input: StockDocInput) {
       throw reject(422, 'DOCUMENT_INVALID', 'Invalid row', { row: i + 1, reason: 'required' });
     }
   });
-  if (input.type === 'RW' || input.type === 'MM') {
+  if (input.type === 'RW' || input.type === 'MM' || input.type === 'WZ') {
     if (input.type === 'MM' && (!input.targetWarehouseCode || input.targetWarehouseCode === input.warehouseCode)) {
       throw reject(422, 'DOCUMENT_INVALID', 'Invalid target warehouse', { reason: 'target' });
     }
@@ -912,7 +931,7 @@ function validateForPosting(input: StockDocInput) {
 
 function applyPosting(doc: StockDocument) {
   if (doc.type === 'PZ' || doc.type === 'PW') doc.lines.forEach(l => receiveLine(doc, l));
-  if (doc.type === 'RW' || doc.type === 'MM') doc.lines.forEach(l => issueLine(doc, l));
+  if (doc.type === 'RW' || doc.type === 'MM' || doc.type === 'WZ') doc.lines.forEach(l => issueLine(doc, l));
   if (doc.type === 'PZK' && doc.correction) {
     const pz = allDocuments().find(d => d.number === doc.refDocNo);
     if (!pz) return;
@@ -1040,6 +1059,11 @@ function useInvalidateDocuments() {
       queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.documents(tenant) }),
       queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.batches(tenant) }),
       queryClient.invalidateQueries({ queryKey: queryKeys.warehouse.stock(tenant) }),
+      // posting a WZ / PZ of an order moves the order (issued / received quantities, status) and the reports
+      queryClient.invalidateQueries({ queryKey: queryKeys.trade.salesOrders(tenant) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.trade.purchaseOrders(tenant) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.trade.counterparties(tenant) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.trade.reports(tenant) }),
     ]);
 }
 

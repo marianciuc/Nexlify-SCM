@@ -24,7 +24,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useCan } from '@/lib/access';
 
+import { PRICE_CURRENCY } from '../../trade/TradeAccess';
 import { parseDecimal } from '../documents/form-model';
 import { useWarehouseError } from '../shared/errors';
 
@@ -54,6 +56,8 @@ interface FormState {
   dimensionsMm: string;
   /** Id of a catalogue category; `''` = none. */
   categoryId: string;
+  /** Base net sale price (WS-2), `''` = none; only edited with `trade.price.view`. */
+  salePriceNet: string;
 }
 
 const EMPTY: FormState = {
@@ -70,6 +74,7 @@ const EMPTY: FormState = {
   groupName: '',
   dimensionsMm: '',
   categoryId: '',
+  salePriceNet: '',
 };
 
 const NO_CATEGORY = '__none__';
@@ -88,7 +93,14 @@ const fromProduct = (p: ProductView): FormState => ({
   groupName: p.groupName ?? '',
   dimensionsMm: p.dimensionsMm ?? '',
   categoryId: p.categoryId ?? '',
+  salePriceNet: p.salePriceNet == null ? '' : String(p.salePriceNet).replace('.', ','),
 });
+
+/** Net sale price: `12,5` / `12.5000`, up to 4 decimals, zero or more; `null` = not a price. */
+const parseSalePrice = (text: string): number | null => {
+  const normalized = text.replace(/\s|zł/g, '').replace(',', '.');
+  return /^\d+(\.\d{1,4})?$/.test(normalized) ? Number(normalized) : null;
+};
 
 /** Optional decimal field: blank → `null`, `undefined` = not a number. */
 const optionalDecimal = (text: string): number | null | undefined => {
@@ -111,6 +123,8 @@ export function ProductDialog({
   const categoryOptions = useCatalogCategoryOptionsQuery().data;
   const categoryList = Array.isArray(categoryOptions) ? categoryOptions : [];
   const toError = useWarehouseError();
+  // the sale price belongs to a role with trade prices: an operator neither sees nor sends it
+  const canSeePrices = useCan('trade.price.view');
   const [form, setForm] = React.useState<FormState>(EMPTY);
   const [submitted, setSubmitted] = React.useState(false);
 
@@ -147,12 +161,17 @@ export function ProductDialog({
       form.minShelfDays.trim() !== '' && !/^\d+$/.test(form.minShelfDays.trim())
         ? t('warehouse.products.dialog.daysInvalid')
         : undefined,
+    salePriceNet:
+      canSeePrices && form.salePriceNet.trim() !== '' && parseSalePrice(form.salePriceNet) === null
+        ? t('trade.product.salePriceInvalid')
+        : undefined,
   };
   const apiErrors = {
     sku:
       apiCode === 'PRODUCT_SKU_EXISTS'
         ? t('warehouse.products.dialog.skuTaken', { sku: form.sku.trim().toUpperCase() })
         : undefined,
+    salePriceNet: apiField('salePriceNet') ? t('trade.product.salePriceInvalid') : undefined,
     gtin:
       apiCode === 'GTIN_INVALID' || apiField('gtin')
         ? t('warehouse.products.dialog.gtinInvalid')
@@ -162,12 +181,26 @@ export function ProductDialog({
   };
   const shown = (key: keyof typeof clientErrors) =>
     (submitted ? clientErrors[key] : undefined) ??
-    (key === 'sku' || key === 'gtin' ? apiErrors[key] : undefined);
+    (key === 'sku' || key === 'gtin' || key === 'salePriceNet' ? apiErrors[key] : undefined);
   // Field-level codes are shown under their field; everything else is an operation error above the form.
-  const fieldCode = ['PRODUCT_SKU_EXISTS', 'PRODUCT_GTIN_EXISTS', 'GTIN_INVALID'].includes(
-    apiCode ?? ''
-  );
+  const fieldCode =
+    ['PRODUCT_SKU_EXISTS', 'PRODUCT_GTIN_EXISTS', 'GTIN_INVALID'].includes(apiCode ?? '') ||
+    apiField('salePriceNet');
   const error = fieldCode ? null : toError(mutation.error);
+
+  /**
+   * Omitting the price KEEPS the stored one; it is removed only by `clearSalePrice: true` (never together with a
+   * price). Only a CHANGE is sent: an untouched field must not re-send the stored value (a rename could overwrite a
+   * concurrent price change). A role without `trade.price.view` sends neither.
+   */
+  const salePricePayload = (): { salePriceNet?: number; clearSalePrice?: true } => {
+    if (!canSeePrices) return {};
+    const before = product?.salePriceNet ?? null;
+    const text = form.salePriceNet.trim();
+    if (text === '') return before !== null ? { clearSalePrice: true } : {};
+    const typed = parseSalePrice(form.salePriceNet)!;
+    return typed === before ? {} : { salePriceNet: typed };
+  };
 
   const submit = (event?: React.FormEvent) => {
     // The dialog can sit inside another form (the document line dialog): its submit must not bubble up there.
@@ -192,6 +225,7 @@ export function ProductDialog({
         dimensionsMm: form.dimensionsMm.trim() || null,
         // PUT replaces the product: the category it had must travel back, or the edit would clear it.
         categoryId: form.categoryId || null,
+        ...salePricePayload(),
       },
       {
         onSuccess: saved => {
@@ -372,6 +406,20 @@ export function ProductDialog({
             </SelectContent>
           </Select>
         </Field>
+        {canSeePrices ? (
+          <Field
+            label={t('trade.product.salePriceNet')}
+            error={shown('salePriceNet')}
+            hint={t('trade.product.salePriceHint')}
+          >
+            <Input
+              value={form.salePriceNet}
+              onChange={e => set('salePriceNet', e.target.value)}
+              inputMode='decimal'
+              suffix={PRICE_CURRENCY}
+            />
+          </Field>
+        ) : null}
         <Field label={t('warehouse.products.dialog.brand')}>
           <Input value={form.brand} onChange={e => set('brand', e.target.value)} />
         </Field>

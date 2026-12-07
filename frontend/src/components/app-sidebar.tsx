@@ -83,6 +83,21 @@ function useSelectionMarker(listRef: React.RefObject<HTMLElement | null>, marker
   }, [listRef, markerRef]);
 }
 
+const groupLabelId = (item: Item) => `rail-group-${item.title.replace(/[^a-z0-9]+/gi, '-')}`;
+
+/** Header of a menu group ("Sprzedaż i zakupy"): a small caps label; collapsed rail shows a hairline instead. */
+function GroupLabel({ id, label }: { id: string; label: string }) {
+  return (
+    <div
+      id={id}
+      data-slot='rail-group-label'
+      className='px-5 pt-4 pb-1 text-[0.6875rem] leading-4 font-semibold tracking-wide text-sidebar-foreground/60 uppercase group-data-[collapsible=icon]:mx-3 group-data-[collapsible=icon]:mt-2 group-data-[collapsible=icon]:h-px group-data-[collapsible=icon]:overflow-hidden group-data-[collapsible=icon]:bg-sidebar-border group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:text-transparent'
+    >
+      {label}
+    </div>
+  );
+}
+
 /** Number of mix-up hints waiting for a decision (WS-1); nothing while there is none or it is unknown. */
 function NewMixupsBadge() {
   const { t } = useTranslation();
@@ -113,14 +128,44 @@ export function AppSidebar({ workspace, ...props }: React.ComponentProps<typeof 
   const { state } = useSidebar();
   const collapsed = state === 'collapsed';
   const marketEnabled = useMarketEnabled();
-  const menu = React.useMemo(
-    () => flatten(filterMenu(WORKSPACE_MENUS[workspace], subject, { marketEnabled })),
+  const tree = React.useMemo(
+    () => filterMenu(WORKSPACE_MENUS[workspace], subject, { marketEnabled }),
     [workspace, subject, marketEnabled]
   );
+  const menu = React.useMemo(() => flatten(tree), [tree]);
   const activeKey = findActiveItemKey(menu, location.pathname, location.search as Record<string, unknown>);
   const listRef = React.useRef<HTMLDivElement>(null);
   const markerRef = React.useRef<HTMLSpanElement>(null);
   useSelectionMarker(listRef, markerRef, [activeKey, collapsed, menu.length]);
+
+  const renderItem = (item: Item) => {
+    const key = menuItemKey(item);
+    const active = activeKey === key;
+    const label = t(item.title);
+    return (
+      <SidebarMenuItem key={key}>
+        <SidebarMenuButton
+          asChild
+          isActive={active}
+          tooltip={label}
+          className={
+            'h-9 gap-3 rounded-none px-5 text-sm font-medium text-sidebar-foreground ' +
+            'hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground ' +
+            'focus-visible:ring-inset ' +
+            'data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold data-[active=true]:text-sidebar-accent-foreground ' +
+            '[&>svg]:size-4.5! [&>svg]:text-sidebar-foreground/70 data-[active=true]:[&>svg]:text-sidebar-accent-foreground ' +
+            'group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:rounded-sm'
+          }
+        >
+          <Link to={item.url} search={item.search} aria-current={active ? 'page' : undefined}>
+            {item.icon}
+            <span>{label}</span>
+            {item.badge === 'newMixups' ? <NewMixupsBadge /> : null}
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    );
+  };
 
   return (
     <Sidebar collapsible='icon' data-workspace={workspace} {...props}>
@@ -145,34 +190,22 @@ export function AppSidebar({ workspace, ...props }: React.ComponentProps<typeof 
               className='pointer-events-none invisible absolute top-0 left-0 z-10 w-[3px] origin-center bg-sidebar-primary'
             />
             <SidebarMenu aria-label={t(`${WORKSPACES[workspace].i18nKey}.title`)} className='gap-0 group-data-[collapsible=icon]:items-center'>
-              {menu.map((item) => {
-                const key = menuItemKey(item);
-                const active = activeKey === key;
-                const label = t(item.title);
-                return (
-                  <SidebarMenuItem key={key}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={active}
-                      tooltip={label}
-                      className={
-                        'h-9 gap-3 rounded-none px-5 text-sm font-medium text-sidebar-foreground ' +
-                        'hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground ' +
-                        'focus-visible:ring-inset ' +
-                        'data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold data-[active=true]:text-sidebar-accent-foreground ' +
-                        '[&>svg]:size-4.5! [&>svg]:text-sidebar-foreground/70 data-[active=true]:[&>svg]:text-sidebar-accent-foreground ' +
-                        'group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:rounded-sm'
-                      }
+              {tree.map((entry) =>
+                entry.type === MenuItemType.GROUP ? (
+                  <li key={entry.title} role='none' data-slot='rail-group' className='group-data-[collapsible=icon]:w-full'>
+                    <GroupLabel id={groupLabelId(entry)} label={t(entry.title)} />
+                    <ul
+                      role='group'
+                      aria-labelledby={groupLabelId(entry)}
+                      className='flex min-w-0 flex-col gap-0 group-data-[collapsible=icon]:items-center'
                     >
-                      <Link to={item.url} search={item.search} aria-current={active ? 'page' : undefined}>
-                        {item.icon}
-                        <span>{label}</span>
-                        {item.badge === 'newMixups' ? <NewMixupsBadge /> : null}
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
+                      {(entry.children ?? []).map(renderItem)}
+                    </ul>
+                  </li>
+                ) : (
+                  renderItem(entry)
+                )
+              )}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

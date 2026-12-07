@@ -25,6 +25,16 @@ export const queryKeys = {
         ? (['warehouse-locations', tenant] as const)
         : (['warehouse-locations', tenant, warehouseId] as const),
   },
+  /** Direct sales and purchases (WS-2): every key starts with `['trade', tenant, …]`. */
+  trade: {
+    all: (tenant: Tenant) => ['trade', tenant] as const,
+    counterparties: (tenant: Tenant) => ['trade', tenant, 'counterparties'] as const,
+    priceLists: (tenant: Tenant) => ['trade', tenant, 'price-lists'] as const,
+    counterpartyPrices: (tenant: Tenant) => ['trade', tenant, 'counterparty-prices'] as const,
+    salesOrders: (tenant: Tenant) => ['trade', tenant, 'sales-orders'] as const,
+    purchaseOrders: (tenant: Tenant) => ['trade', tenant, 'purchase-orders'] as const,
+    reports: (tenant: Tenant) => ['trade', tenant, 'reports'] as const,
+  },
   platform: {
     kybCases: () => ['platform', 'kyb-cases'] as const,
     kybCase: (id: string) => ['platform', 'kyb-cases', id] as const,

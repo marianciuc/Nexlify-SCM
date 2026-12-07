@@ -48,10 +48,11 @@ job_trivy_fs() {
 }
 
 job_frontend() {
+  # vitest is capped like Gradle (8 workers): on all cores next to the running stack its 5 s waits time out
   # package.json scripts call plain `pnpm`: expose corepack's shim without a global install
   mkdir -p "$LOGS/bin" && corepack enable --install-directory "$LOGS/bin" pnpm && export PATH="$LOGS/bin:$PATH"
   cd frontend && corepack pnpm install --frozen-lockfile && corepack pnpm typecheck && corepack pnpm lint \
-    && corepack pnpm test && corepack pnpm build
+    && corepack pnpm test --maxWorkers="${VITEST_WORKERS:-8}" && corepack pnpm build
 }
 
 job_backend() {

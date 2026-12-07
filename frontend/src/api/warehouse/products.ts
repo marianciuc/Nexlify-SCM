@@ -48,6 +48,11 @@ export interface ProductView {
   /** An offer row with this id exists and is not archived. */
   published: boolean;
   offerStatus: string | null;
+  /**
+   * Base net sale price (PLN, 4 decimals); `null` = none set. The key is ABSENT for a role without trade prices
+   * (a warehouse operator): screens render nothing for it, not a dash.
+   */
+  salePriceNet?: number | null;
 }
 
 export interface ProductInput {
@@ -66,6 +71,12 @@ export interface ProductInput {
   weightKg?: number | null;
   grossWeightKg?: number | null;
   dimensionsMm?: string | null;
+  /**
+   * Base net sale price. Leaving it out KEEPS the stored price; the price is removed only with `clearSalePrice`
+   * (sending both is a 422). A role without `trade.price.view` sends neither.
+   */
+  salePriceNet?: number | null;
+  clearSalePrice?: boolean;
 }
 
 export interface UnitView {
@@ -107,6 +118,10 @@ export interface ProductMovementRow {
   orderNumber: string | null;
   /** User id that posted the document (null for a relocation or a document posted by the system). */
   actor: string | null;
+  /** Counterparty of the document that booked the movement, and the number of its sales / purchase order. */
+  counterpartyId?: string | null;
+  counterpartyName?: string | null;
+  tradeOrderNumber?: string | null;
 }
 
 export interface ProductsQuery {
@@ -248,7 +263,11 @@ const INITIAL_PRODUCTS: ProductView[] = [
   ),
 ];
 
-export const productFixtures = createFixtureCollection<ProductView>(() => INITIAL_PRODUCTS);
+const SEED_SALE_PRICES: Record<string, number> = { 'prd-folia': 17.5, 'prd-tasma': 2.4, 'prd-karton': 4.9 };
+
+export const productFixtures = createFixtureCollection<ProductView>(() =>
+  INITIAL_PRODUCTS.map(p => ({ ...p, salePriceNet: SEED_SALE_PRICES[p.id] ?? null }))
+);
 
 export const UNIT_FIXTURES: UnitView[] = [
   { code: 'szt', label: 'szt.' },
@@ -330,6 +349,22 @@ function saveFixture(input: ProductInput): ProductView {
     if (value != null && value < 0) throw reject(400, 'BAD_REQUEST', 'weight must not be negative');
     return Math.round((value ?? 0) * 1000) / 1000;
   };
+  // omitted keeps the stored price, `clearSalePrice` removes it, both together are refused (ProductService)
+  if (input.clearSalePrice && input.salePriceNet != null) {
+    throw reject(422, 'PRICE_TIER_INVALID', 'salePriceNet and clearSalePrice cannot be sent together', {
+      salePriceNet: 'salePriceNet and clearSalePrice cannot be sent together',
+    });
+  }
+  if (input.salePriceNet != null && input.salePriceNet < 0) {
+    throw reject(422, 'PRICE_TIER_INVALID', 'salePriceNet must be between 0 and 99999999999.9999', {
+      salePriceNet: 'salePriceNet must be between 0 and 99999999999.9999',
+    });
+  }
+  const salePriceNet = input.clearSalePrice
+    ? null
+    : input.salePriceNet != null
+      ? Math.round(input.salePriceNet * 10_000) / 10_000
+      : (existing?.salePriceNet ?? null);
   const saved: ProductView = {
     id: existing?.id ?? fixtureId('prd'),
     sku,
@@ -350,6 +385,7 @@ function saveFixture(input: ProductInput): ProductView {
     unitCost: existing?.unitCost ?? null,
     published: existing?.published ?? false,
     offerStatus: existing?.offerStatus ?? null,
+    salePriceNet,
   };
   return productFixtures.upsert(saved, p => p.id);
 }

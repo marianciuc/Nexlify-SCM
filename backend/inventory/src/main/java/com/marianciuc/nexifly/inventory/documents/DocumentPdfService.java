@@ -123,7 +123,7 @@ public class DocumentPdfService {
                 w == null ? null : blank(w.getAddress()), t == null ? null : label(t),
                 blank(d.getSupplierName() != null ? d.getSupplierName() : d.getCounterparty()),
                 blank(d.getSupplierDocNo()), d.getReason() == null ? null : blank(StockDocumentService.reasonText(d.getReason())), blank(d.getRefDocNo()),
-                blank(d.getOrderNo()), d.getCreatedBy(), d.getPostedAt() == null ? null : d.getPostedAt().toString(),
+                blank(d.getOrderNo() != null ? d.getOrderNo() : d.getTradeOrderNo()), d.getCreatedBy(), d.getPostedAt() == null ? null : d.getPostedAt().toString(),
                 d.getPostedBy(), rows, costs, Dec.money(d.getValue()), showCost);
     }
 

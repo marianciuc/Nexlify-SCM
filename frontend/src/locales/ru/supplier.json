@@ -1553,6 +1553,14 @@
         "submit": "Register",
         "toast": "Payment of {{amount}} registered"
       }
+    },
+    "nav": {
+      "trade": "Продажи и закупки",
+      "tradeCounterparties": "Контрагенты",
+      "tradeSalesOrders": "Заказы клиентов",
+      "tradePurchaseOrders": "Заказы поставщикам",
+      "tradePriceLists": "Прайс-листы",
+      "tradeReports": "Отчёты"
     }
   }
 }

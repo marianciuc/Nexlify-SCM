@@ -1569,6 +1569,14 @@
         "submit": "Zarejestruj",
         "toast": "Zarejestrowano płatność {{amount}}"
       }
+    },
+    "nav": {
+      "trade": "Sprzedaż i zakupy",
+      "tradeCounterparties": "Kontrahenci",
+      "tradeSalesOrders": "Zamówienia klientów",
+      "tradePurchaseOrders": "Zamówienia do dostawców",
+      "tradePriceLists": "Cenniki",
+      "tradeReports": "Raporty"
     }
   }
 }

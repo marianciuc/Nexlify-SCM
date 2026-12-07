@@ -27,7 +27,7 @@ export const documentHref = (id: string) => `${DOCUMENTS_PATH}/${encodeURICompon
 
 /** Where a row / related document opens: drafts continue in their form, the rest in SCR-310. */
 export function documentTarget(doc: Pick<StockDocument, 'id' | 'type' | 'status'>) {
-  const formType = (['PZ', 'RW', 'PW', 'MM', 'PZK'] as string[]).includes(doc.type)
+  const formType = (['PZ', 'WZ', 'RW', 'PW', 'MM', 'PZK'] as string[]).includes(doc.type)
     ? (doc.type as StockDocFormType)
     : null;
   return doc.status === 'DRAFT' && formType
@@ -43,6 +43,18 @@ export const asDocumentType = (type: string): DocumentType => type as DocumentTy
 
 const KNOWN = ['DOCUMENT_INVALID', 'COSTING_PERIOD_CLOSED', 'DOCUMENT_ALREADY_POSTED', 'BATCH_ALREADY_CONSUMED'];
 
+/**
+ * Refusals of a document that belongs to a sales / purchase order (WS-2). The server's own message names the product
+ * and the quantities (`SALES_ORDER_OVER_ISSUE`: "Product X: issued N would exceed ordered M"), so it is shown as is.
+ */
+const TRADE_KNOWN = [
+  'SALES_ORDER_OVER_ISSUE',
+  'TRADE_DOCUMENT_LINE_MISMATCH',
+  'TRADE_DOCUMENT_PRODUCT_NOT_IN_ORDER',
+  'COUNTERPARTY_NOT_FOUND',
+  'COUNTERPARTY_ARCHIVED',
+];
+
 export interface DocumentErrorText {
   code: string;
   title: string;
@@ -56,6 +68,13 @@ export function useDocumentError() {
   const { t } = useTranslation();
   return (error: unknown): DocumentErrorText | null => {
     if (!error || isPlanRestriction(error)) return null; // a plan 402 is answered by the global upgrade dialog
+    if (isApiError(error) && TRADE_KNOWN.includes(error.code) && error.detail) {
+      return {
+        code: error.code,
+        title: t(`trade.errors.${error.code}.title`, { defaultValue: t('trade.docErrors.title') }),
+        description: error.detail,
+      };
+    }
     if (!isApiError(error) || !KNOWN.includes(error.code)) {
       return {
         code: 'generic',

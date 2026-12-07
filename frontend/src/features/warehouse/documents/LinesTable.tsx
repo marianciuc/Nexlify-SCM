@@ -1,5 +1,5 @@
 import { createColumnHelper } from '@tanstack/react-table';
-import { CircleAlert, PackagePlus, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CircleAlert, CopyPlus, PackagePlus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -29,6 +29,11 @@ export interface LinesController {
   onAdd: () => void;
   onEdit: (id: string) => void;
   onRemove: (id: string) => void;
+  /**
+   * "Dodaj partię" of a line that fulfils a line of an order: another batch for the same order line (the new line
+   * keeps its `orderLineId`). Offered only for such lines.
+   */
+  onSplit?: (id: string) => void;
 }
 
 export interface LinesSectionProps extends LinesController {
@@ -50,7 +55,7 @@ function HiddenPrice() {
 }
 
 /** „Pozycje” card of the entry forms (SCR-307.01 / SCR-308.02 Dodaj pozycję → DLG-305). */
-export function LinesSection({ variant, lines, costs = [], errorRow, onAdd, onEdit, onRemove }: LinesSectionProps) {
+export function LinesSection({ variant, lines, costs = [], errorRow, onAdd, onEdit, onRemove, onSplit }: LinesSectionProps) {
   const { t } = useTranslation();
   const priced = priceLines(lines, costs);
   const receipt = variant === 'receipt';
@@ -149,6 +154,9 @@ export function LinesSection({ variant, lines, costs = [], errorRow, onAdd, onEd
         <ActionsCell
           actions={[
             { label: t('warehouse.stockDocs.lines.edit'), icon: Pencil, onSelect: () => onEdit(row.original.id) },
+            ...(onSplit && row.original.orderLineId
+              ? [{ label: t('trade.docs.addBatch'), icon: CopyPlus, onSelect: () => onSplit(row.original.id) }]
+              : []),
             {
               label: t('warehouse.stockDocs.lines.remove'),
               icon: Trash2,

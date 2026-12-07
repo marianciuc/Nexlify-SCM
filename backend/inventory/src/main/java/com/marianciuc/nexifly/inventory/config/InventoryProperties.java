@@ -5,12 +5,14 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "inventory")
-public record InventoryProperties(Topics topics, Reservation reservation, Integer provisionalTtlDays) {
+public record InventoryProperties(Topics topics, Reservation reservation, Integer provisionalTtlDays,
+                                  String integrationUrl) {
 
     public InventoryProperties {
         topics = topics == null ? new Topics(null, null) : topics;
         reservation = reservation == null ? new Reservation(null) : reservation;
         provisionalTtlDays = provisionalTtlDays == null ? 30 : provisionalTtlDays;
+        integrationUrl = integrationUrl == null || integrationUrl.isBlank() ? "http://localhost:8089" : integrationUrl;
     }
 
     public record Topics(String commands, String events) {

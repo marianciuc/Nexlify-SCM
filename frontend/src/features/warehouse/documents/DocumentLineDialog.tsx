@@ -81,6 +81,8 @@ export function DocumentLineDialog({
   const receipt = docType === 'PZ' || docType === 'PW';
   const canCreateProduct = useCan('product.create');
   const batches = useIssuableBatchesQuery(warehouseCode, open && !receipt);
+  // A line of an order line issues THAT product: the batches of other products would be refused by the server.
+  const issuable = (batches.data ?? []).filter(b => !line?.orderLineId || b.productName === line.productName);
   // `undefined` = the user has not touched the picker: the line's own product (when editing) applies.
   const [picked, setPicked] = React.useState<ProductView | null | undefined>(undefined);
   const lineProduct = useProductQuery(open && receipt ? line?.productId : undefined);
@@ -101,7 +103,8 @@ export function DocumentLineDialog({
     const entered = Boolean(line?.enteredUnit && line.enteredQuantity != null);
     setPicked(undefined);
     setUnit(entered ? line!.enteredUnit! : BASE);
-    setQuantity(line ? formatNumber(entered ? line.enteredQuantity! : line.quantity) : '');
+    // a line split from an order line starts without a quantity (0): the user types the quantity of the new batch
+    setQuantity(line && line.quantity > 0 ? formatNumber(entered ? line.enteredQuantity! : line.quantity) : '');
     // a price the server did not send (no cost right) is not 0,00: the field stays empty and says so
     setPrice(
       line && !line.priceHidden
@@ -213,6 +216,8 @@ export function DocumentLineDialog({
         enteredUnit: inBase ? null : chosen!.value,
         enteredUnitLabel: inBase ? null : chosen!.label,
         enteredPrice: keepHiddenPrice ? null : inBase ? null : unitPrice!.toFixed(2),
+        // the line of the order this line fulfils survives an edit (a document of an order matches it by this id)
+        ...(line?.orderLineId ? { orderLineId: line.orderLineId } : {}),
       });
     } else {
       onSubmit({
@@ -228,6 +233,7 @@ export function DocumentLineDialog({
         price: batch?.unitCost ?? line!.price,
         priceHidden: line?.priceHidden && !batch ? true : undefined,
         weightKgPerUnit: line?.weightKgPerUnit ?? 1,
+        ...(line?.orderLineId ? { orderLineId: line.orderLineId } : {}),
       });
     }
     onOpenChange(false);
@@ -329,7 +335,7 @@ export function DocumentLineDialog({
                   {line && !batches.data?.some(b => b.batchNo === line.batchNo) ? (
                     <SelectItem value={line.batchNo}>{line.batchNo}</SelectItem>
                   ) : null}
-                  {(batches.data ?? []).map(b => (
+                  {issuable.map(b => (
                     <SelectItem key={b.id} value={b.batchNo} disabled={b.onHand - b.blocked <= 0}>
                       <span className='type-mono'>{b.batchNo}</span>
                       <span className='text-muted-foreground'>

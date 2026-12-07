@@ -66,6 +66,9 @@ public class StockDocumentLine {
     @Column(name = "unit_cost")
     private BigDecimal unitCost = BigDecimal.ZERO;
     private BigDecimal value = BigDecimal.ZERO;
+    /** The trade order line this document line issues / receives; null on every other line. */
+    @Column(name = "order_line_id")
+    private UUID orderLineId;
     /** {@code STOCKTAKE_MIXUP} on the lines of an accepted mix-up pair; null on ordinary lines. */
     private String reason;
     /** The other line of a compensated pair. */

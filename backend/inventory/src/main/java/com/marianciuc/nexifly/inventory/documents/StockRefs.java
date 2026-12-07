@@ -110,6 +110,22 @@ public class StockRefs {
         return out;
     }
 
+    /** Name and archived flag of a counterparty of the company (read through SQL: documents never imports partner). */
+    public record CounterpartyRef(String name, boolean archived) {
+    }
+
+    public Optional<CounterpartyRef> counterpartyRef(UUID companyId, UUID id) {
+        return jdbc.query("SELECT name, status FROM counterparties WHERE id = :id AND company_id = :company",
+                new MapSqlParameterSource("id", id).addValue("company", companyId),
+                rs -> rs.next() ? Optional.of(new CounterpartyRef(rs.getString("name"),
+                        "ARCHIVED".equals(rs.getString("status")))) : Optional.empty());
+    }
+
+    /** Name of the company's counterparty; empty for an unknown id and for another company's. */
+    public Optional<String> counterpartyName(UUID companyId, UUID id) {
+        return counterpartyRef(companyId, id).map(CounterpartyRef::name);
+    }
+
     /** Printed label per unit code. */
     public Map<String, String> unitLabels() {
         Map<String, String> out = new HashMap<>();

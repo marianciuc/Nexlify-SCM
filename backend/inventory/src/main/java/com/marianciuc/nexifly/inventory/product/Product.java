@@ -44,6 +44,9 @@ public class Product {
     private int minShelfDays = 7;
     @Column(name = "unit_cost")
     private BigDecimal unitCost = BigDecimal.ZERO;
+    /** Base sale price, net PLN per base unit; null = none. Written only by a caller who may see trade prices. */
+    @Column(name = "sale_price_net")
+    private BigDecimal salePriceNet;
     @Column(name = "weight_kg")
     private BigDecimal weightKg = BigDecimal.ZERO;
     @Column(name = "gross_weight_kg")

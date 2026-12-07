@@ -10,7 +10,13 @@
       "transfers": "Transfers",
       "products": "Products",
       "mixups": "Mix-ups",
-      "import": "Import opening stock"
+      "import": "Import opening stock",
+      "trade": "Sales and purchases",
+      "tradeCounterparties": "Counterparties",
+      "tradeSalesOrders": "Customer orders",
+      "tradePurchaseOrders": "Supplier orders",
+      "tradePriceLists": "Price lists",
+      "tradeReports": "Reports"
     },
     "crumbs": {
       "loading": "Loadings",

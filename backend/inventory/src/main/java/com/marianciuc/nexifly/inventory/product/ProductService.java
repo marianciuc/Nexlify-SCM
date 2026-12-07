@@ -328,6 +328,12 @@ public class ProductService {
         return products.findByIdAndCompanyId(id, companyId);
     }
 
+    /** The company's products among these ids (unknown and foreign ids are simply absent). */
+    @Transactional(readOnly = true)
+    public List<Product> findAll(UUID companyId, java.util.Collection<UUID> ids) {
+        return products.findAllById(ids).stream().filter(p -> p.getCompanyId().equals(companyId)).toList();
+    }
+
     /** The company's product with this exact SKU, if any. */
     @Transactional(readOnly = true)
     public java.util.Optional<Product> findBySku(UUID companyId, String sku) {
@@ -374,7 +380,7 @@ public class ProductService {
                     p.getBrand(), p.getCategoryId(), p.getBaseUnit(),
                     labels.getOrDefault(p.getBaseUnit(), p.getBaseUnit()), p.getVatRate(), p.getBatchPolicy(),
                     p.getMinShelfDays(), p.getWeightKg(), p.getGrossWeightKg(), p.getDimensionsMm(), p.getStatus(),
-                    p.getUnitCost(), offer != null && !"ARCHIVED".equals(offer), offer);
+                    p.getUnitCost(), offer != null && !"ARCHIVED".equals(offer), offer, p.getSalePriceNet());
         }).toList();
     }
 
@@ -474,6 +480,44 @@ public class ProductService {
         p.setWeightKg(weight(in.weightKg(), "weightKg"));
         p.setGrossWeightKg(weight(in.grossWeightKg(), "grossWeightKg"));
         p.setDimensionsMm(text(in.dimensionsMm(), 64, "dimensionsMm", false));
+        if (canSetSalePrice()) {
+            boolean clear = Boolean.TRUE.equals(in.clearSalePrice());
+            if (clear && in.salePriceNet() != null) {
+                throw salePriceInvalid("salePriceNet and clearSalePrice cannot be sent together");
+            }
+            if (clear) {
+                p.setSalePriceNet(null);
+            } else if (in.salePriceNet() != null) {
+                p.setSalePriceNet(salePrice(in.salePriceNet()));
+            } // otherwise the stored price stays
+        } // anybody else (a warehouse operator) neither sees nor sets it: the stored value stays
+    }
+
+    /** Roles of the product write rule that also work with prices; an operator creating a product is left out. */
+    private static boolean canSetSalePrice() {
+        return Caller.hasRole("COMPANY_ADMIN") || Caller.hasRole("WAREHOUSE_SUPERVISOR");
+    }
+
+    private static final BigDecimal MAX_SALE_PRICE = new BigDecimal("99999999999.9999");
+
+    /** Range is checked before scaling: scaling a huge exponent would materialise it. */
+    private static BigDecimal salePrice(BigDecimal raw) {
+        if (raw.signum() < 0 || (long) raw.precision() - raw.scale() > 11) {
+            throw salePriceInvalid("salePriceNet must be between 0 and 99999999999.9999");
+        }
+        if (raw.scale() > 12) { // rounding away a huge scale divides by a power of ten of that size
+            throw salePriceInvalid("salePriceNet has too many decimal places");
+        }
+        BigDecimal price = raw.setScale(4, RoundingMode.HALF_UP);
+        if (price.compareTo(MAX_SALE_PRICE) > 0) {
+            throw salePriceInvalid("salePriceNet must be between 0 and 99999999999.9999");
+        }
+        return price;
+    }
+
+    private static ValidationException salePriceInvalid(String message) {
+        return new ValidationException("PRICE_TIER_INVALID", message,
+                List.of(new FieldViolation("salePriceNet", "PRICE_TIER_INVALID", message)));
     }
 
     private long count(String sql, String value) {

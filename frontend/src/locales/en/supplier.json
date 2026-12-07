@@ -1553,6 +1553,14 @@
         "submit": "Register",
         "toast": "Payment of {{amount}} registered"
       }
+    },
+    "nav": {
+      "trade": "Sales and purchases",
+      "tradeCounterparties": "Counterparties",
+      "tradeSalesOrders": "Customer orders",
+      "tradePurchaseOrders": "Supplier orders",
+      "tradePriceLists": "Price lists",
+      "tradeReports": "Reports"
     }
   }
 }

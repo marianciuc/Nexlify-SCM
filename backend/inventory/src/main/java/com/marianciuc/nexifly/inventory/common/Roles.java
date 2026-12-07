@@ -80,6 +80,19 @@ public final class Roles {
      */
     public static final String PRODUCT_READ = "hasAnyRole('COMPANY_ADMIN','WAREHOUSE_SUPERVISOR','WAREHOUSE_OPERATOR','SALES_MANAGER','COMPANY_FINANCE')";
 
+    /** Trade (WS-2) — read counterparties, prices, orders: everybody who works with trade documents. */
+    public static final String TRADE_READ = "hasAnyRole('COMPANY_ADMIN','WAREHOUSE_SUPERVISOR','WAREHOUSE_OPERATOR','SALES_MANAGER','PURCHASER','COMPANY_FINANCE')";
+    /** Counterparties and their prices (WS-2) — write. */
+    public static final String COUNTERPARTY_WRITE = "hasAnyRole('COMPANY_ADMIN','WAREHOUSE_SUPERVISOR','SALES_MANAGER','PURCHASER')";
+    /** Sales orders (WS-2) — write. */
+    public static final String SALES_WRITE = "hasAnyRole('COMPANY_ADMIN','WAREHOUSE_SUPERVISOR','SALES_MANAGER')";
+    /** Purchase orders (WS-2) — write. */
+    public static final String PURCHASE_WRITE = "hasAnyRole('COMPANY_ADMIN','WAREHOUSE_SUPERVISOR','PURCHASER')";
+    /** Trade reports (WS-2). */
+    public static final String TRADE_REPORT = "hasAnyRole('COMPANY_ADMIN','WAREHOUSE_SUPERVISOR','SALES_MANAGER','PURCHASER','COMPANY_FINANCE')";
+    /** Purchase-order PDF (WS-2): prints prices. */
+    public static final String PURCHASE_PDF = "hasAnyRole('COMPANY_ADMIN','WAREHOUSE_SUPERVISOR','PURCHASER','COMPANY_FINANCE')";
+
     private Roles() {
     }
 }

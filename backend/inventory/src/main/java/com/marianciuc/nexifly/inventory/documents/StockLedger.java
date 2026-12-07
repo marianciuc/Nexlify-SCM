@@ -145,7 +145,17 @@ public class StockLedger {
     }
 
     /** Booking context shared by the movements of one document. */
-    public record Booking(String documentNo, String documentType, Instant at, String target, String targetShort) {
+    public record Booking(String documentNo, String documentType, Instant at, String target, String targetShort,
+                          UUID counterpartyId, String buyerName) {
+
+        public Booking(String documentNo, String documentType, Instant at, String target, String targetShort) {
+            this(documentNo, documentType, at, target, targetShort, null, null);
+        }
+
+        public Booking(String documentNo, String documentType, Instant at, String target, String targetShort,
+                       UUID counterpartyId) {
+            this(documentNo, documentType, at, target, targetShort, counterpartyId, null);
+        }
     }
 
     /** Receipt into a batch (PZ, PW, MM+): merges into the existing (warehouse, offer, batchNo) row or creates it. */
@@ -271,6 +281,8 @@ public class StockLedger {
         m.setQuantity(quantity);
         m.setBalanceAfter(batch.getOnHand());
         m.setUnitCost(unitCost == null ? BigDecimal.ZERO : unitCost.setScale(4, RoundingMode.HALF_UP));
+        m.setCounterpartyId(booking.counterpartyId());
+        m.setBuyerName(booking.buyerName() == null ? null : trim(booking.buyerName(), 255));
         m.setActor(documentActor());
         em.persist(m);
         return m;

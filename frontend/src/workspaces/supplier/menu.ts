@@ -1,6 +1,7 @@
 import { Box, Gavel, LayoutGrid, Percent, Tag, TrendingUp } from 'lucide-react';
 import { createElement } from 'react';
 
+import { tradeMenuGroup } from '../trade-menu';
 import { MenuItemType, type Item } from '../types';
 
 /** Figma Sprzedaż sidebar (page 1:7): Pulpit, Oferty, Zamówienia, Przetargi, Cenniki i umowy, Raporty. */
@@ -47,4 +48,5 @@ export const supplierMenu: Item[] = [
     type: MenuItemType.ITEM,
     icon: createElement(TrendingUp, { size: 16 }),
   },
+  tradeMenuGroup('supplier'),
 ];

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { createElement } from 'react';
 
+import { tradeMenuGroup } from '../trade-menu';
 import { MenuItemType, type Item } from '../types';
 
 /**
@@ -86,4 +87,5 @@ export const warehouseMenu: Item[] = [
     type: MenuItemType.ITEM,
     icon: createElement(Warehouse, { size: 16 }),
   },
+  tradeMenuGroup('warehouse'),
 ];
