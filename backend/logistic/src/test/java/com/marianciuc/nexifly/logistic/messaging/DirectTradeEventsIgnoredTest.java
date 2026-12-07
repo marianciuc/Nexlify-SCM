@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -84,6 +86,7 @@ class DirectTradeEventsIgnoredTest {
         line.put("costNet", null);
         String message = envelope("DirectSaleIssued", common("salesOrderId", "salesOrderNumber", "ZS/2026/12/0001", false, line));
         assertThatCode(() -> listener.onMessage(message)).doesNotThrowAnyException();
+        verify(idempotent, times(1)).runOnce(any(), anyString(), any());
         verifyNoInteractions(pickupPoints, profiles, shipments);
     }
 
@@ -93,6 +96,7 @@ class DirectTradeEventsIgnoredTest {
         String message = envelope("DirectPurchaseReceived",
                 common("purchaseOrderId", "purchaseOrderNumber", "ZZ/2026/12/0001", true, line));
         assertThatCode(() -> listener.onMessage(message)).doesNotThrowAnyException();
+        verify(idempotent, times(1)).runOnce(any(), anyString(), any());
         verifyNoInteractions(pickupPoints, profiles, shipments);
     }
 }

@@ -39,5 +39,7 @@ class TradeEventsContractTest {
         assertThat(schema.validate(TradeEvents.DIRECT_SALE_ISSUED, json.readTree(SALE.replace("\"28.00\"", "28.00"))))
                 .isNotEmpty();
         assertThat(schema.validate(TradeEvents.DIRECT_PURCHASE_RECEIVED, json.readTree(SALE))).isNotEmpty();
+        assertThat(schema.validate(TradeEvents.DIRECT_SALE_ISSUED, json.readTree(SALE.replace("\"revenueNet\":\"28.00\",", ""))))
+                .anyMatch(e -> e.contains("revenueNet"));
     }
 }
