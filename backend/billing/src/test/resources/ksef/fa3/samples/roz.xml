@@ -65,14 +65,6 @@
       <P_11>1000.00</P_11>
       <P_12>23</P_12>
     </FaWiersz>
-    <Rozliczenie>
-      <Odliczenia>
-        <Kwota>615.00</Kwota>
-        <Powod>Zaliczka FZ/2026/12/0001</Powod>
-      </Odliczenia>
-      <SumaOdliczen>615.00</SumaOdliczen>
-      <DoZaplaty>615.00</DoZaplaty>
-    </Rozliczenie>
     <Platnosc>
       <TerminPlatnosci>
         <Termin>2026-12-21</Termin>

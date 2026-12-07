@@ -160,6 +160,14 @@ class EdgeSecurityIntegrationTest {
     }
 
     @Test
+    void corsExposesContentDispositionSoDownloadsKeepTheFileNameOfTheServer() {
+        web.get().uri("/api/v1/billing/invoices/x/xml").header("Authorization", "Bearer " + TOKEN)
+                .header("Origin", "http://localhost:3000").exchange()
+                .expectHeader().value("Access-Control-Expose-Headers", exposed -> assertThat(exposed)
+                        .contains("Content-Disposition", "Idempotency-Replayed"));
+    }
+
+    @Test
     void sessionWithoutJwtIsTreatedAsExpired() {
         web.get().uri("/api/v1/orders").header("Authorization", "Bearer " + LEGACY_TOKEN).exchange()
                 .expectStatus().isUnauthorized()

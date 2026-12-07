@@ -166,7 +166,7 @@ spring:
                   - "http://localhost:5173"
                 allowedMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
                 allowedHeaders: [Authorization, Content-Type, Accept, Idempotency-Key, X-Correlation-Id, X-Tenant-Id, X-Environment]
-                exposedHeaders: [X-Correlation-Id, Idempotency-Replayed, Retry-After, Location, X-RateLimit-Remaining]
+                exposedHeaders: [X-Correlation-Id, Idempotency-Replayed, Retry-After, Location, X-RateLimit-Remaining, Content-Disposition]
                 allowCredentials: true
                 maxAge: 3600
   data:
