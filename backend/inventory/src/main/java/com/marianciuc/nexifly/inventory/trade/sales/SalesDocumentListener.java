@@ -47,9 +47,7 @@ import jakarta.persistence.EntityManager;
 @Component
 public class SalesDocumentListener implements TradeDocumentPort {
 
-    public static final String TRADE_DOCUMENT_LINE_MISMATCH = "TRADE_DOCUMENT_LINE_MISMATCH";
     public static final String SALES_ORDER_OVER_ISSUE = "SALES_ORDER_OVER_ISSUE";
-    public static final String TRADE_DOCUMENT_PRODUCT_NOT_IN_ORDER = "TRADE_DOCUMENT_PRODUCT_NOT_IN_ORDER";
 
     private final NamedParameterJdbcTemplate jdbc;
     private final EntityManager em;
@@ -75,14 +73,7 @@ public class SalesDocumentListener implements TradeDocumentPort {
 
     @Override
     public void beforeSave(StockDocument doc, List<StockDocumentLine> lines) {
-        if (doc.getSalesOrderId() == null) {
-            return;
-        }
-        if (!"WZ".equals(doc.getType())) {
-            throw new ValidationException(TRADE_DOCUMENT_LINE_MISMATCH, "A document of a sales order must be a WZ");
-        }
-        OrderLineMatcher.assign(jdbc, "sales_orders", "sales_order_lines", doc.getSalesOrderId(),
-                doc.getOwnerCompanyId(), lines);
+        OrderLineMatcher.assign(jdbc, OrderLineMatcher.Side.SALES, doc, lines);
     }
 
     // ------------------------------------------------------------------------------------------------ onPosted

@@ -102,4 +102,31 @@ class PurchaseOrderConcurrencyIT extends PurchaseReceiveItBase {
             assertThat(receivedBase(orderLines(order).getFirst())).isEqualTo(7);
         }
     }
+
+    /** Receive against cancel of a SENT order: exactly one wins; never a draft PZ for a cancelled order. */
+    @Test
+    void receiveAndCancelOfASentOrderExcludeEachOther() throws Exception {
+        String p = product("PC-3");
+        for (int round = 0; round < 8; round++) {
+            String order = sent(line(p, 10, "5.00"));
+
+            List<MockHttpServletResponse> res = race(List.of(
+                    () -> receive(order, company, SUPERVISOR).andReturn().getResponse(),
+                    () -> command(order, "cancel")));
+
+            int drafts = jdbc.queryForObject(
+                    "SELECT count(*) FROM stock_documents WHERE purchase_order_id = ?::uuid AND status = 'DRAFT'",
+                    Integer.class, order);
+            if (res.get(0).getStatus() == 201) {
+                assertThat(res.get(1).getStatus()).as("cancel, round " + round).isEqualTo(409);
+                assertThat(orderStatus(order)).isEqualTo("SENT");
+                assertThat(drafts).isEqualTo(1);
+            } else {
+                assertThat(res.get(0).getStatus()).as("receive, round " + round).isEqualTo(409);
+                assertThat(res.get(1).getStatus()).as("cancel, round " + round).isEqualTo(200);
+                assertThat(orderStatus(order)).isEqualTo("CANCELLED");
+                assertThat(drafts).isZero();
+            }
+        }
+    }
 }

@@ -1141,9 +1141,16 @@ public class StockDocumentService {
     }
 
     /**
-     * The stored draft line an input line stands for: the one with the same line id; only a line WITHOUT an id falls
-     * back to the same product and batch.
-     * A stored line of another product (known once resolved while saving) is no match.
+     * The stored draft line an input line stands for (its price is carried for a cost-blind caller):
+     * <ol>
+     *   <li>a line WITH an id: the stored line of that key (of a compatible product), unless the input names an
+     *       {@code orderLineId} other than the stored line's - a price never moves to another order line;</li>
+     *   <li>otherwise, on a trade-linked document: the FIRST stored line (lowest {@code line_no}) with the same
+     *       {@code orderLineId} (a line split into two batches); the trade listener ties an order line to one product;</li>
+     *   <li>a line WITHOUT an id: the stored line of the same product and batch.</li>
+     * </ol>
+     * Known limit: the product compared is the typed {@code productId}; a line resolved only later (by GTIN) is checked
+     * by the trade listener on linked documents, not here.
      */
     private static StockDocumentLine findStored(List<StockDocumentLine> stored, StockDocLineInput li) {
         if (stored.isEmpty()) {
@@ -1155,15 +1162,16 @@ public class StockDocumentService {
         java.util.function.Predicate<StockDocumentLine> sameProduct =
                 s -> product == null || s.getOfferId() == null || product.equals(s.getOfferId());
         if (key != null) {
-            // a line with a key is the stored line of that key, or a new line (never another stored line)
+            String named = blankToNull(li.orderLineId());
+            UUID orderLine = Ids.uuidOrNull(named);
             StockDocumentLine byKey = stored.stream().filter(s -> key.equals(s.getLineKey())).filter(sameProduct)
+                    .filter(s -> named == null || (orderLine != null && orderLine.equals(s.getOrderLineId())))
                     .findFirst().orElse(null);
             if (byKey != null) {
                 return byKey;
             }
-            // a new line of a trade document that names an order line (a PZ line split into two batches) carries
-            // the price of the stored line of the same order line
-            UUID orderLine = Ids.uuidOrNull(blankToNull(li.orderLineId()));
+            // a new line (never another stored line by key) that names an order line carries the price of the
+            // first stored line of that order line
             return orderLine == null ? null : stored.stream().filter(s -> orderLine.equals(s.getOrderLineId()))
                     .filter(sameProduct).findFirst().orElse(null);
         }

@@ -12,6 +12,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 import com.marianciuc.nexifly.commons.error.ValidationException;
 import com.marianciuc.nexifly.inventory.common.Ids;
+import com.marianciuc.nexifly.inventory.documents.StockDocument;
 import com.marianciuc.nexifly.inventory.documents.StockDocumentLine;
 
 /**
@@ -24,15 +25,47 @@ public final class OrderLineMatcher {
     public static final String TRADE_DOCUMENT_LINE_MISMATCH = "TRADE_DOCUMENT_LINE_MISMATCH";
     public static final String TRADE_DOCUMENT_PRODUCT_NOT_IN_ORDER = "TRADE_DOCUMENT_PRODUCT_NOT_IN_ORDER";
 
+    /** The two kinds of linked document; the table names are fixed here, never supplied by a caller. */
+    public enum Side {
+        SALES("sales_orders", "sales_order_lines", "WZ", "A document of a sales order must be a WZ"),
+        PURCHASE("purchase_orders", "purchase_order_lines", "PZ", "A document of a purchase order must be a PZ");
+
+        private final String orderTable;
+        private final String lineTable;
+        private final String documentType;
+        private final String wrongType;
+
+        Side(String orderTable, String lineTable, String documentType, String wrongType) {
+            this.orderTable = orderTable;
+            this.lineTable = lineTable;
+            this.documentType = documentType;
+            this.wrongType = wrongType;
+        }
+
+        UUID orderId(StockDocument doc) {
+            return this == SALES ? doc.getSalesOrderId() : doc.getPurchaseOrderId();
+        }
+    }
+
     private OrderLineMatcher() {
     }
 
     /**
-     * @param orderTable the orders table ({@code sales_orders} / {@code purchase_orders}); a constant of the caller
-     * @param lineTable  its lines table
+     * Does nothing for a document without a link of this side. Otherwise the document must be of the side's type
+     * (WZ / PZ) and its lines are matched to the lines of its own order.
      */
-    public static void assign(NamedParameterJdbcTemplate jdbc, String orderTable, String lineTable, UUID orderId,
-                              UUID company, List<StockDocumentLine> lines) {
+    public static void assign(NamedParameterJdbcTemplate jdbc, Side side, StockDocument doc,
+                              List<StockDocumentLine> lines) {
+        UUID orderId = side.orderId(doc);
+        if (orderId == null) {
+            return;
+        }
+        if (!side.documentType.equals(doc.getType())) {
+            throw new ValidationException(TRADE_DOCUMENT_LINE_MISMATCH, side.wrongType);
+        }
+        UUID company = doc.getOwnerCompanyId();
+        String orderTable = side.orderTable;
+        String lineTable = side.lineTable;
         Map<UUID, UUID> productOfLine = new LinkedHashMap<>();
         Map<UUID, List<UUID>> byProduct = new HashMap<>();
         jdbc.query("SELECT l.id, l.product_id FROM " + lineTable + " l JOIN " + orderTable

@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 333 distinct codes, 750 throw sites, 12 generic (platform-commons) codes, 33 field-level `errors[].code` values.
+**Totals:** 333 distinct codes, 749 throw sites, 12 generic (platform-commons) codes, 33 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -278,7 +278,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `STOCK_DOCUMENT_INVALID_TRANSITION` | 409 | `StockDocumentService.cancel`, `StockDocumentService.reverse` — ConflictException | “Document is already cancelled”; “A posted stocktake is corrected with a new stocktake, not reversed” |
 | `STOCK_LEVEL_NOT_FOUND` | 404 | `StockLevelService.setBounds`, `StockLevelService.setReorderPoint` — NotFoundException | “Stock level not found” |
 | `TIERS_NOT_MONOTONIC` | 422 | `OfferDraftPricing.tiers`, `OfferPricingService.saveTiers` — ValidationException | “tier minQty ≥ 1 and price > 0 required”; “tiers must have ascending minQty and non-increasing prices”; “At least the base tier is required”; “Tier quantities must be ≥ 1 and prices > 0” … |
-| `TRADE_DOCUMENT_LINE_MISMATCH` | 422 | `OrderLineMatcher.assign`, `PurchaseDocumentListener.beforeSave`, `SalesDocumentListener.beforeSave` — ValidationException | “Line {l.getLineNo()} does not belong to the order of the document”; “Line {l.getLineNo()} is not the product of its order line”; “Line {l.getLineNo()} must name its order line: the product is on several lines”; “A document of a purchase order must be a PZ” … |
+| `TRADE_DOCUMENT_LINE_MISMATCH` | 422 | `OrderLineMatcher.assign` — ValidationException | “{side.wrongType}”; “Line {l.getLineNo()} does not belong to the order of the document”; “Line {l.getLineNo()} is not the product of its order line”; “Line {l.getLineNo()} must name its order line: the product is on several lines” |
 | `TRADE_DOCUMENT_PRODUCT_NOT_IN_ORDER` | 422 | `OrderLineMatcher.assign` — ValidationException | “Line {l.getLineNo()} is not a product of the order” |
 | `TRANSFER_INSUFFICIENT_STOCK` | 422 | `TransferService.open` — ValidationException | “Source warehouse can release only {(quantity - left)} units” |
 | `TRANSFER_INVALID` | 422 | `TransferService.create`, `TransferService.parseInstant` — ValidationException | “Body is required”; “Invalid date-time {raw}” |

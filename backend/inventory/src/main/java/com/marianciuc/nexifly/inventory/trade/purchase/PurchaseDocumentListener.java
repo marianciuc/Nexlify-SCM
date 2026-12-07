@@ -17,7 +17,6 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import com.marianciuc.nexifly.commons.error.ConflictException;
-import com.marianciuc.nexifly.commons.error.ValidationException;
 import com.marianciuc.nexifly.inventory.common.Caller;
 import com.marianciuc.nexifly.inventory.documents.StockDocument;
 import com.marianciuc.nexifly.inventory.documents.StockDocumentLine;
@@ -39,7 +38,7 @@ import jakarta.persistence.EntityManager;
  * after the document row and the batch rows are held, so the order row is the LAST lock of a post / storno
  * ({@code document -> batches -> order}). Order commands and {@link PurchaseReceiveService} hold the order row only and
  * never wait for a batch or a document row of another transaction, hence no cycle. The order row also serialises
- * concurrent PZ of one order, so cumulative amounts are computed in a stable order.
+ * concurrent PZ of one order, so its received quantities are recomputed in a stable order.
  *
  * <p>Everything here reads through SQL after {@code flush()}: the document service saves lines and status through JPA
  * and has not flushed them yet when it calls the port. Over-receipt is allowed (a supplier may deliver more).
@@ -69,15 +68,7 @@ public class PurchaseDocumentListener implements TradeDocumentPort {
 
     @Override
     public void beforeSave(StockDocument doc, List<StockDocumentLine> lines) {
-        if (doc.getPurchaseOrderId() == null) {
-            return;
-        }
-        if (!"PZ".equals(doc.getType())) {
-            throw new ValidationException(OrderLineMatcher.TRADE_DOCUMENT_LINE_MISMATCH,
-                    "A document of a purchase order must be a PZ");
-        }
-        OrderLineMatcher.assign(jdbc, "purchase_orders", "purchase_order_lines", doc.getPurchaseOrderId(),
-                doc.getOwnerCompanyId(), lines);
+        OrderLineMatcher.assign(jdbc, OrderLineMatcher.Side.PURCHASE, doc, lines);
     }
 
     @Override
@@ -96,18 +87,12 @@ public class PurchaseDocumentListener implements TradeDocumentPort {
         Map<UUID, PurchaseOrderLine> byId = new HashMap<>();
         orderLines.forEach(l -> byId.put(l.getId(), l));
         List<StockDocumentLine> mine = linked(lines);
-        // what other posted documents received, so that this document's lines continue the cumulative sum
-        Map<UUID, Long> running = new HashMap<>(received(order, doc.getId()));
-        // what the non-reversed facts of the lines already hold (this document has written none yet)
-        Map<UUID, BigDecimal> booked = new HashMap<>(bookedAmount(order));
         List<TradeLineFact> written = new ArrayList<>(mine.size());
         for (StockDocumentLine l : mine) {
             PurchaseOrderLine ol = byId.get(l.getOrderLineId());
             if (ol == null) {
                 throw new IllegalStateException("Order line " + l.getOrderLineId() + " not found");
             }
-            long after = running.getOrDefault(ol.getId(), 0L) + l.getQuantity();
-            running.put(ol.getId(), after);
             TradeLineFact fact = new TradeLineFact();
             fact.setDocumentLineId(l.getId());
             fact.setKind(TradeLineFact.PURCHASE);
@@ -119,9 +104,7 @@ public class PurchaseDocumentListener implements TradeDocumentPort {
             fact.setWarehouseId(doc.getWarehouseId());
             fact.setPostedAt(doc.getPostedAt());
             fact.setBaseQuantity(l.getQuantity());
-            BigDecimal amount = amount(ol, after, booked.getOrDefault(ol.getId(), BigDecimal.ZERO.setScale(2)));
-            booked.merge(ol.getId(), amount, BigDecimal::add);
-            fact.setAmountNet(amount);
+            fact.setAmountNet(bookedGoods(l));
             fact.setCostNet(null);
             fact.setReversedAt(null);
             written.add(facts.save(fact));
@@ -190,34 +173,16 @@ public class PurchaseDocumentListener implements TradeDocumentPort {
         return out;
     }
 
-    /** Σ amount_net of the non-reversed PURCHASE facts per order line of the order. */
-    private Map<UUID, BigDecimal> bookedAmount(PurchaseOrder order) {
-        Map<UUID, BigDecimal> out = new HashMap<>();
-        jdbc.query("""
-                SELECT order_line_id, SUM(amount_net) AS amount FROM trade_line_facts
-                WHERE order_id = :order AND company_id = :company AND kind = 'PURCHASE' AND reversed_at IS NULL
-                GROUP BY order_line_id
-                """, new MapSqlParameterSource("order", order.getId()).addValue("company", order.getCompanyId()),
-                rs -> {
-            out.put(rs.getObject("order_line_id", UUID.class), rs.getBigDecimal("amount"));
-        });
-        return out;
-    }
-
     /**
-     * Value of a document line: {@code round2(net_price x cumAfter x quantity / base_quantity)} (the price is per line
-     * unit, so {@code quantity / base_quantity} is the line-unit share of one base unit) less what the non-reversed
-     * facts of the order line already hold, so the live facts always add up to the rounded value of the received
-     * quantity. Not capped: over-received goods are valued at the order price.
+     * The goods value the PZ line booked: the {@code value} the document service computed for the line less the
+     * additional (landed) costs allocated to it, i.e. {@code quantity x price} in grosze, or, for a line entered in
+     * another unit, {@code enteredQuantity x enteredPrice}. It is the number the batch is valued with (before landed
+     * costs), so a price a supervisor typed on the PZ is the price of the fact. Each line stands alone.
      */
-    static BigDecimal amount(PurchaseOrderLine line, long after, BigDecimal alreadyBooked) {
-        BigDecimal price = line.getNetPrice();
-        if (price == null || line.getBaseQuantity() <= 0) {
-            return BigDecimal.ZERO.setScale(2);
-        }
-        BigDecimal target = price.multiply(BigDecimal.valueOf(after)).multiply(BigDecimal.valueOf(line.getQuantity()))
-                .divide(BigDecimal.valueOf(line.getBaseQuantity()), 2, RoundingMode.HALF_EVEN);
-        return target.subtract(alreadyBooked);
+    static BigDecimal bookedGoods(StockDocumentLine l) {
+        BigDecimal value = l.getValue() == null ? BigDecimal.ZERO : l.getValue();
+        BigDecimal allocated = l.getAllocated() == null ? BigDecimal.ZERO : l.getAllocated();
+        return value.subtract(allocated).setScale(2, RoundingMode.HALF_EVEN);
     }
 
     private static List<StockDocumentLine> linked(List<StockDocumentLine> lines) {

@@ -223,4 +223,105 @@ class PurchaseReceiveIT extends PurchaseReceiveItBase {
         receive(order, company, BUYER).andExpect(status().isForbidden());
         receive(order, company, OPERATOR).andExpect(status().isCreated());
     }
+
+    @Test
+    void nonExactBasePriceIsProposedAtFourDecimalsAndPosts() throws Exception {
+        String a = product("RC-13");
+        carton(a, 12);
+        String order = sent(line(a, "karton", 1, "10.00"));
+        String ol = orderLines(order).getFirst();
+        postPz(pzBody(received(order), List.of(new LinkedHashMap<>(Map.of("id", "l1", "productId", a, "batchNo", "B1",
+                "quantity", 7, "price", "0.8333")))), SUPERVISOR).andExpect(status().isOk());
+        String second = received(order);
+        List<Map<String, Object>> lines = docLines(second);
+        assertThat(lines.getFirst()).containsEntry("unit", "szt.").containsEntry("quantity", 5);
+        assertThat((BigDecimal) lines.getFirst().get("price")).isEqualByComparingTo("0.8333");
+        postPz(pzBody(second, "C", false, 5), OPERATOR).andExpect(status().isOk());
+        assertThat(receivedBase(ol)).isEqualTo(12);
+        assertThat(orderStatus(order)).isEqualTo("RECEIVED");
+        assertThat(jdbc.queryForObject("SELECT unit_cost FROM batches WHERE seller_company_id = ? AND batch_no = 'C1'",
+                BigDecimal.class, company)).isEqualByComparingTo("0.83");
+    }
+
+    /** Two products on two order lines with different prices; returns {orderId, lineA, lineB, productA, productB, doc}. */
+    private String[] twoLineReceipt() throws Exception {
+        String a = product("RC-14A");
+        String b = product("RC-14B");
+        jdbc.update("UPDATE products SET gtin = '5901234123457' WHERE id = ?::uuid", b);
+        String order = sent(line(a, 5, "24.00"), line(b, 5, "5.00"));
+        List<String> ol = orderLines(order);
+        return new String[] {order, ol.get(0), ol.get(1), a, b, received(order)};
+    }
+
+    private BigDecimal priceOfLine(String doc, String orderLine) {
+        return jdbc.queryForObject("SELECT price FROM stock_document_lines WHERE document_id = ?::uuid AND order_line_id = ?::uuid ORDER BY line_no LIMIT 1",
+                BigDecimal.class, doc, orderLine);
+    }
+
+    @Test
+    void operatorCannotMoveAStoredPriceToAnotherOrderLine() throws Exception {
+        String[] r = twoLineReceipt();
+        String doc = r[5];
+        // l1 stands for product A (price 24.00); the input claims B's order line and B's GTIN with no product id
+        Map<String, Object> l1 = new LinkedHashMap<>(Map.of("id", "l1", "productId", "", "gtin", "5901234123457",
+                "batchNo", "B1", "quantity", 1, "orderLineId", r[2]));
+        Map<String, Object> l2 = new LinkedHashMap<>(Map.of("id", "l2", "productId", r[4], "batchNo", "B2", "quantity", 1,
+                "orderLineId", r[2]));
+        int code = savePz(pzBody(doc, List.of(l1, l2)), OPERATOR).andReturn().getResponse().getStatus();
+        assertThat(code).isIn(200, 422);
+        for (Map<String, Object> line : docLines(doc)) {
+            if (r[2].equals(line.get("order_line_id"))) {
+                assertThat((BigDecimal) line.get("price")).isEqualByComparingTo("5.00");
+            }
+        }
+        // product A's price (24.00) is never seen on a line of another order line
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stock_document_lines WHERE document_id = ?::uuid AND price = 24 AND (order_line_id IS NULL OR order_line_id <> ?::uuid)",
+                Integer.class, doc, r[1])).isZero();
+    }
+
+    @Test
+    void operatorNamingOrderLineBOnAProductALineIs422() throws Exception {
+        String[] r = twoLineReceipt();
+        Map<String, Object> l1 = new LinkedHashMap<>(Map.of("id", "l1", "productId", r[3], "batchNo", "B1", "quantity", 1,
+                "orderLineId", r[2]));
+        savePz(pzBody(r[5], List.of(l1)), OPERATOR).andExpect(status().isUnprocessableContent());
+        assertThat(docLines(r[5])).hasSize(2);
+        assertThat(priceOfLine(r[5], r[1])).isEqualByComparingTo("24.00");
+    }
+
+    @Test
+    void operatorOnPlainPzNamingAnOrderLineIdStillGetsPriceRequired() throws Exception {
+        String a = product("RC-15");
+        String order = sent(line(a, 5, "2.00"));
+        String orderLine = orderLines(order).getFirst();
+        Map<String, Object> plain = new LinkedHashMap<>(Map.of("id", "l1", "productId", a, "batchNo", "P1", "quantity", 2,
+                "price", "3.00"));
+        String saved = json.readTree(savePz(pzBody(null, List.of(plain)).replace("\"id\":null,", ""), SUPERVISOR)
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("id").asString();
+        Map<String, Object> again = new LinkedHashMap<>(Map.of("id", "l1", "productId", a, "batchNo", "P1", "quantity", 2,
+                "orderLineId", orderLine));
+        savePz(pzBody(saved, List.of(again)), OPERATOR).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Price required")));
+        assertThat(jdbc.queryForObject("SELECT price FROM stock_document_lines WHERE document_id = ?::uuid",
+                BigDecimal.class, saved)).isEqualByComparingTo("3.00");
+    }
+
+    @Test
+    void supervisorTypedPriceIsKeptOnASplitLine() throws Exception {
+        String a = product("RC-16");
+        String order = sent(line(a, 10, "2.00"));
+        String ol = orderLines(order).getFirst();
+        String doc = received(order);
+        List<Map<String, Object>> lines = List.of(
+                new LinkedHashMap<>(Map.of("id", "l1", "productId", a, "batchNo", "S1", "quantity", 4, "price", "2.5000",
+                        "orderLineId", ol)),
+                new LinkedHashMap<>(Map.of("id", "x2", "productId", a, "batchNo", "S2", "quantity", 6, "price", "2.7500",
+                        "orderLineId", ol)));
+        postPz(pzBody(doc, lines), SUPERVISOR).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT unit_cost FROM batches WHERE seller_company_id = ? AND batch_no = 'S1'",
+                BigDecimal.class, company)).isEqualByComparingTo("2.50");
+        assertThat(jdbc.queryForObject("SELECT unit_cost FROM batches WHERE seller_company_id = ? AND batch_no = 'S2'",
+                BigDecimal.class, company)).isEqualByComparingTo("2.75");
+        assertThat(factSum(ol)).isEqualByComparingTo("26.50");
+    }
 }

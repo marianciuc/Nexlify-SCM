@@ -284,28 +284,44 @@ class PurchaseDocumentListenerIT extends PurchaseReceiveItBase {
     }
 
     @Test
-    void receiptFactsCloseToTheCentAfterMiddleStornoAndRereceive() throws Exception {
+    void factAmountIsTheBookedValueOfThePzLine() throws Exception {
         String p = product("PL-14");
         String order = sent(line(p, 3, "3.3333"));
         String ol = orderLines(order).getFirst();
-        assertThat(jdbc.queryForObject("SELECT line_net FROM purchase_order_lines WHERE id = ?::uuid", BigDecimal.class,
-                ol)).isEqualByComparingTo("10.00");
-        List<String> docs = new ArrayList<>();
         List<String> amounts = new ArrayList<>();
         for (int i = 0; i < 3; i++) {
             String d = received(order);
             postAll(d, "R" + i + "-", 1);
-            docs.add(d);
             amounts.add(events("DirectPurchaseReceived", d).getFirst().get("lines").get(0).get("amountNet").asString());
+            BigDecimal stock = jdbc.queryForObject(
+                    "SELECT on_hand * unit_cost FROM batches WHERE seller_company_id = ? AND batch_no = ?",
+                    BigDecimal.class, company, "R" + i + "-1");
+            assertThat(stock).isEqualByComparingTo(amounts.get(i));
         }
-        assertThat(amounts).containsExactly("3.33", "3.34", "3.33");
-        assertThat(factSum(ol)).isEqualByComparingTo("10.00");
-        storno(docs.get(1), SUPERVISOR).andExpect(status().isNoContent());
-        assertThat(orderStatus(order)).isEqualTo("PARTIALLY_RECEIVED");
-        String again = received(order);
-        postAll(again, "RX-", 1);
-        assertThat(factSum(ol)).isEqualByComparingTo("10.00");
+        assertThat(amounts).containsExactly("3.33", "3.33", "3.33");
+        assertThat(factSum(ol)).isEqualByComparingTo("9.99");
+        // a reversed receipt drops out and a re-receipt books its own value
+        storno(jdbc.queryForObject("SELECT id::text FROM stock_documents WHERE purchase_order_id = ?::uuid AND number LIKE 'PZ%' ORDER BY number LIMIT 1",
+                String.class, order), SUPERVISOR).andExpect(status().isNoContent());
+        assertThat(factSum(ol)).isEqualByComparingTo("6.66");
+        postAll(received(order), "RX-", 1);
+        assertThat(factSum(ol)).isEqualByComparingTo("9.99");
         assertThat(receivedBase(ol)).isEqualTo(3);
-        assertThat(orderStatus(order)).isEqualTo("RECEIVED");
+    }
+
+    @Test
+    void supervisorTypedPzPriceBecomesTheFactAndTheNextProposedPrice() throws Exception {
+        String p = product("PL-15");
+        String order = sent(line(p, 10, "7.0000"));
+        String ol = orderLines(order).getFirst();
+        String doc = received(order);
+        postPz(pzBody(doc, List.of(new LinkedHashMap<>(Map.of("id", "l1", "productId", p, "batchNo", "B1",
+                "quantity", 4, "price", "7.5000")))), SUPERVISOR).andExpect(status().isOk());
+        assertThat(factSum(ol)).isEqualByComparingTo("30.00");
+        assertThat(new BigDecimal(events("DirectPurchaseReceived", doc).getFirst().get("lines").get(0).get("amountNet")
+                .asString())).isEqualByComparingTo("30.00");
+        String next = draft(line(p, null, 3, "null"));
+        mvc.perform(as(get(PO + "/" + next), company, ADMIN, "")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.lines[0].netPrice").value(7.5));
     }
 }
