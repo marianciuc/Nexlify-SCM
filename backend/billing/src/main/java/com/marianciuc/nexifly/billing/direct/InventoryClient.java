@@ -18,7 +18,9 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Synchronous call to inventory for the invoice snapshot of a sales order, always with the system identity (the
  * caller's company travels in the path). Unlike {@code UsersClient} nothing degrades silently: an invoice must never
- * be issued from a guess, so every failure but "no such order" is 503 {@code DEPENDENCY_UNAVAILABLE}.
+ * be issued from a guess, so every failure but "no such order" is 503 {@code DEPENDENCY_UNAVAILABLE}. "No such order"
+ * is only a 404 whose problem body carries {@code code = SALES_ORDER_NOT_FOUND}; any other 404 (a missing route, a
+ * proxy page) means inventory is not answering as expected.
  */
 @Slf4j
 @Component
@@ -45,9 +47,25 @@ public class InventoryClient {
             }
             return json.readValue(body, InvoiceSource.class);
         } catch (HttpClientErrorException.NotFound e) {
-            throw new NotFoundException(SALES_ORDER_NOT_FOUND, "Sales order not found");
+            if (SALES_ORDER_NOT_FOUND.equals(problemCode(e.getResponseBodyAsString()))) {
+                throw new NotFoundException(SALES_ORDER_NOT_FOUND, "Sales order not found");
+            }
+            throw unavailable("404 without " + SALES_ORDER_NOT_FOUND + " (route missing?)", e);
         } catch (RestClientException | JacksonException e) {
             throw unavailable(e.getMessage(), e);
+        }
+    }
+
+    /** {@code code} of a ProblemDetail body; null when the body is not one (e.g. the 404 page of a missing route). */
+    private String problemCode(String body) {
+        if (body == null || body.isBlank()) {
+            return null;
+        }
+        try {
+            tools.jackson.databind.JsonNode code = json.readTree(body).path("code");
+            return code.isMissingNode() || code.isNull() ? null : code.asString();
+        } catch (JacksonException e) {
+            return null;
         }
     }
 

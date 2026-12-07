@@ -45,27 +45,30 @@ public class InvoiceSourceService {
         List<SalesOrderLine> orderLines = lines.findByOrderIdOrderByLineNo(orderId);
         return new InvoiceSourceView(order.getId(), order.getCompanyId(), order.getNumber(), order.getStatus(),
                 order.getOrderDate(), order.getDueDate(), order.getPaymentTermDays(), order.getCustomerRef(),
-                order.getTotalNet(), order.getTotalGross(), counterparty(order.getCounterpartyId()),
-                sourceLines(orderLines), issues(companyId, orderId));
+                order.getTotalNet(), order.getTotalGross(), counterparty(companyId, order.getCounterpartyId()),
+                sourceLines(companyId, orderLines), issues(companyId, orderId));
     }
 
-    private SourceCounterparty counterparty(UUID id) {
+    /** Only a row of the order's own company: a foreign row is never disclosed, even if an id were mixed up. */
+    private SourceCounterparty counterparty(UUID companyId, UUID id) {
         return jdbc.query("""
-                SELECT id, name, nip, street, postal_code, city, country FROM counterparties WHERE id = :id""",
-                Map.of("id", id), rs -> rs.next()
+                SELECT id, name, nip, street, postal_code, city, country FROM counterparties
+                WHERE id = :id AND company_id = :company""",
+                Map.of("id", id, "company", companyId), rs -> rs.next()
                         ? new SourceCounterparty(rs.getObject("id", UUID.class), rs.getString("name"),
                                 rs.getString("nip"), rs.getString("street"), rs.getString("postal_code"),
                                 rs.getString("city"), rs.getString("country"))
                         : null);
     }
 
-    private List<SourceLine> sourceLines(List<SalesOrderLine> orderLines) {
+    private List<SourceLine> sourceLines(UUID companyId, List<SalesOrderLine> orderLines) {
         if (orderLines.isEmpty()) {
             return List.of();
         }
         Map<UUID, String[]> products = new LinkedHashMap<>();
-        jdbc.query("SELECT id, sku, name, base_unit FROM products WHERE id IN (:ids)",
-                Map.of("ids", orderLines.stream().map(SalesOrderLine::getProductId).distinct().toList()),
+        jdbc.query("SELECT id, sku, name, base_unit FROM products WHERE id IN (:ids) AND company_id = :company",
+                Map.of("ids", orderLines.stream().map(SalesOrderLine::getProductId).distinct().toList(),
+                        "company", companyId),
                 rs -> {
                     products.put(rs.getObject("id", UUID.class), new String[] {rs.getString("sku"),
                             rs.getString("name"), rs.getString("base_unit")});

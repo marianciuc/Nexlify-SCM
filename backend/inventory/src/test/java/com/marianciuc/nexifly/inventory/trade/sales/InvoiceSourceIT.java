@@ -94,6 +94,25 @@ class InvoiceSourceIT extends SalesIssueItBase {
         assertThat(c.get("country").asString()).isEqualTo("PL");
     }
 
+    /** The rows are looked up by id AND company: a counterparty or product of another company never leaks. */
+    @Test
+    void counterpartyAndProductOfAnotherCompanyAreNeverReturned() throws Exception {
+        String customer = customer(",\"nip\":\"5260250995\",\"street\":\"ul. Obca 1\"");
+        String p = product("IS-9", "10.00");
+        String order = created(SO, bodyFor(customer, wh, line(p, 1)));
+        UUID other = UUID.randomUUID();
+        jdbc.update("UPDATE counterparties SET company_id = ? WHERE id = ?::uuid", other, customer);
+        jdbc.update("UPDATE products SET company_id = ? WHERE id = ?::uuid", other, p);
+
+        JsonNode s = snapshot(order);
+
+        assertThat(s.hasNonNull("counterparty")).isFalse();
+        JsonNode l = s.get("lines").get(0);
+        assertThat(l.hasNonNull("sku")).isFalse();
+        assertThat(l.hasNonNull("name")).isFalse();
+        assertThat(l.hasNonNull("baseUnit")).isFalse();
+    }
+
     @Test
     void draftOrderHasNullNumber() throws Exception {
         String order = draft(line(product("IS-5", null), 2));

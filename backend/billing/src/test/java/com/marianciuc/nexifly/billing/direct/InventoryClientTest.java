@@ -94,7 +94,10 @@ class InventoryClientTest {
     @Test
     void notFoundIsSalesOrderNotFound404() {
         InventoryClient inventory = client();
-        server.expect(requestTo(URL)).andRespond(withResourceNotFound());
+        server.expect(requestTo(URL)).andRespond(withResourceNotFound().contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body("""
+                        {"type":"about:blank","title":"Not Found","status":404,"code":"SALES_ORDER_NOT_FOUND",
+                         "detail":"Sales order not found"}"""));
 
         assertThatThrownBy(() -> inventory.fetch(COMPANY, ORDER)).isInstanceOf(NotFoundException.class)
                 .satisfies(e -> {
@@ -102,6 +105,24 @@ class InventoryClientTest {
                     assertThat(d.getCode()).isEqualTo("SALES_ORDER_NOT_FOUND");
                     assertThat(d.getHttpStatus()).isEqualTo(HttpStatus.NOT_FOUND);
                 });
+    }
+
+    /** A 404 of a missing route (or any other code) means inventory is not what billing expects, not "no order". */
+    @Test
+    void notFoundWithoutTheOrderCodeIsDependencyUnavailable503() {
+        InventoryClient inventory = client();
+        server.expect(requestTo(URL)).andRespond(withResourceNotFound());
+        assertUnavailable(inventory);
+        server.reset();
+
+        server.expect(requestTo(URL)).andRespond(withResourceNotFound().contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body("{\"status\":404,\"code\":\"NOT_FOUND\"}"));
+        assertUnavailable(inventory);
+        server.reset();
+
+        server.expect(requestTo(URL)).andRespond(withResourceNotFound().contentType(MediaType.TEXT_HTML)
+                .body("<html>no route</html>"));
+        assertUnavailable(inventory);
     }
 
     @Test
