@@ -17,13 +17,14 @@ import org.springframework.beans.factory.config.BeanPostProcessor;
  */
 final class StatementCounter implements BeanPostProcessor {
 
-    private final AtomicInteger statements = new AtomicInteger();
+    /** Per calling thread, so pool housekeeping or a scheduler on another thread never inflates a count. */
+    private final ThreadLocal<AtomicInteger> statements = ThreadLocal.withInitial(AtomicInteger::new);
 
-    /** The number of statements {@code work} created on any connection of the wrapped data source. */
+    /** The number of statements {@code work} created on the calling thread (work handed to other threads is not counted). */
     int count(Runnable work) {
-        int before = statements.get();
+        int before = statements.get().get();
         work.run();
-        return statements.get() - before;
+        return statements.get().get() - before;
     }
 
     @Override
@@ -42,7 +43,7 @@ final class StatementCounter implements BeanPostProcessor {
         InvocationHandler handler = (proxy, method, args) -> {
             String name = method.getName();
             if (name.equals("prepareStatement") || name.equals("prepareCall") || name.equals("createStatement")) {
-                statements.incrementAndGet();
+                statements.get().incrementAndGet();
             }
             return call(real, method, args);
         };

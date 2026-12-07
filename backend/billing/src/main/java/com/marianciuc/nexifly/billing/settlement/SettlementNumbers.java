@@ -24,10 +24,24 @@ public class SettlementNumbers {
     /** Series of payments without a cash register (bank, card, other). */
     public static final String PB = "PB";
 
+    /** {@code settlement_sequences.series VARCHAR(16)}. */
+    public static final int SERIES_MAX = 16;
+    public static final int YEAR_MIN = 2000;
+    public static final int YEAR_MAX = 9999;
+
     private final JdbcTemplate jdbc;
 
     @Transactional(propagation = Propagation.MANDATORY)
     public String next(UUID companyId, String series, int year, int width) {
+        if (series == null || series.isBlank() || series.length() > SERIES_MAX) {
+            throw new IllegalArgumentException("series must be 1.." + SERIES_MAX + " characters: " + series);
+        }
+        if (year < YEAR_MIN || year > YEAR_MAX) {
+            throw new IllegalArgumentException("year out of range " + YEAR_MIN + ".." + YEAR_MAX + ": " + year);
+        }
+        if (width < 1 || width > 9) {
+            throw new IllegalArgumentException("width must be 1..9: " + width);
+        }
         Integer no = jdbc.queryForObject("""
                 INSERT INTO settlement_sequences (company_id, series, year, last_no) VALUES (?, ?, ?, 1)
                 ON CONFLICT (company_id, series, year)

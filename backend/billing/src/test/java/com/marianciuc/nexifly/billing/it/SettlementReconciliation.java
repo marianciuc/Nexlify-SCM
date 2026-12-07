@@ -134,9 +134,10 @@ final class SettlementReconciliation {
                                 WHEN prev_to IS NOT NULL AND c.opening_balance <> prev_closing THEN 'opening differs from the previous closing'
                                 WHEN prev_to IS NOT NULL AND c.period_from <> prev_to + 1 THEN 'period does not follow the previous one' END AS problem
                     FROM (SELECT x.*, LAG(period_to) OVER w AS prev_to, LAG(closing_balance) OVER w AS prev_closing
-                          FROM cash_reports x WHERE x.status = 'CLOSED'
+                          FROM cash_reports x
                           WINDOW w AS (PARTITION BY x.register_id ORDER BY x.period_from)) c
-                    JOIN cash_registers r ON r.id = c.register_id) y
+                    JOIN cash_registers r ON r.id = c.register_id
+                    WHERE c.status = 'CLOSED') y
                 WHERE problem IS NOT NULL
                 """, String.class));
     }
@@ -149,7 +150,7 @@ final class SettlementReconciliation {
                 JOIN payment_entries p ON p.id = a.payment_id
                 JOIN invoices i ON i.id = a.invoice_id
                 WHERE a.company_id <> p.company_id OR i.issuer_company_id <> p.company_id
-                   OR i.buyer_counterparty_id IS DISTINCT FROM p.counterparty_id
+                   OR p.counterparty_id IS NULL OR i.buyer_counterparty_id IS DISTINCT FROM p.counterparty_id
                 """, String.class));
         out.addAll(jdbc.queryForList("""
                 SELECT 'M7 allocation of ' || p.number || ' to payment ' || t.number || ': different company or counterparty'
@@ -157,6 +158,7 @@ final class SettlementReconciliation {
                 JOIN payment_entries p ON p.id = a.payment_id
                 JOIN payment_entries t ON t.id = a.target_payment_id
                 WHERE a.company_id <> p.company_id OR t.company_id <> p.company_id
+                   OR p.counterparty_id IS NULL OR t.counterparty_id IS NULL
                    OR t.counterparty_id IS DISTINCT FROM p.counterparty_id
                 """, String.class));
         if (purchaseInvoicesExist(jdbc)) {
@@ -166,7 +168,7 @@ final class SettlementReconciliation {
                     JOIN payment_entries p ON p.id = a.payment_id
                     JOIN purchase_invoices i ON i.id = a.purchase_invoice_id
                     WHERE a.company_id <> p.company_id OR i.company_id <> p.company_id
-                       OR i.counterparty_id IS DISTINCT FROM p.counterparty_id
+                       OR p.counterparty_id IS NULL OR i.counterparty_id IS DISTINCT FROM p.counterparty_id
                     """, String.class));
         }
     }

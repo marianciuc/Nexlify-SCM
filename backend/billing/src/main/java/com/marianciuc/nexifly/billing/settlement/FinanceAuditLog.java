@@ -49,6 +49,8 @@ public class FinanceAuditLog {
     public static final String COUNTERPARTY = "COUNTERPARTY";
 
     public static final String SYSTEM = "system";
+    /** Longest JSON {@code details} a record may carry; a larger payload is rejected (not truncated: cut JSON is invalid). */
+    public static final int DETAILS_MAX = 8000;
 
     private final FinanceAuditRepository entries;
     private final JsonMapper json;
@@ -69,7 +71,11 @@ public class FinanceAuditLog {
         e.setEntityType(entityType);
         e.setEntityId(entityId);
         e.setEntityNumber(entityNumber);
-        e.setDetails(json.writeValueAsString(normalised(details)));
+        String text = json.writeValueAsString(normalised(details));
+        if (text.length() > DETAILS_MAX) {
+            throw new IllegalArgumentException("finance audit details exceed " + DETAILS_MAX + " characters");
+        }
+        e.setDetails(text);
         entries.save(e);
     }
 

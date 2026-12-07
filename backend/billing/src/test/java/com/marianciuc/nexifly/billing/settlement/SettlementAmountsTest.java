@@ -13,13 +13,13 @@ class SettlementAmountsTest {
     @Test
     void rejectsExponentSignInnerSpaceAndTooManyDigits() {
         for (String raw : new String[] {"1e3", "0E-999999999", "-1", "1.001", "12345678901234", "1 000", "", null, "  ",
-                "+5", "1,5", "1.", ".5"}) {
+                "+5", "+1", "1,5", "1.", ".5", "\u0661\u0662", "1\u0663"}) {
             assertThatThrownBy(() -> SettlementAmounts.positive(raw, "amount")).as("positive " + raw)
                     .isInstanceOf(BadRequestException.class).hasMessageContaining("amount");
             assertThatThrownBy(() -> SettlementAmounts.nonNegative(raw, "opening")).as("nonNegative " + raw)
                     .isInstanceOf(BadRequestException.class).hasMessageContaining("opening");
         }
-        for (String raw : new String[] {"1e3", "0E-999999999", "1.001", "12345678901234", "1 000", "", null, "--1", "-"}) {
+        for (String raw : new String[] {"1e3", "0E-999999999", "1.001", "12345678901234", "1 000", "", null, "--1", "-", ".5", "1.", "+1", "\u0661\u0662", "-12345678901234"}) {
             assertThatThrownBy(() -> SettlementAmounts.signed(raw, "delta")).as("signed " + raw)
                     .isInstanceOf(BadRequestException.class).hasMessageContaining("delta");
         }

@@ -52,7 +52,8 @@ public final class InvoiceSettlementState {
         if (payable.signum() > 0) {
             return settled.signum() == 0 ? InvoicePaymentStatus.UNPAID : InvoicePaymentStatus.PARTIALLY_PAID;
         }
-        return InvoicePaymentStatus.TO_REFUND;
+        // payable <= 0: money is owed back only while open < 0; open > 0 here means settled below payable (invalid data)
+        return open.signum() < 0 ? InvoicePaymentStatus.TO_REFUND : InvoicePaymentStatus.PARTIALLY_PAID;
     }
 
     /** The due day in Warsaw, or null for an invoice without one. */

@@ -56,6 +56,17 @@ class InvoiceSettlementStateTest {
     }
 
     @Test
+    void toRefundOnlyWhenOpenIsNegative() {
+        assertThat(InvoiceSettlementState.status(true, new BigDecimal("-30.00"), new BigDecimal("-10.00")))
+                .isEqualTo(InvoicePaymentStatus.TO_REFUND);
+        // settled below payable (invalid data) is never "to refund"
+        assertThat(InvoiceSettlementState.status(true, new BigDecimal("-30.00"), new BigDecimal("-40.00")))
+                .isEqualTo(InvoicePaymentStatus.PARTIALLY_PAID);
+        assertThat(InvoiceSettlementState.status(true, BigDecimal.ZERO, new BigDecimal("-5.00")))
+                .isEqualTo(InvoicePaymentStatus.PARTIALLY_PAID);
+    }
+
+    @Test
     void proformaCorrectionCancelledAndMarketplaceAreNotApplicable() {
         for (InvoiceKind kind : new InvoiceKind[] {InvoiceKind.PROFORMA, InvoiceKind.DIRECT_CORRECTION, InvoiceKind.GOODS,
                 InvoiceKind.TRANSPORT, InvoiceKind.COMMISSION, InvoiceKind.CORRECTION}) {

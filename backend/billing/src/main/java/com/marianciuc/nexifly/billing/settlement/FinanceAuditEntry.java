@@ -14,8 +14,9 @@ import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/** One append-only row of the finance action log (V7 {@code finance_audit}); {@code details} is JSON text. */
+/** One append-only row (immutable: Hibernate never updates it) of the finance action log (V7 {@code finance_audit}); {@code details} is JSON text. */
 @Entity
+@org.hibernate.annotations.Immutable
 @Table(name = "finance_audit")
 @Getter
 @Setter

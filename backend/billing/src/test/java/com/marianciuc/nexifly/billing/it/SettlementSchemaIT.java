@@ -53,6 +53,7 @@ class SettlementSchemaIT extends SettlementItBase {
     @Autowired SettlementNumbers numbers;
     @Autowired SettlementLock lock;
     @Autowired FinanceAuditLog audit;
+    @Autowired com.marianciuc.nexifly.billing.settlement.FinanceAuditRepository auditEntries;
     @Autowired PaymentEntryRepository payments;
     @Autowired PaymentAllocationRepository allocations;
     @Autowired CashRegisterRepository registers;
@@ -100,6 +101,94 @@ class SettlementSchemaIT extends SettlementItBase {
         assertThatThrownBy(() -> lock.lock(seller)).isInstanceOf(IllegalTransactionStateException.class);
     }
 
+
+    @Test
+    void firstNumbersOfABrandNewSeriesTakenConcurrentlyAreOneAndTwo() throws Exception {
+        CountDownLatch go = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<String>> both = List.of(
+                    pool.submit(() -> { go.await(); return next(seller, "KP/NEW", 2026, 4); }),
+                    pool.submit(() -> { go.await(); return next(seller, "KP/NEW", 2026, 4); }));
+            go.countDown();
+            assertThat(List.of(both.get(0).get(15, TimeUnit.SECONDS), both.get(1).get(15, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder("KP/NEW/2026/0001", "KP/NEW/2026/0002");
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(next(seller, "KP/NEW", 2026, 4)).isEqualTo("KP/NEW/2026/0003");
+    }
+
+    @Test
+    void reconciliationChainToleratesAReopenedMiddleReportButNotAGap() {
+        UUID reg = register("C1");
+        try {
+            reportAt(reg, "RK/C1/2026/001", "2026-01-01", "2026-01-31", "0", "0", "CLOSED");
+            reportAt(reg, "RK/C1/2026/002", "2026-02-01", "2026-02-28", "0", "0", "REOPENED");
+            assertThat(SettlementReconciliation.mismatches(jdbc)).isEmpty();
+            jdbc.update("DELETE FROM cash_reports WHERE company_id = ?", seller);
+            reportAt(reg, "RK/C1/2026/001", "2026-01-01", "2026-01-31", "0", "0", "CLOSED");
+            reportAt(reg, "RK/C1/2026/003", "2026-03-01", "2026-03-31", "0", "0", "CLOSED");
+            assertThat(SettlementReconciliation.mismatches(jdbc)).hasSize(1).first().asString()
+                    .contains("RK/C1/2026/003").contains("does not follow");
+        } finally {
+            cleanCompany();
+        }
+    }
+
+    void reportAt(UUID register, String number, String from, String to, String opening, String closing, String status) {
+        jdbc.update("""
+                INSERT INTO cash_reports (id, company_id, register_id, number, period_from, period_to, opening_balance,
+                    total_in, total_out, closing_balance, document_count, status, closed_at)
+                VALUES (?, ?, ?, ?, ?::date, ?::date, ?, 0, 0, ?, 0, ?, now())
+                """, UUID.randomUUID(), seller, register, number, from, to, new BigDecimal(opening), new BigDecimal(closing), status);
+    }
+
+    @Test
+    void reconciliationReportsAllocationsBetweenEntriesWithoutCounterparty() {
+        UUID in = payment("PB/2026/00031", "IN", "OTHER", "OTHER", "10.00", null, null, "wplyw");
+        UUID out = payment("PB/2026/00032", "OUT", "OTHER", "OTHER", "10.00", null, null, "zwrot");
+        jdbc.update("""
+                INSERT INTO payment_allocations (id, company_id, payment_id, target_type, target_payment_id, amount, origin)
+                VALUES (?, ?, ?, 'PAYMENT', ?, 4.00, 'USER')
+                """, UUID.randomUUID(), seller, in, out);
+        jdbc.update("UPDATE payment_entries SET allocated_amount = 4.00 WHERE id IN (?, ?)", in, out);
+        try {
+            assertThat(SettlementReconciliation.mismatches(jdbc)).hasSize(1).first().asString()
+                    .startsWith("M7 allocation of PB/2026/00031 to payment PB/2026/00032");
+        } finally {
+            cleanCompany();
+        }
+    }
+
+    @Test
+    void auditEntriesCannotBeUpdatedDeletedOrOversized() throws Exception {
+        UUID entity = UUID.randomUUID();
+        tx.executeWithoutResult(s -> audit.record(seller, FinanceAuditLog.PAYMENT_POSTED, FinanceAuditLog.PAYMENT, entity,
+                "PB/2026/00001", java.util.Map.of("k", "v")));
+        tx.executeWithoutResult(s -> {
+            var e = auditEntries.findByCompanyIdAndEntityIdOrderByAtAsc(seller, entity).getFirst();
+            e.setAction("TAMPERED");
+            e.setDetails("{\"k\":\"tampered\"}");
+        });
+        assertThat(jdbc.queryForObject("SELECT action FROM finance_audit WHERE entity_id = ?", String.class, entity))
+                .isEqualTo("PAYMENT_POSTED");
+        assertThat(jdbc.queryForObject("SELECT details->>'k' FROM finance_audit WHERE entity_id = ?", String.class, entity))
+                .isEqualTo("v");
+        // no delete or update path on the repository
+        for (var m : com.marianciuc.nexifly.billing.settlement.FinanceAuditRepository.class.getMethods()) {
+            assertThat(m.getName()).doesNotStartWith("delete").doesNotStartWith("remove").doesNotContain("update");
+        }
+        assertThat(com.marianciuc.nexifly.billing.settlement.FinanceAuditRepository.class.getInterfaces())
+                .containsExactly(org.springframework.data.repository.Repository.class);
+        // an oversized payload is rejected, nothing stored
+        UUID big = UUID.randomUUID();
+        assertThatThrownBy(() -> tx.executeWithoutResult(s -> audit.record(seller, FinanceAuditLog.PAYMENT_POSTED,
+                FinanceAuditLog.PAYMENT, big, "PB/9", java.util.Map.of("note", "x".repeat(FinanceAuditLog.DETAILS_MAX)))))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("exceed");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM finance_audit WHERE entity_id = ?", Integer.class, big)).isZero();
+    }
+
     // ------------------------------------------------------------------------------------------ constraints
 
     UUID register(String code) {
@@ -132,52 +221,59 @@ class SettlementSchemaIT extends SettlementItBase {
         jdbc.update("DELETE FROM payment_entries WHERE number = 'KP/K1/2026/0001'");
 
         assertThatThrownBy(() -> payment("X/1", "IN", "BANK_TRANSFER", "COUNTERPARTY", "0", null, cp, null))
-                .as("amount 0").isInstanceOf(DataIntegrityViolationException.class);
+                .as("amount 0").isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("payment_entries_amount_check");
         assertThatThrownBy(() -> payment("X/2", "IN", "CASH", "COUNTERPARTY", "1.00", null, cp, null))
-                .as("CASH without a register").isInstanceOf(DataIntegrityViolationException.class);
+                .as("CASH without a register").isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("chk_pe_cash_register");
         assertThatThrownBy(() -> payment("X/3", "IN", "BANK_TRANSFER", "COUNTERPARTY", "1.00", null, null, null))
-                .as("COUNTERPARTY without a counterparty").isInstanceOf(DataIntegrityViolationException.class);
+                .as("COUNTERPARTY without a counterparty").isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("chk_pe_counterparty");
         assertThatThrownBy(() -> payment("X/4", "IN", "CASH", "BANK_DEPOSIT", "1.00", reg, null, null))
-                .as("BANK_DEPOSIT must be OUT").isInstanceOf(DataIntegrityViolationException.class);
+                .as("BANK_DEPOSIT must be OUT").isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("chk_pe_deposit");
         assertThatThrownBy(() -> payment("X/5", "OUT", "CASH", "BANK_WITHDRAWAL", "1.00", reg, null, null))
-                .as("BANK_WITHDRAWAL must be IN").isInstanceOf(DataIntegrityViolationException.class);
+                .as("BANK_WITHDRAWAL must be IN").isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("chk_pe_withdrawal");
         assertThatThrownBy(() -> payment("X/6", "OUT", "BANK_TRANSFER", "BANK_DEPOSIT", "1.00", null, null, null))
-                .as("bank operations are cash").isInstanceOf(DataIntegrityViolationException.class);
+                .as("bank operations are cash").isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("chk_pe_bank_ops");
         assertThatThrownBy(() -> payment("X/7", "IN", "OTHER", "OTHER", "1.00", null, null, null))
-                .as("OTHER needs a description").isInstanceOf(DataIntegrityViolationException.class);
+                .as("OTHER needs a description").isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("chk_pe_other_text");
         payment("X/8", "IN", "OTHER", "OTHER", "1.00", null, null, "Zwrot kaucji");
         assertThatThrownBy(() -> payment("PB/2026/00001", "IN", "BANK_TRANSFER", "COUNTERPARTY", "1.00", null, cp, null))
-                .as("duplicate number").isInstanceOf(DataIntegrityViolationException.class);
+                .as("duplicate number").isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("uq_payment_entry_number");
         assertThatThrownBy(() -> jdbc.update("UPDATE payment_entries SET allocated_amount = 10.01 WHERE id = ?", ok))
-                .as("allocated above amount").isInstanceOf(DataIntegrityViolationException.class);
+                .as("allocated above amount").isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("chk_pe_allocated");
         assertThatThrownBy(() -> jdbc.update("UPDATE payment_entries SET status = 'CANCELLED', allocated_amount = 1 WHERE id = ?", ok))
-                .as("cancelled with allocation").isInstanceOf(DataIntegrityViolationException.class);
+                .as("cancelled with allocation").isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("chk_pe_cancelled_unallocated");
 
         // allocation naming two targets
         UUID invoice = DirectInvoiceRows.direct(jdbc, "DIRECT", seller, "FV/2026/03/" + UUID.randomUUID().toString().substring(0, 6),
                 "100.00", Instant.now(), null);
         UUID other = payment("PB/2026/00002", "OUT", "BANK_TRANSFER", "COUNTERPARTY", "10.00", null, cp, null);
         assertThatThrownBy(() -> allocationRow(ok, invoice, other)).as("two targets")
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("chk_pa_target");
         assertThatThrownBy(() -> allocationRow(ok, null, null)).as("no target")
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("chk_pa_target");
         assertThatThrownBy(() -> allocationRow(ok, null, ok)).as("allocation to itself")
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("chk_pa_not_self");
         allocationRow(ok, invoice, null);
-        jdbc.update("DELETE FROM payment_allocations");
+        jdbc.update("DELETE FROM payment_allocations WHERE company_id = ?", seller);
 
         // settled_amount only on direct and advance invoices
         UUID goods = DirectInvoiceRows.marketplace(jdbc, "GOODS", seller, UUID.randomUUID(),
                 "FV/2026/03/" + UUID.randomUUID().toString().substring(0, 6), "100.00", Instant.now(), null, null);
         assertThatThrownBy(() -> jdbc.update("UPDATE invoices SET settled_amount = 1.00 WHERE id = ?", goods))
-                .as("settled on GOODS").isInstanceOf(DataIntegrityViolationException.class);
+                .as("settled on GOODS").isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("chk_invoice_settled_kind");
 
         // cash report math
         assertThatThrownBy(() -> reportRow(reg, "RK/K1/2026/001", "0", "10.00", "0", "9.00"))
-                .as("closing differs from opening + in - out").isInstanceOf(DataIntegrityViolationException.class);
+                .as("closing differs from opening + in - out").isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("chk_cr_math");
         reportRow(reg, "RK/K1/2026/001", "0", "10.00", "0", "10.00");
-        jdbc.update("DELETE FROM cash_reports");
-        jdbc.update("DELETE FROM payment_entries");
+        cleanCompany();
+    }
+
+    /** Removes every settlement row of this test's (fresh) company, children first. */
+    void cleanCompany() {
+        jdbc.update("DELETE FROM payment_allocations WHERE company_id = ?", seller);
+        jdbc.update("DELETE FROM cash_reports WHERE company_id = ?", seller);
+        jdbc.update("DELETE FROM payment_entries WHERE company_id = ?", seller);
+        jdbc.update("DELETE FROM cash_registers WHERE company_id = ?", seller);
     }
 
     void allocationRow(UUID payment, UUID invoice, UUID targetPayment) {
@@ -282,11 +378,8 @@ class SettlementSchemaIT extends SettlementItBase {
             assertThat(SettlementReconciliation.mismatches(jdbc))
                     .anyMatch(l -> l.startsWith("M2 payment PB/2026/00007: cancelled"));
         } finally {
-            jdbc.update("DELETE FROM payment_allocations");
-            jdbc.update("DELETE FROM cash_reports");
-            jdbc.update("DELETE FROM payment_entries");
+            cleanCompany();
             jdbc.update("DELETE FROM invoices WHERE id = ?", invoice);
-            jdbc.update("DELETE FROM cash_registers");
         }
         assertThat(SettlementReconciliation.mismatches(jdbc)).isEmpty();
     }
@@ -408,10 +501,7 @@ class SettlementSchemaIT extends SettlementItBase {
 
         // clean up the rows the reconciliation reads (the base class checks after every test, and they are consistent,
         // but other tests of the class share the database)
-        jdbc.update("DELETE FROM payment_allocations WHERE company_id = ?", seller);
-        jdbc.update("DELETE FROM cash_reports WHERE company_id = ?", seller);
-        jdbc.update("DELETE FROM payment_entries WHERE company_id = ?", seller);
-        jdbc.update("DELETE FROM cash_registers WHERE company_id = ?", seller);
+        cleanCompany();
         jdbc.update("DELETE FROM invoices WHERE id = ?", invoiceId);
     }
 
