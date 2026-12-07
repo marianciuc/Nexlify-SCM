@@ -1,6 +1,7 @@
 package com.marianciuc.nexifly.billing.direct;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.util.ArrayList;
@@ -197,6 +198,9 @@ public class DirectCorrectionService {
                     continue;
                 }
                 Cut cut = cut(l, state.get(l.getId()), left);
+                if (cut == null) {
+                    continue;
+                }
                 assigned.put(l.getId(), cut);
                 over.put(l.getSalesOrderLineId(), Math.max(0, left - cut.base()));
             }
@@ -223,28 +227,42 @@ public class DirectCorrectionService {
 
     /**
      * Takes at least {@code left} base units off a line in its current state {@code now}, so that the proposed
-     * quantity can be posted as a correction as it is: exact on a line in base units; otherwise rounded UP to whole
-     * invoice units ({@code ceil(left × qty / base)}), then down until the rest is whole base units; never below 0.
+     * quantity can be posted as a correction as it is. A line in base units is cut exactly. Otherwise the cut is
+     * rounded UP to whole invoice units, {@code q = current − ceil(left × Q / B)} ({@code Q}, {@code B}: the original
+     * line's quantity and base), and then lowered to the largest quantity ≤ q that is whole base units, in closed
+     * form: in thousandths {@code Q' = Q × 1000}, {@code q' = q × 1000}, {@code m = Q' / gcd(Q', B)}; q is postable
+     * exactly when {@code m | q'}, so the answer is {@code floor(q' / m) × m}. Never below 0; null (line left as it
+     * is) when Q or B is not positive.
      */
     static Cut cut(InvoiceLine original, InvoiceLine now, int left) {
-        int curBase = baseOf(now);
         BigDecimal origQty = original.getQuantity();
-        BigDecimal origBase = BigDecimal.valueOf(original.getBaseQuantity());
+        Integer origBase = original.getBaseQuantity();
+        if (origQty == null || origQty.signum() <= 0 || origBase == null || origBase <= 0) {
+            return null;
+        }
+        int curBase = baseOf(now);
         if (left >= curBase) {
             return new Cut(curBase, BigDecimal.ZERO);
         }
-        if (origQty.compareTo(origBase) == 0) {
+        BigDecimal b = BigDecimal.valueOf(origBase);
+        if (origQty.compareTo(b) == 0) {
             return new Cut(left, now.getQuantity().subtract(BigDecimal.valueOf(left)));
         }
-        BigDecimal units = BigDecimal.valueOf(left).multiply(origQty).divide(origBase, 0, RoundingMode.CEILING);
+        BigDecimal units = BigDecimal.valueOf(left).multiply(origQty).divide(b, 0, RoundingMode.CEILING);
         BigDecimal q = now.getQuantity().subtract(units);
-        while (q.signum() > 0 && q.multiply(origBase).remainder(origQty).signum() != 0) {
-            q = q.subtract(BigDecimal.ONE);
-        }
         if (q.signum() <= 0) {
             return new Cut(curBase, BigDecimal.ZERO);
         }
-        return new Cut(curBase - q.multiply(origBase).divide(origQty, 0, RoundingMode.UNNECESSARY).intValueExact(), q);
+        BigInteger bigQ = origQty.movePointRight(3).setScale(0, RoundingMode.UNNECESSARY).toBigIntegerExact();
+        BigInteger bigB = BigInteger.valueOf(origBase);
+        BigInteger qp = q.movePointRight(3).setScale(0, RoundingMode.FLOOR).toBigInteger();
+        BigInteger m = bigQ.divide(bigQ.gcd(bigB));
+        BigInteger qpp = qp.divide(m).multiply(m);
+        if (qpp.signum() <= 0) {
+            return new Cut(curBase, BigDecimal.ZERO);
+        }
+        int keptBase = qpp.multiply(bigB).divide(bigQ).intValueExact();
+        return new Cut(curBase - keptBase, new BigDecimal(qpp, 3));
     }
 
     // ------------------------------------------------------------------------------------------ rows
@@ -319,6 +337,9 @@ public class DirectCorrectionService {
 
     /** {@code qty × base / quantity} of the original line; it must come out in whole base units. */
     private static int afterBase(InvoiceLine original, BigDecimal qty) {
+        if (original.getQuantity() == null || original.getQuantity().signum() <= 0) {
+            throw DirectInvoiceErrors.quantityInvalid("The line has no quantity to correct in base units");
+        }
         BigDecimal[] qr = qty.multiply(BigDecimal.valueOf(original.getBaseQuantity()))
                 .divideAndRemainder(original.getQuantity());
         if (qr[1].signum() != 0) {

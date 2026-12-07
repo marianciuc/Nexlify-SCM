@@ -1,11 +1,15 @@
 package com.marianciuc.nexifly.billing.direct;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Random;
 import java.util.UUID;
 
 import com.marianciuc.nexifly.billing.direct.DirectCorrectionService.Cut;
@@ -73,16 +77,73 @@ class CorrectionOrderAndCutTest {
     }
 
     @Test
-    void unitsThatAreNotWholeBaseUnitsAreSkippedDownwards() {
-        // 3 units = 10 base: only 0 and 3 units map to whole base units
+    void unitsThatAreNotWholeBaseUnitsGoDownToTheLargestPostableQuantity() {
+        // 3 units = 10 base: postable quantities are multiples of 0.3; 2 units → 1.8 (6 base), 4 base off
         InvoiceLine odd = line("3", 10);
         Cut cut = DirectCorrectionService.cut(odd, odd, 1);
-        assertThat(cut.quantity()).isEqualByComparingTo("0");
-        assertThat(cut.base()).isEqualTo(10);
-        // 6 units = 10 base after a correction to 3 (5 base): 1 base off → 0 units
+        assertThat(cut.quantity()).isEqualByComparingTo("1.8");
+        assertThat(cut.base()).isEqualTo(4);
+        // 6 units = 10 base, now 3 units (5 base): 1 base off → 2 units → 1.8 (3 base), 2 base off
         InvoiceLine six = line("6", 10);
         Cut half = DirectCorrectionService.cut(six, line("3", 5), 1);
-        assertThat(half.quantity()).isEqualByComparingTo("0");
-        assertThat(half.base()).isEqualTo(5);
+        assertThat(half.quantity()).isEqualByComparingTo("1.8");
+        assertThat(half.base()).isEqualTo(2);
+    }
+
+    // ------------------------------------------------------------------------------------------ fix round 2
+
+    @Test
+    void coprimeLineOfABillionUnitsIsCutInClosedForm() {
+        // 999 999 937 units = 1 000 000 007 base (coprime): only 0 and the full quantity are whole base units
+        InvoiceLine huge = line("999999937", 1_000_000_007);
+        Cut cut = assertTimeoutPreemptively(Duration.ofSeconds(1), () -> DirectCorrectionService.cut(huge, huge, 1));
+        assertThat(cut.quantity()).isEqualByComparingTo("0");
+        assertThat(cut.base()).isEqualTo(1_000_000_007);
+    }
+
+    @Test
+    void lineWithoutQuantityOrBaseIsLeftOut() {
+        assertThat(DirectCorrectionService.cut(line("0", 10), line("0", 10), 1)).isNull();
+        assertThat(DirectCorrectionService.cut(line("5", 0), line("5", 0), 1)).isNull();
+    }
+
+    /** The old definition, by stepping: the largest quantity ≤ q, in steps of 0.001, that is whole base units. */
+    private static BigDecimal stepping(BigDecimal origQty, int origBase, BigDecimal nowQty, int curBase, int left) {
+        BigDecimal b = BigDecimal.valueOf(origBase);
+        if (left >= curBase) {
+            return BigDecimal.ZERO;
+        }
+        if (origQty.compareTo(b) == 0) {
+            return nowQty.subtract(BigDecimal.valueOf(left));
+        }
+        BigDecimal q = nowQty.subtract(BigDecimal.valueOf(left).multiply(origQty).divide(b, 0, RoundingMode.CEILING));
+        // in thousandths, as longs (the test only uses small values)
+        long qp = q.movePointRight(3).longValueExact();
+        long bigQ = origQty.movePointRight(3).longValueExact();
+        while (qp > 0 && (qp * origBase) % bigQ != 0) {
+            qp--;
+        }
+        return qp > 0 ? BigDecimal.valueOf(qp, 3) : BigDecimal.ZERO;
+    }
+
+    @Test
+    void closedFormEqualsSteppingAndIsAlwaysPostable() {
+        Random rnd = new Random(42L);
+        for (int i = 0; i < 500; i++) {
+            BigDecimal q = BigDecimal.valueOf(1 + rnd.nextInt(rnd.nextBoolean() ? 12 : 12_000), rnd.nextBoolean() ? 0 : 3);
+            int base = 1 + rnd.nextInt(200);
+            int left = 1 + rnd.nextInt(base + 5);
+            InvoiceLine l = line(q.toPlainString(), base);
+            Cut cut = DirectCorrectionService.cut(l, l, left);
+
+            assertThat(cut.quantity()).as("Q=%s B=%d left=%d", q, base, left)
+                    .isEqualByComparingTo(stepping(q, base, q, base, left));
+            BigDecimal b = BigDecimal.valueOf(base);
+            assertThat(cut.quantity().signum()).isNotNegative();
+            assertThat(cut.quantity()).isLessThanOrEqualTo(q);
+            assertThat(cut.quantity().multiply(b).remainder(q).signum()).isZero(); // whole base units
+            int kept = cut.quantity().multiply(b).divide(q, 0, RoundingMode.UNNECESSARY).intValueExact();
+            assertThat(cut.base()).isEqualTo(base - kept).isGreaterThanOrEqualTo(Math.min(left, base));
+        }
     }
 }

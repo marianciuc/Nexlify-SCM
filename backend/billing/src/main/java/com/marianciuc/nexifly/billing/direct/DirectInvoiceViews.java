@@ -81,10 +81,7 @@ public class DirectInvoiceViews {
         String correctsNumber = original == null ? null : original.getNumber();
         List<Invoice> siblings = original == null ? List.of()
                 : invoices.findByCorrectsInvoiceIdIn(List.of(original.getId()));
-        List<RateTotalView> totals = original != null && inv.getKind() == InvoiceKind.DIRECT_CORRECTION
-                ? CorrectionStates.totals(original, CorrectionStates.before(original, siblings, inv), inv.getLines())
-                        .stream().map(DirectInvoiceViews::total).toList()
-                : totals(inv);
+        List<RateTotalView> totals = inv.getKind() == InvoiceKind.DIRECT_CORRECTION ? correctionTotals(inv) : totals(inv);
         List<AdvanceRefView> deducted = deducted(inv);
         BigDecimal deductedGross = deducted.stream().map(a -> new BigDecimal(a.deductedGross()))
                 .reduce(Amounts.ZERO, BigDecimal::add);
@@ -131,6 +128,28 @@ public class DirectInvoiceViews {
 
     private static RateTotalView total(DirectInvoiceMath.RateTotal t) {
         return new RateTotalView(t.vatCode(), Amounts.str(t.net()), Amounts.str(t.vat()), Amounts.str(t.gross()));
+    }
+
+    /**
+     * Rate groups of a correction from what was stored at its issue only (never the current chain of corrections, which
+     * later cancels change): Δ net per code from its rows ({@code net_amount − before_net_amount}). Δ VAT per code is
+     * not stored; it is exact from the header when the correction touches one VAT code. A correction that moves amounts
+     * between codes shows its per-code nets with {@code vat}/{@code gross} null (the header totals stay exact).
+     */
+    static List<RateTotalView> correctionTotals(Invoice inv) {
+        Map<String, BigDecimal> netByCode = new LinkedHashMap<>();
+        for (InvoiceLine r : inv.getLines()) {
+            if (r.getBeforeVatCode() != null && r.getBeforeNet() != null) {
+                netByCode.merge(r.getBeforeVatCode(), r.getBeforeNet().negate(), BigDecimal::add);
+            }
+            netByCode.merge(r.getVatCode(), r.getNet(), BigDecimal::add);
+        }
+        List<DirectInvoiceMath.RateTotal> codes = DirectInvoiceMath.totalsByCode(netByCode);
+        if (codes.size() == 1) {
+            return List.of(new RateTotalView(codes.getFirst().vatCode(), Amounts.str(inv.getNet()),
+                    Amounts.str(inv.getVat()), Amounts.str(inv.getGross())));
+        }
+        return codes.stream().map(t -> new RateTotalView(t.vatCode(), Amounts.str(t.net()), null, null)).toList();
     }
 
     static DirectInvoiceSummary summary(Invoice inv) {

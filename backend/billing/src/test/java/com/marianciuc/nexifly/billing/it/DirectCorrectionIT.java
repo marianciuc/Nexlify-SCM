@@ -681,4 +681,54 @@ class DirectCorrectionIT extends DirectInvoiceItBase {
         correct(inv.toString(), "{\"reason\":\"x\",\"zeroAll\":true}").andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("INVOICE_CORRECTION_EMPTY"));
     }
+
+    // ------------------------------------------------------------------------------------------ fix round 2
+
+    @Test
+    void correctionViewIsTheStoredStateEvenAfterTheChainIsCancelled() throws Exception {
+        Fv fv = fiveAtTen();
+        String inv = id(fv.invoice());
+        String line = lineId(fv.invoice(), 0);
+        JsonNode c1 = body(correctQty(inv, line, "3").andExpect(status().isCreated()));
+        JsonNode c2 = body(correctQty(inv, line, "1").andExpect(status().isCreated()));
+        tools.jackson.databind.node.ObjectNode before = (tools.jackson.databind.node.ObjectNode) body(read(id(c2)));
+        assertThat(before.get("totals").get(0).get("net").asString()).isEqualTo("-20.00");
+
+        cancel(id(c2)).andExpect(status().isOk());
+        cancel(id(c1)).andExpect(status().isOk());
+
+        tools.jackson.databind.node.ObjectNode after = (tools.jackson.databind.node.ObjectNode) body(read(id(c2)));
+        assertThat(after.get("status").asString()).isEqualTo("CANCELLED");
+        for (tools.jackson.databind.node.ObjectNode v : List.of(before, after)) {
+            v.remove("status");
+            v.remove("actions");
+        }
+        assertThat(after).isEqualTo(before);
+        assertThat(after.get("totals")).singleElement().satisfies(t -> {
+            assertThat(t.get("net").asString()).isEqualTo("-20.00");
+            assertThat(t.get("vat").asString()).isEqualTo("-4.60");
+            assertThat(t.get("gross").asString()).isEqualTo("-24.60");
+        });
+        assertThat(after.get("lines").get(0).get("beforeQuantity").asString()).isEqualTo("3");
+    }
+
+    @Test
+    void correctionAcrossVatCodesShowsStoredNetsPerCodeAndExactHeader() throws Exception {
+        Fv fv = fiveAtTen();
+        JsonNode c = body(correct(id(fv.invoice()), """
+                {"reason":"Stawka","lines":[{"invoiceLineId":"%s","vatCode":"8"}]}"""
+                .formatted(lineId(fv.invoice(), 0))).andExpect(status().isCreated()));
+
+        assertThat(c.get("net").asString()).isEqualTo("0.00");
+        assertThat(c.get("vat").asString()).isEqualTo("-7.50"); // −11.50 at 23 %, +4.00 at 8 %
+        assertThat(c.get("gross").asString()).isEqualTo("-7.50");
+        JsonNode totals = c.get("totals");
+        assertThat(totals).hasSize(2);
+        assertThat(totals.get(0).get("vatCode").asString()).isEqualTo("23");
+        assertThat(totals.get(0).get("net").asString()).isEqualTo("-50.00");
+        assertThat(totals.get(0).get("vat").isNull()).isTrue(); // not stored per code (see the Task 7 report)
+        assertThat(totals.get(1).get("vatCode").asString()).isEqualTo("8");
+        assertThat(totals.get(1).get("net").asString()).isEqualTo("50.00");
+        assertThat(totals.get(1).get("gross").isNull()).isTrue();
+    }
 }
