@@ -14,6 +14,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import com.marianciuc.nexifly.inventory.trade.TradeEventSchema;
+
 import tools.jackson.databind.JsonNode;
 
 @Tag("integration")
@@ -39,6 +41,26 @@ class PurchaseDocumentListenerIT extends PurchaseReceiveItBase {
         postAll(received(order), "C", 6);
         assertThat(orderStatus(order)).isEqualTo("RECEIVED");
         assertThat(factSum(ol)).isEqualByComparingTo("50.00");
+    }
+
+    @Test
+    void directPurchaseReceivedPayloadsMatchTheSchema() throws Exception {
+        TradeEventSchema schema = TradeEventSchema.load();
+        String p = product("PL-C1");
+        String order = sent(line(p, 10, "5.00"));
+        String doc = received(order);
+        postAll(doc, "B", 4);
+        storno(doc, SUPERVISOR).andExpect(status().isNoContent());
+
+        List<JsonNode> events = events("DirectPurchaseReceived", doc);
+        assertThat(events).hasSize(2);
+        for (JsonNode e : events) {
+            assertThat(schema.validate("DirectPurchaseReceived", e)).isEmpty();
+            assertThat(e.has("orderId")).isFalse();
+            assertThat(e.has("sellerCompanyId")).isFalse();
+        }
+        assertThat(events.get(0).get("reversal").asBoolean()).isFalse();
+        assertThat(events.get(1).get("reversal").asBoolean()).isTrue();
     }
 
     @Test

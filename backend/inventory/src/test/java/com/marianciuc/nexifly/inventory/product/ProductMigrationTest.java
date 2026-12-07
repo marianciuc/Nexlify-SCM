@@ -62,14 +62,17 @@ class ProductMigrationTest {
         POSTGRES.stop();
     }
 
-    /** V900..V913 in version order, one transaction per script like Flyway (V903 uses ON COMMIT DROP). */
+    /** V900..V913 in version order (V914 needs the V24..V27 tables and is not part of this scenario), one transaction per script like Flyway (V903 uses ON COMMIT DROP). */
     static void applySeeds(DataSource ds, boolean includingResync) throws IOException, SQLException {
         Resource[] seeds = new PathMatchingResourcePatternResolver().getResources("classpath:db/seed/V9*.sql");
         Arrays.sort(seeds, Comparator.comparing(Resource::getFilename));
-        assertThat(seeds).hasSize(14);
+        assertThat(seeds).hasSize(15);
         try (Connection c = ds.getConnection()) {
             c.setAutoCommit(false);
             for (Resource seed : seeds) {
+                if (seed.getFilename().startsWith("V914")) {
+                    continue; // direct sales demo data: needs the V24..V27 tables, irrelevant to the V13 scenario
+                }
                 if (!includingResync && (seed.getFilename().startsWith("V912") || seed.getFilename().startsWith("V913"))) {
                     continue; // need products (V13) and the V19 columns of stocktake_lines
                 }

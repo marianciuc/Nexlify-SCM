@@ -14,6 +14,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import com.marianciuc.nexifly.inventory.trade.TradeEventSchema;
+
 import tools.jackson.databind.JsonNode;
 
 @Tag("integration")
@@ -168,6 +170,27 @@ class SalesDocumentListenerIT extends SalesIssueItBase {
             assertThat(e.has("orderId")).isFalse();
             assertThat(e.has("sellerCompanyId")).isFalse();
         }
+    }
+
+    @Test
+    void directSaleIssuedPayloadsMatchTheSchema() throws Exception {
+        TradeEventSchema schema = TradeEventSchema.load();
+        String p = product("LS-C1", null);
+        batch(p, 10, "B1", null, "2.50");
+        String order = confirmed(line(p, null, 10, "7.00", "null"));
+        String doc = issued(order);
+        postDraft(doc, 4);
+        storno(doc, SUPERVISOR).andExpect(status().isNoContent());
+
+        List<JsonNode> events = events("DirectSaleIssued", doc);
+        assertThat(events).hasSize(2);
+        for (JsonNode e : events) {
+            assertThat(schema.validate("DirectSaleIssued", e)).isEmpty();
+            assertThat(e.has("orderId")).isFalse();
+            assertThat(e.has("sellerCompanyId")).isFalse();
+        }
+        assertThat(events.get(0).get("reversal").asBoolean()).isFalse();
+        assertThat(events.get(1).get("reversal").asBoolean()).isTrue();
     }
 
     @Test
