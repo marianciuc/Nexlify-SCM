@@ -444,7 +444,10 @@
         "POSTED": "Zatwierdzony",
         "CANCELLED": "Anulowany"
       },
-      "unitOf": "Jednostka: {{name}}"
+      "unitOf": "Jednostka: {{name}}",
+      "estimate": "szacunkowo",
+      "estimateTotals": "Kwoty szacunkowe — po zapisie wylicza je serwer.",
+      "priceClearedByUnit": "Zmieniono jednostkę: wpisana cena dotyczyła poprzedniej."
     },
     "sales": {
       "title": "Zamówienia klientów",
@@ -560,7 +563,9 @@
         "availableAfter": "Z uwzględnieniem innych zamówień: {{value}}",
         "shortage": "Brak towaru",
         "belowCost": "Poniżej kosztu",
-        "availabilityHint": "Dostępność to informacja: zamówienie nie rezerwuje towaru. Zatwierdzenie jest możliwe także przy braku towaru."
+        "availabilityHint": "Dostępność to informacja: zamówienie nie rezerwuje towaru. Zatwierdzenie jest możliwe także przy braku towaru.",
+        "pricingFailed": "Nie udało się pobrać ceny.",
+        "pricingRetry": "Ponów"
       },
       "totals": {
         "title": "Podsumowanie",

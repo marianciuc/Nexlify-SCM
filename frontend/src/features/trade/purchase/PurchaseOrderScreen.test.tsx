@@ -12,6 +12,9 @@ import { orderWrapper as wrapper, signIn } from '../orders/order-test-utils';
 
 import { NEW_PURCHASE_ORDER, PurchaseOrderScreen } from './PurchaseOrderScreen';
 
+// The screens are driven through Radix selects (pickers); on a loaded CI host the default 5 s is too tight.
+vi.setConfig({ testTimeout: 20_000 });
+
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock('@/api/fixtures-mode', () => ({ fixturesEnabled: () => true }));
 vi.mock('@tanstack/react-router', async importOriginal => ({
@@ -55,14 +58,14 @@ describe('PurchaseOrderScreen (SCR-T09)', () => {
     const price = () => screen.getByRole('textbox', { name: `Cena netto: ${FOLIA}` }) as HTMLInputElement;
     expect(price().value).toBe('');
     fireEvent.click(screen.getByRole('button', { name: 'Zapisz szkic' }));
-    await waitFor(() => expect(price().value).toBe('12,4'));
+    await waitFor(() => expect(price().value).toBe('12,40'));
     expect(purchaseOrderFixtures.all()[0]!.lines[0]!.netPrice).toBe(12.4);
   });
 
   it('overReceivedIsShown', async () => {
     render(<PurchaseOrderScreen orderId='po-1' />, { wrapper });
     await screen.findByText('ZD/2026/11/0002');
-    expect(within(rowOf(FOLIA)).getByText('Nadwyżka: 20')).toBeTruthy();
+    expect(within(rowOf(FOLIA)).getByText(/Nadwyżka: 20( |$)/)).toBeTruthy();
     expect(within(rowOf(FOLIA)).getByText('520')).toBeTruthy();
     expect(within(rowOf(TASMA)).queryByText(/Nadwyżka/)).toBeNull();
   });

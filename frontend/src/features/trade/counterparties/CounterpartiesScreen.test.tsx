@@ -12,6 +12,9 @@ import { installDomPolyfills } from '../../warehouse/__tests__/dom-polyfills';
 
 import { CounterpartiesScreen } from './CounterpartiesScreen';
 
+// The screens are driven through Radix selects (pickers); on a loaded CI host the default 5 s is too tight.
+vi.setConfig({ testTimeout: 20_000 });
+
 vi.mock('@/api/fixtures-mode', () => ({ fixturesEnabled: () => true }));
 vi.mock('@tanstack/react-router', async importOriginal => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),

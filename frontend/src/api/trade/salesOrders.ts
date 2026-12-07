@@ -13,8 +13,10 @@ import {
   checkDate,
   createFixtureDocument,
   invalidateTradeOrders,
+  lineMoney,
   money,
   norm,
+  price4,
   pageOf,
   seesCost,
   seesPrices,
@@ -159,10 +161,11 @@ function saveFixture(id: string | undefined, input: SalesOrderInput): SalesOrder
     }
     const manual = line.netPrice != null;
     const r = manual ? null : resolved[at++]!;
-    const netPrice = manual ? money(line.netPrice!) : (r!.unitNetPrice ?? null);
+    const netPrice = manual ? price4(line.netPrice!) : (r!.unitNetPrice ?? null);
     const discountPct = line.discountPct ?? 0;
-    const lineNet = netPrice === null ? null : money(netPrice * line.quantity * (1 - discountPct / 100));
-    const lineVat = lineNet === null ? null : money(lineNet * vatOf(product.vatRate));
+    const amounts = netPrice === null ? null : lineMoney(netPrice, line.quantity, discountPct, vatOf(product.vatRate) * 100);
+    const lineNet = amounts?.net ?? null;
+    const lineVat = amounts?.vat ?? null;
     const effective = netPrice === null ? null : netPrice * (1 - discountPct / 100);
     const unitCost = product.unitCost ?? null;
     return {
@@ -181,7 +184,7 @@ function saveFixture(id: string | undefined, input: SalesOrderInput): SalesOrder
       vatRate: product.vatRate,
       lineNet,
       lineVat,
-      lineGross: lineNet === null || lineVat === null ? null : money(lineNet + lineVat),
+      lineGross: amounts?.gross ?? null,
       unitCost,
       marginPct:
         effective && unitCost != null ? Math.round(((effective - unitCost) / effective) * 1000) / 10 : null,

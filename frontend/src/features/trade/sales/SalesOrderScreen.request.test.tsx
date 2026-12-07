@@ -116,8 +116,8 @@ type Sent = { lines: Array<Record<string, unknown>>; dueDate: unknown };
 describe('SalesOrderScreen requests', () => {
   it('a price left as resolved is sent without netPrice, a typed price with it', async () => {
     render(<SalesOrderScreen orderId='so-9' />, { wrapper });
-    await waitFor(() => expect(price(1).value).toBe('20'));
-    expect(price(2).value).toBe('18,5');
+    await waitFor(() => expect(price(1).value).toBe('20,00'));
+    expect(price(2).value).toBe('18,50');
 
     // untouched: the server prices line 1 again; the stored MANUAL price of line 2 stays manual
     save();
@@ -136,7 +136,7 @@ describe('SalesOrderScreen requests', () => {
 
   it('a line discount is sent only when typed, and an empty expected date goes out as null', async () => {
     render(<SalesOrderScreen orderId='so-9' />, { wrapper });
-    await waitFor(() => expect(price(1).value).toBe('20'));
+    await waitFor(() => expect(price(1).value).toBe('20,00'));
     save();
     await waitFor(() => expect(puts()).toHaveLength(1));
     let sent = puts()[0]!.body as unknown as Sent;
@@ -152,7 +152,7 @@ describe('SalesOrderScreen requests', () => {
 
   it('does not save a quantity that is not a whole number', async () => {
     render(<SalesOrderScreen orderId='so-9' />, { wrapper });
-    await waitFor(() => expect(price(1).value).toBe('20'));
+    await waitFor(() => expect(price(1).value).toBe('20,00'));
     fireEvent.change(screen.getByRole('textbox', { name: 'Ilość: Towar 1' }), { target: { value: '2,5' } });
     save();
     await new Promise(resolve => setTimeout(resolve, 100));
@@ -180,7 +180,7 @@ describe('SalesOrderScreen requests', () => {
         ? json(422, { code: 'SALES_ORDER_EMPTY', detail: 'The order has no lines' })
         : undefined;
     render(<SalesOrderScreen orderId='so-9' />, { wrapper });
-    await waitFor(() => expect(price(1).value).toBe('20'));
+    await waitFor(() => expect(price(1).value).toBe('20,00'));
     fireEvent.click(screen.getByRole('button', { name: 'Zatwierdź' }));
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Zamówienie jest puste');

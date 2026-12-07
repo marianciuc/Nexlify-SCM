@@ -2,24 +2,25 @@ import { Trash2 } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useProductUnitsQuery } from '@/api/warehouse/products';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatNumber } from '@/lib/format';
 
 import { ProductPicker } from '../../warehouse/products/ProductPicker';
+import { BaseQuantity, UnitCell } from '../orders/line-units';
 import { orderMoney, PriceSourceBadge } from '../orders/order-ui';
+import { PriceInput } from '../price-text';
 import { WrapCell } from '../trade-cells';
-import { PRICE_CURRENCY } from '../TradeAccess';
+import { formatNetPrice, PRICE_CURRENCY } from '../TradeAccess';
 
 import {
   isShort,
-  lineAmounts,
   lineErrors,
   lineMargin,
+  lineValue,
+  priceOf,
   newLine,
   type SalesLineDraft,
 } from './order-model';
@@ -38,57 +39,12 @@ export interface SalesOrderLinesTableProps {
   showErrors?: boolean;
   /** A line price is being resolved. */
   pricing?: boolean;
+  /** The last price resolution failed: lines without a price offer a retry. */
+  pricingFailed?: boolean;
+  onRetryPricing?: () => void;
 }
 
-/** The unit fields of an order line (sales and purchase lines alike). */
-export interface UnitLine {
-  productId: string;
-  name: string;
-  unit: string;
-  unitLabel: string;
-  baseUnit: string | null;
-  baseUnitLabel: string;
-}
-
-/** The line unit: a select when the product has additional units, else its label. */
-export function UnitCell({
-  line,
-  editable,
-  onUnit,
-}: {
-  line: UnitLine;
-  editable: boolean;
-  onUnit: (unit: string, label: string, factor: number) => void;
-}) {
-  const { t } = useTranslation();
-  const units = useProductUnitsQuery(editable ? line.productId : undefined);
-  const extra = units.data ?? [];
-  if (!editable || extra.length === 0) return <span className='type-caption text-muted-foreground'>{line.unitLabel}</span>;
-  const all = [
-    ...(line.baseUnit ? [{ code: line.baseUnit, label: line.baseUnitLabel, factor: 1 }] : []),
-    ...extra.map(u => ({ code: u.unitCode, label: u.label, factor: u.factor })),
-  ];
-  return (
-    <Select
-      value={line.unit}
-      onValueChange={code => {
-        const u = all.find(x => x.code === code);
-        if (u) onUnit(u.code, u.label, u.factor);
-      }}
-    >
-      <SelectTrigger size='sm' className='w-full min-w-0' aria-label={t('trade.orders.unitOf', { name: line.name })}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {all.map(u => (
-          <SelectItem key={u.code} value={u.code}>
-            {u.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
+export { UnitCell };
 
 /**
  * Order lines: editable (draft) or read-only. Prices, discount, value and margin only with `showPrices` / cost
@@ -102,6 +58,8 @@ export function SalesOrderLinesTable({
   counterpartyDiscount,
   showErrors,
   pricing,
+  pricingFailed,
+  onRetryPricing,
 }: SalesOrderLinesTableProps) {
   const { t } = useTranslation();
   const editable = Boolean(onChange);
@@ -127,33 +85,33 @@ export function SalesOrderLinesTable({
       {lines.length === 0 ? (
         <p className='type-body text-muted-foreground'>{t('trade.sales.lines.empty')}</p>
       ) : (
-        <Table aria-label={t('trade.sales.lines.tableLabel')} className='table-fixed'>
+        <Table aria-label={t('trade.sales.lines.tableLabel')} className='min-w-[48rem]'>
           <TableHeader>
             <TableRow>
-              <TableHead className='w-9'>{t('trade.sales.lines.no')}</TableHead>
-              <TableHead>{t('trade.sales.lines.product')}</TableHead>
-              <TableHead className='w-32 text-right'>{t('trade.sales.lines.quantity')}</TableHead>
+              <TableHead className='w-8'>{t('trade.sales.lines.no')}</TableHead>
+              <TableHead className='min-w-40'>{t('trade.sales.lines.product')}</TableHead>
+              <TableHead className='w-20 text-right'>{t('trade.sales.lines.quantity')}</TableHead>
               {!editable ? <TableHead className='w-20 text-right'>{t('trade.sales.lines.issued')}</TableHead> : null}
               {showPrices ? (
                 <>
-                  <TableHead className='w-36 text-right'>{t('trade.sales.lines.price')}</TableHead>
-                  <TableHead className='w-20 text-right'>{t('trade.sales.lines.discount')}</TableHead>
+                  <TableHead className='w-32 text-right'>{t('trade.sales.lines.price')}</TableHead>
+                  <TableHead className='w-[4.5rem] text-right'>{t('trade.sales.lines.discount')}</TableHead>
                   <TableHead className='w-28 text-right'>{t('trade.sales.lines.net')}</TableHead>
                 </>
               ) : null}
-              {showAvailability ? (
-                <TableHead className='w-40 text-right'>{t('trade.sales.lines.availability')}</TableHead>
+              {showAvailability ? <TableHead className='w-32 text-right'>{t('trade.sales.lines.availability')}</TableHead> : null}
+              {hasCost ? <TableHead className='w-20 text-right'>{t('trade.sales.lines.margin')}</TableHead> : null}
+              {editable ? (
+                <TableHead className='w-10'>
+                  <span className='sr-only'>{t('trade.sales.lines.remove')}</span>
+                </TableHead>
               ) : null}
-              {hasCost ? <TableHead className='w-24 text-right'>{t('trade.sales.lines.margin')}</TableHead> : null}
-              {editable ? <TableHead className='w-10'>
-                <span className='sr-only'>{t('trade.sales.lines.remove')}</span>
-              </TableHead> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
             {lines.map((line, index) => {
               const errors = showErrors ? lineErrors(line) : {};
-              const amounts = lineAmounts(line);
+              const value = lineValue(line);
               const margin = hasCost ? lineMargin(line) : null;
               const priceKnown = line.price !== '';
               const includesDiscount =
@@ -163,7 +121,7 @@ export function SalesOrderLinesTable({
               return (
                 <TableRow key={line.key} className='align-top'>
                   <TableCell className='type-caption text-muted-foreground tabular-nums'>{index + 1}</TableCell>
-                  <TableCell>
+                  <TableCell className='min-w-40'>
                     <WrapCell secondary={line.sku}>{line.name}</WrapCell>
                   </TableCell>
                   <TableCell>
@@ -183,25 +141,39 @@ export function SalesOrderLinesTable({
                       <UnitCell
                         line={line}
                         editable={editable}
-                        onUnit={(unit, unitLabel, factor) => patch(line.key, { unit, unitLabel, factor })}
+                        onUnit={(unit, unitLabel, factor) =>
+                          patch(
+                            line.key,
+                            // a hand-typed price was per the old unit: hand the line back to the server and say so
+                            line.manual
+                              ? { unit, unitLabel, factor, price: '', manual: false, source: null, priceCleared: true }
+                              : { unit, unitLabel, factor }
+                          )
+                        }
                       />
                     </div>
                   </TableCell>
                   {!editable ? (
-                    <TableCell className={num}>{formatNumber(line.issuedBase)}</TableCell>
+                    <TableCell className='text-right'>
+                      <BaseQuantity line={line} value={line.issuedBase} className={num} />
+                    </TableCell>
                   ) : null}
                   {showPrices ? (
                     <>
                       <TableCell>
                         <div className='flex flex-col items-end gap-1'>
                           {editable ? (
-                            <Input
+                            <PriceInput
                               value={line.price}
-                              onChange={e => {
-                                const price = e.target.value;
+                              onValueChange={price =>
                                 // typing a price makes it MANUAL; clearing the field hands the line back to the server
-                                patch(line.key, price.trim() ? { price, manual: true } : { price: '', manual: false, source: null });
-                              }}
+                                patch(
+                                  line.key,
+                                  price.trim()
+                                    ? { price, manual: true, priceCleared: false }
+                                    : { price: '', manual: false, source: null }
+                                )
+                              }
                               inputMode='decimal'
                               suffix={PRICE_CURRENCY}
                               aria-label={t('trade.sales.lines.priceOf', { name: line.name })}
@@ -209,9 +181,7 @@ export function SalesOrderLinesTable({
                               className={num}
                             />
                           ) : (
-                            <span className={num}>
-                              {line.price !== '' ? `${line.price} ${PRICE_CURRENCY}` : null}
-                            </span>
+                            <span className={`${num} whitespace-nowrap`}>{formatNetPrice(priceOf(line))}</span>
                           )}
                           {priceKnown ? (
                             <PriceSourceBadge source={line.manual ? 'MANUAL' : line.source} />
@@ -220,10 +190,21 @@ export function SalesOrderLinesTable({
                               {pricing && editable ? t('trade.sales.lines.pricing') : t('trade.sales.lines.noPrice')}
                             </span>
                           )}
+                          {pricingFailed && editable && !line.manual ? (
+                            <span role='status' className='type-caption flex flex-col items-end gap-1 text-right text-destructive'>
+                              {t('trade.sales.lines.pricingFailed')}
+                              <Button type='button' variant='outline' size='sm' onClick={onRetryPricing}>
+                                {t('trade.sales.lines.pricingRetry')}
+                              </Button>
+                            </span>
+                          ) : null}
                           {includesDiscount ? (
                             <span className='type-caption text-right text-muted-foreground'>
                               {t('trade.sales.lines.discountIncluded', { pct: formatNumber(counterpartyDiscount ?? 0) })}
                             </span>
+                          ) : null}
+                          {line.priceCleared && !line.manual ? (
+                            <span className='type-caption text-right text-muted-foreground'>{t('trade.orders.priceClearedByUnit')}</span>
                           ) : null}
                         </div>
                       </TableCell>
@@ -239,10 +220,19 @@ export function SalesOrderLinesTable({
                             className={num}
                           />
                         ) : (
-                          <span className={`${num} block`}>{line.discount ? `${line.discount} %` : null}</span>
+                          <span className={`${num} block whitespace-nowrap`}>{line.discount ? `${line.discount} %` : null}</span>
                         )}
                       </TableCell>
-                      <TableCell className={num}>{amounts ? orderMoney(amounts.net) : null}</TableCell>
+                      <TableCell className={`${num} whitespace-nowrap`}>
+                        {value ? (
+                          <div className='flex flex-col items-end gap-0.5'>
+                            <span>{orderMoney(value.net)}</span>
+                            {value.estimate ? (
+                              <span className='type-caption text-muted-foreground'>{t('trade.orders.estimate')}</span>
+                            ) : null}
+                          </div>
+                        ) : null}
+                      </TableCell>
                     </>
                   ) : null}
                   {showAvailability ? (
@@ -255,9 +245,7 @@ export function SalesOrderLinesTable({
                           <span className={`${num} type-caption text-muted-foreground`}>
                             {t('trade.sales.lines.availableAfter', { value: formatNumber(line.availableAfterOthers ?? 0) })}
                           </span>
-                          {isShort(line) ? (
-                            <StatusChip tone='warning' label={t('trade.sales.lines.shortage')} />
-                          ) : null}
+                          {isShort(line) ? <StatusChip tone='warning' label={t('trade.sales.lines.shortage')} /> : null}
                         </div>
                       ) : null}
                     </TableCell>
@@ -266,9 +254,7 @@ export function SalesOrderLinesTable({
                     <TableCell>
                       {margin ? (
                         <div className='flex flex-col items-end gap-1'>
-                          {margin.pct !== null ? (
-                            <span className={num}>{`${formatNumber(margin.pct)} %`}</span>
-                          ) : null}
+                          {margin.pct !== null ? <span className={num}>{`${formatNumber(margin.pct)} %`}</span> : null}
                           {margin.belowCost ? <StatusChip tone='danger' label={t('trade.sales.lines.belowCost')} /> : null}
                         </div>
                       ) : null}

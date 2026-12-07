@@ -1,6 +1,7 @@
 import type { CounterpartyPriceInput, CounterpartyPriceView, PriceItemInput, PriceItemView } from '@/api/trade';
 
 import { parseDecimal } from '../../warehouse/documents/form-model';
+import { priceText } from '../price-text';
 
 /** One tier as typed: strings, because the fields are text until the form is saved. */
 export interface TierRow {
@@ -37,7 +38,7 @@ export const emptyTier = (
   unitLabel: product.baseUnitLabel,
 });
 
-export const priceText = (value: number) => String(value).replace('.', ',');
+export { priceText } from '../price-text';
 
 export function toTierRows(items: ReadonlyArray<PriceItemView | CounterpartyPriceView>): TierRow[] {
   return items.map(item => ({

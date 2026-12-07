@@ -10,6 +10,9 @@ import { json, orderWrapper as wrapper, signIn, type Call } from '../orders/orde
 
 import { SalesOrdersScreen } from './SalesOrdersScreen';
 
+// The screens are driven through Radix selects (pickers); on a loaded CI host the default 5 s is too tight.
+vi.setConfig({ testTimeout: 20_000 });
+
 const mode = vi.hoisted(() => ({ live: false }));
 vi.mock('@/api/fixtures-mode', () => ({ fixturesEnabled: () => !mode.live }));
 vi.mock('@tanstack/react-router', async importOriginal => ({

@@ -34,6 +34,7 @@ import { DetailPage } from '@/patterns/DetailPage';
 
 import { documentTarget } from '../../warehouse/documents/doc-meta';
 import { CounterpartyPicker } from '../counterparties/CounterpartyPicker';
+import { clearOrderFlash, peekOrderFlash, setOrderFlash } from '../orders/order-flash';
 import { dateInRange, OrderDocuments, orderMoney, OrderStatusChip, WithReason } from '../orders/order-ui';
 import { useTradeError } from '../trade-errors';
 import { TRADE_PATHS, useTradeAccess } from '../TradeAccess';
@@ -41,6 +42,7 @@ import { TRADE_PATHS, useTradeAccess } from '../TradeAccess';
 import {
   applyResolved,
   lineErrors,
+  isSavedLine,
   lineFromServer,
   quantityOf,
   sumLines,
@@ -57,19 +59,29 @@ export function SalesOrderScreen({ orderId }: { orderId: string }) {
   const { t } = useTranslation();
   const isNew = orderId === NEW_ORDER;
   const query = useSalesOrderQuery(isNew ? undefined : orderId);
+  const { canManageSales } = useTradeAccess();
   const back = (
     <BackLink to={TRADE_PATHS.salesOrders} variant='link'>
       {t('trade.sales.back')}
     </BackLink>
   );
+  // `/new` is for those who may write; the others have no empty form to look at
+  if (isNew && !canManageSales) {
+    return (
+      <DetailPage header={{ eyebrow: back, title: t('trade.sales.title') }} state={{ type: 'noPermission' }}>
+        {null}
+      </DetailPage>
+    );
+  }
   if (!isNew && !query.data) {
+    const missing = query.isError && isApiError(query.error) && query.error.status === 404;
     return (
       <DetailPage
         header={{ eyebrow: back, title: t('trade.sales.title') }}
         state={
           query.isLoading
             ? { type: 'loading' }
-            : query.isError
+            : query.isError && !missing
               ? { type: 'error', onRetry: () => void query.refetch() }
               : { type: 'notFound' }
         }
@@ -116,6 +128,12 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
   const [lines, setLines] = React.useState<SalesLineDraft[]>(() => (order?.lines ?? []).map(lineFromServer));
   const [submitted, setSubmitted] = React.useState(false);
   const [confirming, setConfirming] = React.useState<null | 'cancel' | 'close'>(null);
+  // an error of the screen of `/new` that waited for the screen of the order (see order-flash.ts)
+  const [flash, setFlash] = React.useState<unknown>(() => peekOrderFlash(loaded?.id));
+  React.useEffect(() => clearOrderFlash(loaded?.id), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const termTyped = React.useRef(false);
+  const [pricingFailed, setPricingFailed] = React.useState(false);
+  const [retry, setRetry] = React.useState(0);
 
   const counterparty = useCounterpartyQuery(counterpartyId || undefined);
   const whOptions = warehouses.data ?? [];
@@ -141,6 +159,7 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
     let stale = false;
     const keys = auto.map(l => l.key);
     const timer = window.setTimeout(() => {
+      setPricingFailed(false);
       resolve
         .mutateAsync({
           counterpartyId,
@@ -159,13 +178,16 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
             })
           );
         })
-        .catch(() => undefined);
+        .catch(() => {
+          // the lines keep what they have; the table offers "Ponów" instead of failing silently
+          if (!stale) setPricingFailed(true);
+        });
     }, 250);
     return () => {
       stale = true;
       window.clearTimeout(timer);
     };
-  }, [signature, editable]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [signature, editable, retry]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- validation
   const termNumber = term.trim() === '' ? null : Number(term);
@@ -199,17 +221,16 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
   });
 
   const hydrate = (saved: SalesOrder) => {
+    // the lines are mapped once: the signature below must name the very keys the table renders
+    const fresh = saved.lines.map(lineFromServer);
     setOrder(saved);
-    setLines(saved.lines.map(lineFromServer));
+    setLines(fresh);
     setDueDate(saved.dueDate ?? '');
     setTerm(String(saved.paymentTermDays));
     applied.current = JSON.stringify({
       c: saved.counterpartyId,
       d: saved.orderDate,
-      l: saved.lines
-        .map(lineFromServer)
-        .filter(l => !l.manual)
-        .map(l => [l.key, l.productId, l.unit, l.quantity]),
+      l: fresh.filter(l => !l.manual && quantityOf(l) !== null).map(l => [l.key, l.productId, l.unit, l.quantity]),
     });
   };
 
@@ -226,7 +247,18 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
     }
   };
 
+  /** A new action starts: what the earlier ones reported is no longer true. */
+  const clearErrors = () => {
+    save.reset();
+    confirm.reset();
+    cancel.reset();
+    close.reset();
+    issue.reset();
+    setFlash(null);
+  };
+
   const onSave = async () => {
+    clearErrors();
     const saved = await persist();
     if (!saved) return;
     toast.success(t('trade.sales.saved'));
@@ -234,38 +266,45 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
   };
 
   const onConfirm = async () => {
+    clearErrors();
+    const created = !order;
     const saved = await persist();
     if (!saved) return;
     try {
       const done = await confirm.mutateAsync(saved.id);
       setOrder(done);
       toast.success(t('trade.sales.confirmed', { number: done.number ?? '' }));
-      if (!order) void navigate({ to: TRADE_PATHS.salesOrder(done.id), replace: true });
-    } catch {
-      /* the banner shows the server message */
+    } catch (error) {
+      // the draft exists now: its screen shows the server's refusal (this one is about to be left)
+      if (created) setOrderFlash(saved.id, error);
     }
+    if (created) void navigate({ to: TRADE_PATHS.salesOrder(saved.id), replace: true });
   };
 
   const draftDoc = order?.documents.some(d => d.status === 'DRAFT') ?? false;
   const docReason = draftDoc ? t('trade.sales.actions.draftDocOpen') : null;
-  const onIssue = () =>
-    order &&
+  const onIssue = () => {
+    if (!order) return;
+    clearErrors();
     issue.mutate(order.id, {
       onSuccess: ({ documentId }) => {
         toast.success(t('trade.sales.issue.created'));
         void navigate(documentTarget({ id: documentId, type: 'WZ', status: 'DRAFT' }));
       },
     });
+  };
 
   const runVerb = async (verb: SalesOrderVerb) => {
     if (!order) return;
     const action = verb === 'cancel' ? cancel : close;
+    setFlash(null);
     const done = await action.mutateAsync(order.id);
     setOrder(done);
     toast.success(t(`trade.sales.${verb === 'cancel' ? 'cancelled' : 'closed'}`, { number: done.number ?? '' }));
   };
 
-  const failure = save.error ?? confirm.error ?? cancel.error ?? close.error ?? issue.error;
+  // a failed cancel / close is shown in its dialog only
+  const failure = save.error ?? confirm.error ?? issue.error ?? flash;
   const issueForbidden = isApiError(issue.error) && issue.error.status === 403;
   const banner = failure && !issueForbidden ? toError(failure) : null;
   const pending = save.isPending || confirm.isPending;
@@ -278,6 +317,8 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
   const readLines = React.useMemo(() => (order?.lines ?? []).map(lineFromServer), [order]);
   const shownLines = editable ? lines : readLines;
   const sums = sumLines(lines);
+  // the totals are the server's while the lines are as saved; any edit turns them into an estimate
+  const estimating = editable && (!order || lines.length !== order.lines.length || lines.some(l => !isSavedLine(l)));
   const hasUnpriced = showPrices && lines.some(l => l.price === '');
 
   const headerActions = (
@@ -352,24 +393,9 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
             ) : null}
           </>
         }
-        aside={
-          showPrices ? (
-            <Section title={t('trade.sales.totals.title')}>
-              <KeyValueList
-                items={[
-                  { id: 'net', label: t('trade.sales.totals.net'), value: orderMoney(editable ? sums.net : view?.totalNet) },
-                  { id: 'vat', label: t('trade.sales.totals.vat'), value: orderMoney(editable ? sums.vat : view?.totalVat) },
-                  { id: 'gross', label: t('trade.sales.totals.gross'), value: orderMoney(editable ? sums.gross : view?.totalGross) },
-                ]}
-              />
-              {hasUnpriced && editable ? (
-                <p className='type-caption mt-3 text-muted-foreground'>{t('trade.sales.totals.unpriced', { value: sums.unpriced })}</p>
-              ) : null}
-            </Section>
-          ) : undefined
-        }
       >
         <div className='flex min-w-0 flex-col gap-5'>
+          <div className={showPrices ? 'grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]' : 'min-w-0'}>
           <Section title={t('trade.sales.form.header')}>
             {editable ? (
               <form
@@ -386,7 +412,15 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
                     kind='CUSTOMER'
                     clearable={false}
                     aria-label={t('trade.sales.form.counterparty')}
-                    onChange={c => c && setCounterpartyId(c.id)}
+                    onChange={c => {
+                      if (!c) return;
+                      // a term the user did not choose follows the counterparty (the default of the new one shows)
+                      const own =
+                        termTyped.current ||
+                        (term.trim() !== '' && counterparty.data && String(counterparty.data.paymentTermDays) !== term.trim());
+                      if (c.id !== counterpartyId && !own) setTerm('');
+                      setCounterpartyId(c.id);
+                    }}
                   />
                 </Field>
                 <Field label={t('trade.sales.form.warehouse')} required error={submitted ? errors.warehouse : undefined}>
@@ -431,7 +465,10 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
                 >
                   <Input
                     value={term}
-                    onChange={e => setTerm(e.target.value)}
+                    onChange={e => {
+                      termTyped.current = true;
+                      setTerm(e.target.value);
+                    }}
                     inputMode='numeric'
                     suffix={t('trade.sales.form.days')}
                     placeholder={counterparty.data ? String(counterparty.data.paymentTermDays) : undefined}
@@ -473,6 +510,22 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
               />
             ) : null}
           </Section>
+          {showPrices ? (
+            <Section title={t('trade.sales.totals.title')}>
+              <KeyValueList
+                items={[
+                  { id: 'net', label: t('trade.sales.totals.net'), value: orderMoney(estimating ? sums.net : view?.totalNet) },
+                  { id: 'vat', label: t('trade.sales.totals.vat'), value: orderMoney(estimating ? sums.vat : view?.totalVat) },
+                  { id: 'gross', label: t('trade.sales.totals.gross'), value: orderMoney(estimating ? sums.gross : view?.totalGross) },
+                ]}
+              />
+              {estimating ? <p className='type-caption mt-3 text-muted-foreground'>{t('trade.orders.estimateTotals')}</p> : null}
+              {hasUnpriced && editable ? (
+                <p className='type-caption mt-3 text-muted-foreground'>{t('trade.sales.totals.unpriced', { value: sums.unpriced })}</p>
+              ) : null}
+            </Section>
+          ) : null}
+          </div>
 
           <Section title={t('trade.sales.lines.title')}>
             <SalesOrderLinesTable
@@ -483,6 +536,8 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
               counterpartyDiscount={counterparty.data?.discountPct ?? null}
               showErrors={submitted}
               pricing={resolve.isPending}
+              pricingFailed={pricingFailed}
+              onRetryPricing={() => setRetry(n => n + 1)}
             />
           </Section>
 
@@ -495,7 +550,12 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
       </DetailPage>
       <ConfirmDialog
         open={confirming !== null}
-        onOpenChange={next => !next && setConfirming(null)}
+        onOpenChange={next => {
+          if (next) return;
+          setConfirming(null);
+          cancel.reset();
+          close.reset();
+        }}
         type='destructive'
         title={t(`trade.sales.${confirming ?? 'cancel'}Dialog.title`, { number: order?.number ?? t('trade.sales.draftTitle') })}
         description={t(`trade.sales.${confirming ?? 'cancel'}Dialog.description`)}

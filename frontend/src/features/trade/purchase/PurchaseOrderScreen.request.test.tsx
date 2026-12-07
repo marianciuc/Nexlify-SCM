@@ -97,14 +97,14 @@ afterEach(() => {
 describe('PurchaseOrderScreen requests', () => {
   it('a line without a typed price is saved without netPrice, a typed one with it', async () => {
     render(<PurchaseOrderScreen orderId='po-9' />, { wrapper });
-    const price = await screen.findByRole('textbox', { name: 'Cena netto: Towar 1' });
+    await screen.findByRole('textbox', { name: 'Cena netto: Towar 1' });
     fireEvent.click(screen.getByRole('button', { name: 'Zapisz szkic' }));
     await waitFor(() => expect(puts()).toHaveLength(1));
     expect((puts()[0]!.body!.lines as Array<Record<string, unknown>>)[0]).not.toHaveProperty('netPrice');
     expect(puts()[0]!.body!.expectedDate).toBeNull();
 
     fireEvent.change(await screen.findByRole('textbox', { name: 'Cena netto: Towar 1' }), { target: { value: '9,5' } });
-    expect(price).toBeTruthy();
+    expect((screen.getByRole('textbox', { name: 'Cena netto: Towar 1' }) as HTMLInputElement).value).toBe('9,5');
     fireEvent.click(screen.getByRole('button', { name: 'Zapisz szkic' }));
     await waitFor(() => expect(puts()).toHaveLength(2));
     expect((puts()[1]!.body!.lines as Array<Record<string, unknown>>)[0]).toMatchObject({ productId: 'prd-1', netPrice: 9.5 });
@@ -127,6 +127,29 @@ describe('PurchaseOrderScreen requests', () => {
     expect(request.method).toBe('GET');
     expect(request.headers.Authorization).toBe('Bearer tok-123');
     expect(created).toHaveLength(1);
+  });
+
+  it('a refused PDF (422 problem detail) shows the server message and saves no file', async () => {
+    current = order({ status: 'SENT', number: 'ZD/2026/12/0001' });
+    const created: Blob[] = [];
+    URL.createObjectURL = vi.fn((blob: Blob) => (created.push(blob), 'blob:pdf'));
+    URL.revokeObjectURL = vi.fn();
+    const downloads: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      downloads.push(this.download);
+    });
+    const base = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) =>
+      String(input).endsWith('/po-9/pdf')
+        ? json(422, { code: 'PURCHASE_ORDER_PRICE_MISSING', detail: 'Line 1 has no price' }, { 'Content-Type': 'application/problem+json' })
+        : base(input, init)
+    );
+    render(<PurchaseOrderScreen orderId='po-9' />, { wrapper });
+    fireEvent.click(await screen.findByRole('button', { name: 'PDF' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Pozycja nie ma ceny');
+    expect(downloads).toEqual([]);
+    expect(created).toHaveLength(0);
   });
 
   it('shows the server message when sending an order that still has an unpriced line', async () => {

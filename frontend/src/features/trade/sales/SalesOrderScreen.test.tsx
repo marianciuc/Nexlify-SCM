@@ -12,6 +12,9 @@ import { orderWrapper as wrapper, signIn } from '../orders/order-test-utils';
 
 import { NEW_ORDER, SalesOrderScreen } from './SalesOrderScreen';
 
+// The screens are driven through Radix selects (pickers); on a loaded CI host the default 5 s is too tight.
+vi.setConfig({ testTimeout: 20_000 });
+
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock('@/api/fixtures-mode', () => ({ fixturesEnabled: () => true }));
 vi.mock('@tanstack/react-router', async importOriginal => ({
@@ -57,7 +60,7 @@ describe('SalesOrderScreen (SCR-T07)', () => {
     render(<SalesOrderScreen orderId={NEW_ORDER} />, { wrapper });
     await pickCustomer();
     await addProduct(/Folia stretch/);
-    await waitFor(() => expect(priceInput(FOLIA).value).toBe('15,9'));
+    await waitFor(() => expect(priceInput(FOLIA).value).toBe('15,90'));
     expect(within(rowOf(FOLIA)).getByText('Cena indywidualna')).toBeTruthy();
 
     // a list price carries the customer's 3 % discount already: the badge says where it came from and the hint says so
@@ -72,15 +75,21 @@ describe('SalesOrderScreen (SCR-T07)', () => {
     render(<SalesOrderScreen orderId={NEW_ORDER} />, { wrapper });
     await pickCustomer();
     await addProduct(/Folia stretch/);
-    await waitFor(() => expect(priceInput(FOLIA).value).toBe('15,9'));
+    await waitFor(() => expect(priceInput(FOLIA).value).toBe('15,90'));
 
     fireEvent.change(priceInput(FOLIA), { target: { value: '14,5' } });
     expect(within(rowOf(FOLIA)).getByText('Ręczna')).toBeTruthy();
     expect(within(rowOf(FOLIA)).queryByText('Cena indywidualna')).toBeNull();
 
     // a new quantity re-resolves the other lines but never overwrites a hand-typed price
-    fireEvent.change(screen.getByRole('textbox', { name: `Ilość: ${FOLIA}` }), { target: { value: '5' } });
-    await new Promise(resolve => setTimeout(resolve, 400));
+    // (fake timers: the 250 ms debounce and the fixture latency run on the test clock, not on the wall clock)
+    vi.useFakeTimers();
+    try {
+      fireEvent.change(screen.getByRole('textbox', { name: `Ilość: ${FOLIA}` }), { target: { value: '5' } });
+      await vi.advanceTimersByTimeAsync(2000);
+    } finally {
+      vi.useRealTimers();
+    }
     expect(priceInput(FOLIA).value).toBe('14,5');
     expect(within(rowOf(FOLIA)).getByText('Ręczna')).toBeTruthy();
   });

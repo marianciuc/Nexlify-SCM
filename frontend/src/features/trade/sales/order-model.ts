@@ -1,12 +1,14 @@
-import type {
-  PriceSource,
-  ResolvedLine,
-  SalesOrderLine,
-  SalesOrderLineInput,
+import {
+  lineMoney,
+  type PriceSource,
+  type ResolvedLine,
+  type SalesOrderLine,
+  type SalesOrderLineInput,
 } from '@/api/trade';
 import type { ProductView } from '@/api/warehouse/products';
 
 import { parseDecimal } from '../../warehouse/documents/form-model';
+import { priceText } from '../price-text';
 
 /** One order line as edited: text fields stay text until the form is saved. */
 export interface SalesLineDraft {
@@ -44,12 +46,26 @@ export interface SalesLineDraft {
   /** Availability in base units, from the server (absent on a line that was not saved yet). */
   availableNow: number | null;
   availableAfterOthers: number | null;
+  /** The server's flag (it sums the same product over all lines); only valid while the quantity is as saved. */
+  serverShortage: boolean | null;
+  /** The server's line values, for the line as saved. */
+  serverAmounts: LineAmounts | null;
+  /** Signatures of the line as the server has it; `null` = not saved yet. */
+  saved: { all: string; qty: string } | null;
+  /** The unit changed and the typed price (per the old unit) was dropped: shows a hint until a price is typed. */
+  priceCleared: boolean;
+}
+
+export interface LineAmounts {
+  net: number;
+  vat: number;
+  gross: number;
 }
 
 let seq = 0;
 export const newLineKey = () => `l${(seq += 1)}`;
 
-export const priceText = (value: number) => String(value).replace('.', ',');
+export { priceText };
 
 export function newLine(product: ProductView): SalesLineDraft {
   return {
@@ -74,12 +90,24 @@ export function newLine(product: ProductView): SalesLineDraft {
     hasCost: false,
     availableNow: null,
     availableAfterOthers: null,
+    serverShortage: null,
+    serverAmounts: null,
+    saved: null,
+    priceCleared: false,
   };
 }
 
+/** What the server stores of a line: any change of these makes server-side values (money, shortage) stale. */
+export const lineSignature = (l: SalesLineDraft) =>
+  JSON.stringify([l.productId, l.unit, l.quantity.trim(), l.price.trim(), l.manual, l.discount.trim()]);
+const quantitySignature = (l: SalesLineDraft) => JSON.stringify([l.productId, l.unit, l.quantity.trim()]);
+
+/** The line is as the server has it (not edited since it was loaded or saved). */
+export const isSavedLine = (l: SalesLineDraft) => l.saved !== null && l.saved.all === lineSignature(l);
+
 /** A line of a loaded order. A stored MANUAL price stays manual: it is sent back, not re-resolved. */
 export function lineFromServer(line: SalesOrderLine): SalesLineDraft {
-  return {
+  const draft: SalesLineDraft = {
     key: newLineKey(),
     id: line.id,
     productId: line.productId,
@@ -102,7 +130,15 @@ export function lineFromServer(line: SalesOrderLine): SalesLineDraft {
     hasCost: line.unitCost != null || line.marginPct != null || line.belowCost != null,
     availableNow: line.availableNow ?? null,
     availableAfterOthers: line.availableAfterOtherOrders ?? null,
+    serverShortage: line.shortage ?? null,
+    serverAmounts:
+      line.lineNet == null || line.lineVat == null || line.lineGross == null
+        ? null
+        : { net: line.lineNet, vat: line.lineVat, gross: line.lineGross },
+    saved: null,
+    priceCleared: false,
   };
+  return { ...draft, saved: { all: lineSignature(draft), qty: quantitySignature(draft) } };
 }
 
 /** The resolver's answer for a line the user did not price by hand. */
@@ -148,16 +184,25 @@ export function lineErrors(line: SalesLineDraft): LineErrors {
 }
 
 const round2 = (v: number) => Math.round(v * 100) / 100;
+const vatPct = (line: Pick<SalesLineDraft, 'vatRate'>) => Number.parseFloat(line.vatRate) || 0;
 
-/** Net, VAT and gross of a line as the server computes them (`null` without a price). */
-export function lineAmounts(line: SalesLineDraft): { net: number; vat: number; gross: number } | null {
+/** Net, VAT and gross of a line computed here (integer grosze, HALF_EVEN like the server): an estimate. */
+export function estimateAmounts(line: SalesLineDraft): LineAmounts | null {
   const q = quantityOf(line);
   const p = priceOf(line);
   const d = discountOf(line);
   if (q === null || p === null || d === null) return null;
-  const net = round2(p * q * (1 - d / 100));
-  const vat = round2(net * ((Number.parseFloat(line.vatRate) || 0) / 100));
-  return { net, vat, gross: round2(net + vat) };
+  return lineMoney(p, q, d, vatPct(line));
+}
+
+/**
+ * Money of a line: the server's values while the line is as saved, else the estimate (`estimate: true`, shown
+ * as "szacunkowo").
+ */
+export function lineValue(line: SalesLineDraft): (LineAmounts & { estimate: boolean }) | null {
+  if (isSavedLine(line) && line.serverAmounts) return { ...line.serverAmounts, estimate: false };
+  const e = estimateAmounts(line);
+  return e ? { ...e, estimate: true } : null;
 }
 
 /** Margin % and the below-cost flag; only for a line that carries cost (cost roles). */
@@ -177,6 +222,8 @@ export function lineMargin(line: SalesLineDraft): { pct: number | null; belowCos
 
 /** The line asks for more than what is left once the other open orders took their share. */
 export function isShort(line: SalesLineDraft): boolean {
+  // the server flag counts the same product over all lines; valid while the quantity is as saved
+  if (line.serverShortage !== null && line.saved?.qty === quantitySignature(line)) return line.serverShortage;
   const q = quantityOf(line);
   if (q === null || line.availableAfterOthers === null) return false;
   return line.availableAfterOthers < q * line.factor - line.issuedBase;
@@ -196,7 +243,7 @@ export function toLineInput(line: SalesLineDraft): SalesOrderLineInput {
 }
 
 export const sumLines = (lines: SalesLineDraft[]) => {
-  const parts = lines.map(lineAmounts);
-  const add = (pick: 'net' | 'vat' | 'gross') => round2(parts.reduce((sum, p) => sum + (p ? p[pick] : 0), 0));
+  const parts = lines.map(estimateAmounts);
+  const add = (pick: keyof LineAmounts) => round2(parts.reduce((sum, p) => sum + (p ? p[pick] : 0), 0));
   return { net: add('net'), vat: add('vat'), gross: add('gross'), unpriced: parts.filter(p => p === null).length };
 };

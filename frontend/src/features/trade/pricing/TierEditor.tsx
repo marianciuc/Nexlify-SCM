@@ -9,6 +9,7 @@ import { fromIsoDay, toIsoDay } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 import { ProductPicker } from '../../warehouse/products/ProductPicker';
+import { PriceInput } from '../price-text';
 import { WrapCell } from '../trade-cells';
 import { PRICE_CURRENCY } from '../TradeAccess';
 
@@ -98,9 +99,9 @@ export function TierEditor({ rows, onChange, withPeriod = false, errors = {}, di
                     className='text-right tabular-nums'
                     disabled={disabled}
                   />
-                  <Input
+                  <PriceInput
                     value={tier.netPrice}
-                    onChange={ev => patch(tier.key, { netPrice: ev.target.value })}
+                    onValueChange={netPrice => patch(tier.key, { netPrice })}
                     inputMode='decimal'
                     suffix={PRICE_CURRENCY}
                     aria-label={t('trade.pricing.editor.netPriceOf', { name: label })}

@@ -8,12 +8,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { formatNumber } from '@/lib/format';
 
 import { ProductPicker } from '../../warehouse/products/ProductPicker';
+import { BaseQuantity, UnitCell, useBaseUnit } from '../orders/line-units';
 import { orderMoney } from '../orders/order-ui';
-import { UnitCell } from '../sales/SalesOrderLinesTable';
+import { PriceInput } from '../price-text';
 import { WrapCell } from '../trade-cells';
-import { PRICE_CURRENCY } from '../TradeAccess';
+import { formatNetPrice, PRICE_CURRENCY } from '../TradeAccess';
 
-import { lineAmounts, newPurchaseLine, priceOf, quantityOf, type PurchaseLineDraft } from './order-model';
+import { lineValue, newPurchaseLine, priceOf, quantityOf, type PurchaseLineDraft } from './order-model';
 
 export interface PurchaseOrderLinesTableProps {
   lines: PurchaseLineDraft[];
@@ -23,6 +24,14 @@ export interface PurchaseOrderLinesTableProps {
   /** Received / over-received columns (an order that was sent). */
   showReceived: boolean;
   showErrors?: boolean;
+}
+
+/** Over-receipt warning; the quantity is in base units, so the unit label follows it. */
+function OverReceivedChip({ line }: { line: PurchaseLineDraft }) {
+  const { t } = useTranslation();
+  const base = useBaseUnit(line);
+  const value = `${formatNumber(line.overReceivedBase)}${base ? ` ${base.label}` : ''}`;
+  return <StatusChip tone='warning' label={t('trade.purchase.lines.overReceived', { value })} />;
 }
 
 /** Purchase order lines: editable while DRAFT; received and over-received quantities once the order was sent. */
@@ -50,12 +59,12 @@ export function PurchaseOrderLinesTable({ lines, onChange, showPrices, showRecei
       {lines.length === 0 ? (
         <p className='type-body text-muted-foreground'>{t('trade.purchase.lines.empty')}</p>
       ) : (
-        <Table aria-label={t('trade.purchase.lines.tableLabel')} className='table-fixed'>
+        <Table aria-label={t('trade.purchase.lines.tableLabel')} className='min-w-[44rem]'>
           <TableHeader>
             <TableRow>
-              <TableHead className='w-9'>{t('trade.purchase.lines.no')}</TableHead>
-              <TableHead>{t('trade.purchase.lines.product')}</TableHead>
-              <TableHead className='w-32 text-right'>{t('trade.purchase.lines.quantity')}</TableHead>
+              <TableHead className='w-8'>{t('trade.purchase.lines.no')}</TableHead>
+              <TableHead className='min-w-40'>{t('trade.purchase.lines.product')}</TableHead>
+              <TableHead className='w-24 text-right'>{t('trade.purchase.lines.quantity')}</TableHead>
               {showReceived ? <TableHead className='w-36 text-right'>{t('trade.purchase.lines.received')}</TableHead> : null}
               {showPrices ? (
                 <>
@@ -72,11 +81,11 @@ export function PurchaseOrderLinesTable({ lines, onChange, showPrices, showRecei
           </TableHeader>
           <TableBody>
             {lines.map((line, index) => {
-              const amounts = lineAmounts(line);
+              const value = lineValue(line);
               return (
                 <TableRow key={line.key} className='align-top'>
                   <TableCell className='type-caption text-muted-foreground tabular-nums'>{index + 1}</TableCell>
-                  <TableCell>
+                  <TableCell className='min-w-40'>
                     <WrapCell secondary={line.sku}>{line.name}</WrapCell>
                   </TableCell>
                   <TableCell>
@@ -96,19 +105,19 @@ export function PurchaseOrderLinesTable({ lines, onChange, showPrices, showRecei
                       <UnitCell
                         line={line}
                         editable={editable}
-                        onUnit={(unit, unitLabel, factor) => patch(line.key, { unit, unitLabel, factor })}
+                        onUnit={(unit, unitLabel, factor) =>
+                          // the price was per the old unit: drop it (the server proposes one) and say so
+                          patch(line.key, line.price ? { unit, unitLabel, factor, price: '', priceCleared: true } : { unit, unitLabel, factor })
+                        }
                       />
                     </div>
                   </TableCell>
                   {showReceived ? (
                     <TableCell>
                       <div className='flex flex-col items-end gap-1'>
-                        <span className={num}>{formatNumber(line.receivedBase)}</span>
+                        <BaseQuantity line={line} value={line.receivedBase} className={num} />
                         {line.overReceivedBase > 0 ? (
-                          <StatusChip
-                            tone='warning'
-                            label={t('trade.purchase.lines.overReceived', { value: formatNumber(line.overReceivedBase) })}
-                          />
+                          <OverReceivedChip line={line} />
                         ) : null}
                       </div>
                     </TableCell>
@@ -118,9 +127,9 @@ export function PurchaseOrderLinesTable({ lines, onChange, showPrices, showRecei
                       <TableCell>
                         <div className='flex flex-col items-end gap-1'>
                           {editable ? (
-                            <Input
+                            <PriceInput
                               value={line.price}
-                              onChange={e => patch(line.key, { price: e.target.value })}
+                              onValueChange={price => patch(line.key, { price, priceCleared: false })}
                               inputMode='decimal'
                               suffix={PRICE_CURRENCY}
                               placeholder={t('trade.purchase.lines.pricePlaceholder')}
@@ -129,14 +138,26 @@ export function PurchaseOrderLinesTable({ lines, onChange, showPrices, showRecei
                               className={num}
                             />
                           ) : (
-                            <span className={num}>{line.price !== '' ? `${line.price} ${PRICE_CURRENCY}` : null}</span>
+                            <span className={`${num} whitespace-nowrap`}>{formatNetPrice(priceOf(line) ?? null)}</span>
                           )}
                           {line.price === '' && !editable ? (
                             <span className='type-caption text-muted-foreground'>{t('trade.purchase.lines.noPrice')}</span>
                           ) : null}
+                          {line.priceCleared && line.price === '' ? (
+                            <span className='type-caption text-right text-muted-foreground'>{t('trade.orders.priceClearedByUnit')}</span>
+                          ) : null}
                         </div>
                       </TableCell>
-                      <TableCell className={num}>{amounts ? orderMoney(amounts.net) : null}</TableCell>
+                      <TableCell className={`${num} whitespace-nowrap`}>
+                        {value ? (
+                          <div className='flex flex-col items-end gap-0.5'>
+                            <span>{orderMoney(value.net)}</span>
+                            {value.estimate ? (
+                              <span className='type-caption text-muted-foreground'>{t('trade.orders.estimate')}</span>
+                            ) : null}
+                          </div>
+                        ) : null}
+                      </TableCell>
                     </>
                   ) : null}
                   {editable ? (

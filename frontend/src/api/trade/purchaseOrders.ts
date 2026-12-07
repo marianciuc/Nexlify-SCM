@@ -13,8 +13,10 @@ import {
   checkDate,
   createFixtureDocument,
   invalidateTradeOrders,
+  lineMoney,
   money,
   norm,
+  price4,
   pageOf,
   seesPrices,
   todayIso,
@@ -110,9 +112,10 @@ function saveFixture(id: string | undefined, input: PurchaseOrderInput): Purchas
     if (!(line.quantity > 0)) {
       throw reject(422, 'PRICE_QUANTITY_INVALID', 'quantity must be greater than 0', { quantity: 'quantity must be greater than 0' });
     }
-    const netPrice = line.netPrice != null ? money(line.netPrice) : lastPurchasePrice(product.id);
-    const lineNet = netPrice === null ? null : money(netPrice * line.quantity);
-    const lineVat = lineNet === null ? null : money(lineNet * vatOf(product.vatRate));
+    const netPrice = line.netPrice != null ? price4(line.netPrice) : lastPurchasePrice(product.id);
+    const amounts = netPrice === null ? null : lineMoney(netPrice, line.quantity, 0, vatOf(product.vatRate) * 100);
+    const lineNet = amounts?.net ?? null;
+    const lineVat = amounts?.vat ?? null;
     return {
       id: existing?.lines[i]?.id ?? fixtureId('pol'),
       lineNo: i + 1,
@@ -128,7 +131,7 @@ function saveFixture(id: string | undefined, input: PurchaseOrderInput): Purchas
       vatRate: product.vatRate,
       lineNet,
       lineVat,
-      lineGross: lineNet === null || lineVat === null ? null : money(lineNet + lineVat),
+      lineGross: amounts?.gross ?? null,
     };
   });
   const totalNet = money(lines.reduce((sum, l) => sum + (l.lineNet ?? 0), 0));

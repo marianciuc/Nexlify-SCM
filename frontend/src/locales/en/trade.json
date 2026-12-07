@@ -442,7 +442,10 @@
         "POSTED": "Posted",
         "CANCELLED": "Cancelled"
       },
-      "unitOf": "Unit: {{name}}"
+      "unitOf": "Unit: {{name}}",
+      "estimate": "estimate",
+      "estimateTotals": "Estimated amounts; the server calculates them on save.",
+      "priceClearedByUnit": "The unit changed: the typed price was for the previous one."
     },
     "sales": {
       "title": "Customer orders",
@@ -558,7 +561,9 @@
         "availableAfter": "After other orders: {{value}}",
         "shortage": "Shortage",
         "belowCost": "Below cost",
-        "availabilityHint": "Availability is informational: an order does not reserve stock. You can confirm even with a shortage."
+        "availabilityHint": "Availability is informational: an order does not reserve stock. You can confirm even with a shortage.",
+        "pricingFailed": "The price could not be fetched.",
+        "pricingRetry": "Retry"
       },
       "totals": {
         "title": "Totals",

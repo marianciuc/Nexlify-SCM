@@ -4,6 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import { resetAllFixtures } from '@/api/fixture-store';
 import { reportRangeProblem } from '@/api/trade';
+import { toast } from '@/components/overlays/toast';
 import { initTestI18n } from '@/components/status/__tests__/test-i18n';
 import useAuthStore from '@/service/auth/auth-store';
 
@@ -134,6 +135,26 @@ describe('TradeReportsScreen (SCR-T10)', () => {
     expect(csv.url).toContain('/trade-reports/sales?');
     expect(Object.fromEntries(q)).toEqual({ from: '2026-12-01', to: '2026-12-07', groupBy: 'month', format: 'csv' });
     expect(csv.headers.Authorization).toBe('Bearer tok-1');
+  });
+
+  it('a refused CSV (422 problem detail) is reported with the translated message and saves no file', async () => {
+    const saved: string[] = [];
+    URL.createObjectURL = vi.fn(() => 'blob:csv');
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push(this.download);
+    });
+    const shown = vi.spyOn(toast, 'error').mockImplementation(() => 'id');
+    respond = call =>
+      call.url.includes('format=csv')
+        ? json(422, { code: 'TRADE_REPORT_RANGE_INVALID', detail: 'range too long' }, { 'Content-Type': 'application/problem+json' })
+        : undefined;
+    render(<TradeReportsScreen />, { wrapper });
+    await waitFor(() => expect(reports()).toHaveLength(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Pobierz CSV' }));
+    await waitFor(() => expect(shown).toHaveBeenCalled());
+    expect(shown.mock.calls[0]![0]).toBe('Nieprawidłowy okres raportu');
+    expect(saved).toEqual([]);
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
   });
 
   it('costColumnsAbsentWithoutCostFields', async () => {

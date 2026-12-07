@@ -32,11 +32,12 @@ import { DetailPage } from '@/patterns/DetailPage';
 
 import { documentTarget } from '../../warehouse/documents/doc-meta';
 import { CounterpartyPicker } from '../counterparties/CounterpartyPicker';
+import { clearOrderFlash, peekOrderFlash, setOrderFlash } from '../orders/order-flash';
 import { dateInRange, OrderDocuments, orderMoney, OrderStatusChip, WithReason } from '../orders/order-ui';
 import { useTradeError } from '../trade-errors';
 import { TRADE_PATHS, useTradeAccess } from '../TradeAccess';
 
-import { lineInvalid, purchaseLineFromServer, sumPurchaseLines, toPurchaseLineInput, type PurchaseLineDraft } from './order-model';
+import { isSavedLine, lineInvalid, purchaseLineFromServer, sumPurchaseLines, toPurchaseLineInput, type PurchaseLineDraft } from './order-model';
 import { PurchaseOrderLinesTable } from './PurchaseOrderLinesTable';
 
 /** `new` in the URL = an order that does not exist yet. */
@@ -47,19 +48,29 @@ export function PurchaseOrderScreen({ orderId }: { orderId: string }) {
   const { t } = useTranslation();
   const isNew = orderId === NEW_PURCHASE_ORDER;
   const query = usePurchaseOrderQuery(isNew ? undefined : orderId);
+  const { canManagePurchases } = useTradeAccess();
   const back = (
     <BackLink to={TRADE_PATHS.purchaseOrders} variant='link'>
       {t('trade.purchase.back')}
     </BackLink>
   );
+  // `/new` is for those who may write; the others have no empty form to look at
+  if (isNew && !canManagePurchases) {
+    return (
+      <DetailPage header={{ eyebrow: back, title: t('trade.purchase.title') }} state={{ type: 'noPermission' }}>
+        {null}
+      </DetailPage>
+    );
+  }
   if (!isNew && !query.data) {
+    const missing = query.isError && isApiError(query.error) && query.error.status === 404;
     return (
       <DetailPage
         header={{ eyebrow: back, title: t('trade.purchase.title') }}
         state={
           query.isLoading
             ? { type: 'loading' }
-            : query.isError
+            : query.isError && !missing
               ? { type: 'error', onRetry: () => void query.refetch() }
               : { type: 'notFound' }
         }
@@ -103,6 +114,9 @@ function PurchaseOrderView({ order: loaded, back }: { order: PurchaseOrder | nul
   const [lines, setLines] = React.useState<PurchaseLineDraft[]>(() => (order?.lines ?? []).map(purchaseLineFromServer));
   const [submitted, setSubmitted] = React.useState(false);
   const [confirming, setConfirming] = React.useState<null | 'cancel' | 'close'>(null);
+  // an error of the screen of `/new` that waited for the screen of the order (see order-flash.ts)
+  const [flash, setFlash] = React.useState<unknown>(() => peekOrderFlash(loaded?.id));
+  React.useEffect(() => clearOrderFlash(loaded?.id), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const whOptions = warehouses.data ?? [];
   React.useEffect(() => {
@@ -148,7 +162,19 @@ function PurchaseOrderView({ order: loaded, back }: { order: PurchaseOrder | nul
     }
   };
 
+  /** A new action starts: what the earlier ones reported is no longer true. */
+  const clearErrors = () => {
+    save.reset();
+    send.reset();
+    cancel.reset();
+    close.reset();
+    receive.reset();
+    pdf.reset();
+    setFlash(null);
+  };
+
   const onSave = async () => {
+    clearErrors();
     const saved = await persist();
     if (!saved) return;
     toast.success(t('trade.purchase.saved'));
@@ -156,37 +182,44 @@ function PurchaseOrderView({ order: loaded, back }: { order: PurchaseOrder | nul
   };
 
   const onSend = async () => {
+    clearErrors();
+    const created = !order;
     const saved = await persist();
     if (!saved) return;
     try {
       const done = await send.mutateAsync(saved.id);
       setOrder(done);
       toast.success(t('trade.purchase.sent', { number: done.number ?? '' }));
-      if (!order) void navigate({ to: TRADE_PATHS.purchaseOrder(done.id), replace: true });
-    } catch {
-      /* the banner shows the server message */
+    } catch (error) {
+      // the draft exists now: its screen shows the server's refusal (this one is about to be left)
+      if (created) setOrderFlash(saved.id, error);
     }
+    if (created) void navigate({ to: TRADE_PATHS.purchaseOrder(saved.id), replace: true });
   };
 
   const draftDoc = order?.documents.some(d => d.status === 'DRAFT') ?? false;
   const docReason = draftDoc ? t('trade.purchase.actions.draftDocOpen') : null;
-  const onReceive = () =>
-    order &&
+  const onReceive = () => {
+    if (!order) return;
+    clearErrors();
     receive.mutate(order.id, {
       onSuccess: ({ documentId }) => {
         toast.success(t('trade.purchase.receive.created'));
         void navigate(documentTarget({ id: documentId, type: 'PZ', status: 'DRAFT' }));
       },
     });
+  };
 
   const runVerb = async (verb: Exclude<PurchaseOrderVerb, 'send'>) => {
     if (!order) return;
+    setFlash(null);
     const done = await (verb === 'cancel' ? cancel : close).mutateAsync(order.id);
     setOrder(done);
     toast.success(t(`trade.purchase.${verb === 'cancel' ? 'cancelled' : 'closed'}`, { number: done.number ?? '' }));
   };
 
-  const failure = save.error ?? send.error ?? cancel.error ?? close.error ?? receive.error ?? pdf.error;
+  // a failed cancel / close is shown in its dialog only
+  const failure = save.error ?? send.error ?? receive.error ?? pdf.error ?? flash;
   const receiveForbidden = isApiError(receive.error) && receive.error.status === 403;
   const banner = failure && !receiveForbidden ? toError(failure) : null;
   const pending = save.isPending || send.isPending;
@@ -196,6 +229,8 @@ function PurchaseOrderView({ order: loaded, back }: { order: PurchaseOrder | nul
   const readLines = React.useMemo(() => (order?.lines ?? []).map(purchaseLineFromServer), [order]);
   const shownLines = editable ? lines : readLines;
   const sums = sumPurchaseLines(lines);
+  // the totals are the server's while the lines are as saved; any edit turns them into an estimate
+  const estimating = editable && (!order || lines.length !== order.lines.length || lines.some(l => !isSavedLine(l)));
   const showReceived = Boolean(order) && status !== 'DRAFT';
   const canReceive = status === 'SENT' || status === 'PARTIALLY_RECEIVED';
   const view = order;
@@ -266,7 +301,7 @@ function PurchaseOrderView({ order: loaded, back }: { order: PurchaseOrder | nul
                 {t('trade.purchase.readOnly.text')}
               </Notice>
             ) : null}
-            {status === 'CANCELLED' && canPdf ? (
+            {status === 'CANCELLED' && canPdf && order?.number ? (
               <Notice tone='neutral' layout='banner' title={t('trade.purchase.cancelledNotice.title')}>
                 {t('trade.purchase.cancelledNotice.text')}
               </Notice>
@@ -283,24 +318,9 @@ function PurchaseOrderView({ order: loaded, back }: { order: PurchaseOrder | nul
             ) : null}
           </>
         }
-        aside={
-          canSeePrices ? (
-            <Section title={t('trade.purchase.totals.title')}>
-              <KeyValueList
-                items={[
-                  { id: 'net', label: t('trade.purchase.totals.net'), value: orderMoney(editable ? sums.net : view?.totalNet) },
-                  { id: 'vat', label: t('trade.purchase.totals.vat'), value: orderMoney(editable ? sums.vat : view?.totalVat) },
-                  { id: 'gross', label: t('trade.purchase.totals.gross'), value: orderMoney(editable ? sums.gross : view?.totalGross) },
-                ]}
-              />
-              {editable && sums.unpriced > 0 ? (
-                <p className='type-caption mt-3 text-muted-foreground'>{t('trade.purchase.totals.unpriced', { value: sums.unpriced })}</p>
-              ) : null}
-            </Section>
-          ) : undefined
-        }
       >
         <div className='flex min-w-0 flex-col gap-5'>
+          <div className={canSeePrices ? 'grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]' : 'min-w-0'}>
           <Section title={t('trade.purchase.form.header')}>
             {editable ? (
               <form
@@ -379,6 +399,22 @@ function PurchaseOrderView({ order: loaded, back }: { order: PurchaseOrder | nul
               />
             ) : null}
           </Section>
+          {canSeePrices ? (
+            <Section title={t('trade.purchase.totals.title')}>
+              <KeyValueList
+                items={[
+                  { id: 'net', label: t('trade.purchase.totals.net'), value: orderMoney(estimating ? sums.net : view?.totalNet) },
+                  { id: 'vat', label: t('trade.purchase.totals.vat'), value: orderMoney(estimating ? sums.vat : view?.totalVat) },
+                  { id: 'gross', label: t('trade.purchase.totals.gross'), value: orderMoney(estimating ? sums.gross : view?.totalGross) },
+                ]}
+              />
+              {estimating ? <p className='type-caption mt-3 text-muted-foreground'>{t('trade.orders.estimateTotals')}</p> : null}
+              {editable && sums.unpriced > 0 ? (
+                <p className='type-caption mt-3 text-muted-foreground'>{t('trade.purchase.totals.unpriced', { value: sums.unpriced })}</p>
+              ) : null}
+            </Section>
+          ) : null}
+          </div>
 
           <Section title={t('trade.purchase.lines.title')}>
             <PurchaseOrderLinesTable
@@ -399,7 +435,12 @@ function PurchaseOrderView({ order: loaded, back }: { order: PurchaseOrder | nul
       </DetailPage>
       <ConfirmDialog
         open={confirming !== null}
-        onOpenChange={next => !next && setConfirming(null)}
+        onOpenChange={next => {
+          if (next) return;
+          setConfirming(null);
+          cancel.reset();
+          close.reset();
+        }}
         type='destructive'
         title={t(`trade.purchase.${confirming ?? 'cancel'}Dialog.title`, { number: order?.number ?? t('trade.purchase.draftTitle') })}
         description={t(`trade.purchase.${confirming ?? 'cancel'}Dialog.description`)}

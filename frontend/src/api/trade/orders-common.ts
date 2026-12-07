@@ -14,7 +14,38 @@ import type { OrderDocRef, PageResponse } from './types';
 export const MIN_DATE = '2000-01-01';
 export const MAX_DATE = '2100-12-31';
 
-export const money = (value: number) => Math.round(value * 100) / 100;
+/** Rounds to 2 decimals HALF_EVEN (as the server does) without the float noise of `x.xx5` values. */
+export const money = (value: number): number => {
+  const scaled = Number((value * 100).toPrecision(12));
+  const floor = Math.floor(scaled);
+  const diff = scaled - floor;
+  const tie = Math.abs(diff - 0.5) < 1e-9;
+  const up = tie ? floor % 2 !== 0 : diff > 0.5;
+  return (up ? floor + 1 : floor) / 100;
+};
+
+/** A unit price keeps up to 4 decimals. */
+export const price4 = (value: number) => Math.round(value * 10_000) / 10_000;
+
+function divHalfEven(numerator: bigint, divisor: bigint): bigint {
+  const quotient = numerator / divisor;
+  const twice = (numerator % divisor) * 2n;
+  if (twice > divisor || (twice === divisor && quotient % 2n !== 0n)) return quotient + 1n;
+  return quotient;
+}
+
+/**
+ * Net, VAT and gross of an order line, in whole grosze with HALF_EVEN rounding: net = price x quantity x (1 - discount),
+ * VAT = net x rate. Price has up to 4 decimals, discount and rate up to 2 (exact integer arithmetic, no floats).
+ */
+export function lineMoney(price: number, quantity: number, discountPct = 0, vatRatePct = 23): { net: number; vat: number; gross: number } {
+  const p4 = BigInt(Math.round(price * 10_000));
+  const d2 = BigInt(Math.round(discountPct * 100));
+  const r2 = BigInt(Math.round(vatRatePct * 100));
+  const netGrosze = divHalfEven(p4 * BigInt(Math.round(quantity)) * (10_000n - d2), 1_000_000n);
+  const vatGrosze = divHalfEven(netGrosze * r2, 10_000n);
+  return { net: Number(netGrosze) / 100, vat: Number(vatGrosze) / 100, gross: Number(netGrosze + vatGrosze) / 100 };
+}
 export const norm = (value: string | null | undefined) => (value ?? '').trim();
 export const todayIso = () => new Date().toISOString().slice(0, 10);
 export const vatOf = (rate: string | null | undefined) => (Number.parseFloat(rate ?? '23') || 0) / 100;
