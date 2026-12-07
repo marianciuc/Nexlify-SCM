@@ -95,9 +95,21 @@ class CounterpartySummaryIT extends TradeReportItBase {
             document(cp, wh, company, LocalDate.of(2026, 6, i).toString());
         }
         document(other, wh, company, "2026-06-30");
+        // another company's documents and orders that reference our counterparty id never show up
         UUID foreign = UUID.randomUUID();
-        jdbc.update("INSERT INTO warehouses (id, owner_company_id, code, name) VALUES (?, ?, 'WFOR', 'Obcy')", UUID.randomUUID(),
-                foreign);
+        String foreignWh = UUID.randomUUID().toString();
+        jdbc.update("INSERT INTO warehouses (id, owner_company_id, code, name) VALUES (?::uuid, ?, 'WFOR', 'Obcy')",
+                foreignWh, foreign);
+        document(cp, foreignWh, foreign, "2026-12-01");
+        jdbc.update("""
+                INSERT INTO sales_orders (id, company_id, number, status, counterparty_id, warehouse_id, order_date,
+                                          payment_term_days)
+                VALUES (?, ?, 'ZS/FOREIGN', 'CONFIRMED', ?::uuid, ?::uuid, '2026-12-01', 14)""", UUID.randomUUID(),
+                foreign, cp, foreignWh);
+        jdbc.update("""
+                INSERT INTO purchase_orders (id, company_id, number, status, counterparty_id, warehouse_id, order_date)
+                VALUES (?, ?, 'ZZ/FOREIGN', 'SENT', ?::uuid, ?::uuid, '2026-12-01')""", UUID.randomUUID(), foreign, cp,
+                foreignWh);
 
         JsonNode s = summary(company, cp, ADMIN);
         assertThat(s.get("openSalesOrders").asLong()).isEqualTo(2);

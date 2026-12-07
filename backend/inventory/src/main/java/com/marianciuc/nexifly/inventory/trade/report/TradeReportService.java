@@ -43,30 +43,35 @@ public class TradeReportService {
     static final LocalDate MAX_DATE = LocalDate.of(2100, 12, 31);
     static final int MAX_RANGE_DAYS = 366;
 
+    /** The zone of the month key, from {@link NexlifyTime#ZONE_ID} (a literal in SQL, never user input). */
+    private static final String MONTH_KEY = "to_char(f.posted_at AT TIME ZONE '" + NexlifyTime.ZONE_ID + "', 'YYYY-MM')";
+    private static final String BY_AMOUNT = "SUM(f.amount_net) DESC, 2, 1";
+
     public enum GroupBy {
         COUNTERPARTY("f.counterparty_id::text", "COALESCE(c.name, f.counterparty_id::text)",
-                "LEFT JOIN counterparties c ON c.id = f.counterparty_id", "f.counterparty_id, c.name",
-                "COUNT(DISTINCT f.counterparty_id)"),
+                "LEFT JOIN counterparties c ON c.id = f.counterparty_id AND c.company_id = f.company_id",
+                "f.counterparty_id, c.name", "COUNT(DISTINCT f.counterparty_id)", BY_AMOUNT),
         PRODUCT("f.product_id::text", "COALESCE(p.sku || ' — ' || p.name, f.product_id::text)",
-                "LEFT JOIN products p ON p.id = f.product_id", "f.product_id, p.sku, p.name",
-                "COUNT(DISTINCT f.product_id)"),
-        MONTH("to_char(f.posted_at AT TIME ZONE 'Europe/Warsaw', 'YYYY-MM')",
-                "to_char(f.posted_at AT TIME ZONE 'Europe/Warsaw', 'YYYY-MM')", "",
-                "to_char(f.posted_at AT TIME ZONE 'Europe/Warsaw', 'YYYY-MM')",
-                "COUNT(DISTINCT to_char(f.posted_at AT TIME ZONE 'Europe/Warsaw', 'YYYY-MM'))");
+                "LEFT JOIN products p ON p.id = f.product_id AND p.company_id = f.company_id",
+                "f.product_id, p.sku, p.name", "COUNT(DISTINCT f.product_id)", BY_AMOUNT),
+        /** Months are chronological, not by revenue. */
+        MONTH(MONTH_KEY, MONTH_KEY, "", MONTH_KEY, "COUNT(DISTINCT " + MONTH_KEY + ")", "1");
 
         final String key;
         final String label;
         final String join;
         final String groupBy;
         final String countGroups;
+        final String orderBy;
 
-        GroupBy(String key, String label, String join, String groupBy, String countGroups) {
+        GroupBy(String key, String label, String join, String groupBy, String countGroups,
+                String orderBy) {
             this.key = key;
             this.label = label;
             this.join = join;
             this.groupBy = groupBy;
             this.countGroups = countGroups;
+            this.orderBy = orderBy;
         }
 
         public static GroupBy parse(String raw) {
@@ -171,7 +176,7 @@ public class TradeReportService {
         GroupBy g = q.groupBy();
         return "SELECT " + g.key + " AS grp_key, " + g.label + " AS grp_label, SUM(f.base_quantity) AS qty, "
                 + "SUM(f.amount_net) AS amount, " + costExpr + " AS cost FROM trade_line_facts f " + g.join + " "
-                + where(q) + " GROUP BY " + g.groupBy + " ORDER BY SUM(f.amount_net) DESC, 2, 1 "
+                + where(q) + " GROUP BY " + g.groupBy + " ORDER BY " + g.orderBy + " "
                 + "LIMIT :limit OFFSET :offset";
     }
 
@@ -195,35 +200,8 @@ public class TradeReportService {
                 .addValue("limit", limit).addValue("offset", offset);
     }
 
-    /** Sums of the filtered set (a class, not a record: never a payload). {@code known} is null without cost rights. */
-    private static final class Totals {
-        private final long groups;
-        private final long quantity;
-        private final BigDecimal sum;
-        private final BigDecimal known;
-
-        private Totals(long groups, long quantity, BigDecimal sum, BigDecimal known) {
-            this.groups = groups;
-            this.quantity = quantity;
-            this.sum = sum;
-            this.known = known;
-        }
-
-        long groups() {
-            return groups;
-        }
-
-        long quantity() {
-            return quantity;
-        }
-
-        BigDecimal sum() {
-            return sum;
-        }
-
-        BigDecimal known() {
-            return known;
-        }
+    /** Sums of the filtered set; internal, never returned. {@code known} is null without cost rights. */
+    private record Totals(long groups, long quantity, BigDecimal sum, BigDecimal known) {
     }
 
     private Totals totals(ReportQuery q, String kind, boolean cost) {

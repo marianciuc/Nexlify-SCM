@@ -258,4 +258,50 @@ class TradeReportIT extends TradeReportItBase {
         mvc.perform(as(get(REPORTS + "/sales?" + RANGE + "&groupBy=counterparty&format=csv"), company, ADMIN, "")
                 .accept("text/csv")).andExpect(header().exists("Content-Disposition"));
     }
+
+    @Test
+    void monthsAreChronologicalEvenWhenALaterMonthSellsMore() throws Exception {
+        String a = counterparty("Alfa");
+        String p = product("MO1", "Towar");
+        fact("SALE", a, p, "2026-06-10T10:00:00Z", 1, "100.00", "1.00");
+        fact("SALE", a, p, "2026-07-10T10:00:00Z", 1, "500.00", "1.00");
+        fact("SALE", a, p, "2026-08-10T10:00:00Z", 1, "300.00", "1.00");
+        JsonNode rows = sales(RANGE.replace("07-31", "08-31") + "&groupBy=month", ADMIN).get("content");
+        assertThat(rows).extracting(r -> r.get("key").asString()).containsExactly("2026-06", "2026-07", "2026-08");
+        JsonNode paged = sales(RANGE.replace("07-31", "08-31") + "&groupBy=month&size=1&page=1", ADMIN).get("content");
+        assertThat(paged.get(0).get("key").asString()).isEqualTo("2026-07");
+        String body = new String(csv("/sales?" + RANGE.replace("07-31", "08-31") + "&groupBy=month&format=csv", ADMIN)
+                .getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
+        assertThat(body.indexOf("2026-06")).isPositive().isLessThan(body.indexOf("2026-07"))
+                .isLessThan(body.indexOf("2026-08"));
+        assertThat(body.indexOf("2026-07")).isLessThan(body.indexOf("2026-08"));
+        // purchases too
+        fact("PURCHASE", a, p, "2026-06-10T10:00:00Z", 1, "1.00", null);
+        fact("PURCHASE", a, p, "2026-07-10T10:00:00Z", 1, "9.00", null);
+        JsonNode pur = json.readTree(mvc.perform(as(get(REPORTS + "/purchases?" + RANGE + "&groupBy=month"), company, ADMIN,
+                "")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("content");
+        assertThat(pur.get(0).get("key").asString()).isEqualTo("2026-06");
+    }
+
+    @Test
+    void upperBoundDayIsInclusiveInWarsawTime() throws Exception {
+        String a = counterparty("Alfa");
+        String p = product("UB1", "Towar");
+        fact("SALE", a, p, "2026-06-30T21:30:00Z", 1, "10.00", "1.00"); // 23:30 on 30 June in Warsaw: in
+        fact("SALE", a, p, "2026-06-30T22:30:00Z", 1, "200.00", "1.00"); // 00:30 on 1 July: out
+        JsonNode r = sales("from=2026-06-01&to=2026-06-30", ADMIN);
+        assertThat(dec(r.get("totals").get("revenueNet"))).isEqualByComparingTo("10.00");
+    }
+
+    @Test
+    void hostileInputIsRejectedNeverA500() throws Exception {
+        mvc.perform(as(get(REPORTS + "/sales?counterpartyId=not-a-uuid"), company, ADMIN, ""))
+                .andExpect(status().isBadRequest());
+        mvc.perform(as(get(REPORTS + "/purchases?productId=%27%3B--"), company, ADMIN, ""))
+                .andExpect(status().isBadRequest());
+        mvc.perform(as(get(REPORTS + "/sales?from=yesterday"), company, ADMIN, "")).andExpect(status().isBadRequest());
+        JsonNode r = sales("page=-5&size=0", ADMIN);
+        assertThat(r.get("page").asInt()).isZero();
+        assertThat(r.get("size").asInt()).isEqualTo(1);
+    }
 }

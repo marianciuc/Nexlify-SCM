@@ -34,7 +34,9 @@ class EveryMoneyComponentOfTradeDtosIsGuardedTest {
      */
     private static final Set<String> NEVER_SERIALISED = Set.of(
             // pure input of PriceResolver, built inside TradePriceService and never a request or response body
-            "com.marianciuc.nexifly.inventory.trade.price.PriceResolver$ResolveInput");
+            "com.marianciuc.nexifly.inventory.trade.price.PriceResolver$ResolveInput",
+            // sums read from one SQL row inside TradeReportService and turned into the report totals; never returned
+            "com.marianciuc.nexifly.inventory.trade.report.TradeReportService$Totals");
 
     @Test
     void everyMoneyComponentIsInAGuardedSetOrAllowListed() throws Exception {
