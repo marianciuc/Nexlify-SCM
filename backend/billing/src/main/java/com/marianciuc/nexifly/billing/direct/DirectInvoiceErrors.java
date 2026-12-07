@@ -72,6 +72,11 @@ public final class DirectInvoiceErrors {
                 + " exceed the order's gross " + orderGross);
     }
 
+    static ValidationException orderWithoutValue() {
+        return new ValidationException(ADVANCE_EXCEEDS_ORDER,
+                "The order has no value to take an advance on (its gross total is 0.00)");
+    }
+
     static ConflictException orderCoveredByAdvances() {
         return new ConflictException(ORDER_COVERED_BY_ADVANCES,
                 "Advances cover the whole order; no further VAT invoice can be issued");

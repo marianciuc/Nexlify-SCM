@@ -21,6 +21,7 @@ import com.marianciuc.nexifly.billing.company.CompanyProfileUnavailableException
 import com.marianciuc.nexifly.billing.direct.AdvanceMath.AdvanceRemainder;
 import com.marianciuc.nexifly.billing.direct.AdvanceMath.Deduction;
 import com.marianciuc.nexifly.billing.direct.AdvanceMath.RatePart;
+import com.marianciuc.nexifly.billing.direct.AdvanceMath.Settlement;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.DirectInvoiceSummary;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.DirectInvoiceView;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.IssueInput;
@@ -158,10 +159,7 @@ public class DirectInvoiceService {
                 .findFirst().ifPresent(a -> {
                     throw DirectInvoiceErrors.ksefInProgress(a.getNumber());
                 });
-        List<RateTotal> totals = DirectInvoiceMath.totals(plan);
-        Map<String, BigDecimal> grossByCode = new LinkedHashMap<>();
-        totals.forEach(t -> grossByCode.put(t.vatCode(), t.gross()));
-        List<Deduction> deductions = AdvanceMath.deduct(open, grossByCode);
+        Settlement settlement = AdvanceMath.settle(open, DirectInvoiceMath.totals(plan));
 
         LocalDate issueDate = LocalDate.now(clock.withZone(NexlifyTime.ZONE));
         SaleDates sale = DirectInvoiceMath.saleDates(src.issues(), DirectInvoiceMath.ranges(plan));
@@ -171,21 +169,12 @@ public class DirectInvoiceService {
         inv.setSaleDateFrom(sale.from());
         dueIn(inv, src, issueDate);
         addPlanned(inv, plan);
-        BigDecimal net = Amounts.ZERO;
-        BigDecimal vat = Amounts.ZERO;
-        for (RateTotal t : totals) {
-            net = net.add(t.net());
-            vat = vat.add(t.vat());
-        }
-        for (Deduction d : deductions) {
-            net = net.subtract(d.net());
-            vat = vat.subtract(d.vat());
-        }
-        inv.setNet(net);
-        inv.setVat(vat);
-        inv.setGross(net.add(vat));
+        // the amounts due after the deduction, whole per VAT code (never negative in gross, net or VAT)
+        inv.setNet(settlement.dueNet());
+        inv.setVat(settlement.dueVat());
+        inv.setGross(settlement.dueNet().add(settlement.dueVat()));
         invoices.save(inv);
-        for (Deduction d : deductions) {
+        for (Deduction d : settlement.deductions()) {
             InvoiceAdvance row = new InvoiceAdvance();
             row.setId(UUID.randomUUID());
             row.setInvoiceId(inv.getId());
@@ -217,7 +206,10 @@ public class DirectInvoiceService {
         BigDecimal existing = ledger(company, src.orderId()).gross();
         BigDecimal after = existing.add(amount);
         List<RatePart> parts = AdvanceMath.split(amount, orderGrossByCode(src));
-        if (after.compareTo(orderGross) > 0 || parts.isEmpty()) {
+        if (parts.isEmpty() || orderGross.signum() <= 0) {
+            throw DirectInvoiceErrors.orderWithoutValue();
+        }
+        if (after.compareTo(orderGross) > 0) {
             throw DirectInvoiceErrors.advanceExceedsOrder(Amounts.str(existing), Amounts.str(amount),
                     Amounts.str(orderGross));
         }
@@ -399,7 +391,11 @@ public class DirectInvoiceService {
         return gross.signum() > 0 && gross.compareTo(orderGross(inventory.fetch(company, salesOrderId))) >= 0;
     }
 
-    /** The order's gross total as inventory keeps it; the sum of its priced lines when the snapshot has none. */
+    /**
+     * The order's gross total as inventory keeps it; the sum of its priced lines when the snapshot has none. Coverage
+     * and the advance limit deliberately use this contract price (VAT per line), which may differ by grosze from the
+     * invoices' totals (VAT per rate group); spec §11.1 accepts that.
+     */
     private static BigDecimal orderGross(InvoiceSource src) {
         if (src.totalGross() != null) {
             return Amounts.scale(src.totalGross());

@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 345 distinct codes, 775 throw sites, 12 generic (platform-commons) codes, 34 field-level `errors[].code` values.
+**Totals:** 345 distinct codes, 776 throw sites, 12 generic (platform-commons) codes, 34 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -362,7 +362,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `DEPENDENCY_UNAVAILABLE` | 503 | `DirectInvoiceErrors.unavailable`, `InventoryClient.unavailable` — DomainException | “{what}”; “inventory is unavailable” |
 | `FORBIDDEN_ROLE` | 403 | `PaymentService.registerTransfer` — ForbiddenException | “Only the receiving side registers a bank transfer” |
 | `INVOICE_ADVANCE_AMOUNT_INVALID` | 422 | `DirectInvoiceErrors.advanceAmountInvalid` — ValidationException | “{why}” |
-| `INVOICE_ADVANCE_EXCEEDS_ORDER` | 422 | `DirectInvoiceErrors.advanceExceedsOrder` — ValidationException | “Advances {existing} + {amount} exceed the order's gross {orderGross}” |
+| `INVOICE_ADVANCE_EXCEEDS_ORDER` | 422 | `DirectInvoiceErrors.advanceExceedsOrder`, `DirectInvoiceErrors.orderWithoutValue` — ValidationException | “Advances {existing} + {amount} exceed the order's gross {orderGross}”; “The order has no value to take an advance on (its gross total is 0.00)” |
 | `INVOICE_CANCEL_NOT_ALLOWED` | 409 | `DirectInvoiceErrors.advanceDeducted`, `DirectInvoiceErrors.cancelNotAllowed` — ConflictException | “Invoice is {ksefStatus} in KSeF; correct it instead”; “A settlement invoice deducts this advance; cancel the settlement invoice first” |
 | `INVOICE_INVALID_TRANSITION` | 409 | `InvoiceStateMachine.afterCredit`, `InvoiceStateMachine.transition` — ConflictException | “{from} → {to}”; “Invoice is {current}” |
 | `INVOICE_KIND_INVALID` | 422 | `DirectInvoiceErrors.kindInvalid` — ValidationException | “Invoice kind {kind} cannot be issued here” |
