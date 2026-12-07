@@ -886,6 +886,231 @@
         },
         "type": "object"
       },
+      "CounterpartyInput": {
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "discountPct": {
+            "type": "number"
+          },
+          "email": {
+            "type": "string"
+          },
+          "isCustomer": {
+            "type": "boolean"
+          },
+          "isSupplier": {
+            "type": "boolean"
+          },
+          "krs": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nip": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "paymentTermDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "postalCode": {
+            "type": "string"
+          },
+          "priceListId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "regon": {
+            "type": "string"
+          },
+          "shortName": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CounterpartyPriceInput": {
+        "properties": {
+          "minQty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "netPrice": {
+            "type": "number"
+          },
+          "productId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date",
+            "type": "string"
+          },
+          "validTo": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CounterpartyPriceView": {
+        "properties": {
+          "minQty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "netPrice": {
+            "type": "number"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date",
+            "type": "string"
+          },
+          "validTo": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CounterpartySummary": {
+        "properties": {
+          "counterpartyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastDocuments": {
+            "items": {
+              "$ref": "#/components/schemas/DocRef"
+            },
+            "type": "array"
+          },
+          "lastOrders": {
+            "items": {
+              "$ref": "#/components/schemas/OrderRef"
+            },
+            "type": "array"
+          },
+          "openPurchaseOrders": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "openSalesOrders": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "turnoverNet12m": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "CounterpartyView": {
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "discountPct": {
+            "type": "number"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isCustomer": {
+            "type": "boolean"
+          },
+          "isSupplier": {
+            "type": "boolean"
+          },
+          "krs": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nip": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "paymentTermDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "platformCompanyName": {
+            "type": "string"
+          },
+          "postalCode": {
+            "type": "string"
+          },
+          "priceListId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "registryCheckedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "regon": {
+            "type": "string"
+          },
+          "shortName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "vatStatus": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CreateTransferInput": {
         "properties": {
           "from": {
@@ -928,6 +1153,23 @@
             "type": "string"
           },
           "vehicleType": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DocRef": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "type": {
             "type": "string"
           }
         },
@@ -1360,14 +1602,109 @@
         },
         "type": "object"
       },
+      "IssueResult": {
+        "properties": {
+          "documentId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "LineInput": {
         "properties": {
-          "offerId": {
+          "discountPct": {
+            "type": "number"
+          },
+          "netPrice": {
+            "type": "number"
+          },
+          "productId": {
+            "format": "uuid",
             "type": "string"
           },
-          "qty": {
+          "quantity": {
             "format": "int32",
             "type": "integer"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LineView": {
+        "properties": {
+          "availableAfterOtherOrders": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "availableNow": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "baseQuantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "belowCost": {
+            "type": "boolean"
+          },
+          "discountPct": {
+            "type": "number"
+          },
+          "id": {
+            "type": "string"
+          },
+          "issuedBase": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "lineGross": {
+            "type": "number"
+          },
+          "lineNet": {
+            "type": "number"
+          },
+          "lineNo": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "lineVat": {
+            "type": "number"
+          },
+          "marginPct": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "netPrice": {
+            "type": "number"
+          },
+          "priceSource": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "shortage": {
+            "type": "boolean"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "unitCost": {
+            "type": "number"
+          },
+          "vatRate": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -1707,6 +2044,12 @@
           "batchNo": {
             "type": "string"
           },
+          "counterpartyId": {
+            "type": "string"
+          },
+          "counterpartyName": {
+            "type": "string"
+          },
           "documentNumber": {
             "type": "string"
           },
@@ -1722,6 +2065,9 @@
           "quantity": {
             "format": "int32",
             "type": "integer"
+          },
+          "tradeOrderNumber": {
+            "type": "string"
           },
           "warehouseCode": {
             "type": "string"
@@ -1936,6 +2282,27 @@
         },
         "type": "object"
       },
+      "OrderRef": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "orderDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "OrderTrace": {
         "properties": {
           "buyerName": {
@@ -2058,6 +2425,33 @@
         },
         "type": "object"
       },
+      "PageResponseCounterpartyView": {
+        "properties": {
+          "content": {
+            "items": {
+              "$ref": "#/components/schemas/CounterpartyView"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalElements": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PageResponseMovementRow": {
         "properties": {
           "content": {
@@ -2085,11 +2479,92 @@
         },
         "type": "object"
       },
+      "PageResponsePriceListRow": {
+        "properties": {
+          "content": {
+            "items": {
+              "$ref": "#/components/schemas/PriceListRow"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalElements": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PageResponseProductView": {
         "properties": {
           "content": {
             "items": {
               "$ref": "#/components/schemas/ProductView"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalElements": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PageResponsePurchaseOrderSummary": {
+        "properties": {
+          "content": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseOrderSummary"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalElements": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PageResponseSalesOrderSummary": {
+        "properties": {
+          "content": {
+            "items": {
+              "$ref": "#/components/schemas/SalesOrderSummary"
             },
             "type": "array"
           },
@@ -2482,6 +2957,43 @@
         },
         "type": "object"
       },
+      "PriceItemInput": {
+        "properties": {
+          "minQty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "netPrice": {
+            "type": "number"
+          },
+          "productId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PriceItemView": {
+        "properties": {
+          "minQty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "netPrice": {
+            "type": "number"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "PriceListDto": {
         "properties": {
           "buyers": {
@@ -2514,12 +3026,91 @@
         },
         "type": "object"
       },
+      "PriceListInput": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PriceItemInput"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date",
+            "type": "string"
+          },
+          "validTo": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "PriceListItem": {
         "properties": {
           "netPrice": {
             "type": "string"
           },
           "offerId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PriceListRow": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "itemCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date",
+            "type": "string"
+          },
+          "validTo": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PriceListView": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PriceItemView"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date",
+            "type": "string"
+          },
+          "validTo": {
+            "format": "date",
             "type": "string"
           }
         },
@@ -2571,6 +3162,9 @@
           "categoryId": {
             "type": "string"
           },
+          "clearSalePrice": {
+            "type": "boolean"
+          },
           "dimensionsMm": {
             "type": "string"
           },
@@ -2589,6 +3183,9 @@
           },
           "name": {
             "type": "string"
+          },
+          "salePriceNet": {
+            "type": "number"
           },
           "sku": {
             "type": "string"
@@ -2794,6 +3391,9 @@
           "published": {
             "type": "boolean"
           },
+          "salePriceNet": {
+            "type": "number"
+          },
           "sku": {
             "type": "string"
           },
@@ -2866,6 +3466,141 @@
           },
           "netPrice": {
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "PurchaseOrderInput": {
+        "properties": {
+          "counterpartyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "expectedDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LineInput"
+            },
+            "type": "array"
+          },
+          "note": {
+            "type": "string"
+          },
+          "orderDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "supplierRef": {
+            "type": "string"
+          },
+          "warehouseId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PurchaseOrderSummary": {
+        "properties": {
+          "counterpartyId": {
+            "type": "string"
+          },
+          "counterpartyName": {
+            "type": "string"
+          },
+          "expectedDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lineCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "number": {
+            "type": "string"
+          },
+          "orderDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalGross": {
+            "type": "number"
+          },
+          "totalNet": {
+            "type": "number"
+          },
+          "warehouseId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PurchaseOrderView": {
+        "properties": {
+          "counterpartyId": {
+            "type": "string"
+          },
+          "counterpartyName": {
+            "type": "string"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/DocRef"
+            },
+            "type": "array"
+          },
+          "expectedDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LineView"
+            },
+            "type": "array"
+          },
+          "note": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "orderDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "supplierRef": {
+            "type": "string"
+          },
+          "totalGross": {
+            "type": "number"
+          },
+          "totalNet": {
+            "type": "number"
+          },
+          "totalVat": {
+            "type": "number"
+          },
+          "warehouseCode": {
+            "type": "string"
+          },
+          "warehouseId": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -3027,6 +3762,14 @@
         },
         "type": "object"
       },
+      "ReceiveResult": {
+        "properties": {
+          "documentId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ReceiveTransferInput": {
         "properties": {
           "note": {
@@ -3042,6 +3785,48 @@
       "RecountInput": {
         "properties": {
           "lineId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RegistryLookupView": {
+        "properties": {
+          "alreadyInDirectory": {
+            "type": "boolean"
+          },
+          "city": {
+            "type": "string"
+          },
+          "existingCounterpartyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "krs": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "postalCode": {
+            "type": "string"
+          },
+          "regon": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          },
+          "vatStatus": {
+            "type": "string"
+          },
+          "warning": {
             "type": "string"
           }
         },
@@ -3192,6 +3977,79 @@
         },
         "type": "object"
       },
+      "ResolveLineInput": {
+        "properties": {
+          "productId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResolveRequest": {
+        "properties": {
+          "counterpartyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ResolveLineInput"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ResolvedLine": {
+        "properties": {
+          "baseQuantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "belowCost": {
+            "type": "boolean"
+          },
+          "discountPct": {
+            "type": "number"
+          },
+          "priceSource": {
+            "type": "string"
+          },
+          "productId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "unitCost": {
+            "type": "number"
+          },
+          "unitNetPrice": {
+            "type": "number"
+          },
+          "vatRate": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Row": {
         "properties": {
           "batchNo": {
@@ -3232,6 +4090,155 @@
             "type": "string"
           },
           "warehouse": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SalesOrderInput": {
+        "properties": {
+          "counterpartyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "customerRef": {
+            "type": "string"
+          },
+          "dueDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LineInput"
+            },
+            "type": "array"
+          },
+          "note": {
+            "type": "string"
+          },
+          "orderDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "paymentTermDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "warehouseId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SalesOrderSummary": {
+        "properties": {
+          "counterpartyId": {
+            "type": "string"
+          },
+          "counterpartyName": {
+            "type": "string"
+          },
+          "dueDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "invoiceStatus": {
+            "type": "string"
+          },
+          "lineCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "number": {
+            "type": "string"
+          },
+          "orderDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalGross": {
+            "type": "number"
+          },
+          "totalNet": {
+            "type": "number"
+          },
+          "warehouseId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SalesOrderView": {
+        "properties": {
+          "counterpartyId": {
+            "type": "string"
+          },
+          "counterpartyName": {
+            "type": "string"
+          },
+          "customerRef": {
+            "type": "string"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/DocRef"
+            },
+            "type": "array"
+          },
+          "dueDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "invoiceStatus": {
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LineView"
+            },
+            "type": "array"
+          },
+          "note": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "orderDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "paymentTermDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalGross": {
+            "type": "number"
+          },
+          "totalNet": {
+            "type": "number"
+          },
+          "totalVat": {
+            "type": "number"
+          },
+          "warehouseCode": {
+            "type": "string"
+          },
+          "warehouseId": {
             "type": "string"
           }
         },
@@ -3801,6 +4808,9 @@
             },
             "type": "array"
           },
+          "counterpartyId": {
+            "type": "string"
+          },
           "date": {
             "type": "string"
           },
@@ -3858,6 +4868,9 @@
             "type": "string"
           },
           "location": {
+            "type": "string"
+          },
+          "orderLineId": {
             "type": "string"
           },
           "price": {
@@ -3919,6 +4932,9 @@
           "linkedLineId": {
             "type": "string"
           },
+          "orderLineId": {
+            "type": "string"
+          },
           "price": {
             "type": "string"
           },
@@ -3971,6 +4987,9 @@
           "counterparty": {
             "type": "string"
           },
+          "counterpartyId": {
+            "type": "string"
+          },
           "createdBy": {
             "type": "string"
           },
@@ -4001,6 +5020,9 @@
           "postedBy": {
             "type": "string"
           },
+          "purchaseOrderId": {
+            "type": "string"
+          },
           "reason": {
             "type": "string"
           },
@@ -4013,6 +5035,9 @@
             },
             "type": "array"
           },
+          "salesOrderId": {
+            "type": "string"
+          },
           "status": {
             "type": "string"
           },
@@ -4023,6 +5048,9 @@
             "type": "string"
           },
           "targetWarehouseCode": {
+            "type": "string"
+          },
+          "tradeOrderNo": {
             "type": "string"
           },
           "transport": {
@@ -4057,6 +5085,9 @@
           "counterparty": {
             "type": "string"
           },
+          "counterpartyId": {
+            "type": "string"
+          },
           "createdBy": {
             "type": "string"
           },
@@ -4087,10 +5118,16 @@
           "postedBy": {
             "type": "string"
           },
+          "purchaseOrderId": {
+            "type": "string"
+          },
           "reason": {
             "type": "string"
           },
           "refDocNo": {
+            "type": "string"
+          },
+          "salesOrderId": {
             "type": "string"
           },
           "status": {
@@ -4103,6 +5140,9 @@
             "type": "string"
           },
           "targetWarehouseCode": {
+            "type": "string"
+          },
+          "tradeOrderNo": {
             "type": "string"
           },
           "transport": {
@@ -5649,7 +6689,7 @@
         ]
       },
       "patch": {
-        "operationId": "update_2",
+        "operationId": "update_6",
         "parameters": [
           {
             "in": "path",
@@ -5719,7 +6759,7 @@
     },
     "/api/v1/catalog/products/{productId}/packaging": {
       "get": {
-        "operationId": "get_1",
+        "operationId": "get_5",
         "parameters": [
           {
             "in": "path",
@@ -5881,7 +6921,7 @@
     },
     "/api/v1/catalog/proposals/{proposalId}": {
       "get": {
-        "operationId": "get_4",
+        "operationId": "get_8",
         "parameters": [
           {
             "in": "path",
@@ -6030,7 +7070,7 @@
     },
     "/api/v1/fulfillment/orders": {
       "get": {
-        "operationId": "list_6",
+        "operationId": "list_10",
         "responses": {
           "200": {
             "content": {
@@ -6436,6 +7476,365 @@
         ]
       }
     },
+    "/api/v1/inventory/counterparties": {
+      "get": {
+        "operationId": "list_7",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseCounterpartyView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "counterparty-controller"
+        ]
+      },
+      "post": {
+        "operationId": "create_6",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CounterpartyInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterpartyView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "counterparty-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/counterparties/lookup": {
+      "get": {
+        "operationId": "lookup",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "nip",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistryLookupView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "counterparty-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/counterparties/{id}": {
+      "get": {
+        "operationId": "get_4",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterpartyView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "counterparty-controller"
+        ]
+      },
+      "put": {
+        "operationId": "update_5",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CounterpartyInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterpartyView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "counterparty-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/counterparties/{id}/archive": {
+      "post": {
+        "operationId": "archive_2",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterpartyView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "counterparty-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/counterparties/{id}/prices": {
+      "get": {
+        "operationId": "prices",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CounterpartyPriceView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "trade-price-controller"
+        ]
+      },
+      "put": {
+        "operationId": "replacePrices",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/CounterpartyPriceInput"
+                },
+                "type": "array"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CounterpartyPriceView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "trade-price-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/counterparties/{id}/restore": {
+      "post": {
+        "operationId": "restore_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterpartyView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "counterparty-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/counterparties/{id}/summary": {
+      "get": {
+        "operationId": "summary_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterpartySummary"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "counterparty-summary-controller"
+        ]
+      }
+    },
     "/api/v1/inventory/documents": {
       "get": {
         "operationId": "documents",
@@ -6565,7 +7964,7 @@
     },
     "/api/v1/inventory/documents/{docId}/cancel": {
       "post": {
-        "operationId": "cancel_1",
+        "operationId": "cancel_3",
         "parameters": [
           {
             "in": "path",
@@ -6597,7 +7996,7 @@
     },
     "/api/v1/inventory/documents/{docId}/pdf": {
       "get": {
-        "operationId": "pdf",
+        "operationId": "pdf_1",
         "parameters": [
           {
             "in": "path",
@@ -6721,7 +8120,7 @@
     },
     "/api/v1/inventory/mixup-hints": {
       "get": {
-        "operationId": "list_5",
+        "operationId": "list_9",
         "parameters": [
           {
             "in": "query",
@@ -6890,7 +8289,7 @@
     },
     "/api/v1/inventory/pick-lists": {
       "get": {
-        "operationId": "list_4",
+        "operationId": "list_8",
         "parameters": [
           {
             "in": "query",
@@ -6939,7 +8338,7 @@
     },
     "/api/v1/inventory/pick-lists/{orderId}": {
       "get": {
-        "operationId": "get_3",
+        "operationId": "get_7",
         "parameters": [
           {
             "in": "path",
@@ -6989,7 +8388,7 @@
     },
     "/api/v1/inventory/products": {
       "get": {
-        "operationId": "list_3",
+        "operationId": "list_6",
         "parameters": [
           {
             "in": "query",
@@ -7045,7 +8444,7 @@
         ]
       },
       "post": {
-        "operationId": "create_2",
+        "operationId": "create_5",
         "requestBody": {
           "content": {
             "application/json": {
@@ -7075,7 +8474,7 @@
     },
     "/api/v1/inventory/products/{id}": {
       "get": {
-        "operationId": "get",
+        "operationId": "get_3",
         "parameters": [
           {
             "in": "path",
@@ -7103,7 +8502,7 @@
         ]
       },
       "put": {
-        "operationId": "update_1",
+        "operationId": "update_4",
         "parameters": [
           {
             "in": "path",
@@ -7143,7 +8542,7 @@
     },
     "/api/v1/inventory/products/{id}/archive": {
       "post": {
-        "operationId": "archive",
+        "operationId": "archive_1",
         "parameters": [
           {
             "in": "path",
@@ -7202,6 +8601,14 @@
           {
             "in": "query",
             "name": "warehouseId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "counterpartyId",
             "required": false,
             "schema": {
               "type": "string"
@@ -7392,6 +8799,330 @@
         ]
       }
     },
+    "/api/v1/inventory/purchase-orders": {
+      "get": {
+        "operationId": "list_5",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "counterpartyId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponsePurchaseOrderSummary"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "purchase-order-controller"
+        ]
+      },
+      "post": {
+        "operationId": "create_4",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseOrderInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "purchase-order-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/purchase-orders/{id}": {
+      "get": {
+        "operationId": "get_2",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "purchase-order-controller"
+        ]
+      },
+      "put": {
+        "operationId": "update_3",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseOrderInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "purchase-order-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/purchase-orders/{id}/cancel": {
+      "post": {
+        "operationId": "cancel_2",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "purchase-order-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/purchase-orders/{id}/close": {
+      "post": {
+        "operationId": "close_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "purchase-order-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/purchase-orders/{id}/pdf": {
+      "get": {
+        "operationId": "pdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "byte",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "purchase-order-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/purchase-orders/{id}/receive": {
+      "post": {
+        "operationId": "receive_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiveResult"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "purchase-order-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/purchase-orders/{id}/send": {
+      "post": {
+        "operationId": "send",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "purchase-order-controller"
+        ]
+      }
+    },
     "/api/v1/inventory/rebalance/proposals": {
       "get": {
         "operationId": "proposals",
@@ -7515,6 +9246,299 @@
         },
         "tags": [
           "rebalance-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/sales-orders": {
+      "get": {
+        "operationId": "list_4",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "counterpartyId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseSalesOrderSummary"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sales-order-controller"
+        ]
+      },
+      "post": {
+        "operationId": "create_3",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesOrderInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOrderView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "sales-order-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/sales-orders/{id}": {
+      "get": {
+        "operationId": "get_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOrderView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sales-order-controller"
+        ]
+      },
+      "put": {
+        "operationId": "update_2",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesOrderInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOrderView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sales-order-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/sales-orders/{id}/cancel": {
+      "post": {
+        "operationId": "cancel_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOrderView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sales-order-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/sales-orders/{id}/close": {
+      "post": {
+        "operationId": "close",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOrderView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sales-order-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/sales-orders/{id}/confirm": {
+      "post": {
+        "operationId": "confirm",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOrderView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sales-order-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/sales-orders/{id}/issue": {
+      "post": {
+        "operationId": "issue",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueResult"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "sales-order-controller"
         ]
       }
     },
@@ -7961,6 +9985,413 @@
         ]
       }
     },
+    "/api/v1/inventory/trade-price-lists": {
+      "get": {
+        "operationId": "list_3",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponsePriceListRow"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "trade-price-controller"
+        ]
+      },
+      "post": {
+        "operationId": "create_2",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceListInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceListView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "trade-price-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/trade-price-lists/{id}": {
+      "get": {
+        "operationId": "get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceListView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "trade-price-controller"
+        ]
+      },
+      "put": {
+        "operationId": "update_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceListInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceListView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "trade-price-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/trade-price-lists/{id}/archive": {
+      "post": {
+        "operationId": "archive",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceListView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "trade-price-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/trade-prices/resolve": {
+      "post": {
+        "operationId": "resolve",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ResolvedLine"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "resolve-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/trade-reports/purchases": {
+      "get": {
+        "operationId": "purchases",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "groupBy",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "counterpartyId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "productId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "json",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "trade-report-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/trade-reports/sales": {
+      "get": {
+        "operationId": "sales",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "groupBy",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "counterpartyId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "productId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "json",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "trade-report-controller"
+        ]
+      }
+    },
     "/api/v1/inventory/transfers": {
       "get": {
         "operationId": "list_2",
@@ -8014,7 +10445,7 @@
     },
     "/api/v1/inventory/transfers/{id}": {
       "get": {
-        "operationId": "get_2",
+        "operationId": "get_6",
         "parameters": [
           {
             "in": "path",
