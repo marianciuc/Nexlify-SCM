@@ -55,6 +55,10 @@ billing:
   inventory:
     # sales-order snapshot for direct invoices (WS-3)
     base-url: ${INVENTORY_SERVICE_URL:http://localhost:8083}
+  settlement:
+    # B2B cash limit of the CASH_LIMIT warning (art. 19 pkt 2 Prawo przedsiębiorców, strictly "more than";
+    # docs/contracts/settlement-legal-findings.md). Blank turns the warning off.
+    cash-limit: ${BILLING_SETTLEMENT_CASH_LIMIT:15000.00}
 
   ksef:
     # KSeF 2.0, TEST environment only. off | fake (in-process, needs allow-fake) | test (api-test.ksef.mf.gov.pl).

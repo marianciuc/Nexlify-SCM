@@ -1,8 +1,125 @@
 package com.marianciuc.nexifly.billing.settlement;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
+
+import com.marianciuc.nexifly.billing.common.Amounts;
+import com.marianciuc.nexifly.commons.error.ConflictException;
+import com.marianciuc.nexifly.commons.error.DomainException;
+import com.marianciuc.nexifly.commons.error.FieldViolation;
+import com.marianciuc.nexifly.commons.error.ValidationException;
+
 /** Error codes of the settlement module; each is added by the task that throws it (one HTTP status per code). */
 public final class SettlementErrors {
 
+    /** 409: another register of the company has this code. */
+    public static final String CASH_REGISTER_CODE_TAKEN = "CASH_REGISTER_CODE_TAKEN";
+    /** 409: a register's code cannot change (it is part of its document numbers). */
+    public static final String CASH_REGISTER_CODE_IMMUTABLE = "CASH_REGISTER_CODE_IMMUTABLE";
+    /** 422: code, name, opening balance, opening date or note break the register rules; {@code errors} name them. */
+    public static final String CASH_REGISTER_INVALID = "CASH_REGISTER_INVALID";
+    /** 409: the opening balance or date of a register that already has documents or reports. */
+    public static final String CASH_REGISTER_OPENING_LOCKED = "CASH_REGISTER_OPENING_LOCKED";
+    /** 409: the register is archived (no documents, no edits). */
+    public static final String CASH_REGISTER_ARCHIVED = "CASH_REGISTER_ARCHIVED";
+    /** 409: archiving a register whose balance is not zero. */
+    public static final String CASH_REGISTER_HAS_BALANCE = "CASH_REGISTER_HAS_BALANCE";
+    /** 409: archiving a register with documents in its open period or a reopened report. */
+    public static final String CASH_REGISTER_PERIOD_OPEN = "CASH_REGISTER_PERIOD_OPEN";
+    /** 422: a cash document dated after today or before the register's opening date. */
+    public static final String CASH_DATE_INVALID = "CASH_DATE_INVALID";
+    /** 409: a cash document dated inside a closed cash report. */
+    public static final String CASH_DATE_IN_CLOSED_PERIOD = "CASH_DATE_IN_CLOSED_PERIOD";
+    /** 409: the register would end some day below zero; the detail names the day and its balance. */
+    public static final String CASH_INSUFFICIENT_FUNDS = "CASH_INSUFFICIENT_FUNDS";
+    /** 409: cancelling a cash document of a closed period (storno it instead). */
+    public static final String CASH_CANCEL_NOT_ALLOWED = "CASH_CANCEL_NOT_ALLOWED";
+    /** 422: the payment's fields do not fit together; {@code errors} name them. */
+    public static final String PAYMENT_INPUT_INVALID = "PAYMENT_INPUT_INVALID";
+    /** 422: inventory does not know (or archived) the counterparty of the company. */
+    public static final String PAYMENT_COUNTERPARTY_UNKNOWN = "PAYMENT_COUNTERPARTY_UNKNOWN";
+    /** 422: the payment raises warnings the request did not acknowledge; property {@code warnings} lists them. */
+    public static final String PAYMENT_WARNINGS_NOT_ACKNOWLEDGED = "PAYMENT_WARNINGS_NOT_ACKNOWLEDGED";
+    /** 409: a posted payment of the company already has this bank reference. */
+    public static final String PAYMENT_DUPLICATE_REFERENCE = "PAYMENT_DUPLICATE_REFERENCE";
+    /** 409: the payment is cancelled. */
+    public static final String PAYMENT_NOT_POSTED = "PAYMENT_NOT_POSTED";
+
     private SettlementErrors() {
+    }
+
+    public static ConflictException registerCodeTaken(String code) {
+        return new ConflictException(CASH_REGISTER_CODE_TAKEN, "Cash register code " + code + " is already used");
+    }
+
+    public static ConflictException registerCodeImmutable(String code) {
+        return new ConflictException(CASH_REGISTER_CODE_IMMUTABLE, "The code of cash register " + code
+                + " cannot change; create a new register instead");
+    }
+
+    public static ValidationException registerInvalid(List<FieldViolation> errors) {
+        return new ValidationException(CASH_REGISTER_INVALID, "The cash register data is invalid", errors);
+    }
+
+    public static ConflictException registerOpeningLocked(String code) {
+        return new ConflictException(CASH_REGISTER_OPENING_LOCKED, "Cash register " + code
+                + " has documents or reports; its opening date and balance cannot change");
+    }
+
+    public static ConflictException registerArchived(String code) {
+        return new ConflictException(CASH_REGISTER_ARCHIVED, "Cash register " + code + " is archived");
+    }
+
+    public static ConflictException registerHasBalance(String code, BigDecimal balance) {
+        return new ConflictException(CASH_REGISTER_HAS_BALANCE, "Cash register " + code + " holds "
+                + Amounts.str(balance) + "; only an empty register can be archived");
+    }
+
+    public static ConflictException registerPeriodOpen(String code) {
+        return new ConflictException(CASH_REGISTER_PERIOD_OPEN, "Cash register " + code
+                + " has documents in its open period; close the cash report first");
+    }
+
+    public static ValidationException cashDateInvalid(LocalDate date, LocalDate openingDate, LocalDate today) {
+        return new ValidationException(CASH_DATE_INVALID, "Date " + date + " is outside " + openingDate + " .. " + today);
+    }
+
+    public static ConflictException cashDateInClosedPeriod(LocalDate date, LocalDate openFrom) {
+        return new ConflictException(CASH_DATE_IN_CLOSED_PERIOD, "Date " + date
+                + " is in a closed cash report; the open period starts on " + openFrom);
+    }
+
+    public static ConflictException insufficientFunds(String code, LocalDate day, BigDecimal balance) {
+        return new ConflictException(CASH_INSUFFICIENT_FUNDS, "Cash register " + code + " would end " + day
+                + " with " + Amounts.str(balance));
+    }
+
+    public static ConflictException cashCancelNotAllowed(String number) {
+        return new ConflictException(CASH_CANCEL_NOT_ALLOWED, "Document " + number
+                + " is in a closed cash report; use storno instead");
+    }
+
+    public static ValidationException paymentInputInvalid(List<FieldViolation> errors) {
+        return new ValidationException(PAYMENT_INPUT_INVALID, "The payment fields do not fit together", errors);
+    }
+
+    public static ValidationException counterpartyUnknown(String why) {
+        return new ValidationException(PAYMENT_COUNTERPARTY_UNKNOWN, why);
+    }
+
+    public static DomainException warningsNotAcknowledged(Collection<String> warnings) {
+        return new ValidationException(PAYMENT_WARNINGS_NOT_ACKNOWLEDGED, "Confirm the warnings " + warnings
+                + " and send the payment again").withProperty("warnings", List.copyOf(warnings));
+    }
+
+    public static ConflictException duplicateReference(String reference) {
+        return new ConflictException(PAYMENT_DUPLICATE_REFERENCE, "A posted payment with bank reference " + reference
+                + " already exists");
+    }
+
+    public static ConflictException notPosted(String number) {
+        return new ConflictException(PAYMENT_NOT_POSTED, "Payment " + number + " is cancelled");
     }
 }

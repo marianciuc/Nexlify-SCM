@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 366 distinct codes, 815 throw sites, 12 generic (platform-commons) codes, 35 field-level `errors[].code` values.
+**Totals:** 381 distinct codes, 844 throw sites, 12 generic (platform-commons) codes, 36 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -350,16 +350,27 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Select at least one vehicle class” |
 | `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
 
-## 8. billing (49 codes)
+## 8. billing (64 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
 | `BILLING_SIMULATION_DISABLED` | 404 | `PaymentService.simulate` — DomainException | “Payment simulation is only available with the fake gateway” |
 | `BILLING_WEBHOOK_SIGNATURE_INVALID` | 400 | `StripeWebhookService.handle`, `StripeWebhookVerifier.invalid` — DomainException | “Unreadable event”; “Not a Stripe event”; “{detail}” |
+| `CASH_CANCEL_NOT_ALLOWED` | 409 | `SettlementErrors.cashCancelNotAllowed` — ConflictException | “Document {number} is in a closed cash report; use storno instead” |
+| `CASH_DATE_INVALID` | 422 | `SettlementErrors.cashDateInvalid` — ValidationException | “Date {date} is outside {openingDate} .. {today}” |
+| `CASH_DATE_IN_CLOSED_PERIOD` | 409 | `SettlementErrors.cashDateInClosedPeriod` — ConflictException | “Date {date} is in a closed cash report; the open period starts on {openFrom}” |
+| `CASH_INSUFFICIENT_FUNDS` | 409 | `SettlementErrors.insufficientFunds` — ConflictException | “Cash register {code} would end {day} with {Amounts.str(balance)}” |
+| `CASH_REGISTER_ARCHIVED` | 409 | `SettlementErrors.registerArchived` — ConflictException | “Cash register {code} is archived” |
+| `CASH_REGISTER_CODE_IMMUTABLE` | 409 | `SettlementErrors.registerCodeImmutable` — ConflictException | “The code of cash register {code} cannot change; create a new register instead” |
+| `CASH_REGISTER_CODE_TAKEN` | 409 | `SettlementErrors.registerCodeTaken` — ConflictException | “Cash register code {code} is already used” |
+| `CASH_REGISTER_HAS_BALANCE` | 409 | `SettlementErrors.registerHasBalance` — ConflictException | “Cash register {code} holds {Amounts.str(balance)}; only an empty register can be archived” |
+| `CASH_REGISTER_INVALID` | 422 | `SettlementErrors.registerInvalid` — ValidationException | “The cash register data is invalid” |
+| `CASH_REGISTER_OPENING_LOCKED` | 409 | `SettlementErrors.registerOpeningLocked` — ConflictException | “Cash register {code} has documents or reports; its opening date and balance cannot change” |
+| `CASH_REGISTER_PERIOD_OPEN` | 409 | `SettlementErrors.registerPeriodOpen` — ConflictException | “Cash register {code} has documents in its open period; close the cash report first” |
 | `COMMISSION_RATE_DATE_IN_PAST` | 422 | `CommissionService.setRate` — ValidationException | “validFrom must be today or later” |
 | `COMMISSION_RATE_OUT_OF_RANGE` | 422 | `CommissionService.setRate` — ValidationException | “Rate must be between {c.minRatePct()} and {c.maxRatePct()} %” |
 | `CREDIT_NOTE_EXCEEDS_INVOICE` | 422 | `InvoiceService.issueCorrection` — ValidationException | “Credit note {amount} must be in (0, {Amounts.str(remaining)}]” |
-| `DEPENDENCY_UNAVAILABLE` | 503 | `DirectInvoiceErrors.unavailable`, `InventoryClient.unavailable`, `KsefErrors.dependencyUnavailable` — DomainException | “{what}”; “inventory is unavailable”; “The company's profile is unavailable right now, so its NIP cannot be used; try again shortly” |
+| `DEPENDENCY_UNAVAILABLE` | 503 | `DirectInvoiceErrors.unavailable`, `InventoryClient.unavailable`, `InventoryRefsClient.unavailable`, `KsefErrors.dependencyUnavailable` — DomainException | “{what}”; “inventory is unavailable”; “The company's profile is unavailable right now, so its NIP cannot be used; try again shortly” |
 | `FORBIDDEN_ROLE` | 403 | `PaymentService.registerTransfer` — ForbiddenException | “Only the receiving side registers a bank transfer” |
 | `INVOICE_ADVANCE_AMOUNT_INVALID` | 422 | `DirectInvoiceErrors.advanceAmountInvalid` — ValidationException | “{why}” |
 | `INVOICE_ADVANCE_EXCEEDS_ORDER` | 422 | `DirectInvoiceErrors.advanceExceedsLeft`, `DirectInvoiceErrors.advanceExceedsOrder`, `DirectInvoiceErrors.correctionCancelExceedsLeft`, `DirectInvoiceErrors.orderWithoutValue` — ValidationException | “Advances {existing} + {amount} exceed the order's gross {orderGross}”; “Advance {amount} exceeds what is left to invoice on the order: {left} (order gross {orderGross}, invoiced outside advances {invoiced}, advances {advances})”; “Cancelling correction {number} would invoice {raise} again, but only {left} is left to invoice on the order (order gross {orderGross}, invoiced outside advances {invoiced}, advances {advances}); cancel or correct the advance first”; “The order has no value to take an advance on (its gross total is 0.00)” |
@@ -395,14 +406,18 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `KSEF_NOT_ENABLED` | 409 | `KsefErrors.notEnabled` — ConflictException | “KSeF is not enabled for this company; enable it before checking the connection” |
 | `KSEF_RETRY_NOT_ALLOWED` | 409 | `KsefErrors.retryNotAllowed` — ConflictException | “Invoice {number} is {ksefStatus} in KSeF; only a rejected invoice that is not cancelled can be sent again” |
 | `KSEF_SHARED_ENV_NOT_ACKNOWLEDGED` | 422 | `KsefErrors.sharedEnvNotAcknowledged` — ValidationException | “The KSeF TEST environment is shared and public: confirm with acknowledgeSharedEnvironment = true to enable it” |
-| `NOT_FOUND` | 404 | `CommissionService.setRate`, `DirectCorrectionService.require`, `DirectInvoicePdfRenderer.checkAccess`, `DirectInvoiceService.require`, `InvoiceLookup.require`, `KsefSubmissions.retry` (+6) — NotFoundException | “Commission category {categoryId}”; “Invoice {id}”; “Invoice {inv.getNumber()}”; “Transfer {transferId}” … |
+| `NOT_FOUND` | 404 | `CashRegisterService.require`, `CommissionService.setRate`, `DirectCorrectionService.require`, `DirectInvoicePdfRenderer.checkAccess`, `DirectInvoiceService.require`, `InvoiceLookup.require` (+9) — NotFoundException | “Commission category {categoryId}”; “Invoice {id}”; “Invoice {inv.getNumber()}”; “Transfer {transferId}” … |
 | `PAYMENT_AMOUNT_EXCEEDS_BALANCE` | 422 | `BillingErrors.exceedsBalance` — ValidationException | “{Amounts.str(balance)}” |
-| `PAYMENT_DUPLICATE_REFERENCE` | 409 | `PaymentService.registerTransfer` — ConflictException | “{reference}” |
+| `PAYMENT_COUNTERPARTY_UNKNOWN` | 422 | `SettlementErrors.counterpartyUnknown` — ValidationException | “{why}” |
+| `PAYMENT_DUPLICATE_REFERENCE` | 409 | `PaymentService.registerTransfer`, `SettlementErrors.duplicateReference` — ConflictException | “{reference}”; “A posted payment with bank reference {reference} already exists” |
 | `PAYMENT_GATEWAY_ERROR` | 502 | `BillingErrors.gateway` — DomainException | “{detail}” |
+| `PAYMENT_INPUT_INVALID` | 422 | `SettlementErrors.paymentInputInvalid` — ValidationException | “The payment fields do not fit together” |
+| `PAYMENT_NOT_POSTED` | 409 | `SettlementErrors.notPosted` — ConflictException | “Payment {number} is cancelled” |
+| `PAYMENT_WARNINGS_NOT_ACKNOWLEDGED` | 422 | `SettlementErrors.warningsNotAcknowledged` — ValidationException | “Confirm the warnings {warnings} and send the payment again” |
 | `REFUND_ALREADY_EXECUTED` | 409 | `RefundService.execute` — ConflictException | “{r.getNumber()}” |
 | `SALES_ORDER_NOT_FOUND` | 404 | `InventoryClient.fetch` — NotFoundException | “Sales order not found” |
 | `TRANSFER_ALREADY_ASSIGNED` | 409 | `PlatformFinanceService.assign` — ConflictException | “{t.getAssignedInvoice()}” |
-| `VALIDATION_FAILED` | 400 | `Amounts.parse`, `DirectCorrectionService.price`, `DirectInvoiceService.directKind`, `DirectInvoiceService.issue`, `DirectInvoiceService.ksefStatus`, `InvoiceCalculator.calculate` (+7) — BadRequestException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “unitPriceNet must be a plain non-negative amount with at most 11 digits and 4 decimals”; “salesOrderId is required” … |
+| `VALIDATION_FAILED` | 400 | `Amounts.parse`, `CashRegisterService.list`, `DirectCorrectionService.price`, `DirectInvoiceService.directKind`, `DirectInvoiceService.issue`, `DirectInvoiceService.ksefStatus` (+14) — BadRequestException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “unitPriceNet must be a plain non-negative amount with at most 11 digits and 4 decimals”; “salesOrderId is required” … |
 
 ## 9. rfq (34 codes)
 
@@ -518,6 +533,7 @@ Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Patter
 | inventory | `UNIT_CONVERSION_INVALID` | `{field}` | `UnitService.invalid` |
 | inventory | `WAREHOUSE_CODE_INVALID` | `code` | `WarehouseService.validCode` |
 | inventory | `WAREHOUSE_CODE_LOCKED` | `code` | `WarehouseService.update` |
+| billing | `CASH_REGISTER_INVALID` | `{field}`, `{null}` | `CashRegisterService.validate`, `CashRegisterService.violation` |
 | billing | `INVOICE_XML_INVALID` | `xml` | `DirectInvoiceErrors.xmlInvalid` |
 
 ## 14. Not covered by a static code / notes

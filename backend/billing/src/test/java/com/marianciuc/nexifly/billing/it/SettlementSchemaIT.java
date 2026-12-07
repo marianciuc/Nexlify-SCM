@@ -218,7 +218,7 @@ class SettlementSchemaIT extends SettlementItBase {
         UUID reg = register("K1");
         UUID ok = payment("PB/2026/00001", "IN", "BANK_TRANSFER", "COUNTERPARTY", "10.00", null, cp, null);
         payment("KP/K1/2026/0001", "IN", "CASH", "COUNTERPARTY", "5.00", reg, cp, null);
-        jdbc.update("DELETE FROM payment_entries WHERE number = 'KP/K1/2026/0001'");
+        jdbc.update("DELETE FROM payment_entries WHERE company_id = ? AND number = 'KP/K1/2026/0001'", seller);
 
         assertThatThrownBy(() -> payment("X/1", "IN", "BANK_TRANSFER", "COUNTERPARTY", "0", null, cp, null))
                 .as("amount 0").isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("payment_entries_amount_check");
