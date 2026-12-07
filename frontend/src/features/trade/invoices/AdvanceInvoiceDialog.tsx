@@ -78,7 +78,8 @@ export function AdvanceInvoiceDialog({ open, onOpenChange, salesOrderId, orderGr
     issue.reset();
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const locked = keys.locked(issue.error);
+  const locked = keys.locked;
+  const frozen = locked || issue.isPending;
   const errors = advanceErrors({ amount, paidAt, remaining, today });
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -87,10 +88,13 @@ export function AdvanceInvoiceDialog({ open, onOpenChange, salesOrderId, orderGr
     if (errors.amount || errors.paidAt || normalized === null) return;
     // the key follows the shared policy (same while undecided and unchanged; new after a 4xx or an edited body)
     const input = { salesOrderId, kind: 'ADVANCE' as const, amountGross: normalized, paidAt };
+    const sent = keys.send(input);
     issue.mutate(
-      { idempotencyKey: keys.keyFor(input, issue.error), input },
+      { idempotencyKey: sent.key, input: sent.body },
       {
+        onError: error => keys.failed(error),
         onSuccess: invoice => {
+          keys.settled();
           toast.success(t('trade.invoices.issue.issued', { number: invoice.number }));
           onOpenChange(false);
           onIssued?.(invoice);
@@ -125,7 +129,7 @@ export function AdvanceInvoiceDialog({ open, onOpenChange, salesOrderId, orderGr
           <Input
             value={amount}
             onChange={e => setAmount(e.target.value)}
-            disabled={locked}
+            disabled={frozen}
             inputMode='decimal'
             suffix={PRICE_CURRENCY}
             aria-label={t('trade.invoices.advance.amount')}
@@ -141,7 +145,7 @@ export function AdvanceInvoiceDialog({ open, onOpenChange, salesOrderId, orderGr
             mode='single'
             value={paidAt ? fromIsoDay(paidAt) : undefined}
             onChange={date => setPaidAt(date ? toIsoDay(date) : '')}
-            disabled={locked}
+            disabled={frozen}
             disabledDays={{ after: new Date() }}
             aria-label={t('trade.invoices.advance.paidAt')}
           />

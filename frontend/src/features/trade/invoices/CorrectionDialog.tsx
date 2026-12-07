@@ -52,14 +52,16 @@ export function CorrectionDialog({ open, onOpenChange, invoice, onCreated }: Cor
   const { t } = useTranslation();
   const toError = useInvoiceError();
   const create = useCreateCorrection();
-  // Opening always reads the invoice and its corrections again (the card may be older than the server): nothing
-  // can be edited or sent until those reads have landed.
+  // Opening always reads the invoice and its corrections again (the card may be older than the server): nothing can
+  // be edited or sent until those reads have landed. Once they have, the dialog works on that SNAPSHOT: a later
+  // background refetch (focus, reconnect, a poll of the card) never changes the lines or resets what was typed.
   const [openedAt, setOpenedAt] = React.useState(Number.POSITIVE_INFINITY);
+  const [snapshot, setSnapshot] = React.useState<{ invoice: DirectInvoiceView; corrections: DirectInvoiceView[] } | null>(null);
   const settled = (q: { dataUpdatedAt: number; isFetching: boolean }) => q.dataUpdatedAt >= openedAt && !q.isFetching;
-  const [own] = useFreshDirectInvoices([invoice.id], open);
-  const subject = own?.data ?? invoice;
-  const ownReady = open && own !== undefined && settled(own) && !own.isError;
-  const earlier = useFreshDirectInvoices(ownReady ? (subject.corrections ?? []).map(c => c.id) : [], open && ownReady);
+  const [own] = useFreshDirectInvoices([invoice.id], open && snapshot === null);
+  const ownReady = open && snapshot === null && own !== undefined && settled(own) && !own.isError;
+  const earlier = useFreshDirectInvoices(ownReady ? (own?.data?.corrections ?? []).map(c => c.id) : [], ownReady);
+  const subject = snapshot?.invoice ?? own?.data ?? invoice;
   const advance = subject.kind === 'ADVANCE';
   const proposal = useCorrectionProposal(invoice.id, { enabled: open && invoice.kind === 'DIRECT' });
   const [typed, setTyped] = React.useState<Record<string, Typed>>({});
@@ -70,6 +72,7 @@ export function CorrectionDialog({ open, onOpenChange, invoice, onCreated }: Cor
   const seeded = React.useRef(false);
 
   React.useEffect(() => {
+    setSnapshot(null);
     if (!open) {
       setOpenedAt(Number.POSITIVE_INFINITY);
       return;
@@ -84,15 +87,18 @@ export function CorrectionDialog({ open, onOpenChange, invoice, onCreated }: Cor
     create.reset();
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const loadFailed = Boolean(own?.isError) || earlier.some(q => q.isError);
-  const loading = open && !loadFailed && !ownReady;
-  const locked = keys.locked(create.error);
-  const ready = ownReady && earlier.every(q => settled(q) && !q.isError);
-  const editable = ready && !locked;
-  const lines = React.useMemo(
-    () => currentLines(subject, earlier.map(q => q.data).filter((d): d is DirectInvoiceView => Boolean(d))),
-    [subject, earlier]
-  );
+  const allLanded = ownReady && earlier.every(q => settled(q) && !q.isError);
+  React.useEffect(() => {
+    if (!allLanded || !own?.data) return;
+    setSnapshot({ invoice: own.data, corrections: earlier.map(q => q.data).filter((d): d is DirectInvoiceView => Boolean(d)) });
+  }, [allLanded]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const loadFailed = snapshot === null && (Boolean(own?.isError) || earlier.some(q => q.isError));
+  const loading = open && snapshot === null && !loadFailed;
+  const locked = keys.locked;
+  const ready = snapshot !== null;
+  const editable = ready && !locked && !create.isPending;
+  const lines = React.useMemo(() => currentLines(subject, snapshot?.corrections ?? []), [subject, snapshot]);
   const retryLoad = () => {
     if (own?.isError) void own.refetch();
     earlier.forEach(q => q.isError && void q.refetch());
@@ -139,11 +145,14 @@ export function CorrectionDialog({ open, onOpenChange, invoice, onCreated }: Cor
     const input: CorrectionInput = zeroAll
       ? { reason: reason.trim(), zeroAll: true }
       : { reason: reason.trim(), lines: changed.map(r => ({ invoiceLineId: r.id, ...fieldChanges(r) })) };
-    // the key follows the helper's policy: same while undecided and unchanged, new after a 4xx or an edited body
+    // while the outcome is unknown `send` returns the key and the body of the FIRST send, not the form's
+    const sent = keys.send(input);
     create.mutate(
-      { id: invoice.id, input, idempotencyKey: keys.keyFor({ id: invoice.id, input }, create.error) },
+      { id: invoice.id, input: sent.body, idempotencyKey: sent.key },
       {
+        onError: error => keys.failed(error),
         onSuccess: correction => {
+          keys.settled();
           toast.success(t('trade.invoices.correction.created', { number: correction.number }));
           onOpenChange(false);
           onCreated?.(correction);

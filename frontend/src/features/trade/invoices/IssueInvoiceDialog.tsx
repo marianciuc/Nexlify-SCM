@@ -45,7 +45,7 @@ export function IssueInvoiceDialog({ open, onOpenChange, salesOrderId, kind, onI
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the outcome of the last attempt is unknown: the first request may still complete; only the same request may go again
-  const locked = keys.locked(issue.error);
+  const locked = keys.locked;
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -57,10 +57,14 @@ export function IssueInvoiceDialog({ open, onOpenChange, salesOrderId, kind, onI
       ...(method !== DEFAULT ? { paymentMethod: method as PaymentMethod } : {}),
       ...(kind === 'DIRECT' && split ? { splitPayment: true } : {}),
     };
+    // while the outcome is unknown `send` returns the key and the body of the FIRST send, not the form's
+    const sent = keys.send(input);
     issue.mutate(
-      { idempotencyKey: keys.keyFor(input, issue.error), input },
+      { idempotencyKey: sent.key, input: sent.body },
       {
+        onError: error => keys.failed(error),
         onSuccess: invoice => {
+          keys.settled();
           toast.success(t('trade.invoices.issue.issued', { number: invoice.number }));
           onOpenChange(false);
           onIssued?.(invoice);
@@ -83,7 +87,7 @@ export function IssueInvoiceDialog({ open, onOpenChange, salesOrderId, kind, onI
       <div className='flex flex-col gap-4'>
         {locked ? <OutcomeUnknownNote /> : null}
         <Field label={t('trade.invoices.issue.paymentMethod')}>
-          <Select value={method} onValueChange={setMethod} disabled={locked}>
+          <Select value={method} onValueChange={setMethod} disabled={locked || issue.isPending}>
             <SelectTrigger className='w-full' aria-label={t('trade.invoices.issue.paymentMethod')}>
               <SelectValue />
             </SelectTrigger>
@@ -99,7 +103,7 @@ export function IssueInvoiceDialog({ open, onOpenChange, salesOrderId, kind, onI
         </Field>
         {kind === 'DIRECT' ? (
           <label className='flex items-center gap-2 type-body'>
-            <Checkbox checked={split} disabled={locked} onCheckedChange={v => setSplit(v === true)} aria-label={t('trade.invoices.issue.splitPayment')} />
+            <Checkbox checked={split} disabled={locked || issue.isPending} onCheckedChange={v => setSplit(v === true)} aria-label={t('trade.invoices.issue.splitPayment')} />
             {t('trade.invoices.issue.splitPayment')}
           </label>
         ) : null}

@@ -8,12 +8,10 @@ import {
   KSEF_SLOW_AFTER_MS,
   KSEF_SLOW_POLL_MS,
   directKeys,
-  keepsIdempotencyKey,
   ksefPollInterval,
 } from '@/api/billing/direct-invoices';
 import type { DirectInvoiceSummary, OrderInvoicing } from '@/api/billing/direct-invoices-types';
 import { resetAllFixtures } from '@/api/fixture-store';
-import { ApiError } from '@/api/http';
 import type { SalesOrder } from '@/api/trade';
 import { initTestI18n } from '@/components/status/__tests__/test-i18n';
 
@@ -399,6 +397,46 @@ describe('OrderInvoicingSection', () => {
     expect(seen[1]!.body).toBe(seen[0]!.body);
   });
 
+  it('while a retry is in flight the fields stay locked and every retry sends the first body and key', async () => {
+    renderSection(order('PARTIALLY_ISSUED'));
+    await screen.findByText(/Do tego zamówienia nie wystawiono/);
+    const original = globalThis.fetch;
+    let posts = 0;
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>(resolve => (release = resolve));
+    const seen: Array<{ key: string | undefined; body: unknown }> = [];
+    vi.stubGlobal('fetch', vi.fn(async (...args: Parameters<typeof fetch>) => {
+      if ((args[1]?.method ?? 'GET') === 'POST' && String(args[0]).endsWith('/direct-invoices')) {
+        posts += 1;
+        seen.push({ key: (args[1]?.headers as Record<string, string>)['Idempotency-Key'], body: args[1]?.body });
+        if (posts === 1) return json(503, { status: 503, code: 'DEPENDENCY_UNAVAILABLE', detail: 'down' });
+        if (posts === 2) throw new TypeError('Failed to fetch');
+        await gate;
+      }
+      return original(...args);
+    }));
+    fireEvent.click(screen.getByRole('button', { name: 'Wystaw fakturę' }));
+    const dialog = await screen.findByRole('dialog');
+    const retryEnabled = () => waitFor(() => expect((within(dialog).getByRole('button', { name: 'Spróbuj ponownie' }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(within(dialog).getByRole('button', { name: DIALOG_SUBMIT }));
+    await waitFor(() => expect(posts).toBe(1));
+    await retryEnabled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Spróbuj ponownie' }));
+    await waitFor(() => expect(posts).toBe(2));
+    await retryEnabled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Spróbuj ponownie' }));
+    await waitFor(() => expect(posts).toBe(3));
+    // the third attempt is in flight: the lock holds although the previous error is gone
+    expect((within(dialog).getByRole('checkbox', { name: 'Mechanizm podzielonej płatności' }) as HTMLButtonElement).disabled).toBe(true);
+    release();
+    // the test host has no handler for the POST: a definite answer, which ends the unknown outcome
+    await waitFor(() => expect(within(dialog).queryByTestId('outcome-unknown')).toBeNull());
+    expect(seen[1]!.key).toBe(seen[0]!.key);
+    expect(seen[2]!.key).toBe(seen[0]!.key);
+    expect(seen[1]!.body).toBe(seen[0]!.body);
+    expect(seen[2]!.body).toBe(seen[0]!.body);
+  });
+
   it('a network error keeps the Idempotency-Key', async () => {
     renderSection(order('PARTIALLY_ISSUED'));
     await screen.findByText(/Do tego zamówienia nie wystawiono/);
@@ -422,13 +460,6 @@ describe('OrderInvoicingSection', () => {
     await waitFor(() => expect(posts).toBe(2));
     expect(seen[0]).toBeTruthy();
     expect(seen[1]).toBe(seen[0]);
-    expect(keepsIdempotencyKey(new ApiError({ status: 0, code: 'NETWORK_ERROR', detail: '' }))).toBe(true);
-    expect(keepsIdempotencyKey(new ApiError({ status: 408, code: 'X', detail: '' }))).toBe(true);
-    expect(keepsIdempotencyKey(new ApiError({ status: 500, code: 'X', detail: '' }))).toBe(true);
-    expect(keepsIdempotencyKey(new ApiError({ status: 409, code: 'IDEMPOTENCY_IN_PROGRESS', detail: '' }))).toBe(true);
-    expect(keepsIdempotencyKey(new ApiError({ status: 409, code: 'INVOICE_NOTHING_TO_INVOICE', detail: '' }))).toBe(false);
-    expect(keepsIdempotencyKey(new ApiError({ status: 404, code: 'X', detail: '' }))).toBe(false);
-    expect(keepsIdempotencyKey(new ApiError({ status: 422, code: 'X', detail: '' }))).toBe(false);
   });
 
   it('nothingToInvoice409ShowsPolishMessage', async () => {

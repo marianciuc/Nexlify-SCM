@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -170,7 +171,7 @@ describe('CorrectionDialog', () => {
 describe('CorrectionDialog request', () => {
   interface Script {
     /** Answers to the POSTs in order; the last one repeats. */
-    posts: Array<() => Response>;
+    posts: Array<() => Response | Promise<Response>>;
     /** The answer to `GET /direct-invoices/{id}` of the invoice under correction. */
     get?: (call: Call) => Response | Promise<Response>;
   }
@@ -194,7 +195,10 @@ describe('CorrectionDialog request', () => {
           posts += 1;
           return answer();
         }
-        if (call.url.endsWith(`/direct-invoices/${inv.id}`)) return s.get ? s.get(call) : json(200, inv);
+        if (call.method === 'GET' && /\/direct-invoices\/[^/]+$/.test(call.url)) {
+          if (s.get) return s.get(call);
+          if (call.url.endsWith(`/direct-invoices/${inv.id}`)) return json(200, inv);
+        }
         return json(404, { code: 'NOT_FOUND' });
       })
     );
@@ -376,5 +380,97 @@ describe('CorrectionDialog request', () => {
     const price = screen.getByRole('textbox', { name: 'Cena netto po korekcie: Wkręty' });
     fireEvent.change(price, { target: { value: '1,23456' } });
     expect(price.getAttribute('aria-describedby')).toBe((await screen.findByTestId('price-error-a')).id);
+  });
+
+  it('anInFlightRetryKeepsTheFieldsLockedAndEveryRetrySendsTheFirstBodyAndKey', async () => {
+    const inv = invoice();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>(resolve => (release = resolve));
+    const wire = script(inv, {
+      posts: [
+        problem(503, 'DEPENDENCY_UNAVAILABLE'),
+        () => { throw new TypeError('Failed to fetch'); },
+        () => gate.then(created(inv)),
+      ],
+    });
+    const onCreated = open(inv);
+    await change('3');
+    reasonTyped();
+    submit();
+    await waitFor(() => expect(wire.sent()).toHaveLength(1));
+    await screen.findByTestId('outcome-unknown');
+    await settleSubmit();
+    submit();
+    await waitFor(() => expect(wire.sent()).toHaveLength(2));
+    await screen.findByTestId('outcome-unknown');
+    await settleSubmit();
+    submit();
+    await waitFor(() => expect(wire.sent()).toHaveLength(3));
+    // the third attempt is in flight: the mutation error is cleared, the lock must not leak
+    expect(lockedFields()).toEqual([true, true, true, true]);
+    expect(screen.getByTestId('outcome-unknown')).toBeTruthy();
+    release();
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    const [one, two, three] = wire.sent();
+    expect(two!.headers['Idempotency-Key']).toBe(one!.headers['Idempotency-Key']);
+    expect(three!.headers['Idempotency-Key']).toBe(one!.headers['Idempotency-Key']);
+    expect(two!.body).toEqual(one!.body);
+    expect(three!.body).toEqual(one!.body);
+  });
+
+  it('aBackgroundRefetchKeepsTheLinesAndTheTypedValues', async () => {
+    const inv = invoice();
+    const wire = script(inv, { posts: [created(inv)] });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <CorrectionDialog open onOpenChange={() => undefined} invoice={inv} />
+      </QueryClientProvider>
+    );
+    await change('2');
+    reasonTyped('Powód');
+    const reads = () => wire.calls.filter(c => c.method === 'GET' && /\/direct-invoices\/[^/]+$/.test(c.url)).length;
+    const before = reads();
+    // the server now answers with another state of the invoice, and the usual background triggers fire
+    for (const q of client.getQueryCache().findAll()) {
+      const data = q.state.data as DirectInvoiceView | undefined;
+      if (data?.id === inv.id) client.setQueryData(q.queryKey, { ...data, lines: [line({ quantity: '4', net: '40.00', vat: '9.20', gross: '49.20' })] });
+    }
+    window.dispatchEvent(new Event('focus'));
+    window.dispatchEvent(new Event('online'));
+    await client.invalidateQueries();
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(reads()).toBe(before);
+    // nothing moved: same lines, typed values kept, fields still enabled
+    const input = await quantityInput();
+    expect(input.value).toBe('2');
+    expect(reasonBox().value).toBe('Powód');
+    expect(reasonBox().disabled).toBe(false);
+    expect(within(screen.getByTestId('correction-row-a')).getByText(/20,00/)).toBeTruthy();
+    expect(screen.queryByTestId('correction-load-error')).toBeNull();
+  });
+
+  it('correctingAnAlreadyCorrectedLineNamesTheOriginalLineAndStartsFromTheCorrectedState', async () => {
+    const inv = invoice({ corrections: [{ id: 'inv-k1', number: 'FK/2026/12/00001', gross: '-24.60' }] });
+    const correction = {
+      ...inv, id: 'inv-k1', number: 'FK/2026/12/00001', kind: 'DIRECT_CORRECTION', faKind: 'KOR', correctsInvoiceId: 'inv-test', corrections: [],
+      lines: [line({ id: 'row-1', correctsLineId: 'a', quantity: '3', net: '30.00', vat: '-4.60', beforeQuantity: '5', beforeNet: '50.00' })],
+    };
+    const wire = script(inv, {
+      posts: [created(inv)],
+      get: call => json(200, call.url.endsWith('/inv-k1') ? correction : inv),
+    });
+    const onCreated = open(inv);
+    // the line shows the corrected state (3), not the original (5)
+    await waitFor(async () => expect((await quantityInput()).value).toBe('3'));
+    expect(within(screen.getByTestId('correction-row-a')).getByText(/3\s*szt/)).toBeTruthy();
+    await change('1');
+    // before = 30.00 (corrected state): 30.00 -> 10.00
+    expect((await screen.findByTestId('preview-rate-23')).textContent).toMatch(/\u221220,00/);
+    reasonTyped('Druga korekta');
+    submit();
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    // the request names the line of the ORIGINAL invoice, not the row of the first correction
+    expect(wire.sent()[0]!.body).toEqual({ reason: 'Druga korekta', lines: [{ invoiceLineId: 'a', quantity: '1' }] });
   });
 });

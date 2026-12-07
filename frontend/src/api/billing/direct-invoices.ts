@@ -69,16 +69,6 @@ export function ksefPollInterval(query: object, pending: boolean, now = Date.now
   return now - since >= KSEF_SLOW_AFTER_MS ? KSEF_SLOW_POLL_MS : KSEF_POLL_MS;
 }
 
-/** Whether a failed issue request may be sent again with the same `Idempotency-Key`: the server has not decided it. */
-export function keepsIdempotencyKey(error: unknown): boolean {
-  if (!isApiError(error)) return true;
-  const { status } = error;
-  // 409 IDEMPOTENCY_IN_PROGRESS: the first request is still running on the server (a retry after a network timeout):
-  // a new key would issue a second invoice
-  if (status === 409 && error.code === 'IDEMPOTENCY_IN_PROGRESS') return true;
-  return status === 0 || status >= 500 || status === 408 || status === 429;
-}
-
 /**
  * Whether the server's answer for the key is UNKNOWN after a failed request: a network error or timeout, 408, a 5xx
  * (the server stores no result for it and releases the key, but a 5xx from a proxy or a failure after the commit can
@@ -93,26 +83,43 @@ export function outcomeUnknown(error: unknown): boolean {
 }
 
 /**
- * The `Idempotency-Key` of one opened dialog. `reset()` on open gives a new key. While the outcome of the last attempt
- * is unknown (see {@link outcomeUnknown}) `locked(error)` is true: the dialog locks its fields and only offers "try
- * again", which sends the SAME body under the SAME key (`keyFor`); a changed body must never go out under a new key
- * then, the first request may still create the document. After a definite answer (a 4xx the server stored or 429)
- * the next submit gets a new key.
+ * The `Idempotency-Key` of one opened dialog and the request sent under it. The state lives in the hook, not in the
+ * mutation's current error (react-query clears that when a retry starts):
+ * - `send(body)` returns the key and the body to send. While the outcome of the last attempt is unknown it returns the
+ *   key AND the body captured at the first send with it, whatever the form holds now.
+ * - `failed(error)` is called when a request fails: an unknown outcome ({@link outcomeUnknown}) sets `locked` and
+ *   keeps key and body; a definite answer clears the lock and takes a new key for the next request.
+ * - `settled()` after a 2xx; `reset()` when a dialog opens (a new key, nothing captured).
+ * `locked` stays true until a definite answer or a reset: the dialog disables its fields and offers only "try again".
  */
 export function useIdempotencyKey() {
-  const state = React.useRef({ key: newIdempotencyKey() });
+  const state = React.useRef<{ key: string; body: unknown }>({ key: newIdempotencyKey(), body: undefined });
+  const [locked, setLocked] = React.useState(false);
   return React.useMemo(
     () => ({
+      locked,
       reset() {
-        state.current = { key: newIdempotencyKey() };
+        state.current = { key: newIdempotencyKey(), body: undefined };
+        setLocked(false);
       },
-      locked: outcomeUnknown,
-      keyFor(_body: unknown, lastError?: unknown): string {
-        if (lastError && !outcomeUnknown(lastError)) state.current = { key: newIdempotencyKey() };
-        return state.current.key;
+      send<T>(body: T): { key: string; body: T } {
+        if (state.current.body === undefined) state.current.body = body;
+        return { key: state.current.key, body: state.current.body as T };
+      },
+      failed(error: unknown) {
+        if (outcomeUnknown(error)) {
+          setLocked(true);
+          return;
+        }
+        state.current = { key: newIdempotencyKey(), body: undefined };
+        setLocked(false);
+      },
+      settled() {
+        state.current = { key: newIdempotencyKey(), body: undefined };
+        setLocked(false);
       },
     }),
-    []
+    [locked]
   );
 }
 
@@ -412,6 +419,8 @@ export function useFreshDirectInvoices(ids: string[], enabled = true) {
       queryKey: directKeys.detail(tenant, id),
       staleTime: 0,
       refetchOnMount: 'always' as const,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
       queryFn: () => fetchInvoice(id),
     })),
   });
