@@ -123,6 +123,14 @@ class TradeDocumentPortIT extends LocationItBase {
                         current_date, 14)""", id, company, customer, company, whCode);
     }
 
+    /** V27 gave purchase_order_id its foreign key: the linked order must exist. */
+    void purchaseOrder(UUID id) {
+        jdbc.update("""
+                INSERT INTO purchase_orders (id, company_id, status, counterparty_id, warehouse_id, order_date)
+                VALUES (?, ?, 'SENT', ?, (SELECT id FROM warehouses WHERE owner_company_id = ? AND code = ?),
+                        current_date)""", id, company, customer, company, whCode);
+    }
+
     /** The sales listener checks the lines of a linked WZ against the order: the order lines must exist. */
     void orderLine(UUID id, int lineNo) {
         jdbc.update("""
@@ -360,6 +368,7 @@ class TradeDocumentPortIT extends LocationItBase {
     @Test
     void linkedPzCarriesCounterpartyAndCallsPort() {
         UUID purchase = UUID.randomUUID();
+        purchaseOrder(purchase);
         TradeLink buy = new TradeLink(customer, null, purchase, "ZZ/2026/12/0001");
         StockDocumentView draft = documents.saveDraftLinked(pz(null, 7, orderLine.toString()), buy);
         port.calls.clear();

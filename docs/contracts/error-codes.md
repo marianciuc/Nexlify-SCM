@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 325 distinct codes, 722 throw sites, 12 generic (platform-commons) codes, 32 field-level `errors[].code` values.
+**Totals:** 332 distinct codes, 743 throw sites, 12 generic (platform-commons) codes, 33 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -152,7 +152,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `RISK_REVIEW_DECIDED` | 409 | `RiskReviewService.pending` — ConflictException via OrderErrors.conflict | “Risk review already decided” |
 | `VALIDATION_FAILED` | 400 | `DisputeService.resolve`, `OrderListQuery.of`, `OrderListQuery.statuses` — BadRequestException | “Credit amount must be positive”; “decision must be ACCEPT, CREDIT or REFUND”; “page must be ≥ 0 and size in 1..{MAX_SIZE} (got page={p}, size={s})”; “from must not be after to” … |
 
-## 6. inventory (134 codes)
+## 6. inventory (141 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -233,8 +233,8 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `PRICE_LIST_INVALID` | 422 | `PriceListService.save` — ValidationException | “name is required”; “validTo is before validFrom”; “Duplicate offer {offer.getId()}” |
 | `PRICE_LIST_NAME_EXISTS` | 409 | `TradePriceListService.nameExists` — ConflictException | “A price list named {name} already exists” |
 | `PRICE_LIST_NOT_FOUND` | 404 | `CounterpartyService.priceList`, `TradePriceListService.notFound` — NotFoundException | “Price list not found” |
-| `PRICE_PERIOD_INVALID` | 422 | `PriceRules.period`, `SalesOrderService.bounded`, `SalesOrderService.fill` — ValidationException | “validTo is before validFrom”; “dueDate is before orderDate”; “{field} is out of range” |
-| `PRICE_QUANTITY_INVALID` | 422 | `SalesOrderService.lines`, `TradePriceService.resolve` — ValidationException | “quantity must be greater than 0” |
+| `PRICE_PERIOD_INVALID` | 422 | `PriceRules.period`, `PurchaseOrderService.bounded`, `PurchaseOrderService.fill`, `SalesOrderService.bounded`, `SalesOrderService.fill` — ValidationException | “validTo is before validFrom”; “expectedDate is before orderDate”; “{field} is out of range”; “dueDate is before orderDate” |
+| `PRICE_QUANTITY_INVALID` | 422 | `PurchaseOrderService.lines`, `SalesOrderService.lines`, `TradePriceService.resolve` — ValidationException | “quantity must be greater than 0” |
 | `PRICE_TIER_INVALID` | 422 | `PriceRules.tier`, `ProductService.salePriceInvalid` — ValidationException | “{message}” |
 | `PRICING_INVALID_DATE` | 422 | `PricingSupport.date` — ValidationException | “{field} is required”; “{field} is not a date: {raw}” |
 | `PRICING_INVALID_MODE` | 422 | `OfferPricingService.savePrice` — ValidationException | “mode must be manual or rule” |
@@ -250,6 +250,13 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `PROPOSAL_NAME_REQUIRED` | 422 | `ProposalSubmitService.submitProposal` — ValidationException | “product.name is required” |
 | `PROPOSAL_REJECT_REASON_INVALID` | 422 | `ModerationService.reject` — ValidationException | “reason: DUPLICATE \| INCOMPLETE \| POLICY \| WRONG_CATEGORY \| OTHER” |
 | `PROPOSAL_STALE` | 409 | `RebalanceService.accept`, `RebalanceService.reject` — ConflictException | “Proposal is no longer valid”; “Warehouse no longer available”; “Stock levels changed since the proposal”; “Proposal is no longer open” |
+| `PURCHASE_ORDER_EMPTY` | 422 | `PurchaseOrderService.send` — ValidationException | “The order has no lines” |
+| `PURCHASE_ORDER_INVALID_TRANSITION` | 409 | `PurchaseOrderService.pdf`, `PurchaseOrderService.requireStatus` — ConflictException | “A draft order has no PDF; send it first”; “Cannot {verb} an order in status {order.getStatus()}” |
+| `PURCHASE_ORDER_NOT_EDITABLE` | 409 | `PurchaseOrderService.update` — ConflictException | “Only a draft order can be edited” |
+| `PURCHASE_ORDER_NOT_FOUND` | 404 | `PurchaseOrderController.id`, `PurchaseOrderService.notFound` — NotFoundException | “Purchase order not found” |
+| `PURCHASE_ORDER_OPEN_DOCUMENT` | 409 | `PurchaseOrderService.requireNoDraftDocument` — ConflictException | “The order has a draft receipt document; delete it first” |
+| `PURCHASE_ORDER_PRICE_MISSING` | 422 | `PurchaseOrderService.send` — ValidationException | “Line {line.getLineNo()} has no price” |
+| `PURCHASE_ORDER_PRODUCT_ARCHIVED` | 422 | `PurchaseOrderService.lines`, `PurchaseOrderService.send` — ValidationException | “Product {product.getSku()} is archived”; “Product {p.getSku()} is archived” |
 | `REBALANCE_INVALID_THRESHOLDS` | 422 | `RebalanceService.saveThresholds` — ValidationException | “minCoverDays, maxCoverDays and targetCoverDays are required”; “Expected 0 < minCoverDays < targetCoverDays ≤ maxCoverDays ≤ 365” |
 | `REORDER_NOTIFY_INVALID` | 422 | `StockLevelService.setReorderPoint` — ValidationException | “notify must be WSV, SAL or OWN” |
 | `REORDER_POINT_INVALID` | 422 | `StockLevelService.checkBounds`, `StockLevelService.setReorderPoint`, `StockLevelService.withinMax` — ValidationException | “reorderPoint must be ≥ 0”; “reorderPoint must be ≤ max level”; “min, max and reorderQty are invalid” |
@@ -282,12 +289,12 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `TRANSFER_SAME_WAREHOUSE` | 422 | `TransferService.create` — ValidationException | “Source and destination must differ” |
 | `TRANSFER_WAREHOUSE_UNKNOWN` | 422 | `TransferService.create` — ValidationException | “Unknown source warehouse {in.from()}”; “Unknown destination warehouse {in.to()}” |
 | `UNIT_CONVERSION_INVALID` | 422 | `ProductService.apply`, `TradePriceService.baseQuantity`, `UnitService.convert`, `UnitService.invalid`, `UnitService.toBase` — ValidationException | “The base unit cannot be one of the product's additional units: {unit}”; “Unit {unitText.trim()} is not configured for this product”; “Quantity {quantity} {u.getUnitCode()} is above the supported stock quantity”; “{detail}” … |
-| `VALIDATION_FAILED` | 400 | `CounterpartyPriceService.replace`, `CounterpartyService.search`, `CounterpartyService.text`, `FulfilmentService.changeBatch`, `ImportService.byGtin`, `ImportService.updatePrice` (+35) — BadRequestException | “Invalid counterpartyId: {counterpartyId}”; “Invalid date: {raw}”; “direction must be FORWARD or BACKWARD”; “Invalid 'at': expected YYYY-MM-DD or an ISO instant” … |
+| `VALIDATION_FAILED` | 400 | `CounterpartyPriceService.replace`, `CounterpartyService.search`, `CounterpartyService.text`, `FulfilmentService.changeBatch`, `ImportService.byGtin`, `ImportService.updatePrice` (+39) — BadRequestException | “Invalid counterpartyId: {counterpartyId}”; “Invalid date: {raw}”; “direction must be FORWARD or BACKWARD”; “Invalid 'at': expected YYYY-MM-DD or an ISO instant” … |
 | `WAREHOUSE_CODE_INVALID` | 422 | `WarehouseService.validCode` — ValidationException | “Code must be 2–8 letters/digits” |
 | `WAREHOUSE_CODE_LOCKED` | 422 | `WarehouseService.update` — ValidationException | “Code cannot change after the first document” |
 | `WAREHOUSE_CODE_TAKEN` | 409 | `WarehouseService.create`, `WarehouseService.update` — ConflictException | “Warehouse code already used: {code}” |
 | `WAREHOUSE_NAME_REQUIRED` | 422 | `WarehouseService.validCode` — ValidationException | “Name is required” |
-| `WAREHOUSE_NOT_FOUND` | 404 | `LocationService.requireOwner`, `SalesIssueService.issue`, `SalesOrderService.fill`, `StockLevelService.setBounds`, `WarehouseService.update` — NotFoundException | “Warehouse not found” |
+| `WAREHOUSE_NOT_FOUND` | 404 | `LocationService.requireOwner`, `PurchaseOrderService.fill`, `SalesIssueService.issue`, `SalesOrderService.fill`, `StockLevelService.setBounds`, `WarehouseService.update` — NotFoundException | “Warehouse not found” |
 | `WAREHOUSE_REQUIRED` | 422 | `ProposalSubmitService.initialReceipt` — ValidationException | “stock.warehouseId is required” |
 | `WAREHOUSE_UNKNOWN` | 422 | `ImportService.receipt`, `ImportService.resolveWarehouse` — ValidationException via ImportService.invalid | “Seller has no warehouse”; “Unknown warehouse code {code}” |
 
@@ -463,9 +470,10 @@ Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Patter
 | inventory | `MIN` | `min`, `reorderPoint`, `reorderQty` | `StockLevelService.checkBounds`, `StockLevelService.setReorderPoint` |
 | inventory | `ORDER_INVALID_TRANSITION` | `status` | `FulfilmentService.invalidTransition` |
 | inventory | `PICK_INVALID_QUANTITY` | `quantity` | `FulfilmentService.pick` |
-| inventory | `PRICE_PERIOD_INVALID` | `dueDate`, `validTo`, `{field}` | `PriceRules.period`, `SalesOrderService.bounded`, `SalesOrderService.fill` |
-| inventory | `PRICE_QUANTITY_INVALID` | `quantity` | `SalesOrderService.lines`, `TradePriceService.resolve` |
+| inventory | `PRICE_PERIOD_INVALID` | `dueDate`, `expectedDate`, `validTo`, `{field}` | `PriceRules.period`, `PurchaseOrderService.bounded`, `PurchaseOrderService.fill`, `SalesOrderService.bounded`, `SalesOrderService.fill` |
+| inventory | `PRICE_QUANTITY_INVALID` | `quantity` | `PurchaseOrderService.lines`, `SalesOrderService.lines`, `TradePriceService.resolve` |
 | inventory | `PRICE_TIER_INVALID` | `salePriceNet`, `{field}` | `PriceRules.tier`, `ProductService.salePriceInvalid` |
+| inventory | `PURCHASE_ORDER_PRICE_MISSING` | `lines[{(line.getLineNo() - 1)}].netPrice` | `PurchaseOrderService.send` |
 | inventory | `REQUIRED` | `name` | `WarehouseService.validCode` |
 | inventory | `SALES_ORDER_LINE_PRICE_MISSING` | `lines[{(line.getLineNo() - 1)}].netPrice` | `SalesOrderService.confirm` |
 | inventory | `STOCKTAKE_INVALID` | `counted`, `lineId`, `locationId`, `productId`, `warehouseCode`, `zoneId` | `StocktakeService.addLine`, `StocktakeService.moveReservation`, `StocktakeService.saveCounts`, `StocktakeService.start`, `StocktakeService.unusable` |
