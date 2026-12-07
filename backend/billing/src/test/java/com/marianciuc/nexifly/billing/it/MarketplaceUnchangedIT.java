@@ -1,0 +1,203 @@
+package com.marianciuc.nexifly.billing.it;
+
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.YearMonth;
+import java.util.UUID;
+
+import com.marianciuc.nexifly.billing.BillingFixtures;
+import com.marianciuc.nexifly.billing.commission.CommissionService;
+import com.marianciuc.nexifly.billing.company.CompanyProfile;
+import com.marianciuc.nexifly.billing.company.CompanyProfileRepository;
+import com.marianciuc.nexifly.billing.finance.PlatformFinanceService;
+import com.marianciuc.nexifly.billing.finance.SellerFinanceService;
+import com.marianciuc.nexifly.billing.invoice.InvoiceService;
+import com.marianciuc.nexifly.commons.test.TestJwts;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** The new invoice kinds stay out of overdue, seller finance, commission, buyer lists, payments and bank matching. */
+@Testcontainers
+@SpringBootTest(properties = {
+        "billing.messaging.listeners-enabled=false",
+        "billing.jobs.enabled=false",
+        "nexlify.outbox.relay.enabled=false",
+        "spring.kafka.admin.auto-create=false",
+        "spring.kafka.bootstrap-servers=localhost:1",
+        "billing.payments.allow-fake=true",
+        "billing.users.base-url="})
+@AutoConfigureMockMvc
+@Tag("integration")
+class MarketplaceUnchangedIT {
+
+    static final UUID PLATFORM = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    static final UUID SELLER = UUID.fromString("00000000-0000-0000-0000-000000000020");
+    static final UUID SELLER_B = UUID.fromString("00000000-0000-0000-0000-000000000021");
+    static final UUID BUYER = UUID.fromString("00000000-0000-0000-0000-000000000010");
+
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine");
+
+    static {
+        POSTGRES.start();
+    }
+
+    @DynamicPropertySource
+    static void datasource(DynamicPropertyRegistry r) {
+        r.add("spring.datasource.url", () -> POSTGRES.getJdbcUrl() + "&currentSchema=billing");
+        r.add("spring.datasource.username", POSTGRES::getUsername);
+        r.add("spring.datasource.password", POSTGRES::getPassword);
+    }
+
+    @Autowired MockMvc mvc;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired InvoiceService invoiceService;
+    @Autowired SellerFinanceService sellerFinance;
+    @Autowired CommissionService commissionService;
+    @Autowired PlatformFinanceService platformFinance;
+    @Autowired CompanyProfileRepository companies;
+
+    final JsonMapper json = JsonMapper.builder().build();
+
+    @BeforeEach
+    void profiles() {
+        save(PLATFORM, "Nexlify Platform sp. z o.o.", "5252812355", "ul. Prosta 20, 00-850 Warszawa", "PL61109010140000071219812874");
+        save(SELLER, "Agro-Pol sp. z o.o.", "7122903451", "ul. Zemborzycka 112, 20-445 Lublin", "PL27114020040000300201355387");
+        save(BUYER, "Hurtownia Bałtyk sp. z o.o.", "5833012343", "ul. Marynarki Polskiej 55, 80-557 Gdańsk", "");
+    }
+
+    @AfterEach
+    void logout() {
+        BillingFixtures.logout();
+    }
+
+    void save(UUID id, String name, String nip, String address, String iban) {
+        if (companies.findById(id).isEmpty()) {
+            companies.save(new CompanyProfile(id, name, nip, address, iban));
+        }
+    }
+
+    static MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder b, UUID tenant, String roles) {
+        return b.header("Authorization", TestJwts.bearer(UUID.randomUUID().toString(), tenant.toString(), roles, "BUY,SELL"));
+    }
+
+    static String unique(String prefix) {
+        return prefix + "/" + UUID.randomUUID().toString().substring(0, 8);
+    }
+
+    String statusOf(UUID id) {
+        return jdbc.queryForObject("SELECT status FROM invoices WHERE id = ?", String.class, id);
+    }
+
+    @Test
+    void overdueJobIgnoresDirectKinds() {
+        Instant yesterday = Instant.now().minus(Duration.ofDays(1));
+        Instant longAgo = Instant.now().minus(Duration.ofDays(40));
+        UUID direct = DirectInvoiceRows.direct(jdbc, "DIRECT", SELLER, unique("FV"), "123.00", longAgo, yesterday);
+        UUID advance = DirectInvoiceRows.direct(jdbc, "ADVANCE", SELLER, unique("FZ"), "123.00", longAgo, yesterday);
+        UUID goods = DirectInvoiceRows.marketplace(jdbc, "GOODS", SELLER, BUYER, unique("FV"), "123.00", longAgo, yesterday, null);
+
+        invoiceService.markOverdue();
+
+        assertThat(statusOf(direct)).isEqualTo("ISSUED");
+        assertThat(statusOf(advance)).isEqualTo("ISSUED");
+        assertThat(statusOf(goods)).isEqualTo("OVERDUE");
+    }
+
+    @Test
+    void sellerFinanceIgnoresDirectKinds() {
+        DirectInvoiceRows.marketplace(jdbc, "GOODS", SELLER, BUYER, unique("FV"), "246.00", Instant.now(), null, null);
+        BillingFixtures.login(BillingFixtures.user(SELLER, "SALES_MANAGER"));
+        var before = sellerFinance.finance();
+        DirectInvoiceRows.direct(jdbc, "DIRECT", SELLER, unique("FV"), "999.00", Instant.now(), null);
+        var after = sellerFinance.finance();
+        assertThat(after).isEqualTo(before);
+        assertThat(after.invoices()).isNotEmpty();
+    }
+
+    @Test
+    void commissionPeriodIgnoresDirectInvoices() {
+        YearMonth period = YearMonth.now().minusMonths(1);
+        int before = commissionService.invoicePeriod(period);
+        DirectInvoiceRows.direct(jdbc, "DIRECT", SELLER, unique("FV"), "999.00", Instant.now(), null);
+        assertThat(commissionService.invoicePeriod(period)).isEqualTo(before);
+    }
+
+    @Test
+    void sellerListIncludesDirectKindsBuyerListDoesNot() throws Exception {
+        String direct = unique("FV");
+        String goods = unique("FV");
+        DirectInvoiceRows.direct(jdbc, "DIRECT", SELLER_B, direct, "10.00", Instant.now(), null);
+        DirectInvoiceRows.marketplace(jdbc, "GOODS", SELLER_B, SELLER, goods, "10.00", Instant.now(), null, null);
+
+        String seller = mvc.perform(as(get("/api/v1/billing/invoices").param("role", "seller"), SELLER_B, "SALES_MANAGER"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(ids(seller)).contains(direct, goods);
+
+        // a direct invoice has no buyer company, so it can never be listed for a buyer; the seller's own company
+        // is the buyer of the GOODS row above and sees only that one
+        String buyer = mvc.perform(as(get("/api/v1/billing/invoices").param("role", "buyer"), SELLER, "PURCHASER"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(ids(buyer)).contains(goods).doesNotContain(direct);
+    }
+
+    private java.util.List<String> ids(String body) {
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        JsonNode root = json.readTree(body);
+        JsonNode items = root.isArray() ? root : root.path("items");
+        items.forEach(n -> ids.add(n.path("number").asString()));
+        return ids;
+    }
+
+    @Test
+    void directInvoiceRefusesTransferPayment() throws Exception {
+        UUID direct = DirectInvoiceRows.direct(jdbc, "DIRECT", SELLER, unique("FV"), "100.00", Instant.now(), null);
+        mvc.perform(as(post("/api/v1/billing/invoices/{id}/payments", direct), SELLER, "FINANCE_OFFICER")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\":\"10.00\",\"bookedAt\":\"2026-12-07\",\"reference\":\"R1\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVOICE_NOT_PAYABLE"));
+    }
+
+    @Test
+    void platformTransferAssignSkipsDirectInvoiceWithSameNumber() {
+        String number = "FV/2026/12/00005";
+        jdbc.update("DELETE FROM invoices WHERE number = ?", number);
+        Instant earlier = Instant.now().minus(Duration.ofHours(2));
+        UUID goods = DirectInvoiceRows.marketplace(jdbc, "GOODS", SELLER, BUYER, number, "100.00", earlier, null, null);
+        UUID direct = DirectInvoiceRows.direct(jdbc, "DIRECT", SELLER_B, number, "100.00", Instant.now(), null);
+        UUID transfer = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO bank_transfers (id, booked_at, sender_account, sender_name, amount, status)
+                VALUES (?, current_date, 'PL89102047950000980202341151', 'Buyer', 100.00, 'TO_ASSIGN')
+                """, transfer);
+
+        platformFinance.assign(transfer, number);
+
+        assertThat(jdbc.queryForObject("SELECT paid_amount FROM invoices WHERE id = ?", BigDecimal.class, goods))
+                .isEqualByComparingTo("100.00");
+        assertThat(jdbc.queryForObject("SELECT paid_amount FROM invoices WHERE id = ?", BigDecimal.class, direct))
+                .isEqualByComparingTo("0");
+    }
+}

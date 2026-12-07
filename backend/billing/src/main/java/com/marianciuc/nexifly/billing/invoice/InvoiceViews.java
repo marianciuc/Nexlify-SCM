@@ -26,7 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class InvoiceViews {
 
     private static final EnumSet<InvoiceKind> BUYER_KINDS = EnumSet.of(InvoiceKind.GOODS, InvoiceKind.TRANSPORT, InvoiceKind.CORRECTION);
-    private static final EnumSet<InvoiceKind> SELLER_KINDS = EnumSet.of(InvoiceKind.GOODS, InvoiceKind.CORRECTION);
+    private static final EnumSet<InvoiceKind> SELLER_KINDS = EnumSet.of(InvoiceKind.GOODS, InvoiceKind.CORRECTION,
+            InvoiceKind.PROFORMA, InvoiceKind.ADVANCE, InvoiceKind.DIRECT, InvoiceKind.DIRECT_CORRECTION);
 
     private final InvoiceRepository invoices;
     private final PaymentRepository payments;

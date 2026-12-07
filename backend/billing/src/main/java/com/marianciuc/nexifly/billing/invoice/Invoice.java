@@ -95,6 +95,60 @@ public class Invoice extends AssignedIdEntity<UUID> {
     private UUID transferId;
     @Column(name = "ksef_number")
     private String ksefNumber;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "source_type")
+    private InvoiceSourceType sourceType = InvoiceSourceType.ORDER;
+    @Column(name = "sales_order_id")
+    private UUID salesOrderId;
+    @Column(name = "sales_order_number")
+    private String salesOrderNumber;
+    @Column(name = "buyer_counterparty_id")
+    private UUID buyerCounterpartyId;
+    @Column(name = "issuer_street")
+    private String issuerStreet;
+    @Column(name = "issuer_postal_code")
+    private String issuerPostalCode;
+    @Column(name = "issuer_city")
+    private String issuerCity;
+    @Column(name = "issuer_country")
+    private String issuerCountry;
+    @Column(name = "buyer_street")
+    private String buyerStreet;
+    @Column(name = "buyer_postal_code")
+    private String buyerPostalCode;
+    @Column(name = "buyer_city")
+    private String buyerCity;
+    @Column(name = "buyer_country")
+    private String buyerCountry;
+    @Column(name = "payment_term_days")
+    private Integer paymentTermDays;
+    @Column(name = "payment_method")
+    private String paymentMethod;
+    @Column(name = "split_payment")
+    private boolean splitPayment;
+    @Column(name = "sale_date_from")
+    private LocalDate saleDateFrom;
+    @Column(name = "advance_paid_at")
+    private LocalDate advancePaidAt;
+    @Column(name = "fa_kind")
+    private String faKind;
+    @Column(name = "exemption_basis_kind")
+    private String exemptionBasisKind;
+    @Column(name = "exemption_basis_text")
+    private String exemptionBasisText;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "ksef_status")
+    private KsefStatus ksefStatus = KsefStatus.NOT_APPLICABLE;
+    @Column(name = "ksef_reference")
+    private String ksefReference;
+    @Column(name = "ksef_error_code")
+    private String ksefErrorCode;
+    @Column(name = "ksef_error_text")
+    private String ksefErrorText;
+    @Column(name = "ksef_accepted_at")
+    private Instant ksefAcceptedAt;
+    @Column(name = "xml_sha256")
+    private String xmlSha256;
     @Version
     private long version;
     @Column(name = "created_at")

@@ -36,8 +36,9 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
     @Query("select i from Invoice i where i.issuerCompanyId = :company and i.kind in :kinds order by i.issuedAt desc, i.number")
     List<Invoice> findForIssuer(@Param("company") UUID company, @Param("kinds") Collection<InvoiceKind> kinds);
 
-    @Query("select i from Invoice i where i.status in :statuses and i.dueAt < :now")
-    List<Invoice> findDue(@Param("statuses") Collection<InvoiceStatus> statuses, @Param("now") Instant now);
+    @Query("select i from Invoice i where i.status in :statuses and i.kind in :kinds and i.dueAt < :now")
+    List<Invoice> findDue(@Param("statuses") Collection<InvoiceStatus> statuses, @Param("kinds") Collection<InvoiceKind> kinds,
+                          @Param("now") Instant now);
 
     @Query("select i from Invoice i where i.issuedAt >= :from and i.issuedAt < :to")
     List<Invoice> findIssuedBetween(@Param("from") Instant from, @Param("to") Instant to);

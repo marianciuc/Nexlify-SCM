@@ -23,6 +23,8 @@ import lombok.Setter;
 public class InvoiceDocument {
 
     public static final String PDF = "PDF";
+    public static final String XML = "XML";
+    public static final String UPO = "UPO";
 
     @Id
     @Column(name = "invoice_id")

@@ -180,7 +180,7 @@ public class PlatformFinanceService {
             throw new ConflictException(BillingErrors.TRANSFER_ALREADY_ASSIGNED, t.getAssignedInvoice());
         }
         Invoice inv = invoices.findByNumber(invoiceNumber.trim()).stream()
-                .filter(i -> i.getKind() != InvoiceKind.CORRECTION)
+                .filter(i -> i.getKind().matchableByBankTransfer())
                 .max(java.util.Comparator.comparing(Invoice::getIssuedAt))
                 .orElseThrow(() -> new NotFoundException("Invoice " + invoiceNumber));
         if (!inv.acceptsPayments() || inv.balance().signum() == 0) {
