@@ -55,6 +55,20 @@ export const PERMISSION_MATRIX = {
   'invoice.settings': { OWN: 'own', CFN: 'own' },
   /** KSeF switch and credentials (`KsefRoles.KSEF_ADMIN`: the company admin only; CFN reads). */
   'ksef.manage': { OWN: 'own' },
+  /** Cash desk, payment journal and rozrachunki (WS-4, billing `SettlementRoles.READ`): no purchaser, no operator. */
+  'finance.read': { OWN: 'own', CFN: 'own', SAL: 'own', WSV: 'own' },
+  /** KP/KW, bank payments, allocations, release, cancel in the open period, "Wezwanie do zapłaty" (`SettlementRoles.OPERATE`). */
+  'finance.operate': { OWN: 'own', CFN: 'own', SAL: 'own', WSV: 'own' },
+  /** Cash registers, closing a cash report (RK), storno (`SettlementRoles.MANAGE`). */
+  'finance.manage': { OWN: 'own', CFN: 'own' },
+  /** Reopening a closed cash report (`SettlementRoles.REOPEN`: the company admin only). */
+  'finance.reopen': { OWN: 'own' },
+  /** Reading supplier invoices (`SettlementRoles.PAYABLES_READ`: the purchaser reads them, but no payments). */
+  'payables.read': { OWN: 'own', CFN: 'own', SAL: 'own', WSV: 'own', BUY: 'own' },
+  /** Register, edit, correct and cancel supplier invoices (`SettlementRoles.PAYABLES`). */
+  'payables.manage': { OWN: 'own', CFN: 'own', WSV: 'own', BUY: 'own' },
+  /** The finance action log (`SettlementRoles.AUDIT`). */
+  'finance.audit': { OWN: 'own', CFN: 'own' },
   'warehouseDocs.manage': { WOP: 'own', WSV: 'own' },
   'warehouseDocs.approve': { WSV: 'own', CFN: 'own' },
   /** Accept / dismiss a mix-up hint (`Roles.MIXUP_DECIDE`: supervisor, finance, company admin). */

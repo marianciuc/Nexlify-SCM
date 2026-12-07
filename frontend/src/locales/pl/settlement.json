@@ -1,0 +1,225 @@
+{
+  "settlement": {
+    "method": {
+      "CASH": "Gotówka",
+      "BANK_TRANSFER": "Przelew",
+      "CARD": "Karta",
+      "OTHER": "Inne"
+    },
+    "direction": {
+      "IN": "Wpłata",
+      "OUT": "Wypłata"
+    },
+    "docType": {
+      "KP": "KP – kasa przyjmie",
+      "KW": "KW – kasa wypłaci"
+    },
+    "purpose": {
+      "COUNTERPARTY": "Rozliczenie z kontrahentem",
+      "BANK_DEPOSIT": "Wpłata do banku",
+      "BANK_WITHDRAWAL": "Wypłata z banku",
+      "OTHER": "Inne"
+    },
+    "paymentStatus": {
+      "NOT_APPLICABLE": "Nie dotyczy",
+      "UNPAID": "Nieopłacona",
+      "PARTIALLY_PAID": "Częściowo opłacona",
+      "PAID": "Opłacona",
+      "TO_REFUND": "Do zwrotu"
+    },
+    "recordStatus": {
+      "POSTED": "Zaksięgowana",
+      "CANCELLED": "Anulowana"
+    },
+    "reportStatus": {
+      "CLOSED": "Zamknięty",
+      "REOPENED": "Otwarty ponownie"
+    },
+    "registerStatus": {
+      "ACTIVE": "Aktywna",
+      "ARCHIVED": "Zarchiwizowana"
+    },
+    "allocationStatus": {
+      "LIVE": "Aktywne",
+      "RELEASED": "Zwolnione"
+    },
+    "allocationOrigin": {
+      "USER": "Ręcznie",
+      "AUTO": "Automatycznie (najstarsze)",
+      "ADVANCE_INVOICE": "Faktura zaliczkowa",
+      "CORRECTION": "Korekta faktury",
+      "INVOICE_CANCELLED": "Anulowanie faktury",
+      "PAYMENT_CANCELLED": "Anulowanie płatności",
+      "STORNO": "Storno"
+    },
+    "targetType": {
+      "SALES_INVOICE": "Faktura sprzedaży",
+      "PURCHASE_INVOICE": "Faktura zakupu",
+      "PAYMENT": "Płatność"
+    },
+    "warning": {
+      "CASH_LIMIT": "Kwota przekracza limit płatności gotówkowych między przedsiębiorcami.",
+      "SPLIT_PAYMENT": "Faktura jest objęta podzieloną płatnością (MPP), a wybrany sposób płatności nie jest przelewem."
+    },
+    "side": {
+      "RECEIVABLE": "Należność",
+      "PAYABLE": "Zobowiązanie"
+    },
+    "bucket": {
+      "NOT_DUE": "Nie przeterminowane",
+      "D1_30": "1–30 dni",
+      "D31_60": "31–60 dni",
+      "D61_90": "61–90 dni",
+      "D90_PLUS": "Ponad 90 dni"
+    },
+    "exception": {
+      "ADVANCE_WITHOUT_PAYMENT": "Faktura zaliczkowa bez wpłaty",
+      "TO_REFUND": "Do zwrotu",
+      "UNALLOCATED_PAYMENT": "Wpłata nierozliczona",
+      "ACKNOWLEDGED_WARNING": "Potwierdzone ostrzeżenie"
+    },
+    "errors": {
+      "generic": {
+        "title": "Nie udało się wykonać operacji",
+        "description": "Spróbuj ponownie za chwilę. Jeśli błąd się powtarza, skontaktuj się z administratorem.",
+        "descriptionWithId": "Spróbuj ponownie za chwilę. Numer zgłoszenia dla administratora: {{id}}."
+      },
+      "VALIDATION_FAILED": {
+        "title": "Dane są nieprawidłowe",
+        "description": "Sprawdź zaznaczone pola i spróbuj ponownie."
+      },
+      "DEPENDENCY_UNAVAILABLE": {
+        "title": "Usługa chwilowo niedostępna",
+        "description": "Nie udało się pobrać danych kontrahenta lub zamówienia. Spróbuj ponownie za chwilę."
+      },
+      "CASH_REGISTER_CODE_TAKEN": {
+        "title": "Ten kod kasy jest już używany",
+        "description": "Wybierz inny kod; kody kas są unikalne w firmie."
+      },
+      "CASH_REGISTER_CODE_IMMUTABLE": {
+        "title": "Kodu kasy nie można zmienić",
+        "description": "Aby użyć innego kodu, załóż nową kasę."
+      },
+      "CASH_REGISTER_INVALID": {
+        "title": "Dane kasy są nieprawidłowe",
+        "description": "Podaj kod, nazwę, datę otwarcia (nie z przyszłości) i bilans otwarcia."
+      },
+      "CASH_REGISTER_OPENING_LOCKED": {
+        "title": "Nie można zmienić otwarcia kasy",
+        "description": "Kasa ma już dokumenty lub raporty, więc data i bilans otwarcia są zablokowane."
+      },
+      "CASH_REGISTER_ARCHIVED": {
+        "title": "Kasa jest zarchiwizowana",
+        "description": "W zarchiwizowanej kasie nie można wystawiać dokumentów ani zamykać raportów."
+      },
+      "CASH_REGISTER_HAS_BALANCE": {
+        "title": "Kasa nie jest pusta",
+        "description": "Zarchiwizować można tylko kasę z zerowym stanem. Wypłać lub przekaż gotówkę i spróbuj ponownie."
+      },
+      "CASH_REGISTER_PERIOD_OPEN": {
+        "title": "Kasa ma niezamknięte dokumenty",
+        "description": "Zamknij raport kasowy za bieżący okres, a potem zarchiwizuj kasę."
+      },
+      "CASH_DATE_INVALID": {
+        "title": "Nieprawidłowa data dokumentu",
+        "description": "Data nie może być z przyszłości ani wcześniejsza niż data otwarcia kasy."
+      },
+      "CASH_DATE_IN_CLOSED_PERIOD": {
+        "title": "Data należy do zamkniętego raportu",
+        "description": "Dokument musi mieć datę z otwartego okresu. Aby dodać wcześniejszy dokument, otwórz ponownie ostatni raport (tylko właściciel)."
+      },
+      "CASH_INSUFFICIENT_FUNDS": {
+        "title": "Za mało gotówki w kasie",
+        "description": "Po tej operacji stan kasy któregoś dnia byłby ujemny. Zmniejsz kwotę albo najpierw przyjmij wpłatę."
+      },
+      "CASH_CANCEL_NOT_ALLOWED": {
+        "title": "Nie można anulować dokumentu",
+        "description": "Dokument jest w zamkniętym raporcie kasowym albo ma storno. Użyj storna lub najpierw anuluj storno."
+      },
+      "CASH_STORNO_NOT_ALLOWED": {
+        "title": "Nie można wystawić storna",
+        "description": "Storno dotyczy tylko dokumentów KP i KW z zamkniętego raportu, które nie mają jeszcze storna i nie są storniem."
+      },
+      "CASH_REPORT_PERIOD_INVALID": {
+        "title": "Nieprawidłowy koniec okresu raportu",
+        "description": "Raport może kończyć się dniem od początku otwartego okresu do dziś."
+      },
+      "CASH_REPORT_NOT_LATEST": {
+        "title": "Nie można ponownie otworzyć raportu",
+        "description": "Otworzyć ponownie można tylko ostatni, zamknięty raport kasy."
+      },
+      "PAYMENT_INPUT_INVALID": {
+        "title": "Dane płatności nie pasują do siebie",
+        "description": "Sprawdź połączenie pól: gotówka wymaga kasy, przelew nie ma kasy, a płatność z kontrahentem wymaga opisu albo rozliczenia."
+      },
+      "PAYMENT_COUNTERPARTY_UNKNOWN": {
+        "title": "Nieznany kontrahent",
+        "description": "Wybierz kontrahenta z listy kontrahentów firmy."
+      },
+      "PAYMENT_WARNINGS_NOT_ACKNOWLEDGED": {
+        "title": "Potwierdź ostrzeżenia",
+        "description": "Płatność wymaga potwierdzenia ostrzeżeń. Zaznacz potwierdzenie i zapisz ponownie."
+      },
+      "PAYMENT_DUPLICATE_REFERENCE": {
+        "title": "Taki numer operacji już istnieje",
+        "description": "Płatność z tym numerem operacji bankowej została już zaksięgowana."
+      },
+      "PAYMENT_NOT_POSTED": {
+        "title": "Płatność jest anulowana",
+        "description": "Na anulowanej płatności nie można wykonać tej operacji."
+      },
+      "PAYMENT_PDF_NOT_AVAILABLE": {
+        "title": "Brak wydruku dla tej płatności",
+        "description": "Wydruk mają tylko dokumenty kasowe KP i KW."
+      },
+      "ALLOCATION_TARGET_INVALID": {
+        "title": "Nie można rozliczyć na ten dokument",
+        "description": "Dokument musi należeć do tego samego kontrahenta, być otwarty i pasować do kierunku płatności. Nie łącz wierszy z rozliczeniem automatycznym."
+      },
+      "ALLOCATION_EXCEEDS_PAYMENT": {
+        "title": "Kwota przekracza nierozliczoną część płatności",
+        "description": "Zmniejsz kwotę rozliczenia do tego, co zostało z płatności."
+      },
+      "ALLOCATION_EXCEEDS_OPEN": {
+        "title": "Kwota przekracza saldo dokumentu",
+        "description": "Dokument przyjmie najwyżej tyle, ile zostało do rozliczenia. Zmniejsz kwotę."
+      },
+      "ALLOCATION_ALREADY_RELEASED": {
+        "title": "Rozliczenie zostało już zwolnione",
+        "description": "Odśwież stronę, aby zobaczyć aktualny stan płatności."
+      },
+      "PURCHASE_INVOICE_INVALID": {
+        "title": "Dane faktury zakupu są nieprawidłowe",
+        "description": "Podaj dostawcę, numer, daty (nie z przyszłości) i kwoty, w których netto + VAT = brutto."
+      },
+      "PURCHASE_INVOICE_DUPLICATE": {
+        "title": "Ta faktura jest już zarejestrowana",
+        "description": "Ten dostawca ma już zarejestrowany dokument o takim numerze."
+      },
+      "PURCHASE_INVOICE_HAS_ALLOCATIONS": {
+        "title": "Faktura ma przypisane płatności",
+        "description": "Zwolnij płatności, zanim zmienisz kwoty lub podzieloną płatność (MPP)."
+      },
+      "PURCHASE_INVOICE_NOT_REGISTERED": {
+        "title": "Faktura jest anulowana",
+        "description": "Na anulowanej fakturze zakupu nie można wykonać tej operacji."
+      },
+      "SETTLEMENT_NOTHING_OVERDUE": {
+        "title": "Brak zaległych należności",
+        "description": "Kontrahent nie ma dziś przeterminowanej faktury sprzedaży, więc nie ma czego wzywać do zapłaty."
+      },
+      "SETTLEMENT_DEMAND_TOO_LARGE": {
+        "title": "Zbyt wiele zaległych faktur",
+        "description": "Wezwanie obejmuje ograniczoną liczbę faktur. Rozlicz część należności i spróbuj ponownie."
+      },
+      "INVOICE_ADVANCE_PAYMENT_INVALID": {
+        "title": "Ta wpłata nie pasuje do faktury zaliczkowej",
+        "description": "Wpłata musi być przyjęta od tego kontrahenta, mieć nierozliczoną kwotę i tę samą datę; podaj istniejącą wpłatę albo nową, nie obie."
+      },
+      "SALES_ORDER_HAS_ADVANCES": {
+        "title": "Nie można anulować zamówienia z zaliczkami",
+        "description": "Zamówienie ma aktywne faktury zaliczkowe. Najpierw anuluj faktury zaliczkowe i zwolnij wpłaty."
+      }
+    }
+  }
+}

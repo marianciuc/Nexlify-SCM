@@ -1,0 +1,225 @@
+{
+  "settlement": {
+    "method": {
+      "CASH": "Cash",
+      "BANK_TRANSFER": "Bank transfer",
+      "CARD": "Card",
+      "OTHER": "Other"
+    },
+    "direction": {
+      "IN": "Receipt",
+      "OUT": "Payout"
+    },
+    "docType": {
+      "KP": "KP – cash receipt",
+      "KW": "KW – cash payment"
+    },
+    "purpose": {
+      "COUNTERPARTY": "Settlement with a counterparty",
+      "BANK_DEPOSIT": "Bank deposit",
+      "BANK_WITHDRAWAL": "Bank withdrawal",
+      "OTHER": "Other"
+    },
+    "paymentStatus": {
+      "NOT_APPLICABLE": "Not applicable",
+      "UNPAID": "Unpaid",
+      "PARTIALLY_PAID": "Partially paid",
+      "PAID": "Paid",
+      "TO_REFUND": "To refund"
+    },
+    "recordStatus": {
+      "POSTED": "Posted",
+      "CANCELLED": "Cancelled"
+    },
+    "reportStatus": {
+      "CLOSED": "Closed",
+      "REOPENED": "Reopened"
+    },
+    "registerStatus": {
+      "ACTIVE": "Active",
+      "ARCHIVED": "Archived"
+    },
+    "allocationStatus": {
+      "LIVE": "Active",
+      "RELEASED": "Released"
+    },
+    "allocationOrigin": {
+      "USER": "Manual",
+      "AUTO": "Automatic (oldest first)",
+      "ADVANCE_INVOICE": "Advance invoice",
+      "CORRECTION": "Invoice correction",
+      "INVOICE_CANCELLED": "Invoice cancelled",
+      "PAYMENT_CANCELLED": "Payment cancelled",
+      "STORNO": "Storno"
+    },
+    "targetType": {
+      "SALES_INVOICE": "Sales invoice",
+      "PURCHASE_INVOICE": "Supplier invoice",
+      "PAYMENT": "Payment"
+    },
+    "warning": {
+      "CASH_LIMIT": "The amount exceeds the cash payment limit between businesses.",
+      "SPLIT_PAYMENT": "The invoice is under split payment (MPP) and the chosen method is not a bank transfer."
+    },
+    "side": {
+      "RECEIVABLE": "Receivable",
+      "PAYABLE": "Payable"
+    },
+    "bucket": {
+      "NOT_DUE": "Not due",
+      "D1_30": "1–30 days",
+      "D31_60": "31–60 days",
+      "D61_90": "61–90 days",
+      "D90_PLUS": "Over 90 days"
+    },
+    "exception": {
+      "ADVANCE_WITHOUT_PAYMENT": "Advance invoice without a payment",
+      "TO_REFUND": "To refund",
+      "UNALLOCATED_PAYMENT": "Unallocated payment",
+      "ACKNOWLEDGED_WARNING": "Acknowledged warning"
+    },
+    "errors": {
+      "generic": {
+        "title": "The operation failed",
+        "description": "Try again in a moment. If the error persists, contact your administrator.",
+        "descriptionWithId": "Try again in a moment. Report number for your administrator: {{id}}."
+      },
+      "VALIDATION_FAILED": {
+        "title": "The data is invalid",
+        "description": "Check the highlighted fields and try again."
+      },
+      "DEPENDENCY_UNAVAILABLE": {
+        "title": "The service is temporarily unavailable",
+        "description": "Counterparty or order data could not be loaded. Try again in a moment."
+      },
+      "CASH_REGISTER_CODE_TAKEN": {
+        "title": "This cash register code is already used",
+        "description": "Choose another code; register codes are unique in the company."
+      },
+      "CASH_REGISTER_CODE_IMMUTABLE": {
+        "title": "The cash register code cannot be changed",
+        "description": "To use another code, create a new register."
+      },
+      "CASH_REGISTER_INVALID": {
+        "title": "The cash register data is invalid",
+        "description": "Enter a code, a name, an opening date (not in the future) and an opening balance."
+      },
+      "CASH_REGISTER_OPENING_LOCKED": {
+        "title": "The register opening cannot be changed",
+        "description": "The register already has documents or reports, so its opening date and balance are locked."
+      },
+      "CASH_REGISTER_ARCHIVED": {
+        "title": "The cash register is archived",
+        "description": "No documents can be issued and no reports closed in an archived register."
+      },
+      "CASH_REGISTER_HAS_BALANCE": {
+        "title": "The cash register is not empty",
+        "description": "Only a register with a zero balance can be archived. Withdraw or transfer the cash and try again."
+      },
+      "CASH_REGISTER_PERIOD_OPEN": {
+        "title": "The cash register has documents in its open period",
+        "description": "Close the cash report for the current period, then archive the register."
+      },
+      "CASH_DATE_INVALID": {
+        "title": "The document date is not valid",
+        "description": "The date cannot be in the future or before the register was opened."
+      },
+      "CASH_DATE_IN_CLOSED_PERIOD": {
+        "title": "The date is in a closed report",
+        "description": "The document must be dated in the open period. To add an earlier document, reopen the latest report (owner only)."
+      },
+      "CASH_INSUFFICIENT_FUNDS": {
+        "title": "Not enough cash in the register",
+        "description": "After this operation the balance on some day would be negative. Lower the amount or take a receipt first."
+      },
+      "CASH_CANCEL_NOT_ALLOWED": {
+        "title": "The document cannot be cancelled",
+        "description": "The document is in a closed cash report or has a storno. Use storno, or cancel the storno first."
+      },
+      "CASH_STORNO_NOT_ALLOWED": {
+        "title": "A storno cannot be issued",
+        "description": "Storno applies only to KP and KW documents of a closed report that are not yet reversed and are not a reversal themselves."
+      },
+      "CASH_REPORT_PERIOD_INVALID": {
+        "title": "The report period end is not valid",
+        "description": "The report can end on a day from the start of the open period up to today."
+      },
+      "CASH_REPORT_NOT_LATEST": {
+        "title": "The report cannot be reopened",
+        "description": "Only the latest closed report of the register can be reopened."
+      },
+      "PAYMENT_INPUT_INVALID": {
+        "title": "The payment fields do not fit together",
+        "description": "Check the combination: cash needs a register, a transfer has none, and a counterparty payment needs a description or an allocation."
+      },
+      "PAYMENT_COUNTERPARTY_UNKNOWN": {
+        "title": "Unknown counterparty",
+        "description": "Pick a counterparty from the company list."
+      },
+      "PAYMENT_WARNINGS_NOT_ACKNOWLEDGED": {
+        "title": "Confirm the warnings",
+        "description": "The payment needs its warnings confirmed. Tick the confirmation and save again."
+      },
+      "PAYMENT_DUPLICATE_REFERENCE": {
+        "title": "This reference already exists",
+        "description": "A payment with this bank reference has already been posted."
+      },
+      "PAYMENT_NOT_POSTED": {
+        "title": "The payment is cancelled",
+        "description": "This operation cannot be done on a cancelled payment."
+      },
+      "PAYMENT_PDF_NOT_AVAILABLE": {
+        "title": "No printout for this payment",
+        "description": "Only KP and KW cash documents have a printout."
+      },
+      "ALLOCATION_TARGET_INVALID": {
+        "title": "The payment cannot be allocated to this document",
+        "description": "The document must belong to the same counterparty, be open and match the payment direction. Do not combine rows with automatic allocation."
+      },
+      "ALLOCATION_EXCEEDS_PAYMENT": {
+        "title": "The amount exceeds the unallocated part of the payment",
+        "description": "Lower the allocation to what is left of the payment."
+      },
+      "ALLOCATION_EXCEEDS_OPEN": {
+        "title": "The amount exceeds the document balance",
+        "description": "The document accepts at most what is still open. Lower the amount."
+      },
+      "ALLOCATION_ALREADY_RELEASED": {
+        "title": "The allocation has already been released",
+        "description": "Refresh the page to see the current state of the payment."
+      },
+      "PURCHASE_INVOICE_INVALID": {
+        "title": "The supplier invoice data is invalid",
+        "description": "Enter a supplier, a number, dates (not in the future) and amounts where net + VAT = gross."
+      },
+      "PURCHASE_INVOICE_DUPLICATE": {
+        "title": "This invoice is already registered",
+        "description": "This supplier already has a registered document with that number."
+      },
+      "PURCHASE_INVOICE_HAS_ALLOCATIONS": {
+        "title": "The invoice has payments allocated",
+        "description": "Release the payments before changing the amounts or split payment (MPP)."
+      },
+      "PURCHASE_INVOICE_NOT_REGISTERED": {
+        "title": "The invoice is cancelled",
+        "description": "This operation cannot be done on a cancelled supplier invoice."
+      },
+      "SETTLEMENT_NOTHING_OVERDUE": {
+        "title": "Nothing is overdue",
+        "description": "The counterparty has no overdue sales invoice today, so there is nothing to demand."
+      },
+      "SETTLEMENT_DEMAND_TOO_LARGE": {
+        "title": "Too many overdue invoices",
+        "description": "A payment demand lists a limited number of invoices. Settle part of the receivables and try again."
+      },
+      "INVOICE_ADVANCE_PAYMENT_INVALID": {
+        "title": "This payment does not fit the advance invoice",
+        "description": "The payment must come from this counterparty, have an unallocated amount and the same date; give an existing payment or a new one, not both."
+      },
+      "SALES_ORDER_HAS_ADVANCES": {
+        "title": "An order with advances cannot be cancelled",
+        "description": "The order has live advance invoices. Cancel the advance invoices and release the payments first."
+      }
+    }
+  }
+}

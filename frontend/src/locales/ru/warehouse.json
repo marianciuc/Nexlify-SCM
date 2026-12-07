@@ -17,7 +17,12 @@
       "tradePurchaseOrders": "Заказы поставщикам",
       "tradePriceLists": "Прайс-листы",
       "tradeReports": "Отчёты",
-      "tradeInvoices": "Счета-фактуры"
+      "tradeInvoices": "Счета-фактуры",
+      "finance": "Финансы",
+      "financeCash": "Касса",
+      "financePayments": "Платежи",
+      "financeSettlements": "Расчёты",
+      "financePurchaseInvoices": "Счета поставщиков"
     },
     "crumbs": {
       "loading": "Loadings",
