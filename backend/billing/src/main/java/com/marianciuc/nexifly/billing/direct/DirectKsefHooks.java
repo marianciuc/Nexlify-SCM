@@ -44,9 +44,11 @@ public class DirectKsefHooks implements KsefCoverage, KsefRetryGuard {
     }
 
     /**
-     * A rejected advance counts again once it is sent again: the order's counting advances plus this one (at its
-     * amount after its corrections) may not exceed the order's gross → 422 {@code INVOICE_ADVANCE_EXCEEDS_ORDER}
-     * (a replacement advance may have been issued meanwhile). Other kinds pass. Runs under the order's lock.
+     * A rejected advance counts again once it is sent again: this one (at its amount after its corrections) may not
+     * exceed what is still to be invoiced on the order — its gross minus what VAT and settlement invoices invoiced
+     * beyond the advances minus the counting advances ({@link AdvanceLedgers#leftForAdvances}) → 422
+     * {@code INVOICE_ADVANCE_EXCEEDS_ORDER} (a replacement advance or a VAT invoice may have taken its place
+     * meanwhile). Other kinds pass. Runs under the order's lock.
      */
     @Override
     public void beforeRetry(Invoice inv) {
@@ -54,14 +56,16 @@ public class DirectKsefHooks implements KsefCoverage, KsefRetryGuard {
             return;
         }
         orderLock.lockFor(inv);
-        BigDecimal existing = ledgers.ledger(inv.getIssuerCompanyId(), inv.getSalesOrderId()).gross();
+        AdvanceLedgers.AdvanceLedger ledger = ledgers.ledger(inv.getIssuerCompanyId(), inv.getSalesOrderId());
         BigDecimal own = AdvanceLedgers.currentGross(inv, invoices.findByCorrectsInvoiceIdIn(List.of(inv.getId())))
                 .values().stream().reduce(Amounts.ZERO, BigDecimal::add);
         BigDecimal orderGross = AdvanceLedgers.orderGross(inventory.fetch(inv.getIssuerCompanyId(),
                 inv.getSalesOrderId()));
-        if (existing.add(own).compareTo(orderGross) > 0) {
-            throw DirectInvoiceErrors.advanceExceedsOrder(Amounts.str(existing), Amounts.str(own),
-                    Amounts.str(orderGross));
+        BigDecimal invoiced = ledgers.invoicedOutsideAdvances(inv.getIssuerCompanyId(), inv.getSalesOrderId());
+        BigDecimal left = AdvanceLedgers.leftForAdvances(orderGross, invoiced, ledger);
+        if (own.compareTo(left) > 0) {
+            throw DirectInvoiceErrors.advanceExceedsLeft(Amounts.str(own), Amounts.str(left.max(Amounts.ZERO)),
+                    Amounts.str(orderGross), Amounts.str(invoiced), Amounts.str(ledger.gross()));
         }
     }
 }

@@ -25,6 +25,10 @@ import org.springframework.stereotype.Component;
  * The advances of a sales order that count (ADVANCE, not cancelled, not REJECTED in KSeF), each at its amount after
  * its non-cancelled corrections (KOR_ZAL), and what is left of each per VAT code after the deductions of
  * non-cancelled settlement invoices. Tracked in gross only; net/VAT where shown are {@code AdvanceMath.part}.
+ *
+ * <p>A KOR_ZAL counts while it is not cancelled, whatever its KSeF status: a REJECTED one still changes the advance
+ * here. Nothing can be built on it meanwhile — no VAT or settlement invoice of the order and no further correction of
+ * the advance until it is sent again (it then counts as it did) or cancelled (it then stops counting).
  */
 @Component
 @RequiredArgsConstructor
@@ -34,6 +38,7 @@ public class AdvanceLedgers {
     private final InvoiceRepository invoices;
     private final InvoiceAdvanceRepository advances;
     private final InventoryClient inventory;
+    private final InvoiceRateTotals rateTotals;
 
     /**
      * @param grossByAdvance current gross per VAT code of each counting advance (after its KOR_ZAL)
@@ -112,6 +117,52 @@ public class AdvanceLedgers {
         advances.findLiveByAdvanceInvoiceIdIn(List.of(advanceInvoiceId))
                 .forEach(d -> out.merge(d.getVatCode(), d.getGross(), BigDecimal::add));
         return out;
+    }
+
+    /**
+     * Gross of the order that its non-cancelled DIRECT invoices (VAT and ROZ) invoiced outside its advances: per invoice
+     * its full delivered value (the stored {@code invoice_rate_totals}; for an invoice issued before V3 its header,
+     * which is what was due, plus its deductions) as its non-cancelled corrections left it, minus the gross it deducted
+     * from advances ({@code invoice_advances}). Read under the order lock by the caller.
+     */
+    BigDecimal invoicedOutsideAdvances(UUID company, UUID salesOrderId) {
+        List<Invoice> directs = em.createQuery("""
+                        select i from Invoice i where i.issuerCompanyId = :company and i.salesOrderId = :order
+                        and i.kind = :kind and i.status <> :cancelled""", Invoice.class)
+                .setParameter("company", company)
+                .setParameter("order", salesOrderId)
+                .setParameter("kind", InvoiceKind.DIRECT)
+                .setParameter("cancelled", InvoiceStatus.CANCELLED)
+                .getResultList();
+        if (directs.isEmpty()) {
+            return Amounts.ZERO;
+        }
+        List<UUID> ids = directs.stream().map(Invoice::getId).toList();
+        Map<UUID, BigDecimal> deducted = new HashMap<>();
+        advances.findByInvoiceIdIn(ids).forEach(d -> deducted.merge(d.getInvoiceId(), d.getGross(), BigDecimal::add));
+        Map<UUID, BigDecimal> corrected = new HashMap<>();
+        invoices.findByCorrectsInvoiceIdIn(ids).stream().filter(CorrectionStates::live)
+                .forEach(c -> corrected.merge(c.getCorrectsInvoiceId(), c.getGross(), BigDecimal::add));
+        BigDecimal total = Amounts.ZERO;
+        for (Invoice d : directs) {
+            BigDecimal taken = deducted.getOrDefault(d.getId(), Amounts.ZERO);
+            List<DirectInvoiceMath.RateTotal> stored = rateTotals.find(d.getId());
+            BigDecimal delivered = stored.isEmpty() ? d.getGross().add(taken)
+                    : stored.stream().map(DirectInvoiceMath.RateTotal::gross).reduce(Amounts.ZERO, BigDecimal::add);
+            total = total.add(delivered).add(corrected.getOrDefault(d.getId(), Amounts.ZERO)).subtract(taken);
+        }
+        return Amounts.scale(total);
+    }
+
+    /**
+     * What an advance may still amount to: the order's gross minus what DIRECT invoices invoiced outside the advances
+     * ({@link #invoicedOutsideAdvances}) minus the counting advances (the ledger). An advance above it would invoice
+     * VAT twice; it is refused, never booked as an overpayment.
+     *
+     * @param invoiced {@link #invoicedOutsideAdvances} of the order
+     */
+    static BigDecimal leftForAdvances(BigDecimal orderGross, BigDecimal invoiced, AdvanceLedger ledger) {
+        return Amounts.scale(orderGross.subtract(invoiced).subtract(ledger.gross()));
     }
 
     /** Whether the order's counting advances reach its gross; asks inventory for the total only when there are any. */

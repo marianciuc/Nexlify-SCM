@@ -296,12 +296,172 @@ class AdvanceSettlementIT extends DirectInvoiceItBase {
         assertThat(roz.get("faKind").asString()).isEqualTo("ROZ");
         cancel(roz.get("id").asString()).andExpect(status().isOk());
 
-        // a REJECTED advance is not deducted: the next invoice is a plain VAT invoice
-        jdbc.update("UPDATE invoices SET ksef_status = 'REJECTED' WHERE id = ?::uuid", adv.get("id").asString());
+        // a REJECTED advance is not deducted, yet it may be sent again: no invoice until it is resolved (review F1)
+        jdbc.update("UPDATE invoices SET ksef_status = 'REJECTED', ksef_error_code = 'KSEF_UNREACHABLE' "
+                + "WHERE id = ?::uuid", adv.get("id").asString());
+        int fv = sequence("FV");
+        issue(o.id, "DIRECT").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVOICE_KSEF_UNRESOLVED"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString(adv.get("number").asString())));
+        assertThat(sequence("FV")).isEqualTo(fv);
+
+        // cancelled: the next invoice is a plain VAT invoice
+        cancel(adv.get("id").asString()).andExpect(status().isOk());
         JsonNode vat = body(issue(o.id, "DIRECT").andExpect(status().isCreated()));
         assertThat(vat.get("faKind").asString()).isEqualTo("VAT");
         assertThat(vat.get("gross").asString()).isEqualTo("492.00");
         assertThat(invoicing(o.id).get("advancesGross").asString()).isEqualTo("0.00");
+    }
+
+    // ------------------------------------------------------------------------------------------ review F1, M3
+
+    ResultActions correct(String invoiceId, String body) throws Exception {
+        return mvc.perform(as(post(BASE + "/direct-invoices/{id}/corrections", invoiceId), seller, "COMPANY_FINANCE")
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    /** Scenario A: a VAT invoice of 6 pcs exists; an advance may only take what is left (4 pcs = 492.00). */
+    @Test
+    void advanceIsCappedByWhatIsLeftToInvoice() throws Exception {
+        Order o = order1230().publish();
+        o.wz(onlyLine(o), 6, TODAY).publish();
+        issue(o.id, "DIRECT").andExpect(status().isCreated()).andExpect(jsonPath("$.gross").value("738.00"));
+
+        for (String tooMuch : List.of("1230.00", "492.01")) {
+            advance(o.id, tooMuch, TODAY).andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.code").value("INVOICE_ADVANCE_EXCEEDS_ORDER"))
+                    .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("492.00")));
+        }
+        assertThat(sequence("FZ")).isZero();
+        advance(o.id, "492.00", TODAY).andExpect(status().isCreated());
+        advance(o.id, "0.01", TODAY).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVOICE_ADVANCE_EXCEEDS_ORDER"));
+
+        // the rest is settled against the advance, not refused as covered
+        o.wz(onlyLine(o), 4, TODAY).publish();
+        JsonNode roz = body(issue(o.id, "DIRECT").andExpect(status().isCreated()));
+        assertThat(roz.get("faKind").asString()).isEqualTo("ROZ");
+        assertThat(roz.get("advanceDeductedGross").asString()).isEqualTo("492.00");
+        assertThat(roz.get("gross").asString()).isEqualTo("0.00");
+    }
+
+    /** Scenario A with a settlement invoice: what a ROZ deducted is not counted twice, what it left due is. */
+    @Test
+    void advanceCapCountsWhatASettlementLeftDueNotWhatItDeducted() throws Exception {
+        Order o = order1230().publish();
+        advance(o.id, "246.00", TODAY).andExpect(status().isCreated());
+        o.wz(onlyLine(o), 4, TODAY).publish();
+        // 492.00 delivered: 246.00 from the advance, 246.00 due
+        issue(o.id, "DIRECT").andExpect(status().isCreated()).andExpect(jsonPath("$.gross").value("246.00"));
+
+        // 1230.00 − 246.00 due − 246.00 advance = 738.00
+        advance(o.id, "738.01", TODAY).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVOICE_ADVANCE_EXCEEDS_ORDER"));
+        advance(o.id, "738.00", TODAY).andExpect(status().isCreated());
+    }
+
+    /** A correction that lowers a VAT invoice frees room for an advance. */
+    @Test
+    void correctionLoweringAVatInvoiceFreesRoomForAnAdvance() throws Exception {
+        Order o = order1230().publish();
+        o.wz(onlyLine(o), 10, TODAY).publish();
+        JsonNode vat = body(issue(o.id, "DIRECT").andExpect(status().isCreated()));
+        advance(o.id, "0.01", TODAY).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVOICE_ADVANCE_EXCEEDS_ORDER"));
+
+        correct(vat.get("id").asString(), """
+                {"reason":"Zwrot","lines":[{"invoiceLineId":"%s","quantity":"6"}]}"""
+                .formatted(vat.get("lines").get(0).get("id").asString()))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.gross").value("-492.00"));
+
+        advance(o.id, "492.01", TODAY).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVOICE_ADVANCE_EXCEEDS_ORDER"));
+        advance(o.id, "492.00", TODAY).andExpect(status().isCreated());
+    }
+
+    /** Scenario B: a rejected advance (the ledger ignores it) blocks VAT and ROZ until it is resolved. */
+    @Test
+    void rejectedAdvanceBlocksTheFinalInvoiceUntilSentAgainOrCancelled() throws Exception {
+        Order o = order1230().publish();
+        JsonNode adv = body(advance(o.id, "369.00", TODAY).andExpect(status().isCreated()));
+        o.wz(onlyLine(o), 10, TODAY).publish();
+        jdbc.update("UPDATE invoices SET ksef_status = 'REJECTED', ksef_error_code = 'KSEF_UNREACHABLE' "
+                + "WHERE id = ?::uuid", adv.get("id").asString());
+
+        issue(o.id, "DIRECT").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVOICE_KSEF_UNRESOLVED"));
+        assertThat(sequence("FV")).isZero();
+
+        // KSeF took it on a retry (simulated): it counts again and the final invoice settles it
+        jdbc.update("UPDATE invoices SET ksef_status = 'ACCEPTED', ksef_error_code = NULL WHERE id = ?::uuid",
+                adv.get("id").asString());
+        JsonNode roz = body(issue(o.id, "DIRECT").andExpect(status().isCreated()));
+        assertThat(roz.get("faKind").asString()).isEqualTo("ROZ");
+        assertThat(roz.get("advanceDeductedGross").asString()).isEqualTo("369.00");
+        assertThat(roz.get("gross").asString()).isEqualTo("861.00");
+    }
+
+    /** A KOR_ZAL still on its way to KSeF, or rejected by it, blocks VAT and ROZ of the order. */
+    @Test
+    void unsettledAdvanceCorrectionBlocksTheNextInvoice() throws Exception {
+        Order o = order1230().publish();
+        JsonNode adv = body(advance(o.id, "615.00", TODAY).andExpect(status().isCreated()));
+        JsonNode korZal = body(correct(adv.get("id").asString(), """
+                {"reason":"Obniżenie","lines":[{"invoiceLineId":"%s","unitPriceNet":"400.0000"}]}"""
+                .formatted(adv.get("lines").get(0).get("id").asString())).andExpect(status().isCreated()));
+        o.wz(onlyLine(o), 4, TODAY).publish();
+
+        for (String ksef : List.of("PENDING", "SENT")) {
+            jdbc.update("UPDATE invoices SET ksef_status = ? WHERE id = ?::uuid", ksef, korZal.get("id").asString());
+            issue(o.id, "DIRECT").andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("INVOICE_KSEF_IN_PROGRESS"));
+        }
+        jdbc.update("UPDATE invoices SET ksef_status = 'REJECTED' WHERE id = ?::uuid", korZal.get("id").asString());
+        issue(o.id, "DIRECT").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVOICE_KSEF_UNRESOLVED"));
+        assertThat(sequence("FV")).isZero();
+
+        jdbc.update("UPDATE invoices SET ksef_status = 'ACCEPTED' WHERE id = ?::uuid", korZal.get("id").asString());
+        JsonNode roz = body(issue(o.id, "DIRECT").andExpect(status().isCreated()));
+        assertThat(roz.get("faKind").asString()).isEqualTo("ROZ");
+        assertThat(roz.get("advanceDeductedGross").asString()).isEqualTo("492.00");
+    }
+
+    /**
+     * Review M3: a ROZ references in its FA(3) every counting advance issued before it, also one it deducted nothing
+     * from; that advance cannot be cancelled while the ROZ is live. One issued after the ROZ can.
+     */
+    @Test
+    void advanceReferencedByALaterSettlementWithNothingDeductedIsNotCancellable() throws Exception {
+        Order o = order1230().publish();
+        String first = body(advance(o.id, "123.00", TODAY).andExpect(status().isCreated())).get("id").asString();
+        String second = body(advance(o.id, "246.00", TODAY).andExpect(status().isCreated())).get("id").asString();
+        o.wz(onlyLine(o), 1, TODAY).publish(); // 123.00: all of it from the first advance
+        JsonNode roz = body(issue(o.id, "DIRECT").andExpect(status().isCreated()));
+        assertThat(roz.get("advances")).singleElement()
+                .satisfies(a -> assertThat(a.get("advanceInvoiceId").asString()).isEqualTo(first));
+        String third = body(advance(o.id, "123.00", TODAY).andExpect(status().isCreated())).get("id").asString();
+
+        cancel(second).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INVOICE_CANCEL_NOT_ALLOWED"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("references")));
+        read(second).andExpect(jsonPath("$.actions.canCancel").value(false));
+        JsonNode list = body(mvc.perform(as(get(BASE + "/direct-invoices").param("salesOrderId", o.id.toString()),
+                seller, "SALES_MANAGER")).andExpect(status().isOk()));
+        assertThat(list.get("content")).hasSize(4);
+        for (JsonNode row : list.get("content")) {
+            String id = row.get("id").asString();
+            if (id.equals(second) || id.equals(first)) {
+                assertThat(row.get("actions").get("canCancel").asBoolean()).as(id).isFalse();
+            }
+            if (id.equals(third)) {
+                assertThat(row.get("actions").get("canCancel").asBoolean()).as(id).isTrue();
+            }
+        }
+        cancel(third).andExpect(status().isOk()); // issued after the ROZ: not referenced
+
+        cancel(roz.get("id").asString()).andExpect(status().isOk());
+        read(second).andExpect(jsonPath("$.actions.canCancel").value(true));
+        cancel(second).andExpect(status().isOk());
     }
 
     @Test

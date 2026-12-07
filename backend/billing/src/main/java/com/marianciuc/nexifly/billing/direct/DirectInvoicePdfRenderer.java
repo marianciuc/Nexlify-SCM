@@ -103,6 +103,14 @@ public class DirectInvoicePdfRenderer implements InvoicePdfPort {
                 + (inv.getXmlSha256() == null || inv.getXmlSha256().isBlank() ? "-" : "x");
     }
 
+    /** What {@link #checkAccess} lets through, without an exception: for the marketplace seller list (review F3). */
+    @Override
+    public boolean readable(Invoice inv) {
+        CurrentUser user = TenantContext.require();
+        return inv.getIssuerCompanyId() != null && inv.getIssuerCompanyId().equals(user.companyId())
+                && user.roles().stream().anyMatch(DirectInvoiceRoles.READ_ROLES::contains);
+    }
+
     /** As the XML and the UPO of a direct invoice: its issuer's company only (else 404), with a READ role (else 403). */
     @Override
     public void checkAccess(Invoice inv) {

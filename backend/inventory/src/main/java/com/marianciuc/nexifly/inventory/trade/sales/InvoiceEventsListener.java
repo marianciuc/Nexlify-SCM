@@ -24,8 +24,8 @@ import tools.jackson.databind.JsonNode;
  * ones), so the listener only adds. A pro forma invoices nothing; {@code coveredByAdvances} counts on ADVANCE events and on
  * corrections of an advance ({@code kind = DIRECT_CORRECTION}, {@code faKind = KOR_ZAL}) only.
  * {@code InvoiceKsefStatusChanged} carries no lines; it moves {@code advance_covered} only when its
- * {@code coveredByAdvances} is not null (an advance or KOR_ZAL rejected by KSeF stops counting, a retried one counts
- * again) — a null one is ignored. Idempotent per eventId; every other event type of the topic is ignored.
+ * {@code coveredByAdvances} is not null (an advance rejected by KSeF stops counting, a retried one counts again; a
+ * KOR_ZAL keeps counting while it is not cancelled, so its value repeats the coverage) — a null one is ignored. Idempotent per eventId; every other event type of the topic is ignored.
  *
  * <p>The order row is locked ({@code FOR UPDATE}) like in every order command; events of one order arrive in order
  * (key = salesOrderId; an invoice without an order is keyed by its invoiceId and skipped here).

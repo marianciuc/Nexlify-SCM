@@ -448,6 +448,92 @@ class DirectCorrectionIT extends DirectInvoiceItBase {
         correctQty(id(fv.invoice()), lineId(fv.invoice(), 0), "4").andExpect(status().isCreated());
     }
 
+    /**
+     * Review F2: a new correction is built on the state after the earlier ones, so it waits while an earlier live one
+     * is PENDING/SENT in KSeF and is refused while KSeF rejected one; the rejected one stays retryable and cancellable.
+     */
+    @Test
+    void newCorrectionWaitsForTheEarlierOneInKsef() throws Exception {
+        Fv fv = fiveAtTen();
+        String inv = id(fv.invoice());
+        String line = lineId(fv.invoice(), 0);
+        JsonNode k1 = body(correctQty(inv, line, "3").andExpect(status().isCreated()));
+
+        for (String ksef : List.of("PENDING", "SENT")) {
+            jdbc.update("UPDATE invoices SET ksef_status = ? WHERE id = ?::uuid", ksef, id(k1));
+            correctQty(inv, line, "2").andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("INVOICE_KSEF_IN_PROGRESS"))
+                    .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString(k1.get("number")
+                            .asString())));
+            assertThat(body(read(inv)).get("actions").get("canCorrect").asBoolean()).isFalse();
+        }
+        jdbc.update("UPDATE invoices SET ksef_status = 'REJECTED', ksef_error_code = 'KSEF_450' WHERE id = ?::uuid",
+                id(k1));
+        correctQty(inv, line, "2").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVOICE_KSEF_UNRESOLVED"));
+        assertThat(body(read(inv)).get("actions").get("canCorrect").asBoolean()).isFalse();
+        assertThat(sequence("FK")).isEqualTo(1);
+
+        // the rejected latest correction can be sent again or cancelled
+        JsonNode rejected = body(read(id(k1)));
+        assertThat(rejected.get("actions").get("canRetryKsef").asBoolean()).isTrue();
+        assertThat(rejected.get("actions").get("canCancel").asBoolean()).isTrue();
+        cancel(id(k1)).andExpect(status().isOk());
+
+        assertThat(body(read(inv)).get("actions").get("canCorrect").asBoolean()).isTrue();
+        JsonNode k2 = body(correctQty(inv, line, "2").andExpect(status().isCreated()));
+        assertThat(k2.get("lines").get(0).get("beforeQuantity").asString()).isEqualTo("5"); // k1 is gone
+        // an accepted earlier correction is a base to build on
+        jdbc.update("UPDATE invoices SET ksef_status = 'ACCEPTED' WHERE id = ?::uuid", id(k2));
+        correctQty(inv, line, "1").andExpect(status().isCreated());
+    }
+
+    /** Review F2 for an advance: a KOR_ZAL waits for the earlier KOR_ZAL in KSeF the same way. */
+    @Test
+    void newAdvanceCorrectionWaitsForTheEarlierOneInKsef() throws Exception {
+        Order o = order1230().publish();
+        JsonNode adv = body(advance(o.id, "615.00").andExpect(status().isCreated()));
+        String lower = """
+                {"reason":"Obniżenie","lines":[{"invoiceLineId":"%s","unitPriceNet":"%s"}]}""";
+        JsonNode k1 = body(correct(id(adv), lower.formatted(lineId(adv, 0), "400.0000"))
+                .andExpect(status().isCreated()));
+        assertThat(k1.get("faKind").asString()).isEqualTo("KOR_ZAL");
+
+        jdbc.update("UPDATE invoices SET ksef_status = 'PENDING' WHERE id = ?::uuid", id(k1));
+        correct(id(adv), lower.formatted(lineId(adv, 0), "300.0000")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVOICE_KSEF_IN_PROGRESS"));
+        jdbc.update("UPDATE invoices SET ksef_status = 'REJECTED', ksef_error_code = 'KSEF_450' WHERE id = ?::uuid",
+                id(k1));
+        correct(id(adv), lower.formatted(lineId(adv, 0), "300.0000")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVOICE_KSEF_UNRESOLVED"));
+        assertThat(sequence("FK")).isEqualTo(1);
+        // the rejected KOR_ZAL still counts in the ledger until it is cancelled
+        assertThat(invoicing(o.id).get("advancesGross").asString()).isEqualTo("492.00");
+
+        cancel(id(k1)).andExpect(status().isOk());
+        assertThat(invoicing(o.id).get("advancesGross").asString()).isEqualTo("615.00");
+        assertThat(lastEvent(o.id, "DirectInvoiceCancelled").get("coveredByAdvances").asBoolean()).isFalse();
+        correct(id(adv), lower.formatted(lineId(adv, 0), "300.0000")).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.gross").value("-246.00"));
+    }
+
+    /** A KOR_ZAL that raises an advance may not take it above what is still to be invoiced on the order. */
+    @Test
+    void advanceCorrectionRaiseIsCappedByWhatIsLeftToInvoice() throws Exception {
+        Order o = order1230().publish();
+        JsonNode adv = body(advance(o.id, "246.00").andExpect(status().isCreated()));
+        o.wz(o.lines.getFirst().orderLineId(), 6, TODAY).publish();
+        // ROZ of 738.00: 246.00 from the advance, 492.00 due → 1230.00 − 492.00 − 246.00 = 492.00 left
+        issue(o.id, "DIRECT").andExpect(status().isCreated()).andExpect(jsonPath("$.gross").value("492.00"));
+        String raise = """
+                {"reason":"Dopłata","lines":[{"invoiceLineId":"%s","unitPriceNet":"%s"}]}""";
+        // 600.00 net = 738.00 gross: +492.01 would be needed for 738.01, +492.00 is the most
+        correct(id(adv), raise.formatted(lineId(adv, 0), "600.0100")).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVOICE_ADVANCE_EXCEEDS_ORDER"));
+        correct(id(adv), raise.formatted(lineId(adv, 0), "600.0000")).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.gross").value("492.00"));
+    }
+
     // ------------------------------------------------------------------------------------------ cancel
 
     @Test

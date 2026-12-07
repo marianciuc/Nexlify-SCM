@@ -28,12 +28,24 @@ public final class DirectInvoiceErrors {
     public static final String CANCEL_NOT_ALLOWED = "INVOICE_CANCEL_NOT_ALLOWED";
     /** 422: an advance without a positive amount (2 decimals) or without a payment date not after today. */
     public static final String ADVANCE_AMOUNT_INVALID = "INVOICE_ADVANCE_AMOUNT_INVALID";
-    /** 422: the order's advances would exceed its gross total. */
+    /**
+     * 422: the order's advances would exceed its gross total, or an advance (issued, raised by a KOR_ZAL or sent
+     * again) would exceed what is still to be invoiced on the order.
+     */
     public static final String ADVANCE_EXCEEDS_ORDER = "INVOICE_ADVANCE_EXCEEDS_ORDER";
     /** 409: advances cover the order's whole gross; a VAT invoice would invoice it twice. */
     public static final String ORDER_COVERED_BY_ADVANCES = "INVOICE_ORDER_COVERED_BY_ADVANCES";
-    /** 409: this invoice, or one it references, is still on its way to KSeF (PENDING or SENT). */
+    /**
+     * 409: this invoice, or one it references or builds on (an advance of the order, a KOR_ZAL of one, an earlier
+     * correction of the same original), is still on its way to KSeF (PENDING or SENT).
+     */
     public static final String KSEF_IN_PROGRESS = "INVOICE_KSEF_IN_PROGRESS";
+    /**
+     * 409: KSeF rejected an invoice this one would build on — an advance of the order or a KOR_ZAL of one (before a
+     * VAT or settlement invoice), or an earlier correction of the same original (before a new correction): send it
+     * again or cancel it first.
+     */
+    public static final String KSEF_UNRESOLVED = "INVOICE_KSEF_UNRESOLVED";
     /**
      * 409: this invoice cannot be corrected (a pro forma, a correction, a cancelled invoice, one KSeF rejected), or the
      * correction would take an advance below what settlement invoices already deducted from it.
@@ -102,6 +114,44 @@ public final class DirectInvoiceErrors {
     static ValidationException advanceExceedsOrder(String existing, String amount, String orderGross) {
         return new ValidationException(ADVANCE_EXCEEDS_ORDER, "Advances " + existing + " + " + amount
                 + " exceed the order's gross " + orderGross);
+    }
+
+    /** An advance (or a retried one) above what is still to be invoiced on its order: same code as above. */
+    static ValidationException advanceExceedsLeft(String amount, String left, String orderGross, String invoiced,
+                                                  String advances) {
+        return new ValidationException(ADVANCE_EXCEEDS_ORDER, "Advance " + amount + " exceeds what is left to invoice"
+                + " on the order: " + left + " (order gross " + orderGross + ", invoiced outside advances " + invoiced
+                + ", advances " + advances + ")");
+    }
+
+    static ConflictException advanceReferenced() {
+        return new ConflictException(CANCEL_NOT_ALLOWED,
+                "A settlement invoice issued after this advance references it; cancel the settlement invoice first");
+    }
+
+    static ConflictException advanceRejected(String number) {
+        return new ConflictException(KSEF_UNRESOLVED, "KSeF rejected advance invoice " + number
+                + "; send it again or cancel it before invoicing this order");
+    }
+
+    static ConflictException advanceCorrectionRejected(String number) {
+        return new ConflictException(KSEF_UNRESOLVED, "KSeF rejected correction " + number
+                + " of an advance; send it again or cancel it before invoicing this order");
+    }
+
+    static ConflictException ksefInProgressAdvanceCorrection(String number) {
+        return new ConflictException(KSEF_IN_PROGRESS, "Correction " + number
+                + " of an advance is still being sent to KSeF; try again when KSeF has answered");
+    }
+
+    static ConflictException correctionRejected(String number) {
+        return new ConflictException(KSEF_UNRESOLVED, "KSeF rejected correction " + number
+                + " of this invoice; send it again or cancel it before correcting the invoice again");
+    }
+
+    static ConflictException ksefInProgressCorrection(String number) {
+        return new ConflictException(KSEF_IN_PROGRESS, "Correction " + number
+                + " of this invoice is still being sent to KSeF; correct it again when KSeF has answered");
     }
 
     static ValidationException orderWithoutValue() {

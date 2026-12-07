@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 365 distinct codes, 806 throw sites, 12 generic (platform-commons) codes, 35 field-level `errors[].code` values.
+**Totals:** 366 distinct codes, 814 throw sites, 12 generic (platform-commons) codes, 35 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -350,7 +350,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Select at least one vehicle class” |
 | `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
 
-## 8. billing (48 codes)
+## 8. billing (49 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -362,9 +362,9 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `DEPENDENCY_UNAVAILABLE` | 503 | `DirectInvoiceErrors.unavailable`, `InventoryClient.unavailable`, `KsefErrors.dependencyUnavailable` — DomainException | “{what}”; “inventory is unavailable”; “The company's profile is unavailable right now, so its NIP cannot be used; try again shortly” |
 | `FORBIDDEN_ROLE` | 403 | `PaymentService.registerTransfer` — ForbiddenException | “Only the receiving side registers a bank transfer” |
 | `INVOICE_ADVANCE_AMOUNT_INVALID` | 422 | `DirectInvoiceErrors.advanceAmountInvalid` — ValidationException | “{why}” |
-| `INVOICE_ADVANCE_EXCEEDS_ORDER` | 422 | `DirectInvoiceErrors.advanceExceedsOrder`, `DirectInvoiceErrors.orderWithoutValue` — ValidationException | “Advances {existing} + {amount} exceed the order's gross {orderGross}”; “The order has no value to take an advance on (its gross total is 0.00)” |
+| `INVOICE_ADVANCE_EXCEEDS_ORDER` | 422 | `DirectInvoiceErrors.advanceExceedsLeft`, `DirectInvoiceErrors.advanceExceedsOrder`, `DirectInvoiceErrors.orderWithoutValue` — ValidationException | “Advances {existing} + {amount} exceed the order's gross {orderGross}”; “Advance {amount} exceeds what is left to invoice on the order: {left} (order gross {orderGross}, invoiced outside advances {invoiced}, advances {advances})”; “The order has no value to take an advance on (its gross total is 0.00)” |
 | `INVOICE_BUYER_DATA_INVALID` | 422 | `DirectInvoiceErrors.buyerDataInvalid` — ValidationException | “The customer's invoice details are incomplete” |
-| `INVOICE_CANCEL_NOT_ALLOWED` | 409 | `DirectInvoiceErrors.advanceDeducted`, `DirectInvoiceErrors.cancelBelowDeducted`, `DirectInvoiceErrors.cancelNotAllowed`, `DirectInvoiceErrors.cancelNotLatestCorrection`, `DirectInvoiceErrors.hasCorrections` — ConflictException | “Invoice is {ksefStatus} in KSeF; correct it instead”; “A settlement invoice deducts this advance; cancel the settlement invoice first”; “Only the latest correction of an invoice can be cancelled; cancel the later ones first”; “The invoice has corrections; cancel them first” … |
+| `INVOICE_CANCEL_NOT_ALLOWED` | 409 | `DirectInvoiceErrors.advanceDeducted`, `DirectInvoiceErrors.advanceReferenced`, `DirectInvoiceErrors.cancelBelowDeducted`, `DirectInvoiceErrors.cancelNotAllowed`, `DirectInvoiceErrors.cancelNotLatestCorrection`, `DirectInvoiceErrors.hasCorrections` — ConflictException | “Invoice is {ksefStatus} in KSeF; correct it instead”; “A settlement invoice deducts this advance; cancel the settlement invoice first”; “A settlement invoice issued after this advance references it; cancel the settlement invoice first”; “Only the latest correction of an invoice can be cancelled; cancel the later ones first” … |
 | `INVOICE_CORRECTION_EMPTY` | 422 | `DirectInvoiceErrors.correctionEmpty` — ValidationException | “The correction changes nothing” |
 | `INVOICE_CORRECTION_LINE_UNKNOWN` | 422 | `DirectInvoiceErrors.lineUnknown` — ValidationException | “Line {lineId} is not a line of this invoice or is listed twice” |
 | `INVOICE_CORRECTION_QUANTITY_INVALID` | 422 | `DirectInvoiceErrors.quantityInvalid` — ValidationException | “{why}” |
@@ -372,7 +372,8 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `INVOICE_EXEMPTION_REASON_MISSING` | 422 | `DirectInvoiceErrors.exemptionReasonMissing` — ValidationException | “The invoice has a line exempt from VAT (ZW); set the exemption basis in the invoice settings first” |
 | `INVOICE_INVALID_TRANSITION` | 409 | `InvoiceStateMachine.afterCredit`, `InvoiceStateMachine.transition` — ConflictException | “{from} → {to}”; “Invoice is {current}” |
 | `INVOICE_KIND_INVALID` | 422 | `DirectInvoiceErrors.kindInvalid` — ValidationException | “Invoice kind {kind} cannot be issued here” |
-| `INVOICE_KSEF_IN_PROGRESS` | 409 | `DirectInvoiceErrors.ksefInProgress`, `DirectInvoiceErrors.ksefInProgressCancel`, `DirectInvoiceErrors.ksefInProgressOriginal` — ConflictException | “Advance invoice {number} is still being sent to KSeF; try again when KSeF has answered”; “Invoice {number} is still being sent to KSeF; it can be cancelled only if KSeF rejects it”; “Invoice {number} is still being sent to KSeF; correct it when KSeF has answered” |
+| `INVOICE_KSEF_IN_PROGRESS` | 409 | `DirectInvoiceErrors.ksefInProgress`, `DirectInvoiceErrors.ksefInProgressAdvanceCorrection`, `DirectInvoiceErrors.ksefInProgressCancel`, `DirectInvoiceErrors.ksefInProgressCorrection`, `DirectInvoiceErrors.ksefInProgressOriginal` — ConflictException | “Correction {number} of an advance is still being sent to KSeF; try again when KSeF has answered”; “Correction {number} of this invoice is still being sent to KSeF; correct it again when KSeF has answered”; “Advance invoice {number} is still being sent to KSeF; try again when KSeF has answered”; “Invoice {number} is still being sent to KSeF; it can be cancelled only if KSeF rejects it” … |
+| `INVOICE_KSEF_UNRESOLVED` | 409 | `DirectInvoiceErrors.advanceCorrectionRejected`, `DirectInvoiceErrors.advanceRejected`, `DirectInvoiceErrors.correctionRejected` — ConflictException | “KSeF rejected advance invoice {number}; send it again or cancel it before invoicing this order”; “KSeF rejected correction {number} of an advance; send it again or cancel it before invoicing this order”; “KSeF rejected correction {number} of this invoice; send it again or cancel it before correcting the invoice again” |
 | `INVOICE_NOTHING_TO_INVOICE` | 409 | `DirectInvoiceErrors.nothingToInvoice` — ConflictException | “Nothing issued is left to invoice on this order” |
 | `INVOICE_NOT_CORRECTABLE` | 409 | `DirectInvoiceErrors.notCorrectable` — ConflictException | “{why}” |
 | `INVOICE_NOT_PAYABLE` | 409 | `BillingErrors.notPayable`, `InvoiceStateMachine.afterPayment` — ConflictException | “{detail}”; “Invoice is {current}” |
@@ -394,7 +395,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `KSEF_NOT_ENABLED` | 409 | `KsefErrors.notEnabled` — ConflictException | “KSeF is not enabled for this company; enable it before checking the connection” |
 | `KSEF_RETRY_NOT_ALLOWED` | 409 | `KsefErrors.retryNotAllowed` — ConflictException | “Invoice {number} is {ksefStatus} in KSeF; only a rejected invoice that is not cancelled can be sent again” |
 | `KSEF_SHARED_ENV_NOT_ACKNOWLEDGED` | 422 | `KsefErrors.sharedEnvNotAcknowledged` — ValidationException | “The KSeF TEST environment is shared and public: confirm with acknowledgeSharedEnvironment = true to enable it” |
-| `NOT_FOUND` | 404 | `CommissionService.setRate`, `DirectCorrectionService.require`, `DirectInvoiceService.require`, `InvoiceLookup.require`, `KsefSubmissions.retry`, `PaymentService.get` (+5) — NotFoundException | “Commission category {categoryId}”; “Invoice {id}”; “Transfer {transferId}”; “Invoice {invoiceNumber}” … |
+| `NOT_FOUND` | 404 | `CommissionService.setRate`, `DirectCorrectionService.require`, `DirectInvoicePdfRenderer.checkAccess`, `DirectInvoiceService.require`, `InvoiceLookup.require`, `KsefSubmissions.retry` (+6) — NotFoundException | “Commission category {categoryId}”; “Invoice {id}”; “Invoice {inv.getNumber()}”; “Transfer {transferId}” … |
 | `PAYMENT_AMOUNT_EXCEEDS_BALANCE` | 422 | `BillingErrors.exceedsBalance` — ValidationException | “{Amounts.str(balance)}” |
 | `PAYMENT_DUPLICATE_REFERENCE` | 409 | `PaymentService.registerTransfer` — ConflictException | “{reference}” |
 | `PAYMENT_GATEWAY_ERROR` | 502 | `BillingErrors.gateway` — DomainException | “{detail}” |

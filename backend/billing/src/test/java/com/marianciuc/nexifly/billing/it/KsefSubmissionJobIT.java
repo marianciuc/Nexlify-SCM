@@ -645,6 +645,52 @@ class KsefSubmissionJobIT extends KsefSubmissionItBase {
         assertThat(ksefStatus(advance)).isEqualTo("REJECTED");
     }
 
+    /** Review F1 (scenario B): a rejected advance blocks the final invoice; sent again, the final invoice settles it. */
+    @Test
+    void rejectedAdvanceBlocksTheFinalInvoiceUntilSentAgain() throws Exception {
+        enableKsef();
+        Order o = issuedOrder(10); // 100.00 net, 123.00 gross, all issued
+        String advance = id(body(advance(o.id, "30.00").andExpect(status().isCreated())));
+        rejectNextSend();
+        run();
+        assertThat(ksefStatus(advance)).isEqualTo("REJECTED");
+
+        issue(o.id, "DIRECT").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVOICE_KSEF_UNRESOLVED"));
+        assertThat(sequence("FV")).isZero();
+
+        retry(advance).andExpect(status().isOk());
+        run();
+        run();
+        assertThat(ksefStatus(advance)).isEqualTo("ACCEPTED");
+        JsonNode roz = invoice(o);
+        assertThat(roz.get("faKind").asString()).isEqualTo("ROZ");
+        assertThat(roz.get("advanceDeductedGross").asString()).isEqualTo("30.00");
+        assertThat(roz.get("gross").asString()).isEqualTo("93.00");
+    }
+
+    /**
+     * Review F1: a rejected advance may not be sent again once a VAT invoice took its place (data from before the
+     * fix: the VAT invoice was issued while the advance was rejected), nor once a replacement advance did.
+     */
+    @Test
+    void retryOfARejectedAdvanceAfterAVatInvoiceConsumedTheRoomIs422() throws Exception {
+        enableKsef();
+        Order o = issuedOrder(10);
+        String advance = id(body(advance(o.id, "30.00").andExpect(status().isCreated())));
+        rejectNextSend();
+        run();
+        assertThat(ksefStatus(advance)).isEqualTo("REJECTED");
+        jdbc.update("UPDATE invoices SET status = 'CANCELLED' WHERE id = ?::uuid", advance);
+        assertThat(invoice(o).get("faKind").asString()).isEqualTo("VAT"); // 123.00, the whole order
+        jdbc.update("UPDATE invoices SET status = 'ISSUED' WHERE id = ?::uuid", advance);
+
+        retry(advance).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVOICE_ADVANCE_EXCEEDS_ORDER"));
+        assertThat(ksefStatus(advance)).isEqualTo("REJECTED");
+        assertThat(ksefEvents(advance)).extracting(p -> p.get("ksefStatus").asString()).containsExactly("REJECTED");
+    }
+
     // ------------------------------------------------------------------------------------------ fix round 1
 
     static DomainException inventoryDown() {

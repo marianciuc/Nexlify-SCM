@@ -20,8 +20,12 @@ import org.springframework.stereotype.Component;
  * {@code invoiceId} (aggregate {@code Invoice}); tenant = the issuing company.
  *
  * <p>{@code coveredByAdvances} is non-null only for an ADVANCE or a KOR_ZAL that moves into or out of
- * {@code REJECTED} (a rejected advance does not count toward the order's coverage): it is then the order's coverage
- * after the change, from {@link KsefCoverage}. Every other change carries null (the coverage did not move).
+ * {@code REJECTED}: it is then the order's coverage after the change as the advance ledger computes it
+ * ({@link KsefCoverage}). A REJECTED ADVANCE does not count toward the coverage, so its event may move it. A KOR_ZAL
+ * counts in the ledger while it is not cancelled, whatever its KSeF status, so its event repeats the unchanged
+ * coverage; while it is REJECTED nothing can be built on it (no VAT or settlement invoice of the order, no further
+ * correction of the advance) until it is sent again or cancelled — the cancel event then carries the coverage without
+ * it. Every other change carries null (the coverage did not move).
  */
 @Component
 public class KsefEvents {

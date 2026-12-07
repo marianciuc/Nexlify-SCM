@@ -23,4 +23,9 @@ public interface InvoicePdfPort {
     /** Refuses the current user an invoice this port supports (404 / 403); the default allows everyone who sees it. */
     default void checkAccess(Invoice inv) {
     }
+
+    /** Whether {@link #checkAccess} would let the current user read the invoice (for lists, which leave it out). */
+    default boolean readable(Invoice inv) {
+        return true;
+    }
 }

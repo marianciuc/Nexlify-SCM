@@ -95,6 +95,7 @@ public class DirectCorrectionService {
         requireCorrectable(original);
         boolean advance = original.getKind() == InvoiceKind.ADVANCE;
         List<Invoice> earlier = invoices.findByCorrectsInvoiceIdIn(List.of(original.getId()));
+        requireEarlierSettledInKsef(earlier);
         Map<UUID, InvoiceLine> current = CorrectionStates.before(original, earlier, null);
         List<InvoiceLine> rows = rows(original, current, in, advance);
         if (rows.isEmpty()) {
@@ -434,18 +435,29 @@ public class DirectCorrectionService {
         requireWithinOrder(advance, correction.getGross().negate());
     }
 
-    /** Raising a counting advance by {@code change} may not take the order's advances above its gross. */
+    /**
+     * Raising a counting advance by {@code change} (a KOR_ZAL, or cancelling one that lowered it) may not take it above
+     * what is still to be invoiced on the order: its gross minus what VAT and settlement invoices invoiced beyond the
+     * advances minus the counting advances ({@link AdvanceLedgers#leftForAdvances}).
+     */
     private void requireWithinOrder(Invoice advance, BigDecimal change) {
         if (change.signum() <= 0 || advance.getSalesOrderId() == null || advance.getStatus() == InvoiceStatus.CANCELLED
                 || advance.getKsefStatus() == KsefStatus.REJECTED) {
             return;
         }
-        BigDecimal existing = ledgers.ledger(advance.getIssuerCompanyId(), advance.getSalesOrderId()).gross();
+        AdvanceLedgers.AdvanceLedger ledger = ledgers.ledger(advance.getIssuerCompanyId(), advance.getSalesOrderId());
+        BigDecimal existing = ledger.gross();
         BigDecimal orderGross = AdvanceLedgers.orderGross(
                 inventory.fetch(advance.getIssuerCompanyId(), advance.getSalesOrderId()));
         if (existing.add(change).compareTo(orderGross) > 0) {
             throw DirectInvoiceErrors.advanceExceedsOrder(Amounts.str(existing), Amounts.str(change),
                     Amounts.str(orderGross));
+        }
+        BigDecimal invoiced = ledgers.invoicedOutsideAdvances(advance.getIssuerCompanyId(), advance.getSalesOrderId());
+        BigDecimal left = AdvanceLedgers.leftForAdvances(orderGross, invoiced, ledger);
+        if (change.compareTo(left) > 0) {
+            throw DirectInvoiceErrors.advanceExceedsLeft(Amounts.str(change), Amounts.str(left.max(Amounts.ZERO)),
+                    Amounts.str(orderGross), Amounts.str(invoiced), Amounts.str(existing));
         }
     }
 
@@ -543,6 +555,19 @@ public class DirectCorrectionService {
         if (o.getKsefStatus() == KsefStatus.PENDING || o.getKsefStatus() == KsefStatus.SENT) {
             throw DirectInvoiceErrors.ksefInProgressOriginal(o.getNumber());
         }
+    }
+
+    /**
+     * A new correction is built on the state after the earlier ones (review F2): while a live correction of the same
+     * original is on its way to KSeF (PENDING, SENT) → 409 {@code INVOICE_KSEF_IN_PROGRESS}; while KSeF rejected one
+     * → 409 {@code INVOICE_KSEF_UNRESOLVED} (send it again or cancel it — a rejected latest correction stays both
+     * retryable and cancellable).
+     */
+    private static void requireEarlierSettledInKsef(List<Invoice> earlier) {
+        earlier.stream().filter(DirectInvoiceViews::unsettledInKsef).min(CorrectionStates.ISSUE_ORDER).ifPresent(c -> {
+            throw c.getKsefStatus() == KsefStatus.REJECTED ? DirectInvoiceErrors.correctionRejected(c.getNumber())
+                    : DirectInvoiceErrors.ksefInProgressCorrection(c.getNumber());
+        });
     }
 
     private static String reason(CorrectionInput in) {

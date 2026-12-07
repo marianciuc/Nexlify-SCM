@@ -236,6 +236,41 @@ class MarketplaceUnchangedIT {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.kind").value("DIRECT"));
     }
 
+    /**
+     * Review F3: the marketplace endpoints show direct kinds only to the roles that may read direct invoices; the
+     * other roles of the issuing company keep their marketplace invoices and get the direct ones refused like /xml.
+     */
+    @Test
+    void sellerListAndGetShowDirectKindsOnlyToReadRoles() throws Exception {
+        String direct = unique("FV");
+        String proforma = unique("PRO");
+        String goods = unique("FV");
+        UUID directId = DirectInvoiceRows.direct(jdbc, "DIRECT", SELLER_B, SELLER, direct, "10.00", Instant.now(), null);
+        DirectInvoiceRows.direct(jdbc, "PROFORMA", SELLER_B, SELLER, proforma, "10.00", Instant.now(), null);
+        UUID goodsId = DirectInvoiceRows.marketplace(jdbc, "GOODS", SELLER_B, SELLER, goods, "10.00", Instant.now(), null,
+                null);
+
+        for (String role : new String[]{"WAREHOUSE_OPERATOR", "PURCHASER"}) {
+            String list = mvc.perform(as(get("/api/v1/billing/invoices").param("role", "seller"), SELLER_B, role))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            assertThat(ids(list)).as(role).contains(goods).doesNotContain(direct, proforma);
+            mvc.perform(as(get("/api/v1/billing/invoices/{id}", directId), SELLER_B, role))
+                    .andExpect(status().isForbidden());
+            mvc.perform(as(get("/api/v1/billing/invoices/{id}", goodsId), SELLER_B, role))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.kind").value("GOODS"));
+        }
+        for (String role : new String[]{"SALES_MANAGER", "WAREHOUSE_SUPERVISOR", "COMPANY_ADMIN"}) {
+            String list = mvc.perform(as(get("/api/v1/billing/invoices").param("role", "seller"), SELLER_B, role))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            assertThat(ids(list)).as(role).contains(goods, direct, proforma);
+            mvc.perform(as(get("/api/v1/billing/invoices/{id}", directId), SELLER_B, role))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.kind").value("DIRECT"));
+        }
+        // another company does not see the direct invoice at all
+        mvc.perform(as(get("/api/v1/billing/invoices/{id}", directId), SELLER, "COMPANY_ADMIN"))
+                .andExpect(status().isNotFound());
+    }
+
     @Test
     void platformFinanceSummaryIgnoresDirectInvoices() {
         YearMonth period = YearMonth.of(2024, 3);

@@ -12,6 +12,8 @@ public interface InvoiceAdvanceRepository extends JpaRepository<InvoiceAdvance, 
 
     List<InvoiceAdvance> findByInvoiceId(UUID invoiceId);
 
+    List<InvoiceAdvance> findByInvoiceIdIn(Collection<UUID> invoiceIds);
+
     /** Deductions of the given advances made by settlement invoices that are not cancelled. */
     @Query("""
             select a from InvoiceAdvance a where a.advanceInvoiceId in :advances and exists (

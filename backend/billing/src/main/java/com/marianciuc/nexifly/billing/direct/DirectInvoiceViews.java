@@ -1,6 +1,7 @@
 package com.marianciuc.nexifly.billing.direct;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -24,6 +25,7 @@ import com.marianciuc.nexifly.billing.invoice.InvoiceStatus;
 import com.marianciuc.nexifly.billing.invoice.KsefStatus;
 import com.marianciuc.nexifly.billing.ksef.KsefSubmissions;
 import com.marianciuc.nexifly.commons.context.CurrentUser;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -36,6 +38,7 @@ public class DirectInvoiceViews {
     private final InvoiceAdvanceRepository advances;
     private final InvoiceRateTotals rateTotals;
     private final KsefSubmissions ksef;
+    private final EntityManager em;
 
     /**
      * Cancel is allowed for a pro forma and while KSeF does not hold the invoice (spec §11.4). A rejection as
@@ -63,6 +66,48 @@ public class DirectInvoiceViews {
     boolean deductedByLiveSettlement(Invoice inv) {
         return inv.getKind() == InvoiceKind.ADVANCE
                 && !advances.findLiveByAdvanceInvoiceIdIn(List.of(inv.getId())).isEmpty();
+    }
+
+    /**
+     * An advance that a non-cancelled settlement invoice of its order issued no earlier than it names in its FA(3)
+     * document (every counting advance issued before a ROZ is referenced there, whatever the ROZ deducted from it —
+     * {@code Fa3Mapper.advanceRefs}) cannot be cancelled either (review M3), also when that ROZ deducted nothing.
+     */
+    boolean referencedByLiveSettlement(Invoice inv) {
+        if (inv.getKind() != InvoiceKind.ADVANCE || inv.getSalesOrderId() == null) {
+            return false;
+        }
+        Instant latest = latestLiveSettlements(List.of(inv)).get(inv.getSalesOrderId());
+        return latest != null && !latest.isBefore(inv.getIssuedAt());
+    }
+
+    /** Issue time of the latest non-cancelled settlement invoice (ROZ) per sales order of the given advances. */
+    private Map<UUID, Instant> latestLiveSettlements(List<Invoice> advanceRows) {
+        List<UUID> orders = advanceRows.stream().map(Invoice::getSalesOrderId).filter(java.util.Objects::nonNull)
+                .distinct().toList();
+        if (orders.isEmpty()) {
+            return Map.of();
+        }
+        List<UUID> companies = advanceRows.stream().map(Invoice::getIssuerCompanyId).distinct().toList();
+        Map<UUID, Instant> out = new java.util.HashMap<>();
+        em.createQuery("""
+                        select i.salesOrderId, max(i.issuedAt) from Invoice i where i.issuerCompanyId in :companies
+                        and i.salesOrderId in :orders and i.kind = :kind and i.faKind = 'ROZ' and i.status <> :cancelled
+                        group by i.salesOrderId""", Object[].class)
+                .setParameter("companies", companies)
+                .setParameter("orders", orders)
+                .setParameter("kind", InvoiceKind.DIRECT)
+                .setParameter("cancelled", InvoiceStatus.CANCELLED)
+                .getResultList()
+                .forEach(r -> out.put((UUID) r[0], (Instant) r[1]));
+        return out;
+    }
+
+    /** A live correction KSeF has not settled yet (PENDING, SENT or REJECTED): nothing may be built on it (review F2). */
+    static boolean unsettledInKsef(Invoice correction) {
+        KsefStatus s = correction.getKsefStatus();
+        return CorrectionStates.live(correction)
+                && (s == KsefStatus.PENDING || s == KsefStatus.SENT || s == KsefStatus.REJECTED);
     }
 
     /** What a settlement invoice deducted, per advance, oldest advance first. */
@@ -117,7 +162,8 @@ public class DirectInvoiceViews {
                 str(inv.getKsefAcceptedAt()), str(inv.getCorrectsInvoiceId()), correctsNumber, inv.getReason(),
                 inv.getLines().stream().map(DirectInvoiceViews::line).toList(), totals, corrections, deducted,
                 hasXml(inv), inv.getKsefStatus() == KsefStatus.ACCEPTED && ksef.hasUpo(inv.getId()),
-                actions(inv, issuer, () -> deductedByLiveSettlement(inv), own, siblings));
+                actions(inv, issuer, () -> deductedByLiveSettlement(inv) || referencedByLiveSettlement(inv), own,
+                        siblings));
     }
 
     /** True when the invoice has an FA(3) document or can build it on first read: every kind but a pro forma. */
@@ -128,7 +174,9 @@ public class DirectInvoiceViews {
     /**
      * The one rule set of {@code actions}, for the full view and the list rows alike. {@code own}: corrections of this
      * invoice; {@code siblings}: corrections of the original this one corrects (empty for a non-correction);
-     * {@code deductedLive} is asked only when the other conditions hold (it may cost a query).
+     * {@code deductedLive} (a live settlement invoice deducts or references the advance) is asked only when the other
+     * conditions hold (it may cost a query). An invoice with a live correction KSeF has not settled (PENDING, SENT,
+     * REJECTED) cannot be corrected again until that one is accepted or cancelled (review F2).
      */
     static Actions actions(Invoice inv, boolean issuer, java.util.function.BooleanSupplier deductedLive,
                            List<Invoice> own, List<Invoice> siblings) {
@@ -136,7 +184,8 @@ public class DirectInvoiceViews {
         return new Actions(issuer && open && cancellable(inv) && !deductedLive.getAsBoolean()
                 && own.stream().noneMatch(CorrectionStates::live)
                 && (inv.getKind() != InvoiceKind.DIRECT_CORRECTION || CorrectionStates.latestLive(inv, siblings)),
-                issuer && open && correctable(inv), issuer && open && canRetryKsef(inv));
+                issuer && open && correctable(inv) && own.stream().noneMatch(DirectInvoiceViews::unsettledInKsef),
+                issuer && open && canRetryKsef(inv));
     }
 
     /**
@@ -161,7 +210,13 @@ public class DirectInvoiceViews {
         java.util.Set<UUID> deducted = advanceIds.isEmpty() ? java.util.Set.of()
                 : advances.findLiveByAdvanceInvoiceIdIn(advanceIds).stream().map(InvoiceAdvance::getAdvanceInvoiceId)
                 .collect(java.util.stream.Collectors.toSet());
-        return rows.stream().map(i -> summary(i, actions(i, issuer, () -> deducted.contains(i.getId()),
+        Map<UUID, Instant> settlements = advanceIds.isEmpty() ? Map.of()
+                : latestLiveSettlements(rows.stream().filter(i -> i.getKind() == InvoiceKind.ADVANCE).toList());
+        java.util.function.Predicate<Invoice> referenced = i -> i.getKind() == InvoiceKind.ADVANCE
+                && i.getSalesOrderId() != null && settlements.containsKey(i.getSalesOrderId())
+                && !settlements.get(i.getSalesOrderId()).isBefore(i.getIssuedAt());
+        return rows.stream().map(i -> summary(i, actions(i, issuer,
+                () -> deducted.contains(i.getId()) || referenced.test(i),
                 corrections.getOrDefault(i.getId(), List.of()),
                 i.getCorrectsInvoiceId() == null ? List.of() : byOriginal.getOrDefault(i.getCorrectsInvoiceId(), List.of())))).toList();
     }

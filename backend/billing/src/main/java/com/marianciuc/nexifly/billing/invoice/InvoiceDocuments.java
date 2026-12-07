@@ -43,6 +43,12 @@ public class InvoiceDocuments {
         }
     }
 
+    /** Whether the current user may read the invoice: {@link #checkAccess} would not refuse it. */
+    public boolean readable(Invoice invoice) {
+        InvoicePdfPort port = port(invoice);
+        return port == null || port.readable(invoice);
+    }
+
     /** Draws the PDF with the first port that supports the invoice, else with the marketplace renderer; stores nothing. */
     public byte[] render(Invoice invoice) {
         InvoicePdfPort port = port(invoice);

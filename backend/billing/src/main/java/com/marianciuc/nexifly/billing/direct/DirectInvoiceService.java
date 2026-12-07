@@ -155,6 +155,7 @@ public class DirectInvoiceService {
         if (!DIRECT_STATUSES.contains(src.status())) {
             throw DirectInvoiceErrors.orderStatusInvalid(InvoiceKind.DIRECT.name(), src.status());
         }
+        requireAdvancesSettledInKsef(company, src.orderId());
         AdvanceLedgers.AdvanceLedger ledger = ledgers.ledger(company, src.orderId());
         if (ledger.gross().signum() > 0 && ledger.gross().compareTo(AdvanceLedgers.orderGross(src)) >= 0) {
             throw DirectInvoiceErrors.orderCoveredByAdvances();
@@ -206,8 +207,42 @@ public class DirectInvoiceService {
     }
 
     /**
-     * Advance invoice (ZAL): the amount split over the order's VAT codes, one line per code. Σ advances may not exceed
-     * the order's gross; the event carries whether they now cover it.
+     * Before a VAT or settlement invoice (review F1): an advance of the order that KSeF rejected (the ledger ignores
+     * it, so a plain VAT invoice would invoice its amount a second time once it is sent again) → 409
+     * {@code INVOICE_KSEF_UNRESOLVED}; a non-cancelled KOR_ZAL of the order that KSeF rejected → the same, and one still
+     * on its way (PENDING, SENT) → 409 {@code INVOICE_KSEF_IN_PROGRESS}. The user sends it again or cancels it first.
+     */
+    private void requireAdvancesSettledInKsef(UUID company, UUID salesOrderId) {
+        List<Invoice> open = em.createQuery("""
+                        select i from Invoice i where i.issuerCompanyId = :company and i.salesOrderId = :order
+                        and i.status <> :cancelled and ((i.kind = :advance and i.ksefStatus = :rejected)
+                            or (i.kind = :correction and i.faKind = 'KOR_ZAL' and i.ksefStatus in :unsettled))
+                        order by i.number""", Invoice.class)
+                .setParameter("company", company)
+                .setParameter("order", salesOrderId)
+                .setParameter("cancelled", InvoiceStatus.CANCELLED)
+                .setParameter("advance", InvoiceKind.ADVANCE)
+                .setParameter("rejected", KsefStatus.REJECTED)
+                .setParameter("correction", InvoiceKind.DIRECT_CORRECTION)
+                .setParameter("unsettled", List.of(KsefStatus.PENDING, KsefStatus.SENT, KsefStatus.REJECTED))
+                .getResultList();
+        for (Invoice i : open) {
+            if (i.getKind() == InvoiceKind.ADVANCE) {
+                throw DirectInvoiceErrors.advanceRejected(i.getNumber());
+            }
+        }
+        if (!open.isEmpty()) {
+            Invoice c = open.getFirst();
+            throw c.getKsefStatus() == KsefStatus.REJECTED ? DirectInvoiceErrors.advanceCorrectionRejected(c.getNumber())
+                    : DirectInvoiceErrors.ksefInProgressAdvanceCorrection(c.getNumber());
+        }
+    }
+
+    /**
+     * Advance invoice (ZAL): the amount split over the order's VAT codes, one line per code. An advance may not exceed
+     * what is still to be invoiced: the order's gross minus what VAT and settlement invoices invoiced beyond the
+     * advances minus the counting advances ({@link AdvanceLedgers#leftForAdvances}); the event carries whether the
+     * advances now cover the order.
      */
     private Invoice advance(UUID company, InvoiceSource src, Terms terms, BigDecimal amount, LocalDate paidAt) {
         if (!ADVANCE_STATUSES.contains(src.status())) {
@@ -219,15 +254,19 @@ public class DirectInvoiceService {
             }
         }
         BigDecimal orderGross = AdvanceLedgers.orderGross(src);
-        BigDecimal existing = ledgers.ledger(company, src.orderId()).gross();
+        AdvanceLedgers.AdvanceLedger ledger = ledgers.ledger(company, src.orderId());
+        BigDecimal existing = ledger.gross();
         BigDecimal after = existing.add(amount);
         List<RatePart> parts = AdvanceMath.split(amount, AdvanceLedgers.orderGrossByCode(src));
         if (parts.isEmpty() || orderGross.signum() <= 0) {
             throw DirectInvoiceErrors.orderWithoutValue();
         }
-        if (after.compareTo(orderGross) > 0) {
-            throw DirectInvoiceErrors.advanceExceedsOrder(Amounts.str(existing), Amounts.str(amount),
-                    Amounts.str(orderGross));
+        // what VAT and settlement invoices already invoiced beyond the advances is not to be paid in advance again
+        BigDecimal invoiced = ledgers.invoicedOutsideAdvances(company, src.orderId());
+        BigDecimal left = AdvanceLedgers.leftForAdvances(orderGross, invoiced, ledger);
+        if (amount.compareTo(left) > 0) {
+            throw DirectInvoiceErrors.advanceExceedsLeft(Amounts.str(amount), Amounts.str(left.max(Amounts.ZERO)),
+                    Amounts.str(orderGross), Amounts.str(invoiced), Amounts.str(existing));
         }
         Invoice inv = header(company, InvoiceKind.ADVANCE, src, terms,
                 parts.stream().anyMatch(p -> "ZW".equals(p.vatCode())));
@@ -277,6 +316,9 @@ public class DirectInvoiceService {
         }
         if (views.deductedByLiveSettlement(inv)) {
             throw DirectInvoiceErrors.advanceDeducted();
+        }
+        if (views.referencedByLiveSettlement(inv)) {
+            throw DirectInvoiceErrors.advanceReferenced();
         }
         List<DirectInvoiceEvents.LineDelta> deltas = corrections.prepareCancel(inv);
         inv.setStatus(InvoiceStateMachine.transition(inv.getStatus(), InvoiceStatus.CANCELLED));
