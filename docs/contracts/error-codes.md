@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 335 distinct codes, 759 throw sites, 12 generic (platform-commons) codes, 34 field-level `errors[].code` values.
+**Totals:** 341 distinct codes, 770 throw sites, 12 generic (platform-commons) codes, 34 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -350,7 +350,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Select at least one vehicle class” |
 | `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
 
-## 8. billing (18 codes)
+## 8. billing (24 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -359,19 +359,25 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `COMMISSION_RATE_DATE_IN_PAST` | 422 | `CommissionService.setRate` — ValidationException | “validFrom must be today or later” |
 | `COMMISSION_RATE_OUT_OF_RANGE` | 422 | `CommissionService.setRate` — ValidationException | “Rate must be between {c.minRatePct()} and {c.maxRatePct()} %” |
 | `CREDIT_NOTE_EXCEEDS_INVOICE` | 422 | `InvoiceService.issueCorrection` — ValidationException | “Credit note {amount} must be in (0, {Amounts.str(remaining)}]” |
-| `DEPENDENCY_UNAVAILABLE` | 503 | `InventoryClient.unavailable` — DomainException | “inventory is unavailable” |
+| `DEPENDENCY_UNAVAILABLE` | 503 | `DirectInvoiceErrors.unavailable`, `InventoryClient.unavailable` — DomainException | “{what}”; “inventory is unavailable” |
 | `FORBIDDEN_ROLE` | 403 | `PaymentService.registerTransfer` — ForbiddenException | “Only the receiving side registers a bank transfer” |
+| `INVOICE_CANCEL_NOT_ALLOWED` | 409 | `DirectInvoiceErrors.cancelNotAllowed` — ConflictException | “Invoice is {ksefStatus} in KSeF; correct it instead” |
 | `INVOICE_INVALID_TRANSITION` | 409 | `InvoiceStateMachine.afterCredit`, `InvoiceStateMachine.transition` — ConflictException | “{from} → {to}”; “Invoice is {current}” |
+| `INVOICE_KIND_INVALID` | 422 | `DirectInvoiceErrors.kindInvalid` — ValidationException | “Invoice kind {kind} cannot be issued here” |
+| `INVOICE_NOTHING_TO_INVOICE` | 409 | `DirectInvoiceErrors.nothingToInvoice` — ConflictException | “Nothing issued is left to invoice on this order” |
 | `INVOICE_NOT_PAYABLE` | 409 | `BillingErrors.notPayable`, `InvoiceStateMachine.afterPayment` — ConflictException | “{detail}”; “Invoice is {current}” |
+| `INVOICE_ORDER_PRICE_MISSING` | 422 | `DirectInvoiceErrors.priceMissing` — ValidationException | “Order line {lineNo} has no price” |
+| `INVOICE_ORDER_STATUS_INVALID` | 409 | `DirectInvoiceErrors.orderStatusInvalid` — ConflictException | “{kind} cannot be issued for an order in status {status}” |
+| `INVOICE_PAYMENT_METHOD_INVALID` | 422 | `DirectInvoiceErrors.paymentMethodInvalid` — ValidationException | “Payment method {method} is not one of PRZELEW, GOTOWKA, KARTA” |
 | `INVOICE_PDF_NOT_AVAILABLE` | 409 | `InvoicePdfRenderer.notAvailable` — ConflictException | “No PDF for {inv.getKind()} invoice {inv.getNumber()}” |
-| `NOT_FOUND` | 404 | `CommissionService.setRate`, `InvoiceLookup.require`, `PaymentService.get`, `PaymentService.orderInvoicesForBuyer`, `PlatformFinanceService.assign`, `PlatformFinanceService.execute` (+2) — NotFoundException | “Commission category {categoryId}”; “Transfer {transferId}”; “Invoice {invoiceNumber}”; “Refund {refundRef}” … |
+| `NOT_FOUND` | 404 | `CommissionService.setRate`, `DirectInvoiceService.require`, `InvoiceLookup.require`, `PaymentService.get`, `PaymentService.orderInvoicesForBuyer`, `PlatformFinanceService.assign` (+3) — NotFoundException | “Commission category {categoryId}”; “Invoice {id}”; “Transfer {transferId}”; “Invoice {invoiceNumber}” … |
 | `PAYMENT_AMOUNT_EXCEEDS_BALANCE` | 422 | `BillingErrors.exceedsBalance` — ValidationException | “{Amounts.str(balance)}” |
 | `PAYMENT_DUPLICATE_REFERENCE` | 409 | `PaymentService.registerTransfer` — ConflictException | “{reference}” |
 | `PAYMENT_GATEWAY_ERROR` | 502 | `BillingErrors.gateway` — DomainException | “{detail}” |
 | `REFUND_ALREADY_EXECUTED` | 409 | `RefundService.execute` — ConflictException | “{r.getNumber()}” |
 | `SALES_ORDER_NOT_FOUND` | 404 | `InventoryClient.fetch` — NotFoundException | “Sales order not found” |
 | `TRANSFER_ALREADY_ASSIGNED` | 409 | `PlatformFinanceService.assign` — ConflictException | “{t.getAssignedInvoice()}” |
-| `VALIDATION_FAILED` | 400 | `Amounts.parse`, `InvoiceCalculator.calculate`, `InvoiceCalculator.normalizeRate`, `InvoiceService.correctOrderInFull`, `InvoiceService.issueCreditNote`, `InvoiceService.issueForOrder` (+3) — BadRequestException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “validFrom must be YYYY-MM-DD”; “period must be YYYY-MM” … |
+| `VALIDATION_FAILED` | 400 | `Amounts.parse`, `DirectInvoiceService.directKind`, `DirectInvoiceService.issue`, `DirectInvoiceService.ksefStatus`, `InvoiceCalculator.calculate`, `InvoiceCalculator.normalizeRate` (+6) — BadRequestException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “salesOrderId is required”; “kind must be one of PROFORMA, ADVANCE, DIRECT, DIRECT_CORRECTION” … |
 
 ## 9. rfq (34 codes)
 
