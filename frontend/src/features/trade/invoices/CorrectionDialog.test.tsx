@@ -33,7 +33,7 @@ afterEach(() => {
 
 const line = (over: Partial<LineView>): LineView => ({
   id: 'a', lineNo: 1, salesOrderLineId: 'sol-a', sku: 'A-1', name: 'Wkręty', quantity: '5', unit: 'szt', unitPriceNet: '10.0000', vatCode: '23',
-  net: '50.00', vat: '11.50', gross: '61.50', beforeQuantity: null, beforeUnitPriceNet: null, beforeVatCode: null, beforeNet: null, ...over,
+  net: '50.00', vat: '11.50', gross: '61.50', beforeQuantity: null, beforeUnitPriceNet: null, beforeVatCode: null, beforeNet: null, correctsLineId: null, ...over,
 });
 
 function invoice(over: Partial<DirectInvoiceView> = {}): DirectInvoiceView {
@@ -52,7 +52,13 @@ function open(inv: DirectInvoiceView, onCreated = vi.fn()) {
   return onCreated;
 }
 
-const quantityInput = (name = 'Wkręty') => screen.findByRole('textbox', { name: `Ilość po korekcie: ${name}` }) as Promise<HTMLInputElement>;
+const lockedQuantityInput = (name = 'Wkręty') => screen.findByRole('textbox', { name: `Ilość po korekcie: ${name}` }) as Promise<HTMLInputElement>;
+/** The input once the dialog has read the invoice (it is disabled until then). */
+const quantityInput = async (name = 'Wkręty') => {
+  const input = await lockedQuantityInput(name);
+  await waitFor(() => expect(input.disabled).toBe(false));
+  return input;
+};
 const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Wystaw korektę' }));
 const reasonBox = () => screen.getByRole('textbox', { name: 'Przyczyna korekty' }) as HTMLTextAreaElement;
 
@@ -132,7 +138,7 @@ describe('CorrectionDialog', () => {
     directInvoiceFixtures.upsert(
       {
         ...original, id: 'inv-k1', number: 'FK/2026/12/00001', kind: 'DIRECT_CORRECTION', faKind: 'KOR', correctsInvoiceId: 'inv-test', corrections: [],
-        lines: [line({ id: 'r', quantity: '3', net: '30.00', vat: '-4.60', beforeQuantity: '5', beforeNet: '50.00' })],
+        lines: [line({ id: 'r', correctsLineId: 'a', quantity: '3', net: '30.00', vat: '-4.60', beforeQuantity: '5', beforeNet: '50.00' })],
       } as DirectInvoiceView,
       v => v.id
     );
@@ -161,43 +167,186 @@ describe('CorrectionDialog', () => {
 });
 
 describe('CorrectionDialog request', () => {
-  it('sendsOnlyChangedFieldsAsTypedAndKeepsTheKeyAfterANetworkError', async () => {
+  interface Script {
+    /** Answers to the POSTs in order; the last one repeats. */
+    posts: Array<() => Response>;
+    /** The answer to `GET /direct-invoices/{id}` of the invoice under correction. */
+    get?: (call: Call) => Response | Promise<Response>;
+  }
+
+  function script(inv: DirectInvoiceView, s: Script) {
     mode.live = true;
     const calls: Call[] = [];
     let posts = 0;
-    const created = { ...invoice(), id: 'inv-new', number: 'FK/2026/12/00001', kind: 'DIRECT_CORRECTION', correctsInvoiceId: 'inv-test' };
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        calls.push({
-          url: String(input), method: init?.method ?? 'GET',
+        const call: Call = {
+          url: String(input),
+          method: init?.method ?? 'GET',
           body: typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : null,
           headers: (init?.headers ?? {}) as Record<string, string>,
-        });
-        if ((init?.method ?? 'GET') === 'POST') {
+        };
+        calls.push(call);
+        if (call.method === 'POST') {
+          const answer = s.posts[Math.min(posts, s.posts.length - 1)]!;
           posts += 1;
-          if (posts === 1) throw new TypeError('Failed to fetch');
-          return json(201, created);
+          return answer();
         }
+        if (call.url.endsWith(`/direct-invoices/${inv.id}`)) return s.get ? s.get(call) : json(200, inv);
         return json(404, { code: 'NOT_FOUND' });
       })
     );
-    const onCreated = open(invoice());
-    const input = await quantityInput();
-    fireEvent.change(input, { target: { value: '2,5' } });
+    return { calls, sent: () => calls.filter(c => c.method === 'POST') };
+  }
+  const created = (inv: DirectInvoiceView) => () => json(201, { ...inv, id: 'inv-new', number: 'FK/2026/12/00001', kind: 'DIRECT_CORRECTION', correctsInvoiceId: inv.id });
+  const problem = (status: number, code: string) => () => json(status, { status, code, detail: code });
+  const settleSubmit = () => waitFor(() => expect((screen.getByRole('button', { name: 'Wystaw korektę' }) as HTMLButtonElement).disabled).toBe(false));
+  const reasonTyped = (text = 'Powód') => fireEvent.change(reasonBox(), { target: { value: text } });
+  const change = async (value: string, name = 'Wkręty') => fireEvent.change(await quantityInput(name), { target: { value } });
+
+  it('sendsOnlyChangedFieldsAsTypedAndKeepsTheKeyAfterANetworkError', async () => {
+    const inv = invoice();
+    let first = true;
+    const wire = script(inv, {
+      posts: [
+        () => {
+          if (first) {
+            first = false;
+            throw new TypeError('Failed to fetch');
+          }
+          return created(inv)();
+        },
+      ],
+    });
+    const onCreated = open(inv);
+    await change('2,5');
     fireEvent.change(screen.getByRole('textbox', { name: 'Cena netto po korekcie: Wkręty' }), { target: { value: '9,5' } });
-    fireEvent.change(reasonBox(), { target: { value: '  Błąd w cenie  ' } });
+    reasonTyped('  Błąd w cenie  ');
     submit();
-    await waitFor(() => expect(posts).toBe(1));
-    // network error: the same action may be sent again with the same key
-    await waitFor(() => expect((screen.getByRole('button', { name: 'Wystaw korektę' }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect(wire.sent()).toHaveLength(1));
+    await settleSubmit();
     submit();
     await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
-    const sent = calls.filter(c => c.method === 'POST');
-    expect(sent).toHaveLength(2);
+    const sent = wire.sent();
     expect(sent[0]!.url).toContain('/api/v1/billing/direct-invoices/inv-test/corrections');
     expect(sent[0]!.body).toEqual({ reason: 'Błąd w cenie', lines: [{ invoiceLineId: 'a', quantity: '2.5', unitPriceNet: '9.5' }] });
     expect(sent[0]!.headers['Idempotency-Key']).toBeTruthy();
     expect(sent[1]!.headers['Idempotency-Key']).toBe(sent[0]!.headers['Idempotency-Key']);
+  });
+
+  it('zeroAllGoesOnTheWireAsReasonAndZeroAllOnly', async () => {
+    const inv = invoice();
+    const wire = script(inv, { posts: [created(inv)] });
+    open(inv);
+    await quantityInput();
+    fireEvent.click(screen.getByRole('button', { name: 'Korekta do zera' }));
+    reasonTyped('Pomyłka');
+    submit();
+    await waitFor(() => expect(wire.sent()).toHaveLength(1));
+    expect(wire.sent()[0]!.body).toEqual({ reason: 'Pomyłka', zeroAll: true });
+  });
+
+  it('anAdvanceCorrectionNamesNoVatCode', async () => {
+    const inv = invoice({
+      kind: 'ADVANCE', faKind: 'ZAL',
+      lines: [line({ id: 'p', salesOrderLineId: null, name: 'Zaliczka 23%', quantity: '1', unitPriceNet: '564.9800', net: '564.98', vat: '129.94', gross: '694.92' })],
+    });
+    const wire = script(inv, { posts: [created(inv)] });
+    open(inv);
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Ilość po korekcie: Zaliczka 23%' }), { target: { value: '0' } });
+    reasonTyped('Zaliczka nie wpłynęła');
+    submit();
+    await waitFor(() => expect(wire.sent()).toHaveLength(1));
+    expect(wire.sent()[0]!.body).toEqual({ reason: 'Zaliczka nie wpłynęła', lines: [{ invoiceLineId: 'p', quantity: '0' }] });
+  });
+
+  it('aRefusedRequestGetsANewKeyAndShowsThePolishReason', async () => {
+    const inv = invoice();
+    const wire = script(inv, { posts: [problem(422, 'INVOICE_CORRECTION_EMPTY'), created(inv)] });
+    const onCreated = open(inv);
+    await change('3');
+    reasonTyped();
+    submit();
+    expect(await screen.findByText('Korekta niczego nie zmienia')).toBeTruthy();
+    await settleSubmit();
+    submit();
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    const [one, two] = wire.sent();
+    expect(one!.headers['Idempotency-Key']).toBeTruthy();
+    expect(two!.headers['Idempotency-Key']).not.toBe(one!.headers['Idempotency-Key']);
+  });
+
+  it('keepsTheKeyOnIdempotencyInProgress', async () => {
+    const inv = invoice();
+    const wire = script(inv, { posts: [problem(409, 'IDEMPOTENCY_IN_PROGRESS'), created(inv)] });
+    const onCreated = open(inv);
+    await change('3');
+    reasonTyped();
+    submit();
+    expect(await screen.findByText('Poprzednie żądanie jeszcze trwa')).toBeTruthy();
+    await settleSubmit();
+    submit();
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    const [one, two] = wire.sent();
+    expect(two!.headers['Idempotency-Key']).toBe(one!.headers['Idempotency-Key']);
+  });
+
+  it('anEditAfterAServerErrorGetsANewKey', async () => {
+    const inv = invoice();
+    const wire = script(inv, { posts: [problem(503, 'DEPENDENCY_UNAVAILABLE'), created(inv)] });
+    const onCreated = open(inv);
+    await change('3');
+    reasonTyped();
+    submit();
+    await waitFor(() => expect(wire.sent()).toHaveLength(1));
+    await settleSubmit();
+    // the same request would keep the key; an edited one must not reuse it (IDEMPOTENCY_KEY_REUSED)
+    await change('2');
+    submit();
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    const [one, two] = wire.sent();
+    expect(two!.headers['Idempotency-Key']).not.toBe(one!.headers['Idempotency-Key']);
+    expect(two!.body).toEqual({ reason: 'Powód', lines: [{ invoiceLineId: 'a', quantity: '2' }] });
+  });
+
+  it('opensOnlyAfterTheInvoiceIsReadAgainAndUsesTheFreshState', async () => {
+    const inv = invoice();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>(resolve => (release = resolve));
+    // the server's copy is newer than the card: 4 pcs, not 5
+    const fresh = { ...inv, lines: [line({ quantity: '4', net: '40.00', vat: '9.20', gross: '49.20' })] };
+    script(inv, { posts: [created(inv)], get: async () => { await gate; return json(200, fresh); } });
+    open(inv);
+    const input = await lockedQuantityInput();
+    expect(input.disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Wystaw korektę' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(reasonBox().disabled).toBe(true);
+    release();
+    expect((await quantityInput()).value).toBe('4');
+    await settleSubmit();
+  });
+
+  it('aFailedReadShowsARetryAndStaysLocked', async () => {
+    const inv = invoice();
+    let fail = true;
+    script(inv, { posts: [created(inv)], get: () => (fail ? json(500, { status: 500, code: 'INTERNAL', detail: 'x' }) : json(200, inv)) });
+    open(inv);
+    expect(await screen.findByText('Nie udało się wczytać wcześniejszych korekt tej faktury.')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Wystaw korektę' }) as HTMLButtonElement).disabled).toBe(true);
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
+    await waitFor(async () => expect((await quantityInput()).disabled).toBe(false));
+    await settleSubmit();
+  });
+
+  it('linksQuantityAndPriceErrorsToTheirInputs', async () => {
+    open(invoice());
+    fireEvent.change(await quantityInput(), { target: { value: '6' } });
+    const message = await screen.findByTestId('quantity-error-a');
+    expect((await quantityInput()).getAttribute('aria-describedby')).toBe(message.id);
+    const price = screen.getByRole('textbox', { name: 'Cena netto po korekcie: Wkręty' });
+    fireEvent.change(price, { target: { value: '1,23456' } });
+    expect(price.getAttribute('aria-describedby')).toBe((await screen.findByTestId('price-error-a')).id);
   });
 });

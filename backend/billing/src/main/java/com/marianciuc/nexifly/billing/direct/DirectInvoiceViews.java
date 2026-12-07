@@ -224,7 +224,8 @@ public class DirectInvoiceViews {
         return new LineView(l.getId().toString(), l.getLineNo(), str(l.getSalesOrderLineId()), l.getSku(), l.getName(),
                 qty(l.getQuantity()), l.getUnit(), price(l.getUnitPriceNet()), l.getVatCode(), Amounts.str(l.getNet()),
                 Amounts.str(l.getVat()), Amounts.str(l.getGross()), qty(l.getBeforeQuantity()),
-                price(l.getBeforeUnitPriceNet()), l.getBeforeVatCode(), Amounts.strOrNull(l.getBeforeNet()));
+                price(l.getBeforeUnitPriceNet()), l.getBeforeVatCode(), Amounts.strOrNull(l.getBeforeNet()),
+                str(l.getCorrectsLineId()));
     }
 
     /** Quantity without trailing zeros ({@code "2"}, {@code "2.5"}). */

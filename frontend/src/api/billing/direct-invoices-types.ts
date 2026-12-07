@@ -93,6 +93,8 @@ export interface LineView {
   beforeUnitPriceNet: string | null;
   beforeVatCode: string | null;
   beforeNet: string | null;
+  /** On a row of a correction: the id of the line of the original it corrects; null otherwise. */
+  correctsLineId: string | null;
 }
 
 export interface RateTotalView {

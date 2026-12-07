@@ -84,6 +84,7 @@ export const directInvoiceFixtures = createFixtureCollection<DirectInvoiceView>(
         beforeUnitPriceNet: null,
         beforeVatCode: null,
         beforeNet: null,
+        correctsLineId: null,
       },
     ],
     totals: [{ vatCode: '23', net: '1620.00', vat: '372.60', gross: '1992.60' }],

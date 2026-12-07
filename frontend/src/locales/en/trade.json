@@ -1113,7 +1113,8 @@
             "vat": "VAT difference",
             "gross": "Gross difference",
             "sum": "Total"
-          }
+          },
+          "deliverySum": "Total (value of the delivery)"
         },
         "deductions": "Settled advances",
         "deductedTotal": "Advances deducted (gross)",
@@ -1136,7 +1137,9 @@
           "title": "Cancel document {{number}}?",
           "description": "The document will be cancelled and the invoiced quantities return to the order. This cannot be undone.",
           "confirm": "Cancel document"
-        }
+        },
+        "deliveryTotals": "Value of the delivery by VAT rate",
+        "deliveryValue": "Value of the delivery (gross)"
       },
       "correction": {
         "title": "Correction of invoice {{number}}",

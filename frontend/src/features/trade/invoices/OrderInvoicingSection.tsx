@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { FileText, Receipt, ReceiptText, RefreshCw } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +18,7 @@ import { formatDate, formatMoney, formatNumber } from '@/lib/format';
 
 import { useBaseUnit } from '../orders/line-units';
 import { WithReason } from '../orders/order-ui';
+import { TRADE_PATHS } from '../TradeAccess';
 
 import { AdvanceInvoiceDialog } from './AdvanceInvoiceDialog';
 import { invoiceTypeLabel, useInvoiceError } from './invoice-labels';
@@ -92,7 +94,11 @@ function InvoiceRow({ invoice, canManage }: { invoice: DirectInvoiceSummary; can
           <span className='type-caption ml-2 text-muted-foreground'>{t('trade.invoices.status.CANCELLED')}</span>
         ) : null}
       </TableCell>
-      <TableCell className='type-mono'>{invoice.number}</TableCell>
+      <TableCell className='type-mono'>
+        <Link to={TRADE_PATHS.invoice(invoice.id)} className='text-primary hover:underline' data-testid={`invoice-link-${invoice.id}`}>
+          {invoice.number}
+        </Link>
+      </TableCell>
       <TableCell>{formatDate(invoice.issuedAt)}</TableCell>
       <TableCell className='text-right tabular-nums'>{formatMoney(invoice.gross)}</TableCell>
       <TableCell>

@@ -66,9 +66,14 @@ public final class DirectInvoiceDtos {
     public record Party(String name, String nip, String street, String postalCode, String city, String country) {
     }
 
+    /**
+     * {@code correctsLineId}: on a row of a correction the id of the line of the original invoice it corrects (the
+     * stored {@code corrects_line_id}); null on the lines of every other invoice.
+     */
     public record LineView(String id, int lineNo, String salesOrderLineId, String sku, String name, String quantity,
                            String unit, String unitPriceNet, String vatCode, String net, String vat, String gross,
-                           String beforeQuantity, String beforeUnitPriceNet, String beforeVatCode, String beforeNet) {
+                           String beforeQuantity, String beforeUnitPriceNet, String beforeVatCode, String beforeNet,
+                           String correctsLineId) {
     }
 
     public record RateTotalView(String vatCode, String net, String vat, String gross) {

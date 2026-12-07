@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { downloadInvoiceFile, useCancelDirectInvoice, useDirectInvoiceQuery, useRetryKsef } from '@/api/billing/direct-invoices';
 import type { DirectInvoiceView, InvoiceFileKind, LineView, Party, RateTotalView } from '@/api/billing/direct-invoices-types';
+import { toGrosze, fromGrosze } from '@/api/billing/invoice-money';
 import { isApiError } from '@/api/http';
 import { Notice } from '@/components/feedback/Notice';
 import { KeyValueList, type KeyValueItem } from '@/components/layout/KeyValueList';
@@ -109,9 +110,23 @@ function LinesTable({ lines, correction }: { lines: LineView[]; correction: bool
 }
 
 /** Totals per VAT code; a correction shows the difference. `vat`/`gross` may be absent on an old correction. */
-function TotalsTable({ totals, invoice, correction }: { totals: RateTotalView[]; invoice: DirectInvoiceView; correction: boolean }) {
+function TotalsTable({
+  totals,
+  invoice,
+  correction,
+  settlement,
+}: {
+  totals: RateTotalView[];
+  invoice: DirectInvoiceView;
+  correction: boolean;
+  /** A settlement invoice: the rows are the value of the delivery; the header amounts are what is DUE after the advances. */
+  settlement: boolean;
+}) {
   const { t } = useTranslation();
   const prefix = correction ? 'trade.invoices.card.totals.diff' : 'trade.invoices.card.totals';
+  const sumOf = (key: 'net' | 'vat' | 'gross') =>
+    totals.some(r => toGrosze(r[key]) === null) ? null : fromGrosze(totals.reduce((sum, r) => sum + (toGrosze(r[key]) ?? 0n), 0n));
+  const total = settlement ? { net: sumOf('net'), vat: sumOf('vat'), gross: sumOf('gross') } : invoice;
   return (
     <Table>
       <TableHeader>
@@ -132,10 +147,10 @@ function TotalsTable({ totals, invoice, correction }: { totals: RateTotalView[];
           </TableRow>
         ))}
         <TableRow data-testid='invoice-total'>
-          <TableCell className='type-body-strong'>{t(`${prefix}.sum`)}</TableCell>
-          <TableCell className={`${moneyCell} type-body-strong`}>{money(invoice.net)}</TableCell>
-          <TableCell className={`${moneyCell} type-body-strong`}>{money(invoice.vat)}</TableCell>
-          <TableCell className={`${moneyCell} type-body-strong`}>{money(invoice.gross)}</TableCell>
+          <TableCell className='type-body-strong'>{t(settlement ? 'trade.invoices.card.totals.deliverySum' : `${prefix}.sum`)}</TableCell>
+          <TableCell className={`${moneyCell} type-body-strong`}>{money(total.net)}</TableCell>
+          <TableCell className={`${moneyCell} type-body-strong`}>{money(total.vat)}</TableCell>
+          <TableCell className={`${moneyCell} type-body-strong`}>{money(total.gross)}</TableCell>
         </TableRow>
       </TableBody>
     </Table>
@@ -181,6 +196,14 @@ function InvoiceView({ invoice, back }: { invoice: DirectInvoiceView; back: Reac
   const [correcting, setCorrecting] = React.useState(false);
   const [fileError, setFileError] = React.useState<unknown>(null);
   const { actions } = invoice;
+  const lines = invoice.lines ?? [];
+  const totals = invoice.totals ?? [];
+  const advances = invoice.advances ?? [];
+  const corrections = invoice.corrections ?? [];
+  const settlement = invoice.faKind === 'ROZ';
+  const deliveryGross = totals.some(r => toGrosze(r.gross) === null)
+    ? null
+    : fromGrosze(totals.reduce((sum, r) => sum + (toGrosze(r.gross) ?? 0n), 0n));
   const correction = invoice.kind === 'DIRECT_CORRECTION';
   const cancelled = invoice.status === 'CANCELLED';
   useCrumbLabel(invoice.number);
@@ -332,19 +355,19 @@ function InvoiceView({ invoice, back }: { invoice: DirectInvoiceView; back: Reac
           ) : null}
 
           <Section title={t(correction ? 'trade.invoices.card.correctionLines' : 'trade.invoices.card.linesTitle')} flush>
-            <LinesTable lines={invoice.lines} correction={correction} />
+            <LinesTable lines={lines} correction={correction} />
           </Section>
 
-          {invoice.totals.length > 0 ? (
-            <Section title={t(correction ? 'trade.invoices.card.correctionTotals' : 'trade.invoices.card.totalsTitle')} flush>
-              <TotalsTable totals={invoice.totals} invoice={invoice} correction={correction} />
+          {totals.length > 0 ? (
+            <Section title={t(correction ? 'trade.invoices.card.correctionTotals' : settlement ? 'trade.invoices.card.deliveryTotals' : 'trade.invoices.card.totalsTitle')} flush>
+              <TotalsTable totals={totals} invoice={invoice} correction={correction} settlement={settlement} />
             </Section>
           ) : null}
 
-          {invoice.advances.length > 0 ? (
+          {advances.length > 0 || settlement ? (
             <Section title={t('trade.invoices.card.deductions')} data-testid='invoice-deductions'>
               <ul className='flex flex-col gap-2'>
-                {invoice.advances.map(a => (
+                {advances.map(a => (
                   <li key={a.advanceInvoiceId} className='flex flex-wrap items-center justify-between gap-3' data-testid={`deduction-${a.advanceInvoiceId}`}>
                     <Link to={TRADE_PATHS.invoice(a.advanceInvoiceId)} className='type-mono text-primary hover:underline'>
                       {a.number}
@@ -356,6 +379,7 @@ function InvoiceView({ invoice, back }: { invoice: DirectInvoiceView; back: Reac
               <KeyValueList
                 className='mt-3'
                 items={[
+                  { id: 'delivery', label: t('trade.invoices.card.deliveryValue'), value: money(deliveryGross) },
                   { id: 'deducted', label: t('trade.invoices.card.deductedTotal'), value: money(invoice.advanceDeductedGross) },
                   { id: 'due', label: t('trade.invoices.card.amountDue'), value: money(invoice.gross), total: true },
                 ]}
@@ -363,10 +387,10 @@ function InvoiceView({ invoice, back }: { invoice: DirectInvoiceView; back: Reac
             </Section>
           ) : null}
 
-          {invoice.corrections.length > 0 ? (
+          {corrections.length > 0 ? (
             <Section title={t('trade.invoices.card.corrections')} data-testid='invoice-corrections'>
               <ul className='flex flex-col gap-2'>
-                {invoice.corrections.map(c => (
+                {corrections.map(c => (
                   <li key={c.id} className='flex flex-wrap items-center justify-between gap-3'>
                     <Link to={TRADE_PATHS.invoice(c.id)} className='type-mono text-primary hover:underline'>
                       {c.number}

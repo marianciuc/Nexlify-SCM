@@ -1,9 +1,8 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { keepsIdempotencyKey, useIssueDirectInvoice } from '@/api/billing/direct-invoices';
+import { useIdempotencyKey, useIssueDirectInvoice } from '@/api/billing/direct-invoices';
 import type { DirectInvoiceView, PaymentMethod } from '@/api/billing/direct-invoices-types';
-import { newIdempotencyKey } from '@/api/http';
 import { Field } from '@/components/forms/FormField';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
@@ -34,11 +33,11 @@ export function IssueInvoiceDialog({ open, onOpenChange, salesOrderId, kind, onI
   const toError = useInvoiceError();
   const [method, setMethod] = React.useState<string>(DEFAULT);
   const [split, setSplit] = React.useState(false);
-  const key = React.useRef(newIdempotencyKey());
+  const keys = useIdempotencyKey();
 
   React.useEffect(() => {
     if (!open) return;
-    key.current = newIdempotencyKey();
+    keys.reset();
     setMethod(DEFAULT);
     setSplit(false);
     issue.reset();
@@ -46,19 +45,16 @@ export function IssueInvoiceDialog({ open, onOpenChange, salesOrderId, kind, onI
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    // the server stores and replays a 4xx under its key (and refuses the key with another body): after one, the next
-    // submit gets a new key; after a network error, 5xx, 408 or 429 the request may be sent again as it was
-    if (issue.error && !keepsIdempotencyKey(issue.error)) key.current = newIdempotencyKey();
+    // the key follows the shared policy: the same while the server has not decided and the body is unchanged, a new one
+    // after a 4xx (replayed under its key) or an edited body (IDEMPOTENCY_KEY_REUSED)
+    const input = {
+      salesOrderId,
+      kind,
+      ...(method !== DEFAULT ? { paymentMethod: method as PaymentMethod } : {}),
+      ...(kind === 'DIRECT' && split ? { splitPayment: true } : {}),
+    };
     issue.mutate(
-      {
-        idempotencyKey: key.current,
-        input: {
-          salesOrderId,
-          kind,
-          ...(method !== DEFAULT ? { paymentMethod: method as PaymentMethod } : {}),
-          ...(kind === 'DIRECT' && split ? { splitPayment: true } : {}),
-        },
-      },
+      { idempotencyKey: keys.keyFor(input, issue.error), input },
       {
         onSuccess: invoice => {
           toast.success(t('trade.invoices.issue.issued', { number: invoice.number }));

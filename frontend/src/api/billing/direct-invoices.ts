@@ -5,10 +5,11 @@
  * `invoiceStatus` and `invoicedBase` follow from billing events).
  */
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import * as React from 'react';
 
 import { fixtureId, fixtureResponse } from '@/api/fixture-store';
 import { fixturesEnabled } from '@/api/fixtures-mode';
-import { http, httpDownload, isApiError, saveBlob } from '@/api/http';
+import { http, httpDownload, isApiError, newIdempotencyKey, saveBlob } from '@/api/http';
 import { useTenantId } from '@/api/tenant';
 import { reject } from '@/api/trade/counterparties';
 import { salesOrderFixtures } from '@/api/trade/fixtures';
@@ -76,6 +77,32 @@ export function keepsIdempotencyKey(error: unknown): boolean {
   // a new key would issue a second invoice
   if (status === 409 && error.code === 'IDEMPOTENCY_IN_PROGRESS') return true;
   return status === 0 || status >= 500 || status === 408 || status === 429;
+}
+
+/**
+ * The `Idempotency-Key` of one opened dialog. `reset()` on open gives a new key; `keyFor(body, lastError)` returns the
+ * key to send now: the same while the request is the one last sent and the server has not decided it (network error,
+ * 5xx, 408, 429, 409 IDEMPOTENCY_IN_PROGRESS), a NEW one after another 4xx (the server replays it under the key) and
+ * whenever the body differs from the one last sent with the key (the server answers IDEMPOTENCY_KEY_REUSED).
+ */
+export function useIdempotencyKey() {
+  const state = React.useRef<{ key: string; body: string | null }>({ key: newIdempotencyKey(), body: null });
+  return React.useMemo(
+    () => ({
+      reset() {
+        state.current = { key: newIdempotencyKey(), body: null };
+      },
+      keyFor(body: unknown, lastError?: unknown): string {
+        const text = JSON.stringify(body);
+        const cur = state.current;
+        const decided = Boolean(lastError) && !keepsIdempotencyKey(lastError);
+        if (decided || (cur.body !== null && cur.body !== text)) state.current = { key: newIdempotencyKey(), body: text };
+        else cur.body = text;
+        return state.current.key;
+      },
+    }),
+    []
+  );
 }
 
 function refresh(queryClient: QueryClient, tenant: string | undefined) {
@@ -218,7 +245,7 @@ function issueFixture(input: IssueInput): DirectInvoiceView {
       id: `${id}-l${index + 1}`, lineNo: index + 1, salesOrderLineId: line.id, sku: line.sku, name: line.name,
       quantity: String(qty), unit: line.unit, unitPriceNet: price.toFixed(4), vatCode: String(rate),
       net: fromGrosze(net), vat: fromGrosze(vatOfNet(net, rate)), gross: fromGrosze(net + vatOfNet(net, rate)),
-      beforeQuantity: null, beforeUnitPriceNet: null, beforeVatCode: null, beforeNet: null, rate, netG: net,
+      beforeQuantity: null, beforeUnitPriceNet: null, beforeVatCode: null, beforeNet: null, correctsLineId: null, rate, netG: net,
     };
   });
   const byRate = new Map<number, bigint>();
@@ -261,6 +288,7 @@ function correctFixture(id: string, input: CorrectionInput): DirectInvoiceView {
         ...l, id: fixtureId('invl'), quantity: String(after), unitPriceNet: price.toFixed(4),
         net: fromGrosze(net), vat: fromGrosze(vat), gross: fromGrosze(net + vat),
         beforeQuantity: l.quantity, beforeUnitPriceNet: l.unitPriceNet, beforeVatCode: l.vatCode, beforeNet: l.net,
+        correctsLineId: l.id,
       };
     });
   const net = lines.reduce((s, l) => s + (toGrosze(l.net) ?? 0n), 0n);
@@ -311,6 +339,8 @@ export function useDirectInvoicesQuery(params: DirectInvoicesParams = {}) {
   return useQuery({
     queryKey: directKeys.list(tenant, normalized),
     placeholderData: keepPreviousData,
+    refetchInterval: query =>
+      ksefPollInterval(query, Array.isArray(query.state.data?.content) && query.state.data!.content.some(i => ksefInFlight(i.ksefStatus))),
     queryFn: async (): Promise<DirectInvoicePage> => {
       if (!fixturesEnabled()) {
         return http<DirectInvoicePage>(`${BASE}/direct-invoices`, {
@@ -357,6 +387,23 @@ export function useDirectInvoiceQuery(id: string | null | undefined, options: { 
 async function fetchInvoice(id: string): Promise<DirectInvoiceView> {
   if (!fixturesEnabled()) return http<DirectInvoiceView>(`${BASE}/direct-invoices/${encodeURIComponent(id)}`);
   return fixtureResponse(() => mustFindInvoice(id));
+}
+
+/**
+ * Invoices by id that are read again every time they are needed (a dialog opens): `staleTime: 0` and a refetch on
+ * mount, so what the dialog works on is never an older copy of the card.
+ */
+export function useFreshDirectInvoices(ids: string[], enabled = true) {
+  const tenant = useTenantId();
+  return useQueries({
+    queries: ids.map(id => ({
+      enabled,
+      queryKey: directKeys.detail(tenant, id),
+      staleTime: 0,
+      refetchOnMount: 'always' as const,
+      queryFn: () => fetchInvoice(id),
+    })),
+  });
 }
 
 /** Several invoices by id under the keys of {@link useDirectInvoiceQuery} (the corrections of an invoice, for example). */

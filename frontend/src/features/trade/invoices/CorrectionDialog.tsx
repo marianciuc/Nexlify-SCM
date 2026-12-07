@@ -1,9 +1,8 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { keepsIdempotencyKey, useCorrectionProposal, useCreateCorrection, useDirectInvoicesByIds } from '@/api/billing/direct-invoices';
+import { useCorrectionProposal, useCreateCorrection, useFreshDirectInvoices, useIdempotencyKey } from '@/api/billing/direct-invoices';
 import type { CorrectionInput, DirectInvoiceView } from '@/api/billing/direct-invoices-types';
-import { newIdempotencyKey } from '@/api/http';
 import { Notice } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms/FormField';
 import { FormDialog } from '@/components/overlays/FormDialog';
@@ -52,22 +51,30 @@ export function CorrectionDialog({ open, onOpenChange, invoice, onCreated }: Cor
   const { t } = useTranslation();
   const toError = useInvoiceError();
   const create = useCreateCorrection();
-  const advance = invoice.kind === 'ADVANCE';
-  const earlier = useDirectInvoicesByIds(
-    invoice.corrections.map(c => c.id),
-    open
-  );
+  // Opening always reads the invoice and its corrections again (the card may be older than the server): nothing
+  // can be edited or sent until those reads have landed.
+  const [openedAt, setOpenedAt] = React.useState(Number.POSITIVE_INFINITY);
+  const settled = (q: { dataUpdatedAt: number; isFetching: boolean }) => q.dataUpdatedAt >= openedAt && !q.isFetching;
+  const [own] = useFreshDirectInvoices([invoice.id], open);
+  const subject = own?.data ?? invoice;
+  const ownReady = open && own !== undefined && settled(own) && !own.isError;
+  const earlier = useFreshDirectInvoices(ownReady ? (subject.corrections ?? []).map(c => c.id) : [], open && ownReady);
+  const advance = subject.kind === 'ADVANCE';
   const proposal = useCorrectionProposal(invoice.id, { enabled: open && invoice.kind === 'DIRECT' });
   const [typed, setTyped] = React.useState<Record<string, Typed>>({});
   const [zeroAll, setZeroAll] = React.useState(false);
   const [reason, setReason] = React.useState('');
   const [submitted, setSubmitted] = React.useState(false);
-  const key = React.useRef(newIdempotencyKey());
+  const keys = useIdempotencyKey();
   const seeded = React.useRef(false);
 
   React.useEffect(() => {
-    if (!open) return;
-    key.current = newIdempotencyKey();
+    if (!open) {
+      setOpenedAt(Number.POSITIVE_INFINITY);
+      return;
+    }
+    setOpenedAt(Date.now());
+    keys.reset();
     seeded.current = false;
     setTyped({});
     setZeroAll(false);
@@ -76,13 +83,17 @@ export function CorrectionDialog({ open, onOpenChange, invoice, onCreated }: Cor
     create.reset();
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const loading = earlier.some(q => q.isLoading);
-  const loadFailed = earlier.some(q => q.isError);
-  const ready = !loading && !loadFailed;
+  const loadFailed = Boolean(own?.isError) || earlier.some(q => q.isError);
+  const loading = open && !loadFailed && !ownReady;
+  const ready = ownReady && earlier.every(q => settled(q) && !q.isError);
   const lines = React.useMemo(
-    () => (ready ? currentLines(invoice, earlier.map(q => q.data).filter((d): d is DirectInvoiceView => Boolean(d))) : []),
-    [ready, invoice, earlier]
+    () => currentLines(subject, earlier.map(q => q.data).filter((d): d is DirectInvoiceView => Boolean(d))),
+    [subject, earlier]
   );
+  const retryLoad = () => {
+    if (own?.isError) void own.refetch();
+    earlier.forEach(q => q.isError && void q.refetch());
+  };
 
   // after a WZ storno the quantities start from the proposal (unless the user already typed something)
   React.useEffect(() => {
@@ -122,13 +133,12 @@ export function CorrectionDialog({ open, onOpenChange, invoice, onCreated }: Cor
     event.preventDefault();
     setSubmitted(true);
     if (reasonError || lineError || nothing) return;
-    // the server stores and replays a 4xx under its key: after one, the next submit gets a new key
-    if (create.error && !keepsIdempotencyKey(create.error)) key.current = newIdempotencyKey();
     const input: CorrectionInput = zeroAll
       ? { reason: reason.trim(), zeroAll: true }
       : { reason: reason.trim(), lines: changed.map(r => ({ invoiceLineId: r.id, ...fieldChanges(r) })) };
+    // the key follows the helper's policy: same while undecided and unchanged, new after a 4xx or an edited body
     create.mutate(
-      { id: invoice.id, input, idempotencyKey: key.current },
+      { id: invoice.id, input, idempotencyKey: keys.keyFor({ id: invoice.id, input }, create.error) },
       {
         onSuccess: correction => {
           toast.success(t('trade.invoices.correction.created', { number: correction.number }));
@@ -161,7 +171,17 @@ export function CorrectionDialog({ open, onOpenChange, invoice, onCreated }: Cor
     >
       <div className='flex flex-col gap-4'>
         {loadFailed ? (
-          <Notice tone='danger' layout='inline' title={t('trade.invoices.correction.loadError')} role='alert' />
+          <Notice
+            tone='danger'
+            layout='inline'
+            title={t('trade.invoices.correction.loadError')}
+            role='alert'
+            action={
+              <Button type='button' size='sm' variant='outline' onClick={retryLoad}>
+                {t('trade.invoices.retry')}
+              </Button>
+            }
+          />
         ) : null}
         {proposed ? (
           <Notice tone='info' layout='inline' title={t('trade.invoices.correction.proposalTitle')} data-testid='correction-proposal'>
@@ -200,14 +220,16 @@ export function CorrectionDialog({ open, onOpenChange, invoice, onCreated }: Cor
                       <Input
                         value={row.quantity}
                         inputMode='decimal'
+                        disabled={!ready}
                         suffix={line.unit}
                         onChange={ev => edit(row.id, { quantity: ev.target.value })}
                         aria-label={t('trade.invoices.correction.quantityOf', { name: line.name })}
                         aria-invalid={e.quantity ? true : undefined}
+                        aria-describedby={e.quantity ? `quantity-error-${row.id}` : undefined}
                         className='text-right tabular-nums'
                       />
                       {e.quantity ? (
-                        <p role='alert' className='type-caption mt-1 text-destructive' data-testid={`quantity-error-${row.id}`}>
+                        <p id={`quantity-error-${row.id}`} role='alert' className='type-caption mt-1 text-destructive' data-testid={`quantity-error-${row.id}`}>
                           {errorText(e.quantity)}
                         </p>
                       ) : null}
@@ -216,20 +238,22 @@ export function CorrectionDialog({ open, onOpenChange, invoice, onCreated }: Cor
                       <Input
                         value={row.unitPriceNet}
                         inputMode='decimal'
+                        disabled={!ready}
                         suffix='zł'
                         onChange={ev => edit(row.id, { unitPriceNet: ev.target.value })}
                         aria-label={t('trade.invoices.correction.priceOf', { name: line.name })}
                         aria-invalid={e.price ? true : undefined}
+                        aria-describedby={e.price ? `price-error-${row.id}` : undefined}
                         className='text-right tabular-nums'
                       />
                       {e.price ? (
-                        <p role='alert' className='type-caption mt-1 text-destructive'>
+                        <p id={`price-error-${row.id}`} role='alert' className='type-caption mt-1 text-destructive' data-testid={`price-error-${row.id}`}>
                           {errorText(e.price)}
                         </p>
                       ) : null}
                     </TableCell>
                     <TableCell className='align-top'>
-                      <Select value={row.vatCode} onValueChange={v => edit(row.id, { vatCode: v })} disabled={advance}>
+                      <Select value={row.vatCode} onValueChange={v => edit(row.id, { vatCode: v })} disabled={advance || !ready}>
                         <SelectTrigger className='w-24' aria-label={t('trade.invoices.correction.vatOf', { name: line.name })}>
                           <SelectValue />
                         </SelectTrigger>
@@ -260,6 +284,7 @@ export function CorrectionDialog({ open, onOpenChange, invoice, onCreated }: Cor
             <Textarea
               value={reason}
               onChange={ev => setReason(ev.target.value)}
+              disabled={!ready}
               maxLength={REASON_MAX}
               rows={2}
               aria-label={t('trade.invoices.correction.reason')}

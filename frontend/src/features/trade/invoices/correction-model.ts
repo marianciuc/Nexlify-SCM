@@ -176,36 +176,26 @@ export interface CurrentLine {
 }
 
 /**
- * The view carries no link from a correction row to the line it corrects, so rows are matched by what stays the same
- * through corrections: the sales-order line (a part of an advance: its VAT code, which an advance correction cannot
- * change). Lines that share a key cannot be told apart and keep the state they have in the invoice.
- */
-function lineKey(invoice: Pick<DirectInvoiceView, 'kind'>, line: LineView): string {
-  if (invoice.kind === 'ADVANCE') return `vat:${line.vatCode}`;
-  return line.salesOrderLineId ? `sol:${line.salesOrderLineId}` : `line:${line.sku ?? ''}|${line.name}`;
-}
-
-/**
- * Current state of `invoice.lines`: each line replaced by its row of the latest live (not cancelled) correction in
- * number order. `corrections` are the full views of `invoice.corrections`.
+ * Current state of `invoice.lines`, as the backend's `CorrectionStates.before` does it: the rows of the live (not
+ * cancelled) corrections, in issue order (number, then issue time), are laid onto the original lines by the id of the
+ * line they correct (`correctsLineId`); the last row of a line is its state. `corrections` are the full views of
+ * `invoice.corrections`.
  */
 export function currentLines(
-  invoice: Pick<DirectInvoiceView, 'kind' | 'lines'>,
-  corrections: Array<Pick<DirectInvoiceView, 'number' | 'status' | 'lines'>>
+  invoice: Pick<DirectInvoiceView, 'lines'>,
+  corrections: Array<Pick<DirectInvoiceView, 'number' | 'status' | 'lines'> & { issuedAt?: string }>
 ): CurrentLine[] {
-  const keys = invoice.lines.map(l => lineKey(invoice, l));
-  const unique = (key: string) => keys.filter(k => k === key).length === 1;
-  const state = new Map<string, LineView>();
-  invoice.lines.forEach((l, i) => state.set(keys[i]!, l));
-  const live = corrections.filter(c => c.status !== 'CANCELLED').sort((a, b) => (a.number < b.number ? -1 : a.number > b.number ? 1 : 0));
-  for (const c of live) {
-    for (const row of c.lines) {
-      const key = lineKey(invoice, row);
-      if (state.has(key) && unique(key)) state.set(key, row);
+  const originals = invoice.lines ?? [];
+  const state = new Map<string, LineView>(originals.map(l => [l.id, l]));
+  const byIssue = (a: { number: string; issuedAt?: string }, b: { number: string; issuedAt?: string }) =>
+    a.number < b.number ? -1 : a.number > b.number ? 1 : (a.issuedAt ?? '') < (b.issuedAt ?? '') ? -1 : (a.issuedAt ?? '') > (b.issuedAt ?? '') ? 1 : 0;
+  for (const c of corrections.filter(c => c.status !== 'CANCELLED').sort(byIssue)) {
+    for (const row of c.lines ?? []) {
+      if (row.correctsLineId && state.has(row.correctsLineId)) state.set(row.correctsLineId, row);
     }
   }
-  return invoice.lines.map((l, i) => {
-    const now = unique(keys[i]!) ? (state.get(keys[i]!) ?? l) : l;
+  return originals.map(l => {
+    const now = state.get(l.id) ?? l;
     return {
       id: l.id,
       name: l.name,

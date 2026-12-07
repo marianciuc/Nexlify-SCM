@@ -1,10 +1,9 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { keepsIdempotencyKey, useIssueDirectInvoice } from '@/api/billing/direct-invoices';
+import { useIdempotencyKey, useIssueDirectInvoice } from '@/api/billing/direct-invoices';
 import type { DirectInvoiceView } from '@/api/billing/direct-invoices-types';
 import { moneyGreater, subMoney, toGrosze } from '@/api/billing/invoice-money';
-import { newIdempotencyKey } from '@/api/http';
 import { DatePicker } from '@/components/forms/DatePicker';
 import { Field } from '@/components/forms/FormField';
 import { FormDialog } from '@/components/overlays/FormDialog';
@@ -65,13 +64,13 @@ export function AdvanceInvoiceDialog({ open, onOpenChange, salesOrderId, orderGr
   const [amount, setAmount] = React.useState('');
   const [paidAt, setPaidAt] = React.useState('');
   const [submitted, setSubmitted] = React.useState(false);
-  const key = React.useRef(newIdempotencyKey());
+  const keys = useIdempotencyKey();
   const today = toIsoDay(new Date());
   const remaining = orderGross === null ? null : subMoney(orderGross, advancesGross);
 
   React.useEffect(() => {
     if (!open) return;
-    key.current = newIdempotencyKey();
+    keys.reset();
     setAmount('');
     setPaidAt('');
     setSubmitted(false);
@@ -84,11 +83,10 @@ export function AdvanceInvoiceDialog({ open, onOpenChange, salesOrderId, orderGr
     setSubmitted(true);
     const normalized = normalizeAmount(amount);
     if (errors.amount || errors.paidAt || normalized === null) return;
-    // the server stores and replays a 4xx under its key (and refuses the key with another body): after one, the next
-    // submit gets a new key; after a network error, 5xx, 408 or 429 the request may be sent again as it was
-    if (issue.error && !keepsIdempotencyKey(issue.error)) key.current = newIdempotencyKey();
+    // the key follows the shared policy (same while undecided and unchanged; new after a 4xx or an edited body)
+    const input = { salesOrderId, kind: 'ADVANCE' as const, amountGross: normalized, paidAt };
     issue.mutate(
-      { idempotencyKey: key.current, input: { salesOrderId, kind: 'ADVANCE', amountGross: normalized, paidAt } },
+      { idempotencyKey: keys.keyFor(input, issue.error), input },
       {
         onSuccess: invoice => {
           toast.success(t('trade.invoices.issue.issued', { number: invoice.number }));

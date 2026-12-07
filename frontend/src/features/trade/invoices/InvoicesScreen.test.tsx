@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -90,6 +91,24 @@ describe('InvoicesScreen (SCR-T11)', () => {
 
     await pick(/^KSeF/, 'Przyjęta w KSeF');
     await waitFor(() => expect(numbers()).toEqual(['FV/2026/11/00101', 'FZ/2026/11/0002']));
+  });
+
+  it('pollsWhileAShownRowIsPendingOrSentAndStopsOtherwise', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const Wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    directInvoiceFixtures.update(v => v.id === 'inv-zal-1', v => ({ ...v, ksefStatus: 'SENT' }));
+    render(<InvoicesScreen />, { wrapper: Wrapper });
+    await waitFor(() => expect(numbers()).toHaveLength(3));
+    const interval = () => {
+      const query = client.getQueryCache().findAll({ queryKey: ['billing', 'direct'] }).find(q => q.queryKey.includes('list'))!;
+      const refetchInterval = query.observers[0]!.options.refetchInterval as (q: unknown) => number | false;
+      return refetchInterval(query);
+    };
+    expect(interval()).toBe(5000);
+    // nothing in flight any more: no polling
+    directInvoiceFixtures.update(v => v.id === 'inv-zal-1', v => ({ ...v, ksefStatus: 'ACCEPTED' }));
+    await client.invalidateQueries({ queryKey: ['billing', 'direct'] });
+    await waitFor(() => expect(interval()).toBe(false));
   });
 
   it('opensTheCardByIdNotByNumber', async () => {

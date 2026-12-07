@@ -1115,7 +1115,8 @@
             "vat": "Różnica VAT",
             "gross": "Różnica brutto",
             "sum": "Razem"
-          }
+          },
+          "deliverySum": "Razem (wartość dostawy)"
         },
         "deductions": "Rozliczone zaliczki",
         "deductedTotal": "Odliczone zaliczki (brutto)",
@@ -1138,7 +1139,9 @@
           "title": "Anulować dokument {{number}}?",
           "description": "Dokument zostanie anulowany, a zafakturowane ilości wrócą do zamówienia. Tej operacji nie można cofnąć.",
           "confirm": "Anuluj dokument"
-        }
+        },
+        "deliveryTotals": "Wartość dostawy według stawek VAT",
+        "deliveryValue": "Wartość dostawy (brutto)"
       },
       "correction": {
         "title": "Korekta faktury {{number}}",

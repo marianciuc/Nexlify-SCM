@@ -129,7 +129,7 @@ describe('InvoiceScreen (SCR-T12)', () => {
     const line = (over: Partial<LineView>): LineView => ({
       id: 'r1', lineNo: 1, salesOrderLineId: 'sol-prd-folia-1', sku: 'FOL-STR-23', name: 'Folia stretch 23 µm', quantity: '90', unit: 'szt',
       unitPriceNet: '16.2000', vatCode: '23', net: '1458.00', vat: '335.34', gross: '1793.34', beforeQuantity: '100', beforeUnitPriceNet: '16.2000',
-      beforeVatCode: '23', beforeNet: '1620.00', ...over,
+      beforeVatCode: '23', beforeNet: '1620.00', correctsLineId: 'inv-fv-1-l1', ...over,
     });
     add({
       id: 'inv-kor', number: 'FK/2026/12/00001', kind: 'DIRECT_CORRECTION', faKind: 'KOR', correctsInvoiceId: 'inv-fv-1',
@@ -164,10 +164,41 @@ describe('InvoiceScreen (SCR-T12)', () => {
     open('inv-fv-1');
     const deductions = await screen.findByTestId('invoice-deductions');
     expect(within(deductions).getByText('FZ/2026/11/0002').getAttribute('href')).toBe('/supplier/inventory/trade/invoices/inv-zal-2');
-    expect(within(deductions).getAllByText(/615,00/).length).toBeGreaterThan(0);
-    expect(within(deductions).getByText(/1\s?377,60/)).toBeTruthy();
     expect(screen.getByText('Faktura rozliczeniowa', { selector: 'dd' })).toBeTruthy();
     expect(screen.getByTestId('order-link').getAttribute('href')).toBe('/supplier/inventory/trade/sales-orders/so-2');
+  });
+
+  it('rozLabelsTheValueOfTheDeliveryTheDeductionAndTheAmountDueNeverMixingThem', async () => {
+    // backend: the rate rows hold the FULL delivered value (1992,60), the header gross is what is DUE (1377,60)
+    open('inv-fv-1');
+    const deductions = await screen.findByTestId('invoice-deductions');
+    const row = (label: string) => within(deductions).getByText(label).closest('div')!;
+    expect(row('Wartość dostawy (brutto)').textContent).toMatch(/1\s?992,60/);
+    expect(row('Odliczone zaliczki (brutto)').textContent).toMatch(/615,00/);
+    expect(row('Do zapłaty po odliczeniu').textContent).toMatch(/1\s?377,60/);
+    expect(row('Do zapłaty po odliczeniu').textContent).not.toMatch(/1\s?992,60/);
+    // the totals table of a settlement sums the rows: the value of the delivery, not the amount due
+    const total = screen.getByTestId('invoice-total');
+    expect(total.textContent).toContain('Razem (wartość dostawy)');
+    expect(total.textContent).toMatch(/1\s?992,60/);
+    expect(total.textContent).not.toMatch(/1\s?377,60/);
+    expect(screen.getByText('Wartość dostawy według stawek VAT')).toBeTruthy();
+  });
+
+  it('aPlainInvoiceTotalIsTheHeaderAndShowsNoDeductions', async () => {
+    add({ id: 'inv-plain', number: 'FV/2026/12/00009', faKind: 'VAT', advances: [], advanceDeductedGross: '0.00' });
+    open('inv-plain');
+    const total = await screen.findByTestId('invoice-total');
+    expect(total.textContent).toContain('Razem');
+    expect(total.textContent).not.toContain('wartość dostawy');
+    expect(screen.queryByTestId('invoice-deductions')).toBeNull();
+  });
+
+  it('toleratesAnAnswerWithoutTheArrays', async () => {
+    add({ id: 'inv-bare', number: 'FV/2026/12/00010', faKind: 'VAT', advances: undefined, corrections: undefined, totals: undefined, lines: undefined } as unknown as Partial<DirectInvoiceView>);
+    open('inv-bare');
+    expect(await screen.findByTestId('invoice-details')).toBeTruthy();
+    expect(screen.getByText('Dokument nie ma pozycji.')).toBeTruthy();
   });
 
   it('showsNotFoundForAnUnknownId', async () => {

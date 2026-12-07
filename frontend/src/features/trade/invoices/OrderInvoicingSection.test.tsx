@@ -24,6 +24,14 @@ import { OrderInvoicingSection, remainingToInvoice } from './OrderInvoicingSecti
 
 vi.setConfig({ testTimeout: 20_000 });
 vi.mock('@/api/fixtures-mode', () => ({ fixturesEnabled: () => false }));
+vi.mock('@tanstack/react-router', async importOriginal => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  Link: ({ children, to, ...rest }: { children: React.ReactNode; to: string }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
+}));
 
 const summary = (extra: Partial<DirectInvoiceSummary> = {}): DirectInvoiceSummary => ({
   id: 'inv-1',
@@ -351,6 +359,41 @@ describe('OrderInvoicingSection', () => {
     expect(new Set(keys).size).toBe(2);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Anuluj' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('invoiceNumberLinksToTheCardById', async () => {
+    state = invoicing({ invoices: [summary({ id: 'inv-9', number: 'FV/2026/12/00009' })] });
+    renderSection(order('ISSUED'));
+    const link = await screen.findByTestId('invoice-link-inv-9');
+    expect(link.getAttribute('href')).toBe('/supplier/inventory/trade/invoices/inv-9');
+    expect(link.textContent).toBe('FV/2026/12/00009');
+  });
+
+  it('an edited request after a server error gets a new Idempotency-Key', async () => {
+    renderSection(order('PARTIALLY_ISSUED'));
+    await screen.findByText(/Do tego zamówienia nie wystawiono/);
+    const original = globalThis.fetch;
+    let posts = 0;
+    const seen: Array<string | undefined> = [];
+    vi.stubGlobal('fetch', vi.fn(async (...args: Parameters<typeof fetch>) => {
+      if ((args[1]?.method ?? 'GET') === 'POST' && String(args[0]).endsWith('/direct-invoices')) {
+        posts += 1;
+        seen.push((args[1]?.headers as Record<string, string>)['Idempotency-Key']);
+        if (posts === 1) return json(503, { status: 503, code: 'DEPENDENCY_UNAVAILABLE', detail: 'down' });
+      }
+      return original(...args);
+    }));
+    fireEvent.click(screen.getByRole('button', { name: 'Wystaw fakturę' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Wystaw fakturę' }));
+    await waitFor(() => expect(posts).toBe(1));
+    await waitFor(() => expect((within(dialog).getByRole('button', { name: 'Wystaw fakturę' }) as HTMLButtonElement).disabled).toBe(false));
+    // the body changes (split payment): the first key would be answered IDEMPOTENCY_KEY_REUSED
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Mechanizm podzielonej płatności' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Wystaw fakturę' }));
+    await waitFor(() => expect(posts).toBe(2));
+    expect(seen[1]).toBeTruthy();
+    expect(seen[1]).not.toBe(seen[0]);
   });
 
   it('a network error keeps the Idempotency-Key', async () => {

@@ -132,6 +132,8 @@ class DirectCorrectionIT extends DirectInvoiceItBase {
         assertThat(c.get("vat").asString()).isEqualTo("-4.60");
         assertThat(c.get("gross").asString()).isEqualTo("-24.60");
         JsonNode row = c.get("lines").get(0);
+        assertThat(row.get("correctsLineId").asString()).isEqualTo(lineId(fv.invoice(), 0));
+        assertThat(fv.invoice().get("lines").get(0).get("correctsLineId").isNull()).isTrue();
         assertThat(row.get("quantity").asString()).isEqualTo("3");
         assertThat(row.get("net").asString()).isEqualTo("30.00");
         assertThat(row.get("vat").asString()).isEqualTo("6.90");

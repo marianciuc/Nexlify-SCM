@@ -84,6 +84,16 @@ describe('previewCorrection (CorrectionMathTest vectors)', () => {
     expect(rate(previewCorrection([zeroedA, zeroB]), '23')).toMatchObject({ net: '-10.02', vat: '-2.30' }); // 0 - 2.30
   });
 
+  it('aVatCodeChangeOntoACodeWithOtherUntouchedLinesTakesTheVatOverTheWholeGroup', () => {
+    // 8 %: an untouched 10.05 line; the 23 % line of 10.07 moves to 8 %: group 20.12 -> VAT 1.61, before 0.80 -> +0.81
+    const untouched = row({ q: '1', price: '10.0500', code: '8', net: '10.05' }, {}, 'u');
+    const moved = row({ q: '1', price: '10.0700', code: '23', net: '10.07' }, { code: '8' }, 'm');
+    expect(previewCorrection([untouched, moved]).perRate).toEqual([
+      { vatCode: '23', net: '-10.07', vat: '-2.32', gross: '-12.39' },
+      { vatCode: '8', net: '10.07', vat: '0.81', gross: '10.88' },
+    ]);
+  });
+
   it('zwAndNpCarryNoVat', () => {
     const r = row({ q: '2', price: '10.0000', code: 'ZW', net: '20.00' }, { q: '1' });
     expect(rate(previewCorrection([r]), 'ZW')).toMatchObject({ net: '-10.00', vat: '0.00', gross: '-10.00' });
@@ -120,33 +130,50 @@ describe('previewCorrection (CorrectionMathTest vectors)', () => {
 const line = (over: Partial<LineView>): LineView => ({
   id: 'l1', lineNo: 1, salesOrderLineId: 'sol1', sku: 'A', name: 'A', quantity: '5', unit: 'szt', unitPriceNet: '10.0000',
   vatCode: '23', net: '50.00', vat: '11.50', gross: '61.50', beforeQuantity: null, beforeUnitPriceNet: null,
-  beforeVatCode: null, beforeNet: null, ...over,
+  beforeVatCode: null, beforeNet: null, correctsLineId: null, ...over,
 });
 
-describe('currentLines', () => {
-  const invoice = { kind: 'DIRECT' as const, lines: [line({}), line({ id: 'l2', lineNo: 2, salesOrderLineId: 'sol2', name: 'B', net: '20.00' })] };
-  const correction = (number: string, status: 'ISSUED' | 'CANCELLED', q: string, net: string) => ({
-    number, status, lines: [line({ id: `r-${number}`, quantity: q, net, vat: '0.00', beforeQuantity: '5' })],
+describe('currentLines (folded by correctsLineId, as CorrectionStates)', () => {
+  const corrected = (of: string, number: string, over: Partial<LineView>, status: 'ISSUED' | 'CANCELLED' = 'ISSUED') => ({
+    number, status, lines: [line({ id: `row-${number}-${of}`, correctsLineId: of, vat: '0.00', ...over })],
   });
 
   it('isTheInvoiceItselfWithoutCorrections', () => {
+    const invoice = { lines: [line({}), line({ id: 'l2', lineNo: 2, salesOrderLineId: 'sol2', name: 'B', net: '20.00' })] };
     expect(currentLines(invoice, []).map(l => [l.id, l.quantity, l.net])).toEqual([['l1', '5', '50.00'], ['l2', '5', '20.00']]);
   });
 
-  it('takesTheRowOfTheLatestLiveCorrectionAndSkipsCancelledOnes', () => {
-    const rows = currentLines(invoice, [
-      correction('FK/2026/12/00002', 'ISSUED', '1', '10.00'),
-      correction('FK/2026/12/00001', 'ISSUED', '3', '30.00'),
-      correction('FK/2026/12/00003', 'CANCELLED', '0', '0.00'),
-    ]);
-    expect(rows[0]).toMatchObject({ id: 'l1', quantity: '1', net: '10.00' });
-    expect(rows[1]).toMatchObject({ id: 'l2', quantity: '5', net: '20.00' });
+  it('twoLinesOfTheSameOrderLineAreCorrectedSeparately', () => {
+    const invoice = { lines: [line({ id: 'x1', salesOrderLineId: 'sol' }), line({ id: 'x2', lineNo: 2, salesOrderLineId: 'sol', net: '20.00' })] };
+    const rows = currentLines(invoice, [corrected('x2', 'FK/1', { quantity: '1', net: '4.00' })]);
+    expect(rows.map(r => [r.id, r.quantity, r.net])).toEqual([['x1', '5', '50.00'], ['x2', '1', '4.00']]);
   });
 
-  it('matchesTheTwoPartsOfAnAdvanceByVatCode', () => {
-    const advance = { kind: 'ADVANCE' as const, lines: [line({ id: 'p1', salesOrderLineId: null, name: 'Zaliczka', vatCode: '23' }), line({ id: 'p2', salesOrderLineId: null, name: 'Zaliczka', vatCode: '8', net: '10.00' })] };
-    const rows = currentLines(advance, [{ number: 'FK/1', status: 'ISSUED', lines: [line({ id: 'r', salesOrderLineId: null, name: 'Zaliczka', vatCode: '8', quantity: '0', net: '0.00' })] }]);
+  it('twoAdvancePartsAreCorrectedSeparately', () => {
+    const invoice = { lines: [line({ id: 'p1', salesOrderLineId: null, name: 'Zaliczka', vatCode: '23' }), line({ id: 'p2', salesOrderLineId: null, name: 'Zaliczka', vatCode: '8', net: '10.00' })] };
+    const rows = currentLines(invoice, [corrected('p2', 'FK/1', { salesOrderLineId: null, name: 'Zaliczka', vatCode: '8', quantity: '0', net: '0.00' })]);
     expect(rows.map(r => [r.id, r.net])).toEqual([['p1', '50.00'], ['p2', '0.00']]);
+  });
+
+  it('takesTheLatestLiveCorrectionInIssueOrderAndSkipsACancelledOneInBetween', () => {
+    const invoice = { lines: [line({})] };
+    const rows = currentLines(invoice, [
+      corrected('l1', 'FK/2026/12/00003', { quantity: '2', net: '20.00' }, 'CANCELLED'),
+      corrected('l1', 'FK/2026/12/00002', { quantity: '1', net: '10.00' }),
+      corrected('l1', 'FK/2026/12/00001', { quantity: '3', net: '30.00' }),
+    ]);
+    expect(rows[0]).toMatchObject({ id: 'l1', quantity: '1', net: '10.00' });
+    // without the cancelled one in between nothing changes; cancelling the latest live one goes back one step
+    expect(currentLines(invoice, [corrected('l1', 'FK/2026/12/00001', { quantity: '3', net: '30.00' }), corrected('l1', 'FK/2026/12/00002', { quantity: '1', net: '10.00' }, 'CANCELLED')])[0]).toMatchObject({ quantity: '3' });
+  });
+
+  it('aCorrectionThatChangedTheVatCodeMovesTheLineToTheNewCode', () => {
+    const invoice = { lines: [line({})] };
+    const row = currentLines(invoice, [corrected('l1', 'FK/1', { vatCode: '8', net: '50.00' })])[0]!;
+    expect(row).toMatchObject({ id: 'l1', vatCode: '8', net: '50.00' });
+    // and the next correction starts from it: before = 8 %, back to 23 % is a change
+    const next = rowOf(row, { vatCode: '23' });
+    expect(previewCorrection([next]).perRate.map(r => [r.vatCode, r.net])).toEqual([['23', '50.00'], ['8', '-50.00']]);
   });
 });
 
