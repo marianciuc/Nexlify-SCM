@@ -1156,7 +1156,16 @@ public class StockDocumentService {
                 s -> product == null || s.getOfferId() == null || product.equals(s.getOfferId());
         if (key != null) {
             // a line with a key is the stored line of that key, or a new line (never another stored line)
-            return stored.stream().filter(s -> key.equals(s.getLineKey())).filter(sameProduct).findFirst().orElse(null);
+            StockDocumentLine byKey = stored.stream().filter(s -> key.equals(s.getLineKey())).filter(sameProduct)
+                    .findFirst().orElse(null);
+            if (byKey != null) {
+                return byKey;
+            }
+            // a new line of a trade document that names an order line (a PZ line split into two batches) carries
+            // the price of the stored line of the same order line
+            UUID orderLine = Ids.uuidOrNull(blankToNull(li.orderLineId()));
+            return orderLine == null ? null : stored.stream().filter(s -> orderLine.equals(s.getOrderLineId()))
+                    .filter(sameProduct).findFirst().orElse(null);
         }
         return product == null ? null : stored.stream()
                 .filter(s -> product.equals(s.getOfferId()) && batch.equals(s.getBatchNo())).findFirst().orElse(null);

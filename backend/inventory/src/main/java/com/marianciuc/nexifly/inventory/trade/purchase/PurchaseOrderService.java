@@ -192,7 +192,7 @@ public class PurchaseOrderService {
         return view(order, lineRepository.findByOrderIdOrderByLineNo(order.getId()));
     }
 
-    private void requireNoDraftDocument(PurchaseOrder order) {
+    void requireNoDraftDocument(PurchaseOrder order) {
         Boolean open = jdbc.queryForObject("""
                 SELECT EXISTS (SELECT 1 FROM stock_documents WHERE owner_company_id = :company
                                                     AND purchase_order_id = :id AND status = 'DRAFT')

@@ -140,6 +140,16 @@ class TradeDocumentPortIT extends LocationItBase {
                 salesOrder, lineNo, product);
     }
 
+    /** The purchase listener checks the lines of a linked PZ against the order: the order line must exist. */
+    UUID purchaseOrderLine(UUID order) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO purchase_order_lines (id, order_id, line_no, product_id, unit_code, quantity, base_quantity,
+                                                  net_price, vat_rate, line_net, line_vat, line_gross)
+                VALUES (?, ?, 1, ?, 'szt.', 1000, 1000, 2.0000, '23', 2000.00, 460.00, 2460.00)""", id, order, product);
+        return id;
+    }
+
     void asSupervisor() {
         asRole("WAREHOUSE_SUPERVISOR");
     }
@@ -369,10 +379,11 @@ class TradeDocumentPortIT extends LocationItBase {
     void linkedPzCarriesCounterpartyAndCallsPort() {
         UUID purchase = UUID.randomUUID();
         purchaseOrder(purchase);
+        UUID purchaseLine = purchaseOrderLine(purchase);
         TradeLink buy = new TradeLink(customer, null, purchase, "ZZ/2026/12/0001");
-        StockDocumentView draft = documents.saveDraftLinked(pz(null, 7, orderLine.toString()), buy);
+        StockDocumentView draft = documents.saveDraftLinked(pz(null, 7, purchaseLine.toString()), buy);
         port.calls.clear();
-        StockDocumentView posted = documents.post(pz(draft.id(), 7, orderLine.toString()));
+        StockDocumentView posted = documents.post(pz(draft.id(), 7, purchaseLine.toString()));
         assertThat(port.calls).containsExactly("beforeSave", "onPosted:POSTED");
         assertThat(columns(draft.id())).containsEntry("purchase_order_id", purchase).containsEntry("counterparty_id",
                 customer);

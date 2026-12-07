@@ -37,9 +37,11 @@ public class PurchaseOrderController {
     private static final int MAX_PAGE_SIZE = 100;
 
     private final PurchaseOrderService service;
+    private final PurchaseReceiveService receiveService;
 
-    public PurchaseOrderController(PurchaseOrderService service) {
+    public PurchaseOrderController(PurchaseOrderService service, PurchaseReceiveService receiveService) {
         this.service = service;
+        this.receiveService = receiveService;
     }
 
     @GetMapping
@@ -91,6 +93,18 @@ public class PurchaseOrderController {
     @PreAuthorize(Roles.PURCHASE_WRITE)
     public PurchaseOrderView close(@PathVariable String id) {
         return service.close(id(id));
+    }
+
+    /** "Przyjmij": the DRAFT PZ of what the order still has to receive; posting it is an ordinary document post. */
+    @PostMapping("/{id}/receive")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize(Roles.STOCK_DOC_WRITE)
+    public ReceiveResult receive(@PathVariable String id) {
+        return new ReceiveResult(receiveService.receive(id(id)).toString());
+    }
+
+    /** The id of the PZ draft created by {@code receive}. */
+    public record ReceiveResult(String documentId) {
     }
 
     @GetMapping(value = "/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)

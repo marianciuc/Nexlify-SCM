@@ -20,6 +20,7 @@ import com.marianciuc.nexifly.inventory.documents.StockEvents;
 public class TradeEvents {
 
     public static final String DIRECT_SALE_ISSUED = "DirectSaleIssued";
+    public static final String DIRECT_PURCHASE_RECEIVED = "DirectPurchaseReceived";
 
     private final StockEvents events;
 
@@ -55,6 +56,35 @@ public class TradeEvents {
         payload.put("postedAt", at == null ? null : at.toString());
         payload.put("lines", lines);
         events.emit("StockDocument", doc.getId(), DIRECT_SALE_ISSUED, payload);
+    }
+
+    /**
+     * {@code DirectPurchaseReceived} v1 of a posted PZ of a purchase order, or of its reversal (quantities and amounts
+     * negated, {@code postedAt} = the moment of the reversal). Carries no {@code orderId} and no seller company id.
+     */
+    public void directPurchaseReceived(StockDocument doc, String orderNumber, boolean reversal,
+                                       List<TradeLineFact> facts) {
+        List<Map<String, Object>> lines = new ArrayList<>(facts.size());
+        for (TradeLineFact f : facts) {
+            Map<String, Object> line = new LinkedHashMap<>();
+            line.put("productId", f.getProductId());
+            line.put("quantity", reversal ? -f.getBaseQuantity() : f.getBaseQuantity());
+            line.put("amountNet", money(f.getAmountNet(), reversal));
+            lines.add(line);
+        }
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("purchaseOrderId", doc.getPurchaseOrderId());
+        payload.put("purchaseOrderNumber", orderNumber);
+        payload.put("counterpartyId", doc.getCounterpartyId());
+        payload.put("companyId", doc.getOwnerCompanyId());
+        payload.put("warehouseId", doc.getWarehouseId());
+        payload.put("documentId", doc.getId());
+        payload.put("documentNumber", doc.getNumber());
+        payload.put("reversal", reversal);
+        java.time.Instant at = reversal && doc.getCancelledAt() != null ? doc.getCancelledAt() : doc.getPostedAt();
+        payload.put("postedAt", at == null ? null : at.toString());
+        payload.put("lines", lines);
+        events.emit("StockDocument", doc.getId(), DIRECT_PURCHASE_RECEIVED, payload);
     }
 
     private static String money(BigDecimal value, boolean negate) {

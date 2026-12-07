@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 332 distinct codes, 743 throw sites, 12 generic (platform-commons) codes, 33 field-level `errors[].code` values.
+**Totals:** 333 distinct codes, 750 throw sites, 12 generic (platform-commons) codes, 33 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -152,7 +152,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `RISK_REVIEW_DECIDED` | 409 | `RiskReviewService.pending` — ConflictException via OrderErrors.conflict | “Risk review already decided” |
 | `VALIDATION_FAILED` | 400 | `DisputeService.resolve`, `OrderListQuery.of`, `OrderListQuery.statuses` — BadRequestException | “Credit amount must be positive”; “decision must be ACCEPT, CREDIT or REFUND”; “page must be ≥ 0 and size in 1..{MAX_SIZE} (got page={p}, size={s})”; “from must not be after to” … |
 
-## 6. inventory (141 codes)
+## 6. inventory (142 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -251,9 +251,10 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `PROPOSAL_REJECT_REASON_INVALID` | 422 | `ModerationService.reject` — ValidationException | “reason: DUPLICATE \| INCOMPLETE \| POLICY \| WRONG_CATEGORY \| OTHER” |
 | `PROPOSAL_STALE` | 409 | `RebalanceService.accept`, `RebalanceService.reject` — ConflictException | “Proposal is no longer valid”; “Warehouse no longer available”; “Stock levels changed since the proposal”; “Proposal is no longer open” |
 | `PURCHASE_ORDER_EMPTY` | 422 | `PurchaseOrderService.send` — ValidationException | “The order has no lines” |
-| `PURCHASE_ORDER_INVALID_TRANSITION` | 409 | `PurchaseOrderService.pdf`, `PurchaseOrderService.requireStatus` — ConflictException | “A draft order has no PDF; send it first”; “Cannot {verb} an order in status {order.getStatus()}” |
+| `PURCHASE_ORDER_INVALID_TRANSITION` | 409 | `PurchaseDocumentListener.onPosted`, `PurchaseOrderService.pdf`, `PurchaseOrderService.requireStatus`, `PurchaseReceiveService.receive` — ConflictException | “Cannot receive an order in status {order.getStatus()}”; “A draft order has no PDF; send it first”; “Cannot {verb} an order in status {order.getStatus()}” |
+| `PURCHASE_ORDER_NOTHING_TO_RECEIVE` | 409 | `PurchaseReceiveService.receive` — ConflictException | “The order is already received in full”; “Nothing of the order is left to receive” |
 | `PURCHASE_ORDER_NOT_EDITABLE` | 409 | `PurchaseOrderService.update` — ConflictException | “Only a draft order can be edited” |
-| `PURCHASE_ORDER_NOT_FOUND` | 404 | `PurchaseOrderController.id`, `PurchaseOrderService.notFound` — NotFoundException | “Purchase order not found” |
+| `PURCHASE_ORDER_NOT_FOUND` | 404 | `PurchaseOrderController.id`, `PurchaseOrderService.notFound`, `PurchaseReceiveService.receive` — NotFoundException | “Purchase order not found” |
 | `PURCHASE_ORDER_OPEN_DOCUMENT` | 409 | `PurchaseOrderService.requireNoDraftDocument` — ConflictException | “The order has a draft receipt document; delete it first” |
 | `PURCHASE_ORDER_PRICE_MISSING` | 422 | `PurchaseOrderService.send` — ValidationException | “Line {line.getLineNo()} has no price” |
 | `PURCHASE_ORDER_PRODUCT_ARCHIVED` | 422 | `PurchaseOrderService.lines`, `PurchaseOrderService.send` — ValidationException | “Product {product.getSku()} is archived”; “Product {p.getSku()} is archived” |
@@ -277,8 +278,8 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `STOCK_DOCUMENT_INVALID_TRANSITION` | 409 | `StockDocumentService.cancel`, `StockDocumentService.reverse` — ConflictException | “Document is already cancelled”; “A posted stocktake is corrected with a new stocktake, not reversed” |
 | `STOCK_LEVEL_NOT_FOUND` | 404 | `StockLevelService.setBounds`, `StockLevelService.setReorderPoint` — NotFoundException | “Stock level not found” |
 | `TIERS_NOT_MONOTONIC` | 422 | `OfferDraftPricing.tiers`, `OfferPricingService.saveTiers` — ValidationException | “tier minQty ≥ 1 and price > 0 required”; “tiers must have ascending minQty and non-increasing prices”; “At least the base tier is required”; “Tier quantities must be ≥ 1 and prices > 0” … |
-| `TRADE_DOCUMENT_LINE_MISMATCH` | 422 | `SalesDocumentListener.beforeSave` — ValidationException | “A document of a sales order must be a WZ”; “Line {l.getLineNo()} does not belong to the order of the document”; “Line {l.getLineNo()} is not the product of its order line”; “Line {l.getLineNo()} must name its order line: the product is on several lines” |
-| `TRADE_DOCUMENT_PRODUCT_NOT_IN_ORDER` | 422 | `SalesDocumentListener.beforeSave` — ValidationException | “Line {l.getLineNo()} is not a product of the order” |
+| `TRADE_DOCUMENT_LINE_MISMATCH` | 422 | `OrderLineMatcher.assign`, `PurchaseDocumentListener.beforeSave`, `SalesDocumentListener.beforeSave` — ValidationException | “Line {l.getLineNo()} does not belong to the order of the document”; “Line {l.getLineNo()} is not the product of its order line”; “Line {l.getLineNo()} must name its order line: the product is on several lines”; “A document of a purchase order must be a PZ” … |
+| `TRADE_DOCUMENT_PRODUCT_NOT_IN_ORDER` | 422 | `OrderLineMatcher.assign` — ValidationException | “Line {l.getLineNo()} is not a product of the order” |
 | `TRANSFER_INSUFFICIENT_STOCK` | 422 | `TransferService.open` — ValidationException | “Source warehouse can release only {(quantity - left)} units” |
 | `TRANSFER_INVALID` | 422 | `TransferService.create`, `TransferService.parseInstant` — ValidationException | “Body is required”; “Invalid date-time {raw}” |
 | `TRANSFER_INVALID_QUANTITY` | 422 | `TransferService.create`, `TransferService.receive` — ValidationException | “quantity must be positive”; “receivedQuantity must be between 0 and {t.getQuantity()}” |
@@ -294,7 +295,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `WAREHOUSE_CODE_LOCKED` | 422 | `WarehouseService.update` — ValidationException | “Code cannot change after the first document” |
 | `WAREHOUSE_CODE_TAKEN` | 409 | `WarehouseService.create`, `WarehouseService.update` — ConflictException | “Warehouse code already used: {code}” |
 | `WAREHOUSE_NAME_REQUIRED` | 422 | `WarehouseService.validCode` — ValidationException | “Name is required” |
-| `WAREHOUSE_NOT_FOUND` | 404 | `LocationService.requireOwner`, `PurchaseOrderService.fill`, `SalesIssueService.issue`, `SalesOrderService.fill`, `StockLevelService.setBounds`, `WarehouseService.update` — NotFoundException | “Warehouse not found” |
+| `WAREHOUSE_NOT_FOUND` | 404 | `LocationService.requireOwner`, `PurchaseOrderService.fill`, `PurchaseReceiveService.receive`, `SalesIssueService.issue`, `SalesOrderService.fill`, `StockLevelService.setBounds` (+1) — NotFoundException | “Warehouse not found” |
 | `WAREHOUSE_REQUIRED` | 422 | `ProposalSubmitService.initialReceipt` — ValidationException | “stock.warehouseId is required” |
 | `WAREHOUSE_UNKNOWN` | 422 | `ImportService.receipt`, `ImportService.resolveWarehouse` — ValidationException via ImportService.invalid | “Seller has no warehouse”; “Unknown warehouse code {code}” |
 

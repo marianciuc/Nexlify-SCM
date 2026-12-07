@@ -6,7 +6,6 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -20,10 +19,10 @@ import org.springframework.stereotype.Component;
 import com.marianciuc.nexifly.commons.error.ConflictException;
 import com.marianciuc.nexifly.commons.error.ValidationException;
 import com.marianciuc.nexifly.inventory.common.Caller;
-import com.marianciuc.nexifly.inventory.common.Ids;
 import com.marianciuc.nexifly.inventory.documents.StockDocument;
 import com.marianciuc.nexifly.inventory.documents.StockDocumentLine;
 import com.marianciuc.nexifly.inventory.documents.TradeDocumentPort;
+import com.marianciuc.nexifly.inventory.trade.OrderLineMatcher;
 import com.marianciuc.nexifly.inventory.trade.TradeEvents;
 import com.marianciuc.nexifly.inventory.trade.TradeLineFact;
 import com.marianciuc.nexifly.inventory.trade.TradeLineFactRepository;
@@ -51,9 +50,6 @@ public class SalesDocumentListener implements TradeDocumentPort {
     public static final String TRADE_DOCUMENT_LINE_MISMATCH = "TRADE_DOCUMENT_LINE_MISMATCH";
     public static final String SALES_ORDER_OVER_ISSUE = "SALES_ORDER_OVER_ISSUE";
     public static final String TRADE_DOCUMENT_PRODUCT_NOT_IN_ORDER = "TRADE_DOCUMENT_PRODUCT_NOT_IN_ORDER";
-
-    private record OrderLineRef(UUID id, UUID productId) {
-    }
 
     private final NamedParameterJdbcTemplate jdbc;
     private final EntityManager em;
@@ -85,44 +81,8 @@ public class SalesDocumentListener implements TradeDocumentPort {
         if (!"WZ".equals(doc.getType())) {
             throw new ValidationException(TRADE_DOCUMENT_LINE_MISMATCH, "A document of a sales order must be a WZ");
         }
-        Map<UUID, OrderLineRef> byId = new LinkedHashMap<>();
-        Map<UUID, List<UUID>> byProduct = new HashMap<>();
-        jdbc.query("""
-                SELECT l.id, l.product_id FROM sales_order_lines l JOIN sales_orders o ON o.id = l.order_id
-                WHERE l.order_id = :order AND o.company_id = :company ORDER BY l.line_no
-                """, new MapSqlParameterSource("order", doc.getSalesOrderId()).addValue("company",
-                doc.getOwnerCompanyId()), rs -> {
-            UUID id = rs.getObject("id", UUID.class);
-            UUID product = rs.getObject("product_id", UUID.class);
-            byId.put(id, new OrderLineRef(id, product));
-            byProduct.computeIfAbsent(product, k -> new ArrayList<>()).add(id);
-        });
-        for (StockDocumentLine l : lines) {
-            UUID product = product(l);
-            UUID orderLine = l.getOrderLineId();
-            if (orderLine != null) {
-                OrderLineRef ref = byId.get(orderLine);
-                if (ref == null) {
-                    throw new ValidationException(TRADE_DOCUMENT_LINE_MISMATCH,
-                            "Line " + l.getLineNo() + " does not belong to the order of the document");
-                }
-                if (product != null && !product.equals(ref.productId())) {
-                    throw new ValidationException(TRADE_DOCUMENT_LINE_MISMATCH,
-                            "Line " + l.getLineNo() + " is not the product of its order line");
-                }
-                continue;
-            }
-            List<UUID> candidates = product == null ? List.of() : byProduct.getOrDefault(product, List.of());
-            if (candidates.isEmpty()) {
-                throw new ValidationException(TRADE_DOCUMENT_PRODUCT_NOT_IN_ORDER,
-                        "Line " + l.getLineNo() + " is not a product of the order");
-            }
-            if (candidates.size() > 1) {
-                throw new ValidationException(TRADE_DOCUMENT_LINE_MISMATCH,
-                        "Line " + l.getLineNo() + " must name its order line: the product is on several lines");
-            }
-            l.setOrderLineId(candidates.getFirst());
-        }
+        OrderLineMatcher.assign(jdbc, "sales_orders", "sales_order_lines", doc.getSalesOrderId(),
+                doc.getOwnerCompanyId(), lines);
     }
 
     // ------------------------------------------------------------------------------------------------ onPosted
@@ -285,9 +245,5 @@ public class SalesDocumentListener implements TradeDocumentPort {
     private static List<StockDocumentLine> linked(List<StockDocumentLine> lines) {
         return lines.stream().filter(l -> l.getOrderLineId() != null)
                 .sorted(Comparator.comparingInt(StockDocumentLine::getLineNo)).toList();
-    }
-
-    private static UUID product(StockDocumentLine l) {
-        return l.getOfferId() != null ? l.getOfferId() : Ids.uuidOrNull(l.getRequestedProductId());
     }
 }
