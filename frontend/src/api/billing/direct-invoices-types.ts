@@ -1,0 +1,248 @@
+/**
+ * Wire shapes of direct invoices, invoice settings and KSeF settings (WS-3; billing `DirectInvoiceDtos`, `KsefDtos`).
+ * Amounts are decimal STRINGS (2 dp, unit prices 4 dp) — never do float arithmetic on them. Dates are ISO strings.
+ * Invoices are addressed by id: a number contains slashes (`FV/2026/12/00001`).
+ */
+
+export type DirectInvoiceKind = 'PROFORMA' | 'ADVANCE' | 'DIRECT' | 'DIRECT_CORRECTION';
+/** Null for a pro forma. */
+export type FaKind = 'VAT' | 'ZAL' | 'ROZ' | 'KOR' | 'KOR_ZAL' | 'KOR_ROZ';
+export type DirectInvoiceStatus = 'ISSUED' | 'CANCELLED';
+export type KsefStatus = 'NOT_APPLICABLE' | 'PENDING' | 'SENT' | 'ACCEPTED' | 'REJECTED';
+export type PaymentMethod = 'PRZELEW' | 'GOTOWKA' | 'KARTA';
+export type ExemptionKind = 'USTAWA' | 'DYREKTYWA' | 'INNA';
+
+/** `IssueInput`; `amountGross` and `paidAt` only for an advance. */
+export interface IssueInput {
+  salesOrderId: string;
+  kind: 'PROFORMA' | 'ADVANCE' | 'DIRECT';
+  amountGross?: string;
+  paidAt?: string;
+  paymentMethod?: PaymentMethod;
+  splitPayment?: boolean;
+}
+
+export interface CorrectionLineInput {
+  invoiceLineId: string;
+  quantity?: string;
+  unitPriceNet?: string;
+  vatCode?: string;
+}
+
+export interface CorrectionInput {
+  reason: string;
+  zeroAll?: boolean;
+  lines?: CorrectionLineInput[];
+}
+
+export interface ProposalLine {
+  invoiceLineId: string;
+  salesOrderLineId: string;
+  currentQuantity: string;
+  proposedQuantity: string;
+  unit: string;
+}
+
+export interface CorrectionProposal {
+  invoiceId: string;
+  changed: boolean;
+  lines: ProposalLine[];
+}
+
+export interface InvoiceSettingsInput {
+  defaultPaymentMethod?: PaymentMethod | null;
+  exemptionBasisKind?: ExemptionKind | null;
+  exemptionBasisText?: string | null;
+  /** The version read with the settings; a stale one is 409 `CONCURRENT_UPDATE`. */
+  version?: number | null;
+}
+
+export interface Party {
+  name: string;
+  nip: string | null;
+  street: string | null;
+  postalCode: string | null;
+  city: string | null;
+  country: string | null;
+}
+
+export interface InvoiceSettingsView {
+  defaultPaymentMethod: PaymentMethod | null;
+  exemptionBasisKind: ExemptionKind | null;
+  exemptionBasisText: string | null;
+  /** From the company profile, read-only here. */
+  bankAccount: string | null;
+  seller: Party;
+  version: number;
+}
+
+export interface LineView {
+  id: string;
+  lineNo: number;
+  salesOrderLineId: string | null;
+  sku: string | null;
+  name: string;
+  quantity: string;
+  unit: string;
+  unitPriceNet: string;
+  vatCode: string;
+  net: string;
+  vat: string;
+  gross: string;
+  beforeQuantity: string | null;
+  beforeUnitPriceNet: string | null;
+  beforeVatCode: string | null;
+  beforeNet: string | null;
+}
+
+export interface RateTotalView {
+  vatCode: string;
+  net: string;
+  vat: string;
+  gross: string;
+}
+
+export interface RefView {
+  id: string;
+  number: string;
+  gross: string;
+}
+
+export interface AdvanceRefView {
+  advanceInvoiceId: string;
+  number: string;
+  deductedGross: string;
+}
+
+export interface Actions {
+  canCancel: boolean;
+  canCorrect: boolean;
+  canRetryKsef: boolean;
+}
+
+export interface DirectInvoiceView {
+  id: string;
+  number: string;
+  kind: DirectInvoiceKind;
+  faKind: FaKind | null;
+  status: DirectInvoiceStatus;
+  salesOrderId: string | null;
+  salesOrderNumber: string | null;
+  counterpartyId: string | null;
+  seller: Party;
+  buyer: Party;
+  issuedAt: string;
+  saleDate: string;
+  saleDateFrom: string | null;
+  dueDate: string | null;
+  paymentMethod: PaymentMethod | null;
+  splitPayment: boolean;
+  bankAccount: string | null;
+  exemptionBasisKind: ExemptionKind | null;
+  exemptionBasisText: string | null;
+  net: string;
+  vat: string;
+  gross: string;
+  advanceDeductedGross: string;
+  ksefStatus: KsefStatus;
+  ksefNumber: string | null;
+  ksefErrorCode: string | null;
+  ksefErrorText: string | null;
+  ksefAcceptedAt: string | null;
+  correctsInvoiceId: string | null;
+  correctsNumber: string | null;
+  reason: string | null;
+  lines: LineView[];
+  totals: RateTotalView[];
+  corrections: RefView[];
+  advances: AdvanceRefView[];
+  hasXml: boolean;
+  hasUpo: boolean;
+  actions: Actions;
+}
+
+export interface DirectInvoiceSummary {
+  id: string;
+  number: string;
+  kind: DirectInvoiceKind;
+  faKind: FaKind | null;
+  status: DirectInvoiceStatus;
+  salesOrderId: string | null;
+  salesOrderNumber: string | null;
+  buyerName: string;
+  issuedAt: string;
+  net: string;
+  gross: string;
+  ksefStatus: KsefStatus;
+  ksefNumber: string | null;
+}
+
+export interface OrderLineInvoiced {
+  orderLineId: string;
+  /** Base units invoiced on non-cancelled direct invoices (corrections included). */
+  invoicedBase: number;
+}
+
+export interface OrderInvoicing {
+  salesOrderId: string;
+  invoices: DirectInvoiceSummary[];
+  lines: OrderLineInvoiced[];
+  advancesGross: string;
+  /** Advance that no settlement invoice has consumed yet. */
+  advancesRemainingGross: string;
+  coveredByAdvances: boolean;
+}
+
+export interface DirectInvoicesParams {
+  salesOrderId?: string;
+  kind?: DirectInvoiceKind | '';
+  ksefStatus?: KsefStatus | '';
+  q?: string;
+  page?: number;
+  size?: number;
+}
+
+export interface DirectInvoicePage {
+  content: DirectInvoiceSummary[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface KsefSettingsInput {
+  enabled?: boolean;
+  /** Blank = the company's own NIP. */
+  contextNip?: string | null;
+  sendWithoutNip?: boolean;
+  /** Required with `enabled: true`. */
+  acknowledgeSharedEnvironment?: boolean;
+  version?: number | null;
+}
+
+/** The certificate and its key are never returned: only the fingerprint and the end of validity. */
+export interface KsefSettingsView {
+  enabled: boolean;
+  environment: string;
+  /** The deployment's `billing.ksef.mode` (`off`, `fake`, `test`). */
+  mode: string;
+  companyNip: string | null;
+  contextNip: string | null;
+  sendWithoutNip: boolean;
+  certificateFingerprint: string | null;
+  certificateValidTo: string | null;
+  lastCheckAt: string | null;
+  lastCheckOk: boolean | null;
+  lastCheckMessage: string | null;
+  version: number;
+}
+
+export interface KsefConnectionResult {
+  ok: boolean;
+  /** `OK` or a stable failure code (`KSEF_UNAUTHORIZED`, `KSEF_TIMEOUT`, ...). */
+  code: string;
+  message: string | null;
+  checkedAt: string;
+}
+
+export type InvoiceFileKind = 'pdf' | 'xml' | 'upo';

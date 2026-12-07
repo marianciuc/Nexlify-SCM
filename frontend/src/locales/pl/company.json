@@ -9,7 +9,8 @@
       "import": "Import danych",
       "integrations": "Integracje i webhooki",
       "exports": "Eksporty",
-      "subscription": "Plan i moduły"
+      "subscription": "Plan i moduły",
+      "invoicing": "Fakturowanie i KSeF"
     },
     "crumbs": {
       "connection": "Połączenie",
@@ -1038,6 +1039,69 @@
         "START": "Start",
         "MAGAZYN": "Magazyn",
         "MAGAZYN_PRO": "Magazyn Pro"
+      }
+    },
+    "invoicing": {
+      "title": "Fakturowanie i KSeF",
+      "subtitle": "Ustawienia faktur sprzedaży i wysyłki do Krajowego Systemu e-Faktur",
+      "loadError": "Nie udało się wczytać ustawień fakturowania",
+      "conflict": "Ustawienia zmienił ktoś inny — odświeżyliśmy je. Sprawdź wartości i zapisz ponownie.",
+      "invoice": {
+        "title": "Ustawienia faktur",
+        "description": "Wartości domyślne dla nowych pro form i faktur.",
+        "paymentMethod": "Domyślna forma płatności",
+        "bankAccount": "Rachunek bankowy (z profilu firmy)",
+        "noBankAccount": "Nie podano w profilu firmy",
+        "exemptionKind": "Podstawa zwolnienia z VAT",
+        "exemptionNone": "Brak",
+        "exemptionKinds": {
+          "USTAWA": "Przepis ustawy",
+          "DYREKTYWA": "Przepis dyrektywy 2006/112/WE",
+          "INNA": "Inna podstawa prawna"
+        },
+        "exemptionText": "Treść podstawy zwolnienia",
+        "exemptionHint": "Drukowana na fakturach z pozycjami zwolnionymi z VAT (do 256 znaków).",
+        "errors": {
+          "textRequired": "Podaj treść podstawy zwolnienia.",
+          "kindRequired": "Wybierz rodzaj podstawy zwolnienia.",
+          "textTooLong": "Treść może mieć najwyżej 256 znaków."
+        },
+        "readOnly": "Ustawienia faktur zmienia administrator firmy lub finanse.",
+        "save": "Zapisz ustawienia faktur",
+        "saved": "Zapisano ustawienia faktur"
+      },
+      "ksef": {
+        "title": "KSeF",
+        "description": "Faktury (poza pro formami) są wysyłane do KSeF jako FA(3), a numer KSeF i UPO wracają na fakturę.",
+        "enable": "Włącz KSeF",
+        "enableHint": "Dotyczy faktur wystawionych od teraz; wcześniejsze nie są wysyłane.",
+        "environment": "Środowisko",
+        "environmentValue": {
+          "TEST": "TEST (api-test.ksef.mf.gov.pl)"
+        },
+        "contextNip": "NIP kontekstu",
+        "contextNipHint": "Puste pole oznacza NIP firmy ({{nip}}).",
+        "sendWithoutNip": "Wyślij faktury dla nabywców bez NIP",
+        "sendWithoutNipHint": "Domyślnie faktury dla nabywców bez NIP nie trafiają do KSeF.",
+        "sharedWarning": "Środowisko testowe KSeF jest wspólne dla wszystkich — nie wysyłaj prawdziwych danych",
+        "acknowledge": "Rozumiem, że środowisko jest wspólne i nie wyślę prawdziwych danych",
+        "acknowledgeRequired": "Potwierdź, aby włączyć KSeF.",
+        "modeOff": "KSeF jest wyłączony w tym środowisku wdrożenia (tryb: {{mode}}) — faktury nie będą wysyłane.",
+        "readOnly": "Ustawienia KSeF zmienia tylko administrator firmy.",
+        "save": "Zapisz ustawienia KSeF",
+        "saved": "Zapisano ustawienia KSeF",
+        "test": "Sprawdź połączenie",
+        "testNeedsSave": "Zapisz ustawienia, aby sprawdzić połączenie.",
+        "resultOk": "Połączenie z KSeF działa",
+        "resultFail": "Nie udało się połączyć z KSeF",
+        "checkedAt": "Sprawdzono: {{when}}",
+        "lastCheck": "Ostatnie sprawdzenie",
+        "lastCheckOk": "powiodło się",
+        "lastCheckFailed": "nie powiodło się",
+        "certificate": "Certyfikat",
+        "fingerprint": "Odcisk SHA-256",
+        "validTo": "Ważny do",
+        "noCertificate": "Certyfikat zostanie wygenerowany po włączeniu KSeF. Klucza prywatnego nigdy nie pokazujemy."
       }
     }
   }

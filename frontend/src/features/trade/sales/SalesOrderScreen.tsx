@@ -29,11 +29,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useCan } from '@/lib/access';
 import { formatDate, fromIsoDay, toIsoDay } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
 import { documentTarget } from '../../warehouse/documents/doc-meta';
 import { CounterpartyPicker } from '../counterparties/CounterpartyPicker';
+import { InvoiceStatusChip, OrderInvoicingSection } from '../invoices/OrderInvoicingSection';
 import { clearOrderFlash, peekOrderFlash, setOrderFlash } from '../orders/order-flash';
 import { dateInRange, OrderDocuments, orderMoney, OrderStatusChip, WithReason } from '../orders/order-ui';
 import { useTradeError } from '../trade-errors';
@@ -99,6 +101,7 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { canManageSales, canManageDocs, canSeePrices } = useTradeAccess();
+  const canReadInvoices = useCan('invoice.read');
   const toError = useTradeError();
   const save = useSaveSalesOrder();
   const confirm = useSalesOrderAction('confirm');
@@ -370,7 +373,12 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
           eyebrow: back,
           title,
           monoTitle: Boolean(order?.number),
-          status: order ? <OrderStatusChip status={status} size='md' /> : undefined,
+          status: order ? (
+            <>
+              <OrderStatusChip status={status} size='md' />
+              {canReadInvoices && status !== 'DRAFT' && status !== 'CANCELLED' ? <InvoiceStatusChip status={order.invoiceStatus} size='md' /> : null}
+            </>
+          ) : undefined,
           subtitle: order ? undefined : t('trade.sales.newSubtitle'),
           actions: headerActions,
         }}
@@ -546,6 +554,8 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
               <OrderDocuments documents={order.documents} />
             </Section>
           ) : null}
+
+          {order ? <OrderInvoicingSection order={order} /> : null}
         </div>
       </DetailPage>
       <ConfirmDialog

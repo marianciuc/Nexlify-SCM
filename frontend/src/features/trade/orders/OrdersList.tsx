@@ -11,11 +11,13 @@ import { FacetMenu } from '@/components/data/FacetMenu';
 import type { ActiveFilter } from '@/components/data/FilterBar';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { Button } from '@/components/ui/button';
+import { useCan } from '@/lib/access';
 import { formatDate, formatNumber } from '@/lib/format';
 import { ListPage } from '@/patterns/ListPage';
 
 import { staticColumns } from '../../warehouse/shared/columns';
 import { CounterpartyPicker } from '../counterparties/CounterpartyPicker';
+import { InvoiceStatusChip } from '../invoices/OrderInvoicingSection';
 import { WrapCell } from '../trade-cells';
 import { useTradeAccess } from '../TradeAccess';
 
@@ -34,6 +36,8 @@ export interface OrderRow {
   totalNet?: number | null;
   totalGross?: number | null;
   lineCount: number;
+  /** Sales orders only: NOT_INVOICED, PARTIALLY_INVOICED, INVOICED. */
+  invoiceStatus?: string | null;
 }
 
 export interface OrdersListProps<R extends OrderRow> {
@@ -43,6 +47,8 @@ export interface OrdersListProps<R extends OrderRow> {
   /** The counterparty kind the filter offers. */
   kind: 'CUSTOMER' | 'SUPPLIER';
   canCreate: boolean;
+  /** Sales orders: a column with the invoicing status (for those who read invoices). */
+  showInvoiceStatus?: boolean;
   /** The expected issue / receipt date of the row. */
   expectedOf: (row: R) => string | null;
   useRows: (params: { status: string; counterpartyId: string; page: number; size: number }) => {
@@ -61,6 +67,7 @@ export function OrdersList<R extends OrderRow>({
   statuses,
   kind,
   canCreate,
+  showInvoiceStatus = false,
   expectedOf,
   useRows,
   openPath,
@@ -69,6 +76,7 @@ export function OrdersList<R extends OrderRow>({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { canSeePrices } = useTradeAccess();
+  const invoiceColumn = useCan('invoice.read') && showInvoiceStatus;
   const [status, setStatus] = React.useState('');
   const [counterpartyId, setCounterpartyId] = React.useState('');
   const [counterpartyName, setCounterpartyName] = React.useState('');
@@ -142,6 +150,24 @@ export function OrdersList<R extends OrderRow>({
         </StatusCell>
       ),
     }),
+    ...(invoiceColumn
+      ? [
+          col.accessor(r => r.invoiceStatus ?? null, {
+            id: 'invoiceStatus',
+            header: t('trade.invoices.orderStatus.column'),
+            meta: { type: 'status', label: t('trade.invoices.orderStatus.column'), width: '170px' },
+            cell: info => {
+              const row = info.row.original;
+              // the invoicing status means nothing for a draft or a cancelled order
+              return row.status === 'DRAFT' || row.status === 'CANCELLED' ? null : (
+                <StatusCell>
+                  <InvoiceStatusChip status={info.getValue()} />
+                </StatusCell>
+              );
+            },
+          }),
+        ]
+      : []),
     col.display({
       id: 'actions',
       header: '',

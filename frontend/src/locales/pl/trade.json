@@ -742,6 +742,292 @@
       },
       "failed": "Nie udało się pobrać raportu",
       "retry": "Spróbuj ponownie"
+    },
+    "invoices": {
+      "title": "Fakturowanie",
+      "loadError": "Nie udało się wczytać faktur zamówienia",
+      "retry": "Spróbuj ponownie",
+      "empty": "Do tego zamówienia nie wystawiono jeszcze faktur.",
+      "kind": {
+        "PROFORMA": "Pro forma",
+        "ADVANCE": "Faktura zaliczkowa",
+        "DIRECT": "Faktura",
+        "DIRECT_CORRECTION": "Korekta faktury"
+      },
+      "faKind": {
+        "VAT": "Faktura VAT",
+        "ZAL": "Faktura zaliczkowa",
+        "ROZ": "Faktura rozliczeniowa",
+        "KOR": "Korekta faktury",
+        "KOR_ZAL": "Korekta faktury zaliczkowej",
+        "KOR_ROZ": "Korekta faktury rozliczeniowej"
+      },
+      "status": {
+        "CANCELLED": "Anulowana"
+      },
+      "ksef": {
+        "NOT_APPLICABLE": "Bez KSeF",
+        "PENDING": "Oczekuje na wysyłkę do KSeF",
+        "SENT": "Wysłana do KSeF",
+        "ACCEPTED": "Przyjęta w KSeF",
+        "REJECTED": "Odrzucona przez KSeF"
+      },
+      "ksefNumber": "Numer KSeF",
+      "ksefProblem": {
+        "title": "Faktura nie trafiła do KSeF",
+        "generic": "KSeF odrzucił fakturę.",
+        "retry": "Wyślij ponownie",
+        "retried": "Faktura wraca do kolejki wysyłki do KSeF."
+      },
+      "orderStatus": {
+        "NOT_INVOICED": "Niezafakturowane",
+        "PARTIALLY_INVOICED": "Częściowo zafakturowane",
+        "INVOICED": "Zafakturowane",
+        "column": "Faktury"
+      },
+      "columns": {
+        "kind": "Rodzaj",
+        "number": "Numer",
+        "issuedAt": "Wystawiona",
+        "gross": "Brutto",
+        "ksef": "KSeF"
+      },
+      "actions": {
+        "proforma": "Pro forma",
+        "advance": "Faktura zaliczkowa",
+        "issue": "Wystaw fakturę"
+      },
+      "reason": {
+        "nothingToInvoice": "Brak wydanego towaru do zafakturowania.",
+        "covered": "Zaliczki pokrywają całe zamówienie."
+      },
+      "lines": {
+        "title": "Rozliczenie pozycji",
+        "product": "Towar",
+        "issued": "Wydano",
+        "progress": "Zafakturowano / do zafakturowania",
+        "progressValue": "{{invoiced}} / {{remaining}} {{unit}}"
+      },
+      "advances": {
+        "summary": "Zaliczki: {{gross}}, do rozliczenia: {{remaining}}"
+      },
+      "coveredNote": "Zaliczki pokrywają całą wartość zamówienia — nie wystawia się już faktury VAT.",
+      "closedWarning": {
+        "title": "Zaliczki przewyższają wydany towar — wystaw korektę faktury zaliczkowej",
+        "text": "Do rozliczenia zostało {{remaining}}."
+      },
+      "vatNote": "Kwoty VAT liczone są od sumy wartości netto w każdej stawce, dlatego mogą różnić się o grosze od VAT zamówienia.",
+      "readOnlyNote": "Możesz przeglądać faktury; wystawianie wymaga roli sprzedawcy, finansów lub administratora.",
+      "paymentMethod": {
+        "PRZELEW": "Przelew",
+        "GOTOWKA": "Gotówka",
+        "KARTA": "Karta"
+      },
+      "issue": {
+        "title": {
+          "PROFORMA": "Wystaw pro formę",
+          "DIRECT": "Wystaw fakturę"
+        },
+        "description": {
+          "PROFORMA": "Pro forma obejmuje wszystkie pozycje zamówienia i nie jest wysyłana do KSeF.",
+          "DIRECT": "Faktura obejmuje to, co zostało wydane i jeszcze nie zafakturowane. Zaliczki zostaną rozliczone automatycznie."
+        },
+        "paymentMethod": "Forma płatności",
+        "splitPayment": "Mechanizm podzielonej płatności",
+        "submit": {
+          "PROFORMA": "Wystaw pro formę",
+          "DIRECT": "Wystaw fakturę"
+        },
+        "issued": "Wystawiono {{number}}",
+        "createdTitle": "Wystawiono dokument",
+        "paymentMethodDefault": "Domyślna (z ustawień firmy)"
+      },
+      "advance": {
+        "title": "Wystaw fakturę zaliczkową",
+        "description": "Faktura zaliczkowa dokumentuje wpłatę klienta przed wydaniem towaru.",
+        "amount": "Kwota zaliczki brutto",
+        "amountHint": "Do wystawienia zaliczek zostało {{remaining}}.",
+        "paidAt": "Data wpłaty",
+        "submit": "Wystaw fakturę zaliczkową",
+        "errors": {
+          "amountRequired": "Podaj kwotę większą od zera (do 2 miejsc po przecinku).",
+          "amountAbove": "Kwota przewyższa to, co zostało do wystawienia zaliczek ({{remaining}}).",
+          "paidAtRequired": "Podaj datę wpłaty.",
+          "paidAtFuture": "Data wpłaty nie może być z przyszłości."
+        }
+      },
+      "errors": {
+        "generic": {
+          "title": "Nie udało się wykonać operacji",
+          "description": "Spróbuj ponownie za chwilę. Jeśli błąd się powtarza, skontaktuj się z administratorem.",
+          "descriptionWithId": "Spróbuj ponownie za chwilę. Numer zgłoszenia dla administratora: {{id}}."
+        },
+        "INVOICE_NOTHING_TO_INVOICE": {
+          "title": "Nie ma czego zafakturować",
+          "description": "Cały wydany towar jest już zafakturowany. Wydaj towar albo skoryguj fakturę."
+        },
+        "INVOICE_ORDER_COVERED_BY_ADVANCES": {
+          "title": "Zaliczki pokrywają zamówienie",
+          "description": "Nie wystawia się już faktury VAT do tego zamówienia."
+        },
+        "INVOICE_ADVANCE_AMOUNT_INVALID": {
+          "title": "Niepoprawna kwota lub data zaliczki",
+          "description": "Podaj kwotę większą od zera i datę wpłaty nie późniejszą niż dziś."
+        },
+        "INVOICE_ADVANCE_EXCEEDS_ORDER": {
+          "title": "Zaliczki przekraczają wartość zamówienia",
+          "description": "Zmniejsz kwotę zaliczki."
+        },
+        "INVOICE_BUYER_DATA_INVALID": {
+          "title": "Niekompletne dane nabywcy",
+          "description": "Uzupełnij nazwę, NIP i adres kontrahenta w jego karcie."
+        },
+        "INVOICE_SELLER_DATA_INVALID": {
+          "title": "Niekompletne dane firmy",
+          "description": "Uzupełnij dane firmy w profilu (nazwa, NIP, adres)."
+        },
+        "INVOICE_EXEMPTION_REASON_MISSING": {
+          "title": "Brak podstawy zwolnienia z VAT",
+          "description": "Pozycja jest zwolniona z VAT. Ustaw podstawę zwolnienia w ustawieniach fakturowania."
+        },
+        "INVOICE_ORDER_STATUS_INVALID": {
+          "title": "Zamówienie jest w innym statusie",
+          "description": "Tego dokumentu nie można wystawić dla zamówienia w obecnym statusie."
+        },
+        "INVOICE_ORDER_PRICE_MISSING": {
+          "title": "Pozycja zamówienia nie ma ceny",
+          "description": "Uzupełnij cenę w zamówieniu."
+        },
+        "INVOICE_KSEF_IN_PROGRESS": {
+          "title": "Faktura jest w trakcie wysyłki do KSeF",
+          "description": "Spróbuj ponownie, gdy KSeF odpowie."
+        },
+        "INVOICE_CANCEL_NOT_ALLOWED": {
+          "title": "Nie można anulować dokumentu",
+          "description": "Przyjętą w KSeF fakturę koryguje się, a nie anuluje; najpierw anuluj dokumenty od niej zależne."
+        },
+        "INVOICE_NOT_CORRECTABLE": {
+          "title": "Nie można skorygować dokumentu",
+          "description": "Faktura musi być wystawiona i przyjęta w KSeF (lub bez KSeF)."
+        },
+        "INVOICE_CORRECTION_EMPTY": {
+          "title": "Korekta niczego nie zmienia",
+          "description": "Zmień ilość, cenę lub stawkę VAT przynajmniej jednej pozycji."
+        },
+        "INVOICE_CORRECTION_LINE_UNKNOWN": {
+          "title": "Nieznana pozycja korekty",
+          "description": "Pozycja nie należy do tej faktury albo jest podana dwa razy."
+        },
+        "INVOICE_CORRECTION_QUANTITY_INVALID": {
+          "title": "Niepoprawna ilość w korekcie",
+          "description": "Ilość może się tylko zmniejszyć i nie może być ujemna."
+        },
+        "INVOICE_CORRECTION_REASON_REQUIRED": {
+          "title": "Podaj przyczynę korekty",
+          "description": "Przyczyna jest wymagana i ma ograniczoną długość."
+        },
+        "INVOICE_XML_NOT_AVAILABLE": {
+          "title": "Brak pliku XML",
+          "description": "Pro forma nie ma dokumentu FA(3)."
+        },
+        "INVOICE_UPO_NOT_AVAILABLE": {
+          "title": "Brak UPO",
+          "description": "KSeF nie potwierdził tej faktury urzędowym poświadczeniem odbioru."
+        },
+        "INVOICE_PDF_NOT_AVAILABLE": {
+          "title": "Brak pliku PDF",
+          "description": "Dla tego dokumentu nie ma jeszcze PDF."
+        },
+        "INVOICE_XML_INVALID": {
+          "title": "Dane faktury nie przechodzą walidacji FA(3)",
+          "description": "Popraw dane kontrahenta lub firmy i spróbuj ponownie."
+        },
+        "INVOICE_PAYMENT_METHOD_INVALID": {
+          "title": "Niepoprawna forma płatności",
+          "description": "Wybierz przelew, gotówkę lub kartę."
+        },
+        "INVOICE_VAT_CODE_INVALID": {
+          "title": "Niepoprawna stawka VAT",
+          "description": "Wybierz stawkę, której można użyć w tej korekcie."
+        },
+        "INVOICE_SETTINGS_INVALID": {
+          "title": "Niepoprawne ustawienia faktur",
+          "description": "Podstawa zwolnienia wymaga rodzaju i treści (do 256 znaków)."
+        },
+        "INVOICE_KIND_INVALID": {
+          "title": "Tego rodzaju dokumentu nie można wystawić",
+          "description": "Wybierz pro formę, fakturę zaliczkową lub fakturę."
+        },
+        "INVOICE_INVALID_TRANSITION": {
+          "title": "Dokument jest już w innym stanie",
+          "description": "Odśwież stronę i sprawdź jego status."
+        },
+        "KSEF_RETRY_NOT_ALLOWED": {
+          "title": "Nie można ponowić wysyłki",
+          "description": "Ponowić można tylko fakturę odrzuconą przez KSeF i nieanulowaną."
+        },
+        "KSEF_DISABLED": {
+          "title": "KSeF jest wyłączony w tym środowisku",
+          "description": "Wysyłka do KSeF jest niedostępna; skontaktuj się z administratorem platformy."
+        },
+        "KSEF_NOT_ENABLED": {
+          "title": "KSeF nie jest włączony dla firmy",
+          "description": "Włącz KSeF w ustawieniach fakturowania, zanim sprawdzisz połączenie."
+        },
+        "KSEF_SHARED_ENV_NOT_ACKNOWLEDGED": {
+          "title": "Potwierdź wspólne środowisko testowe",
+          "description": "Środowisko testowe KSeF jest wspólne dla wszystkich — zaznacz potwierdzenie, aby włączyć KSeF."
+        },
+        "KSEF_CONTEXT_NIP_INVALID": {
+          "title": "Niepoprawny NIP kontekstu",
+          "description": "Podaj poprawny, 10-cyfrowy NIP albo zostaw pole puste."
+        },
+        "KSEF_CREDENTIALS_UNREADABLE": {
+          "title": "Nie można odczytać danych dostępowych KSeF",
+          "description": "Skontaktuj się z administratorem platformy."
+        },
+        "KSEF_MASTER_KEY_MISSING": {
+          "title": "Brak klucza szyfrującego KSeF",
+          "description": "Skontaktuj się z administratorem platformy."
+        },
+        "CONCURRENT_UPDATE": {
+          "title": "Dane zostały zmienione przez kogoś innego",
+          "description": "Odświeżyliśmy formularz — sprawdź wartości i zapisz ponownie."
+        },
+        "DEPENDENCY_UNAVAILABLE": {
+          "title": "Usługa chwilowo niedostępna",
+          "description": "Dokument nie został wystawiony i numer nie został zużyty. Spróbuj ponownie za chwilę."
+        },
+        "NOT_FOUND": {
+          "title": "Nie znaleziono",
+          "description": "Dokument został usunięty lub należy do innej firmy."
+        },
+        "FORBIDDEN_ROLE": {
+          "title": "Brak uprawnień",
+          "description": "Twoja rola nie pozwala na tę operację."
+        },
+        "VALIDATION_FAILED": {
+          "title": "Niepoprawne dane",
+          "description": "Sprawdź wprowadzone wartości."
+        }
+      },
+      "ksefCodes": {
+        "KSEF_UNREACHABLE": "KSeF nie odpowiedział w ciągu 24 godzin — faktura nie została przyjęta.",
+        "KSEF_UNAUTHORIZED": "KSeF odrzucił logowanie firmy — sprawdź uprawnienia i certyfikat.",
+        "KSEF_TIMEOUT": "Przekroczono czas oczekiwania na odpowiedź KSeF.",
+        "KSEF_SERVER_ERROR": "Błąd po stronie KSeF — spróbuj ponownie później.",
+        "KSEF_RATE_LIMITED": "KSeF ogranicza liczbę zapytań — spróbuj za chwilę.",
+        "KSEF_NETWORK": "Brak połączenia z KSeF.",
+        "KSEF_BAD_RESPONSE": "KSeF zwrócił nieoczekiwaną odpowiedź.",
+        "KSEF_BAD_CONTEXT_NIP": "NIP kontekstu jest nieprawidłowy.",
+        "KSEF_CONTEXT_NIP_INVALID": "NIP kontekstu jest nieprawidłowy.",
+        "KSEF_DISABLED": "Wysyłka do KSeF jest wyłączona w tym środowisku.",
+        "KSEF_NOT_ENABLED": "KSeF nie jest włączony dla firmy.",
+        "KSEF_CREDENTIALS_UNREADABLE": "Nie można odczytać zapisanych danych dostępowych KSeF — skontaktuj się z administratorem.",
+        "KSEF_MASTER_KEY_MISSING": "Brak klucza szyfrującego dane KSeF — skontaktuj się z administratorem.",
+        "KSEF_CHECK_FAILED": "Nie udało się sprawdzić połączenia z KSeF.",
+        "KSEF_DUPLICATE_UNRESOLVED": "KSeF zgłosił duplikat faktury, której nie udało się powiązać."
+      }
     }
   }
 }

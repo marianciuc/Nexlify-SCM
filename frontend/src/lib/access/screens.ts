@@ -164,4 +164,5 @@ export const SCREENS: ScreenEntry[] = [
   { id: 'SCR-811', path: '/company/integrations/webhooks/$id/log', roles: ['OWN'] }, // Log dostaw webhooków
   { id: 'SCR-812', path: '/company/integrations/exports', roles: ['OWN', 'CFN'] }, // Eksporty
   { id: 'SCR-813', path: '/company/subscription', roles: ['OWN', 'CFN'] }, // Plan i moduły (zmiana: OWN)
+  { id: 'SCR-814', path: '/company/invoicing', roles: ['OWN', 'CFN'] }, // Fakturowanie i KSeF (KSeF: zmiana OWN)
 ];

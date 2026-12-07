@@ -59,6 +59,7 @@ import { Route as CompanySubscriptionRouteImport } from './routes/company/subscr
 import { Route as CompanyProfileRouteImport } from './routes/company/profile'
 import { Route as CompanyOnboardingRouteImport } from './routes/company/onboarding'
 import { Route as CompanyLocationsRouteImport } from './routes/company/locations'
+import { Route as CompanyInvoicingRouteImport } from './routes/company/invoicing'
 import { Route as BuyerSettingsRouteImport } from './routes/buyer/settings'
 import { Route as BuyerRequestsRouteImport } from './routes/buyer/requests'
 import { Route as BuyerOrdersRouteImport } from './routes/buyer/orders'
@@ -456,6 +457,11 @@ const CompanyOnboardingRoute = CompanyOnboardingRouteImport.update({
 const CompanyLocationsRoute = CompanyLocationsRouteImport.update({
   id: '/locations',
   path: '/locations',
+  getParentRoute: () => CompanyRouteRoute,
+} as any)
+const CompanyInvoicingRoute = CompanyInvoicingRouteImport.update({
+  id: '/invoicing',
+  path: '/invoicing',
   getParentRoute: () => CompanyRouteRoute,
 } as any)
 const BuyerSettingsRoute = BuyerSettingsRouteImport.update({
@@ -1289,6 +1295,7 @@ export interface FileRoutesByFullPath {
   '/buyer/orders': typeof BuyerOrdersRouteWithChildren
   '/buyer/requests': typeof BuyerRequestsRouteWithChildren
   '/buyer/settings': typeof BuyerSettingsRoute
+  '/company/invoicing': typeof CompanyInvoicingRoute
   '/company/locations': typeof CompanyLocationsRoute
   '/company/onboarding': typeof CompanyOnboardingRoute
   '/company/profile': typeof CompanyProfileRoute
@@ -1476,6 +1483,7 @@ export interface FileRoutesByTo {
   '/buyer/dashboard': typeof BuyerDashboardRoute
   '/buyer/finance': typeof BuyerFinanceRoute
   '/buyer/settings': typeof BuyerSettingsRoute
+  '/company/invoicing': typeof CompanyInvoicingRoute
   '/company/locations': typeof CompanyLocationsRoute
   '/company/onboarding': typeof CompanyOnboardingRoute
   '/company/profile': typeof CompanyProfileRoute
@@ -1665,6 +1673,7 @@ export interface FileRoutesById {
   '/buyer/orders': typeof BuyerOrdersRouteWithChildren
   '/buyer/requests': typeof BuyerRequestsRouteWithChildren
   '/buyer/settings': typeof BuyerSettingsRoute
+  '/company/invoicing': typeof CompanyInvoicingRoute
   '/company/locations': typeof CompanyLocationsRoute
   '/company/onboarding': typeof CompanyOnboardingRoute
   '/company/profile': typeof CompanyProfileRoute
@@ -1867,6 +1876,7 @@ export interface FileRouteTypes {
     | '/buyer/orders'
     | '/buyer/requests'
     | '/buyer/settings'
+    | '/company/invoicing'
     | '/company/locations'
     | '/company/onboarding'
     | '/company/profile'
@@ -2054,6 +2064,7 @@ export interface FileRouteTypes {
     | '/buyer/dashboard'
     | '/buyer/finance'
     | '/buyer/settings'
+    | '/company/invoicing'
     | '/company/locations'
     | '/company/onboarding'
     | '/company/profile'
@@ -2242,6 +2253,7 @@ export interface FileRouteTypes {
     | '/buyer/orders'
     | '/buyer/requests'
     | '/buyer/settings'
+    | '/company/invoicing'
     | '/company/locations'
     | '/company/onboarding'
     | '/company/profile'
@@ -2782,6 +2794,13 @@ declare module '@tanstack/react-router' {
       path: '/locations'
       fullPath: '/company/locations'
       preLoaderRoute: typeof CompanyLocationsRouteImport
+      parentRoute: typeof CompanyRouteRoute
+    }
+    '/company/invoicing': {
+      id: '/company/invoicing'
+      path: '/invoicing'
+      fullPath: '/company/invoicing'
+      preLoaderRoute: typeof CompanyInvoicingRouteImport
       parentRoute: typeof CompanyRouteRoute
     }
     '/buyer/settings': {
@@ -4046,6 +4065,7 @@ const BuyerRouteRouteWithChildren = BuyerRouteRoute._addFileChildren(
 )
 
 interface CompanyRouteRouteChildren {
+  CompanyInvoicingRoute: typeof CompanyInvoicingRoute
   CompanyLocationsRoute: typeof CompanyLocationsRoute
   CompanyOnboardingRoute: typeof CompanyOnboardingRoute
   CompanyProfileRoute: typeof CompanyProfileRoute
@@ -4063,6 +4083,7 @@ interface CompanyRouteRouteChildren {
 }
 
 const CompanyRouteRouteChildren: CompanyRouteRouteChildren = {
+  CompanyInvoicingRoute: CompanyInvoicingRoute,
   CompanyLocationsRoute: CompanyLocationsRoute,
   CompanyOnboardingRoute: CompanyOnboardingRoute,
   CompanyProfileRoute: CompanyProfileRoute,
