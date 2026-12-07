@@ -874,7 +874,7 @@
         },
         "INVOICE_ADVANCE_EXCEEDS_ORDER": {
           "title": "Advances exceed the order value",
-          "description": "Lower the advance amount."
+          "description": "Not that much is left to invoice on the order. Lower the advance amount; to cancel a correction that lowered an invoice, cancel or correct the advance first."
         },
         "INVOICE_BUYER_DATA_INVALID": {
           "title": "The customer details are incomplete",

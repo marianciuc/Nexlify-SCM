@@ -876,7 +876,7 @@
         },
         "INVOICE_ADVANCE_EXCEEDS_ORDER": {
           "title": "Zaliczki przekraczają wartość zamówienia",
-          "description": "Zmniejsz kwotę zaliczki."
+          "description": "Na zamówieniu nie zostało tyle do zafakturowania. Zmniejsz kwotę zaliczki, a jeśli anulujesz korektę zmniejszającą fakturę — najpierw anuluj lub skoryguj zaliczkę."
         },
         "INVOICE_BUYER_DATA_INVALID": {
           "title": "Niekompletne dane nabywcy",

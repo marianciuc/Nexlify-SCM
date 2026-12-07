@@ -124,6 +124,18 @@ public final class DirectInvoiceErrors {
                 + ", advances " + advances + ")");
     }
 
+    /**
+     * Cancelling a correction that lowered a VAT or settlement invoice would invoice {@code raise} again, but advances
+     * took the room it freed: same code as an advance above what is left (review follow-up N1).
+     */
+    static ValidationException correctionCancelExceedsLeft(String number, String raise, String left, String orderGross,
+                                                           String invoiced, String advances) {
+        return new ValidationException(ADVANCE_EXCEEDS_ORDER, "Cancelling correction " + number + " would invoice "
+                + raise + " again, but only " + left + " is left to invoice on the order (order gross " + orderGross
+                + ", invoiced outside advances " + invoiced + ", advances " + advances
+                + "); cancel or correct the advance first");
+    }
+
     static ConflictException advanceReferenced() {
         return new ConflictException(CANCEL_NOT_ALLOWED,
                 "A settlement invoice issued after this advance references it; cancel the settlement invoice first");

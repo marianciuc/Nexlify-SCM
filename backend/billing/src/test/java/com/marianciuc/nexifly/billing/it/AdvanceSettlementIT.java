@@ -269,8 +269,13 @@ class AdvanceSettlementIT extends DirectInvoiceItBase {
     void cancellingARejectedAdvanceKeepsTheCoverageOfTheOthers() throws Exception {
         Order o = order1230().publish();
         JsonNode rejected = body(advance(o.id, "500.00", TODAY).andExpect(status().isCreated()));
-        jdbc.update("UPDATE invoices SET ksef_status = 'REJECTED' WHERE id = ?::uuid", rejected.get("id").asString());
-        advance(o.id, "1230.00", TODAY).andExpect(status().isCreated()); // the rejected one does not count
+        // a state the API no longer produces (a new advance beside a rejected one is refused, review follow-up N2):
+        // the replacement is issued while the first one is out of the way, then the first one is put back as REJECTED
+        String id = rejected.get("id").asString();
+        String issued = jdbc.queryForObject("SELECT status FROM invoices WHERE id = ?::uuid", String.class, id);
+        jdbc.update("UPDATE invoices SET status = 'CANCELLED' WHERE id = ?::uuid", id);
+        advance(o.id, "1230.00", TODAY).andExpect(status().isCreated());
+        jdbc.update("UPDATE invoices SET status = ?, ksef_status = 'REJECTED' WHERE id = ?::uuid", issued, id);
 
         cancel(rejected.get("id").asString()).andExpect(status().isOk());
 
@@ -377,6 +382,76 @@ class AdvanceSettlementIT extends DirectInvoiceItBase {
         advance(o.id, "492.01", TODAY).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("INVOICE_ADVANCE_EXCEEDS_ORDER"));
         advance(o.id, "492.00", TODAY).andExpect(status().isCreated());
+    }
+
+    /**
+     * Review follow-up N1: cancelling a correction that lowered a VAT invoice invoices its amount again; refused once an
+     * advance took the room it freed (KSeF off: NOT_APPLICABLE, and a REJECTED correction alike).
+     */
+    @Test
+    void cancellingAReducingCorrectionWhoseRoomAnAdvanceTookIsRefused() throws Exception {
+        Order o = order1230().publish();
+        o.wz(onlyLine(o), 10, TODAY).publish();
+        JsonNode vat = body(issue(o.id, "DIRECT").andExpect(status().isCreated()));
+        JsonNode kor = body(correct(vat.get("id").asString(), """
+                {"reason":"Zwrot","lines":[{"invoiceLineId":"%s","quantity":"6"}]}"""
+                .formatted(vat.get("lines").get(0).get("id").asString()))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.gross").value("-492.00")));
+        JsonNode adv = body(advance(o.id, "492.00", TODAY).andExpect(status().isCreated()));
+
+        for (String ksef : List.of("NOT_APPLICABLE", "REJECTED")) {
+            jdbc.update("UPDATE invoices SET ksef_status = ? WHERE id = ?::uuid", ksef, kor.get("id").asString());
+            cancel(kor.get("id").asString()).andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.code").value("INVOICE_ADVANCE_EXCEEDS_ORDER"))
+                    .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString(
+                            kor.get("number").asString())));
+        }
+        assertThat(jdbc.queryForObject("SELECT status FROM invoices WHERE id = ?::uuid", String.class,
+                kor.get("id").asString())).isNotEqualTo("CANCELLED");
+        assertThat(jdbc.queryForObject("SELECT credited_amount FROM invoices WHERE id = ?::uuid",
+                java.math.BigDecimal.class, vat.get("id").asString())).isEqualByComparingTo("492.00");
+
+        // the advance gone, the room is free again: the correction can be cancelled
+        cancel(adv.get("id").asString()).andExpect(status().isOk());
+        cancel(kor.get("id").asString()).andExpect(status().isOk());
+        advance(o.id, "0.01", TODAY).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVOICE_ADVANCE_EXCEEDS_ORDER"));
+    }
+
+    /** Review follow-up N1, positive case: no advance took the room, the reducing correction is cancelled. */
+    @Test
+    void cancellingAReducingCorrectionWithNoAdvanceIsAllowed() throws Exception {
+        Order o = order1230().publish();
+        o.wz(onlyLine(o), 10, TODAY).publish();
+        JsonNode vat = body(issue(o.id, "DIRECT").andExpect(status().isCreated()));
+        JsonNode kor = body(correct(vat.get("id").asString(), """
+                {"reason":"Zwrot","lines":[{"invoiceLineId":"%s","quantity":"6"}]}"""
+                .formatted(vat.get("lines").get(0).get("id").asString())).andExpect(status().isCreated()));
+
+        cancel(kor.get("id").asString()).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
+        advance(o.id, "0.01", TODAY).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVOICE_ADVANCE_EXCEEDS_ORDER"));
+    }
+
+    /**
+     * Review follow-up N2: while an advance of the order is REJECTED in KSeF (and not cancelled) no new advance is
+     * issued: it would take the room the rejected one needs when it is sent again.
+     */
+    @Test
+    void noNewAdvanceBesideARejectedOne() throws Exception {
+        Order o = order1230().publish();
+        JsonNode adv = body(advance(o.id, "500.00", TODAY).andExpect(status().isCreated()));
+        jdbc.update("UPDATE invoices SET ksef_status = 'REJECTED', ksef_error_code = 'KSEF_UNREACHABLE' "
+                + "WHERE id = ?::uuid", adv.get("id").asString());
+        int fz = sequence("FZ");
+
+        advance(o.id, "100.00", TODAY).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVOICE_KSEF_UNRESOLVED"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString(adv.get("number").asString())));
+        assertThat(sequence("FZ")).isEqualTo(fz);
+
+        cancel(adv.get("id").asString()).andExpect(status().isOk());
+        advance(o.id, "1230.00", TODAY).andExpect(status().isCreated());
     }
 
     /** Scenario B: a rejected advance (the ledger ignores it) blocks VAT and ROZ until it is resolved. */

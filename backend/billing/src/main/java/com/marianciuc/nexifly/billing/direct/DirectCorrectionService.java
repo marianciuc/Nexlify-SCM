@@ -141,7 +141,8 @@ public class DirectCorrectionService {
      * returns the line deltas its {@code DirectInvoiceCancelled} carries. An invoice with non-cancelled corrections is
      * refused; a correction only when it is the latest non-cancelled one of its original (it then restores the
      * original's {@code credited_amount}, and for a KOR_ZAL the advance may not end below its deductions nor above
-     * the order).
+     * the order; for a correction that lowered a VAT or settlement invoice the amount it restores must still be left
+     * to invoice).
      */
     List<LineDelta> prepareCancel(Invoice inv) {
         if (invoices.findByCorrectsInvoiceIdIn(List.of(inv.getId())).stream().anyMatch(CorrectionStates::live)) {
@@ -158,6 +159,8 @@ public class DirectCorrectionService {
         Map<UUID, InvoiceLine> before = CorrectionStates.before(original, siblings, inv);
         if (original.getKind() == InvoiceKind.ADVANCE) {
             checkAdvanceRestore(original, before, inv);
+        } else {
+            requireRoomForRestore(original, inv);
         }
         original.setCredited(Amounts.scale(original.getCredited().add(inv.getGross())));
         invoices.save(original);
@@ -433,6 +436,29 @@ public class DirectCorrectionService {
             }
         });
         requireWithinOrder(advance, correction.getGross().negate());
+    }
+
+    /**
+     * Cancelling a correction that lowered a VAT or settlement invoice invoices its amount again; refused when that is
+     * more than is left to invoice with the correction still in place ({@link AdvanceLedgers#leftForAdvances}), i.e.
+     * when advances took the room it freed (review follow-up N1). Runs under the order lock of the cancel.
+     */
+    private void requireRoomForRestore(Invoice original, Invoice correction) {
+        BigDecimal raise = correction.getGross().negate();
+        if (raise.signum() <= 0 || original.getKind() != InvoiceKind.DIRECT || original.getSalesOrderId() == null) {
+            return;
+        }
+        UUID company = original.getIssuerCompanyId();
+        UUID order = original.getSalesOrderId();
+        AdvanceLedgers.AdvanceLedger ledger = ledgers.ledger(company, order);
+        BigDecimal orderGross = AdvanceLedgers.orderGross(inventory.fetch(company, order));
+        BigDecimal invoiced = ledgers.invoicedOutsideAdvances(company, order);
+        BigDecimal left = AdvanceLedgers.leftForAdvances(orderGross, invoiced, ledger);
+        if (raise.compareTo(left) > 0) {
+            throw DirectInvoiceErrors.correctionCancelExceedsLeft(correction.getNumber(), Amounts.str(raise),
+                    Amounts.str(left.max(Amounts.ZERO)), Amounts.str(orderGross), Amounts.str(invoiced),
+                    Amounts.str(ledger.gross()));
+        }
     }
 
     /**

@@ -639,7 +639,13 @@ class KsefSubmissionJobIT extends KsefSubmissionItBase {
         rejectNextSend();
         run();
         assertThat(ksefStatus(advance)).isEqualTo("REJECTED");
+        // no replacement beside a rejected advance (review follow-up N2)
+        advance(o.id, "1230.00").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVOICE_KSEF_UNRESOLVED"));
+        // defensive: a replacement issued before that rule (simulated by moving the rejected one out of the way)
+        jdbc.update("UPDATE invoices SET status = 'CANCELLED' WHERE id = ?::uuid", advance);
         advance(o.id, "1230.00").andExpect(status().isCreated());
+        jdbc.update("UPDATE invoices SET status = 'ISSUED' WHERE id = ?::uuid", advance);
         retry(advance).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("INVOICE_ADVANCE_EXCEEDS_ORDER"));
         assertThat(ksefStatus(advance)).isEqualTo("REJECTED");
@@ -672,6 +678,9 @@ class KsefSubmissionJobIT extends KsefSubmissionItBase {
     /**
      * Review F1: a rejected advance may not be sent again once a VAT invoice took its place (data from before the
      * fix: the VAT invoice was issued while the advance was rejected), nor once a replacement advance did.
+     * Defensive: it builds a state the API can no longer produce (a VAT invoice or a new advance is refused while an
+     * advance of the order is REJECTED, review F1(a) and follow-up N2); statuses are flipped by SQL to show that the
+     * retry still respects the cap on such data.
      */
     @Test
     void retryOfARejectedAdvanceAfterAVatInvoiceConsumedTheRoomIs422() throws Exception {

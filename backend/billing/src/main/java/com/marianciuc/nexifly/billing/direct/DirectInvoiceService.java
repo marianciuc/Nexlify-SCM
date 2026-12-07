@@ -213,7 +213,31 @@ public class DirectInvoiceService {
      * on its way (PENDING, SENT) → 409 {@code INVOICE_KSEF_IN_PROGRESS}. The user sends it again or cancels it first.
      */
     private void requireAdvancesSettledInKsef(UUID company, UUID salesOrderId) {
-        List<Invoice> open = em.createQuery("""
+        List<Invoice> open = unsettledAdvanceDocuments(company, salesOrderId);
+        requireNoRejectedAdvance(open);
+        if (!open.isEmpty()) {
+            Invoice c = open.getFirst();
+            throw c.getKsefStatus() == KsefStatus.REJECTED ? DirectInvoiceErrors.advanceCorrectionRejected(c.getNumber())
+                    : DirectInvoiceErrors.ksefInProgressAdvanceCorrection(c.getNumber());
+        }
+    }
+
+    /**
+     * Before a new advance (review follow-up N2): a non-cancelled advance of the order that KSeF rejected → 409
+     * {@code INVOICE_KSEF_UNRESOLVED}. A replacement would take the room the rejected one may need when it is sent
+     * again, leaving it neither retryable (above the cap) nor settleable, and every further invoice blocked.
+     */
+    private static void requireNoRejectedAdvance(List<Invoice> open) {
+        for (Invoice i : open) {
+            if (i.getKind() == InvoiceKind.ADVANCE) {
+                throw DirectInvoiceErrors.advanceRejected(i.getNumber());
+            }
+        }
+    }
+
+    /** Non-cancelled REJECTED advances and non-cancelled KOR_ZAL not yet accepted (PENDING, SENT, REJECTED) of the order. */
+    private List<Invoice> unsettledAdvanceDocuments(UUID company, UUID salesOrderId) {
+        return em.createQuery("""
                         select i from Invoice i where i.issuerCompanyId = :company and i.salesOrderId = :order
                         and i.status <> :cancelled and ((i.kind = :advance and i.ksefStatus = :rejected)
                             or (i.kind = :correction and i.faKind = 'KOR_ZAL' and i.ksefStatus in :unsettled))
@@ -226,20 +250,11 @@ public class DirectInvoiceService {
                 .setParameter("correction", InvoiceKind.DIRECT_CORRECTION)
                 .setParameter("unsettled", List.of(KsefStatus.PENDING, KsefStatus.SENT, KsefStatus.REJECTED))
                 .getResultList();
-        for (Invoice i : open) {
-            if (i.getKind() == InvoiceKind.ADVANCE) {
-                throw DirectInvoiceErrors.advanceRejected(i.getNumber());
-            }
-        }
-        if (!open.isEmpty()) {
-            Invoice c = open.getFirst();
-            throw c.getKsefStatus() == KsefStatus.REJECTED ? DirectInvoiceErrors.advanceCorrectionRejected(c.getNumber())
-                    : DirectInvoiceErrors.ksefInProgressAdvanceCorrection(c.getNumber());
-        }
     }
 
     /**
-     * Advance invoice (ZAL): the amount split over the order's VAT codes, one line per code. An advance may not exceed
+     * Advance invoice (ZAL): the amount split over the order's VAT codes, one line per code. Refused while an advance
+     * of the order is REJECTED in KSeF and not cancelled (409 {@code INVOICE_KSEF_UNRESOLVED}). An advance may not exceed
      * what is still to be invoiced: the order's gross minus what VAT and settlement invoices invoiced beyond the
      * advances minus the counting advances ({@link AdvanceLedgers#leftForAdvances}); the event carries whether the
      * advances now cover the order.
@@ -253,6 +268,7 @@ public class DirectInvoiceService {
                 throw DirectInvoiceErrors.priceMissing(l.lineNo());
             }
         }
+        requireNoRejectedAdvance(unsettledAdvanceDocuments(company, src.orderId()));
         BigDecimal orderGross = AdvanceLedgers.orderGross(src);
         AdvanceLedgers.AdvanceLedger ledger = ledgers.ledger(company, src.orderId());
         BigDecimal existing = ledger.gross();
