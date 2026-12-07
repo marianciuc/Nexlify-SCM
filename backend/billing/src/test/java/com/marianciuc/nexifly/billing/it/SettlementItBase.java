@@ -62,8 +62,13 @@ abstract class SettlementItBase extends DirectInvoiceItBase {
      * fixed address) and returns its id. Restub {@code refs.counterparty(seller, id)} to change or hide it.
      */
     UUID counterparty(String name, String nip, boolean customer, boolean supplier) {
+        return counterparty(seller, name, nip, customer, supplier);
+    }
+
+    /** As above for another company. */
+    UUID counterparty(UUID company, String name, String nip, boolean customer, boolean supplier) {
         UUID id = UUID.randomUUID();
-        when(refs.counterparty(eq(seller), eq(id))).thenReturn(Optional.of(new CounterpartyData(id, name, null, nip,
+        when(refs.counterparty(eq(company), eq(id))).thenReturn(Optional.of(new CounterpartyData(id, name, null, nip,
                 "ul. Długa 5", "80-001", "Gdańsk", "PL", customer, supplier, "ACTIVE", 14)));
         return id;
     }

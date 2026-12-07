@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -74,9 +75,12 @@ public class InventoryRefsClient {
             if (notFoundCode.equals(problemCode(e.getResponseBodyAsString()))) {
                 return Optional.empty();
             }
-            throw unavailable("404 without " + notFoundCode + " (route missing?)", e);
+            throw unavailable("HTTP 404 without " + notFoundCode + " (route missing?)", e);
         } catch (RestClientException | JacksonException e) {
-            throw unavailable(e.getMessage(), e);
+            // status and exception type only: a response body may carry tenant data
+            String why = e instanceof RestClientResponseException r ? "HTTP " + r.getStatusCode().value()
+                    : e.getClass().getSimpleName();
+            throw unavailable(why, e);
         }
     }
 
