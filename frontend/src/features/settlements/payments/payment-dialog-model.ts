@@ -52,12 +52,19 @@ const filled = (row: AllocationFormRow) => row.amount.trim() !== '';
 const trimmed = (value: string) => value.trim();
 
 /** Field errors as keys of `settlement.payment.errors.*`; an empty object = the form may be sent (the server stays the authority). */
-export function validate(form: PaymentForm, today: string, openByTarget?: Readonly<Record<string, string>>): PaymentFormErrors {
+export function validate(
+  form: PaymentForm,
+  today: string,
+  openByTarget?: Readonly<Record<string, string>>,
+  /** First day of the chosen register's open period (cash only): an earlier date is in a closed report. */
+  openFrom?: string
+): PaymentFormErrors {
   const errors: PaymentFormErrors = {};
   const amount = normalizeMoney(form.amount);
   if (amount === null) errors.amount = 'amountRequired';
   if (!form.date) errors.date = 'dateRequired';
   else if (form.date > today) errors.date = 'dateFuture';
+  else if (form.method === 'CASH' && openFrom && form.date < openFrom) errors.date = openFrom > today ? 'periodClosedToday' : 'dateClosedPeriod';
   if (form.method === 'CASH' && !form.registerId) errors.registerId = 'registerRequired';
 
   const counterparty = form.purpose === 'COUNTERPARTY';
@@ -88,7 +95,7 @@ export function toInput(form: PaymentForm, acknowledged: PaymentWarning[] = []):
   };
   if (form.method === 'CASH') input.registerId = form.registerId;
   if (form.purpose === 'COUNTERPARTY') input.counterpartyId = form.counterpartyId;
-  if (trimmed(form.partyName)) input.partyName = trimmed(form.partyName);
+  if (form.purpose !== 'COUNTERPARTY' && trimmed(form.partyName)) input.partyName = trimmed(form.partyName);
   if (trimmed(form.description)) input.description = trimmed(form.description);
   if (form.method === 'BANK_TRANSFER') {
     if (trimmed(form.bankReference)) input.bankReference = trimmed(form.bankReference);

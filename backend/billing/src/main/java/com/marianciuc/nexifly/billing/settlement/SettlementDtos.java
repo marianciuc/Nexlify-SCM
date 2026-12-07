@@ -22,7 +22,8 @@ public final class SettlementDtos {
 
     public record CashRegisterView(String id, String code, String name, String status, String currency,
                                    String openingDate, String openingBalance, String balance, String openFrom,
-                                   ReportRef lastReport, DayTotals today, long documentCount, RegisterActions actions) {
+                                   ReportRef lastReport, DayTotals today, long documentCount, RegisterActions actions,
+                                   String note) {
     }
 
     public record ReportRef(String id, String number, String periodFrom, String periodTo, String closingBalance,

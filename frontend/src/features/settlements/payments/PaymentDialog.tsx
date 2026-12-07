@@ -104,20 +104,35 @@ function PaymentDialogBody({ onOpenChange, direction, preset, onDone }: PaymentD
 
   const locked = keys.locked;
   const frozen = locked || register.isPending;
-  const errors = validate(form, today, openByTarget);
+  const errors = validate(form, today, openByTarget, form.method === 'CASH' ? chosenRegister?.openFrom : undefined);
   const left = remaining(form.amount, form.rows);
   const leftNegative = (toGrosze(left) ?? 0n) < 0n;
+  const periodClosed = errors.date === 'periodClosedToday' || errors.date === 'dateClosedPeriod';
 
   const error = register.error;
   const insufficient = isApiError(error) && error.code === 'CASH_INSUFFICIENT_FUNDS';
   const needsAcknowledgement = warnings.length > 0;
+
+  const warningsRef = React.useRef<HTMLDivElement>(null);
+  const amountRef = React.useRef<HTMLDivElement>(null);
+  // the save button turns disabled and the block appears below the fold: bring it into view and focus it
+  React.useEffect(() => {
+    if (!warnings.length) return;
+    warningsRef.current?.scrollIntoView?.({ block: 'nearest' });
+    warningsRef.current?.querySelector<HTMLElement>('[role=checkbox]')?.focus();
+  }, [warnings]);
+  React.useEffect(() => {
+    if (!insufficient) return;
+    amountRef.current?.scrollIntoView?.({ block: 'nearest' });
+    amountRef.current?.querySelector<HTMLElement>('input')?.focus();
+  }, [insufficient, error]);
 
   const setMethod = (method: PaymentMethodKind) => {
     // a bank deposit / withdrawal is a cash document only
     patch({ method, ...(method !== 'CASH' && form.purpose !== 'COUNTERPARTY' && form.purpose !== 'OTHER' ? { purpose: 'COUNTERPARTY' as const } : {}) });
   };
   const setPurpose = (purpose: PaymentPurpose) => {
-    patch({ purpose, ...(purpose === 'BANK_DEPOSIT' || purpose === 'BANK_WITHDRAWAL' ? { method: 'CASH' as const } : {}), ...(purpose === 'COUNTERPARTY' ? {} : { counterpartyId: '', rows: [] }) });
+    patch({ purpose, ...(purpose === 'BANK_DEPOSIT' || purpose === 'BANK_WITHDRAWAL' ? { method: 'CASH' as const } : {}), ...(purpose === 'COUNTERPARTY' ? { partyName: '' } : { counterpartyId: '', rows: [] }) });
   };
 
   const autoAllocate = async () => {
@@ -155,7 +170,10 @@ function PaymentDialogBody({ onOpenChange, direction, preset, onDone }: PaymentD
     );
   };
 
-  const fieldError = (key: keyof PaymentForm) => (submitted && errors[key] ? t(`settlement.payment.errors.${errors[key]}`) : undefined);
+  const fieldError = (key: keyof PaymentForm) =>
+    (submitted || (key === 'date' && periodClosed)) && errors[key]
+      ? t(`settlement.payment.errors.${errors[key]}`, { openFrom: chosenRegister ? formatDate(chosenRegister.openFrom) : '' })
+      : undefined;
   const amountError = insufficient
     ? t('settlement.payment.insufficientFunds', { register: chosenRegister?.code ?? '', balance: chosenRegister ? formatMoney(chosenRegister.balance) : '' })
     : fieldError('amount');
@@ -169,7 +187,7 @@ function PaymentDialogBody({ onOpenChange, direction, preset, onDone }: PaymentD
       onOpenChange={onOpenChange}
       size='lg'
       title={t(direction === 'IN' ? 'settlement.payment.titleIn' : 'settlement.payment.titleOut')}
-      description={t(`settlement.payment.description.${form.method}`)}
+      description={t(`settlement.payment.description.${form.method === 'CASH' ? (direction === 'IN' ? 'CASH_IN' : 'CASH_OUT') : form.method}`)}
       submitLabel={locked ? t('settlement.payment.retry') : t(direction === 'IN' ? 'settlement.payment.submitIn' : 'settlement.payment.submitOut')}
       submitDisabled={needsAcknowledgement && !acknowledged && !locked}
       onSubmit={submit}
@@ -200,13 +218,14 @@ function PaymentDialogBody({ onOpenChange, direction, preset, onDone }: PaymentD
         <div className='grid gap-4 sm:grid-cols-2'>
           {form.method === 'CASH' ? (
             <Field
+              id='payment-register'
               label={t('settlement.payment.register')}
               required
               error={fieldError('registerId')}
               hint={chosenRegister ? t('settlement.payment.registerHint', { date: formatDate(chosenRegister.openFrom) }) : undefined}
             >
               <Select value={form.registerId} onValueChange={value => patch({ registerId: value })} disabled={frozen}>
-                <SelectTrigger className='w-full' aria-label={t('settlement.payment.register')}>
+                <SelectTrigger id='payment-register' className='w-full'>
                   <SelectValue placeholder={t('settlement.payment.registerPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
@@ -236,11 +255,11 @@ function PaymentDialogBody({ onOpenChange, direction, preset, onDone }: PaymentD
               value={typedDate}
               onChange={date => patch({ date: date ? toIsoDay(date) : '' })}
               disabled={frozen}
-              disabledDays={{ after: fromIsoDay(today) }}
+              disabledDays={[{ after: fromIsoDay(today) }, ...(form.method === 'CASH' && chosenRegister ? [{ before: fromIsoDay(chosenRegister.openFrom) }] : [])]}
               aria-label={t('settlement.payment.date')}
             />
           </Field>
-          <div data-testid={insufficient ? 'amount-error' : undefined}>
+          <div ref={amountRef} data-testid={insufficient ? 'amount-error' : undefined}>
             <Field label={t('settlement.payment.amount')} required error={amountError}>
               <Input
                 value={form.amount}
@@ -262,9 +281,9 @@ function PaymentDialogBody({ onOpenChange, direction, preset, onDone }: PaymentD
           </label>
         ) : null}
 
-        <Field label={t('settlement.payment.purpose')}>
+        <Field id='payment-purpose' label={t('settlement.payment.purpose')}>
           <Select value={form.purpose} onValueChange={value => setPurpose(value as PaymentPurpose)} disabled={frozen}>
-            <SelectTrigger className='w-full' aria-label={t('settlement.payment.purpose')}>
+            <SelectTrigger id='payment-purpose' className='w-full'>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -326,6 +345,7 @@ function PaymentDialogBody({ onOpenChange, direction, preset, onDone }: PaymentD
         ) : null}
 
         {needsAcknowledgement ? (
+          <div ref={warningsRef}>
           <Notice tone='warning' layout='inline' title={t('settlement.payment.warnings.title')} data-testid='payment-warnings' role='alert'>
             <ul className='mb-3 list-disc pl-5'>
               {warnings.map(w => (
@@ -337,6 +357,7 @@ function PaymentDialogBody({ onOpenChange, direction, preset, onDone }: PaymentD
               {t('settlement.payment.warnings.acknowledge')}
             </label>
           </Notice>
+          </div>
         ) : null}
       </div>
     </FormDialog>

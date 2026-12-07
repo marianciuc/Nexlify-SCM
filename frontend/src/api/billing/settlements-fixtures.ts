@@ -57,13 +57,13 @@ export const cashRegisterFixtures = createFixtureCollection<CashRegisterView>(()
     openingBalance: '2000.00', balance: '2650.00', openFrom: '2026-12-03',
     lastReport: { id: 'rk-1', number: 'RK/K1/2026/001', periodFrom: '2026-12-01', periodTo: '2026-12-02', closingBalance: '2650.00', status: 'CLOSED' },
     today: { in: '0.00', out: '0.00' }, documentCount: 2,
-    actions: { canOperate: true, canEdit: false, canArchive: false, canCloseReport: false },
+    actions: { canOperate: true, canEdit: false, canArchive: false, canCloseReport: false }, note: 'Kasa przy wejściu do biura',
   },
   {
     id: 'reg-k2', code: 'K2', name: 'Kasa sklepowa', status: 'ACTIVE', currency: 'PLN', openingDate: '2026-12-01',
     openingBalance: '500.00', balance: '500.00', openFrom: '2026-12-01', lastReport: null,
     today: { in: '0.00', out: '0.00' }, documentCount: 0,
-    actions: { canOperate: true, canEdit: true, canArchive: false, canCloseReport: false },
+    actions: { canOperate: true, canEdit: true, canArchive: false, canCloseReport: false }, note: null,
   },
 ]);
 

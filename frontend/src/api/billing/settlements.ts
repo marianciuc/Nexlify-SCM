@@ -495,7 +495,7 @@ function saveRegisterFixture(id: string | undefined, input: CashRegisterInput): 
     const created: CashRegisterView = {
       id: fixtureId('reg'), code, name, status: 'ACTIVE', currency: 'PLN', openingDate: input.openingDate, openingBalance: fromGrosze(opening),
       balance: fromGrosze(opening), openFrom: input.openingDate, lastReport: null, today: { in: '0.00', out: '0.00' }, documentCount: 0,
-      actions: { canOperate: true, canEdit: true, canArchive: opening === 0n, canCloseReport: false },
+      actions: { canOperate: true, canEdit: true, canArchive: opening === 0n, canCloseReport: false }, note: input.note?.trim() || null,
     };
     return cashRegisterFixtures.upsert(created, r => r.id);
   }
@@ -506,7 +506,7 @@ function saveRegisterFixture(id: string | undefined, input: CashRegisterInput): 
   if (touchesOpening && (current.documentCount > 0 || current.lastReport !== null)) {
     throw reject(409, 'CASH_REGISTER_OPENING_LOCKED', `Cash register ${current.code} has documents or reports`);
   }
-  cashRegisterFixtures.update(r => r.id === id, r => ({ ...r, name, openingDate: input.openingDate, openingBalance: fromGrosze(opening) }));
+  cashRegisterFixtures.update(r => r.id === id, r => ({ ...r, name, openingDate: input.openingDate, openingBalance: fromGrosze(opening), note: input.note?.trim() || null }));
   refreshRegister(id);
   return mustFind(cashRegisterFixtures.find(r => r.id === id), 'Cash register');
 }

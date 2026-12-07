@@ -57,6 +57,7 @@ class CashRegisterIT extends SettlementItBase {
         assertThat(created.get("today").get("in").asString()).isEqualTo("0.00");
         assertThat(created.get("documentCount").asLong()).isZero();
         assertThat(created.get("actions").get("canOperate").asBoolean()).isTrue();
+        assertThat(created.get("note").asString()).isEqualTo("Sklep"); // the view carries the note, so an edit can keep it
         assertThat(created.get("actions").get("canArchive").asBoolean()).isFalse(); // balance 1000.00
 
         paid(cash("IN", id, "250.00", LocalDate.of(2026, 12, 7)));

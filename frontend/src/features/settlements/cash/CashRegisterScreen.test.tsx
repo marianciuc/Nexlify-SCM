@@ -90,7 +90,7 @@ describe('CashRegisterScreen (SCR-F02)', () => {
     patchK1({ status: 'ARCHIVED', actions: { canOperate: true, canEdit: true, canArchive: true, canCloseReport: true } });
     await show();
     expect(screen.getByText('Zarchiwizowana')).toBeTruthy();
-    for (const name of ['KP', 'KW', 'Zamknij raport']) expect(screen.queryByRole('button', { name })).toBeNull();
+    for (const name of ['KP', 'KW', 'Zamknij raport', 'Edytuj', 'Archiwizuj']) expect(screen.queryByRole('button', { name })).toBeNull();
   });
 
   it('documentsShowCancelledAndWarnings', async () => {

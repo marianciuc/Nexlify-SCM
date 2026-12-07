@@ -9380,10 +9380,11 @@ export interface TranslationKeys_Settlement_Reason {
 }
 
 export interface TranslationKeys_Settlement_Payment_Description {
-  CASH: string;
   BANK_TRANSFER: string;
   CARD: string;
   OTHER: string;
+  CASH_IN: string;
+  CASH_OUT: string;
 }
 
 export interface TranslationKeys_Settlement_Payment_Alloc {
@@ -9418,6 +9419,8 @@ export interface TranslationKeys_Settlement_Payment_Errors {
   rowInvalid: string;
   rowsAboveAmount: string;
   rowAboveOpen: string;
+  periodClosedToday: string;
+  dateClosedPeriod: string;
 }
 
 export interface TranslationKeys_Settlement_Payment {
@@ -9488,6 +9491,8 @@ export interface TranslationKeys_Settlement_Cash_Form {
   created: string;
   updated: string;
   errors: TranslationKeys_Settlement_Cash_Form_Errors;
+  note: string;
+  noteHint: string;
 }
 
 export interface TranslationKeys_Settlement_Cash_Close_Errors {
@@ -21780,10 +21785,11 @@ export type TranslationPath =
   | 'settlement.reason.retry'
   | 'settlement.payment.titleIn'
   | 'settlement.payment.titleOut'
-  | 'settlement.payment.description.CASH'
   | 'settlement.payment.description.BANK_TRANSFER'
   | 'settlement.payment.description.CARD'
   | 'settlement.payment.description.OTHER'
+  | 'settlement.payment.description.CASH_IN'
+  | 'settlement.payment.description.CASH_OUT'
   | 'settlement.payment.method'
   | 'settlement.payment.register'
   | 'settlement.payment.registerPlaceholder'
@@ -21828,6 +21834,8 @@ export type TranslationPath =
   | 'settlement.payment.errors.rowInvalid'
   | 'settlement.payment.errors.rowsAboveAmount'
   | 'settlement.payment.errors.rowAboveOpen'
+  | 'settlement.payment.errors.periodClosedToday'
+  | 'settlement.payment.errors.dateClosedPeriod'
   | 'settlement.cash.list.title'
   | 'settlement.cash.list.subtitle'
   | 'settlement.cash.list.balance'
@@ -21856,6 +21864,8 @@ export type TranslationPath =
   | 'settlement.cash.form.errors.dateRequired'
   | 'settlement.cash.form.errors.dateFuture'
   | 'settlement.cash.form.errors.balanceInvalid'
+  | 'settlement.cash.form.note'
+  | 'settlement.cash.form.noteHint'
   | 'settlement.cash.close.title'
   | 'settlement.cash.close.description'
   | 'settlement.cash.close.periodTo'

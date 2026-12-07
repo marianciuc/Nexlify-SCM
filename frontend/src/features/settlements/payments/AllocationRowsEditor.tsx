@@ -41,7 +41,7 @@ export function AllocationRowsEditor({ items, rows, amount, disabled, onChange }
   };
 
   return (
-    <div className='max-h-56 overflow-y-auto rounded-md border border-border' data-testid='allocation-rows'>
+    <div className='overflow-hidden rounded-md border border-border' data-testid='allocation-rows'>
       <Table>
         <TableHeader>
           <TableRow>
@@ -69,7 +69,7 @@ export function AllocationRowsEditor({ items, rows, amount, disabled, onChange }
                 <div className='flex items-center justify-end gap-1.5'>
                   <Button
                     type='button'
-                    variant='ghost'
+                    variant='outline'
                     size='sm'
                     disabled={disabled}
                     onClick={() => fillWhole(item)}

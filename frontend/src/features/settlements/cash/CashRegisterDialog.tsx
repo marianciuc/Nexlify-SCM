@@ -9,6 +9,7 @@ import { Field } from '@/components/forms/FormField';
 import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { fromIsoDay, toIsoDay } from '@/lib/format';
 
 import { SettlementOutcomeUnknownNote } from '../OutcomeUnknownNote';
@@ -28,6 +29,7 @@ interface Form {
   name: string;
   openingDate: string;
   openingBalance: string;
+  note: string;
 }
 
 type FormErrors = Partial<Record<keyof Form, string>>;
@@ -64,6 +66,7 @@ function CashRegisterDialogBody({ onOpenChange, register, onSaved }: CashRegiste
     name: register?.name ?? '',
     openingDate: register?.openingDate ?? today,
     openingBalance: register?.openingBalance ?? '0.00',
+    note: register?.note ?? '',
   }));
   const [submitted, setSubmitted] = React.useState(false);
   const set = (patch: Partial<Form>) => setForm(current => ({ ...current, ...patch }));
@@ -82,8 +85,7 @@ function CashRegisterDialogBody({ onOpenChange, register, onSaved }: CashRegiste
       name: form.name.trim(),
       openingDate: form.openingDate,
       openingBalance: balanceText(form.openingBalance),
-      // the register view does not carry the note, so the dialog has no note field and sends none
-      note: null,
+      note: form.note.trim() || null,
     };
     const sent = keys.send(input);
     save.mutate(
@@ -152,6 +154,9 @@ function CashRegisterDialogBody({ onOpenChange, register, onSaved }: CashRegiste
             />
           </Field>
         </div>
+        <Field label={t('settlement.cash.form.note')} hint={t('settlement.cash.form.noteHint')}>
+          <Textarea value={form.note} onChange={e => set({ note: e.target.value })} disabled={frozen} rows={2} maxLength={255} aria-label={t('settlement.cash.form.note')} />
+        </Field>
         {openingLocked ? <p className='type-caption text-muted-foreground'>{t('settlement.cash.form.openingLocked')}</p> : null}
       </div>
     </FormDialog>

@@ -80,6 +80,7 @@ export interface CashRegisterView {
   today: DayTotals;
   documentCount: number;
   actions: RegisterActions;
+  note: string | null;
 }
 
 export interface ReasonInput {

@@ -36,7 +36,7 @@ vi.mock('@/features/trade/counterparties/CounterpartyPicker', () => ({
 const register = (over: Partial<CashRegisterView> = {}): CashRegisterView => ({
   id: 'reg-k1', code: 'K1', name: 'Kasa główna', status: 'ACTIVE', currency: 'PLN', openingDate: '2026-12-01', openingBalance: '2000.00',
   balance: '2650.00', openFrom: '2026-12-03', lastReport: null, today: { in: '0.00', out: '0.00' }, documentCount: 2,
-  actions: { canOperate: true, canEdit: false, canArchive: false, canCloseReport: false }, ...over,
+  actions: { canOperate: true, canEdit: false, canArchive: false, canCloseReport: false }, note: null, ...over,
 });
 const item = (id: string, number: string, open: string, due: string): OpenItemView => ({
   side: 'RECEIVABLE', targetType: 'SALES_INVOICE', id, number, kind: 'DIRECT', faKind: null, counterpartyId: 'cp-nadmorski', counterpartyName: 'Sklep Nadmorski s.c.',
@@ -210,6 +210,47 @@ describe('PaymentDialog', () => {
     expect(await screen.findByText('Podaj kwotę większą od zera, najwyżej z dwoma miejscami po przecinku.')).toBeTruthy();
     expect(screen.getByText('Wybierz kontrahenta.')).toBeTruthy();
     expect(postsSent()).toHaveLength(0);
+  });
+
+  it('closedThroughTodayShowsAnInlineMessageAndBlocksTheRequest', async () => {
+    registers = [register({ openFrom: '2099-01-01' })];
+    renderDialog();
+    expect(await screen.findByText(/żadnego dokumentu kasowego nie można datować dzisiaj/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Kontrahent' }));
+    setAmount('10');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tytułem' }), { target: { value: 'x' } });
+    fireEvent.click(screen.getByRole('button', { name: SAVE }));
+    await new Promise(r => setTimeout(r, 50));
+    expect(postsSent()).toHaveLength(0);
+  });
+
+  it('subtitleFollowsTheDirection', async () => {
+    renderDialog({ direction: 'OUT' });
+    expect(screen.getByText('Gotówka: dokument KW (wypłata) w wybranej kasie.')).toBeTruthy();
+    cleanup();
+    renderDialog({ direction: 'IN' });
+    expect(screen.getByText('Gotówka: dokument KP (wpłata) w wybranej kasie.')).toBeTruthy();
+  });
+
+  it('warningsBlockTakesTheFocusWhenItAppears', async () => {
+    posts = [() => json(422, { code: 'PAYMENT_WARNINGS_NOT_ACKNOWLEDGED', warnings: ['CASH_LIMIT'] })];
+    renderDialog();
+    await fillTransfer();
+    fireEvent.click(screen.getByRole('button', { name: SAVE }));
+    await screen.findByTestId('payment-warnings');
+    await waitFor(() => expect(document.activeElement?.getAttribute('role')).toBe('checkbox'));
+  });
+
+  it('partyNameDoesNotTravelWithACounterparty', async () => {
+    posts = [() => json(201, { id: 'p1', number: 'PB/1' })];
+    renderDialog();
+    pick('Przelew');
+    fireEvent.click(screen.getByRole('button', { name: 'Kontrahent' }));
+    setAmount('20');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tytułem' }), { target: { value: 'T' } });
+    fireEvent.click(screen.getByRole('button', { name: SAVE }));
+    await waitFor(() => expect(postsSent()).toHaveLength(1));
+    expect(postsSent()[0]!.body).not.toHaveProperty('partyName');
   });
 
   it('presetFillsTheFormAndLocksNothingElse', async () => {

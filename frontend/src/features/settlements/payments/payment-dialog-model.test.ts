@@ -87,6 +87,21 @@ describe('payment-dialog-model', () => {
     expect(other.partyName).toBe('Jan');
   });
 
+  it('cashDateMustBeInTheOpenPeriodOfTheRegister', () => {
+    const cash = { ...base, method: 'CASH' as const, registerId: 'reg-1' };
+    expect(validate({ ...cash, date: '2026-12-02' }, TODAY, undefined, '2026-12-03').date).toBe('dateClosedPeriod');
+    expect(validate({ ...cash, date: '2026-12-03' }, TODAY, undefined, '2026-12-03').date).toBeUndefined();
+    // closed through today: no day is valid
+    expect(validate(cash, TODAY, undefined, '2026-12-08').date).toBe('periodClosedToday');
+    // a transfer is not tied to the register's period
+    expect(validate({ ...base, date: '2026-12-02' }, TODAY, undefined, '2026-12-03').date).toBeUndefined();
+  });
+
+  it('partyNameIsNeverSentWithACounterparty', () => {
+    expect('partyName' in toInput({ ...base, partyName: 'Jan Kowalski' })).toBe(false);
+    expect(toInput({ ...base, purpose: 'OTHER', counterpartyId: '', partyName: 'Jan Kowalski' }).partyName).toBe('Jan Kowalski');
+  });
+
   it('toInputSendsOnlyFilledRowsAndTheAcknowledgements', () => {
     const input = toInput(
       { ...base, rows: [{ targetType: 'SALES_INVOICE', targetId: 'i1', amount: '60,00' }, { targetType: 'SALES_INVOICE', targetId: 'i2', amount: '' }] },

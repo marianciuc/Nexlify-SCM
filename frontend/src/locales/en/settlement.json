@@ -248,10 +248,11 @@
       "titleIn": "New receipt",
       "titleOut": "New payout",
       "description": {
-        "CASH": "Cash: a KP (receipt) or KW (payout) document in the chosen register.",
         "BANK_TRANSFER": "A bank transfer recorded in the payment journal.",
         "CARD": "A card payment recorded in the payment journal.",
-        "OTHER": "Another form of payment recorded in the payment journal."
+        "OTHER": "Another form of payment recorded in the payment journal.",
+        "CASH_IN": "Cash: a KP (receipt) document in the chosen register.",
+        "CASH_OUT": "Cash: a KW (payout) document in the chosen register."
       },
       "method": "Payment method",
       "register": "Register",
@@ -301,7 +302,9 @@
         "descriptionRequired": "Enter the payment title.",
         "rowInvalid": "The allocated amount must be positive with at most two decimal places.",
         "rowsAboveAmount": "The allocations add up to more than the payment.",
-        "rowAboveOpen": "The allocated amount exceeds the document balance."
+        "rowAboveOpen": "The allocated amount exceeds the document balance.",
+        "periodClosedToday": "This register is closed through today, so no cash document can be dated today. Reopen the latest report (owner) or wait until {{openFrom}}.",
+        "dateClosedPeriod": "The register period before {{openFrom}} is closed; choose a date from {{openFrom}}."
       }
     },
     "cash": {
@@ -339,7 +342,9 @@
           "dateRequired": "Enter the opening date.",
           "dateFuture": "The opening date cannot be in the future.",
           "balanceInvalid": "Enter the opening balance: zero or a positive amount with at most two decimal places."
-        }
+        },
+        "note": "Note",
+        "noteHint": "Up to 255 characters, visible only here."
       },
       "close": {
         "title": "Close cash report {{code}}",
