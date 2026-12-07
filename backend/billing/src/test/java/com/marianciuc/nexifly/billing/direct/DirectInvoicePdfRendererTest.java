@@ -220,14 +220,68 @@ class DirectInvoicePdfRendererTest {
 
         assertThat(text(inv)).contains("Numer KSeF: " + KSEF_NUMBER);
         assertThat(images(renderer.render(inv))).isEqualTo(1);
-        // the placed image, not a constant: its code body (without the one-module quiet zone) is at least 25 mm
+        // the placed image, not a constant: its code body (without the 4-module quiet zone) is at least 25 mm
         float side = placedImageSide(renderer.render(inv));
         int modules = com.google.zxing.qrcode.encoder.Encoder.encode(
                 qr.url(SELLER_NIP, LocalDate.of(2026, 12, 7), SHA), com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M)
                 .getMatrix().getWidth();
-        float bodyMm = side * modules / (modules + 2) / 72f * 25.4f;
-        assertThat(bodyMm).isGreaterThanOrEqualTo(30f);
+        float bodyMm = side * modules / (modules + 2 * 4) / 72f * 25.4f;
+        assertThat(bodyMm).isGreaterThanOrEqualTo(25f);
         assertThat(images(renderer.render(vat()))).isZero();
+    }
+
+    @Test
+    void theQrCodeInThePdfDecodesAtItsPlacedSize() throws Exception {
+        Invoice inv = vat();
+        inv.setKsefStatus(KsefStatus.ACCEPTED);
+        inv.setKsefNumber(KSEF_NUMBER);
+        inv.setXmlSha256(SHA);
+        byte[] pdf = renderer.render(inv);
+
+        java.awt.image.BufferedImage embedded = embeddedImage(pdf);
+        // what a printer or a screen at 150 dpi shows: the image area-averaged to its placed side
+        int side = Math.round(placedImageSide(pdf) / 72f * 150f);
+        java.awt.image.BufferedImage placed = new java.awt.image.BufferedImage(side, side,
+                java.awt.image.BufferedImage.TYPE_BYTE_GRAY);
+        java.awt.Graphics2D g = placed.createGraphics();
+        g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.drawImage(embedded.getScaledInstance(side, side, java.awt.Image.SCALE_AREA_AVERAGING), 0, 0, null);
+        g.dispose();
+        int[] pixels = placed.getRGB(0, 0, side, side, null, 0, side);
+        var bitmap = new com.google.zxing.BinaryBitmap(new com.google.zxing.common.HybridBinarizer(
+                new com.google.zxing.RGBLuminanceSource(side, side, pixels)));
+
+        assertThat(new com.google.zxing.qrcode.QRCodeReader().decode(bitmap).getText())
+                .isEqualTo(qr.url(SELLER_NIP, LocalDate.of(2026, 12, 7), SHA));
+    }
+
+    /** The one image of page 1, read back from its PDF stream (1 or 8 bits, gray or RGB). */
+    static java.awt.image.BufferedImage embeddedImage(byte[] pdf) throws Exception {
+        PdfReader reader = new PdfReader(pdf);
+        PdfDictionary xobjects = reader.getPageN(1).getAsDict(PdfName.RESOURCES).getAsDict(PdfName.XOBJECT);
+        for (PdfName key : xobjects.getKeys()) {
+            PdfObject o = PdfReader.getPdfObject(xobjects.get(key));
+            if (o instanceof com.lowagie.text.pdf.PRStream s && PdfName.IMAGE.equals(s.get(PdfName.SUBTYPE))) {
+                int w = ((com.lowagie.text.pdf.PdfNumber) PdfReader.getPdfObject(s.get(PdfName.WIDTH))).intValue();
+                int h = ((com.lowagie.text.pdf.PdfNumber) PdfReader.getPdfObject(s.get(PdfName.HEIGHT))).intValue();
+                int bpc = ((com.lowagie.text.pdf.PdfNumber) PdfReader.getPdfObject(s.get(PdfName.BITSPERCOMPONENT)))
+                        .intValue();
+                byte[] data = PdfReader.getStreamBytes(s);
+                int rowBytes = data.length / h; // gray or RGB, 1 or 8 bits: the first component is the luminance
+                int bytesPerPixel = bpc == 1 ? 0 : rowBytes / w;
+                java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(w, h,
+                        java.awt.image.BufferedImage.TYPE_INT_RGB);
+                for (int y = 0; y < h; y++) {
+                    for (int x = 0; x < w; x++) {
+                        int v = bpc == 1 ? ((data[y * rowBytes + x / 8] >> (7 - x % 8)) & 1) * 255
+                                : data[y * rowBytes + x * bytesPerPixel] & 0xFF;
+                        image.setRGB(x, y, (v << 16) | (v << 8) | v);
+                    }
+                }
+                return image;
+            }
+        }
+        throw new AssertionError("no image on page 1");
     }
 
     @Test
@@ -492,6 +546,9 @@ class DirectInvoicePdfRendererTest {
     void charactersOutsideCp1250BecomeAQuestionMarkEach() throws Exception {
         assertThat(DirectInvoicePdfRenderer.clean("Żółć Ж ą Ų 😀 x")).isEqualTo("Żółć ? ą ? ? x");
         assertThat(DirectInvoicePdfRenderer.clean(null)).isEmpty();
+        // a decomposed "ó" (o + combining acute) and "ł"-like composed forms print as the letters, not "o?"
+        assertThat(DirectInvoicePdfRenderer.clean("Go\u0301ra\u0328 Zo\u0301\u0142w")).isEqualTo("Górą Zółw");
+        assertThat(DirectInvoicePdfRenderer.clean("e\u0301")).isEqualTo("\u00E9");
         Invoice inv = vat();
         inv.setBuyerName("Фирма Ųkis");
         inv.getLines().getFirst().setName("Товар");

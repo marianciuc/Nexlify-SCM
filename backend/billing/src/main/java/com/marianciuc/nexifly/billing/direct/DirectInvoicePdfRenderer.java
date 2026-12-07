@@ -54,7 +54,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class DirectInvoicePdfRenderer implements InvoicePdfPort {
 
-    /** Edge of the printed QR image in points (35 mm with a one-module quiet zone; KSeF wants the code at 25 mm or more). */
+    /** Edge of the printed QR image in points (35 mm with the 4-module quiet zone, the code body itself about 30 mm; KSeF wants it at 25 mm or more). */
     static final float QR_POINTS = 100f;
     private static final int QR_PIXELS = 400;
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd");
@@ -523,16 +523,17 @@ public class DirectInvoicePdfRenderer implements InvoicePdfPort {
     }
 
     /**
-     * Text as Helvetica Cp1250 can draw it: every character outside Cp1250 becomes one "?", so nothing user-supplied
-     * vanishes silently (the font would drop it).
+     * Text as Helvetica Cp1250 can draw it: composed to NFC first (a decomposed "o" + U+0301 is one "ó"), then every
+     * character outside Cp1250 becomes one "?", so nothing user-supplied vanishes silently (the font would drop it).
      */
     static String clean(String text) {
         if (text == null) {
             return "";
         }
         java.nio.charset.CharsetEncoder encoder = java.nio.charset.Charset.forName("windows-1250").newEncoder();
-        StringBuilder out = new StringBuilder(text.length());
-        text.codePoints().forEach(cp -> {
+        String composed = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFC);
+        StringBuilder out = new StringBuilder(composed.length());
+        composed.codePoints().forEach(cp -> {
             String ch = new String(Character.toChars(cp));
             out.append(encoder.canEncode(ch) ? ch : "?");
         });

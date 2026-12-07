@@ -49,18 +49,28 @@ public class KsefQr {
                 + Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
     }
 
-    /** A square black-and-white PNG of {@code px} pixels at most (whole modules, a one-module quiet zone included). */
+    /** Quiet zone of the printed code in modules (the QR standard asks for four). */
+    static final int QUIET_ZONE_MODULES = 4;
+
+    /**
+     * A square black-and-white PNG of {@code px} pixels at most: whole pixels per module, the quiet zone of
+     * {@value #QUIET_ZONE_MODULES} modules on every side and nothing else around it, so the share of the code body in
+     * the image is exactly {@code modules / (modules + 2 * 4)}.
+     */
     public byte[] png(String url, int px) {
         Map<EncodeHintType, Object> hints = new EnumMap<>(EncodeHintType.class);
         hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
         hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
-        hints.put(EncodeHintType.MARGIN, 1); // quiet zone of one module: the printed code body stays large
+        hints.put(EncodeHintType.MARGIN, QUIET_ZONE_MODULES);
         try {
-            BitMatrix m = new QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, px, px, hints);
-            BufferedImage image = new BufferedImage(m.getWidth(), m.getHeight(), BufferedImage.TYPE_BYTE_BINARY);
-            for (int x = 0; x < m.getWidth(); x++) {
-                for (int y = 0; y < m.getHeight(); y++) {
-                    image.setRGB(x, y, m.get(x, y) ? 0xFF000000 : 0xFFFFFFFF);
+            // 0 x 0: the matrix itself, one pixel per module, quiet zone included; scaled by a whole factor below
+            BitMatrix m = new QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 0, 0, hints);
+            int scale = Math.max(1, px / m.getWidth());
+            BufferedImage image = new BufferedImage(m.getWidth() * scale, m.getHeight() * scale,
+                    BufferedImage.TYPE_BYTE_BINARY);
+            for (int x = 0; x < image.getWidth(); x++) {
+                for (int y = 0; y < image.getHeight(); y++) {
+                    image.setRGB(x, y, m.get(x / scale, y / scale) ? 0xFF000000 : 0xFFFFFFFF);
                 }
             }
             ByteArrayOutputStream out = new ByteArrayOutputStream();

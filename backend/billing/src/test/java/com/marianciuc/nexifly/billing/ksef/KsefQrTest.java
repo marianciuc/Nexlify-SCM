@@ -61,6 +61,29 @@ class KsefQrTest {
     }
 
     @Test
+    void pngHasAFourModuleQuietZoneAndWholePixelsPerModule() throws Exception {
+        String url = qr.url("7122903451", LocalDate.of(2026, 12, 7), sha256Hex("abc"));
+        int modules = com.google.zxing.qrcode.encoder.Encoder.encode(url,
+                com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M).getMatrix().getWidth();
+
+        BufferedImage image = ImageIO.read(new ByteArrayInputStream(qr.png(url, 400)));
+
+        int scale = image.getWidth() / (modules + 8);
+        assertThat(scale).isGreaterThan(1);
+        assertThat(image.getWidth()).isEqualTo((modules + 8) * scale).isLessThanOrEqualTo(400);
+        int quiet = 4 * scale;
+        for (int i = 0; i < image.getWidth(); i++) {
+            for (int j = 0; j < quiet; j++) { // the four edge strips are white
+                assertThat(image.getRGB(i, j) & 0xFFFFFF).isEqualTo(0xFFFFFF);
+                assertThat(image.getRGB(j, i) & 0xFFFFFF).isEqualTo(0xFFFFFF);
+                assertThat(image.getRGB(i, image.getHeight() - 1 - j) & 0xFFFFFF).isEqualTo(0xFFFFFF);
+                assertThat(image.getRGB(image.getWidth() - 1 - j, i) & 0xFFFFFF).isEqualTo(0xFFFFFF);
+            }
+        }
+        assertThat(image.getRGB(quiet, quiet) & 0xFFFFFF).isZero(); // the top-left finder pattern starts right after it
+    }
+
+    @Test
     void theHashMustBeSixtyFourHexCharacters() throws Exception {
         String ok = sha256Hex("abc");
         for (String bad : new String[] {ok.substring(1), ok + "0", "z".repeat(64), "", null}) {
