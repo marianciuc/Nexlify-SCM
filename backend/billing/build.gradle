@@ -31,6 +31,8 @@ ext {
     // PDF of the Faktura VAT (ADR-012): OpenPDF is LGPL/MPL (iText 7 is AGPL), pure Java, no native fonts needed —
     // the built-in Helvetica with Cp1250 encoding covers Polish diacritics. 2.0.x keeps the com.lowagie API.
     set('openPdfVersion', '2.0.5')
+    // KSeF (WS-3): only the self-signed TEST certificate is built with BouncyCastle; XAdES, AES and RSA-OAEP use the JDK.
+    set('bouncyCastleVersion', '1.87')
 }
 
 dependencies {
@@ -48,6 +50,7 @@ dependencies {
     implementation "net.javacrumbs.shedlock:shedlock-spring:${shedlockVersion}"
     implementation "com.stripe:stripe-java:${stripeVersion}"
     implementation "com.github.librepdf:openpdf:${openPdfVersion}"
+    implementation "org.bouncycastle:bcpkix-jdk18on:${bouncyCastleVersion}"
     compileOnly 'org.projectlombok:lombok'
     runtimeOnly 'org.postgresql:postgresql'
     annotationProcessor 'org.projectlombok:lombok'
@@ -93,7 +96,7 @@ jacoco {
 
 tasks.named('test') {
     useJUnitPlatform {
-        excludeTags 'integration'
+        excludeTags 'integration', 'ksef-live'
     }
 }
 
@@ -112,14 +115,40 @@ tasks.named('check') {
     dependsOn integrationTest
 }
 
+// WS-3 Task 1: LIVE probe against KSeF 2.0 TEST (@Tag("ksef-live"), network, shared test data). Never part of `check`.
+//   ./gradlew ksefLiveTest -Dksef.live=true [-Dksef.auth=own|sdk]   → evidence in build/ksef-live/
+tasks.register('ksefLiveTest', Test) {
+    description = 'LIVE KSeF 2.0 TEST probe (@Tag("ksef-live"), real api-test.ksef.mf.gov.pl).'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'ksef-live'
+    }
+    ['ksef.live', 'ksef.auth', 'ksef.baseUrl'].each { key ->
+        def value = System.getProperty(key)
+        if (value != null) {
+            systemProperty key, value
+        }
+    }
+    systemProperty 'ksef.outDir', layout.buildDirectory.dir('ksef-live').get().asFile.absolutePath
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+        exceptionFormat = 'full'
+    }
+}
+
 // ADR-020: line + branch ≥ 75 % per package of the business-logic layer; controllers/web, DTOs and configuration are
 // not counted. Scope = the ADR-020 package names (note 50 §2);
 // feature packages without these names are reported, not gated (owner decision, OQ-2).
 def coverageIncludes = ['com.marianciuc.nexifly.*.domain*', 'com.marianciuc.nexifly.*.service*',
-                        'com.marianciuc.nexifly.*.saga*', 'com.marianciuc.nexifly.*.optimization*']
+                        'com.marianciuc.nexifly.*.saga*', 'com.marianciuc.nexifly.*.optimization*',
+                        'com.marianciuc.nexifly.billing.ksef*']
 def coverageExcludes = ['*.config*', '*.web*', '*.controller*', '*.dto*', '*.autoconfigure*']
 
 def allExecData = fileTree(layout.buildDirectory.dir('jacoco')).include('*.exec')
+        .exclude('ksefLiveTest.exec') // the LIVE probe is evidence, never coverage
 
 tasks.named('jacocoTestReport') {
     dependsOn tasks.named('test'), integrationTest

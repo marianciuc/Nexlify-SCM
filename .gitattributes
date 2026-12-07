@@ -1,2 +1,4 @@
 # Recorded GUS BIR1 SOAP/MTOM responses: CRLF is part of the wire format
 backend/integration/src/test/resources/bir1/*.txt -text
+# Official FA(3) schemas (crd.gov.pl) kept byte-exact; their SHA-256 is pinned in Fa3SamplesValidateTest
+backend/billing/src/main/resources/ksef/fa3/*.xsd -text
