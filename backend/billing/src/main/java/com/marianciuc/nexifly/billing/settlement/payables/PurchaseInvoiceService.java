@@ -151,9 +151,12 @@ public class PurchaseInvoiceService {
         Money money = validated(in);
         record Stored(UUID counterpartyId, UUID orderId) {
         }
-        Stored stored = readOnly.execute(s -> repository.findByIdAndCompanyId(id, company)
-                .map(p -> new Stored(p.getCounterpartyId(), p.getPurchaseOrderId()))
-                .orElseThrow(() -> new NotFoundException("Supplier invoice " + id)));
+        Stored stored = readOnly.execute(s -> {
+            PurchaseInvoice p = repository.findByIdAndCompanyId(id, company)
+                    .orElseThrow(() -> new NotFoundException("Supplier invoice " + id));
+            requireRegistered(p); // before any other check, whatever the input says
+            return new Stored(p.getCounterpartyId(), p.getPurchaseOrderId());
+        });
         if (!stored.counterpartyId().equals(in.counterpartyId())) {
             throw SettlementErrors.purchaseInvoiceInvalid("counterpartyId",
                     "The supplier of a registered document cannot change; cancel it and register it again");
@@ -192,9 +195,12 @@ public class PurchaseInvoiceService {
                     throw SettlementErrors.purchaseInvoiceHasAllocations(p.getNumber());
                 }
                 Map<String, Object> before = snapshot(p);
-                LocalDate due = in.dueDate() != null ? in.dueDate() : PurchaseInvoiceRules.defaultDue(in.issueDate(),
-                        counterparties.cached(company, p.getCounterpartyId()).map(CounterpartySnapshot::getPaymentTermDays)
-                                .orElse(null));
+                // no due date in the request keeps the stored one (the default applies at registration only)
+                LocalDate due = in.dueDate() != null ? in.dueDate() : p.getDueDate();
+                if (due.isBefore(in.issueDate())) {
+                    throw SettlementErrors.purchaseInvoiceInvalid("dueDate",
+                            "The stored due date " + due + " is before the new issue date; give a due date");
+                }
                 p.setNumber(number);
                 apply(p, in, money, due, orderNow);
                 p.setUpdatedAt(clock.instant());
@@ -256,10 +262,11 @@ public class PurchaseInvoiceService {
         }
         targets.lockPurchaseInvoices(List.of(original));
         requireNumberFree(company, original.getCounterpartyId(), number, null);
-        BigDecimal adjustments = Amounts.scale(original.getAdjustments().add(money.gross()));
-        if (adjustments.abs().compareTo(ADJUSTMENTS_MAX) > 0) {
-            throw SettlementErrors.purchaseInvoiceInvalid("gross", "The corrections of one invoice add up to too much");
+        if (in.issueDate().isBefore(original.getIssueDate())) {
+            throw SettlementErrors.purchaseInvoiceInvalid("issueDate", "A correction cannot be dated before the invoice "
+                    + original.getNumber() + " (" + original.getIssueDate() + ")");
         }
+        BigDecimal adjustments = adjusted(original.getAdjustments(), money.gross());
         PurchaseInvoice c = new PurchaseInvoice();
         c.setId(UUID.randomUUID());
         c.setCompanyId(company);
@@ -314,21 +321,30 @@ public class PurchaseInvoiceService {
         if (p.isInvoice()) {
             allocations.releaseAllOnPurchaseInvoice(p, AllocationOrigin.INVOICE_CANCELLED, reason);
             for (PurchaseInvoice c : repository.findLiveCorrectionsOf(p.getId())) {
-                p.setAdjustments(Amounts.scale(p.getAdjustments().subtract(c.getGross())));
                 markCancelled(c, reason);
             }
+            p.setAdjustments(Amounts.ZERO); // every correction is gone: no intermediate sum can overflow
             markCancelled(p, reason);
             em.flush();
             return views.view(p);
         }
         PurchaseInvoice original = repository.findByIdAndCompanyId(p.getCorrectsId(), company).orElseThrow();
         targets.lockPurchaseInvoices(List.of(original));
-        original.setAdjustments(Amounts.scale(original.getAdjustments().subtract(p.getGross())));
+        original.setAdjustments(adjusted(original.getAdjustments(), p.getGross().negate()));
         markCancelled(p, reason);
         em.flush();
         allocations.restoreBounds(original, "Anulowanie korekty " + p.getNumber() + " faktury " + original.getNumber()
                 + ": do zapłaty " + Amounts.str(original.payable()));
         return views.view(original);
+    }
+
+    /** {@code current + delta}, 422 when its size would not fit {@code NUMERIC(15,2)} (a sum of corrections can grow). */
+    private static BigDecimal adjusted(BigDecimal current, BigDecimal delta) {
+        BigDecimal sum = Amounts.scale(current.add(delta));
+        if (sum.abs().compareTo(ADJUSTMENTS_MAX) > 0) {
+            throw SettlementErrors.purchaseInvoiceInvalid("gross", "The corrections of one invoice add up to too much");
+        }
+        return sum;
     }
 
     private void markCancelled(PurchaseInvoice p, String reason) {

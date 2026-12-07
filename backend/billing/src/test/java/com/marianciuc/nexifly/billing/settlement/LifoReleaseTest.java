@@ -72,4 +72,50 @@ class LifoReleaseTest {
 
         assertSteps(steps, P2, "0", P1, "0.01");
     }
+
+    // ------------------------------------------------------------------------------------------ excess / direction
+
+    private static LifoRelease.Excess excess(String payable, String settled) {
+        return LifoRelease.excess(d(payable), d(settled)).orElse(null);
+    }
+
+    @Test
+    void insideTheIntervalThereIsNoExcess() {
+        assertThat(excess("100.00", "0.00")).isNull();
+        assertThat(excess("100.00", "100.00")).isNull(); // settled == payable
+        assertThat(excess("-50.00", "-50.00")).isNull();
+        assertThat(excess("-50.00", "0.00")).isNull();
+        assertThat(excess("0.00", "0.00")).isNull();
+    }
+
+    @Test
+    void aboveTheCeilingIsOverpaid() {
+        LifoRelease.Excess e = excess("100.00", "130.00");
+        assertThat(e.aboveCeiling()).isTrue();
+        assertThat(e.amount()).isEqualByComparingTo("30.00");
+        // payable fell below zero: every settling payment goes
+        LifoRelease.Excess negative = excess("-50.00", "100.00");
+        assertThat(negative.aboveCeiling()).isTrue();
+        assertThat(negative.amount()).isEqualByComparingTo("100.00");
+    }
+
+    @Test
+    void belowTheFloorIsOverRefunded() {
+        LifoRelease.Excess e = excess("-50.00", "-80.00");
+        assertThat(e.aboveCeiling()).isFalse();
+        assertThat(e.amount()).isEqualByComparingTo("30.00");
+        LifoRelease.Excess positive = excess("100.00", "-20.00"); // payable turned positive again
+        assertThat(positive.aboveCeiling()).isFalse();
+        assertThat(positive.amount()).isEqualByComparingTo("20.00");
+    }
+
+    @Test
+    void directionOfTheReleasedPaymentsForAllFourSignCases() {
+        LifoRelease.Excess above = excess("100.00", "130.00");
+        LifoRelease.Excess below = excess("-50.00", "-80.00");
+        assertThat(above.direction(AllocationTargetType.SALES_INVOICE)).isEqualTo(PaymentDirection.IN);
+        assertThat(below.direction(AllocationTargetType.SALES_INVOICE)).isEqualTo(PaymentDirection.OUT);
+        assertThat(above.direction(AllocationTargetType.PURCHASE_INVOICE)).isEqualTo(PaymentDirection.OUT);
+        assertThat(below.direction(AllocationTargetType.PURCHASE_INVOICE)).isEqualTo(PaymentDirection.IN);
+    }
 }

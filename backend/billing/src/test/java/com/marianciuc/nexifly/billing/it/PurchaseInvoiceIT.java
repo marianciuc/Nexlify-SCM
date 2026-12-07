@@ -962,4 +962,103 @@ class PurchaseInvoiceIT extends SettlementItBase {
         }
         assertThat(SettlementReconciliation.mismatches(jdbc)).isEmpty();
     }
+
+    // ------------------------------------------------------------------------------------------ fix round 1
+
+    @Test
+    void cancellingACorrectionCannotOverflowAdjustments() throws Exception {
+        JsonNode inv = registered(input("FV/O/1", "100.00"));
+        String max = "9999999999999.99";
+        clock.advance(Duration.ofSeconds(1));
+        corrected(id(inv), "KO/1", max);
+        clock.advance(Duration.ofSeconds(1));
+        JsonNode second = corrected(id(inv), "KO/2", "-" + max);
+        clock.advance(Duration.ofSeconds(1));
+        corrected(id(inv), "KO/3", max);
+        String c2 = null;
+        for (JsonNode c : second.get("corrections")) {
+            if ("KO/2".equals(c.get("number").asString())) {
+                c2 = id(c);
+            }
+        }
+        // giving back the negative one would make 2 * max: 422, nothing changes
+        cancelInvoice(c2, "pomyłka").andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("PURCHASE_INVOICE_INVALID"));
+        assertThat(view(id(inv)).get("adjustments").asString()).isEqualTo(max);
+        // cancelling the whole invoice still works whatever the order of the corrections
+        cancelInvoice(id(inv), "błąd").andExpect(status().isOk());
+        assertThat(view(id(inv)).get("adjustments").asString()).isEqualTo("0.00");
+    }
+
+    @Test
+    void editOfACancelledInvoiceIs409BeforeAnyOtherCheck() throws Exception {
+        JsonNode inv = registered(input("FV/Q/1", "100.00"));
+        cancelInvoice(id(inv), "błąd").andExpect(status().isOk());
+        UUID other = counterparty("Inny dostawca", "5833012343", false, true);
+        send(put(BASE + "/purchase-invoices/{id}", id(inv)), input(other, "FV/Q/1", "100.00", "0.00", "100.00"), FINANCE)
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PURCHASE_INVOICE_NOT_REGISTERED"));
+    }
+
+    @Test
+    void editWithoutDueDateKeepsTheStoredOne() throws Exception {
+        Map<String, Object> in = input("FV/D/1", "100.00");
+        in.put("dueDate", today.plusDays(60).toString());
+        JsonNode inv = registered(in);
+        Map<String, Object> noDue = input("FV/D/1", "100.00");
+        noDue.put("note", "tylko notatka");
+        JsonNode edited = body(send(put(BASE + "/purchase-invoices/{id}", id(inv)), noDue, FINANCE)
+                .andExpect(status().isOk()));
+        assertThat(edited.get("dueDate").asString()).isEqualTo(today.plusDays(60).toString());
+        assertThat(edited.get("note").asString()).isEqualTo("tylko notatka");
+        // a new issue date after the stored due date needs an explicit due date
+        noDue.put("issueDate", today.plusDays(0).toString());
+        JsonNode later = body(send(put(BASE + "/purchase-invoices/{id}", id(inv)), noDue, FINANCE)
+                .andExpect(status().isOk()));
+        assertThat(later.get("dueDate").asString()).isEqualTo(today.plusDays(60).toString());
+        Map<String, Object> early = input("FV/D/2", "100.00");
+        early.put("dueDate", today.minusDays(1).toString());
+        JsonNode e = registered(early);
+        Map<String, Object> moved = input("FV/D/2", "100.00");
+        moved.put("issueDate", today.toString());
+        send(put(BASE + "/purchase-invoices/{id}", id(e)), moved, FINANCE).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.errors[0].field").value("dueDate"));
+    }
+
+    @Test
+    void correctionDatedBeforeItsInvoiceIs422() throws Exception {
+        JsonNode inv = registered(input("FV/Y/1", "100.00")); // issued 3 days ago
+        send(post(BASE + "/purchase-invoices/{id}/corrections", id(inv)), Map.of("number", "KY/1", "issueDate",
+                today.minusDays(4).toString(), "net", "-1.00", "vat", "0.00", "gross", "-1.00", "reason", "rabat"), FINANCE)
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("PURCHASE_INVOICE_INVALID"))
+                .andExpect(jsonPath("$.errors[0].field").value("issueDate"));
+        send(post(BASE + "/purchase-invoices/{id}/corrections", id(inv)), Map.of("number", "KY/1", "issueDate",
+                today.minusDays(3).toString(), "net", "-1.00", "vat", "0.00", "gross", "-1.00", "reason", "rabat"), FINANCE)
+                .andExpect(status().isCreated());
+    }
+
+    /** M8 of the reconciliation: cached adjustments and cancelled invoices. */
+    @Test
+    void reconciliationCatchesAdjustmentsAndCancelledInvoiceViolations() throws Exception {
+        JsonNode inv = registered(input("FV/W/1", "100.00"));
+        corrected(id(inv), "KW/1", "-10.00");
+        JsonNode gone = registered(input("FV/W/2", "100.00"));
+        JsonNode p = paid(bankPay("OUT", "20.00", id(gone), "20.00"));
+        assertThat(SettlementReconciliation.mismatches(jdbc)).isEmpty();
+        try {
+            jdbc.update("UPDATE purchase_invoices SET adjustments_amount = -5.00 WHERE id = ?::uuid", id(inv));
+            assertThat(SettlementReconciliation.mismatches(jdbc))
+                    .anyMatch(l -> l.startsWith("M8 purchase invoice FV/W/1: adjustments -5.00 but its live corrections give -10.00"));
+            jdbc.update("UPDATE purchase_invoices SET adjustments_amount = -10.00 WHERE id = ?::uuid", id(inv));
+            assertThat(SettlementReconciliation.mismatches(jdbc)).isEmpty();
+            // cancelled without releasing its payment
+            jdbc.update("UPDATE purchase_invoices SET status = 'CANCELLED' WHERE id = ?::uuid", id(gone));
+            assertThat(SettlementReconciliation.mismatches(jdbc))
+                    .anyMatch(l -> l.startsWith("M8 purchase invoice FV/W/2: cancelled but settled 20.00"));
+        } finally {
+            jdbc.update("UPDATE purchase_invoices SET status = 'REGISTERED' WHERE id = ?::uuid", id(gone));
+            jdbc.update("UPDATE purchase_invoices SET adjustments_amount = -10.00 WHERE id = ?::uuid", id(inv));
+        }
+        assertThat(id(p)).isNotNull();
+        assertThat(SettlementReconciliation.mismatches(jdbc)).isEmpty();
+    }
 }

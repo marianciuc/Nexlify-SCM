@@ -40,6 +40,22 @@ final class SettlementReconciliation {
                     WHERE kind = 'INVOICE' AND status = 'REGISTERED'
                       AND settled_amount NOT BETWEEN LEAST(0, gross + adjustments_amount) AND GREATEST(0, gross + adjustments_amount)
                     """, String.class));
+            // M8: the cached adjustments are the sum of the live corrections; a cancelled invoice holds no money
+            out.addAll(jdbc.queryForList("""
+                    SELECT 'M8 purchase invoice ' || i.number || ': adjustments ' || i.adjustments_amount
+                           || ' but its live corrections give ' || COALESCE(c.v, 0)
+                    FROM purchase_invoices i
+                    LEFT JOIN (SELECT corrects_id, SUM(gross) v FROM purchase_invoices
+                               WHERE kind = 'CORRECTION' AND status = 'REGISTERED' GROUP BY corrects_id) c ON c.corrects_id = i.id
+                    WHERE i.kind = 'INVOICE' AND i.adjustments_amount <> COALESCE(c.v, 0)
+                    """, String.class));
+            out.addAll(jdbc.queryForList("""
+                    SELECT 'M8 purchase invoice ' || i.number || ': cancelled but settled ' || i.settled_amount
+                           || ' or has a live allocation'
+                    FROM purchase_invoices i
+                    WHERE i.status = 'CANCELLED' AND (i.settled_amount <> 0 OR EXISTS (
+                        SELECT 1 FROM payment_allocations a WHERE a.purchase_invoice_id = i.id AND a.status = 'LIVE'))
+                    """, String.class));
         }
     }
 
