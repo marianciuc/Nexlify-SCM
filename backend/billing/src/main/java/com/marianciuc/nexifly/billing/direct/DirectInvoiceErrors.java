@@ -115,7 +115,12 @@ public final class DirectInvoiceErrors {
     }
 
     static ValidationException reasonRequired() {
-        return new ValidationException(CORRECTION_REASON_REQUIRED, "A correction needs a reason (at most 255 characters)");
+        return new ValidationException(CORRECTION_REASON_REQUIRED, "A correction needs a reason");
+    }
+
+    static ValidationException reasonTooLong(int max) {
+        return new ValidationException(CORRECTION_REASON_REQUIRED, "The reason of a correction is too long (at most "
+                + max + " characters)");
     }
 
     static ValidationException correctionEmpty() {

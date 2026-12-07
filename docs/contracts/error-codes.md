@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 351 distinct codes, 788 throw sites, 12 generic (platform-commons) codes, 34 field-level `errors[].code` values.
+**Totals:** 351 distinct codes, 789 throw sites, 12 generic (platform-commons) codes, 34 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -367,7 +367,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `INVOICE_CORRECTION_EMPTY` | 422 | `DirectInvoiceErrors.correctionEmpty` — ValidationException | “The correction changes nothing” |
 | `INVOICE_CORRECTION_LINE_UNKNOWN` | 422 | `DirectInvoiceErrors.lineUnknown` — ValidationException | “Line {lineId} is not a line of this invoice or is listed twice” |
 | `INVOICE_CORRECTION_QUANTITY_INVALID` | 422 | `DirectInvoiceErrors.quantityInvalid` — ValidationException | “{why}” |
-| `INVOICE_CORRECTION_REASON_REQUIRED` | 422 | `DirectInvoiceErrors.reasonRequired` — ValidationException | “A correction needs a reason (at most 255 characters)” |
+| `INVOICE_CORRECTION_REASON_REQUIRED` | 422 | `DirectInvoiceErrors.reasonRequired`, `DirectInvoiceErrors.reasonTooLong` — ValidationException | “A correction needs a reason”; “The reason of a correction is too long (at most {max} characters)” |
 | `INVOICE_INVALID_TRANSITION` | 409 | `InvoiceStateMachine.afterCredit`, `InvoiceStateMachine.transition` — ConflictException | “{from} → {to}”; “Invoice is {current}” |
 | `INVOICE_KIND_INVALID` | 422 | `DirectInvoiceErrors.kindInvalid` — ValidationException | “Invoice kind {kind} cannot be issued here” |
 | `INVOICE_KSEF_IN_PROGRESS` | 409 | `DirectInvoiceErrors.ksefInProgress`, `DirectInvoiceErrors.ksefInProgressOriginal` — ConflictException | “Advance invoice {number} is still being sent to KSeF; try again when KSeF has answered”; “Invoice {number} is still being sent to KSeF; correct it when KSeF has answered” |
@@ -387,7 +387,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `REFUND_ALREADY_EXECUTED` | 409 | `RefundService.execute` — ConflictException | “{r.getNumber()}” |
 | `SALES_ORDER_NOT_FOUND` | 404 | `InventoryClient.fetch` — NotFoundException | “Sales order not found” |
 | `TRANSFER_ALREADY_ASSIGNED` | 409 | `PlatformFinanceService.assign` — ConflictException | “{t.getAssignedInvoice()}” |
-| `VALIDATION_FAILED` | 400 | `Amounts.parse`, `DirectCorrectionService.price`, `DirectInvoiceService.directKind`, `DirectInvoiceService.issue`, `DirectInvoiceService.ksefStatus`, `InvoiceCalculator.calculate` (+7) — BadRequestException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “unitPriceNet must be a non-negative amount with at most 4 decimals”; “salesOrderId is required” … |
+| `VALIDATION_FAILED` | 400 | `Amounts.parse`, `DirectCorrectionService.price`, `DirectInvoiceService.directKind`, `DirectInvoiceService.issue`, `DirectInvoiceService.ksefStatus`, `InvoiceCalculator.calculate` (+7) — BadRequestException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “unitPriceNet must be a plain non-negative amount with at most 11 digits and 4 decimals”; “salesOrderId is required” … |
 
 ## 9. rfq (34 codes)
 

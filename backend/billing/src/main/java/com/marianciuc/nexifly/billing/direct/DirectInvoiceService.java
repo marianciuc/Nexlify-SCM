@@ -249,10 +249,8 @@ public class DirectInvoiceService {
     @Transactional
     public DirectInvoiceView cancel(UUID id) {
         Invoice inv = require(id);
-        if (inv.getSalesOrderId() != null) {
-            orderLock.lock(inv.getSalesOrderId());
-            em.refresh(inv); // a correction or cancel that waited for the lock sees what the other one committed
-        }
+        orderLock.lockFor(inv);
+        em.refresh(inv); // a correction or cancel that waited for the lock sees what the other one committed
         if (!DirectInvoiceViews.cancellable(inv)) {
             throw DirectInvoiceErrors.cancelNotAllowed(inv.getKsefStatus().name());
         }
@@ -331,17 +329,18 @@ public class DirectInvoiceService {
 
     // ------------------------------------------------------------------------------------------ advances
 
-    /** A positive amount with at most 2 decimals; anything else → 422 {@code INVOICE_ADVANCE_AMOUNT_INVALID}. */
+    /** A positive plain decimal ({@link RequestDecimals#AMOUNT}); anything else → 422 {@code INVOICE_ADVANCE_AMOUNT_INVALID}. */
     private static BigDecimal advanceAmount(String raw) {
-        try {
-            BigDecimal v = new BigDecimal(raw.trim());
-            if (v.signum() > 0 && v.stripTrailingZeros().scale() <= 2) {
-                return Amounts.scale(v);
-            }
-        } catch (NumberFormatException | NullPointerException e) {
-            // fall through
+        BigDecimal v = RequestDecimals.parse(raw, RequestDecimals.AMOUNT, DirectInvoiceService::amountInvalid);
+        if (v.signum() <= 0) {
+            throw amountInvalid();
         }
-        throw DirectInvoiceErrors.advanceAmountInvalid("amountGross must be a positive amount with at most 2 decimals");
+        return Amounts.scale(v);
+    }
+
+    private static RuntimeException amountInvalid() {
+        return DirectInvoiceErrors.advanceAmountInvalid(
+                "amountGross must be a positive amount with at most 13 digits and 2 decimals");
     }
 
     // ------------------------------------------------------------------------------------------ helpers

@@ -3,7 +3,12 @@ package com.marianciuc.nexifly.billing.direct;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Random;
 
 import com.marianciuc.nexifly.billing.direct.CorrectionMath.CorrectedLine;
 import com.marianciuc.nexifly.billing.direct.CorrectionMath.LineState;
@@ -142,5 +147,113 @@ class CorrectionMathTest {
         RateTotal same = CorrectionMath.advanceDelta("23", new BigDecimal("564.98"), new BigDecimal("129.94"),
                 new BigDecimal("564.98"));
         assertThat(same.gross()).isEqualByComparingTo("0.00");
+    }
+
+    // ------------------------------------------------------------------------------------------ fix round 1
+
+    @Test
+    void twoSequentialPartialZeroingsReturnExactlyTheOriginalVat() {
+        // A 10.02 + B 10.02 at 23 %: group VAT percentOf(20.04) = 4.61
+        LineState a = state("1", "10.0200", "23", "10.02");
+        LineState b = state("1", "10.0200", "23", "10.02");
+
+        CorrectedLine zeroA = CorrectionMath.correct(a, state("0", "10.0200", "23", null));
+        RateTotal c1 = only(CorrectionMath.deltas(List.of(zeroA), List.of(b)));
+        assertThat(c1.net()).isEqualByComparingTo("-10.02");
+        assertThat(c1.vat()).isEqualByComparingTo("-2.31"); // 2.30 − 4.61
+
+        CorrectedLine zeroB = CorrectionMath.correct(b, state("0", "10.0200", "23", null));
+        RateTotal c2 = only(CorrectionMath.deltas(List.of(zeroB), List.of(zeroA.after())));
+        assertThat(c2.net()).isEqualByComparingTo("-10.02");
+        assertThat(c2.vat()).isEqualByComparingTo("-2.30"); // 0.00 − 2.30
+        assertThat(c1.vat().add(c2.vat())).isEqualByComparingTo("-4.61");
+        assertThat(c1.gross().add(c2.gross())).isEqualByComparingTo("-24.65");
+    }
+
+    @Test
+    void unchangedLinesOfOtherCodesDoNotMatter() {
+        CorrectedLine c = CorrectionMath.correct(state("5", "10.0000", "23", "50.00"), state("3", "10.0000", "23", null));
+        RateTotal d = only(CorrectionMath.deltas(List.of(c), List.of(state("1", "7.0000", "8", "7.00"))));
+        assertThat(d.vat()).isEqualByComparingTo("-4.60");
+    }
+
+    @Test
+    void advanceCorrectionsTelescopeOnTheStoredVat() {
+        // part 694.92 = 564.98 + 129.94; down to 400.00 net (VAT 92.00), then to zero
+        RateTotal first = CorrectionMath.advanceDelta("23", new BigDecimal("564.98"), new BigDecimal("129.94"),
+                new BigDecimal("400.00"));
+        RateTotal second = CorrectionMath.advanceDelta("23", new BigDecimal("400.00"), new BigDecimal("92.00"),
+                new BigDecimal("0.00"));
+        assertThat(first.net().add(second.net())).isEqualByComparingTo("-564.98");
+        assertThat(first.vat().add(second.vat())).isEqualByComparingTo("-129.94");
+        assertThat(first.gross().add(second.gross())).isEqualByComparingTo("-694.92");
+    }
+
+    /** Random multi-line, multi-rate invoices and random corrections ending in a full zeroing: Σ = −original per rate. */
+    @Test
+    void randomCorrectionSequencesTelescopeToTheOriginalPerRate() {
+        Random rnd = new Random(20261207L);
+        String[] codes = {"23", "8", "5", "0", "ZW"};
+        for (int iter = 0; iter < 500; iter++) {
+            List<LineState> lines = new ArrayList<>();
+            Map<String, BigDecimal> originalNet = new HashMap<>();
+            int n = 1 + rnd.nextInt(6);
+            for (int i = 0; i < n; i++) {
+                BigDecimal qty = BigDecimal.valueOf(1 + rnd.nextInt(20));
+                BigDecimal price = BigDecimal.valueOf(1 + rnd.nextInt(200_000), 4);
+                // a cumulative share may be a grosz off qty × price
+                BigDecimal net = qty.multiply(price).setScale(2, RoundingMode.HALF_EVEN)
+                        .add(BigDecimal.valueOf(rnd.nextInt(3) - 1, 2)).max(BigDecimal.ZERO.setScale(2));
+                String code = codes[rnd.nextInt(codes.length)];
+                lines.add(new LineState(qty, price, code, net));
+                originalNet.merge(code, net, BigDecimal::add);
+            }
+            Map<String, BigDecimal> sumNet = new HashMap<>();
+            Map<String, BigDecimal> sumVat = new HashMap<>();
+            int steps = rnd.nextInt(5);
+            for (int step = 0; step <= steps; step++) {
+                boolean last = step == steps;
+                List<CorrectedLine> corrected = new ArrayList<>();
+                List<LineState> others = new ArrayList<>();
+                List<Integer> touched = new ArrayList<>();
+                for (int i = 0; i < lines.size(); i++) {
+                    LineState now = lines.get(i);
+                    if (!last && rnd.nextBoolean()) {
+                        others.add(now);
+                        continue;
+                    }
+                    LineState after = last
+                            ? new LineState(BigDecimal.ZERO, now.unitPriceNet(), now.vatCode(), null)
+                            : new LineState(BigDecimal.valueOf(rnd.nextInt(now.quantity().intValue() + 1)),
+                                    rnd.nextInt(4) == 0 ? BigDecimal.valueOf(1 + rnd.nextInt(200_000), 4) : now.unitPriceNet(),
+                                    rnd.nextInt(5) == 0 ? codes[rnd.nextInt(codes.length)] : now.vatCode(), null);
+                    CorrectedLine c = CorrectionMath.correct(now, after);
+                    if (CorrectionMath.changed(c)) {
+                        corrected.add(c);
+                        touched.add(i);
+                    } else {
+                        others.add(now);
+                    }
+                }
+                if (corrected.isEmpty()) {
+                    continue;
+                }
+                for (RateTotal t : CorrectionMath.deltas(corrected, others)) {
+                    assertThat(t.gross()).isEqualByComparingTo(t.net().add(t.vat()));
+                    sumNet.merge(t.vatCode(), t.net(), BigDecimal::add);
+                    sumVat.merge(t.vatCode(), t.vat(), BigDecimal::add);
+                }
+                for (int k = 0; k < touched.size(); k++) {
+                    lines.set(touched.get(k), corrected.get(k).after());
+                }
+            }
+            for (String code : codes) {
+                BigDecimal net = originalNet.getOrDefault(code, BigDecimal.ZERO);
+                assertThat(sumNet.getOrDefault(code, BigDecimal.ZERO)).as("iter %d net %s", iter, code)
+                        .isEqualByComparingTo(net.negate());
+                assertThat(sumVat.getOrDefault(code, BigDecimal.ZERO)).as("iter %d VAT %s", iter, code)
+                        .isEqualByComparingTo(DirectInvoiceMath.vatOf(net, code).negate());
+            }
+        }
     }
 }

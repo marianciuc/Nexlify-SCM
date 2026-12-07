@@ -84,10 +84,8 @@ public class DirectCorrectionService {
         CurrentUser user = TenantContext.require();
         Invoice original = require(id);
         String reason = reason(in);
-        if (original.getSalesOrderId() != null) {
-            orderLock.lock(original.getSalesOrderId());
-            em.refresh(original);
-        }
+        orderLock.lockFor(original);
+        em.refresh(original);
         requireCorrectable(original);
         boolean advance = original.getKind() == InvoiceKind.ADVANCE;
         List<Invoice> earlier = invoices.findByCorrectsInvoiceIdIn(List.of(original.getId()));
@@ -97,6 +95,7 @@ public class DirectCorrectionService {
             throw DirectInvoiceErrors.correctionEmpty();
         }
         List<RateTotal> totals = CorrectionStates.totals(original, current, rows);
+        requireFits(rows, totals);
         if (advance) {
             checkAdvance(original, earlier, totals);
         }
@@ -175,7 +174,7 @@ public class DirectCorrectionService {
         List<Invoice> directs = em.createQuery("""
                         select i from Invoice i where i.issuerCompanyId = :company and i.salesOrderId = :order
                         and i.kind = :kind and i.status <> :cancelled
-                        order by i.issuedAt desc, i.number desc""", Invoice.class)
+                        order by i.number desc, i.issuedAt desc""", Invoice.class)
                 .setParameter("company", company)
                 .setParameter("order", inv.getSalesOrderId())
                 .setParameter("kind", InvoiceKind.DIRECT)
@@ -184,7 +183,7 @@ public class DirectCorrectionService {
         List<Invoice> corrections = directs.isEmpty() ? List.of()
                 : invoices.findByCorrectsInvoiceIdIn(directs.stream().map(Invoice::getId).toList());
         // the excess is taken off the latest invoices first
-        Map<UUID, Integer> assigned = new HashMap<>();
+        Map<UUID, Cut> assigned = new HashMap<>();
         Map<UUID, InvoiceLine> ownState = Map.of();
         for (Invoice d : directs) {
             Map<UUID, InvoiceLine> state = CorrectionStates.before(d, corrections, null);
@@ -197,9 +196,9 @@ public class DirectCorrectionService {
                 if (left == null || left <= 0 || base <= 0) {
                     continue;
                 }
-                int take = Math.min(left, base);
-                assigned.put(l.getId(), take);
-                over.put(l.getSalesOrderLineId(), left - take);
+                Cut cut = cut(l, state.get(l.getId()), left);
+                assigned.put(l.getId(), cut);
+                over.put(l.getSalesOrderLineId(), Math.max(0, left - cut.base()));
             }
         }
         boolean changed = false;
@@ -209,14 +208,43 @@ public class DirectCorrectionService {
                 continue;
             }
             InvoiceLine now = ownState.getOrDefault(l.getId(), l);
-            int take = assigned.getOrDefault(l.getId(), 0);
-            changed |= take > 0;
-            BigDecimal proposed = BigDecimal.valueOf(baseOf(now) - take).multiply(l.getQuantity())
-                    .divide(BigDecimal.valueOf(l.getBaseQuantity()), 3, RoundingMode.HALF_EVEN);
+            Cut cut = assigned.get(l.getId());
+            changed |= cut != null;
+            BigDecimal proposed = cut == null ? now.getQuantity() : cut.quantity();
             lines.add(new ProposalLine(l.getId().toString(), l.getSalesOrderLineId().toString(),
                     DirectInvoiceViews.qty(now.getQuantity()), DirectInvoiceViews.qty(proposed), now.getUnit()));
         }
         return new CorrectionProposal(invoiceId, changed, lines);
+    }
+
+    /** What a proposal takes off one line: {@code base} units, leaving {@code quantity} in the line's unit. */
+    record Cut(int base, BigDecimal quantity) {
+    }
+
+    /**
+     * Takes at least {@code left} base units off a line in its current state {@code now}, so that the proposed
+     * quantity can be posted as a correction as it is: exact on a line in base units; otherwise rounded UP to whole
+     * invoice units ({@code ceil(left × qty / base)}), then down until the rest is whole base units; never below 0.
+     */
+    static Cut cut(InvoiceLine original, InvoiceLine now, int left) {
+        int curBase = baseOf(now);
+        BigDecimal origQty = original.getQuantity();
+        BigDecimal origBase = BigDecimal.valueOf(original.getBaseQuantity());
+        if (left >= curBase) {
+            return new Cut(curBase, BigDecimal.ZERO);
+        }
+        if (origQty.compareTo(origBase) == 0) {
+            return new Cut(left, now.getQuantity().subtract(BigDecimal.valueOf(left)));
+        }
+        BigDecimal units = BigDecimal.valueOf(left).multiply(origQty).divide(origBase, 0, RoundingMode.CEILING);
+        BigDecimal q = now.getQuantity().subtract(units);
+        while (q.signum() > 0 && q.multiply(origBase).remainder(origQty).signum() != 0) {
+            q = q.subtract(BigDecimal.ONE);
+        }
+        if (q.signum() <= 0) {
+            return new Cut(curBase, BigDecimal.ZERO);
+        }
+        return new Cut(curBase - q.multiply(origBase).divide(origQty, 0, RoundingMode.UNNECESSARY).intValueExact(), q);
     }
 
     // ------------------------------------------------------------------------------------------ rows
@@ -318,6 +346,24 @@ public class DirectCorrectionService {
 
     private static int baseOf(InvoiceLine l) {
         return l == null || l.getBaseQuantity() == null ? 0 : l.getBaseQuantity();
+    }
+
+    /** Line amounts and the correction's totals must fit their {@code NUMERIC(15,2)} columns. */
+    private static void requireFits(List<InvoiceLine> rows, List<RateTotal> totals) {
+        BigDecimal net = Amounts.ZERO;
+        BigDecimal gross = Amounts.ZERO;
+        for (RateTotal t : totals) {
+            net = net.add(t.net());
+            gross = gross.add(t.gross());
+        }
+        boolean fits = RequestDecimals.fits(net) && RequestDecimals.fits(gross);
+        for (InvoiceLine r : rows) {
+            fits &= RequestDecimals.fits(r.getNet()) && RequestDecimals.fits(r.getGross());
+        }
+        if (!fits) {
+            throw DirectInvoiceErrors.quantityInvalid("The corrected amounts exceed "
+                    + RequestDecimals.MAX_AMOUNT.toPlainString());
+        }
     }
 
     // ------------------------------------------------------------------------------------------ advances
@@ -437,36 +483,28 @@ public class DirectCorrectionService {
 
     private static String reason(CorrectionInput in) {
         String r = in == null || in.reason() == null ? "" : in.reason().trim();
-        if (r.isEmpty() || r.length() > REASON_MAX) {
+        if (r.isEmpty()) {
             throw DirectInvoiceErrors.reasonRequired();
+        }
+        if (r.length() > REASON_MAX) {
+            throw DirectInvoiceErrors.reasonTooLong(REASON_MAX);
         }
         return r;
     }
 
     private static BigDecimal quantity(String raw, BigDecimal now) {
-        BigDecimal q;
-        try {
-            q = new BigDecimal(raw.trim());
-        } catch (NumberFormatException e) {
-            throw DirectInvoiceErrors.quantityInvalid("quantity must be a number");
-        }
-        if (q.signum() < 0 || q.compareTo(now) > 0 || q.stripTrailingZeros().scale() > 3) {
-            throw DirectInvoiceErrors.quantityInvalid("quantity " + raw.trim() + " must be between 0 and the current "
-                    + DirectInvoiceViews.qty(now) + " (at most 3 decimals)");
+        BigDecimal q = RequestDecimals.parse(raw, RequestDecimals.QUANTITY, () -> DirectInvoiceErrors.quantityInvalid(
+                "quantity must be a plain number ≥ 0 with at most 3 decimals"));
+        if (q.compareTo(now) > 0) {
+            throw DirectInvoiceErrors.quantityInvalid("quantity " + raw.trim() + " is above the current "
+                    + DirectInvoiceViews.qty(now));
         }
         return q;
     }
 
     private static BigDecimal price(String raw) {
-        try {
-            BigDecimal p = new BigDecimal(raw.trim());
-            if (p.signum() >= 0 && p.stripTrailingZeros().scale() <= 4) {
-                return p;
-            }
-        } catch (NumberFormatException e) {
-            // fall through
-        }
-        throw new BadRequestException("unitPriceNet must be a non-negative amount with at most 4 decimals");
+        return RequestDecimals.parse(raw, RequestDecimals.UNIT_PRICE, () -> new BadRequestException(
+                "unitPriceNet must be a plain non-negative amount with at most 11 digits and 4 decimals"));
     }
 
     private static String vatCode(String raw) {

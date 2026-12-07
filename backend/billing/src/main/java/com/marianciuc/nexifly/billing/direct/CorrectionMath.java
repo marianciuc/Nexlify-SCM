@@ -17,7 +17,8 @@ import com.marianciuc.nexifly.billing.direct.DirectInvoiceMath.RateTotal;
  * (0 when {@code qty_after = 0}), so a line that carries an odd grosz of a cumulative share keeps it; a changed price
  * → {@code round2HE(qty_after × price_after)}. A change of the VAT code alone keeps the net (decision 5 also lists the
  * code as a trigger for {@code qty × price}; the net does not depend on the rate, so a pure re-coding must not move a
- * grosz). VAT delta per code = {@code percentOf(Σ after nets) − percentOf(Σ before nets)} over the corrected rows.
+ * grosz). VAT delta per code: see {@link #deltas(List, List)} — over all lines of the original, not only the
+ * corrected rows (amends decision 5).
  */
 public final class CorrectionMath {
 
@@ -52,8 +53,19 @@ public final class CorrectionMath {
                 || c.before().net().compareTo(c.after().net()) != 0;
     }
 
-    /** Signed totals per VAT code (display order 23, 8, 5, 0, ZW, NP); codes the rows touch, even at zero. */
+    /** Signed totals of corrected lines alone (no other lines on the invoice). */
     public static List<RateTotal> deltas(List<CorrectedLine> lines) {
+        return deltas(lines, List.of());
+    }
+
+    /**
+     * Signed totals per VAT code (display order 23, 8, 5, 0, ZW, NP) for the codes the corrected rows touch, even at
+     * zero. {@code others}: the states of the original's lines this correction leaves unchanged. Δ net = Σ of the
+     * rows' net deltas; Δ VAT = {@code percentOf(Σ nets of ALL lines at the code after) − percentOf(Σ before)}, so the
+     * VAT of a series of corrections telescopes to the original's VAT per rate group to the grosz (this amends
+     * decision 5, which took the VAT over the corrected rows only and left a grosz behind after partial corrections).
+     */
+    public static List<RateTotal> deltas(List<CorrectedLine> lines, List<LineState> others) {
         Map<String, BigDecimal> before = new LinkedHashMap<>();
         Map<String, BigDecimal> after = new LinkedHashMap<>();
         for (CorrectedLine l : lines) {
@@ -62,14 +74,20 @@ public final class CorrectionMath {
             before.putIfAbsent(l.after().vatCode(), Amounts.ZERO);
             after.putIfAbsent(l.before().vatCode(), Amounts.ZERO);
         }
+        Map<String, BigDecimal> unchanged = new LinkedHashMap<>();
+        for (LineState o : others) {
+            unchanged.merge(o.vatCode(), o.net(), BigDecimal::add);
+        }
         Map<String, BigDecimal> order = new LinkedHashMap<>();
         before.keySet().forEach(c -> order.put(c, Amounts.ZERO));
         return DirectInvoiceMath.totalsByCode(order).stream().map(t -> {
-            BigDecimal b = Amounts.scale(before.get(t.vatCode()));
-            BigDecimal a = Amounts.scale(after.get(t.vatCode()));
+            String code = t.vatCode();
+            BigDecimal rest = unchanged.getOrDefault(code, BigDecimal.ZERO);
+            BigDecimal b = Amounts.scale(before.get(code));
+            BigDecimal a = Amounts.scale(after.get(code));
             BigDecimal net = a.subtract(b);
-            BigDecimal vat = DirectInvoiceMath.vatOf(a, t.vatCode()).subtract(DirectInvoiceMath.vatOf(b, t.vatCode()));
-            return new RateTotal(t.vatCode(), net, vat, net.add(vat));
+            BigDecimal vat = DirectInvoiceMath.vatOf(a.add(rest), code).subtract(DirectInvoiceMath.vatOf(b.add(rest), code));
+            return new RateTotal(code, net, vat, net.add(vat));
         }).toList();
     }
 

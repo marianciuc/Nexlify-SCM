@@ -35,7 +35,7 @@ public class InvoicedQuantities {
                     JOIN invoices c ON c.id = r.invoice_id
                     WHERE c.kind = 'DIRECT_CORRECTION' AND c.status <> 'CANCELLED'
                       AND r.corrects_line_id IN (SELECT id FROM lines)
-                    ORDER BY r.corrects_line_id, c.issued_at DESC, c.number DESC
+                    ORDER BY r.corrects_line_id, c.number DESC, c.issued_at DESC
                 )
                 SELECT lines.sales_order_line_id, SUM(COALESCE(latest.base_quantity, lines.base_quantity)) AS invoiced
                 FROM lines LEFT JOIN latest ON latest.corrects_line_id = lines.id

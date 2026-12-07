@@ -24,9 +24,13 @@ import com.marianciuc.nexifly.billing.invoice.InvoiceStatus;
  */
 final class CorrectionStates {
 
-    /** Issue order of corrections. */
-    static final Comparator<Invoice> ISSUE_ORDER = Comparator.comparing(Invoice::getIssuedAt)
-            .thenComparing(Invoice::getNumber);
+    /**
+     * Issue order of corrections: by number (gap-free and monotonic per issuer and series under the order lock;
+     * {@code FK/yyyy/MM/nnnnn} sorts as text across months and years), then issue time. A clock step back cannot
+     * make an earlier correction look latest.
+     */
+    static final Comparator<Invoice> ISSUE_ORDER = Comparator.comparing(Invoice::getNumber)
+            .thenComparing(Invoice::getIssuedAt);
 
     private CorrectionStates() {
     }
@@ -66,7 +70,7 @@ final class CorrectionStates {
 
     /**
      * Signed totals per VAT code of a correction whose rows are {@code rows} and whose lines' states before it are
-     * {@code before}: VAT per rate group over the rows for a VAT or settlement original; for an advance each row is
+     * {@code before}: VAT per rate group over all the original's lines (before and after this correction) for a VAT or settlement original; for an advance each row is
      * its own part ({@link CorrectionMath#advanceDelta}).
      */
     static List<RateTotal> totals(Invoice original, Map<UUID, InvoiceLine> before, List<InvoiceLine> rows) {
@@ -81,6 +85,12 @@ final class CorrectionStates {
         List<CorrectedLine> lines = rows.stream()
                 .map(r -> new CorrectedLine(state(before.get(r.getCorrectsLineId())), state(r)))
                 .toList();
-        return CorrectionMath.deltas(lines);
+        java.util.Set<UUID> corrected = new java.util.HashSet<>();
+        rows.forEach(r -> corrected.add(r.getCorrectsLineId()));
+        List<LineState> others = original.getLines().stream()
+                .filter(l -> !corrected.contains(l.getId()))
+                .map(l -> state(before.get(l.getId())))
+                .toList();
+        return CorrectionMath.deltas(lines, others);
     }
 }

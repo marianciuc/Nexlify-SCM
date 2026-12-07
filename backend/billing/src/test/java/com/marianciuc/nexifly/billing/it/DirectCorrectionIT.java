@@ -329,7 +329,7 @@ class DirectCorrectionIT extends DirectInvoiceItBase {
     void reasonRequired422() throws Exception {
         Fv fv = fiveAtTen();
         for (String body : List.of("{\"lines\":[]}", "{\"reason\":\"  \",\"zeroAll\":true}",
-                "{\"reason\":\"" + "x".repeat(256) + "\",\"zeroAll\":true}")) {
+                "{\"reason\":\"" + "x".repeat(256) + "\",\"zeroAll\":true}")) { // too long: same code
             correct(id(fv.invoice()), body).andExpect(status().isUnprocessableContent())
                     .andExpect(jsonPath("$.code").value("INVOICE_CORRECTION_REASON_REQUIRED"));
         }
@@ -569,5 +569,116 @@ class DirectCorrectionIT extends DirectInvoiceItBase {
                 "WAREHOUSE_SUPERVISOR")).andExpect(status().isForbidden());
         assertThat(body(mvc.perform(as(get(BASE + "/direct-invoices/{id}", id(fv.invoice())), seller,
                 "WAREHOUSE_SUPERVISOR"))).get("actions").get("canCorrect").asBoolean()).isFalse();
+    }
+
+    // ------------------------------------------------------------------------------------------ fix round 1
+
+    @Test
+    void twoSequentialPartialZeroingsReturnExactlyTheOriginalVat() throws Exception {
+        Order o = new Order();
+        UUID a = o.line("A", "szt.", 1, 1, "10.0200", "10.02", "23");
+        UUID b = o.line("B", "szt.", 1, 1, "10.0200", "10.02", "23");
+        o.wz(a, 1, TODAY).wz(b, 1, TODAY).publish();
+        JsonNode fv = body(issue(o.id, "DIRECT").andExpect(status().isCreated()));
+        assertThat(fv.get("vat").asString()).isEqualTo("4.61");
+        assertThat(fv.get("gross").asString()).isEqualTo("24.65");
+
+        JsonNode c1 = body(correctQty(id(fv), lineId(fv, 0), "0").andExpect(status().isCreated()));
+        assertThat(c1.get("vat").asString()).isEqualTo("-2.31"); // 2.30 − 4.61
+        assertThat(c1.get("totals").get(0).get("vat").asString()).isEqualTo("-2.31");
+        JsonNode c2 = body(correct(id(fv), "{\"reason\":\"Zwrot\",\"zeroAll\":true}").andExpect(status().isCreated()));
+        assertThat(c2.get("lines")).hasSize(1);
+        assertThat(c2.get("vat").asString()).isEqualTo("-2.30");
+
+        assertThat(credited(id(fv))).isEqualByComparingTo(fv.get("gross").asString());
+        for (String f : List.of("net", "vat", "gross")) {
+            assertThat(new BigDecimal(c1.get(f).asString()).add(new BigDecimal(c2.get(f).asString())))
+                    .as(f).isEqualByComparingTo(new BigDecimal(fv.get(f).asString()).negate());
+        }
+        // the view recomputes the same deltas
+        assertThat(body(read(id(c1))).get("totals").get(0).get("vat").asString()).isEqualTo("-2.31");
+    }
+
+    @Test
+    void requestDecimalsAreBoundedAsText() throws Exception {
+        Fv fv = fiveAtTen();
+        String inv = id(fv.invoice());
+        String line = lineId(fv.invoice(), 0);
+        for (String price : List.of("1e999999999", "1e12", "+5", "-5", "100000000000", "1.00001", " ")) {
+            correct(inv, """
+                    {"reason":"x","lines":[{"invoiceLineId":"%s","unitPriceNet":"%s"}]}""".formatted(line, price))
+                    .andExpect(status().isBadRequest());
+        }
+        for (String q : List.of("0E-999999999", "1e999999999", "+1", "-1", "1e0", " ")) {
+            correctQty(inv, line, q).andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.code").value("INVOICE_CORRECTION_QUANTITY_INVALID"));
+        }
+        assertThat(sequence("FK")).isZero();
+        correctQty(inv, line, " 3 ").andExpect(status().isCreated());
+
+        Order o = order1230().publish();
+        for (String amount : List.of("1e999999999", "0E-999999999", "+100.00", "-5", "1.001", "10000000000000")) {
+            advance(o.id, amount).andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.code").value("INVOICE_ADVANCE_AMOUNT_INVALID"));
+        }
+        assertThat(sequence("FZ")).isZero();
+        advance(o.id, " 100.00 ").andExpect(status().isCreated()).andExpect(jsonPath("$.gross").value("100.00"));
+    }
+
+    @Test
+    void correctedAmountsAboveTheColumnAre422() throws Exception {
+        Order o = new Order();
+        UUID l = o.line("A", "szt.", 200, 200, "1.0000", "200.00", "23");
+        o.wz(l, 200, TODAY).publish();
+        JsonNode fv = body(issue(o.id, "DIRECT").andExpect(status().isCreated()));
+
+        // 200 × 99 999 999 999.00 = 19 999 999 999 800.00 > 9 999 999 999 999.99
+        correct(id(fv), """
+                {"reason":"x","lines":[{"invoiceLineId":"%s","unitPriceNet":"99999999999"}]}""".formatted(lineId(fv, 0)))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVOICE_CORRECTION_QUANTITY_INVALID"));
+        assertThat(sequence("FK")).isZero();
+    }
+
+    @Test
+    void reasonTooLongSaysSo() throws Exception {
+        Fv fv = fiveAtTen();
+        correct(id(fv.invoice()), "{\"reason\":\"" + "x".repeat(256) + "\",\"zeroAll\":true}")
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVOICE_CORRECTION_REASON_REQUIRED"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("too long")));
+    }
+
+    /** Carton line: 2 cartons = 24 pcs invoiced, 5 pcs stornoed → the proposal takes off a whole carton. */
+    @Test
+    void cartonProposalIsWholeCartonsAndPostable() throws Exception {
+        Order o = new Order();
+        UUID cartons = o.line("B", "karton", 5, 60, "120.0000", "600.00", "23"); // 12 pcs a carton
+        o.wz(cartons, 19, TODAY).wz(cartons, 5, TODAY).publish();
+        JsonNode fv = body(issue(o.id, "DIRECT").andExpect(status().isCreated()));
+        assertThat(fv.get("lines").get(0).get("quantity").asString()).isEqualTo("2");
+        o.stornoLast().publish(); // issued 19, invoiced 24: excess 5
+
+        JsonNode p = body(proposal(id(fv)).andExpect(status().isOk()));
+        assertThat(p.get("changed").asBoolean()).isTrue();
+        JsonNode pl = p.get("lines").get(0);
+        assertThat(pl.get("currentQuantity").asString()).isEqualTo("2");
+        assertThat(pl.get("proposedQuantity").asString()).isEqualTo("1");
+        assertThat(pl.get("unit").asString()).isEqualTo("karton");
+
+        // the proposal posts as it is
+        correctQty(id(fv), pl.get("invoiceLineId").asString(), pl.get("proposedQuantity").asString())
+                .andExpect(status().isCreated());
+        assertThat(invoicedBase(o.id, cartons)).isEqualTo(12);
+        assertThat(body(proposal(id(fv))).get("changed").asBoolean()).isFalse();
+    }
+
+    @Test
+    void invoiceWithoutSalesOrderIsLockedByItsOwnId() throws Exception {
+        UUID inv = DirectInvoiceRows.direct(jdbc, "DIRECT", seller, "FV/" + period() + "/99999", "0.00",
+                java.time.Instant.now(), null);
+        // no lines: nothing to change, but the request went through the lock and the checks
+        correct(inv.toString(), "{\"reason\":\"x\",\"zeroAll\":true}").andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVOICE_CORRECTION_EMPTY"));
     }
 }
