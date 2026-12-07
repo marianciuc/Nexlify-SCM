@@ -4,6 +4,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.util.HexFormat;
+import java.util.List;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,13 +18,29 @@ public class InvoiceDocuments {
     private final InvoiceDocumentRepository repository;
     private final InvoiceRepository invoices;
     private final InvoicePdfRenderer renderer;
+    private final List<InvoicePdfPort> ports;
     private final Clock clock;
+
+    /** Draws the PDF with the first port that supports the invoice, else with the marketplace renderer; stores nothing. */
+    public byte[] render(Invoice invoice) {
+        for (InvoicePdfPort port : ports) {
+            if (port.supports(invoice)) {
+                return port.render(invoice);
+            }
+        }
+        Invoice corrected = invoice.getCorrectsInvoiceId() == null ? null
+                : invoices.findById(invoice.getCorrectsInvoiceId()).orElse(null);
+        return renderer.render(invoice, corrected);
+    }
 
     @Transactional
     public byte[] store(Invoice invoice) {
-        Invoice corrected = invoice.getCorrectsInvoiceId() == null ? null
-                : invoices.findById(invoice.getCorrectsInvoiceId()).orElse(null);
-        byte[] pdf = renderer.render(invoice, corrected);
+        return save(invoice, render(invoice));
+    }
+
+    /** Keeps {@code pdf} as the invoice's PDF (replacing an older one). */
+    @Transactional
+    public byte[] save(Invoice invoice, byte[] pdf) {
         InvoiceDocument doc = new InvoiceDocument();
         doc.setInvoiceId(invoice.getId());
         doc.setDocKind(InvoiceDocument.PDF);

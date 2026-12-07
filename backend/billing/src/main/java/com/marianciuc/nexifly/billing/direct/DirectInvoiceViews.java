@@ -128,7 +128,7 @@ public class DirectInvoiceViews {
      * Rate groups of the invoice's lines: VAT on the sum of the nets per code; for an advance the parts themselves
      * (their VAT is taken out of the gross, spec §4.5).
      */
-    private static List<RateTotalView> totals(Invoice inv) {
+    static List<RateTotalView> totals(Invoice inv) {
         if (inv.getKind() == InvoiceKind.ADVANCE) {
             return inv.getLines().stream()
                     .map(l -> new RateTotalView(l.getVatCode(), Amounts.str(l.getNet()), Amounts.str(l.getVat()),

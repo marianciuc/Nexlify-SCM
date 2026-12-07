@@ -33,6 +33,8 @@ ext {
     set('openPdfVersion', '2.0.5')
     // KSeF (WS-3): only the self-signed TEST certificate is built with BouncyCastle; XAdES, AES and RSA-OAEP use the JDK.
     set('bouncyCastleVersion', '1.87')
+    // QR code (KSeF "KOD I") on the PDF of an accepted direct invoice: the core module only, the PNG is written with ImageIO.
+    set('zxingVersion', '3.5.3')
 }
 
 dependencies {
@@ -51,6 +53,7 @@ dependencies {
     implementation "com.stripe:stripe-java:${stripeVersion}"
     implementation "com.github.librepdf:openpdf:${openPdfVersion}"
     implementation "org.bouncycastle:bcpkix-jdk18on:${bouncyCastleVersion}"
+    implementation "com.google.zxing:core:${zxingVersion}"
     compileOnly 'org.projectlombok:lombok'
     runtimeOnly 'org.postgresql:postgresql'
     annotationProcessor 'org.projectlombok:lombok'

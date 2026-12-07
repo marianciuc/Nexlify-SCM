@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.marianciuc.nexifly.billing.direct.DirectInvoicePdfRenderer;
 import com.marianciuc.nexifly.billing.direct.InvoiceSource;
 import com.marianciuc.nexifly.billing.ksef.KsefExceptions.KsefRejectedException;
 import com.marianciuc.nexifly.billing.ksef.KsefExceptions.KsefTransientException;
@@ -69,6 +70,7 @@ class KsefSubmissionJobIT extends KsefSubmissionItBase {
 
     @MockitoSpyBean KsefGateway gateway;
     @MockitoSpyBean KsefPdfRefresh pdf;
+    @MockitoSpyBean DirectInvoicePdfRenderer directPdf;
 
     void rejectNextSend() {
         doThrow(new KsefRejectedException("KSEF_21405", 400, "Błąd weryfikacji pliku faktury",
@@ -179,13 +181,17 @@ class KsefSubmissionJobIT extends KsefSubmissionItBase {
     }
 
     /**
-     * The renderer cannot draw the direct kinds before Task 13, so this pins the hook: called once, after the
-     * acceptance, in its transaction, without failing it. Task 13 adds the PDF sha256 change.
+     * The PDF stored before the acceptance says "waiting for a number"; the acceptance replaces it, in the same
+     * transaction and with a single render, by one with the KSeF number (and QR code).
      */
     @Test
     void pdfIsReRenderedAfterAcceptance() throws Exception {
         enableKsef();
         String id = id(invoice(issuedOrder(1)));
+        mvc.perform(as(get(BASE + "/invoices/{id}/pdf", id), seller, "SALES_MANAGER").accept(MediaType.APPLICATION_PDF))
+                .andExpect(status().isOk());
+        String before = pdfSha(id);
+        assertThat(pdfText(id)).contains("KSeF: oczekuje na nadanie numeru").doesNotContain("Numer KSeF");
         run();
         verify(pdf, never()).afterAcceptance(any());
 
@@ -193,9 +199,26 @@ class KsefSubmissionJobIT extends KsefSubmissionItBase {
 
         verify(pdf, times(1)).afterAcceptance(argThat(i -> i.getId().toString().equals(id)
                 && "ACCEPTED".equals(i.getKsefStatus().name()) && i.getKsefNumber() != null));
-        assertThat(ksefStatus(id)).isEqualTo("ACCEPTED"); // a renderer that cannot draw it yet does not undo this
+        assertThat(ksefStatus(id)).isEqualTo("ACCEPTED");
+        String number = (String) invoiceRow(id).get("ksef_number");
+        assertThat(pdfSha(id)).isNotEqualTo(before);
+        assertThat(pdfText(id)).contains("Numer KSeF: " + number).doesNotContain("oczekuje na nadanie numeru");
+        verify(directPdf, times(2)).render(any()); // the lazy one and the acceptance's: no probe render
         run();
         verify(pdf, times(1)).afterAcceptance(any());
+    }
+
+    String pdfSha(String invoiceId) {
+        return jdbc.queryForObject("SELECT sha256 FROM invoice_documents WHERE invoice_id = ?::uuid AND doc_kind = 'PDF'",
+                String.class, invoiceId);
+    }
+
+    String pdfText(String invoiceId) throws Exception {
+        byte[] content = jdbc.queryForObject(
+                "SELECT content FROM invoice_documents WHERE invoice_id = ?::uuid AND doc_kind = 'PDF'", byte[].class,
+                invoiceId);
+        com.lowagie.text.pdf.PdfReader reader = new com.lowagie.text.pdf.PdfReader(content);
+        return new com.lowagie.text.pdf.parser.PdfTextExtractor(reader).getTextFromPage(1);
     }
 
     @Test
@@ -758,6 +781,61 @@ class KsefSubmissionJobIT extends KsefSubmissionItBase {
         assertThat(((java.sql.Timestamp) first.get("next_attempt_at")).toInstant()).isAfter(clock.instant());
         assertThat(second.get("attempts")).isEqualTo(0);
         assertThat(second.get("next_attempt_at")).isEqualTo(first.get("next_attempt_at")); // #2 never overtakes #1
+        assertThat(run().sent()).isZero();
+    }
+
+    /** An outcome that cannot be recorded is a WARN with the submission id; past the give-up window an ERROR. */
+    @Test
+    void unrecordedOutcomeIsAWarnWithTheSubmissionIdAndAnErrorPastTheGiveUpWindow() throws Exception {
+        enableKsef();
+        Order o = advanceOrder();
+        String id = id(body(advance(o.id, "1230.00").andExpect(status().isCreated())));
+        ch.qos.logback.classic.Logger logger = (ch.qos.logback.classic.Logger)
+                org.slf4j.LoggerFactory.getLogger(KsefSubmissionProcessor.class);
+        ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> logs =
+                new ch.qos.logback.core.read.ListAppender<>();
+        logs.start();
+        logger.addAppender(logs);
+        try {
+            doThrow(inventoryDown()).when(inventory).fetch(seller, o.id);
+            rejectNextSend();
+            run();
+            String submissionId = submission(id).get("id").toString();
+            assertThat(logs.list).anySatisfy(e -> {
+                assertThat(e.getLevel()).isEqualTo(ch.qos.logback.classic.Level.WARN);
+                assertThat(e.getFormattedMessage()).contains(submissionId, "not recorded");
+            });
+            assertThat(logs.list).noneMatch(e -> e.getLevel() == ch.qos.logback.classic.Level.ERROR);
+
+            clock.advance(java.time.Duration.ofHours(25));
+            due(id);
+            rejectNextSend();
+            run();
+            assertThat(logs.list).anySatisfy(e -> {
+                assertThat(e.getLevel()).isEqualTo(ch.qos.logback.classic.Level.ERROR);
+                assertThat(e.getFormattedMessage()).contains(submissionId);
+            });
+        } finally {
+            logger.detachAppender(logs);
+        }
+    }
+
+    /** After a sign-in failure the whole due queue of the company waits as long as its slowest document. */
+    @Test
+    void signInFailureHoldsTheWholeQueueUntilTheLatestRetryTime() throws Exception {
+        enableKsef();
+        String[] ids = twoInvoices();
+        jdbc.update("UPDATE ksef_submissions SET attempts = 3 WHERE invoice_id = ?::uuid", ids[1]);
+        doThrow(new KsefTransientException("KSEF_NETWORK", null)).doCallRealMethod().when(gateway).authenticate(any());
+
+        run();
+
+        java.sql.Timestamp first = (java.sql.Timestamp) submission(ids[0]).get("next_attempt_at");
+        java.sql.Timestamp second = (java.sql.Timestamp) submission(ids[1]).get("next_attempt_at");
+        assertThat(submission(ids[0]).get("attempts")).isEqualTo(1); // its own pause alone would be 1 minute
+        assertThat(submission(ids[1]).get("attempts")).isEqualTo(4); // 8 minutes
+        assertThat(first).isEqualTo(second);
+        assertThat(first.toInstant()).isAfter(clock.instant().plusSeconds(7 * 60));
         assertThat(run().sent()).isZero();
     }
 

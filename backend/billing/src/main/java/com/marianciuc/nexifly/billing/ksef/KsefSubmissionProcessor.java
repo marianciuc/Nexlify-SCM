@@ -378,7 +378,7 @@ public class KsefSubmissionProcessor {
                     recordFailure(s, f);
                 }
             }
-            holdBack(due, 0);
+            holdBackAll(due);
             return 0;
         }
         int sent = 0;
@@ -466,6 +466,26 @@ public class KsefSubmissionProcessor {
             });
         } catch (RuntimeException e) {
             log.info("KSeF job: issue order of the documents after {} not held back ({})", due.get(failed),
+                    e.getClass().getSimpleName());
+        }
+    }
+
+    /**
+     * After a sign-in or session failure every due QUEUED document of the company waits as long as the one that backs
+     * off longest (the batch's documents had different attempt counts, so different pauses; the rest of the company's
+     * queue none), so the next run signs in once for all of them and not once per pause.
+     */
+    private void holdBackAll(List<UUID> due) {
+        try {
+            tx.executeWithoutResult(status -> {
+                List<KsefSubmission> queued = due.stream().map(id -> submissions.findById(id).orElse(null))
+                        .filter(sub -> sub != null && sub.getState() == SubmissionState.QUEUED).toList();
+                queued.stream().map(KsefSubmission::getNextAttemptAt).max(Comparator.naturalOrder())
+                        .ifPresent(until -> queued.stream().filter(sub -> sub.getNextAttemptAt().isBefore(until))
+                                .forEach(sub -> sub.setNextAttemptAt(until)));
+            });
+        } catch (RuntimeException e) {
+            log.info("KSeF job: the company's documents not held back together after a sign-in failure ({})",
                     e.getClass().getSimpleName());
         }
     }
@@ -706,10 +726,19 @@ public class KsefSubmissionProcessor {
                     sub.setFirstAttemptAt(now);
                 }
                 sub.setNextAttemptAt(now.plus(KsefRetryPolicy.pause(sub.getAttempts())));
-                error(sub, NOT_RECORDED, "The outcome could not be recorded ("
-                        + (cause instanceof DomainException d ? d.getCode() : cause.getClass().getSimpleName())
-                        + "); asked again later");
+                String why = cause instanceof DomainException d ? d.getCode() : cause.getClass().getSimpleName();
+                error(sub, NOT_RECORDED, "The outcome could not be recorded (" + why + "); asked again later");
                 sub.setUpdatedAt(now);
+                Instant first = sub.getFirstAttemptAt();
+                if (first != null && !now.isBefore(first.plus(KsefRetryPolicy.GIVE_UP_AFTER))) {
+                    // the point where a plain failure would be given up: an operator has to look at it
+                    log.error("KSeF outcome of submission {} (invoice {}) still cannot be recorded {} after its first"
+                                    + " attempt ({}); attempt {}", sub.getId(), s.number(), KsefRetryPolicy.GIVE_UP_AFTER,
+                            why, sub.getAttempts());
+                } else {
+                    log.warn("KSeF outcome of submission {} (invoice {}) not recorded ({}); attempt {}, asked again at {}",
+                            sub.getId(), s.number(), why, sub.getAttempts(), sub.getNextAttemptAt());
+                }
             });
         } catch (RuntimeException e) {
             log.warn("KSeF submission of invoice {} not backed off ({})", s.number(), e.getClass().getSimpleName());
