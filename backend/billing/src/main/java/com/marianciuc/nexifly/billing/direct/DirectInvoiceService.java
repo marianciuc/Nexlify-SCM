@@ -138,7 +138,8 @@ public class DirectInvoiceService {
 
     /**
      * VAT invoice of what is issued and not yet invoiced; a settlement invoice (ROZ) when unconsumed advance remains,
-     * its {@code net/vat/gross} then the amounts due after the FIFO deduction (plan decision 4).
+     * its {@code net/vat/gross} then the amounts due after the FIFO deduction (plan decision 4, relaxed: deduction is
+     * exact in gross only, its net/VAT follow the invoice so that nothing due is negative — see {@link AdvanceMath}).
      */
     private Invoice direct(UUID company, InvoiceSource src, Terms terms) {
         if (!DIRECT_STATUSES.contains(src.status())) {
@@ -169,7 +170,7 @@ public class DirectInvoiceService {
         inv.setSaleDateFrom(sale.from());
         dueIn(inv, src, issueDate);
         addPlanned(inv, plan);
-        // the amounts due after the deduction, whole per VAT code (never negative in gross, net or VAT)
+        // the amounts due after the deduction per VAT code: never negative, net + VAT = gross
         inv.setNet(settlement.dueNet());
         inv.setVat(settlement.dueVat());
         inv.setGross(settlement.dueNet().add(settlement.dueVat()));
@@ -341,9 +342,9 @@ public class DirectInvoiceService {
             return remainders.stream().map(AdvanceRemainder::gross).reduce(Amounts.ZERO, BigDecimal::add);
         }
 
-        /** Remainders with something left. */
+        /** Remainders with something left (a remainder exists only while its gross is above zero). */
         List<AdvanceRemainder> open() {
-            return remainders.stream().filter(r -> r.gross().signum() > 0).toList();
+            return remainders;
         }
 
         Invoice advance(UUID id) {
@@ -365,21 +366,20 @@ public class DirectInvoiceService {
         if (list.isEmpty()) {
             return new AdvanceLedger(list, List.of());
         }
-        Map<String, BigDecimal[]> taken = new HashMap<>();
+        Map<String, BigDecimal> taken = new HashMap<>();
         for (InvoiceAdvance d : advances.findLiveByAdvanceInvoiceIdIn(list.stream().map(Invoice::getId).toList())) {
-            BigDecimal[] t = taken.computeIfAbsent(d.getAdvanceInvoiceId() + "/" + d.getVatCode(),
-                    k -> new BigDecimal[] {Amounts.ZERO, Amounts.ZERO, Amounts.ZERO});
-            t[0] = t[0].add(d.getGross());
-            t[1] = t[1].add(d.getNet());
-            t[2] = t[2].add(d.getVat());
+            taken.merge(d.getAdvanceInvoiceId() + "/" + d.getVatCode(), d.getGross(), BigDecimal::add);
         }
+        // tracked in gross only; a remainder whose gross is used up does not exist
         List<AdvanceRemainder> remainders = new ArrayList<>();
         for (Invoice a : list) {
             for (InvoiceLine l : a.getLines()) {
-                BigDecimal[] t = taken.getOrDefault(a.getId() + "/" + l.getVatCode(),
-                        new BigDecimal[] {Amounts.ZERO, Amounts.ZERO, Amounts.ZERO});
-                remainders.add(new AdvanceRemainder(a.getId(), a.getIssuedAt(), l.getVatCode(),
-                        l.getGross().subtract(t[0]), l.getNet().subtract(t[1]), l.getVat().subtract(t[2])));
+                BigDecimal left = l.getGross().subtract(taken.getOrDefault(a.getId() + "/" + l.getVatCode(), Amounts.ZERO));
+                if (left.signum() > 0) {
+                    RatePart p = AdvanceMath.part(l.getVatCode(), left);
+                    remainders.add(new AdvanceRemainder(a.getId(), a.getIssuedAt(), l.getVatCode(), p.gross(), p.net(),
+                            p.vat()));
+                }
             }
         }
         return new AdvanceLedger(list, remainders);

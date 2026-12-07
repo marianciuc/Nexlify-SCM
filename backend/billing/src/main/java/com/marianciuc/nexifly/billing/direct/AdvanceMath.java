@@ -16,8 +16,11 @@ import com.marianciuc.nexifly.billing.direct.DirectInvoiceMath.RateTotal;
  * Money rules of advance (ZAL) and settlement (ROZ) invoices (spec §4.5, plan decision 4). Pure and static.
  *
  * <p>An advance is split over the VAT codes of its order in proportion to the order's gross per code; each part's
- * VAT is taken out of its gross. A settlement invoice deducts the unconsumed advance parts FIFO per VAT code, never
- * more than its own gross at that code.
+ * VAT is taken out of its gross. A settlement invoice deducts the unconsumed advance FIFO per VAT code, never more
+ * than its own gross at that code. Deduction is gross-first: only gross is exact over an advance's life; the net and
+ * VAT of a settlement's deductions are driven by the invoice so that nothing it leaves due is negative (this relaxes
+ * decision 4's "the last consumption takes its exact remaining net and VAT"). What is left of an advance is tracked in
+ * gross only; its net/VAT, where shown, is {@code part(code, remainingGross)}.
  */
 public final class AdvanceMath {
 
@@ -31,7 +34,10 @@ public final class AdvanceMath {
     public record RatePart(String vatCode, BigDecimal gross, BigDecimal net, BigDecimal vat) {
     }
 
-    /** What is left of one advance at one VAT code (its part minus the deductions of non-cancelled ROZ). */
+    /**
+     * What is left of one advance at one VAT code (its part's gross minus the deducted gross of non-cancelled ROZ).
+     * Only {@code gross} is used; {@code net}/{@code vat} are informational ({@code part(code, gross)}).
+     */
     public record AdvanceRemainder(UUID advanceInvoiceId, Instant issuedAt, String vatCode, BigDecimal gross,
                                    BigDecimal net, BigDecimal vat) {
     }
@@ -86,9 +92,9 @@ public final class AdvanceMath {
     }
 
     /**
-     * Deductions of a settlement invoice: per VAT code, the remainders FIFO by {@code issuedAt} (then advance id),
-     * each taking {@code min(remainder, what is left of the invoice gross at that code)}. Taking a whole remainder
-     * takes its exact net and VAT; a partial take splits its gross like an advance part.
+     * Deductions per VAT code in gross: the remainders FIFO by {@code issuedAt} (then advance id), each taking
+     * {@code min(remaining gross, what is left of the invoice gross at that code)}; each row's net/VAT is
+     * {@code part(code, rowGross)}. {@link #settle} replaces the net/VAT by the invoice-driven split.
      */
     public static List<Deduction> deduct(List<AdvanceRemainder> fifo, Map<String, BigDecimal> invoiceGrossByVat) {
         List<AdvanceRemainder> ordered = fifo.stream()
@@ -107,33 +113,12 @@ public final class AdvanceMath {
                 if (!r.vatCode().equals(code) || r.gross().signum() <= 0) {
                     continue;
                 }
-                if (r.gross().compareTo(budget) <= 0) {
-                    out.add(new Deduction(r.advanceInvoiceId(), code, Amounts.scale(r.gross()), Amounts.scale(r.net()),
-                            Amounts.scale(r.vat())));
-                    budget = budget.subtract(r.gross());
-                } else {
-                    out.add(partialTake(r, budget));
-                    budget = BigDecimal.ZERO;
-                }
+                RatePart p = part(code, r.gross().min(budget));
+                out.add(new Deduction(r.advanceInvoiceId(), code, p.gross(), p.net(), p.vat()));
+                budget = budget.subtract(p.gross());
             }
         }
         return out;
-    }
-
-    /**
-     * A partial take of {@code take < r.gross}: split like an advance part, but never more net or more VAT than the
-     * remainder has (rounding drift of earlier takes); the gross is exact.
-     */
-    private static Deduction partialTake(AdvanceRemainder r, BigDecimal take) {
-        RatePart p = part(r.vatCode(), take);
-        BigDecimal net = p.net().min(r.net().max(BigDecimal.ZERO));
-        BigDecimal vat = p.gross().subtract(net);
-        BigDecimal maxVat = r.vat().max(BigDecimal.ZERO);
-        if (vat.compareTo(maxVat) > 0) {
-            vat = maxVat;
-            net = p.gross().subtract(vat);
-        }
-        return new Deduction(r.advanceInvoiceId(), r.vatCode(), p.gross(), net, vat);
     }
 
     /** Deductions of a settlement invoice and what it leaves due per VAT code. */
@@ -149,70 +134,73 @@ public final class AdvanceMath {
     }
 
     /**
-     * {@link #deduct} plus the amounts due per VAT code ({@code invoice − deductions}), kept whole: due gross, net and
-     * VAT are never negative, net + VAT = gross, and a code with nothing due has 0 net and 0 VAT. The invoice's VAT is
-     * HALF_UP on the sum of its nets while an advance part takes its net out of the gross, so a grosz of drift can
-     * appear; it is moved between net and VAT of the deductions at that code (latest first, their gross unchanged)
-     * until the due amounts equal {@code part(code, dueGross)}. A partial take keeps within its remainder's net and
-     * VAT; a take of a whole remainder may absorb the drift, which leaves at most a grosz of net/VAT on a remainder
-     * whose gross is 0 — never deducted again (only remainders with gross > 0 are open).
+     * A settlement invoice with invoice totals {@code (N, V, G)} per code and open remainder gross {@code R}:
+     * deducted gross {@code D = min(G, R)}, due gross {@code G − D}; due net/VAT {@code (N, V)} when nothing is
+     * deducted, {@code (0, 0)} when nothing is due, else {@code part(code, dueGross).net} clamped to
+     * {@code [max(0, dueGross − V), min(N, dueGross)]}. So the due amounts are never negative, add up to the due
+     * gross and never exceed the invoice's. The rows (gross FIFO, exact) share the deducted net {@code N − dueNet}:
+     * {@code part(code, rowGross).net} each, the last taking the rest, then moved between rows (latest first) so
+     * that {@code 0 ≤ net ≤ gross} — feasible because {@code 0 ≤ N − dueNet ≤ D}.
      */
     public static Settlement settle(List<AdvanceRemainder> fifo, List<RateTotal> invoiceTotals) {
         Map<String, BigDecimal> grossByCode = new java.util.LinkedHashMap<>();
         invoiceTotals.forEach(t -> grossByCode.merge(t.vatCode(), t.gross(), BigDecimal::add));
-        List<Deduction> deductions = new ArrayList<>(deduct(fifo, grossByCode));
+        List<Deduction> byGross = deduct(fifo, grossByCode);
+        List<Deduction> rows = new ArrayList<>();
         List<RateTotal> due = new ArrayList<>();
         for (RateTotal t : invoiceTotals) {
             String code = t.vatCode();
-            BigDecimal g = t.gross();
-            BigDecimal n = t.net();
-            BigDecimal v = t.vat();
-            for (Deduction d : deductions) {
-                if (d.vatCode().equals(code)) {
-                    g = g.subtract(d.gross());
-                    n = n.subtract(d.net());
-                    v = v.subtract(d.vat());
-                }
+            List<Deduction> atCode = byGross.stream().filter(d -> d.vatCode().equals(code)).toList();
+            BigDecimal deducted = atCode.stream().map(Deduction::gross).reduce(Amounts.ZERO, BigDecimal::add);
+            BigDecimal dueGross = Amounts.scale(t.gross().subtract(deducted));
+            BigDecimal dueNet;
+            if (deducted.signum() == 0) {
+                dueNet = Amounts.scale(t.net());
+            } else if (dueGross.signum() == 0) {
+                dueNet = Amounts.ZERO;
+            } else {
+                BigDecimal lo = dueGross.subtract(t.vat()).max(BigDecimal.ZERO);
+                BigDecimal hi = t.net().min(dueGross);
+                dueNet = Amounts.scale(part(code, dueGross).net().max(lo).min(hi));
             }
-            boolean broken = n.signum() < 0 || v.signum() < 0 || (g.signum() == 0 && (n.signum() != 0 || v.signum() != 0));
-            if (broken) {
-                RatePart target = part(code, g);
-                // moving s from a deduction's VAT to its net lowers the due net by s and raises the due VAT by s
-                BigDecimal need = n.subtract(target.net());
-                for (int i = deductions.size() - 1; i >= 0 && need.signum() != 0; i--) {
-                    Deduction d = deductions.get(i);
-                    if (!d.vatCode().equals(code)) {
-                        continue;
-                    }
-                    BigDecimal lo = d.net().negate();
-                    BigDecimal hi = d.vat();
-                    AdvanceRemainder r = remainderOf(fifo, d);
-                    if (r != null && d.gross().compareTo(r.gross()) < 0) {
-                        lo = lo.max(d.vat().subtract(r.vat()));
-                        hi = hi.min(r.net().subtract(d.net()));
-                    }
-                    BigDecimal s = need.max(lo).min(hi);
-                    if (s.signum() != 0) {
-                        deductions.set(i, new Deduction(d.advanceInvoiceId(), code, d.gross(), d.net().add(s),
-                                d.vat().subtract(s)));
-                        n = n.subtract(s);
-                        v = v.add(s);
-                        need = need.subtract(s);
-                    }
-                }
-            }
-            due.add(new RateTotal(code, Amounts.scale(n), Amounts.scale(v), Amounts.scale(g)));
+            due.add(new RateTotal(code, dueNet, dueGross.subtract(dueNet), dueGross));
+            rows.addAll(shareNet(atCode, Amounts.scale(t.net().subtract(dueNet))));
         }
-        return new Settlement(deductions, due);
+        return new Settlement(rows, due);
     }
 
-    private static AdvanceRemainder remainderOf(List<AdvanceRemainder> fifo, Deduction d) {
-        for (AdvanceRemainder r : fifo) {
-            if (r.advanceInvoiceId().equals(d.advanceInvoiceId()) && r.vatCode().equals(d.vatCode())) {
-                return r;
-            }
+    /** The rows' nets: {@code part} each, the last the rest, then kept within {@code [0, gross]} (latest first). */
+    private static List<Deduction> shareNet(List<Deduction> rows, BigDecimal deductedNet) {
+        if (rows.isEmpty()) {
+            return rows;
         }
-        return null;
+        BigDecimal[] net = new BigDecimal[rows.size()];
+        BigDecimal others = BigDecimal.ZERO;
+        for (int i = 0; i < rows.size() - 1; i++) {
+            net[i] = rows.get(i).net();
+            others = others.add(net[i]);
+        }
+        int last = rows.size() - 1;
+        net[last] = deductedNet.subtract(others);
+        // clamp every row, then put the clamped difference back where there is room, latest first
+        BigDecimal excess = BigDecimal.ZERO;
+        for (int i = 0; i <= last; i++) {
+            BigDecimal clamped = net[i].max(BigDecimal.ZERO).min(rows.get(i).gross());
+            excess = excess.add(net[i].subtract(clamped));
+            net[i] = clamped;
+        }
+        for (int i = last; i >= 0 && excess.signum() != 0; i--) {
+            BigDecimal room = excess.signum() > 0 ? rows.get(i).gross().subtract(net[i]) : net[i].negate();
+            BigDecimal move = excess.signum() > 0 ? excess.min(room) : excess.max(room);
+            net[i] = net[i].add(move);
+            excess = excess.subtract(move);
+        }
+        List<Deduction> out = new ArrayList<>(rows.size());
+        for (int i = 0; i <= last; i++) {
+            Deduction d = rows.get(i);
+            out.add(new Deduction(d.advanceInvoiceId(), d.vatCode(), d.gross(), net[i], d.gross().subtract(net[i])));
+        }
+        return out;
     }
 
     private static BigDecimal netOf(BigDecimal gross, String vatCode) {

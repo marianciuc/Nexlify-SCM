@@ -200,8 +200,8 @@ class AdvanceSettlementIT extends DirectInvoiceItBase {
         assertThat(rows).singleElement().satisfies(r -> {
             assertThat(r.get("vat_code")).isEqualTo("23");
             assertThat(r.get("gross").toString()).isEqualTo("123.00");
-            assertThat(r.get("net").toString()).isEqualTo("100.00"); // the exact remainder: 500.00 − 400.00
-            assertThat(r.get("vat").toString()).isEqualTo("23.00");  // 115.00 − 92.00
+            assertThat(r.get("net").toString()).isEqualTo("100.00"); // 600.00 net − 500.00 net due
+            assertThat(r.get("vat").toString()).isEqualTo("23.00");  // 138.00 VAT − 115.00 VAT due
         });
         assertThat(roz2.get("net").asString()).isEqualTo("500.00");
         assertThat(roz2.get("vat").asString()).isEqualTo("115.00");
@@ -359,8 +359,8 @@ class AdvanceSettlementIT extends DirectInvoiceItBase {
 
     /**
      * Review fix: at 23 % an advance of 247.24 (201.01 + 46.23) against units of 100.50 net (VAT 23.12 HALF_UP,
-     * gross 123.62). The second ROZ takes the exact remainder 100.51 + 23.11; without the correction it would be due
-     * net −0.01 and VAT +0.01 at gross 0.00.
+     * gross 123.62). Taking the advance's exact remaining net/VAT (100.51 + 23.11) would leave the second ROZ due
+     * net −0.01 and VAT +0.01 at gross 0.00; deduction is exact in gross, its net/VAT follow the invoice.
      */
     @Test
     void rozOfTwoUnitsAgainstDriftedAdvanceIsDueZeroInNetAndVat() throws Exception {
@@ -395,7 +395,7 @@ class AdvanceSettlementIT extends DirectInvoiceItBase {
                 WHERE i.issuer_company_id = ?""", java.math.BigDecimal.class, seller)).isEqualByComparingTo("247.24");
         assertThat(invoicing(o.id).get("advancesRemainingGross").asString()).isEqualTo("0.00");
 
-        // a grosz of net/VAT residue on a used-up advance is never deducted again
+        // the used-up advance is gone: the next unit is a plain VAT invoice
         o.wz(l, 1, TODAY).publish();
         issue(o.id, "DIRECT").andExpect(status().isCreated()).andExpect(jsonPath("$.faKind").value("VAT"))
                 .andExpect(jsonPath("$.gross").value("123.62"));
@@ -412,5 +412,44 @@ class AdvanceSettlementIT extends DirectInvoiceItBase {
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("no value")));
         assertThat(sequence("FZ")).isZero();
     }
-}
 
+    /**
+     * Review round 2: one advance of 569.46 (462.98 + 106.48) settled by three single-line ROZ of 87.77, 144.60 and
+     * 230.59 net. The advance's remaining net/VAT drifts from the exact split; every ROZ must still be due 0.00 in
+     * gross, net and VAT, with no row negative or above its gross.
+     */
+    @Test
+    void threeSettlementsOfADriftedAdvanceStayAtZero() throws Exception {
+        Order o = new Order();
+        UUID a = o.line("A", "szt.", 1, 1, "87.7700", "87.77", "23");
+        UUID b = o.line("B", "szt.", 1, 1, "144.6000", "144.60", "23");
+        UUID c = o.line("C", "szt.", 1, 1, "230.5900", "230.59", "23");
+        o.line("D", "szt.", 1, 1, "100.0000", "100.00", "23"); // keeps the order above the advance
+        o.publish();
+        advance(o.id, "569.46", TODAY).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.net").value("462.98")).andExpect(jsonPath("$.vat").value("106.48"));
+
+        List<String> roz = new java.util.ArrayList<>();
+        List<String> grossOfLine = List.of("107.96", "177.86", "283.63");
+        List<UUID> lines = List.of(a, b, c);
+        for (int i = 0; i < 3; i++) {
+            o.wz(lines.get(i), 1, TODAY).publish();
+            JsonNode inv = body(issue(o.id, "DIRECT").andExpect(status().isCreated()));
+            assertThat(inv.get("faKind").asString()).isEqualTo("ROZ");
+            assertThat(inv.get("advanceDeductedGross").asString()).isEqualTo(grossOfLine.get(i));
+            roz.add(inv.get("id").asString());
+        }
+        for (String id : roz) {
+            java.util.Map<String, Object> row = jdbc.queryForMap(
+                    "SELECT net_amount, vat_amount, gross_amount FROM invoices WHERE id = ?::uuid", id);
+            assertThat(row.get("net_amount").toString()).as(id).isEqualTo("0.00");
+            assertThat(row.get("vat_amount").toString()).as(id).isEqualTo("0.00");
+            assertThat(row.get("gross_amount").toString()).as(id).isEqualTo("0.00");
+        }
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM invoice_advances a JOIN invoices i ON i.id = a.invoice_id
+                WHERE i.issuer_company_id = ? AND (a.net < 0 OR a.net > a.gross OR a.net + a.vat <> a.gross)""",
+                Integer.class, seller)).isZero();
+        assertThat(invoicing(o.id).get("advancesRemainingGross").asString()).isEqualTo("0.01");
+    }
+}

@@ -104,7 +104,7 @@ class AdvanceMathTest {
         assertThat(d).hasSize(2);
         assertThat(d.get(0).advanceInvoiceId()).isEqualTo(A1);
         assertThat(d.get(0).gross()).isEqualByComparingTo("100.00");
-        assertThat(d.get(0).net()).isEqualByComparingTo("81.30"); // whole remainder: its exact net and VAT
+        assertThat(d.get(0).net()).isEqualByComparingTo("81.30"); // net/VAT split from the gross taken
         assertThat(d.get(0).vat()).isEqualByComparingTo("18.70");
         assertThat(d.get(1).advanceInvoiceId()).isEqualTo(A2);
         assertThat(d.get(1).gross()).isEqualByComparingTo("50.00");
@@ -114,16 +114,23 @@ class AdvanceMathTest {
 
     @Test
     void lastConsumptionTakesExactRemainder() {
-        // a remainder whose net does not follow from its gross (earlier partial consumptions rounded)
+        // remainders are tracked in gross only: the whole remaining gross is taken, net/VAT split from that gross
         List<AdvanceRemainder> fifo = List.of(
-                new AdvanceRemainder(A1, T1, "23", new BigDecimal("123.00"), new BigDecimal("100.01"), new BigDecimal("22.99")));
+                new AdvanceRemainder(A1, T1, "23", new BigDecimal("123.01"), new BigDecimal("100.01"), new BigDecimal("23.00")));
 
         List<Deduction> d = AdvanceMath.deduct(fifo, gross("23", "500.00"));
 
         assertThat(d).singleElement().satisfies(x -> {
-            assertThat(x.gross()).isEqualByComparingTo("123.00");
-            assertThat(x.net()).isEqualByComparingTo("100.01");
-            assertThat(x.vat()).isEqualByComparingTo("22.99");
+            assertThat(x.gross()).isEqualByComparingTo("123.01");
+            assertThat(x.net()).isEqualByComparingTo("100.01"); // 123.01 / 1.23 = 100.008
+            assertThat(x.vat()).isEqualByComparingTo("23.00");
+        });
+        Settlement s = AdvanceMath.settle(fifo, List.of(invoiceAt("23", "500.00")));
+        assertThat(s.deductions()).singleElement().satisfies(x -> assertThat(x.gross()).isEqualByComparingTo("123.01"));
+        assertThat(s.due()).singleElement().satisfies(x -> {
+            assertThat(x.gross()).isEqualByComparingTo("491.99"); // 615.00 − 123.01
+            assertThat(x.net()).isEqualByComparingTo("399.99");   // part(491.99).net = 399.991…
+            assertThat(x.vat()).isEqualByComparingTo("92.00");
         });
     }
 
@@ -166,10 +173,14 @@ class AdvanceMathTest {
         return new RateTotal(code, n, v, n.add(v));
     }
 
-    /** What is left of a remainder after a deduction. */
+    /** What is left of a remainder after a deduction: tracked in gross, its net/VAT split from that gross. */
     private static AdvanceRemainder minus(AdvanceRemainder r, Deduction d) {
-        return new AdvanceRemainder(r.advanceInvoiceId(), r.issuedAt(), r.vatCode(), r.gross().subtract(d.gross()),
-                r.net().subtract(d.net()), r.vat().subtract(d.vat()));
+        return remainder(r.advanceInvoiceId(), r.issuedAt(), r.vatCode(), r.gross().subtract(d.gross()));
+    }
+
+    private static AdvanceRemainder remainder(UUID id, Instant at, String code, BigDecimal gross) {
+        RatePart p = AdvanceMath.part(code, gross);
+        return new AdvanceRemainder(id, at, code, p.gross(), p.net(), p.vat());
     }
 
     @Test
@@ -191,7 +202,7 @@ class AdvanceMathTest {
         assertThat(d1.gross()).isEqualByComparingTo("123.62");
         assertThat(d1.net()).isEqualByComparingTo("100.50");
         assertThat(d1.vat()).isEqualByComparingTo("23.12");
-        AdvanceRemainder left = minus(r, d1); // 123.62 = 100.51 + 23.11
+        AdvanceRemainder left = minus(r, d1); // 123.62 left
 
         Settlement roz2 = AdvanceMath.settle(List.of(left), List.of(unit));
         assertThat(roz2.due()).singleElement().satisfies(d -> {
@@ -208,23 +219,6 @@ class AdvanceMathTest {
     }
 
     @Test
-    void partialTakeNeverTakesMoreNetOrVatThanItsRemainderHas() {
-        // a drifted remainder: 0.03 gross of which 0.03 VAT and no net
-        AdvanceRemainder r = new AdvanceRemainder(A1, T1, "23", new BigDecimal("0.03"), new BigDecimal("0.00"),
-                new BigDecimal("0.03"));
-        Deduction d = AdvanceMath.deduct(List.of(r), gross("23", "0.02")).getFirst();
-        assertThat(d.gross()).isEqualByComparingTo("0.02");
-        assertThat(d.net()).isEqualByComparingTo("0.00");
-        assertThat(d.vat()).isEqualByComparingTo("0.02");
-
-        AdvanceRemainder r2 = new AdvanceRemainder(A1, T1, "23", new BigDecimal("0.03"), new BigDecimal("0.03"),
-                new BigDecimal("0.00"));
-        Deduction e = AdvanceMath.deduct(List.of(r2), gross("23", "0.02")).getFirst();
-        assertThat(e.net()).isEqualByComparingTo("0.02");
-        assertThat(e.vat()).isEqualByComparingTo("0.00");
-    }
-
-    @Test
     void settleWithoutAdvancesDuesTheInvoice() {
         Settlement s = AdvanceMath.settle(List.of(), List.of(invoiceAt("23", "100.00"), invoiceAt("ZW", "5.00")));
         assertThat(s.deductions()).isEmpty();
@@ -232,55 +226,101 @@ class AdvanceMathTest {
         assertThat(s.dueVat()).isEqualByComparingTo("23.00");
     }
 
+    @Test
+    void threeSettlementsOfADriftedAdvanceStayAtZero() {
+        RatePart adv = AdvanceMath.part("23", new BigDecimal("569.46"));
+        assertThat(adv.net()).isEqualByComparingTo("462.98");
+        assertThat(adv.vat()).isEqualByComparingTo("106.48");
+        AdvanceRemainder r = remainder(A1, T1, "23", adv.gross());
+        for (String net : List.of("87.77", "144.60", "230.59")) {
+            RateTotal inv = invoiceAt("23", net);
+            Settlement s = AdvanceMath.settle(List.of(r), List.of(inv));
+            assertThat(s.due()).as(net).singleElement().satisfies(d -> {
+                assertThat(d.gross()).isEqualByComparingTo("0.00");
+                assertThat(d.net()).isEqualByComparingTo("0.00");
+                assertThat(d.vat()).isEqualByComparingTo("0.00");
+            });
+            Deduction d = s.deductions().getFirst();
+            assertThat(d.gross()).as(net).isEqualByComparingTo(inv.gross());
+            assertThat(d.net()).as(net).isEqualByComparingTo(inv.net());   // driven by the invoice
+            assertThat(d.vat()).as(net).isEqualByComparingTo(inv.vat());
+            r = minus(r, d);
+        }
+        assertThat(r.gross()).isEqualByComparingTo("0.01"); // 569.46 − 107.96 − 177.86 − 283.63
+
+        // the reviewer's drifted remainder before ROZ3 (net/VAT accumulated from earlier rows): only its gross counts
+        AdvanceRemainder drifted = new AdvanceRemainder(A1, T1, "23", new BigDecimal("283.64"), new BigDecimal("230.61"),
+                new BigDecimal("53.03"));
+        Settlement roz3 = AdvanceMath.settle(List.of(drifted), List.of(invoiceAt("23", "230.59")));
+        assertThat(roz3.due()).singleElement().satisfies(d -> {
+            assertThat(d.net()).isEqualByComparingTo("0.00");
+            assertThat(d.vat()).isEqualByComparingTo("0.00");
+        });
+        assertThat(roz3.deductions()).singleElement().satisfies(d -> {
+            assertThat(d.gross()).isEqualByComparingTo("283.63");
+            assertThat(d.net()).isEqualByComparingTo("230.59");
+            assertThat(d.vat()).isEqualByComparingTo("53.04");
+        });
+    }
+
     /**
-     * Invariants over random advances and settlement invoices (fixed seed): (a) per code the due gross, net and VAT
-     * are ≥ 0, net + VAT = gross, and 0 gross means 0 net and VAT; (b) a partial take stays within its remainder's
-     * net and VAT, every deduction is positive in gross and non-negative in net and VAT, and an open remainder is
-     * never negative; (c) the gross deducted from an advance part over its life is exactly the part's gross.
+     * Invariants over random advances and settlement invoices (fixed seed, amounts weighted toward grosze):
+     * (A) per code due net, VAT ≥ 0, net + VAT = gross, 0 gross ⇒ 0 net and VAT, due net ≤ N, due VAT ≤ V;
+     * (B) every row gross > 0, 0 ≤ net ≤ gross, VAT = gross − net; (C) per code Σ row gross = min(G, R),
+     * Σ row net = N − due net, Σ row VAT = V − due VAT, and an advance part's lifetime deducted gross is exactly its
+     * gross once consumed and never more; (D) the invoice's due totals are the sums over its codes.
      */
     @Test
     void settlementInvariantsHoldForRandomAdvancesAndInvoices() {
         java.util.Random rnd = new java.util.Random(20261207L);
         List<String> allCodes = List.of("23", "8", "5", "0");
-        for (int c = 0; c < 4000; c++) {
+        for (int c = 0; c < 50_000; c++) {
             List<String> codes = allCodes.stream().filter(x -> rnd.nextInt(3) > 0).toList();
             if (codes.isEmpty()) {
-                codes = List.of("23");
+                codes = List.of(allCodes.get(rnd.nextInt(4)));
             }
             Map<String, BigDecimal> orderGross = new LinkedHashMap<>();
             for (String code : codes) {
-                orderGross.put(code, cents(rnd, 1, 100_000));
+                orderGross.put(code, amount(rnd));
             }
-            List<AdvanceRemainder> ledger = new java.util.ArrayList<>();
+            Map<String, AdvanceRemainder> ledger = new LinkedHashMap<>();
             Map<String, BigDecimal> partGross = new java.util.HashMap<>();
             int advances = 1 + rnd.nextInt(3);
             for (int a = 0; a < advances; a++) {
                 UUID id = new UUID(0, a + 1);
-                for (RatePart p : AdvanceMath.split(cents(rnd, 1, 60_000), orderGross)) {
-                    ledger.add(new AdvanceRemainder(id, T1.plusSeconds(a), p.vatCode(), p.gross(), p.net(), p.vat()));
+                for (RatePart p : AdvanceMath.split(amount(rnd), orderGross)) {
+                    ledger.put(id + "/" + p.vatCode(), remainder(id, T1.plusSeconds(a), p.vatCode(), p.gross()));
                     partGross.put(id + "/" + p.vatCode(), p.gross());
                 }
             }
             Map<String, BigDecimal> taken = new java.util.HashMap<>();
-            int invoices = 1 + rnd.nextInt(4);
+            int invoices = 1 + rnd.nextInt(5);
             for (int i = 0; i <= invoices; i++) {
                 boolean last = i == invoices; // a final large invoice consumes everything that is left
                 List<RateTotal> totals = new java.util.ArrayList<>();
                 for (String code : codes) {
                     if (last || rnd.nextInt(4) > 0) {
-                        totals.add(invoiceAt(code, (last ? cents(rnd, 1_000_000, 1_000_001) : cents(rnd, 1, 25_000))
-                                .toPlainString()));
+                        totals.add(invoiceAt(code, (last ? new BigDecimal("1000000.00") : amount(rnd)).toPlainString()));
                     }
                 }
-                List<AdvanceRemainder> open = ledger.stream().filter(r -> r.gross().signum() > 0).toList();
-                Settlement s = AdvanceMath.settle(open, totals);
+                List<AdvanceRemainder> open = ledger.values().stream().filter(r -> r.gross().signum() > 0).toList();
+                // remainders are gross-only: a drifted net/VAT on the way in must not change anything
+                List<AdvanceRemainder> drifted = open.stream().map(r -> {
+                    BigDecimal shift = BigDecimal.valueOf(rnd.nextInt(5) - 2, 2);
+                    return new AdvanceRemainder(r.advanceInvoiceId(), r.issuedAt(), r.vatCode(), r.gross(),
+                            r.net().add(shift), r.vat().subtract(shift));
+                }).toList();
+                Settlement s = AdvanceMath.settle(drifted, totals);
                 String ctx = "case " + c + " invoice " + i;
+                assertThat(s.due()).as(ctx).hasSize(totals.size());
+                BigDecimal sumNet = BigDecimal.ZERO;
+                BigDecimal sumVat = BigDecimal.ZERO;
                 for (RateTotal t : totals) {
-                    RateTotal due = s.due().stream().filter(d -> d.vatCode().equals(t.vatCode())).findFirst().orElseThrow();
-                    BigDecimal deducted = s.deductions().stream().filter(d -> d.vatCode().equals(t.vatCode()))
-                            .map(Deduction::gross).reduce(BigDecimal.ZERO, BigDecimal::add);
-                    assertThat(due.gross()).as(ctx).isEqualByComparingTo(t.gross().subtract(deducted));
-                    assertThat(due.gross().signum()).as(ctx).isNotNegative();
+                    String code = t.vatCode();
+                    RateTotal due = s.due().stream().filter(d -> d.vatCode().equals(code)).findFirst().orElseThrow();
+                    sumNet = sumNet.add(due.net());
+                    sumVat = sumVat.add(due.vat());
+                    // A
                     assertThat(due.net().signum()).as(ctx + " due net " + due).isNotNegative();
                     assertThat(due.vat().signum()).as(ctx + " due vat " + due).isNotNegative();
                     assertThat(due.net().add(due.vat())).as(ctx).isEqualByComparingTo(due.gross());
@@ -288,27 +328,30 @@ class AdvanceMathTest {
                         assertThat(due.net().signum()).as(ctx).isZero();
                         assertThat(due.vat().signum()).as(ctx).isZero();
                     }
+                    assertThat(due.net()).as(ctx).isLessThanOrEqualTo(t.net());
+                    assertThat(due.vat()).as(ctx).isLessThanOrEqualTo(t.vat());
+                    // C (per invoice and code)
+                    BigDecimal r = open.stream().filter(x -> x.vatCode().equals(code)).map(AdvanceRemainder::gross)
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+                    List<Deduction> rows = s.deductions().stream().filter(d -> d.vatCode().equals(code)).toList();
+                    assertThat(sum(rows, Deduction::gross)).as(ctx).isEqualByComparingTo(t.gross().min(r));
+                    assertThat(sum(rows, Deduction::net)).as(ctx).isEqualByComparingTo(t.net().subtract(due.net()));
+                    assertThat(sum(rows, Deduction::vat)).as(ctx).isEqualByComparingTo(t.vat().subtract(due.vat()));
                 }
+                // D
+                assertThat(s.dueNet()).as(ctx).isEqualByComparingTo(sumNet);
+                assertThat(s.dueVat()).as(ctx).isEqualByComparingTo(sumVat);
                 for (Deduction d : s.deductions()) {
-                    AdvanceRemainder r = open.stream().filter(x -> x.advanceInvoiceId().equals(d.advanceInvoiceId())
-                            && x.vatCode().equals(d.vatCode())).findFirst().orElseThrow();
+                    // B
                     assertThat(d.gross().signum()).as(ctx).isPositive();
-                    assertThat(d.net().signum()).as(ctx).isNotNegative();
-                    assertThat(d.vat().signum()).as(ctx).isNotNegative();
-                    assertThat(d.net().add(d.vat())).as(ctx).isEqualByComparingTo(d.gross());
+                    assertThat(d.net().signum()).as(ctx + " row " + d).isNotNegative();
+                    assertThat(d.net()).as(ctx + " row " + d).isLessThanOrEqualTo(d.gross());
+                    assertThat(d.vat()).as(ctx).isEqualByComparingTo(d.gross().subtract(d.net()));
+                    String key = d.advanceInvoiceId() + "/" + d.vatCode();
+                    AdvanceRemainder r = ledger.get(key);
                     assertThat(d.gross()).as(ctx).isLessThanOrEqualTo(r.gross());
-                    if (d.gross().compareTo(r.gross()) < 0) {
-                        assertThat(d.net()).as(ctx + " partial net").isLessThanOrEqualTo(r.net());
-                        assertThat(d.vat()).as(ctx + " partial vat").isLessThanOrEqualTo(r.vat());
-                    }
-                    ledger.set(ledger.indexOf(r), minus(r, d));
-                    taken.merge(d.advanceInvoiceId() + "/" + d.vatCode(), d.gross(), BigDecimal::add);
-                }
-                for (AdvanceRemainder r : ledger) {
-                    if (r.gross().signum() > 0) {
-                        assertThat(r.net().signum()).as(ctx + " open remainder " + r).isNotNegative();
-                        assertThat(r.vat().signum()).as(ctx + " open remainder " + r).isNotNegative();
-                    }
+                    ledger.put(key, minus(r, d));
+                    taken.merge(key, d.gross(), BigDecimal::add);
                 }
             }
             for (Map.Entry<String, BigDecimal> e : partGross.entrySet()) {
@@ -316,6 +359,19 @@ class AdvanceMathTest {
                         .isEqualByComparingTo(e.getValue());
             }
         }
+    }
+
+    private static BigDecimal sum(List<Deduction> rows, java.util.function.Function<Deduction, BigDecimal> f) {
+        return rows.stream().map(f).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /** Weighted toward small amounts: 40 % under 1 PLN, 30 % under 10 PLN, 30 % up to 20 000 PLN. */
+    private static BigDecimal amount(java.util.Random rnd) {
+        int bucket = rnd.nextInt(10);
+        if (bucket < 4) {
+            return cents(rnd, 1, 100);
+        }
+        return bucket < 7 ? cents(rnd, 1, 1_000) : cents(rnd, 1, 2_000_001);
     }
 
     /** A random amount in [fromCents, toCents) grosze. */
