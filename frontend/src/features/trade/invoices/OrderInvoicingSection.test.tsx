@@ -48,6 +48,11 @@ const summary = (extra: Partial<DirectInvoiceSummary> = {}): DirectInvoiceSummar
   ksefErrorCode: null,
   ksefErrorText: null,
   hasXml: true,
+  payable: '123.00',
+  settled: '0.00',
+  open: '123.00',
+  paymentStatus: 'UNPAID',
+  daysOverdue: 0,
   actions: { canCancel: false, canCorrect: true, canRetryKsef: false },
   ...extra,
 });

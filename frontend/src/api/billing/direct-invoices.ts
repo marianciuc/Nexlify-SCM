@@ -21,6 +21,7 @@ import {
   FIXTURE_BUYER,
   FIXTURE_SELLER,
   NO_ACTIONS,
+  paymentFieldsOf,
   summaryOfView,
 } from './direct-invoices-fixtures';
 import type {
@@ -187,7 +188,8 @@ function issueFixture(input: IssueInput): DirectInvoiceView {
   const cp = FIXTURE_BUYER;
   const base: Omit<
     DirectInvoiceView,
-    'id' | 'number' | 'kind' | 'faKind' | 'status' | 'net' | 'vat' | 'gross' | 'ksefStatus' | 'lines' | 'totals' | 'actions'
+    | 'id' | 'number' | 'kind' | 'faKind' | 'status' | 'net' | 'vat' | 'gross' | 'ksefStatus' | 'lines' | 'totals' | 'actions'
+    | 'payable' | 'settled' | 'open' | 'paymentStatus' | 'daysOverdue'
   > = {
     salesOrderId: order.id,
     salesOrderNumber: order.number,
@@ -228,6 +230,7 @@ function issueFixture(input: IssueInput): DirectInvoiceView {
       ...base, id, number: numberOf('PRO', 4), kind: 'PROFORMA', faKind: null, status: 'ISSUED',
       net: fromGrosze(net), vat: fromGrosze(vat), gross: fromGrosze(net + vat),
       ksefStatus: 'NOT_APPLICABLE', lines: [], totals: [], actions: { ...NO_ACTIONS, canCancel: true },
+      ...paymentFieldsOf({ kind: 'PROFORMA', status: 'ISSUED', dueDate: null }, fromGrosze(net + vat)),
     };
     return directInvoiceFixtures.upsert(view, i => i.id);
   }
@@ -249,6 +252,7 @@ function issueFixture(input: IssueInput): DirectInvoiceView {
       net: fromGrosze(net), vat: fromGrosze(gross - net), gross: fromGrosze(gross),
       ksefStatus: 'PENDING', lines: [], totals: [{ vatCode: '23', net: fromGrosze(net), vat: fromGrosze(gross - net), gross: fromGrosze(gross) }],
       actions: { ...NO_ACTIONS, canCancel: true },
+      ...paymentFieldsOf({ kind: 'ADVANCE', status: 'ISSUED', dueDate: null }, fromGrosze(gross)),
     };
     return directInvoiceFixtures.upsert(view, i => i.id);
   }
@@ -286,8 +290,19 @@ function issueFixture(input: IssueInput): DirectInvoiceView {
     net: fromGrosze(net), vat: fromGrosze(vat), gross: fromGrosze(net + vat),
     ksefStatus: 'PENDING', lines: views.map(({ rate: _r, netG: _n, ...rest }) => (void [_r, _n], rest)), totals,
     actions: { canCancel: true, canCorrect: true, canRetryKsef: false },
+    ...paymentFieldsOf({ kind: 'DIRECT', status: 'ISSUED', dueDate: base.dueDate }, fromGrosze(net + vat)),
   };
   return directInvoiceFixtures.upsert(view, i => i.id);
+}
+
+/** The original's payment fields once a correction of `correctionGross` is issued. */
+function afterCorrection(original: DirectInvoiceView, correctionGross: string) {
+  const payable = (toGrosze(original.payable) ?? 0n) + (toGrosze(correctionGross) ?? 0n);
+  const settled = toGrosze(original.settled) ?? 0n;
+  const high = payable > 0n ? payable : 0n;
+  const low = payable < 0n ? payable : 0n;
+  const kept = settled > high ? high : settled < low ? low : settled;
+  return paymentFieldsOf(original, fromGrosze(payable), fromGrosze(kept));
 }
 
 function mustFindInvoice(id: string): DirectInvoiceView {
@@ -327,9 +342,12 @@ function correctFixture(id: string, input: CorrectionInput): DirectInvoiceView {
     ksefErrorCode: null, ksefErrorText: null, ksefAcceptedAt: null, correctsInvoiceId: original.id,
     correctsNumber: original.number, reason: input.reason.trim(), lines, totals: [], corrections: [], advances: [],
     hasUpo: false, actions: { canCancel: true, canCorrect: false, canRetryKsef: false },
+    ...paymentFieldsOf({ kind: 'DIRECT_CORRECTION', status: 'ISSUED', dueDate: null }, '0.00'),
   };
   directInvoiceFixtures.update(i => i.id === original.id, i => ({
     ...i, corrections: [...i.corrections, { id: correctionId, number: correction.number, gross: correction.gross }],
+    // payable moves by the correction; settled stays inside [min(0, payable), max(0, payable)] (the server releases LIFO)
+    ...afterCorrection(i, correction.gross),
     // as on the server: the next correction waits until this one is settled in KSeF
     actions: { ...i.actions, canCancel: false, canCorrect: false },
   }));
@@ -479,7 +497,10 @@ export function useCancelDirectInvoice() {
       return fixtureResponse(() => {
         const view = mustFindInvoice(id);
         if (!view.actions.canCancel) throw reject(409, 'INVOICE_CANCEL_NOT_ALLOWED', 'The invoice cannot be cancelled');
-        return directInvoiceFixtures.update(i => i.id === id, i => ({ ...i, status: 'CANCELLED', actions: NO_ACTIONS }))!;
+        return directInvoiceFixtures.update(
+          i => i.id === id,
+          i => ({ ...i, status: 'CANCELLED', ...paymentFieldsOf({ ...i, status: 'CANCELLED' }, '0.00'), actions: NO_ACTIONS })
+        )!;
       });
     },
     onSuccess: () => refresh(queryClient, tenant),

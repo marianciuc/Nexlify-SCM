@@ -128,6 +128,12 @@ public class AllocationService {
     @Transactional(propagation = Propagation.MANDATORY)
     public List<PaymentAllocation> allocate(PaymentEntry p, List<AllocationRequest> rows, AllocationOrigin origin,
                                             LockedTargets locked) {
+        return allocate(p, rows, origin, locked, null);
+    }
+
+    /** As above; every created row records {@code replaces} as its {@code replaces_allocation_id} (null: none). */
+    private List<PaymentAllocation> allocate(PaymentEntry p, List<AllocationRequest> rows, AllocationOrigin origin,
+                                             LockedTargets locked, UUID replaces) {
         requireAllocatable(p);
         List<PaymentAllocation> created = new ArrayList<>(rows.size());
         for (AllocationRequest r : rows) {
@@ -158,14 +164,14 @@ public class AllocationService {
                 throw SettlementErrors.allocationTargetInvalid("Supplier invoices cannot be allocated yet");
             }
             p.setAllocatedAmount(Amounts.scale(p.getAllocatedAmount().add(amount)));
-            created.add(record(p, r, amount, origin, targetNumber));
+            created.add(record(p, r, amount, origin, targetNumber, replaces));
         }
         em.flush();
         return created;
     }
 
     private PaymentAllocation record(PaymentEntry p, AllocationRequest r, BigDecimal amount, AllocationOrigin origin,
-                                     String targetNumber) {
+                                     String targetNumber, UUID replaces) {
         PaymentAllocation a = new PaymentAllocation();
         a.setId(UUID.randomUUID());
         a.setCompanyId(p.getCompanyId());
@@ -178,14 +184,19 @@ public class AllocationService {
         }
         a.setAmount(amount);
         a.setOrigin(origin);
+        a.setReplacesAllocationId(replaces);
         a.setCreatedAt(clock.instant());
         TenantContext.current().ifPresentOrElse(u -> {
             a.setCreatedBy(u.userId());
             a.setCreatedByEmail(email(u));
         }, () -> a.setCreatedByEmail(FinanceAuditLog.SYSTEM));
         allocations.save(a);
+        Map<String, Object> d = details(p, a, targetNumber);
+        if (replaces != null) {
+            d.put("replacesAllocationId", replaces.toString());
+        }
         audit.record(p.getCompanyId(), FinanceAuditLog.ALLOCATION_CREATED, FinanceAuditLog.ALLOCATION, a.getId(),
-                p.getNumber(), details(p, a, targetNumber));
+                p.getNumber(), d);
         return a;
     }
 
@@ -331,6 +342,34 @@ public class AllocationService {
     public void releaseAllOnSalesInvoice(Invoice inv, AllocationOrigin origin, String reason) {
         targets.lockInvoices(List.of(inv));
         releaseAll(allocations.findLiveOnInvoice(inv.getId()), origin, reason);
+    }
+
+    /**
+     * The LIFO release of a correction (spec §5.8.2) on a sales invoice the caller holds the company lock for and has
+     * locked and re-read ({@link AllocationTargets#lockInvoices}): each step releases its allocation with
+     * {@code origin} and {@code reason}; a step with a remainder then re-creates it from the same payment on the same
+     * invoice for the remainder, with {@code replaces_allocation_id} = the released row and the same {@code origin}.
+     * Flushes once at the end.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void releaseLifo(Invoice inv, List<LifoRelease.Step> steps, AllocationOrigin origin, String reason) {
+        if (steps.isEmpty()) {
+            return;
+        }
+        LockedTargets target = new LockedTargets(Map.of(inv.getId(), inv), Map.of());
+        for (LifoRelease.Step s : steps) {
+            PaymentAllocation a = allocations.findById(s.allocationId()).orElseThrow();
+            if (!inv.getId().equals(a.getInvoiceId())) {
+                throw new IllegalStateException("Allocation " + a.getId() + " is not on invoice " + inv.getNumber());
+            }
+            releaseLocked(a, origin, reason);
+            if (s.remainder().signum() > 0) {
+                PaymentEntry p = entries.findById(a.getPaymentId()).orElseThrow();
+                allocate(p, List.of(new AllocationRequest(AllocationTargetType.SALES_INVOICE, inv.getId(),
+                        s.remainder())), origin, target, a.getId());
+            }
+        }
+        em.flush();
     }
 
     private void releaseAll(List<PaymentAllocation> live, AllocationOrigin origin, String reason) {

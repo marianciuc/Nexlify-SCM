@@ -11,6 +11,22 @@ export type DirectInvoiceStatus = 'ISSUED' | 'CANCELLED';
 export type KsefStatus = 'NOT_APPLICABLE' | 'PENDING' | 'SENT' | 'ACCEPTED' | 'REJECTED';
 export type PaymentMethod = 'PRZELEW' | 'GOTOWKA' | 'KARTA';
 export type ExemptionKind = 'USTAWA' | 'DYREKTYWA' | 'INNA';
+/** Derived payment state of a settlement item (WS-4; never stored): NOT_APPLICABLE for pro formas, corrections and cancelled invoices. */
+export type InvoicePaymentStatus = 'NOT_APPLICABLE' | 'UNPAID' | 'PARTIALLY_PAID' | 'PAID' | 'TO_REFUND';
+
+/**
+ * Payment fields of a direct invoice (WS-4 §5.8.4): `payable` = gross − credited (negative when corrections exceed
+ * the invoice), `settled` = what live allocations put on it, `open` = payable − settled (negative: owed back to the
+ * buyer). The three amounts are null when the invoice is not a settlement item (`paymentStatus` NOT_APPLICABLE).
+ * `daysOverdue`: null for non-items and advances, 0 when not overdue, else days after the due day (Warsaw).
+ */
+export interface InvoicePaymentFields {
+  payable: string | null;
+  settled: string | null;
+  open: string | null;
+  paymentStatus: InvoicePaymentStatus;
+  daysOverdue: number | null;
+}
 
 /** `IssueInput`; `amountGross` and `paidAt` only for an advance. */
 export interface IssueInput {
@@ -122,7 +138,7 @@ export interface Actions {
   canRetryKsef: boolean;
 }
 
-export interface DirectInvoiceView {
+export interface DirectInvoiceView extends InvoicePaymentFields {
   id: string;
   number: string;
   kind: DirectInvoiceKind;
@@ -163,7 +179,7 @@ export interface DirectInvoiceView {
   actions: Actions;
 }
 
-export interface DirectInvoiceSummary {
+export interface DirectInvoiceSummary extends InvoicePaymentFields {
   id: string;
   number: string;
   kind: DirectInvoiceKind;
