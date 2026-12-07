@@ -97,6 +97,11 @@ public final class DirectInvoiceMath {
         };
     }
 
+    /** Position of a VAT code in the display order 23, 8, 5, 0, ZW, NP (unknown codes last). */
+    static int displayOrder(String vatCode) {
+        return CODES.contains(vatCode) ? CODES.indexOf(vatCode) : CODES.size();
+    }
+
     public static List<RateTotal> totals(List<PlannedLine> lines) {
         Map<String, BigDecimal> netByCode = new HashMap<>();
         for (PlannedLine l : lines) {

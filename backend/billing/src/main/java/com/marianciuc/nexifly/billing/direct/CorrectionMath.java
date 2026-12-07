@@ -45,8 +45,15 @@ public final class CorrectionMath {
         return new CorrectedLine(before, new LineState(after.quantity(), after.unitPriceNet(), after.vatCode(), net));
     }
 
-    /** Whether the correction changes anything of the line (quantity, price, code or net). */
+    /**
+     * Whether the correction changes anything of the line (quantity, price, code or net). A line whose quantity is 0
+     * before and after with equal nets is unchanged whatever happens to its price or code.
+     */
     public static boolean changed(CorrectedLine c) {
+        if (c.before().quantity().signum() == 0 && c.after().quantity().signum() == 0
+                && c.before().net().compareTo(c.after().net()) == 0) {
+            return false; // a zeroed line has no value to correct; a new price or code on it moves nothing
+        }
         return c.before().quantity().compareTo(c.after().quantity()) != 0
                 || !samePrice(c.before().unitPriceNet(), c.after().unitPriceNet())
                 || !Objects.equals(c.before().vatCode(), c.after().vatCode())

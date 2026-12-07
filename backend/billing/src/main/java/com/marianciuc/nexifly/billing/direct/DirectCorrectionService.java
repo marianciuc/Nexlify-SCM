@@ -68,6 +68,8 @@ public class DirectCorrectionService {
     private final InvoicedQuantities invoiced;
     private final AdvanceLedgers ledgers;
     private final DocumentNumbers numbers;
+    private final InvoiceSettingsService settings;
+    private final InvoiceRateTotals rateTotals;
     private final InvoiceRepository invoices;
     private final InvoiceLookup lookup;
     private final DirectInvoiceViews views;
@@ -101,7 +103,8 @@ public class DirectCorrectionService {
             checkAdvance(original, earlier, totals);
         }
 
-        Invoice inv = header(original, reason);
+        InvoiceSettingsService.Effective basis = exemption(original, current, rows);
+        Invoice inv = header(original, reason, basis);
         rows.forEach(inv::addLine);
         BigDecimal net = Amounts.ZERO;
         BigDecimal vat = Amounts.ZERO;
@@ -113,6 +116,7 @@ public class DirectCorrectionService {
         inv.setVat(vat);
         inv.setGross(net.add(vat));
         invoices.save(inv);
+        rateTotals.store(inv.getId(), totals);
         original.setCredited(Amounts.scale(original.getCredited().subtract(inv.getGross())));
         invoices.save(original);
         if (advance) {
@@ -436,7 +440,27 @@ public class DirectCorrectionService {
 
     // ------------------------------------------------------------------------------------------ helpers
 
-    private Invoice header(Invoice o, String reason) {
+    /**
+     * The company's exemption basis when the state after this correction still has a ZW line with a net (then the
+     * basis must exist: 422 before any number is taken), else null: the correction keeps the original's basis.
+     */
+    private InvoiceSettingsService.Effective exemption(Invoice original, Map<UUID, InvoiceLine> current,
+                                                       List<InvoiceLine> rows) {
+        Map<UUID, InvoiceLine> after = new HashMap<>(current);
+        rows.forEach(r -> after.put(r.getCorrectsLineId(), r));
+        boolean zw = after.values().stream()
+                .anyMatch(l -> "ZW".equals(l.getVatCode()) && l.getNet() != null && l.getNet().signum() != 0);
+        if (!zw) {
+            return null;
+        }
+        InvoiceSettingsService.Effective effective = settings.effective(original.getIssuerCompanyId());
+        if (!effective.hasExemption()) {
+            throw DirectInvoiceErrors.exemptionReasonMissing();
+        }
+        return effective;
+    }
+
+    private Invoice header(Invoice o, String reason, InvoiceSettingsService.Effective basis) {
         Invoice inv = new Invoice();
         inv.setId(UUID.randomUUID());
         inv.setNumber(numbers.next(o.getIssuerCompanyId(), InvoiceKind.DIRECT_CORRECTION.series()));
@@ -479,8 +503,8 @@ public class DirectCorrectionService {
         inv.setPaymentMethod(o.getPaymentMethod());
         inv.setSplitPayment(o.isSplitPayment());
         inv.setPaymentTermDays(o.getPaymentTermDays());
-        inv.setExemptionBasisKind(o.getExemptionBasisKind());
-        inv.setExemptionBasisText(o.getExemptionBasisText());
+        inv.setExemptionBasisKind(basis == null ? o.getExemptionBasisKind() : basis.exemptionKind());
+        inv.setExemptionBasisText(basis == null ? o.getExemptionBasisText() : basis.exemptionText());
         return inv;
     }
 

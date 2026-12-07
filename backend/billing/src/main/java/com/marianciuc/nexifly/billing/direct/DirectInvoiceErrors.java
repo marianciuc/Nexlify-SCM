@@ -47,6 +47,10 @@ public final class DirectInvoiceErrors {
     public static final String CORRECTION_LINE_UNKNOWN = "INVOICE_CORRECTION_LINE_UNKNOWN";
     /** 422: a VAT code other than 23, 8, 5, 0, ZW, NP, or a changed code on an advance line. */
     public static final String VAT_CODE_INVALID = "INVOICE_VAT_CODE_INVALID";
+    /** 422: invoice settings with an unknown payment method or exemption kind, a kind without text or text without kind. */
+    public static final String SETTINGS_INVALID = "INVOICE_SETTINGS_INVALID";
+    /** 422: an invoice with a ZW line while the company's settings hold no exemption basis. */
+    public static final String EXEMPTION_REASON_MISSING = "INVOICE_EXEMPTION_REASON_MISSING";
 
     private DirectInvoiceErrors() {
     }
@@ -152,6 +156,15 @@ public final class DirectInvoiceErrors {
     static ConflictException cancelBelowDeducted(String code, String deducted) {
         return new ConflictException(CANCEL_NOT_ALLOWED, "Cancelling this correction would leave the advance at "
                 + code + " % below the " + deducted + " that settlement invoices deducted from it");
+    }
+
+    static ValidationException settingsInvalid(String why) {
+        return new ValidationException(SETTINGS_INVALID, why);
+    }
+
+    static ValidationException exemptionReasonMissing() {
+        return new ValidationException(EXEMPTION_REASON_MISSING, "The invoice has a line exempt from VAT (ZW); set the "
+                + "exemption basis in the invoice settings first");
     }
 
     static DomainException unavailable(String what) {

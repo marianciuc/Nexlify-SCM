@@ -74,6 +74,15 @@ public class UsersClient {
         }
         CompanyProfile p = new CompanyProfile(companyId, name, nip, address(n.get("address")),
                 text(n, "iban", "bankAccount", "bankAccountNumber"));
+        JsonNode a = n.get("address");
+        if (a != null && a.isObject()) {
+            p.setStreet(text(a, "street", "line1", "addressLine"));
+            p.setPostalCode(text(a, "postalCode", "zip"));
+            p.setCity(text(a, "city"));
+            String country = text(a, "country");
+            // a two-letter ISO code only; anything else would not fit the column nor FA(3)'s KodKraju
+            p.setCountry(country != null && country.length() == 2 ? country.toUpperCase(java.util.Locale.ROOT) : null);
+        }
         p.setEmail(text(n, "email", "billingEmail"));
         String risk = text(n, "kybRisk", "riskTier", "kybRiskTier");
         if (risk != null && risk.matches("LOW|MEDIUM|HIGH")) {

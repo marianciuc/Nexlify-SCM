@@ -43,6 +43,10 @@ public class CompanyDirectory {
                 p.setName(fresh.getName());
                 p.setNip(fresh.getNip());
                 p.setAddress(fresh.getAddress());
+                p.setStreet(fresh.getStreet());
+                p.setPostalCode(fresh.getPostalCode());
+                p.setCity(fresh.getCity());
+                p.setCountry(fresh.getCountry());
                 p.setIban(fresh.getIban());
                 p.setKybRisk(fresh.getKybRisk());
                 p.setKybVerified(fresh.isKybVerified());

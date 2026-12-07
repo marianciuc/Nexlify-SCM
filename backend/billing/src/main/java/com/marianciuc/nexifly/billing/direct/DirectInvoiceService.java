@@ -65,7 +65,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class DirectInvoiceService {
 
-    static final Set<String> PAYMENT_METHODS = Set.of("PRZELEW", "GOTOWKA", "KARTA");
     /** Order statuses a pro forma may be issued in (spec §4.4). */
     static final Set<String> PROFORMA_STATUSES = Set.of("DRAFT", "CONFIRMED", "PARTIALLY_ISSUED", "ISSUED");
     /** Order statuses a VAT invoice may be issued in: anything with posted WZ, i.e. not DRAFT and not CANCELLED. */
@@ -81,6 +80,8 @@ public class DirectInvoiceService {
     private final DirectCorrectionService corrections;
     private final DocumentNumbers numbers;
     private final CompanyDirectory companies;
+    private final InvoiceSettingsService settings;
+    private final InvoiceRateTotals rateTotals;
     private final InvoiceRepository invoices;
     private final InvoiceLookup lookup;
     private final DirectInvoiceViews views;
@@ -96,7 +97,7 @@ public class DirectInvoiceService {
             throw new BadRequestException("salesOrderId is required");
         }
         InvoiceKind kind = issuableKind(in.kind());
-        String paymentMethod = paymentMethod(in.paymentMethod());
+        String explicitMethod = paymentMethod(in.paymentMethod());
         LocalDate issueDate = LocalDate.now(clock.withZone(NexlifyTime.ZONE));
         BigDecimal advanceGross = kind == InvoiceKind.ADVANCE ? advanceAmount(in.amountGross()) : null;
         if (kind == InvoiceKind.ADVANCE && (in.paidAt() == null || in.paidAt().isAfter(issueDate))) {
@@ -108,7 +109,9 @@ public class DirectInvoiceService {
         if (src.counterparty() == null) {
             throw DirectInvoiceErrors.unavailable("inventory sent the order without its counterparty");
         }
-        Terms terms = new Terms(paymentMethod, Boolean.TRUE.equals(in.splitPayment()));
+        InvoiceSettingsService.Effective effective = settings.effective(company);
+        Terms terms = new Terms(explicitMethod != null ? explicitMethod : effective.paymentMethod(),
+                Boolean.TRUE.equals(in.splitPayment()), effective);
         Invoice inv = switch (kind) {
             case ADVANCE -> advance(company, src, terms, advanceGross, in.paidAt());
             case PROFORMA -> proforma(company, src, terms, issueDate);
@@ -129,11 +132,12 @@ public class DirectInvoiceService {
             throw DirectInvoiceErrors.nothingToInvoice();
         }
         requireProducts(src, plan);
-        Invoice inv = header(company, InvoiceKind.PROFORMA, src, terms);
+        Invoice inv = header(company, InvoiceKind.PROFORMA, src, terms, hasZw(plan));
         inv.setSaleDate(issueDate);
         dueIn(inv, src, issueDate);
         addPlanned(inv, plan);
         invoices.save(inv);
+        rateTotals.store(inv.getId(), DirectInvoiceMath.totals(plan));
         events.issued(inv, DirectInvoiceEvents.deltasOf(inv), false);
         return inv;
     }
@@ -166,7 +170,7 @@ public class DirectInvoiceService {
 
         LocalDate issueDate = LocalDate.now(clock.withZone(NexlifyTime.ZONE));
         SaleDates sale = DirectInvoiceMath.saleDates(src.issues(), DirectInvoiceMath.ranges(plan));
-        Invoice inv = header(company, InvoiceKind.DIRECT, src, terms);
+        Invoice inv = header(company, InvoiceKind.DIRECT, src, terms, hasZw(plan));
         inv.setFaKind(open.isEmpty() ? "VAT" : "ROZ");
         inv.setSaleDate(sale.to() != null ? sale.to() : issueDate);
         inv.setSaleDateFrom(sale.from());
@@ -177,6 +181,8 @@ public class DirectInvoiceService {
         inv.setVat(settlement.dueVat());
         inv.setGross(settlement.dueNet().add(settlement.dueVat()));
         invoices.save(inv);
+        // the full delivered value per rate; the header above keeps what is due after the deductions
+        rateTotals.store(inv.getId(), DirectInvoiceMath.totals(plan));
         for (Deduction d : settlement.deductions()) {
             InvoiceAdvance row = new InvoiceAdvance();
             row.setId(UUID.randomUUID());
@@ -216,7 +222,8 @@ public class DirectInvoiceService {
             throw DirectInvoiceErrors.advanceExceedsOrder(Amounts.str(existing), Amounts.str(amount),
                     Amounts.str(orderGross));
         }
-        Invoice inv = header(company, InvoiceKind.ADVANCE, src, terms);
+        Invoice inv = header(company, InvoiceKind.ADVANCE, src, terms,
+                parts.stream().anyMatch(p -> "ZW".equals(p.vatCode())));
         inv.setFaKind("ZAL");
         inv.setAdvancePaidAt(paidAt);
         inv.setSaleDate(paidAt);
@@ -242,6 +249,8 @@ public class DirectInvoiceService {
         inv.setVat(vat);
         inv.setGross(Amounts.scale(amount));
         invoices.save(inv);
+        rateTotals.store(inv.getId(), parts.stream()
+                .map(p -> new RateTotal(p.vatCode(), p.net(), p.vat(), p.gross())).toList());
         events.issued(inv, List.of(), after.compareTo(orderGross) >= 0);
         return inv;
     }
@@ -345,9 +354,16 @@ public class DirectInvoiceService {
 
     // ------------------------------------------------------------------------------------------ helpers
 
-    /** Number, kind, parties and order reference of a new invoice; taken only once every check has passed. */
-    private Invoice header(UUID company, InvoiceKind kind, InvoiceSource src, Terms terms) {
+    /**
+     * Number, kind, parties and order reference of a new invoice. The seller's profile and the exemption basis are
+     * checked first: the number is taken only once every check has passed. A pro forma needs no exemption basis; any
+     * invoice with a ZW line carries the settings' basis when there is one.
+     */
+    private Invoice header(UUID company, InvoiceKind kind, InvoiceSource src, Terms terms, boolean zwLine) {
         CompanyProfile seller = seller(company);
+        if (zwLine && kind != InvoiceKind.PROFORMA && !terms.settings().hasExemption()) {
+            throw DirectInvoiceErrors.exemptionReasonMissing();
+        }
         Invoice inv = new Invoice();
         inv.setId(UUID.randomUUID());
         inv.setNumber(numbers.next(company, kind.series()));
@@ -360,6 +376,10 @@ public class DirectInvoiceService {
         inv.setIssuerNip(seller.getNip());
         inv.setIssuerAddress(seller.getAddress() == null ? "" : seller.getAddress());
         inv.setIssuerIban(seller.getIban() == null ? "" : seller.getIban());
+        inv.setIssuerStreet(seller.getStreet());
+        inv.setIssuerPostalCode(seller.getPostalCode());
+        inv.setIssuerCity(seller.getCity());
+        inv.setIssuerCountry(InvoiceSettingsService.country(seller));
         inv.setSellerName(seller.getName());
         applyBuyer(inv, src.counterparty());
         inv.setSalesOrderId(src.orderId());
@@ -367,11 +387,19 @@ public class DirectInvoiceService {
         inv.setIssuedAt(clock.instant());
         inv.setPaymentMethod(terms.paymentMethod());
         inv.setSplitPayment(terms.splitPayment());
+        if (zwLine && terms.settings().hasExemption()) {
+            inv.setExemptionBasisKind(terms.settings().exemptionKind());
+            inv.setExemptionBasisText(terms.settings().exemptionText());
+        }
         return inv;
     }
 
-    /** Payment terms the user chose in the issue dialog. */
-    private record Terms(String paymentMethod, boolean splitPayment) {
+    /** Payment terms (the issue dialog's, else the company's default) and the company's exemption basis. */
+    private record Terms(String paymentMethod, boolean splitPayment, InvoiceSettingsService.Effective settings) {
+    }
+
+    private static boolean hasZw(List<PlannedLine> plan) {
+        return plan.stream().anyMatch(p -> "ZW".equals(p.vatCode()));
     }
 
     private static void dueIn(Invoice inv, InvoiceSource src, LocalDate issueDate) {
@@ -481,12 +509,10 @@ public class DirectInvoiceService {
         throw DirectInvoiceErrors.kindInvalid(kind);
     }
 
+    /** The requested payment method, normalised; null when the request names none (the company's default applies). */
     private static String paymentMethod(String method) {
-        if (method == null || method.isBlank()) {
-            return "PRZELEW";
-        }
-        String m = method.trim().toUpperCase(Locale.ROOT);
-        if (!PAYMENT_METHODS.contains(m)) {
+        String m = InvoiceSettings.normalizeMethod(method);
+        if (m != null && !InvoiceSettings.PAYMENT_METHODS.contains(m)) {
             throw DirectInvoiceErrors.paymentMethodInvalid(method);
         }
         return m;

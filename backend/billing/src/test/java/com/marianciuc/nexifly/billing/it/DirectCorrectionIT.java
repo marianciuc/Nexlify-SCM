@@ -726,9 +726,33 @@ class DirectCorrectionIT extends DirectInvoiceItBase {
         assertThat(totals).hasSize(2);
         assertThat(totals.get(0).get("vatCode").asString()).isEqualTo("23");
         assertThat(totals.get(0).get("net").asString()).isEqualTo("-50.00");
-        assertThat(totals.get(0).get("vat").isNull()).isTrue(); // not stored per code (see the Task 7 report)
+        assertThat(totals.get(0).get("vat").asString()).isEqualTo("-11.50"); // stored per code at issue (V3)
+        assertThat(totals.get(0).get("gross").asString()).isEqualTo("-61.50");
         assertThat(totals.get(1).get("vatCode").asString()).isEqualTo("8");
         assertThat(totals.get(1).get("net").asString()).isEqualTo("50.00");
-        assertThat(totals.get(1).get("gross").isNull()).isTrue();
+        assertThat(totals.get(1).get("vat").asString()).isEqualTo("4.00");
+        assertThat(totals.get(1).get("gross").asString()).isEqualTo("54.00");
+    }
+
+    // ------------------------------------------------------------------------------------------ task 8 carry-over
+
+    @Test
+    void priceOnlyChangeOfAZeroedLineIsEmptyAndConsumesNoNumber() throws Exception {
+        Fv fv = fiveAtTen();
+        String line = lineId(fv.invoice(), 0);
+        correct(id(fv.invoice()), "{\"reason\":\"Zwrot\",\"zeroAll\":true}").andExpect(status().isCreated());
+        assertThat(sequence("FK")).isEqualTo(1);
+
+        correct(id(fv.invoice()), """
+                {"reason":"Cena","lines":[{"invoiceLineId":"%s","unitPriceNet":"12.5"}]}""".formatted(line))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVOICE_CORRECTION_EMPTY"));
+        correct(id(fv.invoice()), """
+                {"reason":"Cena","lines":[{"invoiceLineId":"%s","unitPriceNet":"12.5","vatCode":"8"}]}""".formatted(line))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVOICE_CORRECTION_EMPTY"));
+
+        assertThat(sequence("FK")).isEqualTo(1);
+        assertThat(body(read(id(fv.invoice()))).get("corrections")).hasSize(1);
     }
 }

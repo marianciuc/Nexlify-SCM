@@ -33,6 +33,7 @@ public class DirectInvoiceViews {
 
     private final InvoiceRepository invoices;
     private final InvoiceAdvanceRepository advances;
+    private final InvoiceRateTotals rateTotals;
 
     /** Cancel is allowed for a pro forma and while KSeF does not hold the invoice (spec §11.4). */
     static boolean cancellable(Invoice inv) {
@@ -81,7 +82,8 @@ public class DirectInvoiceViews {
         String correctsNumber = original == null ? null : original.getNumber();
         List<Invoice> siblings = original == null ? List.of()
                 : invoices.findByCorrectsInvoiceIdIn(List.of(original.getId()));
-        List<RateTotalView> totals = inv.getKind() == InvoiceKind.DIRECT_CORRECTION ? correctionTotals(inv) : totals(inv);
+        List<RateTotalView> totals = inv.getKind() == InvoiceKind.DIRECT_CORRECTION ? correctionTotals(inv, rateTotals.find(inv.getId()))
+                : totals(inv);
         List<AdvanceRefView> deducted = deducted(inv);
         BigDecimal deductedGross = deducted.stream().map(a -> new BigDecimal(a.deductedGross()))
                 .reduce(Amounts.ZERO, BigDecimal::add);
@@ -132,11 +134,15 @@ public class DirectInvoiceViews {
 
     /**
      * Rate groups of a correction from what was stored at its issue only (never the current chain of corrections, which
-     * later cancels change): Δ net per code from its rows ({@code net_amount − before_net_amount}). Δ VAT per code is
-     * not stored; it is exact from the header when the correction touches one VAT code. A correction that moves amounts
-     * between codes shows its per-code nets with {@code vat}/{@code gross} null (the header totals stay exact).
+     * later cancels change): the rows of {@code invoice_rate_totals} when it has them (every correction issued since
+     * V3). A correction issued before that falls back to Δ net per code from its rows ({@code net_amount −
+     * before_net_amount}); its Δ VAT is exact from the header when it touches one VAT code, and when it moves amounts
+     * between codes it shows its per-code nets with {@code vat}/{@code gross} null (the header totals stay exact).
      */
-    static List<RateTotalView> correctionTotals(Invoice inv) {
+    static List<RateTotalView> correctionTotals(Invoice inv, List<DirectInvoiceMath.RateTotal> stored) {
+        if (!stored.isEmpty()) {
+            return stored.stream().map(DirectInvoiceViews::total).toList();
+        }
         Map<String, BigDecimal> netByCode = new LinkedHashMap<>();
         for (InvoiceLine r : inv.getLines()) {
             if (r.getBeforeVatCode() != null && r.getBeforeNet() != null) {

@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 351 distinct codes, 789 throw sites, 12 generic (platform-commons) codes, 34 field-level `errors[].code` values.
+**Totals:** 353 distinct codes, 791 throw sites, 12 generic (platform-commons) codes, 34 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -350,7 +350,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Select at least one vehicle class” |
 | `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
 
-## 8. billing (34 codes)
+## 8. billing (36 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -368,6 +368,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `INVOICE_CORRECTION_LINE_UNKNOWN` | 422 | `DirectInvoiceErrors.lineUnknown` — ValidationException | “Line {lineId} is not a line of this invoice or is listed twice” |
 | `INVOICE_CORRECTION_QUANTITY_INVALID` | 422 | `DirectInvoiceErrors.quantityInvalid` — ValidationException | “{why}” |
 | `INVOICE_CORRECTION_REASON_REQUIRED` | 422 | `DirectInvoiceErrors.reasonRequired`, `DirectInvoiceErrors.reasonTooLong` — ValidationException | “A correction needs a reason”; “The reason of a correction is too long (at most {max} characters)” |
+| `INVOICE_EXEMPTION_REASON_MISSING` | 422 | `DirectInvoiceErrors.exemptionReasonMissing` — ValidationException | “The invoice has a line exempt from VAT (ZW); set the exemption basis in the invoice settings first” |
 | `INVOICE_INVALID_TRANSITION` | 409 | `InvoiceStateMachine.afterCredit`, `InvoiceStateMachine.transition` — ConflictException | “{from} → {to}”; “Invoice is {current}” |
 | `INVOICE_KIND_INVALID` | 422 | `DirectInvoiceErrors.kindInvalid` — ValidationException | “Invoice kind {kind} cannot be issued here” |
 | `INVOICE_KSEF_IN_PROGRESS` | 409 | `DirectInvoiceErrors.ksefInProgress`, `DirectInvoiceErrors.ksefInProgressOriginal` — ConflictException | “Advance invoice {number} is still being sent to KSeF; try again when KSeF has answered”; “Invoice {number} is still being sent to KSeF; correct it when KSeF has answered” |
@@ -379,6 +380,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `INVOICE_ORDER_STATUS_INVALID` | 409 | `DirectInvoiceErrors.orderStatusInvalid` — ConflictException | “{kind} cannot be issued for an order in status {status}” |
 | `INVOICE_PAYMENT_METHOD_INVALID` | 422 | `DirectInvoiceErrors.paymentMethodInvalid` — ValidationException | “Payment method {method} is not one of PRZELEW, GOTOWKA, KARTA” |
 | `INVOICE_PDF_NOT_AVAILABLE` | 409 | `InvoicePdfRenderer.notAvailable` — ConflictException | “No PDF for {inv.getKind()} invoice {inv.getNumber()}” |
+| `INVOICE_SETTINGS_INVALID` | 422 | `DirectInvoiceErrors.settingsInvalid` — ValidationException | “{why}” |
 | `INVOICE_VAT_CODE_INVALID` | 422 | `DirectInvoiceErrors.vatCodeInvalid` — ValidationException | “{why}” |
 | `NOT_FOUND` | 404 | `CommissionService.setRate`, `DirectCorrectionService.require`, `DirectInvoiceService.require`, `InvoiceLookup.require`, `PaymentService.get`, `PaymentService.orderInvoicesForBuyer` (+4) — NotFoundException | “Commission category {categoryId}”; “Invoice {id}”; “Transfer {transferId}”; “Invoice {invoiceNumber}” … |
 | `PAYMENT_AMOUNT_EXCEEDS_BALANCE` | 422 | `BillingErrors.exceedsBalance` — ValidationException | “{Amounts.str(balance)}” |

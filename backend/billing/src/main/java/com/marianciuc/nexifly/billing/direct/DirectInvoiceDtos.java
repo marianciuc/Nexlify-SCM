@@ -49,6 +49,20 @@ public final class DirectInvoiceDtos {
                                String proposedQuantity, String unit) {
     }
 
+    /**
+     * Settings write. {@code exemptionBasisKind} (USTAWA, DYREKTYWA, INNA) and {@code exemptionBasisText} (at most 256
+     * characters) come together or not at all; a blank text is absent. {@code version}: the version read with the
+     * settings, optional; a stale one → 409 {@code CONCURRENT_UPDATE}.
+     */
+    public record InvoiceSettingsInput(String defaultPaymentMethod, String exemptionBasisKind, String exemptionBasisText,
+                                       Long version) {
+    }
+
+    /** {@code bankAccount} and {@code seller} come from the company's profile and are read-only here. */
+    public record InvoiceSettingsView(String defaultPaymentMethod, String exemptionBasisKind, String exemptionBasisText,
+                                      String bankAccount, Party seller, long version) {
+    }
+
     public record Party(String name, String nip, String street, String postalCode, String city, String country) {
     }
 

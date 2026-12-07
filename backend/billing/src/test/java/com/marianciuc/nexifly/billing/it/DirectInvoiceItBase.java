@@ -2,6 +2,7 @@ package com.marianciuc.nexifly.billing.it;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -104,6 +105,21 @@ abstract class DirectInvoiceItBase {
             b.header("Idempotency-Key", idempotencyKey);
         }
         return mvc.perform(b);
+    }
+
+    /** PUT of the invoice settings by the company admin; {@code null} kind and text clear the exemption basis. */
+    ResultActions putSettings(String method, String kind, String text) throws Exception {
+        return putSettings(seller, "COMPANY_ADMIN", method, kind, text);
+    }
+
+    ResultActions putSettings(UUID company, String roles, String method, String kind, String text) throws Exception {
+        return mvc.perform(as(put(BASE + "/invoice-settings"), company, roles).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"defaultPaymentMethod\":%s,\"exemptionBasisKind\":%s,\"exemptionBasisText\":%s}"
+                        .formatted(quoted(method), quoted(kind), quoted(text))));
+    }
+
+    static String quoted(String v) {
+        return v == null ? "null" : "\"" + v.replace("\"", "\\\"") + "\"";
     }
 
     ResultActions cancel(String invoiceId) throws Exception {

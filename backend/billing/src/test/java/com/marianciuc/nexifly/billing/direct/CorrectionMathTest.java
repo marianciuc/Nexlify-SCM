@@ -122,6 +122,18 @@ class CorrectionMathTest {
     }
 
     @Test
+    void priceOnlyChangeOfAZeroedLineIsNotAChange() {
+        // quantity 0 before and after, nets equal (0.00): nothing to correct whatever the price or code does
+        assertThat(CorrectionMath.changed(CorrectionMath.correct(state("0", "10.0000", "23", "0.00"),
+                state("0", "12.0000", "23", null)))).isFalse();
+        assertThat(CorrectionMath.changed(CorrectionMath.correct(state("0", "10.0000", "23", "0.00"),
+                state("0", "10.0000", "8", null)))).isFalse();
+        // zeroing a line that still has quantity is a change
+        assertThat(CorrectionMath.changed(CorrectionMath.correct(state("2", "10.0000", "23", "20.00"),
+                state("0", "10.0000", "23", null)))).isTrue();
+    }
+
+    @Test
     void zwAndNpCarryNoVat() {
         CorrectedLine c = CorrectionMath.correct(state("2", "10.0000", "ZW", "20.00"), state("1", "10.0000", "ZW", null));
         RateTotal d = only(CorrectionMath.deltas(List.of(c)));
