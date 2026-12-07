@@ -5,9 +5,11 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import com.marianciuc.nexifly.billing.common.Amounts;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.Actions;
+import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.AdvanceRefView;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.DirectInvoiceSummary;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.DirectInvoiceView;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.LineView;
@@ -30,11 +32,35 @@ import org.springframework.stereotype.Component;
 public class DirectInvoiceViews {
 
     private final InvoiceRepository invoices;
+    private final InvoiceAdvanceRepository advances;
 
     /** Cancel is allowed for a pro forma and while KSeF does not hold the invoice (spec §11.4). */
     static boolean cancellable(Invoice inv) {
         return inv.getKind() == InvoiceKind.PROFORMA
                 || inv.getKsefStatus() == KsefStatus.NOT_APPLICABLE || inv.getKsefStatus() == KsefStatus.REJECTED;
+    }
+
+    /** An advance that a non-cancelled settlement invoice deducts cannot be cancelled (plan decision 6). */
+    boolean deductedByLiveSettlement(Invoice inv) {
+        return inv.getKind() == InvoiceKind.ADVANCE
+                && !advances.findLiveByAdvanceInvoiceIdIn(List.of(inv.getId())).isEmpty();
+    }
+
+    /** What a settlement invoice deducted, per advance, oldest advance first. */
+    private List<AdvanceRefView> deducted(Invoice inv) {
+        if (inv.getKind() != InvoiceKind.DIRECT) {
+            return List.of();
+        }
+        Map<UUID, BigDecimal> byAdvance = new LinkedHashMap<>();
+        advances.findByInvoiceId(inv.getId()).forEach(a -> byAdvance.merge(a.getAdvanceInvoiceId(), a.getGross(),
+                BigDecimal::add));
+        if (byAdvance.isEmpty()) {
+            return List.of();
+        }
+        return invoices.findAllById(byAdvance.keySet()).stream()
+                .sorted(Comparator.comparing(Invoice::getIssuedAt).thenComparing(Invoice::getNumber))
+                .map(a -> new AdvanceRefView(a.getId().toString(), a.getNumber(), Amounts.str(byAdvance.get(a.getId()))))
+                .toList();
     }
 
     public DirectInvoiceView view(Invoice inv, CurrentUser user) {
@@ -45,11 +71,10 @@ public class DirectInvoiceViews {
                 .toList();
         String correctsNumber = inv.getCorrectsInvoiceId() == null ? null
                 : invoices.findById(inv.getCorrectsInvoiceId()).map(Invoice::getNumber).orElse(null);
-        Map<String, BigDecimal> netByCode = new LinkedHashMap<>();
-        inv.getLines().forEach(l -> netByCode.merge(l.getVatCode(), l.getNet(), BigDecimal::add));
-        List<RateTotalView> totals = DirectInvoiceMath.totalsByCode(netByCode).stream()
-                .map(t -> new RateTotalView(t.vatCode(), Amounts.str(t.net()), Amounts.str(t.vat()), Amounts.str(t.gross())))
-                .toList();
+        List<RateTotalView> totals = totals(inv);
+        List<AdvanceRefView> deducted = deducted(inv);
+        BigDecimal deductedGross = deducted.stream().map(a -> new BigDecimal(a.deductedGross()))
+                .reduce(Amounts.ZERO, BigDecimal::add);
         boolean open = inv.getStatus() != InvoiceStatus.CANCELLED;
         return new DirectInvoiceView(
                 inv.getId().toString(), inv.getNumber(), inv.getKind().name(), inv.getFaKind(), inv.getStatus().name(),
@@ -64,12 +89,30 @@ public class DirectInvoiceViews {
                         .toLocalDate().toString(),
                 inv.getPaymentMethod(), inv.isSplitPayment(), blankToNull(inv.getIssuerIban()),
                 inv.getExemptionBasisKind(), inv.getExemptionBasisText(),
-                Amounts.str(inv.getNet()), Amounts.str(inv.getVat()), Amounts.str(inv.getGross()), Amounts.str(Amounts.ZERO),
+                Amounts.str(inv.getNet()), Amounts.str(inv.getVat()), Amounts.str(inv.getGross()), Amounts.str(deductedGross),
                 inv.getKsefStatus().name(), inv.getKsefNumber(), inv.getKsefErrorCode(), inv.getKsefErrorText(),
                 str(inv.getKsefAcceptedAt()), str(inv.getCorrectsInvoiceId()), correctsNumber, inv.getReason(),
-                inv.getLines().stream().map(DirectInvoiceViews::line).toList(), totals, corrections, List.of(),
+                inv.getLines().stream().map(DirectInvoiceViews::line).toList(), totals, corrections, deducted,
                 false, false,
-                new Actions(issuer && open && cancellable(inv), false, false));
+                new Actions(issuer && open && cancellable(inv) && !deductedByLiveSettlement(inv), false, false));
+    }
+
+    /**
+     * Rate groups of the invoice's lines: VAT on the sum of the nets per code; for an advance the parts themselves
+     * (their VAT is taken out of the gross, spec §4.5).
+     */
+    private static List<RateTotalView> totals(Invoice inv) {
+        if (inv.getKind() == InvoiceKind.ADVANCE) {
+            return inv.getLines().stream()
+                    .map(l -> new RateTotalView(l.getVatCode(), Amounts.str(l.getNet()), Amounts.str(l.getVat()),
+                            Amounts.str(l.getGross())))
+                    .toList();
+        }
+        Map<String, BigDecimal> netByCode = new LinkedHashMap<>();
+        inv.getLines().forEach(l -> netByCode.merge(l.getVatCode(), l.getNet(), BigDecimal::add));
+        return DirectInvoiceMath.totalsByCode(netByCode).stream()
+                .map(t -> new RateTotalView(t.vatCode(), Amounts.str(t.net()), Amounts.str(t.vat()), Amounts.str(t.gross())))
+                .toList();
     }
 
     static DirectInvoiceSummary summary(Invoice inv) {

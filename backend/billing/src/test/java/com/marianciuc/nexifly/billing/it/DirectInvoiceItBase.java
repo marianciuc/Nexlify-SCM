@@ -151,8 +151,19 @@ abstract class DirectInvoiceItBase {
             UUID lineId = UUID.randomUUID();
             lines.add(new InvoiceSource.Line(lineId, lines.size() + 1, UUID.randomUUID(), sku, "Towar " + sku, unit, "szt.",
                     quantity, baseQuantity, 0, unitNetPrice == null ? null : new BigDecimal(unitNetPrice),
-                    lineNet == null ? null : new BigDecimal(lineNet), null, vat));
+                    lineNet == null ? null : new BigDecimal(lineNet), lineNet == null ? null : grossOf(lineNet, vat), vat));
             return lineId;
+        }
+
+        /** Line gross as inventory keeps it: the line net plus the VAT of that line. */
+        private static BigDecimal grossOf(String lineNet, String vat) {
+            BigDecimal net = new BigDecimal(lineNet);
+            return net.add(com.marianciuc.nexifly.billing.direct.DirectInvoiceMath.vatOf(net, vat));
+        }
+
+        /** Σ of a priced line field, as inventory's order totals (unpriced lines count nothing). */
+        private BigDecimal total(java.util.function.Function<InvoiceSource.Line, BigDecimal> field) {
+            return lines.stream().map(field).filter(java.util.Objects::nonNull).reduce(new BigDecimal("0.00"), BigDecimal::add);
         }
 
         /** A posted WZ of {@code base} units of one line on {@code date}. */
@@ -188,7 +199,8 @@ abstract class DirectInvoiceItBase {
 
         InvoiceSource snapshot() {
             return new InvoiceSource(id, seller, "DRAFT".equals(status) ? null : number, status,
-                    LocalDate.now(NexlifyTime.ZONE), null, paymentTermDays, null, null, null, counterparty,
+                    LocalDate.now(NexlifyTime.ZONE), null, paymentTermDays, null, total(InvoiceSource.Line::lineNet),
+                    total(InvoiceSource.Line::lineGross), counterparty,
                     List.copyOf(lines), List.copyOf(issues));
         }
 

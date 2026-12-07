@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 341 distinct codes, 770 throw sites, 12 generic (platform-commons) codes, 34 field-level `errors[].code` values.
+**Totals:** 345 distinct codes, 775 throw sites, 12 generic (platform-commons) codes, 34 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -350,7 +350,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Select at least one vehicle class” |
 | `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
 
-## 8. billing (24 codes)
+## 8. billing (28 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -361,11 +361,15 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `CREDIT_NOTE_EXCEEDS_INVOICE` | 422 | `InvoiceService.issueCorrection` — ValidationException | “Credit note {amount} must be in (0, {Amounts.str(remaining)}]” |
 | `DEPENDENCY_UNAVAILABLE` | 503 | `DirectInvoiceErrors.unavailable`, `InventoryClient.unavailable` — DomainException | “{what}”; “inventory is unavailable” |
 | `FORBIDDEN_ROLE` | 403 | `PaymentService.registerTransfer` — ForbiddenException | “Only the receiving side registers a bank transfer” |
-| `INVOICE_CANCEL_NOT_ALLOWED` | 409 | `DirectInvoiceErrors.cancelNotAllowed` — ConflictException | “Invoice is {ksefStatus} in KSeF; correct it instead” |
+| `INVOICE_ADVANCE_AMOUNT_INVALID` | 422 | `DirectInvoiceErrors.advanceAmountInvalid` — ValidationException | “{why}” |
+| `INVOICE_ADVANCE_EXCEEDS_ORDER` | 422 | `DirectInvoiceErrors.advanceExceedsOrder` — ValidationException | “Advances {existing} + {amount} exceed the order's gross {orderGross}” |
+| `INVOICE_CANCEL_NOT_ALLOWED` | 409 | `DirectInvoiceErrors.advanceDeducted`, `DirectInvoiceErrors.cancelNotAllowed` — ConflictException | “Invoice is {ksefStatus} in KSeF; correct it instead”; “A settlement invoice deducts this advance; cancel the settlement invoice first” |
 | `INVOICE_INVALID_TRANSITION` | 409 | `InvoiceStateMachine.afterCredit`, `InvoiceStateMachine.transition` — ConflictException | “{from} → {to}”; “Invoice is {current}” |
 | `INVOICE_KIND_INVALID` | 422 | `DirectInvoiceErrors.kindInvalid` — ValidationException | “Invoice kind {kind} cannot be issued here” |
+| `INVOICE_KSEF_IN_PROGRESS` | 409 | `DirectInvoiceErrors.ksefInProgress` — ConflictException | “Advance invoice {number} is still being sent to KSeF; try again when KSeF has answered” |
 | `INVOICE_NOTHING_TO_INVOICE` | 409 | `DirectInvoiceErrors.nothingToInvoice` — ConflictException | “Nothing issued is left to invoice on this order” |
 | `INVOICE_NOT_PAYABLE` | 409 | `BillingErrors.notPayable`, `InvoiceStateMachine.afterPayment` — ConflictException | “{detail}”; “Invoice is {current}” |
+| `INVOICE_ORDER_COVERED_BY_ADVANCES` | 409 | `DirectInvoiceErrors.orderCoveredByAdvances` — ConflictException | “Advances cover the whole order; no further VAT invoice can be issued” |
 | `INVOICE_ORDER_PRICE_MISSING` | 422 | `DirectInvoiceErrors.priceMissing` — ValidationException | “Order line {lineNo} has no price” |
 | `INVOICE_ORDER_STATUS_INVALID` | 409 | `DirectInvoiceErrors.orderStatusInvalid` — ConflictException | “{kind} cannot be issued for an order in status {status}” |
 | `INVOICE_PAYMENT_METHOD_INVALID` | 422 | `DirectInvoiceErrors.paymentMethodInvalid` — ValidationException | “Payment method {method} is not one of PRZELEW, GOTOWKA, KARTA” |

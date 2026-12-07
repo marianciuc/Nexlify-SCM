@@ -122,13 +122,16 @@ class DirectInvoiceIssueIT extends DirectInvoiceItBase {
     }
 
     @Test
-    void advanceKindAndUnknownPaymentMethodAre422() throws Exception {
+    void unknownKindAndUnknownPaymentMethodAre422() throws Exception {
         Order o = new Order();
         o.line("A", "szt.", 1, 1, "1.0000", "1.00", "23");
         o.publish();
 
-        issue(o.id, "ADVANCE").andExpect(status().isUnprocessableContent())
+        issue(o.id, "GOODS").andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("INVOICE_KIND_INVALID"));
+        // an advance without amount and payment date is refused by its own rule (Task 6)
+        issue(o.id, "ADVANCE").andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVOICE_ADVANCE_AMOUNT_INVALID"));
         mvc.perform(as(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(BASE + "/direct-invoices"),
                         seller, "SALES_MANAGER").contentType("application/json")
                         .content("{\"salesOrderId\":\"%s\",\"kind\":\"PROFORMA\",\"paymentMethod\":\"BLIK\"}".formatted(o.id)))

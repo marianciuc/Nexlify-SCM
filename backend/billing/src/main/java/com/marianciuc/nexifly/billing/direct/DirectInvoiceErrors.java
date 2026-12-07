@@ -21,6 +21,14 @@ public final class DirectInvoiceErrors {
     public static final String PAYMENT_METHOD_INVALID = "INVOICE_PAYMENT_METHOD_INVALID";
     /** 409: KSeF holds the invoice (PENDING, SENT, ACCEPTED) — it can only be corrected. */
     public static final String CANCEL_NOT_ALLOWED = "INVOICE_CANCEL_NOT_ALLOWED";
+    /** 422: an advance without a positive amount (2 decimals) or without a payment date not after today. */
+    public static final String ADVANCE_AMOUNT_INVALID = "INVOICE_ADVANCE_AMOUNT_INVALID";
+    /** 422: the order's advances would exceed its gross total. */
+    public static final String ADVANCE_EXCEEDS_ORDER = "INVOICE_ADVANCE_EXCEEDS_ORDER";
+    /** 409: advances cover the order's whole gross; a VAT invoice would invoice it twice. */
+    public static final String ORDER_COVERED_BY_ADVANCES = "INVOICE_ORDER_COVERED_BY_ADVANCES";
+    /** 409: an invoice this one references is still on its way to KSeF (PENDING or SENT). */
+    public static final String KSEF_IN_PROGRESS = "INVOICE_KSEF_IN_PROGRESS";
 
     private DirectInvoiceErrors() {
     }
@@ -48,6 +56,30 @@ public final class DirectInvoiceErrors {
 
     static ConflictException cancelNotAllowed(String ksefStatus) {
         return new ConflictException(CANCEL_NOT_ALLOWED, "Invoice is " + ksefStatus + " in KSeF; correct it instead");
+    }
+
+    static ConflictException advanceDeducted() {
+        return new ConflictException(CANCEL_NOT_ALLOWED,
+                "A settlement invoice deducts this advance; cancel the settlement invoice first");
+    }
+
+    static ValidationException advanceAmountInvalid(String why) {
+        return new ValidationException(ADVANCE_AMOUNT_INVALID, why);
+    }
+
+    static ValidationException advanceExceedsOrder(String existing, String amount, String orderGross) {
+        return new ValidationException(ADVANCE_EXCEEDS_ORDER, "Advances " + existing + " + " + amount
+                + " exceed the order's gross " + orderGross);
+    }
+
+    static ConflictException orderCoveredByAdvances() {
+        return new ConflictException(ORDER_COVERED_BY_ADVANCES,
+                "Advances cover the whole order; no further VAT invoice can be issued");
+    }
+
+    static ConflictException ksefInProgress(String number) {
+        return new ConflictException(KSEF_IN_PROGRESS, "Advance invoice " + number
+                + " is still being sent to KSeF; try again when KSeF has answered");
     }
 
     static DomainException unavailable(String what) {

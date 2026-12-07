@@ -14,7 +14,7 @@ public final class DirectInvoiceDtos {
     }
 
     /**
-     * {@code kind}: PROFORMA or DIRECT. {@code amountGross}/{@code paidAt}: advance invoices only.
+     * {@code kind}: PROFORMA, ADVANCE or DIRECT. {@code amountGross}/{@code paidAt}: advance invoices only.
      * {@code paymentMethod}: PRZELEW (default), GOTOWKA, KARTA.
      */
     public record IssueInput(UUID salesOrderId, String kind, String amountGross, LocalDate paidAt, String paymentMethod,
