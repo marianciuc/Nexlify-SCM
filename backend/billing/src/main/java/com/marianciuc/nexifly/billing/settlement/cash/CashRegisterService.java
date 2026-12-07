@@ -107,7 +107,7 @@ public class CashRegisterService {
         r.setCreatedAt(clock.instant());
         TenantContext.current().ifPresent(u -> {
             r.setCreatedBy(u.userId());
-            r.setCreatedByEmail(u.email());
+            r.setCreatedByEmail(email(u));
         });
         try {
             registers.saveAndFlush(r);
@@ -147,7 +147,7 @@ public class CashRegisterService {
         r.setUpdatedAt(clock.instant());
         TenantContext.current().ifPresent(u -> {
             r.setUpdatedBy(u.userId());
-            r.setUpdatedByEmail(u.email());
+            r.setUpdatedByEmail(email(u));
         });
         registers.saveAndFlush(r);
         Map<String, Object> details = new LinkedHashMap<>();
@@ -178,7 +178,7 @@ public class CashRegisterService {
         r.setUpdatedAt(clock.instant());
         TenantContext.current().ifPresent(u -> {
             r.setUpdatedBy(u.userId());
-            r.setUpdatedByEmail(u.email());
+            r.setUpdatedByEmail(email(u));
         });
         registers.saveAndFlush(r);
         audit.record(company, FinanceAuditLog.REGISTER_ARCHIVED, FinanceAuditLog.CASH_REGISTER, r.getId(), r.getCode(),
@@ -282,6 +282,11 @@ public class CashRegisterService {
             throw SettlementErrors.registerInvalid(v);
         }
         return new Valid(code, name, in.openingDate(), opening, note);
+    }
+
+    /** The author's e-mail, or the user id when the token carries none (as payments and the audit log do). */
+    private static String email(CurrentUser u) {
+        return u.email() != null && !u.email().isBlank() ? u.email() : String.valueOf(u.userId());
     }
 
     private static FieldViolation violation(String field, String message) {

@@ -68,7 +68,7 @@ class PaymentJournalIT extends SettlementItBase {
         assertThat(kw1.get("status").asString()).isEqualTo("POSTED");
         assertThat(kw1.get("register").get("code").asString()).isEqualTo("K1");
         assertThat(kw1.get("amount").asString()).isEqualTo("50.00");
-        assertThat(kw1.get("unallocated").asString()).isEqualTo("50.00");
+        assertThat(kw1.get("unallocated").asString()).isEqualTo("0.00"); // purpose OTHER: never allocatable
         assertThat(kw1.get("actions").get("canCancel").asBoolean()).isTrue();
         assertThat(kw1.get("actions").get("canStorno").asBoolean()).isFalse();
         assertThat(kw1.get("actions").get("canPrint").asBoolean()).isTrue();
@@ -219,6 +219,28 @@ class PaymentJournalIT extends SettlementItBase {
         assertThat(register(k1).get("balance").asString()).isEqualTo("0.00");
     }
 
+    /**
+     * Cancelling a back-dated KP checks every later day, not the final balance: opening 0, KP 500 (day 2), KW 400
+     * (day 3), KP 1000 (today); without the KP day 3 would end at -400.00 although the register would hold 600.00.
+     */
+    @Test
+    void cancelOfBackdatedKpChecksEveryLaterDay() throws Exception {
+        LocalDate opened = D7.minusDays(6);
+        LocalDate day2 = D7.minusDays(5);
+        LocalDate day3 = D7.minusDays(4);
+        String k1 = cashRegister("K1", opened, "0.00");
+        String kp = paid(cash("IN", k1, "500.00", day2)).get("id").asString();
+        paid(cash("OUT", k1, "400.00", day3));
+        paid(cash("IN", k1, "1000.00", D7));
+        JsonNode refused = body(cancelPayment(kp, "pomyłka").andExpect(status().isConflict()));
+        assertThat(refused.get("code").asString()).isEqualTo("CASH_INSUFFICIENT_FUNDS");
+        assertThat(refused.get("detail").asString()).contains(day3.toString()).contains("-400.00");
+        JsonNode r = register(k1);
+        assertThat(r.get("balance").asString()).isEqualTo("1100.00");
+        assertThat(body(send(get(BASE + "/payment-journal/{id}", kp), null, FINANCE)).get("status").asString())
+                .isEqualTo("POSTED");
+    }
+
     @Test
     void cancelKeepsNumberNeedsReasonAndOnlyOnce() throws Exception {
         UUID party = counterparty("Hurt", null, true, false);
@@ -297,6 +319,11 @@ class PaymentJournalIT extends SettlementItBase {
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("PAYMENT_COUNTERPARTY_UNKNOWN"));
         assertThat(paymentRows()).isZero();
+        Map<String, Object> nullWarning = transfer("IN", UUID.randomUUID(), "10.00", D7);
+        nullWarning.put("acknowledgedWarnings", java.util.Arrays.asList((Object) null));
+        pay(nullWarning).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("PAYMENT_INPUT_INVALID"))
+                .andExpect(jsonPath("$.errors[0].field").value("acknowledgedWarnings"));
     }
 
     @Test
@@ -314,6 +341,21 @@ class PaymentJournalIT extends SettlementItBase {
                 .andExpect(jsonPath("$.code").value("DEPENDENCY_UNAVAILABLE"));
         assertThat(paymentRows()).isEqualTo(2);
         assertThat(settlementSequences()).isEqualTo(2);
+    }
+
+    /** inventory archived the counterparty while it was up; when it is down the stale snapshot is accepted. */
+    @Test
+    void archivedCounterpartyWithStaleSnapshotIsAccepted() throws Exception {
+        UUID archived = UUID.randomUUID();
+        when(refs.counterparty(eq(seller), eq(archived))).thenReturn(Optional.of(new CounterpartyData(archived,
+                "Stara firma", null, null, null, null, null, "PL", true, false, "ARCHIVED", 14)));
+        pay(transfer("IN", archived, "10.00", D7))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("PAYMENT_COUNTERPARTY_UNKNOWN"));
+        when(refs.counterparty(eq(seller), eq(archived))).thenThrow(down());
+        JsonNode p = paid(transfer("IN", archived, "10.00", D7));
+        assertThat(p.get("counterparty").get("name").asString()).isEqualTo("Stara firma");
+        assertThat(paymentRows()).isEqualTo(1);
     }
 
     @Test
@@ -396,6 +438,10 @@ class PaymentJournalIT extends SettlementItBase {
         assertThat(numbers(list("?counterpartyId=" + party))).containsExactly("PB/2026/00002", "PB/2026/00001");
         assertThat(numbers(list("?status=CANCELLED"))).containsExactly("PB/2026/00002");
         assertThat(numbers(list("?unallocatedOnly=true&method=BANK_TRANSFER"))).containsExactly("PB/2026/00001");
+        // cash documents of purpose OTHER can never be allocated: not "unallocated", 0.00 in the list
+        assertThat(numbers(list("?unallocatedOnly=true"))).containsExactly("PB/2026/00001");
+        assertThat(all.get("content").get(4).get("unallocated").asString()).isEqualTo("0.00");
+        assertThat(all.get("content").get(1).get("unallocated").asString()).isEqualTo("1230.50");
         assertThat(numbers(list("?q=BAŁTYK"))).containsExactly("PB/2026/00002", "PB/2026/00001");
         assertThat(numbers(list("?q=op-777"))).containsExactly("PB/2026/00001");
         assertThat(numbers(list("?q=%"))).isEmpty(); // the template encodes it: a literal %, not a wildcard
@@ -423,7 +469,8 @@ class PaymentJournalIT extends SettlementItBase {
         String[] lines = text.split("\r\n");
         assertThat(lines).hasSize(6);
         assertThat(lines[0]).startsWith("number;date;docType;direction;method;purpose;status;amount;");
-        assertThat(text).contains("KP/K1/2026/0001;2026-12-01;KP;IN;CASH;OTHER;POSTED;1500.00;0.00;1500.00;K1;")
+        assertThat(text).contains("KP/K1/2026/0001;2026-12-01;KP;IN;CASH;OTHER;POSTED;1500.00;0.00;0.00;K1;")
+                .contains("PB/2026/00001;2026-12-03;;IN;BANK_TRANSFER;COUNTERPARTY;POSTED;1230.50;0.00;1230.50;;")
                 .contains(";1230.50;")
                 .contains("\"OP-777; \"\"x\"\"\"")
                 .contains("'=HYPERLINK(1)");

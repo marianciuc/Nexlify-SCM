@@ -187,6 +187,10 @@ class PaymentRulesTest {
         In in = new In();
         in.acknowledgedWarnings = List.of("CASH_LIMIT", "WHATEVER");
         assertThat(fields(in)).containsExactly("acknowledgedWarnings");
+        in.acknowledgedWarnings = java.util.Arrays.asList("CASH_LIMIT", null); // [null] must not be a 500
+        assertThat(fields(in)).containsExactly("acknowledgedWarnings");
+        in.acknowledgedWarnings = java.util.Arrays.asList((String) null);
+        assertThat(fields(in)).containsExactly("acknowledgedWarnings");
     }
 
     @Test

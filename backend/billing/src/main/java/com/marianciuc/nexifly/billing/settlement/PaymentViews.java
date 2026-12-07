@@ -49,9 +49,13 @@ public class PaymentViews {
         return w == null || w.isBlank() ? List.of() : Arrays.stream(w.split(",")).map(String::trim).toList();
     }
 
-    /** What is still free to allocate; a cancelled entry has nothing. */
+    /**
+     * What is still free to allocate: only a posted counterparty payment can ever be allocated, so a cancelled entry
+     * and an OTHER / bank deposit / bank withdrawal entry have nothing.
+     */
     public static BigDecimal unallocated(PaymentEntry e) {
-        return e.getStatus() == EntryStatus.POSTED ? e.unallocated() : Amounts.ZERO;
+        return e.getStatus() == EntryStatus.POSTED && e.getPurpose() == PaymentPurpose.COUNTERPARTY ? e.unallocated()
+                : Amounts.ZERO;
     }
 
     /** Registers of {@code rows} by id, one query (none when no row is a cash document). */

@@ -48,8 +48,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class PaymentJournalService {
 
-    /** Rows of one CSV export; more → the first {@value} and {@code truncated}. */
-    public static final int CSV_MAX_ROWS = 10_000;
     private static final int Q_MAX = 100;
 
     /** Filter of the journal list and export ({@code null}/false = no filter). */
@@ -57,7 +55,7 @@ public class PaymentJournalService {
                                 UUID counterpartyId, String status, boolean unallocatedOnly, String q) {
     }
 
-    /** A CSV export; {@code truncated} when the filter matched more than {@link #CSV_MAX_ROWS} rows. */
+    /** A CSV export; {@code truncated} when the filter matched more than {@code billing.settlement.csv-max-rows} rows. */
     public record CsvFile(String fileName, byte[] content, boolean truncated) {
     }
 
@@ -295,14 +293,15 @@ public class PaymentJournalService {
         return PageResponse.of(views.summaries(rows), p.getPageNumber(), p.getPageSize(), total);
     }
 
-    /** The whole filtered journal as CSV, at most {@link #CSV_MAX_ROWS} rows (newest first). */
+    /** The whole filtered journal as CSV, at most {@code billing.settlement.csv-max-rows} rows (newest first). */
     @Transactional(readOnly = true)
     public CsvFile csv(JournalFilter f) {
         UUID company = TenantContext.requireCompanyId();
-        List<PaymentEntry> rows = page(where(company, f), 0, CSV_MAX_ROWS + 1);
-        boolean truncated = rows.size() > CSV_MAX_ROWS;
+        int max = properties.csvMaxRows();
+        List<PaymentEntry> rows = page(where(company, f), 0, max + 1);
+        boolean truncated = rows.size() > max;
         if (truncated) {
-            rows = rows.subList(0, CSV_MAX_ROWS);
+            rows = rows.subList(0, max);
         }
         Map<UUID, CashRegister> regs = views.registersOf(rows);
         List<List<String>> lines = new ArrayList<>(rows.size());
@@ -364,8 +363,9 @@ public class PaymentJournalService {
             params.put("counterparty", f.counterpartyId());
         }
         if (f.unallocatedOnly()) {
-            jpql.append(" and e.status = :posted and e.allocatedAmount < e.amount");
+            jpql.append(" and e.status = :posted and e.purpose = :allocatable and e.allocatedAmount < e.amount");
             params.put("posted", EntryStatus.POSTED);
+            params.put("allocatable", PaymentPurpose.COUNTERPARTY);
         }
         if (f.q() != null && !f.q().isBlank()) {
             String q = f.q().trim().toLowerCase(Locale.ROOT);

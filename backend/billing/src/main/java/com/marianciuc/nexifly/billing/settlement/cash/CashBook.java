@@ -37,7 +37,7 @@ public class CashBook {
     }
 
     public LocalDate openFrom(CashRegister r) {
-        return openFrom(r, reports.findFirstByRegisterIdOrderByPeriodFromDesc(r.getId()).orElse(null));
+        return openFrom(r, latest(r));
     }
 
     /** Decision 12 from the register and its latest report ({@code null} = none), for views built in batch. */
@@ -49,8 +49,27 @@ public class CashBook {
     }
 
     public BigDecimal openingOfOpenPeriod(CashRegister r) {
+        CashReport latest = latest(r);
+        return openingOfOpenPeriod(r, latest, openFrom(r, latest));
+    }
+
+    private CashReport latest(CashRegister r) {
+        return reports.findFirstByRegisterIdOrderByPeriodFromDesc(r.getId()).orElse(null);
+    }
+
+    /**
+     * From the latest report already read: none → {@code opening_balance}; CLOSED → its closing balance (it ends the
+     * day before the open period); REOPENED → the latest CLOSED report before it (one query), else {@code opening_balance}.
+     */
+    private BigDecimal openingOfOpenPeriod(CashRegister r, CashReport latest, LocalDate from) {
+        if (latest == null) {
+            return r.getOpeningBalance();
+        }
+        if (CashReport.CLOSED.equals(latest.getStatus())) {
+            return latest.getClosingBalance();
+        }
         return reports.findFirstByRegisterIdAndStatusAndPeriodToBeforeOrderByPeriodToDesc(r.getId(), CashReport.CLOSED,
-                        openFrom(r))
+                        from)
                 .map(CashReport::getClosingBalance)
                 .orElse(r.getOpeningBalance());
     }
@@ -79,7 +98,8 @@ public class CashBook {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void apply(CashRegister r, LocalDate date, BigDecimal signedDelta) {
-        LocalDate from = openFrom(r);
+        CashReport latest = latest(r);
+        LocalDate from = openFrom(r, latest);
         SortedMap<LocalDate, BigDecimal> net = new TreeMap<>();
         jdbc.query("""
                 SELECT payment_date, SUM(CASE WHEN direction = 'IN' THEN amount ELSE -amount END) AS net
@@ -90,7 +110,7 @@ public class CashBook {
             net.put(rs.getDate("payment_date").toLocalDate(), rs.getBigDecimal("net"));
         }, r.getId(), Date.valueOf(from));
         net.merge(date, signedDelta, BigDecimal::add);
-        CashDays.firstShortfall(openingOfOpenPeriod(r), net).ifPresent(s -> {
+        CashDays.firstShortfall(openingOfOpenPeriod(r, latest, from), net).ifPresent(s -> {
             throw SettlementErrors.insufficientFunds(r.getCode(), s.day(), s.balance());
         });
         r.setBalance(Amounts.scale(r.getBalance().add(signedDelta)));

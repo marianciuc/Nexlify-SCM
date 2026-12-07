@@ -6,7 +6,7 @@ import java.util.List;
 /**
  * Semicolon-separated CSV for spreadsheets in the Polish locale (decision 17): UTF-8 with a BOM, CRLF, amounts already
  * formatted by the caller with a dot and two decimals. A field is quoted when it holds {@code ;}, {@code "} or a line
- * break; a text that starts with {@code = + - @}, a tab or a CR gets a leading apostrophe so a spreadsheet does not run
+ * break; a text whose first non-blank character is {@code = + - @}, or that starts with a tab or a CR, gets a leading apostrophe so a spreadsheet does not run
  * it as a formula (settlement amounts are never negative, so no number is touched).
  */
 public final class SettlementCsv {
@@ -40,7 +40,10 @@ public final class SettlementCsv {
         if (value == null || value.isEmpty()) {
             return "";
         }
-        String text = "=+-@\t\r".indexOf(value.charAt(0)) >= 0 ? "'" + value : value;
+        String lead = value.stripLeading();
+        boolean formula = "\t\r".indexOf(value.charAt(0)) >= 0
+                || !lead.isEmpty() && "=+-@".indexOf(lead.charAt(0)) >= 0;
+        String text = formula ? "'" + value : value;
         if (text.indexOf(';') >= 0 || text.indexOf('"') >= 0 || text.indexOf('\n') >= 0 || text.indexOf('\r') >= 0) {
             return '"' + text.replace("\"", "\"\"") + '"';
         }

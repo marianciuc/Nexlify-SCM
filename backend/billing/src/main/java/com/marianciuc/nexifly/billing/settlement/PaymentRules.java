@@ -89,7 +89,7 @@ public final class PaymentRules {
             v.add(violation("allocations", "Allocation on registration is not available yet"));
         }
         if (in.acknowledgedWarnings() != null && (in.acknowledgedWarnings().size() > PaymentWarnings.ALL.size() * 2
-                || !in.acknowledgedWarnings().stream().allMatch(PaymentWarnings.ALL::contains))) {
+                || !in.acknowledgedWarnings().stream().allMatch(w -> w != null && PaymentWarnings.ALL.contains(w)))) {
             v.add(violation("acknowledgedWarnings", "Known warnings: " + PaymentWarnings.ALL));
         }
         return v;
