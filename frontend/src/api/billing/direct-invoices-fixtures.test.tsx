@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import * as React from 'react';
@@ -26,25 +29,39 @@ beforeEach(() => {
   });
 });
 
-/** Record components of the backend DTOs (`backend/billing` direct.DirectInvoiceDtos and ksef.KsefDtos). */
-const BACKEND = {
-  DirectInvoiceView: ['id', 'number', 'kind', 'faKind', 'status', 'salesOrderId', 'salesOrderNumber', 'counterpartyId', 'seller', 'buyer', 'issuedAt', 'saleDate', 'saleDateFrom', 'dueDate', 'paymentMethod', 'splitPayment', 'bankAccount', 'exemptionBasisKind', 'exemptionBasisText', 'net', 'vat', 'gross', 'advanceDeductedGross', 'ksefStatus', 'ksefNumber', 'ksefErrorCode', 'ksefErrorText', 'ksefAcceptedAt', 'correctsInvoiceId', 'correctsNumber', 'reason', 'lines', 'totals', 'corrections', 'advances', 'hasXml', 'hasUpo', 'actions'],
-  DirectInvoiceSummary: ['id', 'number', 'kind', 'faKind', 'status', 'salesOrderId', 'salesOrderNumber', 'buyerName', 'issuedAt', 'net', 'gross', 'ksefStatus', 'ksefNumber'],
-  LineView: ['id', 'lineNo', 'salesOrderLineId', 'sku', 'name', 'quantity', 'unit', 'unitPriceNet', 'vatCode', 'net', 'vat', 'gross', 'beforeQuantity', 'beforeUnitPriceNet', 'beforeVatCode', 'beforeNet'],
-  RateTotalView: ['vatCode', 'net', 'vat', 'gross'],
-  RefView: ['id', 'number', 'gross'],
-  Actions: ['canCancel', 'canCorrect', 'canRetryKsef'],
-  Party: ['name', 'nip', 'street', 'postalCode', 'city', 'country'],
-  OrderInvoicing: ['salesOrderId', 'invoices', 'lines', 'advancesGross', 'advancesRemainingGross', 'coveredByAdvances'],
-  OrderLineInvoiced: ['orderLineId', 'invoicedBase'],
-  CorrectionProposal: ['invoiceId', 'changed', 'lines'],
-  InvoiceSettingsView: ['defaultPaymentMethod', 'exemptionBasisKind', 'exemptionBasisText', 'bankAccount', 'seller', 'version'],
-  KsefSettingsView: ['enabled', 'environment', 'mode', 'companyNip', 'contextNip', 'sendWithoutNip', 'certificateFingerprint', 'certificateValidTo', 'lastCheckAt', 'lastCheckOk', 'lastCheckMessage', 'version'],
-  KsefConnectionResult: ['ok', 'code', 'message', 'checkedAt'],
-};
+const BILLING = resolve(process.cwd(), '../backend/billing/src/main/java/com/marianciuc/nexifly/billing');
+
+/** Record name → component names, read from the Java source (`public record Name(Type a, List<X> b) {`). */
+function recordsOf(file: string): Record<string, string[]> {
+  const source = readFileSync(resolve(BILLING, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const records: Record<string, string[]> = {};
+  for (const m of source.matchAll(/public record (\w+)\(([^)]*)\)/g)) {
+    const parts: string[] = [];
+    let depth = 0;
+    let current = '';
+    for (const ch of m[2]!) {
+      if (ch === '<') depth += 1;
+      if (ch === '>') depth -= 1;
+      if (ch === ',' && depth === 0) {
+        parts.push(current);
+        current = '';
+      } else current += ch;
+    }
+    parts.push(current);
+    records[m[1]!] = parts.map(part => part.trim().split(/\s+/).at(-1)!).filter(Boolean);
+  }
+  return records;
+}
+
+/** Record components of the backend DTOs: `direct.DirectInvoiceDtos` and `ksef.KsefDtos`, parsed at test time. */
+const BACKEND = { ...recordsOf('direct/DirectInvoiceDtos.java'), ...recordsOf('ksef/KsefDtos.java') } as Record<string, string[]>;
 
 const keysOf = (value: object) => Object.keys(value).sort();
-const expected = (name: keyof typeof BACKEND) => [...BACKEND[name]].sort();
+const expected = (name: string) => {
+  const components = BACKEND[name];
+  if (!components?.length) throw new Error(`record ${name} not found in the Java sources`);
+  return [...components].sort();
+};
 
 function wrapper({ children }: { children: React.ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -59,13 +76,21 @@ function expectView(view: ReturnType<typeof directInvoiceFixtures.all>[number]) 
   for (const line of view.lines) expect(keysOf(line)).toEqual(expected('LineView'));
   for (const total of view.totals) expect(keysOf(total)).toEqual(expected('RateTotalView'));
   for (const ref of view.corrections) expect(keysOf(ref)).toEqual(expected('RefView'));
+  for (const ref of view.advances) expect(keysOf(ref)).toEqual(expected('AdvanceRefView'));
   expect(keysOf(summaryOfView(view))).toEqual(expected('DirectInvoiceSummary'));
 }
 
 describe('billing fixtures', () => {
   it('fixturesMirrorBackendDtoNames', async () => {
     for (const view of directInvoiceFixtures.all()) expectView(view);
-    for (const proposal of correctionProposalFixtures.all()) expect(keysOf(proposal)).toEqual(expected('CorrectionProposal'));
+    for (const proposal of correctionProposalFixtures.all()) {
+      expect(keysOf(proposal)).toEqual(expected('CorrectionProposal'));
+      for (const line of proposal.lines) expect(keysOf(line)).toEqual(expected('ProposalLine'));
+    }
+    // the seeds exercise the nested shapes at all (an empty list would prove nothing)
+    expect(directInvoiceFixtures.all().some(v => v.advances.length > 0)).toBe(true);
+    expect(correctionProposalFixtures.all().some(p => p.lines.length > 0)).toBe(true);
+    expect(Object.keys(BACKEND)).toEqual(expect.arrayContaining(['DirectInvoiceView', 'AdvanceRefView', 'ProposalLine', 'KsefSettingsView', 'KsefConnectionResult', 'InvoiceSettingsView']));
     for (const settings of invoiceSettingsFixtures.all()) {
       expect(keysOf(settings)).toEqual(expected('InvoiceSettingsView'));
       expect(keysOf(settings.seller)).toEqual(expected('Party'));

@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useIssueDirectInvoice } from '@/api/billing/direct-invoices';
+import { keepsIdempotencyKey, useIssueDirectInvoice } from '@/api/billing/direct-invoices';
 import type { DirectInvoiceView } from '@/api/billing/direct-invoices-types';
 import { moneyGreater, subMoney, toGrosze } from '@/api/billing/invoice-money';
 import { newIdempotencyKey } from '@/api/http';
@@ -11,6 +11,8 @@ import { FormDialog } from '@/components/overlays/FormDialog';
 import { toast } from '@/components/overlays/toast';
 import { Input } from '@/components/ui/input';
 import { formatMoney, fromIsoDay, toIsoDay } from '@/lib/format';
+
+import { PRICE_CURRENCY } from '../TradeAccess';
 
 import { useInvoiceError } from './invoice-labels';
 
@@ -82,6 +84,9 @@ export function AdvanceInvoiceDialog({ open, onOpenChange, salesOrderId, orderGr
     setSubmitted(true);
     const normalized = normalizeAmount(amount);
     if (errors.amount || errors.paidAt || normalized === null) return;
+    // the server stores and replays a 4xx under its key (and refuses the key with another body): after one, the next
+    // submit gets a new key; after a network error, 5xx, 408 or 429 the request may be sent again as it was
+    if (issue.error && !keepsIdempotencyKey(issue.error)) key.current = newIdempotencyKey();
     issue.mutate(
       { idempotencyKey: key.current, input: { salesOrderId, kind: 'ADVANCE', amountGross: normalized, paidAt } },
       {
@@ -120,7 +125,7 @@ export function AdvanceInvoiceDialog({ open, onOpenChange, salesOrderId, orderGr
             value={amount}
             onChange={e => setAmount(e.target.value)}
             inputMode='decimal'
-            suffix='zł'
+            suffix={PRICE_CURRENCY}
             aria-label={t('trade.invoices.advance.amount')}
             className='text-right tabular-nums'
           />

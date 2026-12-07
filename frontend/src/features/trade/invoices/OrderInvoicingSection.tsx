@@ -2,12 +2,7 @@ import { FileText, Receipt, ReceiptText, RefreshCw } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  downloadInvoiceFile,
-  useDirectInvoiceQuery,
-  useOrderInvoicing,
-  useRetryKsef,
-} from '@/api/billing/direct-invoices';
+import { downloadInvoiceFile, useOrderInvoicing, useRetryKsef } from '@/api/billing/direct-invoices';
 import type { DirectInvoiceSummary, OrderInvoicing } from '@/api/billing/direct-invoices-types';
 import { moneyGreater, subQty } from '@/api/billing/invoice-money';
 import type { SalesOrder, SalesOrderStatus } from '@/api/trade';
@@ -17,9 +12,11 @@ import { toast } from '@/components/overlays/toast';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useCan } from '@/lib/access';
 import { formatDate, formatMoney, formatNumber } from '@/lib/format';
+
+import { useBaseUnit } from '../orders/line-units';
+import { WithReason } from '../orders/order-ui';
 
 import { AdvanceInvoiceDialog } from './AdvanceInvoiceDialog';
 import { invoiceTypeLabel, useInvoiceError } from './invoice-labels';
@@ -29,21 +26,6 @@ import { KsefStatusBadge } from './KsefStatusBadge';
 const PROFORMA_STATUSES: SalesOrderStatus[] = ['DRAFT', 'CONFIRMED', 'PARTIALLY_ISSUED', 'ISSUED'];
 const ADVANCE_STATUSES: SalesOrderStatus[] = ['CONFIRMED', 'PARTIALLY_ISSUED'];
 const INVOICE_STATUSES: SalesOrderStatus[] = ['CONFIRMED', 'PARTIALLY_ISSUED', 'ISSUED', 'CLOSED'];
-
-/** A disabled button with the reason in a tooltip (the testid differs from the order screen's own, which tests count). */
-function WithReason({ reason, children }: { reason: string | null; children: React.ReactNode }) {
-  if (!reason) return <>{children}</>;
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span tabIndex={0} className='inline-flex' data-testid='invoice-disabled-reason'>
-          {children}
-        </span>
-      </TooltipTrigger>
-      <TooltipContent>{reason}</TooltipContent>
-    </Tooltip>
-  );
-}
 
 const ORDER_TONE = { NOT_INVOICED: 'neutral', PARTIALLY_INVOICED: 'progress', INVOICED: 'success' } as const;
 
@@ -63,11 +45,31 @@ export function remainingToInvoice(order: Pick<SalesOrder, 'lines'>, invoicing: 
   return order.lines.reduce((sum, line) => sum + Math.max(0, subQty(line.issuedBase, invoiced.get(line.id) ?? 0)), 0);
 }
 
+/** `zafakturowano / do zafakturowania` in the base unit of the line (read from the product for a pack-unit line). */
+function ProgressValue({ line, invoiced, remaining }: { line: SalesOrder['lines'][number]; invoiced: number; remaining: number }) {
+  const { t } = useTranslation();
+  const base = useBaseUnit({
+    productId: line.productId,
+    name: line.name,
+    unit: line.unit,
+    unitLabel: line.unit,
+    baseUnit: line.quantity === line.baseQuantity ? line.unit : null,
+    baseUnitLabel: line.unit,
+  });
+  return (
+    <>
+      {t('trade.invoices.lines.progressValue', {
+        invoiced: formatNumber(invoiced),
+        remaining: formatNumber(remaining),
+        unit: base?.label ?? '',
+      }).trim()}
+    </>
+  );
+}
+
 function InvoiceRow({ invoice, canManage }: { invoice: DirectInvoiceSummary; canManage: boolean }) {
   const { t } = useTranslation();
   const rejected = invoice.ksefStatus === 'REJECTED';
-  // the list carries no error code: a rejected invoice is read in full to say why
-  const detail = useDirectInvoiceQuery(invoice.id, { enabled: rejected });
   const retry = useRetryKsef();
   const toError = useInvoiceError();
   const [fileError, setFileError] = React.useState<unknown>(null);
@@ -97,15 +99,15 @@ function InvoiceRow({ invoice, canManage }: { invoice: DirectInvoiceSummary; can
         <div className='flex flex-col items-start gap-1'>
           <KsefStatusBadge
             status={invoice.ksefStatus}
-            errorCode={detail.data?.ksefErrorCode}
-            errorText={detail.data?.ksefErrorText}
+            errorCode={invoice.ksefErrorCode}
+            errorText={invoice.ksefErrorText}
           />
           {invoice.ksefNumber ? (
             <span className='type-mono type-caption text-muted-foreground break-all' title={t('trade.invoices.ksefNumber')}>
               {invoice.ksefNumber}
             </span>
           ) : null}
-          {rejected && canManage && detail.data?.actions.canRetryKsef ? (
+          {rejected && canManage && invoice.actions.canRetryKsef ? (
             <Button
               type='button'
               size='sm'
@@ -125,12 +127,16 @@ function InvoiceRow({ invoice, canManage }: { invoice: DirectInvoiceSummary; can
         </div>
       </TableCell>
       <TableCell className='text-right'>
-        {invoice.kind !== 'DIRECT_CORRECTION' || invoice.ksefStatus !== 'NOT_APPLICABLE' ? (
-          <Button type='button' size='sm' variant='ghost' onClick={() => void pdf()} aria-label={`PDF ${invoice.number}`}>
-            <FileText aria-hidden />
-            PDF
-          </Button>
-        ) : null}
+        <Button
+          type='button'
+          size='sm'
+          variant='ghost'
+          onClick={() => void pdf()}
+          aria-label={t('trade.invoices.pdfOf', { number: invoice.number })}
+        >
+          <FileText aria-hidden />
+          {t('trade.invoices.pdf')}
+        </Button>
       </TableCell>
     </TableRow>
   );
@@ -149,8 +155,10 @@ export function OrderInvoicingSection({ order }: { order: SalesOrder }) {
   const [dialog, setDialog] = React.useState<null | 'PROFORMA' | 'DIRECT' | 'ADVANCE'>(null);
   if (!canRead) return null;
 
-  // an answer without the arrays (a stub, a partial deploy) reads as "nothing invoiced"
-  const invoicing = query.data && Array.isArray(query.data.invoices) ? query.data : undefined;
+  // an answer that is not an invoicing state is a load error, never "nothing invoiced"
+  const malformed = query.data !== undefined && !Array.isArray(query.data.invoices);
+  const invoicing = malformed ? undefined : query.data;
+  const loadFailed = query.isError || malformed;
   const remaining = remainingToInvoice(order, invoicing);
   const covered = invoicing?.coveredByAdvances ?? false;
   const status = order.status;
@@ -165,19 +173,19 @@ export function OrderInvoicingSection({ order }: { order: SalesOrder }) {
   const actions = (
     <>
       {showProforma ? (
-        <Button type='button' variant='outline' size='sm' onClick={() => setDialog('PROFORMA')}>
+        <Button type='button' variant='outline' size='sm' disabled={!invoicing} onClick={() => setDialog('PROFORMA')}>
           <ReceiptText aria-hidden />
           {t('trade.invoices.actions.proforma')}
         </Button>
       ) : null}
       {showAdvance ? (
-        <Button type='button' variant='outline' size='sm' onClick={() => setDialog('ADVANCE')}>
+        <Button type='button' variant='outline' size='sm' disabled={!invoicing} onClick={() => setDialog('ADVANCE')}>
           <Receipt aria-hidden />
           {t('trade.invoices.actions.advance')}
         </Button>
       ) : null}
       {showIssue ? (
-        <WithReason reason={nothingToInvoice ? t('trade.invoices.reason.nothingToInvoice') : null}>
+        <WithReason reason={invoicing && nothingToInvoice ? t('trade.invoices.reason.nothingToInvoice') : null} testId='invoice-disabled-reason'>
           <Button type='button' size='sm' disabled={nothingToInvoice || !invoicing} onClick={() => setDialog('DIRECT')}>
             <FileText aria-hidden />
             {t('trade.invoices.actions.issue')}
@@ -192,7 +200,7 @@ export function OrderInvoicingSection({ order }: { order: SalesOrder }) {
       <Section title={t('trade.invoices.title')} actions={actions} data-testid='order-invoicing'>
         <div className='flex flex-col gap-4'>
           {!canManage ? <p className='type-caption text-muted-foreground'>{t('trade.invoices.readOnlyNote')}</p> : null}
-          {query.isError ? (
+          {loadFailed ? (
             <Notice
               tone='danger'
               layout='inline'
@@ -257,7 +265,6 @@ export function OrderInvoicingSection({ order }: { order: SalesOrder }) {
                 {order.lines.map(line => {
                   const invoiced = byLine.get(line.id) ?? 0;
                   const left = Math.max(0, subQty(line.issuedBase, invoiced));
-                  const unit = line.quantity === line.baseQuantity ? line.unit : '';
                   return (
                     <TableRow key={line.id} data-testid={`invoicing-line-${line.id}`}>
                       <TableCell>
@@ -266,11 +273,7 @@ export function OrderInvoicingSection({ order }: { order: SalesOrder }) {
                       </TableCell>
                       <TableCell className='text-right tabular-nums'>{formatNumber(line.issuedBase)}</TableCell>
                       <TableCell className='text-right tabular-nums' data-testid={`invoicing-progress-${line.id}`}>
-                        {t('trade.invoices.lines.progressValue', {
-                          invoiced: formatNumber(invoiced),
-                          remaining: formatNumber(left),
-                          unit,
-                        }).trim()}
+                        <ProgressValue line={line} invoiced={invoiced} remaining={left} />
                       </TableCell>
                     </TableRow>
                   );

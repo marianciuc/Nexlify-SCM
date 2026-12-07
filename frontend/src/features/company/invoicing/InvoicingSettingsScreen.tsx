@@ -52,7 +52,7 @@ export function exemptionErrors(kind: string, text: string): ExemptionErrors {
 
 // ---------------------------------------------------------------- invoice settings
 
-function InvoiceSettingsForm({ view, canEdit, onConflict }: { view: InvoiceSettingsView; canEdit: boolean; onConflict: () => void }) {
+function InvoiceSettingsForm({ view, canEdit, onConflict, onSaved }: { view: InvoiceSettingsView; canEdit: boolean; onConflict: () => void; onSaved: () => void }) {
   const { t } = useTranslation();
   const save = useSaveInvoiceSettings();
   const toError = useInvoiceError();
@@ -74,7 +74,10 @@ function InvoiceSettingsForm({ view, canEdit, onConflict }: { view: InvoiceSetti
         version: view.version,
       },
       {
-        onSuccess: () => toast.success(t('company.invoicing.invoice.saved')),
+        onSuccess: () => {
+          onSaved();
+          toast.success(t('company.invoicing.invoice.saved'));
+        },
         onError: error => {
           if (isConflict(error)) onConflict();
         },
@@ -179,14 +182,14 @@ function ConnectionResult({ result }: { result: KsefConnectionResult }) {
         layout='inline'
         title={result.ok ? t('company.invoicing.ksef.resultOk') : t('company.invoicing.ksef.resultFail')}
       >
-        {result.ok ? null : <p>{ksefProblemText(t, result.code, result.message)}</p>}
+        {result.ok ? null : <p>{ksefProblemText(t, result.code)}</p>}
         <p className='type-caption'>{t('company.invoicing.ksef.checkedAt', { when: formatDateTime(result.checkedAt) })}</p>
       </Notice>
     </div>
   );
 }
 
-function KsefForm({ view, canManage, onConflict }: { view: KsefSettingsView; canManage: boolean; onConflict: () => void }) {
+function KsefForm({ view, canManage, onConflict, onSaved }: { view: KsefSettingsView; canManage: boolean; onConflict: () => void; onSaved: () => void }) {
   const { t } = useTranslation();
   const save = useSaveKsefSettings();
   const test = useTestKsefConnection();
@@ -218,7 +221,10 @@ function KsefForm({ view, canManage, onConflict }: { view: KsefSettingsView; can
         version: view.version,
       },
       {
-        onSuccess: () => toast.success(t('company.invoicing.ksef.saved')),
+        onSuccess: () => {
+          onSaved();
+          toast.success(t('company.invoicing.ksef.saved'));
+        },
         onError: error => {
           if (isConflict(error)) onConflict();
         },
@@ -408,8 +414,15 @@ export function InvoicingSettingsScreen() {
         view={invoiceView}
         canEdit={canEditInvoices}
         onConflict={reload}
+        onSaved={() => setConflict(false)}
       />
-      <KsefForm key={`ksef-${ksefView.version}`} view={ksefView} canManage={canManageKsef} onConflict={reload} />
+      <KsefForm
+        key={`ksef-${ksefView.version}`}
+        view={ksefView}
+        canManage={canManageKsef}
+        onConflict={reload}
+        onSaved={() => setConflict(false)}
+      />
     </SettingsPage>
   );
 }

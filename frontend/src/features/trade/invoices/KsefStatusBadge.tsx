@@ -7,7 +7,7 @@ import { KSEF_TONE, ksefProblemText } from './invoice-labels';
 
 export interface KsefStatusBadgeProps {
   status: KsefStatus | string;
-  /** Rejected invoices show the code and its Polish text under the badge. */
+  /** Rejected invoices show the Polish reason under the badge; the code and the server's text go into its `title`. */
   errorCode?: string | null;
   errorText?: string | null;
   size?: 'sm' | 'md';
@@ -25,11 +25,15 @@ export function KsefStatusBadge({ status, errorCode, errorText, size }: KsefStat
         label={t(`trade.invoices.ksef.${status}`, { defaultValue: status })}
         size={size}
       />
-      {rejected && (errorCode || errorText) ? (
-        <span className='type-caption text-destructive' data-testid='ksef-problem' role='note'>
-          {errorCode ? <span className='type-mono'>{errorCode}</span> : null}
-          {errorCode ? ' — ' : null}
-          {ksefProblemText(t, errorCode, errorText)}
+      {rejected ? (
+        // the code and the server's text are for support: a tooltip, never the visible message
+        <span
+          className='type-caption text-destructive'
+          data-testid='ksef-problem'
+          role='note'
+          title={[errorCode, errorText].filter(Boolean).join(' — ') || undefined}
+        >
+          {ksefProblemText(t, errorCode)}
         </span>
       ) : null}
     </span>

@@ -1025,7 +1025,9 @@
         "KSEF_MASTER_KEY_MISSING": "No KSeF encryption key is configured: contact the administrator.",
         "KSEF_CHECK_FAILED": "The KSeF connection check failed.",
         "KSEF_DUPLICATE_UNRESOLVED": "KSeF reported a duplicate that could not be matched."
-      }
+      },
+      "pdf": "PDF",
+      "pdfOf": "PDF of {{number}}"
     }
   }
 }

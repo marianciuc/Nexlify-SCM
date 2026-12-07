@@ -260,6 +260,80 @@ class KsefSubmissionJobIT extends KsefSubmissionItBase {
         assertThat((String) invoiceRow(id(kor)).get("ksef_number")).matches(NUMBER).isNotEqualTo(original);
     }
 
+    // ------------------------------------------------------------------------------------------ summaries
+
+    /** The list and the order's invoicing answer with the same error, XML flag and actions as the full view. */
+    @Test
+    void summariesCarryKsefErrorHasXmlAndTheActionsOfTheView() throws Exception {
+        enableKsef();
+        // accepted FV with a live correction (not cancellable), the correction (pending), a rejected FV, a pro forma
+        Order withCorrection = issuedOrder(5);
+        JsonNode fv = invoice(withCorrection);
+        run();
+        run();
+        String lineId = fv.get("lines").get(0).get("id").asString();
+        JsonNode kor = body(mvc.perform(as(post(BASE + "/direct-invoices/{id}/corrections", id(fv)), seller,
+                "COMPANY_FINANCE").contentType(MediaType.APPLICATION_JSON).content("""
+                {"reason":"Zwrot towaru","lines":[{"invoiceLineId":"%s","quantity":"4"}]}""".formatted(lineId)))
+                .andExpect(status().isCreated()));
+        run(); // the correction goes out first, so the one-shot rejection hits the next invoice
+        JsonNode rej = rejected(issuedOrder(2), "DIRECT");
+        JsonNode pro = body(issue(issuedOrder(1).id, "PROFORMA").andExpect(status().isCreated()));
+
+        JsonNode page = body(mvc.perform(as(get(BASE + "/direct-invoices").param("size", "50"), seller, "SALES_MANAGER"))
+                .andExpect(status().isOk()));
+        assertThat(page.get("content").size()).isEqualTo(4);
+        for (JsonNode row : page.get("content")) {
+            JsonNode full = view(row.get("id").asString());
+            assertThat(row.get("actions")).as(row.get("number").asString()).isEqualTo(full.get("actions"));
+            assertThat(row.get("ksefErrorCode")).isEqualTo(full.get("ksefErrorCode"));
+            assertThat(row.get("ksefErrorText")).isEqualTo(full.get("ksefErrorText"));
+            assertThat(row.get("hasXml")).isEqualTo(full.get("hasXml"));
+        }
+        JsonNode rejRow = summaryOf(page.get("content"), id(rej));
+        assertThat(rejRow.get("ksefErrorCode").asString()).isEqualTo("KSEF_21405");
+        assertThat(rejRow.get("ksefErrorText").asString()).isEqualTo("Błąd weryfikacji pliku faktury");
+        assertThat(rejRow.get("actions").get("canRetryKsef").asBoolean()).isTrue();
+        assertThat(rejRow.get("actions").get("canCancel").asBoolean()).isTrue();
+        assertThat(rejRow.get("hasXml").asBoolean()).isTrue();
+        // an invoice with a live correction cannot be cancelled; it can be corrected again
+        JsonNode fvRow = summaryOf(page.get("content"), id(fv));
+        assertThat(fvRow.get("actions").get("canCancel").asBoolean()).isFalse();
+        assertThat(fvRow.get("actions").get("canCorrect").asBoolean()).isTrue();
+        assertThat(summaryOf(page.get("content"), id(kor)).get("hasXml").asBoolean()).isTrue();
+        // a pro forma has no FA(3) document, is cancellable and is never retried
+        JsonNode proRow = summaryOf(page.get("content"), id(pro));
+        assertThat(proRow.get("hasXml").asBoolean()).isFalse();
+        assertThat(proRow.get("actions").get("canCancel").asBoolean()).isTrue();
+        assertThat(proRow.get("actions").get("canRetryKsef").asBoolean()).isFalse();
+        assertThat(view(id(pro)).get("hasXml").asBoolean()).isFalse();
+        assertThat(view(id(fv)).get("hasXml").asBoolean()).isTrue();
+
+        JsonNode invoicing = body(mvc.perform(as(get(BASE + "/sales-orders/{id}/invoicing", withCorrection.id), seller,
+                "SALES_MANAGER")).andExpect(status().isOk()));
+        for (JsonNode row : invoicing.get("invoices")) {
+            assertThat(row.get("actions")).isEqualTo(view(row.get("id").asString()).get("actions"));
+        }
+
+        // a role that only reads sees no action
+        JsonNode readOnly = body(mvc.perform(as(get(BASE + "/direct-invoices").param("size", "50"), seller,
+                "WAREHOUSE_SUPERVISOR")).andExpect(status().isOk()));
+        for (JsonNode row : readOnly.get("content")) {
+            assertThat(row.get("actions").get("canRetryKsef").asBoolean()).isFalse();
+            assertThat(row.get("actions").get("canCancel").asBoolean()).isFalse();
+            assertThat(row.get("actions").get("canCorrect").asBoolean()).isFalse();
+        }
+    }
+
+    private static JsonNode summaryOf(JsonNode rows, String id) {
+        for (JsonNode row : rows) {
+            if (id.equals(row.get("id").asString())) {
+                return row;
+            }
+        }
+        throw new AssertionError("no row " + id);
+    }
+
     // ------------------------------------------------------------------------------------------ rejection, cancel
 
     @Test

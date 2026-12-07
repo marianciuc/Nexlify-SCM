@@ -3,9 +3,17 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import * as React from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { KSEF_POLL_MS, directKeys } from '@/api/billing/direct-invoices';
-import type { DirectInvoiceSummary, DirectInvoiceView, OrderInvoicing } from '@/api/billing/direct-invoices-types';
+import {
+  KSEF_POLL_MS,
+  KSEF_SLOW_AFTER_MS,
+  KSEF_SLOW_POLL_MS,
+  directKeys,
+  keepsIdempotencyKey,
+  ksefPollInterval,
+} from '@/api/billing/direct-invoices';
+import type { DirectInvoiceSummary, OrderInvoicing } from '@/api/billing/direct-invoices-types';
 import { resetAllFixtures } from '@/api/fixture-store';
+import { ApiError } from '@/api/http';
 import type { SalesOrder } from '@/api/trade';
 import { initTestI18n } from '@/components/status/__tests__/test-i18n';
 
@@ -31,6 +39,10 @@ const summary = (extra: Partial<DirectInvoiceSummary> = {}): DirectInvoiceSummar
   gross: '123.00',
   ksefStatus: 'ACCEPTED',
   ksefNumber: null,
+  ksefErrorCode: null,
+  ksefErrorText: null,
+  hasXml: true,
+  actions: { canCancel: false, canCorrect: true, canRetryKsef: false },
   ...extra,
 });
 
@@ -86,7 +98,7 @@ const order = (status: SalesOrder['status'], lines = [line('l1', 6)]): SalesOrde
 
 let calls: Call[] = [];
 let state: OrderInvoicing;
-let details: Record<string, Partial<DirectInvoiceView>> = {};
+let rawInvoicing: unknown;
 let post: (call: Call) => Response | undefined;
 let client: QueryClient;
 
@@ -99,7 +111,7 @@ beforeEach(() => {
   signIn(['SALES_MANAGER']);
   calls = [];
   state = invoicing();
-  details = {};
+  rawInvoicing = undefined;
   post = () => undefined;
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   vi.stubGlobal(
@@ -116,9 +128,7 @@ beforeEach(() => {
         const custom = post(call);
         if (custom) return custom;
       }
-      const detail = /\/direct-invoices\/([^/]+)$/.exec(call.url);
-      if (detail && call.method === 'GET') return json(200, { id: detail[1], actions: { canCancel: false, canCorrect: false, canRetryKsef: false }, ...details[detail[1]!] });
-      if (call.url.endsWith('/invoicing')) return json(200, state);
+      if (call.url.endsWith('/invoicing')) return json(200, rawInvoicing ?? state);
       return json(404, { code: 'NOT_FOUND' });
     })
   );
@@ -185,27 +195,40 @@ describe('OrderInvoicingSection', () => {
   });
 
   it('ksefBadgePerInvoice', async () => {
+    const retryable = { canCancel: true, canCorrect: false, canRetryKsef: true };
     state = invoicing({
       invoices: [
-        summary({ id: 'a', number: 'PRO/1', kind: 'PROFORMA', faKind: null, ksefStatus: 'NOT_APPLICABLE' }),
+        summary({ id: 'a', number: 'PRO/1', kind: 'PROFORMA', faKind: null, ksefStatus: 'NOT_APPLICABLE', hasXml: false }),
         summary({ id: 'b', number: 'FV/1', ksefStatus: 'PENDING' }),
         summary({ id: 'c', number: 'FV/2', ksefStatus: 'SENT' }),
         summary({ id: 'd', number: 'FV/3', ksefStatus: 'ACCEPTED', ksefNumber: '5260250274-20261205-AAAA-01' }),
-        summary({ id: 'e', number: 'FZ/1', kind: 'ADVANCE', faKind: 'ZAL', ksefStatus: 'REJECTED' }),
+        summary({ id: 'e', number: 'FZ/1', kind: 'ADVANCE', faKind: 'ZAL', ksefStatus: 'REJECTED', ksefErrorCode: 'KSEF_UNREACHABLE', ksefErrorText: 'x', actions: retryable }),
+        summary({ id: 'f', number: 'FV/4', ksefStatus: 'REJECTED', ksefErrorCode: 'KSEF_21405', ksefErrorText: 'Invalid file structure', actions: retryable }),
       ],
     });
-    details = { e: { ksefErrorCode: 'KSEF_UNREACHABLE', ksefErrorText: 'x', actions: { canCancel: true, canCorrect: false, canRetryKsef: true } } };
     renderSection(order('CONFIRMED'));
     for (const [id, status] of [['a', 'NOT_APPLICABLE'], ['b', 'PENDING'], ['c', 'SENT'], ['d', 'ACCEPTED'], ['e', 'REJECTED']] as const) {
       const row = await screen.findByTestId(`invoice-row-${id}`);
       expect(within(row).getByTestId(`ksef-badge-${status}`)).toBeTruthy();
     }
     expect(within(screen.getByTestId('invoice-row-d')).getByText('5260250274-20261205-AAAA-01')).toBeTruthy();
-    // a rejected advance says why, in Polish, with its code
-    const problem = await within(screen.getByTestId('invoice-row-e')).findByTestId('ksef-problem');
-    expect(problem.textContent).toContain('KSEF_UNREACHABLE');
-    expect(problem.textContent).toContain('KSeF nie odpowiedział w ciągu 24 godzin');
+    // a rejected advance says why in Polish; the code is a tooltip for support, not the visible text
+    const problem = within(screen.getByTestId('invoice-row-e')).getByTestId('ksef-problem');
+    expect(problem.textContent).toBe('KSeF nie odpowiedział w ciągu 24 godzin — faktura nie została przyjęta.');
+    expect(problem.getAttribute('title')).toBe('KSEF_UNREACHABLE — x');
     expect(within(screen.getByTestId('invoice-row-e')).getByRole('button', { name: 'Wyślij ponownie' })).toBeTruthy();
+    // a code without copy: a generic Polish sentence, never the server's text
+    const unknown = within(screen.getByTestId('invoice-row-f')).getByTestId('ksef-problem');
+    expect(unknown.textContent).toBe('KSeF odrzucił fakturę.');
+    expect(unknown.textContent).not.toContain('Invalid file structure');
+    expect(unknown.textContent).not.toContain('KSEF_21405');
+    expect(unknown.getAttribute('title')).toContain('KSEF_21405');
+    // the reason and the retry come with the list: no request per rejected row
+    expect(calls.filter(c => c.method === 'GET' && !c.url.endsWith('/invoicing'))).toHaveLength(0);
+    // an invoice that KSeF has not rejected offers no retry
+    expect(within(screen.getByTestId('invoice-row-b')).queryByRole('button', { name: 'Wyślij ponownie' })).toBeNull();
+    // PDF for every kind, the pro forma included
+    for (const id of ['a', 'b', 'e']) expect(within(screen.getByTestId(`invoice-row-${id}`)).getByRole('button', { name: /^PDF dokumentu/ })).toBeTruthy();
   });
 
   it('supervisorSeesListWithoutButtons', async () => {
@@ -223,6 +246,34 @@ describe('OrderInvoicingSection', () => {
     await new Promise(r => setTimeout(r, 30));
     expect(screen.queryByTestId('order-invoicing')).toBeNull();
     expect(calls).toHaveLength(0);
+  });
+
+  it('an answer without invoices is a load error, and no issuing button works until the state has loaded', async () => {
+    rawInvoicing = { content: [], page: 0, size: 20, totalElements: 0, totalPages: 1 };
+    renderSection(order('CONFIRMED'));
+    expect(await screen.findByText('Nie udało się wczytać faktur zamówienia')).toBeTruthy();
+    expect(screen.queryByText(/Do tego zamówienia nie wystawiono/)).toBeNull();
+    for (const name of ['Pro forma', 'Faktura zaliczkowa', 'Wystaw fakturę']) {
+      expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled, name).toBe(true);
+    }
+    cleanup();
+
+    // while loading: same, then they come alive
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>(r => (release = r));
+    rawInvoicing = undefined;
+    state = invoicing({ lines: [{ orderLineId: 'l1', invoicedBase: 0 }] });
+    const original = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn(async (...args: Parameters<typeof fetch>) => {
+      if (String(args[0]).endsWith('/invoicing')) await gate;
+      return original(...args);
+    }));
+    renderSection(order('CONFIRMED'));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Pro forma' })).toBeTruthy());
+    expect((screen.getByRole('button', { name: 'Pro forma' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Faktura zaliczkowa' }) as HTMLButtonElement).disabled).toBe(true);
+    release();
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Pro forma' }) as HTMLButtonElement).disabled).toBe(false));
   });
 
   it('closedOrderWithUnusedAdvanceShowsWarning', async () => {
@@ -274,31 +325,62 @@ describe('OrderInvoicingSection', () => {
     expect(within(row).getByTestId('ksef-badge-PENDING')).toBeTruthy();
   });
 
-  it('a retry in the same dialog keeps the Idempotency-Key, a reopened dialog gets a new one', async () => {
+  it('keeps the Idempotency-Key over 5xx and network errors, takes a new one after any other 4xx or a reopen', async () => {
     renderSection(order('PARTIALLY_ISSUED'));
     await screen.findByText(/Do tego zamówienia nie wystawiono/);
-    let attempts = 0;
-    post = call => {
-      if (!call.url.endsWith('/direct-invoices')) return undefined;
-      attempts += 1;
-      return attempts === 1 ? json(503, { code: 'DEPENDENCY_UNAVAILABLE' }) : json(409, { code: 'INVOICE_NOTHING_TO_INVOICE' });
-    };
+    const answers: Array<() => Response> = [
+      () => json(503, { code: 'DEPENDENCY_UNAVAILABLE' }),
+      () => json(429, { code: 'RATE_LIMITED' }),
+      () => json(409, { code: 'INVOICE_NOTHING_TO_INVOICE' }),
+      () => json(422, { code: 'INVOICE_BUYER_DATA_INVALID' }),
+    ];
+    let attempt = 0;
+    post = call => (call.url.endsWith('/direct-invoices') ? answers[attempt++]!() : undefined);
     fireEvent.click(screen.getByRole('button', { name: 'Wystaw fakturę' }));
-    let dialog = await screen.findByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Wystaw fakturę' }));
-    await within(dialog).findByText('Usługa chwilowo niedostępna');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Wystaw fakturę' }));
-    await within(dialog).findByText('Nie ma czego zafakturować');
+    const dialog = await screen.findByRole('dialog');
+    const submit = async (n: number) => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Wystaw fakturę' }));
+      await waitFor(() => expect(calls.filter(c => c.method === 'POST')).toHaveLength(n));
+      await waitFor(() => expect((within(dialog).getByRole('button', { name: 'Wystaw fakturę' }) as HTMLButtonElement).disabled).toBe(false));
+    };
+    for (let n = 1; n <= 4; n += 1) await submit(n);
     const keys = calls.filter(c => c.method === 'POST').map(c => c.headers['Idempotency-Key']);
-    expect(keys).toHaveLength(2);
-    expect(keys[0]).toBe(keys[1]);
+    expect(keys[1]).toBe(keys[0]); // 503: the server has not decided
+    expect(keys[2]).toBe(keys[0]); // 429
+    expect(keys[3]).not.toBe(keys[2]); // after the 409 the next submit is a new request
+    expect(new Set(keys).size).toBe(2);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Anuluj' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('a network error keeps the Idempotency-Key', async () => {
+    renderSection(order('PARTIALLY_ISSUED'));
+    await screen.findByText(/Do tego zamówienia nie wystawiono/);
+    const original = globalThis.fetch;
+    let posts = 0;
+    const seen: Array<string | undefined> = [];
+    vi.stubGlobal('fetch', vi.fn(async (...args: Parameters<typeof fetch>) => {
+      if ((args[1]?.method ?? 'GET') === 'POST' && String(args[0]).endsWith('/direct-invoices')) {
+        posts += 1;
+        seen.push((args[1]?.headers as Record<string, string>)['Idempotency-Key']);
+        if (posts === 1) throw new TypeError('Failed to fetch');
+      }
+      return original(...args);
+    }));
     fireEvent.click(screen.getByRole('button', { name: 'Wystaw fakturę' }));
-    dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Wystaw fakturę' }));
-    await waitFor(() => expect(calls.filter(c => c.method === 'POST')).toHaveLength(3));
-    expect(calls.filter(c => c.method === 'POST')[2]!.headers['Idempotency-Key']).not.toBe(keys[0]);
+    await waitFor(() => expect(posts).toBe(1));
+    await waitFor(() => expect((within(dialog).getByRole('button', { name: 'Wystaw fakturę' }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Wystaw fakturę' }));
+    await waitFor(() => expect(posts).toBe(2));
+    expect(seen[0]).toBeTruthy();
+    expect(seen[1]).toBe(seen[0]);
+    expect(keepsIdempotencyKey(new ApiError({ status: 0, code: 'NETWORK_ERROR', detail: '' }))).toBe(true);
+    expect(keepsIdempotencyKey(new ApiError({ status: 408, code: 'X', detail: '' }))).toBe(true);
+    expect(keepsIdempotencyKey(new ApiError({ status: 500, code: 'X', detail: '' }))).toBe(true);
+    expect(keepsIdempotencyKey(new ApiError({ status: 404, code: 'X', detail: '' }))).toBe(false);
+    expect(keepsIdempotencyKey(new ApiError({ status: 422, code: 'X', detail: '' }))).toBe(false);
   });
 
   it('nothingToInvoice409ShowsPolishMessage', async () => {
@@ -313,7 +395,7 @@ describe('OrderInvoicingSection', () => {
     expect(within(dialog).queryByText(/INVOICE_NOTHING_TO_INVOICE/)).toBeNull();
   });
 
-  it('polls only while an invoice is PENDING or SENT', async () => {
+  it('polls every 5 s while an invoice is PENDING or SENT, slows down after 5 minutes and stops when nothing is pending', async () => {
     state = invoicing({ invoices: [summary({ ksefStatus: 'SENT' })] });
     renderSection(order('CONFIRMED'));
     await screen.findByTestId('invoice-row-inv-1');
@@ -327,5 +409,16 @@ describe('OrderInvoicingSection', () => {
     }
     cached!.setData(invoicing({ invoices: [summary({ ksefStatus: 'ACCEPTED' }), summary({ id: 'p', ksefStatus: 'PENDING' })] }));
     expect(interval(cached)).toBe(KSEF_POLL_MS);
+  });
+
+  it('ksefPollInterval: 5 s, 30 s after 5 continuous minutes, false and reset when nothing is pending', () => {
+    const query = {};
+    const t0 = 1_000_000;
+    expect(ksefPollInterval(query, true, t0)).toBe(KSEF_POLL_MS);
+    expect(ksefPollInterval(query, true, t0 + KSEF_SLOW_AFTER_MS - 1)).toBe(KSEF_POLL_MS);
+    expect(ksefPollInterval(query, true, t0 + KSEF_SLOW_AFTER_MS)).toBe(KSEF_SLOW_POLL_MS);
+    expect(ksefPollInterval(query, false, t0 + KSEF_SLOW_AFTER_MS + 10)).toBe(false);
+    // a new wait starts fast again
+    expect(ksefPollInterval(query, true, t0 + KSEF_SLOW_AFTER_MS + 20)).toBe(KSEF_POLL_MS);
   });
 });

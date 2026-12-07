@@ -8,7 +8,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClie
 
 import { fixtureId, fixtureResponse } from '@/api/fixture-store';
 import { fixturesEnabled } from '@/api/fixtures-mode';
-import { http, httpDownload, saveBlob } from '@/api/http';
+import { http, httpDownload, isApiError, saveBlob } from '@/api/http';
 import { useTenantId } from '@/api/tenant';
 import { reject } from '@/api/trade/counterparties';
 import { salesOrderFixtures } from '@/api/trade/fixtures';
@@ -45,10 +45,35 @@ export const directKeys = {
   proposal: (tenant: string | undefined, id: string | null | undefined) => ['billing', 'direct', tenant, 'proposal', id] as const,
 };
 
-/** How often the order's invoicing is read again while an invoice is on its way to KSeF. */
+/** How often an invoice on its way to KSeF is read again, and how often after {@link KSEF_SLOW_AFTER_MS} of waiting. */
 export const KSEF_POLL_MS = 5_000;
+export const KSEF_SLOW_POLL_MS = 30_000;
+export const KSEF_SLOW_AFTER_MS = 5 * 60_000;
 const IN_FLIGHT = new Set(['PENDING', 'SENT']);
 export const ksefInFlight = (status: string | null | undefined) => IN_FLIGHT.has(status ?? '');
+
+const waitingSince = new WeakMap<object, number>();
+
+/**
+ * `refetchInterval` of the invoice queries: `false` when no shown invoice is `PENDING`/`SENT`; 5 s while one is, 30 s
+ * once the same query has waited continuously for 5 minutes.
+ */
+export function ksefPollInterval(query: object, pending: boolean, now = Date.now()): number | false {
+  if (!pending) {
+    waitingSince.delete(query);
+    return false;
+  }
+  const since = waitingSince.get(query) ?? now;
+  waitingSince.set(query, since);
+  return now - since >= KSEF_SLOW_AFTER_MS ? KSEF_SLOW_POLL_MS : KSEF_POLL_MS;
+}
+
+/** Whether a failed issue request may be sent again with the same `Idempotency-Key`: the server has not decided it. */
+export function keepsIdempotencyKey(error: unknown): boolean {
+  if (!isApiError(error)) return true;
+  const { status } = error;
+  return status === 0 || status >= 500 || status === 408 || status === 429;
+}
 
 function refresh(queryClient: QueryClient, tenant: string | undefined) {
   return Promise.all([
@@ -261,7 +286,8 @@ export function useOrderInvoicing(salesOrderId: string | null | undefined, enabl
   return useQuery({
     enabled: Boolean(salesOrderId) && enabled,
     queryKey: directKeys.orderInvoicing(tenant, salesOrderId),
-    refetchInterval: query => (query.state.data?.invoices?.some(i => ksefInFlight(i.ksefStatus)) ? KSEF_POLL_MS : false),
+    refetchInterval: query =>
+      ksefPollInterval(query, Array.isArray(query.state.data?.invoices) && query.state.data!.invoices.some(i => ksefInFlight(i.ksefStatus))),
     queryFn: async (): Promise<OrderInvoicing> => {
       if (!fixturesEnabled()) return http<OrderInvoicing>(`${BASE}/sales-orders/${encodeURIComponent(salesOrderId!)}/invoicing`);
       return fixtureResponse(() => invoicingFixture(salesOrderId!));
@@ -320,7 +346,7 @@ export function useDirectInvoiceQuery(id: string | null | undefined, options: { 
   return useQuery({
     enabled: Boolean(id) && (options.enabled ?? true),
     queryKey: directKeys.detail(tenant, id),
-    refetchInterval: query => (ksefInFlight(query.state.data?.ksefStatus) ? KSEF_POLL_MS : false),
+    refetchInterval: query => ksefPollInterval(query, ksefInFlight(query.state.data?.ksefStatus)),
     queryFn: async (): Promise<DirectInvoiceView> => {
       if (!fixturesEnabled()) return http<DirectInvoiceView>(`${BASE}/direct-invoices/${encodeURIComponent(id!)}`);
       return fixtureResponse(() => mustFindInvoice(id!));

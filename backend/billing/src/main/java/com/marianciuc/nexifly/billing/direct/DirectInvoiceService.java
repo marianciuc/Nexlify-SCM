@@ -357,21 +357,22 @@ public class DirectInvoiceService {
             page.setParameter(k, v);
         });
         long total = count.getSingleResult();
-        List<DirectInvoiceSummary> content = page.setFirstResult((int) p.getOffset()).setMaxResults(p.getPageSize())
-                .getResultList().stream().map(DirectInvoiceViews::summary).toList();
+        List<DirectInvoiceSummary> content = views.summaries(page.setFirstResult((int) p.getOffset())
+                .setMaxResults(p.getPageSize()).getResultList(), TenantContext.require());
         return PageResponse.of(content, p.getPageNumber(), p.getPageSize(), total);
     }
 
     @Transactional(readOnly = true)
     public OrderInvoicing orderInvoicing(UUID salesOrderId) {
         UUID company = TenantContext.requireCompanyId();
-        List<DirectInvoiceSummary> list = em.createQuery("""
+        List<Invoice> rows = em.createQuery("""
                         select i from Invoice i where i.issuerCompanyId = :company and i.salesOrderId = :order
                         and i.kind in :kinds order by i.issuedAt, i.number""", Invoice.class)
                 .setParameter("company", company)
                 .setParameter("order", salesOrderId)
                 .setParameter("kinds", directKinds())
-                .getResultList().stream().map(DirectInvoiceViews::summary).toList();
+                .getResultList();
+        List<DirectInvoiceSummary> list = views.summaries(rows, TenantContext.require());
         List<OrderLineInvoiced> lines = invoiced.byOrderLine(company, salesOrderId).entrySet().stream()
                 .sorted(Map.Entry.comparingByKey(Comparator.comparing(UUID::toString)))
                 .map(e -> new OrderLineInvoiced(e.getKey().toString(), e.getValue()))

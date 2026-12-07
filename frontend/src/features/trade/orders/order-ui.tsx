@@ -71,12 +71,20 @@ export function OrderDocuments({ documents }: { documents: OrderDocRef[] }) {
 }
 
 /** A button that is disabled for a reason: the tooltip says why (a disabled button gets no hover of its own). */
-export function WithReason({ reason, children }: { reason: string | null; children: React.ReactNode }) {
+export function WithReason({
+  reason,
+  children,
+  testId = 'disabled-reason',
+}: {
+  reason: string | null;
+  children: React.ReactNode;
+  testId?: string;
+}) {
   if (!reason) return <>{children}</>;
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span tabIndex={0} className='inline-flex' data-testid='disabled-reason'>
+        <span tabIndex={0} className='inline-flex' data-testid={testId}>
           {children}
         </span>
       </TooltipTrigger>

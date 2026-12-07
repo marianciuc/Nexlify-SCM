@@ -99,7 +99,6 @@ public class DirectInvoiceViews {
         List<AdvanceRefView> deducted = deducted(inv);
         BigDecimal deductedGross = deducted.stream().map(a -> new BigDecimal(a.deductedGross()))
                 .reduce(Amounts.ZERO, BigDecimal::add);
-        boolean open = inv.getStatus() != InvoiceStatus.CANCELLED;
         return new DirectInvoiceView(
                 inv.getId().toString(), inv.getNumber(), inv.getKind().name(), inv.getFaKind(), inv.getStatus().name(),
                 str(inv.getSalesOrderId()), inv.getSalesOrderNumber(), str(inv.getBuyerCounterpartyId()),
@@ -117,11 +116,54 @@ public class DirectInvoiceViews {
                 inv.getKsefStatus().name(), inv.getKsefNumber(), inv.getKsefErrorCode(), inv.getKsefErrorText(),
                 str(inv.getKsefAcceptedAt()), str(inv.getCorrectsInvoiceId()), correctsNumber, inv.getReason(),
                 inv.getLines().stream().map(DirectInvoiceViews::line).toList(), totals, corrections, deducted,
-                false, inv.getKsefStatus() == KsefStatus.ACCEPTED && ksef.hasUpo(inv.getId()),
-                new Actions(issuer && open && cancellable(inv) && !deductedByLiveSettlement(inv)
-                        && own.stream().noneMatch(CorrectionStates::live)
-                        && (inv.getKind() != InvoiceKind.DIRECT_CORRECTION || CorrectionStates.latestLive(inv, siblings)),
-                        issuer && open && correctable(inv), issuer && open && canRetryKsef(inv)));
+                hasXml(inv), inv.getKsefStatus() == KsefStatus.ACCEPTED && ksef.hasUpo(inv.getId()),
+                actions(inv, issuer, () -> deductedByLiveSettlement(inv), own, siblings));
+    }
+
+    /** True when the invoice has an FA(3) document or can build it on first read: every kind but a pro forma. */
+    static boolean hasXml(Invoice inv) {
+        return inv.getKind() != InvoiceKind.PROFORMA;
+    }
+
+    /**
+     * The one rule set of {@code actions}, for the full view and the list rows alike. {@code own}: corrections of this
+     * invoice; {@code siblings}: corrections of the original this one corrects (empty for a non-correction);
+     * {@code deductedLive} is asked only when the other conditions hold (it may cost a query).
+     */
+    static Actions actions(Invoice inv, boolean issuer, java.util.function.BooleanSupplier deductedLive,
+                           List<Invoice> own, List<Invoice> siblings) {
+        boolean open = inv.getStatus() != InvoiceStatus.CANCELLED;
+        return new Actions(issuer && open && cancellable(inv) && !deductedLive.getAsBoolean()
+                && own.stream().noneMatch(CorrectionStates::live)
+                && (inv.getKind() != InvoiceKind.DIRECT_CORRECTION || CorrectionStates.latestLive(inv, siblings)),
+                issuer && open && correctable(inv), issuer && open && canRetryKsef(inv));
+    }
+
+    /**
+     * Rows of a list with their actions, from three queries for the whole page (corrections of the rows, corrections
+     * of the originals the correction rows correct, live settlements of the advance rows) — never one per row.
+     */
+    public List<DirectInvoiceSummary> summaries(List<Invoice> rows, CurrentUser user) {
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        boolean issuer = user.roles().stream().anyMatch(DirectInvoiceRoles.ISSUER_ROLES::contains);
+        Map<UUID, List<Invoice>> corrections = invoices
+                .findByCorrectsInvoiceIdIn(rows.stream().map(Invoice::getId).toList()).stream()
+                .collect(java.util.stream.Collectors.groupingBy(Invoice::getCorrectsInvoiceId));
+        List<UUID> originals = rows.stream().map(Invoice::getCorrectsInvoiceId).filter(java.util.Objects::nonNull)
+                .distinct().toList();
+        Map<UUID, List<Invoice>> byOriginal = originals.isEmpty() ? Map.of()
+                : invoices.findByCorrectsInvoiceIdIn(originals).stream()
+                .collect(java.util.stream.Collectors.groupingBy(Invoice::getCorrectsInvoiceId));
+        List<UUID> advanceIds = rows.stream().filter(i -> i.getKind() == InvoiceKind.ADVANCE).map(Invoice::getId)
+                .toList();
+        java.util.Set<UUID> deducted = advanceIds.isEmpty() ? java.util.Set.of()
+                : advances.findLiveByAdvanceInvoiceIdIn(advanceIds).stream().map(InvoiceAdvance::getAdvanceInvoiceId)
+                .collect(java.util.stream.Collectors.toSet());
+        return rows.stream().map(i -> summary(i, actions(i, issuer, () -> deducted.contains(i.getId()),
+                corrections.getOrDefault(i.getId(), List.of()),
+                i.getCorrectsInvoiceId() == null ? List.of() : byOriginal.getOrDefault(i.getCorrectsInvoiceId(), List.of())))).toList();
     }
 
     /**
@@ -170,11 +212,12 @@ public class DirectInvoiceViews {
         return codes.stream().map(t -> new RateTotalView(t.vatCode(), Amounts.str(t.net()), null, null)).toList();
     }
 
-    static DirectInvoiceSummary summary(Invoice inv) {
+    static DirectInvoiceSummary summary(Invoice inv, Actions actions) {
         return new DirectInvoiceSummary(inv.getId().toString(), inv.getNumber(), inv.getKind().name(), inv.getFaKind(),
                 inv.getStatus().name(), str(inv.getSalesOrderId()), inv.getSalesOrderNumber(), inv.getBuyerName(),
                 inv.getIssuedAt().toString(), Amounts.str(inv.getNet()), Amounts.str(inv.getGross()),
-                inv.getKsefStatus().name(), inv.getKsefNumber());
+                inv.getKsefStatus().name(), inv.getKsefNumber(), inv.getKsefErrorCode(), inv.getKsefErrorText(),
+                hasXml(inv), actions);
     }
 
     static LineView line(InvoiceLine l) {

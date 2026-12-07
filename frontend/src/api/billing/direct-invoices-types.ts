@@ -175,6 +175,12 @@ export interface DirectInvoiceSummary {
   gross: string;
   ksefStatus: KsefStatus;
   ksefNumber: string | null;
+  ksefErrorCode: string | null;
+  ksefErrorText: string | null;
+  /** True for every kind but a pro forma. */
+  hasXml: boolean;
+  /** The same flags as the full view (computed by the same rules). */
+  actions: Actions;
 }
 
 export interface OrderLineInvoiced {

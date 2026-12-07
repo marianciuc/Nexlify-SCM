@@ -12,8 +12,20 @@ import { AdvanceInvoiceDialog, advanceErrors, normalizeAmount } from './AdvanceI
 
 vi.setConfig({ testTimeout: 20_000 });
 vi.mock('@/api/fixtures-mode', () => ({ fixturesEnabled: () => false }));
+// the calendar popup is not drivable in jsdom: a plain date input stands in (same value contract)
+vi.mock('@/components/forms/DatePicker', () => ({
+  DatePicker: ({ value, onChange, 'aria-label': label }: { value?: Date; onChange: (d: Date | undefined) => void; 'aria-label'?: string }) => (
+    <input
+      type='date'
+      aria-label={label}
+      value={value ? `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}` : ''}
+      onChange={e => onChange(e.target.value ? new Date(`${e.target.value}T12:00:00`) : undefined)}
+    />
+  ),
+}));
 
 let calls: Call[] = [];
+let answers: Array<() => Response> = [];
 
 beforeAll(async () => {
   await initTestI18n('pl');
@@ -22,6 +34,7 @@ beforeAll(async () => {
 beforeEach(() => {
   signIn(['SALES_MANAGER']);
   calls = [];
+  answers = [];
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -31,7 +44,7 @@ beforeEach(() => {
         body: typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : null,
         headers: (init?.headers ?? {}) as Record<string, string>,
       });
-      return json(404, {});
+      return init?.method === 'POST' && answers.length > 0 ? answers.shift()!() : json(404, {});
     })
   );
 });
@@ -85,5 +98,26 @@ describe('AdvanceInvoiceDialog', () => {
     expect(advanceErrors({ amount: '', paidAt: '2026-12-01', remaining: null, today: '2026-12-07' })).toEqual({ amount: 'amountRequired' });
     // a role without prices has no remaining to compare with: the server decides
     expect(advanceErrors({ amount: '99999.00', paidAt: '2026-12-01', remaining: null, today: '2026-12-07' })).toEqual({});
+  });
+
+  it('sends the body with the Idempotency-Key; the key survives a 503 and changes after a 4xx', async () => {
+    answers = [() => json(503, { code: 'DEPENDENCY_UNAVAILABLE' }), () => json(409, { code: 'INVOICE_ORDER_STATUS_INVALID' }), () => json(503, {})];
+    renderDialog();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Kwota zaliczki brutto' }), { target: { value: '100,5' } });
+    fireEvent.change(screen.getByLabelText('Data wpłaty'), { target: { value: '2026-12-01' } });
+    const submit = async (n: number) => {
+      fireEvent.click(screen.getByRole('button', { name: 'Wystaw fakturę zaliczkową' }));
+      await waitFor(() => expect(calls.filter(c => c.method === 'POST')).toHaveLength(n));
+      // the answer has been handled once the dialog shows its error
+      await waitFor(() => expect(screen.getAllByRole('alert').length).toBeGreaterThan(0));
+      await new Promise(r => setTimeout(r, 40));
+      await waitFor(() => expect((screen.getByRole('button', { name: 'Wystaw fakturę zaliczkową' }) as HTMLButtonElement).disabled).toBe(false));
+    };
+    for (let n = 1; n <= 3; n += 1) await submit(n);
+    const posts = calls.filter(c => c.method === 'POST');
+    expect(posts[0]!.body).toEqual({ salesOrderId: 'so-1', kind: 'ADVANCE', amountGross: '100.50', paidAt: '2026-12-01' });
+    const keys = posts.map(c => c.headers['Idempotency-Key']);
+    expect(keys[1]).toBe(keys[0]); // 503
+    expect(keys[2]).not.toBe(keys[1]); // after the 409
   });
 });

@@ -27,16 +27,15 @@ export const paymentMethodLabel = (t: TFunction, method: string) => t(`trade.inv
 export const anyInFlight = (invoices: Array<{ ksefStatus: string | null }>) => invoices.some(i => ksefInFlight(i.ksefStatus));
 
 /**
- * Readable Polish text of a KSeF failure code (`KSEF_UNREACHABLE`, `KSEF_UNAUTHORIZED`, ...). An unknown code falls
- * back to the text KSeF / the server sent, then to the generic sentence — never to the raw code alone.
+ * Readable Polish text of a KSeF failure code (`KSEF_UNREACHABLE`, `KSEF_UNAUTHORIZED`, ...). A code without copy gets
+ * the generic Polish sentence: neither the raw code nor the server's (English) text is shown as the message.
  */
-export function ksefProblemText(t: TFunction, code: string | null | undefined, serverText?: string | null): string {
+export function ksefProblemText(t: TFunction, code: string | null | undefined): string {
   if (code) {
-    const key = `trade.invoices.ksefCodes.${code}`;
-    const known = t(key, { defaultValue: '' });
+    const known = t(`trade.invoices.ksefCodes.${code}`, { defaultValue: '' });
     if (known) return known;
   }
-  return serverText?.trim() || t('trade.invoices.ksefProblem.generic');
+  return t('trade.invoices.ksefProblem.generic');
 }
 
 /** API error → `trade.invoices.errors.{CODE}` copy (invoice, KSeF and settings codes); unknown codes get the generic text. */

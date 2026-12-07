@@ -95,9 +95,14 @@ public final class DirectInvoiceDtos {
                                     List<AdvanceRefView> advances, boolean hasXml, boolean hasUpo, Actions actions) {
     }
 
+    /**
+     * A row of a list. {@code ksefErrorCode}/{@code ksefErrorText} and {@code actions} are those of the full view,
+     * computed by the same rules; {@code hasXml} is true for every kind but a pro forma.
+     */
     public record DirectInvoiceSummary(String id, String number, String kind, String faKind, String status,
                                        String salesOrderId, String salesOrderNumber, String buyerName, String issuedAt,
-                                       String net, String gross, String ksefStatus, String ksefNumber) {
+                                       String net, String gross, String ksefStatus, String ksefNumber,
+                                       String ksefErrorCode, String ksefErrorText, boolean hasXml, Actions actions) {
     }
 
     public record OrderLineInvoiced(String orderLineId, int invoicedBase) {

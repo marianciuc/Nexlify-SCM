@@ -155,6 +155,12 @@ describe('InvoicingSettingsScreen (SCR-814)', () => {
     // a readable Polish sentence, not the raw code
     expect(within(failed).getByText(/KSeF odrzucił logowanie firmy/)).toBeTruthy();
     expect(failed.textContent).not.toContain('KSEF_UNAUTHORIZED');
+
+    // a code without copy: the generic Polish sentence, not the server's text
+    testResult = { ok: false, code: 'KSEF_SOMETHING_NEW', message: 'raw server text', checkedAt: '2026-12-07T08:06:00Z' };
+    fireEvent.click(form.getByRole('button', { name: 'Sprawdź połączenie' }));
+    await waitFor(() => expect(form.getByTestId('ksef-test-result').textContent).toContain('KSeF odrzucił fakturę.'));
+    expect(form.getByTestId('ksef-test-result').textContent).not.toContain('raw server text');
   });
 
   it('financeSeesKsefReadOnly', async () => {
@@ -183,6 +189,18 @@ describe('InvoicingSettingsScreen (SCR-814)', () => {
     fireEvent.click(form.getByRole('button', { name: 'Zapisz ustawienia faktur' }));
     expect(await form.findByText('Wybierz rodzaj podstawy zwolnienia.')).toBeTruthy();
     expect(count('/invoice-settings', 'PUT')).toBe(0);
+
+    // the other way round, through the UI: a kind picked without a text
+    fireEvent.change(form.getByRole('textbox', { name: 'Treść podstawy zwolnienia' }), { target: { value: '' } });
+    fireEvent.click(form.getByRole('combobox', { name: 'Podstawa zwolnienia z VAT' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Przepis ustawy' }));
+    fireEvent.click(form.getByRole('button', { name: 'Zapisz ustawienia faktur' }));
+    expect(await form.findByText('Podaj treść podstawy zwolnienia.')).toBeTruthy();
+    expect(count('/invoice-settings', 'PUT')).toBe(0);
+    fireEvent.change(form.getByRole('textbox', { name: 'Treść podstawy zwolnienia' }), { target: { value: 'art. 43 ust. 1' } });
+    fireEvent.click(form.getByRole('button', { name: 'Zapisz ustawienia faktur' }));
+    await waitFor(() => expect(count('/invoice-settings', 'PUT')).toBe(1));
+    expect(calls.find(c => c.method === 'PUT')!.body).toMatchObject({ exemptionBasisKind: 'USTAWA', exemptionBasisText: 'art. 43 ust. 1' });
   });
 
   it('saves the invoice settings with the version that was read', async () => {
@@ -229,5 +247,10 @@ describe('InvoicingSettingsScreen (SCR-814)', () => {
     expect(await screen.findByTestId('conflict-notice')).toBeTruthy();
     expect(screen.getByText(/Ustawienia zmienił ktoś inny/)).toBeTruthy();
     await waitFor(() => expect(count('/ksef/settings', 'GET')).toBeGreaterThan(before));
+
+    // the next save that goes through clears the notice
+    put = () => undefined;
+    fireEvent.click(saveKsef(await ksefForm()));
+    await waitFor(() => expect(screen.queryByTestId('conflict-notice')).toBeNull());
   });
 });

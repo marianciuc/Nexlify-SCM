@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useIssueDirectInvoice } from '@/api/billing/direct-invoices';
+import { keepsIdempotencyKey, useIssueDirectInvoice } from '@/api/billing/direct-invoices';
 import type { DirectInvoiceView, PaymentMethod } from '@/api/billing/direct-invoices-types';
 import { newIdempotencyKey } from '@/api/http';
 import { Field } from '@/components/forms/FormField';
@@ -46,6 +46,9 @@ export function IssueInvoiceDialog({ open, onOpenChange, salesOrderId, kind, onI
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // the server stores and replays a 4xx under its key (and refuses the key with another body): after one, the next
+    // submit gets a new key; after a network error, 5xx, 408 or 429 the request may be sent again as it was
+    if (issue.error && !keepsIdempotencyKey(issue.error)) key.current = newIdempotencyKey();
     issue.mutate(
       {
         idempotencyKey: key.current,

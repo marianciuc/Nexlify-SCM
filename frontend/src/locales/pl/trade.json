@@ -1027,7 +1027,9 @@
         "KSEF_MASTER_KEY_MISSING": "Brak klucza szyfrującego dane KSeF — skontaktuj się z administratorem.",
         "KSEF_CHECK_FAILED": "Nie udało się sprawdzić połączenia z KSeF.",
         "KSEF_DUPLICATE_UNRESOLVED": "KSeF zgłosił duplikat faktury, której nie udało się powiązać."
-      }
+      },
+      "pdf": "PDF",
+      "pdfOf": "PDF dokumentu {{number}}"
     }
   }
 }

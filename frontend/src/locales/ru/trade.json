@@ -1027,7 +1027,9 @@
         "KSEF_MASTER_KEY_MISSING": "Не настроен ключ шифрования KSeF: обратитесь к администратору.",
         "KSEF_CHECK_FAILED": "Не удалось проверить соединение с KSeF.",
         "KSEF_DUPLICATE_UNRESOLVED": "KSeF сообщил о дубликате, который не удалось сопоставить."
-      }
+      },
+      "pdf": "PDF",
+      "pdfOf": "PDF документа {{number}}"
     }
   }
 }
