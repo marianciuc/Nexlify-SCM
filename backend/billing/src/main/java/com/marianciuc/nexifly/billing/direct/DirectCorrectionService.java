@@ -32,6 +32,7 @@ import com.marianciuc.nexifly.billing.invoice.InvoiceRepository;
 import com.marianciuc.nexifly.billing.invoice.InvoiceSourceType;
 import com.marianciuc.nexifly.billing.invoice.InvoiceStatus;
 import com.marianciuc.nexifly.billing.invoice.KsefStatus;
+import com.marianciuc.nexifly.billing.ksef.KsefSubmissions;
 import com.marianciuc.nexifly.commons.context.CurrentUser;
 import com.marianciuc.nexifly.commons.context.TenantContext;
 import com.marianciuc.nexifly.commons.error.BadRequestException;
@@ -75,6 +76,7 @@ public class DirectCorrectionService {
     private final DirectInvoiceViews views;
     private final DirectInvoiceEvents events;
     private final InvoiceXmlDocuments xml;
+    private final KsefSubmissions ksef;
     private final EntityManager em;
     private final Clock clock;
 
@@ -121,6 +123,7 @@ public class DirectCorrectionService {
         original.setCredited(Amounts.scale(original.getCredited().subtract(inv.getGross())));
         invoices.save(original);
         xml.issue(inv, List.of(), null);
+        ksef.enqueueIfApplicable(inv);
         if (advance) {
             events.issued(inv, List.of(), original.getSalesOrderId() != null
                     && ledgers.covered(original.getIssuerCompanyId(), original.getSalesOrderId()));
@@ -189,7 +192,9 @@ public class DirectCorrectionService {
                 .getResultList();
         List<Invoice> corrections = directs.isEmpty() ? List.of()
                 : invoices.findByCorrectsInvoiceIdIn(directs.stream().map(Invoice::getId).toList());
-        // the excess is taken off the latest invoices first
+        // the excess is taken off the latest invoices first; an invoice that cannot be corrected now (KSeF rejected
+        // it, or it is still on its way) keeps its share: it is not proposed, and not passed on to an older invoice
+        // (cancelling or re-sending the rejected one is the user's call)
         Map<UUID, Cut> assigned = new HashMap<>();
         Map<UUID, InvoiceLine> ownState = Map.of();
         for (Invoice d : directs) {
@@ -197,6 +202,8 @@ public class DirectCorrectionService {
             if (d.getId().equals(inv.getId())) {
                 ownState = state;
             }
+            boolean correctableNow = d.getKsefStatus() != KsefStatus.REJECTED && d.getKsefStatus() != KsefStatus.PENDING
+                    && d.getKsefStatus() != KsefStatus.SENT;
             for (InvoiceLine l : d.getLines()) {
                 Integer left = l.getSalesOrderLineId() == null ? null : over.get(l.getSalesOrderLineId());
                 int base = baseOf(state.get(l.getId()));
@@ -207,7 +214,9 @@ public class DirectCorrectionService {
                 if (cut == null) {
                     continue;
                 }
-                assigned.put(l.getId(), cut);
+                if (correctableNow) {
+                    assigned.put(l.getId(), cut);
+                }
                 over.put(l.getSalesOrderLineId(), Math.max(0, left - cut.base()));
             }
         }

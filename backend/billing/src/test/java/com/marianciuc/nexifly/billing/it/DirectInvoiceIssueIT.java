@@ -325,7 +325,9 @@ class DirectInvoiceIssueIT extends DirectInvoiceItBase {
 
         for (String ksef : List.of("PENDING", "SENT", "ACCEPTED")) {
             jdbc.update("UPDATE invoices SET ksef_status = ? WHERE id = ?::uuid", ksef, id);
-            cancel(id).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INVOICE_CANCEL_NOT_ALLOWED"));
+            // KSeF still has it in hand: wait; accepted (spec §11.4): correct it instead
+            cancel(id).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value(
+                    "ACCEPTED".equals(ksef) ? "INVOICE_CANCEL_NOT_ALLOWED" : "INVOICE_KSEF_IN_PROGRESS"));
             read(id).andExpect(jsonPath("$.actions.canCancel").value(false));
         }
         assertThat(jdbc.queryForObject("SELECT status FROM invoices WHERE id = ?::uuid", String.class, id)).isEqualTo("ISSUED");

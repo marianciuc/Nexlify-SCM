@@ -22,7 +22,7 @@ public final class DirectInvoiceErrors {
     /** 422: payment method other than PRZELEW, GOTOWKA, KARTA. */
     public static final String PAYMENT_METHOD_INVALID = "INVOICE_PAYMENT_METHOD_INVALID";
     /**
-     * 409: KSeF holds the invoice (PENDING, SENT, ACCEPTED) — it can only be corrected; or the invoice has
+     * 409: KSeF accepted the invoice — it can only be corrected; or the invoice has
      * non-cancelled corrections, or it is a correction that is not the latest non-cancelled one of its original.
      */
     public static final String CANCEL_NOT_ALLOWED = "INVOICE_CANCEL_NOT_ALLOWED";
@@ -32,7 +32,7 @@ public final class DirectInvoiceErrors {
     public static final String ADVANCE_EXCEEDS_ORDER = "INVOICE_ADVANCE_EXCEEDS_ORDER";
     /** 409: advances cover the order's whole gross; a VAT invoice would invoice it twice. */
     public static final String ORDER_COVERED_BY_ADVANCES = "INVOICE_ORDER_COVERED_BY_ADVANCES";
-    /** 409: an invoice this one references is still on its way to KSeF (PENDING or SENT). */
+    /** 409: this invoice, or one it references, is still on its way to KSeF (PENDING or SENT). */
     public static final String KSEF_IN_PROGRESS = "INVOICE_KSEF_IN_PROGRESS";
     /**
      * 409: this invoice cannot be corrected (a pro forma, a correction, a cancelled invoice, one KSeF rejected), or the
@@ -117,6 +117,11 @@ public final class DirectInvoiceErrors {
     static ConflictException ksefInProgress(String number) {
         return new ConflictException(KSEF_IN_PROGRESS, "Advance invoice " + number
                 + " is still being sent to KSeF; try again when KSeF has answered");
+    }
+
+    static ConflictException ksefInProgressCancel(String number) {
+        return new ConflictException(KSEF_IN_PROGRESS, "Invoice " + number
+                + " is still being sent to KSeF; it can be cancelled only if KSeF rejects it");
     }
 
     static ConflictException notCorrectable(String why) {

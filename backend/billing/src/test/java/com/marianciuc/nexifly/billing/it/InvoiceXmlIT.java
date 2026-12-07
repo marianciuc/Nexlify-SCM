@@ -408,6 +408,31 @@ class InvoiceXmlIT extends DirectInvoiceItBase {
                 "//f:Podmiot2/f:DaneIdentyfikacyjne/f:Nazwa")).isEqualTo("Hurtownia Bałtyk & Syn <Gdańsk>");
     }
 
+    /** WS-3 Task 12 (D): an unreadable stored advance document is a 422 naming the advance, never a 500. */
+    @Test
+    void korZalOfAnAdvanceWithAnUnreadableStoredDocumentIs422NamingIt() throws Exception {
+        Order o = new Order();
+        o.line("A", "szt.", 10, 10, "100.0000", "1000.00", "23");
+        o.publish();
+        JsonNode zal = body(advance(o.id, "615.00").andExpect(status().isCreated()));
+        String zalId = zal.get("id").asString();
+        jdbc.update("UPDATE invoice_documents SET content = ? WHERE invoice_id = ?::uuid AND doc_kind = 'XML'",
+                "<Faktura><Fa><P_2>truncated".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                zalId);
+        String zalLine = zal.get("lines").get(0).get("id").asString();
+        int before = sequence("FK");
+
+        mvc.perform(as(post(BASE + "/direct-invoices/{id}/corrections", zalId), seller, "COMPANY_FINANCE")
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"reason":"Zwrot zaliczki","lines":[{"invoiceLineId":"%s","unitPriceNet":"450.0000"}]}"""
+                        .formatted(zalLine)))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVOICE_XML_INVALID"))
+                .andExpect(jsonPath("$.errors[*].message", org.hamcrest.Matchers.hasItem(
+                        org.hamcrest.Matchers.containsString(zal.get("number").asString()))));
+        assertThat(sequence("FK")).isEqualTo(before);
+    }
+
     @Test
     void buyerWithoutNipGetsBrakId() throws Exception {
         Order o = delivered();

@@ -3,6 +3,7 @@ package com.marianciuc.nexifly.billing.ksef;
 import com.marianciuc.nexifly.commons.error.ConflictException;
 import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.commons.error.ErrorCodes;
+import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.commons.error.ValidationException;
 import org.springframework.http.HttpStatus;
 
@@ -21,6 +22,10 @@ public final class KsefErrors {
     public static final String MASTER_KEY_MISSING = "KSEF_MASTER_KEY_MISSING";
     /** 500: the stored credentials cannot be decrypted (the master key is not the one they were sealed with). */
     public static final String CREDENTIALS_UNREADABLE = "KSEF_CREDENTIALS_UNREADABLE";
+    /** 409: only an invoice KSeF rejected (and that is not cancelled) can be sent again. */
+    public static final String RETRY_NOT_ALLOWED = "KSEF_RETRY_NOT_ALLOWED";
+    /** 404: KSeF has not confirmed this invoice with a UPO (not sent, not accepted yet, or no UPO stored). */
+    public static final String UPO_NOT_AVAILABLE = "INVOICE_UPO_NOT_AVAILABLE";
 
     private KsefErrors() {
     }
@@ -52,6 +57,15 @@ public final class KsefErrors {
         return new DomainException(CREDENTIALS_UNREADABLE, HttpStatus.INTERNAL_SERVER_ERROR,
                 "The stored KSeF credentials cannot be decrypted: the configured master key is not the one they were"
                         + " sealed with. Restore the key; the credentials are not regenerated automatically");
+    }
+
+    static ConflictException retryNotAllowed(String number, String ksefStatus) {
+        return new ConflictException(RETRY_NOT_ALLOWED, "Invoice " + number + " is " + ksefStatus
+                + " in KSeF; only a rejected invoice that is not cancelled can be sent again");
+    }
+
+    static NotFoundException upoNotAvailable() {
+        return new NotFoundException(UPO_NOT_AVAILABLE, "KSeF has not confirmed this invoice with a UPO");
     }
 
     static ConflictException notEnabled() {

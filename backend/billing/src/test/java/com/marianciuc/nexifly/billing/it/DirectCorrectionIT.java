@@ -541,6 +541,32 @@ class DirectCorrectionIT extends DirectInvoiceItBase {
                 .andExpect(jsonPath("$.code").value("INVOICE_NOTHING_TO_INVOICE"));
     }
 
+    /**
+     * WS-3 Task 12 (C): the latest invoice FV2 is still with KSeF (PENDING), so it cannot be corrected now; its share
+     * of the excess is not pushed onto the older FV1 — FV1's proposal stays unchanged.
+     */
+    @Test
+    void proposalSkipsAnInvoiceThatCannotBeCorrectedAndDoesNotPassItsExcessOn() throws Exception {
+        Order o = order1230();
+        UUID line = o.lines.getFirst().orderLineId();
+        o.wz(line, 6, TODAY).publish();
+        JsonNode fv1 = body(issue(o.id, "DIRECT").andExpect(status().isCreated()));
+        o.wz(line, 4, TODAY).publish();
+        JsonNode fv2 = body(issue(o.id, "DIRECT").andExpect(status().isCreated()));
+        o.stornoLast().publish(); // issued 6, invoiced 10: FV2's 4 are the excess
+
+        for (String ksef : List.of("PENDING", "SENT", "REJECTED")) {
+            jdbc.update("UPDATE invoices SET ksef_status = ? WHERE id = ?::uuid", ksef, id(fv2));
+            JsonNode p1 = body(proposal(id(fv1)).andExpect(status().isOk()));
+            assertThat(p1.get("changed").asBoolean()).as(ksef).isFalse();
+            assertThat(p1.get("lines").get(0).get("proposedQuantity").asString()).isEqualTo("6");
+        }
+        // once FV2 can be corrected again it takes its own excess, FV1 still unchanged
+        jdbc.update("UPDATE invoices SET ksef_status = 'ACCEPTED' WHERE id = ?::uuid", id(fv2));
+        assertThat(body(proposal(id(fv2))).get("lines").get(0).get("proposedQuantity").asString()).isEqualTo("0");
+        assertThat(body(proposal(id(fv1))).get("changed").asBoolean()).isFalse();
+    }
+
     @Test
     void proposalOfAnythingButALiveDirectInvoiceIsUnchanged() throws Exception {
         Order o = order1230().publish();

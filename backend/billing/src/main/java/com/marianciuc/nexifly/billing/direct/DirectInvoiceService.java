@@ -41,6 +41,7 @@ import com.marianciuc.nexifly.billing.invoice.InvoiceSourceType;
 import com.marianciuc.nexifly.billing.invoice.InvoiceStateMachine;
 import com.marianciuc.nexifly.billing.invoice.InvoiceStatus;
 import com.marianciuc.nexifly.billing.invoice.KsefStatus;
+import com.marianciuc.nexifly.billing.ksef.KsefSubmissions;
 import com.marianciuc.nexifly.commons.context.CurrentUser;
 import com.marianciuc.nexifly.commons.context.TenantContext;
 import com.marianciuc.nexifly.commons.error.BadRequestException;
@@ -88,6 +89,7 @@ public class DirectInvoiceService {
     private final DirectInvoiceViews views;
     private final DirectInvoiceEvents events;
     private final InvoiceXmlDocuments xml;
+    private final KsefSubmissions ksef;
     private final EntityManager em;
     private final Clock clock;
 
@@ -198,6 +200,7 @@ public class DirectInvoiceService {
             deducted.add(advances.save(row));
         }
         xml.issue(inv, deducted, src);
+        ksef.enqueueIfApplicable(inv);
         events.issued(inv, DirectInvoiceEvents.deltasOf(inv), false);
         return inv;
     }
@@ -256,6 +259,7 @@ public class DirectInvoiceService {
         rateTotals.store(inv.getId(), parts.stream()
                 .map(p -> new RateTotal(p.vatCode(), p.net(), p.vat(), p.gross())).toList());
         xml.issue(inv, List.of(), src);
+        ksef.enqueueIfApplicable(inv);
         events.issued(inv, List.of(), after.compareTo(orderGross) >= 0);
         return inv;
     }
@@ -265,6 +269,9 @@ public class DirectInvoiceService {
         Invoice inv = require(id);
         orderLock.lockFor(inv);
         em.refresh(inv); // a correction or cancel that waited for the lock sees what the other one committed
+        if (inv.getKsefStatus() == KsefStatus.PENDING || inv.getKsefStatus() == KsefStatus.SENT) {
+            throw DirectInvoiceErrors.ksefInProgressCancel(inv.getNumber());
+        }
         if (!DirectInvoiceViews.cancellable(inv)) {
             throw DirectInvoiceErrors.cancelNotAllowed(inv.getKsefStatus().name());
         }
@@ -274,6 +281,7 @@ public class DirectInvoiceService {
         List<DirectInvoiceEvents.LineDelta> deltas = corrections.prepareCancel(inv);
         inv.setStatus(InvoiceStateMachine.transition(inv.getStatus(), InvoiceStatus.CANCELLED));
         invoices.save(inv);
+        ksef.cancelled(inv); // a rejected invoice is never sent again; its number is not reused
         // inventory reads the coverage from ADVANCE and KOR_ZAL events; a cancelled ROZ frees its deductions by status
         boolean covered = DirectCorrectionService.movesAdvances(inv) && inv.getSalesOrderId() != null
                 && ledgers.covered(inv.getIssuerCompanyId(), inv.getSalesOrderId());
@@ -291,6 +299,28 @@ public class DirectInvoiceService {
         Invoice inv = require(id);
         byte[] content = xml.xml(inv);
         return new XmlDocument(inv.getNumber().replaceAll("[^A-Za-z0-9.-]", "_") + ".xml", content);
+    }
+
+    /**
+     * Sends an invoice KSeF rejected again, under its order's lock: the stored FA(3) document and the number stay
+     * (409 {@code KSEF_RETRY_NOT_ALLOWED} unless REJECTED and not cancelled; an advance that would now exceed its order
+     * → 422 {@code INVOICE_ADVANCE_EXCEEDS_ORDER}).
+     */
+    @Transactional
+    public DirectInvoiceView retryKsef(UUID id) {
+        Invoice inv = require(id);
+        orderLock.lockFor(inv);
+        em.refresh(inv);
+        ksef.retry(inv.getId());
+        return views.view(inv, TenantContext.require());
+    }
+
+    /** The UPO KSeF issued for an invoice of the caller's company; 404 {@code INVOICE_UPO_NOT_AVAILABLE} without one. */
+    @Transactional(readOnly = true)
+    public XmlDocument upo(UUID id) {
+        Invoice inv = require(id);
+        return new XmlDocument("UPO_" + inv.getNumber().replaceAll("[^A-Za-z0-9.-]", "_") + ".xml",
+                ksef.upo(inv.getId()));
     }
 
     @Transactional(readOnly = true)

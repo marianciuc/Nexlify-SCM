@@ -1,0 +1,531 @@
+package com.marianciuc.nexifly.billing.it;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import com.marianciuc.nexifly.billing.direct.InvoiceSource;
+import com.marianciuc.nexifly.billing.ksef.KsefExceptions.KsefRejectedException;
+import com.marianciuc.nexifly.billing.ksef.KsefExceptions.KsefTransientException;
+import com.marianciuc.nexifly.billing.ksef.KsefGateway;
+import com.marianciuc.nexifly.billing.ksef.KsefGateway.InvoiceStatus;
+import com.marianciuc.nexifly.billing.ksef.KsefPdfRefresh;
+import com.marianciuc.nexifly.billing.ksef.KsefSubmissionProcessor;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * The KSeF submission job with {@code billing.ksef.mode=fake} (WS-3 Task 12): decision 11 at issue, the state machine
+ * run by hand ({@link KsefSubmissionProcessor#runOnce()}), events, UPO, cancel and manual retry. Failures are injected
+ * by spying on the fake gateway.
+ */
+@TestPropertySource(properties = {"billing.ksef.mode=fake", "billing.ksef.allow-fake=true"})
+class KsefSubmissionJobIT extends KsefSubmissionItBase {
+
+    static final String NUMBER = "\\d{10}-\\d{8}-[0-9A-F]{12}-[0-9A-F]{2}";
+
+    @MockitoSpyBean KsefGateway gateway;
+    @MockitoSpyBean KsefPdfRefresh pdf;
+
+    void rejectNextSend() {
+        doThrow(new KsefRejectedException("KSEF_21405", 400, "Błąd weryfikacji pliku faktury",
+                KsefRejectedException.Scope.INVOICE)).doCallRealMethod().when(gateway).sendInvoice(any(), any(), any());
+    }
+
+    /** Issued, sent, and rejected by KSeF in one run; returns its view. */
+    JsonNode rejected(Order o, String kind) throws Exception {
+        JsonNode inv = "ADVANCE".equals(kind) ? body(advance(o.id, "1230.00").andExpect(status().isCreated()))
+                : invoice(o);
+        rejectNextSend();
+        run();
+        assertThat(ksefStatus(id(inv))).isEqualTo("REJECTED");
+        return inv;
+    }
+
+    // ------------------------------------------------------------------------------------------ the happy path
+
+    @Test
+    void enabledCompanyInvoiceGoesPendingThenAcceptedWithNumberUpoAndEvent() throws Exception {
+        enableKsef();
+        JsonNode inv = invoice(issuedOrder(2));
+        String id = id(inv);
+        assertThat(inv.get("ksefStatus").asString()).isEqualTo("PENDING");
+        assertThat(submission(id).get("state")).isEqualTo("QUEUED");
+        assertThat(ksefEvents(id)).isEmpty(); // the issue status travels with DirectInvoiceIssued
+
+        assertThat(run().sent()).isEqualTo(1);
+        assertThat(ksefStatus(id)).isEqualTo("SENT");
+        assertThat(submission(id).get("state")).isEqualTo("SENT");
+        assertThat((String) invoiceRow(id).get("ksef_reference")).startsWith("FAKE-EE-");
+
+        assertThat(run().polled()).isEqualTo(1);
+        Map<String, Object> row = invoiceRow(id);
+        assertThat(row.get("ksef_status")).isEqualTo("ACCEPTED");
+        assertThat((String) row.get("ksef_number")).matches(NUMBER).startsWith("7122903451-");
+        assertThat(row.get("ksef_accepted_at")).isNotNull();
+        assertThat(submission(id).get("state")).isEqualTo("DONE");
+        assertThat(ksefStatuses(id)).containsExactly("SENT", "ACCEPTED");
+        JsonNode accepted = ksefEvents(id).getLast();
+        assertThat(accepted.get("ksefNumber").asString()).isEqualTo(row.get("ksef_number"));
+        assertThat(accepted.get("coveredByAdvances").isNull()).isTrue();
+
+        JsonNode view = view(id);
+        assertThat(view.get("ksefStatus").asString()).isEqualTo("ACCEPTED");
+        assertThat(view.get("ksefNumber").asString()).isEqualTo(row.get("ksef_number"));
+        assertThat(view.get("hasUpo").asBoolean()).isTrue();
+        assertThat(view.get("actions").get("canRetryKsef").asBoolean()).isFalse();
+        assertThat(view.get("actions").get("canCancel").asBoolean()).isFalse();
+
+        // nothing due any more: the next run does one query and nothing else
+        assertThat(run()).isEqualTo(new KsefSubmissionProcessor.Run(0, 0));
+        assertThat(ksefEvents(id)).hasSize(2);
+    }
+
+    @Test
+    void companyWithKsefOffGetsNotApplicable() throws Exception {
+        JsonNode inv = invoice(issuedOrder(1));
+
+        assertThat(inv.get("ksefStatus").asString()).isEqualTo("NOT_APPLICABLE");
+        assertThat(submission(id(inv))).isNull();
+        run();
+        assertThat(ksefStatus(id(inv))).isEqualTo("NOT_APPLICABLE");
+    }
+
+    @Test
+    void buyerWithoutNipIsNotApplicableUnlessSendWithoutNip() throws Exception {
+        enableKsef();
+        Order o = new Order();
+        o.counterparty = new InvoiceSource.Counterparty(UUID.randomUUID(), "Jan Kowalski", null, "ul. Długa 1",
+                "00-001", "Warszawa", "PL");
+        UUID line = o.line("A", "szt.", 2, 2, "10.0000", "20.00", "23");
+        o.wz(line, 1, TODAY).publish();
+        JsonNode first = invoice(o);
+        assertThat(first.get("ksefStatus").asString()).isEqualTo("NOT_APPLICABLE");
+
+        settings("{\"sendWithoutNip\":true}");
+        o.wz(line, 1, TODAY).publish();
+        JsonNode second = invoice(o);
+
+        assertThat(second.get("ksefStatus").asString()).isEqualTo("PENDING");
+        run();
+        run();
+        assertThat(ksefStatus(id(second))).isEqualTo("ACCEPTED");
+        assertThat(ksefStatus(id(first))).isEqualTo("NOT_APPLICABLE");
+    }
+
+    @Test
+    void proformaIsNeverEnqueued() throws Exception {
+        enableKsef();
+        Order o = issuedOrder(1);
+        JsonNode pro = body(issue(o.id, "PROFORMA").andExpect(status().isCreated()));
+
+        assertThat(pro.get("ksefStatus").asString()).isEqualTo("NOT_APPLICABLE");
+        assertThat(submission(id(pro))).isNull();
+    }
+
+    @Test
+    void invoicesIssuedWhileOffAreNotSentAfterEnabling() throws Exception {
+        JsonNode inv = invoice(issuedOrder(1));
+        enableKsef();
+
+        run();
+
+        assertThat(ksefStatus(id(inv))).isEqualTo("NOT_APPLICABLE");
+        assertThat(submission(id(inv))).isNull();
+        verify(gateway, never()).sendInvoice(any(), any(), any());
+    }
+
+    /**
+     * The renderer cannot draw the direct kinds before Task 13, so this pins the hook: called once, after the
+     * acceptance, in its transaction, without failing it. Task 13 adds the PDF sha256 change.
+     */
+    @Test
+    void pdfIsReRenderedAfterAcceptance() throws Exception {
+        enableKsef();
+        String id = id(invoice(issuedOrder(1)));
+        run();
+        verify(pdf, never()).afterAcceptance(any());
+
+        run();
+
+        verify(pdf, times(1)).afterAcceptance(argThat(i -> i.getId().toString().equals(id)
+                && "ACCEPTED".equals(i.getKsefStatus().name()) && i.getKsefNumber() != null));
+        assertThat(ksefStatus(id)).isEqualTo("ACCEPTED"); // a renderer that cannot draw it yet does not undo this
+        run();
+        verify(pdf, times(1)).afterAcceptance(any());
+    }
+
+    @Test
+    void correctionOfAcceptedInvoiceIsSentWithOriginalNumber() throws Exception {
+        enableKsef();
+        JsonNode fv = invoice(issuedOrder(5));
+        run();
+        run();
+        String original = (String) invoiceRow(id(fv)).get("ksef_number");
+        String lineId = fv.get("lines").get(0).get("id").asString();
+
+        JsonNode kor = body(mvc.perform(as(post(BASE + "/direct-invoices/{id}/corrections", id(fv)), seller,
+                "COMPANY_FINANCE").contentType(MediaType.APPLICATION_JSON).content("""
+                {"reason":"Zwrot towaru","lines":[{"invoiceLineId":"%s","quantity":"4"}]}""".formatted(lineId)))
+                .andExpect(status().isCreated()));
+        assertThat(kor.get("ksefStatus").asString()).isEqualTo("PENDING");
+        byte[] stored = storedXml(id(kor));
+        assertThat(new String(stored, StandardCharsets.UTF_8)).contains("<NrKSeFFaKorygowanej>" + original + "<");
+
+        run();
+        ArgumentCaptor<byte[]> sent = ArgumentCaptor.forClass(byte[].class);
+        verify(gateway, times(2)).sendInvoice(any(), any(), sent.capture());
+        assertThat(sent.getAllValues().getLast()).isEqualTo(stored);
+        run();
+        assertThat(ksefStatus(id(kor))).isEqualTo("ACCEPTED");
+        assertThat((String) invoiceRow(id(kor)).get("ksef_number")).matches(NUMBER).isNotEqualTo(original);
+    }
+
+    // ------------------------------------------------------------------------------------------ rejection, cancel
+
+    @Test
+    void cancelOfRejectedIsAllowedAndNumberNotReused() throws Exception {
+        enableKsef();
+        Order o = issuedOrder(2);
+        JsonNode inv = rejected(o, "DIRECT");
+        String id = id(inv);
+        Map<String, Object> row = invoiceRow(id);
+        assertThat(row.get("ksef_error_code")).isEqualTo("KSEF_21405");
+        assertThat(row.get("ksef_error_text")).isEqualTo("Błąd weryfikacji pliku faktury");
+        assertThat(submission(id).get("state")).isEqualTo("FAILED");
+        assertThat(ksefStatuses(id)).containsExactly("REJECTED");
+        assertThat(ksefEvents(id).getFirst().get("errorCode").asString()).isEqualTo("KSEF_21405");
+        JsonNode view = view(id);
+        assertThat(view.get("ksefErrorCode").asString()).isEqualTo("KSEF_21405");
+        assertThat(view.get("actions").get("canRetryKsef").asBoolean()).isTrue();
+        assertThat(view.get("actions").get("canCancel").asBoolean()).isTrue();
+
+        cancel(id).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
+
+        assertThat(submission(id)).isNull(); // never sent again
+        run();
+        verify(gateway, times(1)).sendInvoice(any(), any(), any());
+        JsonNode next = invoice(o);
+        assertThat(next.get("number").asString()).isEqualTo("FV/" + period() + "/00002");
+        assertThat(next.get("ksefStatus").asString()).isEqualTo("PENDING");
+    }
+
+    @Test
+    void cancelWhilePendingOrSentIs409InProgressAndAcceptedNeedsACorrection() throws Exception {
+        enableKsef();
+        String id = id(invoice(issuedOrder(1)));
+        cancel(id).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INVOICE_KSEF_IN_PROGRESS"));
+        run();
+        assertThat(ksefStatus(id)).isEqualTo("SENT");
+        cancel(id).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INVOICE_KSEF_IN_PROGRESS"));
+        run();
+        cancel(id).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INVOICE_CANCEL_NOT_ALLOWED"));
+        assertThat(invoiceRow(id).get("status")).isEqualTo("ISSUED");
+    }
+
+    @Test
+    void retryOnlyForRejected409Otherwise() throws Exception {
+        enableKsef();
+        JsonNode pending = invoice(issuedOrder(1));
+        retry(id(pending)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("KSEF_RETRY_NOT_ALLOWED"));
+        JsonNode notApplicable = body(issue(issuedOrder(1).id, "PROFORMA").andExpect(status().isCreated()));
+        retry(id(notApplicable)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("KSEF_RETRY_NOT_ALLOWED"));
+        run();
+        run();
+        retry(id(pending)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("KSEF_RETRY_NOT_ALLOWED"));
+
+        String id = id(rejected(issuedOrder(1), "DIRECT"));
+        retry(id).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ksefStatus").value("PENDING"))
+                .andExpect(jsonPath("$.ksefErrorCode").doesNotExist())
+                .andExpect(jsonPath("$.actions.canRetryKsef").value(false));
+        Map<String, Object> sub = submission(id);
+        assertThat(sub.get("state")).isEqualTo("QUEUED");
+        assertThat(sub.get("attempts")).isEqualTo(0);
+        assertThat(sub.get("first_attempt_at")).isNull();
+        assertThat(sub.get("last_error_code")).isNull();
+        assertThat(ksefStatuses(id)).containsExactly("REJECTED", "PENDING");
+        retry(id).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("KSEF_RETRY_NOT_ALLOWED"));
+        run();
+        run();
+        assertThat(ksefStatus(id)).isEqualTo("ACCEPTED");
+
+        // a cancelled rejected invoice is not sent again
+        String gone = id(rejected(issuedOrder(1), "DIRECT"));
+        cancel(gone).andExpect(status().isOk());
+        retry(gone).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("KSEF_RETRY_NOT_ALLOWED"));
+        // another company's invoice does not exist for this one
+        mvc.perform(as(post(BASE + "/direct-invoices/{id}/ksef/retry", id), UUID.randomUUID(), "SALES_MANAGER"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void retryResendsTheStoredXml() throws Exception {
+        enableKsef();
+        String id = id(rejected(issuedOrder(3), "DIRECT"));
+        byte[] stored = storedXml(id);
+        String number = (String) invoiceRow(id).get("number");
+
+        retry(id).andExpect(status().isOk());
+        run();
+        run();
+
+        ArgumentCaptor<byte[]> sent = ArgumentCaptor.forClass(byte[].class);
+        verify(gateway, times(2)).sendInvoice(any(), any(), sent.capture());
+        assertThat(sent.getAllValues()).allSatisfy(b -> assertThat(b).isEqualTo(stored));
+        assertThat(storedXml(id)).isEqualTo(stored);
+        Map<String, Object> row = invoiceRow(id);
+        assertThat(row.get("number")).isEqualTo(number);
+        assertThat(row.get("ksef_status")).isEqualTo("ACCEPTED");
+        assertThat(row.get("ksef_error_code")).isNull();
+        assertThat(ksefStatuses(id)).containsExactly("REJECTED", "PENDING", "SENT", "ACCEPTED");
+    }
+
+    @Test
+    void upoEndpointServesTheStoredUpo() throws Exception {
+        enableKsef();
+        String id = id(invoice(issuedOrder(1)));
+        upo(id, seller).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("INVOICE_UPO_NOT_AVAILABLE"));
+        run();
+        run();
+        byte[] stored = jdbc.queryForObject("SELECT content FROM invoice_documents WHERE invoice_id = ?::uuid "
+                + "AND doc_kind = 'UPO'", byte[].class, id);
+
+        byte[] served = upo(id, seller).andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_XML))
+                .andReturn().getResponse().getContentAsByteArray();
+
+        assertThat(served).isEqualTo(stored);
+        assertThat(new String(served, StandardCharsets.UTF_8))
+                .contains("<NumerKSeFDokumentu>" + invoiceRow(id).get("ksef_number") + "<");
+        upo(id, UUID.randomUUID()).andExpect(status().isNotFound());
+        mvc.perform(as(get(BASE + "/invoices/{id}/upo", id), seller, "WAREHOUSE_SUPERVISOR"))
+                .andExpect(status().isOk());
+    }
+
+    // ------------------------------------------------------------------------------------------ failures
+
+    @Test
+    void transientSendFailureBacksOffAndAContextRefusalNeverRejects() throws Exception {
+        enableKsef();
+        String id = id(invoice(issuedOrder(1)));
+        doThrow(new KsefTransientException("KSEF_RATE_LIMITED", java.time.Duration.ofMinutes(5)))
+                .doThrow(new KsefRejectedException("KSEF_HTTP_403", 403, "Brak uprawnień"))
+                .doCallRealMethod().when(gateway).sendInvoice(any(), any(), any());
+
+        run();
+        Map<String, Object> sub = submission(id);
+        assertThat(sub.get("state")).isEqualTo("QUEUED");
+        assertThat(sub.get("attempts")).isEqualTo(1);
+        assertThat(sub.get("last_error_code")).isEqualTo("KSEF_RATE_LIMITED");
+        assertThat(((java.sql.Timestamp) sub.get("next_attempt_at")).toInstant())
+                .isAfterOrEqualTo(((java.sql.Timestamp) sub.get("first_attempt_at")).toInstant().plusSeconds(299));
+        assertThat(run().sent()).isZero(); // not due yet
+        jdbc.update("UPDATE ksef_submissions SET next_attempt_at = now() - interval '1 second' WHERE invoice_id = ?::uuid", id);
+        run();
+        assertThat(submission(id).get("last_error_code")).isEqualTo("KSEF_HTTP_403");
+        assertThat(ksefStatus(id)).isEqualTo("PENDING");
+        jdbc.update("UPDATE ksef_submissions SET next_attempt_at = now() - interval '1 second' WHERE invoice_id = ?::uuid", id);
+        run();
+        run();
+        assertThat(ksefStatus(id)).isEqualTo("ACCEPTED");
+        assertThat(ksefStatuses(id)).containsExactly("SENT", "ACCEPTED");
+    }
+
+    @Test
+    void signInFailureBacksOffTheWholeBatchAndAGoneSessionIsReopened() throws Exception {
+        enableKsef();
+        String[] ids = twoInvoices();
+        String first = ids[0];
+        String second = ids[1];
+        doThrow(new KsefTransientException("KSEF_NETWORK", null)).doCallRealMethod().when(gateway).authenticate(any());
+
+        run();
+        assertThat(submission(first).get("attempts")).isEqualTo(1);
+        assertThat(submission(second).get("attempts")).isEqualTo(1);
+        assertThat(submission(second).get("last_error_code")).isEqualTo("KSEF_NETWORK");
+
+        jdbc.update("UPDATE ksef_submissions SET next_attempt_at = now() - interval '1 second' WHERE invoice_id IN (?::uuid, ?::uuid)",
+                first, second);
+        doThrow(new KsefRejectedException("KSEF_SESSION_GONE", 404, "", KsefRejectedException.Scope.CONTEXT))
+                .doCallRealMethod().when(gateway).sendInvoice(any(), any(), any());
+        assertThat(run().sent()).isEqualTo(2);
+        verify(gateway, times(2)).openSession(any());
+        // sent in issue order, both in the reopened session
+        assertThat(submission(first).get("session_ref")).isEqualTo(submission(second).get("session_ref"));
+        assertThat((java.sql.Timestamp) submission(first).get("updated_at"))
+                .isBeforeOrEqualTo((java.sql.Timestamp) submission(second).get("updated_at"));
+    }
+
+    @Test
+    void statusesProcessingRetryableAndDuplicateWithoutOriginal() throws Exception {
+        enableKsef();
+        String id = id(invoice(issuedOrder(1)));
+        run();
+        doReturn(new InvoiceStatus(150, "Trwa przetwarzanie", null, null, List.of()))
+                .doReturn(new InvoiceStatus(440, "Duplikat faktury", null, null, List.of()))
+                .doReturn(new InvoiceStatus(550, "Operacja anulowana", null, null, List.of()))
+                .doCallRealMethod().when(gateway).status(any(), any(), any());
+
+        run();
+        assertThat(submission(id).get("state")).isEqualTo("SENT");
+        assertThat(submission(id).get("attempts")).isEqualTo(1);
+        due(id);
+        run();
+        assertThat(submission(id).get("state")).isEqualTo("SENT");
+        assertThat(submission(id).get("last_error_code")).isEqualTo("KSEF_440");
+        due(id);
+        run(); // 550: back to the queue
+        assertThat(submission(id).get("state")).isEqualTo("QUEUED");
+        assertThat(submission(id).get("status_retries")).isEqualTo(1);
+        assertThat(ksefStatus(id)).isEqualTo("PENDING");
+        due(id);
+        run();
+        run();
+        assertThat(ksefStatus(id)).isEqualTo("ACCEPTED");
+        assertThat(ksefStatuses(id)).containsExactly("SENT", "PENDING", "SENT", "ACCEPTED");
+    }
+
+    @Test
+    void thirdRetryableStatusRejectsAndAFinalStatusStoresItsText() throws Exception {
+        enableKsef();
+        String id = id(invoice(issuedOrder(1)));
+        InvoiceStatus cancelled = new InvoiceStatus(550, "Operacja anulowana", null, null, List.of("Spróbuj ponownie"));
+        doReturn(cancelled).when(gateway).status(any(), any(), any());
+        for (int i = 0; i < 3; i++) {
+            due(id);
+            run(); // send
+            due(id);
+            run(); // 550
+        }
+        assertThat(ksefStatus(id)).isEqualTo("REJECTED");
+        assertThat(invoiceRow(id).get("ksef_error_code")).isEqualTo("KSEF_550");
+        assertThat(invoiceRow(id).get("ksef_error_text")).isEqualTo("Operacja anulowana; Spróbuj ponownie");
+
+        String other = id(invoice(issuedOrder(1)));
+        run();
+        doReturn(new InvoiceStatus(450, "Błąd weryfikacji semantyki dokumentu faktury", null, null,
+                List.of("Brak elementu RodzajFaktury\u0007"))).when(gateway).status(any(), any(), any());
+        run();
+        assertThat(invoiceRow(other).get("ksef_error_code")).isEqualTo("KSEF_450");
+        assertThat(invoiceRow(other).get("ksef_error_text"))
+                .isEqualTo("Błąd weryfikacji semantyki dokumentu faktury; Brak elementu RodzajFaktury");
+    }
+
+    @Test
+    void missingUpoIsAskedAgainAndTheInvoiceStaysAccepted() throws Exception {
+        enableKsef();
+        String id = id(invoice(issuedOrder(1)));
+        doReturn(Optional.empty()).doCallRealMethod().when(gateway).upo(any(), any(), any());
+        run();
+        run();
+        assertThat(ksefStatus(id)).isEqualTo("ACCEPTED");
+        assertThat(submission(id).get("state")).isEqualTo("UPO_PENDING");
+        assertThat(view(id).get("hasUpo").asBoolean()).isFalse();
+
+        due(id);
+        run();
+        assertThat(submission(id).get("state")).isEqualTo("DONE");
+        assertThat(view(id).get("hasUpo").asBoolean()).isTrue();
+        assertThat(ksefStatuses(id)).containsExactly("SENT", "ACCEPTED");
+    }
+
+    @Test
+    void tamperedStoredXmlIsRejectedNeverRebuilt() throws Exception {
+        enableKsef();
+        String id = id(invoice(issuedOrder(1)));
+        jdbc.update("UPDATE invoices SET xml_sha256 = ? WHERE id = ?::uuid", "0".repeat(64), id);
+
+        run();
+
+        assertThat(ksefStatus(id)).isEqualTo("REJECTED");
+        assertThat(invoiceRow(id).get("ksef_error_code")).isEqualTo("KSEF_XML_MISMATCH");
+        verify(gateway, never()).sendInvoice(any(), any(), any());
+    }
+
+    @Test
+    void credentialsChangedDuringTheRunStopTheCompanysBatch() throws Exception {
+        enableKsef();
+        String[] ids = twoInvoices();
+        String first = ids[0];
+        String second = ids[1];
+        org.mockito.Mockito.doAnswer(call -> {
+            jdbc.update("UPDATE ksef_settings SET certificate_fingerprint = ? WHERE company_id = ?", "f".repeat(64),
+                    seller);
+            return call.callRealMethod();
+        }).doCallRealMethod().when(gateway).sendInvoice(any(), any(), any());
+
+        assertThat(run().sent()).isEqualTo(1);
+
+        assertThat(ksefStatus(first)).isEqualTo("SENT");
+        assertThat(ksefStatus(second)).isEqualTo("PENDING");
+        assertThat(submission(second).get("attempts")).isEqualTo(0); // not tried: the next run continues
+    }
+
+    // ------------------------------------------------------------------------------------------ advances (A, B)
+
+    @Test
+    void rejectedAdvanceAnnouncesTheCoverageAndRetryOfAReplacedOneIs422() throws Exception {
+        enableKsef();
+        Order o = new Order();
+        o.line("A", "szt.", 10, 10, "100.0000", "1000.00", "23");
+        o.publish();
+        String advance = id(rejected(o, "ADVANCE"));
+        JsonNode rejectedEvent = ksefEvents(advance).getLast();
+        assertThat(rejectedEvent.get("kind").asString()).isEqualTo("ADVANCE");
+        assertThat(rejectedEvent.get("coveredByAdvances").asBoolean()).isFalse();
+
+        // retried: it counts again, the order is covered again
+        retry(advance).andExpect(status().isOk());
+        assertThat(ksefEvents(advance).getLast().get("coveredByAdvances").asBoolean()).isTrue();
+        assertThat(ksefEvents(advance).getLast().get("ksefStatus").asString()).isEqualTo("PENDING");
+
+        // rejected again, replaced by a new advance: the old one may not count again
+        jdbc.update("UPDATE ksef_submissions SET next_attempt_at = now() - interval '1 second' WHERE invoice_id = ?::uuid",
+                advance);
+        rejectNextSend();
+        run();
+        assertThat(ksefStatus(advance)).isEqualTo("REJECTED");
+        advance(o.id, "1230.00").andExpect(status().isCreated());
+        retry(advance).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVOICE_ADVANCE_EXCEEDS_ORDER"));
+        assertThat(ksefStatus(advance)).isEqualTo("REJECTED");
+    }
+
+    /** Two DIRECT invoices of one order (one WZ each), issued in this order. */
+    String[] twoInvoices() throws Exception {
+        Order o = new Order();
+        UUID line = o.line("A", "szt.", 2, 2, "10.0000", "20.00", "23");
+        o.wz(line, 1, TODAY).publish();
+        String first = id(invoice(o));
+        o.wz(line, 1, TODAY).publish();
+        return new String[] {first, id(invoice(o))};
+    }
+
+    void due(String invoiceId) {
+        jdbc.update("UPDATE ksef_submissions SET next_attempt_at = now() - interval '1 second' WHERE invoice_id = ?::uuid",
+                invoiceId);
+    }
+
+}

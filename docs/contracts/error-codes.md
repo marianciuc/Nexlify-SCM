@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 363 distinct codes, 802 throw sites, 12 generic (platform-commons) codes, 35 field-level `errors[].code` values.
+**Totals:** 365 distinct codes, 806 throw sites, 12 generic (platform-commons) codes, 35 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -350,7 +350,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Select at least one vehicle class” |
 | `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
 
-## 8. billing (46 codes)
+## 8. billing (48 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -372,7 +372,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `INVOICE_EXEMPTION_REASON_MISSING` | 422 | `DirectInvoiceErrors.exemptionReasonMissing` — ValidationException | “The invoice has a line exempt from VAT (ZW); set the exemption basis in the invoice settings first” |
 | `INVOICE_INVALID_TRANSITION` | 409 | `InvoiceStateMachine.afterCredit`, `InvoiceStateMachine.transition` — ConflictException | “{from} → {to}”; “Invoice is {current}” |
 | `INVOICE_KIND_INVALID` | 422 | `DirectInvoiceErrors.kindInvalid` — ValidationException | “Invoice kind {kind} cannot be issued here” |
-| `INVOICE_KSEF_IN_PROGRESS` | 409 | `DirectInvoiceErrors.ksefInProgress`, `DirectInvoiceErrors.ksefInProgressOriginal` — ConflictException | “Advance invoice {number} is still being sent to KSeF; try again when KSeF has answered”; “Invoice {number} is still being sent to KSeF; correct it when KSeF has answered” |
+| `INVOICE_KSEF_IN_PROGRESS` | 409 | `DirectInvoiceErrors.ksefInProgress`, `DirectInvoiceErrors.ksefInProgressCancel`, `DirectInvoiceErrors.ksefInProgressOriginal` — ConflictException | “Advance invoice {number} is still being sent to KSeF; try again when KSeF has answered”; “Invoice {number} is still being sent to KSeF; it can be cancelled only if KSeF rejects it”; “Invoice {number} is still being sent to KSeF; correct it when KSeF has answered” |
 | `INVOICE_NOTHING_TO_INVOICE` | 409 | `DirectInvoiceErrors.nothingToInvoice` — ConflictException | “Nothing issued is left to invoice on this order” |
 | `INVOICE_NOT_CORRECTABLE` | 409 | `DirectInvoiceErrors.notCorrectable` — ConflictException | “{why}” |
 | `INVOICE_NOT_PAYABLE` | 409 | `BillingErrors.notPayable`, `InvoiceStateMachine.afterPayment` — ConflictException | “{detail}”; “Invoice is {current}” |
@@ -383,6 +383,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `INVOICE_PDF_NOT_AVAILABLE` | 409 | `InvoicePdfRenderer.notAvailable` — ConflictException | “No PDF for {inv.getKind()} invoice {inv.getNumber()}” |
 | `INVOICE_SELLER_DATA_INVALID` | 422 | `DirectInvoiceErrors.sellerDataInvalid` — ValidationException | “The company's invoice details are incomplete” |
 | `INVOICE_SETTINGS_INVALID` | 422 | `DirectInvoiceErrors.settingsInvalid` — ValidationException | “{why}” |
+| `INVOICE_UPO_NOT_AVAILABLE` | 404 | `KsefErrors.upoNotAvailable` — NotFoundException | “KSeF has not confirmed this invoice with a UPO” |
 | `INVOICE_VAT_CODE_INVALID` | 422 | `DirectInvoiceErrors.vatCodeInvalid` — ValidationException | “{why}” |
 | `INVOICE_XML_INVALID` | 422 | `DirectInvoiceErrors.xmlInvalid` — ValidationException | “The invoice's FA(3) document does not validate against the XSD ({violations.size()} violation(s)); fix the data it names and try again” |
 | `INVOICE_XML_NOT_AVAILABLE` | 404 | `DirectInvoiceErrors.xmlNotAvailable` — NotFoundException | “A pro forma has no FA(3) document” |
@@ -391,8 +392,9 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `KSEF_DISABLED` | 409 | `KsefErrors.disabled` — ConflictException | “KSeF is switched off on this deployment (billing.ksef.mode=off)” |
 | `KSEF_MASTER_KEY_MISSING` | 500 | `KsefErrors.masterKeyMissing` — DomainException | “No KSeF master key is configured (BILLING_KSEF_MASTER_KEY), so the KSeF credentials cannot be used” |
 | `KSEF_NOT_ENABLED` | 409 | `KsefErrors.notEnabled` — ConflictException | “KSeF is not enabled for this company; enable it before checking the connection” |
+| `KSEF_RETRY_NOT_ALLOWED` | 409 | `KsefErrors.retryNotAllowed` — ConflictException | “Invoice {number} is {ksefStatus} in KSeF; only a rejected invoice that is not cancelled can be sent again” |
 | `KSEF_SHARED_ENV_NOT_ACKNOWLEDGED` | 422 | `KsefErrors.sharedEnvNotAcknowledged` — ValidationException | “The KSeF TEST environment is shared and public: confirm with acknowledgeSharedEnvironment = true to enable it” |
-| `NOT_FOUND` | 404 | `CommissionService.setRate`, `DirectCorrectionService.require`, `DirectInvoiceService.require`, `InvoiceLookup.require`, `PaymentService.get`, `PaymentService.orderInvoicesForBuyer` (+4) — NotFoundException | “Commission category {categoryId}”; “Invoice {id}”; “Transfer {transferId}”; “Invoice {invoiceNumber}” … |
+| `NOT_FOUND` | 404 | `CommissionService.setRate`, `DirectCorrectionService.require`, `DirectInvoiceService.require`, `InvoiceLookup.require`, `KsefSubmissions.retry`, `PaymentService.get` (+5) — NotFoundException | “Commission category {categoryId}”; “Invoice {id}”; “Transfer {transferId}”; “Invoice {invoiceNumber}” … |
 | `PAYMENT_AMOUNT_EXCEEDS_BALANCE` | 422 | `BillingErrors.exceedsBalance` — ValidationException | “{Amounts.str(balance)}” |
 | `PAYMENT_DUPLICATE_REFERENCE` | 409 | `PaymentService.registerTransfer` — ConflictException | “{reference}” |
 | `PAYMENT_GATEWAY_ERROR` | 502 | `BillingErrors.gateway` — DomainException | “{detail}” |

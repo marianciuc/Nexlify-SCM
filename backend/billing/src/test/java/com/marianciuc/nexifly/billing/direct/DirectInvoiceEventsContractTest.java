@@ -160,8 +160,8 @@ class DirectInvoiceEventsContractTest {
     void ksefStatusChangedIsSchemaValid() throws Exception {
         JsonNode p = json.readTree("""
                 {"invoiceId":"3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162","invoiceNumber":"FV/2026/12/00001",
-                 "companyId":"3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162","salesOrderId":null,"ksefStatus":"ACCEPTED",
-                 "ksefNumber":null,"errorCode":null}""");
+                 "kind":"DIRECT","companyId":"3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162","salesOrderId":null,
+                 "ksefStatus":"ACCEPTED","ksefNumber":null,"errorCode":null,"coveredByAdvances":null}""");
         assertThat(DirectInvoiceEventSchema.load().validate("InvoiceKsefStatusChanged", p)).isEmpty();
     }
 }

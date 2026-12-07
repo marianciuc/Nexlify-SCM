@@ -11,9 +11,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 
+import org.bouncycastle.asn1.x500.RDN;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x500.X500NameBuilder;
 import org.bouncycastle.asn1.x500.style.BCStyle;
+import org.bouncycastle.asn1.x500.style.IETFUtils;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.operator.OperatorCreationException;
@@ -36,6 +38,21 @@ public final class SelfSignedCertificates {
     }
 
     private SelfSignedCertificates() {
+    }
+
+    /**
+     * The NIP a certificate names in organizationIdentifier ({@code VATPL-<nip>}); null when it names none (a
+     * certificate this class did not make).
+     */
+    public static String nipOf(X509Certificate certificate) {
+        X500Name subject = X500Name.getInstance(certificate.getSubjectX500Principal().getEncoded());
+        for (RDN rdn : subject.getRDNs(BCStyle.ORGANIZATION_IDENTIFIER)) {
+            String value = IETFUtils.valueToString(rdn.getFirst().getValue());
+            if (value.startsWith("VATPL-")) {
+                return value.substring("VATPL-".length());
+            }
+        }
+        return null;
     }
 
     /** @throws IllegalArgumentException unless {@code nip} is exactly 10 digits */

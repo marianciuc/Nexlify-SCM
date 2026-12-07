@@ -224,6 +224,22 @@ class KsefSettingsIT extends DirectInvoiceItBase {
         assertThat(subjectValue(storedCertificate(), "2.5.4.97")).isEqualTo("VATPL-7122903451");
     }
 
+    /** WS-3 Task 12: the company's own NIP changed after the certificate was made → it is regenerated, never used. */
+    @Test
+    void certificateNamingAnotherNipThanTheContextIsRegenerated() throws Exception {
+        String fingerprint = enable(null).get("certificateFingerprint").asString();
+        String newNip = TestNips.random();
+        jdbc.update("UPDATE company_profiles SET nip = ? WHERE company_id = ?", newNip, seller);
+
+        KsefCredentials c = service.credentials(seller);
+
+        assertThat(c.contextNip()).isEqualTo(newNip);
+        assertThat(subjectValue(c.certificate(), "2.5.4.97")).isEqualTo("VATPL-" + newNip);
+        assertThat(stored().get("certificate_fingerprint")).isNotEqualTo(fingerprint);
+        assertThat(subjectValue(storedCertificate(), "2.5.4.97")).isEqualTo("VATPL-" + newNip);
+        assertThat(service.credentials(seller).certificate()).isEqualTo(c.certificate()); // stored, not made again
+    }
+
     @Test
     void disablingKeepsTheCertificateAndNeedsNoAcknowledgement() throws Exception {
         String fingerprint = enable(TestNips.random()).get("certificateFingerprint").asString();

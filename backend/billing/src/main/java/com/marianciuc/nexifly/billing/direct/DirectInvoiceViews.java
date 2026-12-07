@@ -22,6 +22,7 @@ import com.marianciuc.nexifly.billing.invoice.InvoiceLine;
 import com.marianciuc.nexifly.billing.invoice.InvoiceRepository;
 import com.marianciuc.nexifly.billing.invoice.InvoiceStatus;
 import com.marianciuc.nexifly.billing.invoice.KsefStatus;
+import com.marianciuc.nexifly.billing.ksef.KsefSubmissions;
 import com.marianciuc.nexifly.commons.context.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -34,11 +35,17 @@ public class DirectInvoiceViews {
     private final InvoiceRepository invoices;
     private final InvoiceAdvanceRepository advances;
     private final InvoiceRateTotals rateTotals;
+    private final KsefSubmissions ksef;
 
     /** Cancel is allowed for a pro forma and while KSeF does not hold the invoice (spec §11.4). */
     static boolean cancellable(Invoice inv) {
         return inv.getKind() == InvoiceKind.PROFORMA
                 || inv.getKsefStatus() == KsefStatus.NOT_APPLICABLE || inv.getKsefStatus() == KsefStatus.REJECTED;
+    }
+
+    /** KSeF rejected the invoice: it can be sent again (or cancelled). */
+    static boolean canRetryKsef(Invoice inv) {
+        return inv.getKind() != InvoiceKind.PROFORMA && inv.getKsefStatus() == KsefStatus.REJECTED;
     }
 
     /** VAT, settlement and advance invoices that KSeF holds or that are outside KSeF (the correction's own checks). */
@@ -105,11 +112,11 @@ public class DirectInvoiceViews {
                 inv.getKsefStatus().name(), inv.getKsefNumber(), inv.getKsefErrorCode(), inv.getKsefErrorText(),
                 str(inv.getKsefAcceptedAt()), str(inv.getCorrectsInvoiceId()), correctsNumber, inv.getReason(),
                 inv.getLines().stream().map(DirectInvoiceViews::line).toList(), totals, corrections, deducted,
-                false, false,
+                false, inv.getKsefStatus() == KsefStatus.ACCEPTED && ksef.hasUpo(inv.getId()),
                 new Actions(issuer && open && cancellable(inv) && !deductedByLiveSettlement(inv)
                         && own.stream().noneMatch(CorrectionStates::live)
                         && (inv.getKind() != InvoiceKind.DIRECT_CORRECTION || CorrectionStates.latestLive(inv, siblings)),
-                        issuer && open && correctable(inv), false));
+                        issuer && open && correctable(inv), issuer && open && canRetryKsef(inv)));
     }
 
     /**

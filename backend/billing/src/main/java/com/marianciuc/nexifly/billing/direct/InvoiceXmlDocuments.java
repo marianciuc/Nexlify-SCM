@@ -75,7 +75,15 @@ public class InvoiceXmlDocuments {
     private OrderValue declaredOrder(UUID advanceId) {
         Invoice advance = invoices.findById(advanceId).orElseThrow(
                 () -> new IllegalStateException("Advance " + advanceId + " of a correction not found"));
-        return Fa3Orders.read(xml(advance));
+        byte[] stored = xml(advance);
+        try {
+            return Fa3Orders.read(stored);
+        } catch (RuntimeException e) { // unreadable XML, an unknown P_12Z code, a malformed amount
+            log.warn("Stored FA(3) document of advance {} cannot be read: {}", advance.getNumber(),
+                    e.getClass().getSimpleName());
+            throw DirectInvoiceErrors.xmlInvalid(List.of("The stored FA(3) document of advance invoice "
+                    + advance.getNumber() + " cannot be read, so its order cannot be repeated in the correction"));
+        }
     }
 
     /** Builds, validates and stores the document of {@code inv}; invalid → 422 {@code INVOICE_XML_INVALID}. */

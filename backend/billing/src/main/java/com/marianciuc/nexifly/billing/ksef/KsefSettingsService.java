@@ -264,6 +264,11 @@ public class KsefSettingsService {
             keyDer = c.decrypt(row.getPrivateKeyEnc(), aad(companyId, KEY_COLUMN));
             X509Certificate certificate = (X509Certificate) CertificateFactory.getInstance("X.509")
                     .generateCertificate(new ByteArrayInputStream(certDer));
+            if (!contextNip.equals(SelfSignedCertificates.nipOf(certificate))) {
+                // the company's own NIP changed since the certificate was made (no explicit context NIP): the
+                // certificate would sign in to another context; regenerate it under the settings' version lock
+                return regenerated(row, contextNip, profile, companyId);
+            }
             PrivateKey key = KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(keyDer));
             return new KsefCredentials(contextNip, certificate, key);
         } catch (IllegalStateException | GeneralSecurityException e) {
@@ -274,6 +279,20 @@ public class KsefSettingsService {
             wipe(certDer);
             wipe(keyDer);
         }
+    }
+
+    /**
+     * A new certificate for {@code contextNip}, stored with the row's optimistic lock (a concurrent settings change →
+     * {@code CONCURRENT_UPDATE}, the caller tries again later); the company's cached token is evicted after the commit.
+     */
+    private KsefCredentials regenerated(KsefSettings row, String contextNip, CompanyProfile profile, UUID companyId) {
+        log.info("KSeF certificate of company {} names another NIP than the context: regenerating it", companyId);
+        row.clearCertificate();
+        generate(row, contextNip, profile);
+        row.setUpdatedAt(clock.instant());
+        save(row, false);
+        evictToken(companyId);
+        return credentials(companyId);
     }
 
     // ---------------------------------------------------------------------------------------------- internals

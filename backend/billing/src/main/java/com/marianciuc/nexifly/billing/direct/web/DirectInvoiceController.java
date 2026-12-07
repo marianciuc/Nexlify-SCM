@@ -106,6 +106,32 @@ public class DirectInvoiceController {
                 .body(doc.content());
     }
 
+    /**
+     * Sends an invoice KSeF rejected again (the stored XML, the same number): 409 {@code KSEF_RETRY_NOT_ALLOWED}
+     * unless {@code ksefStatus = REJECTED} and not cancelled; {@code mode=off} → 409 {@code KSEF_DISABLED}.
+     */
+    @PostMapping("/direct-invoices/{id}/ksef/retry")
+    @PreAuthorize(DirectInvoiceRoles.ISSUE)
+    public DirectInvoiceView retryKsef(@PathVariable UUID id) {
+        return service.retryKsef(id);
+    }
+
+    /**
+     * The UPO (Urzędowe Poświadczenie Odbioru) KSeF issued for the invoice, as KSeF sent it, issuer only: another
+     * company's invoice → 404; no UPO (not sent, not accepted yet, or none stored) → 404 {@code INVOICE_UPO_NOT_AVAILABLE}.
+     */
+    @GetMapping("/invoices/{id}/upo")
+    @PreAuthorize(DirectInvoiceRoles.READ)
+    public ResponseEntity<byte[]> upo(@PathVariable UUID id) {
+        XmlDocument doc = service.upo(id);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(doc.fileName()).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .contentType(MediaType.APPLICATION_XML)
+                .body(doc.content());
+    }
+
     @GetMapping("/sales-orders/{salesOrderId}/invoicing")
     @PreAuthorize(DirectInvoiceRoles.READ)
     public OrderInvoicing invoicing(@PathVariable UUID salesOrderId) {

@@ -298,10 +298,11 @@ TOPICS = {
             "faKind*": "str?", "companyId*": "uuid", "salesOrderId*": "uuid", "salesOrderNumber*": "str?",
             "counterpartyId*": "uuid?", "cancelledAt*": "ts", "gross*": "money", "coveredByAdvances*": "bool",
             "lines*": [{"orderLineId*": "uuid", "baseQuantity*": "int"}]}),
-        "InvoiceKsefStatusChanged": (["Invoice"], 1, "DirectInvoiceEvents.ksefStatusChanged (KSeF job; WS-3 Task 12)", {
-            "invoiceId*": "uuid", "invoiceNumber*": "str", "companyId*": "uuid", "salesOrderId*": "uuid?",
+        "InvoiceKsefStatusChanged": (["SalesOrder", "Invoice"], 1, "KsefEvents.statusChanged (KsefSubmissionProcessor, KsefSubmissions.retry; WS-3 Task 12)", {
+            "invoiceId*": "uuid", "invoiceNumber*": "str", "kind*": "enum:PROFORMA|ADVANCE|DIRECT|DIRECT_CORRECTION",
+            "companyId*": "uuid", "salesOrderId*": "uuid?",
             "ksefStatus*": "enum:NOT_APPLICABLE|PENDING|SENT|ACCEPTED|REJECTED", "ksefNumber*": "str?",
-            "errorCode*": "str?"}),
+            "errorCode*": "str?", "coveredByAdvances*": "bool?"}),
     }),
     "logistics-events": ("logistic", "logistics-commands.md", {
         "ShipmentsCreated": (["Order"], 1, "ShipmentService.publishCreated", {"orderId*": "uuid", "orderNumber*": "str?",
