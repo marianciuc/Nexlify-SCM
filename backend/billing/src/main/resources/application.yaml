@@ -56,6 +56,17 @@ billing:
     # sales-order snapshot for direct invoices (WS-3)
     base-url: ${INVENTORY_SERVICE_URL:http://localhost:8083}
 
+  ksef:
+    # KSeF 2.0, TEST environment only. off | fake (in-process, needs allow-fake) | test (api-test.ksef.mf.gov.pl).
+    mode: ${BILLING_KSEF_MODE:off}
+    allow-fake: ${BILLING_KSEF_ALLOW_FAKE:false}
+    base-url: ${BILLING_KSEF_BASE_URL:https://api-test.ksef.mf.gov.pl/v2}
+    qr-base-url: ${BILLING_KSEF_QR_BASE_URL:https://qr-test.ksef.mf.gov.pl}
+    # base64 of 32 bytes, from env only; required unless mode=off
+    master-key: ${BILLING_KSEF_MASTER_KEY:}
+    job-delay: 30s
+    batch-size: 20
+
 management:
   endpoints:
     web:

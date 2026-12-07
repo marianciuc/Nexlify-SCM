@@ -75,6 +75,14 @@ spec:
                   name: nexlify-secrets
                   key: STRIPE_WEBHOOK_SECRET
                   optional: true
+            # KSeF TEST credentials of companies are stored AES-256-GCM encrypted under this key (billing.ksef.mode stays off
+            # unless the stand turns KSeF on, then the key is required)
+            - name: BILLING_KSEF_MASTER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: nexlify-secrets
+                  key: BILLING_KSEF_MASTER_KEY
+                  optional: true
           startupProbe:
             httpGet: { path: /actuator/health/liveness, port: http }
             periodSeconds: 5

@@ -1,0 +1,262 @@
+package com.marianciuc.nexifly.billing.ksef;
+
+import java.io.ByteArrayInputStream;
+import java.security.GeneralSecurityException;
+import java.security.KeyFactory;
+import java.security.MessageDigest;
+import java.security.PrivateKey;
+import java.security.cert.CertificateFactory;
+import java.security.cert.X509Certificate;
+import java.security.spec.PKCS8EncodedKeySpec;
+import java.time.Clock;
+import java.util.Arrays;
+import java.util.HexFormat;
+import java.util.Objects;
+import java.util.UUID;
+
+import com.marianciuc.nexifly.billing.company.CompanyData;
+import com.marianciuc.nexifly.billing.company.CompanyDirectory;
+import com.marianciuc.nexifly.billing.company.CompanyProfile;
+import com.marianciuc.nexifly.billing.company.CompanyProfileUnavailableException;
+import com.marianciuc.nexifly.billing.ksef.KsefDtos.KsefSettingsInput;
+import com.marianciuc.nexifly.billing.ksef.KsefDtos.KsefSettingsView;
+import com.marianciuc.nexifly.billing.ksef.http.SelfSignedCertificates;
+import com.marianciuc.nexifly.commons.context.CurrentUser;
+import com.marianciuc.nexifly.commons.context.TenantContext;
+import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * A company's KSeF settings and credentials. A company without a row has KSeF off; reading never writes one.
+ * Writing is guarded by {@code version} (stale or lost first-write race → 409 {@code CONCURRENT_UPDATE}).
+ *
+ * <p>Enabling needs {@code billing.ksef.mode != off} and the explicit acknowledgement that the TEST environment is
+ * shared. The company's self-signed TEST certificate is generated on enabling (and again when the context NIP
+ * changes) and stored only as AES-256-GCM ciphertext under the master key; it is never returned, logged or put into
+ * an exception message.
+ */
+@Service
+@RequiredArgsConstructor
+public class KsefSettingsService {
+
+    /** What the KSeF client needs to sign in: the context NIP, the certificate and its private key. Never serialised. */
+    public record KsefCredentials(String contextNip, X509Certificate certificate, PrivateKey privateKey) {
+
+        @Override
+        public String toString() {
+            return "KsefCredentials[contextNip=" + contextNip + "]";
+        }
+    }
+
+    private final KsefSettingsRepository repository;
+    private final CompanyDirectory companies;
+    private final KsefProperties properties;
+    private final Clock clock;
+
+    private volatile KsefCipher cipher;
+
+    @Transactional(readOnly = true)
+    public KsefSettingsView get() {
+        UUID company = TenantContext.requireCompanyId();
+        KsefSettings row = repository.findById(company).orElse(null);
+        return view(company, row == null ? new KsefSettings(company) : row);
+    }
+
+    @Transactional
+    public KsefSettingsView update(KsefSettingsInput in) {
+        CurrentUser user = TenantContext.require();
+        UUID company = TenantContext.requireCompanyId();
+        if (in == null) {
+            throw KsefErrors.contextNipInvalid("The settings are missing");
+        }
+        KsefSettings row = repository.findById(company).orElse(null);
+        long current = row == null ? 0 : row.getVersion();
+        if (in.version() != null && in.version() != current) {
+            throw new ObjectOptimisticLockingFailureException(KsefSettings.class, company);
+        }
+        boolean created = row == null;
+        if (created) {
+            row = new KsefSettings(company);
+        }
+        CompanyProfile profile = profile(company);
+        String companyNip = profile == null ? null : KsefNips.digits(profile.getNip());
+
+        String before = effectiveContextNip(row, companyNip);
+        String explicit = row.getContextNip();
+        if (in.contextNip() != null) {
+            explicit = KsefNips.digits(in.contextNip().trim());
+            if (explicit != null && !KsefNips.valid(explicit)) {
+                throw KsefErrors.contextNipInvalid("The context NIP is not a valid Polish NIP"
+                        + " (10 digits with a valid check digit)");
+            }
+        }
+        String effective = explicit != null ? explicit : companyNip;
+
+        boolean wasEnabled = row.isEnabled();
+        boolean enable = in.enabled() == null ? wasEnabled : in.enabled();
+        if (enable && !wasEnabled) {
+            if (properties.off()) {
+                throw KsefErrors.disabled();
+            }
+            if (!Boolean.TRUE.equals(in.acknowledgeSharedEnvironment())) {
+                throw KsefErrors.sharedEnvNotAcknowledged();
+            }
+        }
+        if (enable && !KsefNips.valid(effective)) {
+            throw KsefErrors.contextNipInvalid(explicit == null
+                    ? "The company has no valid NIP to use as the KSeF context; set the context NIP"
+                    : "The context NIP is not a valid Polish NIP");
+        }
+
+        row.setContextNip(explicit);
+        row.setEnabled(enable);
+        if (in.sendWithoutNip() != null) {
+            row.setSendWithoutNip(in.sendWithoutNip());
+        }
+        if (!Objects.equals(before, effective)) {
+            row.clearCertificate(); // it names the old NIP; regenerated below when KSeF is on, else on first use
+        }
+        if (enable && !row.hasCertificate()) {
+            if (properties.off()) {
+                throw KsefErrors.disabled();
+            }
+            generate(row, effective, profile);
+        }
+        row.setUpdatedAt(clock.instant());
+        row.setUpdatedBy(user.userId() == null ? null : user.userId().toString());
+        return view(company, save(row, created));
+    }
+
+    @Transactional(readOnly = true)
+    public boolean enabled(UUID companyId) {
+        return repository.findById(companyId).map(KsefSettings::isEnabled).orElse(false);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean sendWithoutNip(UUID companyId) {
+        return repository.findById(companyId).map(KsefSettings::isSendWithoutNip).orElse(false);
+    }
+
+    /**
+     * The company's sign-in material; generates and stores a certificate when there is none. Fails with
+     * {@code KSEF_MASTER_KEY_MISSING} (no key to encrypt with) or {@code KSEF_CREDENTIALS_UNREADABLE} (wrong key) —
+     * it never stores plaintext and never replaces credentials it cannot read.
+     */
+    @Transactional
+    public KsefCredentials credentials(UUID companyId) {
+        KsefSettings row = repository.findById(companyId).orElse(null);
+        boolean created = row == null;
+        if (created) {
+            row = new KsefSettings(companyId);
+        }
+        CompanyProfile profile = profile(companyId);
+        String contextNip = effectiveContextNip(row, profile == null ? null : KsefNips.digits(profile.getNip()));
+        if (!KsefNips.valid(contextNip)) {
+            throw KsefErrors.contextNipInvalid("The company has no valid NIP to use as the KSeF context");
+        }
+        if (!row.hasCertificate()) {
+            generate(row, contextNip, profile);
+            row.setUpdatedAt(clock.instant());
+            save(row, created);
+        }
+        byte[] certDer = null;
+        byte[] keyDer = null;
+        try {
+            KsefCipher c = cipher();
+            certDer = c.decrypt(row.getCertificateEnc());
+            keyDer = c.decrypt(row.getPrivateKeyEnc());
+            X509Certificate certificate = (X509Certificate) CertificateFactory.getInstance("X.509")
+                    .generateCertificate(new ByteArrayInputStream(certDer));
+            PrivateKey key = KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(keyDer));
+            return new KsefCredentials(contextNip, certificate, key);
+        } catch (IllegalStateException | GeneralSecurityException e) {
+            throw KsefErrors.credentialsUnreadable();
+        } finally {
+            wipe(certDer);
+            wipe(keyDer);
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------- internals
+
+    private void generate(KsefSettings row, String contextNip, CompanyProfile profile) {
+        KsefCipher c = cipher();
+        String name = profile == null || profile.getName() == null || profile.getName().isBlank()
+                ? "NIP " + contextNip : profile.getName().trim();
+        SelfSignedCertificates.Generated generated = SelfSignedCertificates.generate(contextNip, name);
+        byte[] certDer = null;
+        byte[] keyDer = null;
+        try {
+            certDer = generated.certificate().getEncoded();
+            keyDer = generated.privateKey().getEncoded();
+            row.setCertificateEnc(c.encrypt(certDer));
+            row.setPrivateKeyEnc(c.encrypt(keyDer));
+            row.setCertificateFingerprint(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(certDer)));
+            row.setCertificateValidTo(generated.certificate().getNotAfter().toInstant());
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("KSeF certificate encoding failed");
+        } finally {
+            wipe(certDer);
+            wipe(keyDer);
+        }
+    }
+
+    private KsefCipher cipher() {
+        KsefCipher c = cipher;
+        if (c == null) {
+            if (properties.masterKey().isEmpty()) {
+                throw KsefErrors.masterKeyMissing();
+            }
+            c = new KsefCipher(properties.masterKey());
+            cipher = c;
+        }
+        return c;
+    }
+
+    private KsefSettings save(KsefSettings row, boolean created) {
+        try {
+            return repository.saveAndFlush(row);
+        } catch (DataIntegrityViolationException e) {
+            if (!created) {
+                throw e;
+            }
+            // another first write won the race for the primary key: the same answer as a stale version
+            throw new ObjectOptimisticLockingFailureException(KsefSettings.class, row.getCompanyId());
+        }
+    }
+
+    private static String effectiveContextNip(KsefSettings row, String companyNip) {
+        return row.getContextNip() != null ? row.getContextNip() : companyNip;
+    }
+
+    private KsefSettingsView view(UUID company, KsefSettings s) {
+        CompanyProfile profile = profile(company);
+        String companyNip = profile == null ? null : KsefNips.digits(profile.getNip());
+        return new KsefSettingsView(s.isEnabled(), s.getEnvironment(), properties.mode(), companyNip,
+                effectiveContextNip(s, companyNip), s.isSendWithoutNip(), s.getCertificateFingerprint(),
+                iso(s.getCertificateValidTo()), iso(s.getLastCheckAt()), s.getLastCheckOk(), s.getLastCheckMessage(),
+                s.getVersion());
+    }
+
+    private static String iso(java.time.Instant t) {
+        return t == null ? null : t.toString();
+    }
+
+    /** The company's requisites; null when users is down and there is no snapshot. */
+    private CompanyProfile profile(UUID company) {
+        try {
+            return companies.resolve(new CompanyData(company, null, null, null, null));
+        } catch (CompanyProfileUnavailableException e) {
+            return null;
+        }
+    }
+
+    private static void wipe(byte[] bytes) {
+        if (bytes != null) {
+            Arrays.fill(bytes, (byte) 0);
+        }
+    }
+}

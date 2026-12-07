@@ -94,6 +94,14 @@ class ArchitectureTest {
             .allowEmptyShould(true)
             .because("WS-3 plan: ksef never imports direct");
 
+    /** The self-signed certificate generator is for the KSeF TEST environment only: nothing outside ksef may use it. */
+    @ArchTest
+    static final ArchRule testCertificatesStayInsideKsef = noClasses()
+            .that().resideOutsideOfPackage(BASE + ".ksef..")
+            .should().dependOnClassesThat().haveFullyQualifiedName(BASE + ".ksef.http.SelfSignedCertificates")
+            .allowEmptyShould(true)
+            .because("WS-3 Task 10: self-signed certificates are TEST-only and not part of any public API surface");
+
     /** Constructor injection only. */
     @ArchTest
     static final ArchRule noFieldInjection = FreezingArchRule.freeze(NO_CLASSES_SHOULD_USE_FIELD_INJECTION);

@@ -24,6 +24,8 @@ import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
  * organizationIdentifier (OID 2.5.4.97) as {@code VATPL-<nip>}, which KSeF reads for
  * {@code SubjectIdentifierType = certificateSubject}. RSA 2048, SHA256withRSA, valid two years.
  * Subject layout as accepted live, see docs/contracts/ksef-test-findings.md.
+ *
+ * <p>For the TEST environment only: nothing outside {@code billing.ksef} may call it (ArchitectureTest).
  */
 public final class SelfSignedCertificates {
 
@@ -36,7 +38,11 @@ public final class SelfSignedCertificates {
     private SelfSignedCertificates() {
     }
 
+    /** @throws IllegalArgumentException unless {@code nip} is exactly 10 digits */
     public static Generated generate(String nip, String commonName) {
+        if (nip == null || !nip.matches("\\d{10}")) {
+            throw new IllegalArgumentException("The NIP of a KSeF test certificate must be exactly 10 digits");
+        }
         X500Name subject = new X500NameBuilder(BCStyle.INSTANCE)
                 .addRDN(BCStyle.CN, commonName)
                 .addRDN(BCStyle.ORGANIZATION_IDENTIFIER, "VATPL-" + nip)

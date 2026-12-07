@@ -13,6 +13,7 @@ import org.bouncycastle.asn1.x500.style.IETFUtils;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class SelfSignedCertificatesTest {
 
@@ -56,6 +57,14 @@ class SelfSignedCertificatesTest {
         Instant to = GENERATED.certificate().getNotAfter().toInstant();
         assertThat(from).isBefore(Instant.now().plusSeconds(1));
         assertThat(Duration.between(from, to).toDays()).isBetween(729L, 732L);
+    }
+
+    @Test
+    void refusesANipThatIsNotExactlyTenDigits() {
+        for (String bad : new String[] {null, "", "123", "12345678901", "123456789a", "PL1234567890", " 1234567890"}) {
+            assertThatThrownBy(() -> SelfSignedCertificates.generate(bad, "Seller"))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
     }
 
     private static String value(X500Name name, String oid) {

@@ -3,6 +3,7 @@ package com.marianciuc.nexifly.billing.direct;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.marianciuc.nexifly.billing.ksef.KsefNips;
 import com.marianciuc.nexifly.billing.ksef.fa3.Fa3Schema;
 import com.marianciuc.nexifly.commons.error.FieldViolation;
 
@@ -20,7 +21,6 @@ import com.marianciuc.nexifly.commons.error.FieldViolation;
  */
 final class InvoiceParties {
 
-    private static final int[] NIP_WEIGHTS = {6, 5, 7, 2, 3, 4, 5, 6, 7};
     /** {@code etd:TNrNIP}. */
     private static final String NIP_PATTERN = "[1-9]((\\d[1-9])|([1-9]\\d))\\d{7}";
 
@@ -72,16 +72,9 @@ final class InvoiceParties {
         }
     }
 
-    /** 10 digits matching {@code TNrNIP}, check digit = Σ weight × digit mod 11 (10 is never issued). */
+    /** 10 digits matching {@code TNrNIP} with a valid check digit; the rule lives in {@link KsefNips}. */
     static boolean validNip(String digits) {
-        if (digits == null || !digits.matches(NIP_PATTERN)) {
-            return false;
-        }
-        int sum = 0;
-        for (int i = 0; i < 9; i++) {
-            sum += NIP_WEIGHTS[i] * (digits.charAt(i) - '0');
-        }
-        return sum % 11 == digits.charAt(9) - '0';
+        return KsefNips.valid(digits);
     }
 
     /** Blank means "not given" (the builder then writes {@code PL} for an address); otherwise it must be known. */

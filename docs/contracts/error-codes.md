@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 357 distinct codes, 795 throw sites, 12 generic (platform-commons) codes, 35 field-level `errors[].code` values.
+**Totals:** 362 distinct codes, 800 throw sites, 12 generic (platform-commons) codes, 35 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -350,7 +350,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Select at least one vehicle class” |
 | `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
 
-## 8. billing (40 codes)
+## 8. billing (45 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -386,6 +386,11 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `INVOICE_VAT_CODE_INVALID` | 422 | `DirectInvoiceErrors.vatCodeInvalid` — ValidationException | “{why}” |
 | `INVOICE_XML_INVALID` | 422 | `DirectInvoiceErrors.xmlInvalid` — ValidationException | “The invoice's FA(3) document does not validate against the XSD ({violations.size()} violation(s)); fix the data it names and try again” |
 | `INVOICE_XML_NOT_AVAILABLE` | 404 | `DirectInvoiceErrors.xmlNotAvailable` — NotFoundException | “A pro forma has no FA(3) document” |
+| `KSEF_CONTEXT_NIP_INVALID` | 422 | `KsefErrors.contextNipInvalid` — ValidationException | “{why}” |
+| `KSEF_CREDENTIALS_UNREADABLE` | 500 | `KsefErrors.credentialsUnreadable` — DomainException | “The stored KSeF credentials cannot be decrypted: the configured master key is not the one they were sealed with. Restore the key; the credentials are not regenerated automatically” |
+| `KSEF_DISABLED` | 409 | `KsefErrors.disabled` — ConflictException | “KSeF is switched off on this deployment (billing.ksef.mode=off)” |
+| `KSEF_MASTER_KEY_MISSING` | 500 | `KsefErrors.masterKeyMissing` — DomainException | “No KSeF master key is configured (BILLING_KSEF_MASTER_KEY), so the KSeF credentials cannot be used” |
+| `KSEF_SHARED_ENV_NOT_ACKNOWLEDGED` | 422 | `KsefErrors.sharedEnvNotAcknowledged` — ValidationException | “The KSeF TEST environment is shared and public: confirm with acknowledgeSharedEnvironment = true to enable it” |
 | `NOT_FOUND` | 404 | `CommissionService.setRate`, `DirectCorrectionService.require`, `DirectInvoiceService.require`, `InvoiceLookup.require`, `PaymentService.get`, `PaymentService.orderInvoicesForBuyer` (+4) — NotFoundException | “Commission category {categoryId}”; “Invoice {id}”; “Transfer {transferId}”; “Invoice {invoiceNumber}” … |
 | `PAYMENT_AMOUNT_EXCEEDS_BALANCE` | 422 | `BillingErrors.exceedsBalance` — ValidationException | “{Amounts.str(balance)}” |
 | `PAYMENT_DUPLICATE_REFERENCE` | 409 | `PaymentService.registerTransfer` — ConflictException | “{reference}” |

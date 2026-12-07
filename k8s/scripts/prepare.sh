@@ -53,6 +53,7 @@ rand() { openssl rand -base64 24 | tr -d '/+=' ; }
 value_for() {  # <example line> -> line with a generated value
   case "$1" in
     NEXLIFY_SECRET_KEK=*) echo "NEXLIFY_SECRET_KEK=$(openssl rand -base64 32)" ;;
+    BILLING_KSEF_MASTER_KEY=*) echo "BILLING_KSEF_MASTER_KEY=$(openssl rand -base64 32)" ;;
     *=CHANGE_ME) echo "${1%%=*}=$(rand)" ;;
     *) echo "$1" ;;
   esac
