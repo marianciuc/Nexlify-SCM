@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 334 distinct codes, 754 throw sites, 12 generic (platform-commons) codes, 34 field-level `errors[].code` values.
+**Totals:** 335 distinct codes, 756 throw sites, 12 generic (platform-commons) codes, 34 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -278,7 +278,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `STOCK_DOCUMENT_INVALID_TRANSITION` | 409 | `StockDocumentService.cancel`, `StockDocumentService.reverse` — ConflictException | “Document is already cancelled”; “A posted stocktake is corrected with a new stocktake, not reversed” |
 | `STOCK_LEVEL_NOT_FOUND` | 404 | `StockLevelService.setBounds`, `StockLevelService.setReorderPoint` — NotFoundException | “Stock level not found” |
 | `TIERS_NOT_MONOTONIC` | 422 | `OfferDraftPricing.tiers`, `OfferPricingService.saveTiers` — ValidationException | “tier minQty ≥ 1 and price > 0 required”; “tiers must have ascending minQty and non-increasing prices”; “At least the base tier is required”; “Tier quantities must be ≥ 1 and prices > 0” … |
-| `TRADE_DOCUMENT_LINE_MISMATCH` | 422 | `OrderLineMatcher.assign` — ValidationException | “{side.wrongType}”; “Line {l.getLineNo()} does not belong to the order of the document”; “Line {l.getLineNo()} is not the product of its order line”; “Line {l.getLineNo()} must name its order line: the product is on several lines”; “The warehouse of the document must be the warehouse of its order” |
+| `TRADE_DOCUMENT_LINE_MISMATCH` | 422 | `OrderLineMatcher.assign` — ValidationException | “{side.wrongType}”; “The warehouse of the document must be the warehouse of its order”; “Line {l.getLineNo()} does not belong to the order of the document”; “Line {l.getLineNo()} is not the product of its order line” … |
 | `TRADE_DOCUMENT_PRODUCT_NOT_IN_ORDER` | 422 | `OrderLineMatcher.assign` — ValidationException | “Line {l.getLineNo()} is not a product of the order” |
 | `TRADE_REPORT_RANGE_INVALID` | 422 | `TradeReportService.rangeInvalid`, `TradeReportService.tooMany` — ValidationException | “The export would exceed {MAX_CSV_ROWS} rows; narrow the range or the filters”; “{message}” |
 | `TRANSFER_INSUFFICIENT_STOCK` | 422 | `TransferService.open` — ValidationException | “Source warehouse can release only {(quantity - left)} units” |
@@ -350,7 +350,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Select at least one vehicle class” |
 | `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
 
-## 8. billing (15 codes)
+## 8. billing (16 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -362,6 +362,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `FORBIDDEN_ROLE` | 403 | `PaymentService.registerTransfer` — ForbiddenException | “Only the receiving side registers a bank transfer” |
 | `INVOICE_INVALID_TRANSITION` | 409 | `InvoiceStateMachine.afterCredit`, `InvoiceStateMachine.transition` — ConflictException | “{from} → {to}”; “Invoice is {current}” |
 | `INVOICE_NOT_PAYABLE` | 409 | `BillingErrors.notPayable`, `InvoiceStateMachine.afterPayment` — ConflictException | “{detail}”; “Invoice is {current}” |
+| `INVOICE_PDF_NOT_AVAILABLE` | 409 | `InvoicePdfRenderer.notAvailable` — ConflictException | “No PDF for {inv.getKind()} invoice {inv.getNumber()}” |
 | `NOT_FOUND` | 404 | `CommissionService.setRate`, `InvoiceLookup.require`, `PaymentService.get`, `PaymentService.orderInvoicesForBuyer`, `PlatformFinanceService.assign`, `PlatformFinanceService.execute` (+2) — NotFoundException | “Commission category {categoryId}”; “Transfer {transferId}”; “Invoice {invoiceNumber}”; “Refund {refundRef}” … |
 | `PAYMENT_AMOUNT_EXCEEDS_BALANCE` | 422 | `BillingErrors.exceedsBalance` — ValidationException | “{Amounts.str(balance)}” |
 | `PAYMENT_DUPLICATE_REFERENCE` | 409 | `PaymentService.registerTransfer` — ConflictException | “{reference}” |

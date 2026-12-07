@@ -54,4 +54,20 @@ class InvoicePdfRendererTest {
                 "Agro-Pol sp. z o.o.", "Mega-Trade S.A.", "2760.00", "634.80", "3394.80", "PL27114020040000300201355387",
                 "ZAM/2026/11/0140");
     }
+
+    @Test
+    void directKindsAreRefusedWithAClearErrorInsteadOfAWrongHeading() {
+        for (InvoiceKind kind : InvoiceKind.values()) {
+            if (!kind.isDirect()) {
+                continue;
+            }
+            Invoice inv = new Invoice();
+            inv.setId(UUID.randomUUID());
+            inv.setNumber("X/1");
+            inv.setKind(kind);
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> new InvoicePdfRenderer().render(inv, null))
+                    .isInstanceOfSatisfying(com.marianciuc.nexifly.commons.error.ConflictException.class,
+                            e -> assertThat(e.getCode()).isEqualTo("INVOICE_PDF_NOT_AVAILABLE"));
+        }
+    }
 }

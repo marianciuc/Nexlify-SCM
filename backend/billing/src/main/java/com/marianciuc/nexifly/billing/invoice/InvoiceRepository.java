@@ -40,7 +40,10 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
     List<Invoice> findDue(@Param("statuses") Collection<InvoiceStatus> statuses, @Param("kinds") Collection<InvoiceKind> kinds,
                           @Param("now") Instant now);
 
-    @Query("select i from Invoice i where i.issuedAt >= :from and i.issuedAt < :to")
+    /** Marketplace invoices only: direct invoices are not platform business. */
+    @Query("select i from Invoice i where i.issuedAt >= :from and i.issuedAt < :to and i.kind in ("
+            + "com.marianciuc.nexifly.billing.invoice.InvoiceKind.GOODS, com.marianciuc.nexifly.billing.invoice.InvoiceKind.TRANSPORT, "
+            + "com.marianciuc.nexifly.billing.invoice.InvoiceKind.COMMISSION, com.marianciuc.nexifly.billing.invoice.InvoiceKind.CORRECTION)")
     List<Invoice> findIssuedBetween(@Param("from") Instant from, @Param("to") Instant to);
 
     Optional<Invoice> findByKindAndIssuerCompanyIdAndBuyerCompanyIdAndPeriod(InvoiceKind kind, UUID issuer, UUID buyer, String period);

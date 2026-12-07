@@ -19,6 +19,8 @@ public final class BillingErrors {
     public static final String COMMISSION_RATE_DATE_IN_PAST = "COMMISSION_RATE_DATE_IN_PAST";
     public static final String TRANSFER_ALREADY_ASSIGNED = "TRANSFER_ALREADY_ASSIGNED";
     public static final String REFUND_ALREADY_EXECUTED = "REFUND_ALREADY_EXECUTED";
+    /** 409: the PDF of pro forma, advance and direct invoices is produced by the direct-invoice module, not by this renderer. */
+    public static final String INVOICE_PDF_NOT_AVAILABLE = "INVOICE_PDF_NOT_AVAILABLE";
     public static final String SIMULATION_DISABLED = "BILLING_SIMULATION_DISABLED";
 
     private BillingErrors() {

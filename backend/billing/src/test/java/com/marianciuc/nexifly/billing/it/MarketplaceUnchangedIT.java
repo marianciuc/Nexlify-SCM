@@ -138,25 +138,32 @@ class MarketplaceUnchangedIT {
 
     @Test
     void commissionPeriodIgnoresDirectInvoices() {
-        YearMonth period = YearMonth.now().minusMonths(1);
-        int before = commissionService.invoicePeriod(period);
-        DirectInvoiceRows.direct(jdbc, "DIRECT", SELLER, unique("FV"), "999.00", Instant.now(), null);
-        assertThat(commissionService.invoicePeriod(period)).isEqualTo(before);
+        YearMonth period = YearMonth.of(2024, 2);
+        jdbc.update("""
+                INSERT INTO commission_accruals (id, order_id, order_number, seller_company_id, seller_name, kind, source_ref,
+                    order_net, rate, commission, period, accrued_at)
+                VALUES (?, ?, 'ZAM/IT/C1', ?, 'Agro-Pol', 'ACCRUAL', 'c1', 100.00, 10.00, 10.00, ?, now())
+                """, UUID.randomUUID(), UUID.randomUUID(), SELLER, period.toString());
+        DirectInvoiceRows.direct(jdbc, "DIRECT", SELLER, BUYER, unique("FV"), "999.00",
+                period.atDay(10).atStartOfDay(java.time.ZoneOffset.UTC).toInstant(), null);
+
+        assertThat(commissionService.invoicePeriod(period)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT net_amount FROM invoices WHERE kind = 'COMMISSION' AND period = ?",
+                BigDecimal.class, period.toString())).isEqualByComparingTo("10.00");
     }
 
     @Test
     void sellerListIncludesDirectKindsBuyerListDoesNot() throws Exception {
         String direct = unique("FV");
         String goods = unique("FV");
-        DirectInvoiceRows.direct(jdbc, "DIRECT", SELLER_B, direct, "10.00", Instant.now(), null);
+        DirectInvoiceRows.direct(jdbc, "DIRECT", SELLER_B, SELLER, direct, "10.00", Instant.now(), null);
         DirectInvoiceRows.marketplace(jdbc, "GOODS", SELLER_B, SELLER, goods, "10.00", Instant.now(), null, null);
 
         String seller = mvc.perform(as(get("/api/v1/billing/invoices").param("role", "seller"), SELLER_B, "SALES_MANAGER"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(ids(seller)).contains(direct, goods);
 
-        // a direct invoice has no buyer company, so it can never be listed for a buyer; the seller's own company
-        // is the buyer of the GOODS row above and sees only that one
+        // the direct row names the same buyer company as the GOODS row, yet only the GOODS row is a buyer invoice
         String buyer = mvc.perform(as(get("/api/v1/billing/invoices").param("role", "buyer"), SELLER, "PURCHASER"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(ids(buyer)).contains(goods).doesNotContain(direct);
@@ -199,5 +206,57 @@ class MarketplaceUnchangedIT {
                 .isEqualByComparingTo("100.00");
         assertThat(jdbc.queryForObject("SELECT paid_amount FROM invoices WHERE id = ?", BigDecimal.class, direct))
                 .isEqualByComparingTo("0");
+    }
+
+    @Test
+    void platformLookupByNumberIgnoresLaterDirectInvoiceOfAnotherIssuer() throws Exception {
+        String number = "FV-" + UUID.randomUUID().toString().substring(0, 8); // no slash: it is a path variable
+        UUID transport = DirectInvoiceRows.marketplace(jdbc, "TRANSPORT", PLATFORM, SELLER, number, "50.00",
+                Instant.now().minus(Duration.ofHours(3)), null, null);
+        DirectInvoiceRows.direct(jdbc, "DIRECT", SELLER_B, number, "50.00", Instant.now(), null);
+
+        mvc.perform(as(get("/api/v1/billing/invoices/{id}", number), PLATFORM, "FINANCE_OFFICER"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.kind").value("TRANSPORT"));
+        mvc.perform(as(post("/api/v1/billing/invoices/{id}/payments", number), PLATFORM, "FINANCE_OFFICER")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\":\"10.00\",\"bookedAt\":\"2026-12-07\",\"reference\":\"R-LOOKUP\"}"))
+                .andExpect(status().isCreated());
+        assertThat(jdbc.queryForObject("SELECT paid_amount FROM invoices WHERE id = ?", BigDecimal.class, transport))
+                .isEqualByComparingTo("10.00");
+    }
+
+    @Test
+    void platformCannotReadDirectInvoiceButIssuerCan() throws Exception {
+        String number = unique("FV");
+        UUID direct = DirectInvoiceRows.direct(jdbc, "DIRECT", SELLER_B, number, "50.00", Instant.now(), null);
+        for (String role : new String[]{"FINANCE_OFFICER", "PLATFORM_ADMIN", "PLATFORM_MODERATOR"}) {
+            mvc.perform(as(get("/api/v1/billing/invoices/{id}", direct), PLATFORM, role)).andExpect(status().isNotFound());
+        }
+        mvc.perform(as(get("/api/v1/billing/invoices/{id}", direct), SELLER_B, "SALES_MANAGER"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.kind").value("DIRECT"));
+    }
+
+    @Test
+    void platformFinanceSummaryIgnoresDirectInvoices() {
+        YearMonth period = YearMonth.of(2024, 3);
+        Instant goodsAt = period.atDay(10).atStartOfDay(java.time.ZoneOffset.UTC).plusHours(12).toInstant();
+        DirectInvoiceRows.marketplace(jdbc, "GOODS", SELLER, BUYER, unique("FV"), "100.00", goodsAt, null, null);
+        var before = platformFinance.summary(period.toString());
+        DirectInvoiceRows.direct(jdbc, "DIRECT", SELLER_B, unique("FV"), "500.00", goodsAt.plus(Duration.ofDays(10)), null);
+        DirectInvoiceRows.direct(jdbc, "PROFORMA", SELLER_B, unique("PRO"), "500.00", goodsAt.plus(Duration.ofDays(12)), null);
+        var after = platformFinance.summary(period.toString());
+        assertThat(before.asOf()).isEqualTo("2024-03-10");
+        assertThat(after).isEqualTo(before);
+    }
+
+    @Test
+    void sellerRoleCannotRegisterTransferOnOwnDirectInvoice() throws Exception {
+        UUID direct = DirectInvoiceRows.direct(jdbc, "DIRECT", SELLER, unique("FV"), "100.00", Instant.now(), null);
+        for (String role : new String[]{"SALES_MANAGER", "COMPANY_FINANCE"}) {
+            mvc.perform(as(post("/api/v1/billing/invoices/{id}/payments", direct), SELLER, role)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"amount\":\"10.00\",\"bookedAt\":\"2026-12-07\",\"reference\":\"R2\"}"))
+                    .andExpect(status().isForbidden());
+        }
     }
 }

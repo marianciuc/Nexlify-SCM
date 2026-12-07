@@ -30,14 +30,20 @@ final class DirectInvoiceRows {
     /** Direct-sale row: no buyer company, no buyer NIP, no buyer address. */
     static UUID direct(JdbcTemplate jdbc, String kind, UUID issuer, String number, String gross, Instant issuedAt,
                        Instant dueAt) {
+        return direct(jdbc, kind, issuer, null, number, gross, issuedAt, dueAt);
+    }
+
+    /** Direct-sale row addressed to a company that also has an account (buyer company set). */
+    static UUID direct(JdbcTemplate jdbc, String kind, UUID issuer, UUID buyerCompany, String number, String gross,
+                       Instant issuedAt, Instant dueAt) {
         UUID id = UUID.randomUUID();
         jdbc.update("""
-                INSERT INTO invoices (id, number, kind, status, issuer_company_id, issuer_name, issuer_nip, issuer_address,
-                    issuer_iban, buyer_name, seller_name, issued_at, sale_date, due_at, net_amount, vat_amount, gross_amount,
+                INSERT INTO invoices (id, number, kind, status, issuer_company_id, buyer_company_id, issuer_name, issuer_nip,
+                    issuer_address, issuer_iban, buyer_name, seller_name, issued_at, sale_date, due_at, net_amount, vat_amount, gross_amount,
                     source_type)
-                VALUES (?, ?, ?, 'ISSUED', ?, 'Seller', '7122903451', 'ul. A 1', '', 'Consumer', 'Seller', ?, current_date,
+                VALUES (?, ?, ?, 'ISSUED', ?, ?, 'Seller', '7122903451', 'ul. A 1', '', 'Consumer', 'Seller', ?, current_date,
                     ?, ?, 0, ?, 'SALES_ORDER')
-                """, id, number, kind, issuer, java.sql.Timestamp.from(issuedAt),
+                """, id, number, kind, issuer, buyerCompany, java.sql.Timestamp.from(issuedAt),
                 dueAt == null ? null : java.sql.Timestamp.from(dueAt), new java.math.BigDecimal(gross),
                 new java.math.BigDecimal(gross));
         return id;

@@ -14,7 +14,8 @@ import org.springframework.stereotype.Component;
 /**
  * Resolves the invoice path parameter: the human number ({@code FV/2026/11/00127}, what the frontend uses as id)
  * or the UUID. Only invoices where the caller's company is the issuer or the buyer are visible (others → 404);
- * platform finance roles see all.
+ * platform finance roles see all marketplace invoices
+ * (never the direct invoices a company issues to its own customers).
  */
 @Component
 @RequiredArgsConstructor
@@ -39,7 +40,7 @@ public class InvoiceLookup {
 
     public static boolean visible(Invoice i, CurrentUser user) {
         return sameCompany(i.getBuyerCompanyId(), user) || sameCompany(i.getIssuerCompanyId(), user)
-                || isPlatformFinance(user);
+                || (isPlatformFinance(user) && !i.getKind().isDirect());
     }
 
     public static boolean isPlatformFinance(CurrentUser user) {
