@@ -9,7 +9,9 @@ import com.marianciuc.nexifly.billing.settlement.PaymentJournalService.JournalFi
 import com.marianciuc.nexifly.billing.settlement.SettlementDtos.PaymentInput;
 import com.marianciuc.nexifly.billing.settlement.SettlementDtos.PaymentView;
 import com.marianciuc.nexifly.billing.settlement.SettlementDtos.ReasonInput;
+import com.marianciuc.nexifly.billing.settlement.SettlementDtos.StornoInput;
 import com.marianciuc.nexifly.billing.settlement.SettlementRoles;
+import com.marianciuc.nexifly.billing.settlement.cash.CashStorno;
 import com.marianciuc.nexifly.commons.error.BadRequestException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -41,6 +43,7 @@ public class PaymentJournalController {
     private static final MediaType CSV = MediaType.parseMediaType("text/csv; charset=UTF-8");
 
     private final PaymentJournalService service;
+    private final CashStorno storno;
 
     /** A page of summaries ({@code format=json}, size clamped 1…100) or the whole filtered list as CSV (≤ 10 000 rows). */
     @GetMapping
@@ -96,5 +99,16 @@ public class PaymentJournalController {
     @PreAuthorize(SettlementRoles.OPERATE)
     public PaymentView cancelPayment(@PathVariable UUID id, @RequestBody(required = false) ReasonInput input) {
         return service.cancel(id, input);
+    }
+
+    /**
+     * Black storno of a cash document of a closed period; 201 with the new document. Reason and date required (400);
+     * open period, second storno, storno of a storno, not cash → 409 {@code CASH_STORNO_NOT_ALLOWED}.
+     */
+    @PostMapping("/{id}/storno")
+    @PreAuthorize(SettlementRoles.MANAGE)
+    public ResponseEntity<PaymentView> stornoPayment(@PathVariable UUID id,
+                                                     @RequestBody(required = false) StornoInput input) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(storno.storno(id, input));
     }
 }

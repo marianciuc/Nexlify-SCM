@@ -103,7 +103,8 @@ public class PaymentViews {
         boolean inClosedPeriod = cash && r != null && e.getPaymentDate().isBefore(book.openFrom(r));
         PaymentActions actions = new PaymentActions(
                 posted && operate && !inClosedPeriod,
-                posted && manage && inClosedPeriod && e.getReversesEntryId() == null && reversedBy == null,
+                posted && manage && inClosedPeriod && e.getReversesEntryId() == null && reversedBy == null
+                        && CashRegister.ACTIVE.equals(r.getStatus()),
                 posted && operate && e.getPurpose() == PaymentPurpose.COUNTERPARTY && e.unallocated().signum() > 0,
                 cash && read);
         return new PaymentView(e.getId().toString(), e.getNumber(), e.getDirection().name(), e.getMethod().name(),

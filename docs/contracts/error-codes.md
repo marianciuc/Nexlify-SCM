@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 385 distinct codes, 852 throw sites, 12 generic (platform-commons) codes, 37 field-level `errors[].code` values.
+**Totals:** 388 distinct codes, 860 throw sites, 12 generic (platform-commons) codes, 37 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -350,7 +350,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Select at least one vehicle class” |
 | `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
 
-## 8. billing (68 codes)
+## 8. billing (71 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -371,6 +371,9 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `CASH_REGISTER_INVALID` | 422 | `SettlementErrors.registerInvalid` — ValidationException | “The cash register data is invalid” |
 | `CASH_REGISTER_OPENING_LOCKED` | 409 | `SettlementErrors.registerOpeningLocked` — ConflictException | “Cash register {code} has documents or reports; its opening date and balance cannot change” |
 | `CASH_REGISTER_PERIOD_OPEN` | 409 | `SettlementErrors.registerPeriodOpen` — ConflictException | “Cash register {code} has documents in its open period; close the cash report first” |
+| `CASH_REPORT_NOT_LATEST` | 409 | `SettlementErrors.reportNotLatest` — ConflictException | “Cash report {number} cannot be reopened: {why}” |
+| `CASH_REPORT_PERIOD_INVALID` | 422 | `SettlementErrors.reportPeriodInvalid` — ValidationException | “The report can end on a day from {openFrom} to {today}, not {periodTo}” |
+| `CASH_STORNO_NOT_ALLOWED` | 409 | `SettlementErrors.stornoNotAllowed` — ConflictException | “Document {number} cannot be reversed: {why}” |
 | `COMMISSION_RATE_DATE_IN_PAST` | 422 | `CommissionService.setRate` — ValidationException | “validFrom must be today or later” |
 | `COMMISSION_RATE_OUT_OF_RANGE` | 422 | `CommissionService.setRate` — ValidationException | “Rate must be between {c.minRatePct()} and {c.maxRatePct()} %” |
 | `CREDIT_NOTE_EXCEEDS_INVOICE` | 422 | `InvoiceService.issueCorrection` — ValidationException | “Credit note {amount} must be in (0, {Amounts.str(remaining)}]” |
@@ -410,7 +413,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `KSEF_NOT_ENABLED` | 409 | `KsefErrors.notEnabled` — ConflictException | “KSeF is not enabled for this company; enable it before checking the connection” |
 | `KSEF_RETRY_NOT_ALLOWED` | 409 | `KsefErrors.retryNotAllowed` — ConflictException | “Invoice {number} is {ksefStatus} in KSeF; only a rejected invoice that is not cancelled can be sent again” |
 | `KSEF_SHARED_ENV_NOT_ACKNOWLEDGED` | 422 | `KsefErrors.sharedEnvNotAcknowledged` — ValidationException | “The KSeF TEST environment is shared and public: confirm with acknowledgeSharedEnvironment = true to enable it” |
-| `NOT_FOUND` | 404 | `AllocationService.allocateExisting`, `AllocationService.forInvoice`, `AllocationService.releaseById`, `CashRegisterService.require`, `CommissionService.setRate`, `DirectCorrectionService.require` (+12) — NotFoundException | “Commission category {categoryId}”; “Invoice {id}”; “Invoice {inv.getNumber()}”; “Transfer {transferId}” … |
+| `NOT_FOUND` | 404 | `AllocationService.allocateExisting`, `AllocationService.forInvoice`, `AllocationService.releaseById`, `CashRegisterService.require`, `CashReportService.requireRegister`, `CashReportService.requireReport` (+15) — NotFoundException | “Commission category {categoryId}”; “Invoice {id}”; “Invoice {inv.getNumber()}”; “Transfer {transferId}” … |
 | `PAYMENT_AMOUNT_EXCEEDS_BALANCE` | 422 | `BillingErrors.exceedsBalance` — ValidationException | “{Amounts.str(balance)}” |
 | `PAYMENT_COUNTERPARTY_UNKNOWN` | 422 | `SettlementErrors.counterpartyUnknown` — ValidationException | “{why}” |
 | `PAYMENT_DUPLICATE_REFERENCE` | 409 | `PaymentService.registerTransfer`, `SettlementErrors.duplicateReference` — ConflictException | “{reference}”; “A posted payment with bank reference {reference} already exists” |
@@ -421,7 +424,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `REFUND_ALREADY_EXECUTED` | 409 | `RefundService.execute` — ConflictException | “{r.getNumber()}” |
 | `SALES_ORDER_NOT_FOUND` | 404 | `InventoryClient.fetch` — NotFoundException | “Sales order not found” |
 | `TRANSFER_ALREADY_ASSIGNED` | 409 | `PlatformFinanceService.assign` — ConflictException | “{t.getAssignedInvoice()}” |
-| `VALIDATION_FAILED` | 400 | `AllocationService.proposal`, `Amounts.parse`, `CashRegisterService.list`, `DirectCorrectionService.price`, `DirectInvoiceService.directKind`, `DirectInvoiceService.issue` (+15) — BadRequestException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “unitPriceNet must be a plain non-negative amount with at most 11 digits and 4 decimals”; “salesOrderId is required” … |
+| `VALIDATION_FAILED` | 400 | `AllocationService.proposal`, `Amounts.parse`, `CashRegisterService.list`, `CashReportService.close`, `CashStorno.storno`, `DirectCorrectionService.price` (+17) — BadRequestException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “unitPriceNet must be a plain non-negative amount with at most 11 digits and 4 decimals”; “salesOrderId is required” … |
 
 ## 9. rfq (34 codes)
 

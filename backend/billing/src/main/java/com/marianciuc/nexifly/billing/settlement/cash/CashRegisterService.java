@@ -237,7 +237,8 @@ public class CashRegisterService {
                     Amounts.str(r.getBalance()), openFrom.toString(), ref,
                     new DayTotals(Amounts.str(s.todayIn()), Amounts.str(s.todayOut())), s.documents(),
                     new RegisterActions(active && operate, active && manage,
-                            active && manage && r.getBalance().signum() == 0 && !periodOpen, active && manage)));
+                            active && manage && r.getBalance().signum() == 0 && !periodOpen,
+                            active && manage && !openFrom.isAfter(today)))); // closed through today: nothing to close
         }
         return out;
     }

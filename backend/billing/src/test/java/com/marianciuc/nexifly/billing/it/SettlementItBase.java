@@ -7,16 +7,25 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 
 import com.marianciuc.nexifly.billing.direct.InvoiceSource;
 import com.marianciuc.nexifly.billing.invoice.InvoiceSettlementState;
 import com.marianciuc.nexifly.billing.settlement.InventoryRefsClient;
 import com.marianciuc.nexifly.billing.settlement.InventoryRefsClient.CounterpartyData;
+import com.marianciuc.nexifly.billing.settlement.SettlementLock;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import org.junit.jupiter.api.AfterEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +34,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -59,6 +69,7 @@ abstract class SettlementItBase extends DirectInvoiceItBase {
     @Autowired MutableClock clock;
     @Autowired StatementCounter statements;
     @Autowired TransactionTemplate tx;
+    @Autowired SettlementLock settlementLock;
 
     /** Sets the clock to 10:00 Warsaw time on {@code day}. */
     void today(LocalDate day) {
@@ -244,6 +255,61 @@ abstract class SettlementItBase extends DirectInvoiceItBase {
     /** Allocation rows of the seller (live and released). */
     int allocationRows() {
         return jdbc.queryForObject("SELECT count(*) FROM payment_allocations WHERE company_id = ?", Integer.class, seller);
+    }
+
+    // ------------------------------------------------------------------------------------------ concurrency
+
+    /**
+     * Runs {@code calls} so that they really overlap: the test holds the company lock in its own transaction, starts
+     * every call, waits (bounded) until {@code pg_locks} shows each of them blocked on that lock, then lets go. Without
+     * the company lock the calls would not wait, the poll would time out and the test fail.
+     */
+    List<MockHttpServletResponse> overlapping(List<Callable<MockHttpServletResponse>> calls) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(calls.size() + 1);
+        try {
+            CountDownLatch held = new CountDownLatch(1);
+            CountDownLatch letGo = new CountDownLatch(1);
+            Future<?> holder = pool.submit(() -> tx.executeWithoutResult(s -> {
+                settlementLock.lock(seller);
+                held.countDown();
+                try {
+                    assertThat(letGo.await(30, TimeUnit.SECONDS)).isTrue();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException(e);
+                }
+            }));
+            assertThat(held.await(10, TimeUnit.SECONDS)).as("test holds the company lock").isTrue();
+            List<Future<MockHttpServletResponse>> futures = new ArrayList<>();
+            for (Callable<MockHttpServletResponse> call : calls) {
+                futures.add(pool.submit(call));
+            }
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            while (waitersOnCompanyLock() < calls.size()) {
+                assertThat(System.nanoTime()).as("every call blocks on the company lock").isLessThan(deadline);
+                assertThat(futures).as("no call may finish while the lock is held").noneMatch(Future::isDone);
+                LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(20));
+            }
+            assertThat(futures).noneMatch(Future::isDone);
+            letGo.countDown();
+            holder.get(30, TimeUnit.SECONDS);
+            List<MockHttpServletResponse> out = new ArrayList<>();
+            for (Future<MockHttpServletResponse> f : futures) {
+                out.add(f.get(30, TimeUnit.SECONDS));
+            }
+            return out;
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    /** Sessions waiting on this test's company advisory lock (the bigint key is split into classid/objid). */
+    int waitersOnCompanyLock() {
+        return jdbc.queryForObject("""
+                SELECT count(*) FROM pg_locks
+                WHERE locktype = 'advisory' AND NOT granted AND objsubid = 1
+                  AND ((classid::bigint << 32) | objid::bigint) = hashtextextended('settlement:' || ?, 0)""",
+                Integer.class, seller.toString());
     }
 
     @AfterEach

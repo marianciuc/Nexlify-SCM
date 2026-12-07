@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface CashReportRepository extends JpaRepository<CashReport, UUID> {
@@ -17,4 +19,9 @@ public interface CashReportRepository extends JpaRepository<CashReport, UUID> {
                                                                                             LocalDate day);
 
     boolean existsByRegisterId(UUID registerId);
+
+    Optional<CashReport> findByIdAndCompanyId(UUID id, UUID companyId);
+
+    /** The register's reports, newest period first. */
+    Page<CashReport> findByRegisterIdOrderByPeriodFromDesc(UUID registerId, Pageable pageable);
 }

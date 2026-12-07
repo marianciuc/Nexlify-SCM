@@ -54,6 +54,12 @@ public final class SettlementErrors {
     public static final String ALLOCATION_EXCEEDS_OPEN = "ALLOCATION_EXCEEDS_OPEN";
     /** 409: the allocation was released already. */
     public static final String ALLOCATION_ALREADY_RELEASED = "ALLOCATION_ALREADY_RELEASED";
+    /** 409: storno of a document in the open period (cancel it), a second storno, a storno of a storno, not cash. */
+    public static final String CASH_STORNO_NOT_ALLOWED = "CASH_STORNO_NOT_ALLOWED";
+    /** 422: a report's {@code periodTo} outside the register's open period {@code [openFrom, today]}. */
+    public static final String CASH_REPORT_PERIOD_INVALID = "CASH_REPORT_PERIOD_INVALID";
+    /** 409: reopening a report that is not the register's latest closed one. */
+    public static final String CASH_REPORT_NOT_LATEST = "CASH_REPORT_NOT_LATEST";
 
     private SettlementErrors() {
     }
@@ -147,5 +153,18 @@ public final class SettlementErrors {
 
     public static ConflictException allocationAlreadyReleased(java.util.UUID id) {
         return new ConflictException(ALLOCATION_ALREADY_RELEASED, "Allocation " + id + " is already released");
+    }
+
+    public static ConflictException stornoNotAllowed(String number, String why) {
+        return new ConflictException(CASH_STORNO_NOT_ALLOWED, "Document " + number + " cannot be reversed: " + why);
+    }
+
+    public static ValidationException reportPeriodInvalid(LocalDate periodTo, LocalDate openFrom, LocalDate today) {
+        return new ValidationException(CASH_REPORT_PERIOD_INVALID, "The report can end on a day from " + openFrom
+                + " to " + today + ", not " + periodTo);
+    }
+
+    public static ConflictException reportNotLatest(String number, String why) {
+        return new ConflictException(CASH_REPORT_NOT_LATEST, "Cash report " + number + " cannot be reopened: " + why);
     }
 }

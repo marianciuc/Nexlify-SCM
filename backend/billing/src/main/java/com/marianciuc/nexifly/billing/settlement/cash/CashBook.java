@@ -53,8 +53,14 @@ public class CashBook {
         return openingOfOpenPeriod(r, latest, openFrom(r, latest));
     }
 
-    private CashReport latest(CashRegister r) {
+    /** The register's latest report, closed or reopened ({@code null} = none). */
+    public CashReport latest(CashRegister r) {
         return reports.findFirstByRegisterIdOrderByPeriodFromDesc(r.getId()).orElse(null);
+    }
+
+    /** {@link #openingOfOpenPeriod(CashRegister)} from the latest report already read ({@code null} = none). */
+    public BigDecimal openingOfOpenPeriod(CashRegister r, CashReport latest) {
+        return openingOfOpenPeriod(r, latest, openFrom(r, latest));
     }
 
     /**

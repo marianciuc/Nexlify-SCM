@@ -37,6 +37,32 @@ public final class SettlementDtos {
     public record ReasonInput(String reason) {
     }
 
+    // ------------------------------------------------------------------------------------------ cash reports
+
+    /** Closes the register's open period through {@code periodTo} (in {@code [openFrom, today]}). */
+    public record CloseReportInput(LocalDate periodTo) {
+    }
+
+    /** A cash report; {@code lines} is {@code null} in lists. */
+    public record CashReportView(String id, String number, String registerId, String registerCode, String registerName,
+                                 String periodFrom, String periodTo, String openingBalance, String totalIn,
+                                 String totalOut, String closingBalance, int documentCount, String status,
+                                 String closedAt, String closedByEmail, String reopenedAt, String reopenedByEmail,
+                                 String reopenReason, ReportActions actions, List<ReportLine> lines) {
+    }
+
+    public record ReportActions(boolean canReopen) {
+    }
+
+    /** A document of the report, by date then number; a cancelled one has {@code in}/{@code out} {@code null}. */
+    public record ReportLine(String paymentId, String date, String number, String docType, String party,
+                             String description, String in, String out, String balanceAfter, boolean cancelled) {
+    }
+
+    /** Black storno of a cash document: the new document's date (open period) and the reason. */
+    public record StornoInput(LocalDate date, String reason) {
+    }
+
     // ------------------------------------------------------------------------------------------ payment journal
 
     public record PaymentInput(String direction, String method, String purpose, String amount, LocalDate date,

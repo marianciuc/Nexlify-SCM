@@ -5,9 +5,14 @@ import java.util.UUID;
 
 import com.marianciuc.nexifly.billing.settlement.SettlementDtos.CashRegisterInput;
 import com.marianciuc.nexifly.billing.settlement.SettlementDtos.CashRegisterView;
+import com.marianciuc.nexifly.billing.settlement.SettlementDtos.CashReportView;
+import com.marianciuc.nexifly.billing.settlement.SettlementDtos.CloseReportInput;
 import com.marianciuc.nexifly.billing.settlement.SettlementRoles;
 import com.marianciuc.nexifly.billing.settlement.cash.CashRegisterService;
+import com.marianciuc.nexifly.billing.settlement.cash.CashReportService;
+import com.marianciuc.nexifly.commons.web.PageResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -29,7 +34,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class CashRegisterController {
 
+    private static final int MAX_PAGE_SIZE = 100;
+
     private final CashRegisterService service;
+    private final CashReportService reports;
 
     @GetMapping
     @PreAuthorize(SettlementRoles.READ)
@@ -60,5 +68,25 @@ public class CashRegisterController {
     @PreAuthorize(SettlementRoles.MANAGE)
     public CashRegisterView archiveCashRegister(@PathVariable UUID id) {
         return service.archive(id);
+    }
+
+    /** The register's cash reports, newest first, without lines (size clamped 1…100). */
+    @GetMapping("/{id}/reports")
+    @PreAuthorize(SettlementRoles.READ)
+    public PageResponse<CashReportView> listCashReports(@PathVariable UUID id,
+                                                        @RequestParam(defaultValue = "0") int page,
+                                                        @RequestParam(defaultValue = "20") int size) {
+        return reports.list(id, PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE)));
+    }
+
+    /**
+     * Closes the open period through {@code periodTo} (422 {@code CASH_REPORT_PERIOD_INVALID} outside
+     * {@code [openFrom, today]}); 201 with the report and its lines. A reopened report is closed again in place.
+     */
+    @PostMapping("/{id}/reports")
+    @PreAuthorize(SettlementRoles.MANAGE)
+    public ResponseEntity<CashReportView> closeCashReport(@PathVariable UUID id,
+                                                          @RequestBody(required = false) CloseReportInput input) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(reports.close(id, input));
     }
 }
