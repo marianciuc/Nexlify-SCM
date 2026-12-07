@@ -25,13 +25,13 @@ public class InvoiceSettingsController {
 
     @GetMapping
     @PreAuthorize(DirectInvoiceRoles.ISSUE)
-    public InvoiceSettingsView get() {
+    public InvoiceSettingsView getInvoiceSettings() {
         return service.get();
     }
 
     @PutMapping
     @PreAuthorize(DirectInvoiceRoles.SETTINGS_WRITE)
-    public InvoiceSettingsView put(@RequestBody InvoiceSettingsInput input) {
+    public InvoiceSettingsView putInvoiceSettings(@RequestBody InvoiceSettingsInput input) {
         return service.put(input);
     }
 }

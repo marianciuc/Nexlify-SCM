@@ -54,7 +54,7 @@ public class DirectInvoiceController {
 
     @GetMapping("/direct-invoices")
     @PreAuthorize(DirectInvoiceRoles.READ)
-    public PageResponse<DirectInvoiceSummary> list(@RequestParam(required = false) UUID salesOrderId,
+    public PageResponse<DirectInvoiceSummary> listDirectInvoices(@RequestParam(required = false) UUID salesOrderId,
                                                    @RequestParam(required = false) String kind,
                                                    @RequestParam(required = false) String ksefStatus,
                                                    @RequestParam(required = false) String q,
@@ -66,7 +66,7 @@ public class DirectInvoiceController {
 
     @GetMapping("/direct-invoices/{id}")
     @PreAuthorize(DirectInvoiceRoles.READ)
-    public DirectInvoiceView get(@PathVariable UUID id) {
+    public DirectInvoiceView getDirectInvoice(@PathVariable UUID id) {
         return service.get(id);
     }
 

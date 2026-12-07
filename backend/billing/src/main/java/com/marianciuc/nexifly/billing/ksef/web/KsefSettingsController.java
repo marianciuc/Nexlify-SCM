@@ -24,7 +24,7 @@ public class KsefSettingsController {
 
     @GetMapping
     @PreAuthorize(KsefRoles.SETTINGS_READ)
-    public KsefSettingsView get() {
+    public KsefSettingsView getKsefSettings() {
         return service.get();
     }
 
