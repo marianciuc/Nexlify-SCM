@@ -27,6 +27,8 @@ import com.marianciuc.nexifly.billing.settlement.SettlementDtos.AllocationView;
 import com.marianciuc.nexifly.billing.settlement.SettlementDtos.PaymentView;
 import com.marianciuc.nexifly.billing.settlement.SettlementDtos.ProposalRow;
 import com.marianciuc.nexifly.billing.settlement.SettlementDtos.ReasonInput;
+import com.marianciuc.nexifly.billing.settlement.payables.PurchaseInvoice;
+import com.marianciuc.nexifly.billing.settlement.payables.PurchaseInvoiceRepository;
 import com.marianciuc.nexifly.commons.context.CurrentUser;
 import com.marianciuc.nexifly.commons.context.TenantContext;
 import com.marianciuc.nexifly.commons.error.BadRequestException;
@@ -53,6 +55,7 @@ public class AllocationService {
     private final PaymentAllocationRepository allocations;
     private final PaymentEntryRepository entries;
     private final InvoiceRepository invoices;
+    private final PurchaseInvoiceRepository purchases;
     private final AllocationTargets targets;
     private final SettlementLock lock;
     private final FinanceAuditLog audit;
@@ -62,12 +65,14 @@ public class AllocationService {
     private final java.time.Clock clock;
 
     public AllocationService(PaymentAllocationRepository allocations, PaymentEntryRepository entries,
-                             InvoiceRepository invoices, AllocationTargets targets, SettlementLock lock,
+                             InvoiceRepository invoices, PurchaseInvoiceRepository purchases,
+                             AllocationTargets targets, SettlementLock lock,
                              FinanceAuditLog audit, PaymentViews views, SettlementProperties properties,
                              EntityManager em, java.time.Clock clock) {
         this.allocations = allocations;
         this.entries = entries;
         this.invoices = invoices;
+        this.purchases = purchases;
         this.targets = targets;
         this.lock = lock;
         this.audit = audit;
@@ -152,6 +157,19 @@ public class AllocationService {
                 inv.setSettled(Amounts.scale(inv.getSettled().add(
                         AllocationRules.settledDelta(r.type(), p.getDirection(), amount))));
                 targetNumber = inv.getNumber();
+            } else if (r.type() == AllocationTargetType.PURCHASE_INVOICE) {
+                PurchaseInvoice pi = Objects.requireNonNull(locked.purchases().get(r.targetId()), "target not locked");
+                BigDecimal room = AllocationRules.room(r.type(), p.getDirection(), pi.payable(), pi.getSettled())
+                        .orElseThrow(() -> SettlementErrors.allocationTargetInvalid("Supplier invoice " + pi.getNumber()
+                                + " does not accept a payment " + p.getDirection() + " (open "
+                                + Amounts.str(pi.open()) + ")"));
+                requireUnallocated(p, amount);
+                if (AllocationRules.exceeds(amount, room)) {
+                    throw SettlementErrors.allocationExceedsOpen("Supplier invoice " + pi.getNumber(), amount, room);
+                }
+                pi.setSettled(Amounts.scale(pi.getSettled().add(
+                        AllocationRules.settledDelta(r.type(), p.getDirection(), amount))));
+                targetNumber = pi.getNumber();
             } else if (r.type() == AllocationTargetType.PAYMENT) {
                 PaymentEntry q = Objects.requireNonNull(locked.payments().get(r.targetId()), "target not loaded");
                 requireUnallocated(p, amount);
@@ -161,7 +179,7 @@ public class AllocationService {
                 q.setAllocatedAmount(Amounts.scale(q.getAllocatedAmount().add(amount)));
                 targetNumber = q.getNumber();
             } else {
-                throw SettlementErrors.allocationTargetInvalid("Supplier invoices cannot be allocated yet");
+                throw new IllegalStateException("Unknown allocation target " + r.type());
             }
             p.setAllocatedAmount(Amounts.scale(p.getAllocatedAmount().add(amount)));
             created.add(record(p, r, amount, origin, targetNumber, replaces));
@@ -177,10 +195,10 @@ public class AllocationService {
         a.setCompanyId(p.getCompanyId());
         a.setPaymentId(p.getId());
         a.setTargetType(r.type());
-        if (r.type() == AllocationTargetType.SALES_INVOICE) {
-            a.setInvoiceId(r.targetId());
-        } else {
-            a.setTargetPaymentId(r.targetId());
+        switch (r.type()) {
+            case SALES_INVOICE -> a.setInvoiceId(r.targetId());
+            case PURCHASE_INVOICE -> a.setPurchaseInvoiceId(r.targetId());
+            case PAYMENT -> a.setTargetPaymentId(r.targetId());
         }
         a.setAmount(amount);
         a.setOrigin(origin);
@@ -205,7 +223,8 @@ public class AllocationService {
         d.put("paymentId", p.getId().toString());
         d.put("paymentNumber", p.getNumber());
         d.put("targetType", a.getTargetType().name());
-        d.put("targetId", (a.getInvoiceId() != null ? a.getInvoiceId() : a.getTargetPaymentId()).toString());
+        d.put("targetId", (a.getInvoiceId() != null ? a.getInvoiceId()
+                : a.getPurchaseInvoiceId() != null ? a.getPurchaseInvoiceId() : a.getTargetPaymentId()).toString());
         d.put("targetNumber", targetNumber);
         d.put("amount", a.getAmount());
         d.put("origin", a.getOrigin().name());
@@ -233,23 +252,37 @@ public class AllocationService {
     /** The FIFO rows for an existing payment's unallocated amount (spec §5.7.1). */
     @Transactional(propagation = Propagation.MANDATORY)
     public List<AllocationRequest> autoPlan(PaymentEntry p) {
-        return toRequests(plan(p.getCompanyId(), p.getCounterpartyId(), p.getDirection(), p.unallocated()));
+        return toRequests(plan(p.getCompanyId(), p.getCounterpartyId(), p.getDirection(), p.unallocated()),
+                p.getDirection());
     }
 
     /** The FIFO rows for {@code amount} of a payment not yet posted (registration). */
     @Transactional(propagation = Propagation.MANDATORY)
     public List<AllocationRequest> autoPlan(UUID company, UUID counterpartyId, PaymentDirection direction,
                                             BigDecimal amount) {
-        return toRequests(plan(company, counterpartyId, direction, amount));
+        return toRequests(plan(company, counterpartyId, direction, amount), direction);
     }
 
     /**
      * IN: the counterparty's {@code DIRECT} invoices with {@code open > 0} (never advances, never payments) by due date,
-     * issue date, number. OUT: supplier invoices (Task 9), empty until then. One query over open items only.
+     * issue date, number. OUT: its registered supplier invoices with {@code open > 0}, the same order. One query over
+     * open items only.
      */
     private List<Planned> plan(UUID company, UUID counterpartyId, PaymentDirection direction, BigDecimal amount) {
-        if (direction != PaymentDirection.IN || counterpartyId == null || amount.signum() <= 0) {
+        if (counterpartyId == null || amount.signum() <= 0) {
             return List.of();
+        }
+        if (direction == PaymentDirection.OUT) {
+            List<OpenTarget> items = em.createQuery("""
+                            select p from PurchaseInvoice p
+                            where p.companyId = :company and p.counterpartyId = :counterparty
+                              and p.kind = 'INVOICE' and p.status = 'REGISTERED'
+                              and p.gross + p.adjustments - p.settled > 0""", PurchaseInvoice.class)
+                    .setParameter("company", company).setParameter("counterparty", counterpartyId)
+                    .getResultList().stream()
+                    .map(i -> new OpenTarget(i.getId(), i.getNumber(), i.getDueDate(), i.getIssueDate(), i.open()))
+                    .toList();
+            return AllocationRules.fifo(items, amount);
         }
         List<Invoice> open = em.createQuery("""
                         select i from Invoice i
@@ -266,9 +299,13 @@ public class AllocationService {
         return AllocationRules.fifo(items, amount);
     }
 
-    private static List<AllocationRequest> toRequests(List<Planned> plan) {
-        return plan.stream().map(x -> new AllocationRequest(AllocationTargetType.SALES_INVOICE, x.targetId(),
-                x.amount())).toList();
+    private static AllocationTargetType planTarget(PaymentDirection direction) {
+        return direction == PaymentDirection.OUT ? AllocationTargetType.PURCHASE_INVOICE
+                : AllocationTargetType.SALES_INVOICE;
+    }
+
+    private static List<AllocationRequest> toRequests(List<Planned> plan, PaymentDirection direction) {
+        return plan.stream().map(x -> new AllocationRequest(planTarget(direction), x.targetId(), x.amount())).toList();
     }
 
     // ------------------------------------------------------------------------------------------ release
@@ -288,6 +325,9 @@ public class AllocationService {
         if (a.getInvoiceId() != null) {
             targets.lockInvoices(List.of(invoices.findById(a.getInvoiceId()).orElseThrow()));
         }
+        if (a.getPurchaseInvoiceId() != null) {
+            targets.lockPurchaseInvoices(List.of(purchases.findById(a.getPurchaseInvoiceId()).orElseThrow()));
+        }
         releaseLocked(a, origin, reason);
         em.flush();
     }
@@ -298,21 +338,26 @@ public class AllocationService {
             throw SettlementErrors.allocationAlreadyReleased(a.getId());
         }
         PaymentEntry p = entries.findById(a.getPaymentId()).orElseThrow();
-        String targetNumber;
-        switch (a.getTargetType()) {
+        String targetNumber = switch (a.getTargetType()) {
             case SALES_INVOICE -> {
                 Invoice inv = invoices.findById(a.getInvoiceId()).orElseThrow(); // managed: locked and refreshed
                 inv.setSettled(Amounts.scale(inv.getSettled().subtract(
                         AllocationRules.settledDelta(AllocationTargetType.SALES_INVOICE, p.getDirection(), a.getAmount()))));
-                targetNumber = inv.getNumber();
+                yield inv.getNumber();
             }
             case PAYMENT -> {
                 PaymentEntry q = entries.findById(a.getTargetPaymentId()).orElseThrow();
                 q.setAllocatedAmount(Amounts.scale(q.getAllocatedAmount().subtract(a.getAmount())));
-                targetNumber = q.getNumber();
+                yield q.getNumber();
             }
-            default -> throw new IllegalStateException("Supplier invoice allocations arrive with Task 9");
-        }
+            case PURCHASE_INVOICE -> {
+                PurchaseInvoice pi = purchases.findById(a.getPurchaseInvoiceId()).orElseThrow(); // managed: locked, refreshed
+                pi.setSettled(Amounts.scale(pi.getSettled().subtract(
+                        AllocationRules.settledDelta(AllocationTargetType.PURCHASE_INVOICE, p.getDirection(),
+                                a.getAmount()))));
+                yield pi.getNumber();
+            }
+        };
         p.setAllocatedAmount(Amounts.scale(p.getAllocatedAmount().subtract(a.getAmount())));
         a.setStatus(AllocationStatus.RELEASED);
         a.setReleasedAt(clock.instant());
@@ -344,6 +389,13 @@ public class AllocationService {
         releaseAll(allocations.findLiveOnInvoice(inv.getId()), origin, reason);
     }
 
+    /** Releases every live allocation on a supplier invoice, newest first (cancel of the invoice, Task 9). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void releaseAllOnPurchaseInvoice(PurchaseInvoice inv, AllocationOrigin origin, String reason) {
+        targets.lockPurchaseInvoices(List.of(inv));
+        releaseAll(allocations.findLiveOnPurchaseInvoice(inv.getId()), origin, reason);
+    }
+
     /**
      * The LIFO release of a correction (spec §5.8.2) on a sales invoice the caller holds the company lock for and has
      * locked and re-read ({@link AllocationTargets#lockInvoices}): each step releases its allocation with
@@ -353,23 +405,73 @@ public class AllocationService {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void releaseLifo(Invoice inv, List<LifoRelease.Step> steps, AllocationOrigin origin, String reason) {
+        releaseLifo(steps, origin, reason, new LockedTargets(Map.of(inv.getId(), inv), Map.of()),
+                AllocationTargetType.SALES_INVOICE, inv.getId(), inv.getNumber());
+    }
+
+    /** The same for a supplier invoice locked by {@link AllocationTargets#lockPurchaseInvoices}. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void releaseLifo(PurchaseInvoice inv, List<LifoRelease.Step> steps, AllocationOrigin origin, String reason) {
+        releaseLifo(steps, origin, reason, new LockedTargets(Map.of(), Map.of(), Map.of(inv.getId(), inv)),
+                AllocationTargetType.PURCHASE_INVOICE, inv.getId(), inv.getNumber());
+    }
+
+    private void releaseLifo(List<LifoRelease.Step> steps, AllocationOrigin origin, String reason, LockedTargets target,
+                             AllocationTargetType type, UUID targetId, String targetNumber) {
         if (steps.isEmpty()) {
             return;
         }
-        LockedTargets target = new LockedTargets(Map.of(inv.getId(), inv), Map.of());
         for (LifoRelease.Step s : steps) {
             PaymentAllocation a = allocations.findById(s.allocationId()).orElseThrow();
-            if (!inv.getId().equals(a.getInvoiceId())) {
-                throw new IllegalStateException("Allocation " + a.getId() + " is not on invoice " + inv.getNumber());
+            if (!targetId.equals(type == AllocationTargetType.SALES_INVOICE ? a.getInvoiceId() : a.getPurchaseInvoiceId())) {
+                throw new IllegalStateException("Allocation " + a.getId() + " is not on invoice " + targetNumber);
             }
             releaseLocked(a, origin, reason);
             if (s.remainder().signum() > 0) {
                 PaymentEntry p = entries.findById(a.getPaymentId()).orElseThrow();
-                allocate(p, List.of(new AllocationRequest(AllocationTargetType.SALES_INVOICE, inv.getId(),
-                        s.remainder())), origin, target, a.getId());
+                allocate(p, List.of(new AllocationRequest(type, targetId, s.remainder())), origin, target, a.getId());
             }
         }
         em.flush();
+    }
+
+    /**
+     * Keeps a sales invoice inside M1 after its payable changed (spec §5.8.2): when {@code settled} left
+     * {@code [min(0, payable), max(0, payable)]} the live allocations of the matching direction are released newest
+     * first by the excess, the last one re-created on its remainder. The caller holds the company lock and has locked
+     * and re-read the invoice.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void restoreBounds(Invoice inv, String reason) {
+        restoreBounds(AllocationTargetType.SALES_INVOICE, InvoiceSettlementState.payable(inv),
+                InvoiceSettlementState.settled(inv), allocations.findLiveOnInvoice(inv.getId()),
+                steps -> releaseLifo(inv, steps, AllocationOrigin.CORRECTION, reason));
+    }
+
+    /** The same rule for a supplier invoice ({@code payable = gross + adjustments}); OUT settles, IN refunds. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void restoreBounds(PurchaseInvoice inv, String reason) {
+        restoreBounds(AllocationTargetType.PURCHASE_INVOICE, inv.payable(), Amounts.scale(inv.getSettled()),
+                allocations.findLiveOnPurchaseInvoice(inv.getId()),
+                steps -> releaseLifo(inv, steps, AllocationOrigin.CORRECTION, reason));
+    }
+
+    private void restoreBounds(AllocationTargetType type, BigDecimal payable, BigDecimal settled,
+                               List<PaymentAllocation> liveNewestFirst,
+                               java.util.function.Consumer<List<LifoRelease.Step>> release) {
+        LifoRelease.Excess excess = LifoRelease.excess(payable, settled).orElse(null);
+        if (excess == null) {
+            return;
+        }
+        PaymentDirection direction = excess.direction(type);
+        Map<UUID, PaymentEntry> payments = entries.findAllById(liveNewestFirst.stream()
+                .map(PaymentAllocation::getPaymentId).distinct().toList()).stream()
+                .collect(java.util.stream.Collectors.toMap(PaymentEntry::getId, java.util.function.Function.identity()));
+        List<LifoRelease.LiveAllocation> candidates = liveNewestFirst.stream()
+                .filter(a -> payments.get(a.getPaymentId()).getDirection() == direction)
+                .map(a -> new LifoRelease.LiveAllocation(a.getId(), a.getAmount()))
+                .toList();
+        release.accept(LifoRelease.plan(candidates, excess.amount()));
     }
 
     private void releaseAll(List<PaymentAllocation> live, AllocationOrigin origin, String reason) {
@@ -380,6 +482,11 @@ public class AllocationService {
                 .distinct().toList();
         if (!invoiceIds.isEmpty()) {
             targets.lockInvoices(invoices.findAllById(invoiceIds)); // all invoice locks once, before any change
+        }
+        Collection<UUID> purchaseIds = live.stream().map(PaymentAllocation::getPurchaseInvoiceId)
+                .filter(Objects::nonNull).distinct().toList();
+        if (!purchaseIds.isEmpty()) {
+            targets.lockPurchaseInvoices(purchases.findAllById(purchaseIds));
         }
         live.forEach(a -> releaseLocked(a, origin, reason));
         em.flush();
@@ -487,7 +594,7 @@ public class AllocationService {
         }
         BigDecimal value = SettlementAmounts.positive(amount, "amount");
         return plan(company, counterpartyId, dir, value).stream()
-                .map(x -> new ProposalRow(AllocationTargetType.SALES_INVOICE.name(), x.targetId().toString(), x.number(),
+                .map(x -> new ProposalRow(planTarget(dir).name(), x.targetId().toString(), x.number(),
                         Amounts.str(x.amount()))).toList();
     }
 

@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 390 distinct codes, 864 throw sites, 12 generic (platform-commons) codes, 37 field-level `errors[].code` values.
+**Totals:** 394 distinct codes, 876 throw sites, 12 generic (platform-commons) codes, 38 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -351,7 +351,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Select at least one vehicle class” |
 | `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
 
-## 8. billing (72 codes)
+## 8. billing (76 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -415,7 +415,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `KSEF_NOT_ENABLED` | 409 | `KsefErrors.notEnabled` — ConflictException | “KSeF is not enabled for this company; enable it before checking the connection” |
 | `KSEF_RETRY_NOT_ALLOWED` | 409 | `KsefErrors.retryNotAllowed` — ConflictException | “Invoice {number} is {ksefStatus} in KSeF; only a rejected invoice that is not cancelled can be sent again” |
 | `KSEF_SHARED_ENV_NOT_ACKNOWLEDGED` | 422 | `KsefErrors.sharedEnvNotAcknowledged` — ValidationException | “The KSeF TEST environment is shared and public: confirm with acknowledgeSharedEnvironment = true to enable it” |
-| `NOT_FOUND` | 404 | `AllocationService.allocateExisting`, `AllocationService.forInvoice`, `AllocationService.releaseById`, `CashRegisterService.require`, `CashReportService.requireRegister`, `CashReportService.requireReport` (+15) — NotFoundException | “Commission category {categoryId}”; “Invoice {id}”; “Invoice {inv.getNumber()}”; “Transfer {transferId}” … |
+| `NOT_FOUND` | 404 | `AllocationService.allocateExisting`, `AllocationService.forInvoice`, `AllocationService.releaseById`, `CashRegisterService.require`, `CashReportService.requireRegister`, `CashReportService.requireReport` (+19) — NotFoundException | “Commission category {categoryId}”; “Invoice {id}”; “Invoice {inv.getNumber()}”; “Transfer {transferId}” … |
 | `PAYMENT_AMOUNT_EXCEEDS_BALANCE` | 422 | `BillingErrors.exceedsBalance` — ValidationException | “{Amounts.str(balance)}” |
 | `PAYMENT_COUNTERPARTY_UNKNOWN` | 422 | `SettlementErrors.counterpartyUnknown` — ValidationException | “{why}” |
 | `PAYMENT_DUPLICATE_REFERENCE` | 409 | `PaymentService.registerTransfer`, `SettlementErrors.duplicateReference` — ConflictException | “{reference}”; “A posted payment with bank reference {reference} already exists” |
@@ -423,10 +423,14 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `PAYMENT_INPUT_INVALID` | 422 | `SettlementErrors.paymentInputInvalid` — ValidationException | “The payment fields do not fit together” |
 | `PAYMENT_NOT_POSTED` | 409 | `SettlementErrors.notPosted` — ConflictException | “Payment {number} is cancelled” |
 | `PAYMENT_WARNINGS_NOT_ACKNOWLEDGED` | 422 | `SettlementErrors.warningsNotAcknowledged` — ValidationException | “Confirm the warnings {warnings} and send the payment again” |
+| `PURCHASE_INVOICE_DUPLICATE` | 409 | `SettlementErrors.purchaseInvoiceDuplicate` — ConflictException | “The supplier already has a registered document {number}” |
+| `PURCHASE_INVOICE_HAS_ALLOCATIONS` | 409 | `SettlementErrors.purchaseInvoiceHasAllocations` — ConflictException | “Supplier invoice {number} has live payments; release them before changing its amounts or MPP” |
+| `PURCHASE_INVOICE_INVALID` | 422 | `SettlementErrors.purchaseInvoiceInvalid` — ValidationException | “The supplier invoice data is invalid” |
+| `PURCHASE_INVOICE_NOT_REGISTERED` | 409 | `SettlementErrors.purchaseInvoiceNotRegistered` — ConflictException | “Supplier invoice {number} is cancelled” |
 | `REFUND_ALREADY_EXECUTED` | 409 | `RefundService.execute` — ConflictException | “{r.getNumber()}” |
 | `SALES_ORDER_NOT_FOUND` | 404 | `InventoryClient.fetch` — NotFoundException | “Sales order not found” |
 | `TRANSFER_ALREADY_ASSIGNED` | 409 | `PlatformFinanceService.assign` — ConflictException | “{t.getAssignedInvoice()}” |
-| `VALIDATION_FAILED` | 400 | `AllocationService.proposal`, `Amounts.parse`, `CashRegisterService.list`, `CashReportService.close`, `CashStorno.storno`, `DirectCorrectionService.price` (+18) — BadRequestException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “unitPriceNet must be a plain non-negative amount with at most 11 digits and 4 decimals”; “salesOrderId is required” … |
+| `VALIDATION_FAILED` | 400 | `AllocationService.proposal`, `Amounts.parse`, `CashRegisterService.list`, `CashReportService.close`, `CashStorno.storno`, `DirectCorrectionService.price` (+20) — BadRequestException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “unitPriceNet must be a plain non-negative amount with at most 11 digits and 4 decimals”; “salesOrderId is required” … |
 
 ## 9. rfq (34 codes)
 
@@ -545,6 +549,7 @@ Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Patter
 | billing | `CASH_REGISTER_INVALID` | `{field}`, `{null}` | `CashRegisterService.validate`, `CashRegisterService.violation` |
 | billing | `INVOICE_XML_INVALID` | `xml` | `DirectInvoiceErrors.xmlInvalid` |
 | billing | `PAYMENT_INPUT_INVALID` | `acknowledgedWarnings`, `allocations`, `description` | `AllocationService.allocateExisting`, `PaymentJournalService.register` |
+| billing | `PURCHASE_INVOICE_INVALID` | `{field}` | `SettlementErrors.purchaseInvoiceInvalid` |
 
 ## 14. Not covered by a static code / notes
 

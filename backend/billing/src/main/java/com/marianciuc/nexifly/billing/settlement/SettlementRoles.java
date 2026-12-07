@@ -30,6 +30,8 @@ public final class SettlementRoles {
     public static final Set<String> MANAGE_ROLES = Set.of("COMPANY_ADMIN", "COMPANY_FINANCE");
     public static final Set<String> REOPEN_ROLES = Set.of("COMPANY_ADMIN");
     public static final Set<String> AUDIT_ROLES = MANAGE_ROLES;
+    public static final Set<String> PAYABLES_ROLES = Set.of("COMPANY_ADMIN", "COMPANY_FINANCE", "WAREHOUSE_SUPERVISOR",
+            "PURCHASER");
 
     private SettlementRoles() {
     }

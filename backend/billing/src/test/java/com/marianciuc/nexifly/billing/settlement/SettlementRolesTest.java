@@ -29,6 +29,7 @@ class SettlementRolesTest {
         assertThat(roles(SettlementRoles.REOPEN)).isEqualTo(SettlementRoles.REOPEN_ROLES);
         assertThat(roles(SettlementRoles.AUDIT)).isEqualTo(SettlementRoles.AUDIT_ROLES);
         assertThat(roles(SettlementRoles.PAYABLES_READ)).containsAll(SettlementRoles.READ_ROLES).contains("PURCHASER");
+        assertThat(roles(SettlementRoles.PAYABLES)).isEqualTo(SettlementRoles.PAYABLES_ROLES);
         assertThat(roles(SettlementRoles.PAYABLES)).doesNotContain("SALES_MANAGER").contains("PURCHASER");
         assertThat(SettlementRoles.READ_ROLES).doesNotContain("WAREHOUSE_OPERATOR", "PURCHASER");
     }

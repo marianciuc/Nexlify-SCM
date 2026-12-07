@@ -31,4 +31,12 @@ public interface PaymentAllocationRepository extends JpaRepository<PaymentAlloca
             + " and a.status = com.marianciuc.nexifly.billing.settlement.AllocationStatus.LIVE"
             + " order by a.createdAt desc, a.id desc")
     List<PaymentAllocation> findLiveOnInvoice(@Param("id") UUID invoiceId);
+
+    @Query("select a from PaymentAllocation a where a.purchaseInvoiceId = :id order by a.createdAt desc, a.id desc")
+    List<PaymentAllocation> findOnPurchaseInvoice(@Param("id") UUID purchaseInvoiceId);
+
+    @Query("select a from PaymentAllocation a where a.purchaseInvoiceId = :id"
+            + " and a.status = com.marianciuc.nexifly.billing.settlement.AllocationStatus.LIVE"
+            + " order by a.createdAt desc, a.id desc")
+    List<PaymentAllocation> findLiveOnPurchaseInvoice(@Param("id") UUID purchaseInvoiceId);
 }

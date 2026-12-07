@@ -60,6 +60,14 @@ public final class SettlementErrors {
     public static final String CASH_REPORT_PERIOD_INVALID = "CASH_REPORT_PERIOD_INVALID";
     /** 409: reopening a report that is not the register's latest closed one. */
     public static final String CASH_REPORT_NOT_LATEST = "CASH_REPORT_NOT_LATEST";
+    /** 422: supplier invoice amounts, dates or text; not a supplier; a purchase order that is unknown or another supplier's. */
+    public static final String PURCHASE_INVOICE_INVALID = "PURCHASE_INVOICE_INVALID";
+    /** 409: another registered document of the supplier has this number. */
+    public static final String PURCHASE_INVOICE_DUPLICATE = "PURCHASE_INVOICE_DUPLICATE";
+    /** 409: amounts or MPP of a supplier invoice that has live allocations. */
+    public static final String PURCHASE_INVOICE_HAS_ALLOCATIONS = "PURCHASE_INVOICE_HAS_ALLOCATIONS";
+    /** 409: an action on a cancelled supplier invoice. */
+    public static final String PURCHASE_INVOICE_NOT_REGISTERED = "PURCHASE_INVOICE_NOT_REGISTERED";
 
     private SettlementErrors() {
     }
@@ -171,5 +179,27 @@ public final class SettlementErrors {
 
     public static ConflictException reportNotLatest(String number, String why) {
         return new ConflictException(CASH_REPORT_NOT_LATEST, "Cash report " + number + " cannot be reopened: " + why);
+    }
+
+    public static ValidationException purchaseInvoiceInvalid(List<FieldViolation> errors) {
+        return new ValidationException(PURCHASE_INVOICE_INVALID, "The supplier invoice data is invalid", errors);
+    }
+
+    public static ValidationException purchaseInvoiceInvalid(String field, String why) {
+        return purchaseInvoiceInvalid(List.of(new FieldViolation(field, PURCHASE_INVOICE_INVALID, why)));
+    }
+
+    public static ConflictException purchaseInvoiceDuplicate(String number) {
+        return new ConflictException(PURCHASE_INVOICE_DUPLICATE, "The supplier already has a registered document "
+                + number);
+    }
+
+    public static ConflictException purchaseInvoiceHasAllocations(String number) {
+        return new ConflictException(PURCHASE_INVOICE_HAS_ALLOCATIONS, "Supplier invoice " + number
+                + " has live payments; release them before changing its amounts or MPP");
+    }
+
+    public static ConflictException purchaseInvoiceNotRegistered(String number) {
+        return new ConflictException(PURCHASE_INVOICE_NOT_REGISTERED, "Supplier invoice " + number + " is cancelled");
     }
 }

@@ -17,6 +17,8 @@ import com.marianciuc.nexifly.billing.invoice.InvoiceLockPort;
 import com.marianciuc.nexifly.billing.invoice.InvoiceRepository;
 import com.marianciuc.nexifly.billing.invoice.InvoiceSettlementState;
 import com.marianciuc.nexifly.billing.invoice.InvoiceStatus;
+import com.marianciuc.nexifly.billing.settlement.payables.PurchaseInvoice;
+import com.marianciuc.nexifly.billing.settlement.payables.PurchaseInvoiceRepository;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -37,18 +39,25 @@ public class AllocationTargets {
     }
 
     /** The checked and locked targets of a request, by id. */
-    public record LockedTargets(Map<UUID, Invoice> invoices, Map<UUID, PaymentEntry> payments) {
+    public record LockedTargets(Map<UUID, Invoice> invoices, Map<UUID, PaymentEntry> payments,
+                                Map<UUID, PurchaseInvoice> purchases) {
 
-        public static final LockedTargets NONE = new LockedTargets(Map.of(), Map.of());
+        public static final LockedTargets NONE = new LockedTargets(Map.of(), Map.of(), Map.of());
 
-        /** Payables of the target invoices (the cash limit counts the transaction, spec §5.7.4). */
+        public LockedTargets(Map<UUID, Invoice> invoices, Map<UUID, PaymentEntry> payments) {
+            this(invoices, payments, Map.of());
+        }
+
+        /** Payables of the target invoices, sales and supplier (the cash limit counts the transaction, spec §5.7.4). */
         public List<BigDecimal> payables() {
-            return invoices.values().stream().map(InvoiceSettlementState::payable).toList();
+            return java.util.stream.Stream.concat(invoices.values().stream().map(InvoiceSettlementState::payable),
+                    purchases.values().stream().map(PurchaseInvoice::payable)).toList();
         }
 
         /** Whether any target invoice is marked MPP. */
         public boolean anySplitPayment() {
-            return invoices.values().stream().anyMatch(Invoice::isSplitPayment);
+            return invoices.values().stream().anyMatch(Invoice::isSplitPayment)
+                    || purchases.values().stream().anyMatch(PurchaseInvoice::isSplitPayment);
         }
     }
 
@@ -64,6 +73,7 @@ public class AllocationTargets {
     private final InvoiceRepository invoices;
     private final PaymentEntryRepository entries;
     private final InvoiceLockPort invoiceLocks;
+    private final PurchaseInvoiceRepository purchaseInvoices;
     private final EntityManager em;
 
     /** The targets of {@code rows} for payment {@code p} (see {@link #lock(UUID, UUID, PaymentDirection, UUID, List)}). */
@@ -76,7 +86,7 @@ public class AllocationTargets {
      * Loads every target of {@code rows} and checks it, 422 {@code ALLOCATION_TARGET_INVALID} otherwise: a sales
      * invoice of {@code company} whose buyer is {@code counterpartyId}, kind {@code DIRECT}/{@code ADVANCE}, not
      * {@code CANCELLED}; a payment that is posted, of the company and counterparty, of the opposite direction and not
-     * {@code self}. Purchase invoices arrive with Task 9 (refused until then). Used before the payment exists (at
+     * {@code self}. Used before the payment exists (at
      * registration, {@code self = null}) and for an existing one.
      */
     @Transactional(propagation = Propagation.MANDATORY)
@@ -85,9 +95,7 @@ public class AllocationTargets {
         if (rows.isEmpty()) {
             return LockedTargets.NONE;
         }
-        if (rows.stream().anyMatch(r -> r.type() == AllocationTargetType.PURCHASE_INVOICE)) {
-            throw SettlementErrors.allocationTargetInvalid("Supplier invoices cannot be allocated yet");
-        }
+        List<UUID> purchaseIds = ids(rows, AllocationTargetType.PURCHASE_INVOICE);
         List<UUID> invoiceIds = ids(rows, AllocationTargetType.SALES_INVOICE);
         List<UUID> paymentIds = ids(rows, AllocationTargetType.PAYMENT);
 
@@ -99,12 +107,29 @@ public class AllocationTargets {
                 throw SettlementErrors.allocationTargetInvalid("Invoice " + id + " is not an invoice of the company");
             }
         }
+        Map<UUID, PurchaseInvoice> purchaseById = purchaseIds.isEmpty() ? Map.of()
+                : purchaseInvoices.findAllById(purchaseIds).stream()
+                        .collect(Collectors.toMap(PurchaseInvoice::getId, Function.identity()));
+        for (UUID id : purchaseIds) {
+            PurchaseInvoice pi = purchaseById.get(id);
+            if (pi == null || !company.equals(pi.getCompanyId())) {
+                throw SettlementErrors.allocationTargetInvalid("Supplier invoice " + id
+                        + " is not a supplier invoice of the company");
+            }
+        }
         lockInvoices(byId.values());
+        lockPurchaseInvoices(purchaseById.values());
         Map<UUID, Invoice> locked = new LinkedHashMap<>();
         for (UUID id : invoiceIds) {
             Invoice inv = byId.get(id);
             check(inv, counterpartyId);
             locked.put(id, inv);
+        }
+        Map<UUID, PurchaseInvoice> lockedPurchases = new LinkedHashMap<>();
+        for (UUID id : purchaseIds) {
+            PurchaseInvoice pi = purchaseById.get(id);
+            check(pi, counterpartyId);
+            lockedPurchases.put(id, pi);
         }
 
         Map<UUID, PaymentEntry> payments = new LinkedHashMap<>();
@@ -114,7 +139,7 @@ public class AllocationTargets {
             check(q, counterpartyId, direction, self);
             payments.put(id, q);
         }
-        return new LockedTargets(locked, payments);
+        return new LockedTargets(locked, payments, lockedPurchases);
     }
 
     /**
@@ -133,6 +158,22 @@ public class AllocationTargets {
         }
     }
 
+    /**
+     * Row-locks (SELECT ... FOR UPDATE through {@code refresh}) and re-reads supplier invoices in ascending id order,
+     * flushing pending changes first. They have no advisory lock of their own: the company lock the caller holds
+     * serialises every writer, the row lock and {@code @Version} are the second line.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lockPurchaseInvoices(Collection<PurchaseInvoice> targets) {
+        List<PurchaseInvoice> ordered = targets.stream().filter(Objects::nonNull).distinct()
+                .sorted(Comparator.comparing(i -> i.getId().toString())).toList();
+        if (ordered.isEmpty()) {
+            return;
+        }
+        em.flush();
+        ordered.forEach(i -> em.refresh(i, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE));
+    }
+
     private static List<UUID> ids(List<AllocationRequest> rows, AllocationTargetType type) {
         return rows.stream().filter(r -> r.type() == type).map(AllocationRequest::targetId).distinct().toList();
     }
@@ -147,6 +188,20 @@ public class AllocationTargets {
         }
         if (counterpartyId == null || !counterpartyId.equals(inv.getBuyerCounterpartyId())) {
             throw SettlementErrors.allocationTargetInvalid("Invoice " + inv.getNumber()
+                    + " belongs to another counterparty");
+        }
+    }
+
+    private static void check(PurchaseInvoice pi, UUID counterpartyId) {
+        if (!pi.isInvoice()) {
+            throw SettlementErrors.allocationTargetInvalid("Document " + pi.getNumber()
+                    + " is a supplier correction, not an invoice");
+        }
+        if (!pi.isRegistered()) {
+            throw SettlementErrors.allocationTargetInvalid("Supplier invoice " + pi.getNumber() + " is cancelled");
+        }
+        if (counterpartyId == null || !counterpartyId.equals(pi.getCounterpartyId())) {
+            throw SettlementErrors.allocationTargetInvalid("Supplier invoice " + pi.getNumber()
                     + " belongs to another counterparty");
         }
     }

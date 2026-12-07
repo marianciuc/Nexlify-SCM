@@ -23,6 +23,8 @@ import com.marianciuc.nexifly.billing.settlement.SettlementDtos.PaymentSummary;
 import com.marianciuc.nexifly.billing.settlement.SettlementDtos.PaymentView;
 import com.marianciuc.nexifly.billing.settlement.SettlementDtos.RegisterRef;
 import com.marianciuc.nexifly.billing.settlement.cash.CashBook;
+import com.marianciuc.nexifly.billing.settlement.payables.PurchaseInvoice;
+import com.marianciuc.nexifly.billing.settlement.payables.PurchaseInvoiceRepository;
 import com.marianciuc.nexifly.billing.settlement.cash.CashRegister;
 import com.marianciuc.nexifly.billing.settlement.cash.CashRegisterRepository;
 import com.marianciuc.nexifly.commons.context.CurrentUser;
@@ -43,6 +45,7 @@ public class PaymentViews {
     private final CashBook book;
     private final PaymentAllocationRepository allocations;
     private final InvoiceRepository invoices;
+    private final PurchaseInvoiceRepository purchaseInvoices;
 
     /** {@code KP}/{@code KW} for a cash document, else {@code null}. */
     public static String docType(PaymentEntry e) {
@@ -131,6 +134,7 @@ public class PaymentViews {
         }
         Set<UUID> paymentIds = new java.util.HashSet<>();
         Set<UUID> invoiceIds = new java.util.HashSet<>();
+        Set<UUID> purchaseIds = new java.util.HashSet<>();
         for (PaymentAllocation a : rows) {
             paymentIds.add(a.getPaymentId());
             if (a.getTargetPaymentId() != null) {
@@ -138,6 +142,9 @@ public class PaymentViews {
             }
             if (a.getInvoiceId() != null) {
                 invoiceIds.add(a.getInvoiceId());
+            }
+            if (a.getPurchaseInvoiceId() != null) {
+                purchaseIds.add(a.getPurchaseInvoiceId());
             }
         }
         Map<UUID, PaymentEntry> payments = new java.util.HashMap<>(known);
@@ -147,6 +154,9 @@ public class PaymentViews {
         }
         Map<UUID, Invoice> invs = invoiceIds.isEmpty() ? Map.of()
                 : invoices.findAllById(invoiceIds).stream().collect(Collectors.toMap(Invoice::getId, Function.identity()));
+        Map<UUID, PurchaseInvoice> purchases = purchaseIds.isEmpty() ? Map.of()
+                : purchaseInvoices.findAllById(purchaseIds).stream()
+                        .collect(Collectors.toMap(PurchaseInvoice::getId, Function.identity()));
         boolean operate = TenantContext.current().map(CurrentUser::roles).orElse(Set.of()).stream()
                 .anyMatch(SettlementRoles.OPERATE_ROLES::contains);
         return rows.stream().map(a -> {
@@ -158,7 +168,8 @@ public class PaymentViews {
             };
             String targetNumber = switch (a.getTargetType()) {
                 case SALES_INVOICE -> invs.containsKey(a.getInvoiceId()) ? invs.get(a.getInvoiceId()).getNumber() : null;
-                case PURCHASE_INVOICE -> null; // Task 9
+                case PURCHASE_INVOICE -> purchases.containsKey(a.getPurchaseInvoiceId())
+                        ? purchases.get(a.getPurchaseInvoiceId()).getNumber() : null;
                 case PAYMENT -> payments.containsKey(a.getTargetPaymentId())
                         ? payments.get(a.getTargetPaymentId()).getNumber() : null;
             };

@@ -4,12 +4,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.SortedSet;
 import java.util.UUID;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import com.marianciuc.nexifly.billing.common.Amounts;
 import com.marianciuc.nexifly.billing.invoice.AdvancePaymentRequest;
@@ -18,7 +15,6 @@ import com.marianciuc.nexifly.billing.invoice.InvoiceKind;
 import com.marianciuc.nexifly.billing.invoice.InvoiceSettlementPort;
 import com.marianciuc.nexifly.billing.invoice.InvoiceSettlementState;
 import com.marianciuc.nexifly.billing.settlement.AllocationTargets.AllocationRequest;
-import com.marianciuc.nexifly.billing.settlement.LifoRelease.LiveAllocation;
 import com.marianciuc.nexifly.billing.settlement.PaymentJournalService.NewEntry;
 import com.marianciuc.nexifly.billing.settlement.PaymentJournalService.PartyData;
 import com.marianciuc.nexifly.billing.settlement.cash.CashBook;
@@ -42,7 +38,6 @@ public class InvoiceSettlementAdapter implements InvoiceSettlementPort {
     private final SettlementLock lock;
     private final AllocationTargets targets;
     private final AllocationService allocationService;
-    private final PaymentAllocationRepository allocations;
     private final PaymentEntryRepository entries;
     private final PaymentJournalService journal;
     private final CashRegisterRepository registers;
@@ -76,30 +71,7 @@ public class InvoiceSettlementAdapter implements InvoiceSettlementPort {
             return;
         }
         targets.lockInvoices(List.of(original));
-        BigDecimal payable = InvoiceSettlementState.payable(original);
-        BigDecimal settled = InvoiceSettlementState.settled(original);
-        BigDecimal high = payable.max(Amounts.ZERO);
-        BigDecimal low = payable.min(Amounts.ZERO);
-        PaymentDirection direction;
-        BigDecimal excess;
-        if (settled.compareTo(high) > 0) {
-            direction = PaymentDirection.IN;
-            excess = settled.subtract(high);
-        } else if (settled.compareTo(low) < 0) {
-            direction = PaymentDirection.OUT;
-            excess = low.subtract(settled);
-        } else {
-            return;
-        }
-        List<PaymentAllocation> live = allocations.findLiveOnInvoice(original.getId()); // newest first
-        Map<UUID, PaymentEntry> payments = entries.findAllById(live.stream().map(PaymentAllocation::getPaymentId)
-                .distinct().toList()).stream().collect(Collectors.toMap(PaymentEntry::getId, Function.identity()));
-        List<LiveAllocation> candidates = live.stream()
-                .filter(a -> payments.get(a.getPaymentId()).getDirection() == direction)
-                .map(a -> new LiveAllocation(a.getId(), a.getAmount()))
-                .toList();
-        allocationService.releaseLifo(original, LifoRelease.plan(candidates, excess), AllocationOrigin.CORRECTION,
-                reason(original, payable));
+        allocationService.restoreBounds(original, reason(original, InvoiceSettlementState.payable(original)));
     }
 
     /** Releases every live allocation of a VAT, settlement or advance invoice before it is cancelled (origin {@code INVOICE_CANCELLED}). */

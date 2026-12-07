@@ -21,6 +21,35 @@ public final class LifoRelease {
     public record LiveAllocation(UUID id, BigDecimal amount) {
     }
 
+    /**
+     * How far {@code settled} is outside {@code [min(0, payable), max(0, payable)]} (M1): {@code aboveCeiling} when it is
+     * over {@code max(0, payable)}, else below {@code min(0, payable)}; {@code amount} is the excess, always positive.
+     */
+    public record Excess(boolean aboveCeiling, BigDecimal amount) {
+
+        /**
+         * The direction of the payments to give back: money that settles the item (sales IN, purchase OUT) when
+         * {@code settled} is above the ceiling, refunds (the other direction) when it is below the floor.
+         */
+        public PaymentDirection direction(AllocationTargetType type) {
+            boolean settlesWithIn = type == AllocationTargetType.SALES_INVOICE;
+            return aboveCeiling == settlesWithIn ? PaymentDirection.IN : PaymentDirection.OUT;
+        }
+    }
+
+    /** The one M1 bound rule for sales and purchase items alike; empty when {@code settled} is inside the interval. */
+    public static java.util.Optional<Excess> excess(BigDecimal payable, BigDecimal settled) {
+        BigDecimal high = payable.max(Amounts.ZERO);
+        BigDecimal low = payable.min(Amounts.ZERO);
+        if (settled.compareTo(high) > 0) {
+            return java.util.Optional.of(new Excess(true, settled.subtract(high)));
+        }
+        if (settled.compareTo(low) < 0) {
+            return java.util.Optional.of(new Excess(false, low.subtract(settled)));
+        }
+        return java.util.Optional.empty();
+    }
+
     /** Release {@code allocationId}; {@code remainder} 0 = in full, {@code > 0} = re-create it on that amount. */
     public record Step(UUID allocationId, BigDecimal remainder) {
     }
