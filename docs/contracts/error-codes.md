@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 334 distinct codes, 754 throw sites, 12 generic (platform-commons) codes, 34 field-level `errors[].code` values.
+**Totals:** 366 distinct codes, 815 throw sites, 12 generic (platform-commons) codes, 35 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -266,7 +266,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `SALES_ORDER_LINE_PRICE_MISSING` | 422 | `SalesOrderService.confirm` — ValidationException | “Line {line.getLineNo()} has no price” |
 | `SALES_ORDER_NOTHING_TO_ISSUE` | 409 | `SalesIssueService.issue` — ConflictException | “Nothing of the order is on hand to issue” |
 | `SALES_ORDER_NOT_EDITABLE` | 409 | `SalesOrderService.update` — ConflictException | “Only a draft order can be edited” |
-| `SALES_ORDER_NOT_FOUND` | 404 | `SalesIssueService.issue`, `SalesOrderController.id`, `SalesOrderService.notFound` — NotFoundException | “Sales order not found” |
+| `SALES_ORDER_NOT_FOUND` | 404 | `InvoiceSourceService.snapshot`, `SalesIssueService.issue`, `SalesOrderController.id`, `SalesOrderService.notFound` — NotFoundException | “Sales order not found” |
 | `SALES_ORDER_OPEN_DOCUMENT` | 409 | `SalesIssueService.issue`, `SalesOrderService.requireNoDraftDocument` — ConflictException | “The order already has a draft issue document”; “The order has a draft issue document; delete it first” |
 | `SALES_ORDER_OVER_ISSUE` | 422 | `SalesDocumentListener.onPosted` — ValidationException | “Product {sku(ol.getProductId())}: ordered {ol.getBaseQuantity()}, the document would issue {after}” |
 | `SALES_ORDER_PRODUCT_ARCHIVED` | 422 | `SalesOrderService.confirm`, `SalesOrderService.lines` — ValidationException | “Product {product.getSku()} is archived”; “Product {p.getSku()} is archived” |
@@ -278,7 +278,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `STOCK_DOCUMENT_INVALID_TRANSITION` | 409 | `StockDocumentService.cancel`, `StockDocumentService.reverse` — ConflictException | “Document is already cancelled”; “A posted stocktake is corrected with a new stocktake, not reversed” |
 | `STOCK_LEVEL_NOT_FOUND` | 404 | `StockLevelService.setBounds`, `StockLevelService.setReorderPoint` — NotFoundException | “Stock level not found” |
 | `TIERS_NOT_MONOTONIC` | 422 | `OfferDraftPricing.tiers`, `OfferPricingService.saveTiers` — ValidationException | “tier minQty ≥ 1 and price > 0 required”; “tiers must have ascending minQty and non-increasing prices”; “At least the base tier is required”; “Tier quantities must be ≥ 1 and prices > 0” … |
-| `TRADE_DOCUMENT_LINE_MISMATCH` | 422 | `OrderLineMatcher.assign` — ValidationException | “{side.wrongType}”; “Line {l.getLineNo()} does not belong to the order of the document”; “Line {l.getLineNo()} is not the product of its order line”; “Line {l.getLineNo()} must name its order line: the product is on several lines”; “The warehouse of the document must be the warehouse of its order” |
+| `TRADE_DOCUMENT_LINE_MISMATCH` | 422 | `OrderLineMatcher.assign` — ValidationException | “{side.wrongType}”; “The warehouse of the document must be the warehouse of its order”; “Line {l.getLineNo()} does not belong to the order of the document”; “Line {l.getLineNo()} is not the product of its order line” … |
 | `TRADE_DOCUMENT_PRODUCT_NOT_IN_ORDER` | 422 | `OrderLineMatcher.assign` — ValidationException | “Line {l.getLineNo()} is not a product of the order” |
 | `TRADE_REPORT_RANGE_INVALID` | 422 | `TradeReportService.rangeInvalid`, `TradeReportService.tooMany` — ValidationException | “The export would exceed {MAX_CSV_ROWS} rows; narrow the range or the filters”; “{message}” |
 | `TRANSFER_INSUFFICIENT_STOCK` | 422 | `TransferService.open` — ValidationException | “Source warehouse can release only {(quantity - left)} units” |
@@ -350,7 +350,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Select at least one vehicle class” |
 | `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
 
-## 8. billing (15 codes)
+## 8. billing (49 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -359,16 +359,50 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `COMMISSION_RATE_DATE_IN_PAST` | 422 | `CommissionService.setRate` — ValidationException | “validFrom must be today or later” |
 | `COMMISSION_RATE_OUT_OF_RANGE` | 422 | `CommissionService.setRate` — ValidationException | “Rate must be between {c.minRatePct()} and {c.maxRatePct()} %” |
 | `CREDIT_NOTE_EXCEEDS_INVOICE` | 422 | `InvoiceService.issueCorrection` — ValidationException | “Credit note {amount} must be in (0, {Amounts.str(remaining)}]” |
+| `DEPENDENCY_UNAVAILABLE` | 503 | `DirectInvoiceErrors.unavailable`, `InventoryClient.unavailable`, `KsefErrors.dependencyUnavailable` — DomainException | “{what}”; “inventory is unavailable”; “The company's profile is unavailable right now, so its NIP cannot be used; try again shortly” |
 | `FORBIDDEN_ROLE` | 403 | `PaymentService.registerTransfer` — ForbiddenException | “Only the receiving side registers a bank transfer” |
+| `INVOICE_ADVANCE_AMOUNT_INVALID` | 422 | `DirectInvoiceErrors.advanceAmountInvalid` — ValidationException | “{why}” |
+| `INVOICE_ADVANCE_EXCEEDS_ORDER` | 422 | `DirectInvoiceErrors.advanceExceedsLeft`, `DirectInvoiceErrors.advanceExceedsOrder`, `DirectInvoiceErrors.correctionCancelExceedsLeft`, `DirectInvoiceErrors.orderWithoutValue` — ValidationException | “Advances {existing} + {amount} exceed the order's gross {orderGross}”; “Advance {amount} exceeds what is left to invoice on the order: {left} (order gross {orderGross}, invoiced outside advances {invoiced}, advances {advances})”; “Cancelling correction {number} would invoice {raise} again, but only {left} is left to invoice on the order (order gross {orderGross}, invoiced outside advances {invoiced}, advances {advances}); cancel or correct the advance first”; “The order has no value to take an advance on (its gross total is 0.00)” |
+| `INVOICE_BUYER_DATA_INVALID` | 422 | `DirectInvoiceErrors.buyerDataInvalid` — ValidationException | “The customer's invoice details are incomplete” |
+| `INVOICE_CANCEL_NOT_ALLOWED` | 409 | `DirectInvoiceErrors.advanceDeducted`, `DirectInvoiceErrors.advanceReferenced`, `DirectInvoiceErrors.cancelBelowDeducted`, `DirectInvoiceErrors.cancelNotAllowed`, `DirectInvoiceErrors.cancelNotLatestCorrection`, `DirectInvoiceErrors.hasCorrections` — ConflictException | “Invoice is {ksefStatus} in KSeF; correct it instead”; “A settlement invoice deducts this advance; cancel the settlement invoice first”; “A settlement invoice issued after this advance references it; cancel the settlement invoice first”; “Only the latest correction of an invoice can be cancelled; cancel the later ones first” … |
+| `INVOICE_CORRECTION_EMPTY` | 422 | `DirectInvoiceErrors.correctionEmpty` — ValidationException | “The correction changes nothing” |
+| `INVOICE_CORRECTION_LINE_UNKNOWN` | 422 | `DirectInvoiceErrors.lineUnknown` — ValidationException | “Line {lineId} is not a line of this invoice or is listed twice” |
+| `INVOICE_CORRECTION_QUANTITY_INVALID` | 422 | `DirectInvoiceErrors.quantityInvalid` — ValidationException | “{why}” |
+| `INVOICE_CORRECTION_REASON_REQUIRED` | 422 | `DirectInvoiceErrors.reasonRequired`, `DirectInvoiceErrors.reasonTooLong` — ValidationException | “A correction needs a reason”; “The reason of a correction is too long (at most {max} characters)” |
+| `INVOICE_EXEMPTION_REASON_MISSING` | 422 | `DirectInvoiceErrors.exemptionReasonMissing` — ValidationException | “The invoice has a line exempt from VAT (ZW); set the exemption basis in the invoice settings first” |
 | `INVOICE_INVALID_TRANSITION` | 409 | `InvoiceStateMachine.afterCredit`, `InvoiceStateMachine.transition` — ConflictException | “{from} → {to}”; “Invoice is {current}” |
+| `INVOICE_KIND_INVALID` | 422 | `DirectInvoiceErrors.kindInvalid` — ValidationException | “Invoice kind {kind} cannot be issued here” |
+| `INVOICE_KSEF_IN_PROGRESS` | 409 | `DirectInvoiceErrors.ksefInProgress`, `DirectInvoiceErrors.ksefInProgressAdvanceCorrection`, `DirectInvoiceErrors.ksefInProgressCancel`, `DirectInvoiceErrors.ksefInProgressCorrection`, `DirectInvoiceErrors.ksefInProgressOriginal` — ConflictException | “Correction {number} of an advance is still being sent to KSeF; try again when KSeF has answered”; “Correction {number} of this invoice is still being sent to KSeF; correct it again when KSeF has answered”; “Advance invoice {number} is still being sent to KSeF; try again when KSeF has answered”; “Invoice {number} is still being sent to KSeF; it can be cancelled only if KSeF rejects it” … |
+| `INVOICE_KSEF_UNRESOLVED` | 409 | `DirectInvoiceErrors.advanceCorrectionRejected`, `DirectInvoiceErrors.advanceRejected`, `DirectInvoiceErrors.correctionRejected` — ConflictException | “KSeF rejected advance invoice {number}; send it again or cancel it before invoicing this order”; “KSeF rejected correction {number} of an advance; send it again or cancel it before invoicing this order”; “KSeF rejected correction {number} of this invoice; send it again or cancel it before correcting the invoice again” |
+| `INVOICE_NOTHING_TO_INVOICE` | 409 | `DirectInvoiceErrors.nothingToInvoice` — ConflictException | “Nothing issued is left to invoice on this order” |
+| `INVOICE_NOT_CORRECTABLE` | 409 | `DirectInvoiceErrors.notCorrectable` — ConflictException | “{why}” |
 | `INVOICE_NOT_PAYABLE` | 409 | `BillingErrors.notPayable`, `InvoiceStateMachine.afterPayment` — ConflictException | “{detail}”; “Invoice is {current}” |
-| `NOT_FOUND` | 404 | `CommissionService.setRate`, `InvoiceLookup.require`, `PaymentService.get`, `PaymentService.orderInvoicesForBuyer`, `PlatformFinanceService.assign`, `PlatformFinanceService.execute` (+2) — NotFoundException | “Commission category {categoryId}”; “Transfer {transferId}”; “Invoice {invoiceNumber}”; “Refund {refundRef}” … |
+| `INVOICE_ORDER_COVERED_BY_ADVANCES` | 409 | `DirectInvoiceErrors.orderCoveredByAdvances` — ConflictException | “Advances cover the whole order; no further VAT invoice can be issued” |
+| `INVOICE_ORDER_PRICE_MISSING` | 422 | `DirectInvoiceErrors.priceMissing` — ValidationException | “Order line {lineNo} has no price” |
+| `INVOICE_ORDER_STATUS_INVALID` | 409 | `DirectInvoiceErrors.orderStatusInvalid` — ConflictException | “{kind} cannot be issued for an order in status {status}” |
+| `INVOICE_PAYMENT_METHOD_INVALID` | 422 | `DirectInvoiceErrors.paymentMethodInvalid` — ValidationException | “Payment method {method} is not one of PRZELEW, GOTOWKA, KARTA” |
+| `INVOICE_PDF_NOT_AVAILABLE` | 409 | `InvoicePdfRenderer.notAvailable` — ConflictException | “No PDF for {inv.getKind()} invoice {inv.getNumber()}” |
+| `INVOICE_SELLER_DATA_INVALID` | 422 | `DirectInvoiceErrors.sellerDataInvalid` — ValidationException | “The company's invoice details are incomplete” |
+| `INVOICE_SETTINGS_INVALID` | 422 | `DirectInvoiceErrors.settingsInvalid` — ValidationException | “{why}” |
+| `INVOICE_UPO_NOT_AVAILABLE` | 404 | `KsefErrors.upoNotAvailable` — NotFoundException | “KSeF has not confirmed this invoice with a UPO” |
+| `INVOICE_VAT_CODE_INVALID` | 422 | `DirectInvoiceErrors.vatCodeInvalid` — ValidationException | “{why}” |
+| `INVOICE_XML_INVALID` | 422 | `DirectInvoiceErrors.xmlInvalid` — ValidationException | “The invoice's FA(3) document does not validate against the XSD ({violations.size()} violation(s)); fix the data it names and try again” |
+| `INVOICE_XML_NOT_AVAILABLE` | 404 | `DirectInvoiceErrors.xmlNotAvailable` — NotFoundException | “A pro forma has no FA(3) document” |
+| `KSEF_CONTEXT_NIP_INVALID` | 422 | `KsefErrors.contextNipInvalid` — ValidationException | “{why}” |
+| `KSEF_CREDENTIALS_UNREADABLE` | 500 | `KsefErrors.credentialsUnreadable` — DomainException | “The stored KSeF credentials cannot be decrypted: the configured master key is not the one they were sealed with. Restore the key; the credentials are not regenerated automatically” |
+| `KSEF_DISABLED` | 409 | `KsefErrors.disabled` — ConflictException | “KSeF is switched off on this deployment (billing.ksef.mode=off)” |
+| `KSEF_MASTER_KEY_MISSING` | 500 | `KsefErrors.masterKeyMissing` — DomainException | “No KSeF master key is configured (BILLING_KSEF_MASTER_KEY), so the KSeF credentials cannot be used” |
+| `KSEF_NOT_ENABLED` | 409 | `KsefErrors.notEnabled` — ConflictException | “KSeF is not enabled for this company; enable it before checking the connection” |
+| `KSEF_RETRY_NOT_ALLOWED` | 409 | `KsefErrors.retryNotAllowed` — ConflictException | “Invoice {number} is {ksefStatus} in KSeF; only a rejected invoice that is not cancelled can be sent again” |
+| `KSEF_SHARED_ENV_NOT_ACKNOWLEDGED` | 422 | `KsefErrors.sharedEnvNotAcknowledged` — ValidationException | “The KSeF TEST environment is shared and public: confirm with acknowledgeSharedEnvironment = true to enable it” |
+| `NOT_FOUND` | 404 | `CommissionService.setRate`, `DirectCorrectionService.require`, `DirectInvoicePdfRenderer.checkAccess`, `DirectInvoiceService.require`, `InvoiceLookup.require`, `KsefSubmissions.retry` (+6) — NotFoundException | “Commission category {categoryId}”; “Invoice {id}”; “Invoice {inv.getNumber()}”; “Transfer {transferId}” … |
 | `PAYMENT_AMOUNT_EXCEEDS_BALANCE` | 422 | `BillingErrors.exceedsBalance` — ValidationException | “{Amounts.str(balance)}” |
 | `PAYMENT_DUPLICATE_REFERENCE` | 409 | `PaymentService.registerTransfer` — ConflictException | “{reference}” |
 | `PAYMENT_GATEWAY_ERROR` | 502 | `BillingErrors.gateway` — DomainException | “{detail}” |
 | `REFUND_ALREADY_EXECUTED` | 409 | `RefundService.execute` — ConflictException | “{r.getNumber()}” |
+| `SALES_ORDER_NOT_FOUND` | 404 | `InventoryClient.fetch` — NotFoundException | “Sales order not found” |
 | `TRANSFER_ALREADY_ASSIGNED` | 409 | `PlatformFinanceService.assign` — ConflictException | “{t.getAssignedInvoice()}” |
-| `VALIDATION_FAILED` | 400 | `Amounts.parse`, `InvoiceCalculator.calculate`, `InvoiceCalculator.normalizeRate`, `InvoiceService.correctOrderInFull`, `InvoiceService.issueCreditNote`, `InvoiceService.issueForOrder` (+3) — BadRequestException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “validFrom must be YYYY-MM-DD”; “period must be YYYY-MM” … |
+| `VALIDATION_FAILED` | 400 | `Amounts.parse`, `DirectCorrectionService.price`, `DirectInvoiceService.directKind`, `DirectInvoiceService.issue`, `DirectInvoiceService.ksefStatus`, `InvoiceCalculator.calculate` (+7) — BadRequestException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “unitPriceNet must be a plain non-negative amount with at most 11 digits and 4 decimals”; “salesOrderId is required” … |
 
 ## 9. rfq (34 codes)
 
@@ -484,6 +518,7 @@ Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Patter
 | inventory | `UNIT_CONVERSION_INVALID` | `{field}` | `UnitService.invalid` |
 | inventory | `WAREHOUSE_CODE_INVALID` | `code` | `WarehouseService.validCode` |
 | inventory | `WAREHOUSE_CODE_LOCKED` | `code` | `WarehouseService.update` |
+| billing | `INVOICE_XML_INVALID` | `xml` | `DirectInvoiceErrors.xmlInvalid` |
 
 ## 14. Not covered by a static code / notes
 

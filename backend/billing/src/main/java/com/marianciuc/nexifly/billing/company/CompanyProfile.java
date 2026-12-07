@@ -26,6 +26,12 @@ public class CompanyProfile extends AssignedIdEntity<UUID> {
     private String name;
     private String nip;
     private String address;
+    /** Structured seller address for FA(3); null while only the joined {@link #address} is known. */
+    private String street;
+    @Column(name = "postal_code")
+    private String postalCode;
+    private String city;
+    private String country;
     private String iban;
     private String email;
     @Column(name = "kyb_risk")

@@ -42,6 +42,24 @@ public class InvoiceLine {
     private BigDecimal vat;
     @Column(name = "gross_amount")
     private BigDecimal gross;
+    @Column(name = "sales_order_line_id")
+    private UUID salesOrderLineId;
+    @Column(name = "product_id")
+    private UUID productId;
+    @Column(name = "vat_code")
+    private String vatCode;
+    @Column(name = "base_quantity")
+    private Integer baseQuantity;
+    @Column(name = "corrects_line_id")
+    private UUID correctsLineId;
+    @Column(name = "before_quantity")
+    private BigDecimal beforeQuantity;
+    @Column(name = "before_unit_price_net")
+    private BigDecimal beforeUnitPriceNet;
+    @Column(name = "before_vat_code")
+    private String beforeVatCode;
+    @Column(name = "before_net_amount")
+    private BigDecimal beforeNet;
     @Column(name = "category_id")
     private String categoryId;
     @Column(name = "commission_rate_pct")

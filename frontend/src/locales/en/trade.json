@@ -740,6 +740,449 @@
       },
       "failed": "The report could not be loaded",
       "retry": "Try again"
+    },
+    "invoices": {
+      "title": "Invoicing",
+      "loadError": "Could not load the order invoices",
+      "retry": "Try again",
+      "empty": "No invoices have been issued for this order yet.",
+      "kind": {
+        "PROFORMA": "Pro forma",
+        "ADVANCE": "Advance invoice",
+        "DIRECT": "Invoice",
+        "DIRECT_CORRECTION": "Invoice correction"
+      },
+      "faKind": {
+        "VAT": "VAT invoice",
+        "ZAL": "Advance invoice",
+        "ROZ": "Settlement invoice",
+        "KOR": "Invoice correction",
+        "KOR_ZAL": "Advance invoice correction",
+        "KOR_ROZ": "Settlement invoice correction"
+      },
+      "status": {
+        "CANCELLED": "Cancelled"
+      },
+      "ksef": {
+        "NOT_APPLICABLE": "Not sent to KSeF",
+        "PENDING": "Waiting to be sent to KSeF",
+        "SENT": "Sent to KSeF",
+        "ACCEPTED": "Accepted by KSeF",
+        "REJECTED": "Rejected by KSeF"
+      },
+      "ksefNumber": "KSeF number",
+      "ksefProblem": {
+        "title": "The invoice did not reach KSeF",
+        "generic": "KSeF rejected the invoice.",
+        "retry": "Send again",
+        "retried": "The invoice is back in the KSeF queue."
+      },
+      "orderStatus": {
+        "NOT_INVOICED": "Not invoiced",
+        "PARTIALLY_INVOICED": "Partially invoiced",
+        "INVOICED": "Invoiced",
+        "column": "Invoices"
+      },
+      "columns": {
+        "kind": "Kind",
+        "number": "Number",
+        "issuedAt": "Issued",
+        "gross": "Gross",
+        "ksef": "KSeF"
+      },
+      "actions": {
+        "proforma": "Pro forma",
+        "advance": "Advance invoice",
+        "issue": "Issue invoice"
+      },
+      "reason": {
+        "nothingToInvoice": "There is no issued stock left to invoice.",
+        "covered": "Advances cover the whole order."
+      },
+      "lines": {
+        "title": "Invoicing by line",
+        "product": "Product",
+        "issued": "Issued",
+        "progress": "Invoiced / left to invoice",
+        "progressValue": "{{invoiced}} / {{remaining}} {{unit}}"
+      },
+      "advances": {
+        "summary": "Advances: {{gross}}, still to settle: {{remaining}}"
+      },
+      "coveredNote": "Advances cover the whole order value, so no further VAT invoice is issued.",
+      "closedWarning": {
+        "title": "Advances exceed the issued goods: issue a correction of the advance invoice",
+        "text": "{{remaining}} is left unsettled."
+      },
+      "vatNote": "VAT is calculated on the sum of net values in each rate, so it can differ by a few grosze from the VAT of the order.",
+      "readOnlyNote": "You can view invoices; issuing needs the seller, finance or admin role.",
+      "paymentMethod": {
+        "PRZELEW": "Bank transfer",
+        "GOTOWKA": "Cash",
+        "KARTA": "Card"
+      },
+      "issue": {
+        "title": {
+          "PROFORMA": "Issue a pro forma",
+          "DIRECT": "Issue an invoice"
+        },
+        "description": {
+          "PROFORMA": "The pro forma covers every order line and is not sent to KSeF.",
+          "DIRECT": "The invoice covers what has been issued and not yet invoiced. Advances are settled automatically."
+        },
+        "paymentMethod": "Payment method",
+        "splitPayment": "Split payment",
+        "submit": {
+          "PROFORMA": "Issue pro forma",
+          "DIRECT": "Issue invoice"
+        },
+        "issued": "Issued {{number}}",
+        "createdTitle": "Document issued",
+        "paymentMethodDefault": "Default (from company settings)"
+      },
+      "advance": {
+        "title": "Issue an advance invoice",
+        "description": "An advance invoice documents the customer payment received before the goods are issued.",
+        "amount": "Advance amount (gross)",
+        "amountHint": "{{remaining}} is left to take as advances.",
+        "paidAt": "Payment date",
+        "submit": "Issue advance invoice",
+        "errors": {
+          "amountRequired": "Enter an amount above zero (up to 2 decimals).",
+          "amountAbove": "The amount is above what is left for advances ({{remaining}}).",
+          "paidAtRequired": "Enter the payment date.",
+          "paidAtFuture": "The payment date cannot be in the future."
+        }
+      },
+      "errors": {
+        "generic": {
+          "title": "The operation failed",
+          "description": "Try again in a moment. If it keeps failing, contact your administrator.",
+          "descriptionWithId": "Try again in a moment. Reference for your administrator: {{id}}."
+        },
+        "INVOICE_NOTHING_TO_INVOICE": {
+          "title": "Nothing to invoice",
+          "description": "All issued stock is already invoiced. Issue more goods or correct an invoice."
+        },
+        "INVOICE_ORDER_COVERED_BY_ADVANCES": {
+          "title": "Advances cover the order",
+          "description": "No further VAT invoice is issued for this order."
+        },
+        "INVOICE_ADVANCE_AMOUNT_INVALID": {
+          "title": "Invalid advance amount or date",
+          "description": "Enter an amount above zero and a payment date no later than today."
+        },
+        "INVOICE_ADVANCE_EXCEEDS_ORDER": {
+          "title": "Advances exceed the order value",
+          "description": "Not that much is left to invoice on the order. Lower the advance amount; to cancel a correction that lowered an invoice, cancel or correct the advance first."
+        },
+        "INVOICE_BUYER_DATA_INVALID": {
+          "title": "The customer details are incomplete",
+          "description": "Complete the name, tax ID and address on the counterparty card."
+        },
+        "INVOICE_SELLER_DATA_INVALID": {
+          "title": "The company details are incomplete",
+          "description": "Complete the company profile (name, tax ID, address)."
+        },
+        "INVOICE_EXEMPTION_REASON_MISSING": {
+          "title": "No VAT exemption basis",
+          "description": "A line is exempt from VAT. Set the exemption basis in the invoicing settings."
+        },
+        "INVOICE_ORDER_STATUS_INVALID": {
+          "title": "The order is in another status",
+          "description": "This document cannot be issued for an order in its current status."
+        },
+        "INVOICE_ORDER_PRICE_MISSING": {
+          "title": "An order line has no price",
+          "description": "Set the price on the order."
+        },
+        "INVOICE_KSEF_IN_PROGRESS": {
+          "title": "The invoice is still being sent to KSeF",
+          "description": "Try again when KSeF has answered."
+        },
+        "INVOICE_KSEF_UNRESOLVED": {
+          "title": "KSeF rejected a document this depends on",
+          "description": "An advance, its correction or an earlier correction of this invoice was rejected by KSeF. Send it again or cancel it, then try again."
+        },
+        "INVOICE_CANCEL_NOT_ALLOWED": {
+          "title": "The document cannot be cancelled",
+          "description": "An invoice accepted by KSeF is corrected, not cancelled; cancel dependent documents first."
+        },
+        "INVOICE_NOT_CORRECTABLE": {
+          "title": "The document cannot be corrected",
+          "description": "The invoice must be issued and accepted by KSeF (or not subject to it)."
+        },
+        "INVOICE_CORRECTION_EMPTY": {
+          "title": "The correction changes nothing",
+          "description": "Change the quantity, price or VAT rate of at least one line."
+        },
+        "INVOICE_CORRECTION_LINE_UNKNOWN": {
+          "title": "Unknown correction line",
+          "description": "The line is not on this invoice or is listed twice."
+        },
+        "INVOICE_CORRECTION_QUANTITY_INVALID": {
+          "title": "Invalid correction quantity",
+          "description": "The quantity can only go down and cannot be negative."
+        },
+        "INVOICE_CORRECTION_REASON_REQUIRED": {
+          "title": "Give a reason for the correction",
+          "description": "The reason is required and its length is limited."
+        },
+        "INVOICE_XML_NOT_AVAILABLE": {
+          "title": "No XML file",
+          "description": "A pro forma has no FA(3) document."
+        },
+        "INVOICE_UPO_NOT_AVAILABLE": {
+          "title": "No UPO",
+          "description": "KSeF has not confirmed this invoice with a UPO."
+        },
+        "INVOICE_PDF_NOT_AVAILABLE": {
+          "title": "No PDF file",
+          "description": "There is no PDF for this document yet."
+        },
+        "INVOICE_XML_INVALID": {
+          "title": "The invoice data fails FA(3) validation",
+          "description": "Fix the counterparty or company data and try again."
+        },
+        "INVOICE_PAYMENT_METHOD_INVALID": {
+          "title": "Invalid payment method",
+          "description": "Choose transfer, cash or card."
+        },
+        "INVOICE_VAT_CODE_INVALID": {
+          "title": "Invalid VAT rate",
+          "description": "Choose a rate allowed in this correction."
+        },
+        "INVOICE_SETTINGS_INVALID": {
+          "title": "Invalid invoice settings",
+          "description": "The exemption basis needs a kind and a text (up to 256 characters)."
+        },
+        "INVOICE_KIND_INVALID": {
+          "title": "This document kind cannot be issued",
+          "description": "Choose a pro forma, an advance invoice or an invoice."
+        },
+        "INVOICE_INVALID_TRANSITION": {
+          "title": "The document is already in another state",
+          "description": "Reload the page and check its status."
+        },
+        "KSEF_RETRY_NOT_ALLOWED": {
+          "title": "Sending cannot be retried",
+          "description": "Only a rejected, uncancelled invoice can be sent again."
+        },
+        "KSEF_DISABLED": {
+          "title": "KSeF is switched off on this deployment",
+          "description": "Sending to KSeF is unavailable; contact the platform administrator."
+        },
+        "KSEF_NOT_ENABLED": {
+          "title": "KSeF is not enabled for the company",
+          "description": "Enable KSeF in the invoicing settings before checking the connection."
+        },
+        "KSEF_SHARED_ENV_NOT_ACKNOWLEDGED": {
+          "title": "Confirm the shared test environment",
+          "description": "The KSeF test environment is shared by everyone: tick the confirmation to enable KSeF."
+        },
+        "KSEF_CONTEXT_NIP_INVALID": {
+          "title": "Invalid context tax ID",
+          "description": "Enter a valid 10-digit NIP or leave the field empty."
+        },
+        "KSEF_CREDENTIALS_UNREADABLE": {
+          "title": "The KSeF credentials cannot be read",
+          "description": "Contact the platform administrator."
+        },
+        "KSEF_MASTER_KEY_MISSING": {
+          "title": "No KSeF encryption key",
+          "description": "Contact the platform administrator."
+        },
+        "CONCURRENT_UPDATE": {
+          "title": "The data was changed by someone else",
+          "description": "We reloaded the form: check the values and save again."
+        },
+        "DEPENDENCY_UNAVAILABLE": {
+          "title": "A service is temporarily unavailable",
+          "description": "The document was not issued and no number was used. Try again shortly."
+        },
+        "NOT_FOUND": {
+          "title": "Not found",
+          "description": "The document was removed or belongs to another company."
+        },
+        "FORBIDDEN_ROLE": {
+          "title": "Not allowed",
+          "description": "Your role does not allow this operation."
+        },
+        "VALIDATION_FAILED": {
+          "title": "Invalid data",
+          "description": "Check the values you entered."
+        },
+        "IDEMPOTENCY_IN_PROGRESS": {
+          "title": "The previous request is still running",
+          "description": "Wait a moment and try again; the document will not be issued twice."
+        },
+        "IDEMPOTENCY_KEY_REUSED": {
+          "title": "The operation was already done differently",
+          "description": "Close the dialog and open it again."
+        }
+      },
+      "ksefCodes": {
+        "KSEF_UNREACHABLE": "KSeF did not answer within 24 hours: the invoice was not accepted.",
+        "KSEF_UNAUTHORIZED": "KSeF refused the company sign-in: check the permissions and the certificate.",
+        "KSEF_TIMEOUT": "KSeF did not answer in time.",
+        "KSEF_SERVER_ERROR": "KSeF reported a server error: try again later.",
+        "KSEF_SEND_SERVER_ERROR": "KSeF answered with an error while sending (e.g. an expired session): the send will be retried.",
+        "KSEF_RATE_LIMITED": "KSeF is rate limiting requests: try again shortly.",
+        "KSEF_NETWORK": "No connection to KSeF.",
+        "KSEF_BAD_RESPONSE": "KSeF returned an unexpected answer.",
+        "KSEF_BAD_CONTEXT_NIP": "The context tax ID is invalid.",
+        "KSEF_CONTEXT_NIP_INVALID": "The context tax ID is invalid.",
+        "KSEF_DISABLED": "Sending to KSeF is switched off on this deployment.",
+        "KSEF_NOT_ENABLED": "KSeF is not enabled for the company.",
+        "KSEF_CREDENTIALS_UNREADABLE": "The stored KSeF credentials cannot be read: contact the administrator.",
+        "KSEF_MASTER_KEY_MISSING": "No KSeF encryption key is configured: contact the administrator.",
+        "KSEF_CHECK_FAILED": "The KSeF connection check failed.",
+        "KSEF_DUPLICATE_UNRESOLVED": "KSeF reported a duplicate that could not be matched."
+      },
+      "pdf": "PDF",
+      "pdfOf": "PDF of {{number}}",
+      "list": {
+        "title": "Invoices",
+        "subtitle": "Documents issued to customers from sales orders.",
+        "tableLabel": "Invoice list",
+        "open": "Open invoice",
+        "columns": {
+          "kind": "Kind",
+          "number": "Number",
+          "counterparty": "Counterparty",
+          "date": "Date",
+          "net": "Net",
+          "gross": "Gross",
+          "ksef": "KSeF"
+        },
+        "filters": {
+          "kind": "Kind",
+          "kindAll": "All kinds",
+          "ksef": "KSeF",
+          "ksefAll": "All KSeF statuses"
+        },
+        "filteredEmpty": "No invoices for these filters",
+        "clearFilters": "Clear filters",
+        "empty": {
+          "title": "No invoices yet",
+          "description": "Issue an invoice from a sales order."
+        }
+      },
+      "card": {
+        "back": "All invoices",
+        "title": "Invoice",
+        "document": "Document",
+        "type": "Kind",
+        "issuedAt": "Issue date",
+        "saleDate": "Sale date",
+        "dueDate": "Due date",
+        "paymentMethod": "Payment method",
+        "splitPayment": "Split payment",
+        "bankAccount": "Bank account",
+        "yes": "Yes",
+        "order": "Order",
+        "corrects": "Corrects invoice",
+        "reason": "Reason for the correction",
+        "exemption": "VAT exemption basis",
+        "seller": "Seller",
+        "buyer": "Buyer",
+        "nip": "Tax ID",
+        "noNip": "No tax ID",
+        "ksef": "KSeF",
+        "ksefNotApplicable": "This invoice is not sent to KSeF.",
+        "ksefAcceptedAt": "Accepted in KSeF",
+        "linesTitle": "Lines",
+        "correctionLines": "Correction lines (before and after)",
+        "noLines": "The document has no lines.",
+        "lines": {
+          "name": "Line",
+          "state": "State",
+          "before": "Before",
+          "after": "After",
+          "quantity": "Quantity",
+          "price": "Net price",
+          "vatCode": "VAT rate",
+          "net": "Net",
+          "vat": "VAT",
+          "gross": "Gross"
+        },
+        "totalsTitle": "Totals by VAT rate",
+        "correctionTotals": "Difference by VAT rate",
+        "totals": {
+          "net": "Net",
+          "vat": "VAT",
+          "gross": "Gross",
+          "sum": "Total",
+          "diff": {
+            "net": "Net difference",
+            "vat": "VAT difference",
+            "gross": "Gross difference",
+            "sum": "Total"
+          },
+          "deliverySum": "Total (value of the delivery)"
+        },
+        "deductions": "Settled advances",
+        "deductedTotal": "Advances deducted (gross)",
+        "amountDue": "Due after deduction",
+        "corrections": "Corrections of this document",
+        "files": "Files",
+        "download": {
+          "pdf": "Download PDF",
+          "xml": "Download XML (FA(3))",
+          "upo": "Download UPO"
+        },
+        "actions": {
+          "correct": "Correct",
+          "cancel": "Cancel"
+        },
+        "cancelledTitle": "Document cancelled",
+        "cancelledText": "This document was cancelled and has no accounting effect.",
+        "cancelled": "Document {{number}} cancelled",
+        "cancelDialog": {
+          "title": "Cancel document {{number}}?",
+          "description": "The document will be cancelled and the invoiced quantities return to the order. This cannot be undone.",
+          "confirm": "Cancel document"
+        },
+        "deliveryTotals": "Value of the delivery by VAT rate",
+        "deliveryValue": "Value of the delivery (gross)"
+      },
+      "correction": {
+        "title": "Correction of invoice {{number}}",
+        "description": "Change the quantity (down only), net price or VAT rate of a line. Lines are shown as they stand after earlier corrections.",
+        "descriptionAdvance": "Correcting an advance changes its amount per part; the VAT rate cannot change.",
+        "submit": "Issue correction",
+        "zeroAll": "Correct to zero",
+        "loadError": "The earlier corrections of this invoice could not be loaded.",
+        "loading": "Loading lines…",
+        "proposalTitle": "Suggestion after a goods-issue storno",
+        "proposalText": "Quantities are set so the invoice matches what was actually issued. You can change them.",
+        "stornoReason": "Correction after a goods-issue storno",
+        "current": "Current",
+        "quantityAfter": "Quantity after",
+        "priceAfter": "Net price after",
+        "netAfter": "Net after",
+        "quantityOf": "Quantity after: {{name}}",
+        "priceOf": "Net price after: {{name}}",
+        "vatOf": "VAT rate: {{name}}",
+        "reason": "Reason for the correction",
+        "reasonHint": "Required, up to 255 characters.",
+        "preview": "Preview of the difference by VAT rate",
+        "previewEmpty": "Change a quantity, price or rate to see the difference.",
+        "previewNote": "The preview is indicative; the server computes the correction.",
+        "created": "Correction {{number}} issued",
+        "errors": {
+          "quantityInvalid": "Enter a quantity: digits and up to 3 decimals.",
+          "quantityAboveCurrent": "The quantity cannot exceed the current one.",
+          "priceInvalid": "Enter a price: digits and up to 4 decimals.",
+          "reasonRequired": "Enter the reason for the correction.",
+          "nothingChanged": "The correction changes nothing: change a quantity, price or VAT rate."
+        }
+      },
+      "outcomeUnknown": {
+        "title": "The previous attempt may have succeeded",
+        "text": "We do not know whether the server processed the previous attempt - the document may have been issued. Check the invoice list before starting over. \"Try again\" sends the same request, so no second document is created; closing the dialog starts afresh.",
+        "retry": "Try again"
+      }
     }
   }
 }

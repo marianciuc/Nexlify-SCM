@@ -1,6 +1,34 @@
 {
   "components": {
     "schemas": {
+      "Actions": {
+        "properties": {
+          "canCancel": {
+            "type": "boolean"
+          },
+          "canCorrect": {
+            "type": "boolean"
+          },
+          "canRetryKsef": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "AdvanceRefView": {
+        "properties": {
+          "advanceInvoiceId": {
+            "type": "string"
+          },
+          "deductedGross": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AssignTransferInput": {
         "properties": {
           "invoiceNumber": {
@@ -320,6 +348,58 @@
         },
         "type": "object"
       },
+      "CorrectionInput": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/CorrectionLineInput"
+            },
+            "type": "array"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "zeroAll": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "CorrectionLineInput": {
+        "properties": {
+          "invoiceLineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "unitPriceNet": {
+            "type": "string"
+          },
+          "vatCode": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CorrectionProposal": {
+        "properties": {
+          "changed": {
+            "type": "boolean"
+          },
+          "invoiceId": {
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalLine"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "CreatePaymentInput": {
         "properties": {
           "amount": {
@@ -342,6 +422,193 @@
         ],
         "type": "object"
       },
+      "DirectInvoiceSummary": {
+        "properties": {
+          "actions": {
+            "$ref": "#/components/schemas/Actions"
+          },
+          "buyerName": {
+            "type": "string"
+          },
+          "faKind": {
+            "type": "string"
+          },
+          "gross": {
+            "type": "string"
+          },
+          "hasXml": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "issuedAt": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "ksefErrorCode": {
+            "type": "string"
+          },
+          "ksefErrorText": {
+            "type": "string"
+          },
+          "ksefNumber": {
+            "type": "string"
+          },
+          "ksefStatus": {
+            "type": "string"
+          },
+          "net": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "salesOrderId": {
+            "type": "string"
+          },
+          "salesOrderNumber": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DirectInvoiceView": {
+        "properties": {
+          "actions": {
+            "$ref": "#/components/schemas/Actions"
+          },
+          "advanceDeductedGross": {
+            "type": "string"
+          },
+          "advances": {
+            "items": {
+              "$ref": "#/components/schemas/AdvanceRefView"
+            },
+            "type": "array"
+          },
+          "bankAccount": {
+            "type": "string"
+          },
+          "buyer": {
+            "$ref": "#/components/schemas/Party"
+          },
+          "corrections": {
+            "items": {
+              "$ref": "#/components/schemas/RefView"
+            },
+            "type": "array"
+          },
+          "correctsInvoiceId": {
+            "type": "string"
+          },
+          "correctsNumber": {
+            "type": "string"
+          },
+          "counterpartyId": {
+            "type": "string"
+          },
+          "dueDate": {
+            "type": "string"
+          },
+          "exemptionBasisKind": {
+            "type": "string"
+          },
+          "exemptionBasisText": {
+            "type": "string"
+          },
+          "faKind": {
+            "type": "string"
+          },
+          "gross": {
+            "type": "string"
+          },
+          "hasUpo": {
+            "type": "boolean"
+          },
+          "hasXml": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "issuedAt": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "ksefAcceptedAt": {
+            "type": "string"
+          },
+          "ksefErrorCode": {
+            "type": "string"
+          },
+          "ksefErrorText": {
+            "type": "string"
+          },
+          "ksefNumber": {
+            "type": "string"
+          },
+          "ksefStatus": {
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LineView"
+            },
+            "type": "array"
+          },
+          "net": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "paymentMethod": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "saleDate": {
+            "type": "string"
+          },
+          "saleDateFrom": {
+            "type": "string"
+          },
+          "salesOrderId": {
+            "type": "string"
+          },
+          "salesOrderNumber": {
+            "type": "string"
+          },
+          "seller": {
+            "$ref": "#/components/schemas/Party"
+          },
+          "splitPayment": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totals": {
+            "items": {
+              "$ref": "#/components/schemas/RateTotalView"
+            },
+            "type": "array"
+          },
+          "vat": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "InvoiceParty": {
         "properties": {
           "iban": {
@@ -351,6 +618,210 @@
             "type": "string"
           },
           "nip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "InvoiceSettingsInput": {
+        "properties": {
+          "defaultPaymentMethod": {
+            "type": "string"
+          },
+          "exemptionBasisKind": {
+            "type": "string"
+          },
+          "exemptionBasisText": {
+            "type": "string"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "InvoiceSettingsView": {
+        "properties": {
+          "bankAccount": {
+            "type": "string"
+          },
+          "defaultPaymentMethod": {
+            "type": "string"
+          },
+          "exemptionBasisKind": {
+            "type": "string"
+          },
+          "exemptionBasisText": {
+            "type": "string"
+          },
+          "seller": {
+            "$ref": "#/components/schemas/Party"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "IssueInput": {
+        "properties": {
+          "amountGross": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "paidAt": {
+            "format": "date",
+            "type": "string"
+          },
+          "paymentMethod": {
+            "type": "string"
+          },
+          "salesOrderId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "splitPayment": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "KsefConnectionResult": {
+        "properties": {
+          "checkedAt": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "KsefSettingsInput": {
+        "properties": {
+          "acknowledgeSharedEnvironment": {
+            "type": "boolean"
+          },
+          "contextNip": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "sendWithoutNip": {
+            "type": "boolean"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "KsefSettingsView": {
+        "properties": {
+          "certificateFingerprint": {
+            "type": "string"
+          },
+          "certificateValidTo": {
+            "type": "string"
+          },
+          "companyNip": {
+            "type": "string"
+          },
+          "contextNip": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "environment": {
+            "type": "string"
+          },
+          "lastCheckAt": {
+            "type": "string"
+          },
+          "lastCheckMessage": {
+            "type": "string"
+          },
+          "lastCheckOk": {
+            "type": "boolean"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "sendWithoutNip": {
+            "type": "boolean"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "LineView": {
+        "properties": {
+          "beforeNet": {
+            "type": "string"
+          },
+          "beforeQuantity": {
+            "type": "string"
+          },
+          "beforeUnitPriceNet": {
+            "type": "string"
+          },
+          "beforeVatCode": {
+            "type": "string"
+          },
+          "correctsLineId": {
+            "type": "string"
+          },
+          "gross": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lineNo": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "net": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "salesOrderLineId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "unitPriceNet": {
+            "type": "string"
+          },
+          "vat": {
+            "type": "string"
+          },
+          "vatCode": {
             "type": "string"
           }
         },
@@ -383,6 +854,47 @@
             "type": "string"
           },
           "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OrderInvoicing": {
+        "properties": {
+          "advancesGross": {
+            "type": "string"
+          },
+          "advancesRemainingGross": {
+            "type": "string"
+          },
+          "coveredByAdvances": {
+            "type": "boolean"
+          },
+          "invoices": {
+            "items": {
+              "$ref": "#/components/schemas/DirectInvoiceSummary"
+            },
+            "type": "array"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/OrderLineInvoiced"
+            },
+            "type": "array"
+          },
+          "salesOrderId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OrderLineInvoiced": {
+        "properties": {
+          "invoicedBase": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "orderLineId": {
             "type": "string"
           }
         },
@@ -433,6 +945,56 @@
             "type": "string"
           },
           "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PageResponseDirectInvoiceSummary": {
+        "properties": {
+          "content": {
+            "items": {
+              "$ref": "#/components/schemas/DirectInvoiceSummary"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalElements": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Party": {
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nip": {
+            "type": "string"
+          },
+          "postalCode": {
+            "type": "string"
+          },
+          "street": {
             "type": "string"
           }
         },
@@ -503,6 +1065,57 @@
               "type": "number"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ProposalLine": {
+        "properties": {
+          "currentQuantity": {
+            "type": "string"
+          },
+          "invoiceLineId": {
+            "type": "string"
+          },
+          "proposedQuantity": {
+            "type": "string"
+          },
+          "salesOrderLineId": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RateTotalView": {
+        "properties": {
+          "gross": {
+            "type": "string"
+          },
+          "net": {
+            "type": "string"
+          },
+          "vat": {
+            "type": "string"
+          },
+          "vatCode": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RefView": {
+        "properties": {
+          "gross": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -740,6 +1353,322 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/billing/direct-invoices": {
+      "get": {
+        "operationId": "listDirectInvoices",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "salesOrderId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ksefStatus",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseDirectInvoiceSummary"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "direct-invoice-controller"
+        ]
+      },
+      "post": {
+        "operationId": "issue",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectInvoiceView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "direct-invoice-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/direct-invoices/{id}": {
+      "get": {
+        "operationId": "getDirectInvoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectInvoiceView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "direct-invoice-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/direct-invoices/{id}/cancel": {
+      "post": {
+        "operationId": "cancel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectInvoiceView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "direct-invoice-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/direct-invoices/{id}/correction-proposal": {
+      "get": {
+        "operationId": "correctionProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionProposal"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "direct-invoice-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/direct-invoices/{id}/corrections": {
+      "post": {
+        "operationId": "correct",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectInvoiceView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "direct-invoice-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/direct-invoices/{id}/ksef/retry": {
+      "post": {
+        "operationId": "retryKsef",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectInvoiceView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "direct-invoice-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/invoice-settings": {
+      "get": {
+        "operationId": "getInvoiceSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceSettingsView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "invoice-settings-controller"
+        ]
+      },
+      "put": {
+        "operationId": "putInvoiceSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceSettingsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceSettingsView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "invoice-settings-controller"
+        ]
+      }
+    },
     "/api/v1/billing/invoices": {
       "get": {
         "operationId": "list",
@@ -778,6 +1707,70 @@
         },
         "tags": [
           "invoice-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/invoices/{id}/upo": {
+      "get": {
+        "operationId": "upo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "format": "byte",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "direct-invoice-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/invoices/{id}/xml": {
+      "get": {
+        "operationId": "xml",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "format": "byte",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "direct-invoice-controller"
         ]
       }
     },
@@ -879,6 +1872,105 @@
         },
         "tags": [
           "invoice-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/ksef/settings": {
+      "get": {
+        "operationId": "getKsefSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/KsefSettingsView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "ksef-settings-controller"
+        ]
+      },
+      "put": {
+        "operationId": "update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KsefSettingsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/KsefSettingsView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "ksef-settings-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/ksef/settings/test": {
+      "post": {
+        "operationId": "test",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/KsefConnectionResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "ksef-settings-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/sales-orders/{salesOrderId}/invoicing": {
+      "get": {
+        "operationId": "invoicing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "salesOrderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderInvoicing"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "direct-invoice-controller"
         ]
       }
     },

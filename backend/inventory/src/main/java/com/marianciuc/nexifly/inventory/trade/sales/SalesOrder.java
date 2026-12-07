@@ -60,6 +60,9 @@ public class SalesOrder {
     private BigDecimal totalGross;
     @Column(name = "invoice_status")
     private String invoiceStatus = "NOT_INVOICED";
+    /** An advance invoice covers the whole order: it counts as invoiced whatever the lines say (WS-3). */
+    @Column(name = "advance_covered")
+    private boolean advanceCovered;
     @Column(name = "created_at")
     private Instant createdAt;
     @Column(name = "created_by")

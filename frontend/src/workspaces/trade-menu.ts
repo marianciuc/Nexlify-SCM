@@ -1,9 +1,9 @@
-import { ChartColumn, Handshake, PackageCheck, ShoppingCart, Tags, Users, type LucideIcon } from 'lucide-react';
+import { ChartColumn, Handshake, PackageCheck, Receipt, ShoppingCart, Tags, Users, type LucideIcon } from 'lucide-react';
 import { createElement } from 'react';
 
 import { MenuItemType, type Item } from './types';
 
-/** The five screens of the direct sales and purchases group — the same routes in the Magazyn and the Sprzedaż sidebar. */
+/** The six screens of the direct sales and purchases group — the same routes in the Magazyn and the Sprzedaż sidebar. */
 export const TRADE_BASE = '/supplier/inventory/trade';
 export const TRADE_ROUTES = {
   counterparties: `${TRADE_BASE}/counterparties`,
@@ -11,6 +11,7 @@ export const TRADE_ROUTES = {
   purchaseOrders: `${TRADE_BASE}/purchase-orders`,
   priceLists: `${TRADE_BASE}/price-lists`,
   reports: `${TRADE_BASE}/reports`,
+  invoices: `${TRADE_BASE}/invoices`,
 } as const;
 
 /**
@@ -37,6 +38,7 @@ export function tradeMenuGroup(i18n: 'warehouse' | 'supplier'): Item {
       item('tradePurchaseOrders', TRADE_ROUTES.purchaseOrders, PackageCheck),
       item('tradePriceLists', TRADE_ROUTES.priceLists, Tags),
       item('tradeReports', TRADE_ROUTES.reports, ChartColumn),
+      item('tradeInvoices', TRADE_ROUTES.invoices, Receipt),
     ],
   };
 }

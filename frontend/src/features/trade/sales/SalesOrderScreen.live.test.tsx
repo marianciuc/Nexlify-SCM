@@ -37,6 +37,7 @@ const line = (no: number, extra: Record<string, unknown> = {}) => ({
   quantity: 3,
   baseQuantity: 3,
   issuedBase: 0,
+  invoicedBase: 0,
   netPrice: 0.335,
   discountPct: 0,
   priceSource: 'BASE',
@@ -113,6 +114,7 @@ beforeEach(() => {
       const custom = await respond(call);
       if (custom) return custom;
       const { url, method } = call;
+      if (url.endsWith('/invoicing')) return json(200, { salesOrderId: 'so-9', invoices: [], lines: [], advancesGross: '0.00', advancesRemainingGross: '0.00', coveredByAdvances: false });
       if (url.endsWith('/sales-orders/so-9') && method === 'GET') return json(200, order());
       if (url.endsWith('/sales-orders/so-9') && method === 'PUT') return json(200, order());
       if (url.endsWith('/sales-orders') && method === 'POST') return json(201, order({ id: 'so-new' }));

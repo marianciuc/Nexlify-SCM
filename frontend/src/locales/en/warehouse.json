@@ -16,7 +16,8 @@
       "tradeSalesOrders": "Customer orders",
       "tradePurchaseOrders": "Supplier orders",
       "tradePriceLists": "Price lists",
-      "tradeReports": "Reports"
+      "tradeReports": "Reports",
+      "tradeInvoices": "Invoices"
     },
     "crumbs": {
       "loading": "Loadings",

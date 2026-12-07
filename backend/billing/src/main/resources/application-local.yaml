@@ -9,3 +9,10 @@ billing:
     # Webhook secret for `stripe listen` (whsec_…); a fixed dev value so signed test calls work without Stripe CLI.
     webhook-secret: ${STRIPE_WEBHOOK_SECRET:whsec_local_dev_only}
     fake-checkout-url: ${BILLING_FAKE_CHECKOUT_URL:http://localhost:3000/buyer/payments/stripe}
+  ksef:
+    # KSeF TEST only. `fake` = in-process gateway, nothing leaves the machine (needs allow-fake).
+    mode: ${BILLING_KSEF_MODE:fake}
+    allow-fake: true
+    # DEVELOPMENT-ONLY master key (AES-256 key of the stored test certificates); never use it on a shared or real stand.
+    master-key: ${BILLING_KSEF_MASTER_KEY:shOYDl42oD8R5fAO77SnR3X8XbDP2+wRue4bxzUlUI4=}
+    job-delay: 5s

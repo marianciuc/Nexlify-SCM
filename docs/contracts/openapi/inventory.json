@@ -1584,6 +1584,61 @@
         },
         "type": "object"
       },
+      "InvoiceSourceView": {
+        "properties": {
+          "companyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "counterparty": {
+            "$ref": "#/components/schemas/SourceCounterparty"
+          },
+          "customerRef": {
+            "type": "string"
+          },
+          "dueDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/SourceIssue"
+            },
+            "type": "array"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLine"
+            },
+            "type": "array"
+          },
+          "number": {
+            "type": "string"
+          },
+          "orderDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "orderId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "paymentTermDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalGross": {
+            "type": "number"
+          },
+          "totalNet": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "Issue": {
         "properties": {
           "code": {
@@ -1654,6 +1709,10 @@
           },
           "id": {
             "type": "string"
+          },
+          "invoicedBase": {
+            "format": "int32",
+            "type": "integer"
           },
           "issuedBase": {
             "format": "int32",
@@ -4714,6 +4773,125 @@
         },
         "type": "object"
       },
+      "SourceCounterparty": {
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nip": {
+            "type": "string"
+          },
+          "postalCode": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SourceIssue": {
+        "properties": {
+          "documentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SourceIssueLine"
+            },
+            "type": "array"
+          },
+          "number": {
+            "type": "string"
+          },
+          "postedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "postedDate": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SourceIssueLine": {
+        "properties": {
+          "baseQuantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "orderLineId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SourceLine": {
+        "properties": {
+          "baseQuantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "baseUnit": {
+            "type": "string"
+          },
+          "issuedBase": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "lineGross": {
+            "type": "number"
+          },
+          "lineNet": {
+            "type": "number"
+          },
+          "lineNo": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "orderLineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "productId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "unitNetPrice": {
+            "type": "number"
+          },
+          "vatRate": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "SourcingOption": {
         "properties": {
           "allocation": {
@@ -7259,6 +7437,46 @@
         },
         "tags": [
           "plan-usage-controller"
+        ]
+      }
+    },
+    "/api/v1/internal/inventory/sales-orders/{companyId}/{orderId}/invoice-source": {
+      "get": {
+        "operationId": "invoiceSource",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceSourceView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "invoice-source-controller"
         ]
       }
     },

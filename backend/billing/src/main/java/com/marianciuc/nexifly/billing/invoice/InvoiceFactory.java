@@ -28,6 +28,7 @@ public class InvoiceFactory {
         Invoice inv = new Invoice();
         inv.setId(UUID.randomUUID());
         inv.setKind(spec.kind());
+        inv.setSourceType(spec.kind() == InvoiceKind.COMMISSION ? InvoiceSourceType.COMMISSION : InvoiceSourceType.ORDER);
         inv.setStatus(spec.kind() == InvoiceKind.CORRECTION ? InvoiceStatus.CORRECTED : InvoiceStatus.ISSUED);
         inv.setNumber(numbers.next(spec.issuer().getCompanyId(), spec.kind().series()));
         inv.setOrderId(spec.orderId());

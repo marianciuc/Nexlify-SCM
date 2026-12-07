@@ -16,7 +16,8 @@
       "tradeSalesOrders": "Заказы клиентов",
       "tradePurchaseOrders": "Заказы поставщикам",
       "tradePriceLists": "Прайс-листы",
-      "tradeReports": "Отчёты"
+      "tradeReports": "Отчёты",
+      "tradeInvoices": "Счета-фактуры"
     },
     "crumbs": {
       "loading": "Loadings",

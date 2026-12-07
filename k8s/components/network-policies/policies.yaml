@@ -161,6 +161,9 @@ spec:
         # users: WS-0 plan downgrade guard (internal plan-usage)
         - podSelector:
             matchLabels: { app.kubernetes.io/name: users }
+        # billing: WS-3 invoice source (internal sales-order snapshot)
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: billing }
       ports:
         - { port: 8083, protocol: TCP }
 ---

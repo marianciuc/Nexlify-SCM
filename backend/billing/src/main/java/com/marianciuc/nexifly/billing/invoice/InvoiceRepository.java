@@ -36,10 +36,14 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
     @Query("select i from Invoice i where i.issuerCompanyId = :company and i.kind in :kinds order by i.issuedAt desc, i.number")
     List<Invoice> findForIssuer(@Param("company") UUID company, @Param("kinds") Collection<InvoiceKind> kinds);
 
-    @Query("select i from Invoice i where i.status in :statuses and i.dueAt < :now")
-    List<Invoice> findDue(@Param("statuses") Collection<InvoiceStatus> statuses, @Param("now") Instant now);
+    @Query("select i from Invoice i where i.status in :statuses and i.kind in :kinds and i.dueAt < :now")
+    List<Invoice> findDue(@Param("statuses") Collection<InvoiceStatus> statuses, @Param("kinds") Collection<InvoiceKind> kinds,
+                          @Param("now") Instant now);
 
-    @Query("select i from Invoice i where i.issuedAt >= :from and i.issuedAt < :to")
+    /** Marketplace invoices only: direct invoices are not platform business. */
+    @Query("select i from Invoice i where i.issuedAt >= :from and i.issuedAt < :to and i.kind in ("
+            + "com.marianciuc.nexifly.billing.invoice.InvoiceKind.GOODS, com.marianciuc.nexifly.billing.invoice.InvoiceKind.TRANSPORT, "
+            + "com.marianciuc.nexifly.billing.invoice.InvoiceKind.COMMISSION, com.marianciuc.nexifly.billing.invoice.InvoiceKind.CORRECTION)")
     List<Invoice> findIssuedBetween(@Param("from") Instant from, @Param("to") Instant to);
 
     Optional<Invoice> findByKindAndIssuerCompanyIdAndBuyerCompanyIdAndPeriod(InvoiceKind kind, UUID issuer, UUID buyer, String period);

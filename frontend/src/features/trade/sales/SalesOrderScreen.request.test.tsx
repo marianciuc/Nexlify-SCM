@@ -33,6 +33,7 @@ const line = (id: string, no: number, extra: Record<string, unknown> = {}) => ({
   quantity: 10,
   baseQuantity: 10,
   issuedBase: 0,
+  invoicedBase: 0,
   netPrice: 20,
   discountPct: 0,
   priceSource: 'BASE',
@@ -95,6 +96,7 @@ beforeEach(() => {
       const custom = respond(call);
       if (custom) return custom;
       if (call.url.endsWith('/sales-orders/so-9') && call.method === 'GET') return json(200, order());
+      if (call.url.endsWith('/invoicing')) return json(200, { salesOrderId: 'so-9', invoices: [], lines: [], advancesGross: '0.00', advancesRemainingGross: '0.00', coveredByAdvances: false });
       if (call.method === 'PUT') return json(200, order());
       if (call.url.includes('/api/v1/warehouses')) return json(200, [{ id: 'wh-1', code: 'SZC1', name: 'Magazyn Szczecin' }]);
       if (call.url.includes('/counterparties/cp-1')) return json(200, { id: 'cp-1', name: 'Klient Pierwszy', paymentTermDays: 14, discountPct: null });

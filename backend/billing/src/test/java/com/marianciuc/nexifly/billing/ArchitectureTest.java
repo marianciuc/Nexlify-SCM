@@ -69,6 +69,39 @@ class ArchitectureTest {
             .allowEmptyShould(true)
             .because("ADR-019: publish with OutboxWriter.write(...) inside the business transaction");
 
+    /** WS-3 package layout ({@code web → direct → ksef → invoice}): only web and direct itself use direct. */
+    @ArchTest
+    static final ArchRule directIsUsedOnlyByWebAndDirect = noClasses()
+            .that().resideInAPackage(BASE + "..")
+            .and().resideOutsideOfPackages(BASE + ".web..", BASE + ".direct..")
+            .should().dependOnClassesThat().resideInAPackage(BASE + ".direct..")
+            .allowEmptyShould(true)
+            .because("WS-3 plan: nothing outside web and direct imports direct");
+
+    /** invoice offers ports; it never knows the direct-invoice module or KSeF. */
+    @ArchTest
+    static final ArchRule invoiceDependsOnNeitherDirectNorKsef = noClasses()
+            .that().resideInAPackage(BASE + ".invoice..")
+            .should().dependOnClassesThat().resideInAnyPackage(BASE + ".direct..", BASE + ".ksef..")
+            .allowEmptyShould(true)
+            .because("WS-3 plan: invoice imports neither direct nor ksef (no new package cycles)");
+
+    /** ksef sits below direct. */
+    @ArchTest
+    static final ArchRule ksefDoesNotDependOnDirect = noClasses()
+            .that().resideInAPackage(BASE + ".ksef..")
+            .should().dependOnClassesThat().resideInAPackage(BASE + ".direct..")
+            .allowEmptyShould(true)
+            .because("WS-3 plan: ksef never imports direct");
+
+    /** The self-signed certificate generator is for the KSeF TEST environment only: nothing outside ksef may use it. */
+    @ArchTest
+    static final ArchRule testCertificatesStayInsideKsef = noClasses()
+            .that().resideOutsideOfPackage(BASE + ".ksef..")
+            .should().dependOnClassesThat().haveFullyQualifiedName(BASE + ".ksef.http.SelfSignedCertificates")
+            .allowEmptyShould(true)
+            .because("WS-3 Task 10: self-signed certificates are TEST-only and not part of any public API surface");
+
     /** Constructor injection only. */
     @ArchTest
     static final ArchRule noFieldInjection = FreezingArchRule.freeze(NO_CLASSES_SHOULD_USE_FIELD_INJECTION);

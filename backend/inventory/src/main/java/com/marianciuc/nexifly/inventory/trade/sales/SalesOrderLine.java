@@ -47,4 +47,7 @@ public class SalesOrderLine {
     private BigDecimal lineGross;
     @Column(name = "issued_base")
     private int issuedBase;
+    /** Base units invoiced by direct invoices, net of corrections and cancellations (billing-events, WS-3). */
+    @Column(name = "invoiced_base")
+    private int invoicedBase;
 }

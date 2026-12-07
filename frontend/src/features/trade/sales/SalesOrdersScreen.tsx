@@ -18,6 +18,7 @@ export function SalesOrdersScreen() {
       statuses={STATUSES}
       kind='CUSTOMER'
       canCreate={canManageSales}
+      showInvoiceStatus
       expectedOf={row => row.dueDate}
       useRows={useSalesRows}
       openPath={TRADE_PATHS.salesOrder}

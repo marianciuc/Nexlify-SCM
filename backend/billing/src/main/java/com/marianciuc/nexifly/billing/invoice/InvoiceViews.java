@@ -26,31 +26,39 @@ import org.springframework.transaction.annotation.Transactional;
 public class InvoiceViews {
 
     private static final EnumSet<InvoiceKind> BUYER_KINDS = EnumSet.of(InvoiceKind.GOODS, InvoiceKind.TRANSPORT, InvoiceKind.CORRECTION);
-    private static final EnumSet<InvoiceKind> SELLER_KINDS = EnumSet.of(InvoiceKind.GOODS, InvoiceKind.CORRECTION);
+    private static final EnumSet<InvoiceKind> SELLER_KINDS = EnumSet.of(InvoiceKind.GOODS, InvoiceKind.CORRECTION,
+            InvoiceKind.PROFORMA, InvoiceKind.ADVANCE, InvoiceKind.DIRECT, InvoiceKind.DIRECT_CORRECTION);
 
     private final InvoiceRepository invoices;
     private final PaymentRepository payments;
     private final InvoiceLookup lookup;
     private final InvoiceDocuments documents;
 
-    /** {@code role=buyer} (default): invoices addressed to the caller; {@code role=seller}: invoices it issued. */
+    /**
+     * {@code role=buyer} (default): invoices addressed to the caller; {@code role=seller}: invoices it issued — the
+     * kinds a port guards (the direct ones) only for a caller the port lets read them, the others for every caller.
+     */
     @Transactional(readOnly = true)
     public List<InvoiceDtos.BuyerInvoice> list(String role) {
         UUID company = TenantContext.requireCompanyId();
         List<Invoice> list = "seller".equalsIgnoreCase(role)
-                ? invoices.findForIssuer(company, SELLER_KINDS)
+                ? invoices.findForIssuer(company, SELLER_KINDS).stream().filter(documents::readable).toList()
                 : invoices.findForBuyer(company, BUYER_KINDS);
         return toDtos(list);
     }
 
+    /** One invoice; one a port guards (the direct kinds) only for a caller the port lets read it (403 / 404). */
     @Transactional(readOnly = true)
     public InvoiceDtos.BuyerInvoice get(String ref) {
-        return toDtos(List.of(lookup.require(ref))).getFirst();
+        Invoice inv = lookup.require(ref);
+        documents.checkAccess(inv);
+        return toDtos(List.of(inv)).getFirst();
     }
 
     @Transactional
     public Pdf pdf(String ref) {
         Invoice inv = lookup.require(ref);
+        documents.checkAccess(inv);
         return new Pdf(inv.getNumber().replace('/', '_') + ".pdf", documents.pdf(inv));
     }
 

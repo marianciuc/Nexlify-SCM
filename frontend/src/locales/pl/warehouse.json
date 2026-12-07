@@ -16,7 +16,8 @@
       "tradeSalesOrders": "Zamówienia klientów",
       "tradePurchaseOrders": "Zamówienia do dostawców",
       "tradePriceLists": "Cenniki",
-      "tradeReports": "Raporty"
+      "tradeReports": "Raporty",
+      "tradeInvoices": "Faktury"
     },
     "crumbs": {
       "loading": "Załadunki",

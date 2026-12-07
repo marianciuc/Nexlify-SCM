@@ -23,6 +23,8 @@ import lombok.Setter;
 public class InvoiceDocument {
 
     public static final String PDF = "PDF";
+    public static final String XML = "XML";
+    public static final String UPO = "UPO";
 
     @Id
     @Column(name = "invoice_id")
@@ -32,6 +34,8 @@ public class InvoiceDocument {
     private String docKind;
     private byte[] content;
     private String sha256;
+    @Column(name = "rendered_from")
+    private String renderedFrom;
     @Column(name = "created_at")
     private Instant createdAt;
 

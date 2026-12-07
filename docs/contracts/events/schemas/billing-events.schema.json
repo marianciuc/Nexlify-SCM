@@ -20,7 +20,10 @@
             "CreditNoteIssued",
             "RefundCompleted",
             "CommissionAccrued",
-            "CommissionRateChanged"
+            "CommissionRateChanged",
+            "DirectInvoiceIssued",
+            "DirectInvoiceCancelled",
+            "InvoiceKsefStatusChanged"
           ]
         },
         "producer": {
@@ -295,6 +298,88 @@
           },
           "payload": {
             "$ref": "#/$defs/CommissionRateChanged"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "DirectInvoiceIssued"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "SalesOrder"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/DirectInvoiceIssued"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "DirectInvoiceCancelled"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "SalesOrder"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/DirectInvoiceCancelled"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "InvoiceKsefStatusChanged"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "SalesOrder",
+              "Invoice"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/InvoiceKsefStatusChanged"
           }
         }
       }
@@ -779,6 +864,259 @@
         "validFrom"
       ],
       "description": "Producer: BillingEventPublisher.commissionRateChanged"
+    },
+    "DirectInvoiceIssued": {
+      "type": "object",
+      "properties": {
+        "invoiceId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "invoiceNumber": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "PROFORMA",
+            "ADVANCE",
+            "DIRECT",
+            "DIRECT_CORRECTION"
+          ]
+        },
+        "faKind": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "companyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "salesOrderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "salesOrderNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "counterpartyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "issuedAt": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        },
+        "gross": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "coveredByAdvances": {
+          "type": "boolean"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "orderLineId": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "baseQuantity": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "orderLineId",
+              "baseQuantity"
+            ]
+          }
+        }
+      },
+      "required": [
+        "invoiceId",
+        "invoiceNumber",
+        "kind",
+        "faKind",
+        "companyId",
+        "salesOrderId",
+        "salesOrderNumber",
+        "counterpartyId",
+        "issuedAt",
+        "gross",
+        "coveredByAdvances",
+        "lines"
+      ],
+      "description": "Producer: DirectInvoiceEvents.issued (DirectInvoiceService.issue; WS-3)"
+    },
+    "DirectInvoiceCancelled": {
+      "type": "object",
+      "properties": {
+        "invoiceId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "invoiceNumber": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "PROFORMA",
+            "ADVANCE",
+            "DIRECT",
+            "DIRECT_CORRECTION"
+          ]
+        },
+        "faKind": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "companyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "salesOrderId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "salesOrderNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "counterpartyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cancelledAt": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        },
+        "gross": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "coveredByAdvances": {
+          "type": "boolean"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "orderLineId": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "baseQuantity": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "orderLineId",
+              "baseQuantity"
+            ]
+          }
+        }
+      },
+      "required": [
+        "invoiceId",
+        "invoiceNumber",
+        "kind",
+        "faKind",
+        "companyId",
+        "salesOrderId",
+        "salesOrderNumber",
+        "counterpartyId",
+        "cancelledAt",
+        "gross",
+        "coveredByAdvances",
+        "lines"
+      ],
+      "description": "Producer: DirectInvoiceEvents.cancelled (DirectInvoiceService.cancel; WS-3)"
+    },
+    "InvoiceKsefStatusChanged": {
+      "type": "object",
+      "properties": {
+        "invoiceId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "invoiceNumber": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "PROFORMA",
+            "ADVANCE",
+            "DIRECT",
+            "DIRECT_CORRECTION"
+          ]
+        },
+        "companyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "salesOrderId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ksefStatus": {
+          "type": "string",
+          "enum": [
+            "NOT_APPLICABLE",
+            "PENDING",
+            "SENT",
+            "ACCEPTED",
+            "REJECTED"
+          ]
+        },
+        "ksefNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "errorCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "coveredByAdvances": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "invoiceId",
+        "invoiceNumber",
+        "kind",
+        "companyId",
+        "salesOrderId",
+        "ksefStatus",
+        "ksefNumber",
+        "errorCode",
+        "coveredByAdvances"
+      ],
+      "description": "Producer: KsefEvents.statusChanged (KsefSubmissionProcessor, KsefSubmissions.retry; WS-3 Task 12)"
     }
   },
   "examples": [
@@ -1012,6 +1350,97 @@
         "fromRatePct": 23,
         "toRatePct": 23,
         "validFrom": "2026-11-26"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "DirectInvoiceIssued",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "billing-service",
+      "aggregateType": "SalesOrder",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "invoiceId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "invoiceNumber": "invoiceNumber",
+        "kind": "PROFORMA",
+        "faKind": "faKind",
+        "companyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "salesOrderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "salesOrderNumber": "salesOrderNumber",
+        "counterpartyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "issuedAt": "2026-11-26T09:30:00Z",
+        "gross": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "coveredByAdvances": true,
+        "lines": [
+          {
+            "orderLineId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "baseQuantity": 1
+          }
+        ]
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "DirectInvoiceCancelled",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "billing-service",
+      "aggregateType": "SalesOrder",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "invoiceId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "invoiceNumber": "invoiceNumber",
+        "kind": "PROFORMA",
+        "faKind": "faKind",
+        "companyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "salesOrderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "salesOrderNumber": "salesOrderNumber",
+        "counterpartyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "cancelledAt": "2026-11-26T09:30:00Z",
+        "gross": {
+          "amount": "1234.50",
+          "currency": "PLN"
+        },
+        "coveredByAdvances": true,
+        "lines": [
+          {
+            "orderLineId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+            "baseQuantity": 1
+          }
+        ]
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "InvoiceKsefStatusChanged",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "billing-service",
+      "aggregateType": "SalesOrder",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "invoiceId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "invoiceNumber": "invoiceNumber",
+        "kind": "PROFORMA",
+        "companyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "salesOrderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "ksefStatus": "NOT_APPLICABLE",
+        "ksefNumber": "ksefNumber",
+        "errorCode": "errorCode",
+        "coveredByAdvances": true
       }
     }
   ]

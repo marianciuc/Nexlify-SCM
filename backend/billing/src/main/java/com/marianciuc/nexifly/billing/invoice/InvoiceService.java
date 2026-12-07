@@ -321,6 +321,7 @@ public class InvoiceService {
                 List.of(new InvoiceCalculator.LineInput(null, "Usługa transportowa — przesunięcie międzymagazynowe " + ref,
                         BigDecimal.ONE, "usł.", t.priceNet(), props.platform().transportVatRate(), null, null))));
         inv.setTransferId(t.transferId());
+        inv.setSourceType(InvoiceSourceType.TRANSFER);
         invoices.save(inv);
         documents.store(inv);
         events.invoiceIssued(inv);
@@ -332,7 +333,8 @@ public class InvoiceService {
     public int markOverdue() {
         Instant now = clock.instant();
         int count = 0;
-        for (Invoice inv : invoices.findDue(List.of(InvoiceStatus.ISSUED, InvoiceStatus.PARTIALLY_PAID), now)) {
+        for (Invoice inv : invoices.findDue(List.of(InvoiceStatus.ISSUED, InvoiceStatus.PARTIALLY_PAID),
+                List.of(InvoiceKind.GOODS, InvoiceKind.TRANSPORT, InvoiceKind.COMMISSION), now)) {
             if (!InvoiceStateMachine.becomesOverdue(inv.getStatus()) || inv.balance().signum() == 0) {
                 continue;
             }

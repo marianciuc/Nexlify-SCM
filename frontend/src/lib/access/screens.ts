@@ -99,6 +99,8 @@ export const SCREENS: ScreenEntry[] = [
   { id: 'SCR-T08', path: '/supplier/inventory/trade/purchase-orders', roles: ['OWN', 'WSV', 'WOP', 'SAL', 'BUY', 'CFN'] }, // Zamówienia do dostawców
   { id: 'SCR-T09', path: '/supplier/inventory/trade/purchase-orders/$id', roles: ['OWN', 'WSV', 'WOP', 'SAL', 'BUY', 'CFN'] }, // Zamówienie do dostawcy
   { id: 'SCR-T10', path: '/supplier/inventory/trade/reports', roles: ['OWN', 'WSV', 'SAL', 'BUY', 'CFN'] }, // Raporty sprzedaży i zakupów
+  { id: 'SCR-T11', path: '/supplier/inventory/trade/invoices', roles: ['OWN', 'WSV', 'SAL', 'CFN'] }, // Faktury
+  { id: 'SCR-T12', path: '/supplier/inventory/trade/invoices/$id', roles: ['OWN', 'WSV', 'SAL', 'CFN'] }, // Faktura — karta
   { id: 'SCR-401', path: '/logistics/reports', roles: ['PLN', 'DSP'] }, // Raporty logistyki
   { id: 'SCR-402', path: '/logistics/planner', roles: ['PLN'] }, // Planowanie tras
   { id: 'SCR-403', path: '/logistics/planner/runs/$runId', roles: ['PLN'] }, // Wynik planowania
@@ -164,4 +166,5 @@ export const SCREENS: ScreenEntry[] = [
   { id: 'SCR-811', path: '/company/integrations/webhooks/$id/log', roles: ['OWN'] }, // Log dostaw webhooków
   { id: 'SCR-812', path: '/company/integrations/exports', roles: ['OWN', 'CFN'] }, // Eksporty
   { id: 'SCR-813', path: '/company/subscription', roles: ['OWN', 'CFN'] }, // Plan i moduły (zmiana: OWN)
+  { id: 'SCR-814', path: '/company/invoicing', roles: ['OWN', 'CFN'] }, // Fakturowanie i KSeF (KSeF: zmiana OWN)
 ];

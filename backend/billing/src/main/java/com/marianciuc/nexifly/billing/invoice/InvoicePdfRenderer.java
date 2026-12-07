@@ -20,6 +20,8 @@ import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfWriter;
 import com.marianciuc.nexifly.billing.common.Amounts;
+import com.marianciuc.nexifly.billing.common.BillingErrors;
+import com.marianciuc.nexifly.commons.error.ConflictException;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import org.springframework.stereotype.Component;
 
@@ -53,7 +55,15 @@ public class InvoicePdfRenderer {
         }
     }
 
+    private static ConflictException notAvailable(Invoice inv) {
+        return new ConflictException(BillingErrors.INVOICE_PDF_NOT_AVAILABLE,
+                "No PDF for " + inv.getKind() + " invoice " + inv.getNumber());
+    }
+
     public byte[] render(Invoice inv, Invoice corrected) {
+        if (inv.getKind().isDirect()) {
+            throw notAvailable(inv);
+        }
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         Document doc = new Document(PageSize.A4, 36, 36, 36, 36);
         try {
@@ -64,7 +74,8 @@ public class InvoicePdfRenderer {
 
             String heading = switch (inv.getKind()) {
                 case CORRECTION -> "FAKTURA KORYGUJĄCA";
-                default -> "FAKTURA VAT";
+                case GOODS, TRANSPORT, COMMISSION -> "FAKTURA VAT";
+                case PROFORMA, ADVANCE, DIRECT, DIRECT_CORRECTION -> throw notAvailable(inv);
             };
             doc.add(new Paragraph(heading + " nr " + inv.getNumber(), title));
             if (corrected != null) {

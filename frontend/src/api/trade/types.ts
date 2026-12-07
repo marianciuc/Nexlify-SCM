@@ -289,6 +289,8 @@ export interface SalesOrderLine {
   quantity: number;
   baseQuantity: number;
   issuedBase: number;
+  /** Base units already invoiced by direct invoices (WS-3). */
+  invoicedBase: number;
   netPrice?: number | null;
   discountPct?: number | null;
   priceSource?: PriceSource | null;

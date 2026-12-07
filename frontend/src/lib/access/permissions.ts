@@ -47,6 +47,14 @@ export const PERMISSION_MATRIX = {
   'trade.report': { OWN: 'own', WSV: 'own', SAL: 'own', BUY: 'own', CFN: 'own' },
   /** Trade prices, margins and turnover: the keys are absent from the API answers of a plain warehouse operator. */
   'trade.price.view': { OWN: 'own', WSV: 'own', SAL: 'own', BUY: 'own', CFN: 'own' },
+  /** Direct invoices of the company's own sales orders (WS-3, billing `DirectInvoiceRoles.READ`: no buttons for WSV). */
+  'invoice.read': { OWN: 'own', WSV: 'own', SAL: 'own', CFN: 'own' },
+  /** Issue, cancel and correct direct invoices (`DirectInvoiceRoles.ISSUE`). */
+  'invoice.manage': { OWN: 'own', SAL: 'own', CFN: 'own' },
+  /** Invoice settings: payment method, VAT-exemption basis (`DirectInvoiceRoles.SETTINGS_WRITE`). */
+  'invoice.settings': { OWN: 'own', CFN: 'own' },
+  /** KSeF switch and credentials (`KsefRoles.KSEF_ADMIN`: the company admin only; CFN reads). */
+  'ksef.manage': { OWN: 'own' },
   'warehouseDocs.manage': { WOP: 'own', WSV: 'own' },
   'warehouseDocs.approve': { WSV: 'own', CFN: 'own' },
   /** Accept / dismiss a mix-up hint (`Roles.MIXUP_DECIDE`: supervisor, finance, company admin). */

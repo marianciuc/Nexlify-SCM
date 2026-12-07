@@ -9,7 +9,8 @@
       "import": "Data import",
       "integrations": "Integrations & webhooks",
       "exports": "Exports",
-      "subscription": "Plan and modules"
+      "subscription": "Plan and modules",
+      "invoicing": "Invoicing and KSeF"
     },
     "crumbs": {
       "connection": "Connection",
@@ -1020,6 +1021,69 @@
         "START": "Start",
         "MAGAZYN": "Warehouse",
         "MAGAZYN_PRO": "Warehouse Pro"
+      }
+    },
+    "invoicing": {
+      "title": "Invoicing and KSeF",
+      "subtitle": "Settings of sales invoices and of sending them to the National e-Invoice System",
+      "loadError": "Could not load the invoicing settings",
+      "conflict": "Someone else changed the settings, so we reloaded them. Check the values and save again.",
+      "invoice": {
+        "title": "Invoice settings",
+        "description": "Defaults for new pro formas and invoices.",
+        "paymentMethod": "Default payment method",
+        "bankAccount": "Bank account (from the company profile)",
+        "noBankAccount": "Not set in the company profile",
+        "exemptionKind": "VAT exemption basis",
+        "exemptionNone": "None",
+        "exemptionKinds": {
+          "USTAWA": "Statutory provision",
+          "DYREKTYWA": "Directive 2006/112/EC provision",
+          "INNA": "Other legal basis"
+        },
+        "exemptionText": "Exemption basis text",
+        "exemptionHint": "Printed on invoices with VAT-exempt lines (up to 256 characters).",
+        "errors": {
+          "textRequired": "Enter the exemption basis text.",
+          "kindRequired": "Choose the exemption basis kind.",
+          "textTooLong": "The text can have at most 256 characters."
+        },
+        "readOnly": "Invoice settings are changed by the company admin or finance.",
+        "save": "Save invoice settings",
+        "saved": "Invoice settings saved"
+      },
+      "ksef": {
+        "title": "KSeF",
+        "description": "Invoices (except pro formas) are sent to KSeF as FA(3); the KSeF number and the UPO come back onto the invoice.",
+        "enable": "Enable KSeF",
+        "enableHint": "Applies to invoices issued from now on; earlier ones are not sent.",
+        "environment": "Environment",
+        "environmentValue": {
+          "TEST": "TEST (api-test.ksef.mf.gov.pl)"
+        },
+        "contextNip": "Context tax ID (NIP)",
+        "contextNipHint": "Empty means the company NIP ({{nip}}).",
+        "sendWithoutNip": "Send invoices for buyers without a NIP",
+        "sendWithoutNipHint": "By default invoices for buyers without a NIP do not go to KSeF.",
+        "sharedWarning": "The KSeF test environment is shared by everyone: do not send real data",
+        "acknowledge": "I understand the environment is shared and I will not send real data",
+        "acknowledgeRequired": "Confirm to enable KSeF.",
+        "modeOff": "KSeF is switched off on this deployment (mode: {{mode}}), so invoices will not be sent.",
+        "readOnly": "Only the company admin changes the KSeF settings.",
+        "save": "Save KSeF settings",
+        "saved": "KSeF settings saved",
+        "test": "Check connection",
+        "testNeedsSave": "Save the settings to check the connection.",
+        "resultOk": "The KSeF connection works",
+        "resultFail": "Could not connect to KSeF",
+        "checkedAt": "Checked: {{when}}",
+        "lastCheck": "Last check",
+        "lastCheckOk": "succeeded",
+        "lastCheckFailed": "failed",
+        "certificate": "Certificate",
+        "fingerprint": "SHA-256 fingerprint",
+        "validTo": "Valid until",
+        "noCertificate": "The certificate is generated when KSeF is enabled. The private key is never shown."
       }
     }
   }
