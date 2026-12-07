@@ -1,0 +1,364 @@
+{
+  "trade": {
+    "kind": {
+      "CUSTOMER": "Klient",
+      "SUPPLIER": "Dostawca"
+    },
+    "errors": {
+      "generic": {
+        "title": "Nie udało się wykonać operacji",
+        "description": "Spróbuj ponownie za chwilę. Jeśli błąd się powtarza, skontaktuj się z administratorem.",
+        "descriptionWithId": "Spróbuj ponownie za chwilę. Numer zgłoszenia dla administratora: {{id}}."
+      },
+      "COUNTERPARTY_NOT_FOUND": {
+        "title": "Nie znaleziono kontrahenta",
+        "description": "Kontrahent został usunięty lub należy do innej firmy."
+      },
+      "COUNTERPARTY_ARCHIVED": {
+        "title": "Kontrahent jest zarchiwizowany",
+        "description": "Przywróć kontrahenta albo wybierz innego."
+      },
+      "COUNTERPARTY_INVALID": {
+        "title": "Dane kontrahenta są nieprawidłowe",
+        "description": "Sprawdź pola formularza i spróbuj ponownie."
+      },
+      "COUNTERPARTY_KIND_REQUIRED": {
+        "title": "Wybierz rolę kontrahenta",
+        "description": "Kontrahent musi być klientem, dostawcą albo oboma."
+      },
+      "COUNTERPARTY_NIP_INVALID": {
+        "title": "Nieprawidłowy NIP",
+        "description": "NIP ma 10 cyfr i poprawną cyfrę kontrolną."
+      },
+      "COUNTERPARTY_NIP_EXISTS": {
+        "title": "Kontrahent z tym NIP już istnieje",
+        "description": "Otwórz istniejącą kartę zamiast dodawać drugą."
+      },
+      "COUNTERPARTY_ROLE_REQUIRED": {
+        "title": "Kontrahent ma inną rolę",
+        "description": "Ten kontrahent nie jest klientem (zamówienie klienta) ani dostawcą (zamówienie do dostawcy)."
+      },
+      "PRICE_LIST_NOT_FOUND": {
+        "title": "Nie znaleziono cennika",
+        "description": "Cennik został usunięty lub należy do innej firmy."
+      },
+      "PRICE_LIST_NAME_EXISTS": {
+        "title": "Cennik o tej nazwie już istnieje",
+        "description": "Wybierz inną nazwę."
+      },
+      "PRICE_PERIOD_INVALID": {
+        "title": "Nieprawidłowy okres obowiązywania",
+        "description": "Data końcowa nie może być wcześniejsza niż początkowa."
+      },
+      "PRICE_QUANTITY_INVALID": {
+        "title": "Nieprawidłowa ilość progu",
+        "description": "Próg to liczba całkowita od 1."
+      },
+      "PRICE_TIER_INVALID": {
+        "title": "Nieprawidłowy próg cenowy",
+        "description": "Cena musi być większa od zera, a próg nie może się powtarzać."
+      },
+      "PRODUCT_NOT_FOUND": {
+        "title": "Nie znaleziono towaru",
+        "description": "Towar został usunięty lub należy do innej firmy."
+      },
+      "VALIDATION_FAILED": {
+        "title": "Popraw dane formularza",
+        "description": "Uzupełnij wymagane pola."
+      },
+      "SALES_ORDER_OVER_ISSUE": {
+        "title": "Wydanie przekracza zamówienie",
+        "description": "Zmniejsz ilość w dokumencie WZ."
+      }
+    },
+    "docErrors": {
+      "title": "Dokument powiązany z zamówieniem nie może zostać zatwierdzony"
+    },
+    "orderStatus": {
+      "DRAFT": "Szkic",
+      "CONFIRMED": "Potwierdzone",
+      "PARTIALLY_ISSUED": "Częściowo wydane",
+      "ISSUED": "Wydane",
+      "SENT": "Wysłane",
+      "PARTIALLY_RECEIVED": "Częściowo przyjęte",
+      "RECEIVED": "Przyjęte",
+      "CLOSED": "Zamknięte",
+      "CANCELLED": "Anulowane"
+    },
+    "counterparties": {
+      "title": "Kontrahenci",
+      "subtitle": "Klienci i dostawcy Twojej firmy — dla zamówień, wydań WZ i przyjęć PZ.",
+      "add": "Dodaj kontrahenta",
+      "back": "Kontrahenci",
+      "tableLabel": "Lista kontrahentów",
+      "filteredEmpty": "Brak kontrahentów dla tych filtrów",
+      "clearFilters": "Wyczyść filtry",
+      "days_one": "{{count}} dzień",
+      "days_few": "{{count}} dni",
+      "days_many": "{{count}} dni",
+      "days_other": "{{count}} dni",
+      "columns": {
+        "name": "Nazwa",
+        "nip": "NIP",
+        "kind": "Rola",
+        "terms": "Płatność",
+        "discount": "Rabat",
+        "status": "Status"
+      },
+      "status": {
+        "ACTIVE": "Aktywny",
+        "ARCHIVED": "Zarchiwizowany"
+      },
+      "actions": {
+        "open": "Otwórz kartę",
+        "edit": "Edytuj",
+        "archive": "Archiwizuj",
+        "restore": "Przywróć"
+      },
+      "archive": {
+        "done": "Zarchiwizowano kontrahenta {{name}}"
+      },
+      "restore": {
+        "done": "Przywrócono kontrahenta {{name}}"
+      },
+      "filters": {
+        "search": "Szukaj po nazwie lub NIP",
+        "kind": "Rola",
+        "kindAll": "Wszyscy",
+        "status": "Status",
+        "archivedOption": "Pokaż zarchiwizowanych",
+        "archivedChip": "Z zarchiwizowanymi"
+      },
+      "empty": {
+        "title": "Nie masz jeszcze kontrahentów",
+        "description": "Dodaj klienta lub dostawcę — dane pobierzemy z rejestru po NIP.",
+        "add": "Dodaj pierwszego kontrahenta"
+      },
+      "crumbs": {
+        "new": "Nowy kontrahent"
+      },
+      "form": {
+        "titleNew": "Nowy kontrahent",
+        "titleEdit": "Edycja kontrahenta",
+        "subtitleNew": "Wpisz NIP i pobierz dane z rejestru albo uzupełnij je ręcznie.",
+        "cancel": "Anuluj",
+        "save": "Zapisz kontrahenta",
+        "saved": "Zapisano kontrahenta {{name}}",
+        "required": "Pole wymagane",
+        "kindRequired": "Zaznacz klienta, dostawcę albo oba.",
+        "daysInvalid": "Podaj liczbę dni (0 lub więcej).",
+        "discountInvalid": "Podaj rabat od 0 do 100 %.",
+        "noAccess": {
+          "title": "Nie możesz edytować kontrahentów",
+          "text": "Twoja rola pozwala tylko na przeglądanie."
+        },
+        "nip": "NIP",
+        "nipHint": "10 cyfr; prefiks PL i myślniki są pomijane.",
+        "nipInvalid": "Nieprawidłowy NIP — sprawdź cyfry i cyfrę kontrolną.",
+        "nipExists": "Kontrahent z tym NIP już istnieje.",
+        "registry": {
+          "title": "Rejestr firm",
+          "description": "Nazwa, adres, REGON i KRS z rejestrów publicznych.",
+          "fetch": "Pobierz z rejestru",
+          "unavailable": {
+            "title": "Rejestr jest niedostępny",
+            "text": "Nie pobraliśmy danych — wpisz je ręcznie. Możesz zapisać kontrahenta bez weryfikacji."
+          },
+          "inactive": {
+            "title": "Podmiot nieaktywny w rejestrze",
+            "text": "Rejestr podaje, że firma zakończyła działalność. Możesz ją zapisać, ale sprawdź dane przed wystawieniem dokumentów."
+          },
+          "notFound": {
+            "title": "Nie znaleziono podmiotu",
+            "text": "Rejestr nie zna tego NIP. Wpisz dane ręcznie."
+          },
+          "inDirectory": {
+            "title": "Ten kontrahent już jest w Twojej bazie",
+            "text": "Zapis zakończy się błędem duplikatu NIP. Otwórz istniejącą kartę."
+          },
+          "filled": "Uzupełniono nazwę, adres, REGON i KRS.",
+          "mock": "dane testowe"
+        },
+        "company": "Dane firmy",
+        "name": "Nazwa",
+        "shortName": "Nazwa skrócona",
+        "regon": "REGON",
+        "krs": "KRS",
+        "street": "Ulica i numer",
+        "postalCode": "Kod pocztowy",
+        "city": "Miejscowość",
+        "country": "Kraj",
+        "countryHint": "Dwuliterowy kod, np. PL.",
+        "email": "E-mail",
+        "phone": "Telefon",
+        "terms": "Warunki handlowe",
+        "roles": "Rola kontrahenta",
+        "paymentTermDays": "Termin płatności",
+        "daysSuffix": "dni",
+        "discountPct": "Rabat stały",
+        "discountHint": "Stosowany do cennika i ceny bazowej; cena indywidualna jest bez rabatu.",
+        "priceList": "Cennik",
+        "priceListHint": "Ceny progowe tego klienta, gdy nie ma ceny indywidualnej.",
+        "noPriceList": "Bez cennika",
+        "note": "Notatka"
+      },
+      "card": {
+        "title": "Kontrahent",
+        "data": "Dane",
+        "address": "Adres",
+        "vatStatus": "Status VAT",
+        "platformCompany": "Firma na platformie",
+        "summary": {
+          "title": "Podsumowanie",
+          "loading": "Wczytywanie podsumowania…",
+          "error": "Nie udało się wczytać podsumowania.",
+          "openSales": "Otwarte zamówienia klienta",
+          "openPurchase": "Otwarte zamówienia do dostawcy",
+          "turnover": "Obrót netto (12 mies.)"
+        },
+        "lastOrders": "Ostatnie zamówienia",
+        "noOrders": "Brak zamówień",
+        "lastDocuments": "Ostatnie dokumenty",
+        "noDocuments": "Brak dokumentów",
+        "columns": {
+          "number": "Numer",
+          "kind": "Rodzaj",
+          "type": "Typ",
+          "status": "Status",
+          "date": "Data"
+        },
+        "orderKind": {
+          "SALES": "Zamówienie klienta",
+          "PURCHASE": "Zamówienie do dostawcy"
+        },
+        "prices": {
+          "title": "Ceny indywidualne",
+          "description": "Ceny netto tego klienta, z progami i okresem; mają pierwszeństwo przed cennikiem i rabatem.",
+          "edit": "Edytuj ceny",
+          "none": "Klient nie ma cen indywidualnych.",
+          "save": "Zapisz ceny",
+          "saved": "Zapisano ceny indywidualne",
+          "fromQty_one": "od {{count}} szt.",
+          "fromQty_few": "od {{count}} szt.",
+          "fromQty_many": "od {{count}} szt.",
+          "fromQty_other": "od {{count}} szt."
+        }
+      }
+    },
+    "pricing": {
+      "back": "Cenniki",
+      "status": {
+        "ACTIVE": "Aktywny",
+        "ARCHIVED": "Zarchiwizowany"
+      },
+      "list": {
+        "title": "Cenniki",
+        "subtitle": "Ceny netto z progami ilościowymi dla klientów — cena indywidualna kontrahenta ma pierwszeństwo.",
+        "add": "Dodaj cennik",
+        "search": "Szukaj po nazwie",
+        "status": "Status",
+        "archivedOption": "Pokaż zarchiwizowane",
+        "archivedChip": "Z zarchiwizowanymi",
+        "tableLabel": "Lista cenników",
+        "noPeriod": "bez ograniczeń",
+        "filteredEmpty": "Brak cenników dla tych filtrów",
+        "clearFilters": "Wyczyść filtry",
+        "empty": {
+          "title": "Nie masz jeszcze cenników",
+          "description": "Cennik zbiera ceny netto towarów z progami ilościowymi; przypiszesz go klientowi w jego karcie.",
+          "add": "Dodaj pierwszy cennik"
+        },
+        "columns": {
+          "name": "Nazwa",
+          "period": "Obowiązuje",
+          "items": "Pozycje",
+          "status": "Status"
+        }
+      },
+      "card": {
+        "title": "Cennik",
+        "titleNew": "Nowy cennik",
+        "subtitle": "Progi cenowe każdego towaru: od ilu sztuk obowiązuje jaka cena netto.",
+        "saved": "Zapisano cennik {{name}}",
+        "required": "Pole wymagane",
+        "header": "Nagłówek",
+        "name": "Nazwa",
+        "nameTaken": "Cennik o tej nazwie już istnieje.",
+        "validFrom": "Obowiązuje od",
+        "validTo": "Obowiązuje do",
+        "openDate": "Bez ograniczenia",
+        "periodHint": "Puste pola = bez ograniczenia.",
+        "tiers": "Progi cenowe",
+        "tiersHint": "Ceny netto w PLN za jednostkę bazową, do 4 miejsc po przecinku. Próg „od 1 szt.” jest ceną podstawową.",
+        "archive": "Archiwizuj",
+        "save": "Zapisz cennik",
+        "readOnly": {
+          "title": "Tylko do odczytu",
+          "text": "Twoja rola może przeglądać cenniki, ale nie zmienia ich."
+        }
+      },
+      "archive": {
+        "title": "Zarchiwizować cennik {{name}}?",
+        "description": "Klienci przypisani do cennika stracą jego ceny; zamówienia już wystawione się nie zmienią.",
+        "confirm": "Archiwizuj",
+        "done": "Zarchiwizowano cennik {{name}}"
+      },
+      "editor": {
+        "empty": "Dodaj towar, aby ustawić jego progi cenowe.",
+        "removeProduct": "Usuń towar",
+        "minQty": "Od ilości (szt.)",
+        "netPrice": "Cena netto",
+        "validFrom": "Od",
+        "validTo": "Do",
+        "minQtyOf": "Próg ilościowy — {{name}}",
+        "netPriceOf": "Cena netto — {{name}}",
+        "validFromOf": "Obowiązuje od — {{name}}",
+        "validToOf": "Obowiązuje do — {{name}}",
+        "openDate": "Bez ograniczenia",
+        "removeTier": "Usuń próg — {{name}}",
+        "addTier": "Dodaj próg",
+        "addProduct": "Dodaj towar do cennika",
+        "errors": {
+          "minQty": {
+            "invalid": "Próg to liczba całkowita od 1.",
+            "duplicate": "Taki próg tego towaru już istnieje."
+          },
+          "netPrice": "Podaj cenę większą od zera (do 4 miejsc po przecinku).",
+          "validTo": "Data końcowa nie może być wcześniejsza niż początkowa."
+        }
+      }
+    },
+    "product": {
+      "salePriceNet": "Cena sprzedaży netto",
+      "salePriceHint": "Cena bazowa za jednostkę bazową (do 4 miejsc po przecinku); puste pole usuwa cenę.",
+      "salePriceInvalid": "Podaj cenę od 0 (do 4 miejsc po przecinku).",
+      "salePriceNone": "brak ceny",
+      "movements": {
+        "counterparty": "Kontrahent"
+      }
+    },
+    "docs": {
+      "counterparty": "Kontrahent",
+      "counterpartyOptional": "Opcjonalnie — dla dokumentu bez zamówienia.",
+      "counterpartyPlaceholder": "Wybierz kontrahenta",
+      "counterpartySearch": "Szukaj kontrahenta",
+      "counterpartyEmpty": "Nie znaleziono kontrahenta",
+      "counterpartyClear": "Usuń kontrahenta",
+      "counterpartyFixed": "Kontrahent wynika z zamówienia i nie można go zmienić.",
+      "order": "Zamówienie",
+      "openOrder": "Otwórz zamówienie {{number}}",
+      "addBatch": "Dodaj partię",
+      "addBatchFor": "Dodaj kolejną partię dla tej pozycji zamówienia",
+      "linkedLine": "z zamówienia",
+      "wz": {
+        "title": "Wydanie zewnętrzne (WZ)",
+        "subtitle": "Szkic · numer zostanie nadany po zatwierdzeniu",
+        "header": "Nagłówek WZ",
+        "warehouse": "Magazyn",
+        "date": "Data wydania",
+        "note": "Wydanie zmniejsza stan wybranych partii po zatwierdzeniu. Wydanie z zamówienia klienta nie może przekroczyć zamówionej ilości.",
+        "tab": "WZ · wydanie zewnętrzne"
+      }
+    }
+  }
+}

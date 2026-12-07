@@ -56,6 +56,7 @@ import {
 } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
+import { OrderLinkText, orderLinkOf } from '../../trade/DocumentCounterpartyField';
 import { PrintLabelsDialog } from '../labels/PrintLabelsDialog';
 import { staticColumns } from '../shared/columns';
 import { DocumentListItem } from '../shared/DocumentListItem';
@@ -129,6 +130,7 @@ function DocumentDetail({ doc, back }: { doc: StockDocumentDetail; back: React.R
   // Live mode: the rendered PDF of `GET /inventory/documents/{id}/pdf` (note 34 §4); fixtures keep the HTML preview.
   const pdf = useStockDocumentPdf(pdfDialog.open ? doc.id : null);
   const number = doc.number ?? t('warehouse.stockDocs.list.draftNumber', { type: doc.type });
+  const orderLink = orderLinkOf(doc);
   const batches = [...new Set(doc.lines.map(l => l.batchNo))];
   const costs = canSeeCost ? doc.costs.filter(c => Number(c.amount) > 0) : [];
 
@@ -276,6 +278,7 @@ function DocumentDetail({ doc, back }: { doc: StockDocumentDetail; back: React.R
                   { label: t(`warehouse.stockDocs.detail.date.${DATE_KIND[doc.type]}`), value: formatDate(doc.date) },
                   ...(canSeeCost ? [{ label: t('warehouse.stockDocs.detail.value'), value: formatMoney(doc.value) }] : []),
                   { label: t('warehouse.stockDocs.detail.createdByLabel'), value: userLabel(doc.createdBy) },
+                  ...(orderLink ? [{ label: t('trade.docs.order'), value: <OrderLinkText link={orderLink} /> }] : []),
                 ]}
               />
             </Section>

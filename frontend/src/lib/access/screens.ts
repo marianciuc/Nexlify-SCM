@@ -88,6 +88,17 @@ export const SCREENS: ScreenEntry[] = [
   { id: 'SCR-321', path: '/supplier/inventory/products/$productId', roles: ['WOP', 'WSV', 'OWN', 'SAL', 'CFN'] }, // Towar — karta
   { id: 'SCR-322', path: '/supplier/inventory/import', roles: ['WSV', 'OWN'] }, // Import stanów otwarcia
   { id: 'SCR-323', path: '/supplier/inventory/mixups', roles: ['WOP', 'WSV', 'OWN'] }, // Przesorty
+  // Direct sales and purchases (WS-2): /supplier/inventory/trade/…, one group in the Magazyn and the Sprzedaż sidebars.
+  { id: 'SCR-T01', path: '/supplier/inventory/trade/counterparties', roles: ['OWN', 'WSV', 'WOP', 'SAL', 'BUY', 'CFN'] }, // Kontrahenci
+  { id: 'SCR-T02', path: '/supplier/inventory/trade/counterparties/new', roles: ['OWN', 'WSV', 'SAL', 'BUY'] }, // Kontrahent — formularz
+  { id: 'SCR-T03', path: '/supplier/inventory/trade/counterparties/$id', roles: ['OWN', 'WSV', 'WOP', 'SAL', 'BUY', 'CFN'] }, // Kontrahent — karta
+  { id: 'SCR-T04', path: '/supplier/inventory/trade/price-lists', roles: ['OWN', 'WSV', 'SAL', 'BUY', 'CFN'] }, // Cenniki
+  { id: 'SCR-T05', path: '/supplier/inventory/trade/price-lists/$id', roles: ['OWN', 'WSV', 'SAL', 'BUY', 'CFN'] }, // Cennik
+  { id: 'SCR-T06', path: '/supplier/inventory/trade/sales-orders', roles: ['OWN', 'WSV', 'WOP', 'SAL', 'BUY', 'CFN'] }, // Zamówienia klientów
+  { id: 'SCR-T07', path: '/supplier/inventory/trade/sales-orders/$id', roles: ['OWN', 'WSV', 'WOP', 'SAL', 'BUY', 'CFN'] }, // Zamówienie klienta
+  { id: 'SCR-T08', path: '/supplier/inventory/trade/purchase-orders', roles: ['OWN', 'WSV', 'WOP', 'SAL', 'BUY', 'CFN'] }, // Zamówienia do dostawców
+  { id: 'SCR-T09', path: '/supplier/inventory/trade/purchase-orders/$id', roles: ['OWN', 'WSV', 'WOP', 'SAL', 'BUY', 'CFN'] }, // Zamówienie do dostawcy
+  { id: 'SCR-T10', path: '/supplier/inventory/trade/reports', roles: ['OWN', 'WSV', 'SAL', 'BUY', 'CFN'] }, // Raporty sprzedaży i zakupów
   { id: 'SCR-401', path: '/logistics/reports', roles: ['PLN', 'DSP'] }, // Raporty logistyki
   { id: 'SCR-402', path: '/logistics/planner', roles: ['PLN'] }, // Planowanie tras
   { id: 'SCR-403', path: '/logistics/planner/runs/$runId', roles: ['PLN'] }, // Wynik planowania

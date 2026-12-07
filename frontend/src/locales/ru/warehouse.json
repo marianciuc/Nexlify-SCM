@@ -10,7 +10,13 @@
       "transfers": "Transfers",
       "products": "Товары",
       "mixups": "Пересорты",
-      "import": "Импорт остатков"
+      "import": "Импорт остатков",
+      "trade": "Продажи и закупки",
+      "tradeCounterparties": "Контрагенты",
+      "tradeSalesOrders": "Заказы клиентов",
+      "tradePurchaseOrders": "Заказы поставщикам",
+      "tradePriceLists": "Прайс-листы",
+      "tradeReports": "Отчёты"
     },
     "crumbs": {
       "loading": "Loadings",

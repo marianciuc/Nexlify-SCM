@@ -21,6 +21,7 @@ import { Separator } from '@/components/ui/separator';
 import { formatMoney, fromIsoDay, toIsoDay } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
+import { DocumentCounterpartyField, OrderLinkText, type DocumentOrderLink } from '../../trade/DocumentCounterpartyField';
 import { staticColumns } from '../shared/columns';
 import { useWarehouseOptions } from '../shared/warehouse-options';
 
@@ -30,6 +31,10 @@ export interface ReceiptFormProps {
   input: StockDocInput;
   update: (patch: Partial<StockDocInput>) => void;
   lines: LinesController;
+  /** The purchase order the PZ was created from: it fixes the counterparty. */
+  orderLink?: DocumentOrderLink | null;
+  /** The role may save this document (no counterparty picker otherwise). */
+  canWrite?: boolean;
   onAddCost: () => void;
   onEditCost: (id: string) => void;
   onRemoveCost: (id: string) => void;
@@ -38,7 +43,7 @@ export interface ReceiptFormProps {
 const costCol = createColumnHelper<StockDocCost>();
 
 /** SCR-307 Przyjęcie zewnętrzne (PZ): header, lines, additional costs with allocation, summary. */
-export function ReceiptForm({ input, update, lines, onAddCost, onEditCost, onRemoveCost }: ReceiptFormProps) {
+export function ReceiptForm({ input, update, lines, orderLink, canWrite = true, onAddCost, onEditCost, onRemoveCost }: ReceiptFormProps) {
   const { t } = useTranslation();
   const { options: warehouses } = useWarehouseOptions();
   const totals = documentTotals(input.lines, input.costs);
@@ -131,6 +136,29 @@ export function ReceiptForm({ input, update, lines, onAddCost, onEditCost, onRem
               onChange={date => date && update({ date: toIsoDay(date) })}
             />
           </Field>
+        </div>
+        <div className='mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
+          <div className='sm:col-span-2'>
+            <DocumentCounterpartyField
+              counterpartyId={input.counterpartyId}
+              orderLink={orderLink}
+              disabled={!canWrite}
+              onChange={counterparty =>
+                update({
+                  counterpartyId: counterparty?.id ?? null,
+                  // the supplier text follows the directory (the server prints the counterparty's name anyway)
+                  ...(counterparty ? { supplierName: counterparty.name } : {}),
+                })
+              }
+            />
+          </div>
+          {orderLink ? (
+            <Field label={t('trade.docs.order')}>
+              <p className='type-body flex h-9 items-center'>
+                <OrderLinkText link={orderLink} />
+              </p>
+            </Field>
+          ) : null}
         </div>
       </Section>
 

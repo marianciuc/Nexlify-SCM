@@ -1,0 +1,360 @@
+{
+  "trade": {
+    "kind": {
+      "CUSTOMER": "Customer",
+      "SUPPLIER": "Supplier"
+    },
+    "errors": {
+      "generic": {
+        "title": "The operation failed",
+        "description": "Try again in a moment. If it keeps failing, contact your administrator.",
+        "descriptionWithId": "Try again in a moment. Reference for your administrator: {{id}}."
+      },
+      "COUNTERPARTY_NOT_FOUND": {
+        "title": "Counterparty not found",
+        "description": "The counterparty was removed or belongs to another company."
+      },
+      "COUNTERPARTY_ARCHIVED": {
+        "title": "The counterparty is archived",
+        "description": "Restore the counterparty or choose another one."
+      },
+      "COUNTERPARTY_INVALID": {
+        "title": "The counterparty data is invalid",
+        "description": "Check the form fields and try again."
+      },
+      "COUNTERPARTY_KIND_REQUIRED": {
+        "title": "Choose the counterparty role",
+        "description": "A counterparty must be a customer, a supplier or both."
+      },
+      "COUNTERPARTY_NIP_INVALID": {
+        "title": "Invalid NIP",
+        "description": "A NIP has 10 digits and a valid check digit."
+      },
+      "COUNTERPARTY_NIP_EXISTS": {
+        "title": "A counterparty with this NIP already exists",
+        "description": "Open the existing card instead of adding a second one."
+      },
+      "COUNTERPARTY_ROLE_REQUIRED": {
+        "title": "The counterparty has another role",
+        "description": "This counterparty is not a customer (customer order) or a supplier (supplier order)."
+      },
+      "PRICE_LIST_NOT_FOUND": {
+        "title": "Price list not found",
+        "description": "The price list was removed or belongs to another company."
+      },
+      "PRICE_LIST_NAME_EXISTS": {
+        "title": "A price list with this name already exists",
+        "description": "Choose another name."
+      },
+      "PRICE_PERIOD_INVALID": {
+        "title": "Invalid validity period",
+        "description": "The end date must not be before the start date."
+      },
+      "PRICE_QUANTITY_INVALID": {
+        "title": "Invalid tier quantity",
+        "description": "A tier is a whole number from 1."
+      },
+      "PRICE_TIER_INVALID": {
+        "title": "Invalid price tier",
+        "description": "The price must be above zero and a tier must not repeat."
+      },
+      "PRODUCT_NOT_FOUND": {
+        "title": "Product not found",
+        "description": "The product was removed or belongs to another company."
+      },
+      "VALIDATION_FAILED": {
+        "title": "Fix the form data",
+        "description": "Fill in the required fields."
+      },
+      "SALES_ORDER_OVER_ISSUE": {
+        "title": "The issue exceeds the order",
+        "description": "Reduce the quantity on the WZ document."
+      }
+    },
+    "docErrors": {
+      "title": "The document of the order cannot be posted"
+    },
+    "orderStatus": {
+      "DRAFT": "Draft",
+      "CONFIRMED": "Confirmed",
+      "PARTIALLY_ISSUED": "Partially issued",
+      "ISSUED": "Issued",
+      "SENT": "Sent",
+      "PARTIALLY_RECEIVED": "Partially received",
+      "RECEIVED": "Received",
+      "CLOSED": "Closed",
+      "CANCELLED": "Cancelled"
+    },
+    "counterparties": {
+      "title": "Counterparties",
+      "subtitle": "Your company's customers and suppliers — for orders, WZ issues and PZ receipts.",
+      "add": "Add counterparty",
+      "back": "Counterparties",
+      "tableLabel": "Counterparties list",
+      "filteredEmpty": "No counterparties match these filters",
+      "clearFilters": "Clear filters",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "columns": {
+        "name": "Name",
+        "nip": "NIP",
+        "kind": "Role",
+        "terms": "Payment",
+        "discount": "Discount",
+        "status": "Status"
+      },
+      "status": {
+        "ACTIVE": "Active",
+        "ARCHIVED": "Archived"
+      },
+      "actions": {
+        "open": "Open card",
+        "edit": "Edit",
+        "archive": "Archive",
+        "restore": "Restore"
+      },
+      "archive": {
+        "done": "Counterparty {{name}} archived"
+      },
+      "restore": {
+        "done": "Counterparty {{name}} restored"
+      },
+      "filters": {
+        "search": "Search by name or NIP",
+        "kind": "Role",
+        "kindAll": "Everyone",
+        "status": "Status",
+        "archivedOption": "Show archived",
+        "archivedChip": "Including archived"
+      },
+      "empty": {
+        "title": "You have no counterparties yet",
+        "description": "Add a customer or a supplier — we fetch the data from the registry by NIP.",
+        "add": "Add the first counterparty"
+      },
+      "crumbs": {
+        "new": "New counterparty"
+      },
+      "form": {
+        "titleNew": "New counterparty",
+        "titleEdit": "Edit counterparty",
+        "subtitleNew": "Enter the NIP and fetch the data from the registry, or fill it in by hand.",
+        "cancel": "Cancel",
+        "save": "Save counterparty",
+        "saved": "Counterparty {{name}} saved",
+        "required": "Required field",
+        "kindRequired": "Select customer, supplier or both.",
+        "daysInvalid": "Enter a number of days (0 or more).",
+        "discountInvalid": "Enter a discount from 0 to 100 %.",
+        "noAccess": {
+          "title": "You cannot edit counterparties",
+          "text": "Your role allows viewing only."
+        },
+        "nip": "NIP",
+        "nipHint": "10 digits; the PL prefix and dashes are ignored.",
+        "nipInvalid": "Invalid NIP — check the digits and the check digit.",
+        "nipExists": "A counterparty with this NIP already exists.",
+        "registry": {
+          "title": "Company registry",
+          "description": "Name, address, REGON and KRS from the public registries.",
+          "fetch": "Fetch from registry",
+          "unavailable": {
+            "title": "The registry is unavailable",
+            "text": "We could not fetch the data — enter it by hand. You can save the counterparty without verification."
+          },
+          "inactive": {
+            "title": "The entity is inactive in the registry",
+            "text": "The registry says the company has ceased business. You can still save it, but check the data before issuing documents."
+          },
+          "notFound": {
+            "title": "Entity not found",
+            "text": "The registry does not know this NIP. Enter the data by hand."
+          },
+          "inDirectory": {
+            "title": "This counterparty is already in your directory",
+            "text": "Saving will fail with a duplicate NIP. Open the existing card."
+          },
+          "filled": "Name, address, REGON and KRS filled in.",
+          "mock": "test data"
+        },
+        "company": "Company details",
+        "name": "Name",
+        "shortName": "Short name",
+        "regon": "REGON",
+        "krs": "KRS",
+        "street": "Street and number",
+        "postalCode": "Postal code",
+        "city": "City",
+        "country": "Country",
+        "countryHint": "Two-letter code, e.g. PL.",
+        "email": "Email",
+        "phone": "Phone",
+        "terms": "Commercial terms",
+        "roles": "Counterparty role",
+        "paymentTermDays": "Payment term",
+        "daysSuffix": "days",
+        "discountPct": "Standing discount",
+        "discountHint": "Applied to the price list and the base price; an individual price gets no discount.",
+        "priceList": "Price list",
+        "priceListHint": "Tier prices for this customer when there is no individual price.",
+        "noPriceList": "No price list",
+        "note": "Note"
+      },
+      "card": {
+        "title": "Counterparty",
+        "data": "Details",
+        "address": "Address",
+        "vatStatus": "VAT status",
+        "platformCompany": "Company on the platform",
+        "summary": {
+          "title": "Summary",
+          "loading": "Loading the summary…",
+          "error": "The summary could not be loaded.",
+          "openSales": "Open customer orders",
+          "openPurchase": "Open supplier orders",
+          "turnover": "Net turnover (12 months)"
+        },
+        "lastOrders": "Latest orders",
+        "noOrders": "No orders yet",
+        "lastDocuments": "Latest documents",
+        "noDocuments": "No documents yet",
+        "columns": {
+          "number": "Number",
+          "kind": "Kind",
+          "type": "Type",
+          "status": "Status",
+          "date": "Date"
+        },
+        "orderKind": {
+          "SALES": "Customer order",
+          "PURCHASE": "Supplier order"
+        },
+        "prices": {
+          "title": "Individual prices",
+          "description": "Net prices of this customer, with tiers and a period; they take precedence over the price list and the discount.",
+          "edit": "Edit prices",
+          "none": "This customer has no individual prices.",
+          "save": "Save prices",
+          "saved": "Individual prices saved",
+          "fromQty_one": "from {{count}} pc",
+          "fromQty_other": "from {{count}} pcs"
+        }
+      }
+    },
+    "pricing": {
+      "back": "Price lists",
+      "status": {
+        "ACTIVE": "Active",
+        "ARCHIVED": "Archived"
+      },
+      "list": {
+        "title": "Price lists",
+        "subtitle": "Net prices with quantity tiers for customers — a counterparty's individual price takes precedence.",
+        "add": "Add price list",
+        "search": "Search by name",
+        "status": "Status",
+        "archivedOption": "Show archived",
+        "archivedChip": "Including archived",
+        "tableLabel": "Price lists",
+        "noPeriod": "no limits",
+        "filteredEmpty": "No price lists match these filters",
+        "clearFilters": "Clear filters",
+        "empty": {
+          "title": "You have no price lists yet",
+          "description": "A price list collects net prices of products with quantity tiers; you assign it to a customer on their card.",
+          "add": "Add the first price list"
+        },
+        "columns": {
+          "name": "Name",
+          "period": "Valid",
+          "items": "Items",
+          "status": "Status"
+        }
+      },
+      "card": {
+        "title": "Price list",
+        "titleNew": "New price list",
+        "subtitle": "Price tiers of each product: from how many pieces which net price applies.",
+        "saved": "Price list {{name}} saved",
+        "required": "Required field",
+        "header": "Header",
+        "name": "Name",
+        "nameTaken": "A price list with this name already exists.",
+        "validFrom": "Valid from",
+        "validTo": "Valid to",
+        "openDate": "No limit",
+        "periodHint": "Empty fields = no limit.",
+        "tiers": "Price tiers",
+        "tiersHint": "Net prices in PLN per base unit, up to 4 decimals. A tier \"from 1 pc\" is the base price.",
+        "archive": "Archive",
+        "save": "Save price list",
+        "readOnly": {
+          "title": "Read-only",
+          "text": "Your role can view price lists but not change them."
+        }
+      },
+      "archive": {
+        "title": "Archive price list {{name}}?",
+        "description": "Customers assigned to the list lose its prices; orders already issued do not change.",
+        "confirm": "Archive",
+        "done": "Price list {{name}} archived"
+      },
+      "editor": {
+        "empty": "Add a product to set its price tiers.",
+        "removeProduct": "Remove product",
+        "minQty": "From quantity",
+        "netPrice": "Net price",
+        "validFrom": "From",
+        "validTo": "To",
+        "minQtyOf": "Quantity tier — {{name}}",
+        "netPriceOf": "Net price — {{name}}",
+        "validFromOf": "Valid from — {{name}}",
+        "validToOf": "Valid to — {{name}}",
+        "openDate": "No limit",
+        "removeTier": "Remove tier — {{name}}",
+        "addTier": "Add tier",
+        "addProduct": "Add a product",
+        "errors": {
+          "minQty": {
+            "invalid": "A tier is a whole number from 1.",
+            "duplicate": "This tier of the product already exists."
+          },
+          "netPrice": "Enter a price above zero (up to 4 decimals).",
+          "validTo": "The end date must not be before the start date."
+        }
+      }
+    },
+    "product": {
+      "salePriceNet": "Net sale price",
+      "salePriceHint": "Base price per base unit (up to 4 decimals); an empty field removes the price.",
+      "salePriceInvalid": "Enter a price from 0 (up to 4 decimals).",
+      "salePriceNone": "no price",
+      "movements": {
+        "counterparty": "Counterparty"
+      }
+    },
+    "docs": {
+      "counterparty": "Counterparty",
+      "counterpartyOptional": "Optional — for a document without an order.",
+      "counterpartyPlaceholder": "Choose a counterparty",
+      "counterpartySearch": "Search counterparties",
+      "counterpartyEmpty": "No counterparty found",
+      "counterpartyClear": "Remove counterparty",
+      "counterpartyFixed": "The counterparty comes from the order and cannot be changed.",
+      "order": "Order",
+      "openOrder": "Open order {{number}}",
+      "addBatch": "Add batch",
+      "addBatchFor": "Add another batch for this order line",
+      "linkedLine": "from the order",
+      "wz": {
+        "title": "External issue (WZ)",
+        "subtitle": "Draft · the number is assigned on posting",
+        "header": "WZ header",
+        "warehouse": "Warehouse",
+        "date": "Issue date",
+        "note": "Posting reduces the stock of the chosen batches. An issue against a customer order cannot exceed the ordered quantity.",
+        "tab": "WZ · external issue"
+      }
+    }
+  }
+}

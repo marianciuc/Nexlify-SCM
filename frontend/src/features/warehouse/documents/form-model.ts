@@ -1,4 +1,4 @@
-import type { StockDocFormType, StockDocInput } from '@/api/warehouse/documents';
+import type { StockDocFormType, StockDocInput, StockDocLineInput } from '@/api/warehouse/documents';
 import { EMPTY_VALUE } from '@/lib/format';
 
 /** `12,40` / `12.40` / `+180,00 zł` → number; `null` when it is not a number. */
@@ -30,3 +30,26 @@ export function emptyInput(type: StockDocFormType): StockDocInput {
 
 /** Fixture scenarios that preload the Figma demo draft into the entry forms. */
 export const DEMO_SCENARIOS = ['demo', 'invalid', 'periodClosed', 'alreadyPosted', 'batchConsumed'];
+
+/** A fresh line id for a batch split off another line. */
+const newLineId = () => `l-${crypto.randomUUID()}`;
+
+/**
+ * The line to add when "Dodaj partię" splits a batch off `source`: same product, unit and — the point — the SAME
+ * `orderLineId` (saving sends it, so the server matches the new batch to the order line and an operator, who cannot
+ * type a price, is not asked for one). A new id; no batch, quantity, expiry or computed money yet.
+ */
+export function splitOff(source: StockDocLineInput): StockDocLineInput {
+  // computed by the server for the source line: the new batch has none of them
+  const rest: Record<string, unknown> = { ...source };
+  for (const key of ['allocated', 'unitCost', 'value', 'linkedLineId', 'reason']) delete rest[key];
+  return {
+    ...(rest as unknown as StockDocLineInput),
+    id: newLineId(),
+    batchNo: '',
+    expiresAt: null,
+    quantity: 0,
+    enteredQuantity: source.enteredUnit ? 0 : source.enteredQuantity,
+    orderLineId: source.orderLineId,
+  };
+}

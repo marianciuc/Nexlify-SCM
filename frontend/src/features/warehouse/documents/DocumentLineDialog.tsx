@@ -101,7 +101,8 @@ export function DocumentLineDialog({
     const entered = Boolean(line?.enteredUnit && line.enteredQuantity != null);
     setPicked(undefined);
     setUnit(entered ? line!.enteredUnit! : BASE);
-    setQuantity(line ? formatNumber(entered ? line.enteredQuantity! : line.quantity) : '');
+    // a line split from an order line starts without a quantity (0): the user types the quantity of the new batch
+    setQuantity(line && line.quantity > 0 ? formatNumber(entered ? line.enteredQuantity! : line.quantity) : '');
     // a price the server did not send (no cost right) is not 0,00: the field stays empty and says so
     setPrice(
       line && !line.priceHidden
@@ -213,6 +214,8 @@ export function DocumentLineDialog({
         enteredUnit: inBase ? null : chosen!.value,
         enteredUnitLabel: inBase ? null : chosen!.label,
         enteredPrice: keepHiddenPrice ? null : inBase ? null : unitPrice!.toFixed(2),
+        // the line of the order this line fulfils survives an edit (a document of an order matches it by this id)
+        ...(line?.orderLineId ? { orderLineId: line.orderLineId } : {}),
       });
     } else {
       onSubmit({
@@ -228,6 +231,7 @@ export function DocumentLineDialog({
         price: batch?.unitCost ?? line!.price,
         priceHidden: line?.priceHidden && !batch ? true : undefined,
         weightKgPerUnit: line?.weightKgPerUnit ?? 1,
+        ...(line?.orderLineId ? { orderLineId: line.orderLineId } : {}),
       });
     }
     onOpenChange(false);

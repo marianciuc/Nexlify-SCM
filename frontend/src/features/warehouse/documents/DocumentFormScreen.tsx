@@ -30,6 +30,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/useAuthContext';
 import { DetailPage } from '@/patterns/DetailPage';
 
+import { orderLinkOf, type DocumentOrderLink } from '../../trade/DocumentCounterpartyField';
 import { OperationErrorBanner } from '../shared/OperationErrorBanner';
 import { useWarehouseOptions } from '../shared/warehouse-options';
 
@@ -37,12 +38,18 @@ import { AdditionalCostDialog } from './AdditionalCostDialog';
 import { CorrectionForm } from './CorrectionForm';
 import { DOCUMENTS_PATH, NEW_DOCUMENT_PATH, useDocTypeAccess, useDocumentError } from './doc-meta';
 import { DocumentLineDialog } from './DocumentLineDialog';
-import { DEMO_SCENARIOS, emptyInput, parseDecimal } from './form-model';
+import { DEMO_SCENARIOS, emptyInput, parseDecimal, splitOff } from './form-model';
 import { InternalDocumentForm } from './InternalDocumentForm';
+import { IssueDocumentForm } from './IssueDocumentForm';
 import { PostDocumentDialog } from './PostDocumentDialog';
 import { ReceiptForm } from './ReceiptForm';
 
 const INTERNAL_TYPES = ['RW', 'PW', 'MM'] as const;
+
+/** Locale key of the title: WZ (a draft made from a sales order) has its copy in the trade namespace. */
+const titleKey = (type: StockDocFormType) =>
+  type === 'WZ' ? 'trade.docs.wz.title' : `warehouse.stockDocs.form.title.${type}`;
+
 const DEMO_PZK_DRAFT = 'PZK/SZC1/2026/11/0003';
 
 export interface DocumentFormScreenProps {
@@ -68,6 +75,7 @@ const fromDocument = (doc: StockDocument, type: StockDocFormType): StockDocInput
   costs: doc.costs,
   costsHidden: doc.costsHidden,
   refDocNo: doc.refDocNo,
+  counterpartyId: doc.counterpartyId ?? null,
   correction: doc.correction
     ? { ...doc.correction, amount: signedAmount(doc.correction.amount) }
     : undefined,
@@ -108,7 +116,7 @@ export function DocumentFormScreen({ type, draftId, pzId }: DocumentFormScreenPr
   if (!loadId && !demo && warehousesQuery.isLoading) {
     return (
       <DetailPage
-        header={{ eyebrow: back, title: t(`warehouse.stockDocs.form.title.${type}`) }}
+        header={{ eyebrow: back, title: t(titleKey(type)) }}
         state={{ type: 'loading' }}
       >
         {null}
@@ -119,7 +127,7 @@ export function DocumentFormScreen({ type, draftId, pzId }: DocumentFormScreenPr
   if (loadId && !draft.data) {
     return (
       <DetailPage
-        header={{ eyebrow: back, title: t(`warehouse.stockDocs.form.title.${type}`) }}
+        header={{ eyebrow: back, title: t(titleKey(type)) }}
         state={
           draft.isLoading
             ? { type: 'loading' }
@@ -135,7 +143,7 @@ export function DocumentFormScreen({ type, draftId, pzId }: DocumentFormScreenPr
 
   const initial: StockDocInput = draft.data
     ? fromDocument(draft.data, type)
-    : demo && type !== 'PZK'
+    : demo && type !== 'PZK' && type !== 'WZ'
       ? DEMO_INPUTS[type]
       : {
           ...emptyInput(type),
@@ -147,10 +155,12 @@ export function DocumentFormScreen({ type, draftId, pzId }: DocumentFormScreenPr
           refDocNo: type === 'PZK' ? pzId : undefined,
         };
 
-  return <DocumentForm key={`${type}:${loadId ?? ''}`} initial={initial} />;
+  return (
+    <DocumentForm key={`${type}:${loadId ?? ''}`} initial={initial} orderLink={orderLinkOf(draft.data ?? undefined)} />
+  );
 }
 
-function DocumentForm({ initial }: { initial: StockDocInput }) {
+function DocumentForm({ initial, orderLink }: { initial: StockDocInput; orderLink: DocumentOrderLink | null }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -165,9 +175,11 @@ function DocumentForm({ initial }: { initial: StockDocInput }) {
   const [input, setInput] = React.useState(initial);
   const [dirty, setDirty] = React.useState(false);
   const [lineId, setLineId] = React.useState<string | null>(null);
+  /** A batch being split off a line of an order: shown in the line dialog, added to the document on confirm. */
+  const [splitLine, setSplitLine] = React.useState<StockDocLineInput | null>(null);
   const [costId, setCostId] = React.useState<string | null>(null);
   const type = input.type;
-  const internal = type !== 'PZ' && type !== 'PZK';
+  const internal = (INTERNAL_TYPES as readonly string[]).includes(type);
   // COMPANY_ADMIN reads documents but the server refuses to save or post them (403); no buttons then
   const allowed = useDocTypeAccess()(type);
   // lines whose price the server did not send (no cost right): saving sends none and the server keeps the stored one
@@ -200,7 +212,7 @@ function DocumentForm({ initial }: { initial: StockDocInput }) {
   const guard = useUnsavedChangesGuard({
     when: dirty,
     onSaveDraft: saveDraft,
-    context: t(`warehouse.stockDocs.form.title.${type}`),
+    context: t(titleKey(type)),
   });
 
   const posted = React.useRef(false);
@@ -228,20 +240,31 @@ function DocumentForm({ initial }: { initial: StockDocInput }) {
     errorRow: banner?.row,
     onAdd: () => {
       setLineId(null);
+      setSplitLine(null);
       lineDialog.openDialog();
     },
     onEdit: (id: string) => {
       setLineId(id);
+      setSplitLine(null);
       lineDialog.openDialog();
     },
     onRemove: (id: string) => update({ lines: input.lines.filter(l => l.id !== id) }),
+    // "Dodaj partię": another batch for the same line of the order. The new line is the old one without batch and
+    // quantity and with the SAME `orderLineId` (kept when the dialog confirms and sent when the document is saved).
+    onSplit: (id: string) => {
+      const source = input.lines.find(l => l.id === id);
+      if (!source?.orderLineId) return;
+      setLineId(null);
+      setSplitLine(splitOff(source));
+      lineDialog.openDialog();
+    },
   };
 
   return (
     <>
       <DetailPage
         header={{
-          title: t(`warehouse.stockDocs.form.title.${type}`),
+          title: t(titleKey(type)),
           status: internal ? undefined : <StatusChip machine='warehouseDocument' status='DRAFT' size='md' />,
           subtitle:
             type === 'PZK'
@@ -250,7 +273,9 @@ function DocumentForm({ initial }: { initial: StockDocInput }) {
                     .filter(Boolean)
                     .join(' · ')
                 : t('warehouse.stockDocs.pzk.subtitleEmpty')
-              : t(`warehouse.stockDocs.form.subtitle.${internal ? 'internal' : 'PZ'}`),
+              : type === 'WZ'
+                ? t('trade.docs.wz.subtitle')
+                : t(`warehouse.stockDocs.form.subtitle.${internal ? 'internal' : 'PZ'}`),
           actions: allowed ? (
             <>
               <Button
@@ -306,6 +331,8 @@ function DocumentForm({ initial }: { initial: StockDocInput }) {
             input={input}
             update={update}
             lines={lines}
+            orderLink={orderLink}
+            canWrite={allowed}
             onAddCost={() => {
               setCostId(null);
               costDialog.openDialog();
@@ -318,6 +345,8 @@ function DocumentForm({ initial }: { initial: StockDocInput }) {
           />
         ) : type === 'PZK' ? (
           <CorrectionForm input={input} update={update} />
+        ) : type === 'WZ' ? (
+          <IssueDocumentForm input={input} update={update} lines={lines} orderLink={orderLink} canWrite={allowed} />
         ) : (
           <InternalDocumentForm input={input} update={update} lines={lines} />
         )}
@@ -329,10 +358,11 @@ function DocumentForm({ initial }: { initial: StockDocInput }) {
           docType={type}
           warehouseCode={input.warehouseCode}
           date={input.date}
-          line={input.lines.find(l => l.id === lineId) ?? null}
+          line={input.lines.find(l => l.id === lineId) ?? splitLine}
           takenBatchNos={input.lines.map(l => l.batchNo)}
           onSubmit={line => {
             upsertLine(line);
+            setSplitLine(null);
             toast.success(t('warehouse.stockDocs.line.added'));
           }}
         />
