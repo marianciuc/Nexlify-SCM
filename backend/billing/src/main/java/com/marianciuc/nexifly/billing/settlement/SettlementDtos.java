@@ -123,11 +123,13 @@ public final class SettlementDtos {
 
     // ------------------------------------------------------------------------------------------ rozrachunki (spec 7.3)
 
-    /** One counterparty of the settlement list; amounts are strings, {@code net} follows M6 (plus: they owe us). */
+    /** One counterparty of the settlement list; amounts are strings, {@code net} follows M6 (plus: they owe us); {@code interestEstimate} is the sum of the item estimates
+     * (spec 5.11.4), {@code null} when an overdue direct sales item has no rate. */
     public record CounterpartyBalanceRow(String counterpartyId, String name, String nip, String receivableOpen,
                                          String receivableOverdue, String payableOpen, String payableOverdue,
                                          String unallocatedIn, String unallocatedOut, String net,
-                                         Integer oldestOverdueDays, String lastPaymentDate) {
+                                         Integer oldestOverdueDays, String lastPaymentDate,
+                                         String interestEstimate) {
     }
 
     /**

@@ -24,6 +24,17 @@ class SettlementCsvTest {
     }
 
     @Test
+    void negativeDecimalsStayNumbersButTextStartingWithMinusIsGuarded() {
+        assertThat(SettlementCsv.field("-246.00")).isEqualTo("-246.00");
+        assertThat(SettlementCsv.field("-5")).isEqualTo("-5");
+        assertThat(SettlementCsv.field("-cmd|' /C calc'!A0")).isEqualTo("'-cmd|' /C calc'!A0");
+        assertThat(SettlementCsv.field("-1+2")).isEqualTo("'-1+2");
+        assertThat(SettlementCsv.field("-246.00 ")).isEqualTo("'-246.00 ");
+        assertThat(SettlementCsv.field("--1")).isEqualTo("'--1");
+        assertThat(SettlementCsv.field("+246.00")).isEqualTo("'+246.00");
+    }
+
+    @Test
     void quotesBomSemicolonsAndCrlf() {
         byte[] out = SettlementCsv.write(List.of("a", "b"), List.of(Arrays.asList("x;y", null), List.of("\"q\"", "")));
         assertThat(new String(out, StandardCharsets.UTF_8)).isEqualTo("﻿a;b\r\n\"x;y\";\r\n\"\"\"q\"\"\";\r\n");

@@ -77,6 +77,10 @@ public class SettlementQueries {
                                 BigDecimal unallocatedOut, LocalDate lastPayment) {
     }
 
+    /** An overdue direct sales item, enough to estimate its interest. */
+    public record OverdueItem(UUID counterpartyId, LocalDate dueDate, BigDecimal open) {
+    }
+
     public record AgingData(UUID counterpartyId, String name, Map<String, BigDecimal> amounts) {
     }
 
@@ -135,6 +139,7 @@ public class SettlementQueries {
             f.append(" AND t.days > 0");
         }
         if (bucket != null) {
+            f.append(" AND t.open_amount > 0"); // aging counts amounts owed only: same cells as the drill-down
             int[] r = AgingBuckets.range(bucket);
             f.append(" AND t.days BETWEEN ").append(r[0]).append(" AND ").append(r[1]);
         }
@@ -156,6 +161,14 @@ public class SettlementQueries {
                 rs.getObject("counterparty_id", UUID.class), rs.getString("name"), rs.getString("nip"),
                 date(rs, "doc_date"), rs.getBigDecimal("open_net"), rs.getBigDecimal("open_pos"),
                 rs.getBigDecimal("overdue"), integer(rs, "oldest")));
+    }
+
+    /** Overdue direct sales items (days > 0, open > 0), one statement for every counterparty. */
+    public List<OverdueItem> overdueDirect(UUID company, LocalDate today, UUID counterparty) {
+        String sql = "SELECT t.counterparty_id, t.due_date, t.open_amount FROM (" + items(RECEIVABLE, counterparty != null)
+                + ") t WHERE t.kind = 'DIRECT' AND t.days > 0 AND t.open_amount > 0";
+        return jdbc.query(sql, params(company, today, counterparty), (rs, i) -> new OverdueItem(
+                rs.getObject("counterparty_id", UUID.class), date(rs, "due_date"), rs.getBigDecimal("open_amount")));
     }
 
     /** One aggregate query for the posted counterparty payments (purpose COUNTERPARTY, so the counterparty is set). */

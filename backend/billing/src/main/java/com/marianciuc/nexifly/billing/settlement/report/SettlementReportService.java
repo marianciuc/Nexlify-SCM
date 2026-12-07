@@ -88,11 +88,11 @@ public class SettlementReportService {
         for (CounterpartyBalanceRow r : rows.subList(0, Math.min(max, rows.size()))) {
             lines.add(List.of(r.counterpartyId(), r.name(), nz(r.nip()), r.receivableOpen(), r.receivableOverdue(),
                     r.payableOpen(), r.payableOverdue(), r.unallocatedIn(), r.unallocatedOut(), r.net(),
-                    r.oldestOverdueDays() == null ? "" : r.oldestOverdueDays().toString(), nz(r.lastPaymentDate())));
+                    r.oldestOverdueDays() == null ? "" : r.oldestOverdueDays().toString(), nz(r.lastPaymentDate()), nz(r.interestEstimate())));
         }
         byte[] content = SettlementCsv.write(List.of("counterpartyId", "name", "nip", "receivableOpen",
                 "receivableOverdue", "payableOpen", "payableOverdue", "unallocatedIn", "unallocatedOut", "net",
-                "oldestOverdueDays", "lastPaymentDate"), lines);
+                "oldestOverdueDays", "lastPaymentDate", "interestEstimate"), lines);
         return new CsvFile("rozrachunki-kontrahenci-" + today() + ".csv", content, rows.size() > max);
     }
 
@@ -127,11 +127,29 @@ public class SettlementReportService {
         for (PaymentTotals t : queries.paymentTotals(company, only)) {
             byId.computeIfAbsent(t.counterpartyId(), k -> new Accumulator()).payment = t;
         }
+        Map<UUID, List<SettlementQueries.OverdueItem>> overdue = new java.util.HashMap<>();
+        for (SettlementQueries.OverdueItem o : queries.overdueDirect(company, today, only)) {
+            overdue.computeIfAbsent(o.counterpartyId(), k -> new ArrayList<>()).add(o);
+        }
+        List<Rate> rateList = overdue.isEmpty() ? List.of() : rates.all();
         List<CounterpartyBalanceRow> rows = new ArrayList<>();
-        byId.forEach((id, a) -> rows.add(a.row(id)));
+        byId.forEach((id, a) -> rows.add(a.row(id, interest(overdue.get(id), today, rateList))));
         rows.sort(Comparator.comparing((CounterpartyBalanceRow r) -> r.name().toLowerCase(Locale.ROOT))
                 .thenComparing(CounterpartyBalanceRow::counterpartyId));
         return rows;
+    }
+
+    /** Sum of the rounded item estimates; {@code null} when one has no rate, {@code 0.00} with nothing overdue. */
+    private static String interest(List<SettlementQueries.OverdueItem> items, LocalDate today, List<Rate> rateList) {
+        BigDecimal sum = Amounts.ZERO;
+        for (SettlementQueries.OverdueItem o : items == null ? List.<SettlementQueries.OverdueItem>of() : items) {
+            var e = InterestEstimator.estimate(o.open(), o.dueDate(), today, rateList);
+            if (e.isEmpty()) {
+                return null;
+            }
+            sum = sum.add(e.get());
+        }
+        return Amounts.str(sum);
     }
 
     /** The three aggregates of one counterparty; M6 for {@code net}. */
@@ -140,7 +158,7 @@ public class SettlementReportService {
         SideTotals payable;
         PaymentTotals payment;
 
-        CounterpartyBalanceRow row(UUID id) {
+        CounterpartyBalanceRow row(UUID id, String interest) {
             BigDecimal recNet = receivable == null ? Amounts.ZERO : receivable.openNet();
             BigDecimal payNet = payable == null ? Amounts.ZERO : payable.openNet();
             BigDecimal in = payment == null ? Amounts.ZERO : payment.unallocatedIn();
@@ -155,7 +173,7 @@ public class SettlementReportService {
                     Amounts.str(payable == null ? null : payable.openPositive()),
                     Amounts.str(payable == null ? null : payable.overdue()), Amounts.str(in), Amounts.str(out),
                     Amounts.str(recNet.subtract(payNet).subtract(in).add(out)), oldest,
-                    payment == null || payment.lastPayment() == null ? null : payment.lastPayment().toString());
+                    payment == null || payment.lastPayment() == null ? null : payment.lastPayment().toString(), interest);
         }
 
         /** Name (and NIP) of the latest document: the snapshot's when there is one (all three agree then). */

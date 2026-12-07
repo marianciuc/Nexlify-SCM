@@ -408,6 +408,19 @@ class SettlementReportIT extends SettlementItBase {
             }
             assertThat(rows).isEqualByComparingTo(all);
         }
+        // every aging cell equals the sum of the open items of that counterparty and bucket (drill-down)
+        for (String side : List.of("RECEIVABLE", "PAYABLE")) {
+            for (JsonNode r : getOk("/settlements/aging?side=" + side).get("rows")) {
+                for (String b : List.of("NOT_DUE", "D1_30", "D31_60", "D61_90", "D90_PLUS")) {
+                    BigDecimal sum = BigDecimal.ZERO;
+                    for (JsonNode item : openItems("?side=" + side + "&counterpartyId=" + r.get("counterpartyId").asString()
+                            + "&bucket=" + b + "&size=100").get("content")) {
+                        sum = sum.add(new BigDecimal(item.get("open").asString()));
+                    }
+                    assertThat(sum).as(side + " " + b).isEqualByComparingTo(r.get("amounts").get(b).asString());
+                }
+            }
+        }
         JsonNode receivable = getOk("/settlements/aging");
         assertThat(receivable.get("side").asString()).isEqualTo("RECEIVABLE");
         assertThat(receivable.get("totals").get("total").asString()).isEqualTo("3675.00"); // 6 × 615.00 − 15.00
@@ -598,7 +611,7 @@ class SettlementReportIT extends SettlementItBase {
 
         List<String> balances = csvLines(csv("/settlements/counterparties?format=csv"));
         assertThat(balances.getFirst()).isEqualTo("counterpartyId;name;nip;receivableOpen;receivableOverdue;payableOpen;"
-                + "payableOverdue;unallocatedIn;unallocatedOut;net;oldestOverdueDays;lastPaymentDate");
+                + "payableOverdue;unallocatedIn;unallocatedOut;net;oldestOverdueDays;lastPaymentDate;interestEstimate");
         assertThat(balances).hasSize(3);
         String buyerLine = balances.stream().filter(l -> l.startsWith(buyer.toString())).findFirst().orElseThrow();
         assertThat(buyerLine).contains(";Hurtownia Bałtyk sp. z o.o.;5833012343;615.00;615.00;0.00;0.00;0.00;0.00;615.00;4;");
@@ -618,6 +631,39 @@ class SettlementReportIT extends SettlementItBase {
         assertThat(aging).hasSize(4); // two counterparties and the total
         assertThat(aging.getLast()).isEqualTo(";TOTAL;615.00;615.00;0.00;0.00;0.00;1230.00");
         assertThat(csv("/settlements/open-items?format=CSV").getContentType()).startsWith("text/csv");
+    }
+
+    @Test
+    void csvKeepsNegativeAmountsNumeric() throws Exception {
+        UUID supplier = counterparty("Dostawca Pasz sp. z o.o.", "5260250995", false, true);
+        JsonNode inv = purchase(supplier, "FV/R/1", "1230.00", 1);
+        body(send(post(BASE + "/purchase-invoices/{id}/corrections", id(inv)),
+                "{\"number\":\"KFV/R/1\",\"issueDate\":\"%s\",\"net\":\"-1500.00\",\"vat\":\"0.00\",\"gross\":\"-1500.00\",\"reason\":\"Rabat\"}"
+                        .formatted(clockDay()), FINANCE).andExpect(status().isCreated()));
+        List<String> items = csvLines(csv("/settlements/open-items?format=csv&side=PAYABLE"));
+        assertThat(items.get(1)).contains(";-270.00;0.00;-270.00;TO_REFUND;").doesNotContain("'");
+        // payable −270.00 and net = −(−270.00) = 270.00; a customer overpayment gives a negative net
+        paid(transfer("IN", buyer, "246.00", clockDay()));
+        List<String> balances = csvLines(csv("/settlements/counterparties?format=csv"));
+        String line = balances.stream().filter(l -> l.startsWith(buyer.toString())).findFirst().orElseThrow();
+        assertThat(line).contains(";246.00;0.00;-246.00;").doesNotContain("'");
+    }
+
+    @Test
+    void balanceInterestIsTheSumOfItemEstimates() throws Exception {
+        today(LocalDate.of(2026, 3, 10));
+        JsonNode a = directInvoiceTo(buyer, 1);
+        JsonNode b = directInvoiceTo(buyer, 5);
+        today(LocalDate.of(2026, 4, 9)); // 29 and 25 days at 14.00 %: 6.84 + 5.90 (615 × 14 × 25 / 36500 = 5.8970)
+        assertThat(a.get("number")).isNotNull();
+        assertThat(b.get("number")).isNotNull();
+        assertThat(balanceOf(buyer).get("interestEstimate").asString()).isEqualTo("12.74");
+        // nothing overdue → 0.00; no rate for an overdue day → null (the whole total, never a partial sum)
+        UUID fresh = counterparty("Nowy sp. z o.o.", null, true, false);
+        directInvoiceTo(fresh, 30);
+        assertThat(balanceOf(fresh).get("interestEstimate").asString()).isEqualTo("0.00");
+        today(LocalDate.of(2027, 1, 15));
+        assertThat(balanceOf(buyer).get("interestEstimate").isNull()).isTrue();
     }
 
     // ------------------------------------------------------------------------------------------ audit
