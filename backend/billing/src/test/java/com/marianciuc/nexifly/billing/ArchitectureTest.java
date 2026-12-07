@@ -82,9 +82,28 @@ class ArchitectureTest {
     @ArchTest
     static final ArchRule invoiceDependsOnNeitherDirectNorKsef = noClasses()
             .that().resideInAPackage(BASE + ".invoice..")
-            .should().dependOnClassesThat().resideInAnyPackage(BASE + ".direct..", BASE + ".ksef..")
+            .should().dependOnClassesThat().resideInAnyPackage(BASE + ".direct..", BASE + ".ksef..", BASE + ".settlement..")
             .allowEmptyShould(true)
-            .because("WS-3 plan: invoice imports neither direct nor ksef (no new package cycles)");
+            .because("WS-3/WS-4 plan: invoice imports neither direct, ksef nor settlement (no new package cycles)");
+
+    /** WS-4: settlement uses only invoice, common and company of this service. */
+    @ArchTest
+    static final ArchRule settlementStaysInsideItsDependencies = noClasses()
+            .that().resideInAPackage(BASE + ".settlement..")
+            .should().dependOnClassesThat().resideInAnyPackage(BASE + ".direct..", BASE + ".ksef..", BASE + ".payment..",
+                    BASE + ".finance..", BASE + ".messaging..", BASE + ".web..", BASE + ".credit..", BASE + ".commission..",
+                    BASE + ".config..")
+            .allowEmptyShould(true)
+            .because("WS-4 plan: settlement -> invoice, common, company only");
+
+    /** WS-4: nothing outside settlement imports it; invoice and direct reach it through ports in invoice. */
+    @ArchTest
+    static final ArchRule nothingOutsideSettlementUsesIt = noClasses()
+            .that().resideInAPackage(BASE + "..")
+            .and().resideOutsideOfPackage(BASE + ".settlement..")
+            .should().dependOnClassesThat().resideInAPackage(BASE + ".settlement..")
+            .allowEmptyShould(true)
+            .because("WS-4 plan: settlement is a leaf module (web for it lives inside settlement.web)");
 
     /** ksef sits below direct. */
     @ArchTest

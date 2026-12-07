@@ -81,6 +81,9 @@ public class Invoice extends AssignedIdEntity<UUID> {
     private BigDecimal paid = Amounts.ZERO;
     @Column(name = "credited_amount")
     private BigDecimal credited = Amounts.ZERO;
+    /** Σ live payment allocations (signed), V7; changed only through this entity, never by a bare UPDATE. */
+    @Column(name = "settled_amount")
+    private BigDecimal settled = Amounts.ZERO;
     @Column(name = "commission_net")
     private BigDecimal commissionNet;
     @Column(name = "commission_rate")
