@@ -456,4 +456,44 @@ class ReplenishmentViewsIT extends ForecastServiceItBase {
                 p.reserved(), p.blocked(), p.available(), p.onOrder(), p.valueNet(), p.avgUnitCost(), p.ageing(),
                 p.lastReceiptAt(), p.lastIssueAt(), List.of(levels), p.lastSupplier());
     }
+
+    @Test
+    void productAbsentFromTheLatestFullRunIsNotListed() {
+        fiveProducts();
+        runs.runNightly(A);
+        assertThat(views.list(A, null, null, null, null).items()).hasSize(5);
+
+        // P5 leaves the snapshot (archived without stock): the next full run has no row for it
+        CLOCK.set(NOW.plusSeconds(120));
+        when(snapshots.snapshot(any())).thenReturn(snap(stock(P1, "P-1", 5), stock(P2, "P-2", 1000),
+                stock(P3, "P-3", 3), stock(P4, "P-4", 50)));
+        runs.runNightly(A);
+
+        ReplenishmentList list = views.list(A, null, null, null, null);
+        assertThat(list.items()).extracting(ReplenishmentItem::productId)
+                .containsExactlyInAnyOrder(P1.toString(), P2.toString(), P3.toString(), P4.toString());
+        assertThat(list.counts().values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(4);
+        // its history stays reachable
+        assertThat(views.detail(A, P5)).isNotNull();
+
+        // a PRODUCT run overrides a product the full run holds
+        CLOCK.set(NOW.plusSeconds(240));
+        runs.saveProductSettingsAndRun(A, P1, new ProductSettingsInput(null, true, null, 0L), ANNA);
+        ReplenishmentList after = views.list(A, null, null, null, null);
+        assertThat(item(after, P1).status()).isEqualTo("EXCLUDED");
+        assertThat(after.items()).hasSize(4);
+    }
+
+    @Test
+    void detailReadsOnlyItsProductsSnapshot() {
+        fiveProducts();
+        runs.runNightly(A);
+        org.mockito.Mockito.clearInvocations(snapshots);
+
+        ReplenishmentDetail d = views.detail(A, P2);
+
+        assertThat(d.item().productId()).isEqualTo(P2.toString());
+        org.mockito.Mockito.verify(snapshots).snapshot(A, P2);
+        org.mockito.Mockito.verify(snapshots, org.mockito.Mockito.never()).snapshot(A, P1);
+    }
 }

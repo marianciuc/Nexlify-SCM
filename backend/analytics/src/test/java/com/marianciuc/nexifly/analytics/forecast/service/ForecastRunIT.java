@@ -258,4 +258,46 @@ class ForecastRunIT extends ForecastServiceItBase {
         assertThat(called).isTrue();
         assertThat(count("SELECT count(*) FROM forecast_runs WHERE status = 'OK'")).isEqualTo(2);
     }
+
+    @Test
+    void productRunFetchesOnlyItsProductAndIsLimitedPerProduct() {
+        when(snapshots.snapshot(any())).thenReturn(snap(stock(P1, "P-1", 3), stock(P2, "P-2", 4)));
+        runs.runNightly(A);   // the products are known after a full run
+        com.marianciuc.nexifly.analytics.forecast.web.ForecastDtos.ProductSettingsInput in =
+                new com.marianciuc.nexifly.analytics.forecast.web.ForecastDtos.ProductSettingsInput(7, false, null,
+                        0L);
+
+        runs.saveProductSettingsAndRun(A, P1, in, ANNA);
+        verify(snapshots).snapshot(A, P1);
+        verify(snapshots, never()).snapshot(A, P2);
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM forecast_results r JOIN forecast_runs f ON f.id = r.run_id "
+                        + "WHERE f.trigger = 'PRODUCT'", Integer.class)).isEqualTo(1);
+
+        // the same product again inside a minute: 409, nothing saved, no run row, no inventory call
+        CLOCK.set(NOW.plusSeconds(30));
+        assertThatThrownBy(() -> runs.saveProductSettingsAndRun(A, P1,
+                new com.marianciuc.nexifly.analytics.forecast.web.ForecastDtos.ProductSettingsInput(9, false, null,
+                        1L), ANNA))
+                .isInstanceOf(DomainException.class)
+                .satisfies(e -> {
+                    DomainException d = (DomainException) e;
+                    assertThat(d.getCode()).isEqualTo(ForecastErrors.FORECAST_RUN_TOO_SOON);
+                    assertThat(d.getHttpStatus()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(d.getProperties()).containsKey("nextAllowedAt");
+                });
+        assertThat(jdbc.queryForObject("SELECT lead_time_days FROM forecast_product_settings WHERE product_id = ?",
+                Integer.class, P1)).isEqualTo(7);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM forecast_runs WHERE trigger = 'PRODUCT'",
+                Integer.class)).isEqualTo(1);
+
+        // another product is not held back, and after a minute the first one is free again
+        runs.saveProductSettingsAndRun(A, P2, in, ANNA);
+        CLOCK.set(NOW.plusSeconds(61));
+        runs.saveProductSettingsAndRun(A, P1,
+                new com.marianciuc.nexifly.analytics.forecast.web.ForecastDtos.ProductSettingsInput(9, false, null,
+                        1L), ANNA);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM forecast_runs WHERE trigger = 'PRODUCT'",
+                Integer.class)).isEqualTo(3);
+    }
 }

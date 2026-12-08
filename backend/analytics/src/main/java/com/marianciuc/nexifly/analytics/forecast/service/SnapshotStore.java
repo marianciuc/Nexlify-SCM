@@ -3,8 +3,8 @@ package com.marianciuc.nexifly.analytics.forecast.service;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.List;
+import java.util.function.Function;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -37,29 +37,51 @@ public class SnapshotStore {
      */
     @Transactional
     public void saveIdentities(UUID companyId, InventorySnapshot s) {
-        Timestamp now = Timestamp.from(clock.instant());
-        for (ProductStock p : s.products()) {
-            jdbc.update("""
-                    INSERT INTO product_dim (company_id, product_id, sku, name, base_unit, group_name, status, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                    ON CONFLICT (company_id, product_id) DO UPDATE SET sku = EXCLUDED.sku, name = EXCLUDED.name,
-                        base_unit = EXCLUDED.base_unit, group_name = EXCLUDED.group_name,
-                        status = EXCLUDED.status, updated_at = EXCLUDED.updated_at""",
-                    companyId, p.productId(), p.sku(), p.name(), p.baseUnit(), p.groupName(), p.status(), now);
+        upsertIdentities(companyId, s.products());
+    }
+
+    /**
+     * One statement for all products; a row is written only when its identity differs from the stored one, so a
+     * screen that reads an unchanged snapshot writes nothing.
+     */
+    private void upsertIdentities(UUID companyId, List<ProductStock> products) {
+        if (products.isEmpty()) {
+            return;
         }
+        Timestamp now = Timestamp.from(clock.instant());
+        jdbc.update("""
+                INSERT INTO product_dim (company_id, product_id, sku, name, base_unit, group_name, status, updated_at)
+                SELECT ?, t.product_id, t.sku, t.name, t.base_unit, t.group_name, t.status, ?
+                FROM unnest(?::uuid[], ?::text[], ?::text[], ?::text[], ?::text[], ?::text[])
+                     AS t(product_id, sku, name, base_unit, group_name, status)
+                ON CONFLICT (company_id, product_id) DO UPDATE SET sku = EXCLUDED.sku, name = EXCLUDED.name,
+                    base_unit = EXCLUDED.base_unit, group_name = EXCLUDED.group_name,
+                    status = EXCLUDED.status, updated_at = EXCLUDED.updated_at
+                WHERE (product_dim.sku, product_dim.name, product_dim.base_unit, product_dim.group_name,
+                       product_dim.status)
+                      IS DISTINCT FROM (EXCLUDED.sku, EXCLUDED.name, EXCLUDED.base_unit, EXCLUDED.group_name,
+                                        EXCLUDED.status)""", ps -> {
+                    java.sql.Connection c = ps.getConnection();
+                    ps.setObject(1, companyId);
+                    ps.setTimestamp(2, now);
+                    ps.setArray(3, c.createArrayOf("uuid", products.stream().map(ProductStock::productId).toArray()));
+                    ps.setArray(4, text(c, products, ProductStock::sku));
+                    ps.setArray(5, text(c, products, ProductStock::name));
+                    ps.setArray(6, text(c, products, ProductStock::baseUnit));
+                    ps.setArray(7, text(c, products, ProductStock::groupName));
+                    ps.setArray(8, text(c, products, ProductStock::status));
+                });
+    }
+
+    private static java.sql.Array text(java.sql.Connection c, List<ProductStock> products,
+                                       Function<ProductStock, String> column) throws java.sql.SQLException {
+        return c.createArrayOf("text", products.stream().map(column).toArray());
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void save(UUID companyId, InventorySnapshot s, LocalDate today) {
-        Timestamp now = Timestamp.from(clock.instant());
+        upsertIdentities(companyId, s.products());
         for (ProductStock p : s.products()) {
-            jdbc.update("""
-                    INSERT INTO product_dim (company_id, product_id, sku, name, base_unit, group_name, status, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                    ON CONFLICT (company_id, product_id) DO UPDATE SET sku = EXCLUDED.sku, name = EXCLUDED.name,
-                        base_unit = EXCLUDED.base_unit, group_name = EXCLUDED.group_name,
-                        status = EXCLUDED.status, updated_at = EXCLUDED.updated_at""",
-                    companyId, p.productId(), p.sku(), p.name(), p.baseUnit(), p.groupName(), p.status(), now);
             jdbc.update("""
                     INSERT INTO stock_snapshots (company_id, product_id, snapshot_date, on_hand, available, on_order,
                                                  value_net)
@@ -69,13 +91,5 @@ public class SnapshotStore {
                         value_net = EXCLUDED.value_net""",
                     companyId, p.productId(), today, p.onHand(), p.available(), p.onOrder(), p.valueNet());
         }
-    }
-
-    public Map<UUID, ProductStock> byProduct(InventorySnapshot s) {
-        Map<UUID, ProductStock> m = new LinkedHashMap<>();
-        for (ProductStock p : s.products()) {
-            m.put(p.productId(), p);
-        }
-        return m;
     }
 }

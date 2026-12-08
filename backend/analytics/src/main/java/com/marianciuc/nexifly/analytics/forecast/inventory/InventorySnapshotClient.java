@@ -52,9 +52,20 @@ public class InventorySnapshotClient {
     }
 
     public InventorySnapshot snapshot(UUID companyId) {
+        return read(rest.get()
+                .uri("/api/v1/internal/inventory/companies/{companyId}/replenishment-snapshot", companyId));
+    }
+
+    /** Only the blocks of one product (no row at all when it is archived with no stock or not the company's). */
+    public InventorySnapshot snapshot(UUID companyId, UUID productId) {
+        return read(rest.get().uri(
+                "/api/v1/internal/inventory/companies/{companyId}/replenishment-snapshot?productId={productId}",
+                companyId, productId));
+    }
+
+    private InventorySnapshot read(RestClient.RequestHeadersSpec<?> request) {
         try {
-            String body = rest.get()
-                    .uri("/api/v1/internal/inventory/companies/{companyId}/replenishment-snapshot", companyId)
+            String body = request
                     .retrieve()
                     .body(String.class);
             if (body == null || body.isBlank()) {

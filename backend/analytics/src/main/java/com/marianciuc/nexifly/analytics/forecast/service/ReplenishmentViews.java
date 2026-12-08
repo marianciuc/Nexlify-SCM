@@ -49,7 +49,6 @@ import com.marianciuc.nexifly.analytics.forecast.web.ForecastDtos.SettingsView;
 import com.marianciuc.nexifly.analytics.forecast.web.ForecastDtos.SupplierRef;
 import com.marianciuc.nexifly.commons.error.BadRequestException;
 import com.marianciuc.nexifly.commons.error.NotFoundException;
-import com.marianciuc.nexifly.commons.time.NexlifyTime;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -215,7 +214,7 @@ public class ReplenishmentViews {
         LatestResult latest = dao.latestResult(companyId, productId)
                 .orElseThrow(() -> new NotFoundException("Product " + productId + " not found"));
         ResultRow r = latest.row();
-        ProductStock stock = stockOf(inventory.snapshot(companyId), productId);
+        ProductStock stock = stockOf(inventory.snapshot(companyId, productId), productId);
         List<LevelView> levels = stock == null || stock.levels() == null ? List.of() : stock.levels().stream()
                 .map(l -> new LevelView(l.warehouseId().toString(), l.code(), l.reorderPoint(), l.maxLevel(),
                         l.reorderQty()))
@@ -413,10 +412,6 @@ public class ReplenishmentViews {
 
     private Instant staleBefore() {
         return clock.instant().minus(ForecastRunService.STALE_AFTER);
-    }
-
-    private LocalDate today() {
-        return LocalDate.now(clock.withZone(NexlifyTime.ZONE));
     }
 
     private static String instant(Instant at) {

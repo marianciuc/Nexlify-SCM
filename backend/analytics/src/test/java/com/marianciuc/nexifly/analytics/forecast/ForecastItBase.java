@@ -69,6 +69,21 @@ public abstract class ForecastItBase {
     @MockitoBean
     protected InventorySnapshotClient snapshots;
 
+    /**
+     * The one-product snapshot answers like inventory's {@code ?productId=}: the company's stubbed snapshot narrowed to
+     * that product, so the tests of the company-wide snapshot serve the detail and PRODUCT runs unchanged.
+     */
+    @org.junit.jupiter.api.BeforeEach
+    void stubProductSnapshot() {
+        org.mockito.Mockito.when(snapshots.snapshot(org.mockito.ArgumentMatchers.any(UUID.class),
+                org.mockito.ArgumentMatchers.any(UUID.class))).thenAnswer(inv -> {
+                    InventorySnapshot all = snapshots.snapshot(inv.<UUID>getArgument(0));
+                    UUID product = inv.getArgument(1);
+                    return all == null ? null : new InventorySnapshot(all.asOf(),
+                            all.products().stream().filter(p -> product.equals(p.productId())).toList());
+                });
+    }
+
     /** A product of the snapshot with a ACTIVE status, szt. unit and no history; override what the test needs. */
     protected static InventorySnapshot.ProductStock stock(UUID productId, String sku, int available) {
         return stock(productId, sku, sku, "Group", "ACTIVE", available, available, 0, "0.00");

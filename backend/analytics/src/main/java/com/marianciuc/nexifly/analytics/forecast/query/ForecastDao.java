@@ -191,6 +191,15 @@ public class ForecastDao {
                 .stream().filter(java.util.Objects::nonNull).findFirst();
     }
 
+    /** Start of the latest PRODUCT run of one product, any status. */
+    public Optional<Instant> lastProductRunStart(UUID companyId, UUID productId) {
+        return jdbc.query("""
+                SELECT max(started_at) AS at FROM forecast_runs
+                WHERE company_id = :company AND trigger = 'PRODUCT' AND scope_product_id = :product""",
+                new MapSqlParameterSource("company", companyId).addValue("product", productId),
+                (rs, n) -> instant(rs, "at")).stream().filter(java.util.Objects::nonNull).findFirst();
+    }
+
     public void insertRun(UUID id, UUID companyId, String trigger, UUID scopeProductId, Instant startedAt,
                           LocalDate asOfWeek, String settingsJson, UUID requestedById, String requestedByEmail) {
         jdbc.update("""
@@ -313,10 +322,18 @@ public class ForecastDao {
             WHERE r.company_id = :company AND fr.company_id = :company AND fr.status = 'OK' %s
             ORDER BY r.product_id, fr.finished_at DESC, fr.started_at DESC""";
 
-    /** The latest result of every product: from the latest OK run in which the product was (spec §6.1). */
+    /**
+     * The latest result of every product that is in the latest OK full run (MANUAL, SETTINGS, NIGHTLY), spec §5.3: a
+     * product absent from that run's snapshot is not listed whatever older runs say; a newer PRODUCT run only
+     * overrides a product the full run holds.
+     */
     public List<LatestResult> latestResults(UUID companyId) {
-        return jdbc.query(LATEST.formatted(""), new MapSqlParameterSource("company", companyId),
-                ForecastDao::latest);
+        return jdbc.query(LATEST.formatted("""
+                AND r.product_id IN (
+                    SELECT lr.product_id FROM forecast_results lr WHERE lr.run_id = (
+                        SELECT id FROM forecast_runs WHERE company_id = :company AND status = 'OK'
+                          AND trigger <> 'PRODUCT' ORDER BY finished_at DESC, started_at DESC LIMIT 1))"""),
+                new MapSqlParameterSource("company", companyId), ForecastDao::latest);
     }
 
     public Optional<LatestResult> latestResult(UUID companyId, UUID productId) {

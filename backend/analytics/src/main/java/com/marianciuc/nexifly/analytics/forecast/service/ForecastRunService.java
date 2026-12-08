@@ -44,6 +44,8 @@ public class ForecastRunService {
 
     /** Minimum distance between two MANUAL/SETTINGS runs of a company. */
     public static final Duration LIMIT = Duration.ofMinutes(10);
+    /** Minimum distance between two PRODUCT runs of one product. */
+    public static final Duration PRODUCT_LIMIT = Duration.ofMinutes(1);
     /** A RUNNING run older than this was interrupted (crash, kill) and is closed as FAILED / STALE. */
     public static final Duration STALE_AFTER = Duration.ofMinutes(30);
 
@@ -97,11 +99,17 @@ public class ForecastRunService {
     }
 
     /**
-     * Product settings saved, then a PRODUCT run of that product only (no limit); the answer carries the product's
-     * recalculated item (null when it has no result).
+     * Product settings saved, then a PRODUCT run of that product only (at most one a minute per product, checked
+     * before anything is saved: 409 {@code FORECAST_RUN_TOO_SOON}); the answer carries the product's recalculated item
+     * (null when it has no result).
      */
     public ProductSettingsSaved saveProductSettingsAndRun(UUID companyId, UUID productId, ProductSettingsInput in,
                                                           Actor actor) {
+        dao.lastProductRunStart(companyId, productId).map(last -> last.plus(PRODUCT_LIMIT))
+                .filter(clock.instant()::isBefore)
+                .ifPresent(next -> {
+                    throw ForecastErrors.productRunTooSoon(next);
+                });
         ProductSettingsView saved = settings.updateProduct(companyId, productId, in, actor);
         run(companyId, RunTrigger.PRODUCT, productId, actor);
         return new ProductSettingsSaved(saved, views.item(companyId, productId));
@@ -122,6 +130,13 @@ public class ForecastRunService {
             dao.lockCompany(companyId);
             Instant now = clock.instant();
             dao.closeStaleRuns(companyId, now.minus(STALE_AFTER), now);
+            if (trigger == RunTrigger.PRODUCT) {
+                dao.lastProductRunStart(companyId, scopeProductId).map(last -> last.plus(PRODUCT_LIMIT))
+                        .filter(now::isBefore)
+                        .ifPresent(next -> {
+                            throw ForecastErrors.productRunTooSoon(next);
+                        });
+            }
             if (trigger.limited()) {
                 dao.lastLimitedRunStart(companyId).map(last -> last.plus(LIMIT))
                         .filter(now::isBefore)
@@ -138,7 +153,8 @@ public class ForecastRunService {
             return s;
         });
         try {
-            InventorySnapshot snapshot = inventory.snapshot(companyId);
+            InventorySnapshot snapshot = scopeProductId == null ? inventory.snapshot(companyId)
+                    : inventory.snapshot(companyId, scopeProductId);
             tx.executeWithoutResult(status -> {
                 snapshotStore.save(companyId, snapshot, today);
                 List<ResultRow> rows = calculator.compute(companyId, snapshot, snapshotSettings,

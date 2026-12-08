@@ -25,6 +25,13 @@ public final class ForecastErrors {
                 .withProperty("nextAllowedAt", nextAllowedAt.toString());
     }
 
+    /** A PRODUCT run of the same product inside {@link ForecastRunService#PRODUCT_LIMIT}. */
+    public static DomainException productRunTooSoon(Instant nextAllowedAt) {
+        return new ConflictException(FORECAST_RUN_TOO_SOON,
+                "This product was recalculated less than a minute ago; next run allowed at " + nextAllowedAt)
+                .withProperty("nextAllowedAt", nextAllowedAt.toString());
+    }
+
     public static DomainException settingsInvalid(List<FieldViolation> errors) {
         return new ValidationException(FORECAST_SETTINGS_INVALID, "Forecast settings are out of range", errors);
     }

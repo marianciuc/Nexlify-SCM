@@ -37,10 +37,6 @@ class SnapshotStoreIT extends ForecastItBase {
         void save(UUID c, InventorySnapshot s, LocalDate d) {
             tx.executeWithoutResult(t -> realStore.save(c, s, d));
         }
-
-        java.util.Map<UUID, InventorySnapshot.ProductStock> byProduct(InventorySnapshot s) {
-            return realStore.byProduct(s);
-        }
     }
 
     @BeforeEach
@@ -102,10 +98,23 @@ class SnapshotStoreIT extends ForecastItBase {
     }
 
     @Test
-    void byProductIndexesTheSnapshot() {
-        InventorySnapshot s = snap(stock(P1, "S-1", "F", "G", "ACTIVE", 1, 1, 0, "1.00"),
-                stock(P2, "S-2", "F", "G", "ACTIVE", 2, 2, 0, "2.00"));
-        assertThat(store.byProduct(s)).containsOnlyKeys(P1, P2);
-        assertThat(store.byProduct(s).get(P2).sku()).isEqualTo("S-2");
+    void identitiesWrittenOnlyWhenChanged() {
+        tx.executeWithoutResult(t -> realStore.saveIdentities(A, snap(
+                stock(P1, "S-1", "F", "G", "ACTIVE", 1, 1, 0, "1.00"),
+                stock(P2, "S-2", "F2", "G", "ACTIVE", 2, 2, 0, "2.00"))));
+        jdbc.update("UPDATE product_dim SET updated_at = '2020-01-01T00:00:00Z'");
+
+        tx.executeWithoutResult(t -> realStore.saveIdentities(A, snap(
+                stock(P1, "S-1", "F", "G", "ACTIVE", 1, 1, 0, "1.00"),
+                stock(P2, "S-2", "F2 renamed", "G", "ACTIVE", 2, 2, 0, "2.00"))));
+
+        var dim = jdbc.queryForList("SELECT product_id, name, updated_at FROM product_dim ORDER BY product_id");
+        assertThat(dim).hasSize(2);
+        assertThat(dim.get(0).get("name")).isEqualTo("F");
+        assertThat(((java.sql.Timestamp) dim.get(0).get("updated_at")).toInstant())
+                .isEqualTo(Instant.parse("2020-01-01T00:00:00Z"));
+        assertThat(dim.get(1).get("name")).isEqualTo("F2 renamed");
+        assertThat(((java.sql.Timestamp) dim.get(1).get("updated_at")).toInstant())
+                .isAfter(Instant.parse("2020-01-01T00:00:00Z"));
     }
 }
