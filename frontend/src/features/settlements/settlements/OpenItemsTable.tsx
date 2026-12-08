@@ -39,6 +39,11 @@ export interface OpenItemsTableProps {
   variant?: 'card' | 'plain';
 }
 
+/** An overdue sales invoice (not an advance) without an interest estimate: the rate table has no rate for it (spec 5.11.4). */
+function lacksRate(row: OpenItemView): boolean {
+  return row.side === 'RECEIVABLE' && row.faKind !== 'ZAL' && (row.daysOverdue ?? 0) > 0 && row.interestEstimate === null;
+}
+
 /**
  * Open items of one side or both: document, due date, amount to pay and left, days overdue with the aging bucket and, only when
  * at least one row carries an estimate, the interest column (an estimate from today's overdue amount, not a booked amount).
@@ -46,7 +51,7 @@ export interface OpenItemsTableProps {
 export function OpenItemsTable({ rows, label, showCounterparty = false, loading, error, empty, footer, variant = 'card' }: OpenItemsTableProps) {
   const { t } = useTranslation();
   const col = React.useMemo(() => createColumnHelper<OpenItemView>(), []);
-  const showInterest = rows.some(r => r.interestEstimate !== null);
+  const showInterest = rows.some(r => r.interestEstimate !== null || lacksRate(r));
   const columns: DataTableColumn<OpenItemView>[] = staticColumns([
     col.accessor(r => r.number, {
       id: 'number',
@@ -122,7 +127,8 @@ export function OpenItemsTable({ rows, label, showCounterparty = false, loading,
             id: 'interest',
             header: `${t('settlement.openItems.columns.interest')}*`,
             meta: { type: 'number', label: t('settlement.openItems.columns.interest'), width: '110px' },
-            cell: ({ row }) => (row.original.interestEstimate === null ? <NumberCell className='text-muted-foreground'>—</NumberCell> : <NumberCell>{formatMoney(row.original.interestEstimate)}</NumberCell>),
+            cell: ({ row }) =>
+              row.original.interestEstimate !== null ? <NumberCell>{formatMoney(row.original.interestEstimate)}</NumberCell> : <NumberCell className='text-muted-foreground'>{lacksRate(row.original) ? t('settlement.openItems.noRate') : '—'}</NumberCell>,
           }),
         ]
       : []),

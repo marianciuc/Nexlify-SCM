@@ -125,8 +125,32 @@ describe('CounterpartySettlementScreen (SCR-F06)', () => {
     current = view({ receivables: Array.from({ length: 100 }, (_, i) => sale({ id: `inv-${i}`, number: `FV/2026/12/${String(i).padStart(5, '0')}` })) });
     show();
     await loaded();
-    expect(within(screen.getByRole('region', { name: 'Należności' })).getAllByText(/pierwsze 100 pozycji/).length).toBeGreaterThan(0);
-    expect(within(screen.getByRole('region', { name: 'Zobowiązania' })).queryByText(/pierwsze 100 pozycji/)).toBeNull();
+    const receivables = screen.getByRole('region', { name: 'Należności' });
+    expect(within(receivables).getAllByText(/Pokazano 100 najnowszych pozycji/).length).toBeGreaterThan(0);
+    expect(within(receivables).getAllByRole('link', { name: /zobacz wszystkie/ })[0]!.getAttribute('href')).toBe('/supplier/inventory/finance/settlements');
+    expect(within(screen.getByRole('region', { name: 'Zobowiązania' })).queryByText(/najnowszych/)).toBeNull();
+  });
+
+  it('noCapNoteBelowOneHundred', async () => {
+    current = view({ receivables: Array.from({ length: 99 }, (_, i) => sale({ id: `inv-${i}`, number: `FV/2026/12/${String(i).padStart(5, '0')}` })) });
+    show();
+    await loaded();
+    expect(screen.queryByText(/najnowszych/)).toBeNull();
+  });
+
+  it('summaryShowsTheLastPayment', async () => {
+    show();
+    await loaded();
+    expect(flat(screen.getByTestId('settlement-summary'))).toContain('ostatniapłatność02.12.2026');
+  });
+
+  it('overdueSaleWithoutARateSaysSo', async () => {
+    current = view({ receivables: [sale({ interestEstimate: null })] });
+    show();
+    await loaded();
+    const receivables = screen.getByRole('region', { name: 'Należności' });
+    expect(tableOf(receivables).getByRole('columnheader', { name: /Odsetki/ })).toBeTruthy();
+    expect(flat(tableOf(receivables).getAllByRole('row')[1]!)).toContain('brakstawki');
   });
 
   it('paymentButtonsPresetCounterparty', async () => {
@@ -152,8 +176,9 @@ describe('CounterpartySettlementScreen (SCR-F06)', () => {
     cleanup();
     signIn(['WAREHOUSE_OPERATOR']);
     show();
-    await screen.findByRole('heading', { level: 1 }).catch(() => undefined);
-    expect(screen.queryByRole('button', { name: 'Zarejestruj wpłatę' })).toBeNull();
+    await loaded();
+    expect(screen.getByTestId('settlement-summary')).toBeTruthy();
+    for (const name of ['Zarejestruj wpłatę', 'Zarejestruj wypłatę', 'Wezwanie do zapłaty']) expect(screen.queryByRole('button', { name })).toBeNull();
   });
 
   it('dunningOnlyWithOverdueReceivables', async () => {
@@ -191,5 +216,17 @@ describe('CounterpartySettlementScreen (SCR-F06)', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Pobierz PDF' }));
     expect(await within(dialog).findByText('Brak zaległych należności')).toBeTruthy();
     expect(dialog.textContent).not.toContain('SETTLEMENT_NOTHING_OVERDUE');
+  });
+
+  it('dunningTooLargeIsShownInPolish', async () => {
+    download.mockRejectedValue(new ApiError({ status: 409, code: 'SETTLEMENT_DEMAND_TOO_LARGE', detail: 'too many' }));
+    show();
+    await loaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Wezwanie do zapłaty' }));
+    const dialog = await screen.findByRole('dialog', { name: /Wezwanie do zapłaty/ });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Pobierz PDF' }));
+    expect(await within(dialog).findByText('Zbyt wiele zaległych faktur')).toBeTruthy();
+    expect(within(dialog).getByText(/Rozlicz część należności/)).toBeTruthy();
+    expect(dialog.textContent).not.toContain('SETTLEMENT_DEMAND_TOO_LARGE');
   });
 });

@@ -28,7 +28,7 @@ export function exceptionPath(row: ExceptionRow): string | null {
 }
 
 /** The matters to clear up, one group per kind with its own explanation: advances without a payment, amounts to refund, unallocated payments, acknowledged warnings. */
-export function ExceptionsList({ rows }: { rows: ExceptionRow[] }) {
+export function ExceptionsList({ rows, truncated = false }: { rows: ExceptionRow[]; truncated?: boolean }) {
   const { t } = useTranslation();
   const idPrefix = React.useId();
   const groups = ORDER.map(type => ({ type, rows: rows.filter(r => r.type === type) })).filter(g => g.rows.length > 0);
@@ -40,7 +40,7 @@ export function ExceptionsList({ rows }: { rows: ExceptionRow[] }) {
           <div key={group.type} role='group' aria-labelledby={headingId} className='overflow-hidden rounded-lg border border-border bg-card'>
             <div className='border-b border-border px-4 py-3'>
               <h2 id={headingId} className='type-heading-3'>
-                {t('settlement.settlements.exceptions.group', { label: t(`settlement.exception.${group.type}`), count: group.rows.length })}
+                {truncated ? t(`settlement.exception.${group.type}`) : t('settlement.settlements.exceptions.group', { label: t(`settlement.exception.${group.type}`), count: group.rows.length })}
               </h2>
               <p className='type-caption text-muted-foreground'>{t(`settlement.settlements.exceptions.hint.${group.type}`)}</p>
             </div>

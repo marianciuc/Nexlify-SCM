@@ -592,7 +592,8 @@
         "interest": "Interest"
       },
       "issued": "issued {{date}}",
-      "notDue": "not due"
+      "notDue": "not due",
+      "noRate": "no rate"
     },
     "settlements": {
       "title": "Settlements",
@@ -620,7 +621,8 @@
         "searchPlaceholder": "Counterparty name or tax ID",
         "overdueOnly": "Overdue only",
         "bucket": "Bucket",
-        "bucketAll": "All"
+        "bucketAll": "All",
+        "counterpartyChosen": "Chosen counterparty"
       },
       "counterparties": {
         "tableLabel": "Counterparty balances",
@@ -665,7 +667,8 @@
           "title": "Nothing to clear up",
           "description": "Every payment is allocated and every advance invoice has its payment."
         },
-        "total": "Items to clear up: {{number}}"
+        "total": "Items to clear up: {{number}}",
+        "truncated": "Showing {{shown}} of {{total}} items. Clear some and refresh, the rest will appear here."
       }
     },
     "aging": {
@@ -691,17 +694,19 @@
         "delay": "Oldest overdue",
         "overdue": "overdue {{amount}}",
         "unallocatedOut": "unallocated payments {{amount}}",
-        "interest": "interest estimate {{amount}}"
+        "interest": "interest estimate {{amount}}",
+        "lastPayment": "last payment {{date}}"
       },
       "itemsLabel": "Items: {{side}}",
       "itemsNone": "No open items.",
-      "capped": "Showing the first {{count}} items.",
+      "capped": "Showing the 100 latest items. Full list:",
       "unallocated": "Unallocated payments",
       "unallocatedNone": "Every payment is allocated.",
       "recent": "Recent payments",
       "recentNone": "No payments.",
       "allPayments": "All payments",
-      "paymentTitle": "Description"
+      "paymentTitle": "Description",
+      "cappedAll": "see all in Settlements"
     },
     "dunning": {
       "title": "Payment demand",

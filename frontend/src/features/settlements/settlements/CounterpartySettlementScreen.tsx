@@ -111,7 +111,15 @@ function CounterpartyCard({ view, back }: { view: CounterpartySettlementView; ba
             >
               {formatMoney(summary.unallocatedIn)}
             </Stat>
-            <Stat label={t('settlement.counterpartyCard.summary.net')} note={net === 0n ? undefined : t(net > 0n ? 'settlement.settlements.counterparties.owesUs' : 'settlement.settlements.counterparties.weOwe')}>
+            <Stat
+              label={t('settlement.counterpartyCard.summary.net')}
+              note={
+                <>
+                  {net === 0n ? null : <span className='block'>{t(net > 0n ? 'settlement.settlements.counterparties.owesUs' : 'settlement.settlements.counterparties.weOwe')}</span>}
+                  {summary.lastPaymentDate ? <span className='block'>{t('settlement.counterpartyCard.summary.lastPayment', { date: formatDate(summary.lastPaymentDate) })}</span> : null}
+                </>
+              }
+            >
               {formatMoney(summary.net)}
             </Stat>
             <Stat
@@ -124,8 +132,8 @@ function CounterpartyCard({ view, back }: { view: CounterpartySettlementView; ba
         }
       >
         <div className='flex min-w-0 flex-col gap-5'>
-          <ItemsSection title={t('settlement.settlements.tabs.receivables')} rows={view.receivables} />
-          <ItemsSection title={t('settlement.settlements.tabs.payables')} rows={view.payables} />
+          <ItemsSection title={t('settlement.settlements.tabs.receivables')} rows={view.receivables} side='receivables' counterpartyId={counterparty.id} />
+          <ItemsSection title={t('settlement.settlements.tabs.payables')} rows={view.payables} side='payables' counterpartyId={counterparty.id} />
           <PaymentsSection title={t('settlement.counterpartyCard.unallocated')} rows={view.unallocatedPayments} empty={t('settlement.counterpartyCard.unallocatedNone')} showUnallocated />
           <PaymentsSection title={t('settlement.counterpartyCard.recent')} rows={view.recentPayments} empty={t('settlement.counterpartyCard.recentNone')} all={FINANCE_PATHS.payments} counterpartyId={counterparty.id} />
         </div>
@@ -142,7 +150,7 @@ function CounterpartyCard({ view, back }: { view: CounterpartySettlementView; ba
   );
 }
 
-function ItemsSection({ title, rows }: { title: string; rows: OpenItemView[] }) {
+function ItemsSection({ title, rows, side, counterpartyId }: { title: string; rows: OpenItemView[]; side: 'receivables' | 'payables'; counterpartyId: string }) {
   const { t } = useTranslation();
   return (
     <Section title={title} flush>
@@ -151,7 +159,16 @@ function ItemsSection({ title, rows }: { title: string; rows: OpenItemView[] }) 
         label={t('settlement.counterpartyCard.itemsLabel', { side: title.toLowerCase() })}
         variant='plain'
         empty={<p className='type-body px-4 py-6 text-muted-foreground'>{t('settlement.counterpartyCard.itemsNone')}</p>}
-        footer={rows.length >= CARD_LIST_CAP ? <p className='type-caption px-4 py-2 text-muted-foreground'>{t('settlement.counterpartyCard.capped', { count: CARD_LIST_CAP })}</p> : undefined}
+        footer={
+          rows.length >= CARD_LIST_CAP ? (
+            <p className='type-caption px-4 py-2 text-muted-foreground'>
+              {t('settlement.counterpartyCard.capped')}{' '}
+              <Link to={FINANCE_PATHS.settlements} search={{ tab: side, counterpartyId }} className='text-primary hover:underline'>
+                {t('settlement.counterpartyCard.cappedAll')}
+              </Link>
+            </p>
+          ) : undefined
+        }
       />
     </Section>
   );

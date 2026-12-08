@@ -208,6 +208,19 @@ describe('PurchaseInvoiceScreen (SCR-F08)', () => {
     expect(posted().find(c => c.url.includes('/cancel'))!.body).toEqual({ reason: 'Błąd rejestracji' });
   });
 
+  it('aCorrectionCanBeCancelledWithAReason', async () => {
+    current = invoice({ corrections: [{ id: 'pk-1', number: 'KOR/11/2026/7', issueDate: '2026-11-25', gross: '-246.00', reason: 'Zwrot towaru', status: 'REGISTERED' }], adjustments: '-246.00' });
+    show();
+    await loaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Anuluj korektę KOR/11/2026/7' }));
+    const dialog = await screen.findByRole('dialog', { name: /Anulować korektę KOR\/11\/2026\/7/ });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Powód' }), { target: { value: 'Pomyłka' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Anuluj korektę' }));
+    await waitFor(() => expect(posted().some(c => c.url.includes('/purchase-invoices/pk-1/cancel'))).toBe(true));
+    expect(posted().find(c => c.url.includes('/cancel'))!.body).toEqual({ reason: 'Pomyłka' });
+    expect(posted().some(c => c.url.includes('/purchase-invoices/pi-118/cancel'))).toBe(false);
+  });
+
   it('cancelledInvoiceHasNoActions', async () => {
     current = invoice({ status: 'CANCELLED', paymentStatus: 'NOT_APPLICABLE', cancelledAt: '2026-11-30T08:00:00Z', cancelReason: 'Błąd rejestracji', actions: { canEdit: false, canEditAmounts: false, canCorrect: false, canCancel: false, canPay: false } });
     show();

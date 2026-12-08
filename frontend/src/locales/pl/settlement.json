@@ -594,7 +594,8 @@
         "interest": "Odsetki"
       },
       "issued": "wyst. {{date}}",
-      "notDue": "w terminie"
+      "notDue": "w terminie",
+      "noRate": "brak stawki"
     },
     "settlements": {
       "title": "Rozrachunki",
@@ -622,7 +623,8 @@
         "searchPlaceholder": "Nazwa lub NIP kontrahenta",
         "overdueOnly": "Tylko po terminie",
         "bucket": "Przedział",
-        "bucketAll": "Wszystkie"
+        "bucketAll": "Wszystkie",
+        "counterpartyChosen": "Wybrany kontrahent"
       },
       "counterparties": {
         "tableLabel": "Salda kontrahentów",
@@ -667,7 +669,8 @@
           "title": "Nic do wyjaśnienia",
           "description": "Wszystkie płatności są rozliczone, a faktury zaliczkowe mają wpłaty."
         },
-        "total": "Pozycji do wyjaśnienia: {{number}}"
+        "total": "Pozycji do wyjaśnienia: {{number}}",
+        "truncated": "Pokazano {{shown}} z {{total}} pozycji. Wyjaśnij część i odśwież listę, a pozostałe pojawią się tutaj."
       }
     },
     "aging": {
@@ -693,17 +696,19 @@
         "delay": "Najstarsza zaległość",
         "overdue": "po terminie {{amount}}",
         "unallocatedOut": "nierozliczone wypłaty {{amount}}",
-        "interest": "odsetki szacunkowo {{amount}}"
+        "interest": "odsetki szacunkowo {{amount}}",
+        "lastPayment": "ostatnia płatność {{date}}"
       },
       "itemsLabel": "Pozycje: {{side}}",
       "itemsNone": "Brak otwartych pozycji.",
-      "capped": "Pokazano pierwsze {{count}} pozycji.",
+      "capped": "Pokazano 100 najnowszych pozycji. Pełna lista:",
       "unallocated": "Nierozliczone płatności",
       "unallocatedNone": "Wszystkie płatności są rozliczone.",
       "recent": "Ostatnie płatności",
       "recentNone": "Brak płatności.",
       "allPayments": "Wszystkie płatności",
-      "paymentTitle": "Tytułem"
+      "paymentTitle": "Tytułem",
+      "cappedAll": "zobacz wszystkie w Rozrachunkach"
     },
     "dunning": {
       "title": "Wezwanie do zapłaty",

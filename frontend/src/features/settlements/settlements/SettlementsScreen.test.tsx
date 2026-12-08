@@ -9,6 +9,7 @@ import { initTestI18n } from '@/components/status/__tests__/test-i18n';
 import { json, signIn } from '../../trade/orders/order-test-utils';
 import { installDomPolyfills } from '../../warehouse/__tests__/dom-polyfills';
 
+import { exceptionPath } from './ExceptionsList';
 import { parseSettlementsSearch, type SettlementsSearch } from './settlements-search';
 import { SettlementsScreen } from './SettlementsScreen';
 
@@ -52,6 +53,7 @@ const EXCEPTIONS: ExceptionRow[] = [
 
 let balances: CounterpartyBalanceRow[] = [];
 let urls: string[] = [];
+let more = 0;
 
 beforeAll(async () => {
   await initTestI18n('pl');
@@ -61,6 +63,7 @@ beforeEach(() => {
   signIn(['COMPANY_ADMIN']);
   balances = [balance(), balance({ counterpartyId: 'cp-rolny', name: 'Dostawca Rolny Sp. z o.o.', receivableOpen: '0.00', receivableOverdue: '0.00', payableOpen: '3920.00', payableOverdue: '3920.00', unallocatedIn: '0.00', net: '-3920.00', oldestOverdueDays: 18, lastPaymentDate: null })];
   urls = [];
+  more = 0;
   download.mockReset();
   download.mockResolvedValue({ truncated: false });
   navigate.mockReset();
@@ -73,7 +76,7 @@ beforeEach(() => {
       if (url.includes('/settlements/counterparties')) return page(balances);
       if (url.includes('/settlements/open-items')) return page([item()]);
       if (url.includes('/settlements/aging')) return json(200, agingOf(url.includes('side=PAYABLE') ? 'PAYABLE' : 'RECEIVABLE'));
-      if (url.includes('/settlements/exceptions')) return page(EXCEPTIONS);
+      if (url.includes('/settlements/exceptions')) return json(200, { content: EXCEPTIONS, page: 0, size: 100, totalElements: more || EXCEPTIONS.length, totalPages: 1 });
       return json(404, {});
     })
   );
@@ -205,5 +208,50 @@ describe('SettlementsScreen (SCR-F05)', () => {
     const unallocated = screen.getByRole('group', { name: /Wpłata nierozliczona/ });
     expect(within(unallocated).getByRole('link', { name: 'KP/K1/2026/0001' }).getAttribute('href')).toBe('/supplier/inventory/finance/payments/pay-kp-1');
     expect(within(unallocated).getAllByRole('link', { name: /Hurtownia Północ|Sklep Nadmorski/ })[0]!.getAttribute('href')).toContain('/finance/settlements/cp-');
+  });
+
+  it('exceptionLinkRules', async () => {
+    show({ tab: 'exceptions' });
+    await screen.findByText('FZ/2026/12/0002');
+    const advance = screen.getByRole('group', { name: /Faktura zaliczkowa/ });
+    expect(within(advance).getByRole('link', { name: 'FZ/2026/12/0002' }).getAttribute('href')).toBe('/supplier/inventory/trade/invoices/inv-zal');
+    const refund = screen.getByRole('group', { name: /Do zwrotu/ });
+    expect(within(refund).getByText('FV/2026/11/00010')).toBeTruthy();
+    expect(within(refund).queryByRole('link', { name: 'FV/2026/11/00010' })).toBeNull();
+    expect(within(refund).getByRole('link', { name: /Hurtownia Północ/ }).getAttribute('href')).toContain('/finance/settlements/cp-polnoc');
+    expect(exceptionPath({ ...EXCEPTIONS[0]!, type: 'ACKNOWLEDGED_WARNING', documentId: 'pay-9' })).toBe('/supplier/inventory/finance/payments/pay-9');
+  });
+
+  it('exceptionsLoadInOneGoAndSayWhenTheyAreMore', async () => {
+    more = 130;
+    show({ tab: 'exceptions' });
+    await screen.findByText(/Pokazano 4 z 130 pozycji/);
+    expect(urls.some(u => u.includes('/settlements/exceptions') && u.includes('size=100'))).toBe(true);
+    // the groups carry no per-page count when the list is cut
+    expect(screen.getAllByRole('group').map(g => within(g).getByRole('heading').textContent)).toEqual(['Faktura zaliczkowa bez wpłaty', 'Do zwrotu', 'Wpłata nierozliczona']);
+  });
+
+  it('overdueSaleWithoutARateSaysSo', async () => {
+    show({ tab: 'receivables' });
+    const table = await screen.findByRole('table', { name: 'Otwarte należności' });
+    expect(await within(table).findByText('brak stawki')).toBeTruthy();
+    expect(within(table).getByRole('columnheader', { name: /Odsetki/ })).toBeTruthy();
+  });
+
+  it('noZeroInterestForAPayablesOnlyCounterparty', async () => {
+    balances = [balance({ interestEstimate: '12.74' }), balance({ counterpartyId: 'cp-rolny', name: 'Dostawca Rolny Sp. z o.o.', interestEstimate: '0.00' })];
+    show();
+    const table = await screen.findByRole('table', { name: 'Salda kontrahentów' });
+    await within(table).findByText('Dostawca Rolny Sp. z o.o.');
+    const rows = within(table).getAllByRole('row');
+    expect(rows[1]!.textContent).toContain('12,74');
+    expect(rows[2]!.textContent).not.toContain('0,00 zł');
+  });
+
+  it('counterpartyFilterGoesToTheOpenItemsRequest', async () => {
+    show({ tab: 'receivables', counterpartyId: '3f2b8a52-1111-4222-8333-444455556666' });
+    await screen.findByRole('table', { name: 'Otwarte należności' });
+    expect(urls.some(u => u.includes('/settlements/open-items') && u.includes('counterpartyId=3f2b8a52-1111-4222-8333-444455556666'))).toBe(true);
+    expect(parseSettlementsSearch({ tab: 'receivables', counterpartyId: 'nie-uuid' }).counterpartyId).toBeUndefined();
   });
 });

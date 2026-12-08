@@ -33,6 +33,9 @@ import { ExceptionsList } from './ExceptionsList';
 import { OpenItemsTable } from './OpenItemsTable';
 import { balancesFilterOf, BUCKETS, openItemsFilterOf, SETTLEMENTS_PAGE_SIZE, tabOf, TABS, type SettlementsSearch, type SettlementsTab } from './settlements-search';
 
+/** The exceptions are grouped by type, so they are loaded in one go (the server's page cap) instead of paged: a group never repeats across pages. */
+const EXCEPTIONS_LIMIT = 100;
+
 export interface SettlementsScreenProps {
   /** The tab, filters and page as they are in the URL. */
   search: SettlementsSearch;
@@ -106,7 +109,7 @@ export function SettlementsScreen({ search, onSearchChange }: SettlementsScreenP
               <AgingTable side='PAYABLE' onCsv={() => void download('aging-csv', { side: 'PAYABLE' })} csvBusy={exporting} />
             </div>
           ) : null}
-          {tab === 'exceptions' ? <ExceptionsTab search={search} onSearchChange={onSearchChange} /> : null}
+          {tab === 'exceptions' ? <ExceptionsTab /> : null}
         </TabsContent>
       </Tabs>
     </div>
@@ -239,7 +242,7 @@ function BalancesTab({ search, onSearchChange }: TabProps) {
             id: 'interest',
             header: `${t('settlement.openItems.columns.interest')}*`,
             meta: { type: 'number', label: t('settlement.openItems.columns.interest'), width: '110px' },
-            cell: ({ row }) => (row.original.interestEstimate === null ? <NumberCell className='text-muted-foreground'>—</NumberCell> : <NumberCell>{formatMoney(row.original.interestEstimate)}</NumberCell>),
+            cell: ({ row }) => (row.original.interestEstimate === null || !positive(row.original.interestEstimate) ? <NumberCell className='text-muted-foreground'>—</NumberCell> : <NumberCell>{formatMoney(row.original.interestEstimate)}</NumberCell>),
           }),
         ]
       : []),
@@ -288,14 +291,15 @@ function BalancesTab({ search, onSearchChange }: TabProps) {
 
 function OpenItemsTab({ side, search, onSearchChange }: TabProps & { side: SettlementSide }) {
   const { t } = useTranslation();
-  const query = useOpenItems({ side, overdueOnly: search.overdueOnly, bucket: search.bucket, page: pageOf(search) - 1, size: SETTLEMENTS_PAGE_SIZE });
+  const query = useOpenItems({ ...openItemsFilterOf(search, side), page: pageOf(search) - 1, size: SETTLEMENTS_PAGE_SIZE });
   const rows = React.useMemo(() => query.data?.content ?? [], [query.data]);
   const total = query.data?.totalElements ?? 0;
-  const filtered = Boolean(search.overdueOnly || search.bucket);
+  const filtered = Boolean(search.overdueOnly || search.bucket || search.counterpartyId);
   const change = (patch: Partial<SettlementsSearch>) => onSearchChange(compact({ ...search, ...patch, page: undefined }));
   const clearAll = () => onSearchChange(search.tab ? { tab: search.tab } : {});
   const activeFilters: ActiveFilter[] = [
     ...(search.overdueOnly ? [{ id: 'overdue', label: t('settlement.settlements.filters.overdueOnly'), onRemove: () => change({ overdueOnly: undefined }) }] : []),
+    ...(search.counterpartyId ? [{ id: 'counterparty', label: t('settlement.settlements.filters.counterpartyChosen'), onRemove: () => change({ counterpartyId: undefined }) }] : []),
     ...(search.bucket ? [{ id: 'bucket', label: `${t('settlement.settlements.filters.bucket')}: ${t(`settlement.bucket.${search.bucket}`)}`, onRemove: () => change({ bucket: undefined }) }] : []),
   ];
   return (
@@ -337,9 +341,9 @@ function OpenItemsTab({ side, search, onSearchChange }: TabProps & { side: Settl
   );
 }
 
-function ExceptionsTab({ search, onSearchChange }: TabProps) {
+function ExceptionsTab() {
   const { t } = useTranslation();
-  const query = useSettlementExceptions(pageOf(search) - 1, SETTLEMENTS_PAGE_SIZE);
+  const query = useSettlementExceptions(0, EXCEPTIONS_LIMIT);
   const rows = query.data?.content ?? [];
   const total = query.data?.totalElements ?? 0;
   if (query.isError) {
@@ -359,8 +363,8 @@ function ExceptionsTab({ search, onSearchChange }: TabProps) {
   return (
     <div className='flex min-w-0 flex-col gap-3'>
       <p className='type-caption text-muted-foreground'>{t('settlement.settlements.exceptions.total', { number: formatNumber(total) })}</p>
-      <ExceptionsList rows={rows} />
-      {paginationOf({ search, onSearchChange, total })}
+      {total > rows.length ? <Notice tone='warning' layout='inline' title={t('settlement.settlements.exceptions.truncated', { shown: formatNumber(rows.length), total: formatNumber(total) })} /> : null}
+      <ExceptionsList rows={rows} truncated={total > rows.length} />
     </div>
   );
 }
