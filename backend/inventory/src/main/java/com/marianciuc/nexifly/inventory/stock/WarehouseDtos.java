@@ -32,8 +32,19 @@ public final class WarehouseDtos {
                              String value, List<StockBatch> batches) {
     }
 
-    /** {@code PUT /stock-levels/{id}}: min = reorder point, max and reorderQty optional. */
-    public record StockLevelBoundsInput(Integer min, Integer max, Integer reorderQty) {
+    /**
+     * {@code PUT /stock-levels/{id}}: min = reorder point, max and reorderQty optional. {@code source}: absent =
+     * MANUAL, or FORECAST (with the optional {@code forecastRunId}); IMPORT is reserved for the server.
+     */
+    public record StockLevelBoundsInput(Integer min, Integer max, Integer reorderQty, String source,
+                                        java.util.UUID forecastRunId) {
+    }
+
+    /** One change of the reorder point / max level / reorder quantity of a stock level (V30). */
+    public record StockLevelChangeView(String id, String at, String actorEmail, String source, String forecastRunId,
+                                       String warehouseId, String warehouseCode, Integer oldReorderPoint,
+                                       Integer newReorderPoint, Integer oldMaxLevel, Integer newMaxLevel,
+                                       Integer oldReorderQty, Integer newReorderQty) {
     }
 
     /** Id of the stock-level row (the id of {@code GET /stock-levels}). */

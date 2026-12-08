@@ -38,6 +38,25 @@ describe('useSaveStockLevelMutation (REST order and partial failure)', () => {
     expect(httpMock.mock.calls[0]![1]!.body).toEqual({ min: 10, max: 100, reorderQty: 40 });
   });
 
+  it('a forecast origin is sent with the bounds, nothing extra otherwise', async () => {
+    const result = setup();
+    await result.current.mutateAsync({
+      id: 'lvl-1',
+      min: 10,
+      max: null,
+      reorderQty: null,
+      source: 'FORECAST',
+      forecastRunId: 'run-1',
+    });
+    expect(httpMock.mock.calls[0]![1]!.body).toEqual({
+      min: 10,
+      max: null,
+      reorderQty: null,
+      source: 'FORECAST',
+      forecastRunId: 'run-1',
+    });
+  });
+
   it('notify changed: two calls, reorder-point first and the bounds last', async () => {
     const result = setup();
     await result.current.mutateAsync({

@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -52,6 +53,13 @@ public class StockLevelController {
     public StockLevelRef boundsOf(@PathVariable String warehouseId, @PathVariable String productId,
                                   @RequestBody StockLevelBoundsInput input) {
         return service.setBounds(Ids.uuid(warehouseId), Ids.uuid(productId), input);
+    }
+
+    @GetMapping("/api/v1/inventory/products/{productId}/stock-level-changes")
+    @PreAuthorize(Roles.STOCK_READ)
+    public List<WarehouseDtos.StockLevelChangeView> changes(@PathVariable String productId,
+                                                            @RequestParam(defaultValue = "50") int limit) {
+        return service.changes(Ids.uuid(productId), limit);
     }
 
     @GetMapping("/api/v1/inventory/stock/low")
