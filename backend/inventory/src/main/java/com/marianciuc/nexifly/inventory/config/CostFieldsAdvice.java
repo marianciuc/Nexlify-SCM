@@ -30,7 +30,7 @@ public class CostFieldsAdvice implements ResponseBodyAdvice<Object> {
             "unitCost", "unitCostEstimate", "unitCostBefore", "unitCostAfter", "unitCostNet", "pendingCostDelta",
             "costCorrections", "marginPct", "stockValue", "costs", "cogs", "cogsNet", "minPrice", "exampleCost",
             "landedCost", "belowCost", "lowMargin", "avgUnitCost", "totalValue", "enteredPrice", "valueDiff", "allocated",
-            "marginNet");
+            "marginNet", "valueNet");
     /** Generic keys that are money only in stock/document payloads ({@code /api/v1/inventory/**}). */
     static final Set<String> STOCK_MONEY_KEYS = Set.of("value", "price");
 
