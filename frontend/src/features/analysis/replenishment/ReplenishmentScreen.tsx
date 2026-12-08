@@ -84,8 +84,8 @@ function Cap({ children, title }: { children: React.ReactNode; title?: string })
 export function ReplenishmentScreen({ search, onSearchChange }: ReplenishmentScreenProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  // Cover, error and lead time are on the product card; hidden by default so the actions stay reachable at 1280 px ("Kolumny" brings them back).
-  const [visibility, setVisibility] = React.useState<Record<string, boolean>>({ cover: false, error: false, lead: false });
+  // Forecast, cover, error and lead time are on the product card; hidden by default so the actions stay reachable at 1280 px ("Kolumny" brings them back).
+  const [visibility, setVisibility] = React.useState<Record<string, boolean>>({ forecast: false, cover: false, error: false, lead: false });
   // The plan is read first: `useHasForecast` is `true` while the subscription loads, which would fire one Pro request a
   // company without Magazyn Pro answers with 402. A failed subscription read lets the server decide (402 → upgrade dialog).
   const subscription = useSubscription();
