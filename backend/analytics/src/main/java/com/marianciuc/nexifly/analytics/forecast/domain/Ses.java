@@ -1,10 +1,12 @@
 package com.marianciuc.nexifly.analytics.forecast.domain;
 
+import java.util.List;
+
 /** Simple exponential smoothing (spec §5.5): ℓ₁ = y₁, ℓₜ = ℓₜ₋₁ + α(yₜ − ℓₜ₋₁), forecast = last ℓ. */
 public final class Ses {
 
     /** α grid, ascending: ties keep the smaller α. */
-    public static final double[] ALPHAS = {0.1, 0.2, 0.3, 0.5};
+    public static final List<Double> ALPHAS = List.of(0.1, 0.2, 0.3, 0.5);
 
     private Ses() {
     }
@@ -31,12 +33,12 @@ public final class Ses {
 
     /** The α of {@link #ALPHAS} with the smallest one-step SSE; ties → the smaller α. */
     public static double bestAlpha(double[] y) {
-        double best = ALPHAS[0];
+        double best = ALPHAS.getFirst();
         double bestSse = oneStepSse(y, best);
-        for (int i = 1; i < ALPHAS.length; i++) {
-            double sse = oneStepSse(y, ALPHAS[i]);
+        for (double alpha : ALPHAS.subList(1, ALPHAS.size())) {
+            double sse = oneStepSse(y, alpha);
             if (sse < bestSse) {
-                best = ALPHAS[i];
+                best = alpha;
                 bestSse = sse;
             }
         }

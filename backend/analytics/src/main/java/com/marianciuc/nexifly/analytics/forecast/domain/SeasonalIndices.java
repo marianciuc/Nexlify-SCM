@@ -32,7 +32,7 @@ public final class SeasonalIndices {
             sum[m] += s.values()[t];
             count[m]++;
         }
-        // 52 consecutive weeks hold at least four Thursdays of every month, so no count is 0
+        // at least two full years of weeks are used, so no month is empty and no count is 0
         double[] means = new double[12];
         for (int m = 0; m < 12; m++) {
             means[m] = sum[m] / count[m];

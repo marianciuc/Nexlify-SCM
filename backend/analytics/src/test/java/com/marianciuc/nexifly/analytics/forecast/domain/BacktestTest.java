@@ -31,6 +31,7 @@ class BacktestTest {
         assertThat(Round.r4(r.sigmaE())).isEqualTo(2.4977);
         assertThat(Round.r4(r.mase())).isEqualTo(1.0884);
         assertThat(r.reason()).isNull();
+        assertThat(r.maseReason()).isNull();
         assertThat(r.method()).isEqualTo(ForecastMethod.SES);
         assertThat(r.alpha()).isEqualTo(0.2);
         assertThat(r.points()).isEqualTo(points);
@@ -55,6 +56,7 @@ class BacktestTest {
         assertThat(tooShort.mase()).isNull();
         assertThat(tooShort.sigmaE()).isNull();
         assertThat(tooShort.reason()).isEqualTo(Backtest.TOO_FEW_WEEKS);
+        assertThat(tooShort.maseReason()).isEqualTo(Backtest.TOO_FEW_WEEKS);
     }
 
     @Test
@@ -72,6 +74,23 @@ class BacktestTest {
         assertThat(r.reason()).isEqualTo(ForecastMetrics.NO_DEMAND_IN_BACKTEST);
         assertThat(r.sigmaE()).isNotNull().isFinite();
         assertThat(r.mase()).isNotNull().isFinite();
+        assertThat(r.maseReason()).isNull();
+    }
+
+    @Test
+    void wapeAndMaseBothUndefinedCarryTheirOwnReasons() {
+        // 8 flat weeks (MASE denominator 0), then a window without demand (ΣA = 0)
+        double[] y = new double[21];
+        java.util.Arrays.fill(y, 0, 8, 4);
+
+        BacktestResult r = Backtest.run(ForecastMethod.MA4, new WeeklySeries(W, y));
+
+        assertThat(r.points()).hasSize(13);
+        assertThat(r.wape()).isNull();
+        assertThat(r.bias()).isNull();
+        assertThat(r.mase()).isNull();
+        assertThat(r.reason()).isEqualTo(ForecastMetrics.NO_DEMAND_IN_BACKTEST);
+        assertThat(r.maseReason()).isEqualTo(ForecastMetrics.MASE_NO_BASELINE);
     }
 
     @Test
@@ -82,12 +101,18 @@ class BacktestTest {
         assertThat(r.bias()).isZero();
         assertThat(r.sigmaE()).isZero();
         assertThat(r.mase()).isNull();
-        assertThat(r.reason()).isEqualTo(ForecastMetrics.MASE_UNDEFINED);
+        assertThat(r.reason()).isNull();
+        assertThat(r.maseReason()).isEqualTo(ForecastMetrics.MASE_NO_BASELINE);
         assertThat(r.alpha()).isEqualTo(0.1);
 
         BacktestPoint p = new BacktestPoint(W, 3, 2);
-        assertThat(Backtest.evaluate(ForecastMethod.MA4, null, List.of(p), new double[] {4}).mase()).isNull();
-        assertThat(Backtest.evaluate(ForecastMethod.MA4, null, List.of(p), new double[0]).mase()).isNull();
+        BacktestResult oneWeekBefore = Backtest.evaluate(ForecastMethod.MA4, null, List.of(p), new double[] {4});
+        assertThat(oneWeekBefore.mase()).isNull();
+        assertThat(oneWeekBefore.wape()).isNotNull();
+        assertThat(oneWeekBefore.reason()).isNull();
+        assertThat(oneWeekBefore.maseReason()).isEqualTo(ForecastMetrics.MASE_NO_BASELINE);
+        assertThat(Backtest.evaluate(ForecastMethod.MA4, null, List.of(p), new double[0]).maseReason())
+                .isEqualTo(ForecastMetrics.MASE_NO_BASELINE);
     }
 
     @Test
@@ -106,6 +131,28 @@ class BacktestTest {
                     .isEqualTo(a.points().stream().map(BacktestPoint::forecast).toList());
             assertThat(b.points().getLast().actual()).as(m.name()).isEqualTo(a.points().getLast().actual() * 10);
             assertThat(b.wape()).as(m.name()).isNotEqualTo(a.wape());
+        }
+    }
+
+    /** Review M1: the forecast at origin t may use no week ≥ t — every such week is perturbed, per origin. */
+    @Test
+    void eachOriginIgnoresItsWeekAndEverythingAfter() {
+        WeeklySeries s = TestSeries.noisySeasonal(120);
+
+        for (ForecastMethod m : ForecastMethod.values()) {
+            BacktestResult base = Backtest.run(m, s);
+            for (int j = 0; j < base.points().size(); j++) {
+                int t = 107 + j;
+                double[] changed = s.values().clone();
+                for (int i = t; i < changed.length; i++) {
+                    changed[i] = changed[i] * 10 + 7;
+                }
+                BacktestResult perturbed = Backtest.run(m, new WeeklySeries(s.firstWeek(), changed));
+
+                assertThat(perturbed.points().get(j).week()).isEqualTo(s.weekAt(t));
+                assertThat(perturbed.points().get(j).forecast()).as("%s at origin %d", m, t)
+                        .isEqualTo(base.points().get(j).forecast());
+            }
         }
     }
 

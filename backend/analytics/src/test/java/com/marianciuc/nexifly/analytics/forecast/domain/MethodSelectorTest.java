@@ -14,7 +14,7 @@ class MethodSelectorTest {
 
     private static BacktestResult result(ForecastMethod m, Double wape) {
         return new BacktestResult(m, null, List.of(), wape, wape == null ? null : 0.0, null, 1.0,
-                wape == null ? ForecastMetrics.NO_DEMAND_IN_BACKTEST : null);
+                wape == null ? ForecastMetrics.NO_DEMAND_IN_BACKTEST : null, ForecastMetrics.MASE_NO_BASELINE);
     }
 
     @Test

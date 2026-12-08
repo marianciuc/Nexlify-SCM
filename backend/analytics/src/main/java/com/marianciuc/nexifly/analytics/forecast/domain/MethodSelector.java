@@ -41,7 +41,11 @@ public final class MethodSelector {
         return list;
     }
 
-    /** Minimum WAPE; the simplest candidate within {@link #TIE} of it wins; no defined WAPE → MA4. */
+    /**
+     * Minimum WAPE; the simplest candidate within {@link #TIE} of it wins; no defined WAPE → MA4. The rule compares
+     * unrounded WAPEs, so two values that look equal on screen after rounding (or 0.5 p.p. apart) may fall on either
+     * side of it.
+     */
     static ForecastMethod choose(List<BacktestResult> results) {
         OptionalDouble best = results.stream().filter(r -> r.wape() != null).mapToDouble(BacktestResult::wape).min();
         if (best.isEmpty()) {

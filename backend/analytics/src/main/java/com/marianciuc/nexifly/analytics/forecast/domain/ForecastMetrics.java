@@ -6,7 +6,8 @@ import java.util.List;
 public final class ForecastMetrics {
 
     public static final String NO_DEMAND_IN_BACKTEST = "NO_DEMAND_IN_BACKTEST";
-    public static final String MASE_UNDEFINED = "MASE_UNDEFINED";
+    /** MASE has no naive baseline: fewer than 2 weeks before the window, or none of them differs from the previous. */
+    public static final String MASE_NO_BASELINE = "MASE_NO_BASELINE";
 
     private ForecastMetrics() {
     }

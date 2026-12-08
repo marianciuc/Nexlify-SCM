@@ -25,7 +25,7 @@ public final class Backtest {
         int n = s.length();
         int k = window(n);
         if (k < MIN_WINDOW) {
-            return new BacktestResult(m, null, List.of(), null, null, null, null, TOO_FEW_WEEKS);
+            return new BacktestResult(m, null, List.of(), null, null, null, null, TOO_FEW_WEEKS, TOO_FEW_WEEKS);
         }
         List<BacktestPoint> points = new ArrayList<>(k);
         Double alpha = null;
@@ -40,9 +40,8 @@ public final class Backtest {
     static BacktestResult evaluate(ForecastMethod m, Double alpha, List<BacktestPoint> points, double[] before) {
         Double wape = ForecastMetrics.wape(points);
         Double mase = ForecastMetrics.mase(points, before);
-        String reason = wape == null ? ForecastMetrics.NO_DEMAND_IN_BACKTEST
-                : mase == null ? ForecastMetrics.MASE_UNDEFINED : null;
         return new BacktestResult(m, alpha, points, wape, ForecastMetrics.bias(points), mase,
-                ForecastMetrics.sigmaE(points), reason);
+                ForecastMetrics.sigmaE(points), wape == null ? ForecastMetrics.NO_DEMAND_IN_BACKTEST : null,
+                mase == null ? ForecastMetrics.MASE_NO_BASELINE : null);
     }
 }
