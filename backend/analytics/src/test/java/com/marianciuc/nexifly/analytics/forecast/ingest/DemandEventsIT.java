@@ -145,6 +145,72 @@ class DemandEventsIT extends ForecastItBase {
     }
 
     @Test
+    void twoLinesOfOneProductAreSummed() {
+        UUID doc = UUID.randomUUID();
+        listener.handle(saleEvent(UUID.randomUUID(), COMPANY, doc, false, POSTED, "Budex",
+                new SaleLine(P1, 20, "56.00", "40.00"), new SaleLine(P1, 10, "28.00", "20.00"),
+                new SaleLine(P2, 1, "5.00", null), new SaleLine(P2, 1, "5.00", "2.00")));
+        var rows = sales(doc);
+        assertThat(rows).hasSize(2);
+        assertThat(rows.get(0).get("quantity")).isEqualTo(30);
+        assertThat((BigDecimal) rows.get(0).get("revenue_net")).isEqualByComparingTo("84.00");
+        assertThat((BigDecimal) rows.get(0).get("cost_net")).isEqualByComparingTo("60.00");
+        assertThat(rows.get(1).get("quantity")).isEqualTo(2);
+        assertThat(rows.get(1).get("cost_net")).isNull();
+
+        UUID pz = UUID.randomUUID();
+        listener.handle(purchaseEvent(UUID.randomUUID(), COMPANY, pz, false, POSTED, "Agro", "2026-11-20", null, null,
+                new PurchaseLine(P1, 20, "100.00"), new PurchaseLine(P1, 10, "50.50")));
+        var purchase = purchases(pz);
+        assertThat(purchase).hasSize(1);
+        assertThat(purchase.get(0).get("quantity")).isEqualTo(30);
+        assertThat((BigDecimal) purchase.get(0).get("amount_net")).isEqualByComparingTo("150.50");
+    }
+
+    @Test
+    void reversalOfMultiLineDocumentMarksTheSummedRow() {
+        UUID doc = UUID.randomUUID();
+        UUID pz = UUID.randomUUID();
+        listener.handle(saleEvent(UUID.randomUUID(), COMPANY, doc, false, POSTED, "Budex",
+                new SaleLine(P1, 20, "56.00", "40.00"), new SaleLine(P1, 10, "28.00", "20.00")));
+        listener.handle(saleEvent(UUID.randomUUID(), COMPANY, doc, true, CANCELLED, "Budex",
+                new SaleLine(P1, -20, "-56.00", "-40.00"), new SaleLine(P1, -10, "-28.00", "-20.00")));
+        assertThat(sales(doc)).hasSize(1);
+        assertThat(sales(doc).get(0).get("quantity")).isEqualTo(30);
+        assertThat(ts(sales(doc).get(0).get("reversed_at"))).isEqualTo(CANCELLED);
+
+        listener.handle(purchaseEvent(UUID.randomUUID(), COMPANY, pz, false, POSTED, "Agro", "2026-11-20", null, null,
+                new PurchaseLine(P1, 20, "100.00"), new PurchaseLine(P1, 10, "50.00")));
+        listener.handle(purchaseEvent(UUID.randomUUID(), COMPANY, pz, true, CANCELLED, "Agro", "2026-11-20", null, null,
+                new PurchaseLine(P1, -20, "-100.00"), new PurchaseLine(P1, -10, "-50.00")));
+        assertThat(purchases(pz)).hasSize(1);
+        assertThat(ts(purchases(pz).get(0).get("reversed_at"))).isEqualTo(CANCELLED);
+    }
+
+    @Test
+    void replayedMultiLineEventAppliedOnce() {
+        UUID doc = UUID.randomUUID();
+        String event = saleEvent(UUID.randomUUID(), COMPANY, doc, false, POSTED, "Budex",
+                new SaleLine(P1, 20, "56.00", "40.00"), new SaleLine(P1, 10, "28.00", "20.00"));
+        assertThat(listener.handle(event)).isTrue();
+        assertThat(listener.handle(event)).isFalse();
+        assertThat(sales(doc).get(0).get("quantity")).isEqualTo(30);
+    }
+
+    @Test
+    void documentNumberUpTo64CharactersIsStored() {
+        String number = "WZ/" + "X".repeat(61);
+        UUID doc = UUID.randomUUID();
+        assertThat(listener.handle(saleEvent(UUID.randomUUID(), COMPANY, doc, false, POSTED, "Budex",
+                new SaleLine(P1, 1, "1.00", "0.50")).replace("WZ/WAW1/2026/12/0001", number))).isTrue();
+        assertThat(sales(doc).get(0).get("document_number")).isEqualTo(number);
+        UUID pz = UUID.randomUUID();
+        assertThat(listener.handle(purchaseEvent(UUID.randomUUID(), COMPANY, pz, false, POSTED, null, null, null, null,
+                new PurchaseLine(P1, 1, "1.00")).replace("PZ/WAW1/2026/12/0001", number))).isTrue();
+        assertThat(purchases(pz).get(0).get("document_number")).isEqualTo(number);
+    }
+
+    @Test
     void purchaseWithNewFieldsAndWithout() {
         UUID withDoc = UUID.randomUUID();
         UUID oldDoc = UUID.randomUUID();

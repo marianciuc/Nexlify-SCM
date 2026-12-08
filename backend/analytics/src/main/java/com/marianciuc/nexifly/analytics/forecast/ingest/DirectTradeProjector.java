@@ -9,9 +9,12 @@ import static com.marianciuc.nexifly.analytics.projection.Json.integer;
 import static com.marianciuc.nexifly.analytics.projection.Json.text;
 import static com.marianciuc.nexifly.analytics.projection.Json.uuid;
 
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -56,12 +59,19 @@ public class DirectTradeProjector {
         postedAt = postedAt == null ? clock.instant() : postedAt;
         boolean reversal = Boolean.TRUE.equals(bool(p, "reversal"));
         UUID eventId = uuid(envelope, "eventId");
-        int written = 0;
+        // one stock document can carry several lines of one product (FEFO batch picks, two lots, two order
+        // lines): the key is (document, product), so they are summed here instead of overwriting each other
+        Map<UUID, Lot> byProduct = new LinkedHashMap<>();
         for (JsonNode line : lines) {
             UUID productId = uuid(line, "productId");
-            if (productId == null) {
-                continue;
+            if (productId != null) {
+                byProduct.merge(productId, Lot.of(line, sale), Lot::plus);
             }
+        }
+        int written = 0;
+        for (Map.Entry<UUID, Lot> entry : byProduct.entrySet()) {
+            UUID productId = entry.getKey();
+            Lot line = entry.getValue();
             MapSqlParameterSource params = new MapSqlParameterSource()
                     .addValue("doc", documentId).addValue("product", productId)
                     .addValue("at", Timestamp.from(postedAt)).addValue("event", eventId);
@@ -84,7 +94,7 @@ public class DirectTradeProjector {
                 """, params);
     }
 
-    private void upsertSale(JsonNode p, JsonNode line, Instant postedAt, MapSqlParameterSource params) {
+    private void upsertSale(JsonNode p, Lot line, Instant postedAt, MapSqlParameterSource params) {
         jdbc.update("""
                 INSERT INTO direct_sale_lines (document_id, product_id, company_id, counterparty_id, counterparty_name,
                     warehouse_id, document_number, sales_order_id, sales_order_number, posted_at, quantity,
@@ -103,11 +113,11 @@ public class DirectTradeProjector {
                 .addValue("cpName", text(p, "counterpartyName")).addValue("wh", uuid(p, "warehouseId"))
                 .addValue("number", text(p, "documentNumber")).addValue("order", uuid(p, "salesOrderId"))
                 .addValue("orderNumber", text(p, "salesOrderNumber"))
-                .addValue("qty", integer(line, "quantity")).addValue("revenue", decimal(line, "revenueNet"))
-                .addValue("cost", decimal(line, "costNet")));
+                .addValue("qty", line.quantity()).addValue("revenue", line.amount())
+                .addValue("cost", line.cost()));
     }
 
-    private void upsertPurchase(JsonNode p, JsonNode line, Instant postedAt, MapSqlParameterSource params) {
+    private void upsertPurchase(JsonNode p, Lot line, Instant postedAt, MapSqlParameterSource params) {
         Instant sentAt = instant(p, "purchaseOrderSentAt");
         jdbc.update("""
                 INSERT INTO direct_purchase_lines (document_id, product_id, company_id, supplier_id, supplier_name,
@@ -131,6 +141,28 @@ public class DirectTradeProjector {
                 .addValue("orderDate", date(p, "purchaseOrderDate"))
                 .addValue("sentAt", sentAt == null ? null : Timestamp.from(sentAt))
                 .addValue("expected", date(p, "expectedDate"))
-                .addValue("qty", integer(line, "quantity")).addValue("amount", decimal(line, "amountNet")));
+                .addValue("qty", line.quantity()).addValue("amount", line.amount()));
+    }
+
+    /** Summed lines of one product in one document; {@code cost} is null when any line has no cost. */
+    private record Lot(Integer quantity, BigDecimal amount, BigDecimal cost) {
+
+        static Lot of(JsonNode line, boolean sale) {
+            return new Lot(integer(line, "quantity"), decimal(line, sale ? "revenueNet" : "amountNet"),
+                    sale ? decimal(line, "costNet") : null);
+        }
+
+        Lot plus(Lot o) {
+            return new Lot(sum(quantity, o.quantity), sum(amount, o.amount), cost == null || o.cost == null ? null
+                    : cost.add(o.cost));
+        }
+
+        private static Integer sum(Integer a, Integer b) {
+            return a == null ? b : b == null ? a : a + b;
+        }
+
+        private static BigDecimal sum(BigDecimal a, BigDecimal b) {
+            return a == null ? b : b == null ? a : a.add(b);
+        }
     }
 }
