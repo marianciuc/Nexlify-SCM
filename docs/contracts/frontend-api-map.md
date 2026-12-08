@@ -566,6 +566,59 @@ not routed by the gateway) and learns the result from the `billing-events` topic
 Counts: 16 endpoint rows (invoicing state 1, direct invoices 7, files 3, invoice settings 2, KSeF settings 3). The three files share `/invoices/{id}/…` with the
 marketplace invoices of §5 (same controller family; a marketplace invoice of the caller's role keeps its old behaviour). Error codes: `docs/contracts/error-codes.md`.
 
+### 5.2 WS-4 cash desk and settlements (screens SCR-F01 … SCR-F08 under `/supplier/inventory/finance/**`, advance dialog and invoice payments block of the order/invoice screens; hooks `api/billing/settlements.ts`, `purchase-invoices.ts`, types `settlements-types.ts`)
+
+Owner service billing (8085), paths under `/api/v1/billing` (gateway route `/api/v1/billing/**`). Roles (`SettlementRoles`): READ = OPERATE = admin, finance, sales manager,
+warehouse supervisor (a warehouse operator gets 403 everywhere here); MANAGE = admin, finance (registers, close a report, storno); REOPEN = admin;
+PAYABLES = admin, finance, warehouse supervisor, purchaser (PAYABLES_READ adds the sales manager); AUDIT = MANAGE. A company sees only its own rows (another
+company's id answers 404 `NOT_FOUND`). The POSTs that create a document (register, payment, allocate, purchase invoice) carry the user-click `Idempotency-Key`
+(**IK\***). Amounts are decimal strings with 2 places, dates ISO. Lists clamp `size` to 1…100; `format=csv` exports at most 10 000 rows (`X-Export-Truncated: true`).
+Inventory serves billing two internal endpoints (service token, not routed by the gateway): `GET /api/v1/internal/inventory/counterparties/{companyId}/{counterpartyId}` and
+`GET /api/v1/internal/inventory/purchase-orders/{companyId}/{orderId}/ref`. New error codes: `docs/contracts/error-codes.md` (e.g. 409 `CASH_INSUFFICIENT_FUNDS`, `CASH_CANCEL_NOT_ALLOWED`,
+`ALLOCATION_NOT_RELEASABLE`, `SETTLEMENT_DEMAND_TOO_LARGE`, `SALES_ORDER_HAS_ADVANCES` of inventory).
+
+| METHOD | Path | Query | Request body | Response | Frontend fn | Status / notes |
+|---|---|---|---|---|---|---|
+| GET | /api/v1/billing/cash-registers | `status` | – (READ) | `CashRegisterView[]` (incl. `note`) | `settlements.ts#useCashRegisters` | E. |
+| POST | /api/v1/billing/cash-registers | – | `CashRegisterInput` `{code, name, openingDate, openingBalance, note}` (MANAGE, **IK\***) | `CashRegisterView` (201) | `#useSaveCashRegister` | E. |
+| GET | /api/v1/billing/cash-registers/{id} | – | – (READ) | `CashRegisterView` | `#useCashRegister` | E. |
+| PUT | /api/v1/billing/cash-registers/{id} | – | `CashRegisterInput` (MANAGE) | `CashRegisterView` | `#useSaveCashRegister` | E. |
+| POST | /api/v1/billing/cash-registers/{id}/archive | – | – (MANAGE) | `CashRegisterView` | `#useArchiveCashRegister` | E. 409 `CASH_REGISTER_PERIOD_OPEN` |
+| GET | /api/v1/billing/cash-registers/{id}/reports | `page`, `size` | – (READ) | `Page<CashReportView>` (no lines) | `#useCashReports` | E. |
+| POST | /api/v1/billing/cash-registers/{id}/reports | – | `CloseReportInput` `{periodTo}` (MANAGE) | `CashReportView` (201) | `#useCloseCashReport` | E. 422 `CASH_REPORT_PERIOD_INVALID` |
+| GET | /api/v1/billing/cash-reports/{id} | – | – (READ) | `CashReportView` with `lines` | `#useCashReport` | E. |
+| GET | /api/v1/billing/cash-reports/{id}/pdf | – | – (READ) | `application/pdf` (RK) | `#downloadSettlementFile('cashReport')` | E. |
+| POST | /api/v1/billing/cash-reports/{id}/reopen | – | `ReasonInput` (REOPEN) | `CashReportView` | `#useReopenCashReport` | E. |
+| GET | /api/v1/billing/payment-journal | `from`, `to`, `direction`, `method`, `registerId`, `counterpartyId`, `status`, `unallocatedOnly`, `q`, `page`, `size`, `format` | – (READ) | `Page<PaymentSummary>` (with `reversesNumber`/`reversedByNumber`) or CSV | `#usePaymentJournal`, `#downloadSettlementFile('payments')` | E. |
+| POST | /api/v1/billing/payment-journal | – | `PaymentInput` (OPERATE, **IK\***) | `PaymentView` (201) | `#useRegisterPayment` | E. 409 `CASH_INSUFFICIENT_FUNDS`, 422 `PAYMENT_WARNINGS_NOT_ACKNOWLEDGED` |
+| GET | /api/v1/billing/payment-journal/{id} | – | – (READ) | `PaymentView` | `#usePayment` | E. |
+| GET | /api/v1/billing/payment-journal/{id}/pdf | – | – (READ) | `application/pdf` (KP/KW) | `#downloadSettlementFile('payment')` | E. 404 `PAYMENT_PDF_NOT_AVAILABLE` |
+| POST | /api/v1/billing/payment-journal/{id}/cancel | – | `ReasonInput` (OPERATE) | `PaymentView` | `#useCancelPayment` | E. 409 `CASH_CANCEL_NOT_ALLOWED` |
+| POST | /api/v1/billing/payment-journal/{id}/storno | – | `StornoInput` `{reason, date}` (MANAGE) | `PaymentView` (201) | `#useStornoPayment` | E. 409 `CASH_STORNO_NOT_ALLOWED`, `CASH_DATE_IN_CLOSED_PERIOD` |
+| POST | /api/v1/billing/payment-journal/{id}/allocations | – | `AllocateInput` (OPERATE, **IK\***) | `PaymentView` | `#useAllocatePayment` | E. |
+| POST | /api/v1/billing/payment-allocations/{id}/release | – | `ReasonInput` (OPERATE) | `PaymentView` | `#useReleaseAllocation` | E. 409 `ALLOCATION_NOT_RELEASABLE` |
+| GET | /api/v1/billing/invoices/{id}/allocations | – | – (admin, sales manager, finance, supervisor) | `AllocationView[]` (with `targetKind`, `targetFaKind`) | `#useInvoiceAllocations` | E. |
+| GET | /api/v1/billing/settlements/counterparties | `q`, `overdueOnly`, `side`, `page`, `size`, `format` | – (READ) | `Page<CounterpartyBalanceRow>` (with `interestEstimate`) or CSV | `#useCounterpartyBalances` | E. |
+| GET | /api/v1/billing/settlements/counterparties/{counterpartyId} | – | – (READ) | `CounterpartySettlementView` | `#useCounterpartySettlement` | E. |
+| GET | /api/v1/billing/settlements/counterparties/{counterpartyId}/allocation-proposal | `direction`, `amount` | – (OPERATE) | `ProposalRow[]` | `#useAllocationProposal` | E. |
+| GET | /api/v1/billing/settlements/counterparties/{counterpartyId}/dunning-letter | `deadlineDays` (1…30) | – (OPERATE) | `application/pdf` ("Wezwanie do zapłaty") | `#downloadSettlementFile('dunning')` | E. 409 `SETTLEMENT_NOTHING_OVERDUE`, 409 `SETTLEMENT_DEMAND_TOO_LARGE` |
+| GET | /api/v1/billing/settlements/open-items | `side`, `counterpartyId`, `overdueOnly`, `bucket`, `page`, `size`, `format` | – (READ) | `Page<OpenItemView>` or CSV | `#useOpenItems` | E. |
+| GET | /api/v1/billing/settlements/aging | `side`, `format` | – (READ) | `AgingView` or CSV | `#useAging` | E. |
+| GET | /api/v1/billing/settlements/exceptions | `page`, `size` | – (READ) | `Page<ExceptionRow>` | `#useSettlementExceptions` | E. |
+| GET | /api/v1/billing/finance-audit | filters, `page`, `size` | – (AUDIT) | `Page<AuditEntryView>` | `#useFinanceAudit` | E. |
+| GET | /api/v1/billing/purchase-invoices | `counterpartyId`, `paymentStatus`, `overdue`, `from`, `to`, `q`, `page`, `size` | – (PAYABLES_READ) | `Page<PurchaseInvoiceSummary>` | `purchase-invoices.ts#usePurchaseInvoices` | E. |
+| POST | /api/v1/billing/purchase-invoices | – | `PurchaseInvoiceInput` (PAYABLES, **IK\***) | `PurchaseInvoiceView` (201) | `#useSavePurchaseInvoice` | E. 422 `PURCHASE_INVOICE_INVALID` |
+| GET | /api/v1/billing/purchase-invoices/{id} | – | – (PAYABLES_READ) | `PurchaseInvoiceView` | `#usePurchaseInvoice` | E. |
+| PUT | /api/v1/billing/purchase-invoices/{id} | – | `PurchaseInvoiceInput` (PAYABLES) | `PurchaseInvoiceView` | `#useSavePurchaseInvoice` | E. |
+| POST | /api/v1/billing/purchase-invoices/{id}/corrections | – | `PurchaseCorrectionInput` (PAYABLES, **IK\***) | `PurchaseInvoiceView` (201) | `#useCorrectPurchaseInvoice` | E. |
+| POST | /api/v1/billing/purchase-invoices/{id}/cancel | – | `ReasonInput` (PAYABLES) | `PurchaseInvoiceView` | `#useCancelPurchaseInvoice` | E. |
+
+Changed existing rows: `POST /direct-invoices` `IssueInput` also takes `paymentId` or `payment` (`AdvancePaymentInput`) for an advance; `DirectInvoiceView`/`DirectInvoiceSummary`
+carry `payable`, `settled`, `open`, `paymentStatus`, `daysOverdue`; `POST /api/v1/inventory/sales-orders/{id}/cancel` answers 409 `SALES_ORDER_HAS_ADVANCES` while an advance is live
+(`SalesOrderView.advanceGross`). Counts: 33 new billing endpoint rows.
+
+---
+
 ---
 
 ## 6. logistic (8084) — `com.marianciuc.nexifly.logistic`

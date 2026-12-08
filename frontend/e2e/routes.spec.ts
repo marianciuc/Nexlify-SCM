@@ -68,6 +68,13 @@ const routes: Array<{ path: string; role: Role }> = [
     // Invoices and KSeF (WS-3): list and card (fixture invoice inv-fv-1 of src/api/billing/direct-invoices fixtures)
     '/supplier/inventory/trade/invoices', '/supplier/inventory/trade/invoices/inv-fv-1',
   ].map((path) => ({ path, role: 'warehouse' as const })),
+  // Cash desk and settlements (WS-4): the eight Finanse routes, fixture ids of src/api/billing/settlements-fixtures.ts
+  ...[
+    '/supplier/inventory/finance/cash', '/supplier/inventory/finance/cash/reg-k1',
+    '/supplier/inventory/finance/payments', '/supplier/inventory/finance/payments/pay-pb-1',
+    '/supplier/inventory/finance/settlements', '/supplier/inventory/finance/settlements/cp-polnoc',
+    '/supplier/inventory/finance/purchase-invoices', '/supplier/inventory/finance/purchase-invoices/pi-118',
+  ].map((path) => ({ path, role: 'warehouse' as const })),
   ...[
     '/logistics', '/logistics/drivers', '/logistics/ecmr', '/logistics/fleet', '/logistics/fleet/veh-01',
     '/logistics/fleet/new', '/logistics/map', '/logistics/routes', '/logistics/routes/rot-01',
