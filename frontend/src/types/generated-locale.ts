@@ -9727,6 +9727,7 @@ export interface TranslationKeys_Settlement_PaymentCard {
   title: string;
   pdf: string;
   allocate: string;
+  refundOverpayment: string;
   cancel: string;
   storno: string;
   cancelTitle: string;
@@ -10058,6 +10059,8 @@ export interface TranslationKeys_Settlement_Purchase_Card {
   settled: string;
   open: string;
   pay: string;
+  refund: string;
+  refundAction: string;
   correct: string;
   edit: string;
   cancel: string;
@@ -22575,6 +22578,7 @@ export type TranslationPath =
   | 'settlement.paymentCard.title'
   | 'settlement.paymentCard.pdf'
   | 'settlement.paymentCard.allocate'
+  | 'settlement.paymentCard.refundOverpayment'
   | 'settlement.paymentCard.cancel'
   | 'settlement.paymentCard.storno'
   | 'settlement.paymentCard.cancelTitle'
@@ -22842,6 +22846,8 @@ export type TranslationPath =
   | 'settlement.purchase.card.settled'
   | 'settlement.purchase.card.open'
   | 'settlement.purchase.card.pay'
+  | 'settlement.purchase.card.refund'
+  | 'settlement.purchase.card.refundAction'
   | 'settlement.purchase.card.correct'
   | 'settlement.purchase.card.edit'
   | 'settlement.purchase.card.cancel'
