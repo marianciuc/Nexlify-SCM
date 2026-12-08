@@ -41,7 +41,7 @@ public class PurchaseInvoiceController {
 
     @GetMapping
     @PreAuthorize(SettlementRoles.PAYABLES_READ)
-    public PageResponse<PurchaseInvoiceSummary> list(
+    public PageResponse<PurchaseInvoiceSummary> listPurchaseInvoices(
             @RequestParam(required = false) UUID counterpartyId,
             @RequestParam(required = false) String paymentStatus,
             @RequestParam(required = false) Boolean overdue,
@@ -56,27 +56,27 @@ public class PurchaseInvoiceController {
 
     @PostMapping
     @PreAuthorize(SettlementRoles.PAYABLES)
-    public ResponseEntity<PurchaseInvoiceView> register(@RequestBody PurchaseInvoiceInput input) {
+    public ResponseEntity<PurchaseInvoiceView> registerPurchaseInvoice(@RequestBody PurchaseInvoiceInput input) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.register(input));
     }
 
     @GetMapping("/{id}")
     @PreAuthorize(SettlementRoles.PAYABLES_READ)
-    public PurchaseInvoiceView get(@PathVariable UUID id) {
+    public PurchaseInvoiceView getPurchaseInvoice(@PathVariable UUID id) {
         return service.get(id);
     }
 
     /** Amounts and MPP only without live allocations (409 {@code PURCHASE_INVOICE_HAS_ALLOCATIONS}). */
     @PutMapping("/{id}")
     @PreAuthorize(SettlementRoles.PAYABLES)
-    public PurchaseInvoiceView update(@PathVariable UUID id, @RequestBody PurchaseInvoiceInput input) {
+    public PurchaseInvoiceView updatePurchaseInvoice(@PathVariable UUID id, @RequestBody PurchaseInvoiceInput input) {
         return service.update(id, input);
     }
 
     /** 201 with the corrected (original) invoice. */
     @PostMapping("/{id}/corrections")
     @PreAuthorize(SettlementRoles.PAYABLES)
-    public ResponseEntity<PurchaseInvoiceView> correct(@PathVariable UUID id,
+    public ResponseEntity<PurchaseInvoiceView> correctPurchaseInvoice(@PathVariable UUID id,
                                                        @RequestBody PurchaseCorrectionInput input) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.correct(id, input));
     }
@@ -84,7 +84,7 @@ public class PurchaseInvoiceController {
     /** Reason required (400); releases the live allocations and cancels the live corrections. */
     @PostMapping("/{id}/cancel")
     @PreAuthorize(SettlementRoles.PAYABLES)
-    public PurchaseInvoiceView cancel(@PathVariable UUID id, @RequestBody(required = false) ReasonInput input) {
+    public PurchaseInvoiceView cancelPurchaseInvoice(@PathVariable UUID id, @RequestBody(required = false) ReasonInput input) {
         return service.cancel(id, input);
     }
 }
