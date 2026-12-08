@@ -22,7 +22,11 @@
       "financeCash": "Cash desk",
       "financePayments": "Payments",
       "financeSettlements": "Settlements",
-      "financePurchaseInvoices": "Supplier invoices"
+      "financePurchaseInvoices": "Supplier invoices",
+      "analysis": "Analysis",
+      "analysisReplenishment": "Replenishment and forecast",
+      "analysisStockHealth": "Dead stock",
+      "analysisPrices": "Purchase prices and costs"
     },
     "crumbs": {
       "loading": "Loadings",

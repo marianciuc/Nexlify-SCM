@@ -1,0 +1,68 @@
+{
+  "analysis": {
+    "errors": {
+      "FORECAST_RUN_TOO_SOON": {
+        "title": "Prognoza była przeliczona przed chwilą",
+        "description": "Ręczny przelicz jest możliwy raz na 10 minut. Następny będzie dostępny o {{time}}."
+      },
+      "FORECAST_SETTINGS_INVALID": {
+        "title": "Ustawienia prognozy są poza zakresem",
+        "description": "Popraw zaznaczone pola. Poziom obsługi, okresy i czas dostawy mają dopuszczalne zakresy."
+      },
+      "DEPENDENCY_UNAVAILABLE": {
+        "title": "Usługa chwilowo niedostępna",
+        "description": "Nie udało się pobrać stanów magazynowych potrzebnych do obliczeń. Spróbuj ponownie za chwilę."
+      },
+      "VALIDATION_FAILED": {
+        "title": "Nieprawidłowe parametry",
+        "description": "Sprawdź zakres dat, filtry i liczby, a potem spróbuj ponownie."
+      },
+      "CONCURRENT_UPDATE": {
+        "title": "Ustawienia zmienił ktoś inny",
+        "description": "Odśwież widok i wprowadź zmianę jeszcze raz."
+      },
+      "FEATURE_NOT_IN_PLAN": {
+        "title": "Prognoza wymaga planu Magazyn Pro",
+        "description": "Prognoza i dozamawianie są dostępne w planie Magazyn Pro."
+      },
+      "generic": {
+        "title": "Nie udało się wykonać operacji",
+        "description": "Spróbuj ponownie. Jeśli problem wraca, zgłoś go administratorowi.",
+        "descriptionWithId": "Spróbuj ponownie. Jeśli problem wraca, podaj administratorowi numer {{id}}."
+      }
+    },
+    "proLock": {
+      "title": "Prognoza i dozamawianie są dostępne w planie Magazyn Pro",
+      "text": "Prędkość sprzedaży, zapasy martwe, ceny zakupu i koszty działają w każdym planie.",
+      "action": "Zobacz plan"
+    },
+    "reasons": {
+      "NO_HISTORY": "Za mało historii sprzedaży (poniżej 8 tygodni)",
+      "SHORT_HISTORY": "Za krótka historia: sezonowość wymaga co najmniej 104 tygodni",
+      "TOO_FEW_WEEKS": "Za mało pełnych tygodni do sprawdzenia na historii",
+      "NO_DEMAND": "Brak sprzedaży w ostatnich 26 tygodniach",
+      "NO_DEMAND_IN_BACKTEST": "W oknie sprawdzenia nie było sprzedaży, błąd względny jest nieokreślony",
+      "MASE_NO_BASELINE": "Historia jest płaska, nie ma punktu odniesienia dla MASE",
+      "NOT_CANDIDATE": "Metoda nie pasuje do tego rodzaju popytu",
+      "generic": "Wartość nieokreślona"
+    },
+    "screens": {
+      "replenishment": {
+        "title": "Uzupełnianie i prognoza",
+        "subtitle": "Co zamówić teraz, na podstawie prognozy popytu i terminów dostaw"
+      },
+      "product": {
+        "title": "Produkt: prognoza i obliczenia",
+        "subtitle": "Prognoza, sprawdzenie na historii i wzór punktu zamówienia z liczbami"
+      },
+      "stockHealth": {
+        "title": "Zapasy martwe i wiek zapasu",
+        "subtitle": "Co leży bez ruchu i od jak dawna"
+      },
+      "prices": {
+        "title": "Ceny zakupu i koszty",
+        "subtitle": "Historia cen z przyjęć PZ, wydatki na dostawców, koszty i marże"
+      }
+    }
+  }
+}

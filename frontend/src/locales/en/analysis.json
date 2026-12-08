@@ -1,0 +1,68 @@
+{
+  "analysis": {
+    "errors": {
+      "FORECAST_RUN_TOO_SOON": {
+        "title": "The forecast was just recalculated",
+        "description": "A manual recalculation is allowed once every 10 minutes. The next one is available at {{time}}."
+      },
+      "FORECAST_SETTINGS_INVALID": {
+        "title": "Forecast settings are out of range",
+        "description": "Correct the highlighted fields. Service level, periods and lead time have allowed ranges."
+      },
+      "DEPENDENCY_UNAVAILABLE": {
+        "title": "Service temporarily unavailable",
+        "description": "The stock levels needed for the calculation could not be read. Try again in a moment."
+      },
+      "VALIDATION_FAILED": {
+        "title": "Invalid parameters",
+        "description": "Check the date range, filters and numbers, then try again."
+      },
+      "CONCURRENT_UPDATE": {
+        "title": "Someone else changed the settings",
+        "description": "Refresh the view and make the change again."
+      },
+      "FEATURE_NOT_IN_PLAN": {
+        "title": "The forecast needs the Magazyn Pro plan",
+        "description": "Forecast and replenishment are available on the Magazyn Pro plan."
+      },
+      "generic": {
+        "title": "The operation failed",
+        "description": "Try again. If the problem returns, report it to the administrator.",
+        "descriptionWithId": "Try again. If the problem returns, give the administrator the number {{id}}."
+      }
+    },
+    "proLock": {
+      "title": "Forecast and replenishment are available on the Magazyn Pro plan",
+      "text": "Sales velocity, dead stock, purchase prices and costs work on every plan.",
+      "action": "See the plan"
+    },
+    "reasons": {
+      "NO_HISTORY": "Not enough sales history (under 8 weeks)",
+      "SHORT_HISTORY": "History too short: seasonality needs at least 104 weeks",
+      "TOO_FEW_WEEKS": "Too few complete weeks for the backtest",
+      "NO_DEMAND": "No sales in the last 26 weeks",
+      "NO_DEMAND_IN_BACKTEST": "No sales in the backtest window, the relative error is undefined",
+      "MASE_NO_BASELINE": "The history is flat, MASE has no baseline",
+      "NOT_CANDIDATE": "The method does not fit this kind of demand",
+      "generic": "Value undefined"
+    },
+    "screens": {
+      "replenishment": {
+        "title": "Replenishment and forecast",
+        "subtitle": "What to order now, from the demand forecast and delivery times"
+      },
+      "product": {
+        "title": "Product: forecast and calculations",
+        "subtitle": "Forecast, backtest and the reorder point formula with its numbers"
+      },
+      "stockHealth": {
+        "title": "Dead stock and stock age",
+        "subtitle": "What sits unsold and for how long"
+      },
+      "prices": {
+        "title": "Purchase prices and costs",
+        "subtitle": "Price history from PZ receipts, spend per supplier, costs and margins"
+      }
+    }
+  }
+}

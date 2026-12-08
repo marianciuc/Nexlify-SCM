@@ -1,6 +1,7 @@
 import { Box, Gavel, LayoutGrid, Percent, Tag, TrendingUp } from 'lucide-react';
 import { createElement } from 'react';
 
+import { analysisMenuGroup } from '../analysis-menu';
 import { financeMenuGroup } from '../finance-menu';
 import { tradeMenuGroup } from '../trade-menu';
 import { MenuItemType, type Item } from '../types';
@@ -44,11 +45,12 @@ export const supplierMenu: Item[] = [
   {
     title: 'supplier.sales.menu.reports',
     url: '/supplier/profit',
-    // SCR-222…227 report screens (Rentowność, Ocena sprzedawcy, ABC/XYZ, Prognoza, Finanse) live under one item.
-    activeFor: ['/supplier/scorecard', '/supplier/finance', '/supplier/inventory/abc-xyz', '/supplier/inventory/forecast'],
+    // SCR-222…227 report screens (Rentowność, Ocena sprzedawcy, ABC/XYZ, Finanse; Prognoza → A01) live under one item.
+    activeFor: ['/supplier/scorecard', '/supplier/finance', '/supplier/inventory/abc-xyz'],
     type: MenuItemType.ITEM,
     icon: createElement(TrendingUp, { size: 16 }),
   },
   tradeMenuGroup('supplier'),
   financeMenuGroup('supplier'),
+  analysisMenuGroup('supplier'),
 ];

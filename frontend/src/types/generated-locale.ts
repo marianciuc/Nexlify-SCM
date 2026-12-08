@@ -1962,6 +1962,103 @@ export interface TranslationKeys_Admin {
   disputes: TranslationKeys_Admin_Disputes;
 }
 
+export interface TranslationKeys_Analysis_Errors_FORECAST_RUN_TOO_SOON {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Analysis_Errors_FORECAST_SETTINGS_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Analysis_Errors_DEPENDENCY_UNAVAILABLE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Analysis_Errors_VALIDATION_FAILED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Analysis_Errors_CONCURRENT_UPDATE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Analysis_Errors_FEATURE_NOT_IN_PLAN {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Analysis_Errors_Generic {
+  title: string;
+  description: string;
+  descriptionWithId: string;
+}
+
+export interface TranslationKeys_Analysis_Errors {
+  FORECAST_RUN_TOO_SOON: TranslationKeys_Analysis_Errors_FORECAST_RUN_TOO_SOON;
+  FORECAST_SETTINGS_INVALID: TranslationKeys_Analysis_Errors_FORECAST_SETTINGS_INVALID;
+  DEPENDENCY_UNAVAILABLE: TranslationKeys_Analysis_Errors_DEPENDENCY_UNAVAILABLE;
+  VALIDATION_FAILED: TranslationKeys_Analysis_Errors_VALIDATION_FAILED;
+  CONCURRENT_UPDATE: TranslationKeys_Analysis_Errors_CONCURRENT_UPDATE;
+  FEATURE_NOT_IN_PLAN: TranslationKeys_Analysis_Errors_FEATURE_NOT_IN_PLAN;
+  generic: TranslationKeys_Analysis_Errors_Generic;
+}
+
+export interface TranslationKeys_Analysis_ProLock {
+  title: string;
+  text: string;
+  action: string;
+}
+
+export interface TranslationKeys_Analysis_Reasons {
+  NO_HISTORY: string;
+  SHORT_HISTORY: string;
+  TOO_FEW_WEEKS: string;
+  NO_DEMAND: string;
+  NO_DEMAND_IN_BACKTEST: string;
+  MASE_NO_BASELINE: string;
+  NOT_CANDIDATE: string;
+  generic: string;
+}
+
+export interface TranslationKeys_Analysis_Screens_Replenishment {
+  title: string;
+  subtitle: string;
+}
+
+export interface TranslationKeys_Analysis_Screens_Product {
+  title: string;
+  subtitle: string;
+}
+
+export interface TranslationKeys_Analysis_Screens_StockHealth {
+  title: string;
+  subtitle: string;
+}
+
+export interface TranslationKeys_Analysis_Screens_Prices {
+  title: string;
+  subtitle: string;
+}
+
+export interface TranslationKeys_Analysis_Screens {
+  replenishment: TranslationKeys_Analysis_Screens_Replenishment;
+  product: TranslationKeys_Analysis_Screens_Product;
+  stockHealth: TranslationKeys_Analysis_Screens_StockHealth;
+  prices: TranslationKeys_Analysis_Screens_Prices;
+}
+
+export interface TranslationKeys_Analysis {
+  errors: TranslationKeys_Analysis_Errors;
+  proLock: TranslationKeys_Analysis_ProLock;
+  reasons: TranslationKeys_Analysis_Reasons;
+  screens: TranslationKeys_Analysis_Screens;
+}
+
 export interface TranslationKeys_Auth_Redirect {
   title: string;
   redirecting: string;
@@ -12457,27 +12554,6 @@ export interface TranslationKeys_Supplier_Sales_Abc {
   emptyText: string;
 }
 
-export interface TranslationKeys_Supplier_Sales_Forecast_Banner {
-  title: string;
-  text: string;
-  textS1: string;
-}
-
-export interface TranslationKeys_Supplier_Sales_Forecast_Chart {
-  title: string;
-  description: string;
-  emptyTitle: string;
-  emptyText: string;
-}
-
-export interface TranslationKeys_Supplier_Sales_Forecast {
-  back: string;
-  title: string;
-  subtitle: string;
-  banner: TranslationKeys_Supplier_Sales_Forecast_Banner;
-  chart: TranslationKeys_Supplier_Sales_Forecast_Chart;
-}
-
 export interface TranslationKeys_Supplier_Sales_Score_Bands {
   veryGood: string;
   good: string;
@@ -12690,7 +12766,6 @@ export interface TranslationKeys_Supplier_Sales {
   profit: TranslationKeys_Supplier_Sales_Profit;
   orderProfit: TranslationKeys_Supplier_Sales_OrderProfit;
   abc: TranslationKeys_Supplier_Sales_Abc;
-  forecast: TranslationKeys_Supplier_Sales_Forecast;
   score: TranslationKeys_Supplier_Sales_Score;
   finance: TranslationKeys_Supplier_Sales_Finance;
   transfer: TranslationKeys_Supplier_Sales_Transfer;
@@ -12709,6 +12784,10 @@ export interface TranslationKeys_Supplier_Nav {
   financePayments: string;
   financeSettlements: string;
   financePurchaseInvoices: string;
+  analysis: string;
+  analysisReplenishment: string;
+  analysisStockHealth: string;
+  analysisPrices: string;
 }
 
 export interface TranslationKeys_Supplier {
@@ -14339,6 +14418,10 @@ export interface TranslationKeys_Warehouse_Nav {
   financePayments: string;
   financeSettlements: string;
   financePurchaseInvoices: string;
+  analysis: string;
+  analysisReplenishment: string;
+  analysisStockHealth: string;
+  analysisPrices: string;
 }
 
 export interface TranslationKeys_Warehouse_Crumbs {
@@ -16781,6 +16864,7 @@ export interface TranslationKeys_Warehouse {
 
 export interface TranslationKeys {
   admin: TranslationKeys_Admin;
+  analysis: TranslationKeys_Analysis;
   auth: TranslationKeys_Auth;
   buyer: TranslationKeys_Buyer;
   common: TranslationKeys_Common;
@@ -18000,6 +18084,40 @@ export type TranslationPath =
   | 'admin.disputes.errors.DISPUTE_EXISTS.description'
   | 'admin.disputes.errors.DISPUTE_WINDOW_CLOSED.title'
   | 'admin.disputes.errors.DISPUTE_WINDOW_CLOSED.description'
+  | 'analysis.errors.FORECAST_RUN_TOO_SOON.title'
+  | 'analysis.errors.FORECAST_RUN_TOO_SOON.description'
+  | 'analysis.errors.FORECAST_SETTINGS_INVALID.title'
+  | 'analysis.errors.FORECAST_SETTINGS_INVALID.description'
+  | 'analysis.errors.DEPENDENCY_UNAVAILABLE.title'
+  | 'analysis.errors.DEPENDENCY_UNAVAILABLE.description'
+  | 'analysis.errors.VALIDATION_FAILED.title'
+  | 'analysis.errors.VALIDATION_FAILED.description'
+  | 'analysis.errors.CONCURRENT_UPDATE.title'
+  | 'analysis.errors.CONCURRENT_UPDATE.description'
+  | 'analysis.errors.FEATURE_NOT_IN_PLAN.title'
+  | 'analysis.errors.FEATURE_NOT_IN_PLAN.description'
+  | 'analysis.errors.generic.title'
+  | 'analysis.errors.generic.description'
+  | 'analysis.errors.generic.descriptionWithId'
+  | 'analysis.proLock.title'
+  | 'analysis.proLock.text'
+  | 'analysis.proLock.action'
+  | 'analysis.reasons.NO_HISTORY'
+  | 'analysis.reasons.SHORT_HISTORY'
+  | 'analysis.reasons.TOO_FEW_WEEKS'
+  | 'analysis.reasons.NO_DEMAND'
+  | 'analysis.reasons.NO_DEMAND_IN_BACKTEST'
+  | 'analysis.reasons.MASE_NO_BASELINE'
+  | 'analysis.reasons.NOT_CANDIDATE'
+  | 'analysis.reasons.generic'
+  | 'analysis.screens.replenishment.title'
+  | 'analysis.screens.replenishment.subtitle'
+  | 'analysis.screens.product.title'
+  | 'analysis.screens.product.subtitle'
+  | 'analysis.screens.stockHealth.title'
+  | 'analysis.screens.stockHealth.subtitle'
+  | 'analysis.screens.prices.title'
+  | 'analysis.screens.prices.subtitle'
   | 'auth.redirect.title'
   | 'auth.redirect.redirecting'
   | 'auth.redirect.unavailableTitle'
@@ -24301,16 +24419,6 @@ export type TranslationPath =
   | 'supplier.sales.abc.openOffer'
   | 'supplier.sales.abc.empty'
   | 'supplier.sales.abc.emptyText'
-  | 'supplier.sales.forecast.back'
-  | 'supplier.sales.forecast.title'
-  | 'supplier.sales.forecast.subtitle'
-  | 'supplier.sales.forecast.banner.title'
-  | 'supplier.sales.forecast.banner.text'
-  | 'supplier.sales.forecast.banner.textS1'
-  | 'supplier.sales.forecast.chart.title'
-  | 'supplier.sales.forecast.chart.description'
-  | 'supplier.sales.forecast.chart.emptyTitle'
-  | 'supplier.sales.forecast.chart.emptyText'
   | 'supplier.sales.score.title'
   | 'supplier.sales.score.badge'
   | 'supplier.sales.score.bands.veryGood'
@@ -24409,6 +24517,10 @@ export type TranslationPath =
   | 'supplier.nav.financePayments'
   | 'supplier.nav.financeSettlements'
   | 'supplier.nav.financePurchaseInvoices'
+  | 'supplier.nav.analysis'
+  | 'supplier.nav.analysisReplenishment'
+  | 'supplier.nav.analysisStockHealth'
+  | 'supplier.nav.analysisPrices'
   | 'trade.kind.CUSTOMER'
   | 'trade.kind.SUPPLIER'
   | 'trade.errors.generic.title'
@@ -25269,6 +25381,10 @@ export type TranslationPath =
   | 'warehouse.nav.financePayments'
   | 'warehouse.nav.financeSettlements'
   | 'warehouse.nav.financePurchaseInvoices'
+  | 'warehouse.nav.analysis'
+  | 'warehouse.nav.analysisReplenishment'
+  | 'warehouse.nav.analysisStockHealth'
+  | 'warehouse.nav.analysisPrices'
   | 'warehouse.crumbs.loading'
   | 'warehouse.crumbs.fulfillment'
   | 'warehouse.common.pcs'

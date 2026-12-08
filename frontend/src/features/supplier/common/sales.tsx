@@ -16,6 +16,7 @@ import { useCan, useAccessSubject, can } from '@/lib/access';
 import { apiErrorCopy } from '@/lib/api-error-copy';
 import { formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { ANALYSIS_ROUTES } from '@/workspaces/analysis-menu';
 
 /** Margin as a traffic-light chip (≥ 10 % green, 5–10 % amber, < 5 % red) — same rule as SCR-202. */
 export function MarginChip({ value }: { value: number }) {
@@ -41,7 +42,7 @@ const REPORTS = [
   { id: 'profit', href: '/supplier/profit' },
   { id: 'score', href: '/supplier/scorecard' },
   { id: 'abc', href: '/supplier/inventory/abc-xyz' },
-  { id: 'forecast', href: '/supplier/inventory/forecast' },
+  { id: 'forecast', href: ANALYSIS_ROUTES.replenishment },
   { id: 'finance', href: '/supplier/finance' },
 ] as const;
 

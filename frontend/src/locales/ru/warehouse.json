@@ -22,7 +22,11 @@
       "financeCash": "Касса",
       "financePayments": "Платежи",
       "financeSettlements": "Расчёты",
-      "financePurchaseInvoices": "Счета поставщиков"
+      "financePurchaseInvoices": "Счета поставщиков",
+      "analysis": "Анализ",
+      "analysisReplenishment": "Пополнение и прогноз",
+      "analysisStockHealth": "Неликвиды",
+      "analysisPrices": "Закупочные цены и затраты"
     },
     "crumbs": {
       "loading": "Loadings",
