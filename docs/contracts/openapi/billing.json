@@ -2048,6 +2048,9 @@
           },
           "canPay": {
             "type": "boolean"
+          },
+          "canRefund": {
+            "type": "boolean"
           }
         },
         "type": "object"
