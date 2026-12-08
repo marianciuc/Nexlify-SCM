@@ -45,7 +45,7 @@ public final class PurchaseInvoiceDtos {
     }
 
     public record PurchaseActions(boolean canEdit, boolean canEditAmounts, boolean canCorrect, boolean canCancel,
-                                  boolean canPay) {
+                                  boolean canPay, boolean canRefund) {
     }
 
     public record PurchaseInvoiceSummary(String id, String kind, String status, String number, String counterpartyId,

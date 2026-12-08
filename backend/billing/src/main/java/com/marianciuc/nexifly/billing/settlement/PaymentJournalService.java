@@ -186,9 +186,8 @@ public class PaymentJournalService {
         CounterpartyRef ref = counterparties.resolve(company, counterpartyId).orElseThrow(() ->
                 SettlementErrors.counterpartyUnknown("Counterparty " + counterpartyId + " is unknown"));
         CounterpartySnapshot s = ref.snapshot();
-        if (ref.fresh() && "ARCHIVED".equals(s.getStatus())) {
-            throw SettlementErrors.counterpartyUnknown("Counterparty " + s.getName() + " is archived");
-        }
+        // an archived counterparty is accepted: its open documents still have to be settled (spec §5.10: an archived
+        // supplier may be registered, so it must be payable, and an archived customer's receivable must be collectable)
         String address = CounterpartyRefs.address(s);
         return new PartyData(counterpartyId, s.getName(), s.getNip(), address.isEmpty() ? null : address);
     }

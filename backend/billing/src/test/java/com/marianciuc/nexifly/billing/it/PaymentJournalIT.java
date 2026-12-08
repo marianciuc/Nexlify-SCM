@@ -312,12 +312,6 @@ class PaymentJournalIT extends SettlementItBase {
         pay(transfer("IN", UUID.randomUUID(), "10.00", D7))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("PAYMENT_COUNTERPARTY_UNKNOWN"));
-        UUID archived = UUID.randomUUID();
-        when(refs.counterparty(eq(seller), eq(archived))).thenReturn(Optional.of(new CounterpartyData(archived,
-                "Stara firma", null, null, null, null, null, "PL", true, false, "ARCHIVED", 14)));
-        pay(transfer("IN", archived, "10.00", D7))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.code").value("PAYMENT_COUNTERPARTY_UNKNOWN"));
         assertThat(paymentRows()).isZero();
         Map<String, Object> nullWarning = transfer("IN", UUID.randomUUID(), "10.00", D7);
         nullWarning.put("acknowledgedWarnings", java.util.Arrays.asList((Object) null));
@@ -343,19 +337,17 @@ class PaymentJournalIT extends SettlementItBase {
         assertThat(settlementSequences()).isEqualTo(2);
     }
 
-    /** inventory archived the counterparty while it was up; when it is down the stale snapshot is accepted. */
+    /** An archived counterparty still has open documents: a payment from or to it is accepted, fresh or stale. */
     @Test
-    void archivedCounterpartyWithStaleSnapshotIsAccepted() throws Exception {
+    void archivedCounterpartyIsAccepted() throws Exception {
         UUID archived = UUID.randomUUID();
         when(refs.counterparty(eq(seller), eq(archived))).thenReturn(Optional.of(new CounterpartyData(archived,
                 "Stara firma", null, null, null, null, null, "PL", true, false, "ARCHIVED", 14)));
-        pay(transfer("IN", archived, "10.00", D7))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.code").value("PAYMENT_COUNTERPARTY_UNKNOWN"));
+        paid(transfer("IN", archived, "10.00", D7));
         when(refs.counterparty(eq(seller), eq(archived))).thenThrow(down());
         JsonNode p = paid(transfer("IN", archived, "10.00", D7));
         assertThat(p.get("counterparty").get("name").asString()).isEqualTo("Stara firma");
-        assertThat(paymentRows()).isEqualTo(1);
+        assertThat(paymentRows()).isEqualTo(2);
     }
 
     @Test

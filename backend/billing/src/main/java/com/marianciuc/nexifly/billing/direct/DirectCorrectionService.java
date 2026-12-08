@@ -198,7 +198,7 @@ public class DirectCorrectionService {
         UUID company = inv.getIssuerCompanyId();
         UUID salesOrder = inv.getSalesOrderId();
         return needed ? Prefetched.ask(() -> inventory.fetch(company, salesOrder))
-                : Prefetched.notAsked(() -> inventory.fetch(company, salesOrder));
+                : Prefetched.notAsked();
     }
 
     @Transactional(readOnly = true)

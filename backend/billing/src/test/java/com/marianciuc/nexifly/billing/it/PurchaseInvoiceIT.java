@@ -198,6 +198,7 @@ class PurchaseInvoiceIT extends SettlementItBase {
         assertThat(a.get("canCorrect").asBoolean()).isTrue();
         assertThat(a.get("canCancel").asBoolean()).isTrue();
         assertThat(a.get("canPay").asBoolean()).isTrue();
+        assertThat(a.get("canRefund").asBoolean()).isFalse();
         assertThat(auditActions()).containsExactly("PURCHASE_INVOICE_REGISTERED");
 
         // a supplier with another term, an explicit due date, MPP
@@ -523,6 +524,18 @@ class PurchaseInvoiceIT extends SettlementItBase {
         assertThat(up.get("paymentStatus").asString()).isEqualTo("PARTIALLY_PAID");
     }
 
+    /** §5.10 lets an archived supplier's invoice be registered, so it must also be payable (and fully settled). */
+    @Test
+    void invoiceOfAnArchivedSupplierCanBePaid() throws Exception {
+        JsonNode inv = registered(input("FV/ARCH/1", "100.00"));
+        when(refs.counterparty(eq(seller), eq(supplier))).thenReturn(Optional.of(new CounterpartyData(supplier,
+                "Dostawca Pasz sp. z o.o.", null, "5260250995", "ul. Długa 5", "80-001", "Gdańsk", "PL", false, true,
+                "ARCHIVED", 14)));
+        payOut("100.00", id(inv));
+        assertThat(view(id(inv)).get("paymentStatus").asString()).isEqualTo("PAID");
+        assertThat(SettlementReconciliation.mismatches(jdbc)).isEmpty();
+    }
+
     @Test
     void refundFromSupplierInAgainstNegativePayable() throws Exception {
         JsonNode inv = registered(input("FV/R/1", "1230.00"));
@@ -533,7 +546,8 @@ class PurchaseInvoiceIT extends SettlementItBase {
         assertThat(after.get("settled").asString()).isEqualTo("0.00");
         assertThat(after.get("open").asString()).isEqualTo("-270.00");
         assertThat(after.get("paymentStatus").asString()).isEqualTo("TO_REFUND");
-        assertThat(after.get("actions").get("canPay").asBoolean()).isTrue();
+        assertThat(after.get("actions").get("canPay").asBoolean()).isFalse(); // nothing to pay: the supplier owes money
+        assertThat(after.get("actions").get("canRefund").asBoolean()).isTrue();
         assertThat(payment(id(out)).get("unallocated").asString()).isEqualTo("1230.00");
 
         // the supplier sends the money back: an IN payment against the negative payable
@@ -545,6 +559,9 @@ class PurchaseInvoiceIT extends SettlementItBase {
         assertThat(settled.get("settled").asString()).isEqualTo("-270.00");
         assertThat(settled.get("open").asString()).isEqualTo("0.00");
         assertThat(settled.get("paymentStatus").asString()).isEqualTo("PAID");
+        assertThat(settled.get("actions").get("canPay").asBoolean()).isFalse();
+        assertThat(settled.get("actions").get("canRefund").asBoolean()).isFalse();
+        assertThat(SettlementReconciliation.mismatches(jdbc)).isEmpty();
 
         // cancelling the correction brings the payable back to 1230.00: the refund is released (below the floor)
         String correctionId = id(settled.get("corrections").get(0));
@@ -720,6 +737,7 @@ class PurchaseInvoiceIT extends SettlementItBase {
         assertThat(asPurchaser.get("allocations").isArray()).isTrue();
         assertThat(asPurchaser.get("allocations").size()).isZero();
         assertThat(asPurchaser.get("actions").get("canPay").asBoolean()).isFalse();
+        assertThat(asPurchaser.get("actions").get("canRefund").asBoolean()).isFalse();
         assertThat(asPurchaser.get("actions").get("canEdit").asBoolean()).isTrue();
         assertThat(asPurchaser.get("settled").asString()).isEqualTo("200.00");
         assertThat(list("", PURCHASER).andExpect(status().isOk()).andReturn().getResponse().getContentAsString())

@@ -77,7 +77,7 @@ public class PurchaseInvoiceViews {
                 : List.of();
         BigDecimal open = item ? p.open() : Amounts.ZERO;
         PurchaseActions actions = new PurchaseActions(item && payables, item && payables && !anyLive,
-                item && payables, p.isRegistered() && payables, item && operate && open.signum() != 0);
+                item && payables, p.isRegistered() && payables, item && operate && open.signum() > 0, item && operate && open.signum() < 0);
         boolean invoice = p.isInvoice();
         return new PurchaseInvoiceView(p.getId().toString(), p.getKind(), p.getStatus(), p.getNumber(),
                 p.getKsefNumber(), new PartyRef(p.getCounterpartyId().toString(), p.getCounterpartyName(),
