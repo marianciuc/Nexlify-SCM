@@ -4,7 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
@@ -13,10 +17,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MvcResult;
 
 import com.marianciuc.nexifly.commons.test.TestJwts;
+import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import com.marianciuc.nexifly.inventory.IntegrationTestBase;
 import com.marianciuc.nexifly.inventory.support.StatementCounter;
 
@@ -26,11 +32,21 @@ import tools.jackson.databind.ObjectMapper;
 /** The internal replenishment snapshot: blocks, ageing boundaries, on-order rules, isolation and statement count. */
 class ReplenishmentSnapshotIT extends IntegrationTestBase {
 
+    static final Instant NOW = Instant.parse("2026-06-15T10:00:00Z");
+    static final LocalDate TODAY = LocalDate.ofInstant(NOW, NexlifyTime.ZONE);
+
     @TestConfiguration
     static class CounterConfig {
         @Bean
         static StatementCounter statementCounter() {
             return new StatementCounter();
+        }
+
+        /** The service and the test agree on "today" (no DB now()). */
+        @Bean
+        @Primary
+        Clock fixedClock() {
+            return Clock.fixed(NOW, ZoneOffset.UTC);
         }
     }
 
@@ -81,15 +97,14 @@ class ReplenishmentSnapshotIT extends IntegrationTestBase {
                 "B" + id.toString().substring(0, 8), receivedAt, onHand, onHand, reserved, blocked, cost);
     }
 
-    /** A batch received {@code days} Warsaw calendar days ago, at noon Warsaw. */
+    /** A batch received {@code days} Warsaw calendar days before the fixed today, at the given Warsaw time. */
+    void batchDaysAgo(UUID product, UUID warehouse, int onHand, String cost, int days, LocalTime at) {
+        Instant received = TODAY.minusDays(days).atTime(at).atZone(NexlifyTime.ZONE).toInstant();
+        batch(company, product, warehouse, onHand, 0, 0, cost, received.toString());
+    }
+
     void batchDaysAgo(UUID product, UUID warehouse, int onHand, String cost, int days) {
-        UUID id = UUID.randomUUID();
-        jdbc.update("""
-                INSERT INTO batches (id, seller_company_id, offer_id, warehouse_id, batch_no, received_at, received,
-                                     on_hand, unit_cost)
-                VALUES (?, ?, ?, ?, ?, ((timezone('Europe/Warsaw', now())::date - ?) + time '12:00')
-                        AT TIME ZONE 'Europe/Warsaw', ?, ?, ?::numeric)""", id, company, product, warehouse,
-                "B" + id.toString().substring(0, 8), days, onHand, onHand, cost);
+        batchDaysAgo(product, warehouse, onHand, cost, days, LocalTime.NOON);
     }
 
     UUID supplier(String name) {
@@ -230,11 +245,8 @@ class ReplenishmentSnapshotIT extends IntegrationTestBase {
     @Test
     void ageingUsesWarsawDate() throws Exception {
         UUID p = product();
-        // 23:30 UTC the evening before today is already today in Warsaw: age 0 days
-        jdbc.update("""
-                INSERT INTO batches (id, seller_company_id, offer_id, warehouse_id, batch_no, received_at, received, on_hand, unit_cost)
-                VALUES (?, ?, ?, ?, 'BX', ((timezone('Europe/Warsaw', now())::date - 31) + time '00:30')
-                        AT TIME ZONE 'Europe/Warsaw', 3, 3, 1)""", UUID.randomUUID(), company, p, wh1);
+        // 00:30 Warsaw is the evening before in UTC; the Warsaw date still gives age 31
+        batchDaysAgo(p, wh1, 3, "1.0000", 31, LocalTime.of(0, 30));
         JsonNode n = find(snapshot(company), p);
         assertThat(qty(n, "D31_90")).isEqualTo(3);
         assertThat(qty(n, "D0_30")).isZero();
@@ -284,6 +296,78 @@ class ReplenishmentSnapshotIT extends IntegrationTestBase {
     }
 
     @Test
+    void otherCompaniesOrdersDocumentsAndIssuesDoNotLeak() throws Exception {
+        UUID mine = product();
+        UUID other = UUID.randomUUID();
+        UUID otherWh = warehouse(other);
+        UUID theirSupplier = UUID.randomUUID();
+        jdbc.update("INSERT INTO counterparties (id, company_id, name, is_customer, is_supplier) VALUES (?, ?, 'Obcy', false, true)",
+                theirSupplier, other);
+        // company B's order, PZ and WZ all point at company A's product id
+        UUID po = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO purchase_orders (id, company_id, number, status, counterparty_id, cp_name, warehouse_id, order_date)
+                VALUES (?, ?, 'ZZ/X', 'SENT', ?, 'Obcy', ?, current_date)""", po, other, theirSupplier, otherWh);
+        jdbc.update("""
+                INSERT INTO purchase_order_lines (id, order_id, line_no, product_id, unit_code, quantity, base_quantity, vat_rate)
+                VALUES (?, ?, 1, ?, 'szt', 50, 50, '23')""", UUID.randomUUID(), po, mine);
+        UUID doc = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO stock_documents (id, owner_company_id, type, number, status, warehouse_id, doc_date, created_by,
+                                             created_at, posted_at, purchase_order_id)
+                VALUES (?, ?, 'PZ', 'PZ/OTHER', 'POSTED', ?, current_date, 'u', now(), now(), ?)""", doc, other, otherWh, po);
+        jdbc.update("INSERT INTO stock_document_lines (id, document_id, line_no, line_key, offer_id, quantity) VALUES (?, ?, 1, 'l1', ?, 5)",
+                UUID.randomUUID(), doc, mine);
+        UUID theirBatch = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO batches (id, seller_company_id, offer_id, warehouse_id, batch_no, received_at, received, on_hand, unit_cost)
+                VALUES (?, ?, ?, ?, 'BO', now(), 5, 5, 1)""", theirBatch, other, mine, otherWh);
+        jdbc.update("INSERT INTO batch_movements (id, batch_id, at, document_no, document_type, quantity, balance_after) "
+                + "VALUES (?, ?, now(), 'WZ/O', 'WZ', -1, 4)", UUID.randomUUID(), theirBatch);
+        JsonNode n = find(snapshot(company), mine);
+        assertThat(n.get("onOrder").asInt()).isZero();
+        assertThat(n.get("lastSupplier").isNull()).isTrue();
+        assertThat(n.get("lastIssueAt").isNull()).isTrue();
+        assertThat(n.get("onHand").asInt()).isZero();
+    }
+
+    @Test
+    void reversedWzDoesNotCountAsLastIssue() throws Exception {
+        UUID p = product();
+        batch(company, p, wh1, 50, 0, 0, "1.0000", "2026-01-10T10:00:00Z");
+        UUID b = jdbc.queryForObject("SELECT id FROM batches WHERE offer_id = ?", UUID.class, p);
+        UUID liveDoc = wzDocument("WZ/LIVE", "POSTED");
+        UUID stornoDoc = wzDocument("WZ/STORNO", "CANCELLED");
+        jdbc.update("""
+                INSERT INTO batch_movements (id, batch_id, at, document_no, document_type, quantity, balance_after) VALUES
+                (?, ?, '2026-03-01T10:00:00Z', 'WZ/LIVE', 'WZ', -4, 46),
+                (?, ?, '2026-05-01T10:00:00Z', 'WZ/STORNO', 'WZ', -6, 40),
+                (?, ?, '2026-05-02T10:00:00Z', 'WZ/STORNO', 'WZ', 6, 46)""",
+                UUID.randomUUID(), b, UUID.randomUUID(), b, UUID.randomUUID(), b);
+        assertThat(liveDoc).isNotNull();
+        assertThat(stornoDoc).isNotNull();
+        assertThat(Instant.parse(find(snapshot(company), p).get("lastIssueAt").asString()))
+                .isEqualTo(Instant.parse("2026-03-01T10:00:00Z"));
+        UUID q = product();
+        batch(company, q, wh1, 5, 0, 0, "1.0000", "2026-01-10T10:00:00Z");
+        UUID bq = jdbc.queryForObject("SELECT id FROM batches WHERE offer_id = ?", UUID.class, q);
+        UUID only = wzDocument("WZ/ONLY", "CANCELLED");
+        assertThat(only).isNotNull();
+        jdbc.update("INSERT INTO batch_movements (id, batch_id, at, document_no, document_type, quantity, balance_after) "
+                + "VALUES (?, ?, '2026-05-01T10:00:00Z', 'WZ/ONLY', 'WZ', -2, 3)", UUID.randomUUID(), bq);
+        assertThat(find(snapshot(company), q).get("lastIssueAt").isNull()).isTrue();
+    }
+
+    UUID wzDocument(String number, String status) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO stock_documents (id, owner_company_id, type, number, status, warehouse_id, doc_date, created_by,
+                                             created_at, posted_at)
+                VALUES (?, ?, 'WZ', ?, ?, ?, current_date, 'u', now(), now())""", id, company, number, status, wh1);
+        return id;
+    }
+
+    @Test
     void userTokenIs403() throws Exception {
         mvc.perform(as(get("/api/v1/internal/inventory/companies/{id}/replenishment-snapshot", company), company,
                 "COMPANY_ADMIN", "SELL")).andExpect(status().isForbidden());
@@ -307,7 +391,7 @@ class ReplenishmentSnapshotIT extends IntegrationTestBase {
         }
         int a = statements.count(() -> call(one));
         int b = statements.count(() -> call(many));
-        assertThat(a).isPositive();
+        assertThat(a).as("seven blocks, one statement each").isEqualTo(7);
         assertThat(b).isEqualTo(a);
     }
 

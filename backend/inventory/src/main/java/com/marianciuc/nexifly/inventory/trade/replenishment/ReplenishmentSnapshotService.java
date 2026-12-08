@@ -101,7 +101,10 @@ public class ReplenishmentSnapshotService {
         jdbc.query("""
                 SELECT b.offer_id, MAX(m.at) AS last_issue
                 FROM batch_movements m JOIN batches b ON b.id = m.batch_id
-                WHERE b.seller_company_id = :c AND m.document_type = 'WZ' AND m.quantity < 0
+                JOIN warehouses w ON w.id = b.warehouse_id
+                WHERE w.owner_company_id = :c AND m.document_type = 'WZ' AND m.quantity < 0
+                  AND NOT EXISTS (SELECT 1 FROM stock_documents d
+                                  WHERE d.owner_company_id = :c AND d.number = m.document_no AND d.status = 'CANCELLED')
                 GROUP BY b.offer_id""", p, rs -> {
                     lastIssue.put(rs.getObject("offer_id", UUID.class), instant(rs, "last_issue"));
                 });
