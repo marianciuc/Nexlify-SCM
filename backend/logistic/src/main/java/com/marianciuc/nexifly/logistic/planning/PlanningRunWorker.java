@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.NumberSequences;
 import com.marianciuc.nexifly.logistic.common.TimeSupport;
@@ -628,7 +629,7 @@ public class PlanningRunWorker {
             DistanceMatrix m = p.matrices().get(type.getProfile());
             TripEn trip = new TripEn();
             trip.setId(UUID.randomUUID());
-            trip.setNumber(String.format("TR-%04d", sequences.next("TR", 420)));
+            trip.setNumber(String.format("TR-%04d", sequences.next(CarrierScope.platformSystem(props), "TR", 420))); // WS6-T3
             trip.setCarrierCompanyId(run.getCarrierCompanyId());
             trip.setRunId(runId);
             trip.setTripDate(p.date());
@@ -641,7 +642,7 @@ public class PlanningRunWorker {
             trip.setDepotCode(v.getDepotCode());
             trip.setStartTime(TimeSupport.hhmm(route.departureS()));
             if (type.isSealRequired()) {
-                trip.setPlannedSeal(String.format("PL%07d", sequences.next("seal", 4_402_000)));
+                trip.setPlannedSeal(String.format("PL%07d", sequences.nextGlobal("seal", 4_402_000)));
             }
             freeDrivers.stream().filter(d -> v.getDepotCode().equals(d.getDepotCode())).findFirst()
                     .or(() -> freeDrivers.stream().findFirst())

@@ -72,8 +72,8 @@ class FleetServiceTest {
         when(types.findById(truck.getCode())).thenReturn(Optional.of(truck));
         when(types.findAllByOrderBySortOrder()).thenReturn(List.of(van, truck));
         when(vehicleRepo.findByCarrierCompanyIdOrderByPlate(CARRIER)).thenReturn(vehicles);
-        when(vehicleRepo.findBySlug(anyString())).thenAnswer(inv ->
-                vehicles.stream().filter(v -> v.getSlug().equals(inv.getArgument(0))).findFirst());
+        when(vehicleRepo.findByCarrierCompanyIdAndSlug(eq(CARRIER), anyString())).thenAnswer(inv ->
+                vehicles.stream().filter(v -> v.getSlug().equals(inv.getArgument(1))).findFirst());
         when(depotRepo.findByCarrierCompanyIdOrderByCode(CARRIER)).thenReturn(depots);
         when(depotRepo.findByCarrierCompanyIdAndCode(eq(CARRIER), anyString())).thenAnswer(inv ->
                 depots.stream().filter(d -> d.getCode().equals(inv.getArgument(1))).findFirst());
@@ -296,10 +296,10 @@ class FleetServiceTest {
 
     @Test
     void inviteRecordsAnInvitedDriverWithAUniqueSlug() {
-        when(driverRepo.findByEmailIgnoreCase(anyString())).thenReturn(Optional.empty());
-        when(driverRepo.findBySlug(anyString())).thenReturn(Optional.empty());
-        when(driverRepo.findBySlug("drv-annanowak")).thenReturn(Optional.of(new DriverEn()));
-        when(driverRepo.findBySlug("drv-annanowak2")).thenReturn(Optional.of(new DriverEn()));
+        when(driverRepo.findByCarrierCompanyIdAndEmailIgnoreCase(eq(CARRIER), anyString())).thenReturn(Optional.empty());
+        when(driverRepo.findByCarrierCompanyIdAndSlug(eq(CARRIER), anyString())).thenReturn(Optional.empty());
+        when(driverRepo.findByCarrierCompanyIdAndSlug(CARRIER, "drv-annanowak")).thenReturn(Optional.of(new DriverEn()));
+        when(driverRepo.findByCarrierCompanyIdAndSlug(CARRIER, "drv-annanowak2")).thenReturn(Optional.of(new DriverEn()));
 
         OpsDtos.FleetDriver d = service.inviteDriver(new OpsDtos.DriverInviteInput(" Anna Nowak ", " 600 100 200 ",
                 " Anna.Nowak@Nexlify.PL ", "SZZ"));
@@ -311,7 +311,7 @@ class FleetServiceTest {
         assertThat(saved.getValue().getStatus()).isEqualTo(DriverStatus.INVITED);
         assertThat(saved.getValue().getCarrierCompanyId()).isEqualTo(CARRIER);
 
-        when(driverRepo.findByEmailIgnoreCase("anna.nowak@nexlify.pl")).thenReturn(Optional.of(new DriverEn()));
+        when(driverRepo.findByCarrierCompanyIdAndEmailIgnoreCase(CARRIER, "anna.nowak@nexlify.pl")).thenReturn(Optional.of(new DriverEn()));
         assertThatThrownBy(() -> service.inviteDriver(new OpsDtos.DriverInviteInput("A", "1", "anna.nowak@nexlify.pl", null)))
                 .satisfies(e -> assertThat(code(e)).isEqualTo("EMAIL_TAKEN"));
     }

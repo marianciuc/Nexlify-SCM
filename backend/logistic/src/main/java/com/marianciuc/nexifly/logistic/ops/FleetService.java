@@ -70,8 +70,8 @@ public class FleetService {
         this.clock = clock;
     }
 
-    private UUID carrier() {
-        return props.carrierCompanyId();
+    private UUID carrier() {   // WS6-T3: replaced by the scope passed from the controller
+        return props.platformCarrierId();
     }
 
     // ------------------------------------------------------------------------------------------- vehicle types
@@ -131,7 +131,7 @@ public class FleetService {
 
     @Transactional(readOnly = true)
     public OpsDtos.VehicleDetail vehicle(String slug) {
-        VehicleEn v = vehicles.findBySlug(slug).filter(x -> x.getCarrierCompanyId().equals(carrier()))
+        VehicleEn v = vehicles.findByCarrierCompanyIdAndSlug(carrier(), slug).filter(x -> x.getCarrierCompanyId().equals(carrier()))
                 .orElseThrow(() -> LogisticsErrors.notFound("Vehicle " + slug));
         VehicleTypeEn type = types.findById(v.getTypeCode()).orElseThrow();
         LocalDate today = TimeSupport.today(clock);
@@ -172,11 +172,11 @@ public class FleetService {
                 .orElseThrow(() -> LogisticsErrors.unprocessable("DEPOT_UNKNOWN", input.depot()));
         String slug = VehicleEn.slugOf(plate);
         Optional<VehicleEn> previous = id == null ? Optional.empty()
-                : vehicles.findBySlug(id).filter(x -> x.getCarrierCompanyId().equals(carrier()));
+                : vehicles.findByCarrierCompanyIdAndSlug(carrier(), id).filter(x -> x.getCarrierCompanyId().equals(carrier()));
         if (id != null && previous.isEmpty()) {
             throw LogisticsErrors.notFound("Vehicle " + id);
         }
-        vehicles.findBySlug(slug).filter(other -> previous.map(p -> !p.getId().equals(other.getId())).orElse(true))
+        vehicles.findByCarrierCompanyIdAndSlug(carrier(), slug).filter(other -> previous.map(p -> !p.getId().equals(other.getId())).orElse(true))
                 .ifPresent(c -> {
                     throw LogisticsErrors.conflict("PLATE_TAKEN", plate);
                 });
@@ -222,14 +222,14 @@ public class FleetService {
     @Transactional
     public OpsDtos.FleetDriver inviteDriver(OpsDtos.DriverInviteInput input) {
         String email = input.email().trim().toLowerCase();
-        if (drivers.findByEmailIgnoreCase(email).isPresent()) {
+        if (drivers.findByCarrierCompanyIdAndEmailIgnoreCase(carrier(), email).isPresent()) {
             throw LogisticsErrors.conflict("EMAIL_TAKEN", email);
         }
         DriverEn d = new DriverEn();
         d.setId(UUID.randomUUID());
         String base = "drv-" + email.split("@")[0].replaceAll("[^a-z0-9]", "");
         String slug = base;
-        for (int i = 2; drivers.findBySlug(slug).isPresent(); i++) {
+        for (int i = 2; drivers.findByCarrierCompanyIdAndSlug(carrier(), slug).isPresent(); i++) {
             slug = base + i;
         }
         d.setSlug(slug);

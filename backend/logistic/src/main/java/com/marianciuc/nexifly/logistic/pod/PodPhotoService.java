@@ -269,7 +269,7 @@ public class PodPhotoService {
     }
 
     private boolean carrierStaff(CurrentUser user) {
-        return logistics.carrierCompanyId().equals(user.companyId())
+        return logistics.platformCarrierId().equals(user.companyId())
                 && user.roles().stream().anyMatch(CARRIER_ROLES::contains);
     }
 
@@ -292,7 +292,8 @@ public class PodPhotoService {
         UUID userId = TenantContext.require().userId();
         return drivers.findByUserId(userId)
                 .or(() -> email == null || email.isBlank() ? java.util.Optional.empty()
-                        : drivers.findByEmailIgnoreCase(email.trim()).filter(d -> d.getUserId() == null || userId.equals(d.getUserId())))
+                        : drivers.findByCarrierCompanyIdAndEmailIgnoreCase(logistics.platformCarrierId(), email.trim())   // WS6-T3
+                                .filter(d -> d.getUserId() == null || userId.equals(d.getUserId())))
                 .orElseThrow(() -> new DomainException("DRIVER_NOT_FOUND", HttpStatus.NOT_FOUND,
                         "No driver profile for this account"));
     }

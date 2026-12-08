@@ -101,11 +101,11 @@ public class ShipmentController {
      * the buyer sees the shipment but must not be able to declare it ready.
      */
     private boolean mayMarkReady(ShipmentEn s, UUID tenant) {
-        return tenant.equals(s.getSellerCompanyId()) || tenant.equals(props.carrierCompanyId());
+        return tenant.equals(s.getSellerCompanyId()) || tenant.equals(props.platformCarrierId());
     }
 
     private boolean visible(ShipmentEn s, UUID tenant) {
         return tenant.equals(s.getBuyerCompanyId()) || tenant.equals(s.getSellerCompanyId())
-                || tenant.equals(props.carrierCompanyId());
+                || tenant.equals(props.platformCarrierId());
     }
 }

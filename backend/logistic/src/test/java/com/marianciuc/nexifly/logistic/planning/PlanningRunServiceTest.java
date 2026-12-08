@@ -153,7 +153,7 @@ class PlanningRunServiceTest {
         t.setVehicleTypeCode(van.getCode());
         t.setVehicleDescription("Van");
         t.setDepotCode("SZC1");
-        when(trips.findByNumber(number)).thenReturn(Optional.of(t));
+        when(trips.findByCarrierCompanyIdAndNumber(CARRIER, number)).thenReturn(Optional.of(t));
         return t;
     }
 
@@ -175,7 +175,7 @@ class PlanningRunServiceTest {
         s.setLdm(0.8);
         s.setHuCount(2);
         s.setStatus(status);
-        when(shipments.findByNumber(number)).thenReturn(Optional.of(s));
+        when(shipments.findByCarrierCompanyIdAndNumber(CARRIER, number)).thenReturn(Optional.of(s));
         return s;
     }
 
@@ -597,7 +597,7 @@ class PlanningRunServiceTest {
             v.setPlate(plate);
             v.setTypeCode(truck.getCode());
             v.setDescription("MAN TGL");
-            when(vehicles.findByPlate(plate)).thenReturn(Optional.of(v));
+            when(vehicles.findByCarrierCompanyIdAndPlate(CARRIER, plate)).thenReturn(Optional.of(v));
             return v;
         }
 

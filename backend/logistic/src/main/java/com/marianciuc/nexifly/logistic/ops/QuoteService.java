@@ -117,8 +117,8 @@ public class QuoteService {
         }
         LoadResult load = loadByWeight(Math.max(1, weight));
         var est = estimator.estimate(load, load.units().size(), from, to, types.findAllByOrderBySortOrder(),
-                depots.findByCarrierCompanyIdOrderByCode(props.carrierCompanyId()));
-        BigDecimal s = tariff.forecastFill(props.carrierCompanyId());
+                depots.findByCarrierCompanyIdOrderByCode(props.platformCarrierId()));
+        BigDecimal s = tariff.forecastFill(props.platformCarrierId());
         BigDecimal price = TariffCalculator.price(est.cost(), tariff.margin(), tariff.dShare(), s);
         Instant now = clock.instant();
         Map<String, Object> breakdown = breakdown(est, load.units().size(), weight, tariff.margin(), tariff.dShare(), s,

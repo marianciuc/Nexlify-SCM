@@ -73,6 +73,6 @@ public class CrewRatesService {
     }
 
     private UUID carrier() {
-        return props.carrierCompanyId();
+        return props.platformCarrierId();
     }
 }

@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import com.marianciuc.nexifly.logistic.common.NumberSequences;
+import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentKind;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentStatus;
 import com.marianciuc.nexifly.logistic.domain.ShipmentEn;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -45,7 +47,8 @@ class DocumentServiceTest {
     ShipmentRepository shipments = mock(ShipmentRepository.class);
     NumberSequences sequences = mock(NumberSequences.class);
     LogisticsEventPublisher events = mock(LogisticsEventPublisher.class);
-    DocumentService service = new DocumentService(documents, mock(TripRepository.class), sequences, events, null,
+    DocumentService service = new DocumentService(documents, mock(TripRepository.class), sequences, events,
+            new LogisticsProperties(java.util.UUID.fromString("00000000-0000-0000-0000-000000000001"), null, null, null, null, null),
             Clock.fixed(Instant.parse("2026-11-27T08:00:00Z"), ZoneOffset.UTC));
     TripEn trip = new TripEn();
 
@@ -54,7 +57,7 @@ class DocumentServiceTest {
         trip.setId(UUID.randomUUID());
         trip.setNumber("TR-0001");
         trip.setTripDate(LocalDate.of(2026, 11, 27));
-        when(sequences.next(anyString(), anyLong())).thenReturn(7L);
+        when(sequences.next(any(), anyString(), anyLong())).thenReturn(7L);
     }
 
     static ShipmentEn shipment(String number, UUID seller, UUID buyer) {

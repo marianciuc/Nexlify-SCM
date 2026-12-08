@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.common.NumberSequences;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentKind;
@@ -76,7 +77,8 @@ public class DocumentService {
         String key = String.format("%s/%d/%02d", prefix, trip.getTripDate().getYear(), trip.getTripDate().getMonthValue());
         TransportDocumentEn doc = new TransportDocumentEn();
         doc.setId(UUID.randomUUID());
-        doc.setNumber(key + "/" + String.format("%04d", sequences.next(key, 300)));
+        doc.setNumber(key + "/" + String.format("%04d", sequences.next(CarrierScope.platformSystem(props), key, 300))); // WS6-T3
+        doc.setCarrierCompanyId(trip.getCarrierCompanyId());
         doc.setKind(kind);
         doc.setTripId(trip.getId());
         doc.setStopSeq(stop == null ? null : stop.getSeq());
@@ -123,10 +125,11 @@ public class DocumentService {
     public List<OpsDtos.TransportDocument> list(String tripNumber) {
         List<TripEn> scope;
         if (tripNumber == null || tripNumber.isBlank()) {
-            scope = trips.findByCarrierCompanyIdAndStatusNotOrderByTripDateDescNumberAsc(props.carrierCompanyId(),
+            scope = trips.findByCarrierCompanyIdAndStatusNotOrderByTripDateDescNumberAsc(props.platformCarrierId(),
                     TripStatus.DRAFT);
         } else {
-            scope = trips.findByNumber(tripNumber).map(List::of).orElse(List.of());
+            scope = trips.findByCarrierCompanyIdAndNumber(props.platformCarrierId(), tripNumber).map(List::of)   // WS6-T3
+                    .orElse(List.of());
         }
         Map<UUID, TripEn> byId = new LinkedHashMap<>();
         scope.forEach(t -> byId.put(t.getId(), t));

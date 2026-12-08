@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.LogisticsErrors;
 import com.marianciuc.nexifly.logistic.common.NumberSequences;
@@ -136,7 +137,7 @@ public class ShipmentService {
             s.setOrderNumber(text(p, "orderNumber"));
             s.setSellerCompanyId(uuid(p, "sellerCompanyId"));
             s.setBuyerCompanyId(uuid(p, "buyerCompanyId"));
-            s.setCarrierCompanyId(props.carrierCompanyId());
+            s.setCarrierCompanyId(props.platformCarrierId());
             s.setWarehouseId(warehouseId);
             String sender = firstText(p, "sellerName", "senderName");
             s.setSenderName(point.map(PickupPointEn::getCompanyName).orElse(sender != null ? sender : "Magazyn sprzedawcy"));
@@ -164,7 +165,7 @@ public class ShipmentService {
             try {
                 s.setSoloCost(soloCost.estimate(load, load.units().size(), pickupGeo, dropPoint,
                         vehicleTypes.findAllByOrderBySortOrder(),
-                        depots.findByCarrierCompanyIdOrderByCode(props.carrierCompanyId())).cost());
+                        depots.findByCarrierCompanyIdOrderByCode(props.platformCarrierId())).cost());
             } catch (RuntimeException e) {
                 log.warn("No solo cost for {}: {}", s.getNumber(), e.getMessage());
             }
@@ -220,7 +221,7 @@ public class ShipmentService {
             hu.setId(UUID.randomUUID());
             hu.setShipmentId(s.getId());
             hu.setSeq(seq++);
-            hu.setSscc(Sscc.of(sequences.next("sscc", 1000)));
+            hu.setSscc(Sscc.of(sequences.nextGlobal("sscc", 1000)));
             hu.setKind(spec.kind());
             hu.setLengthMm(spec.lengthMm());
             hu.setWidthMm(spec.widthMm());
@@ -331,7 +332,7 @@ public class ShipmentService {
 
     public String nextNumber(LocalDate date) {
         String prefix = String.format("DST/%d/%02d", date.getYear(), date.getMonthValue());
-        return prefix + "/" + String.format("%04d", sequences.next(prefix, 100));
+        return prefix + "/" + String.format("%04d", sequences.next(CarrierScope.platformSystem(props), prefix, 100)); // WS6-T3
     }
 
     private GeoPoint sellerFallback(UUID sellerCompanyId) {

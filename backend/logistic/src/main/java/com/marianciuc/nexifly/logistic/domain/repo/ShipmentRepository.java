@@ -30,7 +30,9 @@ public interface ShipmentRepository extends JpaRepository<ShipmentEn, UUID> {
 
     List<ShipmentEn> findByCarrierCompanyIdAndStatusIn(UUID carrier, Collection<ShipmentStatus> statuses);
 
-    Optional<ShipmentEn> findByNumber(String number);
+    Optional<ShipmentEn> findByCarrierCompanyIdAndNumber(UUID carrierCompanyId, String number);
+
+    Optional<ShipmentEn> findBySalesOrderId(UUID salesOrderId);
 
     Optional<ShipmentEn> findFirstByDropoffLocationIdOrderByCreatedAtDesc(UUID locationId);
 

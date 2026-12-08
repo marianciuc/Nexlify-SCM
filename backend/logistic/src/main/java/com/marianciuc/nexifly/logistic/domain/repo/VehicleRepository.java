@@ -10,7 +10,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface VehicleRepository extends JpaRepository<VehicleEn, UUID> {
     List<VehicleEn> findByCarrierCompanyIdOrderByPlate(UUID carrierCompanyId);
 
-    Optional<VehicleEn> findBySlug(String slug);
+    Optional<VehicleEn> findByCarrierCompanyIdAndSlug(UUID carrierCompanyId, String slug);
 
-    Optional<VehicleEn> findByPlate(String plate);
+    Optional<VehicleEn> findByCarrierCompanyIdAndPlate(UUID carrierCompanyId, String plate);
 }

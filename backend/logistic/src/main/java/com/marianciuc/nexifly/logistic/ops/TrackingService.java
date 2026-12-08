@@ -60,7 +60,7 @@ public class TrackingService {
         UUID tenant = TenantContext.requireCompanyId();
         ShipmentEn s = shipments.findByOrderIdOrderByCreatedAt(orderId).stream()
                 .filter(x -> tenant.equals(x.getBuyerCompanyId()) || tenant.equals(x.getSellerCompanyId())
-                        || tenant.equals(props.carrierCompanyId()))
+                        || tenant.equals(props.platformCarrierId()))
                 .filter(x -> x.getStatus() != ShipmentStatus.CANCELLED)
                 .max(Comparator.comparing(ShipmentEn::getCreatedAt))
                 .orElseThrow(() -> LogisticsErrors.notFound("Shipment of order " + orderId));

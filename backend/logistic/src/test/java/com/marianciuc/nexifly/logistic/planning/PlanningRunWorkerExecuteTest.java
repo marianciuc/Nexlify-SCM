@@ -146,8 +146,8 @@ class PlanningRunWorkerExecuteTest {
         when(units.findByShipmentIdOrderBySeq(any())).thenAnswer(inv ->
                 husByShipment.getOrDefault(inv.<UUID>getArgument(0), List.of()));
         AtomicLong tripSeq = new AtomicLong(420);
-        when(sequences.next(eq("TR"), anyLong())).thenAnswer(inv -> tripSeq.incrementAndGet());
-        when(sequences.next(eq("seal"), anyLong())).thenReturn(4_402_001L);
+        when(sequences.next(any(), eq("TR"), anyLong())).thenAnswer(inv -> tripSeq.incrementAndGet());
+        when(sequences.nextGlobal(eq("seal"), anyLong())).thenReturn(4_402_001L);
         when(trips.save(any())).thenAnswer(inv -> {
             savedTrips.add(inv.getArgument(0));
             return inv.getArgument(0);

@@ -5,7 +5,10 @@ import java.time.Instant;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
+import com.marianciuc.nexifly.logistic.domain.Enums.DeliveryMode;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.Getter;
@@ -23,6 +26,11 @@ public class DeliveryQuoteEn {
     private UUID id;
     @Column(name = "seller_company_id")
     private UUID sellerCompanyId;
+    @Column(name = "carrier_company_id")
+    private UUID carrierCompanyId;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "delivery_mode", nullable = false)
+    private DeliveryMode deliveryMode = DeliveryMode.PLATFORM;
     @Column(name = "vehicle_type_code", nullable = false)
     private String vehicleTypeCode;
     @Column(name = "depot_code", nullable = false)

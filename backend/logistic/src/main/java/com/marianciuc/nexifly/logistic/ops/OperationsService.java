@@ -97,7 +97,7 @@ public class OperationsService {
     }
 
     private UUID carrier() {
-        return props.carrierCompanyId();
+        return props.platformCarrierId();
     }
 
     // ------------------------------------------------------------------------------------------- pool (SCR-404)

@@ -3,6 +3,7 @@ package com.marianciuc.nexifly.logistic.domain;
 import java.time.Instant;
 import java.util.UUID;
 
+import com.marianciuc.nexifly.logistic.domain.Enums.DriverSource;
 import com.marianciuc.nexifly.logistic.domain.Enums.DriverStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -40,6 +41,11 @@ public class DriverEn {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private DriverStatus status = DriverStatus.INVITED;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private DriverSource source = DriverSource.INVITATION;
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt = Instant.now();
 }

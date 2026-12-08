@@ -54,6 +54,10 @@ public class ShipmentEn {
     private UUID orderId;
     @Column(name = "order_number")
     private String orderNumber;
+    @Column(name = "sales_order_id")
+    private UUID salesOrderId;
+    @Column(name = "sales_order_number")
+    private String salesOrderNumber;
     @Column(name = "seller_company_id")
     private UUID sellerCompanyId;
     @Column(name = "buyer_company_id")

@@ -89,7 +89,7 @@ class ShipmentServiceTest {
     @BeforeEach
     void setUp() {
         service = service(false);
-        when(sequences.next(anyString(), anyLong())).thenAnswer(inv -> serial.incrementAndGet());
+        when(sequences.next(any(), anyString(), anyLong())).thenAnswer(inv -> serial.incrementAndGet());
         when(profiles.findById(any())).thenReturn(Optional.empty());
         DepotEn depot = new DepotEn();
         depot.setCode("SZZ");
@@ -439,7 +439,7 @@ class ShipmentServiceTest {
 
     @Test
     void numbersAndJsonHelpers() {
-        when(sequences.next("DST/2026/03", 100)).thenReturn(87L);
+        when(sequences.next(any(), eq("DST/2026/03"), eq(100L))).thenReturn(87L);
         assertThat(service.nextNumber(LocalDate.of(2026, 3, 1))).isEqualTo("DST/2026/03/0087");
 
         JsonNode n = tree(Map.of("a", "", "b", UUID.randomUUID().toString(), "t", "x", "d", "12.5"));

@@ -153,8 +153,8 @@ class DriverServiceTest {
         trip.setPlannedSeal("PL-778");
         when(trips.findByDriverIdAndTripDateAndStatusInOrderByStartTime(eq(driver.getId()), eq(TODAY), any()))
                 .thenReturn(List.of(trip));
-        when(trips.findByNumber(anyString())).thenReturn(Optional.empty());
-        when(trips.findByNumber("TR-0501")).thenReturn(Optional.of(trip));
+        when(trips.findByCarrierCompanyIdAndNumber(any(), anyString())).thenReturn(Optional.empty());
+        when(trips.findByCarrierCompanyIdAndNumber(any(), eq("TR-0501"))).thenReturn(Optional.of(trip));
         when(trips.findById(any())).thenReturn(Optional.empty());
         when(trips.findById(trip.getId())).thenReturn(Optional.of(trip));
 
@@ -271,7 +271,7 @@ class DriverServiceTest {
         DriverEn invited = new DriverEn();
         invited.setId(UUID.randomUUID());
         invited.setStatus(DriverStatus.INVITED);
-        when(drivers.findByEmailIgnoreCase("anna@nexlify.pl")).thenReturn(Optional.of(invited));
+        when(drivers.findByCarrierCompanyIdAndEmailIgnoreCase(CARRIER, "anna@nexlify.pl")).thenReturn(Optional.of(invited));
 
         DriverEn bound = service.currentDriver(" anna@nexlify.pl ");
         assertThat(bound).isSameAs(invited);
@@ -280,7 +280,7 @@ class DriverServiceTest {
 
         DriverEn taken = new DriverEn();
         taken.setUserId(UUID.randomUUID());
-        when(drivers.findByEmailIgnoreCase("other@nexlify.pl")).thenReturn(Optional.of(taken));
+        when(drivers.findByCarrierCompanyIdAndEmailIgnoreCase(CARRIER, "other@nexlify.pl")).thenReturn(Optional.of(taken));
         for (String email : new String[]{"other@nexlify.pl", "", null}) {
             assertThatThrownBy(() -> service.currentDriver(email)).isInstanceOf(DomainException.class)
                     .satisfies(e -> {

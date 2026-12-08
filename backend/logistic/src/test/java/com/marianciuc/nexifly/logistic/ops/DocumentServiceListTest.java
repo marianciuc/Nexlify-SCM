@@ -70,7 +70,7 @@ class DocumentServiceListTest {
 
     @Test
     void everyKindHasItsOwnNumberPrefixAndTheStopIsRecorded() {
-        when(sequences.next(anyString(), anyLong())).thenReturn(3L);
+        when(sequences.next(any(), anyString(), anyLong())).thenReturn(3L);
         TripEn t = trip("TR-1", LocalDate.of(2026, 3, 9));
         TripStopEn stop = new TripStopEn();
         stop.setSeq(2);
@@ -85,7 +85,7 @@ class DocumentServiceListTest {
             assertThat(d.getStopName()).isEqualTo("Agro-Pol");
             assertThat(d.getCreatedAt()).isEqualTo(NOW);
         });
-        verify(sequences).next("LP/2026/03", 300);
+        verify(sequences).next(any(), eq("LP/2026/03"), eq(300L));
         ArgumentCaptor<TransportDocumentEn> saved = ArgumentCaptor.forClass(TransportDocumentEn.class);
         verify(documents, org.mockito.Mockito.times(5)).save(saved.capture());
         assertThat(saved.getAllValues()).extracting(TransportDocumentEn::getKind).containsExactlyInAnyOrderElementsOf(
@@ -129,11 +129,11 @@ class DocumentServiceListTest {
     @Test
     void listOfOneTripOrAnUnknownTrip() {
         TripEn t = trip("TR-5", LocalDate.of(2026, 11, 27));
-        when(trips.findByNumber("TR-5")).thenReturn(Optional.of(t));
+        when(trips.findByCarrierCompanyIdAndNumber(CARRIER, "TR-5")).thenReturn(Optional.of(t));
         when(documents.findByTripIdInOrderByCreatedAt(eq(Set.of(t.getId())))).thenReturn(List.of(doc(t, "CMR/5", NOW)));
         assertThat(service.list("TR-5")).extracting(OpsDtos.TransportDocument::tripId).containsExactly("TR-5");
 
-        when(trips.findByNumber("TR-404")).thenReturn(Optional.empty());
+        when(trips.findByCarrierCompanyIdAndNumber(CARRIER, "TR-404")).thenReturn(Optional.empty());
         assertThat(service.list("TR-404")).isEmpty();
         assertThat(service.list("  ")).isEmpty();
         verifyNoInteractions(events);

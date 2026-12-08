@@ -26,7 +26,7 @@ public class LogisticsEventPublisher {
 
     public LogisticsEventPublisher(OutboxWriter outbox, LogisticsProperties props) {
         this.outbox = outbox;
-        this.carrier = props.carrierCompanyId();
+        this.carrier = props.platformCarrierId();
     }
 
     public void publish(String eventType, String aggregateType, UUID aggregateId, Map<String, Object> payload) {

@@ -10,7 +10,7 @@ public final class Enums {
         AWAITING_READINESS, READY_FOR_PLANNING, PLANNED, PICKED_UP, DELIVERED, DELIVERY_FAILED, CANCELLED
     }
 
-    public enum ShipmentKind { ORDER, TRANSFER }
+    public enum ShipmentKind { ORDER, TRANSFER, DIRECT }
 
     public enum Risk { LOW, MEDIUM, HIGH }
 
@@ -36,9 +36,15 @@ public final class Enums {
 
     public enum StopStatus { PENDING, PICKED_UP, DELIVERED, DELIVERY_FAILED, SKIPPED }
 
-    public enum VehicleStatus { AVAILABLE, ON_ROUTE, SERVICE }
+    public enum VehicleStatus { AVAILABLE, ON_ROUTE, SERVICE, RETIRED }
 
-    public enum DriverStatus { ACTIVE, INVITED }
+    public enum DriverStatus { ACTIVE, INVITED, INACTIVE }
+
+    /** Where a driver profile comes from: the platform invitation path or a users-service account (WS-6 §5.7). */
+    public enum DriverSource { INVITATION, ACCOUNT }
+
+    /** Who delivers a quoted order: the platform fleet or the seller's own vehicles (WS-6 §5.12). */
+    public enum DeliveryMode { PLATFORM, SELLER }
 
     public enum DockSlotStatus { PROPOSED, CONFIRMED, IN_LOADING, LOADED, SHORT_LOADED, CANCELLED }
 

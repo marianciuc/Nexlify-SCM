@@ -50,6 +50,8 @@ public class VehicleEn {
     private Double lastSpeedKmh;
     @Column(name = "last_signal_at")
     private Instant lastSignalAt;
+    @Column(name = "retired_at")
+    private Instant retiredAt;
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 

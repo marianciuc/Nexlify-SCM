@@ -91,7 +91,7 @@ class SecuritySliceTest {
 
     @BeforeEach
     void setUp() {
-        when(props.carrierCompanyId()).thenReturn(CARRIER);
+        when(props.platformCarrierId()).thenReturn(CARRIER);
         ShipmentEn s = new ShipmentEn();
         s.setId(shipmentId);
         s.setBuyerCompanyId(UUID.fromString(BUYER));

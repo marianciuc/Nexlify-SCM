@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 400 distinct codes, 898 throw sites, 12 generic (platform-commons) codes, 40 field-level `errors[].code` values.
+**Totals:** 401 distinct codes, 909 throw sites, 12 generic (platform-commons) codes, 40 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -301,7 +301,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `WAREHOUSE_REQUIRED` | 422 | `ProposalSubmitService.initialReceipt` — ValidationException | “stock.warehouseId is required” |
 | `WAREHOUSE_UNKNOWN` | 422 | `ImportService.receipt`, `ImportService.resolveWarehouse` — ValidationException via ImportService.invalid | “Seller has no warehouse”; “Unknown warehouse code {code}” |
 
-## 7. logistic (45 codes)
+## 7. logistic (46 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -316,6 +316,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `DRIVER_EVENT_UNKNOWN` | 422 | `DriverService.handle` — ValidationException via LogisticsErrors.unprocessable | “{event.type()}” |
 | `DRIVER_NOT_FOUND` | 404 | `DriverService.currentDriver`, `PodPhotoService.driver` — DomainException | “No driver profile for this account” |
 | `EMAIL_TAKEN` | 409 | `FleetService.inviteDriver` — ConflictException via LogisticsErrors.conflict | “{email}” |
+| `FLEET_ACCESS_DENIED` | 403 | `CarrierScope.requirePlatform` — ForbiddenException | “Operation is available to the platform carrier only” |
 | `HOURS_OF_SERVICE_INFEASIBLE` | 422 | `SoloCostEstimator.withCrew` — ValidationException | “No EU 561 crew plan (solo, overnight rest, double crew) for {Math.round(drive)} min of driving” |
 | `HU_MISSING` | 422 | `DriverService.finishPickup` — ValidationException via LogisticsErrors.unprocessable | “{json.write(Map.of(}count{, missing.size()))}” |
 | `HU_UNKNOWN` | 422 | `DockService.scan` — ValidationException via LogisticsErrors.unprocessable | “Unknown handling unit {code} for trip {trip.getNumber()}” |
@@ -501,7 +502,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `NOTIFICATION_NOT_FOUND` | 404 | `NotificationQueryService.markRead` — NotFoundException | “Notification not found” |
 | `UNAUTHENTICATED` | 401 | `SecurityConfig.filterChain` — ProblemDetail | “Authentication required” |
 
-## 12. analytics (8 codes)
+## 12. analytics (9 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -509,10 +510,11 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `ANALYTICS_INVALID_PERIOD` | 422 | `BuyerAnalyticsService.dashboard`, `Months.parse`, `ProfitAnalyticsService.sellerReport`, `SellerAnalyticsService.sales` — ValidationException | “period must be one of 30d, 90d, month”; “period must be one of 7, 30, 90”; “period must be YYYY-MM”; “months must be 1..24” |
 | `ANALYTICS_INVALID_RANGE` | 422 | `LogisticsSavingsService.savings`, `ProfitAnalyticsService.range` — ValidationException | “from/to must be ISO dates (YYYY-MM-DD)”; “from must be ≤ to and the range ≤ {MAX_RANGE_DAYS} days” |
 | `DEPENDENCY_UNAVAILABLE` | 503 | `InventorySnapshotClient.unavailable` — DomainException | “inventory is unavailable” |
-| `FORECAST_RUN_TOO_SOON` | 409 | `ForecastErrors.runTooSoon` — ConflictException | “The forecast was recalculated less than 10 minutes ago; next run allowed at {nextAllowedAt}” |
+| `FORECAST_RUN_TOO_SOON` | 409 | `ForecastErrors.productRunTooSoon`, `ForecastErrors.runTooSoon` — ConflictException | “The forecast was recalculated less than 10 minutes ago; next run allowed at {nextAllowedAt}”; “This product was recalculated less than a minute ago; next run allowed at {nextAllowedAt}” |
 | `FORECAST_SETTINGS_INVALID` | 422 | `ForecastErrors.settingsInvalid` — ValidationException | “Forecast settings are out of range” |
-| `NOT_FOUND` | 404 | `ForecastSettingsService.requireProduct` — NotFoundException | “Product {productId} not found” |
+| `NOT_FOUND` | 404 | `ForecastSettingsService.requireProduct`, `ProductSalesService.sales`, `ReplenishmentViews.detail` — NotFoundException | “Product {productId} not found”; “Product not found” |
 | `ORDER_PROFIT_NOT_FOUND` | 404 | `ProfitAnalyticsService.order` — NotFoundException | “No profit facts for order {orderId}” |
+| `VALIDATION_FAILED` | 400 | `AnalysisRange.parse`, `AnalysisRange.resolve`, `ProductSalesService.sales`, `ReplenishmentViews.list`, `ReplenishmentViews.status`, `StockHealthService.view` — BadRequestException | “'{text}' is not a date (yyyy-MM-dd)”; “from must not be after to”; “the period must not be longer than 3 years”; “weeks must be between {MIN_WEEKS} and {MAX_WEEKS}” … |
 
 ## 13. Field-level codes in `errors[].code`
 

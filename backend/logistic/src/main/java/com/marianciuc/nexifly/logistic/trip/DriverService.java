@@ -135,7 +135,7 @@ public class DriverService {
             return byUser.get();
         }
         if (email != null && !email.isBlank()) {
-            Optional<DriverEn> byEmail = drivers.findByEmailIgnoreCase(email.trim());
+            Optional<DriverEn> byEmail = drivers.findByCarrierCompanyIdAndEmailIgnoreCase(props.platformCarrierId(), email.trim()); // WS6-T3
             if (byEmail.isPresent() && byEmail.get().getUserId() == null) {
                 DriverEn d = byEmail.get();
                 d.setUserId(userId);
@@ -158,7 +158,7 @@ public class DriverService {
         if (tripRef == null || tripRef.isBlank()) {
             return tripOfDay(driver).orElseThrow(() -> LogisticsErrors.notFound("Trip"));
         }
-        Optional<TripEn> trip = trips.findByNumber(tripRef);
+        Optional<TripEn> trip = trips.findByCarrierCompanyIdAndNumber(driver.getCarrierCompanyId(), tripRef);
         if (trip.isEmpty()) {
             try {
                 trip = trips.findById(UUID.fromString(tripRef));
