@@ -1,0 +1,190 @@
+package com.marianciuc.nexifly.analytics.forecast.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+import com.marianciuc.nexifly.analytics.forecast.query.ForecastDao;
+import com.marianciuc.nexifly.analytics.forecast.query.ForecastDao.LatestResult;
+import com.marianciuc.nexifly.analytics.forecast.web.ForecastDtos.RunView;
+import com.marianciuc.nexifly.commons.error.DomainException;
+import com.marianciuc.nexifly.commons.error.ErrorCodes;
+
+/** Decision 8: two transactions around the snapshot call, the 10-minute limit and what a run stores. */
+class ForecastRunIT extends ForecastServiceItBase {
+
+    @Autowired
+    ForecastRunService runs;
+    @Autowired
+    ForecastDao dao;
+
+    void stubSnapshot() {
+        when(snapshots.snapshot(any())).thenReturn(snap(stock(P1, "P-1", 30), stock(P2, "P-2", 4)));
+    }
+
+    static DomainException inventoryDown() {
+        return new DomainException(ErrorCodes.DEPENDENCY_UNAVAILABLE, HttpStatus.SERVICE_UNAVAILABLE,
+                "inventory is unavailable");
+    }
+
+    @Test
+    void manualRunStoresRunSnapshotAndResults() {
+        weeklySales(A, P1, 12, 5);
+        stubSnapshot();
+
+        RunView run = runs.runManual(A, ANNA);
+
+        assertThat(run.status()).isEqualTo("OK");
+        assertThat(run.trigger()).isEqualTo("MANUAL");
+        assertThat(run.products()).isEqualTo(2);
+        assertThat(run.requestedByEmail()).isEqualTo("anna@firma.pl");
+        assertThat(run.asOfWeek()).isEqualTo("2026-11-30");
+        assertThat(run.finishedAt()).isNotNull();
+        Map<String, Object> row = jdbc.queryForMap("SELECT * FROM forecast_runs WHERE id = ?",
+                UUID.fromString(run.id()));
+        assertThat(row).containsEntry("company_id", A).containsEntry("status", "OK")
+                .containsEntry("requested_by_id", ANNA.id()).containsEntry("requested_by_email", "anna@firma.pl");
+        assertThat(row.get("snapshot_at")).isNotNull();
+        assertThat(text("SELECT settings->>'serviceLevel' FROM forecast_runs")).isEqualTo("0.950");
+        assertThat(count("SELECT count(*) FROM forecast_results WHERE run_id = ? AND company_id = ?",
+                UUID.fromString(run.id()), A)).isEqualTo(2);
+        assertThat(count("SELECT count(*) FROM product_dim WHERE company_id = ?", A)).isEqualTo(2);
+        assertThat(count("SELECT count(*) FROM stock_snapshots WHERE company_id = ? AND snapshot_date = ?", A,
+                LocalDate.of(2026, 12, 8))).isEqualTo(2);
+        assertThat(text("SELECT action FROM forecast_audit WHERE company_id = ?", A)).isEqualTo("RUN_REQUESTED");
+        assertThat(text("SELECT actor_email FROM forecast_audit WHERE company_id = ?", A)).isEqualTo("anna@firma.pl");
+        assertThat(text("SELECT status FROM forecast_results WHERE product_id = ?", P2)).isEqualTo("NO_HISTORY");
+        assertThat(runs.runs(A, 20)).extracting(RunView::id).containsExactly(run.id());
+    }
+
+    @Test
+    void inventoryDownMarksFailedAndRethrows503() {
+        when(snapshots.snapshot(any())).thenThrow(inventoryDown());
+
+        assertThatThrownBy(() -> runs.runManual(A, ANNA)).isInstanceOf(DomainException.class)
+                .extracting(e -> ((DomainException) e).getCode()).isEqualTo("DEPENDENCY_UNAVAILABLE");
+
+        Map<String, Object> row = jdbc.queryForMap("SELECT * FROM forecast_runs WHERE company_id = ?", A);
+        assertThat(row).containsEntry("status", "FAILED");
+        assertThat((String) row.get("error")).contains("inventory is unavailable");
+        assertThat(row.get("finished_at")).isNotNull();
+        assertThat(count("SELECT count(*) FROM forecast_results")).isZero();
+    }
+
+    @Test
+    void secondManualWithinTenMinutesIs409WithNextAllowedAt() {
+        stubSnapshot();
+        runs.runManual(A, ANNA);
+
+        CLOCK.set(NOW.plusSeconds(5 * 60));
+        assertThatThrownBy(() -> runs.runManual(A, ANNA)).isInstanceOf(DomainException.class).satisfies(e -> {
+            DomainException d = (DomainException) e;
+            assertThat(d.getCode()).isEqualTo("FORECAST_RUN_TOO_SOON");
+            assertThat(d.getHttpStatus()).isEqualTo(HttpStatus.CONFLICT);
+            assertThat(d.getProperties()).containsEntry("nextAllowedAt", "2026-12-08T10:10:00Z");
+        });
+        assertThat(count("SELECT count(*) FROM forecast_runs")).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM forecast_audit")).isEqualTo(1);
+
+        runs.runNightly(B);
+        runs.runNightly(A);
+
+        CLOCK.set(NOW.plusSeconds(10 * 60 + 1));
+        assertThat(runs.runManual(A, ANNA).status()).isEqualTo("OK");
+    }
+
+    @Test
+    void parallelManualRunsOnlyOneStarts() throws Exception {
+        stubSnapshot();
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<String>> results = List.of(pool.submit(() -> attempt(start)), pool.submit(() -> attempt(start)));
+            start.countDown();
+            List<String> outcomes = List.of(results.get(0).get(30, TimeUnit.SECONDS),
+                    results.get(1).get(30, TimeUnit.SECONDS));
+            assertThat(outcomes).containsExactlyInAnyOrder("OK", "FORECAST_RUN_TOO_SOON");
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(count("SELECT count(*) FROM forecast_runs")).isEqualTo(1);
+    }
+
+    private String attempt(CountDownLatch start) throws InterruptedException {
+        start.await();
+        try {
+            return runs.runManual(A, ANNA).status();
+        } catch (DomainException e) {
+            return e.getCode();
+        }
+    }
+
+    @Test
+    void productRunKeepsOtherProductsLatest() {
+        weeklySales(A, P1, 12, 5);
+        stubSnapshot();
+        RunView full = runs.runNightly(A);
+        CLOCK.set(NOW.plusSeconds(60));
+        RunView product = runs.run(A, RunTrigger.PRODUCT, P1, ANNA);
+
+        assertThat(product.products()).isEqualTo(1);
+        assertThat(text("SELECT scope_product_id::text FROM forecast_runs WHERE id = ?", UUID.fromString(product.id())))
+                .isEqualTo(P1.toString());
+        Map<java.util.UUID, String> latest = new java.util.HashMap<>();
+        for (LatestResult r : dao.latestResults(A)) {
+            latest.put(r.row().productId(), r.runId().toString());
+        }
+        assertThat(latest).containsEntry(P1, product.id()).containsEntry(P2, full.id());
+        assertThat(dao.latestResult(A, P2)).get().extracting(LatestResult::runId)
+                .isEqualTo(UUID.fromString(full.id()));
+        assertThat(dao.latestResults(B)).isEmpty();
+    }
+
+    @Test
+    void failedRunIsNeverLatest() {
+        stubSnapshot();
+        RunView ok = runs.runNightly(A);
+        CLOCK.set(NOW.plusSeconds(60));
+        when(snapshots.snapshot(eq(A))).thenThrow(inventoryDown());
+        assertThatThrownBy(() -> runs.runNightly(A)).isInstanceOf(DomainException.class);
+
+        assertThat(dao.latestResults(A)).extracting(LatestResult::runId).containsOnly(UUID.fromString(ok.id()));
+        assertThat(runs.runs(A, 20)).extracting(RunView::status).containsExactly("FAILED", "OK");
+    }
+
+    @Test
+    void noHttpInsideTransaction() {
+        AtomicBoolean called = new AtomicBoolean();
+        when(snapshots.snapshot(any())).thenAnswer(inv -> {
+            assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+            called.set(true);
+            return snap(stock(P1, "P-1", 3));
+        });
+
+        runs.runManual(A, ANNA);
+        runs.saveProductSettingsAndRun(A, P1,
+                new com.marianciuc.nexifly.analytics.forecast.web.ForecastDtos.ProductSettingsInput(7, false, null,
+                        0L), ANNA);
+
+        assertThat(called).isTrue();
+        assertThat(count("SELECT count(*) FROM forecast_runs WHERE status = 'OK'")).isEqualTo(2);
+    }
+}

@@ -168,6 +168,18 @@ class InventorySnapshotClientTest {
         assertUnavailable(c);
     }
 
+    @Test
+    void jsonNullAndMissingProductsAre503() {
+        InventorySnapshotClient c = client();
+        server.expect(requestTo(URL)).andRespond(withSuccess("null", MediaType.APPLICATION_JSON));
+        assertUnavailable(c);
+        server.reset();
+
+        server.expect(requestTo(URL)).andRespond(withSuccess("{\"asOf\":\"2026-12-08T10:00:00Z\"}",
+                MediaType.APPLICATION_JSON));
+        assertUnavailable(c);
+    }
+
     private static void assertUnavailable(InventorySnapshotClient c) {
         assertThatThrownBy(() -> c.snapshot(COMPANY)).isInstanceOf(DomainException.class).satisfies(e -> {
             DomainException d = (DomainException) e;

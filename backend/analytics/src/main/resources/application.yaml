@@ -57,3 +57,7 @@ nexlify:
       # WS-5 replenishment snapshot of inventory (spec 5.10), read with the system identity.
       base-url: ${INVENTORY_SERVICE_URL:http://localhost:8083}
       timeout: PT10S
+    forecast:
+      # WS-5 nightly recalculation (spec 5.11): companies with FORECAST and activity within 400 days, 03:30 Warsaw.
+      enabled: true
+      cron: "0 30 3 * * *"

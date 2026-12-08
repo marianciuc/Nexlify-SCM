@@ -60,7 +60,11 @@ public class InventorySnapshotClient {
             if (body == null || body.isBlank()) {
                 throw unavailable("empty answer", null);
             }
-            return json.readValue(body, InventorySnapshot.class);
+            InventorySnapshot snapshot = json.readValue(body, InventorySnapshot.class);
+            if (snapshot == null || snapshot.products() == null) {
+                throw unavailable("malformed answer", null);
+            }
+            return snapshot;
         } catch (RestClientException | JacksonException e) {
             throw unavailable(e.getMessage(), e);
         }
