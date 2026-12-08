@@ -3,7 +3,6 @@ package com.marianciuc.nexifly.logistic.carrier;
 import java.util.Objects;
 import java.util.UUID;
 
-import com.marianciuc.nexifly.commons.error.ForbiddenException;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 
 /**
@@ -48,7 +47,7 @@ public record CarrierScope(UUID carrierId, CarrierKind kind, UUID actorId, Strin
     /** Platform-only operations (pickup points, other carriers' quotes, platform reports). */
     public CarrierScope requirePlatform() {
         if (!isPlatform()) {
-            throw new ForbiddenException("FLEET_ACCESS_DENIED", "Operation is available to the platform carrier only");
+            throw CarrierErrors.fleetAccessDenied("Operation is available to the platform carrier only");
         }
         return this;
     }

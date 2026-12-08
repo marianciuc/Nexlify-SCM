@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 401 distinct codes, 909 throw sites, 12 generic (platform-commons) codes, 40 field-level `errors[].code` values.
+**Totals:** 401 distinct codes, 910 throw sites, 12 generic (platform-commons) codes, 40 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -316,7 +316,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `DRIVER_EVENT_UNKNOWN` | 422 | `DriverService.handle` — ValidationException via LogisticsErrors.unprocessable | “{event.type()}” |
 | `DRIVER_NOT_FOUND` | 404 | `DriverService.currentDriver`, `PodPhotoService.driver` — DomainException | “No driver profile for this account” |
 | `EMAIL_TAKEN` | 409 | `FleetService.inviteDriver` — ConflictException via LogisticsErrors.conflict | “{email}” |
-| `FLEET_ACCESS_DENIED` | 403 | `CarrierScope.requirePlatform` — ForbiddenException | “Operation is available to the platform carrier only” |
+| `FLEET_ACCESS_DENIED` | 403 | `CarrierErrors.fleetAccessDenied` — ForbiddenException | “{detail}” |
 | `HOURS_OF_SERVICE_INFEASIBLE` | 422 | `SoloCostEstimator.withCrew` — ValidationException | “No EU 561 crew plan (solo, overnight rest, double crew) for {Math.round(drive)} min of driving” |
 | `HU_MISSING` | 422 | `DriverService.finishPickup` — ValidationException via LogisticsErrors.unprocessable | “{json.write(Map.of(}count{, missing.size()))}” |
 | `HU_UNKNOWN` | 422 | `DockService.scan` — ValidationException via LogisticsErrors.unprocessable | “Unknown handling unit {code} for trip {trip.getNumber()}” |
@@ -324,7 +324,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `INVALID_COORDINATES` | 422 | `FleetService.coordinates` — ValidationException via LogisticsErrors.unprocessable | “{input.coordinates()}” |
 | `INVALID_PLATE` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{plate}” |
 | `LOAD_EXCEEDS_FLEET` | 422 | `SoloCostEstimator.estimate` — ValidationException | “No vehicle type can carry {load.weightKg()} kg / {load.floorUnits() / 10.0} pallets” |
-| `NOT_FOUND` | 404 | `LogisticsErrors.notFound` — NotFoundException | “{what} not found” |
+| `NOT_FOUND` | 404 | `CarrierGuard.load`, `LogisticsErrors.notFound` — NotFoundException | “{what} not found” |
 | `NO_DEPOT` | 422 | `SoloCostEstimator.estimate` — ValidationException | “The carrier has no depot” |
 | `PLANNING_RUN_EXISTS` | 409 | `PlanningRunService.start` — ConflictException via LogisticsErrors.conflict | “{String.valueOf(open.get(0).getId())}” |
 | `PLANNING_RUN_NOT_PROPOSED` | 409 | `PlanningRunEn.requireProposed` — ConflictException via LogisticsErrors.conflict | “{status.name()}” |

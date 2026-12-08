@@ -9,7 +9,13 @@ public final class Roles {
     /** Planner workspace: planning runs, trips, fleet catalogue, docks, reports. */
     public static final String LOGISTICS =
             "hasAnyRole('LOGISTICS_PLANNER','LOGISTICS_OPERATOR','HUB_OPERATOR','PLATFORM_ADMIN')";
-    public static final String DRIVER = "hasRole('DRIVER')";
+    /**
+     * Fleet workspace shared by the platform carrier and partner fleets: the caller is then resolved to a carrier scope
+     * ({@code CarrierScopeResolver}); platform-only operations add {@code scope.requirePlatform()}.
+     */
+    public static final String FLEET =
+            "hasAnyRole('LOGISTICS_PLANNER','LOGISTICS_OPERATOR','HUB_OPERATOR','PLATFORM_ADMIN','FLEET_MANAGER','COMPANY_ADMIN')";
+    public static final String DRIVER = "hasAnyRole('DRIVER','FLEET_DRIVER')";
     /** Seller warehouse staff (dock slots, readiness). */
     public static final String WAREHOUSE =
             "hasAnyRole('WAREHOUSE_OPERATOR','WAREHOUSE_SUPERVISOR','COMPANY_ADMIN','SALES_MANAGER')";
