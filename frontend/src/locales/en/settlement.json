@@ -712,7 +712,7 @@
     },
     "dunning": {
       "title": "Payment demand",
-      "description": "Counterparty: {{name}}. The demand covers the overdue sales invoices.",
+      "description": "Counterparty: {{name}} — the demand covers the overdue sales invoices.",
       "submit": "Download PDF",
       "deadline": "Payment deadline (days)",
       "deadlineHint": "Counted from today: 1 to 30 days.",

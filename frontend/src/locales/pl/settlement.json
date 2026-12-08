@@ -714,7 +714,7 @@
     },
     "dunning": {
       "title": "Wezwanie do zapłaty",
-      "description": "Kontrahent: {{name}}. Wezwanie obejmuje przeterminowane faktury sprzedaży.",
+      "description": "Kontrahent: {{name}} — wezwanie obejmuje przeterminowane faktury sprzedaży.",
       "submit": "Pobierz PDF",
       "deadline": "Termin zapłaty (dni)",
       "deadlineHint": "Liczony od dzisiaj: od 1 do 30 dni.",
