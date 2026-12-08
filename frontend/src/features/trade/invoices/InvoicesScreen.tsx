@@ -30,6 +30,9 @@ const PAYMENT: InvoicePaymentStatus[] = ['UNPAID', 'PARTIALLY_PAID', 'PAID', 'TO
 const KSEF: KsefStatus[] = ['NOT_APPLICABLE', 'PENDING', 'SENT', 'ACCEPTED', 'REJECTED'];
 
 /** SCR-T11 Faktury: the invoices the company issued from its sales orders, filtered by kind and KSeF status, paged. */
+/** The net column gives way below 1536 px: nine fixed widths do not fit the card at 1280 and the row actions were clipped. */
+const NET_HIDDEN = 'max-[1535px]:hidden';
+
 export function InvoicesScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -48,7 +51,7 @@ export function InvoicesScreen() {
     col.accessor(r => r.kind, {
       id: 'kind',
       header: t('trade.invoices.list.columns.kind'),
-      meta: { label: t('trade.invoices.list.columns.kind'), width: '190px' },
+      meta: { label: t('trade.invoices.list.columns.kind'), width: '120px' },
       cell: ({ row }) => (
         <WrapCell secondary={row.original.status === 'CANCELLED' ? t('trade.invoices.status.CANCELLED') : undefined}>
           {invoiceTypeLabel(t, row.original.kind, row.original.faKind)}
@@ -58,7 +61,7 @@ export function InvoicesScreen() {
     col.accessor(r => r.number, {
       id: 'number',
       header: t('trade.invoices.list.columns.number'),
-      meta: { type: 'mono', label: t('trade.invoices.list.columns.number'), width: '190px', mobile: 'title' },
+      meta: { type: 'mono', label: t('trade.invoices.list.columns.number'), width: '160px', mobile: 'title' },
       cell: info => <MonoCell>{info.getValue()}</MonoCell>,
     }),
     col.accessor(r => r.buyerName, {
@@ -70,25 +73,25 @@ export function InvoicesScreen() {
     col.accessor(r => r.issuedAt, {
       id: 'issuedAt',
       header: t('trade.invoices.list.columns.date'),
-      meta: { label: t('trade.invoices.list.columns.date'), width: '110px' },
+      meta: { label: t('trade.invoices.list.columns.date'), width: '100px' },
       cell: info => formatDate(info.getValue()),
     }),
     col.accessor(r => r.net, {
       id: 'net',
       header: t('trade.invoices.list.columns.net'),
-      meta: { type: 'number', label: t('trade.invoices.list.columns.net'), width: '130px' },
+      meta: { type: 'number', label: t('trade.invoices.list.columns.net'), width: '110px', headerClassName: NET_HIDDEN, cellClassName: NET_HIDDEN },
       cell: info => <NumberCell>{formatMoney(info.getValue())}</NumberCell>,
     }),
     col.accessor(r => r.gross, {
       id: 'gross',
       header: t('trade.invoices.list.columns.gross'),
-      meta: { type: 'number', label: t('trade.invoices.list.columns.gross'), width: '130px', mobile: 'trailing' },
+      meta: { type: 'number', label: t('trade.invoices.list.columns.gross'), width: '110px', mobile: 'trailing' },
       cell: info => <NumberCell>{formatMoney(info.getValue())}</NumberCell>,
     }),
     col.accessor(r => r.paymentStatus, {
       id: 'paymentStatus',
       header: t('trade.invoices.list.columns.payment'),
-      meta: { type: 'status', label: t('trade.invoices.list.columns.payment'), width: '170px' },
+      meta: { type: 'status', label: t('trade.invoices.list.columns.payment'), width: '165px' },
       cell: ({ row }) => (
         <StatusCell>
           <InvoicePaymentCell invoice={row.original} />
@@ -98,7 +101,7 @@ export function InvoicesScreen() {
     col.accessor(r => r.ksefStatus, {
       id: 'ksefStatus',
       header: t('trade.invoices.list.columns.ksef'),
-      meta: { type: 'status', label: t('trade.invoices.list.columns.ksef'), width: '230px' },
+      meta: { type: 'status', label: t('trade.invoices.list.columns.ksef'), width: '150px' },
       cell: ({ row }) => (
         <StatusCell>
           <KsefStatusBadge status={row.original.ksefStatus} errorCode={row.original.ksefErrorCode} errorText={row.original.ksefErrorText} />
@@ -108,7 +111,7 @@ export function InvoicesScreen() {
     col.display({
       id: 'actions',
       header: '',
-      meta: { type: 'actions', width: '56px', mobile: 'hidden' },
+      meta: { type: 'actions', width: '48px', mobile: 'hidden' },
       cell: ({ row }) => (
         <ActionsCell actions={[{ label: t('trade.invoices.list.open'), icon: Eye, onSelect: () => open(row.original) }]} />
       ),
