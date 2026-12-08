@@ -76,7 +76,7 @@ function PricesTable({ rows, empty }: { rows: PriceRow[]; empty: React.ReactNode
         cell: ({ row }) => (
           <span className='flex flex-col items-end text-right'>
             <span className='tabular-nums'>{unitPrice(row.original.avgPrice)}</span>
-            <Cap className='whitespace-nowrap'>{t('analysis.prices.prevAvg', { value: row.original.prevAvgPrice === null ? '—' : unitPrice(row.original.prevAvgPrice) })}</Cap>
+            <Cap>{t('analysis.prices.prevAvg', { value: row.original.prevAvgPrice === null ? '—' : unitPrice(row.original.prevAvgPrice) })}</Cap>
           </span>
         ),
       }),
