@@ -56,8 +56,8 @@ class ForecastDaoIT extends ForecastServiceItBase {
         assertThat(back).usingRecursiveComparison().ignoringFields("excessValue").isEqualTo(full);
         assertThat(back.excessValue()).isEqualByComparingTo("12.45");
         assertThat(dao.latestResult(A, P2).orElseThrow().row()).isEqualTo(empty);
-        assertThat(dao.run(A, id).orElseThrow().products()).isEqualTo(2);
-        assertThat(dao.run(B, id)).isEmpty();
+        assertThat(dao.run(A, id, NOW.minus(ForecastRunService.STALE_AFTER)).orElseThrow().products()).isEqualTo(2);
+        assertThat(dao.run(B, id, NOW.minus(ForecastRunService.STALE_AFTER))).isEmpty();
     }
 
     @Test
@@ -67,7 +67,7 @@ class ForecastDaoIT extends ForecastServiceItBase {
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null)));
 
-        RunView v = dao.run(A, id).orElseThrow();
+        RunView v = dao.run(A, id, NOW.minus(ForecastRunService.STALE_AFTER)).orElseThrow();
         assertThat(v.status()).isEqualTo("RUNNING");
         assertThat(v.finishedAt()).isNull();
         assertThat(v.error()).isNull();

@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
@@ -21,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.marianciuc.nexifly.analytics.forecast.query.ForecastDao;
 import com.marianciuc.nexifly.analytics.forecast.query.ForecastDao.LatestResult;
@@ -35,6 +38,72 @@ class ForecastRunIT extends ForecastServiceItBase {
     ForecastRunService runs;
     @Autowired
     ForecastDao dao;
+    @Autowired
+    TransactionTemplate txTemplate;
+
+    UUID runningRun(String trigger, java.time.Duration age) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO forecast_runs (id, company_id, trigger, status, started_at, as_of_week, settings,
+                                           requested_by_email)
+                VALUES (?, ?, ?, 'RUNNING', ?, ?, '{}'::jsonb, 'anna@firma.pl')""", id, A, trigger,
+                java.sql.Timestamp.from(NOW.minus(age)), AS_OF_WEEK);
+        return id;
+    }
+
+    Map<String, Object> runRow(UUID id) {
+        return jdbc.queryForMap("SELECT status, error, finished_at FROM forecast_runs WHERE id = ?", id);
+    }
+
+    @Test
+    void staleRunningIsClosedAndNextRunProceeds() {
+        stubSnapshot();
+        UUID stale = runningRun("MANUAL", java.time.Duration.ofMinutes(31));
+
+        assertThat(runs.runManual(A, ANNA).status()).isEqualTo("OK");
+
+        assertThat(runRow(stale)).containsEntry("status", "FAILED").containsEntry("error", "STALE");
+        assertThat(runRow(stale).get("finished_at")).isNotNull();
+    }
+
+    @Test
+    void recentRunningStaysRunningAndCountsTowardTheLimit() {
+        stubSnapshot();
+        UUID recent = runningRun("MANUAL", java.time.Duration.ofMinutes(29));
+        runs.runNightly(A);
+        assertThat(runRow(recent)).containsEntry("status", "RUNNING").containsEntry("error", null);
+
+        jdbc.update("DELETE FROM forecast_runs");
+        UUID blocking = runningRun("MANUAL", java.time.Duration.ofMinutes(5));
+        assertThatThrownBy(() -> runs.runManual(A, ANNA)).isInstanceOf(DomainException.class)
+                .extracting(e -> ((DomainException) e).getCode()).isEqualTo("FORECAST_RUN_TOO_SOON");
+        assertThat(runRow(blocking)).containsEntry("status", "RUNNING");
+    }
+
+    @Test
+    void runListNeverReportsAStaleRowAsRunning() {
+        UUID stale = runningRun("NIGHTLY", java.time.Duration.ofMinutes(31));
+        UUID recent = runningRun("NIGHTLY", java.time.Duration.ofMinutes(1));
+
+        assertThat(runs.runs(A, 20)).extracting(RunView::id, RunView::status, RunView::error)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(recent.toString(), "RUNNING", null),
+                        org.assertj.core.groups.Tuple.tuple(stale.toString(), "FAILED", "STALE"));
+        assertThat(dao.run(A, stale, NOW.minus(ForecastRunService.STALE_AFTER)).orElseThrow().status())
+                .isEqualTo("FAILED");
+    }
+
+    @Test
+    void runInsideATransactionIsRefusedWithoutHttp() {
+        stubSnapshot();
+
+        assertThatThrownBy(() -> txTemplate.executeWithoutResult(s -> runs.runManual(A, ANNA)))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> txTemplate.executeWithoutResult(s -> runs.runNightly(A)))
+                .isInstanceOf(IllegalStateException.class);
+
+        verify(snapshots, never()).snapshot(any());
+        assertThat(count("SELECT count(*) FROM forecast_runs")).isZero();
+    }
 
     void stubSnapshot() {
         when(snapshots.snapshot(any())).thenReturn(snap(stock(P1, "P-1", 30), stock(P2, "P-2", 4)));

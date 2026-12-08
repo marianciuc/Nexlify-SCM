@@ -11,6 +11,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.marianciuc.nexifly.analytics.forecast.domain.ForecastWeeks;
@@ -43,6 +44,8 @@ public class ForecastRunService {
 
     /** Minimum distance between two MANUAL/SETTINGS runs of a company. */
     public static final Duration LIMIT = Duration.ofMinutes(10);
+    /** A RUNNING run older than this was interrupted (crash, kill) and is closed as FAILED / STALE. */
+    public static final Duration STALE_AFTER = Duration.ofMinutes(30);
 
     private final ForecastDao dao;
     private final ForecastSettingsService settings;
@@ -98,16 +101,24 @@ public class ForecastRunService {
     }
 
     public List<RunView> runs(UUID companyId, int limit) {
-        return dao.runs(companyId, limit);
+        return dao.runs(companyId, limit, clock.instant().minus(STALE_AFTER));
     }
 
+    /**
+     * @throws IllegalStateException when called inside a transaction: the snapshot HTTP call must never run inside
+     *                               one, and the FAILED mark must not roll back with the caller's transaction
+     */
     public RunView run(UUID companyId, RunTrigger trigger, UUID scopeProductId, Actor actor) {
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("A forecast run must not be started inside a transaction");
+        }
         LocalDate today = LocalDate.now(clock.withZone(NexlifyTime.ZONE));
         LocalDate asOfWeek = ForecastWeeks.lastCompleteWeek(today);
         UUID runId = UUID.randomUUID();
         SettingsSnapshot snapshotSettings = tx.execute(status -> {
             dao.lockCompany(companyId);
             Instant now = clock.instant();
+            dao.closeStaleRuns(companyId, now.minus(STALE_AFTER), now);
             if (trigger.limited()) {
                 dao.lastLimitedRunStart(companyId).map(last -> last.plus(LIMIT))
                         .filter(now::isBefore)
@@ -133,12 +144,16 @@ public class ForecastRunService {
                 dao.insertResults(runId, rows);
                 dao.finishRun(runId, clock.instant(), snapshot.asOf(), rows.size());
             });
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | Error e) {
             log.warn("forecast run {} of company {} failed: {}", runId, companyId, e.toString());
             String error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-            tx.executeWithoutResult(status -> dao.failRun(runId, clock.instant(), error));
+            try {
+                tx.executeWithoutResult(status -> dao.failRun(runId, clock.instant(), error));
+            } catch (RuntimeException markFailed) {
+                e.addSuppressed(markFailed);
+            }
             throw e;
         }
-        return dao.run(companyId, runId).orElseThrow();
+        return dao.run(companyId, runId, clock.instant().minus(STALE_AFTER)).orElseThrow();
     }
 }

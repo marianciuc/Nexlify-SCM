@@ -211,18 +211,37 @@ public class ForecastDao {
                         .addValue("error", error));
     }
 
-    public Optional<RunView> run(UUID companyId, UUID id) {
-        return jdbc.query("SELECT * FROM forecast_runs WHERE company_id = :company AND id = :id",
-                new MapSqlParameterSource("company", companyId).addValue("id", id), ForecastDao::runView)
+    /**
+     * Closes RUNNING runs of the company started before {@code staleBefore} (a crashed or killed run) as FAILED with
+     * error {@code STALE}; call under the company lock.
+     */
+    public int closeStaleRuns(UUID companyId, Instant staleBefore, Instant now) {
+        return jdbc.update("""
+                UPDATE forecast_runs SET status = 'FAILED', finished_at = :now, error = 'STALE'
+                WHERE company_id = :company AND status = 'RUNNING' AND started_at < :staleBefore""",
+                new MapSqlParameterSource("company", companyId).addValue("now", Timestamp.from(now))
+                        .addValue("staleBefore", Timestamp.from(staleBefore)));
+    }
+
+    /** A RUNNING row started before {@code staleBefore} is reported as FAILED / STALE even before it is closed. */
+    private static final String RUN_COLUMNS = """
+            SELECT id, trigger, started_at, finished_at, as_of_week, products, requested_by_email,
+                   CASE WHEN status = 'RUNNING' AND started_at < :staleBefore THEN 'FAILED' ELSE status END AS status,
+                   CASE WHEN status = 'RUNNING' AND started_at < :staleBefore THEN 'STALE' ELSE error END AS error
+            FROM forecast_runs""";
+
+    public Optional<RunView> run(UUID companyId, UUID id, Instant staleBefore) {
+        return jdbc.query(RUN_COLUMNS + " WHERE company_id = :company AND id = :id",
+                new MapSqlParameterSource("company", companyId).addValue("id", id)
+                        .addValue("staleBefore", Timestamp.from(staleBefore)), ForecastDao::runView)
                 .stream().findFirst();
     }
 
     /** Latest runs first. */
-    public List<RunView> runs(UUID companyId, int limit) {
-        return jdbc.query("""
-                SELECT * FROM forecast_runs WHERE company_id = :company
-                ORDER BY started_at DESC, id LIMIT :limit""",
-                new MapSqlParameterSource("company", companyId).addValue("limit", limit), ForecastDao::runView);
+    public List<RunView> runs(UUID companyId, int limit, Instant staleBefore) {
+        return jdbc.query(RUN_COLUMNS + " WHERE company_id = :company ORDER BY started_at DESC, id LIMIT :limit",
+                new MapSqlParameterSource("company", companyId).addValue("limit", limit)
+                        .addValue("staleBefore", Timestamp.from(staleBefore)), ForecastDao::runView);
     }
 
     private static RunView runView(ResultSet rs, int n) throws SQLException {
