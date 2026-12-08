@@ -139,6 +139,13 @@ describe('InvoiceScreen (SCR-T12)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Anuluj' }));
     const second = await screen.findByRole('alertdialog');
     expect(within(second).queryByTestId('cancel-releases-payments')).toBeNull();
+    cleanup();
+
+    // a negative assigned amount was paid out: nothing "returns"
+    add({ id: 'inv-neg', number: 'FV/2026/12/00005', ksefStatus: 'NOT_APPLICABLE', ksefNumber: null, hasUpo: false, payable: '-100.00', settled: '-60.00', open: '-40.00', paymentStatus: 'TO_REFUND', actions: { ...noActions, canCancel: true } });
+    open('inv-neg');
+    fireEvent.click(await screen.findByRole('button', { name: 'Anuluj' }));
+    expect(within(await screen.findByRole('alertdialog')).queryByTestId('cancel-releases-payments')).toBeNull();
   });
 
   it('showsThePaymentsBlockOfAnInvoiceWithItsStatus', async () => {

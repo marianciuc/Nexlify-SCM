@@ -9409,6 +9409,8 @@ export interface TranslationKeys_Settlement_Payment_Alloc {
   overdue: string;
   noDue: string;
   capped: string;
+  fixed: string;
+  fixedHint: string;
 }
 
 export interface TranslationKeys_Settlement_Payment_Warnings {
@@ -10100,7 +10102,6 @@ export interface TranslationKeys_Settlement_Purchase {
 
 export interface TranslationKeys_Settlement_InvoicePayments_Columns {
   payment: string;
-  date: string;
   amount: string;
   status: string;
 }
@@ -10116,7 +10117,6 @@ export interface TranslationKeys_Settlement_InvoicePayments {
   overdue: string;
   openCell: string;
   refundCell: string;
-  allocations: string;
   allocationsLabel: string;
   none: string;
   loadError: string;
@@ -10130,7 +10130,6 @@ export interface TranslationKeys_Settlement_InvoicePayments {
   releaseText: string;
   released: string;
   releasedInfo: string;
-  refundDescription: string;
 }
 
 export interface TranslationKeys_Settlement_CounterpartyTab {
@@ -13469,7 +13468,6 @@ export interface TranslationKeys_Trade_Sales {
   form: TranslationKeys_Trade_Sales_Form;
   lines: TranslationKeys_Trade_Sales_Lines;
   totals: TranslationKeys_Trade_Sales_Totals;
-  cancelBlockedByAdvances: string;
 }
 
 export interface TranslationKeys_Trade_Purchase_Columns {
@@ -13811,6 +13809,7 @@ export interface TranslationKeys_Trade_Invoices_Advance {
   noPayments: string;
   paymentsLoading: string;
   paymentsError: string;
+  paymentsCapped: string;
 }
 
 export interface TranslationKeys_Trade_Invoices_Errors_Generic {
@@ -22427,6 +22426,8 @@ export type TranslationPath =
   | 'settlement.payment.alloc.overdue'
   | 'settlement.payment.alloc.noDue'
   | 'settlement.payment.alloc.capped'
+  | 'settlement.payment.alloc.fixed'
+  | 'settlement.payment.alloc.fixedHint'
   | 'settlement.payment.warnings.title'
   | 'settlement.payment.warnings.acknowledge'
   | 'settlement.payment.errors.amountRequired'
@@ -22872,12 +22873,10 @@ export type TranslationPath =
   | 'settlement.invoicePayments.overdue'
   | 'settlement.invoicePayments.openCell'
   | 'settlement.invoicePayments.refundCell'
-  | 'settlement.invoicePayments.allocations'
   | 'settlement.invoicePayments.allocationsLabel'
   | 'settlement.invoicePayments.none'
   | 'settlement.invoicePayments.loadError'
   | 'settlement.invoicePayments.columns.payment'
-  | 'settlement.invoicePayments.columns.date'
   | 'settlement.invoicePayments.columns.amount'
   | 'settlement.invoicePayments.columns.status'
   | 'settlement.invoicePayments.register'
@@ -22889,7 +22888,6 @@ export type TranslationPath =
   | 'settlement.invoicePayments.releaseText'
   | 'settlement.invoicePayments.released'
   | 'settlement.invoicePayments.releasedInfo'
-  | 'settlement.invoicePayments.refundDescription'
   | 'settlement.counterpartyTab.title'
   | 'settlement.counterpartyTab.net'
   | 'settlement.counterpartyTab.receivableOverdue'
@@ -24806,7 +24804,6 @@ export type TranslationPath =
   | 'trade.sales.totals.vat'
   | 'trade.sales.totals.gross'
   | 'trade.sales.totals.unpriced'
-  | 'trade.sales.cancelBlockedByAdvances'
   | 'trade.purchase.title'
   | 'trade.purchase.subtitle'
   | 'trade.purchase.add'
@@ -25017,6 +25014,7 @@ export type TranslationPath =
   | 'trade.invoices.advance.noPayments'
   | 'trade.invoices.advance.paymentsLoading'
   | 'trade.invoices.advance.paymentsError'
+  | 'trade.invoices.advance.paymentsCapped'
   | 'trade.invoices.errors.generic.title'
   | 'trade.invoices.errors.generic.description'
   | 'trade.invoices.errors.generic.descriptionWithId'

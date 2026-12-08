@@ -230,7 +230,7 @@
       },
       "SALES_ORDER_HAS_ADVANCES": {
         "title": "Nie można anulować zamówienia z zaliczkami",
-        "description": "Skoryguj faktury zaliczkowe do zera lub je anuluj; zwrot wpłaty zrobisz w Rozrachunkach."
+        "description": "$t(trade.errors.SALES_ORDER_HAS_ADVANCES.description)"
       },
       "ALLOCATION_NOT_RELEASABLE": {
         "title": "Nie można zwolnić tego rozliczenia",
@@ -292,7 +292,9 @@
         "due": "termin {{date}}",
         "overdue": "termin {{date}}, {{days}} dni po terminie",
         "noDue": "bez terminu",
-        "capped": "Pokazano pierwsze {{count}} z {{total}} otwartych dokumentów. Pozostałe rozlicz osobno."
+        "capped": "Pokazano pierwsze {{count}} z {{total}} otwartych dokumentów. Pozostałe rozlicz osobno.",
+        "fixed": "Zwrot nadpłaty na dokumencie",
+        "fixedHint": "Ten zwrot jest częścią płatności. Aby z niego zrezygnować, zamknij okno."
       },
       "warnings": {
         "title": "Sprawdź, zanim zapiszesz",
@@ -862,13 +864,11 @@
       "overdue": "{{days}} po terminie",
       "openCell": "Pozostało {{amount}}",
       "refundCell": "Do zwrotu {{amount}}",
-      "allocations": "Przypisane płatności",
       "allocationsLabel": "Płatności przypisane do faktury",
       "none": "Do tej faktury nie przypisano jeszcze żadnej płatności.",
       "loadError": "Nie udało się wczytać płatności tej faktury.",
       "columns": {
         "payment": "Płatność",
-        "date": "Data",
         "amount": "Kwota",
         "status": "Status"
       },
@@ -880,8 +880,7 @@
       "releaseTitle": "Zwolnić płatność {{number}} z faktury {{invoice}}?",
       "releaseText": "Kwota {{amount}} wróci do nierozliczonych wpłat kontrahenta.",
       "released": "Zwolniono płatność {{number}}",
-      "releasedInfo": "Zwolniono {{at}} ({{who}}). Powód: {{reason}}",
-      "refundDescription": "Zwrot nadpłaty kontrahentowi"
+      "releasedInfo": "Zwolniono {{at}} ({{who}}). Powód: {{reason}}"
     },
     "counterpartyTab": {
       "title": "Rozrachunki kontrahenta",

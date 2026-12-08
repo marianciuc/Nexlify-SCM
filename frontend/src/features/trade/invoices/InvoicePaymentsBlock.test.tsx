@@ -191,6 +191,17 @@ describe('InvoicePaymentsBlock', () => {
     expect(within(dialog).getByTestId('picker').textContent).toBe('cp-1');
   });
 
+  it('refundOpensAnOutgoingDialogWithTheInvoiceAsAVisibleFixedRow', async () => {
+    renderBlock(invoice({ payable: '-100.00', settled: '0.00', open: '-100.00', paymentStatus: 'TO_REFUND', daysOverdue: 0 }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Zwróć' }));
+    const dialog = await screen.findByRole('dialog');
+    const row = await within(dialog).findByTestId('fixed-row-inv-1');
+    expect(row.textContent).toContain('FV/2026/11/00101');
+    expect(row.textContent).toContain('Zwrot');
+    expect(row.textContent).toMatch(/100,00/);
+    expect((within(dialog).getByRole('textbox', { name: 'Kwota' }) as HTMLInputElement).value).toBe('100.00');
+  });
+
   it('releaseAsksForAReasonAndFollowsTheServersFlag', async () => {
     renderBlock(invoice());
     const row = await screen.findByTestId('invoice-allocation-al-1');

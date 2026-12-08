@@ -56,7 +56,7 @@ function PaymentsSection({ invoice }: { invoice: DirectInvoiceView }) {
   const overdue = overdueText(invoice.daysOverdue);
   // the amount is in the invoice's own grosze: the allocation row of the dialog must equal it exactly
   const amount = fromGrosze(open < 0n ? -open : open);
-  const target = [{ targetType: 'SALES_INVOICE' as const, targetId: invoice.id, amount }];
+  const target = [{ targetType: 'SALES_INVOICE' as const, targetId: invoice.id, amount, label: invoice.number }];
   const counterpartyId = invoice.counterpartyId ?? undefined;
   const canAct = canOperate && counterpartyId !== undefined;
 

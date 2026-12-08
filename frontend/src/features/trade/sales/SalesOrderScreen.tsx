@@ -288,7 +288,7 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
   const docReason = draftDoc ? t('trade.sales.actions.draftDocOpen') : null;
   // live advance invoices keep the order (WS-4 §5.9): the server answers 409 SALES_ORDER_HAS_ADVANCES, the button says why in advance
   const hasAdvances = (order?.advanceGross ?? 0) > 0;
-  const advancesReason = hasAdvances ? t('trade.sales.cancelBlockedByAdvances') : null;
+  const advancesReason = hasAdvances ? t('trade.errors.SALES_ORDER_HAS_ADVANCES.description') : null;
   const onIssue = () => {
     if (!order) return;
     clearErrors();

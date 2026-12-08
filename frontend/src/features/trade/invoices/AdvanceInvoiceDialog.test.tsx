@@ -40,6 +40,8 @@ let calls: Call[] = [];
 let answers: Array<() => Response> = [];
 let payments: PaymentSummary[] = [];
 let registers: CashRegisterView[] = [];
+let totalPayments: number | null = null;
+let failJournal = false;
 
 beforeAll(async () => {
   await initTestI18n('pl');
@@ -51,6 +53,8 @@ beforeEach(() => {
   answers = [];
   payments = [payment(), payment({ id: 'pay-2', number: 'KP/K1/2026/0003', method: 'CASH', docType: 'KP', amount: '200.00', unallocated: '200.00', date: '2026-12-02', registerCode: 'K1' })];
   registers = [register()];
+  totalPayments = null;
+  failJournal = false;
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -62,7 +66,7 @@ beforeEach(() => {
         body: typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : null,
         headers: (init?.headers ?? {}) as Record<string, string>,
       });
-      if (method === 'GET' && url.includes('/payment-journal')) return json(200, { content: payments, page: 0, size: 100, totalElements: payments.length, totalPages: 1 });
+      if (method === 'GET' && url.includes('/payment-journal')) return failJournal ? json(500, {}) : json(200, { content: payments, page: 0, size: 100, totalElements: totalPayments ?? payments.length, totalPages: 1 });
       if (method === 'GET' && url.includes('/cash-registers')) return json(200, registers);
       return method === 'POST' && answers.length > 0 ? answers.shift()!() : json(404, {});
     })
@@ -127,6 +131,19 @@ describe('AdvanceInvoiceDialog', () => {
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Zarejestruj wpłatę teraz' }).getAttribute('aria-checked')).toBe('true'));
     fireEvent.click(screen.getByRole('radio', { name: 'Z zarejestrowanej wpłaty' }));
     expect(await screen.findByText(/nie ma nierozliczonych wpłat/)).toBeTruthy();
+  });
+
+  it('saysWhenThePaymentListIsCutOrFailed', async () => {
+    totalPayments = 140;
+    renderDialog();
+    expect((await screen.findByTestId('payments-capped')).textContent).toMatch(/Pokazano pierwsze 2 z 140/);
+    cleanup();
+    totalPayments = null;
+    failJournal = true;
+    renderDialog();
+    expect((await screen.findByTestId('payments-error')).textContent).toMatch(/Nie udało się wczytać wpłat/);
+    // the fallback is to register one now
+    expect(screen.getByRole('radio', { name: 'Zarejestruj wpłatę teraz' }).getAttribute('aria-checked')).toBe('true');
   });
 
   it('registerNowNeedsMethodRegisterAndDate', async () => {
@@ -200,7 +217,12 @@ describe('AdvanceInvoiceDialog', () => {
     expect(posts()[1]!.body).toEqual({
       salesOrderId: 'so-1', kind: 'ADVANCE', amountGross: '100.50', payment: { method: 'BANK_TRANSFER', date: '2026-12-01', bankReference: 'ABC-1' },
     });
-    for (const post of posts()) expect('paymentId' in post.body! && 'payment' in post.body!).toBe(false);
+    for (const post of posts()) {
+      expect('paymentId' in post.body! && 'payment' in post.body!).toBe(false);
+      // the invoice's payment method follows the payment; the old paidAt is not needed
+      expect(post.body).not.toHaveProperty('paymentMethod');
+      expect(post.body).not.toHaveProperty('paidAt');
+    }
   });
 
   it('cashPaymentCarriesTheRegisterAndNoReference', async () => {

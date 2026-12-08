@@ -582,8 +582,7 @@
         "vat": "VAT",
         "gross": "Brutto",
         "unpriced": "Pozycje bez ceny: {{value}}. Uzupełnij ceny przed zatwierdzeniem."
-      },
-      "cancelBlockedByAdvances": "Skoryguj faktury zaliczkowe do zera lub je anuluj; zwrot wpłaty zrobisz w Rozrachunkach."
+      }
     },
     "purchase": {
       "title": "Zamówienia do dostawców",
@@ -872,7 +871,8 @@
         "paymentLeft": "pozostało {{left}}",
         "noPayments": "Ten kontrahent nie ma nierozliczonych wpłat. Zarejestruj wpłatę teraz.",
         "paymentsLoading": "Wczytuję wpłaty kontrahenta…",
-        "paymentsError": "Nie udało się wczytać wpłat kontrahenta."
+        "paymentsError": "Nie udało się wczytać wpłat kontrahenta.",
+        "paymentsCapped": "Pokazano pierwsze {{count}} z {{total}} nierozliczonych wpłat. Pozostałe zarejestruj lub rozlicz w Płatnościach."
       },
       "errors": {
         "generic": {

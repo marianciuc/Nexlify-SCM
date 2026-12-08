@@ -207,8 +207,9 @@ function InvoiceView({ invoice, back }: { invoice: DirectInvoiceView; back: Reac
     : fromGrosze(totals.reduce((sum, r) => sum + (toGrosze(r.gross) ?? 0n), 0n));
   const correction = invoice.kind === 'DIRECT_CORRECTION';
   const cancelled = invoice.status === 'CANCELLED';
+  // a positive assigned amount goes back (a negative one was paid out and is not "returned")
   // the money assigned to the invoice goes back to the counterparty's unallocated payments (WS-4 §5.8.3)
-  const releasesPayments = invoice.settled !== null && invoice.settled !== undefined && (toGrosze(invoice.settled) ?? 0n) !== 0n;
+  const releasesPayments = invoice.settled !== null && invoice.settled !== undefined && (toGrosze(invoice.settled) ?? 0n) > 0n;
   useCrumbLabel(invoice.number);
 
   const download = async (kind: InvoiceFileKind) => {

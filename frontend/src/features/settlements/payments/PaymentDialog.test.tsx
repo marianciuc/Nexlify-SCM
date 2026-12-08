@@ -92,7 +92,7 @@ function renderDialog(props: Partial<PaymentDialogProps> = {}) {
 }
 const text = () => document.body.textContent?.replace(/\s/g, '') ?? '';
 const postsSent = () => calls.filter(c => c.method === 'POST');
-const SAVE = /^(Zapisz wpłatę|Spróbuj ponownie)$/;
+const SAVE = /^(Zapisz wpłatę|Zapisz wypłatę|Spróbuj ponownie)$/;
 const pick = (method: string) => fireEvent.click(screen.getByRole('radio', { name: method }));
 const setAmount = (value: string) => fireEvent.change(screen.getByRole('textbox', { name: 'Kwota' }), { target: { value } });
 
@@ -275,5 +275,40 @@ describe('PaymentDialog', () => {
     renderDialog({ preset: { method: 'CASH', registerId: 'reg-k1', counterpartyId: 'cp-nadmorski', amount: '123.40' } });
     expect((screen.getByRole('textbox', { name: 'Kwota' }) as HTMLInputElement).value).toBe('123.40');
     expect(screen.getByRole('radio', { name: 'Gotówka' }).getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('presetRowOutsideTheOpenItemsIsShownKeptByAutoAllocateAndSent', async () => {
+    // the refund of an overpaid sales invoice: the invoice is a receivable, the OUT dialog lists payables only
+    posts = [() => json(201, { id: 'p1', number: 'KW/1' })];
+    renderDialog({
+      direction: 'OUT',
+      preset: {
+        method: 'BANK_TRANSFER', counterpartyId: 'cp-nadmorski', amount: '100.00',
+        allocations: [{ targetType: 'SALES_INVOICE', targetId: 'inv-refund', amount: '100.00', label: 'FV/2026/11/00101' }],
+      },
+    });
+    const row = await screen.findByTestId('fixed-row-inv-refund');
+    expect(row.textContent).toContain('FV/2026/11/00101');
+    expect(row.textContent).toContain('Zwrot');
+    expect(row.textContent).toMatch(/100,00/);
+    expect(text()).toContain('Pozostanienierozliczone:0,00');
+    expect(within(row).queryByRole('textbox')).toBeNull();
+    // auto-allocate adds the supplier plan next to it, never replaces it
+    setAmount('1600');
+    expect(text()).toContain('Pozostanienierozliczone:1500,00');
+    fireEvent.click(screen.getByRole('button', { name: 'Rozlicz automatycznie (najstarsze)' }));
+    await waitFor(() => expect((screen.getByRole('textbox', { name: 'Kwota do rozliczenia FV/2026/10/00077' }) as HTMLInputElement).value).toBe('1230.00'));
+    expect(screen.getByTestId('fixed-row-inv-refund')).toBeTruthy();
+    // rows above the amount name the cause
+    setAmount('100');
+    fireEvent.click(screen.getByRole('button', { name: SAVE }));
+    expect(await screen.findByText(/Suma rozliczeń przekracza kwotę płatności/)).toBeTruthy();
+    expect(postsSent()).toHaveLength(0);
+    // only the refund row is left: the request carries it and the direction
+    for (const n of ['FV/2026/10/00077', 'FV/2026/11/00012']) fireEvent.change(screen.getByRole('textbox', { name: `Kwota do rozliczenia ${n}` }), { target: { value: '' } });
+    await waitFor(() => expect(text()).toContain('Pozostanienierozliczone:0,00'));
+    fireEvent.click(screen.getByRole('button', { name: SAVE }));
+    await waitFor(() => expect(postsSent()).toHaveLength(1));
+    expect(postsSent()[0]!.body).toMatchObject({ direction: 'OUT', allocations: [{ targetType: 'SALES_INVOICE', targetId: 'inv-refund', amount: '100.00' }] });
   });
 });

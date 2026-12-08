@@ -580,8 +580,7 @@
         "vat": "VAT",
         "gross": "Gross",
         "unpriced": "Lines without a price: {{value}}. Add prices before confirming."
-      },
-      "cancelBlockedByAdvances": "Correct the advance invoices to zero or cancel them; the payment is refunded in Settlements."
+      }
     },
     "purchase": {
       "title": "Purchase orders",
@@ -870,7 +869,8 @@
         "paymentLeft": "{{left}} left",
         "noPayments": "This counterparty has no unallocated payments. Register a payment now.",
         "paymentsLoading": "Loading the counterparty's payments…",
-        "paymentsError": "Could not load the counterparty's payments."
+        "paymentsError": "Could not load the counterparty's payments.",
+        "paymentsCapped": "Showing the first {{count}} of {{total}} unallocated payments. The rest are in Payments."
       },
       "errors": {
         "generic": {

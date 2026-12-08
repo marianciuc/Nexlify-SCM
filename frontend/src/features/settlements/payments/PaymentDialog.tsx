@@ -41,7 +41,8 @@ export interface PaymentDialogProps {
     counterpartyId?: string;
     purpose?: PaymentPurpose;
     amount?: string;
-    allocations?: AllocationInput[];
+    /** `label` (the document number) names a row that is not among the counterparty's open items, e.g. a refund. */
+    allocations?: Array<AllocationInput & { label?: string }>;
   };
   onDone?: (view: PaymentView) => void;
 }
@@ -101,6 +102,15 @@ function PaymentDialogBody({ onOpenChange, direction, preset, onDone }: PaymentD
   );
   const items = React.useMemo(() => (openItems.data?.content ?? []).filter(i => (toGrosze(i.open) ?? 0n) > 0n), [openItems.data]);
   const openByTarget = React.useMemo(() => Object.fromEntries(items.map(i => [i.id, i.open])), [items]);
+  // preset rows that are not among the open items (the refund of an overpaid sales invoice in an OUT dialog) are fixed lines
+  // of the payment: shown, counted, never replaced by auto-allocate, gone only with the dialog
+  const presetLabels = React.useMemo(() => new Map((preset?.allocations ?? []).map(a => [a.targetId, a.label ?? a.targetId])), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const itemsLoaded = openItems.isSuccess || !counterpartyPayment || !form.counterpartyId;
+  const fixedRows = React.useMemo(
+    () => (itemsLoaded ? form.rows.filter(r => presetLabels.has(r.targetId) && !items.some(i => i.id === r.targetId)) : []),
+    [itemsLoaded, form.rows, presetLabels, items]
+  );
+  const editableRows = React.useMemo(() => form.rows.filter(r => !fixedRows.includes(r)), [form.rows, fixedRows]);
   const proposal = useAllocationProposal(counterpartyPayment ? form.counterpartyId : null, direction, normalizeMoney(form.amount) ?? '');
 
   const locked = keys.locked;
@@ -141,7 +151,7 @@ function PaymentDialogBody({ onOpenChange, direction, preset, onDone }: PaymentD
     const rows: AllocationFormRow[] = (answer.data ?? []).map(r => ({ targetType: r.targetType, targetId: r.targetId, amount: r.amount }));
     // the oldest-first plan skips advance invoices: say so instead of leaving the click without an effect
     setNothingProposed(rows.length === 0);
-    patch({ rows });
+    patch({ rows: [...fixedRows, ...rows] });
   };
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -331,17 +341,31 @@ function PaymentDialogBody({ onOpenChange, direction, preset, onDone }: PaymentD
                 {t('settlement.payment.alloc.auto')}
               </button>
             </div>
+            {fixedRows.length > 0 ? (
+              <div className='overflow-hidden rounded-md border border-border' data-testid='fixed-rows'>
+                {fixedRows.map(r => (
+                  <div key={r.targetId} data-testid={`fixed-row-${r.targetId}`} className='flex items-center justify-between gap-3 px-3 py-2'>
+                    <span>
+                      <span className='type-caption block text-muted-foreground'>{t('settlement.payment.alloc.fixed')}</span>
+                      <span className='type-mono'>{presetLabels.get(r.targetId)}</span>
+                    </span>
+                    <span className='tabular-nums'>{formatMoney(r.amount)}</span>
+                  </div>
+                ))}
+                <p className='type-caption border-t border-border px-3 py-2 text-muted-foreground'>{t('settlement.payment.alloc.fixedHint')}</p>
+              </div>
+            ) : null}
             {items.length === 0 ? (
               <p className='type-body text-muted-foreground'>{openItems.isLoading ? t('settlement.payment.alloc.loading') : t('settlement.payment.alloc.none')}</p>
             ) : (
               <AllocationRowsEditor
                 items={items}
-                rows={form.rows}
-                amount={form.amount}
+                rows={editableRows}
+                amount={(toGrosze(remaining(form.amount, fixedRows)) ?? 0n) > 0n ? remaining(form.amount, fixedRows) : '0'}
                 disabled={frozen}
                 onChange={rows => {
                   setNothingProposed(false);
-                  patch({ rows });
+                  patch({ rows: [...fixedRows, ...rows] });
                 }}
               />
             )}
