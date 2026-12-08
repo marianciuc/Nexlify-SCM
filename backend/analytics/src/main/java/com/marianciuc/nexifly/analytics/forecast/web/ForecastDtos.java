@@ -122,4 +122,62 @@ public final class ForecastDtos {
     public record AuditView(String id, String at, String actorEmail, String action, String productId,
                             Map<String, Object> details) {
     }
+
+    // ------------------------------------------------------------------------------------------------ every plan (spec §7.3)
+
+    /** One of the five stock age buckets D0_30 … D365_PLUS; money is a cost field (net). */
+    public record AgeBucketView(String bucket, int qty, String valueNet) {
+    }
+
+    public record StockHealthTotals(int available, String valueNet, int deadCount, String deadValueNet) {
+    }
+
+    /** {@code trend} and {@code coverWeeks} null = undefined (no 13-week demand); {@code lastSaleAt} null = never sold. */
+    public record StockHealthItem(String productId, String sku, String name, int available, String valueNet,
+                                  List<AgeBucketView> ageing, double velocity4w, double velocity13w,
+                                  double velocity52w, Double trend, String lastSaleAt, Integer daysWithoutSale,
+                                  Double coverWeeks, String status) {
+    }
+
+    public record StockHealthView(String asOf, int deadStockDays, List<AgeBucketView> ageing,
+                                  StockHealthTotals totals, List<StockHealthItem> items) {
+    }
+
+    /** Sales of one product over complete weeks; {@code revenueNet} money text over the same weeks. */
+    public record ProductSales(String productId, List<HistoryWeek> weeks, double velocity4w, double velocity13w,
+                               double velocity52w, Double trend, String lastSaleAt, String revenueNet) {
+    }
+
+    /** Unit prices at 4 decimals text, {@code changePct} a fraction (last receipt against the previous one). */
+    public record PriceRow(String productId, String sku, String name, String lastPrice, SupplierRef lastSupplier,
+                           String avgPrice, String prevAvgPrice, Double changePct, String minPrice, String maxPrice,
+                           int receipts) {
+    }
+
+    public record SpendRow(String month, String supplierId, String supplierName, String amountNet) {
+    }
+
+    public record PurchasePriceList(String from, String to, List<PriceRow> items, List<SpendRow> spendByMonth,
+                                    List<PriceRow> topIncreases) {
+    }
+
+    public record ReceiptRow(String postedAt, String documentNumber, String purchaseOrderNumber, String supplierName,
+                             int quantity, String unitPrice, String amountNet, Integer leadTimeDays) {
+    }
+
+    public record SupplierPriceRow(String supplierId, String name, String avgPrice, String lastPrice, int receipts,
+                                   Double avgLeadTimeDays) {
+    }
+
+    public record ProductPrices(List<ReceiptRow> receipts, List<SupplierPriceRow> suppliers,
+                                String cheapestSupplierId) {
+    }
+
+    /** {@code channel} DIRECT, MARKET or ALL; {@code marginPct} null when the revenue of costed lines is 0. */
+    public record CostRow(String productId, String sku, String name, String channel, int soldQty, String revenueNet,
+                          String costNet, String marginNet, Double marginPct, int linesWithoutCost) {
+    }
+
+    public record CostsView(String from, String to, List<CostRow> items) {
+    }
 }

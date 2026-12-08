@@ -43,6 +43,15 @@ public class ForecastDao {
               AND COALESCE(o.status, '') NOT IN ('CANCELLED', 'REJECTED') AND l.offer_id ~* %s
             """.formatted(UUID_RE, UUID_RE);
 
+    /** {@link #MARKET_LINES} with the money columns of the line (revenue and cost of goods). */
+    private static final String MARKET_COSTS = """
+            SELECT CASE WHEN l.offer_id ~* %s THEN l.offer_id::uuid END AS product_id,
+                   o.submitted_at AS at, l.quantity AS qty, l.line_net AS line_net, l.cogs_net AS cogs_net
+            FROM order_line_facts l JOIN order_facts o ON o.order_id = l.order_id
+            WHERE o.seller_company_id = :company AND o.submitted_at IS NOT NULL AND o.cancelled_at IS NULL
+              AND COALESCE(o.status, '') NOT IN ('CANCELLED', 'REJECTED') AND l.offer_id ~* %s
+            """.formatted(UUID_RE, UUID_RE);
+
     private static final String WEEK = "(date_trunc('week', %s AT TIME ZONE 'Europe/Warsaw'))::date";
 
     private final NamedParameterJdbcTemplate jdbc;
@@ -419,6 +428,153 @@ public class ForecastDao {
                         .addValue("limit", limit),
                 (rs, n) -> new AuditRow(rs.getLong("id"), instant(rs, "at"), rs.getString("actor_email"),
                         rs.getString("action"), rs.getObject("product_id", UUID.class), rs.getString("details")));
+    }
+
+    // ------------------------------------------------------------------------------------------------ every plan (§7.3)
+
+    /** A live PZ line of a purchase order with a positive quantity and an amount: one price observation. */
+    public record PriceLine(UUID productId, UUID supplierId, String supplierName, UUID documentId,
+                            String documentNumber, UUID purchaseOrderId, String purchaseOrderNumber, Instant postedAt,
+                            int quantity, BigDecimal amountNet) {
+    }
+
+    /** First live PZ of a purchase order and the date it was sent (else ordered). */
+    public record OrderStart(Instant firstPostedAt, Instant sentAt, LocalDate orderDate) {
+    }
+
+    /** Sums of one product and channel; {@code costedRevenue} is the revenue of the lines that have a cost. */
+    public record CostAgg(UUID productId, double qty, BigDecimal revenue, BigDecimal costedRevenue, BigDecimal cost,
+                          int withoutCost) {
+    }
+
+    /**
+     * Price observations in {@code [from, toExclusive)}, oldest first; {@code supplierId} and {@code productId}
+     * null = all.
+     */
+    public List<PriceLine> priceLines(UUID companyId, Instant from, Instant toExclusive, UUID supplierId,
+                                      UUID productId) {
+        return jdbc.query("""
+                SELECT product_id, supplier_id, supplier_name, document_id, document_number, purchase_order_id,
+                       purchase_order_number, posted_at, quantity, amount_net
+                FROM direct_purchase_lines
+                WHERE company_id = :company AND reversed_at IS NULL AND purchase_order_id IS NOT NULL
+                  AND posted_at >= :from AND posted_at < :to AND quantity > 0 AND amount_net IS NOT NULL
+                  AND (CAST(:supplier AS uuid) IS NULL OR supplier_id = :supplier)
+                  AND (CAST(:product AS uuid) IS NULL OR product_id = :product)
+                ORDER BY posted_at, document_id, product_id""",
+                new MapSqlParameterSource("company", companyId).addValue("from", Timestamp.from(from))
+                        .addValue("to", Timestamp.from(toExclusive)).addValue("supplier", supplierId)
+                        .addValue("product", productId),
+                (rs, n) -> new PriceLine(rs.getObject("product_id", UUID.class),
+                        rs.getObject("supplier_id", UUID.class), rs.getString("supplier_name"),
+                        rs.getObject("document_id", UUID.class), rs.getString("document_number"),
+                        rs.getObject("purchase_order_id", UUID.class), rs.getString("purchase_order_number"),
+                        instant(rs, "posted_at"), rs.getInt("quantity"), rs.getBigDecimal("amount_net")));
+    }
+
+    /** The first live PZ of each given purchase order (any product). */
+    public Map<UUID, OrderStart> orderStarts(UUID companyId, Set<UUID> orderIds) {
+        Map<UUID, OrderStart> out = new HashMap<>();
+        if (orderIds.isEmpty()) {
+            return out;
+        }
+        jdbc.query("""
+                SELECT purchase_order_id, MIN(posted_at) AS first_at, MIN(sent_at) AS sent_at,
+                       MIN(order_date) AS order_date
+                FROM direct_purchase_lines
+                WHERE company_id = :company AND reversed_at IS NULL AND posted_at IS NOT NULL
+                  AND purchase_order_id IN (:orders)
+                GROUP BY purchase_order_id""",
+                new MapSqlParameterSource("company", companyId).addValue("orders", orderIds), rs -> {
+                    out.put(rs.getObject("purchase_order_id", UUID.class), new OrderStart(instant(rs, "first_at"),
+                            instant(rs, "sent_at"), rs.getObject("order_date", LocalDate.class)));
+                });
+        return out;
+    }
+
+    /** First live PZ per product (any PZ line, purchase order or not). */
+    public Map<UUID, Instant> firstReceipts(UUID companyId) {
+        Map<UUID, Instant> out = new HashMap<>();
+        jdbc.query("""
+                SELECT product_id, MIN(posted_at) AS first_at FROM direct_purchase_lines
+                WHERE company_id = :company AND reversed_at IS NULL AND posted_at IS NOT NULL
+                GROUP BY product_id""", new MapSqlParameterSource("company", companyId), rs -> {
+            out.put(rs.getObject("product_id", UUID.class), instant(rs, "first_at"));
+        });
+        return out;
+    }
+
+    /** Last live sale of one product over both channels. */
+    public Optional<Instant> lastSaleOf(UUID companyId, UUID productId) {
+        return jdbc.query("""
+                SELECT MAX(at) AS last_at FROM (
+                    SELECT posted_at AS at FROM direct_sale_lines
+                    WHERE company_id = :company AND reversed_at IS NULL AND posted_at IS NOT NULL
+                      AND product_id = :product
+                    UNION ALL
+                    SELECT at FROM (%s) m WHERE m.product_id = :product
+                ) x""".formatted(MARKET_LINES),
+                new MapSqlParameterSource("company", companyId).addValue("product", productId),
+                (rs, n) -> instant(rs, "last_at")).stream().filter(java.util.Objects::nonNull).findFirst();
+    }
+
+    /** Net revenue of one product over both channels in {@code [from, toExclusive)}. */
+    public BigDecimal revenueOf(UUID companyId, UUID productId, Instant from, Instant toExclusive) {
+        MapSqlParameterSource p = new MapSqlParameterSource("company", companyId).addValue("product", productId)
+                .addValue("from", Timestamp.from(from)).addValue("to", Timestamp.from(toExclusive));
+        BigDecimal direct = jdbc.queryForObject("""
+                SELECT COALESCE(SUM(revenue_net), 0) FROM direct_sale_lines
+                WHERE company_id = :company AND reversed_at IS NULL AND product_id = :product
+                  AND posted_at >= :from AND posted_at < :to""", p, BigDecimal.class);
+        BigDecimal market = jdbc.queryForObject("""
+                SELECT COALESCE(SUM(m.line_net), 0) FROM (%s) m
+                WHERE m.product_id = :product AND m.at >= :from AND m.at < :to""".formatted(MARKET_COSTS), p,
+                BigDecimal.class);
+        return direct.add(market);
+    }
+
+    /** Whether the company has any trace of the product: identity, a sale, a PZ or a marketplace line. */
+    public boolean productKnown(UUID companyId, UUID productId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM product_dim WHERE company_id = :company AND product_id = :product)
+                    OR EXISTS (SELECT 1 FROM direct_sale_lines WHERE company_id = :company AND product_id = :product)
+                    OR EXISTS (SELECT 1 FROM direct_purchase_lines
+                               WHERE company_id = :company AND product_id = :product)
+                    OR EXISTS (SELECT 1 FROM (%s) m WHERE m.product_id = :product)""".formatted(MARKET_LINES),
+                new MapSqlParameterSource("company", companyId).addValue("product", productId), Boolean.class));
+    }
+
+    /** Direct-sale sums per product over {@code [from, toExclusive)} (live WZ lines). */
+    public List<CostAgg> directCosts(UUID companyId, Instant from, Instant toExclusive) {
+        return jdbc.query("""
+                SELECT product_id, COALESCE(SUM(quantity), 0) AS qty, COALESCE(SUM(revenue_net), 0) AS revenue,
+                       COALESCE(SUM(revenue_net) FILTER (WHERE cost_net IS NOT NULL), 0) AS costed_revenue,
+                       COALESCE(SUM(cost_net), 0) AS cost, COUNT(*) FILTER (WHERE cost_net IS NULL) AS without_cost
+                FROM direct_sale_lines
+                WHERE company_id = :company AND reversed_at IS NULL AND posted_at >= :from AND posted_at < :to
+                GROUP BY product_id""", costWindow(companyId, from, toExclusive), ForecastDao::costAgg);
+    }
+
+    /** Marketplace sums per product (UUID offer ids) over live orders of this seller. */
+    public List<CostAgg> marketCosts(UUID companyId, Instant from, Instant toExclusive) {
+        return jdbc.query("""
+                SELECT m.product_id, COALESCE(SUM(m.qty), 0) AS qty, COALESCE(SUM(m.line_net), 0) AS revenue,
+                       COALESCE(SUM(m.line_net) FILTER (WHERE m.cogs_net IS NOT NULL), 0) AS costed_revenue,
+                       COALESCE(SUM(m.cogs_net), 0) AS cost, COUNT(*) FILTER (WHERE m.cogs_net IS NULL) AS without_cost
+                FROM (%s) m WHERE m.at >= :from AND m.at < :to
+                GROUP BY m.product_id""".formatted(MARKET_COSTS), costWindow(companyId, from, toExclusive),
+                ForecastDao::costAgg);
+    }
+
+    private static MapSqlParameterSource costWindow(UUID companyId, Instant from, Instant toExclusive) {
+        return new MapSqlParameterSource("company", companyId).addValue("from", Timestamp.from(from))
+                .addValue("to", Timestamp.from(toExclusive));
+    }
+
+    private static CostAgg costAgg(ResultSet rs, int n) throws SQLException {
+        return new CostAgg(rs.getObject("product_id", UUID.class), rs.getDouble("qty"),
+                rs.getBigDecimal("revenue"), rs.getBigDecimal("costed_revenue"), rs.getBigDecimal("cost"),
+                rs.getInt("without_cost"));
     }
 
     // ------------------------------------------------------------------------------------------------ nightly job

@@ -14,7 +14,8 @@ class EntryPointsNotTransactionalTest {
 
     @Test
     void runServiceAndJobAreNotTransactional() {
-        for (Class<?> c : List.of(ForecastRunService.class, ForecastJob.class)) {
+        for (Class<?> c : List.of(ForecastRunService.class, ForecastJob.class, StockHealthService.class,
+                PurchasePriceService.class, CostService.class, ProductSalesService.class)) {
             assertThat(c.isAnnotationPresent(Transactional.class)).as(c.getSimpleName()).isFalse();
             List<String> transactional = Arrays.stream(c.getDeclaredMethods())
                     .filter(m -> m.isAnnotationPresent(Transactional.class))
