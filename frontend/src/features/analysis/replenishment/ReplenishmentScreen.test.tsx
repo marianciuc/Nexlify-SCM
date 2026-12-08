@@ -207,4 +207,28 @@ describe('ReplenishmentScreen', () => {
     await act(async () => undefined);
     expect(screen.getByRole('button', { name: /Utwórz zamówienia \(1/ })).toBeTruthy();
   });
+
+
+  it('coverIsADashWhenThereIsNoHistoryNotInfinity', async () => {
+    show({ status: 'NO_HISTORY' });
+    await screen.findAllByText('Nóż do kartonów 50 mm');
+    fireEvent.keyDown(screen.getByRole('button', { name: /Kolumny/ }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: /Pokrycie/ }));
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('menuitemcheckbox')).toBeNull());
+    const row = rowsOf().find((r) => r.textContent?.includes('NO-50-1000'))!;
+    expect(row.textContent).not.toContain('∞');
+    expect(row.textContent).not.toContain('NaN');
+  });
+
+  it('excessValueIsNotShownToAPurchaser', async () => {
+    signIn(['PURCHASER']);
+    show({ status: 'OVERSTOCK' });
+    await screen.findAllByText(/Nadwyżka: /);
+    expect(screen.queryByText(/Nadwyżka: .* · /)).toBeNull();
+    cleanup();
+    signIn(['COMPANY_ADMIN']);
+    show({ status: 'OVERSTOCK' });
+    await screen.findAllByText(/Nadwyżka: .* · /);
+  });
 });

@@ -1,9 +1,11 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Info } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useReplenishmentDetail } from '@/api/analytics/forecast';
+import { forecastKeys, useReplenishmentDetail } from '@/api/analytics/forecast';
 import type { LevelView, ReplenishmentDetail, ReplenishmentItem } from '@/api/analytics/forecast-types';
+import { useTenantId } from '@/api/tenant';
 import { useSaveStockLevelMutation } from '@/api/warehouse';
 import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms/FormField';
@@ -55,6 +57,8 @@ export function SetReorderPointDialog({ item, detail: given, runId, open, onOpen
   const recommended = detail?.calculation?.reorderPoint ?? item.reorderPoint;
   const orderUpTo = detail?.calculation?.orderUpTo ?? null;
   const mutation = useSaveStockLevelMutation();
+  const queryClient = useQueryClient();
+  const tenant = useTenantId();
   const toError = useWarehouseError();
 
   const [warehouseId, setWarehouseId] = React.useState('');
@@ -124,6 +128,9 @@ export function SetReorderPointDialog({ item, detail: given, runId, open, onOpen
       },
       {
         onSuccess: () => {
+          // the product card and the list read the levels and "current here" of the old values (5 min stale time);
+          // the stock-level history is refreshed by the mutation itself
+          void queryClient.invalidateQueries({ queryKey: forecastKeys.all(tenant) });
           toast.success(t('analysis.reorderPoint.saved', { warehouse: level.code }));
           onOpenChange(false);
         },

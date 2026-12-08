@@ -123,6 +123,7 @@
         "formula": "куплено {{bought}} / продано {{sold}} (26 нед.)"
       },
       "excess": "Излишек: {{available}} − {{threshold}} = {{excess}} · {{value}}",
+      "excessNoValue": "Излишек: {{available}} − {{threshold}} = {{excess}}",
       "days_one": "{{formatted}} день",
       "days_few": "{{formatted}} дня",
       "days_many": "{{formatted}} дней",
@@ -522,7 +523,8 @@
       "kpi": {
         "stock": "Доступный запас",
         "dead": "Неликвид",
-        "deadValue": "нет продаж > {{days}} дней · стоимость нетто: {{value}}"
+        "deadValue": "нет продаж > {{days}} дней · стоимость нетто: {{value}}",
+        "deadNoValue": "нет продаж > {{days}} дней"
       },
       "ageing": {
         "qty": "Возраст запаса: количество",

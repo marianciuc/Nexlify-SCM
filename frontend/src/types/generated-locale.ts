@@ -2193,6 +2193,7 @@ export interface TranslationKeys_Analysis_Replenishment {
   leadSource: TranslationKeys_Analysis_Replenishment_LeadSource;
   verdict: TranslationKeys_Analysis_Replenishment_Verdict;
   excess: string;
+  excessNoValue: string;
   days_one: string;
   days_few: string;
   days_many: string;
@@ -2596,6 +2597,7 @@ export interface TranslationKeys_Analysis_StockHealth_Kpi {
   stock: string;
   dead: string;
   deadValue: string;
+  deadNoValue: string;
 }
 
 export interface TranslationKeys_Analysis_StockHealth_Ageing {
@@ -18853,6 +18855,7 @@ export type TranslationPath =
   | 'analysis.replenishment.verdict.BALANCED'
   | 'analysis.replenishment.verdict.formula'
   | 'analysis.replenishment.excess'
+  | 'analysis.replenishment.excessNoValue'
   | 'analysis.replenishment.days_one'
   | 'analysis.replenishment.days'
   | 'analysis.replenishment.days_few'
@@ -19182,6 +19185,7 @@ export type TranslationPath =
   | 'analysis.stockHealth.kpi.stock'
   | 'analysis.stockHealth.kpi.dead'
   | 'analysis.stockHealth.kpi.deadValue'
+  | 'analysis.stockHealth.kpi.deadNoValue'
   | 'analysis.stockHealth.ageing.qty'
   | 'analysis.stockHealth.ageing.value'
   | 'analysis.stockHealth.ageing.rule'

@@ -123,6 +123,7 @@
         "formula": "kupiono {{bought}} / sprzedano {{sold}} (26 tyg.)"
       },
       "excess": "Nadwyżka: {{available}} − {{threshold}} = {{excess}} · {{value}}",
+      "excessNoValue": "Nadwyżka: {{available}} − {{threshold}} = {{excess}}",
       "days_one": "{{formatted}} dzień",
       "days_few": "{{formatted}} dni",
       "days_many": "{{formatted}} dni",
@@ -522,7 +523,8 @@
       "kpi": {
         "stock": "Zapas dostępny",
         "dead": "Martwy zapas",
-        "deadValue": "brak sprzedaży > {{days}} dni · wartość netto: {{value}}"
+        "deadValue": "brak sprzedaży > {{days}} dni · wartość netto: {{value}}",
+        "deadNoValue": "brak sprzedaży > {{days}} dni"
       },
       "ageing": {
         "qty": "Wiek zapasu: ilość",

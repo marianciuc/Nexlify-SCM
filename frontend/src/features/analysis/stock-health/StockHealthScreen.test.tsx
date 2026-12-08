@@ -80,4 +80,32 @@ describe('StockHealthScreen', () => {
     await waitFor(() => expect(calls.some((c) => c.url.includes('deadDays=120'))).toBe(true));
     expect(calls.filter((c) => c.url.includes('deadDays=0'))).toHaveLength(0);
   });
+
+  it('purchaserSeesQuantitiesButNoValues', async () => {
+    signIn(['PURCHASER']);
+    const masked = stockHealthFixture(90);
+    calls = stubFetch((call) =>
+      call.url.includes('/analytics/stock-health')
+        ? json(200, {
+            ...masked,
+            ageing: masked.ageing.map((b) => ({ ...b, valueNet: null })),
+            totals: { ...masked.totals, valueNet: null, deadValueNet: null },
+            items: masked.items.map((i) => ({ ...i, valueNet: null, ageing: i.ageing.map((b) => ({ ...b, valueNet: null })) })),
+          })
+        : undefined,
+    );
+    show();
+    await waitFor(() => expect(rowsOf()).toHaveLength(4));
+    expect(screen.queryByText(/zł/)).toBeNull();
+    expect(screen.queryByText(/wartość netto/)).toBeNull();
+    expect(screen.queryByText('Wiek zapasu: wartość')).toBeNull();
+    expect(screen.queryByText(/NaN|undefined|Infinity/)).toBeNull();
+    expect(screen.getAllByText('Wiek zapasu: ilość').length).toBeGreaterThan(0);
+  });
+
+  it('ownerSeesValues', async () => {
+    show();
+    await waitFor(() => expect(rowsOf()).toHaveLength(4));
+    expect(screen.getAllByText(/zł/).length).toBeGreaterThan(0);
+  });
 });

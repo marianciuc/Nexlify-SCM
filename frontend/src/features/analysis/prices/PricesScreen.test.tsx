@@ -126,4 +126,19 @@ describe('PricesScreen', () => {
     const first = rows.find((r) => r.textContent?.includes('FS-20-500'))!;
     expect(first.textContent).not.toContain('linie bez kosztu: 0');
   });
+
+  it('purchaserHasNoCostsTab', async () => {
+    signIn(['PURCHASER']);
+    show({ tab: 'costs' });
+    // the tab is gone and a link to it lands on the prices
+    expect((await screen.findByRole('tab', { name: 'Ceny zakupu' })).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Wydatki' })).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: /Koszty/ })).toBeNull();
+    expect(calls.some((c) => c.url.includes('/analytics/costs'))).toBe(false);
+  });
+
+  it('ownerSeesTheCostsTab', async () => {
+    show();
+    expect(await screen.findByRole('tab', { name: /Koszty/ })).toBeTruthy();
+  });
 });

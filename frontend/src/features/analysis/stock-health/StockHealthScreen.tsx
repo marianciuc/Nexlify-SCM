@@ -19,6 +19,7 @@ import type { StatusTone } from '@/components/status/status-meta';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useCan } from '@/lib/access';
 import { formatCompactAxis, formatDate } from '@/lib/format';
 import { ListPage } from '@/patterns/ListPage';
 
@@ -49,6 +50,8 @@ export function StockHealthScreen({ search, onSearchChange }: StockHealthScreenP
   const { t } = useTranslation();
   const query = useStockHealth(search.deadDays);
   const data = query.data;
+  // purchasers get quantities only: the API sends no values for them (03 §5.1)
+  const canViewCost = useCan('stock.viewCost');
   // the age column is one click away ("Kolumny"): with it the table does not fit 1280 px
   const [visibility, setVisibility] = React.useState<Record<string, boolean>>({ age: false });
   const [days, setDays] = React.useState('');
@@ -110,7 +113,7 @@ export function StockHealthScreen({ search, onSearchChange }: StockHealthScreenP
         cell: ({ row }) => (
           <span className='flex flex-col items-end text-right'>
             <span className='tabular-nums'>{qty(row.original.available)}</span>
-            <Cap>{money(row.original.valueNet)}</Cap>
+            {canViewCost ? <Cap>{money(row.original.valueNet)}</Cap> : null}
           </span>
         ),
       }),
@@ -178,7 +181,7 @@ export function StockHealthScreen({ search, onSearchChange }: StockHealthScreenP
       }),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- bucketLabel only depends on t
-    [t, col, data?.deadStockDays],
+    [t, col, data?.deadStockDays, canViewCost],
   );
 
   const activeFilters: ActiveFilter[] = search.status ? [{ id: 'status', label: `${t('analysis.stockHealth.columns.status')}: ${t(`analysis.stockHealth.status.${search.status}`)}`, onRemove: () => changeStatus(undefined) }] : [];
@@ -190,10 +193,10 @@ export function StockHealthScreen({ search, onSearchChange }: StockHealthScreenP
       {data ? (
         <>
           <KpiGrid columns={2}>
-            <KpiCard label={t('analysis.stockHealth.kpi.stock')} value={qty(data.totals.available)} comparison={money(data.totals.valueNet)} />
-            <KpiCard label={t('analysis.stockHealth.kpi.dead')} value={qty(data.totals.deadCount)} comparison={t('analysis.stockHealth.kpi.deadValue', { days: data.deadStockDays, value: money(data.totals.deadValueNet) })} />
+            <KpiCard label={t('analysis.stockHealth.kpi.stock')} value={qty(data.totals.available)} comparison={canViewCost ? money(data.totals.valueNet) : undefined} />
+            <KpiCard label={t('analysis.stockHealth.kpi.dead')} value={qty(data.totals.deadCount)} comparison={canViewCost ? t('analysis.stockHealth.kpi.deadValue', { days: data.deadStockDays, value: money(data.totals.deadValueNet) }) : t('analysis.stockHealth.kpi.deadNoValue', { days: data.deadStockDays })} />
           </KpiGrid>
-          <div className='grid min-w-0 gap-4 lg:grid-cols-2'>
+          <div className={canViewCost ? 'grid min-w-0 gap-4 lg:grid-cols-2' : 'grid min-w-0 gap-4'}>
             <BarChartCard
               title={t('analysis.stockHealth.ageing.qty')}
               description={t('analysis.stockHealth.ageing.rule')}
@@ -205,6 +208,7 @@ export function StockHealthScreen({ search, onSearchChange }: StockHealthScreenP
               empty={data.totals.available === 0}
               emptyTitle={t('analysis.stockHealth.ageing.empty')}
             />
+            {canViewCost ? (
             <BarChartCard
               title={t('analysis.stockHealth.ageing.value')}
               description={t('analysis.stockHealth.ageing.valueRule')}
@@ -216,6 +220,7 @@ export function StockHealthScreen({ search, onSearchChange }: StockHealthScreenP
               empty={data.totals.available === 0}
               emptyTitle={t('analysis.stockHealth.ageing.empty')}
             />
+            ) : null}
           </div>
         </>
       ) : null}

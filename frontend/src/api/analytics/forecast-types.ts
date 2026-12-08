@@ -246,14 +246,16 @@ export interface AuditView {
 export interface AgeBucketView {
   bucket: AgeBucketCode;
   qty: number;
-  valueNet: string;
+  /** `null` for a caller without cost visibility (a purchaser). */
+  valueNet: string | null;
 }
 
 export interface StockHealthTotals {
   available: number;
-  valueNet: string;
+  /** `null` without cost visibility, as `deadValueNet`. */
+  valueNet: string | null;
   deadCount: number;
-  deadValueNet: string;
+  deadValueNet: string | null;
 }
 
 export interface StockHealthItem {
@@ -261,7 +263,7 @@ export interface StockHealthItem {
   sku: string;
   name: string;
   available: number;
-  valueNet: string;
+  valueNet: string | null;
   ageing: AgeBucketView[];
   velocity4w: number;
   velocity13w: number;

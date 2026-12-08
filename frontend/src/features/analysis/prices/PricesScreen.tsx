@@ -17,6 +17,7 @@ import { Field } from '@/components/forms/FormField';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useCan } from '@/lib/access';
 import { formatCompactAxis, formatDate, formatMonth, formatMonthShort } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -299,7 +300,10 @@ function CostsTab({ search, onSearchChange }: PricesScreenProps) {
  */
 export function PricesScreen({ search, onSearchChange }: PricesScreenProps) {
   const { t } = useTranslation();
-  const tab: PricesTab = search.tab ?? 'prices';
+  // costs and margins are 💰 (03 §5.1): a purchaser has no such tab, and a link to it falls back to the prices
+  const canViewCost = useCan('stock.viewCost');
+  const tabs = PRICES_TABS.filter((id) => id !== 'costs' || canViewCost);
+  const tab: PricesTab = search.tab && tabs.includes(search.tab) ? search.tab : 'prices';
   const period = usePurchasePrices({ from: search.from, to: search.to, supplierId: search.supplierId });
   const [from, setFrom] = React.useState('');
   const [to, setTo] = React.useState('');
@@ -335,7 +339,7 @@ export function PricesScreen({ search, onSearchChange }: PricesScreenProps) {
       </div>
       <Tabs value={tab} onValueChange={(next) => onSearchChange({ ...search, tab: next === 'prices' ? undefined : (next as PricesTab) })} className='flex min-w-0 flex-col gap-4'>
         <TabsList>
-          {PRICES_TABS.map((id) => (
+          {tabs.map((id) => (
             <TabsTrigger key={id} value={id}>
               {t(`analysis.prices.tabs.${id}`)}
             </TabsTrigger>
@@ -347,9 +351,11 @@ export function PricesScreen({ search, onSearchChange }: PricesScreenProps) {
         <TabsContent value='spend'>
           <SpendTab search={search} />
         </TabsContent>
-        <TabsContent value='costs'>
-          <CostsTab search={search} onSearchChange={onSearchChange} />
-        </TabsContent>
+        {canViewCost ? (
+          <TabsContent value='costs'>
+            <CostsTab search={search} onSearchChange={onSearchChange} />
+          </TabsContent>
+        ) : null}
       </Tabs>
     </div>
   );

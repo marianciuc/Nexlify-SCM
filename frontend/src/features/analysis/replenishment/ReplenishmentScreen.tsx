@@ -94,6 +94,7 @@ export function ReplenishmentScreen({ search, onSearchChange }: ReplenishmentScr
   const canRun = useCan('analysis.manage');
   const canPurchase = useCan('purchase.manage');
   const canSetRop = useCan('product.manage');
+  const canViewCost = useCan('stock.viewCost');
   const query = useReplenishment({}, { enabled: planKnown && hasForecast });
   const runNow = useRunForecast();
   const [selection, setSelection] = React.useState<Record<string, boolean>>({});
@@ -191,7 +192,9 @@ export function ReplenishmentScreen({ search, onSearchChange }: ReplenishmentScr
               ) : null}
               {i.excessQty !== null && i.excessQty > 0 && (i.status === 'OVERSTOCK' || i.status === 'DEAD') ? (
                 <Cap>
-                  {t('analysis.replenishment.excess', { available: qty(i.available), threshold: qty(threshold), excess: qty(i.excessQty), value: formatMoney(i.excessValue) })}
+                  {canViewCost
+                    ? t('analysis.replenishment.excess', { available: qty(i.available), threshold: qty(threshold), excess: qty(i.excessQty), value: formatMoney(i.excessValue) })
+                    : t('analysis.replenishment.excessNoValue', { available: qty(i.available), threshold: qty(threshold), excess: qty(i.excessQty) })}
                 </Cap>
               ) : null}
             </span>
@@ -258,6 +261,8 @@ export function ReplenishmentScreen({ search, onSearchChange }: ReplenishmentScr
         cell: ({ row }) => {
           const i = row.original;
           const d = i.forecastWeekly;
+          // no history / excluded: the cover is not "infinite", it is not computed at all
+          if (i.status === 'NO_HISTORY' || i.status === 'EXCLUDED') return <Undefined reason={reasonOf(i)} />;
           return (
             <span className='flex flex-col items-end text-right'>
               <span className='tabular-nums'>{weeks(i.coverWeeks)}</span>

@@ -123,6 +123,7 @@
         "formula": "bought {{bought}} / sold {{sold}} (26 wk)"
       },
       "excess": "Excess: {{available}} − {{threshold}} = {{excess}} · {{value}}",
+      "excessNoValue": "Excess: {{available}} − {{threshold}} = {{excess}}",
       "days_one": "{{formatted}} day",
       "days_other": "{{formatted}} days",
       "ropCurrent": "in warehouses: {{current}}",
@@ -502,7 +503,8 @@
       "kpi": {
         "stock": "Available stock",
         "dead": "Dead stock",
-        "deadValue": "no sales > {{days}} days · net value: {{value}}"
+        "deadValue": "no sales > {{days}} days · net value: {{value}}",
+        "deadNoValue": "no sales > {{days}} days"
       },
       "ageing": {
         "qty": "Stock age: quantity",

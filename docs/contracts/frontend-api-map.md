@@ -729,11 +729,11 @@ The stub route `/supplier/inventory/forecast` redirects to A01.
 | GET | /api/v1/analytics/products/{productId}/sales | `weeks` (52) | – | `ProductSales` | `#useProductSales` | E. All plans. A02 block "Sprzedaż" |
 | GET | /api/v1/analytics/purchase-prices | `from`, `to`, `supplierId` | – | `PurchasePriceList` | `#usePurchasePrices` | E. All plans. A04; range over 3 years 400 `VALIDATION_FAILED`; empty = no purchases |
 | GET | /api/v1/analytics/purchase-prices/{productId} | – | – | `ProductPrices` | `#useProductPurchasePrices` | E. All plans. A02 block "Ceny zakupu" |
-| GET | /api/v1/analytics/costs | `from`, `to` | – | `CostsView` | `#useCosts` | E. All plans. A04 tab "Koszty i marża" |
+| GET | /api/v1/analytics/costs | `from`, `to` | – | `CostsView` | `#useCosts` | E. All plans. A04 tab "Koszty i marża"; 403 for PURCHASER (💰: roles OWN, WSV, SAL, CFN) |
 
 Inventory (existing owner, additive): `PUT /api/v1/inventory/warehouses/{warehouseId}/stock-levels/{productId}` takes the optional `source` (`MANUAL` default, `FORECAST`) and
 `forecastRunId` (`warehouse/queries.ts#useSaveStockLevelMutation`); `GET /api/v1/inventory/products/{productId}/stock-level-changes?limit=50` is the reorder-point history
-(`#useStockLevelChanges`). Inventory serves analytics `GET /api/v1/internal/inventory/companies/{companyId}/replenishment-snapshot` (system identity, not routed by the gateway).
+(`#useStockLevelChanges`). Inventory serves analytics `GET /api/v1/internal/inventory/companies/{companyId}/replenishment-snapshot` (system identity, not routed by the gateway; optional `productId` narrows it to one product, used by A02 detail and PRODUCT runs). For PURCHASER the stock-health `valueNet`/ageing values and the replenishment `excessValue` come as `null`.
 "Zamów" / "Utwórz zamówienia" use the existing `POST /api/v1/inventory/purchase-orders` (`useSavePurchaseOrder`) with `lines[]` and no `netPrice`.
 Events (additive): `DirectSaleIssued` + `counterpartyName`; `DirectPurchaseReceived` + `counterpartyName`, `purchaseOrderDate`, `purchaseOrderSentAt`, `expectedDate`;
 analytics consumer group `analytics-demand` (also `CompanyEntitlementsChanged`).

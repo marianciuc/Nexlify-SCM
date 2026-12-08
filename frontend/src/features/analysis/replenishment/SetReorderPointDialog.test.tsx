@@ -87,4 +87,24 @@ describe('SetReorderPointDialog', () => {
     expect(await screen.findByText('Maksimum nie może być niższe niż punkt zamówienia (900)')).toBeTruthy();
     expect(calls.some((c) => c.method === 'PUT')).toBe(false);
   });
+
+  it('refreshesTheProductCardAfterTheSave', async () => {
+    calls = stubFetch((call) => {
+      if (call.method === 'PUT') return json(200, {});
+      if (call.url.includes(`/analytics/replenishment/${ROP_PRODUCT_ID}`)) return json(200, detailWith(levels(500)));
+      return undefined;
+    });
+    render(
+      <Providers>
+        <SetReorderPointDialog item={{ ...base.item, warehouseId: 'wh-b' }} runId={runId} open onOpenChange={() => undefined} />
+      </Providers>,
+    );
+    const detailReads = () => calls.filter((c) => c.method === 'GET' && c.url.includes(`/analytics/replenishment/${ROP_PRODUCT_ID}`)).length;
+    await waitFor(() => expect(field(/^Maksimum/).value).toBe('500'));
+    expect(detailReads()).toBe(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz punkt zamówienia' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
+    // the old levels must not stay for the 5 minutes of the stale time
+    await waitFor(() => expect(detailReads()).toBe(2));
+  });
 });
