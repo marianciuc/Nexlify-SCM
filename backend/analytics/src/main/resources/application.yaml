@@ -53,3 +53,7 @@ nexlify:
       # WS-5 demand projection (spec 5.2): own group, so its first start replays the retained topics.
       topics: inventory-events,user-events
       consumer-group: analytics-demand
+    inventory:
+      # WS-5 replenishment snapshot of inventory (spec 5.10), read with the system identity.
+      base-url: ${INVENTORY_SERVICE_URL:http://localhost:8083}
+      timeout: PT10S

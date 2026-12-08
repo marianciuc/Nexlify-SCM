@@ -2,6 +2,7 @@ package com.marianciuc.nexifly.analytics.forecast;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.math.BigDecimal;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
@@ -13,9 +14,13 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+
+import com.marianciuc.nexifly.analytics.forecast.inventory.InventorySnapshot;
+import com.marianciuc.nexifly.analytics.forecast.inventory.InventorySnapshotClient;
 
 /**
  * Shared base of the WS-5 forecast integration tests: one Postgres container, listeners not auto-started (tests call
@@ -57,6 +62,23 @@ public abstract class ForecastItBase {
 
     @Autowired
     protected JdbcTemplate jdbc;
+
+    /** The inventory snapshot is never fetched over HTTP in an IT (spec 5.10); tests stub it. */
+    @MockitoBean
+    protected InventorySnapshotClient snapshots;
+
+    /** A product of the snapshot with a ACTIVE status, szt. unit and no history; override what the test needs. */
+    protected static InventorySnapshot.ProductStock stock(UUID productId, String sku, int available) {
+        return stock(productId, sku, sku, "Group", "ACTIVE", available, available, 0, "0.00");
+    }
+
+    protected static InventorySnapshot.ProductStock stock(UUID productId, String sku, String name, String group,
+                                                          String status, int onHand, int available, int onOrder,
+                                                          String valueNet) {
+        return new InventorySnapshot.ProductStock(productId, sku, name, "szt.", group, status, onHand, 0,
+                onHand - available, available, onOrder, new BigDecimal(valueNet), null, List.of(), null, null,
+                List.of(), null);
+    }
 
     public record SaleLine(UUID productId, int quantity, String revenueNet, String costNet) {
     }
