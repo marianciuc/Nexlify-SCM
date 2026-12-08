@@ -368,6 +368,42 @@ class ReplenishmentSnapshotIT extends IntegrationTestBase {
     }
 
     @Test
+    void productIdFilterReturnsOnlyThatProductsBlocks() throws Exception {
+        UUID p = product();
+        UUID q = product();
+        UUID s = supplier("Hurt");
+        batch(company, p, wh1, 60, 0, 0, "2.0000", "2026-01-10T10:00:00Z");
+        batch(company, q, wh1, 7, 0, 0, "1.0000", "2026-01-10T10:00:00Z");
+        jdbc.update("INSERT INTO stock_levels (id, offer_id, warehouse_id, reorder_point) VALUES (?, ?, ?, 20)",
+                UUID.randomUUID(), p, wh1);
+        jdbc.update("INSERT INTO stock_levels (id, offer_id, warehouse_id, reorder_point) VALUES (?, ?, ?, 3)",
+                UUID.randomUUID(), q, wh1);
+        purchaseOrder(s, wh1, "SENT", p, 30, 0);
+        purchaseOrder(s, wh1, "SENT", q, 11, 0);
+
+        MvcResult res = mvc.perform(get("/api/v1/internal/inventory/companies/{id}/replenishment-snapshot", company)
+                        .param("productId", p.toString()).header("Authorization", TestJwts.system())
+                        .accept("application/json"))
+                .andExpect(status().isOk()).andReturn();
+        JsonNode snap = json.readTree(res.getResponse().getContentAsString());
+        assertThat(snap.get("products")).hasSize(1);
+        JsonNode n = snap.get("products").get(0);
+        assertThat(n.get("productId").asString()).isEqualTo(p.toString());
+        assertThat(n.get("onHand").asInt()).isEqualTo(60);
+        assertThat(n.get("onOrder").asInt()).isEqualTo(30);
+        assertThat(n.get("levels")).hasSize(1);
+        assertThat(n.get("levels").get(0).get("reorderPoint").asInt()).isEqualTo(20);
+
+        // another company's product id yields nothing
+        UUID other = UUID.randomUUID();
+        MvcResult none = mvc.perform(get("/api/v1/internal/inventory/companies/{id}/replenishment-snapshot", other)
+                        .param("productId", p.toString()).header("Authorization", TestJwts.system())
+                        .accept("application/json"))
+                .andExpect(status().isOk()).andReturn();
+        assertThat(json.readTree(none.getResponse().getContentAsString()).get("products")).isEmpty();
+    }
+
+    @Test
     void userTokenIs403() throws Exception {
         mvc.perform(as(get("/api/v1/internal/inventory/companies/{id}/replenishment-snapshot", company), company,
                 "COMPANY_ADMIN", "SELL")).andExpect(status().isForbidden());

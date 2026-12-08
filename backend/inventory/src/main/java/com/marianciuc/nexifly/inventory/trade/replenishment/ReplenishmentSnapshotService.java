@@ -45,18 +45,27 @@ public class ReplenishmentSnapshotService {
     private record Qty(int onHand, int reserved, int blocked, BigDecimal valueNet, Instant lastReceipt) {
     }
 
-    @Transactional(readOnly = true)
     public ReplenishmentSnapshot snapshot(UUID companyId) {
+        return snapshot(companyId, null);
+    }
+
+    /** @param productId when set, only that product's blocks (one row at most); its company still scopes every read */
+    @Transactional(readOnly = true)
+    public ReplenishmentSnapshot snapshot(UUID companyId, UUID productId) {
         Instant now = clock.instant();
         LocalDate today = LocalDate.ofInstant(now, NexlifyTime.ZONE);
         MapSqlParameterSource p = new MapSqlParameterSource("c", companyId).addValue("today", today);
+        if (productId != null) {
+            p.addValue("pid", productId);
+        }
+        String onlyBatch = only(productId, "b.offer_id");
 
         Map<UUID, Qty> qty = new HashMap<>();
         jdbc.query("""
                 SELECT b.offer_id, SUM(b.on_hand) AS on_hand, SUM(b.reserved) AS reserved, SUM(b.blocked) AS blocked,
                        SUM(b.on_hand * b.unit_cost) AS value, MAX(b.received_at) AS last_receipt
                 FROM batches b JOIN warehouses w ON w.id = b.warehouse_id
-                WHERE w.owner_company_id = :c
+                WHERE w.owner_company_id = :c""" + onlyBatch + """
                 GROUP BY b.offer_id""", p, rs -> {
                     qty.put(rs.getObject("offer_id", UUID.class), new Qty(rs.getInt("on_hand"), rs.getInt("reserved"),
                             rs.getInt("blocked"), rs.getBigDecimal("value"), instant(rs, "last_receipt")));
@@ -70,7 +79,8 @@ public class ReplenishmentSnapshotService {
                                 WHEN age <= 365 THEN 'D181_365' ELSE 'D365_PLUS' END AS bucket
                     FROM (SELECT b.*, (CAST(:today AS date) - CAST(b.received_at AT TIME ZONE 'Europe/Warsaw' AS date)) AS age
                           FROM batches b JOIN warehouses w ON w.id = b.warehouse_id
-                          WHERE w.owner_company_id = :c AND b.on_hand > 0) b
+                          WHERE w.owner_company_id = :c AND b.on_hand > 0""" + onlyBatch + """
+                          ) b
                 ) x GROUP BY offer_id, bucket""", p, rs -> {
                     ageing.computeIfAbsent(rs.getObject("offer_id", UUID.class), k -> new HashMap<>())
                             .put(rs.getString("bucket"), new AgeBucket(rs.getString("bucket"), rs.getInt("qty"),
@@ -81,7 +91,7 @@ public class ReplenishmentSnapshotService {
         jdbc.query("""
                 SELECT l.product_id, SUM(GREATEST(l.base_quantity - l.received_base, 0)) AS open_qty
                 FROM purchase_order_lines l JOIN purchase_orders o ON o.id = l.order_id
-                WHERE o.company_id = :c AND o.status IN ('SENT', 'PARTIALLY_RECEIVED')
+                WHERE o.company_id = :c AND o.status IN ('SENT', 'PARTIALLY_RECEIVED')""" + only(productId, "l.product_id") + """
                 GROUP BY l.product_id""", p, rs -> {
                     onOrder.put(rs.getObject("product_id", UUID.class), rs.getInt("open_qty"));
                 });
@@ -90,7 +100,8 @@ public class ReplenishmentSnapshotService {
         jdbc.query("""
                 SELECT sl.offer_id, sl.warehouse_id, w.code, sl.reorder_point, sl.max_level, sl.reorder_qty
                 FROM stock_levels sl JOIN warehouses w ON w.id = sl.warehouse_id
-                WHERE w.owner_company_id = :c ORDER BY w.code""", p, rs -> {
+                WHERE w.owner_company_id = :c""" + only(productId, "sl.offer_id") + """
+                ORDER BY w.code""", p, rs -> {
                     levels.computeIfAbsent(rs.getObject("offer_id", UUID.class), k -> new ArrayList<>())
                             .add(new Level(rs.getObject("warehouse_id", UUID.class), rs.getString("code"),
                                     rs.getInt("reorder_point"), (Integer) rs.getObject("max_level"),
@@ -104,7 +115,7 @@ public class ReplenishmentSnapshotService {
                 JOIN warehouses w ON w.id = b.warehouse_id
                 WHERE w.owner_company_id = :c AND m.document_type = 'WZ' AND m.quantity < 0
                   AND NOT EXISTS (SELECT 1 FROM stock_documents d
-                                  WHERE d.owner_company_id = :c AND d.number = m.document_no AND d.status = 'CANCELLED')
+                                  WHERE d.owner_company_id = :c AND d.number = m.document_no AND d.status = 'CANCELLED')""" + onlyBatch + """
                 GROUP BY b.offer_id""", p, rs -> {
                     lastIssue.put(rs.getObject("offer_id", UUID.class), instant(rs, "last_issue"));
                 });
@@ -116,7 +127,7 @@ public class ReplenishmentSnapshotService {
                 JOIN stock_document_lines l ON l.document_id = d.id
                 JOIN purchase_orders po ON po.id = d.purchase_order_id
                 LEFT JOIN counterparties cp ON cp.id = po.counterparty_id
-                WHERE d.owner_company_id = :c AND d.type = 'PZ' AND d.status = 'POSTED' AND l.offer_id IS NOT NULL
+                WHERE d.owner_company_id = :c AND d.type = 'PZ' AND d.status = 'POSTED' AND l.offer_id IS NOT NULL""" + only(productId, "l.offer_id") + """
                 ORDER BY l.offer_id, d.posted_at DESC, d.id""", p, rs -> {
                     supplier.put(rs.getObject("offer_id", UUID.class),
                             new SupplierRef(rs.getObject("counterparty_id", UUID.class), rs.getString("name")));
@@ -125,7 +136,8 @@ public class ReplenishmentSnapshotService {
         List<ProductStock> out = new ArrayList<>();
         jdbc.query("""
                 SELECT id, sku, name, base_unit, group_name, status FROM products
-                WHERE company_id = :c ORDER BY sku, id""", p, rs -> {
+                WHERE company_id = :c""" + only(productId, "id") + """
+                ORDER BY sku, id""", p, rs -> {
                     UUID id = rs.getObject("id", UUID.class);
                     Qty q = qty.getOrDefault(id, new Qty(0, 0, 0, BigDecimal.ZERO, null));
                     String status = rs.getString("status");
@@ -146,6 +158,11 @@ public class ReplenishmentSnapshotService {
                             q.lastReceipt(), lastIssue.get(id), levels.getOrDefault(id, List.of()), supplier.get(id)));
                 });
         return new ReplenishmentSnapshot(now, out);
+    }
+
+    /** SQL fragment (with surrounding spaces) restricting {@code column} to the one product, a space without one. */
+    private static String only(UUID productId, String column) {
+        return productId == null ? " " : " AND " + column + " = :pid ";
     }
 
     private static BigDecimal money(BigDecimal v) {

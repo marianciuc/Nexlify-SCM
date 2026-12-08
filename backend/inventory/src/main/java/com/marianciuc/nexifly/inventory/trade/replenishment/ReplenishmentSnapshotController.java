@@ -5,6 +5,7 @@ import java.util.UUID;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.marianciuc.nexifly.inventory.common.Roles;
@@ -22,7 +23,8 @@ public class ReplenishmentSnapshotController {
 
     @GetMapping("/api/v1/internal/inventory/companies/{companyId}/replenishment-snapshot")
     @PreAuthorize(Roles.SYSTEM_INTERNAL)
-    public ReplenishmentSnapshot snapshot(@PathVariable UUID companyId) {
-        return service.snapshot(companyId);
+    public ReplenishmentSnapshot snapshot(@PathVariable UUID companyId,
+                                          @RequestParam(required = false) UUID productId) {
+        return service.snapshot(companyId, productId);
     }
 }
