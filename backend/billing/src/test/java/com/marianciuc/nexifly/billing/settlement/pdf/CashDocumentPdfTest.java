@@ -67,7 +67,7 @@ class CashDocumentPdfTest {
     static AllocationView allocation(PaymentEntry e, String invoice, String amount) {
         return new AllocationView(UUID.randomUUID().toString(), e.getId().toString(), e.getNumber(), "2026-12-07",
                 "CASH", "SALES_INVOICE", UUID.randomUUID().toString(), invoice, amount, "LIVE", "MANUAL",
-                CREATED.toString(), "kasjer@agro-pol.example", null, null, null, null);
+                CREATED.toString(), "kasjer@agro-pol.example", null, null, null, null, null, null);
     }
 
     byte[] render(PaymentEntry e, List<AllocationView> a, DocRef reverses, DocRef reversedBy) {
@@ -121,7 +121,7 @@ class CashDocumentPdfTest {
         PaymentEntry e = entry(PaymentDirection.IN, "KP/K1/2026/0002", "300.00");
         AllocationView released = new AllocationView("1", e.getId().toString(), e.getNumber(), "2026-12-07", "CASH",
                 "SALES_INVOICE", "2", "FV/2026/12/00009", "300.00", "RELEASED", "MANUAL", CREATED.toString(), "x",
-                CREATED.toString(), "x", "pomyłka", null);
+                CREATED.toString(), "x", "pomyłka", null, null, null);
         assertThat(PdfTexts.text(render(e, List.of(released), null, null))).doesNotContain("FV/2026/12/00009");
     }
 

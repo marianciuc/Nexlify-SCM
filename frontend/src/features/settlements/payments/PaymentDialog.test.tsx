@@ -51,6 +51,7 @@ const PROPOSAL: ProposalRow[] = [
 let calls: Call[] = [];
 let posts: Array<() => Response> = [];
 let registers: CashRegisterView[] = [];
+let proposal: ProposalRow[] = PROPOSAL;
 
 beforeAll(async () => {
   await initTestI18n('pl');
@@ -61,6 +62,7 @@ beforeEach(() => {
   calls = [];
   posts = [];
   registers = [register()];
+  proposal = PROPOSAL;
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -69,7 +71,7 @@ beforeEach(() => {
       calls.push({ url, method, body: typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : null, headers: (init?.headers ?? {}) as Record<string, string> });
       if (method === 'POST') return posts.length > 0 ? posts.shift()!() : json(404, {});
       if (url.includes('/cash-registers')) return json(200, registers);
-      if (url.includes('/allocation-proposal')) return json(200, PROPOSAL);
+      if (url.includes('/allocation-proposal')) return json(200, proposal);
       if (url.includes('/open-items')) return json(200, { content: OPEN_ITEMS, page: 0, size: 100, totalElements: 2, totalPages: 1 });
       return json(404, {});
     })
@@ -128,6 +130,22 @@ describe('PaymentDialog', () => {
     await waitFor(() => expect((screen.getByRole('textbox', { name: 'Kwota do rozliczenia FV/2026/10/00077' }) as HTMLInputElement).value).toBe('1230.00'));
     expect((screen.getByRole('textbox', { name: 'Kwota do rozliczenia FV/2026/11/00012' }) as HTMLInputElement).value).toBe('270.00');
     expect(text()).toContain('Pozostanienierozliczone:0,00');
+  });
+
+  it('autoAllocateSaysWhenThereIsNothingToPropose', async () => {
+    proposal = [];
+    renderDialog();
+    pick('Przelew');
+    fireEvent.click(screen.getByRole('button', { name: 'Kontrahent' }));
+    expect(await screen.findByText('FV/2026/10/00077')).toBeTruthy();
+    setAmount('1500');
+    expect(screen.queryByTestId('auto-nothing')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Rozlicz automatycznie (najstarsze)' }));
+    const note = await screen.findByTestId('auto-nothing');
+    expect(note.textContent).toContain('zaliczkowe');
+    // typing into a row clears the note again
+    fireEvent.change(screen.getByRole('textbox', { name: 'Kwota do rozliczenia FV/2026/10/00077' }), { target: { value: '100' } });
+    expect(screen.queryByTestId('auto-nothing')).toBeNull();
   });
 
   it('warningsNeedAcknowledgementThenResendWithNewKey', async () => {

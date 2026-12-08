@@ -231,6 +231,10 @@
       "SALES_ORDER_HAS_ADVANCES": {
         "title": "Nie można anulować zamówienia z zaliczkami",
         "description": "Zamówienie ma aktywne faktury zaliczkowe. Najpierw anuluj faktury zaliczkowe i zwolnij wpłaty."
+      },
+      "ALLOCATION_NOT_RELEASABLE": {
+        "title": "Nie można zwolnić tego rozliczenia",
+        "description": "To rozliczenie łączy dokument z jego stornem i trzyma saldo w równowadze."
       }
     },
     "outcomeUnknown": {
@@ -287,7 +291,8 @@
         "wholeFor": "Rozlicz całość {{number}}",
         "due": "termin {{date}}",
         "overdue": "termin {{date}}, {{days}} dni po terminie",
-        "noDue": "bez terminu"
+        "noDue": "bez terminu",
+        "capped": "Pokazano pierwsze {{count}} z {{total}} otwartych dokumentów. Pozostałe rozlicz osobno."
       },
       "warnings": {
         "title": "Sprawdź, zanim zapiszesz",
@@ -469,7 +474,9 @@
         "description": "Zarejestruj pierwszą wpłatę albo wypłatę."
       },
       "filteredEmpty": "Brak płatności dla wybranych filtrów",
-      "clearFilters": "Wyczyść filtry"
+      "clearFilters": "Wyczyść filtry",
+      "reverses": "Storno do {{number}}",
+      "reversedBy": "Stornowany: {{number}}"
     },
     "paymentCard": {
       "back": "Wróć do płatności",
@@ -505,8 +512,7 @@
         "created": "Utworzono",
         "warnings": "Ostrzeżenia",
         "reverses": "Storno dokumentu",
-        "reversedBy": "Stornowany przez",
-        "none": "—"
+        "reversedBy": "Stornowany przez"
       },
       "summary": {
         "amount": "Kwota",
@@ -515,11 +521,9 @@
       },
       "alloc": {
         "target": "Dokument",
-        "type": "Rodzaj",
         "amount": "Kwota",
         "status": "Status",
         "origin": "Źródło",
-        "created": "Utworzono",
         "release": "Zwolnij",
         "releaseFor": "Zwolnij rozliczenie {{number}}",
         "releasedInfo": "Zwolniono {{at}} ({{who}}). Powód: {{reason}}",
@@ -559,7 +563,8 @@
         "rowInvalid": "Kwota rozliczenia musi być dodatnia, najwyżej z dwoma miejscami po przecinku.",
         "rowAboveOpen": "Kwota przekracza to, co zostało do zapłaty: {{open}}."
       },
-      "autoNothing": "Automatyczne rozliczenie nie znalazło dokumentów do rozliczenia. Faktury zaliczkowe wskaż ręcznie."
+      "autoNothing": "Automatyczne rozliczenie nie znalazło dokumentów do rozliczenia. Faktury zaliczkowe wskaż ręcznie.",
+      "rowGone": "Dokument, który wpisałeś, został w międzyczasie rozliczony i zniknął z listy. Sprawdź kwoty."
     },
     "storno": {
       "title": "Storno dokumentu {{number}}",
@@ -568,6 +573,10 @@
       "dateHint": "Okres kasy otwarty od {{date}}.",
       "submit": "Wystaw storno",
       "saved": "Wystawiono storno {{number}}"
+    },
+    "targetKind": {
+      "PURCHASE_INVOICE": "Faktura zakupu",
+      "PURCHASE_CORRECTION": "Korekta faktury zakupu"
     }
   }
 }

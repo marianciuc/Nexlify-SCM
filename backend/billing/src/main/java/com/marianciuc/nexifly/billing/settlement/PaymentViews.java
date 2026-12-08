@@ -80,13 +80,29 @@ public class PaymentViews {
 
     public List<PaymentSummary> summaries(List<PaymentEntry> rows) {
         Map<UUID, CashRegister> regs = registersOf(rows);
+        // storno markers in two batch queries at most (never one per row)
+        Set<UUID> reversesIds = rows.stream().map(PaymentEntry::getReversesEntryId).filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<UUID, String> reversesNumbers = new java.util.HashMap<>();
+        if (!reversesIds.isEmpty()) {
+            entries.findAllById(reversesIds).forEach(x -> reversesNumbers.put(x.getId(), x.getNumber()));
+        }
+        Set<UUID> cashPosted = rows.stream().filter(e -> e.getMethod() == PaymentMethod.CASH
+                && e.getStatus() == EntryStatus.POSTED).map(PaymentEntry::getId).collect(Collectors.toSet());
+        Map<UUID, String> reversedByNumbers = new java.util.HashMap<>();
+        if (!cashPosted.isEmpty()) {
+            entries.findByReversesEntryIdInAndStatus(cashPosted, EntryStatus.POSTED)
+                    .forEach(x -> reversedByNumbers.put(x.getReversesEntryId(), x.getNumber()));
+        }
         return rows.stream().map(e -> {
             CashRegister r = e.getRegisterId() == null ? null : regs.get(e.getRegisterId());
             return new PaymentSummary(e.getId().toString(), e.getNumber(), e.getDirection().name(), e.getMethod().name(),
                     docType(e), e.getStatus().name(), Amounts.str(e.getAmount()), Amounts.str(unallocated(e)),
                     e.getPaymentDate().toString(), r == null ? null : r.getCode(),
                     e.getCounterpartyId() == null ? null : e.getCounterpartyId().toString(), e.getCounterpartyName(),
-                    e.getPartyName(), e.getDescription(), warnings(e), e.getCreatedByEmail());
+                    e.getPartyName(), e.getDescription(), warnings(e), e.getCreatedByEmail(),
+                    e.getReversesEntryId() == null ? null : reversesNumbers.get(e.getReversesEntryId()),
+                    reversedByNumbers.get(e.getId()));
         }).toList();
     }
 
@@ -180,8 +196,24 @@ public class PaymentViews {
                     targetId == null ? null : targetId.toString(), targetNumber, Amounts.str(a.getAmount()),
                     a.getStatus().name(), a.getOrigin().name(), str(a.getCreatedAt()), a.getCreatedByEmail(),
                     str(a.getReleasedAt()), a.getReleasedByEmail(), a.getReleaseReason(),
-                    new AllocationActions(live && operate));
+                    new AllocationActions(live && operate && a.getOrigin() != AllocationOrigin.STORNO),
+                    kindOf(a, invs, purchases), faKindOf(a, invs));
         }).toList();
+    }
+
+    /** Kind of the allocated document: the direct invoice kind, the supplier invoice kind; none for a payment. */
+    private static String kindOf(PaymentAllocation a, Map<UUID, Invoice> invs, Map<UUID, PurchaseInvoice> purchases) {
+        return switch (a.getTargetType()) {
+            case SALES_INVOICE -> invs.containsKey(a.getInvoiceId()) ? invs.get(a.getInvoiceId()).getKind().name() : null;
+            case PURCHASE_INVOICE -> purchases.containsKey(a.getPurchaseInvoiceId())
+                    ? purchases.get(a.getPurchaseInvoiceId()).getKind() : null;
+            case PAYMENT -> null;
+        };
+    }
+
+    private static String faKindOf(PaymentAllocation a, Map<UUID, Invoice> invs) {
+        return a.getTargetType() == AllocationTargetType.SALES_INVOICE && invs.containsKey(a.getInvoiceId())
+                ? invs.get(a.getInvoiceId()).getFaKind() : null;
     }
 
     private static String str(Instant at) {

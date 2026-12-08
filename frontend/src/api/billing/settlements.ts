@@ -313,8 +313,14 @@ function newAllocation(payment: PaymentView, row: AllocationInput, origin: Alloc
     id: fixtureId('al'), paymentId: payment.id, paymentNumber: payment.number, paymentDate: payment.date, paymentMethod: payment.method,
     targetType: row.targetType, targetId: row.targetId, targetNumber: number, amount: row.amount, status: 'LIVE', origin,
     createdAt: new Date().toISOString(), createdByEmail: FIXTURE_USER, releasedAt: null, releasedByEmail: null, releaseReason: null,
-    actions: { canRelease: true },
+    actions: { canRelease: origin !== 'STORNO' }, ...kindOfTarget(row),
   };
+}
+
+/** Kind of an allocation's target as the server names it (`ADVANCE`/`ZAL`, `DIRECT`, supplier `INVOICE`); none for a payment. */
+function kindOfTarget(row: AllocationInput): Pick<AllocationView, 'targetKind' | 'targetFaKind'> {
+  const item = row.targetType === 'PAYMENT' ? undefined : openItemsOf().find(i => i.id === row.targetId);
+  return { targetKind: item?.kind ?? null, targetFaKind: item?.faKind ?? null };
 }
 
 /** Applies allocation rows to a payment in order, each row checked after the previous ones (all or nothing: see `atomically`). */

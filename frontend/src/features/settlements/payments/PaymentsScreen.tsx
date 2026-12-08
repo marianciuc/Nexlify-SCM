@@ -94,6 +94,8 @@ export function PaymentsScreen({ search, onSearchChange }: PaymentsScreenProps) 
         <span className='flex min-w-0 flex-col items-start gap-1'>
           <MonoCell className={row.original.status === 'CANCELLED' ? 'text-muted-foreground line-through' : undefined}>{row.original.number}</MonoCell>
           {row.original.status === 'CANCELLED' ? <StatusChip tone='danger' label={t('settlement.recordStatus.CANCELLED')} /> : null}
+          {row.original.reversesNumber ? <span className='type-caption text-muted-foreground'>{t('settlement.payments.reverses', { number: row.original.reversesNumber })}</span> : null}
+          {row.original.reversedByNumber ? <span className='type-caption text-muted-foreground'>{t('settlement.payments.reversedBy', { number: row.original.reversedByNumber })}</span> : null}
         </span>
       ),
     }),
@@ -242,6 +244,7 @@ export function PaymentsScreen({ search, onSearchChange }: PaymentsScreenProps) 
                 value={search.from ? fromIsoDay(search.from) : undefined}
                 onChange={d => change({ from: d ? toIsoDay(d) : undefined })}
                 placeholder={t('settlement.payments.filters.from')}
+                disabledDays={search.to ? { after: fromIsoDay(search.to) } : undefined}
                 aria-label={t('settlement.payments.filters.from')}
                 className='w-40'
               />
@@ -250,6 +253,7 @@ export function PaymentsScreen({ search, onSearchChange }: PaymentsScreenProps) 
                 value={search.to ? fromIsoDay(search.to) : undefined}
                 onChange={d => change({ to: d ? toIsoDay(d) : undefined })}
                 placeholder={t('settlement.payments.filters.to')}
+                disabledDays={search.from ? { before: fromIsoDay(search.from) } : undefined}
                 aria-label={t('settlement.payments.filters.to')}
                 className='w-40'
               />

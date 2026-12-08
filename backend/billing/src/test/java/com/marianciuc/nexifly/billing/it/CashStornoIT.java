@@ -342,4 +342,59 @@ class CashStornoIT extends SettlementItBase {
                 .andExpect(jsonPath("$.code").value("CASH_REGISTER_ARCHIVED"));
         assertThat(paymentRows()).isEqualTo(2);
     }
+
+    /** The two allocations of a storno pair are the books' netting: a hand release is refused, the flag says so. */
+    @Test
+    void stornoPairAllocationCannotBeReleasedByHand() throws Exception {
+        Scenario s = paidAndClosed();
+        JsonNode kw = stornoed(s.kp(), today, "zwrot");
+        JsonNode pair = kw.get("allocations").get(0);
+        assertThat(pair.get("actions").get("canRelease").asBoolean()).isFalse();
+        assertThat(payment(s.kp()).get("allocations").get(0).get("actions").get("canRelease").asBoolean()).isFalse();
+        // an ordinary allocation of the same payment view keeps its flag
+        send(post(BASE + "/payment-allocations/{id}/release", pair.get("id").asString()), Map.of("reason", "pomyłka"),
+                FINANCE).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALLOCATION_NOT_RELEASABLE"));
+        assertThat(payment(id(kw)).get("allocations").get(0).get("status").asString()).isEqualTo("LIVE");
+    }
+
+    /** The journal list names the storno partner of a row, with a constant number of statements. */
+    @Test
+    void journalRowsNameTheirStornoPartnerWithoutOneQueryPerRow() throws Exception {
+        Scenario s = paidAndClosed();
+        JsonNode kw = stornoed(s.kp(), today, "zwrot");
+        JsonNode list = body(send(get(BASE + "/payment-journal?size=50"), null, FINANCE).andExpect(status().isOk()));
+        for (JsonNode row : list.get("content")) {
+            if (row.get("id").asString().equals(s.kp())) {
+                assertThat(row.get("reversedByNumber").asString()).isEqualTo(kw.get("number").asString());
+                assertThat(row.get("reversesNumber").isNull()).isTrue();
+            } else if (row.get("id").asString().equals(id(kw))) {
+                assertThat(row.get("reversesNumber").asString()).isEqualTo(payment(s.kp()).get("number").asString());
+                assertThat(row.get("reversedByNumber").isNull()).isTrue();
+            }
+        }
+        int one = statements.count(() -> quietlyGet(BASE + "/payment-journal?size=50"));
+        for (int i = 0; i < 8; i++) {
+            paid(cash("IN", s.register(), "1.00", today));
+        }
+        assertThat(statements.count(() -> quietlyGet(BASE + "/payment-journal?size=50"))).isEqualTo(one);
+    }
+
+    @Test
+    void allocationViewNamesTheKindOfItsTarget() throws Exception {
+        Scenario s = paidAndClosed();
+        JsonNode view = payment(s.kp());
+        JsonNode row = view.get("allocations").get(0);
+        assertThat(row.get("targetType").asString()).isEqualTo("SALES_INVOICE");
+        assertThat(row.get("targetKind").asString()).isEqualTo("DIRECT");
+        JsonNode pair = stornoed(s.kp(), today, "zwrot").get("allocations").get(0);
+        assertThat(pair.get("targetKind").isNull()).isTrue();
+    }
+
+    private void quietlyGet(String url) {
+        try {
+            send(get(url), null, FINANCE);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
 }

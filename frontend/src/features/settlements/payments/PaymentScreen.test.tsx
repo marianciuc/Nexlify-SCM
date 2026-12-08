@@ -39,7 +39,7 @@ vi.mock('@/components/forms/DatePicker', () => ({
 const allocation = (over: Partial<AllocationView> = {}): AllocationView => ({
   id: 'al-1', paymentId: 'pay-pb-1', paymentNumber: 'PB/2026/00001', paymentDate: '2026-12-02', paymentMethod: 'BANK_TRANSFER', targetType: 'SALES_INVOICE', targetId: 'inv-1',
   targetNumber: 'FZ/2026/12/0001', amount: '1000.00', status: 'LIVE', origin: 'USER', createdAt: '2026-12-02T09:00:00Z', createdByEmail: 'anna@example.pl', releasedAt: null,
-  releasedByEmail: null, releaseReason: null, actions: { canRelease: true }, ...over,
+  releasedByEmail: null, releaseReason: null, actions: { canRelease: true }, targetKind: null, targetFaKind: null, ...over,
 });
 const transfer = (over: Partial<PaymentView> = {}): PaymentView => ({
   id: 'pay-pb-1', number: 'PB/2026/00001', direction: 'IN', method: 'BANK_TRANSFER', purpose: 'COUNTERPARTY', docType: null, status: 'POSTED', amount: '1000.00', allocated: '1000.00',
@@ -257,6 +257,55 @@ describe('PaymentScreen (SCR-F04)', () => {
     expect(within(rows).queryByRole('link', { name: 'KP/K1/2026/0001' })).toBeNull();
     expect(within(rows).getByRole('link', { name: 'KW/K1/2026/0002' }).getAttribute('href')).toBe('/supplier/inventory/finance/payments/pay-st-1');
     expect(within(rows).getByText('Storno')).toBeTruthy();
+  });
+
+  it('targetsNameTheirKind', async () => {
+    payment = transfer({
+      allocations: [
+        allocation({ id: 'al-1', targetId: 'inv-z', targetNumber: 'ZAL/2026/12/0001', targetKind: 'ADVANCE', targetFaKind: 'ZAL' }),
+        allocation({ id: 'al-2', targetId: 'inv-k', targetNumber: 'KOR/2026/12/0002', targetKind: 'DIRECT_CORRECTION', targetFaKind: 'KOR' }),
+        allocation({ id: 'al-3', targetType: 'PURCHASE_INVOICE', targetId: 'pi-1', targetNumber: 'DR/11/2026/118', targetKind: 'DIRECT' }),
+      ],
+    });
+    show();
+    await loaded();
+    const rows = screen.getByTestId('payment-allocations');
+    expect(within(screen.getByTestId('allocation-al-1')).getByText('Faktura zaliczkowa')).toBeTruthy();
+    expect(within(screen.getByTestId('allocation-al-2')).getByText('Korekta faktury')).toBeTruthy();
+    expect(within(screen.getByTestId('allocation-al-3')).getByText('Faktura zakupu')).toBeTruthy();
+    expect(rows).toBeTruthy();
+  });
+
+  it('theStornoPairOffersNoRelease', async () => {
+    payment = cash({
+      allocated: '800.00',
+      unallocated: '0.00',
+      allocations: [allocation({ id: 'al-9', paymentId: 'pay-st-1', paymentNumber: 'KW/K1/2026/0002', targetType: 'PAYMENT', targetId: 'pay-kp-1', targetNumber: 'KP/K1/2026/0001', amount: '800.00', origin: 'STORNO', actions: { canRelease: false } })],
+    });
+    show();
+    await loaded();
+    expect(within(screen.getByTestId('payment-allocations')).queryByRole('button', { name: /^Zwolnij/ })).toBeNull();
+  });
+
+  it('aRefusedReleaseShowsItOnceAndTheRetryTakesANewKey', async () => {
+    posts = [
+      () => json(409, { code: 'ALLOCATION_NOT_RELEASABLE', message: 'x' }),
+      () => json(200, payment),
+    ];
+    show();
+    await loaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Zwolnij rozliczenie FZ/2026/12/0001' }));
+    const dialog = await screen.findByRole('dialog', { name: /Zwolnić rozliczenie/ });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Powód' }), { target: { value: 'Zła faktura' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Zwolnij' }));
+    await within(dialog).findByText('Nie można zwolnić tego rozliczenia');
+    // once: not in the page banner behind the dialog
+    expect(screen.getAllByText('Nie można zwolnić tego rozliczenia')).toHaveLength(1);
+    expect(posted()).toHaveLength(1);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Zwolnij' }));
+    await waitFor(() => expect(posted()).toHaveLength(2));
+    expect(posted()[1]!.headers['Idempotency-Key']).toBeTruthy();
+    expect(posted()[1]!.headers['Idempotency-Key']).not.toBe(posted()[0]!.headers['Idempotency-Key']);
   });
 
   it('cancelledDocumentShowsWhyAndWho', async () => {

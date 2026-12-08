@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 397 distinct codes, 892 throw sites, 12 generic (platform-commons) codes, 38 field-level `errors[].code` values.
+**Totals:** 398 distinct codes, 893 throw sites, 12 generic (platform-commons) codes, 38 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -351,13 +351,14 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Select at least one vehicle class” |
 | `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
 
-## 8. billing (79 codes)
+## 8. billing (80 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
 | `ALLOCATION_ALREADY_RELEASED` | 409 | `SettlementErrors.allocationAlreadyReleased` — ConflictException | “Allocation {id} is already released” |
 | `ALLOCATION_EXCEEDS_OPEN` | 409 | `SettlementErrors.allocationExceedsOpen` — ConflictException | “{target} accepts at most {Amounts.str(room)}; {Amounts.str(amount)} cannot be allocated” |
 | `ALLOCATION_EXCEEDS_PAYMENT` | 409 | `SettlementErrors.allocationExceedsPayment` — ConflictException | “Payment {number} has {Amounts.str(unallocated)} unallocated; {Amounts.str(amount)} cannot be allocated” |
+| `ALLOCATION_NOT_RELEASABLE` | 409 | `SettlementErrors.allocationNotReleasable` — ConflictException | “Allocation {id} belongs to a storno pair and cannot be released by hand” |
 | `ALLOCATION_TARGET_INVALID` | 422 | `SettlementErrors.allocationTargetInvalid` — ValidationException | “{why}” |
 | `BILLING_SIMULATION_DISABLED` | 404 | `PaymentService.simulate` — DomainException | “Payment simulation is only available with the fake gateway” |
 | `BILLING_WEBHOOK_SIGNATURE_INVALID` | 400 | `StripeWebhookService.handle`, `StripeWebhookVerifier.invalid` — DomainException | “Unreadable event”; “Not a Stripe event”; “{detail}” |

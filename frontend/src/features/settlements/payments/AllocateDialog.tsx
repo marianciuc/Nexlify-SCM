@@ -44,11 +44,14 @@ function AllocateDialogBody({ payment, onOpenChange }: AllocateDialogProps) {
   const [warnings, setWarnings] = React.useState<PaymentWarning[]>([]);
   const [acknowledged, setAcknowledged] = React.useState(false);
   const [nothingProposed, setNothingProposed] = React.useState(false);
+  const [rowGone, setRowGone] = React.useState(false);
   const counterpartyId = payment.counterparty?.id ?? '';
 
   const openItems = useOpenItems({ counterpartyId, side: payment.direction === 'IN' ? 'RECEIVABLE' : 'PAYABLE', size: 100 }, Boolean(counterpartyId));
   const items = React.useMemo(() => (openItems.data?.content ?? []).filter(i => (toGrosze(i.open) ?? 0n) > 0n), [openItems.data]);
   const openByTarget = React.useMemo(() => Object.fromEntries(items.map(i => [i.id, i.open])), [items]);
+  const shown = openItems.data?.content.length ?? 0;
+  const totalItems = openItems.data?.totalElements ?? 0;
   const proposal = useAllocationProposal(counterpartyId || null, payment.direction, payment.unallocated);
 
   const errors = validateAllocation(rows, payment.unallocated, openByTarget);
@@ -69,7 +72,7 @@ function AllocateDialogBody({ payment, onOpenChange }: AllocateDialogProps) {
   const exceedsOpen = isApiError(failure) && failure.code === 'ALLOCATION_EXCEEDS_OPEN';
   // the server refused a row because the document's balance changed meanwhile: the refreshed list marks the row
   const shownOnRow = exceedsOpen && Object.values(errors.byTarget).includes('rowAboveOpen');
-  const operationError = failure && !shownOnRow && warningsOf(failure).length === 0 ? toError(failure) : null;
+  const operationError = failure && !shownOnRow && !(exceedsOpen && rowGone) && warningsOf(failure).length === 0 ? toError(failure) : null;
 
   const warningsRef = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
@@ -77,6 +80,16 @@ function AllocateDialogBody({ payment, onOpenChange }: AllocateDialogProps) {
     warningsRef.current?.scrollIntoView?.({ block: 'nearest' });
     warningsRef.current?.querySelector<HTMLElement>('[role=checkbox]')?.focus();
   }, [warnings]);
+  // a refetch that no longer lists a document the user filled in (settled by someone else): drop its row and say so
+  React.useEffect(() => {
+    if (!openItems.data || openItems.isFetching) return;
+    setRows(current => {
+      const kept = current.filter(r => r.targetId in openByTarget);
+      if (kept.length === current.length) return current;
+      setRowGone(true);
+      return kept;
+    });
+  }, [openItems.data, openItems.isFetching, openByTarget]);
   const refetchOpen = openItems.refetch;
   React.useEffect(() => {
     if (exceedsOpen) void refetchOpen();
@@ -158,10 +171,21 @@ function AllocateDialogBody({ payment, onOpenChange }: AllocateDialogProps) {
                 rowErrors={rowErrors}
                 onChange={next => {
                   setNothingProposed(false);
+                  setRowGone(false);
                   setRows(next);
                 }}
               />
             )}
+            {totalItems > shown ? (
+              <p className='type-caption text-muted-foreground' data-testid='open-items-capped'>
+                {t('settlement.payment.alloc.capped', { count: shown, total: totalItems })}
+              </p>
+            ) : null}
+            {rowGone ? (
+              <p role='alert' className='type-caption text-destructive' data-testid='row-gone'>
+                {t('settlement.allocate.rowGone')}
+              </p>
+            ) : null}
             {nothingProposed ? (
               <p role='status' className='type-caption text-muted-foreground' data-testid='auto-nothing'>
                 {t('settlement.allocate.autoNothing')}

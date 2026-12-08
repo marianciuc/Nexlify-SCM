@@ -55,6 +55,8 @@ public final class SettlementErrors {
     public static final String ALLOCATION_EXCEEDS_OPEN = "ALLOCATION_EXCEEDS_OPEN";
     /** 409: the allocation was released already. */
     public static final String ALLOCATION_ALREADY_RELEASED = "ALLOCATION_ALREADY_RELEASED";
+    /** 409: the allocation cannot be released by hand (the pair of a storno: cancel the storno document instead). */
+    public static final String ALLOCATION_NOT_RELEASABLE = "ALLOCATION_NOT_RELEASABLE";
     /** 409: storno of a document in the open period (cancel it), a second storno, a storno of a storno, not cash. */
     public static final String CASH_STORNO_NOT_ALLOWED = "CASH_STORNO_NOT_ALLOWED";
     /** 422: a report's {@code periodTo} outside the register's open period {@code [openFrom, today]}. */
@@ -175,6 +177,11 @@ public final class SettlementErrors {
 
     public static ConflictException allocationAlreadyReleased(java.util.UUID id) {
         return new ConflictException(ALLOCATION_ALREADY_RELEASED, "Allocation " + id + " is already released");
+    }
+
+    public static ConflictException allocationNotReleasable(java.util.UUID id) {
+        return new ConflictException(ALLOCATION_NOT_RELEASABLE, "Allocation " + id
+                + " belongs to a storno pair and cannot be released by hand");
     }
 
     public static ConflictException stornoNotAllowed(String number, String why) {

@@ -562,6 +562,9 @@ public class AllocationService {
         lock.lock(company);
         PaymentAllocation a = allocations.findByIdAndCompanyId(allocationId, company)
                 .orElseThrow(() -> new NotFoundException("Allocation " + allocationId));
+        if (a.getStatus() == AllocationStatus.LIVE && a.getOrigin() == AllocationOrigin.STORNO) {
+            throw SettlementErrors.allocationNotReleasable(a.getId());
+        }
         release(a, AllocationOrigin.USER, reason);
         return views.view(entries.findById(a.getPaymentId()).orElseThrow());
     }

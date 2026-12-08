@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import type { TFunction } from 'i18next';
 import { Ban, FileText, Plus, Undo2 } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +16,7 @@ import { toast } from '@/components/overlays/toast';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { invoiceTypeLabel } from '@/features/trade/invoices/invoice-labels';
 import { TRADE_PATHS } from '@/features/trade/TradeAccess';
 import { useCan } from '@/lib/access';
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
@@ -40,6 +42,13 @@ export function targetPath(type: AllocationTargetType, id: string): string {
     default:
       return FINANCE_PATHS.payment(id);
   }
+}
+
+/** "Faktura zaliczkowa", "Faktura zakupu", "Płatność": what the allocated document is, from the kind the server sent. */
+function targetLabel(t: TFunction, a: AllocationView): string {
+  if (a.targetType === 'SALES_INVOICE' && a.targetKind) return invoiceTypeLabel(t, a.targetKind, a.targetFaKind);
+  if (a.targetType === 'PURCHASE_INVOICE') return t(a.targetKind === 'CORRECTION' ? 'settlement.targetKind.PURCHASE_CORRECTION' : 'settlement.targetKind.PURCHASE_INVOICE');
+  return t(`settlement.targetType.${a.targetType}`);
 }
 
 /** SCR-F04 Płatność — karta: data, PDF (cash), allocations with release, "Rozlicz", "Anuluj" / "Storno" (as the server allows), history for the audit role. */
@@ -165,7 +174,8 @@ function PaymentCard({ payment, back }: { payment: PaymentView; back: React.Reac
     { id: 'unallocated', label: t('settlement.paymentCard.summary.unallocated'), value: formatMoney(payment.unallocated), total: true, separated: true },
   ];
 
-  const banner = fileError ?? (release.error as unknown);
+  // a failed release is shown in its own dialog (once); only a failed PDF lands here
+  const banner = fileError;
 
   return (
     <>
@@ -275,8 +285,8 @@ function AllocationsTable({ payment, canRelease, onRelease }: { payment: Payment
           // the allocation of another payment to this one (a storno) shows that payment, not this card's own number
           const own = a.paymentId === payment.id;
           const counterpart = own
-            ? { path: targetPath(a.targetType, a.targetId), number: a.targetNumber, type: a.targetType }
-            : { path: FINANCE_PATHS.payment(a.paymentId), number: a.paymentNumber, type: 'PAYMENT' as const };
+            ? { path: targetPath(a.targetType, a.targetId), number: a.targetNumber, label: targetLabel(t, a) }
+            : { path: FINANCE_PATHS.payment(a.paymentId), number: a.paymentNumber, label: t('settlement.targetType.PAYMENT') };
           return (
             <React.Fragment key={a.id}>
               <TableRow data-testid={`allocation-${a.id}`} className={cn(released && 'text-muted-foreground', released && '[&>td]:border-b-0')}>
@@ -284,7 +294,7 @@ function AllocationsTable({ payment, canRelease, onRelease }: { payment: Payment
                   <Link to={counterpart.path} className='type-mono text-primary hover:underline'>
                     {counterpart.number}
                   </Link>
-                  <span className='type-caption block text-muted-foreground'>{t(`settlement.targetType.${counterpart.type}`)}</span>
+                  <span className='type-caption block text-muted-foreground'>{counterpart.label}</span>
                 </TableCell>
                 <TableCell className={`text-right tabular-nums ${released ? 'line-through' : ''}`}>{formatMoney(a.amount)}</TableCell>
                 <TableCell className='whitespace-normal'>

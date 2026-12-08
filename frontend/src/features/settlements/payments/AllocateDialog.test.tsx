@@ -26,6 +26,7 @@ const payment = (over: Partial<PaymentView> = {}): PaymentView => ({
   actions: { canCancel: false, canStorno: true, canAllocate: true, canPrint: true }, ...over,
 });
 let items: OpenItemView[] = [];
+let totalItems: number | null = null;
 const PROPOSAL: ProposalRow[] = [{ targetType: 'SALES_INVOICE', targetId: 'inv-1', targetNumber: 'FV/2026/10/00077', amount: '800.00' }];
 let calls: Call[] = [];
 let posts: Array<() => Response> = [];
@@ -38,6 +39,7 @@ beforeEach(() => {
   signIn(['COMPANY_FINANCE']);
   calls = [];
   posts = [];
+  totalItems = null;
   items = [item('inv-1', 'FV/2026/10/00077', '1230.00', '2026-10-31'), item('inv-2', 'FV/2026/11/00012', '400.00', '2026-11-30')];
   vi.stubGlobal(
     'fetch',
@@ -47,7 +49,7 @@ beforeEach(() => {
       calls.push({ url, method, body: typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : null, headers: (init?.headers ?? {}) as Record<string, string> });
       if (method === 'POST') return posts.length > 0 ? posts.shift()!() : json(200, payment());
       if (url.includes('/allocation-proposal')) return json(200, PROPOSAL);
-      if (url.includes('/open-items')) return json(200, { content: items, page: 0, size: 100, totalElements: items.length, totalPages: 1 });
+      if (url.includes('/open-items')) return json(200, { content: items, page: 0, size: 100, totalElements: totalItems ?? items.length, totalPages: 1 });
       return json(404, {});
     })
   );
@@ -179,5 +181,27 @@ describe('AllocateDialog', () => {
     await waitFor(() => expect(posted()).toHaveLength(2));
     expect(posted()[1]!.headers['Idempotency-Key']).toBe(posted()[0]!.headers['Idempotency-Key']);
     expect(posted()[1]!.body).toEqual(posted()[0]!.body);
+  });
+
+  it('saysWhenOnlyPartOfTheOpenItemsAreShown', async () => {
+    totalItems = 140;
+    renderDialog();
+    await screen.findByText('FV/2026/10/00077');
+    expect(screen.getByTestId('open-items-capped').textContent).toMatch(/pierwsze 2 z 140/);
+    expect(screen.getByTestId('open-items-capped').textContent).toMatch(/140/);
+  });
+
+  it('dropsARowWhoseDocumentVanishedAfterARefetchAndSaysSo', async () => {
+    renderDialog();
+    await screen.findByText('FV/2026/10/00077');
+    fireEvent.change(rowInput('FV/2026/10/00077'), { target: { value: '800' } });
+    posts = [() => json(409, { status: 409, code: 'ALLOCATION_EXCEEDS_OPEN', title: 'x' })];
+    // the invoice was settled elsewhere in full: the refreshed list no longer has it
+    items = [items[1]!];
+    submit();
+    expect((await screen.findByTestId('row-gone')).textContent?.length).toBeGreaterThan(10);
+    expect(screen.queryByRole('textbox', { name: 'Kwota do rozliczenia FV/2026/10/00077' })).toBeNull();
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(text()).not.toContain('ALLOCATION_EXCEEDS_OPEN');
   });
 });

@@ -231,6 +231,10 @@
       "SALES_ORDER_HAS_ADVANCES": {
         "title": "An order with advances cannot be cancelled",
         "description": "The order has live advance invoices. Cancel the advance invoices and release the payments first."
+      },
+      "ALLOCATION_NOT_RELEASABLE": {
+        "title": "This allocation cannot be released",
+        "description": "It ties a document to its storno and keeps the balance even."
       }
     },
     "outcomeUnknown": {
@@ -287,7 +291,8 @@
         "wholeFor": "Allocate the whole of {{number}}",
         "due": "due {{date}}",
         "overdue": "due {{date}}, {{days}} days overdue",
-        "noDue": "no due date"
+        "noDue": "no due date",
+        "capped": "Showing the first {{count}} of {{total}} open documents. Allocate the rest separately."
       },
       "warnings": {
         "title": "Check before saving",
@@ -469,7 +474,9 @@
         "description": "Register the first receipt or payout."
       },
       "filteredEmpty": "No payments match the filters",
-      "clearFilters": "Clear filters"
+      "clearFilters": "Clear filters",
+      "reverses": "Storno of {{number}}",
+      "reversedBy": "Reversed: {{number}}"
     },
     "paymentCard": {
       "back": "Back to payments",
@@ -505,8 +512,7 @@
         "created": "Created",
         "warnings": "Warnings",
         "reverses": "Storno of",
-        "reversedBy": "Reversed by",
-        "none": "—"
+        "reversedBy": "Reversed by"
       },
       "summary": {
         "amount": "Amount",
@@ -515,11 +521,9 @@
       },
       "alloc": {
         "target": "Document",
-        "type": "Type",
         "amount": "Amount",
         "status": "Status",
         "origin": "Source",
-        "created": "Created",
         "release": "Release",
         "releaseFor": "Release the allocation to {{number}}",
         "releasedInfo": "Released {{at}} ({{who}}). Reason: {{reason}}",
@@ -559,7 +563,8 @@
         "rowInvalid": "An allocation amount must be positive with at most two decimal places.",
         "rowAboveOpen": "The amount exceeds what is still payable: {{open}}."
       },
-      "autoNothing": "Automatic allocation found no documents to settle. Select advance invoices by hand."
+      "autoNothing": "Automatic allocation found no documents to settle. Select advance invoices by hand.",
+      "rowGone": "A document you had filled in was settled meanwhile and left the list. Check the amounts."
     },
     "storno": {
       "title": "Storno of {{number}}",
@@ -568,6 +573,10 @@
       "dateHint": "The register period is open from {{date}}.",
       "submit": "Issue storno",
       "saved": "Storno {{number}} issued"
+    },
+    "targetKind": {
+      "PURCHASE_INVOICE": "Supplier invoice",
+      "PURCHASE_CORRECTION": "Supplier invoice correction"
     }
   }
 }

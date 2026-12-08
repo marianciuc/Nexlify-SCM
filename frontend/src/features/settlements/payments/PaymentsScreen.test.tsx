@@ -27,16 +27,31 @@ vi.mock('@tanstack/react-router', async importOriginal => ({
   useNavigate: () => navigate,
   Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
 }));
-vi.mock('@/components/forms/DatePicker', () => ({
-  DatePicker: ({ value, onChange, 'aria-label': label }: { value?: Date; onChange: (d: Date | undefined) => void; 'aria-label'?: string }) => (
-    <input
-      type='date'
-      aria-label={label}
-      value={value ? `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}` : ''}
-      onChange={e => onChange(e.target.value ? new Date(`${e.target.value}T12:00:00`) : undefined)}
-    />
-  ),
-}));
+vi.mock('@/components/forms/DatePicker', () => {
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return {
+    DatePicker: ({
+      value,
+      onChange,
+      'aria-label': label,
+      disabledDays,
+    }: {
+      value?: Date;
+      onChange: (d: Date | undefined) => void;
+      'aria-label'?: string;
+      disabledDays?: { before?: Date; after?: Date };
+    }) => (
+      <input
+        type='date'
+        aria-label={label}
+        value={value ? iso(value) : ''}
+        min={disabledDays?.before ? iso(disabledDays.before) : undefined}
+        max={disabledDays?.after ? iso(disabledDays.after) : undefined}
+        onChange={e => onChange(e.target.value ? new Date(`${e.target.value}T12:00:00`) : undefined)}
+      />
+    ),
+  };
+});
 vi.mock('@/features/trade/counterparties/CounterpartyPicker', () => ({
   CounterpartyPicker: ({ onChange, 'aria-label': label }: { onChange: (c: { id: string; name: string } | null) => void; 'aria-label'?: string }) => (
     <button type='button' aria-label={label ?? 'Kontrahent'} onClick={() => onChange({ id: 'cp-nadmorski', name: 'Sklep Nadmorski s.c.' })}>
@@ -154,6 +169,31 @@ describe('PaymentsScreen (SCR-F03)', () => {
     fireEvent.click((await screen.findAllByRole('button', { name: 'Następna strona' }))[0]!);
     expect(seen.at(-1)).toEqual({ method: 'BANK_TRANSFER', page: 2 });
     await waitFor(() => expect(numbers()).toHaveLength(7));
+  });
+
+  it('stornoPartnersAreNamedUnderTheNumber', async () => {
+    const kp = paymentFixtures.all().find(p => p.id === 'pay-kp-1')!;
+    paymentFixtures.upsert({ ...kp, reversedBy: { id: 'pay-st-1', number: 'KW/K1/2026/0002' } } as PaymentView, p => p.id);
+    paymentFixtures.upsert(
+      { ...kp, id: 'pay-st-1', number: 'KW/K1/2026/0002', direction: 'OUT', docType: 'KW', reverses: { id: 'pay-kp-1', number: 'KP/K1/2026/0001' }, reversedBy: null } as PaymentView,
+      p => p.id
+    );
+    show();
+    await waitFor(() => expect(numbers()).toHaveLength(5));
+    const original = within(table()).getAllByText('KP/K1/2026/0001')[0]!.closest('tr')!;
+    expect(original.textContent).toContain('Stornowany: KW/K1/2026/0002');
+    const storno = within(table()).getByText('KW/K1/2026/0002', { selector: 'span.type-mono, span' }).closest('tr')!;
+    expect(storno.textContent).toContain('Storno do KP/K1/2026/0001');
+  });
+
+  it('theDateRangeCannotBeReversed', async () => {
+    show({ from: '2026-12-01', to: '2026-12-10' });
+    await waitFor(() => expect(numbers().length).toBeGreaterThan(0));
+    const labels = screen.getAllByLabelText(/^(Od|Do)/) as HTMLInputElement[];
+    const from = labels.find(i => i.value === '2026-12-01')!;
+    const to = labels.find(i => i.value === '2026-12-10')!;
+    expect(to.min).toBe('2026-12-01');
+    expect(from.max).toBe('2026-12-10');
   });
 
   it('csvUsesCurrentFilter', async () => {

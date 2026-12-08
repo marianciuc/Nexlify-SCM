@@ -100,14 +100,15 @@ public final class SettlementDtos {
     public record PaymentSummary(String id, String number, String direction, String method, String docType,
                                  String status, String amount, String unallocated, String date, String registerCode,
                                  String counterpartyId, String counterpartyName, String partyName, String description,
-                                 List<String> warnings, String createdByEmail) {
+                                 List<String> warnings, String createdByEmail, String reversesNumber,
+                                 String reversedByNumber) {
     }
 
     public record AllocationView(String id, String paymentId, String paymentNumber, String paymentDate,
                                  String paymentMethod, String targetType, String targetId, String targetNumber,
                                  String amount, String status, String origin, String createdAt, String createdByEmail,
                                  String releasedAt, String releasedByEmail, String releaseReason,
-                                 AllocationActions actions) {
+                                 AllocationActions actions, String targetKind, String targetFaKind) {
     }
 
     public record AllocationActions(boolean canRelease) {

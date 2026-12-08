@@ -9325,6 +9325,11 @@ export interface TranslationKeys_Settlement_Errors_SALES_ORDER_HAS_ADVANCES {
   description: string;
 }
 
+export interface TranslationKeys_Settlement_Errors_ALLOCATION_NOT_RELEASABLE {
+  title: string;
+  description: string;
+}
+
 export interface TranslationKeys_Settlement_Errors {
   generic: TranslationKeys_Settlement_Errors_Generic;
   NOT_FOUND: TranslationKeys_Settlement_Errors_NOT_FOUND;
@@ -9364,6 +9369,7 @@ export interface TranslationKeys_Settlement_Errors {
   SETTLEMENT_DEMAND_TOO_LARGE: TranslationKeys_Settlement_Errors_SETTLEMENT_DEMAND_TOO_LARGE;
   INVOICE_ADVANCE_PAYMENT_INVALID: TranslationKeys_Settlement_Errors_INVOICE_ADVANCE_PAYMENT_INVALID;
   SALES_ORDER_HAS_ADVANCES: TranslationKeys_Settlement_Errors_SALES_ORDER_HAS_ADVANCES;
+  ALLOCATION_NOT_RELEASABLE: TranslationKeys_Settlement_Errors_ALLOCATION_NOT_RELEASABLE;
 }
 
 export interface TranslationKeys_Settlement_OutcomeUnknown {
@@ -9402,6 +9408,7 @@ export interface TranslationKeys_Settlement_Payment_Alloc {
   due: string;
   overdue: string;
   noDue: string;
+  capped: string;
 }
 
 export interface TranslationKeys_Settlement_Payment_Warnings {
@@ -9647,6 +9654,8 @@ export interface TranslationKeys_Settlement_Payments {
   empty: TranslationKeys_Settlement_Payments_Empty;
   filteredEmpty: string;
   clearFilters: string;
+  reverses: string;
+  reversedBy: string;
 }
 
 export interface TranslationKeys_Settlement_PaymentCard_Sections {
@@ -9672,7 +9681,6 @@ export interface TranslationKeys_Settlement_PaymentCard_Fields {
   warnings: string;
   reverses: string;
   reversedBy: string;
-  none: string;
 }
 
 export interface TranslationKeys_Settlement_PaymentCard_Summary {
@@ -9683,11 +9691,9 @@ export interface TranslationKeys_Settlement_PaymentCard_Summary {
 
 export interface TranslationKeys_Settlement_PaymentCard_Alloc {
   target: string;
-  type: string;
   amount: string;
   status: string;
   origin: string;
-  created: string;
   release: string;
   releaseFor: string;
   releasedInfo: string;
@@ -9753,6 +9759,7 @@ export interface TranslationKeys_Settlement_Allocate {
   noCounterparty: string;
   errors: TranslationKeys_Settlement_Allocate_Errors;
   autoNothing: string;
+  rowGone: string;
 }
 
 export interface TranslationKeys_Settlement_Storno {
@@ -9762,6 +9769,11 @@ export interface TranslationKeys_Settlement_Storno {
   dateHint: string;
   submit: string;
   saved: string;
+}
+
+export interface TranslationKeys_Settlement_TargetKind {
+  PURCHASE_INVOICE: string;
+  PURCHASE_CORRECTION: string;
 }
 
 export interface TranslationKeys_Settlement {
@@ -9789,6 +9801,7 @@ export interface TranslationKeys_Settlement {
   paymentCard: TranslationKeys_Settlement_PaymentCard;
   allocate: TranslationKeys_Settlement_Allocate;
   storno: TranslationKeys_Settlement_Storno;
+  targetKind: TranslationKeys_Settlement_TargetKind;
 }
 
 export interface TranslationKeys_Nav_Buyer {
@@ -21945,6 +21958,8 @@ export type TranslationPath =
   | 'settlement.errors.INVOICE_ADVANCE_PAYMENT_INVALID.description'
   | 'settlement.errors.SALES_ORDER_HAS_ADVANCES.title'
   | 'settlement.errors.SALES_ORDER_HAS_ADVANCES.description'
+  | 'settlement.errors.ALLOCATION_NOT_RELEASABLE.title'
+  | 'settlement.errors.ALLOCATION_NOT_RELEASABLE.description'
   | 'settlement.outcomeUnknown.title'
   | 'settlement.outcomeUnknown.text'
   | 'settlement.reason.label'
@@ -21992,6 +22007,7 @@ export type TranslationPath =
   | 'settlement.payment.alloc.due'
   | 'settlement.payment.alloc.overdue'
   | 'settlement.payment.alloc.noDue'
+  | 'settlement.payment.alloc.capped'
   | 'settlement.payment.warnings.title'
   | 'settlement.payment.warnings.acknowledge'
   | 'settlement.payment.errors.amountRequired'
@@ -22133,6 +22149,8 @@ export type TranslationPath =
   | 'settlement.payments.empty.description'
   | 'settlement.payments.filteredEmpty'
   | 'settlement.payments.clearFilters'
+  | 'settlement.payments.reverses'
+  | 'settlement.payments.reversedBy'
   | 'settlement.paymentCard.back'
   | 'settlement.paymentCard.title'
   | 'settlement.paymentCard.pdf'
@@ -22164,16 +22182,13 @@ export type TranslationPath =
   | 'settlement.paymentCard.fields.warnings'
   | 'settlement.paymentCard.fields.reverses'
   | 'settlement.paymentCard.fields.reversedBy'
-  | 'settlement.paymentCard.fields.none'
   | 'settlement.paymentCard.summary.amount'
   | 'settlement.paymentCard.summary.allocated'
   | 'settlement.paymentCard.summary.unallocated'
   | 'settlement.paymentCard.alloc.target'
-  | 'settlement.paymentCard.alloc.type'
   | 'settlement.paymentCard.alloc.amount'
   | 'settlement.paymentCard.alloc.status'
   | 'settlement.paymentCard.alloc.origin'
-  | 'settlement.paymentCard.alloc.created'
   | 'settlement.paymentCard.alloc.release'
   | 'settlement.paymentCard.alloc.releaseFor'
   | 'settlement.paymentCard.alloc.releasedInfo'
@@ -22205,12 +22220,15 @@ export type TranslationPath =
   | 'settlement.allocate.errors.rowInvalid'
   | 'settlement.allocate.errors.rowAboveOpen'
   | 'settlement.allocate.autoNothing'
+  | 'settlement.allocate.rowGone'
   | 'settlement.storno.title'
   | 'settlement.storno.description'
   | 'settlement.storno.date'
   | 'settlement.storno.dateHint'
   | 'settlement.storno.submit'
   | 'settlement.storno.saved'
+  | 'settlement.targetKind.PURCHASE_INVOICE'
+  | 'settlement.targetKind.PURCHASE_CORRECTION'
   | 'nav.buyer.orders'
   | 'nav.buyer.invoices'
   | 'nav.buyer.rfq'

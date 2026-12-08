@@ -82,6 +82,7 @@ function PaymentDialogBody({ onOpenChange, direction, preset, onDone }: PaymentD
   const [submitted, setSubmitted] = React.useState(false);
   const [warnings, setWarnings] = React.useState<PaymentWarning[]>([]);
   const [acknowledged, setAcknowledged] = React.useState(false);
+  const [nothingProposed, setNothingProposed] = React.useState(false);
   const today = warsawToday();
   const patch = (next: Partial<PaymentForm>) => setForm(current => ({ ...current, ...next }));
 
@@ -138,6 +139,8 @@ function PaymentDialogBody({ onOpenChange, direction, preset, onDone }: PaymentD
   const autoAllocate = async () => {
     const answer = await proposal.refetch();
     const rows: AllocationFormRow[] = (answer.data ?? []).map(r => ({ targetType: r.targetType, targetId: r.targetId, amount: r.amount }));
+    // the oldest-first plan skips advance invoices: say so instead of leaving the click without an effect
+    setNothingProposed(rows.length === 0);
     patch({ rows });
   };
 
@@ -331,8 +334,27 @@ function PaymentDialogBody({ onOpenChange, direction, preset, onDone }: PaymentD
             {items.length === 0 ? (
               <p className='type-body text-muted-foreground'>{openItems.isLoading ? t('settlement.payment.alloc.loading') : t('settlement.payment.alloc.none')}</p>
             ) : (
-              <AllocationRowsEditor items={items} rows={form.rows} amount={form.amount} disabled={frozen} onChange={rows => patch({ rows })} />
+              <AllocationRowsEditor
+                items={items}
+                rows={form.rows}
+                amount={form.amount}
+                disabled={frozen}
+                onChange={rows => {
+                  setNothingProposed(false);
+                  patch({ rows });
+                }}
+              />
             )}
+            {(openItems.data?.totalElements ?? 0) > (openItems.data?.content.length ?? 0) ? (
+              <p className='type-caption text-muted-foreground' data-testid='open-items-capped'>
+                {t('settlement.payment.alloc.capped', { count: openItems.data?.content.length ?? 0, total: openItems.data?.totalElements ?? 0 })}
+              </p>
+            ) : null}
+            {nothingProposed ? (
+              <p role='status' className='type-caption text-muted-foreground' data-testid='auto-nothing'>
+                {t('settlement.allocate.autoNothing')}
+              </p>
+            ) : null}
             {fieldError('rows') ? (
               <p role='alert' className='type-caption text-destructive'>
                 {fieldError('rows')}

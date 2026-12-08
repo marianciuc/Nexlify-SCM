@@ -211,6 +211,10 @@ export interface AllocationView {
   releasedByEmail: string | null;
   releaseReason: string | null;
   actions: AllocationActions;
+  /** Invoice kind of the target (`ADVANCE`, `DIRECT`, ...; supplier invoice: `INVOICE`/`CORRECTION`); `null` for a payment. */
+  targetKind: string | null;
+  /** FA(3) kind of a sales invoice target (`ZAL`, `ROZ`, ...), else `null`. */
+  targetFaKind: string | null;
 }
 
 export interface PaymentView {
@@ -260,6 +264,10 @@ export interface PaymentSummary {
   description: string | null;
   warnings: PaymentWarning[];
   createdByEmail: string;
+  /** Number of the document this one reverses (a storno), else `null`. */
+  reversesNumber: string | null;
+  /** Number of the storno of this document, else `null`. */
+  reversedByNumber: string | null;
 }
 
 /** Explicit rows or `autoAllocate`, never both. */

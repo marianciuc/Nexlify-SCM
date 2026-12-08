@@ -29,6 +29,7 @@ const payment = {
   id: 'pay-kp-1', number: 'KP/K1/2026/0001', direction: 'IN', method: 'CASH', docType: 'KP', amount: '800.00', register: { id: 'reg-k1', code: 'K1', name: 'Kasa główna' },
 } as PaymentView;
 let openFrom = '2026-12-03';
+let registerLoads = true;
 let calls: Call[] = [];
 let posts: Array<() => Response> = [];
 
@@ -39,6 +40,7 @@ beforeAll(async () => {
 beforeEach(() => {
   signIn(['COMPANY_ADMIN']);
   openFrom = '2026-12-03';
+  registerLoads = true;
   calls = [];
   posts = [];
   vi.stubGlobal(
@@ -47,7 +49,7 @@ beforeEach(() => {
       const method = init?.method ?? 'GET';
       calls.push({ url: String(input), method, body: typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : null, headers: (init?.headers ?? {}) as Record<string, string> });
       if (method === 'POST') return posts.length > 0 ? posts.shift()!() : json(201, payment);
-      if (String(input).includes('/cash-registers/reg-k1')) return json(200, { id: 'reg-k1', code: 'K1', openFrom } as CashRegisterView);
+      if (String(input).includes('/cash-registers/reg-k1')) return !registerLoads ? json(404, {}) : json(200, { id: 'reg-k1', code: 'K1', openFrom } as CashRegisterView);
       return json(404, {});
     })
   );
@@ -118,5 +120,14 @@ describe('StornoDialog', () => {
     send();
     expect(await within(dialog()).findByText('Nie można wystawić storna')).toBeTruthy();
     expect(dialog().textContent).not.toContain('CASH_STORNO_NOT_ALLOWED');
+  });
+
+  it('stillSendsWhenTheRegisterCouldNotBeLoadedAndTheServerDecides', async () => {
+    registerLoads = false;
+    show();
+    fireEvent.change(within(dialog()).getByRole('textbox', { name: 'Powód' }), { target: { value: 'Błąd' } });
+    send();
+    await waitFor(() => expect(posted()).toHaveLength(1));
+    expect(posted()[0]!.body).toEqual({ date: warsawToday(), reason: 'Błąd' });
   });
 });

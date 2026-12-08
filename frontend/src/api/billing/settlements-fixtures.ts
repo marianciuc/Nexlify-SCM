@@ -82,7 +82,8 @@ export const cashReportFixtures = createFixtureCollection<CashReportView>(() => 
 
 const allocation = (a: Partial<AllocationView> & Pick<AllocationView, 'id' | 'paymentId' | 'paymentNumber' | 'targetType' | 'targetId' | 'targetNumber' | 'amount'>): AllocationView => ({
   paymentDate: '2026-12-02', paymentMethod: 'BANK_TRANSFER', status: 'LIVE', origin: 'USER', createdAt: '2026-12-02T09:00:00Z',
-  createdByEmail: FIXTURE_USER, releasedAt: null, releasedByEmail: null, releaseReason: null, actions: { canRelease: true }, ...a,
+  createdByEmail: FIXTURE_USER, releasedAt: null, releasedByEmail: null, releaseReason: null, actions: { canRelease: true },
+  targetKind: null, targetFaKind: null, ...a,
 });
 
 export const paymentFixtures = createFixtureCollection<PaymentView>(() => [
@@ -94,7 +95,7 @@ export const paymentFixtures = createFixtureCollection<PaymentView>(() => [
     reverses: null, reversedBy: null, createdAt: '2026-12-02T09:00:00Z', createdByEmail: FIXTURE_USER, cancelledAt: null,
     cancelledByEmail: null, cancelReason: null,
     allocations: [
-      allocation({ id: 'al-1', paymentId: 'pay-pb-1', paymentNumber: 'PB/2026/00001', targetType: 'SALES_INVOICE', targetId: 'inv-zal-12-1', targetNumber: 'FZ/2026/12/0001', amount: '1000.00', origin: 'ADVANCE_INVOICE', actions: { canRelease: true } }),
+      allocation({ id: 'al-1', paymentId: 'pay-pb-1', paymentNumber: 'PB/2026/00001', targetType: 'SALES_INVOICE', targetId: 'inv-zal-12-1', targetNumber: 'FZ/2026/12/0001', amount: '1000.00', origin: 'ADVANCE_INVOICE', actions: { canRelease: true }, targetKind: 'ADVANCE', targetFaKind: 'ZAL' }),
     ],
     actions: { canCancel: true, canStorno: false, canAllocate: false, canPrint: false },
   },
@@ -123,7 +124,7 @@ export const paymentFixtures = createFixtureCollection<PaymentView>(() => [
     warnings: [], reverses: null, reversedBy: null, createdAt: '2026-11-25T08:00:00Z', createdByEmail: FIXTURE_USER,
     cancelledAt: null, cancelledByEmail: null, cancelReason: null,
     allocations: [
-      allocation({ id: 'al-2', paymentId: 'pay-pb-2', paymentNumber: 'PB/2026/00002', paymentDate: '2026-11-25', targetType: 'PURCHASE_INVOICE', targetId: 'pi-118', targetNumber: 'DR/11/2026/118', amount: '1000.00', createdAt: '2026-11-25T08:00:00Z' }),
+      allocation({ id: 'al-2', paymentId: 'pay-pb-2', paymentNumber: 'PB/2026/00002', paymentDate: '2026-11-25', targetType: 'PURCHASE_INVOICE', targetId: 'pi-118', targetNumber: 'DR/11/2026/118', amount: '1000.00', createdAt: '2026-11-25T08:00:00Z', targetKind: 'INVOICE' }),
     ],
     actions: { canCancel: true, canStorno: false, canAllocate: false, canPrint: false },
   },
@@ -137,7 +138,7 @@ export const purchaseInvoiceFixtures = createFixtureCollection<PurchaseInvoiceVi
     adjustments: '0.00', payable: '4920.00', settled: '1000.00', open: '3920.00', paymentStatus: 'PARTIALLY_PAID',
     daysOverdue: daysBetween('2026-11-20', todayIso()), splitPayment: false, purchaseOrder: null, note: null, corrections: [],
     allocations: [
-      allocation({ id: 'al-2', paymentId: 'pay-pb-2', paymentNumber: 'PB/2026/00002', paymentDate: '2026-11-25', targetType: 'PURCHASE_INVOICE', targetId: 'pi-118', targetNumber: 'DR/11/2026/118', amount: '1000.00', createdAt: '2026-11-25T08:00:00Z' }),
+      allocation({ id: 'al-2', paymentId: 'pay-pb-2', paymentNumber: 'PB/2026/00002', paymentDate: '2026-11-25', targetType: 'PURCHASE_INVOICE', targetId: 'pi-118', targetNumber: 'DR/11/2026/118', amount: '1000.00', createdAt: '2026-11-25T08:00:00Z', targetKind: 'INVOICE' }),
     ],
     createdAt: '2026-11-06T08:00:00Z', createdByEmail: FIXTURE_USER, cancelledAt: null, cancelReason: null,
     actions: { canEdit: true, canEditAmounts: false, canCorrect: true, canCancel: true, canPay: true },
@@ -166,7 +167,7 @@ export const summaryOfPayment = (p: PaymentView): PaymentSummary => ({
   id: p.id, number: p.number, direction: p.direction, method: p.method, docType: p.docType, status: p.status, amount: p.amount,
   unallocated: p.unallocated, date: p.date, registerCode: p.register?.code ?? null, counterpartyId: p.counterparty?.id ?? null,
   counterpartyName: p.counterparty?.name ?? null, partyName: p.partyName, description: p.description, warnings: p.warnings,
-  createdByEmail: p.createdByEmail,
+  createdByEmail: p.createdByEmail, reversesNumber: p.reverses?.number ?? null, reversedByNumber: p.reversedBy?.number ?? null,
 });
 
 export const summaryOfPurchase = (p: PurchaseInvoiceView): PurchaseInvoiceSummary => ({
