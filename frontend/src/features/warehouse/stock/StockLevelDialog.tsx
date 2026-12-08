@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useCan } from '@/lib/access';
 
+import { StockLevelHistoryList } from '../../analysis/StockLevelHistoryList';
 import { useWarehouseError } from '../shared/errors';
 
 const NOTIFY_ROLES: StockLevel['notify'] = ['WSV', 'SAL', 'OWN'];
@@ -29,6 +30,8 @@ export interface StockLevelDialogProps {
    * product and warehouse (the server creates the row) and the notify roles are not offered.
    */
   target?: StockLevelBoundsInput['target'];
+  /** The product of `stock`: when given, the history of its reorder-point changes in this warehouse is listed (WS-5). */
+  productId?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -52,7 +55,7 @@ const sameRoles = (a: readonly string[], b: readonly string[]) =>
  * DLG-302 Poziomy zapasu (84 DLG-302.01 Zapisz → toast, .02 Anuluj): minimum (= reorder point, the
  * StockLevelLow threshold), maximum and the quantity to reorder. Server rule: maximum >= minimum.
  */
-export function StockLevelDialog({ stock, target, open, onOpenChange }: StockLevelDialogProps) {
+export function StockLevelDialog({ stock, target, productId, open, onOpenChange }: StockLevelDialogProps) {
   const { t } = useTranslation();
   const mutation = useSaveStockLevelMutation();
   const toError = useWarehouseError();
@@ -242,6 +245,7 @@ export function StockLevelDialog({ stock, target, open, onOpenChange }: StockLev
       <InfoNote icon={Bell} iconClassName='mt-0' className='items-center'>
         {t('warehouse.stockLevel.hint', { count: minValue ?? 0, available })}
       </InfoNote>
+      {productId ? <StockLevelHistoryList productId={productId} warehouseCode={stock.warehouseCode} limit={10} /> : null}
     </FormDialog>
   );
 }

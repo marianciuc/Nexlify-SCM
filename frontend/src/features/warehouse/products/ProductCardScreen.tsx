@@ -523,6 +523,7 @@ function ProductCardContent({ product, back }: { product: ProductView; back: Rea
       <StockLevelDialog
         stock={selectedLevel}
         target={selectedLevel ? placeholders.get(selectedLevel.id) : undefined}
+        productId={product.id}
         open={levelDialog.open && Boolean(selectedLevel)}
         onOpenChange={levelDialog.onOpenChange}
       />

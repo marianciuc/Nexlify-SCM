@@ -1,8 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { AnalysisPendingScreen } from '@/features/analysis/AnalysisPendingScreen';
+import { ProductAnalysisScreen } from '@/features/analysis/product/ProductAnalysisScreen';
 
 /** SCR-A02 Produkt — prognoza i obliczenia. Addressed by the product id. */
 export const Route = createFileRoute('/supplier/inventory/analysis/products/$productId')({
-  component: () => <AnalysisPendingScreen screen='product' />,
+  component: ProductRoute,
 });
+
+function ProductRoute() {
+  const { productId } = Route.useParams();
+  return <ProductAnalysisScreen productId={productId} />;
+}

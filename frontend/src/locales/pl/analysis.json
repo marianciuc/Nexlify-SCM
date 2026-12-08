@@ -44,7 +44,10 @@
       "NO_DEMAND_IN_BACKTEST": "W oknie sprawdzenia nie było sprzedaży, błąd względny jest nieokreślony",
       "MASE_NO_BASELINE": "Historia jest płaska, nie ma punktu odniesienia dla MASE",
       "NOT_CANDIDATE": "Metoda nie pasuje do tego rodzaju popytu",
-      "generic": "Wartość nieokreślona"
+      "generic": "Wartość nieokreślona",
+      "ONE_RECEIPT": "Jest tylko jedna dostawa w okresie, nie ma z czym porównać ceny",
+      "NO_COSTED_REVENUE": "Brak sprzedaży z znanym kosztem, marża jest nieokreślona",
+      "EXCLUDED": "Produkt wyłączony z prognozy"
     },
     "screens": {
       "replenishment": {
@@ -289,6 +292,345 @@
       },
       "neverSent": "Cena to ostatnia cena zakupu dostawcy. Szkic możesz poprawić i wysłać dopiero w zamówieniu.",
       "submitNone": "Utwórz szkice"
+    },
+    "stockLevelHistory": {
+      "title": "Historia ustawień punktu zamówienia",
+      "loading": "Wczytuję historię…",
+      "error": "Nie udało się wczytać historii zmian",
+      "empty": "Poziomy tego produktu nie były jeszcze zmieniane",
+      "unchanged": "Zapisano bez zmiany wartości",
+      "reorderPoint": "Punkt zamówienia: {{from}} → {{to}}",
+      "maxLevel": "Maksimum: {{from}} → {{to}}",
+      "reorderQty": "Ilość zamówienia: {{from}} → {{to}}",
+      "fromForecast": "Z prognozy",
+      "source": {
+        "MANUAL": "Ręcznie",
+        "IMPORT": "Import",
+        "FORECAST": "Z prognozy"
+      }
+    },
+    "product": {
+      "back": "Wróć do listy",
+      "supplier": "Dostawca: {{name}}",
+      "proLock": "Prognoza, sezonowość, punkt zamówienia i czas dostawy są dostępne w planie Magazyn Pro",
+      "explain": {
+        "method": {
+          "MA4": "średnia z 4 tygodni",
+          "SES": "wygładzanie wykładnicze",
+          "SBA": "Croston–SBA",
+          "SES_SEASONAL": "wygładzanie wykładnicze z sezonowością"
+        },
+        "days_one": "{{formatted}} dzień",
+        "days_few": "{{formatted}} dni",
+        "days_many": "{{formatted}} dni",
+        "days_other": "{{formatted}} dnia",
+        "receipts_one": "{{formatted}} dostawa",
+        "receipts_few": "{{formatted}} dostawy",
+        "receipts_many": "{{formatted}} dostaw",
+        "receipts_other": "{{formatted}} dostawy",
+        "forecast": "Sprzedaż prognozowana: {{d}} {{unit}}/tydz. ({{method}}; {{error}}).",
+        "error": "błąd {{wape}} — {{quality}}",
+        "errorUndefined": "błąd nieokreślony",
+        "leadObserved": "Czas dostawy: {{days}}{{sd}} ({{supplier}}, {{receipts}}).",
+        "leadFixed": "Czas dostawy: {{days}} ({{source}}).",
+        "dlt": "Popyt w czasie dostawy: {{d}} × {{l}} tyg. = {{dlt}} {{unit}}.",
+        "safety": "Zapas bezpieczeństwa (poziom obsługi {{level}}): {{z}} × √({{l}} × {{sigmaE}}² + {{d}}² × {{sigmaL}}²) = {{ss}} {{unit}}.{{note}}",
+        "sigmaFromSales": " Błąd σₑ policzono z wahań sprzedaży, bo nie ma sprawdzenia na historii.",
+        "rop": "Punkt zamówienia: {{rop}} {{unit}} (w magazynach ustawiono: {{current}}).",
+        "position": "Dostępne {{available}} + w drodze {{onOrder}} = {{position}} {{op}} {{rop}}",
+        "orderNow": "Zamów teraz {{qty}} {{unit}} (do poziomu {{level}} = {{rop}} + {{weeks}} tyg. × {{d}})",
+        "noDemand": "Nie zamawiaj teraz (prognoza sprzedaży to zero)",
+        "noOrder": "Nie zamawiaj teraz"
+      },
+      "verdict": {
+        "TOO_MUCH": "Kupujemy za dużo",
+        "TOO_LITTLE": "Kupujemy za mało",
+        "BALANCED": "Zakupy zgodne ze sprzedażą",
+        "numbers": "kupiono {{bought}} {{unit}}, sprzedano {{sold}} {{unit}} ({{ratio}})",
+        "numbersNoSales": "kupiono {{bought}} {{unit}}, sprzedano {{sold}} {{unit}}",
+        "cover": "zapas na {{cover}} tyg.{{need}}",
+        "need": ", potrzeba {{need}}",
+        "coverNone": "zapas bez sprzedaży"
+      },
+      "sales": {
+        "title": "Sprzedaż",
+        "description": "Tygodniowa sprzedaż z obu kanałów, ostatnie 52 tygodnie. Dostępne w każdym planie.",
+        "perWeek": "{{value}} {{unit}}/tydz.",
+        "v4": "Prędkość, 4 tyg.",
+        "v4Formula": "sprzedaż z 4 pełnych tygodni ÷ 4",
+        "v13": "Prędkość, 13 tyg.",
+        "v13Formula": "sprzedaż z 13 pełnych tygodni ÷ 13",
+        "v52": "Prędkość, 52 tyg.",
+        "v52Formula": "sprzedaż z 52 pełnych tygodni ÷ 52",
+        "trend": "Trend",
+        "trendNone": "brak sprzedaży z 13 tygodni",
+        "trendFormula": "{{v4}} ÷ {{v13}} − 1 (4 tyg. do 13 tyg.)",
+        "chart": "Tygodniowa sprzedaż według kanału",
+        "direct": "Sprzedaż bezpośrednia",
+        "market": "Marketplace",
+        "empty": "Brak sprzedaży w ostatnich 52 tygodniach",
+        "revenue": "Przychód netto (52 tyg.): {{value}}",
+        "lastSale": "ostatnia sprzedaż: {{date}}"
+      },
+      "forecast": {
+        "title": "Prognoza",
+        "description": "Prognoza na {{weeks}} tygodni i jej sprawdzenie na historii",
+        "none": {
+          "title": "Prognozy nie ma dla tego produktu"
+        },
+        "method": "Metoda: {{method}}",
+        "errorLabel": "Błąd prognozy",
+        "error": "Błąd prognozy {{wape}} — {{quality}}",
+        "betterThanBaseline": "o {{pp}} p.p. lepiej niż średnia z 4 tygodni (jej błąd: {{baseline}})",
+        "worseThanBaseline": "o {{pp}} p.p. gorzej niż średnia z 4 tygodni (jej błąd: {{baseline}})",
+        "sameAsBaseline": "tak samo dobrze jak średnia z 4 tygodni (jej błąd: {{baseline}})",
+        "biasNone": "prognoza nie jest ani zawyżona, ani zaniżona",
+        "biasHigh": "prognoza zawyża o {{pct}} %",
+        "biasLow": "prognoza zaniża o {{pct}} %",
+        "wapeFormula": "Błąd = Σ|sprzedaż − prognoza| ÷ Σ sprzedaży w oknie sprawdzenia ({{weeks}} tyg.). Każdy tydzień okna prognozowano tylko z danych sprzed niego.",
+        "wapeFormulaValues": "Błąd = Σ|sprzedaż − prognoza| ÷ Σ sprzedaży = {{abs}} ÷ {{sum}} w oknie sprawdzenia ({{weeks}} tyg.). Każdy tydzień okna prognozowano tylko z danych sprzed niego.",
+        "chart": "Sprzedaż, sprawdzenie na historii i prognoza",
+        "legend": {
+          "actual": "Sprzedaż",
+          "backtest": "Prognoza w oknie sprawdzenia",
+          "forecast": "Prognoza",
+          "band": "Przedział 80 %",
+          "window": "Okno sprawdzenia ({{weeks}} tyg.)"
+        },
+        "optimism": "Ocena błędu jest nieco optymistyczna: metodę wybrano spośród {{count}} kandydatów na tym samym oknie.",
+        "details": "Szczegóły: metody porównywane na historii",
+        "candidates": {
+          "method": "Metoda",
+          "bias": "Przesunięcie",
+          "chosen": "wybrana",
+          "hint": "WAPE: błąd względny. MASE: błąd na tle naiwnej prognozy „jak w zeszłym tygodniu” (poniżej 1 = lepiej). σₑ: odchylenie błędów, wchodzi do zapasu bezpieczeństwa."
+        }
+      },
+      "seasonality": {
+        "title": "Sezonowość",
+        "description": "Miesięczne indeksy: 1,00 to przeciętny tydzień roku",
+        "STRONG": "Sezonowość: wyraźna",
+        "WEAK": "Sezonowość: słaba",
+        "NONE": "Sezonowość: nie wykryto{{reason}}",
+        "shortHistory": " (za krótka historia, potrzeba 2 lat)",
+        "noneHint": "Do wykrycia sezonowości potrzeba co najmniej 104 tygodni sprzedaży.",
+        "indices": "Indeks sezonowy według miesiąca",
+        "years": "Miesięczny popyt w kolejnych latach",
+        "formula": "Najwyższy ÷ najniższy indeks = {{max}} ÷ {{min}} = {{ratio}}. Od {{threshold}} sezonowość jest wyraźna, o ile model sezonowy wygrał sprawdzenie na historii."
+      },
+      "reorder": {
+        "title": "Punkt zamówienia",
+        "description": "Jak powstał punkt zamówienia, z liczbami tego przeliczenia",
+        "none": {
+          "title": "Punktu zamówienia nie policzono"
+        },
+        "frozen": "Liczby pochodzą z ostatniego przeliczenia i nie zmieniają się, gdy zmienisz ustawienia.",
+        "levels": "Poziomy ustawione w magazynach",
+        "noLevels": "Produkt nie ma jeszcze poziomów w magazynach."
+      },
+      "leadTime": {
+        "title": "Czas dostawy",
+        "description": "Od wysłania zamówienia do pierwszego przyjęcia PZ, ostatnie 365 dni",
+        "value": "Czas dostawy: {{days}}{{sd}}, źródło: {{source}}",
+        "change": "Zmień czas dostawy",
+        "exclude": "Wyłącz z prognozy",
+        "include": "Włącz do prognozy",
+        "excludedNote": "Produkt jest wyłączony z prognozy: nie ma dla niego rekomendacji zamówienia.",
+        "noObservations": "Brak dostaw tego produktu w ostatnich 365 dniach, więc czas dostawy nie wynika z historii.",
+        "noSent": "brak daty wysłania, data zamówienia",
+        "columns": {
+          "order": "Zamówienie",
+          "supplier": "Dostawca",
+          "sent": "Wysłano",
+          "receipt": "Pierwsze PZ",
+          "days": "Dni"
+        },
+        "formula": "Średnia z {{n}} dostaw: ({{values}}) ÷ {{n}} = {{mean}} dni",
+        "saved": "Czas dostawy zapisany, prognoza przeliczona",
+        "cleared": "Wrócono do czasu z historii dostaw",
+        "excluded": "Produkt wyłączony z prognozy",
+        "included": "Produkt włączony do prognozy",
+        "dialog": {
+          "title": "Zmień czas dostawy",
+          "description": "{{product}}: ręczna wartość zastępuje czas z historii dostaw.",
+          "save": "Zapisz czas dostawy",
+          "clear": "Wyczyść: użyj historii dostaw",
+          "days": "Czas dostawy",
+          "hint": "Od {{min}} do {{max}} dni",
+          "invalid": "Podaj liczbę całkowitą od {{min}} do {{max}}",
+          "unit": "dni"
+        }
+      },
+      "prices": {
+        "title": "Ceny zakupu",
+        "description": "Cena netto z PZ do zamówień dostawców. Każdy plan.",
+        "empty": "Ten produkt nie był jeszcze kupowany na PZ do zamówienia dostawcy, więc nie ma historii cen.",
+        "chart": "Cena zakupu netto z kolejnych PZ",
+        "weighted": "Średnia ważona = Σ kwoty ÷ Σ ilości = {{amount}} ÷ {{qty}} = {{avg}}",
+        "change": "Zmiana ostatniej ceny = {{last}} ÷ {{previous}} − 1 = {{change}}",
+        "note": "Cena netto z PZ, bez kosztów dodatkowych (PZK).",
+        "columns": {
+          "date": "Data",
+          "document": "Dokument",
+          "supplier": "Dostawca",
+          "qty": "Ilość",
+          "price": "Cena netto",
+          "amount": "Kwota netto",
+          "lead": "Czas dostawy",
+          "avg": "Średnia cena",
+          "last": "Ostatnia cena",
+          "receipts": "Dostaw",
+          "avgLead": "Średni czas dostawy"
+        },
+        "days_one": "{{formatted}} dzień",
+        "days_few": "{{formatted}} dni",
+        "days_many": "{{formatted}} dni",
+        "days_other": "{{formatted}} dnia",
+        "cheapest": "najtańszy dostawca",
+        "showAll": "Pokaż wszystkie ({{count}})",
+        "showLess": "Pokaż tylko ostatnie {{count}}"
+      },
+      "runs": {
+        "description": "Ostatnie przeliczenia tego produktu",
+        "at": "Kiedy",
+        "who": "Kto",
+        "method": "Metoda"
+      }
+    },
+    "stockHealth": {
+      "filterLabel": "Filtruj według statusu",
+      "bucket": {
+        "D0_30": "0–30 dni",
+        "D31_90": "31–90 dni",
+        "D91_180": "91–180 dni",
+        "D181_365": "181–365 dni",
+        "D365_PLUS": "Ponad 365 dni"
+      },
+      "status": {
+        "DEAD": "Martwy zapas",
+        "SLOW": "Wolno rotuje",
+        "NEW": "Nowy",
+        "ACTIVE": "Aktywny"
+      },
+      "statusRule": {
+        "DEAD": "jest zapas, brak sprzedaży od ponad {{days}} dni",
+        "SLOW": "pokrycie z prędkości 13 tyg. ponad 26 tyg.",
+        "NEW": "pierwsze przyjęcie mniej niż 30 dni temu",
+        "ACTIVE": "sprzedaje się regularnie"
+      },
+      "kpi": {
+        "stock": "Zapas dostępny",
+        "dead": "Martwy zapas",
+        "deadValue": "brak sprzedaży > {{days}} dni · wartość netto: {{value}}"
+      },
+      "ageing": {
+        "qty": "Wiek zapasu: ilość",
+        "value": "Wiek zapasu: wartość netto",
+        "rule": "Wiek = dziś − data przyjęcia partii",
+        "valueRule": "Ilość partii × jej koszt przyjęcia",
+        "empty": "Brak zapasu na magazynach"
+      },
+      "tableLabel": "Zapasy według produktów",
+      "columns": {
+        "product": "Produkt",
+        "status": "Status",
+        "available": "Dostępne",
+        "velocity": "Prędkość (13 tyg.)",
+        "trend": "Trend",
+        "lastSale": "Ostatnia sprzedaż",
+        "cover": "Pokrycie (tyg.)",
+        "age": "Wiek zapasu"
+      },
+      "velocity": "4 tyg.: {{v4}} · 52 tyg.: {{v52}}",
+      "trendFormula": "{{v4}} ÷ {{v13}} − 1",
+      "neverSold": "nigdy nie sprzedano",
+      "daysWithout_one": "{{formatted}} dzień bez sprzedaży",
+      "daysWithout_few": "{{formatted}} dni bez sprzedaży",
+      "daysWithout_many": "{{formatted}} dni bez sprzedaży",
+      "daysWithout_other": "{{formatted}} dnia bez sprzedaży",
+      "coverFormula": "{{available}} ÷ {{v13}}",
+      "coverNone": "brak sprzedaży",
+      "batches": "Partie",
+      "deadDays": {
+        "label": "Martwy zapas po (dni)",
+        "unit": "dni",
+        "apply": "Zastosuj",
+        "invalid": "Podaj liczbę całkowitą od {{min}} do {{max}}"
+      },
+      "filteredEmpty": "Brak produktów w tym statusie",
+      "empty": {
+        "title": "Brak zapasu na magazynach",
+        "text": "Produkty pojawią się tu po pierwszym przyjęciu towaru."
+      },
+      "oldest": "{{qty}} w tej grupie"
+    },
+    "prices": {
+      "tabs": {
+        "prices": "Ceny zakupu",
+        "spend": "Wydatki",
+        "costs": "Koszty i marża"
+      },
+      "period": {
+        "label": "Okres",
+        "from": "Od",
+        "to": "Do",
+        "shown": "Okres: {{from}} – {{to}}",
+        "order": "Data początkowa jest późniejsza niż końcowa",
+        "long": "Okres może mieć najwyżej 3 lata"
+      },
+      "supplier": "Dostawca",
+      "supplierAll": "Wszyscy dostawcy",
+      "topIncreases": "Największe podwyżki",
+      "changeFormula": "ostatnia cena ÷ cena poprzedniej dostawy − 1",
+      "prevAvg": "poprzedni okres: {{value}}",
+      "note": "Cena netto z PZ do zamówień dostawców, bez kosztów dodatkowych (PZK). Przyjęcia bez zamówienia i zakupy na marketplace nie są liczone.",
+      "tableLabel": "Ceny zakupu według produktów",
+      "columns": {
+        "product": "Produkt",
+        "last": "Ostatnia cena",
+        "avg": "Średnia ważona",
+        "change": "Zmiana",
+        "range": "Min – max",
+        "receipts": "Dostaw"
+      },
+      "empty": {
+        "title": "Brak zakupów w tym okresie",
+        "text": "Ceny pojawią się po przyjęciu towaru z zamówienia dostawcy."
+      },
+      "spend": {
+        "title": "Wydatki na zakupy według miesięcy",
+        "description": "Kwoty netto z PZ do zamówień dostawców",
+        "others": "Inni dostawcy",
+        "month": "Miesiąc",
+        "supplier": "Dostawca",
+        "amount": "Kwota netto",
+        "total": "Razem",
+        "empty": "Brak wydatków w tym okresie"
+      },
+      "costs": {
+        "channel": "Kanał sprzedaży",
+        "channels": {
+          "ALL": "Razem",
+          "DIRECT": "Bezpośrednio",
+          "MARKET": "Marketplace"
+        },
+        "tableLabel": "Koszty i marża według produktów",
+        "empty": "Brak sprzedaży w tym okresie",
+        "sold": "Sprzedano",
+        "revenue": "Przychód netto",
+        "costedRevenue": "z kosztem: {{value}}",
+        "cost": "Koszt",
+        "margin": "Marża",
+        "marginPct": "Marża % (od przychodu z kosztem)",
+        "marginFormula": "{{margin}} ÷ {{base}}",
+        "withoutCost": "Bez kosztu",
+        "linesWithoutCost_one": "linie bez kosztu: {{count}}",
+        "linesWithoutCost_few": "linie bez kosztu: {{count}}",
+        "linesWithoutCost_many": "linie bez kosztu: {{count}}",
+        "linesWithoutCost_other": "linie bez kosztu: {{count}}",
+        "note": "Marża % liczona od przychodu z liniami, które mają koszt. Linie bez kosztu nie wchodzą do marży, ich liczba jest podana osobno."
+      },
+      "changeFormulaNote": "Zmiana = ostatnia cena ÷ cena poprzedniej dostawy − 1."
     }
   }
 }

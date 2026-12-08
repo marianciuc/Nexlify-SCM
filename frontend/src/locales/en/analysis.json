@@ -44,7 +44,10 @@
       "NO_DEMAND_IN_BACKTEST": "No sales in the backtest window, the relative error is undefined",
       "MASE_NO_BASELINE": "The history is flat, MASE has no baseline",
       "NOT_CANDIDATE": "The method does not fit this kind of demand",
-      "generic": "Value undefined"
+      "generic": "Value undefined",
+      "ONE_RECEIPT": "Only one delivery in the period, there is nothing to compare the price with",
+      "NO_COSTED_REVENUE": "No sales with a known cost, the margin is undefined",
+      "EXCLUDED": "The product is excluded from the forecast"
     },
     "screens": {
       "replenishment": {
@@ -275,6 +278,335 @@
       },
       "neverSent": "The price is the supplier's last purchase price. You can edit the draft and send it only from the order.",
       "submitNone": "Create drafts"
+    },
+    "stockLevelHistory": {
+      "title": "Reorder point history",
+      "loading": "Loading history…",
+      "error": "Could not load the change history",
+      "empty": "The levels of this product have not been changed yet",
+      "unchanged": "Saved without changing a value",
+      "reorderPoint": "Reorder point: {{from}} → {{to}}",
+      "maxLevel": "Maximum: {{from}} → {{to}}",
+      "reorderQty": "Order quantity: {{from}} → {{to}}",
+      "fromForecast": "From the forecast",
+      "source": {
+        "MANUAL": "Manually",
+        "IMPORT": "Import",
+        "FORECAST": "From the forecast"
+      }
+    },
+    "product": {
+      "back": "Back to the list",
+      "supplier": "Supplier: {{name}}",
+      "proLock": "Forecast, seasonality, reorder point and lead time are available on the Warehouse Pro plan",
+      "explain": {
+        "method": {
+          "MA4": "4-week average",
+          "SES": "exponential smoothing",
+          "SBA": "Croston–SBA",
+          "SES_SEASONAL": "exponential smoothing with seasonality"
+        },
+        "days_one": "{{formatted}} day",
+        "days_other": "{{formatted}} days",
+        "receipts_one": "{{formatted}} delivery",
+        "receipts_other": "{{formatted}} deliveries",
+        "forecast": "Forecast sales: {{d}} {{unit}}/week ({{method}}; {{error}}).",
+        "error": "error {{wape}} — {{quality}}",
+        "errorUndefined": "error undefined",
+        "leadObserved": "Lead time: {{days}}{{sd}} ({{supplier}}, {{receipts}}).",
+        "leadFixed": "Lead time: {{days}} ({{source}}).",
+        "dlt": "Demand over the lead time: {{d}} × {{l}} wk = {{dlt}} {{unit}}.",
+        "safety": "Safety stock (service level {{level}}): {{z}} × √({{l}} × {{sigmaE}}² + {{d}}² × {{sigmaL}}²) = {{ss}} {{unit}}.{{note}}",
+        "sigmaFromSales": " σₑ is taken from the variation of sales, as there is no check on history.",
+        "rop": "Reorder point: {{rop}} {{unit}} (set in warehouses: {{current}}).",
+        "position": "Available {{available}} + on order {{onOrder}} = {{position}} {{op}} {{rop}}",
+        "orderNow": "Order now {{qty}} {{unit}} (up to level {{level}} = {{rop}} + {{weeks}} wk × {{d}})",
+        "noDemand": "Do not order now (the sales forecast is zero)",
+        "noOrder": "Do not order now"
+      },
+      "verdict": {
+        "TOO_MUCH": "We buy too much",
+        "TOO_LITTLE": "We buy too little",
+        "BALANCED": "Purchases match sales",
+        "numbers": "bought {{bought}} {{unit}}, sold {{sold}} {{unit}} ({{ratio}})",
+        "numbersNoSales": "bought {{bought}} {{unit}}, sold {{sold}} {{unit}}",
+        "cover": "stock for {{cover}} wk{{need}}",
+        "need": ", need {{need}}",
+        "coverNone": "stock with no sales"
+      },
+      "sales": {
+        "title": "Sales",
+        "description": "Weekly sales of both channels, the last 52 weeks. Available on every plan.",
+        "perWeek": "{{value}} {{unit}}/wk",
+        "v4": "Velocity, 4 wk",
+        "v4Formula": "sales of 4 full weeks ÷ 4",
+        "v13": "Velocity, 13 wk",
+        "v13Formula": "sales of 13 full weeks ÷ 13",
+        "v52": "Velocity, 52 wk",
+        "v52Formula": "sales of 52 full weeks ÷ 52",
+        "trend": "Trend",
+        "trendNone": "no sales in 13 weeks",
+        "trendFormula": "{{v4}} ÷ {{v13}} − 1 (4 wk against 13 wk)",
+        "chart": "Weekly sales by channel",
+        "direct": "Direct sales",
+        "market": "Marketplace",
+        "empty": "No sales in the last 52 weeks",
+        "revenue": "Net revenue (52 wk): {{value}}",
+        "lastSale": "last sale: {{date}}"
+      },
+      "forecast": {
+        "title": "Forecast",
+        "description": "A {{weeks}}-week forecast and its check on history",
+        "none": {
+          "title": "There is no forecast for this product"
+        },
+        "method": "Method: {{method}}",
+        "errorLabel": "Forecast error",
+        "error": "Forecast error {{wape}} — {{quality}}",
+        "betterThanBaseline": "{{pp}} p.p. better than the 4-week average (its error: {{baseline}})",
+        "worseThanBaseline": "{{pp}} p.p. worse than the 4-week average (its error: {{baseline}})",
+        "sameAsBaseline": "as good as the 4-week average (its error: {{baseline}})",
+        "biasNone": "the forecast is neither too high nor too low",
+        "biasHigh": "the forecast is {{pct}} % too high",
+        "biasLow": "the forecast is {{pct}} % too low",
+        "wapeFormula": "Error = Σ|sales − forecast| ÷ Σ sales in the check window ({{weeks}} wk). Each week of the window was forecast from data before it only.",
+        "wapeFormulaValues": "Error = Σ|sales − forecast| ÷ Σ sales = {{abs}} ÷ {{sum}} in the check window ({{weeks}} wk). Each week of the window was forecast from data before it only.",
+        "chart": "Sales, check on history and forecast",
+        "legend": {
+          "actual": "Sales",
+          "backtest": "Forecast in the check window",
+          "forecast": "Forecast",
+          "band": "80 % interval",
+          "window": "Check window ({{weeks}} wk)"
+        },
+        "optimism": "The error estimate is slightly optimistic: the method was chosen among {{count}} candidates on the same window.",
+        "details": "Details: methods compared on history",
+        "candidates": {
+          "method": "Method",
+          "bias": "Bias",
+          "chosen": "chosen",
+          "hint": "WAPE: relative error. MASE: error against the naive “same as last week” forecast (below 1 = better). σₑ: spread of errors, it goes into the safety stock."
+        }
+      },
+      "seasonality": {
+        "title": "Seasonality",
+        "description": "Monthly indices: 1.00 is an average week of the year",
+        "STRONG": "Seasonality: strong",
+        "WEAK": "Seasonality: weak",
+        "NONE": "Seasonality: not detected{{reason}}",
+        "shortHistory": " (history too short, 2 years needed)",
+        "noneHint": "At least 104 weeks of sales are needed to detect seasonality.",
+        "indices": "Seasonal index by month",
+        "years": "Monthly demand across the years",
+        "formula": "Highest ÷ lowest index = {{max}} ÷ {{min}} = {{ratio}}. From {{threshold}} seasonality is strong, provided the seasonal model won the check on history."
+      },
+      "reorder": {
+        "title": "Reorder point",
+        "description": "How the reorder point came about, with the numbers of this run",
+        "none": {
+          "title": "The reorder point was not calculated"
+        },
+        "frozen": "The numbers come from the last run and do not change when you change the settings.",
+        "levels": "Levels set in warehouses",
+        "noLevels": "The product has no levels in warehouses yet."
+      },
+      "leadTime": {
+        "title": "Lead time",
+        "description": "From sending the order to the first goods receipt, the last 365 days",
+        "value": "Lead time: {{days}}{{sd}}, source: {{source}}",
+        "change": "Change lead time",
+        "exclude": "Exclude from forecast",
+        "include": "Include in forecast",
+        "excludedNote": "The product is excluded from the forecast: there is no order recommendation for it.",
+        "noObservations": "No deliveries of this product in the last 365 days, so the lead time does not come from history.",
+        "noSent": "no sent date, order date",
+        "columns": {
+          "order": "Order",
+          "supplier": "Supplier",
+          "sent": "Sent",
+          "receipt": "First receipt",
+          "days": "Days"
+        },
+        "formula": "Mean of {{n}} deliveries: ({{values}}) ÷ {{n}} = {{mean}} days",
+        "saved": "Lead time saved, forecast recalculated",
+        "cleared": "Back to the lead time from delivery history",
+        "excluded": "Product excluded from the forecast",
+        "included": "Product included in the forecast",
+        "dialog": {
+          "title": "Change lead time",
+          "description": "{{product}}: a manual value replaces the lead time from delivery history.",
+          "save": "Save lead time",
+          "clear": "Clear: use delivery history",
+          "days": "Lead time",
+          "hint": "From {{min}} to {{max}} days",
+          "invalid": "Enter a whole number from {{min}} to {{max}}",
+          "unit": "days"
+        }
+      },
+      "prices": {
+        "title": "Purchase prices",
+        "description": "Net price from goods receipts of supplier orders. Every plan.",
+        "empty": "This product has not been bought on a receipt of a supplier order yet, so there is no price history.",
+        "chart": "Net purchase price from successive receipts",
+        "weighted": "Weighted average = Σ amount ÷ Σ quantity = {{amount}} ÷ {{qty}} = {{avg}}",
+        "change": "Change of the last price = {{last}} ÷ {{previous}} − 1 = {{change}}",
+        "note": "Net price from the receipt, without additional costs (PZK).",
+        "columns": {
+          "date": "Date",
+          "document": "Document",
+          "supplier": "Supplier",
+          "qty": "Quantity",
+          "price": "Net price",
+          "amount": "Net amount",
+          "lead": "Lead time",
+          "avg": "Average price",
+          "last": "Last price",
+          "receipts": "Deliveries",
+          "avgLead": "Average lead time"
+        },
+        "days_one": "{{formatted}} day",
+        "days_other": "{{formatted}} days",
+        "cheapest": "cheapest supplier",
+        "showAll": "Show all ({{count}})",
+        "showLess": "Show only the last {{count}}"
+      },
+      "runs": {
+        "description": "The latest runs of this product",
+        "at": "When",
+        "who": "Who",
+        "method": "Method"
+      }
+    },
+    "stockHealth": {
+      "filterLabel": "Filter by status",
+      "bucket": {
+        "D0_30": "0–30 days",
+        "D31_90": "31–90 days",
+        "D91_180": "91–180 days",
+        "D181_365": "181–365 days",
+        "D365_PLUS": "Over 365 days"
+      },
+      "status": {
+        "DEAD": "Dead stock",
+        "SLOW": "Slow moving",
+        "NEW": "New",
+        "ACTIVE": "Active"
+      },
+      "statusRule": {
+        "DEAD": "in stock, no sales for over {{days}} days",
+        "SLOW": "cover at the 13-week velocity over 26 weeks",
+        "NEW": "first receipt less than 30 days ago",
+        "ACTIVE": "sells regularly"
+      },
+      "kpi": {
+        "stock": "Available stock",
+        "dead": "Dead stock",
+        "deadValue": "no sales > {{days}} days · net value: {{value}}"
+      },
+      "ageing": {
+        "qty": "Stock age: quantity",
+        "value": "Stock age: net value",
+        "rule": "Age = today − batch receipt date",
+        "valueRule": "Batch quantity × its receipt cost",
+        "empty": "No stock in warehouses"
+      },
+      "tableLabel": "Stock by product",
+      "columns": {
+        "product": "Product",
+        "status": "Status",
+        "available": "Available",
+        "velocity": "Velocity (13 wk)",
+        "trend": "Trend",
+        "lastSale": "Last sale",
+        "cover": "Cover (wk)",
+        "age": "Stock age"
+      },
+      "velocity": "4 wk: {{v4}} · 52 wk: {{v52}}",
+      "trendFormula": "{{v4}} ÷ {{v13}} − 1",
+      "neverSold": "never sold",
+      "daysWithout_one": "{{formatted}} day without a sale",
+      "daysWithout_other": "{{formatted}} days without a sale",
+      "coverFormula": "{{available}} ÷ {{v13}}",
+      "coverNone": "no sales",
+      "batches": "Batches",
+      "deadDays": {
+        "label": "Dead after (days)",
+        "unit": "days",
+        "apply": "Apply",
+        "invalid": "Enter a whole number from {{min}} to {{max}}"
+      },
+      "filteredEmpty": "No products with this status",
+      "empty": {
+        "title": "No stock in warehouses",
+        "text": "Products appear here after the first goods receipt."
+      },
+      "oldest": "{{qty}} in this group"
+    },
+    "prices": {
+      "tabs": {
+        "prices": "Purchase prices",
+        "spend": "Spend",
+        "costs": "Costs and margin"
+      },
+      "period": {
+        "label": "Period",
+        "from": "From",
+        "to": "To",
+        "shown": "Period: {{from}} – {{to}}",
+        "order": "The start date is later than the end date",
+        "long": "The period can be 3 years at most"
+      },
+      "supplier": "Supplier",
+      "supplierAll": "All suppliers",
+      "topIncreases": "Largest price increases",
+      "changeFormula": "last price ÷ price of the previous delivery − 1",
+      "prevAvg": "previous period: {{value}}",
+      "note": "Net price from the receipts of supplier orders, without additional costs (PZK). Receipts without an order and marketplace purchases are not counted.",
+      "tableLabel": "Purchase prices by product",
+      "columns": {
+        "product": "Product",
+        "last": "Last price",
+        "avg": "Weighted average",
+        "change": "Change",
+        "range": "Min – max",
+        "receipts": "Deliveries"
+      },
+      "empty": {
+        "title": "No purchases in this period",
+        "text": "Prices appear after goods are received from a supplier order."
+      },
+      "spend": {
+        "title": "Purchase spend by month",
+        "description": "Net amounts of receipts of supplier orders",
+        "others": "Other suppliers",
+        "month": "Month",
+        "supplier": "Supplier",
+        "amount": "Net amount",
+        "total": "Total",
+        "empty": "No spend in this period"
+      },
+      "costs": {
+        "channel": "Sales channel",
+        "channels": {
+          "ALL": "Total",
+          "DIRECT": "Direct",
+          "MARKET": "Marketplace"
+        },
+        "tableLabel": "Costs and margin by product",
+        "empty": "No sales in this period",
+        "sold": "Sold",
+        "revenue": "Net revenue",
+        "costedRevenue": "with a cost: {{value}}",
+        "cost": "Cost",
+        "margin": "Margin",
+        "marginPct": "Margin % (of revenue with a cost)",
+        "marginFormula": "{{margin}} ÷ {{base}}",
+        "withoutCost": "No cost",
+        "linesWithoutCost_one": "lines without a cost: {{count}}",
+        "linesWithoutCost_other": "lines without a cost: {{count}}",
+        "note": "Margin % is taken over the revenue of the lines that have a cost. Lines without a cost are not in the margin, their number is given separately."
+      },
+      "changeFormulaNote": "Change = last price ÷ price of the previous delivery − 1."
     }
   }
 }

@@ -317,7 +317,7 @@ export function replenishmentDetailFixture(productId: string): ReplenishmentDeta
           serviceLevel: '0.950',
           leadTimeWeeks: 1.4286,
           sigmaE: item.status === 'ORDER_NOW' ? 12 : null,
-          sigmaESource: item.status === 'ORDER_NOW' ? 'BACKTEST_RMSE' : 'ESTIMATED',
+          sigmaESource: item.status === 'ORDER_NOW' ? 'BACKTEST' : 'SALES_SD',
           d: weekly,
           sigmaLWeeks: 0.2857,
           dlt: Math.round(weekly * 1.4286 * 100) / 100,
