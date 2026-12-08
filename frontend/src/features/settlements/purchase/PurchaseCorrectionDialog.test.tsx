@@ -28,7 +28,7 @@ export const INVOICE: PurchaseInvoiceView = {
   id: 'pi-118', kind: 'INVOICE', status: 'REGISTERED', number: 'DR/11/2026/118', ksefNumber: null, counterparty: { id: 'cp-rolny', name: 'Dostawca Rolny Sp. z o.o.', nip: '7010012345' },
   issueDate: '2026-11-05', receivedDate: '2026-11-06', dueDate: '2026-11-20', net: '4000.00', vat: '920.00', gross: '4920.00', adjustments: '0.00', payable: '4920.00', settled: '0.00', open: '4920.00',
   paymentStatus: 'UNPAID', daysOverdue: 18, splitPayment: false, purchaseOrder: null, note: null, corrections: [], allocations: [], createdAt: '2026-11-06T08:00:00Z', createdByEmail: 'anna@example.pl',
-  cancelledAt: null, cancelReason: null, actions: { canEdit: true, canEditAmounts: true, canCorrect: true, canCancel: true, canPay: true },
+  cancelledAt: null, cancelReason: null, actions: { canEdit: true, canEditAmounts: true, canCorrect: true, canCancel: true, canPay: true, canRefund: false },
 };
 
 let calls: Call[] = [];

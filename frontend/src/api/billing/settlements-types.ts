@@ -428,6 +428,8 @@ export interface PurchaseActions {
   canCorrect: boolean;
   canCancel: boolean;
   canPay: boolean;
+  /** A supplier invoice below zero (TO_REFUND): the supplier owes money, recorded as an IN payment allocated to it. */
+  canRefund: boolean;
 }
 
 export interface PurchaseInvoiceView {

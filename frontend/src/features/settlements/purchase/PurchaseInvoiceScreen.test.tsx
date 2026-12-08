@@ -44,7 +44,7 @@ const invoice = (over: Partial<PurchaseInvoiceView> = {}): PurchaseInvoiceView =
   id: 'pi-118', kind: 'INVOICE', status: 'REGISTERED', number: 'DR/11/2026/118', ksefNumber: null, counterparty: { id: 'cp-rolny', name: 'Dostawca Rolny Sp. z o.o.', nip: '7010012345' },
   issueDate: '2026-11-05', receivedDate: '2026-11-06', dueDate: '2026-11-20', net: '4000.00', vat: '920.00', gross: '4920.00', adjustments: '0.00', payable: '4920.00', settled: '1000.00',
   open: '3920.00', paymentStatus: 'PARTIALLY_PAID', daysOverdue: 18, splitPayment: false, purchaseOrder: null, note: 'Nawóz', corrections: [], allocations: [allocation()], createdAt: '2026-11-06T08:00:00Z',
-  createdByEmail: 'anna@example.pl', cancelledAt: null, cancelReason: null, actions: { canEdit: true, canEditAmounts: false, canCorrect: true, canCancel: true, canPay: true }, ...over,
+  createdByEmail: 'anna@example.pl', cancelledAt: null, cancelReason: null, actions: { canEdit: true, canEditAmounts: false, canCorrect: true, canCancel: true, canPay: true, canRefund: false }, ...over,
 });
 const OPEN_ITEM: OpenItemView = {
   side: 'PAYABLE', targetType: 'PURCHASE_INVOICE', id: 'pi-118', number: 'DR/11/2026/118', kind: 'INVOICE', faKind: null, counterpartyId: 'cp-rolny', counterpartyName: 'Dostawca Rolny Sp. z o.o.',
@@ -69,6 +69,7 @@ beforeEach(() => {
       const method = init?.method ?? 'GET';
       calls.push({ url, method, body: typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : null, headers: (init?.headers ?? {}) as Record<string, string> });
       if (url.includes('/finance-audit')) return json(200, { content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
+      if (url.includes('/settlements/open-items') && url.includes('side=RECEIVABLE')) return json(200, { content: [], page: 0, size: 100, totalElements: 0, totalPages: 0 });
       if (url.includes('/settlements/open-items')) return json(200, { content: [OPEN_ITEM], page: 0, size: 100, totalElements: 1, totalPages: 1 });
       if (url.includes('/cash-registers')) return json(200, []);
       if (url.includes('/purchase-invoices/pi-118')) return json(method === 'GET' ? 200 : 200, current);
@@ -139,8 +140,39 @@ describe('PurchaseInvoiceScreen (SCR-F08)', () => {
     });
   });
 
+  it('toRefundShowsDoZwrotuAndAnInRefundNotPay', async () => {
+    current = invoice({
+      adjustments: '-5920.00', payable: '-1000.00', settled: '0.00', open: '-1000.00', paymentStatus: 'TO_REFUND', allocations: [], daysOverdue: 0,
+      actions: { canEdit: true, canEditAmounts: false, canCorrect: true, canCancel: true, canPay: false, canRefund: true },
+    });
+    show();
+    await loaded();
+    expect(screen.queryByRole('button', { name: 'Zapłać' })).toBeNull();
+    const amounts = screen.getByTestId('purchase-amounts');
+    expect(flat(amounts)).toContain('Dozwrotu1000,00zł');
+    expect(flat(amounts)).not.toContain('Pozostało');
+    fireEvent.click(screen.getByRole('button', { name: 'Przyjmij zwrot' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nowa wpłata' });
+    expect((within(dialog).getByRole('textbox', { name: 'Kwota' }) as HTMLInputElement).value).toBe('1000.00');
+    const row = await within(dialog).findByTestId('fixed-row-pi-118');
+    expect(row.textContent).toContain('DR/11/2026/118');
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Przelew' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Zapisz wpłatę' }));
+    await waitFor(() => expect(posted().some(c => c.url.includes('/payment-journal'))).toBe(true));
+    expect(posted().find(c => c.url.includes('/payment-journal'))!.body).toMatchObject({
+      direction: 'IN', method: 'BANK_TRANSFER', purpose: 'COUNTERPARTY', counterpartyId: 'cp-rolny', amount: '1000.00',
+      allocations: [{ targetType: 'PURCHASE_INVOICE', targetId: 'pi-118', amount: '1000.00' }],
+    });
+  });
+
+  it('noRefundForAnOpenInvoice', async () => {
+    show();
+    await loaded();
+    expect(screen.queryByRole('button', { name: 'Przyjmij zwrot' })).toBeNull();
+  });
+
   it('noPayWhenTheServerSaysSo', async () => {
-    current = invoice({ open: '0.00', settled: '4920.00', paymentStatus: 'PAID', actions: { canEdit: true, canEditAmounts: false, canCorrect: true, canCancel: true, canPay: false } });
+    current = invoice({ open: '0.00', settled: '4920.00', paymentStatus: 'PAID', actions: { canEdit: true, canEditAmounts: false, canCorrect: true, canCancel: true, canPay: false, canRefund: false } });
     show();
     await loaded();
     expect(screen.queryByRole('button', { name: 'Zapłać' })).toBeNull();
@@ -165,7 +197,7 @@ describe('PurchaseInvoiceScreen (SCR-F08)', () => {
   });
 
   it('amountFieldsEnabledWhenTheServerAllows', async () => {
-    current = invoice({ allocations: [], settled: '0.00', open: '4920.00', paymentStatus: 'UNPAID', actions: { canEdit: true, canEditAmounts: true, canCorrect: true, canCancel: true, canPay: true } });
+    current = invoice({ allocations: [], settled: '0.00', open: '4920.00', paymentStatus: 'UNPAID', actions: { canEdit: true, canEditAmounts: true, canCorrect: true, canCancel: true, canPay: true, canRefund: false } });
     show();
     await loaded();
     fireEvent.click(screen.getByRole('button', { name: 'Edytuj' }));
@@ -222,7 +254,7 @@ describe('PurchaseInvoiceScreen (SCR-F08)', () => {
   });
 
   it('cancelledInvoiceHasNoActions', async () => {
-    current = invoice({ status: 'CANCELLED', paymentStatus: 'NOT_APPLICABLE', cancelledAt: '2026-11-30T08:00:00Z', cancelReason: 'Błąd rejestracji', actions: { canEdit: false, canEditAmounts: false, canCorrect: false, canCancel: false, canPay: false } });
+    current = invoice({ status: 'CANCELLED', paymentStatus: 'NOT_APPLICABLE', cancelledAt: '2026-11-30T08:00:00Z', cancelReason: 'Błąd rejestracji', actions: { canEdit: false, canEditAmounts: false, canCorrect: false, canCancel: false, canPay: false, canRefund: false } });
     show();
     await loaded();
     expect(screen.getByText(/Błąd rejestracji/)).toBeTruthy();

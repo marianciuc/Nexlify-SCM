@@ -141,7 +141,7 @@ export const purchaseInvoiceFixtures = createFixtureCollection<PurchaseInvoiceVi
       allocation({ id: 'al-2', paymentId: 'pay-pb-2', paymentNumber: 'PB/2026/00002', paymentDate: '2026-11-25', targetType: 'PURCHASE_INVOICE', targetId: 'pi-118', targetNumber: 'DR/11/2026/118', amount: '1000.00', createdAt: '2026-11-25T08:00:00Z', targetKind: 'INVOICE' }),
     ],
     createdAt: '2026-11-06T08:00:00Z', createdByEmail: FIXTURE_USER, cancelledAt: null, cancelReason: null,
-    actions: { canEdit: true, canEditAmounts: false, canCorrect: true, canCancel: true, canPay: true },
+    actions: { canEdit: true, canEditAmounts: false, canCorrect: true, canCancel: true, canPay: true, canRefund: false },
   },
 ]);
 

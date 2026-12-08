@@ -78,6 +78,7 @@ function viewOf(stored: PurchaseInvoiceView): PurchaseInvoiceView {
       canCorrect: registered,
       canCancel: registered,
       canPay: registered && readsMoney && signed(stored.open) > 0n,
+      canRefund: registered && readsMoney && signed(stored.open) < 0n,
     },
   };
 }
@@ -114,7 +115,7 @@ function saveFixture(id: string | undefined, input: PurchaseInvoiceInput): Purch
       ...base, id: fixtureId('pi'), kind: 'INVOICE', status: 'REGISTERED', adjustments: '0.00', ...fieldsOf(signed(base.gross), 0n, base.dueDate),
       purchaseOrder: input.purchaseOrderId ? { id: input.purchaseOrderId, number: input.purchaseOrderId } : null, corrections: [], allocations: [],
       createdAt: new Date().toISOString(), createdByEmail: FIXTURE_USER, cancelledAt: null, cancelReason: null,
-      actions: { canEdit: true, canEditAmounts: true, canCorrect: true, canCancel: true, canPay: true },
+      actions: { canEdit: true, canEditAmounts: true, canCorrect: true, canCancel: true, canPay: true, canRefund: false },
     };
     purchaseInvoiceFixtures.upsert(created, p => p.id);
     audit('PURCHASE_INVOICE_REGISTERED', created, { gross: created.gross });

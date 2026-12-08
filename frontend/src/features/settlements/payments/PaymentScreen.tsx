@@ -4,6 +4,7 @@ import { Ban, FileText, Plus, Undo2 } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { toGrosze } from '@/api/billing/invoice-money';
 import { downloadSettlementFile, useCancelPayment, useFinanceAudit, usePayment, useReleaseAllocation } from '@/api/billing/settlements';
 import type { AllocationTargetType, AllocationView, AuditEntryView, PaymentView } from '@/api/billing/settlements-types';
 import { isApiError } from '@/api/http';
@@ -28,6 +29,7 @@ import { ReasonDialog } from '../ReasonDialog';
 import { useSettlementError } from '../settlement-errors';
 
 import { AllocateDialog } from './AllocateDialog';
+import { PaymentDialog } from './PaymentDialog';
 import { StornoDialog } from './StornoDialog';
 
 const DASH = '—';
@@ -84,12 +86,16 @@ function PaymentCard({ payment, back }: { payment: PaymentView; back: React.Reac
   const canRead = useCan('finance.read');
   const cancel = useCancelPayment();
   const release = useReleaseAllocation();
-  const [dialog, setDialog] = React.useState<'allocate' | 'cancel' | 'storno' | null>(null);
+  const [dialog, setDialog] = React.useState<'allocate' | 'refund' | 'cancel' | 'storno' | null>(null);
   const [releasing, setReleasing] = React.useState<AllocationView | null>(null);
   const [fileError, setFileError] = React.useState<unknown>(null);
   const { actions } = payment;
   const cancelled = payment.status === 'CANCELLED';
   useCrumbLabel(payment.number);
+
+  // an overpayment (or a released payment) is given back by the opposite payment allocated to this one (§5.7.3, target PAYMENT)
+  const canRefundOverpayment =
+    canOperate && actions.canAllocate && !cancelled && payment.purpose === 'COUNTERPARTY' && payment.counterparty !== null && (toGrosze(payment.unallocated) ?? 0n) > 0n;
 
   const pdf = async () => {
     setFileError(null);
@@ -106,6 +112,12 @@ function PaymentCard({ payment, back }: { payment: PaymentView; back: React.Reac
         <Button type='button' onClick={() => setDialog('allocate')}>
           <Plus aria-hidden />
           {t('settlement.paymentCard.allocate')}
+        </Button>
+      ) : null}
+      {canRefundOverpayment ? (
+        <Button type='button' variant='outline' onClick={() => setDialog('refund')}>
+          <Undo2 aria-hidden />
+          {t('settlement.paymentCard.refundOverpayment')}
         </Button>
       ) : null}
       {actions.canPrint && payment.method === 'CASH' ? (
@@ -230,6 +242,17 @@ function PaymentCard({ payment, back }: { payment: PaymentView; back: React.Reac
       </DetailPage>
 
       <AllocateDialog payment={payment} open={dialog === 'allocate'} onOpenChange={open => !open && setDialog(null)} />
+      <PaymentDialog
+        open={dialog === 'refund'}
+        onOpenChange={open => !open && setDialog(null)}
+        direction={payment.direction === 'IN' ? 'OUT' : 'IN'}
+        preset={{
+          counterpartyId: payment.counterparty?.id,
+          purpose: 'COUNTERPARTY',
+          amount: payment.unallocated,
+          allocations: [{ targetType: 'PAYMENT', targetId: payment.id, amount: payment.unallocated, label: payment.number }],
+        }}
+      />
       <StornoDialog payment={payment} open={dialog === 'storno'} onOpenChange={open => !open && setDialog(null)} />
       <ReasonDialog
         open={dialog === 'cancel'}

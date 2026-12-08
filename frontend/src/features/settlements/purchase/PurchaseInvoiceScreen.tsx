@@ -1,9 +1,9 @@
 import { Link } from '@tanstack/react-router';
-import { Ban, Pencil, ReceiptText, Wallet } from 'lucide-react';
+import { Ban, Pencil, ReceiptText, Undo2, Wallet } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { toGrosze } from '@/api/billing/invoice-money';
+import { fromGrosze, toGrosze } from '@/api/billing/invoice-money';
 import { useCancelPurchaseInvoice, usePurchaseInvoice } from '@/api/billing/purchase-invoices';
 import type { AllocationView, PurchaseCorrectionRef, PurchaseInvoiceView } from '@/api/billing/settlements-types';
 import { isApiError } from '@/api/http';
@@ -55,7 +55,7 @@ export function PurchaseInvoiceScreen({ invoiceId }: { invoiceId: string }) {
   return <PurchaseInvoiceCard key={invoiceId} invoice={query.data} back={back} />;
 }
 
-type DialogKind = 'pay' | 'correct' | 'edit' | 'cancel';
+type DialogKind = 'pay' | 'refund' | 'correct' | 'edit' | 'cancel';
 
 function PurchaseInvoiceCard({ invoice, back }: { invoice: PurchaseInvoiceView; back: React.ReactNode }) {
   const { t } = useTranslation();
@@ -75,6 +75,9 @@ function PurchaseInvoiceCard({ invoice, back }: { invoice: PurchaseInvoiceView; 
     </Link>
   );
   const overdue = (invoice.daysOverdue ?? 0) > 0 && !cancelled;
+  // a negative open amount is what the supplier owes: shown as "Do zwrotu" and taken as an IN payment allocated to the invoice
+  const openGrosze = toGrosze(invoice.open) ?? 0n;
+  const refundAmount = fromGrosze(openGrosze < 0n ? -openGrosze : openGrosze);
   const details: KeyValueItem[] = [
     { id: 'supplier', label: t('settlement.purchase.fields.supplier'), value: supplierLink },
     ...(invoice.counterparty.nip ? [{ id: 'nip', label: t('settlement.purchase.card.nip'), value: invoice.counterparty.nip, mono: true }] : []),
@@ -109,7 +112,9 @@ function PurchaseInvoiceCard({ invoice, back }: { invoice: PurchaseInvoiceView; 
       ? [
           { id: 'payable', label: t('settlement.purchase.card.payable'), value: formatMoney(invoice.payable), separated: true },
           { id: 'settled', label: t('settlement.purchase.card.settled'), value: formatMoney(invoice.settled) },
-          { id: 'open', label: t('settlement.purchase.card.open'), value: formatMoney(invoice.open), total: true, separated: true },
+          openGrosze < 0n
+            ? { id: 'open', label: t('settlement.purchase.card.refund'), value: formatMoney(refundAmount), total: true, separated: true }
+            : { id: 'open', label: t('settlement.purchase.card.open'), value: formatMoney(invoice.open), total: true, separated: true },
         ]
       : []),
   ];
@@ -120,6 +125,12 @@ function PurchaseInvoiceCard({ invoice, back }: { invoice: PurchaseInvoiceView; 
         <Button type='button' onClick={() => setDialog('pay')}>
           <Wallet aria-hidden />
           {t('settlement.purchase.card.pay')}
+        </Button>
+      ) : null}
+      {canOperate && actions.canRefund ? (
+        <Button type='button' onClick={() => setDialog('refund')}>
+          <Undo2 aria-hidden />
+          {t('settlement.purchase.card.refundAction')}
         </Button>
       ) : null}
       {canManage && actions.canCorrect ? (
@@ -193,6 +204,17 @@ function PurchaseInvoiceCard({ invoice, back }: { invoice: PurchaseInvoiceView; 
           purpose: 'COUNTERPARTY',
           amount: invoice.open,
           allocations: [{ targetType: 'PURCHASE_INVOICE', targetId: invoice.id, amount: invoice.open }],
+        }}
+      />
+      <PaymentDialog
+        open={dialog === 'refund'}
+        onOpenChange={open => !open && setDialog(null)}
+        direction='IN'
+        preset={{
+          counterpartyId: invoice.counterparty.id,
+          purpose: 'COUNTERPARTY',
+          amount: refundAmount,
+          allocations: [{ targetType: 'PURCHASE_INVOICE', targetId: invoice.id, amount: refundAmount, label: invoice.number }],
         }}
       />
       <PurchaseCorrectionDialog invoice={invoice} open={dialog === 'correct'} onOpenChange={open => !open && setDialog(null)} />

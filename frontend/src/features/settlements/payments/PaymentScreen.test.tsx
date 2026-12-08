@@ -86,6 +86,7 @@ beforeEach(() => {
       calls.push({ url, method, body: typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : null, headers: (init?.headers ?? {}) as Record<string, string> });
       if (method === 'POST') return posts.length > 0 ? posts.shift()!() : json(200, payment);
       if (url.includes('/finance-audit')) return json(200, { content: AUDIT, page: 0, size: 20, totalElements: 3, totalPages: 1 });
+      if (url.includes('/settlements/open-items')) return json(200, { content: [], page: 0, size: 100, totalElements: 0, totalPages: 0 });
       if (url.includes('/cash-registers/reg-k1')) return json(200, REGISTER);
       if (url.includes('/payment-journal/')) return json(200, payment);
       return json(404, {});
@@ -193,6 +194,36 @@ describe('PaymentScreen (SCR-F04)', () => {
     await loaded();
     fireEvent.click(screen.getByRole('button', { name: 'Rozlicz' }));
     expect(await screen.findByRole('dialog', { name: 'Rozlicz płatność KP/K1/2026/0001' })).toBeTruthy();
+  });
+
+  it('anOverpaymentIsRefundedByTheOppositePaymentAllocatedToIt', async () => {
+    payment = cash();
+    show();
+    await loaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Zwróć nadpłatę' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nowa wypłata' });
+    expect((within(dialog).getByRole('textbox', { name: 'Kwota' }) as HTMLInputElement).value).toBe('800.00');
+    const row = await within(dialog).findByTestId('fixed-row-pay-kp-1');
+    expect(row.textContent).toContain('KP/K1/2026/0001');
+    expect(row.textContent).toMatch(/800,00/);
+  });
+
+  it('theRefundOfAnOverpaymentNeedsAnUnallocatedPostedCounterpartyPaymentAndTheRole', async () => {
+    payment = transfer(); // fully allocated
+    show();
+    await loaded();
+    expect(screen.queryByRole('button', { name: 'Zwróć nadpłatę' })).toBeNull();
+    cleanup();
+    payment = cash({ purpose: 'OTHER', counterparty: null, partyName: 'Papirus' });
+    show();
+    await loaded();
+    expect(screen.queryByRole('button', { name: 'Zwróć nadpłatę' })).toBeNull();
+    cleanup();
+    signIn(['COMPANY_AUDITOR']);
+    payment = cash();
+    show();
+    await loaded();
+    expect(screen.queryByRole('button', { name: 'Zwróć nadpłatę' })).toBeNull();
   });
 
   it('pdfOnlyForCash', async () => {
