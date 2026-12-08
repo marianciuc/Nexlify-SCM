@@ -15,6 +15,31 @@
         },
         "type": "object"
       },
+      "AdvancePaymentInput": {
+        "properties": {
+          "acknowledgedWarnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bankReference": {
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "registerId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AdvanceRefView": {
         "properties": {
           "advanceInvoiceId": {
@@ -24,6 +49,111 @@
             "type": "string"
           },
           "number": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AllocateInput": {
+        "properties": {
+          "acknowledgedWarnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/AllocationInput"
+            },
+            "type": "array"
+          },
+          "autoAllocate": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "AllocationActions": {
+        "properties": {
+          "canRelease": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "AllocationInput": {
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "targetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetType": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AllocationView": {
+        "properties": {
+          "actions": {
+            "$ref": "#/components/schemas/AllocationActions"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdByEmail": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "paymentDate": {
+            "type": "string"
+          },
+          "paymentId": {
+            "type": "string"
+          },
+          "paymentMethod": {
+            "type": "string"
+          },
+          "paymentNumber": {
+            "type": "string"
+          },
+          "releaseReason": {
+            "type": "string"
+          },
+          "releasedAt": {
+            "type": "string"
+          },
+          "releasedByEmail": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "targetFaKind": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "targetKind": {
+            "type": "string"
+          },
+          "targetNumber": {
+            "type": "string"
+          },
+          "targetType": {
             "type": "string"
           }
         },
@@ -42,6 +172,36 @@
         "required": [
           "invoiceNumber"
         ],
+        "type": "object"
+      },
+      "AuditEntryView": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actorEmail": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "entityNumber": {
+            "type": "string"
+          },
+          "entityType": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "BankTransfer": {
@@ -260,6 +420,153 @@
         },
         "type": "object"
       },
+      "CashRegisterInput": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "openingBalance": {
+            "type": "string"
+          },
+          "openingDate": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CashRegisterView": {
+        "properties": {
+          "actions": {
+            "$ref": "#/components/schemas/RegisterActions"
+          },
+          "balance": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "documentCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lastReport": {
+            "$ref": "#/components/schemas/ReportRef"
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "openFrom": {
+            "type": "string"
+          },
+          "openingBalance": {
+            "type": "string"
+          },
+          "openingDate": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "today": {
+            "$ref": "#/components/schemas/DayTotals"
+          }
+        },
+        "type": "object"
+      },
+      "CashReportView": {
+        "properties": {
+          "actions": {
+            "$ref": "#/components/schemas/ReportActions"
+          },
+          "closedAt": {
+            "type": "string"
+          },
+          "closedByEmail": {
+            "type": "string"
+          },
+          "closingBalance": {
+            "type": "string"
+          },
+          "documentCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ReportLine"
+            },
+            "type": "array"
+          },
+          "number": {
+            "type": "string"
+          },
+          "openingBalance": {
+            "type": "string"
+          },
+          "periodFrom": {
+            "type": "string"
+          },
+          "periodTo": {
+            "type": "string"
+          },
+          "registerCode": {
+            "type": "string"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "registerName": {
+            "type": "string"
+          },
+          "reopenReason": {
+            "type": "string"
+          },
+          "reopenedAt": {
+            "type": "string"
+          },
+          "reopenedByEmail": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalIn": {
+            "type": "string"
+          },
+          "totalOut": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CloseReportInput": {
+        "properties": {
+          "periodTo": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CommissionAccrual": {
         "properties": {
           "accruedAt": {
@@ -400,6 +707,118 @@
         },
         "type": "object"
       },
+      "CounterpartyBalanceRow": {
+        "properties": {
+          "counterpartyId": {
+            "type": "string"
+          },
+          "interestEstimate": {
+            "type": "string"
+          },
+          "lastPaymentDate": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "net": {
+            "type": "string"
+          },
+          "nip": {
+            "type": "string"
+          },
+          "oldestOverdueDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "payableOpen": {
+            "type": "string"
+          },
+          "payableOverdue": {
+            "type": "string"
+          },
+          "receivableOpen": {
+            "type": "string"
+          },
+          "receivableOverdue": {
+            "type": "string"
+          },
+          "unallocatedIn": {
+            "type": "string"
+          },
+          "unallocatedOut": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CounterpartyCard": {
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nip": {
+            "type": "string"
+          },
+          "postalCode": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CounterpartySettlementView": {
+        "properties": {
+          "counterparty": {
+            "$ref": "#/components/schemas/CounterpartyCard"
+          },
+          "exceptions": {
+            "items": {
+              "$ref": "#/components/schemas/ExceptionRow"
+            },
+            "type": "array"
+          },
+          "payables": {
+            "items": {
+              "$ref": "#/components/schemas/OpenItemView"
+            },
+            "type": "array"
+          },
+          "receivables": {
+            "items": {
+              "$ref": "#/components/schemas/OpenItemView"
+            },
+            "type": "array"
+          },
+          "recentPayments": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentSummary"
+            },
+            "type": "array"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/CounterpartyBalanceRow"
+          },
+          "unallocatedPayments": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentSummary"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "CreatePaymentInput": {
         "properties": {
           "amount": {
@@ -422,6 +841,17 @@
         ],
         "type": "object"
       },
+      "DayTotals": {
+        "properties": {
+          "in": {
+            "type": "string"
+          },
+          "out": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "DirectInvoiceSummary": {
         "properties": {
           "actions": {
@@ -429,6 +859,10 @@
           },
           "buyerName": {
             "type": "string"
+          },
+          "daysOverdue": {
+            "format": "int32",
+            "type": "integer"
           },
           "faKind": {
             "type": "string"
@@ -466,10 +900,22 @@
           "number": {
             "type": "string"
           },
+          "open": {
+            "type": "string"
+          },
+          "payable": {
+            "type": "string"
+          },
+          "paymentStatus": {
+            "type": "string"
+          },
           "salesOrderId": {
             "type": "string"
           },
           "salesOrderNumber": {
+            "type": "string"
+          },
+          "settled": {
             "type": "string"
           },
           "status": {
@@ -512,6 +958,10 @@
           },
           "counterpartyId": {
             "type": "string"
+          },
+          "daysOverdue": {
+            "format": "int32",
+            "type": "integer"
           },
           "dueDate": {
             "type": "string"
@@ -570,7 +1020,16 @@
           "number": {
             "type": "string"
           },
+          "open": {
+            "type": "string"
+          },
+          "payable": {
+            "type": "string"
+          },
           "paymentMethod": {
+            "type": "string"
+          },
+          "paymentStatus": {
             "type": "string"
           },
           "reason": {
@@ -591,6 +1050,9 @@
           "seller": {
             "$ref": "#/components/schemas/Party"
           },
+          "settled": {
+            "type": "string"
+          },
           "splitPayment": {
             "type": "boolean"
           },
@@ -604,6 +1066,43 @@
             "type": "array"
           },
           "vat": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DocRef": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ExceptionRow": {
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "counterpartyId": {
+            "type": "string"
+          },
+          "counterpartyName": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "documentId": {
+            "type": "string"
+          },
+          "documentNumber": {
+            "type": "string"
+          },
+          "type": {
             "type": "string"
           }
         },
@@ -675,6 +1174,13 @@
           },
           "paidAt": {
             "format": "date",
+            "type": "string"
+          },
+          "payment": {
+            "$ref": "#/components/schemas/AdvancePaymentInput"
+          },
+          "paymentId": {
+            "format": "uuid",
             "type": "string"
           },
           "paymentMethod": {
@@ -859,6 +1365,66 @@
         },
         "type": "object"
       },
+      "OpenItemView": {
+        "properties": {
+          "bucket": {
+            "type": "string"
+          },
+          "counterpartyId": {
+            "type": "string"
+          },
+          "counterpartyName": {
+            "type": "string"
+          },
+          "daysOverdue": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "dueDate": {
+            "type": "string"
+          },
+          "faKind": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "interestEstimate": {
+            "type": "string"
+          },
+          "issueDate": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "open": {
+            "type": "string"
+          },
+          "payable": {
+            "type": "string"
+          },
+          "paymentStatus": {
+            "type": "string"
+          },
+          "settled": {
+            "type": "string"
+          },
+          "side": {
+            "type": "string"
+          },
+          "splitPayment": {
+            "type": "boolean"
+          },
+          "targetType": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "OrderInvoicing": {
         "properties": {
           "advancesGross": {
@@ -950,11 +1516,130 @@
         },
         "type": "object"
       },
+      "OrderRef": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PageResponseAuditEntryView": {
+        "properties": {
+          "content": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEntryView"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalElements": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PageResponseCashReportView": {
+        "properties": {
+          "content": {
+            "items": {
+              "$ref": "#/components/schemas/CashReportView"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalElements": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PageResponseDirectInvoiceSummary": {
         "properties": {
           "content": {
             "items": {
               "$ref": "#/components/schemas/DirectInvoiceSummary"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalElements": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PageResponseExceptionRow": {
+        "properties": {
+          "content": {
+            "items": {
+              "$ref": "#/components/schemas/ExceptionRow"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalElements": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PageResponsePurchaseInvoiceSummary": {
+        "properties": {
+          "content": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseInvoiceSummary"
             },
             "type": "array"
           },
@@ -996,6 +1681,247 @@
           },
           "street": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PartyRef": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PaymentActions": {
+        "properties": {
+          "canAllocate": {
+            "type": "boolean"
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "canPrint": {
+            "type": "boolean"
+          },
+          "canStorno": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "PaymentInput": {
+        "properties": {
+          "acknowledgedWarnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/AllocationInput"
+            },
+            "type": "array"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "autoAllocate": {
+            "type": "boolean"
+          },
+          "bankReference": {
+            "type": "string"
+          },
+          "counterpartyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "partyName": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "registerId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "splitPayment": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "PaymentSummary": {
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "counterpartyId": {
+            "type": "string"
+          },
+          "counterpartyName": {
+            "type": "string"
+          },
+          "createdByEmail": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "docType": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "partyName": {
+            "type": "string"
+          },
+          "registerCode": {
+            "type": "string"
+          },
+          "reversedByNumber": {
+            "type": "string"
+          },
+          "reversesNumber": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unallocated": {
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PaymentView": {
+        "properties": {
+          "actions": {
+            "$ref": "#/components/schemas/PaymentActions"
+          },
+          "allocated": {
+            "type": "string"
+          },
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/AllocationView"
+            },
+            "type": "array"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "bankReference": {
+            "type": "string"
+          },
+          "cancelReason": {
+            "type": "string"
+          },
+          "cancelledAt": {
+            "type": "string"
+          },
+          "cancelledByEmail": {
+            "type": "string"
+          },
+          "counterparty": {
+            "$ref": "#/components/schemas/PartyRef"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdByEmail": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "docType": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "partyName": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "register": {
+            "$ref": "#/components/schemas/RegisterRef"
+          },
+          "reversedBy": {
+            "$ref": "#/components/schemas/DocRef"
+          },
+          "reverses": {
+            "$ref": "#/components/schemas/DocRef"
+          },
+          "splitPayment": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unallocated": {
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -1089,6 +2015,283 @@
         },
         "type": "object"
       },
+      "ProposalRow": {
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "targetNumber": {
+            "type": "string"
+          },
+          "targetType": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PurchaseActions": {
+        "properties": {
+          "canCancel": {
+            "type": "boolean"
+          },
+          "canCorrect": {
+            "type": "boolean"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canEditAmounts": {
+            "type": "boolean"
+          },
+          "canPay": {
+            "type": "boolean"
+          },
+          "canRefund": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "PurchaseCorrectionInput": {
+        "properties": {
+          "gross": {
+            "type": "string"
+          },
+          "issueDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "net": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "vat": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PurchaseCorrectionRef": {
+        "properties": {
+          "gross": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "issueDate": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PurchaseInvoiceInput": {
+        "properties": {
+          "counterpartyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "dueDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "gross": {
+            "type": "string"
+          },
+          "issueDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "ksefNumber": {
+            "type": "string"
+          },
+          "net": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "purchaseOrderId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "receivedDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "splitPayment": {
+            "type": "boolean"
+          },
+          "vat": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PurchaseInvoiceSummary": {
+        "properties": {
+          "counterpartyId": {
+            "type": "string"
+          },
+          "counterpartyName": {
+            "type": "string"
+          },
+          "daysOverdue": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "dueDate": {
+            "type": "string"
+          },
+          "gross": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "issueDate": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "open": {
+            "type": "string"
+          },
+          "payable": {
+            "type": "string"
+          },
+          "paymentStatus": {
+            "type": "string"
+          },
+          "purchaseOrderNumber": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PurchaseInvoiceView": {
+        "properties": {
+          "actions": {
+            "$ref": "#/components/schemas/PurchaseActions"
+          },
+          "adjustments": {
+            "type": "string"
+          },
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/AllocationView"
+            },
+            "type": "array"
+          },
+          "cancelReason": {
+            "type": "string"
+          },
+          "cancelledAt": {
+            "type": "string"
+          },
+          "corrections": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseCorrectionRef"
+            },
+            "type": "array"
+          },
+          "counterparty": {
+            "$ref": "#/components/schemas/PartyRef"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdByEmail": {
+            "type": "string"
+          },
+          "daysOverdue": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "dueDate": {
+            "type": "string"
+          },
+          "gross": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "issueDate": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "ksefNumber": {
+            "type": "string"
+          },
+          "net": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "open": {
+            "type": "string"
+          },
+          "payable": {
+            "type": "string"
+          },
+          "paymentStatus": {
+            "type": "string"
+          },
+          "purchaseOrder": {
+            "$ref": "#/components/schemas/OrderRef"
+          },
+          "receivedDate": {
+            "type": "string"
+          },
+          "settled": {
+            "type": "string"
+          },
+          "splitPayment": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "vat": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "RateTotalView": {
         "properties": {
           "gross": {
@@ -1106,6 +2309,14 @@
         },
         "type": "object"
       },
+      "ReasonInput": {
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "RefView": {
         "properties": {
           "gross": {
@@ -1115,6 +2326,37 @@
             "type": "string"
           },
           "number": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RegisterActions": {
+        "properties": {
+          "canArchive": {
+            "type": "boolean"
+          },
+          "canCloseReport": {
+            "type": "boolean"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canOperate": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "RegisterRef": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
             "type": "string"
           }
         },
@@ -1144,6 +2386,72 @@
           "bookedAt",
           "reference"
         ],
+        "type": "object"
+      },
+      "ReportActions": {
+        "properties": {
+          "canReopen": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "ReportLine": {
+        "properties": {
+          "balanceAfter": {
+            "type": "string"
+          },
+          "cancelled": {
+            "type": "boolean"
+          },
+          "date": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "docType": {
+            "type": "string"
+          },
+          "in": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "out": {
+            "type": "string"
+          },
+          "party": {
+            "type": "string"
+          },
+          "paymentId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ReportRef": {
+        "properties": {
+          "closingBalance": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "periodFrom": {
+            "type": "string"
+          },
+          "periodTo": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "SellerFinance": {
@@ -1344,6 +2652,18 @@
           "outcome"
         ],
         "type": "object"
+      },
+      "StornoInput": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object"
       }
     }
   },
@@ -1353,6 +2673,360 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/billing/cash-registers": {
+      "get": {
+        "operationId": "listCashRegisters",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CashRegisterView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "cash-register-controller"
+        ]
+      },
+      "post": {
+        "operationId": "createCashRegister",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CashRegisterInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashRegisterView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "cash-register-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/cash-registers/{id}": {
+      "get": {
+        "operationId": "getCashRegister",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashRegisterView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "cash-register-controller"
+        ]
+      },
+      "put": {
+        "operationId": "updateCashRegister",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CashRegisterInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashRegisterView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "cash-register-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/cash-registers/{id}/archive": {
+      "post": {
+        "operationId": "archiveCashRegister",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashRegisterView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "cash-register-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/cash-registers/{id}/reports": {
+      "get": {
+        "operationId": "listCashReports",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseCashReportView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "cash-register-controller"
+        ]
+      },
+      "post": {
+        "operationId": "closeCashReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseReportInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashReportView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "cash-register-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/cash-reports/{id}": {
+      "get": {
+        "operationId": "getCashReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashReportView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "cash-report-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/cash-reports/{id}/pdf": {
+      "get": {
+        "operationId": "getCashReportPdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "format": "byte",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "cash-report-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/cash-reports/{id}/reopen": {
+      "post": {
+        "operationId": "reopenCashReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashReportView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "cash-report-controller"
+        ]
+      }
+    },
     "/api/v1/billing/direct-invoices": {
       "get": {
         "operationId": "listDirectInvoices",
@@ -1388,6 +3062,22 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "paymentStatus",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "overdue",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -1621,6 +3311,83 @@
         ]
       }
     },
+    "/api/v1/billing/finance-audit": {
+      "get": {
+        "operationId": "list_1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "entityId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "entityType",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseAuditEntryView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "finance-audit-controller"
+        ]
+      }
+    },
     "/api/v1/billing/invoice-settings": {
       "get": {
         "operationId": "getInvoiceSettings",
@@ -1707,6 +3474,40 @@
         },
         "tags": [
           "invoice-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/invoices/{id}/allocations": {
+      "get": {
+        "operationId": "invoiceAllocations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AllocationView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "allocation-controller"
         ]
       }
     },
@@ -1943,6 +3744,657 @@
         ]
       }
     },
+    "/api/v1/billing/payment-allocations/{id}/release": {
+      "post": {
+        "operationId": "releaseAllocation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "allocation-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/payment-journal": {
+      "get": {
+        "operationId": "listPayments",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "method",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "registerId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "counterpartyId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "unallocatedOnly",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "json",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "payment-journal-controller"
+        ]
+      },
+      "post": {
+        "operationId": "registerPayment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "payment-journal-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/payment-journal/{id}": {
+      "get": {
+        "operationId": "getPayment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "payment-journal-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/payment-journal/{id}/allocations": {
+      "post": {
+        "operationId": "allocatePayment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllocateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "allocation-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/payment-journal/{id}/cancel": {
+      "post": {
+        "operationId": "cancelPayment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "payment-journal-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/payment-journal/{id}/pdf": {
+      "get": {
+        "operationId": "getPaymentPdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "format": "byte",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "payment-journal-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/payment-journal/{id}/storno": {
+      "post": {
+        "operationId": "stornoPayment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StornoInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "payment-journal-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/purchase-invoices": {
+      "get": {
+        "operationId": "listPurchaseInvoices",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "counterpartyId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "paymentStatus",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "overdue",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponsePurchaseInvoiceSummary"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "purchase-invoice-controller"
+        ]
+      },
+      "post": {
+        "operationId": "registerPurchaseInvoice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseInvoiceInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseInvoiceView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "purchase-invoice-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/purchase-invoices/{id}": {
+      "get": {
+        "operationId": "getPurchaseInvoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseInvoiceView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "purchase-invoice-controller"
+        ]
+      },
+      "put": {
+        "operationId": "updatePurchaseInvoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseInvoiceInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseInvoiceView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "purchase-invoice-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/purchase-invoices/{id}/cancel": {
+      "post": {
+        "operationId": "cancelPurchaseInvoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseInvoiceView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "purchase-invoice-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/purchase-invoices/{id}/corrections": {
+      "post": {
+        "operationId": "correctPurchaseInvoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseCorrectionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseInvoiceView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "purchase-invoice-controller"
+        ]
+      }
+    },
     "/api/v1/billing/sales-orders/{salesOrderId}/invoicing": {
       "get": {
         "operationId": "invoicing",
@@ -1991,6 +4443,374 @@
         },
         "tags": [
           "invoice-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/settlements/aging": {
+      "get": {
+        "operationId": "aging",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "side",
+            "required": false,
+            "schema": {
+              "default": "RECEIVABLE",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "json",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "settlement-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/settlements/counterparties": {
+      "get": {
+        "operationId": "counterparties",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "overdueOnly",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "side",
+            "required": false,
+            "schema": {
+              "default": "ALL",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "json",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "settlement-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/settlements/counterparties/{counterpartyId}": {
+      "get": {
+        "operationId": "counterparty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "counterpartyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterpartySettlementView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "settlement-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/settlements/counterparties/{counterpartyId}/allocation-proposal": {
+      "get": {
+        "operationId": "allocationProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "counterpartyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "amount",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProposalRow"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "allocation-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/settlements/counterparties/{counterpartyId}/dunning-letter": {
+      "get": {
+        "operationId": "dunningLetter",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "counterpartyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "deadlineDays",
+            "required": false,
+            "schema": {
+              "default": 7,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "format": "byte",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "settlement-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/settlements/exceptions": {
+      "get": {
+        "operationId": "exceptions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseExceptionRow"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "settlement-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/settlements/open-items": {
+      "get": {
+        "operationId": "openItems",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "side",
+            "required": false,
+            "schema": {
+              "default": "ALL",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "counterpartyId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "overdueOnly",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "bucket",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "json",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "settlement-controller"
         ]
       }
     },

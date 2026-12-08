@@ -15,7 +15,7 @@ public final class TradePriceVisibility {
     public static final Set<String> TRADE_PRICE_KEYS = Set.of(
             "salePriceNet", "netPrice", "lineNet", "lineVat", "lineGross", "totalNet", "totalVat", "totalGross",
             "discountPct", "priceSource", "unitNetPrice", "revenueNet", "amountNet", "avgNetPrice", "lastNetPrice",
-            "turnoverNet12m");
+            "turnoverNet12m", "advanceGross");
 
     private static final Set<String> PRICE_ROLES =
             Set.of("COMPANY_ADMIN", "WAREHOUSE_SUPERVISOR", "SALES_MANAGER", "PURCHASER", "COMPANY_FINANCE");

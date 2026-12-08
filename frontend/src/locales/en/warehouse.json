@@ -17,7 +17,12 @@
       "tradePurchaseOrders": "Supplier orders",
       "tradePriceLists": "Price lists",
       "tradeReports": "Reports",
-      "tradeInvoices": "Invoices"
+      "tradeInvoices": "Invoices",
+      "finance": "Finance",
+      "financeCash": "Cash desk",
+      "financePayments": "Payments",
+      "financeSettlements": "Settlements",
+      "financePurchaseInvoices": "Supplier invoices"
     },
     "crumbs": {
       "loading": "Loadings",

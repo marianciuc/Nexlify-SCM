@@ -95,8 +95,8 @@ function viewOf(order: SalesOrder): SalesOrder {
     return next;
   });
   if (prices) return { ...order, lines };
-  const { totalNet: _n, totalVat: _v, totalGross: _g, ...rest } = order;
-  void [_n, _v, _g];
+  const { totalNet: _n, totalVat: _v, totalGross: _g, advanceGross: _a, ...rest } = order;
+  void [_n, _v, _g, _a];
   return { ...rest, lines } as SalesOrder;
 }
 
@@ -212,6 +212,7 @@ function saveFixture(id: string | undefined, input: SalesOrderInput): SalesOrder
       totalVat,
       totalGross: money(totalNet + totalVat),
       invoiceStatus: 'NONE',
+      advanceGross: existing?.advanceGross ?? 0,
       lines,
       documents: existing?.documents ?? [],
     },
@@ -244,6 +245,10 @@ function transitionFixture(id: string, verb: 'confirm' | 'cancel' | 'close'): Sa
   if (!from.includes(order.status)) throw invalid();
   if (hasDraftDoc) {
     throw reject(409, 'SALES_ORDER_OPEN_DOCUMENT', 'The order has a draft issue document; delete it first');
+  }
+  if (verb === 'cancel' && (order.advanceGross ?? 0) > 0) {
+    throw reject(409, 'SALES_ORDER_HAS_ADVANCES',
+      'Skoryguj fakturę zaliczkową do zera lub ją anuluj; zwrot wpłaty — w rozrachunkach');
   }
   return salesOrderFixtures.update(o => o.id === id, o => ({ ...o, status: verb === 'cancel' ? 'CANCELLED' : 'CLOSED' }))!;
 }

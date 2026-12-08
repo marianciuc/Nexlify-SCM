@@ -29,6 +29,7 @@ import com.marianciuc.nexifly.billing.invoice.InvoiceKind;
 import com.marianciuc.nexifly.billing.invoice.InvoiceLine;
 import com.marianciuc.nexifly.billing.invoice.InvoiceLookup;
 import com.marianciuc.nexifly.billing.invoice.InvoiceRepository;
+import com.marianciuc.nexifly.billing.invoice.InvoiceSettlementPort;
 import com.marianciuc.nexifly.billing.invoice.InvoiceSourceType;
 import com.marianciuc.nexifly.billing.invoice.InvoiceStatus;
 import com.marianciuc.nexifly.billing.invoice.KsefStatus;
@@ -77,6 +78,7 @@ public class DirectCorrectionService {
     private final DirectInvoiceEvents events;
     private final InvoiceXmlDocuments xml;
     private final KsefSubmissions ksef;
+    private final InvoiceSettlementPort settlement;
     private final EntityManager em;
     private final Clock clock;
 
@@ -85,11 +87,20 @@ public class DirectCorrectionService {
         return inv.getKind() == InvoiceKind.ADVANCE || "KOR_ZAL".equals(inv.getFaKind());
     }
 
+    /**
+     * Issues a correction. Locks: the company's money lock first (WS-4 spec §5.12), then the order lock, then the
+     * original is re-read; an advance's order snapshot is asked of inventory before both. After the original's
+     * {@code credited_amount} changes, settlements are told ({@link InvoiceSettlementPort#payableChanged}), which may
+     * release payments LIFO.
+     */
     @Transactional
     public DirectInvoiceView correct(UUID id, CorrectionInput in) {
         CurrentUser user = TenantContext.require();
         Invoice original = require(id);
         String reason = reason(in);
+        Prefetched<InvoiceSource> order = orderSnapshot(original, original.getKind() == InvoiceKind.ADVANCE
+                && original.getSalesOrderId() != null);
+        settlement.lockCompany(original.getIssuerCompanyId());
         orderLock.lockFor(original);
         em.refresh(original);
         requireCorrectable(original);
@@ -104,7 +115,7 @@ public class DirectCorrectionService {
         List<RateTotal> totals = CorrectionStates.totals(original, current, rows);
         requireFits(rows, totals);
         if (advance) {
-            checkAdvance(original, earlier, totals);
+            checkAdvance(original, earlier, totals, order);
         }
 
         InvoiceSettingsService.Effective basis = exemption(original, current, rows);
@@ -123,11 +134,13 @@ public class DirectCorrectionService {
         rateTotals.store(inv.getId(), totals);
         original.setCredited(Amounts.scale(original.getCredited().subtract(inv.getGross())));
         invoices.save(original);
-        xml.issue(inv, List.of(), null);
+        settlement.payableChanged(original);
+        xml.issue(inv, List.of(), null, advance ? order::get : null); // the snapshot asked before the locks
         ksef.enqueueIfApplicable(inv);
         if (advance) {
             events.issued(inv, List.of(), original.getSalesOrderId() != null
-                    && ledgers.covered(original.getIssuerCompanyId(), original.getSalesOrderId()));
+                    && ledgers.covered(original.getIssuerCompanyId(), original.getSalesOrderId(),
+                    AdvanceLedgers.orderGross(order.get())));
         } else {
             events.issued(inv, deltas(current, rows), false);
         }
@@ -142,9 +155,11 @@ public class DirectCorrectionService {
      * refused; a correction only when it is the latest non-cancelled one of its original (it then restores the
      * original's {@code credited_amount}, and for a KOR_ZAL the advance may not end below its deductions nor above
      * the order; for a correction that lowered a VAT or settlement invoice the amount it restores must still be left
-     * to invoice).
+     * to invoice). After the original's {@code credited_amount} is restored, settlements are told
+     * ({@link InvoiceSettlementPort#payableChanged}). {@code order}: the order snapshot asked before the locks
+     * ({@link #orderSnapshot}, needed when {@link #needsOrderOnCancel}).
      */
-    List<LineDelta> prepareCancel(Invoice inv) {
+    List<LineDelta> prepareCancel(Invoice inv, Prefetched<InvoiceSource> order) {
         if (invoices.findByCorrectsInvoiceIdIn(List.of(inv.getId())).stream().anyMatch(CorrectionStates::live)) {
             throw DirectInvoiceErrors.hasCorrections();
         }
@@ -158,13 +173,32 @@ public class DirectCorrectionService {
         }
         Map<UUID, InvoiceLine> before = CorrectionStates.before(original, siblings, inv);
         if (original.getKind() == InvoiceKind.ADVANCE) {
-            checkAdvanceRestore(original, before, inv);
+            checkAdvanceRestore(original, before, inv, order);
         } else {
-            requireRoomForRestore(original, inv);
+            requireRoomForRestore(original, inv, order);
         }
         original.setCredited(Amounts.scale(original.getCredited().add(inv.getGross())));
         invoices.save(original);
+        settlement.payableChanged(original);
         return DirectInvoiceEvents.negated(deltas(before, inv.getLines()));
+    }
+
+    /**
+     * Whether cancelling {@code inv} reads its order's gross: an advance or a KOR_ZAL (the coverage its event carries),
+     * or a correction that lowered its original (the restore must fit the order). Decided from fields that never
+     * change, before any lock.
+     */
+    static boolean needsOrderOnCancel(Invoice inv) {
+        return inv.getSalesOrderId() != null && (movesAdvances(inv)
+                || (inv.getKind() == InvoiceKind.DIRECT_CORRECTION && inv.getGross().signum() < 0));
+    }
+
+    /** The order snapshot of {@code inv}, asked now (before any lock) when {@code needed}; see {@link Prefetched}. */
+    Prefetched<InvoiceSource> orderSnapshot(Invoice inv, boolean needed) {
+        UUID company = inv.getIssuerCompanyId();
+        UUID salesOrder = inv.getSalesOrderId();
+        return needed ? Prefetched.ask(() -> inventory.fetch(company, salesOrder))
+                : Prefetched.notAsked();
     }
 
     @Transactional(readOnly = true)
@@ -409,7 +443,8 @@ public class DirectCorrectionService {
     // ------------------------------------------------------------------------------------------ advances
 
     /** A KOR_ZAL: never below the deductions at a code, never above the order's gross in total. */
-    private void checkAdvance(Invoice advance, List<Invoice> earlier, List<RateTotal> totals) {
+    private void checkAdvance(Invoice advance, List<Invoice> earlier, List<RateTotal> totals,
+                              Prefetched<InvoiceSource> order) {
         Map<String, BigDecimal> now = AdvanceLedgers.currentGross(advance, earlier);
         Map<String, BigDecimal> deducted = ledgers.deducted(advance.getId());
         BigDecimal change = Amounts.ZERO;
@@ -423,10 +458,11 @@ public class DirectCorrectionService {
             }
             change = change.add(t.gross());
         }
-        requireWithinOrder(advance, change);
+        requireWithinOrder(advance, change, order);
     }
 
-    private void checkAdvanceRestore(Invoice advance, Map<UUID, InvoiceLine> before, Invoice correction) {
+    private void checkAdvanceRestore(Invoice advance, Map<UUID, InvoiceLine> before, Invoice correction,
+                                     Prefetched<InvoiceSource> order) {
         Map<String, BigDecimal> restored = new HashMap<>();
         advance.getLines().forEach(l -> restored.merge(l.getVatCode(), Amounts.scale(before.get(l.getId()).getGross()),
                 BigDecimal::add));
@@ -435,7 +471,7 @@ public class DirectCorrectionService {
                 throw DirectInvoiceErrors.cancelBelowDeducted(code, Amounts.str(taken));
             }
         });
-        requireWithinOrder(advance, correction.getGross().negate());
+        requireWithinOrder(advance, correction.getGross().negate(), order);
     }
 
     /**
@@ -443,7 +479,7 @@ public class DirectCorrectionService {
      * more than is left to invoice with the correction still in place ({@link AdvanceLedgers#leftForAdvances}), i.e.
      * when advances took the room it freed (review follow-up N1). Runs under the order lock of the cancel.
      */
-    private void requireRoomForRestore(Invoice original, Invoice correction) {
+    private void requireRoomForRestore(Invoice original, Invoice correction, Prefetched<InvoiceSource> snapshot) {
         BigDecimal raise = correction.getGross().negate();
         if (raise.signum() <= 0 || original.getKind() != InvoiceKind.DIRECT || original.getSalesOrderId() == null) {
             return;
@@ -451,7 +487,7 @@ public class DirectCorrectionService {
         UUID company = original.getIssuerCompanyId();
         UUID order = original.getSalesOrderId();
         AdvanceLedgers.AdvanceLedger ledger = ledgers.ledger(company, order);
-        BigDecimal orderGross = AdvanceLedgers.orderGross(inventory.fetch(company, order));
+        BigDecimal orderGross = AdvanceLedgers.orderGross(snapshot.get());
         BigDecimal invoiced = ledgers.invoicedOutsideAdvances(company, order);
         BigDecimal left = AdvanceLedgers.leftForAdvances(orderGross, invoiced, ledger);
         if (raise.compareTo(left) > 0) {
@@ -466,15 +502,14 @@ public class DirectCorrectionService {
      * what is still to be invoiced on the order: its gross minus what VAT and settlement invoices invoiced beyond the
      * advances minus the counting advances ({@link AdvanceLedgers#leftForAdvances}).
      */
-    private void requireWithinOrder(Invoice advance, BigDecimal change) {
+    private void requireWithinOrder(Invoice advance, BigDecimal change, Prefetched<InvoiceSource> order) {
         if (change.signum() <= 0 || advance.getSalesOrderId() == null || advance.getStatus() == InvoiceStatus.CANCELLED
                 || advance.getKsefStatus() == KsefStatus.REJECTED) {
             return;
         }
         AdvanceLedgers.AdvanceLedger ledger = ledgers.ledger(advance.getIssuerCompanyId(), advance.getSalesOrderId());
         BigDecimal existing = ledger.gross();
-        BigDecimal orderGross = AdvanceLedgers.orderGross(
-                inventory.fetch(advance.getIssuerCompanyId(), advance.getSalesOrderId()));
+        BigDecimal orderGross = AdvanceLedgers.orderGross(order.get());
         if (existing.add(change).compareTo(orderGross) > 0) {
             throw DirectInvoiceErrors.advanceExceedsOrder(Amounts.str(existing), Amounts.str(change),
                     Amounts.str(orderGross));

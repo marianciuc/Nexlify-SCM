@@ -164,7 +164,7 @@ class EdgeSecurityIntegrationTest {
         web.get().uri("/api/v1/billing/invoices/x/xml").header("Authorization", "Bearer " + TOKEN)
                 .header("Origin", "http://localhost:3000").exchange()
                 .expectHeader().value("Access-Control-Expose-Headers", exposed -> assertThat(exposed)
-                        .contains("Content-Disposition", "Idempotency-Replayed"));
+                        .contains("Content-Disposition", "Idempotency-Replayed", "X-Export-Truncated"));
     }
 
     @Test

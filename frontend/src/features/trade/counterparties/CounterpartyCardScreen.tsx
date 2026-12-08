@@ -28,6 +28,8 @@ import { useCrumbLabel } from '@/components/navigation/crumb-label';
 import { toast } from '@/components/overlays/toast';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useCan } from '@/lib/access';
 import { formatDate, formatNumber } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
@@ -44,6 +46,7 @@ import { useTradeError } from '../trade-errors';
 import { TRADE_PATHS, formatNetPrice, useTradeAccess } from '../TradeAccess';
 
 import { CounterpartyFormScreen } from './CounterpartyFormScreen';
+import { CounterpartySettlementTab } from './CounterpartySettlementTab';
 
 const orderCol = createColumnHelper<CounterpartyOrderRef>();
 const docCol = createColumnHelper<CounterpartyDocRef>();
@@ -98,6 +101,7 @@ function CounterpartyCard({
 }) {
   const { t } = useTranslation();
   const { canManageCounterparties, canSeePrices } = useTradeAccess();
+  const canReadFinance = useCan('finance.read');
   const [editing, setEditing] = React.useState(startEditing && canManageCounterparties);
   const archive = useArchiveCounterparty();
   const restore = useRestoreCounterparty();
@@ -207,42 +211,8 @@ function CounterpartyCard({
   // the key is absent for a role without trade prices: nothing is shown, not a dash
   const turnover = s && s.turnoverNet12m != null ? s.turnoverNet12m : null;
 
-  return (
-    <DetailPage
-      header={{
-        eyebrow: back,
-        title: counterparty.name,
-        status: (
-          <StatusChip
-            tone={archived ? 'neutral' : 'success'}
-            label={t(`trade.counterparties.status.${counterparty.status}`)}
-            size='md'
-          />
-        ),
-        subtitle: [counterparty.nip ? `NIP ${counterparty.nip}` : null, counterparty.city]
-          .filter(Boolean)
-          .join(' · '),
-        actions: canManageCounterparties ? (
-          <>
-            {archived ? (
-              <Button variant='outline' loading={restore.isPending} onClick={() => change('restore')}>
-                <ArchiveRestore aria-hidden />
-                {t('trade.counterparties.actions.restore')}
-              </Button>
-            ) : (
-              <Button variant='outline' loading={archive.isPending} onClick={() => change('archive')}>
-                <Archive aria-hidden />
-                {t('trade.counterparties.actions.archive')}
-              </Button>
-            )}
-            <Button onClick={() => setEditing(true)}>
-              <Pencil aria-hidden />
-              {t('trade.counterparties.actions.edit')}
-            </Button>
-          </>
-        ) : undefined,
-      }}
-    >
+  const sections = (
+    <>
       <Section title={t('trade.counterparties.card.data')}>
         <KeyValueList
           items={[
@@ -331,6 +301,61 @@ function CounterpartyCard({
       {canSeePrices && counterparty.isCustomer ? (
         <IndividualPrices counterparty={counterparty} editable={canManageCounterparties && !archived} />
       ) : null}
+    </>
+  );
+
+  return (
+    <DetailPage
+      header={{
+        eyebrow: back,
+        title: counterparty.name,
+        status: (
+          <StatusChip
+            tone={archived ? 'neutral' : 'success'}
+            label={t(`trade.counterparties.status.${counterparty.status}`)}
+            size='md'
+          />
+        ),
+        subtitle: [counterparty.nip ? `NIP ${counterparty.nip}` : null, counterparty.city]
+          .filter(Boolean)
+          .join(' · '),
+        actions: canManageCounterparties ? (
+          <>
+            {archived ? (
+              <Button variant='outline' loading={restore.isPending} onClick={() => change('restore')}>
+                <ArchiveRestore aria-hidden />
+                {t('trade.counterparties.actions.restore')}
+              </Button>
+            ) : (
+              <Button variant='outline' loading={archive.isPending} onClick={() => change('archive')}>
+                <Archive aria-hidden />
+                {t('trade.counterparties.actions.archive')}
+              </Button>
+            )}
+            <Button onClick={() => setEditing(true)}>
+              <Pencil aria-hidden />
+              {t('trade.counterparties.actions.edit')}
+            </Button>
+          </>
+        ) : undefined,
+      }}
+    >
+      {canReadFinance ? (
+        <Tabs defaultValue='data' className='min-w-0'>
+          <TabsList variant='line' aria-label={t('trade.counterparties.card.tabs.label')}>
+            <TabsTrigger value='data'>{t('trade.counterparties.card.tabs.data')}</TabsTrigger>
+            <TabsTrigger value='settlements'>{t('trade.counterparties.card.tabs.settlements')}</TabsTrigger>
+          </TabsList>
+          <TabsContent value='data' className='flex flex-col gap-5 pt-4'>
+            {sections}
+          </TabsContent>
+          <TabsContent value='settlements' className='pt-4'>
+            <CounterpartySettlementTab counterpartyId={counterparty.id} />
+          </TabsContent>
+        </Tabs>
+      ) : (
+        sections
+      )}
     </DetailPage>
   );
 }

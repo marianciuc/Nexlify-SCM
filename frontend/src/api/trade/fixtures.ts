@@ -307,6 +307,7 @@ const salesOrder = (
     totalVat,
     totalGross: money(totalNet + totalVat),
     invoiceStatus: 'NONE',
+    advanceGross: 0,
     lines,
     documents: [],
     ...extra,

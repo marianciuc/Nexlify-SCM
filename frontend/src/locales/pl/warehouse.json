@@ -17,7 +17,12 @@
       "tradePurchaseOrders": "Zamówienia do dostawców",
       "tradePriceLists": "Cenniki",
       "tradeReports": "Raporty",
-      "tradeInvoices": "Faktury"
+      "tradeInvoices": "Faktury",
+      "finance": "Finanse",
+      "financeCash": "Kasa",
+      "financePayments": "Płatności",
+      "financeSettlements": "Rozrachunki",
+      "financePurchaseInvoices": "Faktury zakupu"
     },
     "crumbs": {
       "loading": "Załadunki",

@@ -22,6 +22,7 @@ import com.marianciuc.nexifly.billing.direct.AdvanceMath.AdvanceRemainder;
 import com.marianciuc.nexifly.billing.direct.AdvanceMath.Deduction;
 import com.marianciuc.nexifly.billing.direct.AdvanceMath.RatePart;
 import com.marianciuc.nexifly.billing.direct.AdvanceMath.Settlement;
+import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.AdvancePaymentInput;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.DirectInvoiceSummary;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.DirectInvoiceView;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.IssueInput;
@@ -31,12 +32,15 @@ import com.marianciuc.nexifly.billing.direct.DirectInvoiceDtos.XmlDocument;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceMath.PlannedLine;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceMath.RateTotal;
 import com.marianciuc.nexifly.billing.direct.DirectInvoiceMath.SaleDates;
+import com.marianciuc.nexifly.billing.invoice.AdvancePaymentRequest;
 import com.marianciuc.nexifly.billing.invoice.DocumentNumbers;
 import com.marianciuc.nexifly.billing.invoice.Invoice;
 import com.marianciuc.nexifly.billing.invoice.InvoiceKind;
 import com.marianciuc.nexifly.billing.invoice.InvoiceLine;
 import com.marianciuc.nexifly.billing.invoice.InvoiceLookup;
+import com.marianciuc.nexifly.billing.invoice.InvoicePaymentStatus;
 import com.marianciuc.nexifly.billing.invoice.InvoiceRepository;
+import com.marianciuc.nexifly.billing.invoice.InvoiceSettlementPort;
 import com.marianciuc.nexifly.billing.invoice.InvoiceSourceType;
 import com.marianciuc.nexifly.billing.invoice.InvoiceStateMachine;
 import com.marianciuc.nexifly.billing.invoice.InvoiceStatus;
@@ -58,8 +62,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Pro forma, advance (ZAL), VAT and settlement (ROZ) invoices a company issues to its own customer from a sales order (spec §4.2–4.4, §11).
- * Issuing is one transaction: order lock → inventory snapshot → plan → number → save. Inventory down → 503 before
- * any number is taken (the rollback would return it anyway). Never uses {@code InvoiceCalculator}/{@code InvoiceFactory}
+ * Issuing is one transaction: inventory snapshot and seller profile (asked before any lock: no HTTP call under the
+ * company lock, WS-4 plan decision 3) → company lock → order lock → plan → number → save. Inventory down → 503 before
+ * any lock or number is taken. Never uses {@code InvoiceCalculator}/{@code InvoiceFactory}
  * (the marketplace path stays unchanged) and never publishes {@code InvoiceIssued}.
  */
 @Slf4j
@@ -90,6 +95,7 @@ public class DirectInvoiceService {
     private final DirectInvoiceEvents events;
     private final InvoiceXmlDocuments xml;
     private final KsefSubmissions ksef;
+    private final InvoiceSettlementPort settlement;
     private final EntityManager em;
     private final Clock clock;
 
@@ -101,23 +107,27 @@ public class DirectInvoiceService {
             throw new BadRequestException("salesOrderId is required");
         }
         InvoiceKind kind = issuableKind(in.kind());
+        AdvancePaymentRequest payment = advancePayment(kind, in);
         String explicitMethod = paymentMethod(in.paymentMethod());
         LocalDate issueDate = LocalDate.now(clock.withZone(NexlifyTime.ZONE));
         BigDecimal advanceGross = kind == InvoiceKind.ADVANCE ? advanceAmount(in.amountGross()) : null;
-        if (kind == InvoiceKind.ADVANCE && (in.paidAt() == null || in.paidAt().isAfter(issueDate))) {
+        if (kind == InvoiceKind.ADVANCE && payment == null && (in.paidAt() == null || in.paidAt().isAfter(issueDate))) {
             throw DirectInvoiceErrors.advanceAmountInvalid("paidAt is required and must not be after today");
         }
 
-        orderLock.lock(in.salesOrderId());
+        // other services first: nothing may wait for HTTP while the company's money lock is held
         InvoiceSource src = inventory.fetch(company, in.salesOrderId());
-        if (src.counterparty() == null) {
+        Prefetched<CompanyProfile> seller = Prefetched.ask(() -> seller(company));
+        settlement.lockCompany(company);
+        orderLock.lock(in.salesOrderId());
+        if (src.counterparty() == null || src.counterparty().id() == null) {
             throw DirectInvoiceErrors.unavailable("inventory sent the order without its counterparty");
         }
         InvoiceSettingsService.Effective effective = settings.effective(company);
         Terms terms = new Terms(explicitMethod != null ? explicitMethod : effective.paymentMethod(),
-                Boolean.TRUE.equals(in.splitPayment()), effective);
+                Boolean.TRUE.equals(in.splitPayment()), effective, seller);
         Invoice inv = switch (kind) {
-            case ADVANCE -> advance(company, src, terms, advanceGross, in.paidAt());
+            case ADVANCE -> advance(company, src, terms, explicitMethod, advanceGross, in.paidAt(), payment);
             case PROFORMA -> proforma(company, src, terms, issueDate);
             default -> direct(company, src, terms);
         };
@@ -258,8 +268,13 @@ public class DirectInvoiceService {
      * what is still to be invoiced: the order's gross minus what VAT and settlement invoices invoiced beyond the
      * advances minus the counting advances ({@link AdvanceLedgers#leftForAdvances}); the event carries whether the
      * advances now cover the order.
+     *
+     * <p>With a {@code payment} (WS-4 §5.8.1) settlements check it and give its date (the ZAL's payment and sale date)
+     * after the WS-3 checks and before the number; once the ZAL is saved its whole gross is allocated from that payment
+     * (a new one is registered first), then the FA(3) document, KSeF and the event follow. A refusal rolls back all.
      */
-    private Invoice advance(UUID company, InvoiceSource src, Terms terms, BigDecimal amount, LocalDate paidAt) {
+    private Invoice advance(UUID company, InvoiceSource src, Terms terms, String explicitMethod, BigDecimal amount,
+                            LocalDate requestedPaidAt, AdvancePaymentRequest payment) {
         if (!ADVANCE_STATUSES.contains(src.status())) {
             throw DirectInvoiceErrors.orderStatusInvalid(InvoiceKind.ADVANCE.name(), src.status());
         }
@@ -283,6 +298,13 @@ public class DirectInvoiceService {
         if (amount.compareTo(left) > 0) {
             throw DirectInvoiceErrors.advanceExceedsLeft(Amounts.str(amount), Amounts.str(left.max(Amounts.ZERO)),
                     Amounts.str(orderGross), Amounts.str(invoiced), Amounts.str(existing));
+        }
+        LocalDate paidAt = requestedPaidAt;
+        if (payment != null) {
+            AdvancePaymentRequest.Resolved resolved = settlement.resolveAdvancePayment(company,
+                    src.counterparty().id(), amount, payment, requestedPaidAt);
+            paidAt = resolved.paidAt();
+            terms = terms.paidWith(invoiceMethodOf(resolved.method(), explicitMethod));
         }
         Invoice inv = header(company, InvoiceKind.ADVANCE, src, terms,
                 parts.stream().anyMatch(p -> "ZW".equals(p.vatCode())));
@@ -313,15 +335,26 @@ public class DirectInvoiceService {
         invoices.save(inv);
         rateTotals.store(inv.getId(), parts.stream()
                 .map(p -> new RateTotal(p.vatCode(), p.net(), p.vat(), p.gross())).toList());
+        if (payment != null) {
+            settlement.attachAdvancePayment(inv, payment, orderGross);
+        }
         xml.issue(inv, List.of(), src);
         ksef.enqueueIfApplicable(inv);
         events.issued(inv, List.of(), after.compareTo(orderGross) >= 0);
         return inv;
     }
 
+    /**
+     * Cancels a direct invoice (spec §11.4, WS-4 §5.8.3). Locks: company money lock → order lock → re-read; the
+     * order snapshot it may need is asked before them. A paid invoice may be cancelled: its live allocations are
+     * released ({@link InvoiceSettlementPort#beforeCancelled}) before the status changes; cancelling a correction
+     * restores its original's payable and lets settlements re-check it.
+     */
     @Transactional
     public DirectInvoiceView cancel(UUID id) {
         Invoice inv = require(id);
+        Prefetched<InvoiceSource> order = corrections.orderSnapshot(inv, DirectCorrectionService.needsOrderOnCancel(inv));
+        settlement.lockCompany(inv.getIssuerCompanyId());
         orderLock.lockFor(inv);
         em.refresh(inv); // a correction or cancel that waited for the lock sees what the other one committed
         if (inv.getKsefStatus() == KsefStatus.PENDING || inv.getKsefStatus() == KsefStatus.SENT) {
@@ -336,13 +369,15 @@ public class DirectInvoiceService {
         if (views.referencedByLiveSettlement(inv)) {
             throw DirectInvoiceErrors.advanceReferenced();
         }
-        List<DirectInvoiceEvents.LineDelta> deltas = corrections.prepareCancel(inv);
+        List<DirectInvoiceEvents.LineDelta> deltas = corrections.prepareCancel(inv, order);
+        settlement.beforeCancelled(inv);
         inv.setStatus(InvoiceStateMachine.transition(inv.getStatus(), InvoiceStatus.CANCELLED));
         invoices.save(inv);
         ksef.cancelled(inv); // a rejected invoice is never sent again; its number is not reused
         // inventory reads the coverage from ADVANCE and KOR_ZAL events; a cancelled ROZ frees its deductions by status
         boolean covered = DirectCorrectionService.movesAdvances(inv) && inv.getSalesOrderId() != null
-                && ledgers.covered(inv.getIssuerCompanyId(), inv.getSalesOrderId());
+                && ledgers.covered(inv.getIssuerCompanyId(), inv.getSalesOrderId(),
+                AdvanceLedgers.orderGross(order.get()));
         events.cancelled(inv, deltas, covered);
         return views.view(inv, TenantContext.require());
     }
@@ -386,9 +421,15 @@ public class DirectInvoiceService {
         return views.view(require(id), TenantContext.require());
     }
 
+    /**
+     * One page of the company's direct invoices, newest first. {@code paymentStatus} (an {@link InvoicePaymentStatus}
+     * name; anything else → 400) and {@code overdue = true} (a VAT or settlement invoice with {@code open > 0} whose due
+     * day is before today in Warsaw) are conditions of the same one query, evaluated on the stored amounts exactly as
+     * {@code InvoiceSettlementState} derives them.
+     */
     @Transactional(readOnly = true)
     public PageResponse<DirectInvoiceSummary> list(UUID salesOrderId, String kind, String ksefStatus, String q,
-                                                   Pageable p) {
+                                                   String paymentStatus, Boolean overdue, Pageable p) {
         UUID company = TenantContext.requireCompanyId();
         StringBuilder where = new StringBuilder(
                 " from Invoice i where i.issuerCompanyId = :company and i.kind in :kinds");
@@ -406,6 +447,19 @@ public class DirectInvoiceService {
         if (q != null && !q.isBlank()) {
             where.append(" and (lower(i.number) like :q or lower(i.buyerName) like :q)");
             params.put("q", "%" + q.trim().toLowerCase(Locale.ROOT) + "%");
+        }
+        if (paymentStatus != null && !paymentStatus.isBlank()) {
+            where.append(paymentStatusCondition(paymentStatus(paymentStatus)));
+            params.put("itemKinds", ITEM_KINDS);
+            params.put("cancelled", InvoiceStatus.CANCELLED);
+        }
+        if (Boolean.TRUE.equals(overdue)) {
+            where.append(" and i.kind = :overdueKind and i.status <> :cancelled and " + OPEN + " > 0"
+                    + " and i.dueAt < :startOfToday");
+            params.put("overdueKind", InvoiceKind.DIRECT);
+            params.put("cancelled", InvoiceStatus.CANCELLED);
+            params.put("startOfToday", LocalDate.now(clock.withZone(NexlifyTime.ZONE)).atStartOfDay(NexlifyTime.ZONE)
+                    .toInstant());
         }
         TypedQuery<Long> count = em.createQuery("select count(i)" + where, Long.class);
         TypedQuery<Invoice> page = em.createQuery("select i" + where + " order by i.issuedAt desc, i.number desc",
@@ -444,6 +498,29 @@ public class DirectInvoiceService {
 
     // ------------------------------------------------------------------------------------------ advances
 
+    /**
+     * The payment an advance rests on, or null when the request names none (WS-3 behaviour). {@code paymentId} or
+     * {@code payment} on another kind, or both together → 422 {@code INVOICE_ADVANCE_PAYMENT_INVALID}, before anything is
+     * asked or numbered.
+     */
+    private static AdvancePaymentRequest advancePayment(InvoiceKind kind, IssueInput in) {
+        if (in.paymentId() == null && in.payment() == null) {
+            return null;
+        }
+        if (kind != InvoiceKind.ADVANCE) {
+            throw AdvancePaymentRequest.invalid("paymentId and payment belong to an advance invoice only");
+        }
+        if (in.paymentId() != null && in.payment() != null) {
+            throw AdvancePaymentRequest.invalid("paymentId and payment exclude each other");
+        }
+        if (in.paymentId() != null) {
+            return new AdvancePaymentRequest(in.paymentId(), null, null, null, null, null);
+        }
+        AdvancePaymentInput p = in.payment();
+        return new AdvancePaymentRequest(null, p.method(), p.date(), p.registerId(), p.bankReference(),
+                p.acknowledgedWarnings());
+    }
+
     /** A positive plain decimal ({@link RequestDecimals#AMOUNT}); anything else → 422 {@code INVOICE_ADVANCE_AMOUNT_INVALID}. */
     private static BigDecimal advanceAmount(String raw) {
         BigDecimal v = RequestDecimals.parse(raw, RequestDecimals.AMOUNT, DirectInvoiceService::amountInvalid);
@@ -466,7 +543,7 @@ public class DirectInvoiceService {
      * invoice with a ZW line carries the settings' basis when there is one.
      */
     private Invoice header(UUID company, InvoiceKind kind, InvoiceSource src, Terms terms, boolean zwLine) {
-        CompanyProfile seller = seller(company);
+        CompanyProfile seller = terms.seller().get();
         if (zwLine && kind != InvoiceKind.PROFORMA && !terms.settings().hasExemption()) {
             throw DirectInvoiceErrors.exemptionReasonMissing();
         }
@@ -506,8 +583,37 @@ public class DirectInvoiceService {
         return inv;
     }
 
-    /** Payment terms (the issue dialog's, else the company's default) and the company's exemption basis. */
-    private record Terms(String paymentMethod, boolean splitPayment, InvoiceSettingsService.Effective settings) {
+    /**
+     * Payment terms (the issue dialog's, else the company's default), the company's exemption basis and the seller's
+     * profile (asked before the locks).
+     */
+    private record Terms(String paymentMethod, boolean splitPayment, InvoiceSettingsService.Effective settings,
+                         Prefetched<CompanyProfile> seller) {
+
+        /** The same terms with the form of payment of the payment an advance rests on (null: unchanged). */
+        Terms paidWith(String method) {
+            return method == null ? this : new Terms(method, splitPayment, settings, seller);
+        }
+    }
+
+    /**
+     * The form of payment of a ZAL paid by a payment of journal method {@code journalMethod} (review T8 #1): CASH →
+     * GOTOWKA, CARD → KARTA, BANK_TRANSFER → PRZELEW, OTHER → none (the explicit or default one stays). An explicit
+     * {@code paymentMethod} of the request that contradicts it → 422 {@code INVOICE_ADVANCE_PAYMENT_INVALID}: the FA(3)
+     * document must not declare a transfer for money received in cash.
+     */
+    static String invoiceMethodOf(String journalMethod, String explicitMethod) {
+        String method = switch (journalMethod) {
+            case "CASH" -> "GOTOWKA";
+            case "CARD" -> "KARTA";
+            case "BANK_TRANSFER" -> "PRZELEW";
+            default -> null;
+        };
+        if (method != null && explicitMethod != null && !method.equals(explicitMethod)) {
+            throw AdvancePaymentRequest.invalid("paymentMethod " + explicitMethod + " contradicts the payment's method "
+                    + journalMethod);
+        }
+        return method;
     }
 
     private static boolean hasZw(List<PlannedLine> plan) {
@@ -644,6 +750,33 @@ public class DirectInvoiceService {
             // fall through
         }
         throw new BadRequestException("kind must be one of PROFORMA, ADVANCE, DIRECT, DIRECT_CORRECTION");
+    }
+
+    /** Settlement items (spec §5.2): VAT, settlement and advance invoices that are not cancelled. */
+    private static final List<InvoiceKind> ITEM_KINDS = List.of(InvoiceKind.DIRECT, InvoiceKind.ADVANCE);
+    private static final String ITEM = " and i.kind in :itemKinds and i.status <> :cancelled";
+    private static final String PAYABLE = "(i.gross - i.credited)";
+    private static final String OPEN = "(i.gross - i.credited - i.settled)";
+
+    /** The JPQL of {@code InvoiceSettlementState.status} = {@code s}, on the stored amounts. */
+    static String paymentStatusCondition(InvoicePaymentStatus s) {
+        return switch (s) {
+            case NOT_APPLICABLE -> " and (i.kind not in :itemKinds or i.status = :cancelled)";
+            case PAID -> ITEM + " and " + OPEN + " = 0";
+            case UNPAID -> ITEM + " and " + PAYABLE + " > 0 and i.settled = 0";
+            case PARTIALLY_PAID -> ITEM + " and " + OPEN + " <> 0 and ((" + PAYABLE + " > 0 and i.settled <> 0) or ("
+                    + PAYABLE + " <= 0 and " + OPEN + " > 0))";
+            case TO_REFUND -> ITEM + " and " + PAYABLE + " <= 0 and " + OPEN + " < 0";
+        };
+    }
+
+    private static InvoicePaymentStatus paymentStatus(String raw) {
+        for (InvoicePaymentStatus s : InvoicePaymentStatus.values()) {
+            if (s.name().equals(raw.trim().toUpperCase(Locale.ROOT))) {
+                return s;
+            }
+        }
+        throw new BadRequestException("paymentStatus must be one of NOT_APPLICABLE, UNPAID, PARTIALLY_PAID, PAID, TO_REFUND");
     }
 
     private static KsefStatus ksefStatus(String raw) {

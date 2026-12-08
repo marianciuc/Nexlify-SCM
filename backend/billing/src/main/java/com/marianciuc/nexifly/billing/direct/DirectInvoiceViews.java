@@ -1,7 +1,9 @@
 package com.marianciuc.nexifly.billing.direct;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,10 +23,12 @@ import com.marianciuc.nexifly.billing.invoice.Invoice;
 import com.marianciuc.nexifly.billing.invoice.InvoiceKind;
 import com.marianciuc.nexifly.billing.invoice.InvoiceLine;
 import com.marianciuc.nexifly.billing.invoice.InvoiceRepository;
+import com.marianciuc.nexifly.billing.invoice.InvoiceSettlementState;
 import com.marianciuc.nexifly.billing.invoice.InvoiceStatus;
 import com.marianciuc.nexifly.billing.invoice.KsefStatus;
 import com.marianciuc.nexifly.billing.ksef.KsefSubmissions;
 import com.marianciuc.nexifly.commons.context.CurrentUser;
+import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -39,6 +43,25 @@ public class DirectInvoiceViews {
     private final InvoiceRateTotals rateTotals;
     private final KsefSubmissions ksef;
     private final EntityManager em;
+    private final Clock clock;
+
+    /** The five payment fields of a view or a list row (WS-4 spec §5.8.4); amounts null for a non-item. */
+    record Payment(String payable, String settled, String open, String status, Integer daysOverdue) {
+
+        static Payment of(Invoice inv, LocalDate today) {
+            String status = InvoiceSettlementState.status(inv).name();
+            if (!InvoiceSettlementState.isItem(inv)) {
+                return new Payment(null, null, null, status, null);
+            }
+            return new Payment(Amounts.str(InvoiceSettlementState.payable(inv)),
+                    Amounts.str(InvoiceSettlementState.settled(inv)), Amounts.str(InvoiceSettlementState.open(inv)),
+                    status, InvoiceSettlementState.daysOverdue(inv, today));
+        }
+    }
+
+    private LocalDate today() {
+        return LocalDate.now(clock.withZone(NexlifyTime.ZONE));
+    }
 
     /**
      * Cancel is allowed for a pro forma and while KSeF does not hold the invoice (spec §11.4). A rejection as
@@ -144,6 +167,7 @@ public class DirectInvoiceViews {
         List<AdvanceRefView> deducted = deducted(inv);
         BigDecimal deductedGross = deducted.stream().map(a -> new BigDecimal(a.deductedGross()))
                 .reduce(Amounts.ZERO, BigDecimal::add);
+        Payment payment = Payment.of(inv, today());
         return new DirectInvoiceView(
                 inv.getId().toString(), inv.getNumber(), inv.getKind().name(), inv.getFaKind(), inv.getStatus().name(),
                 str(inv.getSalesOrderId()), inv.getSalesOrderNumber(), str(inv.getBuyerCounterpartyId()),
@@ -162,6 +186,7 @@ public class DirectInvoiceViews {
                 str(inv.getKsefAcceptedAt()), str(inv.getCorrectsInvoiceId()), correctsNumber, inv.getReason(),
                 inv.getLines().stream().map(DirectInvoiceViews::line).toList(), totals, corrections, deducted,
                 hasXml(inv), inv.getKsefStatus() == KsefStatus.ACCEPTED && ksef.hasUpo(inv.getId()),
+                payment.payable(), payment.settled(), payment.open(), payment.status(), payment.daysOverdue(),
                 actions(inv, issuer, () -> deductedByLiveSettlement(inv) || referencedByLiveSettlement(inv), own,
                         siblings));
     }
@@ -215,7 +240,8 @@ public class DirectInvoiceViews {
         java.util.function.Predicate<Invoice> referenced = i -> i.getKind() == InvoiceKind.ADVANCE
                 && i.getSalesOrderId() != null && settlements.containsKey(i.getSalesOrderId())
                 && !settlements.get(i.getSalesOrderId()).isBefore(i.getIssuedAt());
-        return rows.stream().map(i -> summary(i, actions(i, issuer,
+        LocalDate today = today();
+        return rows.stream().map(i -> summary(i, today, actions(i, issuer,
                 () -> deducted.contains(i.getId()) || referenced.test(i),
                 corrections.getOrDefault(i.getId(), List.of()),
                 i.getCorrectsInvoiceId() == null ? List.of() : byOriginal.getOrDefault(i.getCorrectsInvoiceId(), List.of())))).toList();
@@ -267,12 +293,14 @@ public class DirectInvoiceViews {
         return codes.stream().map(t -> new RateTotalView(t.vatCode(), Amounts.str(t.net()), null, null)).toList();
     }
 
-    static DirectInvoiceSummary summary(Invoice inv, Actions actions) {
+    static DirectInvoiceSummary summary(Invoice inv, LocalDate today, Actions actions) {
+        Payment payment = Payment.of(inv, today);
         return new DirectInvoiceSummary(inv.getId().toString(), inv.getNumber(), inv.getKind().name(), inv.getFaKind(),
                 inv.getStatus().name(), str(inv.getSalesOrderId()), inv.getSalesOrderNumber(), inv.getBuyerName(),
                 inv.getIssuedAt().toString(), Amounts.str(inv.getNet()), Amounts.str(inv.getGross()),
                 inv.getKsefStatus().name(), inv.getKsefNumber(), inv.getKsefErrorCode(), inv.getKsefErrorText(),
-                hasXml(inv), actions);
+                hasXml(inv), payment.payable(), payment.settled(), payment.open(), payment.status(),
+                payment.daysOverdue(), actions);
     }
 
     static LineView line(InvoiceLine l) {

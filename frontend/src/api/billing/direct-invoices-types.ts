@@ -4,6 +4,8 @@
  * Invoices are addressed by id: a number contains slashes (`FV/2026/12/00001`).
  */
 
+import type { PaymentMethodKind, PaymentWarning } from './settlements-types';
+
 export type DirectInvoiceKind = 'PROFORMA' | 'ADVANCE' | 'DIRECT' | 'DIRECT_CORRECTION';
 /** Null for a pro forma. */
 export type FaKind = 'VAT' | 'ZAL' | 'ROZ' | 'KOR' | 'KOR_ZAL' | 'KOR_ROZ';
@@ -11,13 +13,48 @@ export type DirectInvoiceStatus = 'ISSUED' | 'CANCELLED';
 export type KsefStatus = 'NOT_APPLICABLE' | 'PENDING' | 'SENT' | 'ACCEPTED' | 'REJECTED';
 export type PaymentMethod = 'PRZELEW' | 'GOTOWKA' | 'KARTA';
 export type ExemptionKind = 'USTAWA' | 'DYREKTYWA' | 'INNA';
+/** Derived payment state of a settlement item (WS-4; never stored): NOT_APPLICABLE for pro formas, corrections and cancelled invoices. */
+export type InvoicePaymentStatus = 'NOT_APPLICABLE' | 'UNPAID' | 'PARTIALLY_PAID' | 'PAID' | 'TO_REFUND';
 
-/** `IssueInput`; `amountGross` and `paidAt` only for an advance. */
+/**
+ * Payment fields of a direct invoice (WS-4 §5.8.4): `payable` = gross − credited (negative when corrections exceed
+ * the invoice), `settled` = what live allocations put on it, `open` = payable − settled (negative: owed back to the
+ * buyer). The three amounts are null when the invoice is not a settlement item (`paymentStatus` NOT_APPLICABLE).
+ * `daysOverdue`: null for non-items and advances, 0 when not overdue, else days after the due day (Warsaw).
+ */
+export interface InvoicePaymentFields {
+  payable: string | null;
+  settled: string | null;
+  open: string | null;
+  paymentStatus: InvoicePaymentStatus;
+  daysOverdue: number | null;
+}
+
+/**
+ * `IssueInput.payment` of an advance (WS-4 §5.8.1): the payment is registered in the same transaction (a KP for cash).
+ * The advance's payment method follows the payment, so `paymentMethod` is not sent with it.
+ */
+export interface AdvancePaymentInput {
+  method: PaymentMethodKind;
+  /** `YYYY-MM-DD`, not in the future; cash: inside the open period of the register. */
+  date: string;
+  registerId?: string;
+  bankReference?: string;
+  acknowledgedWarnings?: PaymentWarning[];
+}
+
+/**
+ * `IssueInput`; `amountGross` only for an advance. An advance names its money with exactly one of `paymentId` (an
+ * unallocated IN payment of the same counterparty, at least `amountGross`) or `payment` (registered now); `paidAt` is
+ * the pre-WS-4 way and the server still accepts it.
+ */
 export interface IssueInput {
   salesOrderId: string;
   kind: 'PROFORMA' | 'ADVANCE' | 'DIRECT';
   amountGross?: string;
   paidAt?: string;
+  paymentId?: string;
+  payment?: AdvancePaymentInput;
   paymentMethod?: PaymentMethod;
   splitPayment?: boolean;
 }
@@ -122,7 +159,7 @@ export interface Actions {
   canRetryKsef: boolean;
 }
 
-export interface DirectInvoiceView {
+export interface DirectInvoiceView extends InvoicePaymentFields {
   id: string;
   number: string;
   kind: DirectInvoiceKind;
@@ -163,7 +200,7 @@ export interface DirectInvoiceView {
   actions: Actions;
 }
 
-export interface DirectInvoiceSummary {
+export interface DirectInvoiceSummary extends InvoicePaymentFields {
   id: string;
   number: string;
   kind: DirectInvoiceKind;
@@ -205,6 +242,10 @@ export interface DirectInvoicesParams {
   salesOrderId?: string;
   kind?: DirectInvoiceKind | '';
   ksefStatus?: KsefStatus | '';
+  /** Payment state (WS-4); `''` = any. */
+  paymentStatus?: InvoicePaymentStatus | '';
+  /** Only invoices with something open after their due day. */
+  overdue?: boolean;
   q?: string;
   page?: number;
   size?: number;

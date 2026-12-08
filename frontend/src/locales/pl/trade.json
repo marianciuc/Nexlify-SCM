@@ -141,6 +141,10 @@
       "WAREHOUSE_NOT_FOUND": {
         "title": "Nie znaleziono magazynu",
         "description": "Wybierz magazyn swojej firmy."
+      },
+      "SALES_ORDER_HAS_ADVANCES": {
+        "title": "Nie można anulować zamówienia z zaliczkami",
+        "description": "Skoryguj faktury zaliczkowe do zera lub je anuluj; zwrot wpłaty zrobisz w Rozrachunkach."
       }
     },
     "docErrors": {
@@ -312,6 +316,11 @@
           "save": "Zapisz ceny",
           "saved": "Zapisano ceny indywidualne",
           "fromQty": "od {{count}}"
+        },
+        "tabs": {
+          "label": "Karta kontrahenta",
+          "data": "Dane",
+          "settlements": "Rozrachunki"
         }
       }
     },
@@ -790,7 +799,8 @@
         "number": "Numer",
         "issuedAt": "Wystawiona",
         "gross": "Brutto",
-        "ksef": "KSeF"
+        "ksef": "KSeF",
+        "payment": "Płatność"
       },
       "actions": {
         "proforma": "Pro forma",
@@ -844,17 +854,25 @@
       },
       "advance": {
         "title": "Wystaw fakturę zaliczkową",
-        "description": "Faktura zaliczkowa dokumentuje wpłatę klienta przed wydaniem towaru.",
+        "description": "Faktura zaliczkowa dokumentuje wpłatę klienta przed wydaniem towaru. Wpłata musi być zarejestrowana: wybierz istniejącą albo zarejestruj nową.",
         "amount": "Kwota zaliczki brutto",
         "amountHint": "Do wystawienia zaliczek zostało {{remaining}}.",
-        "paidAt": "Data wpłaty",
         "submit": "Wystaw fakturę zaliczkową",
         "errors": {
           "amountRequired": "Podaj kwotę większą od zera (do 2 miejsc po przecinku).",
           "amountAbove": "Kwota przewyższa to, co zostało do wystawienia zaliczek ({{remaining}}).",
-          "paidAtRequired": "Podaj datę wpłaty.",
-          "paidAtFuture": "Data wpłaty nie może być z przyszłości."
-        }
+          "paymentRequired": "Wybierz wpłatę, z której wystawiasz fakturę.",
+          "amountAbovePayment": "Kwota przewyższa nierozliczoną część wpłaty ({{left}})."
+        },
+        "source": "Skąd jest ta wpłata",
+        "fromPayment": "Z zarejestrowanej wpłaty",
+        "registerNow": "Zarejestruj wpłatę teraz",
+        "paymentsLabel": "Nierozliczone wpłaty kontrahenta",
+        "paymentLeft": "pozostało {{left}}",
+        "noPayments": "Ten kontrahent nie ma nierozliczonych wpłat. Zarejestruj wpłatę teraz.",
+        "paymentsLoading": "Wczytuję wpłaty kontrahenta…",
+        "paymentsError": "Nie udało się wczytać wpłat kontrahenta.",
+        "paymentsCapped": "Pokazano pierwsze {{count}} z {{total}} nierozliczonych wpłat. Pozostałe zarejestruj lub rozlicz w Płatnościach."
       },
       "errors": {
         "generic": {
@@ -1055,19 +1073,31 @@
           "date": "Data",
           "net": "Netto",
           "gross": "Brutto",
-          "ksef": "KSeF"
+          "ksef": "KSeF",
+          "payment": "Płatność"
         },
         "filters": {
           "kind": "Rodzaj",
           "kindAll": "Wszystkie rodzaje",
           "ksef": "KSeF",
-          "ksefAll": "Wszystkie statusy KSeF"
+          "ksefAll": "Wszystkie statusy KSeF",
+          "payment": "Płatność",
+          "paymentAll": "Wszystkie płatności",
+          "due": "Termin",
+          "dueAll": "Wszystkie terminy",
+          "overdue": "Po terminie"
         },
         "filteredEmpty": "Brak faktur dla tych filtrów",
         "clearFilters": "Wyczyść filtry",
         "empty": {
           "title": "Brak faktur",
           "description": "Fakturę wystawisz w zamówieniu klienta."
+        },
+        "paymentStatus": {
+          "UNPAID": "Nieopłacone",
+          "PARTIALLY_PAID": "Częściowo opłacone",
+          "PAID": "Opłacone",
+          "TO_REFUND": "Do zwrotu"
         }
       },
       "card": {
@@ -1143,7 +1173,8 @@
         "cancelDialog": {
           "title": "Anulować dokument {{number}}?",
           "description": "Dokument zostanie anulowany, a zafakturowane ilości wrócą do zamówienia. Tej operacji nie można cofnąć.",
-          "confirm": "Anuluj dokument"
+          "confirm": "Anuluj dokument",
+          "releasesPayments": "Przypisane płatności ({{settled}}) wrócą do nierozliczonych wpłat kontrahenta."
         },
         "deliveryTotals": "Wartość dostawy według stawek VAT",
         "deliveryValue": "Wartość dostawy (brutto)"

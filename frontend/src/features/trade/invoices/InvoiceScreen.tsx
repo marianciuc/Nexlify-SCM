@@ -24,6 +24,7 @@ import { formatNetPrice, TRADE_PATHS } from '../TradeAccess';
 
 import { CorrectionDialog } from './CorrectionDialog';
 import { invoiceTypeLabel, paymentMethodLabel, useInvoiceError } from './invoice-labels';
+import { InvoicePaymentsBlock } from './InvoicePaymentsBlock';
 import { KsefStatusBadge } from './KsefStatusBadge';
 
 const DASH = '—';
@@ -206,6 +207,9 @@ function InvoiceView({ invoice, back }: { invoice: DirectInvoiceView; back: Reac
     : fromGrosze(totals.reduce((sum, r) => sum + (toGrosze(r.gross) ?? 0n), 0n));
   const correction = invoice.kind === 'DIRECT_CORRECTION';
   const cancelled = invoice.status === 'CANCELLED';
+  // a positive assigned amount goes back (a negative one was paid out and is not "returned")
+  // the money assigned to the invoice goes back to the counterparty's unallocated payments (WS-4 §5.8.3)
+  const releasesPayments = invoice.settled !== null && invoice.settled !== undefined && (toGrosze(invoice.settled) ?? 0n) > 0n;
   useCrumbLabel(invoice.number);
 
   const download = async (kind: InvoiceFileKind) => {
@@ -328,6 +332,8 @@ function InvoiceView({ invoice, back }: { invoice: DirectInvoiceView; back: Reac
             <KeyValueList items={details} />
           </Section>
 
+          <InvoicePaymentsBlock invoice={invoice} />
+
           <div className='grid min-w-0 gap-5 md:grid-cols-2'>
             <PartyBlock title={t('trade.invoices.card.seller')} party={invoice.seller} testId='invoice-seller' />
             <PartyBlock title={t('trade.invoices.card.buyer')} party={invoice.buyer} testId='invoice-buyer' />
@@ -442,6 +448,14 @@ function InvoiceView({ invoice, back }: { invoice: DirectInvoiceView; back: Reac
           toast.success(t('trade.invoices.card.cancelled', { number: invoice.number }));
         }}
       >
+        {releasesPayments ? (
+          <Notice
+            tone='info'
+            layout='inline'
+            title={t('trade.invoices.card.cancelDialog.releasesPayments', { settled: formatMoney(invoice.settled) })}
+            data-testid='cancel-releases-payments'
+          />
+        ) : null}
         {cancel.error ? (
           <p role='alert' className='type-caption text-destructive'>
             {`${toError(cancel.error).title}. ${toError(cancel.error).description}`}

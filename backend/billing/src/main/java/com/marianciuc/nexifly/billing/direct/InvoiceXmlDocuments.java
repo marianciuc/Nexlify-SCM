@@ -6,6 +6,7 @@ import java.time.Clock;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import com.marianciuc.nexifly.billing.invoice.Invoice;
 import com.marianciuc.nexifly.billing.invoice.InvoiceDocument;
@@ -63,19 +64,31 @@ public class InvoiceXmlDocuments {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public byte[] issue(Invoice inv, List<InvoiceAdvance> deductions, InvoiceSource sourceOrNull) {
-        OrderValue order = "KOR_ZAL".equals(inv.getFaKind()) ? declaredOrder(inv.getCorrectsInvoiceId())
+        return issue(inv, deductions, sourceOrNull, null);
+    }
+
+    /**
+     * As {@link #issue(Invoice, List, InvoiceSource)}; a KOR_ZAL whose advance has no stored document yet takes the
+     * advance's order from {@code advanceOrder} (a snapshot the caller asked before the company lock: no HTTP call
+     * while a money lock is held, WS-4 plan decision 3) instead of asking inventory. {@code null} → asks inventory.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public byte[] issue(Invoice inv, List<InvoiceAdvance> deductions, InvoiceSource sourceOrNull,
+                        Supplier<InvoiceSource> advanceOrder) {
+        OrderValue order = "KOR_ZAL".equals(inv.getFaKind()) ? declaredOrder(inv.getCorrectsInvoiceId(), advanceOrder)
                 : sourceOrNull == null ? null : Fa3Mapper.order(sourceOrNull);
         return store(inv, mapper.map(inv, deductions, order));
     }
 
     /**
      * The order an advance declared in its stored FA(3) document (the immutable record a KOR_ZAL repeats); an
-     * advance without a stored document gets it built first (the lazy path, which reads the order from inventory).
+     * advance without a stored document gets it built first (the lazy path: the order from {@code advanceOrder}, else
+     * from inventory).
      */
-    private OrderValue declaredOrder(UUID advanceId) {
+    private OrderValue declaredOrder(UUID advanceId, Supplier<InvoiceSource> advanceOrder) {
         Invoice advance = invoices.findById(advanceId).orElseThrow(
                 () -> new IllegalStateException("Advance " + advanceId + " of a correction not found"));
-        byte[] stored = xml(advance);
+        byte[] stored = xml(advance, advanceOrder);
         try {
             return Fa3Orders.read(stored);
         } catch (RuntimeException e) { // unreadable XML, an unknown P_12Z code, a malformed amount
@@ -118,6 +131,11 @@ public class InvoiceXmlDocuments {
      */
     @Transactional
     public byte[] xml(Invoice inv) {
+        return xml(inv, null);
+    }
+
+    /** As {@link #xml(Invoice)}; an advance's missing document is built from {@code orderOrNull} when given. */
+    private byte[] xml(Invoice inv, Supplier<InvoiceSource> orderOrNull) {
         if (inv.getKind() == InvoiceKind.PROFORMA) {
             throw DirectInvoiceErrors.xmlNotAvailable();
         }
@@ -132,8 +150,9 @@ public class InvoiceXmlDocuments {
         return documents.findById(key)
                 .map(InvoiceDocument::getContent)
                 .orElseGet(() -> {
-                    InvoiceSource src = inv.getKind() == InvoiceKind.ADVANCE && inv.getSalesOrderId() != null
-                            ? inventory.fetch(inv.getIssuerCompanyId(), inv.getSalesOrderId()) : null;
+                    InvoiceSource src = inv.getKind() != InvoiceKind.ADVANCE || inv.getSalesOrderId() == null ? null
+                            : orderOrNull != null ? orderOrNull.get()
+                            : inventory.fetch(inv.getIssuerCompanyId(), inv.getSalesOrderId());
                     log.info("Building the missing FA(3) document of invoice {}", inv.getNumber());
                     return issue(inv, advances.findByInvoiceId(inv.getId()), src);
                 });

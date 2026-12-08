@@ -5461,6 +5461,7 @@ export interface TranslationKeys_Company_Menu {
   integrations: string;
   exports: string;
   subscription: string;
+  invoicing: string;
 }
 
 export interface TranslationKeys_Company_Crumbs {
@@ -6798,6 +6799,80 @@ export interface TranslationKeys_Company_Subscription {
   planNames: TranslationKeys_Company_Subscription_PlanNames;
 }
 
+export interface TranslationKeys_Company_Invoicing_Invoice_ExemptionKinds {
+  USTAWA: string;
+  DYREKTYWA: string;
+  INNA: string;
+}
+
+export interface TranslationKeys_Company_Invoicing_Invoice_Errors {
+  textRequired: string;
+  kindRequired: string;
+  textTooLong: string;
+}
+
+export interface TranslationKeys_Company_Invoicing_Invoice {
+  title: string;
+  description: string;
+  paymentMethod: string;
+  bankAccount: string;
+  noBankAccount: string;
+  exemptionKind: string;
+  exemptionNone: string;
+  exemptionKinds: TranslationKeys_Company_Invoicing_Invoice_ExemptionKinds;
+  exemptionText: string;
+  exemptionHint: string;
+  errors: TranslationKeys_Company_Invoicing_Invoice_Errors;
+  readOnly: string;
+  save: string;
+  saved: string;
+}
+
+export interface TranslationKeys_Company_Invoicing_Ksef_EnvironmentValue {
+  TEST: string;
+}
+
+export interface TranslationKeys_Company_Invoicing_Ksef {
+  title: string;
+  description: string;
+  enable: string;
+  enableHint: string;
+  environment: string;
+  environmentValue: TranslationKeys_Company_Invoicing_Ksef_EnvironmentValue;
+  contextNip: string;
+  contextNipHint: string;
+  sendWithoutNip: string;
+  sendWithoutNipHint: string;
+  sharedWarning: string;
+  acknowledge: string;
+  acknowledgeRequired: string;
+  modeOff: string;
+  readOnly: string;
+  save: string;
+  saved: string;
+  test: string;
+  testNeedsSave: string;
+  resultOk: string;
+  resultFail: string;
+  checkedAt: string;
+  lastCheck: string;
+  lastCheckOk: string;
+  lastCheckFailed: string;
+  certificate: string;
+  fingerprint: string;
+  validTo: string;
+  noCertificate: string;
+}
+
+export interface TranslationKeys_Company_Invoicing {
+  title: string;
+  subtitle: string;
+  loadError: string;
+  conflict: string;
+  invoice: TranslationKeys_Company_Invoicing_Invoice;
+  ksef: TranslationKeys_Company_Invoicing_Ksef;
+}
+
 export interface TranslationKeys_Company {
   menu: TranslationKeys_Company_Menu;
   crumbs: TranslationKeys_Company_Crumbs;
@@ -6816,6 +6891,7 @@ export interface TranslationKeys_Company {
   deliveryLog: TranslationKeys_Company_DeliveryLog;
   exports: TranslationKeys_Company_Exports;
   subscription: TranslationKeys_Company_Subscription;
+  invoicing: TranslationKeys_Company_Invoicing;
 }
 
 export interface TranslationKeys_Driver_Nav {
@@ -8963,6 +9039,1153 @@ export interface TranslationKeys_Ops {
   hu: TranslationKeys_Ops_Hu;
   trace: TranslationKeys_Ops_Trace;
   cost: TranslationKeys_Ops_Cost;
+}
+
+export interface TranslationKeys_Settlement_Method {
+  CASH: string;
+  BANK_TRANSFER: string;
+  CARD: string;
+  OTHER: string;
+}
+
+export interface TranslationKeys_Settlement_Direction {
+  IN: string;
+  OUT: string;
+}
+
+export interface TranslationKeys_Settlement_DocType {
+  KP: string;
+  KW: string;
+}
+
+export interface TranslationKeys_Settlement_Purpose {
+  COUNTERPARTY: string;
+  BANK_DEPOSIT: string;
+  BANK_WITHDRAWAL: string;
+  OTHER: string;
+}
+
+export interface TranslationKeys_Settlement_PaymentStatus {
+  NOT_APPLICABLE: string;
+  UNPAID: string;
+  PARTIALLY_PAID: string;
+  PAID: string;
+  TO_REFUND: string;
+}
+
+export interface TranslationKeys_Settlement_RecordStatus {
+  POSTED: string;
+  CANCELLED: string;
+}
+
+export interface TranslationKeys_Settlement_ReportStatus {
+  CLOSED: string;
+  REOPENED: string;
+}
+
+export interface TranslationKeys_Settlement_RegisterStatus {
+  ACTIVE: string;
+  ARCHIVED: string;
+}
+
+export interface TranslationKeys_Settlement_AllocationStatus {
+  LIVE: string;
+  RELEASED: string;
+}
+
+export interface TranslationKeys_Settlement_AllocationOrigin {
+  USER: string;
+  AUTO: string;
+  ADVANCE_INVOICE: string;
+  CORRECTION: string;
+  INVOICE_CANCELLED: string;
+  PAYMENT_CANCELLED: string;
+  STORNO: string;
+}
+
+export interface TranslationKeys_Settlement_TargetType {
+  SALES_INVOICE: string;
+  PURCHASE_INVOICE: string;
+  PAYMENT: string;
+}
+
+export interface TranslationKeys_Settlement_Warning {
+  CASH_LIMIT: string;
+  SPLIT_PAYMENT: string;
+}
+
+export interface TranslationKeys_Settlement_Side {
+  RECEIVABLE: string;
+  PAYABLE: string;
+}
+
+export interface TranslationKeys_Settlement_Bucket {
+  NOT_DUE: string;
+  D1_30: string;
+  D31_60: string;
+  D61_90: string;
+  D90_PLUS: string;
+}
+
+export interface TranslationKeys_Settlement_Exception {
+  ADVANCE_WITHOUT_PAYMENT: string;
+  TO_REFUND: string;
+  UNALLOCATED_PAYMENT: string;
+  ACKNOWLEDGED_WARNING: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_Generic {
+  title: string;
+  description: string;
+  descriptionWithId: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_NOT_FOUND {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_IDEMPOTENCY_IN_PROGRESS {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_IDEMPOTENCY_KEY_REUSED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_VALIDATION_FAILED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_DEPENDENCY_UNAVAILABLE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_CASH_REGISTER_CODE_TAKEN {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_CASH_REGISTER_CODE_IMMUTABLE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_CASH_REGISTER_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_CASH_REGISTER_OPENING_LOCKED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_CASH_REGISTER_ARCHIVED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_CASH_REGISTER_HAS_BALANCE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_CASH_REGISTER_PERIOD_OPEN {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_CASH_DATE_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_CASH_DATE_IN_CLOSED_PERIOD {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_CASH_INSUFFICIENT_FUNDS {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_CASH_CANCEL_NOT_ALLOWED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_CASH_STORNO_NOT_ALLOWED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_CASH_REPORT_PERIOD_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_CASH_REPORT_NOT_LATEST {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_PAYMENT_INPUT_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_PAYMENT_COUNTERPARTY_UNKNOWN {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_PAYMENT_WARNINGS_NOT_ACKNOWLEDGED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_PAYMENT_DUPLICATE_REFERENCE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_PAYMENT_NOT_POSTED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_PAYMENT_PDF_NOT_AVAILABLE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_ALLOCATION_TARGET_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_ALLOCATION_EXCEEDS_PAYMENT {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_ALLOCATION_EXCEEDS_OPEN {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_ALLOCATION_ALREADY_RELEASED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_PURCHASE_INVOICE_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_PURCHASE_INVOICE_DUPLICATE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_PURCHASE_INVOICE_HAS_ALLOCATIONS {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_PURCHASE_INVOICE_NOT_REGISTERED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_SETTLEMENT_NOTHING_OVERDUE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_SETTLEMENT_DEMAND_TOO_LARGE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_INVOICE_ADVANCE_PAYMENT_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_SALES_ORDER_HAS_ADVANCES {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors_ALLOCATION_NOT_RELEASABLE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Errors {
+  generic: TranslationKeys_Settlement_Errors_Generic;
+  NOT_FOUND: TranslationKeys_Settlement_Errors_NOT_FOUND;
+  IDEMPOTENCY_IN_PROGRESS: TranslationKeys_Settlement_Errors_IDEMPOTENCY_IN_PROGRESS;
+  IDEMPOTENCY_KEY_REUSED: TranslationKeys_Settlement_Errors_IDEMPOTENCY_KEY_REUSED;
+  VALIDATION_FAILED: TranslationKeys_Settlement_Errors_VALIDATION_FAILED;
+  DEPENDENCY_UNAVAILABLE: TranslationKeys_Settlement_Errors_DEPENDENCY_UNAVAILABLE;
+  CASH_REGISTER_CODE_TAKEN: TranslationKeys_Settlement_Errors_CASH_REGISTER_CODE_TAKEN;
+  CASH_REGISTER_CODE_IMMUTABLE: TranslationKeys_Settlement_Errors_CASH_REGISTER_CODE_IMMUTABLE;
+  CASH_REGISTER_INVALID: TranslationKeys_Settlement_Errors_CASH_REGISTER_INVALID;
+  CASH_REGISTER_OPENING_LOCKED: TranslationKeys_Settlement_Errors_CASH_REGISTER_OPENING_LOCKED;
+  CASH_REGISTER_ARCHIVED: TranslationKeys_Settlement_Errors_CASH_REGISTER_ARCHIVED;
+  CASH_REGISTER_HAS_BALANCE: TranslationKeys_Settlement_Errors_CASH_REGISTER_HAS_BALANCE;
+  CASH_REGISTER_PERIOD_OPEN: TranslationKeys_Settlement_Errors_CASH_REGISTER_PERIOD_OPEN;
+  CASH_DATE_INVALID: TranslationKeys_Settlement_Errors_CASH_DATE_INVALID;
+  CASH_DATE_IN_CLOSED_PERIOD: TranslationKeys_Settlement_Errors_CASH_DATE_IN_CLOSED_PERIOD;
+  CASH_INSUFFICIENT_FUNDS: TranslationKeys_Settlement_Errors_CASH_INSUFFICIENT_FUNDS;
+  CASH_CANCEL_NOT_ALLOWED: TranslationKeys_Settlement_Errors_CASH_CANCEL_NOT_ALLOWED;
+  CASH_STORNO_NOT_ALLOWED: TranslationKeys_Settlement_Errors_CASH_STORNO_NOT_ALLOWED;
+  CASH_REPORT_PERIOD_INVALID: TranslationKeys_Settlement_Errors_CASH_REPORT_PERIOD_INVALID;
+  CASH_REPORT_NOT_LATEST: TranslationKeys_Settlement_Errors_CASH_REPORT_NOT_LATEST;
+  PAYMENT_INPUT_INVALID: TranslationKeys_Settlement_Errors_PAYMENT_INPUT_INVALID;
+  PAYMENT_COUNTERPARTY_UNKNOWN: TranslationKeys_Settlement_Errors_PAYMENT_COUNTERPARTY_UNKNOWN;
+  PAYMENT_WARNINGS_NOT_ACKNOWLEDGED: TranslationKeys_Settlement_Errors_PAYMENT_WARNINGS_NOT_ACKNOWLEDGED;
+  PAYMENT_DUPLICATE_REFERENCE: TranslationKeys_Settlement_Errors_PAYMENT_DUPLICATE_REFERENCE;
+  PAYMENT_NOT_POSTED: TranslationKeys_Settlement_Errors_PAYMENT_NOT_POSTED;
+  PAYMENT_PDF_NOT_AVAILABLE: TranslationKeys_Settlement_Errors_PAYMENT_PDF_NOT_AVAILABLE;
+  ALLOCATION_TARGET_INVALID: TranslationKeys_Settlement_Errors_ALLOCATION_TARGET_INVALID;
+  ALLOCATION_EXCEEDS_PAYMENT: TranslationKeys_Settlement_Errors_ALLOCATION_EXCEEDS_PAYMENT;
+  ALLOCATION_EXCEEDS_OPEN: TranslationKeys_Settlement_Errors_ALLOCATION_EXCEEDS_OPEN;
+  ALLOCATION_ALREADY_RELEASED: TranslationKeys_Settlement_Errors_ALLOCATION_ALREADY_RELEASED;
+  PURCHASE_INVOICE_INVALID: TranslationKeys_Settlement_Errors_PURCHASE_INVOICE_INVALID;
+  PURCHASE_INVOICE_DUPLICATE: TranslationKeys_Settlement_Errors_PURCHASE_INVOICE_DUPLICATE;
+  PURCHASE_INVOICE_HAS_ALLOCATIONS: TranslationKeys_Settlement_Errors_PURCHASE_INVOICE_HAS_ALLOCATIONS;
+  PURCHASE_INVOICE_NOT_REGISTERED: TranslationKeys_Settlement_Errors_PURCHASE_INVOICE_NOT_REGISTERED;
+  SETTLEMENT_NOTHING_OVERDUE: TranslationKeys_Settlement_Errors_SETTLEMENT_NOTHING_OVERDUE;
+  SETTLEMENT_DEMAND_TOO_LARGE: TranslationKeys_Settlement_Errors_SETTLEMENT_DEMAND_TOO_LARGE;
+  INVOICE_ADVANCE_PAYMENT_INVALID: TranslationKeys_Settlement_Errors_INVOICE_ADVANCE_PAYMENT_INVALID;
+  SALES_ORDER_HAS_ADVANCES: TranslationKeys_Settlement_Errors_SALES_ORDER_HAS_ADVANCES;
+  ALLOCATION_NOT_RELEASABLE: TranslationKeys_Settlement_Errors_ALLOCATION_NOT_RELEASABLE;
+}
+
+export interface TranslationKeys_Settlement_OutcomeUnknown {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Settlement_Reason {
+  label: string;
+  hint: string;
+  required: string;
+  tooLong: string;
+  retry: string;
+}
+
+export interface TranslationKeys_Settlement_Payment_Description {
+  BANK_TRANSFER: string;
+  CARD: string;
+  OTHER: string;
+  CASH_IN: string;
+  CASH_OUT: string;
+}
+
+export interface TranslationKeys_Settlement_Payment_Alloc {
+  title: string;
+  auto: string;
+  loading: string;
+  none: string;
+  left: string;
+  document: string;
+  open: string;
+  amount: string;
+  amountFor: string;
+  whole: string;
+  wholeFor: string;
+  due: string;
+  overdue: string;
+  noDue: string;
+  capped: string;
+  fixed: string;
+  fixedHint: string;
+}
+
+export interface TranslationKeys_Settlement_Payment_Warnings {
+  title: string;
+  acknowledge: string;
+}
+
+export interface TranslationKeys_Settlement_Payment_Errors {
+  amountRequired: string;
+  dateRequired: string;
+  dateFuture: string;
+  registerRequired: string;
+  counterpartyRequired: string;
+  descriptionRequired: string;
+  rowInvalid: string;
+  rowsAboveAmount: string;
+  rowAboveOpen: string;
+  periodClosedToday: string;
+  dateClosedPeriod: string;
+}
+
+export interface TranslationKeys_Settlement_Payment {
+  titleIn: string;
+  titleOut: string;
+  description: TranslationKeys_Settlement_Payment_Description;
+  method: string;
+  register: string;
+  registerPlaceholder: string;
+  registerHint: string;
+  bankReference: string;
+  bankReferenceHint: string;
+  date: string;
+  amount: string;
+  splitPayment: string;
+  purpose: string;
+  counterparty: string;
+  payer: string;
+  payee: string;
+  titleField: string;
+  submitIn: string;
+  submitOut: string;
+  retry: string;
+  saved: string;
+  insufficientFunds: string;
+  alloc: TranslationKeys_Settlement_Payment_Alloc;
+  warnings: TranslationKeys_Settlement_Payment_Warnings;
+  errors: TranslationKeys_Settlement_Payment_Errors;
+}
+
+export interface TranslationKeys_Settlement_Cash_List_Empty {
+  title: string;
+  description: string;
+  descriptionReadOnly: string;
+}
+
+export interface TranslationKeys_Settlement_Cash_List {
+  title: string;
+  subtitle: string;
+  balance: string;
+  openFrom: string;
+  today: string;
+  new: string;
+  empty: TranslationKeys_Settlement_Cash_List_Empty;
+}
+
+export interface TranslationKeys_Settlement_Cash_Form_Errors {
+  codeInvalid: string;
+  nameRequired: string;
+  dateRequired: string;
+  dateFuture: string;
+  balanceInvalid: string;
+}
+
+export interface TranslationKeys_Settlement_Cash_Form {
+  titleNew: string;
+  titleEdit: string;
+  description: string;
+  code: string;
+  codeHint: string;
+  codeLocked: string;
+  name: string;
+  openingDate: string;
+  openingBalance: string;
+  openingLocked: string;
+  submitNew: string;
+  submitEdit: string;
+  created: string;
+  updated: string;
+  errors: TranslationKeys_Settlement_Cash_Form_Errors;
+  note: string;
+  noteHint: string;
+}
+
+export interface TranslationKeys_Settlement_Cash_Close_Errors {
+  required: string;
+  future: string;
+  before: string;
+}
+
+export interface TranslationKeys_Settlement_Cash_Close {
+  title: string;
+  description: string;
+  periodTo: string;
+  hint: string;
+  submit: string;
+  closed: string;
+  errors: TranslationKeys_Settlement_Cash_Close_Errors;
+}
+
+export interface TranslationKeys_Settlement_Cash_Register_Tabs {
+  documents: string;
+  reports: string;
+}
+
+export interface TranslationKeys_Settlement_Cash_Register {
+  title: string;
+  back: string;
+  balance: string;
+  openFrom: string;
+  todayIn: string;
+  todayOut: string;
+  closeReport: string;
+  edit: string;
+  archive: string;
+  archiveTitle: string;
+  archiveText: string;
+  archiveConfirm: string;
+  archived: string;
+  archivedTitle: string;
+  archivedText: string;
+  tabs: TranslationKeys_Settlement_Cash_Register_Tabs;
+}
+
+export interface TranslationKeys_Settlement_Cash_Docs_Columns {
+  date: string;
+  number: string;
+  party: string;
+  amount: string;
+  status: string;
+}
+
+export interface TranslationKeys_Settlement_Cash_Docs_WarningShort {
+  CASH_LIMIT: string;
+  SPLIT_PAYMENT: string;
+}
+
+export interface TranslationKeys_Settlement_Cash_Docs {
+  from: string;
+  to: string;
+  status: string;
+  statusAll: string;
+  clear: string;
+  loadError: string;
+  retry: string;
+  empty: string;
+  emptyHint: string;
+  emptyFiltered: string;
+  tableLabel: string;
+  noParty: string;
+  columns: TranslationKeys_Settlement_Cash_Docs_Columns;
+  pdfFor: string;
+  warningShort: TranslationKeys_Settlement_Cash_Docs_WarningShort;
+}
+
+export interface TranslationKeys_Settlement_Cash_Reports_Columns {
+  number: string;
+  period: string;
+  opening: string;
+  in: string;
+  out: string;
+  closing: string;
+  status: string;
+}
+
+export interface TranslationKeys_Settlement_Cash_Reports {
+  loadError: string;
+  empty: string;
+  emptyHint: string;
+  tableLabel: string;
+  columns: TranslationKeys_Settlement_Cash_Reports_Columns;
+  reopenedAt: string;
+  reopen: string;
+  reopenTitle: string;
+  reopenText: string;
+  reopened: string;
+  pdfFor: string;
+}
+
+export interface TranslationKeys_Settlement_Cash {
+  list: TranslationKeys_Settlement_Cash_List;
+  form: TranslationKeys_Settlement_Cash_Form;
+  close: TranslationKeys_Settlement_Cash_Close;
+  register: TranslationKeys_Settlement_Cash_Register;
+  docs: TranslationKeys_Settlement_Cash_Docs;
+  reports: TranslationKeys_Settlement_Cash_Reports;
+}
+
+export interface TranslationKeys_Settlement_Payments_Filters {
+  from: string;
+  to: string;
+  direction: string;
+  directionAll: string;
+  method: string;
+  methodAll: string;
+  register: string;
+  registerAll: string;
+  status: string;
+  statusAll: string;
+  counterparty: string;
+  counterpartyChosen: string;
+  unallocatedOnly: string;
+}
+
+export interface TranslationKeys_Settlement_Payments_Columns {
+  date: string;
+  number: string;
+  kind: string;
+  party: string;
+  amount: string;
+  unallocated: string;
+  author: string;
+}
+
+export interface TranslationKeys_Settlement_Payments_Empty {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Payments {
+  title: string;
+  subtitle: string;
+  newIn: string;
+  newOut: string;
+  csv: string;
+  csvTruncated: string;
+  csvError: string;
+  searchPlaceholder: string;
+  tableLabel: string;
+  open: string;
+  noParty: string;
+  filters: TranslationKeys_Settlement_Payments_Filters;
+  columns: TranslationKeys_Settlement_Payments_Columns;
+  empty: TranslationKeys_Settlement_Payments_Empty;
+  filteredEmpty: string;
+  clearFilters: string;
+  reverses: string;
+  reversedBy: string;
+}
+
+export interface TranslationKeys_Settlement_PaymentCard_Sections {
+  details: string;
+  allocations: string;
+  summary: string;
+}
+
+export interface TranslationKeys_Settlement_PaymentCard_Fields {
+  direction: string;
+  method: string;
+  purpose: string;
+  docType: string;
+  date: string;
+  register: string;
+  counterparty: string;
+  nip: string;
+  description: string;
+  bankReference: string;
+  splitPayment: string;
+  yes: string;
+  created: string;
+  warnings: string;
+  reverses: string;
+  reversedBy: string;
+}
+
+export interface TranslationKeys_Settlement_PaymentCard_Summary {
+  amount: string;
+  allocated: string;
+  unallocated: string;
+}
+
+export interface TranslationKeys_Settlement_PaymentCard_Alloc {
+  target: string;
+  amount: string;
+  status: string;
+  origin: string;
+  release: string;
+  releaseFor: string;
+  releasedInfo: string;
+  none: string;
+  noneHint: string;
+}
+
+export interface TranslationKeys_Settlement_PaymentCard_History_Actions {
+  PAYMENT_POSTED: string;
+  PAYMENT_CANCELLED: string;
+  PAYMENT_STORNO: string;
+  WARNINGS_ACKNOWLEDGED: string;
+  ALLOCATION_CREATED: string;
+  ALLOCATION_RELEASED: string;
+}
+
+export interface TranslationKeys_Settlement_PaymentCard_History {
+  title: string;
+  empty: string;
+  loadError: string;
+  retry: string;
+  reason: string;
+  unknown: string;
+  actions: TranslationKeys_Settlement_PaymentCard_History_Actions;
+}
+
+export interface TranslationKeys_Settlement_PaymentCard {
+  back: string;
+  title: string;
+  pdf: string;
+  allocate: string;
+  refundOverpayment: string;
+  cancel: string;
+  storno: string;
+  cancelTitle: string;
+  cancelText: string;
+  cancelConfirm: string;
+  cancelled: string;
+  cancelledTitle: string;
+  cancelledText: string;
+  sections: TranslationKeys_Settlement_PaymentCard_Sections;
+  fields: TranslationKeys_Settlement_PaymentCard_Fields;
+  summary: TranslationKeys_Settlement_PaymentCard_Summary;
+  alloc: TranslationKeys_Settlement_PaymentCard_Alloc;
+  releaseTitle: string;
+  releaseText: string;
+  released: string;
+  history: TranslationKeys_Settlement_PaymentCard_History;
+}
+
+export interface TranslationKeys_Settlement_Allocate_Errors {
+  rowsRequired: string;
+  aboveUnallocated: string;
+  rowInvalid: string;
+  rowAboveOpen: string;
+}
+
+export interface TranslationKeys_Settlement_Allocate {
+  title: string;
+  description: string;
+  submit: string;
+  retry: string;
+  saved: string;
+  noCounterparty: string;
+  errors: TranslationKeys_Settlement_Allocate_Errors;
+  autoNothing: string;
+  rowGone: string;
+}
+
+export interface TranslationKeys_Settlement_Storno {
+  title: string;
+  description: string;
+  date: string;
+  dateHint: string;
+  submit: string;
+  saved: string;
+}
+
+export interface TranslationKeys_Settlement_TargetKind {
+  PURCHASE_INVOICE: string;
+  PURCHASE_CORRECTION: string;
+}
+
+export interface TranslationKeys_Settlement_OpenItems_Columns {
+  document: string;
+  counterparty: string;
+  due: string;
+  payable: string;
+  open: string;
+  delay: string;
+  interest: string;
+}
+
+export interface TranslationKeys_Settlement_OpenItems {
+  columns: TranslationKeys_Settlement_OpenItems_Columns;
+  issued: string;
+  notDue: string;
+  noRate: string;
+}
+
+export interface TranslationKeys_Settlement_Settlements_CsvSide {
+  RECEIVABLE: string;
+  PAYABLE: string;
+}
+
+export interface TranslationKeys_Settlement_Settlements_Tabs {
+  counterparties: string;
+  receivables: string;
+  payables: string;
+  aging: string;
+  exceptions: string;
+}
+
+export interface TranslationKeys_Settlement_Settlements_Filters {
+  search: string;
+  searchPlaceholder: string;
+  overdueOnly: string;
+  bucket: string;
+  bucketAll: string;
+  counterpartyChosen: string;
+}
+
+export interface TranslationKeys_Settlement_Settlements_Counterparties_Empty {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Settlements_Counterparties_Columns {
+  name: string;
+  receivable: string;
+  payable: string;
+  unallocated: string;
+  net: string;
+  delay: string;
+}
+
+export interface TranslationKeys_Settlement_Settlements_Counterparties {
+  tableLabel: string;
+  empty: TranslationKeys_Settlement_Settlements_Counterparties_Empty;
+  columns: TranslationKeys_Settlement_Settlements_Counterparties_Columns;
+  overdueIn: string;
+  unallocatedIn: string;
+  unallocatedOut: string;
+  owesUs: string;
+  weOwe: string;
+}
+
+export interface TranslationKeys_Settlement_Settlements_Receivables {
+  tableLabel: string;
+  empty: string;
+}
+
+export interface TranslationKeys_Settlement_Settlements_Payables {
+  tableLabel: string;
+  empty: string;
+}
+
+export interface TranslationKeys_Settlement_Settlements_Exceptions_Hint {
+  ADVANCE_WITHOUT_PAYMENT: string;
+  TO_REFUND: string;
+  UNALLOCATED_PAYMENT: string;
+  ACKNOWLEDGED_WARNING: string;
+}
+
+export interface TranslationKeys_Settlement_Settlements_Exceptions_Empty {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Settlements_Exceptions {
+  group: string;
+  hint: TranslationKeys_Settlement_Settlements_Exceptions_Hint;
+  noCounterparty: string;
+  loadError: string;
+  retry: string;
+  empty: TranslationKeys_Settlement_Settlements_Exceptions_Empty;
+  total: string;
+  truncated: string;
+}
+
+export interface TranslationKeys_Settlement_Settlements {
+  title: string;
+  subtitle: string;
+  csv: string;
+  csvSide: TranslationKeys_Settlement_Settlements_CsvSide;
+  csvTruncated: string;
+  csvError: string;
+  tabsLabel: string;
+  tabs: TranslationKeys_Settlement_Settlements_Tabs;
+  balanceHint: string;
+  filteredEmpty: string;
+  clearFilters: string;
+  filters: TranslationKeys_Settlement_Settlements_Filters;
+  counterparties: TranslationKeys_Settlement_Settlements_Counterparties;
+  receivables: TranslationKeys_Settlement_Settlements_Receivables;
+  payables: TranslationKeys_Settlement_Settlements_Payables;
+  exceptions: TranslationKeys_Settlement_Settlements_Exceptions;
+}
+
+export interface TranslationKeys_Settlement_Aging {
+  asOf: string;
+  loadError: string;
+  retry: string;
+  empty: string;
+  tableLabel: string;
+  counterparty: string;
+  total: string;
+}
+
+export interface TranslationKeys_Settlement_CounterpartyCard_Summary {
+  receivable: string;
+  payable: string;
+  unallocated: string;
+  net: string;
+  delay: string;
+  overdue: string;
+  unallocatedOut: string;
+  interest: string;
+  lastPayment: string;
+}
+
+export interface TranslationKeys_Settlement_CounterpartyCard {
+  title: string;
+  back: string;
+  registerIn: string;
+  registerOut: string;
+  dunning: string;
+  summary: TranslationKeys_Settlement_CounterpartyCard_Summary;
+  itemsLabel: string;
+  itemsNone: string;
+  capped: string;
+  unallocated: string;
+  unallocatedNone: string;
+  recent: string;
+  recentNone: string;
+  allPayments: string;
+  paymentTitle: string;
+  cappedAll: string;
+}
+
+export interface TranslationKeys_Settlement_Dunning {
+  title: string;
+  description: string;
+  submit: string;
+  deadline: string;
+  deadlineHint: string;
+  deadlineInvalid: string;
+  downloaded: string;
+}
+
+export interface TranslationKeys_Settlement_Purchase_Empty {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Settlement_Purchase_Kind {
+  CORRECTION: string;
+}
+
+export interface TranslationKeys_Settlement_Purchase_Status {
+  CANCELLED: string;
+}
+
+export interface TranslationKeys_Settlement_Purchase_Columns {
+  number: string;
+  supplier: string;
+  order: string;
+  issued: string;
+  due: string;
+  payable: string;
+  open: string;
+  payment: string;
+}
+
+export interface TranslationKeys_Settlement_Purchase_Filters {
+  payment: string;
+  paymentAll: string;
+  supplier: string;
+  supplierChosen: string;
+  from: string;
+  to: string;
+  overdue: string;
+  searchPlaceholder: string;
+}
+
+export interface TranslationKeys_Settlement_Purchase_Fields {
+  supplier: string;
+  number: string;
+  ksef: string;
+  ksefHint: string;
+  issueDate: string;
+  receivedDate: string;
+  dueDate: string;
+  dueHint: string;
+  net: string;
+  vat: string;
+  gross: string;
+  splitPayment: string;
+  note: string;
+}
+
+export interface TranslationKeys_Settlement_Purchase_Dialog {
+  newTitle: string;
+  newDescription: string;
+  editTitle: string;
+  editDescription: string;
+  register: string;
+  save: string;
+  registered: string;
+  updated: string;
+  amountsLockedTitle: string;
+  amountsLocked: string;
+  sumHint: string;
+}
+
+export interface TranslationKeys_Settlement_Purchase_Correction {
+  title: string;
+  description: string;
+  submit: string;
+  saved: string;
+  number: string;
+  reason: string;
+  signedHint: string;
+  sumHint: string;
+}
+
+export interface TranslationKeys_Settlement_Purchase_Errors {
+  supplierRequired: string;
+  numberRequired: string;
+  numberTooLong: string;
+  ksefTooLong: string;
+  noteTooLong: string;
+  issueDateRequired: string;
+  issueDateRange: string;
+  receivedDateRange: string;
+  dueDateRange: string;
+  amountInvalid: string;
+  signedAmountInvalid: string;
+  sumMismatch: string;
+  correctionZero: string;
+  correctionDateRange: string;
+  reasonRequired: string;
+  reasonTooLong: string;
+}
+
+export interface TranslationKeys_Settlement_Purchase_Card_Sections {
+  amounts: string;
+  details: string;
+  corrections: string;
+  allocations: string;
+}
+
+export interface TranslationKeys_Settlement_Purchase_Card {
+  back: string;
+  title: string;
+  nip: string;
+  order: string;
+  created: string;
+  adjustments: string;
+  payable: string;
+  settled: string;
+  open: string;
+  pay: string;
+  refund: string;
+  refundAction: string;
+  correct: string;
+  edit: string;
+  cancel: string;
+  cancelTitle: string;
+  cancelText: string;
+  cancelled: string;
+  cancelledTitle: string;
+  cancelledText: string;
+  cancelCorrectionTitle: string;
+  cancelCorrectionText: string;
+  cancelCorrectionConfirm: string;
+  cancelCorrectionShort: string;
+  cancelCorrectionFor: string;
+  correctionCancelled: string;
+  allocNone: string;
+  allocNoneHint: string;
+  allocPayment: string;
+  sections: TranslationKeys_Settlement_Purchase_Card_Sections;
+}
+
+export interface TranslationKeys_Settlement_Purchase {
+  title: string;
+  subtitle: string;
+  register: string;
+  retry: string;
+  tableLabel: string;
+  open: string;
+  filteredEmpty: string;
+  clearFilters: string;
+  empty: TranslationKeys_Settlement_Purchase_Empty;
+  overdueDays: string;
+  kind: TranslationKeys_Settlement_Purchase_Kind;
+  status: TranslationKeys_Settlement_Purchase_Status;
+  columns: TranslationKeys_Settlement_Purchase_Columns;
+  filters: TranslationKeys_Settlement_Purchase_Filters;
+  fields: TranslationKeys_Settlement_Purchase_Fields;
+  dialog: TranslationKeys_Settlement_Purchase_Dialog;
+  correction: TranslationKeys_Settlement_Purchase_Correction;
+  errors: TranslationKeys_Settlement_Purchase_Errors;
+  card: TranslationKeys_Settlement_Purchase_Card;
+}
+
+export interface TranslationKeys_Settlement_InvoicePayments_Columns {
+  payment: string;
+  amount: string;
+  status: string;
+}
+
+export interface TranslationKeys_Settlement_InvoicePayments {
+  title: string;
+  payable: string;
+  settled: string;
+  open: string;
+  refund: string;
+  status: string;
+  due: string;
+  overdue: string;
+  openCell: string;
+  refundCell: string;
+  allocationsLabel: string;
+  none: string;
+  loadError: string;
+  columns: TranslationKeys_Settlement_InvoicePayments_Columns;
+  register: string;
+  cash: string;
+  refundAction: string;
+  release: string;
+  releaseFor: string;
+  releaseTitle: string;
+  releaseText: string;
+  released: string;
+  releasedInfo: string;
+}
+
+export interface TranslationKeys_Settlement_CounterpartyTab {
+  title: string;
+  net: string;
+  receivableOverdue: string;
+  payableOverdue: string;
+  oldest: string;
+  noOverdue: string;
+  empty: string;
+  loadError: string;
+  open: string;
+}
+
+export interface TranslationKeys_Settlement {
+  method: TranslationKeys_Settlement_Method;
+  direction: TranslationKeys_Settlement_Direction;
+  docType: TranslationKeys_Settlement_DocType;
+  purpose: TranslationKeys_Settlement_Purpose;
+  paymentStatus: TranslationKeys_Settlement_PaymentStatus;
+  recordStatus: TranslationKeys_Settlement_RecordStatus;
+  reportStatus: TranslationKeys_Settlement_ReportStatus;
+  registerStatus: TranslationKeys_Settlement_RegisterStatus;
+  allocationStatus: TranslationKeys_Settlement_AllocationStatus;
+  allocationOrigin: TranslationKeys_Settlement_AllocationOrigin;
+  targetType: TranslationKeys_Settlement_TargetType;
+  warning: TranslationKeys_Settlement_Warning;
+  side: TranslationKeys_Settlement_Side;
+  bucket: TranslationKeys_Settlement_Bucket;
+  exception: TranslationKeys_Settlement_Exception;
+  errors: TranslationKeys_Settlement_Errors;
+  outcomeUnknown: TranslationKeys_Settlement_OutcomeUnknown;
+  reason: TranslationKeys_Settlement_Reason;
+  payment: TranslationKeys_Settlement_Payment;
+  cash: TranslationKeys_Settlement_Cash;
+  payments: TranslationKeys_Settlement_Payments;
+  paymentCard: TranslationKeys_Settlement_PaymentCard;
+  allocate: TranslationKeys_Settlement_Allocate;
+  storno: TranslationKeys_Settlement_Storno;
+  targetKind: TranslationKeys_Settlement_TargetKind;
+  days_one: string;
+  days_few: string;
+  days_many: string;
+  days_other: string;
+  interestNote: string;
+  openItems: TranslationKeys_Settlement_OpenItems;
+  settlements: TranslationKeys_Settlement_Settlements;
+  aging: TranslationKeys_Settlement_Aging;
+  counterpartyCard: TranslationKeys_Settlement_CounterpartyCard;
+  dunning: TranslationKeys_Settlement_Dunning;
+  purchase: TranslationKeys_Settlement_Purchase;
+  invoicePayments: TranslationKeys_Settlement_InvoicePayments;
+  counterpartyTab: TranslationKeys_Settlement_CounterpartyTab;
 }
 
 export interface TranslationKeys_Nav_Buyer {
@@ -11473,8 +12696,1624 @@ export interface TranslationKeys_Supplier_Sales {
   transfer: TranslationKeys_Supplier_Sales_Transfer;
 }
 
+export interface TranslationKeys_Supplier_Nav {
+  trade: string;
+  tradeCounterparties: string;
+  tradeSalesOrders: string;
+  tradePurchaseOrders: string;
+  tradePriceLists: string;
+  tradeReports: string;
+  tradeInvoices: string;
+  finance: string;
+  financeCash: string;
+  financePayments: string;
+  financeSettlements: string;
+  financePurchaseInvoices: string;
+}
+
 export interface TranslationKeys_Supplier {
   sales: TranslationKeys_Supplier_Sales;
+  nav: TranslationKeys_Supplier_Nav;
+}
+
+export interface TranslationKeys_Trade_Kind {
+  CUSTOMER: string;
+  SUPPLIER: string;
+}
+
+export interface TranslationKeys_Trade_Errors_Generic {
+  title: string;
+  description: string;
+  descriptionWithId: string;
+}
+
+export interface TranslationKeys_Trade_Errors_COUNTERPARTY_NOT_FOUND {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_COUNTERPARTY_ARCHIVED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_COUNTERPARTY_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_COUNTERPARTY_KIND_REQUIRED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_COUNTERPARTY_NIP_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_COUNTERPARTY_NIP_EXISTS {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_COUNTERPARTY_ROLE_REQUIRED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_PRICE_LIST_NOT_FOUND {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_PRICE_LIST_NAME_EXISTS {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_PRICE_PERIOD_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_PRICE_QUANTITY_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_PRICE_TIER_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_PRODUCT_NOT_FOUND {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_VALIDATION_FAILED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_SALES_ORDER_OVER_ISSUE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_SALES_ORDER_NOT_FOUND {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_SALES_ORDER_NOT_EDITABLE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_SALES_ORDER_INVALID_TRANSITION {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_SALES_ORDER_LINE_PRICE_MISSING {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_SALES_ORDER_EMPTY {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_SALES_ORDER_OPEN_DOCUMENT {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_SALES_ORDER_NOTHING_TO_ISSUE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_SALES_ORDER_PRODUCT_ARCHIVED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_PURCHASE_ORDER_NOT_FOUND {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_PURCHASE_ORDER_NOT_EDITABLE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_PURCHASE_ORDER_INVALID_TRANSITION {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_PURCHASE_ORDER_PRICE_MISSING {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_PURCHASE_ORDER_EMPTY {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_PURCHASE_ORDER_OPEN_DOCUMENT {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_PURCHASE_ORDER_NOTHING_TO_RECEIVE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_PURCHASE_ORDER_PRODUCT_ARCHIVED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_TRADE_REPORT_RANGE_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_WAREHOUSE_NOT_FOUND {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors_SALES_ORDER_HAS_ADVANCES {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Errors {
+  generic: TranslationKeys_Trade_Errors_Generic;
+  COUNTERPARTY_NOT_FOUND: TranslationKeys_Trade_Errors_COUNTERPARTY_NOT_FOUND;
+  COUNTERPARTY_ARCHIVED: TranslationKeys_Trade_Errors_COUNTERPARTY_ARCHIVED;
+  COUNTERPARTY_INVALID: TranslationKeys_Trade_Errors_COUNTERPARTY_INVALID;
+  COUNTERPARTY_KIND_REQUIRED: TranslationKeys_Trade_Errors_COUNTERPARTY_KIND_REQUIRED;
+  COUNTERPARTY_NIP_INVALID: TranslationKeys_Trade_Errors_COUNTERPARTY_NIP_INVALID;
+  COUNTERPARTY_NIP_EXISTS: TranslationKeys_Trade_Errors_COUNTERPARTY_NIP_EXISTS;
+  COUNTERPARTY_ROLE_REQUIRED: TranslationKeys_Trade_Errors_COUNTERPARTY_ROLE_REQUIRED;
+  PRICE_LIST_NOT_FOUND: TranslationKeys_Trade_Errors_PRICE_LIST_NOT_FOUND;
+  PRICE_LIST_NAME_EXISTS: TranslationKeys_Trade_Errors_PRICE_LIST_NAME_EXISTS;
+  PRICE_PERIOD_INVALID: TranslationKeys_Trade_Errors_PRICE_PERIOD_INVALID;
+  PRICE_QUANTITY_INVALID: TranslationKeys_Trade_Errors_PRICE_QUANTITY_INVALID;
+  PRICE_TIER_INVALID: TranslationKeys_Trade_Errors_PRICE_TIER_INVALID;
+  PRODUCT_NOT_FOUND: TranslationKeys_Trade_Errors_PRODUCT_NOT_FOUND;
+  VALIDATION_FAILED: TranslationKeys_Trade_Errors_VALIDATION_FAILED;
+  SALES_ORDER_OVER_ISSUE: TranslationKeys_Trade_Errors_SALES_ORDER_OVER_ISSUE;
+  SALES_ORDER_NOT_FOUND: TranslationKeys_Trade_Errors_SALES_ORDER_NOT_FOUND;
+  SALES_ORDER_NOT_EDITABLE: TranslationKeys_Trade_Errors_SALES_ORDER_NOT_EDITABLE;
+  SALES_ORDER_INVALID_TRANSITION: TranslationKeys_Trade_Errors_SALES_ORDER_INVALID_TRANSITION;
+  SALES_ORDER_LINE_PRICE_MISSING: TranslationKeys_Trade_Errors_SALES_ORDER_LINE_PRICE_MISSING;
+  SALES_ORDER_EMPTY: TranslationKeys_Trade_Errors_SALES_ORDER_EMPTY;
+  SALES_ORDER_OPEN_DOCUMENT: TranslationKeys_Trade_Errors_SALES_ORDER_OPEN_DOCUMENT;
+  SALES_ORDER_NOTHING_TO_ISSUE: TranslationKeys_Trade_Errors_SALES_ORDER_NOTHING_TO_ISSUE;
+  SALES_ORDER_PRODUCT_ARCHIVED: TranslationKeys_Trade_Errors_SALES_ORDER_PRODUCT_ARCHIVED;
+  PURCHASE_ORDER_NOT_FOUND: TranslationKeys_Trade_Errors_PURCHASE_ORDER_NOT_FOUND;
+  PURCHASE_ORDER_NOT_EDITABLE: TranslationKeys_Trade_Errors_PURCHASE_ORDER_NOT_EDITABLE;
+  PURCHASE_ORDER_INVALID_TRANSITION: TranslationKeys_Trade_Errors_PURCHASE_ORDER_INVALID_TRANSITION;
+  PURCHASE_ORDER_PRICE_MISSING: TranslationKeys_Trade_Errors_PURCHASE_ORDER_PRICE_MISSING;
+  PURCHASE_ORDER_EMPTY: TranslationKeys_Trade_Errors_PURCHASE_ORDER_EMPTY;
+  PURCHASE_ORDER_OPEN_DOCUMENT: TranslationKeys_Trade_Errors_PURCHASE_ORDER_OPEN_DOCUMENT;
+  PURCHASE_ORDER_NOTHING_TO_RECEIVE: TranslationKeys_Trade_Errors_PURCHASE_ORDER_NOTHING_TO_RECEIVE;
+  PURCHASE_ORDER_PRODUCT_ARCHIVED: TranslationKeys_Trade_Errors_PURCHASE_ORDER_PRODUCT_ARCHIVED;
+  TRADE_REPORT_RANGE_INVALID: TranslationKeys_Trade_Errors_TRADE_REPORT_RANGE_INVALID;
+  WAREHOUSE_NOT_FOUND: TranslationKeys_Trade_Errors_WAREHOUSE_NOT_FOUND;
+  SALES_ORDER_HAS_ADVANCES: TranslationKeys_Trade_Errors_SALES_ORDER_HAS_ADVANCES;
+}
+
+export interface TranslationKeys_Trade_DocErrors {
+  title: string;
+}
+
+export interface TranslationKeys_Trade_OrderStatus {
+  DRAFT: string;
+  CONFIRMED: string;
+  PARTIALLY_ISSUED: string;
+  ISSUED: string;
+  SENT: string;
+  PARTIALLY_RECEIVED: string;
+  RECEIVED: string;
+  CLOSED: string;
+  CANCELLED: string;
+}
+
+export interface TranslationKeys_Trade_Counterparties_Columns {
+  name: string;
+  nip: string;
+  kind: string;
+  terms: string;
+  discount: string;
+  status: string;
+}
+
+export interface TranslationKeys_Trade_Counterparties_Status {
+  ACTIVE: string;
+  ARCHIVED: string;
+}
+
+export interface TranslationKeys_Trade_Counterparties_Actions {
+  open: string;
+  edit: string;
+  archive: string;
+  restore: string;
+}
+
+export interface TranslationKeys_Trade_Counterparties_Archive {
+  done: string;
+}
+
+export interface TranslationKeys_Trade_Counterparties_Restore {
+  done: string;
+}
+
+export interface TranslationKeys_Trade_Counterparties_Filters {
+  search: string;
+  kind: string;
+  kindAll: string;
+  status: string;
+  archivedOption: string;
+  archivedChip: string;
+}
+
+export interface TranslationKeys_Trade_Counterparties_Empty {
+  title: string;
+  description: string;
+  add: string;
+}
+
+export interface TranslationKeys_Trade_Counterparties_Crumbs {
+  new: string;
+}
+
+export interface TranslationKeys_Trade_Counterparties_Form_NoAccess {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Trade_Counterparties_Form_Registry_Unavailable {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Trade_Counterparties_Form_Registry_Inactive {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Trade_Counterparties_Form_Registry_NotFound {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Trade_Counterparties_Form_Registry_InDirectory {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Trade_Counterparties_Form_Registry {
+  title: string;
+  description: string;
+  fetch: string;
+  unavailable: TranslationKeys_Trade_Counterparties_Form_Registry_Unavailable;
+  inactive: TranslationKeys_Trade_Counterparties_Form_Registry_Inactive;
+  notFound: TranslationKeys_Trade_Counterparties_Form_Registry_NotFound;
+  inDirectory: TranslationKeys_Trade_Counterparties_Form_Registry_InDirectory;
+  filled: string;
+  mock: string;
+}
+
+export interface TranslationKeys_Trade_Counterparties_Form {
+  titleNew: string;
+  titleEdit: string;
+  subtitleNew: string;
+  cancel: string;
+  save: string;
+  saved: string;
+  required: string;
+  kindRequired: string;
+  daysInvalid: string;
+  discountInvalid: string;
+  noAccess: TranslationKeys_Trade_Counterparties_Form_NoAccess;
+  nip: string;
+  nipHint: string;
+  nipInvalid: string;
+  nipExists: string;
+  registry: TranslationKeys_Trade_Counterparties_Form_Registry;
+  company: string;
+  name: string;
+  shortName: string;
+  regon: string;
+  krs: string;
+  street: string;
+  postalCode: string;
+  city: string;
+  country: string;
+  countryHint: string;
+  email: string;
+  phone: string;
+  terms: string;
+  roles: string;
+  paymentTermDays: string;
+  daysSuffix: string;
+  discountPct: string;
+  discountHint: string;
+  priceList: string;
+  priceListHint: string;
+  noPriceList: string;
+  note: string;
+  archivedList: string;
+}
+
+export interface TranslationKeys_Trade_Counterparties_Card_Summary {
+  title: string;
+  loading: string;
+  error: string;
+  openSales: string;
+  openPurchase: string;
+  turnover: string;
+}
+
+export interface TranslationKeys_Trade_Counterparties_Card_Columns {
+  number: string;
+  kind: string;
+  type: string;
+  status: string;
+  date: string;
+}
+
+export interface TranslationKeys_Trade_Counterparties_Card_OrderKind {
+  SALES: string;
+  PURCHASE: string;
+}
+
+export interface TranslationKeys_Trade_Counterparties_Card_Prices {
+  title: string;
+  description: string;
+  edit: string;
+  none: string;
+  save: string;
+  saved: string;
+  fromQty: string;
+}
+
+export interface TranslationKeys_Trade_Counterparties_Card_Tabs {
+  label: string;
+  data: string;
+  settlements: string;
+}
+
+export interface TranslationKeys_Trade_Counterparties_Card {
+  title: string;
+  data: string;
+  address: string;
+  vatStatus: string;
+  platformCompany: string;
+  summary: TranslationKeys_Trade_Counterparties_Card_Summary;
+  lastOrders: string;
+  noOrders: string;
+  lastDocuments: string;
+  noDocuments: string;
+  columns: TranslationKeys_Trade_Counterparties_Card_Columns;
+  orderKind: TranslationKeys_Trade_Counterparties_Card_OrderKind;
+  prices: TranslationKeys_Trade_Counterparties_Card_Prices;
+  tabs: TranslationKeys_Trade_Counterparties_Card_Tabs;
+}
+
+export interface TranslationKeys_Trade_Counterparties {
+  title: string;
+  subtitle: string;
+  add: string;
+  back: string;
+  tableLabel: string;
+  filteredEmpty: string;
+  clearFilters: string;
+  days_one: string;
+  days_few: string;
+  days_many: string;
+  days_other: string;
+  columns: TranslationKeys_Trade_Counterparties_Columns;
+  status: TranslationKeys_Trade_Counterparties_Status;
+  actions: TranslationKeys_Trade_Counterparties_Actions;
+  archive: TranslationKeys_Trade_Counterparties_Archive;
+  restore: TranslationKeys_Trade_Counterparties_Restore;
+  filters: TranslationKeys_Trade_Counterparties_Filters;
+  empty: TranslationKeys_Trade_Counterparties_Empty;
+  crumbs: TranslationKeys_Trade_Counterparties_Crumbs;
+  form: TranslationKeys_Trade_Counterparties_Form;
+  card: TranslationKeys_Trade_Counterparties_Card;
+}
+
+export interface TranslationKeys_Trade_Pricing_Status {
+  ACTIVE: string;
+  ARCHIVED: string;
+}
+
+export interface TranslationKeys_Trade_Pricing_List_Empty {
+  title: string;
+  description: string;
+  add: string;
+}
+
+export interface TranslationKeys_Trade_Pricing_List_Columns {
+  name: string;
+  period: string;
+  items: string;
+  status: string;
+}
+
+export interface TranslationKeys_Trade_Pricing_List {
+  title: string;
+  subtitle: string;
+  add: string;
+  search: string;
+  status: string;
+  archivedOption: string;
+  archivedChip: string;
+  tableLabel: string;
+  noPeriod: string;
+  filteredEmpty: string;
+  clearFilters: string;
+  empty: TranslationKeys_Trade_Pricing_List_Empty;
+  columns: TranslationKeys_Trade_Pricing_List_Columns;
+}
+
+export interface TranslationKeys_Trade_Pricing_Card_ReadOnly {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Trade_Pricing_Card {
+  title: string;
+  titleNew: string;
+  subtitle: string;
+  saved: string;
+  required: string;
+  header: string;
+  name: string;
+  nameTaken: string;
+  validFrom: string;
+  validTo: string;
+  openDate: string;
+  periodHint: string;
+  tiers: string;
+  tiersHint: string;
+  archive: string;
+  save: string;
+  readOnly: TranslationKeys_Trade_Pricing_Card_ReadOnly;
+}
+
+export interface TranslationKeys_Trade_Pricing_Archive {
+  title: string;
+  description: string;
+  confirm: string;
+  done: string;
+}
+
+export interface TranslationKeys_Trade_Pricing_Editor_Errors_MinQty {
+  invalid: string;
+  duplicate: string;
+}
+
+export interface TranslationKeys_Trade_Pricing_Editor_Errors {
+  minQty: TranslationKeys_Trade_Pricing_Editor_Errors_MinQty;
+  netPrice: string;
+  validTo: string;
+}
+
+export interface TranslationKeys_Trade_Pricing_Editor {
+  empty: string;
+  removeProduct: string;
+  minQty: string;
+  netPrice: string;
+  validFrom: string;
+  validTo: string;
+  minQtyOf: string;
+  netPriceOf: string;
+  validFromOf: string;
+  validToOf: string;
+  openDate: string;
+  removeTier: string;
+  addTier: string;
+  addProduct: string;
+  errors: TranslationKeys_Trade_Pricing_Editor_Errors;
+}
+
+export interface TranslationKeys_Trade_Pricing {
+  back: string;
+  status: TranslationKeys_Trade_Pricing_Status;
+  list: TranslationKeys_Trade_Pricing_List;
+  card: TranslationKeys_Trade_Pricing_Card;
+  archive: TranslationKeys_Trade_Pricing_Archive;
+  editor: TranslationKeys_Trade_Pricing_Editor;
+}
+
+export interface TranslationKeys_Trade_Product_Movements {
+  counterparty: string;
+}
+
+export interface TranslationKeys_Trade_Product {
+  salePriceNet: string;
+  salePriceHint: string;
+  salePriceInvalid: string;
+  salePriceNone: string;
+  movements: TranslationKeys_Trade_Product_Movements;
+}
+
+export interface TranslationKeys_Trade_Docs_Wz {
+  title: string;
+  subtitle: string;
+  header: string;
+  warehouse: string;
+  date: string;
+  note: string;
+  tab: string;
+}
+
+export interface TranslationKeys_Trade_Docs {
+  counterparty: string;
+  counterpartyOptional: string;
+  counterpartyPlaceholder: string;
+  counterpartySearch: string;
+  counterpartyEmpty: string;
+  counterpartyClear: string;
+  counterpartyFixed: string;
+  order: string;
+  openOrder: string;
+  addBatch: string;
+  addBatchFor: string;
+  linkedLine: string;
+  wz: TranslationKeys_Trade_Docs_Wz;
+}
+
+export interface TranslationKeys_Trade_PriceSource {
+  INDIVIDUAL: string;
+  PRICE_LIST: string;
+  BASE: string;
+  MANUAL: string;
+}
+
+export interface TranslationKeys_Trade_Orders_DocStatus {
+  DRAFT: string;
+  POSTED: string;
+  CANCELLED: string;
+}
+
+export interface TranslationKeys_Trade_Orders {
+  noDocuments: string;
+  draftDocument: string;
+  docStatus: TranslationKeys_Trade_Orders_DocStatus;
+  unitOf: string;
+  estimate: string;
+  estimateTotals: string;
+  priceClearedByUnit: string;
+}
+
+export interface TranslationKeys_Trade_Sales_Columns {
+  number: string;
+  counterparty: string;
+  orderDate: string;
+  expected: string;
+  lines: string;
+  totalNet: string;
+  totalGross: string;
+  status: string;
+}
+
+export interface TranslationKeys_Trade_Sales_Actions {
+  open: string;
+  save: string;
+  confirm: string;
+  issue: string;
+  cancel: string;
+  close: string;
+  draftDocOpen: string;
+}
+
+export interface TranslationKeys_Trade_Sales_Filters {
+  status: string;
+  statusAll: string;
+  counterparty: string;
+  counterpartyAll: string;
+}
+
+export interface TranslationKeys_Trade_Sales_Empty {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Sales_Crumbs {
+  new: string;
+}
+
+export interface TranslationKeys_Trade_Sales_ReadOnly {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Trade_Sales_Issue {
+  created: string;
+  forbiddenTitle: string;
+  needsWarehouseRole: string;
+}
+
+export interface TranslationKeys_Trade_Sales_CancelDialog {
+  title: string;
+  description: string;
+  confirm: string;
+}
+
+export interface TranslationKeys_Trade_Sales_CloseDialog {
+  title: string;
+  description: string;
+  confirm: string;
+}
+
+export interface TranslationKeys_Trade_Sales_Form {
+  header: string;
+  counterparty: string;
+  warehouse: string;
+  warehousePlaceholder: string;
+  orderDate: string;
+  dueDate: string;
+  dueDateHint: string;
+  noDate: string;
+  term: string;
+  termHint: string;
+  days: string;
+  customerRef: string;
+  note: string;
+  discountHint: string;
+  required: string;
+  dateRange: string;
+  dueBeforeOrder: string;
+  termRange: string;
+}
+
+export interface TranslationKeys_Trade_Sales_Lines {
+  title: string;
+  tableLabel: string;
+  addProduct: string;
+  empty: string;
+  no: string;
+  product: string;
+  quantity: string;
+  issued: string;
+  price: string;
+  discount: string;
+  net: string;
+  availability: string;
+  margin: string;
+  remove: string;
+  removeLine: string;
+  quantityOf: string;
+  priceOf: string;
+  discountOf: string;
+  noPrice: string;
+  pricing: string;
+  discountIncluded: string;
+  availableNow: string;
+  availableAfter: string;
+  shortage: string;
+  belowCost: string;
+  availabilityHint: string;
+  pricingFailed: string;
+  pricingRetry: string;
+}
+
+export interface TranslationKeys_Trade_Sales_Totals {
+  title: string;
+  net: string;
+  vat: string;
+  gross: string;
+  unpriced: string;
+}
+
+export interface TranslationKeys_Trade_Sales {
+  title: string;
+  subtitle: string;
+  add: string;
+  tableLabel: string;
+  draftNumber: string;
+  columns: TranslationKeys_Trade_Sales_Columns;
+  actions: TranslationKeys_Trade_Sales_Actions;
+  filters: TranslationKeys_Trade_Sales_Filters;
+  filteredEmpty: string;
+  clearFilters: string;
+  empty: TranslationKeys_Trade_Sales_Empty;
+  back: string;
+  newTitle: string;
+  newSubtitle: string;
+  draftTitle: string;
+  crumbs: TranslationKeys_Trade_Sales_Crumbs;
+  saved: string;
+  confirmed: string;
+  cancelled: string;
+  closed: string;
+  documents: string;
+  readOnly: TranslationKeys_Trade_Sales_ReadOnly;
+  issue: TranslationKeys_Trade_Sales_Issue;
+  cancelDialog: TranslationKeys_Trade_Sales_CancelDialog;
+  closeDialog: TranslationKeys_Trade_Sales_CloseDialog;
+  form: TranslationKeys_Trade_Sales_Form;
+  lines: TranslationKeys_Trade_Sales_Lines;
+  totals: TranslationKeys_Trade_Sales_Totals;
+}
+
+export interface TranslationKeys_Trade_Purchase_Columns {
+  number: string;
+  counterparty: string;
+  orderDate: string;
+  expected: string;
+  lines: string;
+  totalNet: string;
+  totalGross: string;
+  status: string;
+}
+
+export interface TranslationKeys_Trade_Purchase_Actions {
+  open: string;
+  save: string;
+  send: string;
+  pdf: string;
+  receive: string;
+  cancel: string;
+  close: string;
+  draftDocOpen: string;
+}
+
+export interface TranslationKeys_Trade_Purchase_Filters {
+  status: string;
+  statusAll: string;
+  counterparty: string;
+  counterpartyAll: string;
+}
+
+export interface TranslationKeys_Trade_Purchase_Empty {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Purchase_Crumbs {
+  new: string;
+}
+
+export interface TranslationKeys_Trade_Purchase_ReadOnly {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Trade_Purchase_CancelledNotice {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Trade_Purchase_Receive {
+  created: string;
+  forbiddenTitle: string;
+  needsWarehouseRole: string;
+}
+
+export interface TranslationKeys_Trade_Purchase_CancelDialog {
+  title: string;
+  description: string;
+  confirm: string;
+}
+
+export interface TranslationKeys_Trade_Purchase_CloseDialog {
+  title: string;
+  description: string;
+  confirm: string;
+}
+
+export interface TranslationKeys_Trade_Purchase_Form {
+  header: string;
+  counterparty: string;
+  warehouse: string;
+  warehousePlaceholder: string;
+  orderDate: string;
+  expectedDate: string;
+  expectedDateHint: string;
+  noDate: string;
+  supplierRef: string;
+  note: string;
+  required: string;
+  dateRange: string;
+  expectedBeforeOrder: string;
+}
+
+export interface TranslationKeys_Trade_Purchase_Lines {
+  title: string;
+  tableLabel: string;
+  addProduct: string;
+  empty: string;
+  no: string;
+  product: string;
+  quantity: string;
+  received: string;
+  overReceived: string;
+  price: string;
+  net: string;
+  remove: string;
+  removeLine: string;
+  quantityOf: string;
+  priceOf: string;
+  pricePlaceholder: string;
+  noPrice: string;
+  priceHint: string;
+}
+
+export interface TranslationKeys_Trade_Purchase_Totals {
+  title: string;
+  net: string;
+  vat: string;
+  gross: string;
+  unpriced: string;
+}
+
+export interface TranslationKeys_Trade_Purchase {
+  title: string;
+  subtitle: string;
+  add: string;
+  tableLabel: string;
+  draftNumber: string;
+  columns: TranslationKeys_Trade_Purchase_Columns;
+  actions: TranslationKeys_Trade_Purchase_Actions;
+  filters: TranslationKeys_Trade_Purchase_Filters;
+  filteredEmpty: string;
+  clearFilters: string;
+  empty: TranslationKeys_Trade_Purchase_Empty;
+  back: string;
+  newTitle: string;
+  newSubtitle: string;
+  draftTitle: string;
+  crumbs: TranslationKeys_Trade_Purchase_Crumbs;
+  saved: string;
+  sent: string;
+  cancelled: string;
+  closed: string;
+  documents: string;
+  readOnly: TranslationKeys_Trade_Purchase_ReadOnly;
+  cancelledNotice: TranslationKeys_Trade_Purchase_CancelledNotice;
+  receive: TranslationKeys_Trade_Purchase_Receive;
+  cancelDialog: TranslationKeys_Trade_Purchase_CancelDialog;
+  closeDialog: TranslationKeys_Trade_Purchase_CloseDialog;
+  form: TranslationKeys_Trade_Purchase_Form;
+  lines: TranslationKeys_Trade_Purchase_Lines;
+  totals: TranslationKeys_Trade_Purchase_Totals;
+}
+
+export interface TranslationKeys_Trade_Reports_Group {
+  counterparty: string;
+  product: string;
+  month: string;
+}
+
+export interface TranslationKeys_Trade_Reports_Presets {
+  thisMonth: string;
+  lastMonth: string;
+  last3: string;
+  thisYear: string;
+  custom: string;
+}
+
+export interface TranslationKeys_Trade_Reports_Range {
+  order: string;
+  long: string;
+  bounds: string;
+}
+
+export interface TranslationKeys_Trade_Reports_TableTitle {
+  sales: string;
+  purchases: string;
+}
+
+export interface TranslationKeys_Trade_Reports_Columns {
+  quantity: string;
+  revenueNet: string;
+  cogsNet: string;
+  marginNet: string;
+  marginPct: string;
+  amountNet: string;
+  avgNetPrice: string;
+}
+
+export interface TranslationKeys_Trade_Reports {
+  title: string;
+  crumb: string;
+  subtitle: string;
+  csv: string;
+  kind: string;
+  sales: string;
+  purchases: string;
+  groupBy: string;
+  group: TranslationKeys_Trade_Reports_Group;
+  period: string;
+  presets: TranslationKeys_Trade_Reports_Presets;
+  from: string;
+  to: string;
+  customer: string;
+  supplier: string;
+  product: string;
+  all: string;
+  range: TranslationKeys_Trade_Reports_Range;
+  tableTitle: TranslationKeys_Trade_Reports_TableTitle;
+  pickPeriod: string;
+  empty: string;
+  totals: string;
+  columns: TranslationKeys_Trade_Reports_Columns;
+  failed: string;
+  retry: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Kind {
+  PROFORMA: string;
+  ADVANCE: string;
+  DIRECT: string;
+  DIRECT_CORRECTION: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_FaKind {
+  VAT: string;
+  ZAL: string;
+  ROZ: string;
+  KOR: string;
+  KOR_ZAL: string;
+  KOR_ROZ: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Status {
+  CANCELLED: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Ksef {
+  NOT_APPLICABLE: string;
+  PENDING: string;
+  SENT: string;
+  ACCEPTED: string;
+  REJECTED: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_KsefProblem {
+  title: string;
+  generic: string;
+  retry: string;
+  retried: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_OrderStatus {
+  NOT_INVOICED: string;
+  PARTIALLY_INVOICED: string;
+  INVOICED: string;
+  column: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Columns {
+  kind: string;
+  number: string;
+  issuedAt: string;
+  gross: string;
+  ksef: string;
+  payment: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Actions {
+  proforma: string;
+  advance: string;
+  issue: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Reason {
+  nothingToInvoice: string;
+  covered: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Lines {
+  title: string;
+  product: string;
+  issued: string;
+  progress: string;
+  progressValue: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Advances {
+  summary: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_ClosedWarning {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_PaymentMethod {
+  PRZELEW: string;
+  GOTOWKA: string;
+  KARTA: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Issue_Title {
+  PROFORMA: string;
+  DIRECT: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Issue_Description {
+  PROFORMA: string;
+  DIRECT: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Issue_Submit {
+  PROFORMA: string;
+  DIRECT: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Issue {
+  title: TranslationKeys_Trade_Invoices_Issue_Title;
+  description: TranslationKeys_Trade_Invoices_Issue_Description;
+  paymentMethod: string;
+  splitPayment: string;
+  submit: TranslationKeys_Trade_Invoices_Issue_Submit;
+  issued: string;
+  createdTitle: string;
+  paymentMethodDefault: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Advance_Errors {
+  amountRequired: string;
+  amountAbove: string;
+  paymentRequired: string;
+  amountAbovePayment: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Advance {
+  title: string;
+  description: string;
+  amount: string;
+  amountHint: string;
+  submit: string;
+  errors: TranslationKeys_Trade_Invoices_Advance_Errors;
+  source: string;
+  fromPayment: string;
+  registerNow: string;
+  paymentsLabel: string;
+  paymentLeft: string;
+  noPayments: string;
+  paymentsLoading: string;
+  paymentsError: string;
+  paymentsCapped: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_Generic {
+  title: string;
+  description: string;
+  descriptionWithId: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_NOTHING_TO_INVOICE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_ORDER_COVERED_BY_ADVANCES {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_ADVANCE_AMOUNT_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_ADVANCE_EXCEEDS_ORDER {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_BUYER_DATA_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_SELLER_DATA_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_EXEMPTION_REASON_MISSING {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_ORDER_STATUS_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_ORDER_PRICE_MISSING {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_KSEF_IN_PROGRESS {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_KSEF_UNRESOLVED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_CANCEL_NOT_ALLOWED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_NOT_CORRECTABLE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_CORRECTION_EMPTY {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_CORRECTION_LINE_UNKNOWN {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_CORRECTION_QUANTITY_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_CORRECTION_REASON_REQUIRED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_XML_NOT_AVAILABLE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_UPO_NOT_AVAILABLE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_PDF_NOT_AVAILABLE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_XML_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_PAYMENT_METHOD_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_VAT_CODE_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_SETTINGS_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_KIND_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_INVOICE_INVALID_TRANSITION {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_KSEF_RETRY_NOT_ALLOWED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_KSEF_DISABLED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_KSEF_NOT_ENABLED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_KSEF_SHARED_ENV_NOT_ACKNOWLEDGED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_KSEF_CONTEXT_NIP_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_KSEF_CREDENTIALS_UNREADABLE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_KSEF_MASTER_KEY_MISSING {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_CONCURRENT_UPDATE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_DEPENDENCY_UNAVAILABLE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_NOT_FOUND {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_FORBIDDEN_ROLE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_VALIDATION_FAILED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_IDEMPOTENCY_IN_PROGRESS {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors_IDEMPOTENCY_KEY_REUSED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Errors {
+  generic: TranslationKeys_Trade_Invoices_Errors_Generic;
+  INVOICE_NOTHING_TO_INVOICE: TranslationKeys_Trade_Invoices_Errors_INVOICE_NOTHING_TO_INVOICE;
+  INVOICE_ORDER_COVERED_BY_ADVANCES: TranslationKeys_Trade_Invoices_Errors_INVOICE_ORDER_COVERED_BY_ADVANCES;
+  INVOICE_ADVANCE_AMOUNT_INVALID: TranslationKeys_Trade_Invoices_Errors_INVOICE_ADVANCE_AMOUNT_INVALID;
+  INVOICE_ADVANCE_EXCEEDS_ORDER: TranslationKeys_Trade_Invoices_Errors_INVOICE_ADVANCE_EXCEEDS_ORDER;
+  INVOICE_BUYER_DATA_INVALID: TranslationKeys_Trade_Invoices_Errors_INVOICE_BUYER_DATA_INVALID;
+  INVOICE_SELLER_DATA_INVALID: TranslationKeys_Trade_Invoices_Errors_INVOICE_SELLER_DATA_INVALID;
+  INVOICE_EXEMPTION_REASON_MISSING: TranslationKeys_Trade_Invoices_Errors_INVOICE_EXEMPTION_REASON_MISSING;
+  INVOICE_ORDER_STATUS_INVALID: TranslationKeys_Trade_Invoices_Errors_INVOICE_ORDER_STATUS_INVALID;
+  INVOICE_ORDER_PRICE_MISSING: TranslationKeys_Trade_Invoices_Errors_INVOICE_ORDER_PRICE_MISSING;
+  INVOICE_KSEF_IN_PROGRESS: TranslationKeys_Trade_Invoices_Errors_INVOICE_KSEF_IN_PROGRESS;
+  INVOICE_KSEF_UNRESOLVED: TranslationKeys_Trade_Invoices_Errors_INVOICE_KSEF_UNRESOLVED;
+  INVOICE_CANCEL_NOT_ALLOWED: TranslationKeys_Trade_Invoices_Errors_INVOICE_CANCEL_NOT_ALLOWED;
+  INVOICE_NOT_CORRECTABLE: TranslationKeys_Trade_Invoices_Errors_INVOICE_NOT_CORRECTABLE;
+  INVOICE_CORRECTION_EMPTY: TranslationKeys_Trade_Invoices_Errors_INVOICE_CORRECTION_EMPTY;
+  INVOICE_CORRECTION_LINE_UNKNOWN: TranslationKeys_Trade_Invoices_Errors_INVOICE_CORRECTION_LINE_UNKNOWN;
+  INVOICE_CORRECTION_QUANTITY_INVALID: TranslationKeys_Trade_Invoices_Errors_INVOICE_CORRECTION_QUANTITY_INVALID;
+  INVOICE_CORRECTION_REASON_REQUIRED: TranslationKeys_Trade_Invoices_Errors_INVOICE_CORRECTION_REASON_REQUIRED;
+  INVOICE_XML_NOT_AVAILABLE: TranslationKeys_Trade_Invoices_Errors_INVOICE_XML_NOT_AVAILABLE;
+  INVOICE_UPO_NOT_AVAILABLE: TranslationKeys_Trade_Invoices_Errors_INVOICE_UPO_NOT_AVAILABLE;
+  INVOICE_PDF_NOT_AVAILABLE: TranslationKeys_Trade_Invoices_Errors_INVOICE_PDF_NOT_AVAILABLE;
+  INVOICE_XML_INVALID: TranslationKeys_Trade_Invoices_Errors_INVOICE_XML_INVALID;
+  INVOICE_PAYMENT_METHOD_INVALID: TranslationKeys_Trade_Invoices_Errors_INVOICE_PAYMENT_METHOD_INVALID;
+  INVOICE_VAT_CODE_INVALID: TranslationKeys_Trade_Invoices_Errors_INVOICE_VAT_CODE_INVALID;
+  INVOICE_SETTINGS_INVALID: TranslationKeys_Trade_Invoices_Errors_INVOICE_SETTINGS_INVALID;
+  INVOICE_KIND_INVALID: TranslationKeys_Trade_Invoices_Errors_INVOICE_KIND_INVALID;
+  INVOICE_INVALID_TRANSITION: TranslationKeys_Trade_Invoices_Errors_INVOICE_INVALID_TRANSITION;
+  KSEF_RETRY_NOT_ALLOWED: TranslationKeys_Trade_Invoices_Errors_KSEF_RETRY_NOT_ALLOWED;
+  KSEF_DISABLED: TranslationKeys_Trade_Invoices_Errors_KSEF_DISABLED;
+  KSEF_NOT_ENABLED: TranslationKeys_Trade_Invoices_Errors_KSEF_NOT_ENABLED;
+  KSEF_SHARED_ENV_NOT_ACKNOWLEDGED: TranslationKeys_Trade_Invoices_Errors_KSEF_SHARED_ENV_NOT_ACKNOWLEDGED;
+  KSEF_CONTEXT_NIP_INVALID: TranslationKeys_Trade_Invoices_Errors_KSEF_CONTEXT_NIP_INVALID;
+  KSEF_CREDENTIALS_UNREADABLE: TranslationKeys_Trade_Invoices_Errors_KSEF_CREDENTIALS_UNREADABLE;
+  KSEF_MASTER_KEY_MISSING: TranslationKeys_Trade_Invoices_Errors_KSEF_MASTER_KEY_MISSING;
+  CONCURRENT_UPDATE: TranslationKeys_Trade_Invoices_Errors_CONCURRENT_UPDATE;
+  DEPENDENCY_UNAVAILABLE: TranslationKeys_Trade_Invoices_Errors_DEPENDENCY_UNAVAILABLE;
+  NOT_FOUND: TranslationKeys_Trade_Invoices_Errors_NOT_FOUND;
+  FORBIDDEN_ROLE: TranslationKeys_Trade_Invoices_Errors_FORBIDDEN_ROLE;
+  VALIDATION_FAILED: TranslationKeys_Trade_Invoices_Errors_VALIDATION_FAILED;
+  IDEMPOTENCY_IN_PROGRESS: TranslationKeys_Trade_Invoices_Errors_IDEMPOTENCY_IN_PROGRESS;
+  IDEMPOTENCY_KEY_REUSED: TranslationKeys_Trade_Invoices_Errors_IDEMPOTENCY_KEY_REUSED;
+}
+
+export interface TranslationKeys_Trade_Invoices_KsefCodes {
+  KSEF_UNREACHABLE: string;
+  KSEF_UNAUTHORIZED: string;
+  KSEF_TIMEOUT: string;
+  KSEF_SERVER_ERROR: string;
+  KSEF_SEND_SERVER_ERROR: string;
+  KSEF_RATE_LIMITED: string;
+  KSEF_NETWORK: string;
+  KSEF_BAD_RESPONSE: string;
+  KSEF_BAD_CONTEXT_NIP: string;
+  KSEF_CONTEXT_NIP_INVALID: string;
+  KSEF_DISABLED: string;
+  KSEF_NOT_ENABLED: string;
+  KSEF_CREDENTIALS_UNREADABLE: string;
+  KSEF_MASTER_KEY_MISSING: string;
+  KSEF_CHECK_FAILED: string;
+  KSEF_DUPLICATE_UNRESOLVED: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_List_Columns {
+  kind: string;
+  number: string;
+  counterparty: string;
+  date: string;
+  net: string;
+  gross: string;
+  ksef: string;
+  payment: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_List_Filters {
+  kind: string;
+  kindAll: string;
+  ksef: string;
+  ksefAll: string;
+  payment: string;
+  paymentAll: string;
+  due: string;
+  dueAll: string;
+  overdue: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_List_Empty {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_List_PaymentStatus {
+  UNPAID: string;
+  PARTIALLY_PAID: string;
+  PAID: string;
+  TO_REFUND: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_List {
+  title: string;
+  subtitle: string;
+  tableLabel: string;
+  open: string;
+  columns: TranslationKeys_Trade_Invoices_List_Columns;
+  filters: TranslationKeys_Trade_Invoices_List_Filters;
+  filteredEmpty: string;
+  clearFilters: string;
+  empty: TranslationKeys_Trade_Invoices_List_Empty;
+  paymentStatus: TranslationKeys_Trade_Invoices_List_PaymentStatus;
+}
+
+export interface TranslationKeys_Trade_Invoices_Card_Lines {
+  name: string;
+  state: string;
+  before: string;
+  after: string;
+  quantity: string;
+  price: string;
+  vatCode: string;
+  net: string;
+  vat: string;
+  gross: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Card_Totals_Diff {
+  net: string;
+  vat: string;
+  gross: string;
+  sum: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Card_Totals {
+  net: string;
+  vat: string;
+  gross: string;
+  sum: string;
+  diff: TranslationKeys_Trade_Invoices_Card_Totals_Diff;
+  deliverySum: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Card_Download {
+  pdf: string;
+  xml: string;
+  upo: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Card_Actions {
+  correct: string;
+  cancel: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Card_CancelDialog {
+  title: string;
+  description: string;
+  confirm: string;
+  releasesPayments: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Card {
+  back: string;
+  title: string;
+  document: string;
+  type: string;
+  issuedAt: string;
+  saleDate: string;
+  dueDate: string;
+  paymentMethod: string;
+  splitPayment: string;
+  bankAccount: string;
+  yes: string;
+  order: string;
+  corrects: string;
+  reason: string;
+  exemption: string;
+  seller: string;
+  buyer: string;
+  nip: string;
+  noNip: string;
+  ksef: string;
+  ksefNotApplicable: string;
+  ksefAcceptedAt: string;
+  linesTitle: string;
+  correctionLines: string;
+  noLines: string;
+  lines: TranslationKeys_Trade_Invoices_Card_Lines;
+  totalsTitle: string;
+  correctionTotals: string;
+  totals: TranslationKeys_Trade_Invoices_Card_Totals;
+  deductions: string;
+  deductedTotal: string;
+  amountDue: string;
+  corrections: string;
+  files: string;
+  download: TranslationKeys_Trade_Invoices_Card_Download;
+  actions: TranslationKeys_Trade_Invoices_Card_Actions;
+  cancelledTitle: string;
+  cancelledText: string;
+  cancelled: string;
+  cancelDialog: TranslationKeys_Trade_Invoices_Card_CancelDialog;
+  deliveryTotals: string;
+  deliveryValue: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Correction_Errors {
+  quantityInvalid: string;
+  quantityAboveCurrent: string;
+  priceInvalid: string;
+  reasonRequired: string;
+  nothingChanged: string;
+}
+
+export interface TranslationKeys_Trade_Invoices_Correction {
+  title: string;
+  description: string;
+  descriptionAdvance: string;
+  submit: string;
+  zeroAll: string;
+  loadError: string;
+  loading: string;
+  proposalTitle: string;
+  proposalText: string;
+  stornoReason: string;
+  current: string;
+  quantityAfter: string;
+  priceAfter: string;
+  netAfter: string;
+  quantityOf: string;
+  priceOf: string;
+  vatOf: string;
+  reason: string;
+  reasonHint: string;
+  preview: string;
+  previewEmpty: string;
+  previewNote: string;
+  created: string;
+  errors: TranslationKeys_Trade_Invoices_Correction_Errors;
+}
+
+export interface TranslationKeys_Trade_Invoices_OutcomeUnknown {
+  title: string;
+  text: string;
+  retry: string;
+}
+
+export interface TranslationKeys_Trade_Invoices {
+  title: string;
+  loadError: string;
+  retry: string;
+  empty: string;
+  kind: TranslationKeys_Trade_Invoices_Kind;
+  faKind: TranslationKeys_Trade_Invoices_FaKind;
+  status: TranslationKeys_Trade_Invoices_Status;
+  ksef: TranslationKeys_Trade_Invoices_Ksef;
+  ksefNumber: string;
+  ksefProblem: TranslationKeys_Trade_Invoices_KsefProblem;
+  orderStatus: TranslationKeys_Trade_Invoices_OrderStatus;
+  columns: TranslationKeys_Trade_Invoices_Columns;
+  actions: TranslationKeys_Trade_Invoices_Actions;
+  reason: TranslationKeys_Trade_Invoices_Reason;
+  lines: TranslationKeys_Trade_Invoices_Lines;
+  advances: TranslationKeys_Trade_Invoices_Advances;
+  coveredNote: string;
+  closedWarning: TranslationKeys_Trade_Invoices_ClosedWarning;
+  vatNote: string;
+  readOnlyNote: string;
+  paymentMethod: TranslationKeys_Trade_Invoices_PaymentMethod;
+  issue: TranslationKeys_Trade_Invoices_Issue;
+  advance: TranslationKeys_Trade_Invoices_Advance;
+  errors: TranslationKeys_Trade_Invoices_Errors;
+  ksefCodes: TranslationKeys_Trade_Invoices_KsefCodes;
+  pdf: string;
+  pdfOf: string;
+  list: TranslationKeys_Trade_Invoices_List;
+  card: TranslationKeys_Trade_Invoices_Card;
+  correction: TranslationKeys_Trade_Invoices_Correction;
+  outcomeUnknown: TranslationKeys_Trade_Invoices_OutcomeUnknown;
+}
+
+export interface TranslationKeys_Trade {
+  kind: TranslationKeys_Trade_Kind;
+  errors: TranslationKeys_Trade_Errors;
+  docErrors: TranslationKeys_Trade_DocErrors;
+  orderStatus: TranslationKeys_Trade_OrderStatus;
+  counterparties: TranslationKeys_Trade_Counterparties;
+  pricing: TranslationKeys_Trade_Pricing;
+  product: TranslationKeys_Trade_Product;
+  docs: TranslationKeys_Trade_Docs;
+  priceSource: TranslationKeys_Trade_PriceSource;
+  orders: TranslationKeys_Trade_Orders;
+  sales: TranslationKeys_Trade_Sales;
+  purchase: TranslationKeys_Trade_Purchase;
+  reports: TranslationKeys_Trade_Reports;
+  invoices: TranslationKeys_Trade_Invoices;
 }
 
 export interface TranslationKeys_Warehouse_Nav {
@@ -11488,6 +14327,18 @@ export interface TranslationKeys_Warehouse_Nav {
   products: string;
   mixups: string;
   import: string;
+  trade: string;
+  tradeCounterparties: string;
+  tradeSalesOrders: string;
+  tradePurchaseOrders: string;
+  tradePriceLists: string;
+  tradeReports: string;
+  tradeInvoices: string;
+  finance: string;
+  financeCash: string;
+  financePayments: string;
+  financeSettlements: string;
+  financePurchaseInvoices: string;
 }
 
 export interface TranslationKeys_Warehouse_Crumbs {
@@ -11560,6 +14411,10 @@ export interface TranslationKeys_Warehouse_Errors_GEO_MISSING {
 
 export interface TranslationKeys_Warehouse_Errors_DOCUMENT_INVALID {
   title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Warehouse_Errors_DOCUMENT_PRICE_REQUIRED {
   description: string;
 }
 
@@ -11705,6 +14560,7 @@ export interface TranslationKeys_Warehouse_Errors {
   NOTHING_TO_PACK: TranslationKeys_Warehouse_Errors_NOTHING_TO_PACK;
   GEO_MISSING: TranslationKeys_Warehouse_Errors_GEO_MISSING;
   DOCUMENT_INVALID: TranslationKeys_Warehouse_Errors_DOCUMENT_INVALID;
+  DOCUMENT_PRICE_REQUIRED: TranslationKeys_Warehouse_Errors_DOCUMENT_PRICE_REQUIRED;
   COSTING_PERIOD_CLOSED: TranslationKeys_Warehouse_Errors_COSTING_PERIOD_CLOSED;
   DOCUMENT_ALREADY_POSTED: TranslationKeys_Warehouse_Errors_DOCUMENT_ALREADY_POSTED;
   STOCKTAKE_SHORTAGE_RESERVED: TranslationKeys_Warehouse_Errors_STOCKTAKE_SHORTAGE_RESERVED;
@@ -13938,12 +16794,14 @@ export interface TranslationKeys {
   finance: TranslationKeys_Finance;
   logistics: TranslationKeys_Logistics;
   ops: TranslationKeys_Ops;
+  settlement: TranslationKeys_Settlement;
   nav: TranslationKeys_Nav;
   header: TranslationKeys_Header;
   workspace: TranslationKeys_Workspace;
   components: TranslationKeys_Components;
   shell: TranslationKeys_Shell;
   supplier: TranslationKeys_Supplier;
+  trade: TranslationKeys_Trade;
   warehouse: TranslationKeys_Warehouse;
 }
 
@@ -17244,6 +20102,7 @@ export type TranslationPath =
   | 'company.menu.integrations'
   | 'company.menu.exports'
   | 'company.menu.subscription'
+  | 'company.menu.invoicing'
   | 'company.crumbs.connection'
   | 'company.crumbs.mapping'
   | 'company.crumbs.importReport'
@@ -17960,6 +20819,57 @@ export type TranslationPath =
   | 'company.subscription.planNames.START'
   | 'company.subscription.planNames.MAGAZYN'
   | 'company.subscription.planNames.MAGAZYN_PRO'
+  | 'company.invoicing.title'
+  | 'company.invoicing.subtitle'
+  | 'company.invoicing.loadError'
+  | 'company.invoicing.conflict'
+  | 'company.invoicing.invoice.title'
+  | 'company.invoicing.invoice.description'
+  | 'company.invoicing.invoice.paymentMethod'
+  | 'company.invoicing.invoice.bankAccount'
+  | 'company.invoicing.invoice.noBankAccount'
+  | 'company.invoicing.invoice.exemptionKind'
+  | 'company.invoicing.invoice.exemptionNone'
+  | 'company.invoicing.invoice.exemptionKinds.USTAWA'
+  | 'company.invoicing.invoice.exemptionKinds.DYREKTYWA'
+  | 'company.invoicing.invoice.exemptionKinds.INNA'
+  | 'company.invoicing.invoice.exemptionText'
+  | 'company.invoicing.invoice.exemptionHint'
+  | 'company.invoicing.invoice.errors.textRequired'
+  | 'company.invoicing.invoice.errors.kindRequired'
+  | 'company.invoicing.invoice.errors.textTooLong'
+  | 'company.invoicing.invoice.readOnly'
+  | 'company.invoicing.invoice.save'
+  | 'company.invoicing.invoice.saved'
+  | 'company.invoicing.ksef.title'
+  | 'company.invoicing.ksef.description'
+  | 'company.invoicing.ksef.enable'
+  | 'company.invoicing.ksef.enableHint'
+  | 'company.invoicing.ksef.environment'
+  | 'company.invoicing.ksef.environmentValue.TEST'
+  | 'company.invoicing.ksef.contextNip'
+  | 'company.invoicing.ksef.contextNipHint'
+  | 'company.invoicing.ksef.sendWithoutNip'
+  | 'company.invoicing.ksef.sendWithoutNipHint'
+  | 'company.invoicing.ksef.sharedWarning'
+  | 'company.invoicing.ksef.acknowledge'
+  | 'company.invoicing.ksef.acknowledgeRequired'
+  | 'company.invoicing.ksef.modeOff'
+  | 'company.invoicing.ksef.readOnly'
+  | 'company.invoicing.ksef.save'
+  | 'company.invoicing.ksef.saved'
+  | 'company.invoicing.ksef.test'
+  | 'company.invoicing.ksef.testNeedsSave'
+  | 'company.invoicing.ksef.resultOk'
+  | 'company.invoicing.ksef.resultFail'
+  | 'company.invoicing.ksef.checkedAt'
+  | 'company.invoicing.ksef.lastCheck'
+  | 'company.invoicing.ksef.lastCheckOk'
+  | 'company.invoicing.ksef.lastCheckFailed'
+  | 'company.invoicing.ksef.certificate'
+  | 'company.invoicing.ksef.fingerprint'
+  | 'company.invoicing.ksef.validTo'
+  | 'company.invoicing.ksef.noCertificate'
   | 'driver.nav.map'
   | 'driver.nav.documents'
   | 'driver.nav.finish'
@@ -19344,6 +22254,655 @@ export type TranslationPath =
   | 'ops.cost.key.value'
   | 'ops.cost.match'
   | 'ops.cost.mismatch'
+  | 'settlement.method.CASH'
+  | 'settlement.method.BANK_TRANSFER'
+  | 'settlement.method.CARD'
+  | 'settlement.method.OTHER'
+  | 'settlement.direction.IN'
+  | 'settlement.direction.OUT'
+  | 'settlement.docType.KP'
+  | 'settlement.docType.KW'
+  | 'settlement.purpose.COUNTERPARTY'
+  | 'settlement.purpose.BANK_DEPOSIT'
+  | 'settlement.purpose.BANK_WITHDRAWAL'
+  | 'settlement.purpose.OTHER'
+  | 'settlement.paymentStatus.NOT_APPLICABLE'
+  | 'settlement.paymentStatus.UNPAID'
+  | 'settlement.paymentStatus.PARTIALLY_PAID'
+  | 'settlement.paymentStatus.PAID'
+  | 'settlement.paymentStatus.TO_REFUND'
+  | 'settlement.recordStatus.POSTED'
+  | 'settlement.recordStatus.CANCELLED'
+  | 'settlement.reportStatus.CLOSED'
+  | 'settlement.reportStatus.REOPENED'
+  | 'settlement.registerStatus.ACTIVE'
+  | 'settlement.registerStatus.ARCHIVED'
+  | 'settlement.allocationStatus.LIVE'
+  | 'settlement.allocationStatus.RELEASED'
+  | 'settlement.allocationOrigin.USER'
+  | 'settlement.allocationOrigin.AUTO'
+  | 'settlement.allocationOrigin.ADVANCE_INVOICE'
+  | 'settlement.allocationOrigin.CORRECTION'
+  | 'settlement.allocationOrigin.INVOICE_CANCELLED'
+  | 'settlement.allocationOrigin.PAYMENT_CANCELLED'
+  | 'settlement.allocationOrigin.STORNO'
+  | 'settlement.targetType.SALES_INVOICE'
+  | 'settlement.targetType.PURCHASE_INVOICE'
+  | 'settlement.targetType.PAYMENT'
+  | 'settlement.warning.CASH_LIMIT'
+  | 'settlement.warning.SPLIT_PAYMENT'
+  | 'settlement.side.RECEIVABLE'
+  | 'settlement.side.PAYABLE'
+  | 'settlement.bucket.NOT_DUE'
+  | 'settlement.bucket.D1_30'
+  | 'settlement.bucket.D31_60'
+  | 'settlement.bucket.D61_90'
+  | 'settlement.bucket.D90_PLUS'
+  | 'settlement.exception.ADVANCE_WITHOUT_PAYMENT'
+  | 'settlement.exception.TO_REFUND'
+  | 'settlement.exception.UNALLOCATED_PAYMENT'
+  | 'settlement.exception.ACKNOWLEDGED_WARNING'
+  | 'settlement.errors.generic.title'
+  | 'settlement.errors.generic.description'
+  | 'settlement.errors.generic.descriptionWithId'
+  | 'settlement.errors.NOT_FOUND.title'
+  | 'settlement.errors.NOT_FOUND.description'
+  | 'settlement.errors.IDEMPOTENCY_IN_PROGRESS.title'
+  | 'settlement.errors.IDEMPOTENCY_IN_PROGRESS.description'
+  | 'settlement.errors.IDEMPOTENCY_KEY_REUSED.title'
+  | 'settlement.errors.IDEMPOTENCY_KEY_REUSED.description'
+  | 'settlement.errors.VALIDATION_FAILED.title'
+  | 'settlement.errors.VALIDATION_FAILED.description'
+  | 'settlement.errors.DEPENDENCY_UNAVAILABLE.title'
+  | 'settlement.errors.DEPENDENCY_UNAVAILABLE.description'
+  | 'settlement.errors.CASH_REGISTER_CODE_TAKEN.title'
+  | 'settlement.errors.CASH_REGISTER_CODE_TAKEN.description'
+  | 'settlement.errors.CASH_REGISTER_CODE_IMMUTABLE.title'
+  | 'settlement.errors.CASH_REGISTER_CODE_IMMUTABLE.description'
+  | 'settlement.errors.CASH_REGISTER_INVALID.title'
+  | 'settlement.errors.CASH_REGISTER_INVALID.description'
+  | 'settlement.errors.CASH_REGISTER_OPENING_LOCKED.title'
+  | 'settlement.errors.CASH_REGISTER_OPENING_LOCKED.description'
+  | 'settlement.errors.CASH_REGISTER_ARCHIVED.title'
+  | 'settlement.errors.CASH_REGISTER_ARCHIVED.description'
+  | 'settlement.errors.CASH_REGISTER_HAS_BALANCE.title'
+  | 'settlement.errors.CASH_REGISTER_HAS_BALANCE.description'
+  | 'settlement.errors.CASH_REGISTER_PERIOD_OPEN.title'
+  | 'settlement.errors.CASH_REGISTER_PERIOD_OPEN.description'
+  | 'settlement.errors.CASH_DATE_INVALID.title'
+  | 'settlement.errors.CASH_DATE_INVALID.description'
+  | 'settlement.errors.CASH_DATE_IN_CLOSED_PERIOD.title'
+  | 'settlement.errors.CASH_DATE_IN_CLOSED_PERIOD.description'
+  | 'settlement.errors.CASH_INSUFFICIENT_FUNDS.title'
+  | 'settlement.errors.CASH_INSUFFICIENT_FUNDS.description'
+  | 'settlement.errors.CASH_CANCEL_NOT_ALLOWED.title'
+  | 'settlement.errors.CASH_CANCEL_NOT_ALLOWED.description'
+  | 'settlement.errors.CASH_STORNO_NOT_ALLOWED.title'
+  | 'settlement.errors.CASH_STORNO_NOT_ALLOWED.description'
+  | 'settlement.errors.CASH_REPORT_PERIOD_INVALID.title'
+  | 'settlement.errors.CASH_REPORT_PERIOD_INVALID.description'
+  | 'settlement.errors.CASH_REPORT_NOT_LATEST.title'
+  | 'settlement.errors.CASH_REPORT_NOT_LATEST.description'
+  | 'settlement.errors.PAYMENT_INPUT_INVALID.title'
+  | 'settlement.errors.PAYMENT_INPUT_INVALID.description'
+  | 'settlement.errors.PAYMENT_COUNTERPARTY_UNKNOWN.title'
+  | 'settlement.errors.PAYMENT_COUNTERPARTY_UNKNOWN.description'
+  | 'settlement.errors.PAYMENT_WARNINGS_NOT_ACKNOWLEDGED.title'
+  | 'settlement.errors.PAYMENT_WARNINGS_NOT_ACKNOWLEDGED.description'
+  | 'settlement.errors.PAYMENT_DUPLICATE_REFERENCE.title'
+  | 'settlement.errors.PAYMENT_DUPLICATE_REFERENCE.description'
+  | 'settlement.errors.PAYMENT_NOT_POSTED.title'
+  | 'settlement.errors.PAYMENT_NOT_POSTED.description'
+  | 'settlement.errors.PAYMENT_PDF_NOT_AVAILABLE.title'
+  | 'settlement.errors.PAYMENT_PDF_NOT_AVAILABLE.description'
+  | 'settlement.errors.ALLOCATION_TARGET_INVALID.title'
+  | 'settlement.errors.ALLOCATION_TARGET_INVALID.description'
+  | 'settlement.errors.ALLOCATION_EXCEEDS_PAYMENT.title'
+  | 'settlement.errors.ALLOCATION_EXCEEDS_PAYMENT.description'
+  | 'settlement.errors.ALLOCATION_EXCEEDS_OPEN.title'
+  | 'settlement.errors.ALLOCATION_EXCEEDS_OPEN.description'
+  | 'settlement.errors.ALLOCATION_ALREADY_RELEASED.title'
+  | 'settlement.errors.ALLOCATION_ALREADY_RELEASED.description'
+  | 'settlement.errors.PURCHASE_INVOICE_INVALID.title'
+  | 'settlement.errors.PURCHASE_INVOICE_INVALID.description'
+  | 'settlement.errors.PURCHASE_INVOICE_DUPLICATE.title'
+  | 'settlement.errors.PURCHASE_INVOICE_DUPLICATE.description'
+  | 'settlement.errors.PURCHASE_INVOICE_HAS_ALLOCATIONS.title'
+  | 'settlement.errors.PURCHASE_INVOICE_HAS_ALLOCATIONS.description'
+  | 'settlement.errors.PURCHASE_INVOICE_NOT_REGISTERED.title'
+  | 'settlement.errors.PURCHASE_INVOICE_NOT_REGISTERED.description'
+  | 'settlement.errors.SETTLEMENT_NOTHING_OVERDUE.title'
+  | 'settlement.errors.SETTLEMENT_NOTHING_OVERDUE.description'
+  | 'settlement.errors.SETTLEMENT_DEMAND_TOO_LARGE.title'
+  | 'settlement.errors.SETTLEMENT_DEMAND_TOO_LARGE.description'
+  | 'settlement.errors.INVOICE_ADVANCE_PAYMENT_INVALID.title'
+  | 'settlement.errors.INVOICE_ADVANCE_PAYMENT_INVALID.description'
+  | 'settlement.errors.SALES_ORDER_HAS_ADVANCES.title'
+  | 'settlement.errors.SALES_ORDER_HAS_ADVANCES.description'
+  | 'settlement.errors.ALLOCATION_NOT_RELEASABLE.title'
+  | 'settlement.errors.ALLOCATION_NOT_RELEASABLE.description'
+  | 'settlement.outcomeUnknown.title'
+  | 'settlement.outcomeUnknown.text'
+  | 'settlement.reason.label'
+  | 'settlement.reason.hint'
+  | 'settlement.reason.required'
+  | 'settlement.reason.tooLong'
+  | 'settlement.reason.retry'
+  | 'settlement.payment.titleIn'
+  | 'settlement.payment.titleOut'
+  | 'settlement.payment.description.BANK_TRANSFER'
+  | 'settlement.payment.description.CARD'
+  | 'settlement.payment.description.OTHER'
+  | 'settlement.payment.description.CASH_IN'
+  | 'settlement.payment.description.CASH_OUT'
+  | 'settlement.payment.method'
+  | 'settlement.payment.register'
+  | 'settlement.payment.registerPlaceholder'
+  | 'settlement.payment.registerHint'
+  | 'settlement.payment.bankReference'
+  | 'settlement.payment.bankReferenceHint'
+  | 'settlement.payment.date'
+  | 'settlement.payment.amount'
+  | 'settlement.payment.splitPayment'
+  | 'settlement.payment.purpose'
+  | 'settlement.payment.counterparty'
+  | 'settlement.payment.payer'
+  | 'settlement.payment.payee'
+  | 'settlement.payment.titleField'
+  | 'settlement.payment.submitIn'
+  | 'settlement.payment.submitOut'
+  | 'settlement.payment.retry'
+  | 'settlement.payment.saved'
+  | 'settlement.payment.insufficientFunds'
+  | 'settlement.payment.alloc.title'
+  | 'settlement.payment.alloc.auto'
+  | 'settlement.payment.alloc.loading'
+  | 'settlement.payment.alloc.none'
+  | 'settlement.payment.alloc.left'
+  | 'settlement.payment.alloc.document'
+  | 'settlement.payment.alloc.open'
+  | 'settlement.payment.alloc.amount'
+  | 'settlement.payment.alloc.amountFor'
+  | 'settlement.payment.alloc.whole'
+  | 'settlement.payment.alloc.wholeFor'
+  | 'settlement.payment.alloc.due'
+  | 'settlement.payment.alloc.overdue'
+  | 'settlement.payment.alloc.noDue'
+  | 'settlement.payment.alloc.capped'
+  | 'settlement.payment.alloc.fixed'
+  | 'settlement.payment.alloc.fixedHint'
+  | 'settlement.payment.warnings.title'
+  | 'settlement.payment.warnings.acknowledge'
+  | 'settlement.payment.errors.amountRequired'
+  | 'settlement.payment.errors.dateRequired'
+  | 'settlement.payment.errors.dateFuture'
+  | 'settlement.payment.errors.registerRequired'
+  | 'settlement.payment.errors.counterpartyRequired'
+  | 'settlement.payment.errors.descriptionRequired'
+  | 'settlement.payment.errors.rowInvalid'
+  | 'settlement.payment.errors.rowsAboveAmount'
+  | 'settlement.payment.errors.rowAboveOpen'
+  | 'settlement.payment.errors.periodClosedToday'
+  | 'settlement.payment.errors.dateClosedPeriod'
+  | 'settlement.cash.list.title'
+  | 'settlement.cash.list.subtitle'
+  | 'settlement.cash.list.balance'
+  | 'settlement.cash.list.openFrom'
+  | 'settlement.cash.list.today'
+  | 'settlement.cash.list.new'
+  | 'settlement.cash.list.empty.title'
+  | 'settlement.cash.list.empty.description'
+  | 'settlement.cash.list.empty.descriptionReadOnly'
+  | 'settlement.cash.form.titleNew'
+  | 'settlement.cash.form.titleEdit'
+  | 'settlement.cash.form.description'
+  | 'settlement.cash.form.code'
+  | 'settlement.cash.form.codeHint'
+  | 'settlement.cash.form.codeLocked'
+  | 'settlement.cash.form.name'
+  | 'settlement.cash.form.openingDate'
+  | 'settlement.cash.form.openingBalance'
+  | 'settlement.cash.form.openingLocked'
+  | 'settlement.cash.form.submitNew'
+  | 'settlement.cash.form.submitEdit'
+  | 'settlement.cash.form.created'
+  | 'settlement.cash.form.updated'
+  | 'settlement.cash.form.errors.codeInvalid'
+  | 'settlement.cash.form.errors.nameRequired'
+  | 'settlement.cash.form.errors.dateRequired'
+  | 'settlement.cash.form.errors.dateFuture'
+  | 'settlement.cash.form.errors.balanceInvalid'
+  | 'settlement.cash.form.note'
+  | 'settlement.cash.form.noteHint'
+  | 'settlement.cash.close.title'
+  | 'settlement.cash.close.description'
+  | 'settlement.cash.close.periodTo'
+  | 'settlement.cash.close.hint'
+  | 'settlement.cash.close.submit'
+  | 'settlement.cash.close.closed'
+  | 'settlement.cash.close.errors.required'
+  | 'settlement.cash.close.errors.future'
+  | 'settlement.cash.close.errors.before'
+  | 'settlement.cash.register.title'
+  | 'settlement.cash.register.back'
+  | 'settlement.cash.register.balance'
+  | 'settlement.cash.register.openFrom'
+  | 'settlement.cash.register.todayIn'
+  | 'settlement.cash.register.todayOut'
+  | 'settlement.cash.register.closeReport'
+  | 'settlement.cash.register.edit'
+  | 'settlement.cash.register.archive'
+  | 'settlement.cash.register.archiveTitle'
+  | 'settlement.cash.register.archiveText'
+  | 'settlement.cash.register.archiveConfirm'
+  | 'settlement.cash.register.archived'
+  | 'settlement.cash.register.archivedTitle'
+  | 'settlement.cash.register.archivedText'
+  | 'settlement.cash.register.tabs.documents'
+  | 'settlement.cash.register.tabs.reports'
+  | 'settlement.cash.docs.from'
+  | 'settlement.cash.docs.to'
+  | 'settlement.cash.docs.status'
+  | 'settlement.cash.docs.statusAll'
+  | 'settlement.cash.docs.clear'
+  | 'settlement.cash.docs.loadError'
+  | 'settlement.cash.docs.retry'
+  | 'settlement.cash.docs.empty'
+  | 'settlement.cash.docs.emptyHint'
+  | 'settlement.cash.docs.emptyFiltered'
+  | 'settlement.cash.docs.tableLabel'
+  | 'settlement.cash.docs.noParty'
+  | 'settlement.cash.docs.columns.date'
+  | 'settlement.cash.docs.columns.number'
+  | 'settlement.cash.docs.columns.party'
+  | 'settlement.cash.docs.columns.amount'
+  | 'settlement.cash.docs.columns.status'
+  | 'settlement.cash.docs.pdfFor'
+  | 'settlement.cash.docs.warningShort.CASH_LIMIT'
+  | 'settlement.cash.docs.warningShort.SPLIT_PAYMENT'
+  | 'settlement.cash.reports.loadError'
+  | 'settlement.cash.reports.empty'
+  | 'settlement.cash.reports.emptyHint'
+  | 'settlement.cash.reports.tableLabel'
+  | 'settlement.cash.reports.columns.number'
+  | 'settlement.cash.reports.columns.period'
+  | 'settlement.cash.reports.columns.opening'
+  | 'settlement.cash.reports.columns.in'
+  | 'settlement.cash.reports.columns.out'
+  | 'settlement.cash.reports.columns.closing'
+  | 'settlement.cash.reports.columns.status'
+  | 'settlement.cash.reports.reopenedAt'
+  | 'settlement.cash.reports.reopen'
+  | 'settlement.cash.reports.reopenTitle'
+  | 'settlement.cash.reports.reopenText'
+  | 'settlement.cash.reports.reopened'
+  | 'settlement.cash.reports.pdfFor'
+  | 'settlement.payments.title'
+  | 'settlement.payments.subtitle'
+  | 'settlement.payments.newIn'
+  | 'settlement.payments.newOut'
+  | 'settlement.payments.csv'
+  | 'settlement.payments.csvTruncated'
+  | 'settlement.payments.csvError'
+  | 'settlement.payments.searchPlaceholder'
+  | 'settlement.payments.tableLabel'
+  | 'settlement.payments.open'
+  | 'settlement.payments.noParty'
+  | 'settlement.payments.filters.from'
+  | 'settlement.payments.filters.to'
+  | 'settlement.payments.filters.direction'
+  | 'settlement.payments.filters.directionAll'
+  | 'settlement.payments.filters.method'
+  | 'settlement.payments.filters.methodAll'
+  | 'settlement.payments.filters.register'
+  | 'settlement.payments.filters.registerAll'
+  | 'settlement.payments.filters.status'
+  | 'settlement.payments.filters.statusAll'
+  | 'settlement.payments.filters.counterparty'
+  | 'settlement.payments.filters.counterpartyChosen'
+  | 'settlement.payments.filters.unallocatedOnly'
+  | 'settlement.payments.columns.date'
+  | 'settlement.payments.columns.number'
+  | 'settlement.payments.columns.kind'
+  | 'settlement.payments.columns.party'
+  | 'settlement.payments.columns.amount'
+  | 'settlement.payments.columns.unallocated'
+  | 'settlement.payments.columns.author'
+  | 'settlement.payments.empty.title'
+  | 'settlement.payments.empty.description'
+  | 'settlement.payments.filteredEmpty'
+  | 'settlement.payments.clearFilters'
+  | 'settlement.payments.reverses'
+  | 'settlement.payments.reversedBy'
+  | 'settlement.paymentCard.back'
+  | 'settlement.paymentCard.title'
+  | 'settlement.paymentCard.pdf'
+  | 'settlement.paymentCard.allocate'
+  | 'settlement.paymentCard.refundOverpayment'
+  | 'settlement.paymentCard.cancel'
+  | 'settlement.paymentCard.storno'
+  | 'settlement.paymentCard.cancelTitle'
+  | 'settlement.paymentCard.cancelText'
+  | 'settlement.paymentCard.cancelConfirm'
+  | 'settlement.paymentCard.cancelled'
+  | 'settlement.paymentCard.cancelledTitle'
+  | 'settlement.paymentCard.cancelledText'
+  | 'settlement.paymentCard.sections.details'
+  | 'settlement.paymentCard.sections.allocations'
+  | 'settlement.paymentCard.sections.summary'
+  | 'settlement.paymentCard.fields.direction'
+  | 'settlement.paymentCard.fields.method'
+  | 'settlement.paymentCard.fields.purpose'
+  | 'settlement.paymentCard.fields.docType'
+  | 'settlement.paymentCard.fields.date'
+  | 'settlement.paymentCard.fields.register'
+  | 'settlement.paymentCard.fields.counterparty'
+  | 'settlement.paymentCard.fields.nip'
+  | 'settlement.paymentCard.fields.description'
+  | 'settlement.paymentCard.fields.bankReference'
+  | 'settlement.paymentCard.fields.splitPayment'
+  | 'settlement.paymentCard.fields.yes'
+  | 'settlement.paymentCard.fields.created'
+  | 'settlement.paymentCard.fields.warnings'
+  | 'settlement.paymentCard.fields.reverses'
+  | 'settlement.paymentCard.fields.reversedBy'
+  | 'settlement.paymentCard.summary.amount'
+  | 'settlement.paymentCard.summary.allocated'
+  | 'settlement.paymentCard.summary.unallocated'
+  | 'settlement.paymentCard.alloc.target'
+  | 'settlement.paymentCard.alloc.amount'
+  | 'settlement.paymentCard.alloc.status'
+  | 'settlement.paymentCard.alloc.origin'
+  | 'settlement.paymentCard.alloc.release'
+  | 'settlement.paymentCard.alloc.releaseFor'
+  | 'settlement.paymentCard.alloc.releasedInfo'
+  | 'settlement.paymentCard.alloc.none'
+  | 'settlement.paymentCard.alloc.noneHint'
+  | 'settlement.paymentCard.releaseTitle'
+  | 'settlement.paymentCard.releaseText'
+  | 'settlement.paymentCard.released'
+  | 'settlement.paymentCard.history.title'
+  | 'settlement.paymentCard.history.empty'
+  | 'settlement.paymentCard.history.loadError'
+  | 'settlement.paymentCard.history.retry'
+  | 'settlement.paymentCard.history.reason'
+  | 'settlement.paymentCard.history.unknown'
+  | 'settlement.paymentCard.history.actions.PAYMENT_POSTED'
+  | 'settlement.paymentCard.history.actions.PAYMENT_CANCELLED'
+  | 'settlement.paymentCard.history.actions.PAYMENT_STORNO'
+  | 'settlement.paymentCard.history.actions.WARNINGS_ACKNOWLEDGED'
+  | 'settlement.paymentCard.history.actions.ALLOCATION_CREATED'
+  | 'settlement.paymentCard.history.actions.ALLOCATION_RELEASED'
+  | 'settlement.allocate.title'
+  | 'settlement.allocate.description'
+  | 'settlement.allocate.submit'
+  | 'settlement.allocate.retry'
+  | 'settlement.allocate.saved'
+  | 'settlement.allocate.noCounterparty'
+  | 'settlement.allocate.errors.rowsRequired'
+  | 'settlement.allocate.errors.aboveUnallocated'
+  | 'settlement.allocate.errors.rowInvalid'
+  | 'settlement.allocate.errors.rowAboveOpen'
+  | 'settlement.allocate.autoNothing'
+  | 'settlement.allocate.rowGone'
+  | 'settlement.storno.title'
+  | 'settlement.storno.description'
+  | 'settlement.storno.date'
+  | 'settlement.storno.dateHint'
+  | 'settlement.storno.submit'
+  | 'settlement.storno.saved'
+  | 'settlement.targetKind.PURCHASE_INVOICE'
+  | 'settlement.targetKind.PURCHASE_CORRECTION'
+  | 'settlement.days_one'
+  | 'settlement.days'
+  | 'settlement.days_few'
+  | 'settlement.days_many'
+  | 'settlement.days_other'
+  | 'settlement.interestNote'
+  | 'settlement.openItems.columns.document'
+  | 'settlement.openItems.columns.counterparty'
+  | 'settlement.openItems.columns.due'
+  | 'settlement.openItems.columns.payable'
+  | 'settlement.openItems.columns.open'
+  | 'settlement.openItems.columns.delay'
+  | 'settlement.openItems.columns.interest'
+  | 'settlement.openItems.issued'
+  | 'settlement.openItems.notDue'
+  | 'settlement.openItems.noRate'
+  | 'settlement.settlements.title'
+  | 'settlement.settlements.subtitle'
+  | 'settlement.settlements.csv'
+  | 'settlement.settlements.csvSide.RECEIVABLE'
+  | 'settlement.settlements.csvSide.PAYABLE'
+  | 'settlement.settlements.csvTruncated'
+  | 'settlement.settlements.csvError'
+  | 'settlement.settlements.tabsLabel'
+  | 'settlement.settlements.tabs.counterparties'
+  | 'settlement.settlements.tabs.receivables'
+  | 'settlement.settlements.tabs.payables'
+  | 'settlement.settlements.tabs.aging'
+  | 'settlement.settlements.tabs.exceptions'
+  | 'settlement.settlements.balanceHint'
+  | 'settlement.settlements.filteredEmpty'
+  | 'settlement.settlements.clearFilters'
+  | 'settlement.settlements.filters.search'
+  | 'settlement.settlements.filters.searchPlaceholder'
+  | 'settlement.settlements.filters.overdueOnly'
+  | 'settlement.settlements.filters.bucket'
+  | 'settlement.settlements.filters.bucketAll'
+  | 'settlement.settlements.filters.counterpartyChosen'
+  | 'settlement.settlements.counterparties.tableLabel'
+  | 'settlement.settlements.counterparties.empty.title'
+  | 'settlement.settlements.counterparties.empty.description'
+  | 'settlement.settlements.counterparties.columns.name'
+  | 'settlement.settlements.counterparties.columns.receivable'
+  | 'settlement.settlements.counterparties.columns.payable'
+  | 'settlement.settlements.counterparties.columns.unallocated'
+  | 'settlement.settlements.counterparties.columns.net'
+  | 'settlement.settlements.counterparties.columns.delay'
+  | 'settlement.settlements.counterparties.overdueIn'
+  | 'settlement.settlements.counterparties.unallocatedIn'
+  | 'settlement.settlements.counterparties.unallocatedOut'
+  | 'settlement.settlements.counterparties.owesUs'
+  | 'settlement.settlements.counterparties.weOwe'
+  | 'settlement.settlements.receivables.tableLabel'
+  | 'settlement.settlements.receivables.empty'
+  | 'settlement.settlements.payables.tableLabel'
+  | 'settlement.settlements.payables.empty'
+  | 'settlement.settlements.exceptions.group'
+  | 'settlement.settlements.exceptions.hint.ADVANCE_WITHOUT_PAYMENT'
+  | 'settlement.settlements.exceptions.hint.TO_REFUND'
+  | 'settlement.settlements.exceptions.hint.UNALLOCATED_PAYMENT'
+  | 'settlement.settlements.exceptions.hint.ACKNOWLEDGED_WARNING'
+  | 'settlement.settlements.exceptions.noCounterparty'
+  | 'settlement.settlements.exceptions.loadError'
+  | 'settlement.settlements.exceptions.retry'
+  | 'settlement.settlements.exceptions.empty.title'
+  | 'settlement.settlements.exceptions.empty.description'
+  | 'settlement.settlements.exceptions.total'
+  | 'settlement.settlements.exceptions.truncated'
+  | 'settlement.aging.asOf'
+  | 'settlement.aging.loadError'
+  | 'settlement.aging.retry'
+  | 'settlement.aging.empty'
+  | 'settlement.aging.tableLabel'
+  | 'settlement.aging.counterparty'
+  | 'settlement.aging.total'
+  | 'settlement.counterpartyCard.title'
+  | 'settlement.counterpartyCard.back'
+  | 'settlement.counterpartyCard.registerIn'
+  | 'settlement.counterpartyCard.registerOut'
+  | 'settlement.counterpartyCard.dunning'
+  | 'settlement.counterpartyCard.summary.receivable'
+  | 'settlement.counterpartyCard.summary.payable'
+  | 'settlement.counterpartyCard.summary.unallocated'
+  | 'settlement.counterpartyCard.summary.net'
+  | 'settlement.counterpartyCard.summary.delay'
+  | 'settlement.counterpartyCard.summary.overdue'
+  | 'settlement.counterpartyCard.summary.unallocatedOut'
+  | 'settlement.counterpartyCard.summary.interest'
+  | 'settlement.counterpartyCard.summary.lastPayment'
+  | 'settlement.counterpartyCard.itemsLabel'
+  | 'settlement.counterpartyCard.itemsNone'
+  | 'settlement.counterpartyCard.capped'
+  | 'settlement.counterpartyCard.unallocated'
+  | 'settlement.counterpartyCard.unallocatedNone'
+  | 'settlement.counterpartyCard.recent'
+  | 'settlement.counterpartyCard.recentNone'
+  | 'settlement.counterpartyCard.allPayments'
+  | 'settlement.counterpartyCard.paymentTitle'
+  | 'settlement.counterpartyCard.cappedAll'
+  | 'settlement.dunning.title'
+  | 'settlement.dunning.description'
+  | 'settlement.dunning.submit'
+  | 'settlement.dunning.deadline'
+  | 'settlement.dunning.deadlineHint'
+  | 'settlement.dunning.deadlineInvalid'
+  | 'settlement.dunning.downloaded'
+  | 'settlement.purchase.title'
+  | 'settlement.purchase.subtitle'
+  | 'settlement.purchase.register'
+  | 'settlement.purchase.retry'
+  | 'settlement.purchase.tableLabel'
+  | 'settlement.purchase.open'
+  | 'settlement.purchase.filteredEmpty'
+  | 'settlement.purchase.clearFilters'
+  | 'settlement.purchase.empty.title'
+  | 'settlement.purchase.empty.description'
+  | 'settlement.purchase.overdueDays'
+  | 'settlement.purchase.kind.CORRECTION'
+  | 'settlement.purchase.status.CANCELLED'
+  | 'settlement.purchase.columns.number'
+  | 'settlement.purchase.columns.supplier'
+  | 'settlement.purchase.columns.order'
+  | 'settlement.purchase.columns.issued'
+  | 'settlement.purchase.columns.due'
+  | 'settlement.purchase.columns.payable'
+  | 'settlement.purchase.columns.open'
+  | 'settlement.purchase.columns.payment'
+  | 'settlement.purchase.filters.payment'
+  | 'settlement.purchase.filters.paymentAll'
+  | 'settlement.purchase.filters.supplier'
+  | 'settlement.purchase.filters.supplierChosen'
+  | 'settlement.purchase.filters.from'
+  | 'settlement.purchase.filters.to'
+  | 'settlement.purchase.filters.overdue'
+  | 'settlement.purchase.filters.searchPlaceholder'
+  | 'settlement.purchase.fields.supplier'
+  | 'settlement.purchase.fields.number'
+  | 'settlement.purchase.fields.ksef'
+  | 'settlement.purchase.fields.ksefHint'
+  | 'settlement.purchase.fields.issueDate'
+  | 'settlement.purchase.fields.receivedDate'
+  | 'settlement.purchase.fields.dueDate'
+  | 'settlement.purchase.fields.dueHint'
+  | 'settlement.purchase.fields.net'
+  | 'settlement.purchase.fields.vat'
+  | 'settlement.purchase.fields.gross'
+  | 'settlement.purchase.fields.splitPayment'
+  | 'settlement.purchase.fields.note'
+  | 'settlement.purchase.dialog.newTitle'
+  | 'settlement.purchase.dialog.newDescription'
+  | 'settlement.purchase.dialog.editTitle'
+  | 'settlement.purchase.dialog.editDescription'
+  | 'settlement.purchase.dialog.register'
+  | 'settlement.purchase.dialog.save'
+  | 'settlement.purchase.dialog.registered'
+  | 'settlement.purchase.dialog.updated'
+  | 'settlement.purchase.dialog.amountsLockedTitle'
+  | 'settlement.purchase.dialog.amountsLocked'
+  | 'settlement.purchase.dialog.sumHint'
+  | 'settlement.purchase.correction.title'
+  | 'settlement.purchase.correction.description'
+  | 'settlement.purchase.correction.submit'
+  | 'settlement.purchase.correction.saved'
+  | 'settlement.purchase.correction.number'
+  | 'settlement.purchase.correction.reason'
+  | 'settlement.purchase.correction.signedHint'
+  | 'settlement.purchase.correction.sumHint'
+  | 'settlement.purchase.errors.supplierRequired'
+  | 'settlement.purchase.errors.numberRequired'
+  | 'settlement.purchase.errors.numberTooLong'
+  | 'settlement.purchase.errors.ksefTooLong'
+  | 'settlement.purchase.errors.noteTooLong'
+  | 'settlement.purchase.errors.issueDateRequired'
+  | 'settlement.purchase.errors.issueDateRange'
+  | 'settlement.purchase.errors.receivedDateRange'
+  | 'settlement.purchase.errors.dueDateRange'
+  | 'settlement.purchase.errors.amountInvalid'
+  | 'settlement.purchase.errors.signedAmountInvalid'
+  | 'settlement.purchase.errors.sumMismatch'
+  | 'settlement.purchase.errors.correctionZero'
+  | 'settlement.purchase.errors.correctionDateRange'
+  | 'settlement.purchase.errors.reasonRequired'
+  | 'settlement.purchase.errors.reasonTooLong'
+  | 'settlement.purchase.card.back'
+  | 'settlement.purchase.card.title'
+  | 'settlement.purchase.card.nip'
+  | 'settlement.purchase.card.order'
+  | 'settlement.purchase.card.created'
+  | 'settlement.purchase.card.adjustments'
+  | 'settlement.purchase.card.payable'
+  | 'settlement.purchase.card.settled'
+  | 'settlement.purchase.card.open'
+  | 'settlement.purchase.card.pay'
+  | 'settlement.purchase.card.refund'
+  | 'settlement.purchase.card.refundAction'
+  | 'settlement.purchase.card.correct'
+  | 'settlement.purchase.card.edit'
+  | 'settlement.purchase.card.cancel'
+  | 'settlement.purchase.card.cancelTitle'
+  | 'settlement.purchase.card.cancelText'
+  | 'settlement.purchase.card.cancelled'
+  | 'settlement.purchase.card.cancelledTitle'
+  | 'settlement.purchase.card.cancelledText'
+  | 'settlement.purchase.card.cancelCorrectionTitle'
+  | 'settlement.purchase.card.cancelCorrectionText'
+  | 'settlement.purchase.card.cancelCorrectionConfirm'
+  | 'settlement.purchase.card.cancelCorrectionShort'
+  | 'settlement.purchase.card.cancelCorrectionFor'
+  | 'settlement.purchase.card.correctionCancelled'
+  | 'settlement.purchase.card.allocNone'
+  | 'settlement.purchase.card.allocNoneHint'
+  | 'settlement.purchase.card.allocPayment'
+  | 'settlement.purchase.card.sections.amounts'
+  | 'settlement.purchase.card.sections.details'
+  | 'settlement.purchase.card.sections.corrections'
+  | 'settlement.purchase.card.sections.allocations'
+  | 'settlement.invoicePayments.title'
+  | 'settlement.invoicePayments.payable'
+  | 'settlement.invoicePayments.settled'
+  | 'settlement.invoicePayments.open'
+  | 'settlement.invoicePayments.refund'
+  | 'settlement.invoicePayments.status'
+  | 'settlement.invoicePayments.due'
+  | 'settlement.invoicePayments.overdue'
+  | 'settlement.invoicePayments.openCell'
+  | 'settlement.invoicePayments.refundCell'
+  | 'settlement.invoicePayments.allocationsLabel'
+  | 'settlement.invoicePayments.none'
+  | 'settlement.invoicePayments.loadError'
+  | 'settlement.invoicePayments.columns.payment'
+  | 'settlement.invoicePayments.columns.amount'
+  | 'settlement.invoicePayments.columns.status'
+  | 'settlement.invoicePayments.register'
+  | 'settlement.invoicePayments.cash'
+  | 'settlement.invoicePayments.refundAction'
+  | 'settlement.invoicePayments.release'
+  | 'settlement.invoicePayments.releaseFor'
+  | 'settlement.invoicePayments.releaseTitle'
+  | 'settlement.invoicePayments.releaseText'
+  | 'settlement.invoicePayments.released'
+  | 'settlement.invoicePayments.releasedInfo'
+  | 'settlement.counterpartyTab.title'
+  | 'settlement.counterpartyTab.net'
+  | 'settlement.counterpartyTab.receivableOverdue'
+  | 'settlement.counterpartyTab.payableOverdue'
+  | 'settlement.counterpartyTab.oldest'
+  | 'settlement.counterpartyTab.noOverdue'
+  | 'settlement.counterpartyTab.empty'
+  | 'settlement.counterpartyTab.loadError'
+  | 'settlement.counterpartyTab.open'
   | 'nav.buyer.orders'
   | 'nav.buyer.invoices'
   | 'nav.buyer.rfq'
@@ -20838,6 +24397,856 @@ export type TranslationPath =
   | 'supplier.sales.transfer.statusAfter'
   | 'supplier.sales.transfer.submit'
   | 'supplier.sales.transfer.toast'
+  | 'supplier.nav.trade'
+  | 'supplier.nav.tradeCounterparties'
+  | 'supplier.nav.tradeSalesOrders'
+  | 'supplier.nav.tradePurchaseOrders'
+  | 'supplier.nav.tradePriceLists'
+  | 'supplier.nav.tradeReports'
+  | 'supplier.nav.tradeInvoices'
+  | 'supplier.nav.finance'
+  | 'supplier.nav.financeCash'
+  | 'supplier.nav.financePayments'
+  | 'supplier.nav.financeSettlements'
+  | 'supplier.nav.financePurchaseInvoices'
+  | 'trade.kind.CUSTOMER'
+  | 'trade.kind.SUPPLIER'
+  | 'trade.errors.generic.title'
+  | 'trade.errors.generic.description'
+  | 'trade.errors.generic.descriptionWithId'
+  | 'trade.errors.COUNTERPARTY_NOT_FOUND.title'
+  | 'trade.errors.COUNTERPARTY_NOT_FOUND.description'
+  | 'trade.errors.COUNTERPARTY_ARCHIVED.title'
+  | 'trade.errors.COUNTERPARTY_ARCHIVED.description'
+  | 'trade.errors.COUNTERPARTY_INVALID.title'
+  | 'trade.errors.COUNTERPARTY_INVALID.description'
+  | 'trade.errors.COUNTERPARTY_KIND_REQUIRED.title'
+  | 'trade.errors.COUNTERPARTY_KIND_REQUIRED.description'
+  | 'trade.errors.COUNTERPARTY_NIP_INVALID.title'
+  | 'trade.errors.COUNTERPARTY_NIP_INVALID.description'
+  | 'trade.errors.COUNTERPARTY_NIP_EXISTS.title'
+  | 'trade.errors.COUNTERPARTY_NIP_EXISTS.description'
+  | 'trade.errors.COUNTERPARTY_ROLE_REQUIRED.title'
+  | 'trade.errors.COUNTERPARTY_ROLE_REQUIRED.description'
+  | 'trade.errors.PRICE_LIST_NOT_FOUND.title'
+  | 'trade.errors.PRICE_LIST_NOT_FOUND.description'
+  | 'trade.errors.PRICE_LIST_NAME_EXISTS.title'
+  | 'trade.errors.PRICE_LIST_NAME_EXISTS.description'
+  | 'trade.errors.PRICE_PERIOD_INVALID.title'
+  | 'trade.errors.PRICE_PERIOD_INVALID.description'
+  | 'trade.errors.PRICE_QUANTITY_INVALID.title'
+  | 'trade.errors.PRICE_QUANTITY_INVALID.description'
+  | 'trade.errors.PRICE_TIER_INVALID.title'
+  | 'trade.errors.PRICE_TIER_INVALID.description'
+  | 'trade.errors.PRODUCT_NOT_FOUND.title'
+  | 'trade.errors.PRODUCT_NOT_FOUND.description'
+  | 'trade.errors.VALIDATION_FAILED.title'
+  | 'trade.errors.VALIDATION_FAILED.description'
+  | 'trade.errors.SALES_ORDER_OVER_ISSUE.title'
+  | 'trade.errors.SALES_ORDER_OVER_ISSUE.description'
+  | 'trade.errors.SALES_ORDER_NOT_FOUND.title'
+  | 'trade.errors.SALES_ORDER_NOT_FOUND.description'
+  | 'trade.errors.SALES_ORDER_NOT_EDITABLE.title'
+  | 'trade.errors.SALES_ORDER_NOT_EDITABLE.description'
+  | 'trade.errors.SALES_ORDER_INVALID_TRANSITION.title'
+  | 'trade.errors.SALES_ORDER_INVALID_TRANSITION.description'
+  | 'trade.errors.SALES_ORDER_LINE_PRICE_MISSING.title'
+  | 'trade.errors.SALES_ORDER_LINE_PRICE_MISSING.description'
+  | 'trade.errors.SALES_ORDER_EMPTY.title'
+  | 'trade.errors.SALES_ORDER_EMPTY.description'
+  | 'trade.errors.SALES_ORDER_OPEN_DOCUMENT.title'
+  | 'trade.errors.SALES_ORDER_OPEN_DOCUMENT.description'
+  | 'trade.errors.SALES_ORDER_NOTHING_TO_ISSUE.title'
+  | 'trade.errors.SALES_ORDER_NOTHING_TO_ISSUE.description'
+  | 'trade.errors.SALES_ORDER_PRODUCT_ARCHIVED.title'
+  | 'trade.errors.SALES_ORDER_PRODUCT_ARCHIVED.description'
+  | 'trade.errors.PURCHASE_ORDER_NOT_FOUND.title'
+  | 'trade.errors.PURCHASE_ORDER_NOT_FOUND.description'
+  | 'trade.errors.PURCHASE_ORDER_NOT_EDITABLE.title'
+  | 'trade.errors.PURCHASE_ORDER_NOT_EDITABLE.description'
+  | 'trade.errors.PURCHASE_ORDER_INVALID_TRANSITION.title'
+  | 'trade.errors.PURCHASE_ORDER_INVALID_TRANSITION.description'
+  | 'trade.errors.PURCHASE_ORDER_PRICE_MISSING.title'
+  | 'trade.errors.PURCHASE_ORDER_PRICE_MISSING.description'
+  | 'trade.errors.PURCHASE_ORDER_EMPTY.title'
+  | 'trade.errors.PURCHASE_ORDER_EMPTY.description'
+  | 'trade.errors.PURCHASE_ORDER_OPEN_DOCUMENT.title'
+  | 'trade.errors.PURCHASE_ORDER_OPEN_DOCUMENT.description'
+  | 'trade.errors.PURCHASE_ORDER_NOTHING_TO_RECEIVE.title'
+  | 'trade.errors.PURCHASE_ORDER_NOTHING_TO_RECEIVE.description'
+  | 'trade.errors.PURCHASE_ORDER_PRODUCT_ARCHIVED.title'
+  | 'trade.errors.PURCHASE_ORDER_PRODUCT_ARCHIVED.description'
+  | 'trade.errors.TRADE_REPORT_RANGE_INVALID.title'
+  | 'trade.errors.TRADE_REPORT_RANGE_INVALID.description'
+  | 'trade.errors.WAREHOUSE_NOT_FOUND.title'
+  | 'trade.errors.WAREHOUSE_NOT_FOUND.description'
+  | 'trade.errors.SALES_ORDER_HAS_ADVANCES.title'
+  | 'trade.errors.SALES_ORDER_HAS_ADVANCES.description'
+  | 'trade.docErrors.title'
+  | 'trade.orderStatus.DRAFT'
+  | 'trade.orderStatus.CONFIRMED'
+  | 'trade.orderStatus.PARTIALLY_ISSUED'
+  | 'trade.orderStatus.ISSUED'
+  | 'trade.orderStatus.SENT'
+  | 'trade.orderStatus.PARTIALLY_RECEIVED'
+  | 'trade.orderStatus.RECEIVED'
+  | 'trade.orderStatus.CLOSED'
+  | 'trade.orderStatus.CANCELLED'
+  | 'trade.counterparties.title'
+  | 'trade.counterparties.subtitle'
+  | 'trade.counterparties.add'
+  | 'trade.counterparties.back'
+  | 'trade.counterparties.tableLabel'
+  | 'trade.counterparties.filteredEmpty'
+  | 'trade.counterparties.clearFilters'
+  | 'trade.counterparties.days_one'
+  | 'trade.counterparties.days'
+  | 'trade.counterparties.days_few'
+  | 'trade.counterparties.days_many'
+  | 'trade.counterparties.days_other'
+  | 'trade.counterparties.columns.name'
+  | 'trade.counterparties.columns.nip'
+  | 'trade.counterparties.columns.kind'
+  | 'trade.counterparties.columns.terms'
+  | 'trade.counterparties.columns.discount'
+  | 'trade.counterparties.columns.status'
+  | 'trade.counterparties.status.ACTIVE'
+  | 'trade.counterparties.status.ARCHIVED'
+  | 'trade.counterparties.actions.open'
+  | 'trade.counterparties.actions.edit'
+  | 'trade.counterparties.actions.archive'
+  | 'trade.counterparties.actions.restore'
+  | 'trade.counterparties.archive.done'
+  | 'trade.counterparties.restore.done'
+  | 'trade.counterparties.filters.search'
+  | 'trade.counterparties.filters.kind'
+  | 'trade.counterparties.filters.kindAll'
+  | 'trade.counterparties.filters.status'
+  | 'trade.counterparties.filters.archivedOption'
+  | 'trade.counterparties.filters.archivedChip'
+  | 'trade.counterparties.empty.title'
+  | 'trade.counterparties.empty.description'
+  | 'trade.counterparties.empty.add'
+  | 'trade.counterparties.crumbs.new'
+  | 'trade.counterparties.form.titleNew'
+  | 'trade.counterparties.form.titleEdit'
+  | 'trade.counterparties.form.subtitleNew'
+  | 'trade.counterparties.form.cancel'
+  | 'trade.counterparties.form.save'
+  | 'trade.counterparties.form.saved'
+  | 'trade.counterparties.form.required'
+  | 'trade.counterparties.form.kindRequired'
+  | 'trade.counterparties.form.daysInvalid'
+  | 'trade.counterparties.form.discountInvalid'
+  | 'trade.counterparties.form.noAccess.title'
+  | 'trade.counterparties.form.noAccess.text'
+  | 'trade.counterparties.form.nip'
+  | 'trade.counterparties.form.nipHint'
+  | 'trade.counterparties.form.nipInvalid'
+  | 'trade.counterparties.form.nipExists'
+  | 'trade.counterparties.form.registry.title'
+  | 'trade.counterparties.form.registry.description'
+  | 'trade.counterparties.form.registry.fetch'
+  | 'trade.counterparties.form.registry.unavailable.title'
+  | 'trade.counterparties.form.registry.unavailable.text'
+  | 'trade.counterparties.form.registry.inactive.title'
+  | 'trade.counterparties.form.registry.inactive.text'
+  | 'trade.counterparties.form.registry.notFound.title'
+  | 'trade.counterparties.form.registry.notFound.text'
+  | 'trade.counterparties.form.registry.inDirectory.title'
+  | 'trade.counterparties.form.registry.inDirectory.text'
+  | 'trade.counterparties.form.registry.filled'
+  | 'trade.counterparties.form.registry.mock'
+  | 'trade.counterparties.form.company'
+  | 'trade.counterparties.form.name'
+  | 'trade.counterparties.form.shortName'
+  | 'trade.counterparties.form.regon'
+  | 'trade.counterparties.form.krs'
+  | 'trade.counterparties.form.street'
+  | 'trade.counterparties.form.postalCode'
+  | 'trade.counterparties.form.city'
+  | 'trade.counterparties.form.country'
+  | 'trade.counterparties.form.countryHint'
+  | 'trade.counterparties.form.email'
+  | 'trade.counterparties.form.phone'
+  | 'trade.counterparties.form.terms'
+  | 'trade.counterparties.form.roles'
+  | 'trade.counterparties.form.paymentTermDays'
+  | 'trade.counterparties.form.daysSuffix'
+  | 'trade.counterparties.form.discountPct'
+  | 'trade.counterparties.form.discountHint'
+  | 'trade.counterparties.form.priceList'
+  | 'trade.counterparties.form.priceListHint'
+  | 'trade.counterparties.form.noPriceList'
+  | 'trade.counterparties.form.note'
+  | 'trade.counterparties.form.archivedList'
+  | 'trade.counterparties.card.title'
+  | 'trade.counterparties.card.data'
+  | 'trade.counterparties.card.address'
+  | 'trade.counterparties.card.vatStatus'
+  | 'trade.counterparties.card.platformCompany'
+  | 'trade.counterparties.card.summary.title'
+  | 'trade.counterparties.card.summary.loading'
+  | 'trade.counterparties.card.summary.error'
+  | 'trade.counterparties.card.summary.openSales'
+  | 'trade.counterparties.card.summary.openPurchase'
+  | 'trade.counterparties.card.summary.turnover'
+  | 'trade.counterparties.card.lastOrders'
+  | 'trade.counterparties.card.noOrders'
+  | 'trade.counterparties.card.lastDocuments'
+  | 'trade.counterparties.card.noDocuments'
+  | 'trade.counterparties.card.columns.number'
+  | 'trade.counterparties.card.columns.kind'
+  | 'trade.counterparties.card.columns.type'
+  | 'trade.counterparties.card.columns.status'
+  | 'trade.counterparties.card.columns.date'
+  | 'trade.counterparties.card.orderKind.SALES'
+  | 'trade.counterparties.card.orderKind.PURCHASE'
+  | 'trade.counterparties.card.prices.title'
+  | 'trade.counterparties.card.prices.description'
+  | 'trade.counterparties.card.prices.edit'
+  | 'trade.counterparties.card.prices.none'
+  | 'trade.counterparties.card.prices.save'
+  | 'trade.counterparties.card.prices.saved'
+  | 'trade.counterparties.card.prices.fromQty'
+  | 'trade.counterparties.card.tabs.label'
+  | 'trade.counterparties.card.tabs.data'
+  | 'trade.counterparties.card.tabs.settlements'
+  | 'trade.pricing.back'
+  | 'trade.pricing.status.ACTIVE'
+  | 'trade.pricing.status.ARCHIVED'
+  | 'trade.pricing.list.title'
+  | 'trade.pricing.list.subtitle'
+  | 'trade.pricing.list.add'
+  | 'trade.pricing.list.search'
+  | 'trade.pricing.list.status'
+  | 'trade.pricing.list.archivedOption'
+  | 'trade.pricing.list.archivedChip'
+  | 'trade.pricing.list.tableLabel'
+  | 'trade.pricing.list.noPeriod'
+  | 'trade.pricing.list.filteredEmpty'
+  | 'trade.pricing.list.clearFilters'
+  | 'trade.pricing.list.empty.title'
+  | 'trade.pricing.list.empty.description'
+  | 'trade.pricing.list.empty.add'
+  | 'trade.pricing.list.columns.name'
+  | 'trade.pricing.list.columns.period'
+  | 'trade.pricing.list.columns.items'
+  | 'trade.pricing.list.columns.status'
+  | 'trade.pricing.card.title'
+  | 'trade.pricing.card.titleNew'
+  | 'trade.pricing.card.subtitle'
+  | 'trade.pricing.card.saved'
+  | 'trade.pricing.card.required'
+  | 'trade.pricing.card.header'
+  | 'trade.pricing.card.name'
+  | 'trade.pricing.card.nameTaken'
+  | 'trade.pricing.card.validFrom'
+  | 'trade.pricing.card.validTo'
+  | 'trade.pricing.card.openDate'
+  | 'trade.pricing.card.periodHint'
+  | 'trade.pricing.card.tiers'
+  | 'trade.pricing.card.tiersHint'
+  | 'trade.pricing.card.archive'
+  | 'trade.pricing.card.save'
+  | 'trade.pricing.card.readOnly.title'
+  | 'trade.pricing.card.readOnly.text'
+  | 'trade.pricing.archive.title'
+  | 'trade.pricing.archive.description'
+  | 'trade.pricing.archive.confirm'
+  | 'trade.pricing.archive.done'
+  | 'trade.pricing.editor.empty'
+  | 'trade.pricing.editor.removeProduct'
+  | 'trade.pricing.editor.minQty'
+  | 'trade.pricing.editor.netPrice'
+  | 'trade.pricing.editor.validFrom'
+  | 'trade.pricing.editor.validTo'
+  | 'trade.pricing.editor.minQtyOf'
+  | 'trade.pricing.editor.netPriceOf'
+  | 'trade.pricing.editor.validFromOf'
+  | 'trade.pricing.editor.validToOf'
+  | 'trade.pricing.editor.openDate'
+  | 'trade.pricing.editor.removeTier'
+  | 'trade.pricing.editor.addTier'
+  | 'trade.pricing.editor.addProduct'
+  | 'trade.pricing.editor.errors.minQty.invalid'
+  | 'trade.pricing.editor.errors.minQty.duplicate'
+  | 'trade.pricing.editor.errors.netPrice'
+  | 'trade.pricing.editor.errors.validTo'
+  | 'trade.product.salePriceNet'
+  | 'trade.product.salePriceHint'
+  | 'trade.product.salePriceInvalid'
+  | 'trade.product.salePriceNone'
+  | 'trade.product.movements.counterparty'
+  | 'trade.docs.counterparty'
+  | 'trade.docs.counterpartyOptional'
+  | 'trade.docs.counterpartyPlaceholder'
+  | 'trade.docs.counterpartySearch'
+  | 'trade.docs.counterpartyEmpty'
+  | 'trade.docs.counterpartyClear'
+  | 'trade.docs.counterpartyFixed'
+  | 'trade.docs.order'
+  | 'trade.docs.openOrder'
+  | 'trade.docs.addBatch'
+  | 'trade.docs.addBatchFor'
+  | 'trade.docs.linkedLine'
+  | 'trade.docs.wz.title'
+  | 'trade.docs.wz.subtitle'
+  | 'trade.docs.wz.header'
+  | 'trade.docs.wz.warehouse'
+  | 'trade.docs.wz.date'
+  | 'trade.docs.wz.note'
+  | 'trade.docs.wz.tab'
+  | 'trade.priceSource.INDIVIDUAL'
+  | 'trade.priceSource.PRICE_LIST'
+  | 'trade.priceSource.BASE'
+  | 'trade.priceSource.MANUAL'
+  | 'trade.orders.noDocuments'
+  | 'trade.orders.draftDocument'
+  | 'trade.orders.docStatus.DRAFT'
+  | 'trade.orders.docStatus.POSTED'
+  | 'trade.orders.docStatus.CANCELLED'
+  | 'trade.orders.unitOf'
+  | 'trade.orders.estimate'
+  | 'trade.orders.estimateTotals'
+  | 'trade.orders.priceClearedByUnit'
+  | 'trade.sales.title'
+  | 'trade.sales.subtitle'
+  | 'trade.sales.add'
+  | 'trade.sales.tableLabel'
+  | 'trade.sales.draftNumber'
+  | 'trade.sales.columns.number'
+  | 'trade.sales.columns.counterparty'
+  | 'trade.sales.columns.orderDate'
+  | 'trade.sales.columns.expected'
+  | 'trade.sales.columns.lines'
+  | 'trade.sales.columns.totalNet'
+  | 'trade.sales.columns.totalGross'
+  | 'trade.sales.columns.status'
+  | 'trade.sales.actions.open'
+  | 'trade.sales.actions.save'
+  | 'trade.sales.actions.confirm'
+  | 'trade.sales.actions.issue'
+  | 'trade.sales.actions.cancel'
+  | 'trade.sales.actions.close'
+  | 'trade.sales.actions.draftDocOpen'
+  | 'trade.sales.filters.status'
+  | 'trade.sales.filters.statusAll'
+  | 'trade.sales.filters.counterparty'
+  | 'trade.sales.filters.counterpartyAll'
+  | 'trade.sales.filteredEmpty'
+  | 'trade.sales.clearFilters'
+  | 'trade.sales.empty.title'
+  | 'trade.sales.empty.description'
+  | 'trade.sales.back'
+  | 'trade.sales.newTitle'
+  | 'trade.sales.newSubtitle'
+  | 'trade.sales.draftTitle'
+  | 'trade.sales.crumbs.new'
+  | 'trade.sales.saved'
+  | 'trade.sales.confirmed'
+  | 'trade.sales.cancelled'
+  | 'trade.sales.closed'
+  | 'trade.sales.documents'
+  | 'trade.sales.readOnly.title'
+  | 'trade.sales.readOnly.text'
+  | 'trade.sales.issue.created'
+  | 'trade.sales.issue.forbiddenTitle'
+  | 'trade.sales.issue.needsWarehouseRole'
+  | 'trade.sales.cancelDialog.title'
+  | 'trade.sales.cancelDialog.description'
+  | 'trade.sales.cancelDialog.confirm'
+  | 'trade.sales.closeDialog.title'
+  | 'trade.sales.closeDialog.description'
+  | 'trade.sales.closeDialog.confirm'
+  | 'trade.sales.form.header'
+  | 'trade.sales.form.counterparty'
+  | 'trade.sales.form.warehouse'
+  | 'trade.sales.form.warehousePlaceholder'
+  | 'trade.sales.form.orderDate'
+  | 'trade.sales.form.dueDate'
+  | 'trade.sales.form.dueDateHint'
+  | 'trade.sales.form.noDate'
+  | 'trade.sales.form.term'
+  | 'trade.sales.form.termHint'
+  | 'trade.sales.form.days'
+  | 'trade.sales.form.customerRef'
+  | 'trade.sales.form.note'
+  | 'trade.sales.form.discountHint'
+  | 'trade.sales.form.required'
+  | 'trade.sales.form.dateRange'
+  | 'trade.sales.form.dueBeforeOrder'
+  | 'trade.sales.form.termRange'
+  | 'trade.sales.lines.title'
+  | 'trade.sales.lines.tableLabel'
+  | 'trade.sales.lines.addProduct'
+  | 'trade.sales.lines.empty'
+  | 'trade.sales.lines.no'
+  | 'trade.sales.lines.product'
+  | 'trade.sales.lines.quantity'
+  | 'trade.sales.lines.issued'
+  | 'trade.sales.lines.price'
+  | 'trade.sales.lines.discount'
+  | 'trade.sales.lines.net'
+  | 'trade.sales.lines.availability'
+  | 'trade.sales.lines.margin'
+  | 'trade.sales.lines.remove'
+  | 'trade.sales.lines.removeLine'
+  | 'trade.sales.lines.quantityOf'
+  | 'trade.sales.lines.priceOf'
+  | 'trade.sales.lines.discountOf'
+  | 'trade.sales.lines.noPrice'
+  | 'trade.sales.lines.pricing'
+  | 'trade.sales.lines.discountIncluded'
+  | 'trade.sales.lines.availableNow'
+  | 'trade.sales.lines.availableAfter'
+  | 'trade.sales.lines.shortage'
+  | 'trade.sales.lines.belowCost'
+  | 'trade.sales.lines.availabilityHint'
+  | 'trade.sales.lines.pricingFailed'
+  | 'trade.sales.lines.pricingRetry'
+  | 'trade.sales.totals.title'
+  | 'trade.sales.totals.net'
+  | 'trade.sales.totals.vat'
+  | 'trade.sales.totals.gross'
+  | 'trade.sales.totals.unpriced'
+  | 'trade.purchase.title'
+  | 'trade.purchase.subtitle'
+  | 'trade.purchase.add'
+  | 'trade.purchase.tableLabel'
+  | 'trade.purchase.draftNumber'
+  | 'trade.purchase.columns.number'
+  | 'trade.purchase.columns.counterparty'
+  | 'trade.purchase.columns.orderDate'
+  | 'trade.purchase.columns.expected'
+  | 'trade.purchase.columns.lines'
+  | 'trade.purchase.columns.totalNet'
+  | 'trade.purchase.columns.totalGross'
+  | 'trade.purchase.columns.status'
+  | 'trade.purchase.actions.open'
+  | 'trade.purchase.actions.save'
+  | 'trade.purchase.actions.send'
+  | 'trade.purchase.actions.pdf'
+  | 'trade.purchase.actions.receive'
+  | 'trade.purchase.actions.cancel'
+  | 'trade.purchase.actions.close'
+  | 'trade.purchase.actions.draftDocOpen'
+  | 'trade.purchase.filters.status'
+  | 'trade.purchase.filters.statusAll'
+  | 'trade.purchase.filters.counterparty'
+  | 'trade.purchase.filters.counterpartyAll'
+  | 'trade.purchase.filteredEmpty'
+  | 'trade.purchase.clearFilters'
+  | 'trade.purchase.empty.title'
+  | 'trade.purchase.empty.description'
+  | 'trade.purchase.back'
+  | 'trade.purchase.newTitle'
+  | 'trade.purchase.newSubtitle'
+  | 'trade.purchase.draftTitle'
+  | 'trade.purchase.crumbs.new'
+  | 'trade.purchase.saved'
+  | 'trade.purchase.sent'
+  | 'trade.purchase.cancelled'
+  | 'trade.purchase.closed'
+  | 'trade.purchase.documents'
+  | 'trade.purchase.readOnly.title'
+  | 'trade.purchase.readOnly.text'
+  | 'trade.purchase.cancelledNotice.title'
+  | 'trade.purchase.cancelledNotice.text'
+  | 'trade.purchase.receive.created'
+  | 'trade.purchase.receive.forbiddenTitle'
+  | 'trade.purchase.receive.needsWarehouseRole'
+  | 'trade.purchase.cancelDialog.title'
+  | 'trade.purchase.cancelDialog.description'
+  | 'trade.purchase.cancelDialog.confirm'
+  | 'trade.purchase.closeDialog.title'
+  | 'trade.purchase.closeDialog.description'
+  | 'trade.purchase.closeDialog.confirm'
+  | 'trade.purchase.form.header'
+  | 'trade.purchase.form.counterparty'
+  | 'trade.purchase.form.warehouse'
+  | 'trade.purchase.form.warehousePlaceholder'
+  | 'trade.purchase.form.orderDate'
+  | 'trade.purchase.form.expectedDate'
+  | 'trade.purchase.form.expectedDateHint'
+  | 'trade.purchase.form.noDate'
+  | 'trade.purchase.form.supplierRef'
+  | 'trade.purchase.form.note'
+  | 'trade.purchase.form.required'
+  | 'trade.purchase.form.dateRange'
+  | 'trade.purchase.form.expectedBeforeOrder'
+  | 'trade.purchase.lines.title'
+  | 'trade.purchase.lines.tableLabel'
+  | 'trade.purchase.lines.addProduct'
+  | 'trade.purchase.lines.empty'
+  | 'trade.purchase.lines.no'
+  | 'trade.purchase.lines.product'
+  | 'trade.purchase.lines.quantity'
+  | 'trade.purchase.lines.received'
+  | 'trade.purchase.lines.overReceived'
+  | 'trade.purchase.lines.price'
+  | 'trade.purchase.lines.net'
+  | 'trade.purchase.lines.remove'
+  | 'trade.purchase.lines.removeLine'
+  | 'trade.purchase.lines.quantityOf'
+  | 'trade.purchase.lines.priceOf'
+  | 'trade.purchase.lines.pricePlaceholder'
+  | 'trade.purchase.lines.noPrice'
+  | 'trade.purchase.lines.priceHint'
+  | 'trade.purchase.totals.title'
+  | 'trade.purchase.totals.net'
+  | 'trade.purchase.totals.vat'
+  | 'trade.purchase.totals.gross'
+  | 'trade.purchase.totals.unpriced'
+  | 'trade.reports.title'
+  | 'trade.reports.crumb'
+  | 'trade.reports.subtitle'
+  | 'trade.reports.csv'
+  | 'trade.reports.kind'
+  | 'trade.reports.sales'
+  | 'trade.reports.purchases'
+  | 'trade.reports.groupBy'
+  | 'trade.reports.group.counterparty'
+  | 'trade.reports.group.product'
+  | 'trade.reports.group.month'
+  | 'trade.reports.period'
+  | 'trade.reports.presets.thisMonth'
+  | 'trade.reports.presets.lastMonth'
+  | 'trade.reports.presets.last3'
+  | 'trade.reports.presets.thisYear'
+  | 'trade.reports.presets.custom'
+  | 'trade.reports.from'
+  | 'trade.reports.to'
+  | 'trade.reports.customer'
+  | 'trade.reports.supplier'
+  | 'trade.reports.product'
+  | 'trade.reports.all'
+  | 'trade.reports.range.order'
+  | 'trade.reports.range.long'
+  | 'trade.reports.range.bounds'
+  | 'trade.reports.tableTitle.sales'
+  | 'trade.reports.tableTitle.purchases'
+  | 'trade.reports.pickPeriod'
+  | 'trade.reports.empty'
+  | 'trade.reports.totals'
+  | 'trade.reports.columns.quantity'
+  | 'trade.reports.columns.revenueNet'
+  | 'trade.reports.columns.cogsNet'
+  | 'trade.reports.columns.marginNet'
+  | 'trade.reports.columns.marginPct'
+  | 'trade.reports.columns.amountNet'
+  | 'trade.reports.columns.avgNetPrice'
+  | 'trade.reports.failed'
+  | 'trade.reports.retry'
+  | 'trade.invoices.title'
+  | 'trade.invoices.loadError'
+  | 'trade.invoices.retry'
+  | 'trade.invoices.empty'
+  | 'trade.invoices.kind.PROFORMA'
+  | 'trade.invoices.kind.ADVANCE'
+  | 'trade.invoices.kind.DIRECT'
+  | 'trade.invoices.kind.DIRECT_CORRECTION'
+  | 'trade.invoices.faKind.VAT'
+  | 'trade.invoices.faKind.ZAL'
+  | 'trade.invoices.faKind.ROZ'
+  | 'trade.invoices.faKind.KOR'
+  | 'trade.invoices.faKind.KOR_ZAL'
+  | 'trade.invoices.faKind.KOR_ROZ'
+  | 'trade.invoices.status.CANCELLED'
+  | 'trade.invoices.ksef.NOT_APPLICABLE'
+  | 'trade.invoices.ksef.PENDING'
+  | 'trade.invoices.ksef.SENT'
+  | 'trade.invoices.ksef.ACCEPTED'
+  | 'trade.invoices.ksef.REJECTED'
+  | 'trade.invoices.ksefNumber'
+  | 'trade.invoices.ksefProblem.title'
+  | 'trade.invoices.ksefProblem.generic'
+  | 'trade.invoices.ksefProblem.retry'
+  | 'trade.invoices.ksefProblem.retried'
+  | 'trade.invoices.orderStatus.NOT_INVOICED'
+  | 'trade.invoices.orderStatus.PARTIALLY_INVOICED'
+  | 'trade.invoices.orderStatus.INVOICED'
+  | 'trade.invoices.orderStatus.column'
+  | 'trade.invoices.columns.kind'
+  | 'trade.invoices.columns.number'
+  | 'trade.invoices.columns.issuedAt'
+  | 'trade.invoices.columns.gross'
+  | 'trade.invoices.columns.ksef'
+  | 'trade.invoices.columns.payment'
+  | 'trade.invoices.actions.proforma'
+  | 'trade.invoices.actions.advance'
+  | 'trade.invoices.actions.issue'
+  | 'trade.invoices.reason.nothingToInvoice'
+  | 'trade.invoices.reason.covered'
+  | 'trade.invoices.lines.title'
+  | 'trade.invoices.lines.product'
+  | 'trade.invoices.lines.issued'
+  | 'trade.invoices.lines.progress'
+  | 'trade.invoices.lines.progressValue'
+  | 'trade.invoices.advances.summary'
+  | 'trade.invoices.coveredNote'
+  | 'trade.invoices.closedWarning.title'
+  | 'trade.invoices.closedWarning.text'
+  | 'trade.invoices.vatNote'
+  | 'trade.invoices.readOnlyNote'
+  | 'trade.invoices.paymentMethod.PRZELEW'
+  | 'trade.invoices.paymentMethod.GOTOWKA'
+  | 'trade.invoices.paymentMethod.KARTA'
+  | 'trade.invoices.issue.title.PROFORMA'
+  | 'trade.invoices.issue.title.DIRECT'
+  | 'trade.invoices.issue.description.PROFORMA'
+  | 'trade.invoices.issue.description.DIRECT'
+  | 'trade.invoices.issue.paymentMethod'
+  | 'trade.invoices.issue.splitPayment'
+  | 'trade.invoices.issue.submit.PROFORMA'
+  | 'trade.invoices.issue.submit.DIRECT'
+  | 'trade.invoices.issue.issued'
+  | 'trade.invoices.issue.createdTitle'
+  | 'trade.invoices.issue.paymentMethodDefault'
+  | 'trade.invoices.advance.title'
+  | 'trade.invoices.advance.description'
+  | 'trade.invoices.advance.amount'
+  | 'trade.invoices.advance.amountHint'
+  | 'trade.invoices.advance.submit'
+  | 'trade.invoices.advance.errors.amountRequired'
+  | 'trade.invoices.advance.errors.amountAbove'
+  | 'trade.invoices.advance.errors.paymentRequired'
+  | 'trade.invoices.advance.errors.amountAbovePayment'
+  | 'trade.invoices.advance.source'
+  | 'trade.invoices.advance.fromPayment'
+  | 'trade.invoices.advance.registerNow'
+  | 'trade.invoices.advance.paymentsLabel'
+  | 'trade.invoices.advance.paymentLeft'
+  | 'trade.invoices.advance.noPayments'
+  | 'trade.invoices.advance.paymentsLoading'
+  | 'trade.invoices.advance.paymentsError'
+  | 'trade.invoices.advance.paymentsCapped'
+  | 'trade.invoices.errors.generic.title'
+  | 'trade.invoices.errors.generic.description'
+  | 'trade.invoices.errors.generic.descriptionWithId'
+  | 'trade.invoices.errors.INVOICE_NOTHING_TO_INVOICE.title'
+  | 'trade.invoices.errors.INVOICE_NOTHING_TO_INVOICE.description'
+  | 'trade.invoices.errors.INVOICE_ORDER_COVERED_BY_ADVANCES.title'
+  | 'trade.invoices.errors.INVOICE_ORDER_COVERED_BY_ADVANCES.description'
+  | 'trade.invoices.errors.INVOICE_ADVANCE_AMOUNT_INVALID.title'
+  | 'trade.invoices.errors.INVOICE_ADVANCE_AMOUNT_INVALID.description'
+  | 'trade.invoices.errors.INVOICE_ADVANCE_EXCEEDS_ORDER.title'
+  | 'trade.invoices.errors.INVOICE_ADVANCE_EXCEEDS_ORDER.description'
+  | 'trade.invoices.errors.INVOICE_BUYER_DATA_INVALID.title'
+  | 'trade.invoices.errors.INVOICE_BUYER_DATA_INVALID.description'
+  | 'trade.invoices.errors.INVOICE_SELLER_DATA_INVALID.title'
+  | 'trade.invoices.errors.INVOICE_SELLER_DATA_INVALID.description'
+  | 'trade.invoices.errors.INVOICE_EXEMPTION_REASON_MISSING.title'
+  | 'trade.invoices.errors.INVOICE_EXEMPTION_REASON_MISSING.description'
+  | 'trade.invoices.errors.INVOICE_ORDER_STATUS_INVALID.title'
+  | 'trade.invoices.errors.INVOICE_ORDER_STATUS_INVALID.description'
+  | 'trade.invoices.errors.INVOICE_ORDER_PRICE_MISSING.title'
+  | 'trade.invoices.errors.INVOICE_ORDER_PRICE_MISSING.description'
+  | 'trade.invoices.errors.INVOICE_KSEF_IN_PROGRESS.title'
+  | 'trade.invoices.errors.INVOICE_KSEF_IN_PROGRESS.description'
+  | 'trade.invoices.errors.INVOICE_KSEF_UNRESOLVED.title'
+  | 'trade.invoices.errors.INVOICE_KSEF_UNRESOLVED.description'
+  | 'trade.invoices.errors.INVOICE_CANCEL_NOT_ALLOWED.title'
+  | 'trade.invoices.errors.INVOICE_CANCEL_NOT_ALLOWED.description'
+  | 'trade.invoices.errors.INVOICE_NOT_CORRECTABLE.title'
+  | 'trade.invoices.errors.INVOICE_NOT_CORRECTABLE.description'
+  | 'trade.invoices.errors.INVOICE_CORRECTION_EMPTY.title'
+  | 'trade.invoices.errors.INVOICE_CORRECTION_EMPTY.description'
+  | 'trade.invoices.errors.INVOICE_CORRECTION_LINE_UNKNOWN.title'
+  | 'trade.invoices.errors.INVOICE_CORRECTION_LINE_UNKNOWN.description'
+  | 'trade.invoices.errors.INVOICE_CORRECTION_QUANTITY_INVALID.title'
+  | 'trade.invoices.errors.INVOICE_CORRECTION_QUANTITY_INVALID.description'
+  | 'trade.invoices.errors.INVOICE_CORRECTION_REASON_REQUIRED.title'
+  | 'trade.invoices.errors.INVOICE_CORRECTION_REASON_REQUIRED.description'
+  | 'trade.invoices.errors.INVOICE_XML_NOT_AVAILABLE.title'
+  | 'trade.invoices.errors.INVOICE_XML_NOT_AVAILABLE.description'
+  | 'trade.invoices.errors.INVOICE_UPO_NOT_AVAILABLE.title'
+  | 'trade.invoices.errors.INVOICE_UPO_NOT_AVAILABLE.description'
+  | 'trade.invoices.errors.INVOICE_PDF_NOT_AVAILABLE.title'
+  | 'trade.invoices.errors.INVOICE_PDF_NOT_AVAILABLE.description'
+  | 'trade.invoices.errors.INVOICE_XML_INVALID.title'
+  | 'trade.invoices.errors.INVOICE_XML_INVALID.description'
+  | 'trade.invoices.errors.INVOICE_PAYMENT_METHOD_INVALID.title'
+  | 'trade.invoices.errors.INVOICE_PAYMENT_METHOD_INVALID.description'
+  | 'trade.invoices.errors.INVOICE_VAT_CODE_INVALID.title'
+  | 'trade.invoices.errors.INVOICE_VAT_CODE_INVALID.description'
+  | 'trade.invoices.errors.INVOICE_SETTINGS_INVALID.title'
+  | 'trade.invoices.errors.INVOICE_SETTINGS_INVALID.description'
+  | 'trade.invoices.errors.INVOICE_KIND_INVALID.title'
+  | 'trade.invoices.errors.INVOICE_KIND_INVALID.description'
+  | 'trade.invoices.errors.INVOICE_INVALID_TRANSITION.title'
+  | 'trade.invoices.errors.INVOICE_INVALID_TRANSITION.description'
+  | 'trade.invoices.errors.KSEF_RETRY_NOT_ALLOWED.title'
+  | 'trade.invoices.errors.KSEF_RETRY_NOT_ALLOWED.description'
+  | 'trade.invoices.errors.KSEF_DISABLED.title'
+  | 'trade.invoices.errors.KSEF_DISABLED.description'
+  | 'trade.invoices.errors.KSEF_NOT_ENABLED.title'
+  | 'trade.invoices.errors.KSEF_NOT_ENABLED.description'
+  | 'trade.invoices.errors.KSEF_SHARED_ENV_NOT_ACKNOWLEDGED.title'
+  | 'trade.invoices.errors.KSEF_SHARED_ENV_NOT_ACKNOWLEDGED.description'
+  | 'trade.invoices.errors.KSEF_CONTEXT_NIP_INVALID.title'
+  | 'trade.invoices.errors.KSEF_CONTEXT_NIP_INVALID.description'
+  | 'trade.invoices.errors.KSEF_CREDENTIALS_UNREADABLE.title'
+  | 'trade.invoices.errors.KSEF_CREDENTIALS_UNREADABLE.description'
+  | 'trade.invoices.errors.KSEF_MASTER_KEY_MISSING.title'
+  | 'trade.invoices.errors.KSEF_MASTER_KEY_MISSING.description'
+  | 'trade.invoices.errors.CONCURRENT_UPDATE.title'
+  | 'trade.invoices.errors.CONCURRENT_UPDATE.description'
+  | 'trade.invoices.errors.DEPENDENCY_UNAVAILABLE.title'
+  | 'trade.invoices.errors.DEPENDENCY_UNAVAILABLE.description'
+  | 'trade.invoices.errors.NOT_FOUND.title'
+  | 'trade.invoices.errors.NOT_FOUND.description'
+  | 'trade.invoices.errors.FORBIDDEN_ROLE.title'
+  | 'trade.invoices.errors.FORBIDDEN_ROLE.description'
+  | 'trade.invoices.errors.VALIDATION_FAILED.title'
+  | 'trade.invoices.errors.VALIDATION_FAILED.description'
+  | 'trade.invoices.errors.IDEMPOTENCY_IN_PROGRESS.title'
+  | 'trade.invoices.errors.IDEMPOTENCY_IN_PROGRESS.description'
+  | 'trade.invoices.errors.IDEMPOTENCY_KEY_REUSED.title'
+  | 'trade.invoices.errors.IDEMPOTENCY_KEY_REUSED.description'
+  | 'trade.invoices.ksefCodes.KSEF_UNREACHABLE'
+  | 'trade.invoices.ksefCodes.KSEF_UNAUTHORIZED'
+  | 'trade.invoices.ksefCodes.KSEF_TIMEOUT'
+  | 'trade.invoices.ksefCodes.KSEF_SERVER_ERROR'
+  | 'trade.invoices.ksefCodes.KSEF_SEND_SERVER_ERROR'
+  | 'trade.invoices.ksefCodes.KSEF_RATE_LIMITED'
+  | 'trade.invoices.ksefCodes.KSEF_NETWORK'
+  | 'trade.invoices.ksefCodes.KSEF_BAD_RESPONSE'
+  | 'trade.invoices.ksefCodes.KSEF_BAD_CONTEXT_NIP'
+  | 'trade.invoices.ksefCodes.KSEF_CONTEXT_NIP_INVALID'
+  | 'trade.invoices.ksefCodes.KSEF_DISABLED'
+  | 'trade.invoices.ksefCodes.KSEF_NOT_ENABLED'
+  | 'trade.invoices.ksefCodes.KSEF_CREDENTIALS_UNREADABLE'
+  | 'trade.invoices.ksefCodes.KSEF_MASTER_KEY_MISSING'
+  | 'trade.invoices.ksefCodes.KSEF_CHECK_FAILED'
+  | 'trade.invoices.ksefCodes.KSEF_DUPLICATE_UNRESOLVED'
+  | 'trade.invoices.pdf'
+  | 'trade.invoices.pdfOf'
+  | 'trade.invoices.list.title'
+  | 'trade.invoices.list.subtitle'
+  | 'trade.invoices.list.tableLabel'
+  | 'trade.invoices.list.open'
+  | 'trade.invoices.list.columns.kind'
+  | 'trade.invoices.list.columns.number'
+  | 'trade.invoices.list.columns.counterparty'
+  | 'trade.invoices.list.columns.date'
+  | 'trade.invoices.list.columns.net'
+  | 'trade.invoices.list.columns.gross'
+  | 'trade.invoices.list.columns.ksef'
+  | 'trade.invoices.list.columns.payment'
+  | 'trade.invoices.list.filters.kind'
+  | 'trade.invoices.list.filters.kindAll'
+  | 'trade.invoices.list.filters.ksef'
+  | 'trade.invoices.list.filters.ksefAll'
+  | 'trade.invoices.list.filters.payment'
+  | 'trade.invoices.list.filters.paymentAll'
+  | 'trade.invoices.list.filters.due'
+  | 'trade.invoices.list.filters.dueAll'
+  | 'trade.invoices.list.filters.overdue'
+  | 'trade.invoices.list.filteredEmpty'
+  | 'trade.invoices.list.clearFilters'
+  | 'trade.invoices.list.empty.title'
+  | 'trade.invoices.list.empty.description'
+  | 'trade.invoices.list.paymentStatus.UNPAID'
+  | 'trade.invoices.list.paymentStatus.PARTIALLY_PAID'
+  | 'trade.invoices.list.paymentStatus.PAID'
+  | 'trade.invoices.list.paymentStatus.TO_REFUND'
+  | 'trade.invoices.card.back'
+  | 'trade.invoices.card.title'
+  | 'trade.invoices.card.document'
+  | 'trade.invoices.card.type'
+  | 'trade.invoices.card.issuedAt'
+  | 'trade.invoices.card.saleDate'
+  | 'trade.invoices.card.dueDate'
+  | 'trade.invoices.card.paymentMethod'
+  | 'trade.invoices.card.splitPayment'
+  | 'trade.invoices.card.bankAccount'
+  | 'trade.invoices.card.yes'
+  | 'trade.invoices.card.order'
+  | 'trade.invoices.card.corrects'
+  | 'trade.invoices.card.reason'
+  | 'trade.invoices.card.exemption'
+  | 'trade.invoices.card.seller'
+  | 'trade.invoices.card.buyer'
+  | 'trade.invoices.card.nip'
+  | 'trade.invoices.card.noNip'
+  | 'trade.invoices.card.ksef'
+  | 'trade.invoices.card.ksefNotApplicable'
+  | 'trade.invoices.card.ksefAcceptedAt'
+  | 'trade.invoices.card.linesTitle'
+  | 'trade.invoices.card.correctionLines'
+  | 'trade.invoices.card.noLines'
+  | 'trade.invoices.card.lines.name'
+  | 'trade.invoices.card.lines.state'
+  | 'trade.invoices.card.lines.before'
+  | 'trade.invoices.card.lines.after'
+  | 'trade.invoices.card.lines.quantity'
+  | 'trade.invoices.card.lines.price'
+  | 'trade.invoices.card.lines.vatCode'
+  | 'trade.invoices.card.lines.net'
+  | 'trade.invoices.card.lines.vat'
+  | 'trade.invoices.card.lines.gross'
+  | 'trade.invoices.card.totalsTitle'
+  | 'trade.invoices.card.correctionTotals'
+  | 'trade.invoices.card.totals.net'
+  | 'trade.invoices.card.totals.vat'
+  | 'trade.invoices.card.totals.gross'
+  | 'trade.invoices.card.totals.sum'
+  | 'trade.invoices.card.totals.diff.net'
+  | 'trade.invoices.card.totals.diff.vat'
+  | 'trade.invoices.card.totals.diff.gross'
+  | 'trade.invoices.card.totals.diff.sum'
+  | 'trade.invoices.card.totals.deliverySum'
+  | 'trade.invoices.card.deductions'
+  | 'trade.invoices.card.deductedTotal'
+  | 'trade.invoices.card.amountDue'
+  | 'trade.invoices.card.corrections'
+  | 'trade.invoices.card.files'
+  | 'trade.invoices.card.download.pdf'
+  | 'trade.invoices.card.download.xml'
+  | 'trade.invoices.card.download.upo'
+  | 'trade.invoices.card.actions.correct'
+  | 'trade.invoices.card.actions.cancel'
+  | 'trade.invoices.card.cancelledTitle'
+  | 'trade.invoices.card.cancelledText'
+  | 'trade.invoices.card.cancelled'
+  | 'trade.invoices.card.cancelDialog.title'
+  | 'trade.invoices.card.cancelDialog.description'
+  | 'trade.invoices.card.cancelDialog.confirm'
+  | 'trade.invoices.card.cancelDialog.releasesPayments'
+  | 'trade.invoices.card.deliveryTotals'
+  | 'trade.invoices.card.deliveryValue'
+  | 'trade.invoices.correction.title'
+  | 'trade.invoices.correction.description'
+  | 'trade.invoices.correction.descriptionAdvance'
+  | 'trade.invoices.correction.submit'
+  | 'trade.invoices.correction.zeroAll'
+  | 'trade.invoices.correction.loadError'
+  | 'trade.invoices.correction.loading'
+  | 'trade.invoices.correction.proposalTitle'
+  | 'trade.invoices.correction.proposalText'
+  | 'trade.invoices.correction.stornoReason'
+  | 'trade.invoices.correction.current'
+  | 'trade.invoices.correction.quantityAfter'
+  | 'trade.invoices.correction.priceAfter'
+  | 'trade.invoices.correction.netAfter'
+  | 'trade.invoices.correction.quantityOf'
+  | 'trade.invoices.correction.priceOf'
+  | 'trade.invoices.correction.vatOf'
+  | 'trade.invoices.correction.reason'
+  | 'trade.invoices.correction.reasonHint'
+  | 'trade.invoices.correction.preview'
+  | 'trade.invoices.correction.previewEmpty'
+  | 'trade.invoices.correction.previewNote'
+  | 'trade.invoices.correction.created'
+  | 'trade.invoices.correction.errors.quantityInvalid'
+  | 'trade.invoices.correction.errors.quantityAboveCurrent'
+  | 'trade.invoices.correction.errors.priceInvalid'
+  | 'trade.invoices.correction.errors.reasonRequired'
+  | 'trade.invoices.correction.errors.nothingChanged'
+  | 'trade.invoices.outcomeUnknown.title'
+  | 'trade.invoices.outcomeUnknown.text'
+  | 'trade.invoices.outcomeUnknown.retry'
   | 'warehouse.nav.dispatches'
   | 'warehouse.nav.stock'
   | 'warehouse.nav.loading'
@@ -20848,6 +25257,18 @@ export type TranslationPath =
   | 'warehouse.nav.products'
   | 'warehouse.nav.mixups'
   | 'warehouse.nav.import'
+  | 'warehouse.nav.trade'
+  | 'warehouse.nav.tradeCounterparties'
+  | 'warehouse.nav.tradeSalesOrders'
+  | 'warehouse.nav.tradePurchaseOrders'
+  | 'warehouse.nav.tradePriceLists'
+  | 'warehouse.nav.tradeReports'
+  | 'warehouse.nav.tradeInvoices'
+  | 'warehouse.nav.finance'
+  | 'warehouse.nav.financeCash'
+  | 'warehouse.nav.financePayments'
+  | 'warehouse.nav.financeSettlements'
+  | 'warehouse.nav.financePurchaseInvoices'
   | 'warehouse.crumbs.loading'
   | 'warehouse.crumbs.fulfillment'
   | 'warehouse.common.pcs'
@@ -20884,6 +25305,7 @@ export type TranslationPath =
   | 'warehouse.errors.GEO_MISSING.description'
   | 'warehouse.errors.DOCUMENT_INVALID.title'
   | 'warehouse.errors.DOCUMENT_INVALID.description'
+  | 'warehouse.errors.DOCUMENT_PRICE_REQUIRED.description'
   | 'warehouse.errors.COSTING_PERIOD_CLOSED.title'
   | 'warehouse.errors.COSTING_PERIOD_CLOSED.description'
   | 'warehouse.errors.DOCUMENT_ALREADY_POSTED.title'

@@ -15,10 +15,22 @@ public final class DirectInvoiceDtos {
 
     /**
      * {@code kind}: PROFORMA, ADVANCE or DIRECT. {@code amountGross}/{@code paidAt}: advance invoices only.
-     * {@code paymentMethod}: PRZELEW (default), GOTOWKA, KARTA.
+     * {@code paymentMethod}: PRZELEW (default), GOTOWKA, KARTA. {@code paymentId} (an existing IN payment of the buyer)
+     * or {@code payment} (registered with the advance): advance invoices only, never both (WS-4 spec §5.8.1); with
+     * either {@code paidAt} is optional and, when given, must equal the payment date. Without both an advance is issued
+     * as in WS-3.
      */
     public record IssueInput(UUID salesOrderId, String kind, String amountGross, LocalDate paidAt, String paymentMethod,
-                             Boolean splitPayment) {
+                             Boolean splitPayment, UUID paymentId, AdvancePaymentInput payment) {
+    }
+
+    /**
+     * The payment of an advance invoice registered in the same transaction, for the advance's gross: {@code method}
+     * CASH, BANK_TRANSFER, CARD or OTHER; {@code registerId} for CASH only (a KP is created); {@code bankReference} for
+     * a bank transfer only; {@code acknowledgedWarnings}: CASH_LIMIT, SPLIT_PAYMENT.
+     */
+    public record AdvancePaymentInput(String method, LocalDate date, UUID registerId, String bankReference,
+                                      List<String> acknowledgedWarnings) {
     }
 
     /**
@@ -88,6 +100,12 @@ public final class DirectInvoiceDtos {
     public record Actions(boolean canCancel, boolean canCorrect, boolean canRetryKsef) {
     }
 
+    /**
+     * Payment fields (WS-4 spec §5.8.4, from {@code InvoiceSettlementState}): {@code payable} = gross − credited,
+     * {@code settled}, {@code open} = payable − settled; all three null for what is not a settlement item (pro forma,
+     * correction, cancelled invoice), whose {@code paymentStatus} is NOT_APPLICABLE. {@code daysOverdue}: null for
+     * non-items and advances, 0 when not overdue, else days since the due day (Warsaw).
+     */
     public record DirectInvoiceView(String id, String number, String kind, String faKind, String status,
                                     String salesOrderId, String salesOrderNumber, String counterpartyId, Party seller,
                                     Party buyer, String issuedAt, String saleDate, String saleDateFrom, String dueDate,
@@ -97,17 +115,22 @@ public final class DirectInvoiceDtos {
                                     String ksefErrorCode, String ksefErrorText, String ksefAcceptedAt,
                                     String correctsInvoiceId, String correctsNumber, String reason,
                                     List<LineView> lines, List<RateTotalView> totals, List<RefView> corrections,
-                                    List<AdvanceRefView> advances, boolean hasXml, boolean hasUpo, Actions actions) {
+                                    List<AdvanceRefView> advances, boolean hasXml, boolean hasUpo, String payable,
+                                    String settled, String open, String paymentStatus, Integer daysOverdue,
+                                    Actions actions) {
     }
 
     /**
      * A row of a list. {@code ksefErrorCode}/{@code ksefErrorText} and {@code actions} are those of the full view,
-     * computed by the same rules; {@code hasXml} is true for every kind but a pro forma.
+     * computed by the same rules; {@code hasXml} is true for every kind but a pro forma. The payment fields are
+     * those of the full view.
      */
     public record DirectInvoiceSummary(String id, String number, String kind, String faKind, String status,
                                        String salesOrderId, String salesOrderNumber, String buyerName, String issuedAt,
                                        String net, String gross, String ksefStatus, String ksefNumber,
-                                       String ksefErrorCode, String ksefErrorText, boolean hasXml, Actions actions) {
+                                       String ksefErrorCode, String ksefErrorText, boolean hasXml, String payable,
+                                       String settled, String open, String paymentStatus, Integer daysOverdue,
+                                       Actions actions) {
     }
 
     public record OrderLineInvoiced(String orderLineId, int invoicedBase) {

@@ -5,11 +5,10 @@
  * `invoiceStatus` and `invoicedBase` follow from billing events).
  */
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import * as React from 'react';
 
 import { fixtureId, fixtureResponse } from '@/api/fixture-store';
 import { fixturesEnabled } from '@/api/fixtures-mode';
-import { http, httpDownload, isApiError, newIdempotencyKey, saveBlob } from '@/api/http';
+import { http, httpDownload, saveBlob } from '@/api/http';
 import { useTenantId } from '@/api/tenant';
 import { reject } from '@/api/trade/counterparties';
 import { salesOrderFixtures } from '@/api/trade/fixtures';
@@ -21,6 +20,7 @@ import {
   FIXTURE_BUYER,
   FIXTURE_SELLER,
   NO_ACTIONS,
+  paymentFieldsOf,
   summaryOfView,
 } from './direct-invoices-fixtures';
 import type {
@@ -69,59 +69,7 @@ export function ksefPollInterval(query: object, pending: boolean, now = Date.now
   return now - since >= KSEF_SLOW_AFTER_MS ? KSEF_SLOW_POLL_MS : KSEF_POLL_MS;
 }
 
-/**
- * Whether the server's answer for the key is UNKNOWN after a failed request: a network error or timeout, 408, a 5xx
- * (the server stores no result for it and releases the key, but a 5xx from a proxy or a failure after the commit can
- * leave the first request's effects behind) and 409 IDEMPOTENCY_IN_PROGRESS (the first request is still running). In
- * that state the first request may still complete.
- */
-export function outcomeUnknown(error: unknown): boolean {
-  if (!error) return false;
-  if (!isApiError(error)) return true;
-  const { status } = error;
-  return status === 0 || status >= 500 || status === 408 || (status === 409 && error.code === 'IDEMPOTENCY_IN_PROGRESS');
-}
-
-/**
- * The `Idempotency-Key` of one opened dialog and the request sent under it. The state lives in the hook, not in the
- * mutation's current error (react-query clears that when a retry starts):
- * - `send(body)` returns the key and the body to send. While the outcome of the last attempt is unknown it returns the
- *   key AND the body captured at the first send with it, whatever the form holds now.
- * - `failed(error)` is called when a request fails: an unknown outcome ({@link outcomeUnknown}) sets `locked` and
- *   keeps key and body; a definite answer clears the lock and takes a new key for the next request.
- * - `settled()` after a 2xx; `reset()` when a dialog opens (a new key, nothing captured).
- * `locked` stays true until a definite answer or a reset: the dialog disables its fields and offers only "try again".
- */
-export function useIdempotencyKey() {
-  const state = React.useRef<{ key: string; body: unknown }>({ key: newIdempotencyKey(), body: undefined });
-  const [locked, setLocked] = React.useState(false);
-  return React.useMemo(
-    () => ({
-      locked,
-      reset() {
-        state.current = { key: newIdempotencyKey(), body: undefined };
-        setLocked(false);
-      },
-      send<T>(body: T): { key: string; body: T } {
-        if (state.current.body === undefined) state.current.body = body;
-        return { key: state.current.key, body: state.current.body as T };
-      },
-      failed(error: unknown) {
-        if (outcomeUnknown(error)) {
-          setLocked(true);
-          return;
-        }
-        state.current = { key: newIdempotencyKey(), body: undefined };
-        setLocked(false);
-      },
-      settled() {
-        state.current = { key: newIdempotencyKey(), body: undefined };
-        setLocked(false);
-      },
-    }),
-    [locked]
-  );
-}
+export { outcomeUnknown, useIdempotencyKey } from './idempotency';
 
 /** How long inventory needs to apply a `billing-events` message (it keeps the order's `invoiceStatus`). */
 export const ORDER_STATUS_RECHECK_MS = 3_000;
@@ -134,6 +82,8 @@ export function refresh(queryClient: QueryClient, tenant: string | undefined) {
   setTimeout(() => void invalidateTradeOrders(queryClient, tenant), ORDER_STATUS_RECHECK_MS);
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: directKeys.all(tenant) }),
+    // an advance from a new payment, a cancelled invoice that releases its payments: the journal and balances moved too
+    queryClient.invalidateQueries({ queryKey: ['billing', 'settlement', tenant] }),
     invalidateTradeOrders(queryClient, tenant),
   ]);
 }
@@ -187,7 +137,8 @@ function issueFixture(input: IssueInput): DirectInvoiceView {
   const cp = FIXTURE_BUYER;
   const base: Omit<
     DirectInvoiceView,
-    'id' | 'number' | 'kind' | 'faKind' | 'status' | 'net' | 'vat' | 'gross' | 'ksefStatus' | 'lines' | 'totals' | 'actions'
+    | 'id' | 'number' | 'kind' | 'faKind' | 'status' | 'net' | 'vat' | 'gross' | 'ksefStatus' | 'lines' | 'totals' | 'actions'
+    | 'payable' | 'settled' | 'open' | 'paymentStatus' | 'daysOverdue'
   > = {
     salesOrderId: order.id,
     salesOrderNumber: order.number,
@@ -228,6 +179,7 @@ function issueFixture(input: IssueInput): DirectInvoiceView {
       ...base, id, number: numberOf('PRO', 4), kind: 'PROFORMA', faKind: null, status: 'ISSUED',
       net: fromGrosze(net), vat: fromGrosze(vat), gross: fromGrosze(net + vat),
       ksefStatus: 'NOT_APPLICABLE', lines: [], totals: [], actions: { ...NO_ACTIONS, canCancel: true },
+      ...paymentFieldsOf({ kind: 'PROFORMA', status: 'ISSUED', dueDate: null }, fromGrosze(net + vat)),
     };
     return directInvoiceFixtures.upsert(view, i => i.id);
   }
@@ -235,6 +187,9 @@ function issueFixture(input: IssueInput): DirectInvoiceView {
   if (input.kind === 'ADVANCE') {
     if (!['CONFIRMED', 'PARTIALLY_ISSUED'].includes(order.status)) {
       throw reject(409, 'INVOICE_ORDER_STATUS_INVALID', `ADVANCE cannot be issued for an order in status ${order.status}`);
+    }
+    if (input.paymentId && input.payment) {
+      throw reject(422, 'INVOICE_ADVANCE_PAYMENT_INVALID', 'Give either paymentId or payment, not both');
     }
     const gross = toGrosze(input.amountGross);
     if (gross === null || gross <= 0n) throw reject(422, 'INVOICE_ADVANCE_AMOUNT_INVALID', 'amountGross must be a positive amount');
@@ -249,6 +204,8 @@ function issueFixture(input: IssueInput): DirectInvoiceView {
       net: fromGrosze(net), vat: fromGrosze(gross - net), gross: fromGrosze(gross),
       ksefStatus: 'PENDING', lines: [], totals: [{ vatCode: '23', net: fromGrosze(net), vat: fromGrosze(gross - net), gross: fromGrosze(gross) }],
       actions: { ...NO_ACTIONS, canCancel: true },
+      // an advance from a payment is allocated at once (WS-4 §5.8.1): paid in full
+      ...paymentFieldsOf({ kind: 'ADVANCE', status: 'ISSUED', dueDate: null }, fromGrosze(gross), input.paymentId || input.payment ? fromGrosze(gross) : '0.00'),
     };
     return directInvoiceFixtures.upsert(view, i => i.id);
   }
@@ -286,8 +243,19 @@ function issueFixture(input: IssueInput): DirectInvoiceView {
     net: fromGrosze(net), vat: fromGrosze(vat), gross: fromGrosze(net + vat),
     ksefStatus: 'PENDING', lines: views.map(({ rate: _r, netG: _n, ...rest }) => (void [_r, _n], rest)), totals,
     actions: { canCancel: true, canCorrect: true, canRetryKsef: false },
+    ...paymentFieldsOf({ kind: 'DIRECT', status: 'ISSUED', dueDate: base.dueDate }, fromGrosze(net + vat)),
   };
   return directInvoiceFixtures.upsert(view, i => i.id);
+}
+
+/** The original's payment fields once a correction of `correctionGross` is issued. */
+function afterCorrection(original: DirectInvoiceView, correctionGross: string) {
+  const payable = (toGrosze(original.payable) ?? 0n) + (toGrosze(correctionGross) ?? 0n);
+  const settled = toGrosze(original.settled) ?? 0n;
+  const high = payable > 0n ? payable : 0n;
+  const low = payable < 0n ? payable : 0n;
+  const kept = settled > high ? high : settled < low ? low : settled;
+  return paymentFieldsOf(original, fromGrosze(payable), fromGrosze(kept));
 }
 
 function mustFindInvoice(id: string): DirectInvoiceView {
@@ -327,9 +295,12 @@ function correctFixture(id: string, input: CorrectionInput): DirectInvoiceView {
     ksefErrorCode: null, ksefErrorText: null, ksefAcceptedAt: null, correctsInvoiceId: original.id,
     correctsNumber: original.number, reason: input.reason.trim(), lines, totals: [], corrections: [], advances: [],
     hasUpo: false, actions: { canCancel: true, canCorrect: false, canRetryKsef: false },
+    ...paymentFieldsOf({ kind: 'DIRECT_CORRECTION', status: 'ISSUED', dueDate: null }, '0.00'),
   };
   directInvoiceFixtures.update(i => i.id === original.id, i => ({
     ...i, corrections: [...i.corrections, { id: correctionId, number: correction.number, gross: correction.gross }],
+    // payable moves by the correction; settled stays inside [min(0, payable), max(0, payable)] (the server releases LIFO)
+    ...afterCorrection(i, correction.gross),
     // as on the server: the next correction waits until this one is settled in KSeF
     actions: { ...i.actions, canCancel: false, canCorrect: false },
   }));
@@ -359,6 +330,8 @@ export function useDirectInvoicesQuery(params: DirectInvoicesParams = {}) {
     salesOrderId: params.salesOrderId ?? '',
     kind: params.kind ?? '',
     ksefStatus: params.ksefStatus ?? '',
+    paymentStatus: params.paymentStatus ?? '',
+    overdue: params.overdue ?? false,
     q: params.q ?? '',
     page: params.page ?? 0,
     size: params.size ?? 20,
@@ -375,6 +348,8 @@ export function useDirectInvoicesQuery(params: DirectInvoicesParams = {}) {
             salesOrderId: normalized.salesOrderId || undefined,
             kind: normalized.kind || undefined,
             ksefStatus: normalized.ksefStatus || undefined,
+            paymentStatus: normalized.paymentStatus || undefined,
+            overdue: normalized.overdue || undefined,
             q: normalized.q || undefined,
             page: normalized.page,
             size: normalized.size,
@@ -390,6 +365,8 @@ export function useDirectInvoicesQuery(params: DirectInvoicesParams = {}) {
               (!normalized.salesOrderId || i.salesOrderId === normalized.salesOrderId) &&
               (!normalized.kind || i.kind === normalized.kind) &&
               (!normalized.ksefStatus || i.ksefStatus === normalized.ksefStatus) &&
+              (!normalized.paymentStatus || i.paymentStatus === normalized.paymentStatus) &&
+              (!normalized.overdue || ((i.daysOverdue ?? 0) > 0 && (toGrosze(i.open) ?? 0n) > 0n)) &&
               (!q || i.number.toLowerCase().includes(q) || i.buyer.name.toLowerCase().includes(q))
           )
           .sort((a, b) => b.issuedAt.localeCompare(a.issuedAt))
@@ -479,7 +456,17 @@ export function useCancelDirectInvoice() {
       return fixtureResponse(() => {
         const view = mustFindInvoice(id);
         if (!view.actions.canCancel) throw reject(409, 'INVOICE_CANCEL_NOT_ALLOWED', 'The invoice cannot be cancelled');
-        return directInvoiceFixtures.update(i => i.id === id, i => ({ ...i, status: 'CANCELLED', actions: NO_ACTIONS }))!;
+        if (view.correctsInvoiceId) {
+          // as on the server: the original's payable goes back up; what was released stays released
+          directInvoiceFixtures.update(
+            i => i.id === view.correctsInvoiceId,
+            i => ({ ...i, ...afterCorrection(i, subMoney('0.00', view.gross)) })
+          );
+        }
+        return directInvoiceFixtures.update(
+          i => i.id === id,
+          i => ({ ...i, status: 'CANCELLED', ...paymentFieldsOf({ ...i, status: 'CANCELLED' }, '0.00'), actions: NO_ACTIONS })
+        )!;
       });
     },
     onSuccess: () => refresh(queryClient, tenant),

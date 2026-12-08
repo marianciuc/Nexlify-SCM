@@ -1,5 +1,6 @@
 package com.marianciuc.nexifly.inventory.trade.sales;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,7 +19,8 @@ import com.marianciuc.nexifly.inventory.common.JsonText;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Keeps {@code sales_order_lines.invoiced_base}, {@code sales_orders.advance_covered} and the order's invoicing status
+ * Keeps {@code sales_order_lines.invoiced_base}, {@code sales_orders.advance_covered}, {@code sales_orders.advance_gross}
+ * (WS-4: + gross of an ADVANCE or KOR_ZAL issued, − on its cancel, see {@link Payload#advanceDelta}) and the order's invoicing status
  * in step with the direct invoices of billing ({@code DirectInvoiceIssued}, {@code DirectInvoiceCancelled},
  * {@code InvoiceKsefStatusChanged} on {@code billing-events}, WS-3). The line deltas are signed (a cancellation and a quantity correction send negative
  * ones), so the listener only adds. A pro forma invoices nothing; {@code coveredByAdvances} counts on ADVANCE events and on
@@ -34,6 +36,8 @@ import tools.jackson.databind.JsonNode;
 public class InvoiceEventsListener {
 
     static final String GROUP = "inventory-trade-invoicing";
+    static final String ISSUED = "DirectInvoiceIssued";
+    static final String CANCELLED = "DirectInvoiceCancelled";
     static final String KSEF_STATUS_CHANGED = "InvoiceKsefStatusChanged";
     private static final Logger log = LoggerFactory.getLogger(InvoiceEventsListener.class);
 
@@ -43,7 +47,38 @@ public class InvoiceEventsListener {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record Payload(UUID invoiceId, String kind, String faKind, UUID companyId, UUID salesOrderId,
-                   Boolean coveredByAdvances, List<Delta> lines) {
+                   Boolean coveredByAdvances, List<Delta> lines, JsonNode gross) {
+
+        /**
+         * What the event moves {@code sales_orders.advance_gross} by (WS-4 §5.9): an ADVANCE issued {@code +gross},
+         * cancelled {@code −gross}; a KOR_ZAL ({@code DIRECT_CORRECTION}, faKind {@code KOR_ZAL}) its signed gross the
+         * same way; every other event, a KSeF status change included, nothing.
+         */
+        BigDecimal advanceDelta(String type) {
+            boolean issued = ISSUED.equals(type);
+            if (!issued && !CANCELLED.equals(type)) {
+                return BigDecimal.ZERO;
+            }
+            if (!"ADVANCE".equals(kind) && !("DIRECT_CORRECTION".equals(kind) && "KOR_ZAL".equals(faKind))) {
+                return BigDecimal.ZERO;
+            }
+            BigDecimal amount = amount(gross);
+            return issued ? amount : amount.negate();
+        }
+
+        /** {@code {amount: "300.00", currency: "PLN"}} → 300.00; a missing or malformed amount counts nothing. */
+        private static BigDecimal amount(JsonNode money) {
+            JsonNode a = money == null ? null : money.get("amount");
+            if (a == null || a.isNull() || a.isContainer()) {
+                return BigDecimal.ZERO;
+            }
+            try {
+                return new BigDecimal(a.asString().trim());
+            } catch (NumberFormatException e) {
+                log.warn("Ignoring a malformed gross amount {}", a);
+                return BigDecimal.ZERO;
+            }
+        }
 
         /**
          * An advance or a correction of one (KOR_ZAL): the only issue/cancel events whose {@code coveredByAdvances}
@@ -81,7 +116,7 @@ public class InvoiceEventsListener {
             if (env.eventId() == null || env.eventType() == null || env.payload() == null) {
                 return;
             }
-            if (!"DirectInvoiceIssued".equals(env.eventType()) && !"DirectInvoiceCancelled".equals(env.eventType())
+            if (!ISSUED.equals(env.eventType()) && !CANCELLED.equals(env.eventType())
                     && !KSEF_STATUS_CHANGED.equals(env.eventType())) {
                 log.debug("Ignoring {} on billing-events", env.eventType());
                 return;
@@ -131,6 +166,10 @@ public class InvoiceEventsListener {
         if (p.carriesCoverage(type)) {
             // authoritative on ADVANCE and KOR_ZAL events and on KSeF status changes that carry it
             order.setAdvanceCovered(Boolean.TRUE.equals(p.coveredByAdvances()));
+        }
+        BigDecimal advance = p.advanceDelta(type);
+        if (advance.signum() != 0) {
+            order.setAdvanceGross(order.getAdvanceGross().add(advance));
         }
         SalesOrderInvoicing.recompute(order, lines);
         lineRepository.saveAll(lines);

@@ -25,6 +25,11 @@ final class MutableClock extends Clock {
         now.updateAndGet(t -> t.plus(d));
     }
 
+    /** Moves the clock to {@code at}. */
+    void set(Instant at) {
+        now.set(at);
+    }
+
     @Override
     public ZoneId getZone() {
         return NexlifyTime.ZONE;

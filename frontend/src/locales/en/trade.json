@@ -141,6 +141,10 @@
       "WAREHOUSE_NOT_FOUND": {
         "title": "Warehouse not found",
         "description": "Choose a warehouse of your company."
+      },
+      "SALES_ORDER_HAS_ADVANCES": {
+        "title": "The order cannot be cancelled while it has advances",
+        "description": "Correct the advance invoices to zero or cancel them; the payment is refunded in Settlements."
       }
     },
     "docErrors": {
@@ -310,6 +314,11 @@
           "save": "Save prices",
           "saved": "Individual prices saved",
           "fromQty": "from {{count}}"
+        },
+        "tabs": {
+          "label": "Counterparty card",
+          "data": "Details",
+          "settlements": "Settlements"
         }
       }
     },
@@ -788,7 +797,8 @@
         "number": "Number",
         "issuedAt": "Issued",
         "gross": "Gross",
-        "ksef": "KSeF"
+        "ksef": "KSeF",
+        "payment": "Payment"
       },
       "actions": {
         "proforma": "Pro forma",
@@ -842,17 +852,25 @@
       },
       "advance": {
         "title": "Issue an advance invoice",
-        "description": "An advance invoice documents the customer payment received before the goods are issued.",
+        "description": "An advance invoice documents the customer's payment before the goods are issued. The payment must be registered: pick an existing one or register a new one.",
         "amount": "Advance amount (gross)",
         "amountHint": "{{remaining}} is left to take as advances.",
-        "paidAt": "Payment date",
         "submit": "Issue advance invoice",
         "errors": {
           "amountRequired": "Enter an amount above zero (up to 2 decimals).",
           "amountAbove": "The amount is above what is left for advances ({{remaining}}).",
-          "paidAtRequired": "Enter the payment date.",
-          "paidAtFuture": "The payment date cannot be in the future."
-        }
+          "paymentRequired": "Choose the payment the invoice is issued from.",
+          "amountAbovePayment": "The amount is above the unallocated part of the payment ({{left}})."
+        },
+        "source": "Where the payment comes from",
+        "fromPayment": "From a registered payment",
+        "registerNow": "Register a payment now",
+        "paymentsLabel": "Unallocated payments of the counterparty",
+        "paymentLeft": "{{left}} left",
+        "noPayments": "This counterparty has no unallocated payments. Register a payment now.",
+        "paymentsLoading": "Loading the counterparty's payments…",
+        "paymentsError": "Could not load the counterparty's payments.",
+        "paymentsCapped": "Showing the first {{count}} of {{total}} unallocated payments. The rest are in Payments."
       },
       "errors": {
         "generic": {
@@ -1053,19 +1071,31 @@
           "date": "Date",
           "net": "Net",
           "gross": "Gross",
-          "ksef": "KSeF"
+          "ksef": "KSeF",
+          "payment": "Payment"
         },
         "filters": {
           "kind": "Kind",
           "kindAll": "All kinds",
           "ksef": "KSeF",
-          "ksefAll": "All KSeF statuses"
+          "ksefAll": "All KSeF statuses",
+          "payment": "Payment",
+          "paymentAll": "All payments",
+          "due": "Due date",
+          "dueAll": "All due dates",
+          "overdue": "Overdue"
         },
         "filteredEmpty": "No invoices for these filters",
         "clearFilters": "Clear filters",
         "empty": {
           "title": "No invoices yet",
           "description": "Issue an invoice from a sales order."
+        },
+        "paymentStatus": {
+          "UNPAID": "Unpaid",
+          "PARTIALLY_PAID": "Partly paid",
+          "PAID": "Paid",
+          "TO_REFUND": "To refund"
         }
       },
       "card": {
@@ -1141,7 +1171,8 @@
         "cancelDialog": {
           "title": "Cancel document {{number}}?",
           "description": "The document will be cancelled and the invoiced quantities return to the order. This cannot be undone.",
-          "confirm": "Cancel document"
+          "confirm": "Cancel document",
+          "releasesPayments": "Assigned payments ({{settled}}) will go back to the counterparty's unallocated payments."
         },
         "deliveryTotals": "Value of the delivery by VAT rate",
         "deliveryValue": "Value of the delivery (gross)"

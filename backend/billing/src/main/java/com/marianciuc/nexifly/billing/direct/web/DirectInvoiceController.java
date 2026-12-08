@@ -52,15 +52,21 @@ public class DirectInvoiceController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.issue(input));
     }
 
+    /**
+     * {@code paymentStatus}: NOT_APPLICABLE, UNPAID, PARTIALLY_PAID, PAID or TO_REFUND (anything else → 400);
+     * {@code overdue=true}: VAT and settlement invoices with something open after their due day (Warsaw).
+     */
     @GetMapping("/direct-invoices")
     @PreAuthorize(DirectInvoiceRoles.READ)
     public PageResponse<DirectInvoiceSummary> listDirectInvoices(@RequestParam(required = false) UUID salesOrderId,
                                                    @RequestParam(required = false) String kind,
                                                    @RequestParam(required = false) String ksefStatus,
                                                    @RequestParam(required = false) String q,
+                                                   @RequestParam(required = false) String paymentStatus,
+                                                   @RequestParam(required = false) Boolean overdue,
                                                    @RequestParam(defaultValue = "0") int page,
                                                    @RequestParam(defaultValue = "20") int size) {
-        return service.list(salesOrderId, kind, ksefStatus, q,
+        return service.list(salesOrderId, kind, ksefStatus, q, paymentStatus, overdue,
                 PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE)));
     }
 

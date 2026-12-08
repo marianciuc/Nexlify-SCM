@@ -2,13 +2,18 @@ import { createFixtureCollection } from '@/api/fixture-store';
 
 import type {
   CorrectionProposal,
+  DirectInvoiceKind,
+  DirectInvoiceStatus,
   DirectInvoiceSummary,
   DirectInvoiceView,
+  InvoicePaymentFields,
+  InvoicePaymentStatus,
   InvoiceSettingsView,
   KsefConnectionResult,
   KsefSettingsView,
   Party,
 } from './direct-invoices-types';
+import { fromGrosze, toGrosze } from './invoice-money';
 
 // Fixture mode only (dev, `VITE_FIXTURES=true`): in-memory billing with the shapes of the DTOs. Demo data for the
 // seeded sales orders `so-2` (closed, 150 of 200 issued, 100 invoiced) and `so-1` (confirmed).
@@ -32,6 +37,34 @@ export const FIXTURE_BUYER: Party = {
 };
 
 export const NO_ACTIONS = { canCancel: false, canCorrect: false, canRetryKsef: false };
+
+/** Whole days from `from` to `to` (ISO dates). */
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+
+/**
+ * The payment fields as the server derives them (`InvoiceSettlementState`) from `payable` and `settled`: amounts null
+ * and NOT_APPLICABLE for pro formas, corrections and cancelled invoices; `daysOverdue` null for advances.
+ */
+export function paymentFieldsOf(
+  invoice: { kind: DirectInvoiceKind; status: DirectInvoiceStatus; dueDate: string | null },
+  payable: string,
+  settled = '0.00',
+  today: string = new Date().toISOString().slice(0, 10)
+): InvoicePaymentFields {
+  if ((invoice.kind !== 'DIRECT' && invoice.kind !== 'ADVANCE') || invoice.status === 'CANCELLED') {
+    return { payable: null, settled: null, open: null, paymentStatus: 'NOT_APPLICABLE', daysOverdue: null };
+  }
+  const p = toGrosze(payable) ?? 0n;
+  const s = toGrosze(settled) ?? 0n;
+  const open = p - s;
+  let paymentStatus: InvoicePaymentStatus;
+  if (open === 0n) paymentStatus = 'PAID';
+  else if (p > 0n) paymentStatus = s === 0n ? 'UNPAID' : 'PARTIALLY_PAID';
+  else paymentStatus = open < 0n ? 'TO_REFUND' : 'PARTIALLY_PAID';
+  const daysOverdue =
+    invoice.kind === 'ADVANCE' ? null : invoice.dueDate === null || open <= 0n ? 0 : Math.max(0, daysBetween(invoice.dueDate, today));
+  return { payable: fromGrosze(p), settled: fromGrosze(s), open: fromGrosze(open), paymentStatus, daysOverdue };
+}
 
 export const directInvoiceFixtures = createFixtureCollection<DirectInvoiceView>(() => [
   {
@@ -92,6 +125,12 @@ export const directInvoiceFixtures = createFixtureCollection<DirectInvoiceView>(
     advances: [{ advanceInvoiceId: 'inv-zal-2', number: 'FZ/2026/11/0002', deductedGross: '615.00' }],
     hasXml: true,
     hasUpo: true,
+    // paid in full by a transfer
+    payable: '1377.60',
+    settled: '1377.60',
+    open: '0.00',
+    paymentStatus: 'PAID',
+    daysOverdue: 0,
     actions: { canCancel: false, canCorrect: true, canRetryKsef: false },
   },
   {
@@ -132,6 +171,11 @@ export const directInvoiceFixtures = createFixtureCollection<DirectInvoiceView>(
     advances: [],
     hasXml: true,
     hasUpo: true,
+    payable: '615.00',
+    settled: '615.00',
+    open: '0.00',
+    paymentStatus: 'PAID',
+    daysOverdue: null,
     actions: { canCancel: false, canCorrect: true, canRetryKsef: false },
   },
   {
@@ -172,6 +216,11 @@ export const directInvoiceFixtures = createFixtureCollection<DirectInvoiceView>(
     advances: [],
     hasXml: true,
     hasUpo: false,
+    payable: '615.00',
+    settled: '0.00',
+    open: '615.00',
+    paymentStatus: 'UNPAID',
+    daysOverdue: null,
     actions: { canCancel: true, canCorrect: false, canRetryKsef: true },
   },
 ]);
@@ -195,6 +244,11 @@ export function summaryOfView(view: DirectInvoiceView): DirectInvoiceSummary {
     ksefErrorCode: view.ksefErrorCode,
     ksefErrorText: view.ksefErrorText,
     hasXml: view.kind !== 'PROFORMA',
+    payable: view.payable,
+    settled: view.settled,
+    open: view.open,
+    paymentStatus: view.paymentStatus,
+    daysOverdue: view.daysOverdue,
     actions: view.actions,
   };
 }

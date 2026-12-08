@@ -997,6 +997,49 @@
         },
         "type": "object"
       },
+      "CounterpartyRefView": {
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isCustomer": {
+            "type": "boolean"
+          },
+          "isSupplier": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nip": {
+            "type": "string"
+          },
+          "paymentTermDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "postalCode": {
+            "type": "string"
+          },
+          "shortName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CounterpartySummary": {
         "properties": {
           "counterpartyId": {
@@ -3562,6 +3605,28 @@
         },
         "type": "object"
       },
+      "PurchaseOrderRefView": {
+        "properties": {
+          "counterpartyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalGross": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "PurchaseOrderSummary": {
         "properties": {
           "counterpartyId": {
@@ -4237,6 +4302,9 @@
       },
       "SalesOrderView": {
         "properties": {
+          "advanceGross": {
+            "type": "number"
+          },
           "counterpartyId": {
             "type": "string"
           },
@@ -7409,6 +7477,46 @@
         ]
       }
     },
+    "/api/v1/internal/inventory/counterparties/{companyId}/{counterpartyId}": {
+      "get": {
+        "operationId": "counterparty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "counterpartyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterpartyRefView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "internal-counterparty-controller"
+        ]
+      }
+    },
     "/api/v1/internal/inventory/plan-usage/{companyId}": {
       "get": {
         "operationId": "internalUsage",
@@ -7437,6 +7545,46 @@
         },
         "tags": [
           "plan-usage-controller"
+        ]
+      }
+    },
+    "/api/v1/internal/inventory/purchase-orders/{companyId}/{orderId}/ref": {
+      "get": {
+        "operationId": "ref",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderRefView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "purchase-order-ref-controller"
         ]
       }
     },

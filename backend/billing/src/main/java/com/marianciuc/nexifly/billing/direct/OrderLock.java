@@ -3,6 +3,7 @@ package com.marianciuc.nexifly.billing.direct;
 import java.util.UUID;
 
 import com.marianciuc.nexifly.billing.invoice.Invoice;
+import com.marianciuc.nexifly.billing.invoice.InvoiceLockPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -15,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Component
 @RequiredArgsConstructor
-public class OrderLock {
+public class OrderLock implements InvoiceLockPort {
 
     private final JdbcTemplate jdbc;
 
@@ -30,6 +31,7 @@ public class OrderLock {
      * one (seeded data) the original invoice's own id ({@code corrects_invoice_id} for a correction), so two
      * corrections or a correction and its cancel never race on {@code credited_amount}.
      */
+    @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void lockFor(Invoice inv) {
         lockFor(inv.getId(), inv.getSalesOrderId(), inv.getCorrectsInvoiceId());

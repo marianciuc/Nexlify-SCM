@@ -101,6 +101,15 @@ export const SCREENS: ScreenEntry[] = [
   { id: 'SCR-T10', path: '/supplier/inventory/trade/reports', roles: ['OWN', 'WSV', 'SAL', 'BUY', 'CFN'] }, // Raporty sprzedaży i zakupów
   { id: 'SCR-T11', path: '/supplier/inventory/trade/invoices', roles: ['OWN', 'WSV', 'SAL', 'CFN'] }, // Faktury
   { id: 'SCR-T12', path: '/supplier/inventory/trade/invoices/$id', roles: ['OWN', 'WSV', 'SAL', 'CFN'] }, // Faktura — karta
+  // Cash desk and settlements (WS-4): /supplier/inventory/finance/…, one group "Finanse" in the Magazyn and the Sprzedaż sidebars.
+  { id: 'SCR-F01', path: '/supplier/inventory/finance/cash', roles: ['OWN', 'CFN', 'SAL', 'WSV'] }, // Kasa
+  { id: 'SCR-F02', path: '/supplier/inventory/finance/cash/$registerId', roles: ['OWN', 'CFN', 'SAL', 'WSV'] }, // Kasa — dokumenty i raporty
+  { id: 'SCR-F03', path: '/supplier/inventory/finance/payments', roles: ['OWN', 'CFN', 'SAL', 'WSV'] }, // Płatności
+  { id: 'SCR-F04', path: '/supplier/inventory/finance/payments/$id', roles: ['OWN', 'CFN', 'SAL', 'WSV'] }, // Płatność — karta
+  { id: 'SCR-F05', path: '/supplier/inventory/finance/settlements', roles: ['OWN', 'CFN', 'SAL', 'WSV'] }, // Rozrachunki
+  { id: 'SCR-F06', path: '/supplier/inventory/finance/settlements/$counterpartyId', roles: ['OWN', 'CFN', 'SAL', 'WSV'] }, // Rozrachunki — kontrahent
+  { id: 'SCR-F07', path: '/supplier/inventory/finance/purchase-invoices', roles: ['OWN', 'CFN', 'SAL', 'WSV', 'BUY'] }, // Faktury zakupu
+  { id: 'SCR-F08', path: '/supplier/inventory/finance/purchase-invoices/$id', roles: ['OWN', 'CFN', 'SAL', 'WSV', 'BUY'] }, // Faktura zakupu — karta
   { id: 'SCR-401', path: '/logistics/reports', roles: ['PLN', 'DSP'] }, // Raporty logistyki
   { id: 'SCR-402', path: '/logistics/planner', roles: ['PLN'] }, // Planowanie tras
   { id: 'SCR-403', path: '/logistics/planner/runs/$runId', roles: ['PLN'] }, // Wynik planowania

@@ -1,0 +1,900 @@
+{
+  "settlement": {
+    "method": {
+      "CASH": "Gotówka",
+      "BANK_TRANSFER": "Przelew",
+      "CARD": "Karta",
+      "OTHER": "Inne"
+    },
+    "direction": {
+      "IN": "Wpłata",
+      "OUT": "Wypłata"
+    },
+    "docType": {
+      "KP": "KP – kasa przyjmie",
+      "KW": "KW – kasa wypłaci"
+    },
+    "purpose": {
+      "COUNTERPARTY": "Rozliczenie z kontrahentem",
+      "BANK_DEPOSIT": "Wpłata do banku",
+      "BANK_WITHDRAWAL": "Wypłata z banku",
+      "OTHER": "Inne"
+    },
+    "paymentStatus": {
+      "NOT_APPLICABLE": "Nie dotyczy",
+      "UNPAID": "Nieopłacona",
+      "PARTIALLY_PAID": "Częściowo opłacona",
+      "PAID": "Opłacona",
+      "TO_REFUND": "Do zwrotu"
+    },
+    "recordStatus": {
+      "POSTED": "Zaksięgowana",
+      "CANCELLED": "Anulowana"
+    },
+    "reportStatus": {
+      "CLOSED": "Zamknięty",
+      "REOPENED": "Otwarty ponownie"
+    },
+    "registerStatus": {
+      "ACTIVE": "Aktywna",
+      "ARCHIVED": "Zarchiwizowana"
+    },
+    "allocationStatus": {
+      "LIVE": "Aktywne",
+      "RELEASED": "Zwolnione"
+    },
+    "allocationOrigin": {
+      "USER": "Ręcznie",
+      "AUTO": "Automatycznie (najstarsze)",
+      "ADVANCE_INVOICE": "Faktura zaliczkowa",
+      "CORRECTION": "Korekta faktury",
+      "INVOICE_CANCELLED": "Anulowanie faktury",
+      "PAYMENT_CANCELLED": "Anulowanie płatności",
+      "STORNO": "Storno"
+    },
+    "targetType": {
+      "SALES_INVOICE": "Faktura sprzedaży",
+      "PURCHASE_INVOICE": "Faktura zakupu",
+      "PAYMENT": "Płatność"
+    },
+    "warning": {
+      "CASH_LIMIT": "Kwota przekracza limit płatności gotówkowych między przedsiębiorcami.",
+      "SPLIT_PAYMENT": "Faktura jest objęta podzieloną płatnością (MPP), a wybrany sposób płatności nie jest przelewem."
+    },
+    "side": {
+      "RECEIVABLE": "Należność",
+      "PAYABLE": "Zobowiązanie"
+    },
+    "bucket": {
+      "NOT_DUE": "Nie przeterminowane",
+      "D1_30": "1–30 dni",
+      "D31_60": "31–60 dni",
+      "D61_90": "61–90 dni",
+      "D90_PLUS": "Ponad 90 dni"
+    },
+    "exception": {
+      "ADVANCE_WITHOUT_PAYMENT": "Faktura zaliczkowa bez wpłaty",
+      "TO_REFUND": "Do zwrotu",
+      "UNALLOCATED_PAYMENT": "Wpłata nierozliczona",
+      "ACKNOWLEDGED_WARNING": "Potwierdzone ostrzeżenie"
+    },
+    "errors": {
+      "generic": {
+        "title": "Nie udało się wykonać operacji",
+        "description": "Spróbuj ponownie za chwilę. Jeśli błąd się powtarza, skontaktuj się z administratorem.",
+        "descriptionWithId": "Spróbuj ponownie za chwilę. Numer zgłoszenia dla administratora: {{id}}."
+      },
+      "NOT_FOUND": {
+        "title": "Nie znaleziono rekordu",
+        "description": "Rekord został usunięty albo należy do innej firmy. Wróć do listy i odśwież ją."
+      },
+      "IDEMPOTENCY_IN_PROGRESS": {
+        "title": "Poprzednie żądanie jeszcze trwa",
+        "description": "Ta sama operacja jest właśnie wykonywana. Poczekaj chwilę i sprawdź listę, zanim spróbujesz ponownie."
+      },
+      "IDEMPOTENCY_KEY_REUSED": {
+        "title": "Nie można powtórzyć tego żądania",
+        "description": "Ten klucz został użyty z innymi danymi. Zamknij okno, otwórz je ponownie i zapisz jeszcze raz."
+      },
+      "VALIDATION_FAILED": {
+        "title": "Dane są nieprawidłowe",
+        "description": "Sprawdź zaznaczone pola i spróbuj ponownie."
+      },
+      "DEPENDENCY_UNAVAILABLE": {
+        "title": "Usługa chwilowo niedostępna",
+        "description": "Nie udało się pobrać danych kontrahenta lub zamówienia. Spróbuj ponownie za chwilę."
+      },
+      "CASH_REGISTER_CODE_TAKEN": {
+        "title": "Ten kod kasy jest już używany",
+        "description": "Wybierz inny kod; kody kas są unikalne w firmie."
+      },
+      "CASH_REGISTER_CODE_IMMUTABLE": {
+        "title": "Kodu kasy nie można zmienić",
+        "description": "Aby użyć innego kodu, załóż nową kasę."
+      },
+      "CASH_REGISTER_INVALID": {
+        "title": "Dane kasy są nieprawidłowe",
+        "description": "Podaj kod, nazwę, datę otwarcia (nie z przyszłości) i bilans otwarcia."
+      },
+      "CASH_REGISTER_OPENING_LOCKED": {
+        "title": "Nie można zmienić otwarcia kasy",
+        "description": "Kasa ma już dokumenty lub raporty, więc data i bilans otwarcia są zablokowane."
+      },
+      "CASH_REGISTER_ARCHIVED": {
+        "title": "Kasa jest zarchiwizowana",
+        "description": "W zarchiwizowanej kasie nie można wystawiać dokumentów ani zamykać raportów."
+      },
+      "CASH_REGISTER_HAS_BALANCE": {
+        "title": "Kasa nie jest pusta",
+        "description": "Zarchiwizować można tylko kasę z zerowym stanem. Wypłać lub przekaż gotówkę i spróbuj ponownie."
+      },
+      "CASH_REGISTER_PERIOD_OPEN": {
+        "title": "Kasa ma niezamknięte dokumenty",
+        "description": "Zamknij raport kasowy za bieżący okres, a potem zarchiwizuj kasę."
+      },
+      "CASH_DATE_INVALID": {
+        "title": "Nieprawidłowa data dokumentu",
+        "description": "Data nie może być z przyszłości ani wcześniejsza niż data otwarcia kasy."
+      },
+      "CASH_DATE_IN_CLOSED_PERIOD": {
+        "title": "Data należy do zamkniętego raportu",
+        "description": "Dokument musi mieć datę z otwartego okresu. Aby dodać wcześniejszy dokument, otwórz ponownie ostatni raport (tylko właściciel)."
+      },
+      "CASH_INSUFFICIENT_FUNDS": {
+        "title": "Za mało gotówki w kasie",
+        "description": "Po tej operacji stan kasy któregoś dnia byłby ujemny. Zmniejsz kwotę albo najpierw przyjmij wpłatę."
+      },
+      "CASH_CANCEL_NOT_ALLOWED": {
+        "title": "Nie można anulować dokumentu",
+        "description": "Dokument jest w zamkniętym raporcie kasowym albo ma storno. Użyj storna lub najpierw anuluj storno."
+      },
+      "CASH_STORNO_NOT_ALLOWED": {
+        "title": "Nie można wystawić storna",
+        "description": "Storno dotyczy tylko dokumentów KP i KW z zamkniętego raportu, które nie mają jeszcze storna i nie są storniem."
+      },
+      "CASH_REPORT_PERIOD_INVALID": {
+        "title": "Nieprawidłowy koniec okresu raportu",
+        "description": "Raport może kończyć się dniem od początku otwartego okresu do dziś."
+      },
+      "CASH_REPORT_NOT_LATEST": {
+        "title": "Nie można ponownie otworzyć raportu",
+        "description": "Otworzyć ponownie można tylko ostatni, zamknięty raport kasy."
+      },
+      "PAYMENT_INPUT_INVALID": {
+        "title": "Dane płatności nie pasują do siebie",
+        "description": "Sprawdź połączenie pól: gotówka wymaga kasy, przelew nie ma kasy, a płatność z kontrahentem wymaga opisu albo rozliczenia."
+      },
+      "PAYMENT_COUNTERPARTY_UNKNOWN": {
+        "title": "Nieznany kontrahent",
+        "description": "Wybierz kontrahenta z listy kontrahentów firmy."
+      },
+      "PAYMENT_WARNINGS_NOT_ACKNOWLEDGED": {
+        "title": "Potwierdź ostrzeżenia",
+        "description": "Płatność wymaga potwierdzenia ostrzeżeń. Zaznacz potwierdzenie i zapisz ponownie."
+      },
+      "PAYMENT_DUPLICATE_REFERENCE": {
+        "title": "Taki numer operacji już istnieje",
+        "description": "Płatność z tym numerem operacji bankowej została już zaksięgowana."
+      },
+      "PAYMENT_NOT_POSTED": {
+        "title": "Płatność jest anulowana",
+        "description": "Na anulowanej płatności nie można wykonać tej operacji."
+      },
+      "PAYMENT_PDF_NOT_AVAILABLE": {
+        "title": "Brak wydruku dla tej płatności",
+        "description": "Wydruk mają tylko dokumenty kasowe KP i KW."
+      },
+      "ALLOCATION_TARGET_INVALID": {
+        "title": "Nie można rozliczyć na ten dokument",
+        "description": "Dokument musi należeć do tego samego kontrahenta, być otwarty i pasować do kierunku płatności. Nie łącz wierszy z rozliczeniem automatycznym."
+      },
+      "ALLOCATION_EXCEEDS_PAYMENT": {
+        "title": "Kwota przekracza nierozliczoną część płatności",
+        "description": "Zmniejsz kwotę rozliczenia do tego, co zostało z płatności."
+      },
+      "ALLOCATION_EXCEEDS_OPEN": {
+        "title": "Kwota przekracza saldo dokumentu",
+        "description": "Dokument przyjmie najwyżej tyle, ile zostało do rozliczenia. Zmniejsz kwotę."
+      },
+      "ALLOCATION_ALREADY_RELEASED": {
+        "title": "Rozliczenie zostało już zwolnione",
+        "description": "Odśwież stronę, aby zobaczyć aktualny stan płatności."
+      },
+      "PURCHASE_INVOICE_INVALID": {
+        "title": "Dane faktury zakupu są nieprawidłowe",
+        "description": "Podaj dostawcę, numer, daty (nie z przyszłości) i kwoty, w których netto + VAT = brutto."
+      },
+      "PURCHASE_INVOICE_DUPLICATE": {
+        "title": "Ta faktura jest już zarejestrowana",
+        "description": "Ten dostawca ma już zarejestrowany dokument o takim numerze."
+      },
+      "PURCHASE_INVOICE_HAS_ALLOCATIONS": {
+        "title": "Faktura ma przypisane płatności",
+        "description": "Zwolnij płatności, zanim zmienisz kwoty lub podzieloną płatność (MPP)."
+      },
+      "PURCHASE_INVOICE_NOT_REGISTERED": {
+        "title": "Faktura jest anulowana",
+        "description": "Na anulowanej fakturze zakupu nie można wykonać tej operacji."
+      },
+      "SETTLEMENT_NOTHING_OVERDUE": {
+        "title": "Brak zaległych należności",
+        "description": "Kontrahent nie ma dziś przeterminowanej faktury sprzedaży, więc nie ma czego wzywać do zapłaty."
+      },
+      "SETTLEMENT_DEMAND_TOO_LARGE": {
+        "title": "Zbyt wiele zaległych faktur",
+        "description": "Wezwanie obejmuje ograniczoną liczbę faktur. Rozlicz część należności i spróbuj ponownie."
+      },
+      "INVOICE_ADVANCE_PAYMENT_INVALID": {
+        "title": "Ta wpłata nie pasuje do faktury zaliczkowej",
+        "description": "Wpłata musi być przyjęta od tego kontrahenta, mieć nierozliczoną kwotę i tę samą datę; podaj istniejącą wpłatę albo nową, nie obie."
+      },
+      "SALES_ORDER_HAS_ADVANCES": {
+        "title": "Nie można anulować zamówienia z zaliczkami",
+        "description": "$t(trade.errors.SALES_ORDER_HAS_ADVANCES.description)"
+      },
+      "ALLOCATION_NOT_RELEASABLE": {
+        "title": "Nie można zwolnić tego rozliczenia",
+        "description": "To rozliczenie łączy dokument z jego stornem i trzyma saldo w równowadze."
+      }
+    },
+    "outcomeUnknown": {
+      "title": "Poprzednia próba mogła się udać",
+      "text": "Nie wiemy, czy serwer zapisał poprzednią próbę. Sprawdź listę dokumentów, zanim zaczniesz od nowa. „Spróbuj ponownie” wysyła to samo żądanie, więc nie powstanie drugi dokument; zamknięcie okna zaczyna od początku."
+    },
+    "reason": {
+      "label": "Powód",
+      "hint": "Do 255 znaków. Powód trafi do dziennika działań.",
+      "required": "Podaj powód.",
+      "tooLong": "Powód może mieć najwyżej {{max}} znaków.",
+      "retry": "Spróbuj ponownie"
+    },
+    "payment": {
+      "titleIn": "Nowa wpłata",
+      "titleOut": "Nowa wypłata",
+      "description": {
+        "BANK_TRANSFER": "Przelew bankowy zapisany w dzienniku płatności.",
+        "CARD": "Płatność kartą zapisana w dzienniku płatności.",
+        "OTHER": "Inna forma płatności zapisana w dzienniku płatności.",
+        "CASH_IN": "Gotówka: dokument KP (wpłata) w wybranej kasie.",
+        "CASH_OUT": "Gotówka: dokument KW (wypłata) w wybranej kasie."
+      },
+      "method": "Sposób płatności",
+      "register": "Kasa",
+      "registerPlaceholder": "Wybierz kasę",
+      "registerHint": "Okres otwarty od {{date}}",
+      "bankReference": "Numer operacji bankowej",
+      "bankReferenceHint": "Pomaga uniknąć dwukrotnego zapisu tego samego przelewu.",
+      "date": "Data płatności",
+      "amount": "Kwota",
+      "splitPayment": "Podzielona płatność (MPP)",
+      "purpose": "Rodzaj płatności",
+      "counterparty": "Kontrahent",
+      "payer": "Wpłacający",
+      "payee": "Odbiorca",
+      "titleField": "Tytułem",
+      "submitIn": "Zapisz wpłatę",
+      "submitOut": "Zapisz wypłatę",
+      "retry": "Spróbuj ponownie",
+      "saved": "Zapisano płatność {{number}}",
+      "insufficientFunds": "Za mało gotówki w kasie {{register}}. Stan kasy: {{balance}}. Zmniejsz kwotę albo najpierw przyjmij wpłatę.",
+      "alloc": {
+        "title": "Rozliczenie z dokumentami",
+        "auto": "Rozlicz automatycznie (najstarsze)",
+        "loading": "Wczytuję otwarte dokumenty…",
+        "none": "Kontrahent nie ma otwartych dokumentów. Płatność zostanie zapisana jako nierozliczona.",
+        "left": "Pozostanie nierozliczone: {{amount}}",
+        "document": "Dokument",
+        "open": "Do rozliczenia",
+        "amount": "Kwota",
+        "amountFor": "Kwota do rozliczenia {{number}}",
+        "whole": "Całość",
+        "wholeFor": "Rozlicz całość {{number}}",
+        "due": "termin {{date}}",
+        "overdue": "termin {{date}}, {{days}} dni po terminie",
+        "noDue": "bez terminu",
+        "capped": "Pokazano pierwsze {{count}} z {{total}} otwartych dokumentów. Pozostałe rozlicz osobno.",
+        "fixed": "Zwrot nadpłaty na dokumencie",
+        "fixedHint": "Ten zwrot jest częścią płatności. Aby z niego zrezygnować, zamknij okno."
+      },
+      "warnings": {
+        "title": "Sprawdź, zanim zapiszesz",
+        "acknowledge": "Rozumiem, zapisz"
+      },
+      "errors": {
+        "amountRequired": "Podaj kwotę większą od zera, najwyżej z dwoma miejscami po przecinku.",
+        "dateRequired": "Podaj datę płatności.",
+        "dateFuture": "Data nie może być z przyszłości.",
+        "registerRequired": "Wybierz kasę.",
+        "counterpartyRequired": "Wybierz kontrahenta.",
+        "descriptionRequired": "Podaj tytuł płatności (tytułem).",
+        "rowInvalid": "Kwota rozliczenia musi być dodatnia, najwyżej z dwoma miejscami po przecinku.",
+        "rowsAboveAmount": "Suma rozliczeń przekracza kwotę płatności.",
+        "rowAboveOpen": "Kwota rozliczenia przekracza saldo dokumentu.",
+        "periodClosedToday": "Raport tej kasy jest zamknięty do dziś, więc żadnego dokumentu kasowego nie można datować dzisiaj. Otwórz ponownie ostatni raport (właściciel) albo poczekaj do {{openFrom}}.",
+        "dateClosedPeriod": "Okres kasy do dnia przed {{openFrom}} jest zamknięty; wybierz datę od {{openFrom}}."
+      }
+    },
+    "cash": {
+      "list": {
+        "title": "Kasa",
+        "subtitle": "Kasy firmy, ich stan i obrót z dzisiaj.",
+        "balance": "Stan kasy",
+        "openFrom": "Otwarty od",
+        "today": "Dziś: przyjęto / wydano",
+        "new": "Nowa kasa",
+        "empty": {
+          "title": "Nie masz jeszcze kasy",
+          "description": "Załóż kasę, aby wystawiać dokumenty KP i KW oraz zamykać raporty kasowe.",
+          "descriptionReadOnly": "Kasę zakłada właściciel firmy albo dział finansów."
+        }
+      },
+      "form": {
+        "titleNew": "Nowa kasa",
+        "titleEdit": "Edytuj kasę",
+        "description": "Kasa prowadzi gotówkę w złotych. Kod wchodzi do numerów dokumentów, więc nie da się go zmienić.",
+        "code": "Kod kasy",
+        "codeHint": "1–6 znaków: wielkie litery i cyfry, np. K1.",
+        "codeLocked": "Kodu nie można zmienić.",
+        "name": "Nazwa",
+        "openingDate": "Data otwarcia",
+        "openingBalance": "Bilans otwarcia",
+        "openingLocked": "Kasa ma już dokumenty lub raporty, więc data i bilans otwarcia są zablokowane.",
+        "submitNew": "Załóż kasę",
+        "submitEdit": "Zapisz zmiany",
+        "created": "Założono kasę {{code}}",
+        "updated": "Zapisano kasę {{code}}",
+        "errors": {
+          "codeInvalid": "Kod ma 1–6 znaków: wielkie litery i cyfry.",
+          "nameRequired": "Podaj nazwę kasy.",
+          "dateRequired": "Podaj datę otwarcia.",
+          "dateFuture": "Data otwarcia nie może być z przyszłości.",
+          "balanceInvalid": "Podaj bilans otwarcia: zero albo kwota dodatnia, najwyżej z dwoma miejscami po przecinku."
+        },
+        "note": "Notatka",
+        "noteHint": "Do 255 znaków, widoczna tylko tutaj."
+      },
+      "close": {
+        "title": "Zamknij raport kasowy {{code}}",
+        "description": "Raport obejmie dokumenty kasy od {{from}} do wybranego dnia. Zamknięty okres jest nieedytowalny; wcześniejszy dokument dopiszesz po ponownym otwarciu raportu.",
+        "periodTo": "Ostatni dzień raportu",
+        "hint": "Od {{from}} do dziś.",
+        "submit": "Zamknij raport",
+        "closed": "Zamknięto raport {{number}}",
+        "errors": {
+          "required": "Podaj ostatni dzień raportu.",
+          "future": "Raport nie może kończyć się w przyszłości.",
+          "before": "Raport nie może kończyć się przed {{from}}."
+        }
+      },
+      "register": {
+        "title": "Kasa",
+        "back": "Wróć do kas",
+        "balance": "Stan kasy",
+        "openFrom": "Okres otwarty od",
+        "todayIn": "Dziś przyjęto",
+        "todayOut": "Dziś wydano",
+        "closeReport": "Zamknij raport",
+        "edit": "Edytuj",
+        "archive": "Archiwizuj",
+        "archiveTitle": "Zarchiwizować kasę {{code}}?",
+        "archiveText": "Zarchiwizowana kasa zostaje na liście, ale nie wystawisz w niej dokumentów ani nie zamkniesz raportów. Nie da się jej przywrócić; zrobisz nową kasę.",
+        "archiveConfirm": "Archiwizuj kasę",
+        "archived": "Zarchiwizowano kasę {{code}}",
+        "archivedTitle": "Kasa jest zarchiwizowana",
+        "archivedText": "Dokumenty i raporty zostają do wglądu, nowych nie wystawisz.",
+        "tabs": {
+          "documents": "Dokumenty",
+          "reports": "Raporty kasowe"
+        }
+      },
+      "docs": {
+        "from": "Od dnia",
+        "to": "Do dnia",
+        "status": "Status",
+        "statusAll": "Wszystkie",
+        "clear": "Wyczyść filtry",
+        "loadError": "Nie udało się wczytać dokumentów kasy.",
+        "retry": "Spróbuj ponownie",
+        "empty": "Ta kasa nie ma jeszcze dokumentów",
+        "emptyHint": "Użyj „KP”, aby przyjąć gotówkę, albo „KW”, aby ją wypłacić.",
+        "emptyFiltered": "Brak dokumentów dla wybranych filtrów",
+        "tableLabel": "Dokumenty kasy",
+        "noParty": "—",
+        "columns": {
+          "date": "Data",
+          "number": "Numer",
+          "party": "Kontrahent i tytuł",
+          "amount": "Kwota",
+          "status": "Status"
+        },
+        "pdfFor": "Pobierz PDF dokumentu {{number}}",
+        "warningShort": {
+          "CASH_LIMIT": "Limit gotówki",
+          "SPLIT_PAYMENT": "Podzielona płatność"
+        }
+      },
+      "reports": {
+        "loadError": "Nie udało się wczytać raportów kasowych.",
+        "empty": "Nie ma jeszcze raportów kasowych",
+        "emptyHint": "Zamknij raport, gdy chcesz zakończyć okres i go wydrukować.",
+        "tableLabel": "Raporty kasowe",
+        "columns": {
+          "number": "Numer",
+          "period": "Okres",
+          "opening": "Otwarcie",
+          "in": "Przychody",
+          "out": "Rozchody",
+          "closing": "Zamknięcie",
+          "status": "Status"
+        },
+        "reopenedAt": "otwarty ponownie {{at}}",
+        "reopen": "Otwórz ponownie",
+        "reopenTitle": "Otworzyć ponownie raport {{number}}?",
+        "reopenText": "Raport wraca do edycji: dokumenty z jego okresu znów będzie można dopisywać i anulować. Operacja trafi do dziennika działań.",
+        "reopened": "Raport {{number}} jest znów otwarty",
+        "pdfFor": "Pobierz PDF raportu {{number}}"
+      }
+    },
+    "payments": {
+      "title": "Płatności",
+      "subtitle": "Wpłaty i wypłaty: gotówka, przelewy, karty i inne, z rozliczeniem z dokumentami.",
+      "newIn": "Nowa wpłata",
+      "newOut": "Nowa wypłata",
+      "csv": "Eksport CSV",
+      "csvTruncated": "Plik zawiera pierwsze 10 000 wierszy. Zawęź filtry, aby pobrać resztę.",
+      "csvError": "Nie udało się pobrać pliku CSV",
+      "searchPlaceholder": "Numer, kontrahent lub tytuł",
+      "tableLabel": "Dziennik płatności",
+      "open": "Otwórz",
+      "noParty": "—",
+      "filters": {
+        "from": "Od dnia",
+        "to": "Do dnia",
+        "direction": "Kierunek",
+        "directionAll": "Wszystkie",
+        "method": "Sposób",
+        "methodAll": "Wszystkie",
+        "register": "Kasa",
+        "registerAll": "Wszystkie",
+        "status": "Status",
+        "statusAll": "Wszystkie",
+        "counterparty": "Kontrahent",
+        "counterpartyChosen": "wybrany",
+        "unallocatedOnly": "Tylko nierozliczone"
+      },
+      "columns": {
+        "date": "Data",
+        "number": "Numer",
+        "kind": "Rodzaj",
+        "party": "Kontrahent i tytuł",
+        "amount": "Kwota",
+        "unallocated": "Nierozliczone",
+        "author": "Autor"
+      },
+      "empty": {
+        "title": "Dziennik płatności jest pusty",
+        "description": "Zarejestruj pierwszą wpłatę albo wypłatę."
+      },
+      "filteredEmpty": "Brak płatności dla wybranych filtrów",
+      "clearFilters": "Wyczyść filtry",
+      "reverses": "Storno do {{number}}",
+      "reversedBy": "Stornowany: {{number}}"
+    },
+    "paymentCard": {
+      "back": "Wróć do płatności",
+      "title": "Płatność",
+      "pdf": "PDF",
+      "allocate": "Rozlicz",
+      "refundOverpayment": "Zwróć nadpłatę",
+      "cancel": "Anuluj",
+      "storno": "Storno",
+      "cancelTitle": "Anulować dokument {{number}}?",
+      "cancelText": "Dokument zostanie oznaczony jako anulowany, a jego rozliczenia zostaną zwolnione. Operacja trafi do dziennika działań.",
+      "cancelConfirm": "Anuluj dokument",
+      "cancelled": "Anulowano dokument {{number}}",
+      "cancelledTitle": "Dokument jest anulowany",
+      "cancelledText": "Anulowano {{at}} ({{who}}). Powód: {{reason}}",
+      "sections": {
+        "details": "Dane płatności",
+        "allocations": "Rozliczenia",
+        "summary": "Kwoty"
+      },
+      "fields": {
+        "direction": "Kierunek",
+        "method": "Sposób",
+        "purpose": "Rodzaj płatności",
+        "docType": "Dokument",
+        "date": "Data",
+        "register": "Kasa",
+        "counterparty": "Kontrahent",
+        "nip": "NIP",
+        "description": "Tytułem",
+        "bankReference": "Numer operacji bankowej",
+        "splitPayment": "Podzielona płatność (MPP)",
+        "yes": "Tak",
+        "created": "Utworzono",
+        "warnings": "Ostrzeżenia",
+        "reverses": "Storno dokumentu",
+        "reversedBy": "Stornowany przez"
+      },
+      "summary": {
+        "amount": "Kwota",
+        "allocated": "Rozliczono",
+        "unallocated": "Nierozliczone"
+      },
+      "alloc": {
+        "target": "Dokument",
+        "amount": "Kwota",
+        "status": "Status",
+        "origin": "Źródło",
+        "release": "Zwolnij",
+        "releaseFor": "Zwolnij rozliczenie {{number}}",
+        "releasedInfo": "Zwolniono {{at}} ({{who}}). Powód: {{reason}}",
+        "none": "Ta płatność nie ma jeszcze rozliczeń.",
+        "noneHint": "Użyj „Rozlicz”, aby przypisać ją do dokumentów kontrahenta."
+      },
+      "releaseTitle": "Zwolnić rozliczenie z {{number}}?",
+      "releaseText": "Kwota {{amount}} wróci do nierozliczonych środków tej płatności, a dokument znów będzie do zapłaty.",
+      "released": "Zwolniono rozliczenie z {{number}}",
+      "history": {
+        "title": "Historia",
+        "empty": "Brak wpisów w dzienniku działań.",
+        "loadError": "Nie udało się wczytać historii.",
+        "retry": "Spróbuj ponownie",
+        "reason": "Powód: {{reason}}",
+        "unknown": "Zmiana w dokumencie",
+        "actions": {
+          "PAYMENT_POSTED": "Płatność zaksięgowana",
+          "PAYMENT_CANCELLED": "Płatność anulowana",
+          "PAYMENT_STORNO": "Wystawiono storno",
+          "WARNINGS_ACKNOWLEDGED": "Potwierdzono ostrzeżenia",
+          "ALLOCATION_CREATED": "Rozliczono z dokumentem",
+          "ALLOCATION_RELEASED": "Zwolniono rozliczenie"
+        }
+      }
+    },
+    "allocate": {
+      "title": "Rozlicz płatność {{number}}",
+      "description": "Do rozliczenia: {{amount}}",
+      "submit": "Rozlicz",
+      "retry": "Spróbuj ponownie",
+      "saved": "Rozliczono płatność {{number}}",
+      "noCounterparty": "Ta płatność nie ma kontrahenta, więc nie ma czego rozliczać.",
+      "errors": {
+        "rowsRequired": "Wpisz kwotę przy co najmniej jednym dokumencie.",
+        "aboveUnallocated": "Suma rozliczeń przekracza nierozliczoną kwotę płatności.",
+        "rowInvalid": "Kwota rozliczenia musi być dodatnia, najwyżej z dwoma miejscami po przecinku.",
+        "rowAboveOpen": "Kwota przekracza to, co zostało do zapłaty: {{open}}."
+      },
+      "autoNothing": "Automatyczne rozliczenie nie znalazło dokumentów do rozliczenia. Faktury zaliczkowe wskaż ręcznie.",
+      "rowGone": "Dokument, który wpisałeś, został w międzyczasie rozliczony i zniknął z listy. Sprawdź kwoty."
+    },
+    "storno": {
+      "title": "Storno dokumentu {{number}}",
+      "description": "Storno wystawi dokument przeciwny ({{opposite}}) w otwartym okresie kasy. Dokument z zamkniętego raportu zostaje bez zmian.",
+      "date": "Data storna",
+      "dateHint": "Okres kasy otwarty od {{date}}.",
+      "submit": "Wystaw storno",
+      "saved": "Wystawiono storno {{number}}"
+    },
+    "targetKind": {
+      "PURCHASE_INVOICE": "Faktura zakupu",
+      "PURCHASE_CORRECTION": "Korekta faktury zakupu"
+    },
+    "days_one": "{{count}} dzień",
+    "days_few": "{{count}} dni",
+    "days_many": "{{count}} dni",
+    "days_other": "{{count}} dni",
+    "interestNote": "szacunkowo, od obecnej kwoty zaległości",
+    "openItems": {
+      "columns": {
+        "document": "Dokument",
+        "counterparty": "Kontrahent",
+        "due": "Termin",
+        "payable": "Do zapłaty",
+        "open": "Pozostało",
+        "delay": "Opóźnienie",
+        "interest": "Odsetki"
+      },
+      "issued": "wyst. {{date}}",
+      "notDue": "w terminie",
+      "noRate": "brak stawki"
+    },
+    "settlements": {
+      "title": "Rozrachunki",
+      "subtitle": "Salda, należności i zobowiązania wobec kontrahentów, wiekowanie i sprawy do wyjaśnienia.",
+      "csv": "Eksport CSV",
+      "csvSide": {
+        "RECEIVABLE": "Eksport CSV: należności",
+        "PAYABLE": "Eksport CSV: zobowiązania"
+      },
+      "csvTruncated": "Plik zawiera pierwsze 10 000 wierszy. Zawęź filtry, aby pobrać resztę.",
+      "csvError": "Nie udało się pobrać pliku CSV",
+      "tabsLabel": "Widoki rozrachunków",
+      "tabs": {
+        "counterparties": "Kontrahenci",
+        "receivables": "Należności",
+        "payables": "Zobowiązania",
+        "aging": "Wiekowanie",
+        "exceptions": "Do wyjaśnienia"
+      },
+      "balanceHint": "Saldo dodatnie: kontrahent jest nam winien. Saldo ujemne: my jesteśmy winni kontrahentowi.",
+      "filteredEmpty": "Brak wyników dla wybranych filtrów",
+      "clearFilters": "Wyczyść filtry",
+      "filters": {
+        "search": "Szukaj",
+        "searchPlaceholder": "Nazwa lub NIP kontrahenta",
+        "overdueOnly": "Tylko po terminie",
+        "bucket": "Przedział",
+        "bucketAll": "Wszystkie",
+        "counterpartyChosen": "Wybrany kontrahent"
+      },
+      "counterparties": {
+        "tableLabel": "Salda kontrahentów",
+        "empty": {
+          "title": "Brak rozrachunków",
+          "description": "Pojawią się tu kontrahenci z otwartymi fakturami albo nierozliczonymi płatnościami."
+        },
+        "columns": {
+          "name": "Kontrahent",
+          "receivable": "Należności",
+          "payable": "Zobowiązania",
+          "unallocated": "Nierozliczone",
+          "net": "Saldo",
+          "delay": "Opóźnienie"
+        },
+        "overdueIn": "po terminie {{amount}}",
+        "unallocatedIn": "wpłaty {{amount}}",
+        "unallocatedOut": "wypłaty {{amount}}",
+        "owesUs": "kontrahent jest winien",
+        "weOwe": "my jesteśmy winni"
+      },
+      "receivables": {
+        "tableLabel": "Otwarte należności",
+        "empty": "Brak otwartych należności"
+      },
+      "payables": {
+        "tableLabel": "Otwarte zobowiązania",
+        "empty": "Brak otwartych zobowiązań"
+      },
+      "exceptions": {
+        "group": "{{label}} ({{count}})",
+        "hint": {
+          "ADVANCE_WITHOUT_PAYMENT": "Faktura zaliczkowa jest wystawiona, ale wpłata nie jest zarejestrowana.",
+          "TO_REFUND": "Zapłacono więcej, niż wynika z dokumentu. Zwróć nadpłatę albo rozlicz ją z innym dokumentem.",
+          "UNALLOCATED_PAYMENT": "Płatność nie jest w całości przypisana do dokumentów.",
+          "ACKNOWLEDGED_WARNING": "Płatność zapisana mimo ostrzeżenia (limit gotówki, podzielona płatność). Sprawdź, czy tak miało być."
+        },
+        "noCounterparty": "bez kontrahenta",
+        "loadError": "Nie udało się wczytać listy",
+        "retry": "Spróbuj ponownie",
+        "empty": {
+          "title": "Nic do wyjaśnienia",
+          "description": "Wszystkie płatności są rozliczone, a faktury zaliczkowe mają wpłaty."
+        },
+        "total": "Pozycji do wyjaśnienia: {{number}}",
+        "truncated": "Pokazano {{shown}} z {{total}} pozycji. Wyjaśnij część i odśwież listę, a pozostałe pojawią się tutaj."
+      }
+    },
+    "aging": {
+      "asOf": "stan na {{date}}",
+      "loadError": "Nie udało się wczytać wiekowania",
+      "retry": "Spróbuj ponownie",
+      "empty": "Brak otwartych pozycji",
+      "tableLabel": "Wiekowanie: {{side}}",
+      "counterparty": "Kontrahent",
+      "total": "Razem"
+    },
+    "counterpartyCard": {
+      "title": "Rozrachunki kontrahenta",
+      "back": "Rozrachunki",
+      "registerIn": "Zarejestruj wpłatę",
+      "registerOut": "Zarejestruj wypłatę",
+      "dunning": "Wezwanie do zapłaty",
+      "summary": {
+        "receivable": "Należności",
+        "payable": "Zobowiązania",
+        "unallocated": "Nierozliczone wpłaty",
+        "net": "Saldo",
+        "delay": "Najstarsza zaległość",
+        "overdue": "po terminie {{amount}}",
+        "unallocatedOut": "nierozliczone wypłaty {{amount}}",
+        "interest": "odsetki szacunkowo {{amount}}",
+        "lastPayment": "ostatnia płatność {{date}}"
+      },
+      "itemsLabel": "Pozycje: {{side}}",
+      "itemsNone": "Brak otwartych pozycji.",
+      "capped": "Pokazano 100 najnowszych pozycji. Pełna lista:",
+      "unallocated": "Nierozliczone płatności",
+      "unallocatedNone": "Wszystkie płatności są rozliczone.",
+      "recent": "Ostatnie płatności",
+      "recentNone": "Brak płatności.",
+      "allPayments": "Wszystkie płatności",
+      "paymentTitle": "Tytułem",
+      "cappedAll": "zobacz wszystkie w Rozrachunkach"
+    },
+    "dunning": {
+      "title": "Wezwanie do zapłaty",
+      "description": "Kontrahent: {{name}} — wezwanie obejmuje przeterminowane faktury sprzedaży.",
+      "submit": "Pobierz PDF",
+      "deadline": "Termin zapłaty (dni)",
+      "deadlineHint": "Liczony od dzisiaj: od 1 do 30 dni.",
+      "deadlineInvalid": "Podaj liczbę dni od {{min}} do {{max}}.",
+      "downloaded": "Pobrano wezwanie do zapłaty"
+    },
+    "purchase": {
+      "title": "Faktury zakupu",
+      "subtitle": "Faktury dostawców: kwoty, terminy i stan zapłaty.",
+      "register": "Zarejestruj fakturę",
+      "retry": "Spróbuj ponownie",
+      "tableLabel": "Faktury zakupu",
+      "open": "Otwórz",
+      "filteredEmpty": "Brak faktur dla wybranych filtrów",
+      "clearFilters": "Wyczyść filtry",
+      "empty": {
+        "title": "Brak faktur zakupu",
+        "description": "Zarejestruj fakturę dostawcy, aby śledzić termin i płatność."
+      },
+      "overdueDays": "{{days}} po terminie",
+      "kind": {
+        "CORRECTION": "Korekta"
+      },
+      "status": {
+        "CANCELLED": "Anulowana"
+      },
+      "columns": {
+        "number": "Numer",
+        "supplier": "Dostawca",
+        "order": "Zamówienie {{number}}",
+        "issued": "Wystawiona",
+        "due": "Termin",
+        "payable": "Do zapłaty",
+        "open": "Pozostało",
+        "payment": "Płatność"
+      },
+      "filters": {
+        "payment": "Płatność",
+        "paymentAll": "Wszystkie",
+        "supplier": "Dostawca",
+        "supplierChosen": "Dostawca: wybrany",
+        "from": "Wystawiona od",
+        "to": "Wystawiona do",
+        "overdue": "Tylko po terminie",
+        "searchPlaceholder": "Numer lub dostawca"
+      },
+      "fields": {
+        "supplier": "Dostawca",
+        "number": "Numer faktury",
+        "ksef": "Numer KSeF",
+        "ksefHint": "Jeśli faktura przyszła z KSeF.",
+        "issueDate": "Data wystawienia",
+        "receivedDate": "Data wpływu",
+        "dueDate": "Termin płatności",
+        "dueHint": "Bez terminu płatności przyjmiemy termin dostawcy albo 14 dni od wystawienia.",
+        "net": "Netto",
+        "vat": "VAT",
+        "gross": "Brutto",
+        "splitPayment": "Podzielona płatność (MPP)",
+        "note": "Notatka"
+      },
+      "dialog": {
+        "newTitle": "Zarejestruj fakturę zakupu",
+        "newDescription": "Wpisz dane z faktury dostawcy. Netto + VAT musi dać brutto.",
+        "editTitle": "Edytuj fakturę {{number}}",
+        "editDescription": "Dostawcy nie można zmienić. Błędnie zarejestrowaną fakturę anuluj i zarejestruj ponownie.",
+        "register": "Zarejestruj fakturę",
+        "save": "Zapisz zmiany",
+        "registered": "Zarejestrowano fakturę {{number}}",
+        "updated": "Zapisano zmiany faktury {{number}}",
+        "amountsLockedTitle": "Kwoty zablokowane",
+        "amountsLocked": "Do faktury są aktywne rozliczenia, więc netto, VAT, brutto i MPP się nie zmienią. Zwolnij rozliczenia albo zarejestruj korektę.",
+        "sumHint": "Netto + VAT = {{sum}}"
+      },
+      "correction": {
+        "title": "Korekta faktury {{number}}",
+        "description": "Korekta dostawcy {{supplier}} zmienia kwotę do zapłaty.",
+        "submit": "Zapisz korektę",
+        "saved": "Zarejestrowano korektę {{number}}",
+        "number": "Numer korekty",
+        "reason": "Powód korekty",
+        "signedHint": "Kwoty ze znakiem: nota kredytowa zmniejsza fakturę, więc wpisz je z minusem (np. -200,00).",
+        "sumHint": "Netto + VAT = {{sum}}"
+      },
+      "errors": {
+        "supplierRequired": "Wybierz dostawcę.",
+        "numberRequired": "Podaj numer.",
+        "numberTooLong": "Numer może mieć najwyżej {{max}} znaków.",
+        "ksefTooLong": "Numer KSeF może mieć najwyżej {{max}} znaków.",
+        "noteTooLong": "Notatka może mieć najwyżej {{max}} znaków.",
+        "issueDateRequired": "Podaj datę wystawienia.",
+        "issueDateRange": "Data wystawienia: od 2000-01-01 do dziś.",
+        "receivedDateRange": "Data wpływu: od daty wystawienia do dziś.",
+        "dueDateRange": "Termin: od daty wystawienia do końca 2100 roku.",
+        "amountInvalid": "Kwota: nieujemna, do 2 miejsc po przecinku.",
+        "signedAmountInvalid": "Kwota: do 2 miejsc po przecinku, ze znakiem minus dla zmniejszenia.",
+        "sumMismatch": "Netto + VAT musi dać brutto: {{sum}}.",
+        "correctionZero": "Korekta, która niczego nie zmienia, nie jest rejestrowana.",
+        "correctionDateRange": "Data korekty: od {{from}} (data faktury) do dziś.",
+        "reasonRequired": "Podaj powód.",
+        "reasonTooLong": "Powód może mieć najwyżej {{max}} znaków."
+      },
+      "card": {
+        "back": "Faktury zakupu",
+        "title": "Faktura zakupu",
+        "nip": "NIP",
+        "order": "Zamówienie zakupu",
+        "created": "Zarejestrowano",
+        "adjustments": "Korekty",
+        "payable": "Do zapłaty",
+        "settled": "Zapłacono",
+        "open": "Pozostało",
+        "pay": "Zapłać",
+        "refund": "Do zwrotu",
+        "refundAction": "Przyjmij zwrot",
+        "correct": "Korekta",
+        "edit": "Edytuj",
+        "cancel": "Anuluj fakturę",
+        "cancelTitle": "Anulować fakturę {{number}}?",
+        "cancelText": "Płatności rozliczone z tą fakturą zostaną zwolnione i wrócą do nierozliczonych, a jej korekty zostaną anulowane. Tej operacji nie da się cofnąć.",
+        "cancelled": "Anulowano fakturę {{number}}",
+        "cancelledTitle": "Faktura anulowana",
+        "cancelledText": "Anulowano {{at}}. Powód: {{reason}}",
+        "cancelCorrectionTitle": "Anulować korektę {{number}}?",
+        "cancelCorrectionText": "Faktura wróci do kwoty sprzed tej korekty. Jeśli zapłacono więcej, niż wynosi nowa kwota, najnowsze rozliczenia zostaną zwolnione.",
+        "cancelCorrectionConfirm": "Anuluj korektę",
+        "cancelCorrectionShort": "Anuluj",
+        "cancelCorrectionFor": "Anuluj korektę {{number}}",
+        "correctionCancelled": "Anulowano korektę {{number}}",
+        "allocNone": "Brak rozliczeń",
+        "allocNoneHint": "Zapłać fakturę albo przypisz do niej istniejącą wypłatę.",
+        "allocPayment": "Płatność",
+        "sections": {
+          "amounts": "Kwoty",
+          "details": "Dane faktury",
+          "corrections": "Korekty",
+          "allocations": "Rozliczenia"
+        }
+      }
+    },
+    "invoicePayments": {
+      "title": "Płatności",
+      "payable": "Do zapłaty",
+      "settled": "Zapłacono",
+      "open": "Pozostało",
+      "refund": "Do zwrotu",
+      "status": "Status",
+      "due": "Termin płatności",
+      "overdue": "{{days}} po terminie",
+      "openCell": "Pozostało {{amount}}",
+      "refundCell": "Do zwrotu {{amount}}",
+      "allocationsLabel": "Płatności przypisane do faktury",
+      "none": "Do tej faktury nie przypisano jeszcze żadnej płatności.",
+      "loadError": "Nie udało się wczytać płatności tej faktury.",
+      "columns": {
+        "payment": "Płatność",
+        "amount": "Kwota",
+        "status": "Status"
+      },
+      "register": "Zarejestruj wpłatę",
+      "cash": "Przyjmij gotówkę (KP)",
+      "refundAction": "Zwróć",
+      "release": "Zwolnij",
+      "releaseFor": "Zwolnij płatność {{number}}",
+      "releaseTitle": "Zwolnić płatność {{number}} z faktury {{invoice}}?",
+      "releaseText": "Kwota {{amount}} wróci do nierozliczonych wpłat kontrahenta.",
+      "released": "Zwolniono płatność {{number}}",
+      "releasedInfo": "Zwolniono {{at}} ({{who}}). Powód: {{reason}}"
+    },
+    "counterpartyTab": {
+      "title": "Rozrachunki kontrahenta",
+      "net": "Saldo",
+      "receivableOverdue": "Należności po terminie",
+      "payableOverdue": "Zobowiązania po terminie",
+      "oldest": "Najstarsza zaległość",
+      "noOverdue": "Brak zaległości.",
+      "empty": "Brak rozrachunków z tym kontrahentem.",
+      "loadError": "Nie udało się wczytać rozrachunków kontrahenta.",
+      "open": "Otwórz rozrachunki kontrahenta"
+    }
+  }
+}

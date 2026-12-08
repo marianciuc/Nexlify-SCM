@@ -286,6 +286,9 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
 
   const draftDoc = order?.documents.some(d => d.status === 'DRAFT') ?? false;
   const docReason = draftDoc ? t('trade.sales.actions.draftDocOpen') : null;
+  // live advance invoices keep the order (WS-4 §5.9): the server answers 409 SALES_ORDER_HAS_ADVANCES, the button says why in advance
+  const hasAdvances = (order?.advanceGross ?? 0) > 0;
+  const advancesReason = hasAdvances ? t('trade.errors.SALES_ORDER_HAS_ADVANCES.description') : null;
   const onIssue = () => {
     if (!order) return;
     clearErrors();
@@ -355,8 +358,8 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
         </WithReason>
       ) : null}
       {order && canManageSales && (status === 'DRAFT' || status === 'CONFIRMED') ? (
-        <WithReason reason={docReason}>
-          <Button type='button' variant='outline' disabled={draftDoc || pending} onClick={() => setConfirming('cancel')}>
+        <WithReason reason={docReason ?? advancesReason} testId={docReason ? 'disabled-reason' : 'cancel-blocked-by-advances'}>
+          <Button type='button' variant='outline' disabled={draftDoc || hasAdvances || pending} onClick={() => setConfirming('cancel')}>
             <Ban aria-hidden />
             {t('trade.sales.actions.cancel')}
           </Button>

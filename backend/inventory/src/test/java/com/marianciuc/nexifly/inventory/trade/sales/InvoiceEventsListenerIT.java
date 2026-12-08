@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -35,15 +36,21 @@ class InvoiceEventsListenerIT extends SalesIssueItBase {
 
     void send(UUID eventId, String type, UUID forCompany, String order, String kind, String faKind, boolean covered,
               String... deltas) {
+        sendGross(eventId, type, forCompany, order, kind, faKind, covered, "123.00", deltas);
+    }
+
+    /** As {@link #send} with the event's {@code gross.amount}. */
+    void sendGross(UUID eventId, String type, UUID forCompany, String order, String kind, String faKind,
+                   boolean covered, String gross, String... deltas) {
         String lines = deltas.length == 0 ? "" : String.join(",", List.of(deltas));
         listener.onMessage("""
                 {"eventId":"%s","eventType":"%s","eventVersion":1,"occurredAt":"2026-12-07T10:00:00Z","producer":"billing-service",
                  "aggregateType":"SalesOrder","aggregateId":"%s","payload":{"invoiceId":"%s","invoiceNumber":"FV/2026/12/00001",
                  "kind":"%s","faKind":"%s","companyId":"%s","salesOrderId":"%s","salesOrderNumber":"ZS/2026/12/0001",
                  "counterpartyId":"%s","issuedAt":"2026-12-07T10:00:00Z","cancelledAt":"2026-12-07T10:00:00Z",
-                 "gross":{"amount":"123.00","currency":"PLN"},"coveredByAdvances":%s,"lines":[%s]}}"""
-                .formatted(eventId, type, order, UUID.randomUUID(), kind, faKind, forCompany, order, UUID.randomUUID(), covered,
-                        lines));
+                 "gross":{"amount":"%s","currency":"PLN"},"coveredByAdvances":%s,"lines":[%s]}}"""
+                .formatted(eventId, type, order, UUID.randomUUID(), kind, faKind, forCompany, order, UUID.randomUUID(), gross,
+                        covered, lines));
     }
 
     void issued(String order, String kind, boolean covered, String... deltas) {
@@ -310,5 +317,94 @@ class InvoiceEventsListenerIT extends SalesIssueItBase {
 
         assertThat(advanceCovered(o[0])).isTrue();
         assertThat(invoiceStatus(o[0])).isEqualTo("INVOICED");
+    }
+
+    // ------------------------------------------------------------------------------------------ WS-4 Task 8
+
+    BigDecimal advanceGross(String order) {
+        return jdbc.queryForObject("SELECT advance_gross FROM sales_orders WHERE id = ?::uuid", BigDecimal.class, order);
+    }
+
+    @Test
+    void advanceIssuedAndCancelledMoveAdvanceGross() throws Exception {
+        String[] o = orderOf10();
+        assertThat(advanceGross(o[0])).isEqualByComparingTo("0.00");
+
+        sendGross(UUID.randomUUID(), "DirectInvoiceIssued", company, o[0], "ADVANCE", "ZAL", false, "300.00");
+        sendGross(UUID.randomUUID(), "DirectInvoiceIssued", company, o[0], "ADVANCE", "ZAL", false, "200.50");
+        assertThat(advanceGross(o[0])).isEqualByComparingTo("500.50");
+
+        sendGross(UUID.randomUUID(), "DirectInvoiceCancelled", company, o[0], "ADVANCE", "ZAL", false, "300.00");
+        assertThat(advanceGross(o[0])).isEqualByComparingTo("200.50");
+        get(o[0], SALES).andExpect(status().isOk()).andExpect(jsonPath("$.advanceGross").value(200.5));
+    }
+
+    @Test
+    void korZalSignedGrossMovesIt() throws Exception {
+        String[] o = orderOf10();
+        sendGross(UUID.randomUUID(), "DirectInvoiceIssued", company, o[0], "ADVANCE", "ZAL", false, "300.00");
+
+        sendGross(UUID.randomUUID(), "DirectInvoiceIssued", company, o[0], "DIRECT_CORRECTION", "KOR_ZAL", false,
+                "-300.00");
+
+        assertThat(advanceGross(o[0])).isEqualByComparingTo("0.00");
+    }
+
+    @Test
+    void korZalCancelRestores() throws Exception {
+        String[] o = orderOf10();
+        sendGross(UUID.randomUUID(), "DirectInvoiceIssued", company, o[0], "ADVANCE", "ZAL", false, "300.00");
+        sendGross(UUID.randomUUID(), "DirectInvoiceIssued", company, o[0], "DIRECT_CORRECTION", "KOR_ZAL", false,
+                "-100.00");
+        assertThat(advanceGross(o[0])).isEqualByComparingTo("200.00");
+
+        sendGross(UUID.randomUUID(), "DirectInvoiceCancelled", company, o[0], "DIRECT_CORRECTION", "KOR_ZAL", false,
+                "-100.00");
+
+        assertThat(advanceGross(o[0])).isEqualByComparingTo("300.00");
+    }
+
+    @Test
+    void duplicateAdvanceEventMovesAdvanceGrossOnce() throws Exception {
+        String[] o = orderOf10();
+        UUID eventId = UUID.randomUUID();
+
+        sendGross(eventId, "DirectInvoiceIssued", company, o[0], "ADVANCE", "ZAL", false, "300.00");
+        sendGross(eventId, "DirectInvoiceIssued", company, o[0], "ADVANCE", "ZAL", false, "300.00");
+
+        assertThat(advanceGross(o[0])).isEqualByComparingTo("300.00");
+    }
+
+    @Test
+    void ksefStatusChangedDoesNotMoveIt() throws Exception {
+        String[] o = orderOf10();
+        sendGross(UUID.randomUUID(), "DirectInvoiceIssued", company, o[0], "ADVANCE", "ZAL", true, "300.00");
+
+        ksef(UUID.randomUUID(), company, o[0], "ADVANCE", "REJECTED", "false");
+        ksef(UUID.randomUUID(), company, o[0], "ADVANCE", "PENDING", "true");
+        ksef(UUID.randomUUID(), company, o[0], "ADVANCE", "SENT", "null");
+
+        assertThat(advanceGross(o[0])).isEqualByComparingTo("300.00");
+    }
+
+    @Test
+    void otherKindsDoNotMoveIt() throws Exception {
+        String[] o = orderOf10();
+
+        sendGross(UUID.randomUUID(), "DirectInvoiceIssued", company, o[0], "DIRECT", "VAT", false, "615.00",
+                delta(o[1], 5));
+        sendGross(UUID.randomUUID(), "DirectInvoiceIssued", company, o[0], "DIRECT", "ROZ", false, "315.00");
+        sendGross(UUID.randomUUID(), "DirectInvoiceIssued", company, o[0], "PROFORMA", null, false, "1230.00");
+        sendGross(UUID.randomUUID(), "DirectInvoiceIssued", company, o[0], "DIRECT_CORRECTION", "KOR", false,
+                "-123.00");
+        sendGross(UUID.randomUUID(), "DirectInvoiceIssued", company, o[0], "DIRECT_CORRECTION", "KOR_ROZ", false,
+                "-100.00");
+        sendGross(UUID.randomUUID(), "DirectInvoiceCancelled", company, o[0], "DIRECT", "VAT", false, "615.00",
+                delta(o[1], -5));
+        sendGross(UUID.randomUUID(), "InvoiceIssued", company, o[0], "ADVANCE", "ZAL", false, "300.00");
+        sendGross(UUID.randomUUID(), "DirectInvoiceIssued", company, o[0], "ADVANCE", "ZAL", false, "abc");
+
+        assertThat(advanceGross(o[0])).isEqualByComparingTo("0.00");
+        assertThat(invoicedBase(o[1])).isZero();
     }
 }
