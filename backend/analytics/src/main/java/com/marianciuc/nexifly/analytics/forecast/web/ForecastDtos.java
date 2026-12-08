@@ -173,9 +173,13 @@ public final class ForecastDtos {
                                 String cheapestSupplierId) {
     }
 
-    /** {@code channel} DIRECT, MARKET or ALL; {@code marginPct} null when the revenue of costed lines is 0. */
+    /**
+     * {@code channel} DIRECT, MARKET or ALL. {@code costedRevenueNet} is the revenue of the lines that have a cost:
+     * {@code marginNet = costedRevenueNet - costNet}, {@code marginPct = marginNet / costedRevenueNet} (null when it
+     * is 0); it equals {@code revenueNet} when {@code linesWithoutCost} is 0.
+     */
     public record CostRow(String productId, String sku, String name, String channel, int soldQty, String revenueNet,
-                          String costNet, String marginNet, Double marginPct, int linesWithoutCost) {
+                          String costedRevenueNet, String costNet, String marginNet, Double marginPct, int linesWithoutCost) {
     }
 
     public record CostsView(String from, String to, List<CostRow> items) {

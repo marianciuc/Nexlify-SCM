@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -66,7 +67,7 @@ public class CostService {
             }
             rows.add(row(product, name, ALL, sum(product, d, m)));
         }
-        rows.sort(Comparator.comparing((CostRow r) -> r.name().toLowerCase()).thenComparing(CostRow::sku)
+        rows.sort(Comparator.comparing((CostRow r) -> r.name().toLowerCase(Locale.ROOT)).thenComparing(CostRow::sku)
                 .thenComparing(CostRow::productId).thenComparingInt(r -> CHANNELS.indexOf(r.channel())));
         return new CostsView(range.from().toString(), range.to().toString(), rows);
     }
@@ -93,6 +94,6 @@ public class CostService {
         Double pct = a.costedRevenue().signum() == 0 ? null
                 : margin.divide(a.costedRevenue(), 4, RoundingMode.HALF_UP).doubleValue();
         return new CostRow(product.toString(), name.sku(), name.name(), channel, (int) Math.round(a.qty()),
-                Fmt.money(a.revenue()), Fmt.money(a.cost()), Fmt.money(margin), pct, a.withoutCost());
+                Fmt.money(a.revenue()), Fmt.money(a.costedRevenue()), Fmt.money(a.cost()), Fmt.money(margin), pct, a.withoutCost());
     }
 }

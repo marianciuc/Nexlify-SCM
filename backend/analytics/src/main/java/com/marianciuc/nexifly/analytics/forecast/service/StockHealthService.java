@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -103,7 +104,7 @@ public class StockHealthService {
         }
         items.sort(Comparator.comparingInt((StockHealthItem i) -> StockHealthStatus.valueOf(i.status()).ordinal())
                 .thenComparing((StockHealthItem i) -> new BigDecimal(i.valueNet()), Comparator.reverseOrder())
-                .thenComparing(i -> i.name().toLowerCase()).thenComparing(StockHealthItem::productId));
+                .thenComparing(i -> i.name().toLowerCase(Locale.ROOT)).thenComparing(StockHealthItem::productId));
         return new StockHealthView(snapshot.asOf() != null ? snapshot.asOf().toString()
                 : clock.instant().toString(), threshold, firmAgeing(items), totals(items), items);
     }

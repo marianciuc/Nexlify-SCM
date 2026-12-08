@@ -181,14 +181,7 @@ public class ForecastCalculator {
 
     /** Mean weekly demand of the last {@code n} complete weeks (weeks before the first sale count as 0). */
     private static double velocity(Map<LocalDate, double[]> weeks, LocalDate asOf, int n) {
-        LocalDate from = asOf.minusWeeks(n - 1L);
-        double sum = 0;
-        for (Map.Entry<LocalDate, double[]> e : weeks.entrySet()) {
-            if (!e.getKey().isBefore(from) && !e.getKey().isAfter(asOf)) {
-                sum += e.getValue()[0] + e.getValue()[1];
-            }
-        }
-        return Round.q2(sum / n);
+        return Round.q2(Velocity.raw(weeks, asOf, n));
     }
 
     /** Sample standard deviation of the weekly series (σ_e when there is no backtest); 0 under 2 weeks. */

@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -76,11 +77,11 @@ public class PurchasePriceService {
         List<PriceRow> items = new ArrayList<>();
         byProduct.forEach((product, own) -> items.add(row(product, productNames.get(product), own,
                 previousByProduct.getOrDefault(product, List.of()))));
-        items.sort(Comparator.comparing((PriceRow r) -> r.name().toLowerCase()).thenComparing(PriceRow::sku)
+        items.sort(Comparator.comparing((PriceRow r) -> r.name().toLowerCase(Locale.ROOT)).thenComparing(PriceRow::sku)
                 .thenComparing(PriceRow::productId));
         List<PriceRow> top = items.stream().filter(r -> r.changePct() != null && r.changePct() > 0)
                 .sorted(Comparator.comparing(PriceRow::changePct, Comparator.reverseOrder())
-                        .thenComparing(r -> r.name().toLowerCase()).thenComparing(PriceRow::productId))
+                        .thenComparing(r -> r.name().toLowerCase(Locale.ROOT)).thenComparing(PriceRow::productId))
                 .limit(TOP_INCREASES).toList();
         return new PurchasePriceList(range.from().toString(), range.to().toString(), items, spend(lines), top);
     }
@@ -168,7 +169,7 @@ public class PurchasePriceService {
                 .forEach(l -> bySupplier.computeIfAbsent(l.supplierId(), k -> new ArrayList<>()).add(l));
         List<SupplierPriceRow> suppliers = new ArrayList<>();
         bySupplier.forEach((supplier, own) -> suppliers.add(supplierRow(supplier, own, leadDays)));
-        suppliers.sort(Comparator.comparing((SupplierPriceRow s) -> String.valueOf(s.name()).toLowerCase())
+        suppliers.sort(Comparator.comparing((SupplierPriceRow s) -> String.valueOf(s.name()).toLowerCase(Locale.ROOT))
                 .thenComparing(SupplierPriceRow::supplierId));
         return new ProductPrices(receipts, suppliers, cheapest(bySupplier, today));
     }

@@ -65,6 +65,7 @@ class CostIT extends ForecastServiceItBase {
         CostRow direct = row(v, P1, "DIRECT");
         assertThat(direct.soldQty()).isEqualTo(10);
         assertThat(direct.revenueNet()).isEqualTo("100.00");
+        assertThat(direct.costedRevenueNet()).isEqualTo("100.00");
         assertThat(direct.costNet()).isEqualTo("60.00");
         assertThat(direct.marginNet()).isEqualTo("40.00");
         assertThat(direct.marginPct()).isEqualTo(0.4);
@@ -95,17 +96,25 @@ class CostIT extends ForecastServiceItBase {
         CostRow direct = row(v, P1, "DIRECT");
         assertThat(direct.soldQty()).isEqualTo(15);
         assertThat(direct.revenueNet()).isEqualTo("150.00");
+        // margin = costed revenue - cost, marginPct = margin / costed revenue: 100 - 60 = 40, 40 / 100
+        assertThat(direct.costedRevenueNet()).isEqualTo("100.00");
+        assertThat(new BigDecimal(direct.costedRevenueNet()).subtract(new BigDecimal(direct.costNet())))
+                .isEqualByComparingTo(direct.marginNet());
         assertThat(direct.costNet()).isEqualTo("60.00");
         assertThat(direct.marginNet()).isEqualTo("40.00");
         assertThat(direct.marginPct()).isEqualTo(0.4);
         assertThat(direct.linesWithoutCost()).isEqualTo(1);
         CostRow market = row(v, P1, "MARKET");
         assertThat(market.linesWithoutCost()).isEqualTo(1);
+        assertThat(market.revenueNet()).isEqualTo("30.00");
+        assertThat(market.costedRevenueNet()).isEqualTo("0.00");
         assertThat(market.costNet()).isEqualTo("0.00");
         assertThat(market.marginNet()).isEqualTo("0.00");
         assertThat(market.marginPct()).isNull();
         assertThat(row(v, P1, "ALL").linesWithoutCost()).isEqualTo(2);
         assertThat(row(v, P1, "ALL").marginPct()).isEqualTo(0.4);
+        assertThat(row(v, P1, "ALL").revenueNet()).isEqualTo("180.00");
+        assertThat(row(v, P1, "ALL").costedRevenueNet()).isEqualTo("100.00");
     }
 
     @Test
@@ -158,20 +167,16 @@ class CostIT extends ForecastServiceItBase {
     }
 
     @Test
-    void namesFallBackToTheSnapshotAndThenToTheId() {
+    void namesComeFromTheProductIdentityElseTheIdAndNeverFromInventory() {
+        productDim(A, P1);
         wz(A, P1, IN, 1, "10.00", "5.00");
         wz(A, P2, IN, 1, "10.00", "5.00");
-        org.mockito.Mockito.when(snapshots.snapshot(A)).thenReturn(snap(stock(P1, "SNAP-1", 1)));
 
         CostsView v = service.costs(A, null, null);
 
-        assertThat(row(v, P1, "ALL").sku()).isEqualTo("SNAP-1");
+        assertThat(row(v, P1, "ALL").sku()).isEqualTo("SKU");
         assertThat(row(v, P2, "ALL").name()).isEqualTo(P2.toString());
         assertThat(row(v, P2, "ALL").sku()).isEmpty();
-        // inventory down: the numbers still come, only the names are missing
-        org.mockito.Mockito.when(snapshots.snapshot(A)).thenThrow(new com.marianciuc.nexifly.commons.error.DomainException(
-                com.marianciuc.nexifly.commons.error.ErrorCodes.DEPENDENCY_UNAVAILABLE,
-                org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "down"));
-        assertThat(service.costs(A, null, null).items()).hasSize(4);
+        org.mockito.Mockito.verifyNoInteractions(snapshots);
     }
 }
