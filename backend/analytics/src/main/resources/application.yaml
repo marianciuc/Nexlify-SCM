@@ -49,3 +49,7 @@ nexlify:
       # Profit marts (BL-52, note 35 §11): own group, so its first start replays the retained topics (backfill).
       topics: order-events,billing-events,logistics-events,inventory-events
       consumer-group: analytics-profit-marts
+    demand:
+      # WS-5 demand projection (spec 5.2): own group, so its first start replays the retained topics.
+      topics: inventory-events,user-events
+      consumer-group: analytics-demand

@@ -8,6 +8,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_USE_FIELD_INJECTION;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
+import com.tngtech.archunit.core.domain.properties.HasName;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -72,4 +73,30 @@ class ArchitectureTest {
     /** Constructor injection only. */
     @ArchTest
     static final ArchRule noFieldInjection = FreezingArchRule.freeze(NO_CLASSES_SHOULD_USE_FIELD_INJECTION);
+
+    /** WS-5: the forecast slice is a leaf, no other package of the service imports it. */
+    @ArchTest
+    static final ArchRule nothingOutsideForecastDependsOnIt = noClasses()
+            .that().resideOutsideOfPackage(BASE + ".forecast..")
+            .should().dependOnClassesThat().resideInAPackage(BASE + ".forecast..")
+            .allowEmptyShould(true)
+            .because("WS-5 plan: nothing outside forecast imports forecast");
+
+    /** WS-5: the plan projection depends on nothing else in analytics. */
+    @ArchTest
+    static final ArchRule planDependsOnNothingElseInAnalytics = noClasses()
+            .that().resideInAPackage(BASE + ".plan..")
+            .should().dependOnClassesThat(resideInAPackage(BASE + "..").and(not(resideInAPackage(BASE + ".plan.."))))
+            .allowEmptyShould(true)
+            .because("WS-5 plan: plan is a small independent slice");
+
+    /** WS-5: forecast may use plan, the projection.Json helper, its own packages and commons only. */
+    @ArchTest
+    static final ArchRule forecastDependsOnlyOnPlanProjectionJsonAndCommons = noClasses()
+            .that().resideInAPackage(BASE + ".forecast..")
+            .should().dependOnClassesThat(resideInAPackage(BASE + "..")
+                    .and(not(resideInAnyPackage(BASE + ".forecast..", BASE + ".plan..")))
+                    .and(not(HasName.Predicates.name(BASE + ".projection.Json"))))
+            .allowEmptyShould(true)
+            .because("WS-5 plan: forecast -> plan, projection.Json, commons");
 }

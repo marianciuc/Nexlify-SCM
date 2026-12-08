@@ -15,6 +15,7 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * WS-2 direct trade events of inventory are not projected: {@code apply} returns false and nothing is written (the
  * handler is built on a mock JDBC template, so any projection statement, e.g. into {@code stock_facts}, would show up).
+ * They are projected by the {@code analytics-demand} group, see {@code DemandEventsIT}.
  */
 class DirectTradeEventsIgnoredTest {
 
