@@ -80,6 +80,8 @@ function PaymentCard({ payment, back }: { payment: PaymentView; back: React.Reac
   const canOperate = useCan('finance.operate');
   const canManage = useCan('finance.manage');
   const canAudit = useCan('finance.audit');
+  // the settlement card of the counterparty (F06) for those who may read it, else the trade card
+  const canRead = useCan('finance.read');
   const cancel = useCancelPayment();
   const release = useReleaseAllocation();
   const [dialog, setDialog] = React.useState<'allocate' | 'cancel' | 'storno' | null>(null);
@@ -148,7 +150,7 @@ function PaymentCard({ payment, back }: { payment: PaymentView; back: React.Reac
             id: 'counterparty',
             label: t('settlement.paymentCard.fields.counterparty'),
             value: (
-              <Link to={TRADE_PATHS.counterparty(payment.counterparty.id)} className='text-primary hover:underline'>
+              <Link to={canRead ? FINANCE_PATHS.counterparty(payment.counterparty.id) : TRADE_PATHS.counterparty(payment.counterparty.id)} className='text-primary hover:underline'>
                 {payment.counterparty.name}
               </Link>
             ),

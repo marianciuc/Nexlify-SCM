@@ -577,6 +577,272 @@
     "targetKind": {
       "PURCHASE_INVOICE": "Supplier invoice",
       "PURCHASE_CORRECTION": "Supplier invoice correction"
+    },
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "interestNote": "estimate, from the current overdue amount",
+    "openItems": {
+      "columns": {
+        "document": "Document",
+        "counterparty": "Counterparty",
+        "due": "Due",
+        "payable": "Payable",
+        "open": "Left",
+        "delay": "Delay",
+        "interest": "Interest"
+      },
+      "issued": "issued {{date}}",
+      "notDue": "not due"
+    },
+    "settlements": {
+      "title": "Settlements",
+      "subtitle": "Balances, receivables and payables per counterparty, aging and the matters to clear up.",
+      "csv": "Export CSV",
+      "csvSide": {
+        "RECEIVABLE": "Export CSV: receivables",
+        "PAYABLE": "Export CSV: payables"
+      },
+      "csvTruncated": "The file holds the first 10,000 rows. Narrow the filters to get the rest.",
+      "csvError": "Could not download the CSV file",
+      "tabsLabel": "Settlement views",
+      "tabs": {
+        "counterparties": "Counterparties",
+        "receivables": "Receivables",
+        "payables": "Payables",
+        "aging": "Aging",
+        "exceptions": "To clear up"
+      },
+      "balanceHint": "A positive balance: the counterparty owes us. A negative balance: we owe the counterparty.",
+      "filteredEmpty": "No results for the selected filters",
+      "clearFilters": "Clear filters",
+      "filters": {
+        "search": "Search",
+        "searchPlaceholder": "Counterparty name or tax ID",
+        "overdueOnly": "Overdue only",
+        "bucket": "Bucket",
+        "bucketAll": "All"
+      },
+      "counterparties": {
+        "tableLabel": "Counterparty balances",
+        "empty": {
+          "title": "No settlements yet",
+          "description": "Counterparties with open invoices or unallocated payments appear here."
+        },
+        "columns": {
+          "name": "Counterparty",
+          "receivable": "Receivables",
+          "payable": "Payables",
+          "unallocated": "Unallocated",
+          "net": "Balance",
+          "delay": "Delay"
+        },
+        "overdueIn": "overdue {{amount}}",
+        "unallocatedIn": "receipts {{amount}}",
+        "unallocatedOut": "payments {{amount}}",
+        "owesUs": "counterparty owes us",
+        "weOwe": "we owe"
+      },
+      "receivables": {
+        "tableLabel": "Open receivables",
+        "empty": "No open receivables"
+      },
+      "payables": {
+        "tableLabel": "Open payables",
+        "empty": "No open payables"
+      },
+      "exceptions": {
+        "group": "{{label}} ({{count}})",
+        "hint": {
+          "ADVANCE_WITHOUT_PAYMENT": "The advance invoice is issued but no payment is registered.",
+          "TO_REFUND": "More was paid than the document says. Refund the overpayment or allocate it to another document.",
+          "UNALLOCATED_PAYMENT": "The payment is not fully assigned to documents.",
+          "ACKNOWLEDGED_WARNING": "The payment was saved despite a warning (cash limit, split payment). Check that it was intended."
+        },
+        "noCounterparty": "no counterparty",
+        "loadError": "Could not load the list",
+        "retry": "Try again",
+        "empty": {
+          "title": "Nothing to clear up",
+          "description": "Every payment is allocated and every advance invoice has its payment."
+        },
+        "total": "Items to clear up: {{number}}"
+      }
+    },
+    "aging": {
+      "asOf": "as of {{date}}",
+      "loadError": "Could not load the aging report",
+      "retry": "Try again",
+      "empty": "No open items",
+      "tableLabel": "Aging: {{side}}",
+      "counterparty": "Counterparty",
+      "total": "Total"
+    },
+    "counterpartyCard": {
+      "title": "Counterparty settlements",
+      "back": "Settlements",
+      "registerIn": "Register receipt",
+      "registerOut": "Register payment",
+      "dunning": "Payment demand",
+      "summary": {
+        "receivable": "Receivables",
+        "payable": "Payables",
+        "unallocated": "Unallocated receipts",
+        "net": "Balance",
+        "delay": "Oldest overdue",
+        "overdue": "overdue {{amount}}",
+        "unallocatedOut": "unallocated payments {{amount}}",
+        "interest": "interest estimate {{amount}}"
+      },
+      "itemsLabel": "Items: {{side}}",
+      "itemsNone": "No open items.",
+      "capped": "Showing the first {{count}} items.",
+      "unallocated": "Unallocated payments",
+      "unallocatedNone": "Every payment is allocated.",
+      "recent": "Recent payments",
+      "recentNone": "No payments.",
+      "allPayments": "All payments",
+      "paymentTitle": "Description"
+    },
+    "dunning": {
+      "title": "Payment demand",
+      "description": "Counterparty: {{name}}. The demand covers the overdue sales invoices.",
+      "submit": "Download PDF",
+      "deadline": "Payment deadline (days)",
+      "deadlineHint": "Counted from today: 1 to 30 days.",
+      "deadlineInvalid": "Enter a number of days from {{min}} to {{max}}.",
+      "downloaded": "Payment demand downloaded"
+    },
+    "purchase": {
+      "title": "Supplier invoices",
+      "subtitle": "Supplier invoices: amounts, due dates and payment state.",
+      "register": "Register invoice",
+      "retry": "Try again",
+      "tableLabel": "Supplier invoices",
+      "open": "Open",
+      "filteredEmpty": "No invoices for the selected filters",
+      "clearFilters": "Clear filters",
+      "empty": {
+        "title": "No supplier invoices",
+        "description": "Register a supplier invoice to track its due date and payment."
+      },
+      "overdueDays": "{{days}} overdue",
+      "kind": {
+        "CORRECTION": "Correction"
+      },
+      "status": {
+        "CANCELLED": "Cancelled"
+      },
+      "columns": {
+        "number": "Number",
+        "supplier": "Supplier",
+        "order": "Order {{number}}",
+        "issued": "Issued",
+        "due": "Due",
+        "payable": "Payable",
+        "open": "Left",
+        "payment": "Payment"
+      },
+      "filters": {
+        "payment": "Payment",
+        "paymentAll": "All",
+        "supplier": "Supplier",
+        "supplierChosen": "Supplier: selected",
+        "from": "Issued from",
+        "to": "Issued to",
+        "overdue": "Overdue only",
+        "searchPlaceholder": "Number or supplier"
+      },
+      "fields": {
+        "supplier": "Supplier",
+        "number": "Invoice number",
+        "ksef": "KSeF number",
+        "ksefHint": "If the invoice came through KSeF.",
+        "issueDate": "Issue date",
+        "receivedDate": "Received date",
+        "dueDate": "Due date",
+        "dueHint": "Without a due date the supplier's payment term or 14 days from the issue date applies.",
+        "net": "Net",
+        "vat": "VAT",
+        "gross": "Gross",
+        "splitPayment": "Split payment (MPP)",
+        "note": "Note"
+      },
+      "dialog": {
+        "newTitle": "Register supplier invoice",
+        "newDescription": "Enter the data of the supplier's invoice. Net + VAT must equal gross.",
+        "editTitle": "Edit invoice {{number}}",
+        "editDescription": "The supplier cannot change. Cancel a wrongly registered invoice and register it again.",
+        "register": "Register invoice",
+        "save": "Save changes",
+        "registered": "Invoice {{number}} registered",
+        "updated": "Changes to invoice {{number}} saved",
+        "amountsLockedTitle": "Amounts locked",
+        "amountsLocked": "The invoice has active allocations, so net, VAT, gross and MPP stay as they are. Release the allocations or register a correction.",
+        "sumHint": "Net + VAT = {{sum}}"
+      },
+      "correction": {
+        "title": "Correction of invoice {{number}}",
+        "description": "The correction from {{supplier}} changes the amount payable.",
+        "submit": "Save correction",
+        "saved": "Correction {{number}} registered",
+        "number": "Correction number",
+        "reason": "Reason for the correction",
+        "signedHint": "Signed amounts: a credit note reduces the invoice, so enter it with a minus (e.g. -200.00).",
+        "sumHint": "Net + VAT = {{sum}}"
+      },
+      "errors": {
+        "supplierRequired": "Choose a supplier.",
+        "numberRequired": "Enter a number.",
+        "numberTooLong": "The number can have at most {{max}} characters.",
+        "ksefTooLong": "The KSeF number can have at most {{max}} characters.",
+        "noteTooLong": "The note can have at most {{max}} characters.",
+        "issueDateRequired": "Enter the issue date.",
+        "issueDateRange": "Issue date: from 2000-01-01 to today.",
+        "receivedDateRange": "Received date: from the issue date to today.",
+        "dueDateRange": "Due date: from the issue date to the end of 2100.",
+        "amountInvalid": "Amount: not negative, up to 2 decimal places.",
+        "signedAmountInvalid": "Amount: up to 2 decimal places, with a minus sign for a reduction.",
+        "sumMismatch": "Net + VAT must equal gross: {{sum}}.",
+        "correctionZero": "A correction that changes nothing is not registered.",
+        "correctionDateRange": "Correction date: from {{from}} (the invoice date) to today.",
+        "reasonRequired": "Enter a reason.",
+        "reasonTooLong": "The reason can have at most {{max}} characters."
+      },
+      "card": {
+        "back": "Supplier invoices",
+        "title": "Supplier invoice",
+        "nip": "Tax ID",
+        "order": "Purchase order",
+        "created": "Registered",
+        "adjustments": "Corrections",
+        "payable": "Payable",
+        "settled": "Paid",
+        "open": "Left",
+        "pay": "Pay",
+        "correct": "Correction",
+        "edit": "Edit",
+        "cancel": "Cancel invoice",
+        "cancelTitle": "Cancel invoice {{number}}?",
+        "cancelText": "Payments allocated to this invoice are released and return to unallocated, and its corrections are cancelled. This cannot be undone.",
+        "cancelled": "Invoice {{number}} cancelled",
+        "cancelledTitle": "Invoice cancelled",
+        "cancelledText": "Cancelled {{at}}. Reason: {{reason}}",
+        "cancelCorrectionTitle": "Cancel correction {{number}}?",
+        "cancelCorrectionText": "The invoice returns to its amount before this correction. If more was paid than the new amount, the newest allocations are released.",
+        "cancelCorrectionConfirm": "Cancel correction",
+        "cancelCorrectionShort": "Cancel",
+        "cancelCorrectionFor": "Cancel correction {{number}}",
+        "correctionCancelled": "Correction {{number}} cancelled",
+        "allocNone": "No allocations",
+        "allocNoneHint": "Pay the invoice or assign an existing payment to it.",
+        "allocPayment": "Payment",
+        "sections": {
+          "amounts": "Amounts",
+          "details": "Invoice data",
+          "corrections": "Corrections",
+          "allocations": "Allocations"
+        }
+      }
     }
   }
 }

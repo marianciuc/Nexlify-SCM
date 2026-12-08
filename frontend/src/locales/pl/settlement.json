@@ -577,6 +577,274 @@
     "targetKind": {
       "PURCHASE_INVOICE": "Faktura zakupu",
       "PURCHASE_CORRECTION": "Korekta faktury zakupu"
+    },
+    "days_one": "{{count}} dzień",
+    "days_few": "{{count}} dni",
+    "days_many": "{{count}} dni",
+    "days_other": "{{count}} dni",
+    "interestNote": "szacunkowo, od obecnej kwoty zaległości",
+    "openItems": {
+      "columns": {
+        "document": "Dokument",
+        "counterparty": "Kontrahent",
+        "due": "Termin",
+        "payable": "Do zapłaty",
+        "open": "Pozostało",
+        "delay": "Opóźnienie",
+        "interest": "Odsetki"
+      },
+      "issued": "wyst. {{date}}",
+      "notDue": "w terminie"
+    },
+    "settlements": {
+      "title": "Rozrachunki",
+      "subtitle": "Salda, należności i zobowiązania wobec kontrahentów, wiekowanie i sprawy do wyjaśnienia.",
+      "csv": "Eksport CSV",
+      "csvSide": {
+        "RECEIVABLE": "Eksport CSV: należności",
+        "PAYABLE": "Eksport CSV: zobowiązania"
+      },
+      "csvTruncated": "Plik zawiera pierwsze 10 000 wierszy. Zawęź filtry, aby pobrać resztę.",
+      "csvError": "Nie udało się pobrać pliku CSV",
+      "tabsLabel": "Widoki rozrachunków",
+      "tabs": {
+        "counterparties": "Kontrahenci",
+        "receivables": "Należności",
+        "payables": "Zobowiązania",
+        "aging": "Wiekowanie",
+        "exceptions": "Do wyjaśnienia"
+      },
+      "balanceHint": "Saldo dodatnie: kontrahent jest nam winien. Saldo ujemne: my jesteśmy winni kontrahentowi.",
+      "filteredEmpty": "Brak wyników dla wybranych filtrów",
+      "clearFilters": "Wyczyść filtry",
+      "filters": {
+        "search": "Szukaj",
+        "searchPlaceholder": "Nazwa lub NIP kontrahenta",
+        "overdueOnly": "Tylko po terminie",
+        "bucket": "Przedział",
+        "bucketAll": "Wszystkie"
+      },
+      "counterparties": {
+        "tableLabel": "Salda kontrahentów",
+        "empty": {
+          "title": "Brak rozrachunków",
+          "description": "Pojawią się tu kontrahenci z otwartymi fakturami albo nierozliczonymi płatnościami."
+        },
+        "columns": {
+          "name": "Kontrahent",
+          "receivable": "Należności",
+          "payable": "Zobowiązania",
+          "unallocated": "Nierozliczone",
+          "net": "Saldo",
+          "delay": "Opóźnienie"
+        },
+        "overdueIn": "po terminie {{amount}}",
+        "unallocatedIn": "wpłaty {{amount}}",
+        "unallocatedOut": "wypłaty {{amount}}",
+        "owesUs": "kontrahent jest winien",
+        "weOwe": "my jesteśmy winni"
+      },
+      "receivables": {
+        "tableLabel": "Otwarte należności",
+        "empty": "Brak otwartych należności"
+      },
+      "payables": {
+        "tableLabel": "Otwarte zobowiązania",
+        "empty": "Brak otwartych zobowiązań"
+      },
+      "exceptions": {
+        "group": "{{label}} ({{count}})",
+        "hint": {
+          "ADVANCE_WITHOUT_PAYMENT": "Faktura zaliczkowa jest wystawiona, ale wpłata nie jest zarejestrowana.",
+          "TO_REFUND": "Zapłacono więcej, niż wynika z dokumentu. Zwróć nadpłatę albo rozlicz ją z innym dokumentem.",
+          "UNALLOCATED_PAYMENT": "Płatność nie jest w całości przypisana do dokumentów.",
+          "ACKNOWLEDGED_WARNING": "Płatność zapisana mimo ostrzeżenia (limit gotówki, podzielona płatność). Sprawdź, czy tak miało być."
+        },
+        "noCounterparty": "bez kontrahenta",
+        "loadError": "Nie udało się wczytać listy",
+        "retry": "Spróbuj ponownie",
+        "empty": {
+          "title": "Nic do wyjaśnienia",
+          "description": "Wszystkie płatności są rozliczone, a faktury zaliczkowe mają wpłaty."
+        },
+        "total": "Pozycji do wyjaśnienia: {{number}}"
+      }
+    },
+    "aging": {
+      "asOf": "stan na {{date}}",
+      "loadError": "Nie udało się wczytać wiekowania",
+      "retry": "Spróbuj ponownie",
+      "empty": "Brak otwartych pozycji",
+      "tableLabel": "Wiekowanie: {{side}}",
+      "counterparty": "Kontrahent",
+      "total": "Razem"
+    },
+    "counterpartyCard": {
+      "title": "Rozrachunki kontrahenta",
+      "back": "Rozrachunki",
+      "registerIn": "Zarejestruj wpłatę",
+      "registerOut": "Zarejestruj wypłatę",
+      "dunning": "Wezwanie do zapłaty",
+      "summary": {
+        "receivable": "Należności",
+        "payable": "Zobowiązania",
+        "unallocated": "Nierozliczone wpłaty",
+        "net": "Saldo",
+        "delay": "Najstarsza zaległość",
+        "overdue": "po terminie {{amount}}",
+        "unallocatedOut": "nierozliczone wypłaty {{amount}}",
+        "interest": "odsetki szacunkowo {{amount}}"
+      },
+      "itemsLabel": "Pozycje: {{side}}",
+      "itemsNone": "Brak otwartych pozycji.",
+      "capped": "Pokazano pierwsze {{count}} pozycji.",
+      "unallocated": "Nierozliczone płatności",
+      "unallocatedNone": "Wszystkie płatności są rozliczone.",
+      "recent": "Ostatnie płatności",
+      "recentNone": "Brak płatności.",
+      "allPayments": "Wszystkie płatności",
+      "paymentTitle": "Tytułem"
+    },
+    "dunning": {
+      "title": "Wezwanie do zapłaty",
+      "description": "Kontrahent: {{name}}. Wezwanie obejmuje przeterminowane faktury sprzedaży.",
+      "submit": "Pobierz PDF",
+      "deadline": "Termin zapłaty (dni)",
+      "deadlineHint": "Liczony od dzisiaj: od 1 do 30 dni.",
+      "deadlineInvalid": "Podaj liczbę dni od {{min}} do {{max}}.",
+      "downloaded": "Pobrano wezwanie do zapłaty"
+    },
+    "purchase": {
+      "title": "Faktury zakupu",
+      "subtitle": "Faktury dostawców: kwoty, terminy i stan zapłaty.",
+      "register": "Zarejestruj fakturę",
+      "retry": "Spróbuj ponownie",
+      "tableLabel": "Faktury zakupu",
+      "open": "Otwórz",
+      "filteredEmpty": "Brak faktur dla wybranych filtrów",
+      "clearFilters": "Wyczyść filtry",
+      "empty": {
+        "title": "Brak faktur zakupu",
+        "description": "Zarejestruj fakturę dostawcy, aby śledzić termin i płatność."
+      },
+      "overdueDays": "{{days}} po terminie",
+      "kind": {
+        "CORRECTION": "Korekta"
+      },
+      "status": {
+        "CANCELLED": "Anulowana"
+      },
+      "columns": {
+        "number": "Numer",
+        "supplier": "Dostawca",
+        "order": "Zamówienie {{number}}",
+        "issued": "Wystawiona",
+        "due": "Termin",
+        "payable": "Do zapłaty",
+        "open": "Pozostało",
+        "payment": "Płatność"
+      },
+      "filters": {
+        "payment": "Płatność",
+        "paymentAll": "Wszystkie",
+        "supplier": "Dostawca",
+        "supplierChosen": "Dostawca: wybrany",
+        "from": "Wystawiona od",
+        "to": "Wystawiona do",
+        "overdue": "Tylko po terminie",
+        "searchPlaceholder": "Numer lub dostawca"
+      },
+      "fields": {
+        "supplier": "Dostawca",
+        "number": "Numer faktury",
+        "ksef": "Numer KSeF",
+        "ksefHint": "Jeśli faktura przyszła z KSeF.",
+        "issueDate": "Data wystawienia",
+        "receivedDate": "Data wpływu",
+        "dueDate": "Termin płatności",
+        "dueHint": "Bez terminu płatności przyjmiemy termin dostawcy albo 14 dni od wystawienia.",
+        "net": "Netto",
+        "vat": "VAT",
+        "gross": "Brutto",
+        "splitPayment": "Podzielona płatność (MPP)",
+        "note": "Notatka"
+      },
+      "dialog": {
+        "newTitle": "Zarejestruj fakturę zakupu",
+        "newDescription": "Wpisz dane z faktury dostawcy. Netto + VAT musi dać brutto.",
+        "editTitle": "Edytuj fakturę {{number}}",
+        "editDescription": "Dostawcy nie można zmienić. Błędnie zarejestrowaną fakturę anuluj i zarejestruj ponownie.",
+        "register": "Zarejestruj fakturę",
+        "save": "Zapisz zmiany",
+        "registered": "Zarejestrowano fakturę {{number}}",
+        "updated": "Zapisano zmiany faktury {{number}}",
+        "amountsLockedTitle": "Kwoty zablokowane",
+        "amountsLocked": "Do faktury są aktywne rozliczenia, więc netto, VAT, brutto i MPP się nie zmienią. Zwolnij rozliczenia albo zarejestruj korektę.",
+        "sumHint": "Netto + VAT = {{sum}}"
+      },
+      "correction": {
+        "title": "Korekta faktury {{number}}",
+        "description": "Korekta dostawcy {{supplier}} zmienia kwotę do zapłaty.",
+        "submit": "Zapisz korektę",
+        "saved": "Zarejestrowano korektę {{number}}",
+        "number": "Numer korekty",
+        "reason": "Powód korekty",
+        "signedHint": "Kwoty ze znakiem: nota kredytowa zmniejsza fakturę, więc wpisz je z minusem (np. -200,00).",
+        "sumHint": "Netto + VAT = {{sum}}"
+      },
+      "errors": {
+        "supplierRequired": "Wybierz dostawcę.",
+        "numberRequired": "Podaj numer.",
+        "numberTooLong": "Numer może mieć najwyżej {{max}} znaków.",
+        "ksefTooLong": "Numer KSeF może mieć najwyżej {{max}} znaków.",
+        "noteTooLong": "Notatka może mieć najwyżej {{max}} znaków.",
+        "issueDateRequired": "Podaj datę wystawienia.",
+        "issueDateRange": "Data wystawienia: od 2000-01-01 do dziś.",
+        "receivedDateRange": "Data wpływu: od daty wystawienia do dziś.",
+        "dueDateRange": "Termin: od daty wystawienia do końca 2100 roku.",
+        "amountInvalid": "Kwota: nieujemna, do 2 miejsc po przecinku.",
+        "signedAmountInvalid": "Kwota: do 2 miejsc po przecinku, ze znakiem minus dla zmniejszenia.",
+        "sumMismatch": "Netto + VAT musi dać brutto: {{sum}}.",
+        "correctionZero": "Korekta, która niczego nie zmienia, nie jest rejestrowana.",
+        "correctionDateRange": "Data korekty: od {{from}} (data faktury) do dziś.",
+        "reasonRequired": "Podaj powód.",
+        "reasonTooLong": "Powód może mieć najwyżej {{max}} znaków."
+      },
+      "card": {
+        "back": "Faktury zakupu",
+        "title": "Faktura zakupu",
+        "nip": "NIP",
+        "order": "Zamówienie zakupu",
+        "created": "Zarejestrowano",
+        "adjustments": "Korekty",
+        "payable": "Do zapłaty",
+        "settled": "Zapłacono",
+        "open": "Pozostało",
+        "pay": "Zapłać",
+        "correct": "Korekta",
+        "edit": "Edytuj",
+        "cancel": "Anuluj fakturę",
+        "cancelTitle": "Anulować fakturę {{number}}?",
+        "cancelText": "Płatności rozliczone z tą fakturą zostaną zwolnione i wrócą do nierozliczonych, a jej korekty zostaną anulowane. Tej operacji nie da się cofnąć.",
+        "cancelled": "Anulowano fakturę {{number}}",
+        "cancelledTitle": "Faktura anulowana",
+        "cancelledText": "Anulowano {{at}}. Powód: {{reason}}",
+        "cancelCorrectionTitle": "Anulować korektę {{number}}?",
+        "cancelCorrectionText": "Faktura wróci do kwoty sprzed tej korekty. Jeśli zapłacono więcej, niż wynosi nowa kwota, najnowsze rozliczenia zostaną zwolnione.",
+        "cancelCorrectionConfirm": "Anuluj korektę",
+        "cancelCorrectionShort": "Anuluj",
+        "cancelCorrectionFor": "Anuluj korektę {{number}}",
+        "correctionCancelled": "Anulowano korektę {{number}}",
+        "allocNone": "Brak rozliczeń",
+        "allocNoneHint": "Zapłać fakturę albo przypisz do niej istniejącą wypłatę.",
+        "allocPayment": "Płatność",
+        "sections": {
+          "amounts": "Kwoty",
+          "details": "Dane faktury",
+          "corrections": "Korekty",
+          "allocations": "Rozliczenia"
+        }
+      }
     }
   }
 }
