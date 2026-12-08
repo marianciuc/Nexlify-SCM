@@ -87,7 +87,7 @@ export function Topbar({ workspace, ariaLabel, companyNip }: TopbarProps) {
       <div className='min-w-0 flex-1 overflow-hidden lg:max-w-[40%] lg:flex-none'>
         <ShellBreadcrumbs workspace={workspace} />
       </div>
-      <GlobalSearch className='shrink-0 lg:ml-4' />
+      <GlobalSearch className='shrink-0 lg:ml-4 lg:min-w-44 lg:shrink' />
       <div className='ml-auto flex min-w-0 shrink-0 items-center gap-1'>
         {companyName ? (
           <CompanyPlate workspace={workspace} name={companyName} nip={companyNip} />
