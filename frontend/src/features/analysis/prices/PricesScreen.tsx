@@ -48,7 +48,7 @@ function PricesTable({ rows, empty }: { rows: PriceRow[]; empty: React.ReactNode
       col.accessor((r) => r.name, {
         id: 'product',
         header: t('analysis.prices.columns.product'),
-        meta: { label: t('analysis.prices.columns.product'), width: '240px', mobile: 'title' },
+        meta: { label: t('analysis.prices.columns.product'), width: '200px', mobile: 'title' },
         cell: ({ row }) => (
           <span className='flex min-w-0 flex-col items-start'>
             <Link to='/supplier/inventory/analysis/products/$productId' params={{ productId: row.original.productId }} className='line-clamp-2 text-primary hover:underline' title={row.original.name}>
@@ -61,7 +61,7 @@ function PricesTable({ rows, empty }: { rows: PriceRow[]; empty: React.ReactNode
       col.accessor((r) => Number(r.lastPrice), {
         id: 'last',
         header: t('analysis.prices.columns.last'),
-        meta: { type: 'number', label: t('analysis.prices.columns.last'), width: '170px' },
+        meta: { type: 'number', label: t('analysis.prices.columns.last'), width: '150px' },
         cell: ({ row }) => (
           <span className='flex flex-col items-end text-right'>
             <span className='tabular-nums'>{unitPrice(row.original.lastPrice)}</span>
@@ -72,7 +72,7 @@ function PricesTable({ rows, empty }: { rows: PriceRow[]; empty: React.ReactNode
       col.accessor((r) => Number(r.avgPrice), {
         id: 'avg',
         header: t('analysis.prices.columns.avg'),
-        meta: { type: 'number', label: t('analysis.prices.columns.avg'), width: '160px' },
+        meta: { type: 'number', label: t('analysis.prices.columns.avg'), width: '150px' },
         cell: ({ row }) => (
           <span className='flex flex-col items-end text-right'>
             <span className='tabular-nums'>{unitPrice(row.original.avgPrice)}</span>
@@ -83,7 +83,7 @@ function PricesTable({ rows, empty }: { rows: PriceRow[]; empty: React.ReactNode
       col.accessor((r) => r.changePct ?? 0, {
         id: 'change',
         header: t('analysis.prices.columns.change'),
-        meta: { type: 'number', label: t('analysis.prices.columns.change'), width: '150px' },
+        meta: { type: 'number', label: t('analysis.prices.columns.change'), width: '110px' },
         cell: ({ row }) =>
           row.original.changePct === null ? (
             <Undefined reason='ONE_RECEIPT' />
@@ -98,7 +98,7 @@ function PricesTable({ rows, empty }: { rows: PriceRow[]; empty: React.ReactNode
       col.accessor((r) => Number(r.minPrice), {
         id: 'range',
         header: t('analysis.prices.columns.range'),
-        meta: { type: 'number', label: t('analysis.prices.columns.range'), width: '170px' },
+        meta: { type: 'number', label: t('analysis.prices.columns.range'), width: '160px' },
         cell: ({ row }) => (
           <span className='type-caption tabular-nums'>
             {unitPrice(row.original.minPrice)} – {unitPrice(row.original.maxPrice)}
@@ -108,7 +108,7 @@ function PricesTable({ rows, empty }: { rows: PriceRow[]; empty: React.ReactNode
       col.accessor((r) => r.receipts, {
         id: 'receipts',
         header: t('analysis.prices.columns.receipts'),
-        meta: { type: 'number', label: t('analysis.prices.columns.receipts'), width: '100px' },
+        meta: { type: 'number', label: t('analysis.prices.columns.receipts'), width: '80px' },
         cell: ({ row }) => <span className='tabular-nums'>{qty(row.original.receipts)}</span>,
       }),
     ],
