@@ -17,7 +17,7 @@ import org.springframework.jdbc.datasource.init.ScriptUtils;
 import tools.jackson.databind.JsonNode;
 
 /**
- * The dev seed {@code db/seed/R__billing_settlements_seed.sql} (Agro-Pol, spec §10) after the two seeds it builds on:
+ * The dev seed {@code db/seed/R__billing_settlements_seed.sql} (Agro-Pol, spec §10) after the direct invoices seed it builds on:
  * it applies twice without a change, the money reconciles, the seeded numbers and balances are the documented ones and
  * the next documents continue the numbering. The seed's company is shared by other tests of the JVM, so its rows are
  * removed before and after each test here.
@@ -57,6 +57,8 @@ class SettlementSeedIT extends SettlementItBase {
             jdbc.update("DELETE FROM " + table + " WHERE company_id = ?", AGRO_POL);
         }
         String direct = "SELECT id FROM invoices WHERE issuer_company_id = ? AND source_type = 'SALES_ORDER'";
+        jdbc.update("DELETE FROM invoice_advances WHERE invoice_id IN (" + direct + ") OR advance_invoice_id IN (" + direct
+                + ")", AGRO_POL, AGRO_POL);
         jdbc.update("DELETE FROM invoice_rate_totals WHERE invoice_id IN (" + direct + ")", AGRO_POL);
         jdbc.update("DELETE FROM ksef_submissions WHERE invoice_id IN (" + direct + ")", AGRO_POL);
         jdbc.update("DELETE FROM invoices WHERE id IN (" + direct + ")", AGRO_POL);
@@ -69,7 +71,8 @@ class SettlementSeedIT extends SettlementItBase {
     }
 
     private void applyAll() throws Exception {
-        apply("R__billing_demo_seed.sql");
+        // not R__billing_demo_seed.sql: its marketplace rows of Agro-Pol would stay in the JVM-wide database and break
+        // DirectSeedIT (which counts that company's invoices); the one thing both seeds need of it is the company profile
         apply("R__billing_direct_invoices_seed.sql");
         apply("R__billing_settlements_seed.sql");
     }
