@@ -265,13 +265,13 @@ public class ForecastDao {
                     backtest, candidates, seasonal_indices, wape, bias, mase, baseline_wape, sigma_e, lead_time_days,
                     lead_time_sd_days, lead_time_source, lead_time_obs, supplier_id, supplier_name, dlt,
                     safety_stock, reorder_point, order_up_to, available, on_order, suggested_qty, cover_weeks,
-                    excess_qty, excess_value, current_rop_total, purchased_26w, sold_26w, purchase_verdict)
+                    excess_qty, excess_value, current_rop_total, purchased_26w, sold_26w, purchase_verdict, calc)
                 VALUES (:run, :company, :product, :status, :demandClass, :method, :alpha, :historyWeeks, :v4, :v13,
                     :v52, :lastSale, :forecastWeekly, CAST(:forecast AS jsonb), CAST(:backtest AS jsonb),
                     CAST(:candidates AS jsonb), CAST(:seasonal AS jsonb), :wape, :bias, :mase, :baselineWape,
                     :sigmaE, :lead, :leadSd, :leadSource, :leadObs, :supplierId, :supplierName, :dlt, :ss, :rop,
                     :orderUpTo, :available, :onOrder, :suggested, :cover, :excessQty, :excessValue, :currentRop,
-                    :purchased, :sold, :verdict)""", batch);
+                    :purchased, :sold, :verdict, CAST(:calc AS jsonb))""", batch);
     }
 
     private static MapSqlParameterSource params(UUID runId, ResultRow r) {
@@ -295,7 +295,7 @@ public class ForecastDao {
                 .addValue("cover", r.coverWeeks()).addValue("excessQty", r.excessQty())
                 .addValue("excessValue", r.excessValue()).addValue("currentRop", r.currentRopTotal())
                 .addValue("purchased", r.purchased26w()).addValue("sold", r.sold26w())
-                .addValue("verdict", r.purchaseVerdict());
+                .addValue("verdict", r.purchaseVerdict()).addValue("calc", r.calc());
     }
 
     private static final String LATEST = """
@@ -330,7 +330,7 @@ public class ForecastDao {
                 integer(rs, "available"), integer(rs, "on_order"), integer(rs, "suggested_qty"),
                 dbl(rs, "cover_weeks"), integer(rs, "excess_qty"), rs.getBigDecimal("excess_value"),
                 integer(rs, "current_rop_total"), integer(rs, "purchased_26w"), integer(rs, "sold_26w"),
-                rs.getString("purchase_verdict"));
+                rs.getString("purchase_verdict"), rs.getString("calc"));
         return new LatestResult(rs.getObject("run_id", UUID.class), instant(rs, "run_finished_at"), row);
     }
 

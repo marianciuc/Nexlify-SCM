@@ -85,9 +85,9 @@ public final class ForecastDtos {
     public record BacktestPointView(String week, double actual, double forecast) {
     }
 
-    /** {@code reason} explains an undefined {@code wape}. */
+    /** {@code reason} explains an undefined {@code wape}, {@code maseReason} an undefined {@code mase}. */
     public record CandidateView(String method, Double alpha, Double wape, Double bias, Double mase, Double sigmaE,
-                                String reason) {
+                                String reason, String maseReason) {
     }
 
     /** {@code indices} empty and {@code reason} SHORT_HISTORY below 104 weeks; a month without weeks is null. */

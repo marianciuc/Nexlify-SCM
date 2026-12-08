@@ -199,11 +199,14 @@ class ReplenishmentViewsIT extends ForecastServiceItBase {
                 FROM forecast_results WHERE run_id = ?::uuid AND product_id = ?""", d.runId(), P1);
         var c = d.calculation();
         assertThat(c).isNotNull();
-        assertThat(c.dlt()).isEqualTo(((BigDecimal) stored.get("dlt")).doubleValue());
-        assertThat(c.safetyStock()).isEqualTo(((BigDecimal) stored.get("safety_stock")).doubleValue());
+        assertThat(c.dlt()).isCloseTo(((BigDecimal) stored.get("dlt")).doubleValue(),
+                org.assertj.core.data.Offset.offset(0.005));
+        assertThat(c.safetyStock()).isCloseTo(((BigDecimal) stored.get("safety_stock")).doubleValue(),
+                org.assertj.core.data.Offset.offset(0.005));
         assertThat(c.reorderPoint()).isEqualTo(stored.get("reorder_point"));
         assertThat(c.orderUpTo()).isEqualTo(stored.get("order_up_to"));
-        assertThat(c.d()).isEqualTo(((BigDecimal) stored.get("forecast_weekly")).doubleValue());
+        assertThat(c.d()).isCloseTo(((BigDecimal) stored.get("forecast_weekly")).doubleValue(),
+                org.assertj.core.data.Offset.offset(0.005));
         assertThat(c.sigmaE()).isEqualTo(((BigDecimal) stored.get("sigma_e")).doubleValue());
         assertThat(c.sigmaESource()).isEqualTo("BACKTEST");
         assertThat(c.z()).isEqualTo(1.6449);
@@ -231,6 +234,69 @@ class ReplenishmentViewsIT extends ForecastServiceItBase {
         assertThat(d.runs().get(0).finishedAt()).isGreaterThan(d.runs().get(19).finishedAt());
         assertThat(d.productSettings().note()).isEqualTo("uwaga");
         assertThat(d.productSettings().version()).isEqualTo(1);
+    }
+
+    @Test
+    void detailIsFrozenAtTheRun() {
+        weeklySales(A, P1, 60, 10);
+        for (int i = 0; i < 3; i++) {
+            Instant sent = NOW.minus(Duration.ofDays(40 + i * 10L));
+            receipt(A, P1, SUPPLIER, "Hurt-Pol", UUID.randomUUID(), sent, sent.plus(Duration.ofDays(10)), 100);
+        }
+        when(snapshots.snapshot(any())).thenReturn(snap(stock(P1, "P-1", 5)));
+        runs.runNightly(A);
+        ReplenishmentDetail before = views.detail(A, P1);
+
+        // a PZ posted after the run, an old one reversed, and a sale: nothing the detail explains may move
+        Instant sent = NOW.minus(Duration.ofDays(3));
+        receipt(A, P1, SUPPLIER, "Hurt-Pol", UUID.randomUUID(), sent, sent.plus(Duration.ofDays(30)), 100);
+        jdbc.update("UPDATE direct_purchase_lines SET reversed_at = now() WHERE posted_at < ?",
+                java.sql.Timestamp.from(NOW.minus(Duration.ofDays(35))));
+        sale(A, P1, midWeek(AS_OF_WEEK), 500);
+        CLOCK.set(NOW.plus(Duration.ofDays(400)));
+
+        ReplenishmentDetail after = views.detail(A, P1);
+        assertThat(after.leadTime()).isEqualTo(before.leadTime());
+        assertThat(after.leadTime().observations()).hasSize(3);
+        assertThat(after.calculation()).isEqualTo(before.calculation());
+        assertThat(after.history().get(155).direct()).isEqualTo(510.0);   // history is live, numbers are not
+    }
+
+    @Test
+    void shownCalculationReproducesTheStoredReorderPoint() {
+        // lead times 10, 10, 11 days (mean 10.3333, sd 0.5774) and a large steady demand
+        weeklySales(A, P1, 60, 1000);
+        int[] days = {10, 10, 11};
+        for (int i = 0; i < 3; i++) {
+            Instant sent = NOW.minus(Duration.ofDays(40 + i * 10L));
+            receipt(A, P1, SUPPLIER, "Hurt-Pol", UUID.randomUUID(), sent, sent.plus(Duration.ofDays(days[i])), 100);
+        }
+        when(snapshots.snapshot(any())).thenReturn(snap(stock(P1, "P-1", 5)));
+        runs.runNightly(A);
+
+        var c = views.detail(A, P1).calculation();
+        var stored = jdbc.queryForMap("SELECT reorder_point, order_up_to FROM forecast_results");
+        assertThat(c.leadTimeWeeks()).isEqualTo(1.4762);
+        assertThat(c.sigmaLWeeks()).isEqualTo(0.0825);
+        assertThat(Math.ceil(c.dlt() + c.safetyStock())).isEqualTo(((Integer) stored.get("reorder_point")).doubleValue());
+        assertThat(c.reorderPoint()).isEqualTo(stored.get("reorder_point"));
+        assertThat(c.orderUpTo()).isEqualTo(stored.get("order_up_to"));
+        assertThat(c.dlt()).isEqualTo(Math.round(c.d() * c.leadTimeWeeks() * 1e4) / 1e4, org.assertj.core.data.Offset.offset(0.2));
+        double ss = c.z() * Math.sqrt(c.leadTimeWeeks() * c.sigmaE() * c.sigmaE()
+                + c.d() * c.d() * c.sigmaLWeeks() * c.sigmaLWeeks());
+        assertThat(c.safetyStock()).isCloseTo(ss, org.assertj.core.data.Offset.offset(0.5));
+    }
+
+    @Test
+    void maseReasonIsExposed() {
+        weeklySales(A, P1, 30, 10);
+        when(snapshots.snapshot(any())).thenReturn(snap(stock(P1, "P-1", 5)));
+        runs.runNightly(A);
+        var ma4 = views.detail(A, P1).candidates().stream().filter(x -> x.method().equals("MA4")).findFirst()
+                .orElseThrow();
+        assertThat(ma4.mase()).isNull();
+        assertThat(ma4.maseReason()).isEqualTo("MASE_NO_BASELINE");
+        assertThat(ma4.reason()).isNull();
     }
 
     @Test

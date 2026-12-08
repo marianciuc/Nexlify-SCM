@@ -38,10 +38,10 @@ class ForecastDaoIT extends ForecastServiceItBase {
         ResultRow full = new ResultRow(A, P1, "ORDER_NOW", "SMOOTH", "SES", 0.2, 30, 10.5, 9.25, 8.0,
                 Instant.parse("2026-12-01T10:00:00Z"), 10.12, "[]", "[]", "[]", "[1.0]", 0.1834, -0.05, 0.9,
                 0.25, 3.1234, 14.0, 1.5, "OBSERVED_PRODUCT", 4, SUPPLIER, "Agro", 20.0, 6.5, 27, 47, 5, 2, 40, 0.5,
-                3, new BigDecimal("12.45"), 40, 100, 90, "BALANCED");
+                3, new BigDecimal("12.45"), 40, 100, 90, "BALANCED", "{\"d\": 10.0}");
         ResultRow empty = new ResultRow(A, P2, "NO_HISTORY", null, null, null, 0, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null);
         dao.insertResults(id, List.of(full, empty));
         dao.insertResults(id, List.of());
         dao.finishRun(id, NOW.plusSeconds(5), null, 2);
@@ -65,7 +65,7 @@ class ForecastDaoIT extends ForecastServiceItBase {
         UUID id = run(A);
         dao.insertResults(id, List.of(new ResultRow(A, P1, "OK", null, null, null, 9, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null)));
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null)));
 
         RunView v = dao.run(A, id, NOW.minus(ForecastRunService.STALE_AFTER)).orElseThrow();
         assertThat(v.status()).isEqualTo("RUNNING");

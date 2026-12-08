@@ -142,7 +142,7 @@ public class ForecastCalculator {
                 noPlan ? null : Round.q2(plan.dlt()), noPlan ? null : Round.q2(plan.safetyStock()),
                 noPlan ? null : plan.reorderPoint(), noPlan ? null : plan.orderUpTo(), p.available(), p.onOrder(),
                 plan.suggestedQty(), plan.coverWeeks(), plan.excessQty(), plan.excessValue(), currentRop(p),
-                ps26[0], ps26[1], verdict);
+                ps26[0], ps26[1], verdict, noPlan ? null : calcJson(plan, lead));
     }
 
     /**
@@ -256,9 +256,35 @@ public class ForecastCalculator {
             m.put("mase", r4(c.mase()));
             m.put("sigmaE", r4(c.sigmaE()));
             m.put("reason", c.reason());
+            m.put("maseReason", c.maseReason());
             out.add(m);
         }
         return json.writeValueAsString(out);
+    }
+
+    /** The numbers behind the reorder point as the run used them (4 decimals), with the lead-time observations. */
+    private String calcJson(ReplenishmentPlan plan, LeadTime lead) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("d", plan.d());
+        m.put("dlt", plan.dlt());
+        m.put("safetyStock", plan.safetyStock());
+        m.put("leadTimeWeeks", plan.leadTimeWeeks());
+        m.put("sigmaLWeeks", plan.sigmaLWeeks());
+        m.put("sigmaE", plan.sigmaEUsed());
+        m.put("sigmaESource", plan.sigmaESource());
+        List<Map<String, Object>> obs = new ArrayList<>();
+        for (LeadTime.Observation o : lead.observations()) {
+            Map<String, Object> x = new LinkedHashMap<>();
+            x.put("purchaseOrderNumber", o.purchaseOrderNumber());
+            x.put("supplierName", o.supplierName());
+            x.put("sentOn", o.sentOn().toString());
+            x.put("firstReceiptOn", o.firstReceiptOn().toString());
+            x.put("documentNumber", o.documentNumber());
+            x.put("days", o.days());
+            obs.add(x);
+        }
+        m.put("observations", obs);
+        return json.writeValueAsString(m);
     }
 
     private String indicesJson(double[] indices) {

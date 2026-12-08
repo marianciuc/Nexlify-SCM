@@ -107,10 +107,6 @@ public class ForecastRunService {
         return new ProductSettingsSaved(saved, views.item(companyId, productId));
     }
 
-    public List<RunView> runs(UUID companyId, int limit) {
-        return dao.runs(companyId, limit, clock.instant().minus(STALE_AFTER));
-    }
-
     /**
      * @throws IllegalStateException when called inside a transaction: the snapshot HTTP call must never run inside
      *                               one, and the FAILED mark must not roll back with the caller's transaction

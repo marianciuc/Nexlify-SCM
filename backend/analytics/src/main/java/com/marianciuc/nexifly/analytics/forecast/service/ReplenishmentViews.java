@@ -6,7 +6,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,8 +17,6 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 import com.marianciuc.nexifly.analytics.forecast.domain.ForecastMethod;
-import com.marianciuc.nexifly.analytics.forecast.domain.LeadTime;
-import com.marianciuc.nexifly.analytics.forecast.domain.LeadTimeEstimator;
 import com.marianciuc.nexifly.analytics.forecast.domain.ReplenishmentStatus;
 import com.marianciuc.nexifly.analytics.forecast.domain.Round;
 import com.marianciuc.nexifly.analytics.forecast.domain.SeasonalIndices;
@@ -31,7 +28,6 @@ import com.marianciuc.nexifly.analytics.forecast.inventory.InventorySnapshotClie
 import com.marianciuc.nexifly.analytics.forecast.query.ForecastDao;
 import com.marianciuc.nexifly.analytics.forecast.query.ForecastDao.LatestResult;
 import com.marianciuc.nexifly.analytics.forecast.query.ForecastDao.ProductDim;
-import com.marianciuc.nexifly.analytics.forecast.query.ForecastDao.ProductReceipt;
 import com.marianciuc.nexifly.analytics.forecast.query.ResultRow;
 import com.marianciuc.nexifly.analytics.forecast.web.ForecastDtos.AuditView;
 import com.marianciuc.nexifly.analytics.forecast.web.ForecastDtos.BacktestPointView;
@@ -239,8 +235,8 @@ public class ReplenishmentViews {
         List<Double> idx = numbers(indices);
 
         return new ReplenishmentDetail(item, latest.runId().toString(), history, forecast(r), backtest(r),
-                candidates(r), r.baselineWape(), seasonality(r, idx, history), leadTime(companyId, r),
-                calculation(companyId, latest, demand, asOf), levels, runsOf(companyId, productId),
+                candidates(r), r.baselineWape(), seasonality(r, idx, history), leadTime(r),
+                calculation(companyId, latest), levels, runsOf(companyId, productId),
                 settings.getProduct(companyId, productId));
     }
 
@@ -285,7 +281,7 @@ public class ReplenishmentViews {
         if (r.candidates() != null) {
             for (JsonNode n : json.readTree(r.candidates())) {
                 out.add(new CandidateView(text(n, "method"), number(n, "alpha"), number(n, "wape"),
-                        number(n, "bias"), number(n, "mase"), number(n, "sigmaE"), text(n, "reason")));
+                        number(n, "bias"), number(n, "mase"), number(n, "sigmaE"), text(n, "reason"), text(n, "maseReason")));
             }
         }
         return out;
@@ -329,51 +325,33 @@ public class ReplenishmentViews {
         return new SeasonalityView(indices, strength, reason, years);
     }
 
-    /**
-     * The observations behind the lead time (the last ten of the pair or of the supplier, as the estimator used them);
-     * none for an override or the default.
-     */
-    private LeadTimeView leadTime(UUID companyId, ResultRow r) {
+    /** Lead time exactly as the run used it, with the observations it stored (none for an override or the default). */
+    private LeadTimeView leadTime(ResultRow r) {
         List<LeadTimeObservationView> observations = new ArrayList<>();
-        String source = r.leadTimeSource();
-        if (("OBSERVED_PRODUCT".equals(source) || "OBSERVED_SUPPLIER".equals(source)) && r.supplierId() != null) {
-            LocalDate today = today();
-            List<ProductReceipt> receipts = dao.receipts(companyId, today.minusDays(LeadTimeEstimator.WINDOW_DAYS))
-                    .stream().filter(x -> r.supplierId().equals(x.line().supplierId())).toList();
-            List<LeadTime.Observation> all = LeadTimeEstimator.observations(receipts.stream()
-                    .filter(x -> "OBSERVED_SUPPLIER".equals(source) || x.productId().equals(r.productId()))
-                    .map(ProductReceipt::line).toList(), today);
-            all.subList(Math.max(0, all.size() - LeadTimeEstimator.LAST), all.size())
-                    .forEach(o -> observations.add(new LeadTimeObservationView(o.purchaseOrderNumber(),
-                            o.supplierName(), o.sentOn().toString(), o.firstReceiptOn().toString(),
-                            o.documentNumber(), o.days())));
+        if (r.calc() != null) {
+            for (JsonNode o : json.readTree(r.calc()).path("observations")) {
+                observations.add(new LeadTimeObservationView(text(o, "purchaseOrderNumber"), text(o, "supplierName"),
+                        text(o, "sentOn"), text(o, "firstReceiptOn"), text(o, "documentNumber"),
+                        o.path("days").asInt()));
+            }
         }
-        return new LeadTimeView(r.leadTimeDays(), r.leadTimeSdDays(), source, observations);
+        return new LeadTimeView(r.leadTimeDays(), r.leadTimeSdDays(), r.leadTimeSource(), observations);
     }
 
-    /** The reorder point formula with the numbers of the stored result; null when the product has no plan. */
-    private CalculationView calculation(UUID companyId, LatestResult latest, Map<LocalDate, double[]> demand,
-                                        LocalDate asOf) {
+    /** The reorder point formula with the numbers the run stored; null when the product has no plan. */
+    private CalculationView calculation(UUID companyId, LatestResult latest) {
         ResultRow r = latest.row();
-        if (r.reorderPoint() == null || r.dlt() == null || r.safetyStock() == null || r.orderUpTo() == null
-                || r.forecastWeekly() == null || r.leadTimeDays() == null) {
+        if (r.calc() == null || r.reorderPoint() == null || r.orderUpTo() == null) {
             return null;
         }
+        JsonNode c = json.readTree(r.calc());
         JsonNode run = json.readTree(dao.runSettings(companyId, latest.runId()).orElseThrow());
         String level = text(run, "serviceLevel");
         double z = ServiceLevel.of(new BigDecimal(level)).orElseThrow().z();
-        boolean backtest = r.sigmaE() != null;
-        Double sigmaE = r.sigmaE();
-        if (!backtest) {
-            Map<LocalDate, Double> total = new HashMap<>();
-            demand.forEach((week, v) -> total.put(week, v[0] + v[1]));
-            sigmaE = Round.r4(ForecastCalculator.salesSd(WeeklySeries.build(total, asOf, WeeklySeries.MAX_WEEKS)
-                    .values()));
-        }
-        double sdDays = r.leadTimeSdDays() == null ? 0 : r.leadTimeSdDays();
-        return new CalculationView(z, level, Round.r4(r.leadTimeDays() / 7.0), sigmaE,
-                backtest ? "BACKTEST" : "SALES_SD", r.forecastWeekly(), Round.r4(sdDays / 7.0), r.dlt(),
-                r.safetyStock(), r.reorderPoint(), run.path("reviewWeeks").asInt(), r.orderUpTo(),
+        return new CalculationView(z, level, c.path("leadTimeWeeks").asDouble(), number(c, "sigmaE"),
+                text(c, "sigmaESource"), c.path("d").asDouble(), c.path("sigmaLWeeks").asDouble(),
+                c.path("dlt").asDouble(), c.path("safetyStock").asDouble(), r.reorderPoint(),
+                run.path("reviewWeeks").asInt(), r.orderUpTo(),
                 (r.available() == null ? 0 : r.available()) + (r.onOrder() == null ? 0 : r.onOrder()));
     }
 

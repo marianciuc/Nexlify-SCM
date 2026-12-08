@@ -37,6 +37,8 @@ class ForecastRunIT extends ForecastServiceItBase {
     @Autowired
     ForecastRunService runs;
     @Autowired
+    ReplenishmentViews views;
+    @Autowired
     ForecastDao dao;
     @Autowired
     TransactionTemplate txTemplate;
@@ -85,7 +87,7 @@ class ForecastRunIT extends ForecastServiceItBase {
         UUID stale = runningRun("NIGHTLY", java.time.Duration.ofMinutes(31));
         UUID recent = runningRun("NIGHTLY", java.time.Duration.ofMinutes(1));
 
-        assertThat(runs.runs(A, 20)).extracting(RunView::id, RunView::status, RunView::error)
+        assertThat(views.runs(A, 20)).extracting(RunView::id, RunView::status, RunView::error)
                 .containsExactly(org.assertj.core.groups.Tuple.tuple(recent.toString(), "RUNNING", null),
                         org.assertj.core.groups.Tuple.tuple(stale.toString(), "FAILED", "STALE"));
         assertThat(dao.run(A, stale, NOW.minus(ForecastRunService.STALE_AFTER)).orElseThrow().status())
@@ -141,7 +143,7 @@ class ForecastRunIT extends ForecastServiceItBase {
         assertThat(text("SELECT action FROM forecast_audit WHERE company_id = ?", A)).isEqualTo("RUN_REQUESTED");
         assertThat(text("SELECT actor_email FROM forecast_audit WHERE company_id = ?", A)).isEqualTo("anna@firma.pl");
         assertThat(text("SELECT status FROM forecast_results WHERE product_id = ?", P2)).isEqualTo("NO_HISTORY");
-        assertThat(runs.runs(A, 20)).extracting(RunView::id).containsExactly(run.id());
+        assertThat(views.runs(A, 20)).extracting(RunView::id).containsExactly(run.id());
     }
 
     @Test
@@ -236,7 +238,7 @@ class ForecastRunIT extends ForecastServiceItBase {
         assertThatThrownBy(() -> runs.runNightly(A)).isInstanceOf(DomainException.class);
 
         assertThat(dao.latestResults(A)).extracting(LatestResult::runId).containsOnly(UUID.fromString(ok.id()));
-        assertThat(runs.runs(A, 20)).extracting(RunView::status).containsExactly("FAILED", "OK");
+        assertThat(views.runs(A, 20)).extracting(RunView::status).containsExactly("FAILED", "OK");
     }
 
     @Test
