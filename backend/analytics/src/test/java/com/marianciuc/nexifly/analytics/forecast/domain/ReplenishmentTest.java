@@ -115,6 +115,7 @@ class ReplenishmentTest {
         ReplenishmentInput in = new ReplenishmentInput(ForecastOutcome.NO_DEMAND, base.forecastOfWeek(), null, 0.0,
                 base.lead(), base.level(), 2, 12, 90, 10, 0, base.avgUnitCost(), null, false);
         assertThat(Replenishment.compute(in).status()).isEqualTo(ReplenishmentStatus.DEAD);
+        assertThat(Replenishment.compute(in).suggestedQty()).isZero();
         ReplenishmentInput empty = new ReplenishmentInput(ForecastOutcome.NO_DEMAND, base.forecastOfWeek(), null, 0.0,
                 base.lead(), base.level(), 2, 12, 90, 0, 0, base.avgUnitCost(), null, false);
         assertThat(Replenishment.compute(empty).status()).isEqualTo(ReplenishmentStatus.OK);
@@ -124,6 +125,18 @@ class ReplenishmentTest {
     void deadBoundary() {
         assertThat(Replenishment.compute(withDays(89)).status()).isNotEqualTo(ReplenishmentStatus.DEAD);
         assertThat(Replenishment.compute(withDays(90)).status()).isEqualTo(ReplenishmentStatus.DEAD);
+        assertThat(Replenishment.compute(withDays(90)).suggestedQty()).isZero();
+    }
+
+    @Test
+    void deadWithDemandAndLowPositionNeverSuggestsBuying() {
+        ReplenishmentInput b = in(FLAT_40, 10, 0);
+        ReplenishmentInput dead = new ReplenishmentInput(b.forecastState(), b.forecastOfWeek(), b.sigmaE(),
+                b.salesSd(), b.lead(), b.level(), 2, 12, 90, 10, 0, b.avgUnitCost(), 90, false);
+        ReplenishmentPlan p = Replenishment.compute(dead);
+        assertThat(p.status()).isEqualTo(ReplenishmentStatus.DEAD);
+        assertThat(p.orderUpTo()).isGreaterThan(p.position());
+        assertThat(p.suggestedQty()).isZero();
     }
 
     private static ReplenishmentInput withDays(int days) {

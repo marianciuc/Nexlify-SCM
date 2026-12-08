@@ -42,6 +42,7 @@ public final class Replenishment {
         ReplenishmentStatus status;
         if (dead) {
             status = ReplenishmentStatus.DEAD;
+            suggested = 0;
         } else if (d <= 0) {
             status = ReplenishmentStatus.OK;
             suggested = 0;

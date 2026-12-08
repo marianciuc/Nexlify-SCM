@@ -20,9 +20,15 @@ public final class PriceStats {
 
     /** Σ amount / Σ quantity; null without quantity. */
     public static BigDecimal weightedAverage(List<BigDecimal> amounts, List<Integer> quantities) {
+        if (amounts == null || quantities == null || amounts.size() != quantities.size()) {
+            return null;
+        }
         BigDecimal sum = BigDecimal.ZERO;
         long qty = 0;
         for (int i = 0; i < amounts.size(); i++) {
+            if (amounts.get(i) == null || quantities.get(i) == null) {
+                return null;
+            }
             sum = sum.add(amounts.get(i));
             qty += quantities.get(i);
         }

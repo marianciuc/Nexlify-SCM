@@ -36,4 +36,11 @@ class PriceStatsTest {
         assertThat(PriceStats.unitPrice(new BigDecimal("10.00"), 3)).isEqualTo(new BigDecimal("3.3333"));
         assertThat(PriceStats.unitPrice(new BigDecimal("0.00005"), 1)).isEqualTo(new BigDecimal("0.0001"));
     }
+
+    @Test
+    void weightedAverageGuardsBadInput() {
+        assertThat(PriceStats.weightedAverage(List.of(new BigDecimal("1.00")), List.of(1, 2))).isNull();
+        assertThat(PriceStats.weightedAverage(java.util.Arrays.asList((BigDecimal) null), List.of(1))).isNull();
+        assertThat(PriceStats.weightedAverage(null, null)).isNull();
+    }
 }
