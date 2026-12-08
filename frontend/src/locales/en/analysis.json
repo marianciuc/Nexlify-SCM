@@ -3,7 +3,7 @@
     "errors": {
       "FORECAST_RUN_TOO_SOON": {
         "title": "The forecast was just recalculated",
-        "description": "A manual recalculation is allowed once every 10 minutes. The next one is available at {{time}}."
+        "description": "A recalculation just ran: the whole company can be recalculated again after 10 minutes, one product after a minute. The next one is available at {{time}}."
       },
       "FORECAST_SETTINGS_INVALID": {
         "title": "Forecast settings are out of range",

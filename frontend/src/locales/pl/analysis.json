@@ -3,7 +3,7 @@
     "errors": {
       "FORECAST_RUN_TOO_SOON": {
         "title": "Prognoza była przeliczona przed chwilą",
-        "description": "Ręczny przelicz jest możliwy raz na 10 minut. Następny będzie dostępny o {{time}}."
+        "description": "Przeliczenie było przed chwilą: całej firmy można je powtórzyć po 10 minutach, jednego produktu po minucie. Następne będzie dostępne o {{time}}."
       },
       "FORECAST_SETTINGS_INVALID": {
         "title": "Ustawienia prognozy są poza zakresem",

@@ -283,12 +283,17 @@ test.describe('E2E-16 analytics and forecast (WS-5)', () => {
         const detail = await api<Detail>(request, admin, 'GET', `/api/v1/analytics/replenishment/${undo.leadTimeProductId}`);
         if (detail.status === 200 && detail.body.productSettings.leadTimeDays !== null) {
           const s = detail.body.productSettings;
-          await api(request, admin, 'PUT', `/api/v1/analytics/forecast/products/${undo.leadTimeProductId}/settings`, {
-            leadTimeDays: null,
-            excluded: s.excluded,
-            note: s.note,
-            version: s.version,
-          });
+          const clear = () =>
+            api(request, admin, 'PUT', `/api/v1/analytics/forecast/products/${undo.leadTimeProductId}/settings`, {
+              leadTimeDays: null,
+              excluded: s.excluded,
+              note: s.note,
+              version: s.version,
+            });
+          if ((await clear()).status === 409) {
+            await new Promise((resolve) => setTimeout(resolve, 61_000)); // the one-minute limit of a product run
+            await clear();
+          }
         }
       }
       if (undo.rop) {
@@ -568,7 +573,8 @@ test.describe('E2E-16 analytics and forecast (WS-5)', () => {
     expect(JSON.stringify(row!.details)).toMatch(/null[^0-9]{0,40}21|"after":\s*21|→\s*21/);
     await page.screenshot({ path: `${SCREENS}/ws5-e2e16-04b-lead-time.png`, fullPage: true });
 
-    // back to the observed lead time
+    // back to the observed lead time (a PRODUCT run of one product is allowed once a minute)
+    await page.waitForTimeout(61_000);
     await page.getByRole('button', { name: 'Zmień czas dostawy' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Wyczyść: użyj historii dostaw' }).click();
     await expect(page.getByText('Wrócono do czasu z historii dostaw')).toBeVisible({ timeout: 30_000 });
